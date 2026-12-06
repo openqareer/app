@@ -206,8 +206,9 @@ export class SqliteBillingRepository {
     return consumeQuotaUnit(this.database, candidateId, this.quotaAccount(candidateId, now), key, unitKey, now);
   }
 
-  releaseQuota(candidateId: string, key: QuotaKey, unitKey: string): void {
-    releaseQuotaUnit(this.database, candidateId, key, unitKey);
+  /** `false` — база занята и единица не вернулась. */
+  releaseQuota(candidateId: string, key: QuotaKey, unitKey: string): boolean {
+    return releaseQuotaUnit(this.database, candidateId, key, unitKey);
   }
 
   private quotaAccount(candidateId: string, now: string) {

@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { TARIFF_QUOTAS, calendarMonthPeriod } from './tariffQuotas';
+import { TARIFF_QUOTAS, calendarMonthPeriod, releaseQuotaUnit } from './tariffQuotas';
+import { MIGRATION_TARIFF_QUOTAS } from './tariffQuotaSchema';
 import {
   ABUSE_GUARD,
   TARIFF_LADDER,
@@ -164,6 +165,7 @@ describe('пакетное списание, возврат и защита', ()
     const path = join(mkdtempSync(join(tmpdir(), 'ladder-busy-')), 'busy.db');
     const first = new DatabaseSync(path);
     first.exec(MIGRATION_TARIFF_LADDER);
+    first.exec(MIGRATION_TARIFF_QUOTAS);
     const second = new DatabaseSync(path, { timeout: 0 });
     first.exec('BEGIN IMMEDIATE');
     expect(consumeLadderUnit(second, 'c1', 'manual_fit', 'v1', 20, PERIOD, NOW)).toEqual({
@@ -172,6 +174,7 @@ describe('пакетное списание, возврат и защита', ()
     expect(consumeLadderUnits(second, 'c1', 'manual_fit', ['v1'], 20, PERIOD, NOW).busy).toBe(true);
     expect(releaseLadderUnit(second, 'c1', 'manual_fit', 'v1', PERIOD)).toBe(false);
     expect(recordRoleChange(second, 'c1', NOW)).toBe(false);
+    expect(releaseQuotaUnit(second, 'c1', 'applications', 'u1')).toBe(false);
     first.exec('ROLLBACK');
     first.close();
     second.close();

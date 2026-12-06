@@ -7,7 +7,7 @@ import {
   countDialogTurns,
   countDialogsInMonth,
   countTurnsToday,
-  dialogCountedThisMonth,
+  dialogKnown,
   monthlyTurnFuse,
   recordConsultationUsage,
 } from './consultationDialogs';
@@ -73,16 +73,27 @@ describe('журнал диалогов', () => {
     recordConsultationUsage(db, 'c1', 'k3', 'd2', NOW);
     expect(countDialogsInMonth(db, 'c1', NOW)).toBe(2);
     expect(countDialogTurns(db, 'c1', 'd1')).toBe(2);
-    expect(dialogCountedThisMonth(db, 'c1', 'd1', NOW)).toBe(true);
-    expect(dialogCountedThisMonth(db, 'c1', 'd3', NOW)).toBe(false);
+    expect(dialogKnown(db, 'c1', 'd1')).toBe(true);
+    expect(dialogKnown(db, 'c1', 'd3')).toBe(false);
   });
 
-  it('повтор ключа после удаления хода прибавляет счётчик, а не теряется', () => {
+  it('повтор ключа в том же диалоге прибавляет счётчик; тот же ключ в новом диалоге — новая строка и новый диалог', () => {
     const db = database();
     recordConsultationUsage(db, 'c1', 'k1', 'd1', NOW);
     recordConsultationUsage(db, 'c1', 'k1', 'd1', NOW);
     expect(countDialogTurns(db, 'c1', 'd1')).toBe(2);
     expect(countDialogsInMonth(db, 'c1', NOW)).toBe(1);
+    recordConsultationUsage(db, 'c1', 'k1', 'd2', NOW);
+    expect(countDialogsInMonth(db, 'c1', NOW)).toBe(2);
+  });
+
+  it('диалог, начатый в прошлом месяце и продолженный в этом, квоту этого месяца не тратит', () => {
+    const db = database();
+    recordConsultationUsage(db, 'c1', 'old', 'd1', '2026-11-20T10:00:00.000Z');
+    recordConsultationUsage(db, 'c1', 'now', 'd1', NOW);
+    recordConsultationUsage(db, 'c1', 'fresh', 'd2', NOW);
+    expect(countDialogsInMonth(db, 'c1', NOW)).toBe(1);
+    expect(countDialogsInMonth(db, 'c1', '2026-11-25T00:00:00.000Z')).toBe(1);
   });
 
   it('служебные ходы без диалога не считаются диалогом, но входят в суточный счёт; другой месяц и чужой кандидат не входят', () => {

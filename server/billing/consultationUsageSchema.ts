@@ -1,5 +1,5 @@
 /**
- * Журнал использования консультации (решение владельца 06.12): по строке на ключ завершённого хода,
+ * Журнал использования консультации (решение владельца 06.12): по строке на ключ завершённого хода и диалог (повтор ключа после удаления беседы даёт новую строку нового диалога),
  * только дописывается и не зависит от `turns` и бесед, которые кандидат удаляет. Диалог считается по
  * `conversation_id` в журнале: закрытый и удалённый диалог остаётся посчитанным. Только новая таблица.
  */
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS consultation_usage_events (
   period_started_at TEXT NOT NULL,
   uses INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
-  PRIMARY KEY (candidate_id, idempotency_key)
+  PRIMARY KEY (candidate_id, idempotency_key, conversation_id)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS consultation_usage_period
   ON consultation_usage_events(candidate_id, period_started_at, conversation_id);

@@ -57,7 +57,31 @@ export function releaseTariffQuota(
   candidateId: string,
   key: QuotaKey,
   unitKey: string,
-): void {
-  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return;
-  deps.billingRepository.releaseQuota(candidateId, key, unitKey);
+  request?: { readonly log: { warn(fields: object, message: string): void } },
+): boolean {
+  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return true;
+  const released = deps.billingRepository.releaseQuota(candidateId, key, unitKey);
+  if (!released) request?.log.warn({ guard: 'release_failed', quota: key }, 'quota-unit-not-released');
+  return released;
+}
+
+/**
+ * LinkedIn — только на Max (решение владельца 06.12, сетка лендинга): черновики, разбор профиля, очередь постов,
+ * стратегия. Без включённого биллинга и для аккаунтов без квот ворота открыты. 402 `max_plan_required` с `upgradePlan`.
+ */
+export function requireLinkedinPlan(
+  deps: Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  candidateId: string,
+): boolean {
+  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return true;
+  const ladder = deps.billingRepository.ladder;
+  const account = ladder.account(candidateId, new Date().toISOString());
+  if (account.unlimited || account.plan === 'max') return true;
+  sendError(reply, request, 402, 'max_plan_required', 'LinkedIn доступен на тарифе Max.', false, undefined, {
+    plan: account.plan,
+    upgradePlan: 'max',
+  });
+  return false;
 }

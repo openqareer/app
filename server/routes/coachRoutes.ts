@@ -463,6 +463,8 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
     stageContext = body.subject.kind === 'vacancy' ? withLetterDraft(context, screenDraft) : context;
   }
 
+  // Служебность определяет сервер: флаг от клиента действует только для подсказки требования вакансии.
+  if (body.isService === true && !isServiceTurn(body)) body.isService = false;
   const turnRequest = { ...body, phase, stageContext };
   const target = body.isService === true
     ? { conversationId: null, opensNew: false, service: true }
@@ -480,6 +482,11 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   const outcome = await continueStartedTurn(deps, request, reply, candidate.id, key, started, marketQuery);
   return withConsultationMeta(deps, candidate.id, outcome);
 };
+
+/** Служебный ход без диалога: только подсказка требования вакансии в редакторе резюме (раздел «Вакансии»). */
+function isServiceTurn(body: { readonly stage?: string; readonly subject?: { readonly kind: string } }): boolean {
+  return body.stage === 'vacancies' && body.subject?.kind === 'vacancy';
+}
 
 /** Обсуждение шага плана адаптации: длина вопроса и раздел дневника. */
 function adaptationRefusal(body: {

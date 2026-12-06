@@ -92,7 +92,7 @@ export function recordConsultationUsage(
       `INSERT INTO consultation_usage_events
          (candidate_id, idempotency_key, conversation_id, period_started_at, uses, created_at)
        VALUES (?, ?, ?, ?, 1, ?)
-       ON CONFLICT (candidate_id, idempotency_key) DO UPDATE SET
+       ON CONFLICT (candidate_id, idempotency_key, conversation_id) DO UPDATE SET
          uses = uses + 1, created_at = excluded.created_at`,
     )
     .run(
@@ -104,18 +104,26 @@ export function recordConsultationUsage(
     );
 }
 
-/** Диалоги месяца, в которых была хотя бы одна завершённая реплика. */
+/**
+ * Диалоги, начатые в этом месяце: первая завершённая реплика пришлась на месяц. Диалог, начатый раньше и
+ * продолженный сейчас, квоту этого месяца не тратит (открытый диалог дописывается без списания).
+ */
 export function countDialogsInMonth(
   database: DatabaseSync,
   candidateId: string,
   now: string,
 ): number {
+  const started = calendarMonthPeriod(now).startedAt;
   const row = database
     .prepare(
-      `SELECT COUNT(DISTINCT conversation_id) AS n FROM consultation_usage_events
-       WHERE candidate_id = ? AND period_started_at = ? AND conversation_id != ''`,
+      `SELECT COUNT(DISTINCT conversation_id) AS n FROM consultation_usage_events e
+       WHERE candidate_id = ? AND period_started_at = ? AND conversation_id != ''
+         AND NOT EXISTS (
+           SELECT 1 FROM consultation_usage_events o
+           WHERE o.candidate_id = e.candidate_id AND o.conversation_id = e.conversation_id AND o.period_started_at < ?
+         )`,
     )
-    .get(candidateId, calendarMonthPeriod(now).startedAt) as { n: number };
+    .get(candidateId, started, started) as { n: number };
   return row.n;
 }
 
@@ -134,18 +142,18 @@ export function countDialogTurns(
   return row.n;
 }
 
-export function dialogCountedThisMonth(
+/** Диалог уже есть в журнале (в любом месяце): его продолжение квоту не тратит. */
+export function dialogKnown(
   database: DatabaseSync,
   candidateId: string,
   conversationId: string,
-  now: string,
 ): boolean {
   return (
     database
       .prepare(
-        'SELECT 1 FROM consultation_usage_events WHERE candidate_id = ? AND period_started_at = ? AND conversation_id = ? LIMIT 1',
+        'SELECT 1 FROM consultation_usage_events WHERE candidate_id = ? AND conversation_id = ? LIMIT 1',
       )
-      .get(candidateId, calendarMonthPeriod(now).startedAt, conversationId) !== undefined
+      .get(candidateId, conversationId) !== undefined
   );
 }
 

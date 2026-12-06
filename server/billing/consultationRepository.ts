@@ -7,7 +7,7 @@ import {
   countTurnsInMonth,
   countServiceTurnsInMonth,
   countTurnsToday,
-  dialogCountedThisMonth,
+  dialogKnown,
   dialogsLimitOf,
   monthlyTurnFuse,
   nextPlanOf,
@@ -97,22 +97,26 @@ export class ConsultationRepository {
    * Резерв места под диалоги, которые уже идут, но ещё не записаны в журнал (гонка параллельных новых
    * диалогов): ходы в работе, чей диалог в этом месяце не посчитан, по одному на диалог.
    */
-  private pendingNewDialogs(candidateId: string, idempotencyKey: string, now: string): number {
+  private pendingNewDialogs(
+    candidateId: string,
+    idempotencyKey: string,
+    ownConversationId: string | null,
+    now: string,
+  ): number {
+    // Только ходы с диалогом: у служебных ходов привязки к диалогу нет, места они не держат.
     const rows = this.database
       .prepare(
-        `SELECT COALESCE(c.conversation_id, t.idempotency_key) AS dialog
+        `SELECT DISTINCT c.conversation_id AS dialog
          FROM turns t
-         LEFT JOIN consultant_conversation_turns c
+         JOIN consultant_conversation_turns c
            ON c.candidate_id = t.candidate_id AND c.idempotency_key = t.idempotency_key
          WHERE t.candidate_id = ? AND t.status = 'pending' AND t.idempotency_key != ? AND t.updated_at >= ?`,
       )
       .all(candidateId, idempotencyKey, this.pendingSince(now)) as Array<{ dialog: string }>;
-    const dialogs = new Set(rows.map((row) => row.dialog));
-    let fresh = 0;
-    for (const dialog of dialogs) {
-      if (!dialogCountedThisMonth(this.database, candidateId, dialog, now)) fresh += 1;
-    }
-    return fresh;
+    return rows.filter(
+      (row) =>
+        row.dialog !== ownConversationId && !dialogKnown(this.database, candidateId, row.dialog),
+    ).length;
   }
 
   /** Служебный ход приходит от клиента и диалога не открывает: у него свой месячный потолок. */
@@ -155,11 +159,16 @@ export class ConsultationRepository {
     if (target.service) return this.serviceGate(candidateId, account.plan, now, dialogTurnCeiling);
     const limit = dialogsLimitOf(account.plan);
     const used = countDialogsInMonth(this.database, candidateId, now);
-    const reserved = this.pendingNewDialogs(candidateId, idempotencyKey, now);
+    const reserved = this.pendingNewDialogs(
+      candidateId,
+      idempotencyKey,
+      target.conversationId,
+      now,
+    );
     const counted =
       target.conversationId !== null &&
       !target.opensNew &&
-      dialogCountedThisMonth(this.database, candidateId, target.conversationId, now);
+      dialogKnown(this.database, candidateId, target.conversationId);
     if (!counted && limit !== null && used + reserved >= limit) {
       const state = consultationState(account.plan, used, 0, dialogTurnCeiling, now);
       return { kind: 'dialogs_exhausted', state, upgradePlan: nextPlanOf(account.plan) };

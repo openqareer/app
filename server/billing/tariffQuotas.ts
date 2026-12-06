@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { writeWithBusyRetry } from './busyRetry';
 
 /**
  * B579 (решение владельца 28.10): месячные квоты тарифов — рычаг перехода между
@@ -19,9 +20,14 @@ export type QuotaKey = (typeof QUOTA_KEYS)[number];
 const PLAN_ORDER: readonly QuotaPlanId[] = ['free', 'basic', 'pro', 'max'];
 
 /**
- * 0 — квоты на тарифе нет, `null` — без лимита. coach_turns без числа: консультация считается диалогами (consultationDialogs.ts). Автоотклики — часть откликов с резюме и письмом.
- * 03.12 (решение владельца, спека tariff-grid; значения совпадают с PR 1486): отклики 2 / 30 / 150 /
- * без лимита, тренировки 0 / 3 / 15 / без лимита. У Max квоты не ведутся (`unlimited`), `null` — без лимита. Решение владельца 06.12 (сетка лендинга): LinkedIn и автоотклики только на Max, у Pro 0. Остальные поля лестницы (роли, расчёты подбора) — в tariffLadder.ts.
+ * Месячные квоты по тарифам. 0 — квоты на тарифе нет, `null` — без лимита.
+ *
+ * Сетка лендинга (решение владельца 03.12 и 06.12; значения отклика и тренировок совпадают с PR 1486):
+ * отклики 2 / 30 / 150 / без лимита, тренировки 0 / 3 / 15 / без лимита, LinkedIn и автоотклики только
+ * на Max (у Pro 0). Автоотклики — часть откликов с резюме и письмом.
+ *
+ * У Max квоты не ведутся (`unlimited`). `coach_turns` без числа: консультация считается диалогами
+ * (consultationDialogs.ts). Роли подбора и расчёты подбора лежат в tariffLadder.ts.
  */
 export const TARIFF_QUOTAS: Readonly<
   Record<QuotaPlanId, Readonly<Record<QuotaKey, number | null>>>
@@ -59,7 +65,7 @@ export const TARIFF_QUOTAS: Readonly<
 export const QUOTA_LABELS: Readonly<Record<QuotaKey, string>> = {
   applications: 'Отклики с резюме и письмом',
   auto_applications: 'Автоотклики',
-  coach_turns: 'Ходы ИИ-консультанта',
+  coach_turns: 'Диалоги консультанта',
   interview_trainings: 'Тренировки интервью',
   linkedin_drafts: 'Черновики LinkedIn',
 };
@@ -252,16 +258,18 @@ function consumeInTransaction(
   };
 }
 
-/** Возвращает единицу, если работа не состоялась (модель не ответила). */
+/** Возвращает единицу, если работа не состоялась (модель не ответила); `false` — база занята, единица не вернулась. */
 export function releaseQuotaUnit(
   database: DatabaseSync,
   candidateId: string,
   key: QuotaKey,
   unitKey: string,
-): void {
-  database
-    .prepare('DELETE FROM billing_quota_events WHERE candidate_id = ? AND quota_key = ? AND unit_key = ?')
-    .run(candidateId, key, unitKey);
+): boolean {
+  return writeWithBusyRetry(() => {
+    database
+      .prepare('DELETE FROM billing_quota_events WHERE candidate_id = ? AND quota_key = ? AND unit_key = ?')
+      .run(candidateId, key, unitKey);
+  });
 }
 
 function insertQuotaEvent(

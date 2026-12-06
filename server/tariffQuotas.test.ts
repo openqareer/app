@@ -232,41 +232,123 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     });
   });
 
-  it('служебные ходы от клиента (isService) диалоговую квоту не обходят: у них свой месячный потолок', async () => {
-    const { app, headers, databasePath } = await createQuotaApp('quota.candidate', successProvider, {}, 5);
+  it('флаг isService от клиента служебности не создаёт: вне подсказки требования вакансии ход считается диалогом', async () => {
+    const { app, headers, databasePath } = await createQuotaApp();
     seedDialogs(databasePath, 3);
-    const service = () =>
-      app.inject({
-        method: 'POST',
-        url: '/api/v1/coach/turn',
-        headers: { ...headers, 'idempotency-key': randomUUID() },
-        payload: { messageId: randomUUID(), content: 'Служебный ход', isService: true },
-      });
-    for (let index = 0; index < 5; index += 1) expect((await service()).statusCode).toBe(200);
-    expect((await service()).statusCode).toBe(429);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/coach/turn',
+      headers: { ...headers, 'idempotency-key': randomUUID() },
+      payload: { messageId: randomUUID(), content: 'Обход', isService: true },
+    });
+    expect(response.statusCode).toBe(402);
+    expect(response.json().error.code).toBe('consultation_dialogs_exhausted');
   });
 
-  it('параллельные новые диалоги резервируют место: ход в работе держит одну из трёх квот', async () => {
+  it('параллельные новые диалоги резервируют место; служебные и свой же диалог — нет', async () => {
     const { turn, databasePath } = await createQuotaApp();
     seedDialogs(databasePath, 2);
     const candidateId = withDatabase(databasePath, (database) =>
       (database.prepare('SELECT candidate_id FROM users').get() as { candidate_id: string }).candidate_id);
     const now = new Date().toISOString();
-    withDatabase(databasePath, (database) => {
-      database.exec('PRAGMA foreign_keys = OFF');
-      database
-        .prepare(
-          `INSERT INTO turns (candidate_id, idempotency_key, conversation_id, user_message_id, phase, status, created_at, updated_at)
-           VALUES (?, 'inflight', 'c', 'm-inflight', 'discovery', 'pending', ?, ?)`,
-        )
-        .run(candidateId, now, now);
-    });
-    const refused = await turn();
-    expect(refused.statusCode).toBe(402);
+    const insertPending = (key: string, conversationId: string | null) =>
+      withDatabase(databasePath, (database) => {
+        database.exec('PRAGMA foreign_keys = OFF');
+        database
+          .prepare(
+            `INSERT INTO turns (candidate_id, idempotency_key, conversation_id, user_message_id, phase, status, created_at, updated_at)
+             VALUES (?, ?, 'c', ?, 'discovery', 'pending', ?, ?)`,
+          )
+          .run(candidateId, key, `m-${key}`, now, now);
+        if (conversationId) {
+          database
+            .prepare('INSERT INTO consultant_conversation_turns (candidate_id, idempotency_key, conversation_id) VALUES (?, ?, ?)')
+            .run(candidateId, key, conversationId);
+        }
+      });
+    // Служебный ход без привязки к диалогу места не держит.
+    insertPending('service-inflight', null);
+    expect((await turn()).statusCode).toBe(200);
+    withDatabase(databasePath, (database) =>
+      database.exec(
+        'PRAGMA foreign_keys = OFF; DELETE FROM turns; DELETE FROM messages; DELETE FROM consultant_conversation_turns; DELETE FROM consultant_conversations; DELETE FROM consultation_usage_events;',
+      ),
+    );
+    seedDialogs(databasePath, 2);
+    // Параллельный новый диалог держит третье место: второй новый диалог получает отказ.
+    insertPending('other-dialog', 'dialog-parallel');
+    expect((await turn()).statusCode).toBe(402);
     withDatabase(databasePath, (database) =>
       database.exec("UPDATE turns SET updated_at = '2000-01-01T00:00:00.000Z'"),
     );
     expect((await turn()).statusCode).toBe(200);
+  });
+
+  it('открытый диалог, начатый в прошлом месяце, дописывается при исчерпанной квоте этого месяца', async () => {
+    const { turn, app, headers, databasePath } = await createQuotaApp();
+    expect((await turn()).statusCode).toBe(200);
+    withDatabase(databasePath, (database) =>
+      database.exec("UPDATE consultation_usage_events SET period_started_at = '2000-01-01T00:00:00.000Z', created_at = '2000-01-01T00:00:00.000Z'"),
+    );
+    seedDialogs(databasePath, 3);
+    expect((await turn()).statusCode).toBe(200);
+    const data = (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing/quotas', headers })).json().data;
+    expect(data.consultation.dialogsUsed).toBe(3);
+  });
+
+  it('повтор ключа после удаления диалога открывает новый диалог и считается: dialogsUsed 2', async () => {
+    const { turn, app, headers, databasePath } = await createQuotaApp();
+    const key = randomUUID();
+    const messageId = randomUUID();
+    expect((await turn(key, messageId)).statusCode).toBe(200);
+    withDatabase(databasePath, (database) =>
+      database.exec(
+        'PRAGMA foreign_keys = OFF; DELETE FROM turns; DELETE FROM messages; DELETE FROM consultant_conversation_turns; DELETE FROM consultant_conversations;',
+      ),
+    );
+    expect((await turn(key, messageId)).statusCode).toBe(200);
+    const data = (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing/quotas', headers })).json().data;
+    expect(data.consultation.dialogsUsed).toBe(2);
+  });
+
+  it('Pro: LinkedIn закрыт (стратегия постов) — 402 max_plan_required с upgradePlan max; Max проходит ворота', async () => {
+    const pro = await createQuotaApp();
+    activateBasic(pro.databasePath);
+    withDatabase(pro.databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'pro'"));
+    const post = (ctx: Awaited<ReturnType<typeof createQuotaApp>>) =>
+      ctx.app.inject({
+        method: 'PUT',
+        url: '/api/v1/candidate/linkedin/strategy',
+        headers: ctx.headers,
+        payload: {},
+      });
+    const denied = await post(pro);
+    expect(denied.statusCode).toBe(402);
+    expect(denied.json().error).toMatchObject({ code: 'max_plan_required', details: { upgradePlan: 'max' } });
+    const max = await createQuotaApp();
+    activateBasic(max.databasePath);
+    withDatabase(max.databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'max'"));
+    expect((await post(max)).json().error?.code).not.toBe('max_plan_required');
+  });
+
+  it('ход, упавший на модели, и повтор того же ключа: диалог считается один раз после успеха', async () => {
+    let failOnce = true;
+    const flaky: CoachProvider = {
+      async createTurn(input, key) {
+        if (failOnce) {
+          failOnce = false;
+          throw new Error('provider down');
+        }
+        return successProvider.createTurn(input, key);
+      },
+    };
+    const { turn, app, headers } = await createQuotaApp('quota.candidate', flaky);
+    const key = randomUUID();
+    const messageId = randomUUID();
+    expect((await turn(key, messageId)).statusCode).toBeGreaterThanOrEqual(500);
+    expect((await turn(key, messageId)).statusCode).toBe(200);
+    const data = (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing/quotas', headers })).json().data;
+    expect(data.consultation.dialogsUsed).toBe(1);
   });
 
   it('суточный потолок 100 ходов действует на любом тарифе: 429 и запись в журнал защиты', async () => {
@@ -321,7 +403,7 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     seedDialogs(demo.databasePath, 3);
     expect((await demo.turn()).statusCode).toBe(200);
     const summary = await demo.app.inject({ method: 'GET', url: '/api/v1/candidate/billing/quotas', headers: demo.headers });
-    expect(summary.json().data).toMatchObject({ plan: 'free', unlimited: true });
+    expect(summary.json().data).toMatchObject({ plan: 'free', unlimited: true, consultation: null });
     withDatabase(demo.databasePath, (database) => {
       expect(database.prepare('SELECT is_test FROM users').get()).toEqual({ is_test: 0 });
     });
