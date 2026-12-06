@@ -92,6 +92,20 @@ function Counts({ items }: { readonly items: readonly FootprintRiskItem[] }) {
   );
 }
 
+/** Находки на 390 — своей карточкой под обзором. */
+function MobileFindings({ data, reload }: ViewProps) {
+  const { items } = data.summary;
+  if (items.length === 0) return null;
+  return (
+    <section className="mod" aria-labelledby="fp-m-finds">
+      <h3 className="mod-title" id="fp-m-finds">
+        Находки
+      </h3>
+      <FindingList items={items} showLevel onChanged={reload} />
+    </section>
+  );
+}
+
 function SummaryLead({ data, reload }: ViewProps) {
   const { summary } = data;
   const mobile = useIsMobile();
@@ -112,8 +126,8 @@ function SummaryLead({ data, reload }: ViewProps) {
           </Link>
         </div>
       ) : null}
-      <Categories summary={summary} />
-      {summary.items.length > 0 ? (
+      {mobile ? null : <Categories summary={summary} />}
+      {!mobile && summary.items.length > 0 ? (
         <>
           <h3 className="pf-sub">Находки</h3>
           <FindingList items={summary.items} showLevel onChanged={reload} />
@@ -221,13 +235,20 @@ function ConsentModule({ data, reload }: ViewProps) {
 
 /** P2: сводка следа, находки, проверки и согласие. */
 export function SummaryView({ node, data, reload }: ViewProps & { readonly node: B640Node }) {
+  const mobile = useIsMobile();
   return (
     <div className="page two" {...pageAttrs(node)}>
       <div className="col">
         <SummaryLead data={data} reload={reload} />
+        {mobile ? <MobileFindings data={data} reload={reload} /> : null}
       </div>
       <div className="col">
         <ChecksModule data={data} reload={reload} />
+        {mobile && data.summary.categories.some((category) => category.count > 0) ? (
+          <section className="mod">
+            <Categories summary={data.summary} />
+          </section>
+        ) : null}
         <ConsentModule data={data} reload={reload} />
       </div>
     </div>

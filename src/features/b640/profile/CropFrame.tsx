@@ -7,6 +7,28 @@ interface Props {
   readonly onChange: (view: CropView) => void;
 }
 
+function Zoom({
+  value,
+  onChange,
+}: {
+  readonly value: number;
+  readonly onChange: (zoom: number) => void;
+}) {
+  return (
+    <label className="ph-m-zoom">
+      Масштаб
+      <input
+        type="range"
+        min={1}
+        max={CROP_MAX_ZOOM}
+        step={0.05}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
+  );
+}
+
 /** Кадр фото на 390: фото двигают пальцем, масштаб — ползунком, виден круг. */
 export function CropFrame({ src, view, onChange }: Props) {
   const [size, setSize] = useState({ width: 1, height: 1 });
@@ -56,19 +78,7 @@ export function CropFrame({ src, view, onChange }: Props) {
         />
         <span className="ph-m-circle" aria-hidden="true" />
       </div>
-      <label className="ph-m-zoom">
-        Масштаб
-        <input
-          type="range"
-          min={1}
-          max={CROP_MAX_ZOOM}
-          step={0.05}
-          value={view.zoom}
-          onChange={(event) =>
-            onChange(clampCrop(size, { ...view, zoom: Number(event.target.value) }))
-          }
-        />
-      </label>
+      <Zoom value={view.zoom} onChange={(zoom) => onChange(clampCrop(size, { ...view, zoom }))} />
     </>
   );
 }

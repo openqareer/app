@@ -242,12 +242,15 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
     toast.show({ text });
     onClose();
   });
+  // 390, фото ещё нет (макет profile#foto): только «Загрузить фото» и крестик.
+  const mobile = useIsMobile();
+  const bare = mobile && ready !== null && !ready.photoMediaId && !draft.changed;
   return (
     <Dialog
       open
       title="Фото профиля"
       onClose={onClose}
-      footer={ready ? <Footer draft={draft} onClose={onClose} /> : undefined}
+      footer={ready && !bare ? <Footer draft={draft} onClose={onClose} /> : undefined}
     >
       {photo.state === 'loading' ? <BlockSkeleton label="Загружаем фото" /> : null}
       {photo.state === 'error' ? (

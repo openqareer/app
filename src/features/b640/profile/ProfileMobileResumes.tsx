@@ -84,10 +84,10 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
           chevron={!hh}
         />
         <Cell
-          to={buildNodePath('p04')}
+          to={buildNodePath(view.reader ? 'p06' : 'p04')}
           title="Файл резюме"
           value={view.reader ? 'прочитан' : null}
-          chevron={!view.reader}
+          label={view.reader ? 'Файл резюме прочитан: как мы прочитали' : undefined}
         />
         <Cell
           to={buildNodePath('a03')}

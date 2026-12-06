@@ -165,6 +165,28 @@ function Filled({ view, draft, income, terms }: FilledProps) {
   );
 }
 
+function LoadState({ state, onRetry }: { readonly state: string; readonly onRetry: () => void }) {
+  if (state === 'loading') {
+    return (
+      <p className="ls-state col-wide" role="status">
+        <span>Загружаем профиль…</span>
+      </p>
+    );
+  }
+  if (state !== 'error') return null;
+  return (
+    <div className="c12-alert col-wide" role="alert">
+      <Icon name="warn" />
+      <div>
+        <p className="c12-alert-t">Профиль не загрузился</p>
+      </div>
+      <Button size="sm" icon="repeat" onClick={onRetry}>
+        Повторить
+      </Button>
+    </div>
+  );
+}
+
 /** s01 «Профиль»: шапка, статус, опыт и разделы-списки; справа условия, связи, вопросы и резюме. */
 export function ProfileScreen({ node }: { readonly node: B640Node }) {
   const profile = useLoad(loadProfile);
@@ -181,22 +203,7 @@ export function ProfileScreen({ node }: { readonly node: B640Node }) {
   const draft = profile.state === 'ready' ? profile.data.draft : null;
   return (
     <div className="page two" data-b640-node={node.code} data-b640-section={node.section}>
-      {profile.state === 'loading' ? (
-        <p className="ls-state col-wide" role="status">
-          <span>Загружаем профиль…</span>
-        </p>
-      ) : null}
-      {profile.state === 'error' ? (
-        <div className="c12-alert col-wide" role="alert">
-          <Icon name="warn" />
-          <div>
-            <p className="c12-alert-t">Профиль не загрузился</p>
-          </div>
-          <Button size="sm" icon="repeat" onClick={profile.retry}>
-            Повторить
-          </Button>
-        </div>
-      ) : null}
+      <LoadState state={profile.state} onRetry={reload} />
       {profile.state === 'ready' && mobile ? (
         <ProfileMobile
           view={profile.data}

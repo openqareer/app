@@ -75,6 +75,29 @@
       background: var(--career-bg-elevated);
     }
 
+    /* Форма правки: «Отменить» строкой над капсулой «Сохранить». */
+    div.b640 [data-b640-section='profile'] .actions.pf-mbar {
+      flex-direction: column-reverse;
+      gap: var(--career-space-1);
+      padding: 0 var(--career-space-3) var(--career-space-2);
+      border: 0;
+      background: transparent;
+    }
+    div.b640 [data-b640-section='profile'] .actions.pf-mbar .btn.is-primary {
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 50px;
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-md);
+    }
+    div.b640 [data-b640-section='profile'] .actions.pf-mbar .row-act {
+      justify-content: center;
+      inline-size: 100%;
+      margin: 0;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-bg-elevated);
+    }
+
     /* s02 «Статус поиска» (profile#status): карточка статуса, подпись и отметка справа. */
     .b640 [data-b640-node='s02'] .pick label {
       display: grid;
@@ -147,7 +170,31 @@
       color: var(--career-accent);
     }
 
+    .b640 [data-b640-node='p10'] .hx-head {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 [data-b640-node='p10'] .hx-head .lead-title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .b640 [data-b640-node='p10'] .hx-count {
+      margin: 0;
+    }
+
     /* p11 «Мои связи» (profile-links): компания — подзаголовок, человек и кнопка под ним. */
+    .b640 [data-b640-node='p11'] .ln-list > .ln-co {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+      background: none;
+    }
     .b640 [data-b640-node='p11'] .ln-co-t {
       margin-block: var(--career-space-2);
       font-size: var(--career-text-md);
@@ -229,6 +276,23 @@
       inline-size: 100%;
       min-block-size: var(--career-target-min);
       accent-color: var(--career-accent);
+    }
+    /* «Фото профиля» (profile#foto, #foto-kadr): лист во весь экран, кнопки столбиком. */
+    div.b640 .pf-dialog:has(.ph-m-empty, .ph-m-frame) {
+      block-size: 100%;
+      max-block-size: 100%;
+    }
+    div.b640 .pf-dialog:has(.ph-m-empty, .ph-m-frame) .pf-db {
+      align-content: start;
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .pf-df {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .pf-df > .btn {
+      flex: 0 0 auto;
+      justify-content: center;
+      min-block-size: 48px;
     }
   }
 }

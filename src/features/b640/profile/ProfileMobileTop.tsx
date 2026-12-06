@@ -105,6 +105,9 @@ export function SearchRoles({ terms }: { readonly terms: Load<ProfileTerms> }) {
           {terms.data.roles.map((role) => (
             <Cell key={role} to={buildNodePath('s09')} title={role} />
           ))}
+          {terms.data.roles.length === 0 ? (
+            <Cell to={buildNodePath('s09')} title="Условия поиска" />
+          ) : null}
           <Cell to={buildNodePath('s10')} title="Своя роль" icon="plus" chevron={false} />
         </ul>
       </MobileGroup>

@@ -19,7 +19,11 @@ interface Props {
 /** s01 на 390 (макет G8): обзор — личность, карточки и группы ячеек. */
 export function ProfileMobile({ view, status, income, terms }: Props) {
   const draft = view.draft;
-  if (!draft || draft.experience.length === 0) return <ProfileMobileEmpty />;
+  const noExperience = !draft || draft.experience.length === 0;
+  // Образование и навыки без мест работы не прячем: их видно и можно править.
+  if (!draft || (noExperience && !draft.education?.length && !draft.skills?.length)) {
+    return <ProfileMobileEmpty />;
+  }
   const noResults = draft.experience.some((entry) => entry.bulletMemoryIds.length === 0);
   return (
     <div className="pf-m">
@@ -27,7 +31,11 @@ export function ProfileMobile({ view, status, income, terms }: Props) {
       <ProfileTabsInline />
       <SearchRoles terms={terms} />
       {noResults ? <ResultsNudge /> : null}
-      <MobileExperience view={view} draft={draft} income={income} />
+      {noExperience ? (
+        <ProfileMobileEmpty />
+      ) : (
+        <MobileExperience view={view} draft={draft} income={income} />
+      )}
       <MobileSkills draft={draft} />
       <MobileResumes view={view} draft={draft} terms={terms} />
     </div>

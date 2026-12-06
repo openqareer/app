@@ -47,13 +47,15 @@ function TimelineJob({ job, years, first, gap, extra }: JobProps) {
           ) : null}
           {job.stack ? <p>{`Стек: ${job.stack}`}</p> : null}
           {extra}
-          <Link
-            className="pf-m-link"
-            to={job.editPath}
-            aria-label={`Изменить запись: ${job.employer || job.title}`}
-          >
-            Изменить
-          </Link>
+          <div>
+            <Link
+              className="pf-m-link"
+              to={job.editPath}
+              aria-label={`Изменить запись: ${job.employer || job.title}`}
+            >
+              Изменить
+            </Link>
+          </div>
         </div>
       </details>
     </li>

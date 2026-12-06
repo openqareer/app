@@ -79,6 +79,16 @@ function useRevokedPreview(preview: string | null): void {
   );
 }
 
+/** Готовое к показу фото или текст ошибки. */
+async function readPhoto(file: File): Promise<PhotoPending | string> {
+  try {
+    const blob = await preparePhoto(file);
+    return { kind: 'file', blob, preview: URL.createObjectURL(blob) };
+  } catch (reason) {
+    return messageOf(reason, 'Не удалось открыть фото.');
+  }
+}
+
 /**
  * p08 по макету — окно над «Профилем»: файл готовится и показывается сразу, а уходит на сервер
  * только по «Сохранить»; «Отмена» ничего не меняет. После сохранения профиль перечитывается.
@@ -106,12 +116,9 @@ export function usePhotoDraft(inResume: boolean | null, onSaved: (text: string) 
       return;
     }
     setWork({ step: 'reading' });
-    try {
-      const blob = await preparePhoto(file);
-      stage({ kind: 'file', blob, preview: URL.createObjectURL(blob) });
-    } catch (reason) {
-      setWork({ step: 'error', message: messageOf(reason, 'Не удалось открыть фото.') });
-    }
+    const read = await readPhoto(file);
+    if (typeof read === 'string') setWork({ step: 'error', message: read });
+    else stage(read);
   }
 
   /** Фото уходит первым; при ошибке настройки повтор отправит только её. */

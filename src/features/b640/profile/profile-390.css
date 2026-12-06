@@ -2,10 +2,24 @@
    карточки и группы ячеек. От 768 px не действует: разметка рисуется только на узком экране. */
 @layer b640.sections {
   @media (max-width: 767px) {
+    .b640 .page:has(> .pf-m, > .pf-m-empty) {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .b640 .pf-m {
       display: grid;
+      grid-column: 1 / -1;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--career-space-4);
+      min-inline-size: 0;
+    }
+    .b640 .pf-m > * {
+      min-inline-size: 0;
+    }
+    /* Вкладки оболочки с auto-полями растягиваются по своему содержимому и распирают экран. */
+    .b640 .pf-m > .pf-m-tabs {
+      inline-size: 100%;
+      margin-inline: 0;
+      padding-inline: 0;
     }
     /* Вкладки стоят под личностью, полоса оболочки на этом экране не нужна. */
     div.b640 #career-main:has(.pf-m) > .sec-tabs {
