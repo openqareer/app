@@ -80,7 +80,7 @@
       padding-inline: var(--career-space-2);
       border-color: transparent;
       background: none;
-      color: var(--career-accent-text, var(--career-accent));
+      color: var(--career-accent);
     }
 
     /* Название и компания под ним; формат работы рядом с городом. */
