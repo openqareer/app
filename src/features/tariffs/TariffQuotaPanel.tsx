@@ -4,6 +4,7 @@ import {
   consultationLeft,
   formatQuotaNumber,
   type TariffConsultation,
+  type TariffQuotaStatus,
   type TariffQuotaSummary,
 } from './tariffQuotaApi';
 import { useTariffQuotas } from './useTariffQuotas';
@@ -35,10 +36,20 @@ function ConsultationRow({ consultation }: { readonly consultation: TariffConsul
   );
 }
 
+/** Автоотклики ещё не запущены: на Max вместо остатка — «скоро», как на лендинге. */
+function quotaValue(quota: TariffQuotaStatus): string {
+  if (quota.key === 'auto_applications') return 'скоро';
+  if (quota.limit === null || quota.remaining === null) return 'без лимита';
+  return `${formatQuotaNumber(quota.remaining)} из ${formatQuotaNumber(quota.limit)}`;
+}
+
 export function TariffQuotaList({ summary }: { readonly summary: TariffQuotaSummary }) {
   // Консультант считается диалогами: счётчик ходов не показываем, строку даёт `consultation`.
   const available = summary.quotas.filter(
-    (quota) => quota.key !== 'coach_turns' && (quota.limit === null || quota.limit > 0),
+    (quota) =>
+      quota.key !== 'coach_turns' &&
+      (quota.key !== 'auto_applications' || summary.plan === 'max') &&
+      (quota.limit === null || quota.limit > 0),
   );
   const consultation = summary.consultation ?? null;
   const resetsOn = summary.period ? DATE_FORMAT.format(new Date(summary.period.endsAt)) : null;
@@ -59,9 +70,7 @@ export function TariffQuotaList({ summary }: { readonly summary: TariffQuotaSumm
           >
             <span className="career-quota-label">{quota.label}</span>
             <span className="career-quota-value">
-              {quota.limit === null || quota.remaining === null
-                ? 'без лимита'
-                : `${formatQuotaNumber(quota.remaining)} из ${formatQuotaNumber(quota.limit)}`}
+              {quotaValue(quota)}
             </span>
           </li>
         ))}

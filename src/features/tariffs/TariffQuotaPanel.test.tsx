@@ -72,6 +72,20 @@ describe('остаток квот тарифа (B579)', () => {
     expect(html).not.toContain('Тренировки интервью');
   });
 
+  it('автоотклики видны только на Max и помечены «скоро»', () => {
+    const quotas = freeSummary.quotas.map((quota) =>
+      quota.key === 'auto_applications' ? { ...quota, limit: null, remaining: null } : quota,
+    );
+    const pro = renderToStaticMarkup(
+      <TariffQuotaList summary={{ ...freeSummary, plan: 'pro', quotas }} />,
+    );
+    expect(pro).not.toContain('Автоотклики');
+    const max = renderToStaticMarkup(
+      <TariffQuotaList summary={{ ...freeSummary, plan: 'max', quotas }} />,
+    );
+    expect(max).toContain('Автоотклики</span><span class="career-quota-value">скоро');
+  });
+
   it('строка у места траты называет остаток или тариф, где квоты больше', () => {
     const [applications, , coach] = freeSummary.quotas;
     expect(quotaNoteText(applications!)).toBe(
