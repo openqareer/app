@@ -51,7 +51,7 @@ export class CandidateAutomationDispatch {
   private readonly executor?: DispatchExecutor;
   private readonly random: () => number;
   private readonly alreadySent: AlreadySent;
-  private readonly automaticAllowed: (candidateId: string) => boolean;
+  private readonly automaticAllowed: (candidateId: string, now: Date) => boolean;
 
   constructor(options: {
     readonly repository: SqliteCandidateAutomationRepository;
@@ -59,7 +59,7 @@ export class CandidateAutomationDispatch {
     readonly random?: () => number;
     readonly alreadySent: AlreadySent;
     /** Автоотправка только на Max: пока тариф не Max, элементы с автоодобрением не уходят. */
-    readonly automaticAllowed?: (candidateId: string) => boolean;
+    readonly automaticAllowed?: (candidateId: string, now: Date) => boolean;
   }) {
     this.repository = options.repository;
     this.executor = options.executor;
@@ -121,7 +121,7 @@ export class CandidateAutomationDispatch {
   ): Promise<CandidateAutomationDispatchResult> {
     const item = this.repository.getNextApprovedQueueItem(candidateId);
     if (!item) return { candidateId, status: 'idle' };
-    if (item.payload.approvalType === 'automatic_consent' && !this.automaticAllowed(candidateId))
+    if (item.payload.approvalType === 'automatic_consent' && !this.automaticAllowed(candidateId, now))
       return this.prepared(candidateId, now, item.id);
     if (!matchesCurrentRules(this.repository, candidateId, item))
       return this.prepared(candidateId, now, item.id);
@@ -284,7 +284,7 @@ export class CandidateAutomationDispatch {
     const settings = this.repository.getSettings(candidateId);
     const runtime = this.repository.schedulerRepository.getRuntime(candidateId);
     const item = this.repository.getQueueItem(candidateId, queueItemId);
-    if (item?.payload.approvalType === 'automatic_consent' && !this.automaticAllowed(candidateId)) return false;
+    if (item?.payload.approvalType === 'automatic_consent' && !this.automaticAllowed(candidateId, now)) return false;
     return settings.enabled && settings.mode === 'approval_required' &&
       hasAutomationConsent(this.repository, candidateId) && !isPaused(settings.pausedUntil, now) &&
       !runtime.emergencyPaused && item?.status === 'approved' && !this.alreadySent(candidateId, item);
