@@ -85,6 +85,7 @@ function registerRhythm(app: FastifyInstance, deps: RouteDeps, repo: LinkedinQue
   app.put(`${BASE}/rhythm`, WRITE_LIMIT, async (request, reply) => {
     const ctx = context(deps, repo, request, reply);
     if (!ctx) return reply;
+    if (!requireLinkedinPlan(deps, request, reply, ctx.candidateId)) return reply;
     const parsed = rhythmSchema.safeParse(request.body);
     if (!parsed.success) return bad(request, reply, 'invalid_rhythm', 'Проверьте ритм: посты в неделю, дни, время и пояс.');
     const days = LINKEDIN_RHYTHM_DAYS.filter((day) => parsed.data.days.includes(day));

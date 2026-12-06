@@ -52,6 +52,7 @@ async function createQuotaApp(
     seedAccounts: [],
     billingEnforcement: true,
     coachDialogTurnCeiling,
+    cabinetB640Usernames: [username],
   };
   // Сеянные аккаунты — тестовые (без квот); кандидат приёмки квот — обычный.
   withDatabase(databasePath, (database) => database.exec('UPDATE users SET is_test = 0'));
@@ -329,6 +330,21 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     activateBasic(max.databasePath);
     withDatabase(max.databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'max'"));
     expect((await post(max)).json().error?.code).not.toBe('max_plan_required');
+  });
+
+  it.each([
+    ['PUT', '/api/v1/candidate/linkedin/strategy', {}],
+    ['POST', '/api/v1/candidate/b640/linkedin/queue', { draftId: 'absent' }],
+    ['PUT', '/api/v1/candidate/b640/linkedin/rhythm', {}],
+    ['POST', '/api/v1/candidate/b640/linkedin/feed-posts/approve', { draftIds: ['absent'] }],
+    ['POST', '/api/v1/candidate/b640/linkedin/profile/offers/headline/variant', {}],
+  ] as const)('Pro на входе LinkedIn %s %s получает 402 max_plan_required', async (method, url, payload) => {
+    const { app, headers, databasePath } = await createQuotaApp();
+    activateBasic(databasePath);
+    withDatabase(databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'pro'"));
+    const response = await app.inject({ method, url, headers, payload });
+    expect(response.statusCode).toBe(402);
+    expect(response.json().error).toMatchObject({ code: 'max_plan_required', details: { upgradePlan: 'max' } });
   });
 
   it('ход, упавший на модели, и повтор того же ключа: диалог считается один раз после успеха', async () => {

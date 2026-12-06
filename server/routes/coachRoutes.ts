@@ -1,4 +1,5 @@
 import { refreshDialogSummary } from './coachDialogSummaryRefresh';
+import { isRequirementPrompt } from '../../shared/vacancyRequirementPrompt';
 import { guardRoleRejection } from './campaignRoleGuard';
 import { withoutWriteClaims } from '../domain/factCorrection';
 import { withoutWishRequest } from '../domain/resumeEditReply';
@@ -483,9 +484,16 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   return withConsultationMeta(deps, candidate.id, outcome);
 };
 
-/** Служебный ход без диалога: только подсказка требования вакансии в редакторе резюме (раздел «Вакансии»). */
-function isServiceTurn(body: { readonly stage?: string; readonly subject?: { readonly kind: string } }): boolean {
-  return body.stage === 'vacancies' && body.subject?.kind === 'vacancy';
+/**
+ * Служебный ход без диалога: только подсказка требования вакансии из редактора резюме — раздел «Вакансии»,
+ * предмет «вакансия» и сообщение строго по серверному шаблону (свободный текст служебным не станет).
+ */
+function isServiceTurn(body: {
+  readonly stage?: string;
+  readonly subject?: { readonly kind: string };
+  readonly content: string;
+}): boolean {
+  return body.stage === 'vacancies' && body.subject?.kind === 'vacancy' && isRequirementPrompt(body.content);
 }
 
 /** Обсуждение шага плана адаптации: длина вопроса и раздел дневника. */
