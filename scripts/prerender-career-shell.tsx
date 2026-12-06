@@ -6,11 +6,6 @@ import type { Manifest } from 'vite';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AdminConsole } from '../src/features/admin/AdminConsole';
-import {
-  CountryFitPage,
-  COUNTRY_FIT_TITLE,
-  COUNTRY_FIT_DESCRIPTION,
-} from '../src/features/site/CountryFitPage';
 import { ResumeBuilderPage } from '../src/features/site/resumeBuilder/ResumeBuilderPage';
 import {
   RESUME_BUILDER_DESCRIPTION,
@@ -45,6 +40,7 @@ import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
 import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/LegalDocumentPage';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
+import { publicPages } from '../shared/publicPages';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
 import { interviewSitemapUrls } from '../server/seo/sitemapXml';
 import {
@@ -147,24 +143,23 @@ function escapeHtml(value: string): string {
 
 /** Every public URL this release publishes, newest documents included. */
 export function buildSitemap(): string {
+  // Одна дата на страницу, из одного источника: shared/publicPages.ts.
+  const dates = new Map(publicPages().map((page) => [page.path, page.updatedAt]));
+  const dated = (path: string, fallback?: string) => ({
+    loc: `${SITE_ORIGIN}${path}`,
+    lastmod: dates.get(path) ?? fallback,
+  });
   const urls = [
-    { loc: `${SITE_ORIGIN}/`, lastmod: undefined as string | undefined },
-    ...HELP_PAGES.map((page) => ({
-      loc: `${SITE_ORIGIN}${page.path}`,
-      lastmod: undefined as string | undefined,
-    })),
-    { loc: `${SITE_ORIGIN}/tools/country-fit`, lastmod: '2026-10-23' },
-    { loc: `${SITE_ORIGIN}${RESUME_BUILDER_PATH}`, lastmod: RESUME_BUILDER_PUBLISHED_AT },
+    dated('/'),
+    ...HELP_PAGES.map((page) => dated(page.path)),
+    dated(RESUME_BUILDER_PATH, RESUME_BUILDER_PUBLISHED_AT),
     ...interviewSitemapUrls().map((row) => ({
       loc: `${SITE_ORIGIN}${row.path}`,
       lastmod: row.lastmod as string | undefined,
     })),
-    { loc: `${SITE_ORIGIN}/tools/relocation`, lastmod: '2026-10-27' },
-    { loc: `${SITE_ORIGIN}/tools/salary-calculator`, lastmod: '2026-10-27' },
-    ...LEGAL_DOCS.map((doc) => ({
-      loc: `${SITE_ORIGIN}${legalPath(doc.slug)}`,
-      lastmod: LEGAL_PACK_PUBLISHED_AT,
-    })),
+    dated('/tools/relocation'),
+    dated('/tools/salary-calculator'),
+    ...LEGAL_DOCS.map((doc) => dated(legalPath(doc.slug), LEGAL_PACK_PUBLISHED_AT)),
   ];
   const body = urls
     .map(
@@ -213,9 +208,6 @@ function bootstrapRoot(markup: string, options: { inert?: boolean } = {}): strin
   );
 }
 
-/** 13 countries render twice as radio choices (target and comparison). */
-const COUNTRY_FIT_DOCUMENT_BUDGET = 24_000;
-
 /** The existing favicon is the same measured brand geometry as BrandMark. */
 export function compactCountryFitDocument(document: string): string {
   return document
@@ -227,27 +219,45 @@ export function compactCountryFitDocument(document: string): string {
     .replace(/\n[ \t]*/gu, '');
 }
 
-async function writeCountryFitPage(html: string, distDirectory: string): Promise<void> {
-  const document = compactCountryFitDocument(
-    deferEntryScript(
-      pageHead(html, {
-        path: '/tools/country-fit',
-        title: COUNTRY_FIT_TITLE,
-        description: COUNTRY_FIT_DESCRIPTION,
-        shareDescription:
-          'Налоги и чистая зарплата за 2026 год в 13 странах. Расчёт со своими расходами.',
-      }),
-    ).replace(
-      EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<CountryFitPage onNavigate={() => {}} />)),
-    ),
-  );
-  if (Buffer.byteLength(document) > COUNTRY_FIT_DOCUMENT_BUDGET) {
-    throw new Error(
-      `Country Fit document ${Buffer.byteLength(document)} exceeds the ${COUNTRY_FIT_DOCUMENT_BUDGET}-byte route budget`,
-    );
+function toolStructuredData(options: {
+  readonly path: string;
+  readonly name: string;
+  readonly description: string;
+  readonly applicationCategory: string;
+  readonly faq?: ReadonlyArray<readonly [string, string]>;
+}): string {
+  const url = `${SITE_ORIGIN}${options.path}`;
+  const nodes: Array<Record<string, unknown>> = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'openqareer', item: `${SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: options.name, item: url },
+      ],
+    },
+    {
+      '@type': 'WebApplication',
+      name: options.name,
+      url,
+      description: options.description,
+      applicationCategory: options.applicationCategory,
+      operatingSystem: 'Web',
+      inLanguage: 'ru-RU',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
+    },
+  ];
+  if (options.faq && options.faq.length > 0) {
+    nodes.push({
+      '@type': 'FAQPage',
+      mainEntity: options.faq.map(([q, a]) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a },
+      })),
+    });
   }
-  await writeFile(`${distDirectory}/country-fit.html`, document);
+  const graph = { '@context': 'https://schema.org', '@graph': nodes };
+  return `<script type="application/ld+json">${JSON.stringify(graph).replace(/</gu, '\\u003c')}</script>`;
 }
 
 /** B567: the builder renders its sample resume and copy before the bundle loads. */
@@ -258,6 +268,12 @@ async function writeResumeBuilderPage(
   distDirectory: string,
   styles: string,
 ): Promise<void> {
+  const structured = toolStructuredData({
+    path: RESUME_BUILDER_PATH,
+    name: 'Конструктор резюме онлайн с образцом и проверкой на ATS',
+    description: RESUME_BUILDER_DESCRIPTION,
+    applicationCategory: 'BusinessApplication',
+  });
   const document = compactCountryFitDocument(
     deferEntryScript(
       withPageStyles(
@@ -265,14 +281,17 @@ async function writeResumeBuilderPage(
           path: RESUME_BUILDER_PATH,
           title: RESUME_BUILDER_TITLE,
           description: RESUME_BUILDER_DESCRIPTION,
-          shareDescription: 'Резюме по шагам с подсказками и проверкой на ATS. PDF и DOCX.',
+          shareDescription:
+            'Составьте резюме онлайн по образцу, с подсказками и проверкой на ATS. PDF и DOCX.',
         }),
         styles,
       ),
-    ).replace(
-      EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<ResumeBuilderPage onNavigate={() => {}} />)),
-    ),
+    )
+      .replace('</head>', () => `${structured}</head>`)
+      .replace(
+        EMPTY_ROOT,
+        bootstrapRoot(renderToStaticMarkup(<ResumeBuilderPage onNavigate={() => {}} />)),
+      ),
   );
   if (Buffer.byteLength(document) > RESUME_BUILDER_DOCUMENT_BUDGET) {
     throw new Error(
@@ -288,6 +307,12 @@ async function writeRelocationPage(
   distDirectory: string,
   styles: string,
 ): Promise<void> {
+  const structured = toolStructuredData({
+    path: '/tools/relocation',
+    name: 'Работа за границей и релокация: оценка путей переезда',
+    description: RELOCATION_DESCRIPTION,
+    applicationCategory: 'BusinessApplication',
+  });
   const document = compactCountryFitDocument(
     deferEntryScript(
       withPageStyles(
@@ -296,14 +321,16 @@ async function writeRelocationPage(
           title: RELOCATION_TITLE,
           description: RELOCATION_DESCRIPTION,
           shareDescription:
-            'Пути переезда по работе в выбранные страны с официальными порогами 2026 года.',
+            'Работа за границей и релокация. Пути переезда в выбранные страны с официальными порогами 2026 года.',
         }),
         styles,
       ),
-    ).replace(
-      EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<RelocationPage onNavigate={() => {}} />)),
-    ),
+    )
+      .replace('</head>', () => `${structured}</head>`)
+      .replace(
+        EMPTY_ROOT,
+        bootstrapRoot(renderToStaticMarkup(<RelocationPage onNavigate={() => {}} />)),
+      ),
   );
   await writeFile(`${distDirectory}/relocation.html`, document);
 }
@@ -335,7 +362,6 @@ async function writeToolPages(
   distDirectory: string,
   manifest?: Manifest,
 ): Promise<void> {
-  await writeCountryFitPage(html, distDirectory);
   await writeRelocationPage(html, distDirectory, pageAssets(manifest, 'relocationRoute'));
   await writeSalaryCalculatorPage(
     html,
@@ -356,7 +382,9 @@ async function writeHelpPages(
     `${distDirectory}/faq.html`,
     deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[0]), docStyles)).replace(
       EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<FaqPage onNavigate={() => {}} />)),
+      bootstrapRoot(
+        renderToStaticMarkup(<FaqPage onNavigate={() => {}} stats={landingTokenStats()} />),
+      ),
     ),
   );
   await writeFile(
@@ -383,9 +411,12 @@ async function writeHelpPages(
 async function writeServerPageStyles(distDirectory: string): Promise<string> {
   const source = (
     await Promise.all(
-      ['salaryMarketPage.css', 'interviewQuestions.css', 'guides.css'].map((file) =>
-        readFile(new URL(`../src/features/site/${file}`, import.meta.url), 'utf8'),
-      ),
+      [
+        'salaryMarketPage.css',
+        'interviewQuestions.css',
+        'guides.css',
+        'marketReportDashboard.css',
+      ].map((file) => readFile(new URL(`../src/features/site/${file}`, import.meta.url), 'utf8')),
     )
   ).join('\n');
   if (/@import\b|url\s*\(/iu.test(source)) {
@@ -661,7 +692,7 @@ export async function onestFiles(distDirectory: string): Promise<OnestFiles> {
 const OG_BY_FILE: Readonly<Record<string, OgImageName>> = {
   'faq.html': 'faq',
   'tariffs.html': 'tariffs',
-  'country-fit.html': 'salary-calculator',
+  'salary-calculator.html': 'salary-calculator',
   'resume-builder.html': 'resume',
   'relocation.html': 'relocation',
   'salary-market.html': 'salaries',
