@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
-import { achievementGroups, missingAchievementKinds } from './achievementsModel';
+import { achievementGroups, offeredAchievements } from './achievementsModel';
 import { languageLevel } from './desktopModel';
 import { languageRow, recordRows, splitVisible, type RecordRow } from './profileModel';
 import { addSkill } from './SkillAdd';
@@ -46,7 +46,13 @@ function Entry({ row }: { readonly row: RecordRow }) {
   );
 }
 
-function EntryFold({ title, rows }: { readonly title: string; readonly rows: readonly RecordRow[] }) {
+function EntryFold({
+  title,
+  rows,
+}: {
+  readonly title: string;
+  readonly rows: readonly RecordRow[];
+}) {
   const [all, setAll] = useState(false);
   if (rows.length === 0) return null;
   const { shown, rest } = splitVisible(rows, all ? rows.length : ENTRIES_VISIBLE);
@@ -66,13 +72,17 @@ function EntryFold({ title, rows }: { readonly title: string; readonly rows: rea
   );
 }
 
-function LineFold({ title, rows }: { readonly title: string; readonly rows: readonly RecordRow[] }) {
+function LineFold({
+  title,
+  rows,
+}: {
+  readonly title: string;
+  readonly rows: readonly RecordRow[];
+}) {
   if (rows.length === 0) return null;
   return (
     <Fold title={title} count={rows.length}>
-      <p>
-        {rows.map((row) => [row.title, row.sub].filter(Boolean).join(', ')).join(' · ')}
-      </p>
+      <p>{rows.map((row) => [row.title, row.sub].filter(Boolean).join(', ')).join(' · ')}</p>
     </Fold>
   );
 }
@@ -153,7 +163,7 @@ export function DesktopRest({ draft }: { readonly draft: ResumeDraft }) {
   const rows = recordRows(draft);
   const extras = achievementGroups(draft);
   const about = draft.candidate.about?.trim();
-  const missing = missingAchievementKinds(draft);
+  const missing = offeredAchievements(draft);
   return (
     <section className="card" aria-labelledby="mx-rest">
       <div className="sec-h">

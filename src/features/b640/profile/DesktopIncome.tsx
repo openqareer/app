@@ -12,9 +12,7 @@ interface EditorProps {
 
 /** Правка на месте. Ожидания здесь не правятся и уходят на сервер без изменений. */
 function IncomeEditor({ income, onClose, onSaved }: EditorProps) {
-  const [value, setValue] = useState(
-    income.current === null ? '' : RUBLES.format(income.current),
-  );
+  const [value, setValue] = useState(income.current === null ? '' : RUBLES.format(income.current));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

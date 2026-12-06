@@ -7,6 +7,7 @@ import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import type { Load } from '../today/useLoad';
 import { DesktopCity } from './DesktopCity';
+import { nextQuestion } from './partTwoModel';
 import type { ProfileTerms } from './profileAsideApi';
 import { rolesTotalLine, useNudgeLater, useRolesTotal } from './useSearchRoles';
 
@@ -100,7 +101,10 @@ export function DesktopHead({ draft, status, terms }: HeadProps) {
 /** Просьба рассказать о результатах, пока есть место работы без них. */
 export function DesktopNudge({ draft }: { readonly draft: ResumeDraft }) {
   const { later, dismiss } = useNudgeLater();
-  const missing = draft.experience.some((entry) => entry.bulletMemoryIds.length === 0);
+  // Есть место без результатов или без размера команды — есть о чём рассказать.
+  const missing =
+    nextQuestion(draft) !== null ||
+    draft.experience.some((entry) => entry.bulletMemoryIds.length === 0);
   if (later || !missing) return null;
   return (
     <section className="card nudge o13-nudge" aria-labelledby="mx-next">
@@ -108,7 +112,9 @@ export function DesktopNudge({ draft }: { readonly draft: ResumeDraft }) {
         <h2 id="mx-next" className="q-title">
           Расскажите, чего вы добились на работе
         </h2>
-        <p>Ваши результаты появятся в резюме и письмах: работодатель сразу увидит, чем вы сильны.</p>
+        <p>
+          Ваши результаты появятся в резюме и письмах: работодатель сразу увидит, чем вы сильны.
+        </p>
       </div>
       <div className="form-act">
         <Link className="btn is-line" to={CONSULTANT_PATH}>

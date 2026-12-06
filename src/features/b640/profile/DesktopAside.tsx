@@ -19,8 +19,7 @@ function languagesLine(draft: ResumeDraft): string | null {
     .map(languageRow)
     .flatMap((row) => (row ? [row.name.toLocaleLowerCase('ru')] : []));
   if (names.length === 0) return null;
-  const line =
-    names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
+  const line = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
   return line.charAt(0).toLocaleUpperCase('ru') + line.slice(1);
 }
 

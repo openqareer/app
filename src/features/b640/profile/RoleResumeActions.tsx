@@ -35,10 +35,13 @@ function saveFile(blob: Blob, name: string): void {
 export function RoleResumeActions({
   title,
   openIcon = 'arrow',
+  labeled = false,
 }: {
   readonly title: string;
   /** На 390 в макете G8 «открыть» — глаз. */
   readonly openIcon?: IconName;
+  /** На 1440 в макете g08 это кнопки с подписями «Открыть» и «PDF». */
+  readonly labeled?: boolean;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState<Action | null>(null);
@@ -61,17 +64,18 @@ export function RoleResumeActions({
   return (
     <>
       <button
-        className="icon-btn"
+        className={labeled ? 'btn is-quiet' : 'icon-btn'}
         type="button"
         aria-label={`Открыть резюме «${title}»`}
         aria-busy={busy === 'open'}
         disabled={busy !== null}
         onClick={() => void run('open')}
       >
-        <Icon name={openIcon} />
+        <Icon name={labeled ? 'eye' : openIcon} />
+        {labeled ? 'Открыть' : null}
       </button>
       <button
-        className="icon-btn"
+        className={labeled ? 'btn is-quiet' : 'icon-btn'}
         type="button"
         aria-label={`Скачать резюме «${title}»`}
         aria-busy={busy === 'download'}
@@ -79,6 +83,7 @@ export function RoleResumeActions({
         onClick={() => void run('download')}
       >
         <Icon name="download" />
+        {labeled ? 'PDF' : null}
       </button>
     </>
   );

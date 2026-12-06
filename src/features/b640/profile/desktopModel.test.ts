@@ -8,6 +8,7 @@ const job = (startDate: string, endDate: string | undefined, current = false) =>
   endDate,
   current,
   bulletMemoryIds: [],
+  chronologyMemoryId: 'm',
 });
 
 describe('desktopModel', () => {

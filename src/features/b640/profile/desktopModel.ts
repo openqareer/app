@@ -19,10 +19,7 @@ export function desktopYears(entry: ResumeExperienceInput, now: Date): string {
 }
 
 /** Стаж в заголовке «Опыт»: от первого года начала до последнего года работы. */
-export function desktopTotalYears(
-  experience: readonly ResumeExperienceInput[],
-  now: Date,
-): string {
+export function desktopTotalYears(experience: readonly ResumeExperienceInput[], now: Date): string {
   const starts = experience.map((entry) => Number(displayYear(entry.startDate))).filter(Boolean);
   const ends = experience.map((entry) => endYear(entry, now)).filter(Boolean);
   if (starts.length === 0 || ends.length === 0) return '';
