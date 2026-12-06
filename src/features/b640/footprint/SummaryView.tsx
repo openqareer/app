@@ -1,10 +1,17 @@
 import { Fragment, useState } from 'react';
 import type { FootprintRiskItem, FootprintRiskSummary } from '../../../../shared/footprintRisk';
-import { Button, Icon, InfoTip, Link, PagedList, StatusLine } from '../kit';
+import { Button, Icon, InfoTip, Link, PagedList, StatusLine, useIsMobile } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { FindingRow } from './FindingRow';
 import { revokeAccountCapabilityConsent } from './footprintApi';
-import { dayMonth, findingsWord, levelTag, pageAttrs, shortDate } from './footprintModel';
+import {
+  dayMonth,
+  findingsWord,
+  levelTag,
+  overviewCounts,
+  pageAttrs,
+  shortDate,
+} from './footprintModel';
 import type { FootprintData } from './useFootprint';
 import { repeatIds, useStartSearch } from './useStartSearch';
 import { reportFailure } from './reportFailure';
@@ -71,8 +78,23 @@ interface ViewProps {
   readonly reload: () => void;
 }
 
+/** Числа обзора на 390 (макет G8b). */
+function Counts({ items }: { readonly items: readonly FootprintRiskItem[] }) {
+  return (
+    <ul className="fp-m-counts">
+      {overviewCounts(items).map((count) => (
+        <li key={count.label} className={count.tone}>
+          <b className="num">{count.value}</b>
+          {count.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SummaryLead({ data, reload }: ViewProps) {
   const { summary } = data;
+  const mobile = useIsMobile();
   const checked = dayMonth(summary.checkedAt);
   return (
     <section className="lead" aria-labelledby="fp-title">
@@ -82,6 +104,7 @@ function SummaryLead({ data, reload }: ViewProps) {
         </h2>
         {checked ? <InfoTip label="Пояснение" text={`Проверено ${checked}.`} /> : null}
       </div>
+      {mobile && summary.items.length > 0 ? <Counts items={summary.items} /> : null}
       {summary.items.length > 0 ? (
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('f03')}>

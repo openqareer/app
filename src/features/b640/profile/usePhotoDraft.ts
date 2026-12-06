@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { forgetSharedRead } from '../../resume/sharedRead';
 import { PROFILE_CHANGED } from './ExperienceEditScreen';
+import { CROP_START, cropPhoto, type CropView } from './photoCrop';
 import {
   photoFileError,
   preparePhoto,
@@ -40,15 +41,17 @@ function messageOf(reason: unknown, fallback: string): string {
   return unreadable ? UNREADABLE_PHOTO : apiErrorMessage(reason, fallback);
 }
 
-function sendPhoto(pending: PhotoPending): Promise<unknown> {
-  if (pending.kind === 'file') return uploadPhoto(pending.blob);
+async function sendPhoto(pending: PhotoPending, crop: CropView | null): Promise<unknown> {
+  if (pending.kind === 'file') {
+    return uploadPhoto(crop ? await cropPhoto(pending.blob, crop) : pending.blob);
+  }
   return pending.kind === 'linkedin' ? takeLinkedinPhoto() : removePhoto();
 }
 
 /** Причина неудачи или `null`; после фото профиль перечитывается всеми экранами. */
-async function savePhoto(change: PhotoPending): Promise<string | null> {
+async function savePhoto(change: PhotoPending, crop: CropView | null): Promise<string | null> {
   try {
-    await sendPhoto(change);
+    await sendPhoto(change, crop);
     forgetSharedRead('resume');
     window.dispatchEvent(new Event(PROFILE_CHANGED));
     return null;
@@ -88,9 +91,11 @@ export function usePhotoDraft(inResume: boolean | null, onSaved: (text: string) 
   const [work, setWork] = useState<PhotoStep>({ step: 'idle' });
   const settingChanged = choice !== null && choice !== inResume;
   useRevokedPreview(pending?.kind === 'file' ? pending.preview : null);
+  const [crop, setCrop] = useState<CropView | null>(null);
 
   function stage(next: PhotoPending) {
     setPending(next);
+    setCrop(null);
     setWork({ step: 'idle' });
   }
 
@@ -113,7 +118,7 @@ export function usePhotoDraft(inResume: boolean | null, onSaved: (text: string) 
   async function save() {
     if (!pending && !settingChanged) return;
     setWork({ step: 'saving' });
-    const photoFailed = pending ? await savePhoto(pending) : null;
+    const photoFailed = pending ? await savePhoto(pending, crop) : null;
     if (!photoFailed && pending) setPending(null);
     const failed = photoFailed ?? (settingChanged ? await saveSetting(inResumeChoice) : null);
     if (failed) {
@@ -127,6 +132,8 @@ export function usePhotoDraft(inResume: boolean | null, onSaved: (text: string) 
     pending,
     work,
     inResume: inResumeChoice,
+    crop: crop ?? CROP_START,
+    setCrop,
     changed: pending !== null || settingChanged,
     setInResume,
     pick: (file: File) => void pick(file),

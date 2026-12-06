@@ -254,3 +254,18 @@ export function pageAttrs(node: B640Node, state?: string): Record<string, string
     ...(state ? { 'data-b640-state': state } : {}),
   };
 }
+
+/** G8b на 390: три числа обзора — убрать, решить самому и то, что в пользу кандидата. */
+export function overviewCounts(
+  items: readonly FootprintRiskItem[],
+): readonly { readonly value: number; readonly label: string; readonly tone: string }[] {
+  const open = items.filter((item) => !item.resolved);
+  const wait = open.filter((item) => item.action && REVIEW_ACTIONS.has(item.action.kind));
+  const remove = open.filter((item) => opensRemovalPath(item) && !wait.includes(item));
+  const good = items.filter((item) => item.level === 'useful');
+  return [
+    { value: remove.length, label: 'стоит убрать', tone: 'is-risk' },
+    { value: wait.length, label: 'ждёт вашего решения', tone: 'is-wait' },
+    { value: good.length, label: 'в пользу вас', tone: 'is-good' },
+  ];
+}

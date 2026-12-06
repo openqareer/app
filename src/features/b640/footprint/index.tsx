@@ -1,5 +1,6 @@
 import { NodeStub } from '../shell/NodeStub';
 import './footprint.css';
+import './footprint-390.css';
 import type { SectionProps } from '../sections';
 import { FindingScreen } from './FindingScreen';
 import { FindingsScreen } from './FindingsScreen';
