@@ -312,26 +312,6 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     expect(data.consultation.dialogsUsed).toBe(2);
   });
 
-  it('Pro: LinkedIn закрыт (стратегия постов) — 402 max_plan_required с upgradePlan max; Max проходит ворота', async () => {
-    const pro = await createQuotaApp();
-    activateBasic(pro.databasePath);
-    withDatabase(pro.databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'pro'"));
-    const post = (ctx: Awaited<ReturnType<typeof createQuotaApp>>) =>
-      ctx.app.inject({
-        method: 'PUT',
-        url: '/api/v1/candidate/linkedin/strategy',
-        headers: ctx.headers,
-        payload: {},
-      });
-    const denied = await post(pro);
-    expect(denied.statusCode).toBe(402);
-    expect(denied.json().error).toMatchObject({ code: 'max_plan_required', details: { upgradePlan: 'max' } });
-    const max = await createQuotaApp();
-    activateBasic(max.databasePath);
-    withDatabase(max.databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'max'"));
-    expect((await post(max)).json().error?.code).not.toBe('max_plan_required');
-  });
-
   it.each([
     ['PUT', '/api/v1/candidate/linkedin/strategy', {}],
     ['POST', '/api/v1/candidate/b640/linkedin/queue', { draftId: 'absent' }],
@@ -345,6 +325,9 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     const response = await app.inject({ method, url, headers, payload });
     expect(response.statusCode).toBe(402);
     expect(response.json().error).toMatchObject({ code: 'max_plan_required', details: { upgradePlan: 'max' } });
+    // На Max тот же вход ворота пропускают.
+    withDatabase(databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'max'"));
+    expect((await app.inject({ method, url, headers, payload })).json().error?.code).not.toBe('max_plan_required');
   });
 
   it('ход, упавший на модели, и повтор того же ключа: диалог считается один раз после успеха', async () => {
