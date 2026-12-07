@@ -62,6 +62,7 @@
       color: var(--career-danger);
     }
     /* Предложение тарифа: тихая строка и контурная кнопка, без вложенной рамки. */
+    div.b640 .page[data-b640-section='interview'] .pm-block,
     div.b640 .page[data-b640-section='interview'] .pm-block .pm-hint {
       padding: 0;
       border: 0;

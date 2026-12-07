@@ -66,7 +66,7 @@ function VoiceFailureLine(props: {
         action={
           mic ? undefined : (
             <Button onClick={props.onRetry}>
-              <Icon name="refresh" />
+              <Icon name="repeat" />
               Повторить
             </Button>
           )
