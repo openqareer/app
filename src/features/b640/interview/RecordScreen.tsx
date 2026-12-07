@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
@@ -6,6 +6,7 @@ import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useShell } from '../shell/ShellContext';
 import { loadDebrief, type DebriefData } from './data/debriefApi';
 import { clock, durationText } from './model/debriefModel';
+import { NO_CONSENT, RecordConsentLead } from './RecordConsentLead';
 import { RecordSteps, SourceHead } from './RecordSteps';
 import { useAppRecording, type AppRecording } from './useAppRecording';
 
@@ -87,6 +88,24 @@ function AfterCall({ responseId }: { readonly responseId: string }) {
   );
 }
 
+/** Галочки живут здесь: смена ширины их не сбрасывает. */
+function LeadByWidth(props: {
+  readonly responseId: string;
+  readonly recording: AppRecording;
+  readonly narrow: boolean;
+}) {
+  const [consent, setConsent] = useState(NO_CONSENT);
+  if (!props.narrow) return <RecordLead recording={props.recording} />;
+  return (
+    <RecordConsentLead
+      responseId={props.responseId}
+      recording={props.recording}
+      consent={consent}
+      onConsent={setConsent}
+    />
+  );
+}
+
 function RecordBody({ data }: { readonly data: DebriefData }) {
   const responseId = data.response.id;
   const recording = useAppRecording(responseId, data.debrief?.interviewId ?? null);
@@ -113,7 +132,7 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
   return (
     <>
       <div className="col">
-        <RecordLead recording={recording} />
+        <LeadByWidth responseId={responseId} recording={recording} narrow={narrow && idle} />
       </div>
       <div className="col">
         {narrow && idle ? null : (

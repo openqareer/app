@@ -90,7 +90,7 @@ const EMPTY_HINT =
 function OffersEmpty() {
   const narrow = useNarrowScreen();
   return (
-    <section className="lead col-wide" aria-labelledby="of-title">
+    <section className="lead col-wide of-empty" aria-labelledby="of-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="of-title">
           Офферов пока нет

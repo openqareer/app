@@ -177,11 +177,26 @@ function DebriefLead(props: {
   );
 }
 
+/** «Разобрать запись»: повторяет несостоявшийся разбор, готовый — показывает. */
+function analyzeAction(debrief: InterviewDebriefView, analysis: ReturnType<typeof useAnalysis>) {
+  if (debrief.recording?.status !== 'ready') return undefined;
+  return () => {
+    if (debrief.analysis.status === 'failed' && !analysis.busy) void analysis.run();
+    document.getElementById('db-title')?.scrollIntoView?.({ block: 'start' });
+  };
+}
+
 /** На 390 (макет g24) способы разбора стоят над карточкой, заметки — своей карточкой под ней. */
 function LeadColumn(props: Omit<Parameters<typeof DebriefLead>[0], 'children'>) {
   const { response } = props.data;
   const narrow = useNarrowScreen();
-  const ways = <DebriefWays responseId={response.id} recording />;
+  const ways = (
+    <DebriefWays
+      responseId={response.id}
+      recording
+      onAnalyze={analyzeAction(props.debrief, props.analysis)}
+    />
+  );
   // Набранное переживает смену раскладки: на другой ширине заметки монтируются заново.
   const [draft, setDraft] = useState(props.debrief.notes ?? '');
   const notes = <DebriefNotes responseId={response.id} initial={draft} onDraft={setDraft} />;

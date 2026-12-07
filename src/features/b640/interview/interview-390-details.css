@@ -98,3 +98,79 @@
     }
   }
 }
+
+/* Запись в приложении (g24b): согласия, фраза собеседнику, действия столбиком. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='interview'] .ir-optin {
+      display: grid;
+      gap: var(--career-space-1);
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .ir-optin label {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: 44px;
+    }
+    .b640 .page[data-b640-section='interview'] .ir-optin input {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      accent-color: var(--career-accent);
+    }
+    .b640 .page[data-b640-section='interview'] .ir-phrase {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: var(--career-space-3) var(--career-space-4);
+      border-inline-start: var(--career-space-1) solid var(--career-accent);
+      border-radius: var(--career-radius-md);
+      background: var(--career-accent-soft);
+    }
+    .b640 .page[data-b640-section='interview'] .ir-phrase p {
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .ir-consent .actions {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='interview'] .ir-consent .actions > .is-primary {
+      justify-self: stretch;
+    }
+    .b640 .page[data-b640-section='interview'][data-b640-node='i04b'] [aria-labelledby='ia-after'] .btn {
+      margin-inline: 0;
+    }
+  }
+}
+
+/* Вопрос в разборе (g24d): метка и «Подготовить ответ» в одну строку. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='interview'] .ir-act {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='interview'] .ir-act > .btn.is-quiet {
+      min-block-size: 44px;
+      margin: 0;
+      padding-inline: var(--career-space-2);
+      color: var(--career-accent);
+    }
+  }
+}
+
+/* Памятка карточкой в потоке (g24). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='interview'] .iv-memo .iv-memo-title {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+  }
+}

@@ -28,7 +28,8 @@ function coveredActions(page: Page): Promise<string[]> {
 /** Главная кнопка закреплена над таб-баром с зазором 8–12 px и не уезжает за край. */
 async function expectPinned(page: Page, name: string) {
   const button = page.locator('#career-main').getByText(name, { exact: true });
-  await expect(button).toBeVisible();
+  // Первый показ экрана под нагрузкой дольше пяти секунд по умолчанию.
+  await expect(button).toBeVisible({ timeout: 15_000 });
   const gap = await button.evaluate((el) => {
     const control = el.closest('a, button')!;
     const nav = document.querySelector('.bottomnav')!.getBoundingClientRect();

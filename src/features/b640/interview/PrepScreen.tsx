@@ -22,7 +22,7 @@ import {
   type PrepRow,
 } from './model/prepModel';
 import { buildMemo, type Memo } from './model/memoModel';
-import { CompanyAbout, MemoLink } from './PrepAside';
+import { CompanyAbout, MemoCard, MemoLink } from './PrepAside';
 import { InterviewHead, interviewMeta, interviewTitle, PrepSteps } from './PrepSteps';
 import { WhenForm } from './WhenForm';
 
@@ -216,6 +216,20 @@ function answerDialog(
   ) : null;
 }
 
+function PrepList(props: { readonly data: PrepData; readonly rows: readonly PrepRow[] }) {
+  const { data } = props;
+  return (
+    <ul className="rows exp-rows">
+      {props.rows.map((row) => (
+        <Row key={row.id} row={row} />
+      ))}
+      {data.floor ? <SalaryRow floor={data.floor} vacancyPay={data.vacancyPay} /> : null}
+      <PracticeRow response={data.response} />
+      <RecordingRow responseId={data.response.id} />
+    </ul>
+  );
+}
+
 function PrepLead({
   data,
   onSaved,
@@ -230,8 +244,10 @@ function PrepLead({
   const answer = useAnswer(data, onSaved);
   const narrow = useNarrowScreen();
   const dialog = answerDialog(answer, data.stories, narrow);
+  const [memoOpen, setMemoOpen] = useState(false);
   if (narrow && dialog) return dialog;
-  return (
+  const memo = prepMemo(data);
+  const lead = (
     <section className="lead" aria-labelledby="iv-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="iv-title">
@@ -243,19 +259,18 @@ function PrepLead({
         />
       </div>
       <PrepActions responseId={data.response.id} next={next} onPrepare={answer.open} />
-      <MemoLink memo={prepMemo(data)} />
-      <ul className="rows exp-rows">
-        {rows.map((row) => (
-          <Row key={row.id} row={row} />
-        ))}
-        {data.floor ? <SalaryRow floor={data.floor} vacancyPay={data.vacancyPay} /> : null}
-        <PracticeRow response={data.response} />
-        <RecordingRow responseId={data.response.id} />
-      </ul>
+      <MemoLink memo={memo} open={memoOpen} onOpen={setMemoOpen} />
+      <PrepList data={data} rows={rows} />
       <QuotaNote quota={data.quota} />
       {data.fromDescription === 0 ? <p className="note">{GENERIC_QUESTIONS}</p> : null}
       {dialog}
     </section>
+  );
+  return (
+    <>
+      {lead}
+      {narrow && memoOpen ? <MemoCard memo={memo} /> : null}
+    </>
   );
 }
 
