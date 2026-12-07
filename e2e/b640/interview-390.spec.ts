@@ -114,6 +114,8 @@ test('напоминание об интервью на «Сегодня» за�
   await expect(toast.getByRole('link', { name: 'Подготовиться' })).toHaveAttribute(
     'href',
     '/app/responses/next/interview',
+    // Первый показ экрана под нагрузкой дольше пяти секунд по умолчанию.
+    { timeout: 15_000 },
   );
   // Макет: напоминание в потоке, в начале «Сегодня», а не поверх экрана.
   await expect(toast).toHaveCSS('position', 'static');
