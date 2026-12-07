@@ -28,7 +28,7 @@ function loadDraft(): Promise<ResumeDraft | null> {
   return getResumeStudio().then((view) => view.draft);
 }
 
-function useSave(entry: Education) {
+export function useEducationSave(entry: Education, failed?: string) {
   const { navigate } = useShell();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -57,7 +57,7 @@ function useSave(entry: Education) {
       toast.show({ text: 'Сохранено', undo: { label: 'Отменить', onUndo: () => void undo() } });
       navigate(PROFILE_PATH);
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
+      setError(failed ?? apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
       setBusy(false);
     }
   }
@@ -68,9 +68,10 @@ interface PeriodProps {
   readonly form: EducationForm;
   readonly error: string | undefined;
   readonly onChange: (patch: Partial<EducationForm>) => void;
+  readonly calendar?: boolean;
 }
 
-function StudyPeriod({ form, error, onChange }: PeriodProps) {
+export function StudyPeriod({ form, error, onChange, calendar }: PeriodProps) {
   const describedBy = error ? 'ed-pe' : undefined;
   return (
     <fieldset className="pf-dates">
@@ -78,6 +79,7 @@ function StudyPeriod({ form, error, onChange }: PeriodProps) {
       <div className="pf-per">
         <MonthField
           id="ed1"
+          calendar={calendar}
           label="Начало"
           value={form.start}
           invalid={Boolean(error)}
@@ -86,6 +88,7 @@ function StudyPeriod({ form, error, onChange }: PeriodProps) {
         />
         <MonthField
           id="ed2"
+          calendar={calendar}
           label="Окончание"
           value={form.studying ? '' : form.end}
           disabled={form.studying}
@@ -115,10 +118,11 @@ function StudyPeriod({ form, error, onChange }: PeriodProps) {
   );
 }
 
-function Editor({ entry }: { readonly entry: Education }) {
+/** Поля, проверка и сохранение: общие для экрана на 390 и формы в «Остальном в резюме». */
+export function useEducationEditor(entry: Education, failed?: string) {
   const [form, setForm] = useState<EducationForm>(() => educationFormOf(entry));
   const [errors, setErrors] = useState<EducationFormErrors>({});
-  const { busy, error, save } = useSave(entry);
+  const { busy, error, save } = useEducationSave(entry, failed);
   const change = (patch: Partial<EducationForm>) => {
     setForm((current) => ({ ...current, ...patch }));
     setErrors({});
@@ -131,6 +135,11 @@ function Editor({ entry }: { readonly entry: Education }) {
     if (Object.keys(found).length === 0) void save(form);
   }
 
+  return { form, errors, change, submit, busy, error };
+}
+
+function Editor({ entry }: { readonly entry: Education }) {
+  const { form, errors, change, submit, busy, error } = useEducationEditor(entry);
   return (
     <form className="pf-form" aria-label="Правка образования" noValidate onSubmit={submit}>
       <div className="pf-two">
@@ -151,7 +160,7 @@ function Editor({ entry }: { readonly entry: Education }) {
       </div>
       <StudyPeriod form={form} error={errors.period} onChange={change} />
       {error ? <StatusLine state="err" text={error} /> : null}
-      <FormActions busy={busy} />
+      <FormActions mobileLabel="Сохранить образование" busy={busy} />
     </form>
   );
 }

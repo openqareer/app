@@ -122,7 +122,15 @@ async function openCard(
   await expect(page.locator('.v4-fit-n').first()).toContainText('Совпадение 75 %');
 }
 
+/** От 768 px карточка построена по макету v2 и проверяется в `vacancy-card-v2.spec.ts`. */
+function phoneOnly(projectName: string): void {
+  test.skip(projectName === 'desktop-1440', 'на 1440 карточка по макету v2');
+}
+
 test.describe('B654: карточка вакансии нового кабинета', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright требует разбор первым аргументом
+  test.beforeEach(({}, info) => phoneOnly(info.project.name));
+
   test('открывается по адресу: шапка, совпадение, шаги', async ({ page }) => {
     await openCard(page, 3, HIDDEN_DETAIL);
     await expect(page.locator('.r6-steps [aria-current="page"]')).toHaveText('Вакансия');
@@ -177,8 +185,8 @@ test.describe('B654: карточка вакансии нового кабине
     expect(m.row).toEqual({ h: 44, font: '14px', line: '21px', padStart: '12px' });
     expect(m.frame).toEqual({ radius: '12px', border: '1px' });
     if ((page.viewportSize()?.width ?? 0) < 768) {
-      // На 390 «Откликнуться» закреплена внизу (B700): рамка — во всю ширину колонки, как в макете.
-      expect({ x: m.box.x, w: m.box.w }).toEqual({ x: 16, w: 358 });
+      // На 390 «Откликнуться» закреплена внизу (B700); B840 (макет g16): блок-карточка с полями 16, рамка внутри неё.
+      expect({ x: m.box.x, w: m.box.w }).toEqual({ x: 33, w: 324 });
     } else {
       expect({ x: m.box.x, w: m.box.w }).toEqual({ x: m.act.x, w: m.act.w });
       expect(Math.round(m.act.top - m.box.bottom)).toBe(12);
@@ -262,10 +270,12 @@ test.describe('B654: карточка вакансии нового кабине
     const apply = dock.locator('.is-primary');
     await expect(apply).toBeVisible();
     const box = await apply.boundingBox();
-    // Макет v04: кнопка в правой половине (195, 179), полоса 61 px.
+    // Макет v04: кнопка в правой половине (195, 179); B840: полоса 52 px (8 + кнопка 44), нижний край на 10 px выше меню.
     expect(Math.round(box?.x ?? 0)).toBe(195);
     expect(Math.round(box?.width ?? 0)).toBe(179);
-    expect(Math.round((await dock.boundingBox())?.height ?? 0)).toBe(61);
+    expect(Math.round((await dock.boundingBox())?.height ?? 0)).toBe(52);
+    const nav = await page.locator('.bottomnav').boundingBox();
+    expect(Math.round((nav?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0)))).toBe(10);
     const height = page.viewportSize()?.height ?? 0;
     expect(box && box.y + box.height).toBeLessThanOrEqual(height);
     const hasScroll = await page.evaluate(
@@ -308,11 +318,14 @@ async function openLadoga(page: Page, options: LadogaOptions = {}): Promise<void
   await mockLadoga(page, options);
   await page.goto(`/app/vacancies/${LADOGA_ID}`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-b640-node="v04"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.v4-head .lead-title')).toHaveText('Руководитель разработки');
+  await expect(page.locator('.v4-head .lead-title, .vc2-head h2')).toHaveText(
+    'Руководитель разработки',
+  );
 }
 
 test.describe('B645: карточка вакансии — способы отклика, компания, знакомые', () => {
-  test('все модули на месте и в порядке макета', async ({ page }) => {
+  test('все модули на месте и в порядке макета', async ({ page }, testInfo) => {
+    phoneOnly(testInfo.project.name);
     await openLadoga(page);
     const ways = page.locator('.ha-item');
     await expect(ways).toHaveCount(3);
@@ -358,7 +371,7 @@ test.describe('B645: карточка вакансии — способы отк
     await expect(page.locator('.lk-inline textarea')).toHaveValue(/Мы работали вместе/u);
     await expect(page.locator('.r6-steps [aria-current="page"]')).toHaveText('Отклик');
     await page.getByRole('button', { name: 'Не отправлять' }).click();
-    await expect(page.locator('.ha-item')).toHaveCount(3);
+    await expect(page.locator('.ha-item, .vc2-ways li')).toHaveCount(3);
   });
 
   test('B682: «Другой вариант» сообщения — «Что поменять», листание, поле 44 (a02d)', async ({
@@ -416,7 +429,8 @@ test.describe('B645: карточка вакансии — способы отк
     await expectGates(page);
   });
 
-  test('знакомых нет: «Как откликнуться» остаётся с hh.ru и сайтом', async ({ page }) => {
+  test('знакомых нет: «Как откликнуться» остаётся с hh.ru и сайтом', async ({ page }, testInfo) => {
+    phoneOnly(testInfo.project.name);
     await openLadoga(page, { noPeople: true });
     const ways = page.locator('.ha-item');
     await expect(ways).toHaveCount(2);

@@ -7,6 +7,7 @@ import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { chatAskLabel, chatMeta } from './model/chatFormModel';
 import { answerOf, readiness, readinessTitle, type FormReadiness } from './model/formModel';
 import { useChatQuestionnaire, type ChatQuestionnaireState } from './hh/useChatQuestionnaire';
+import { chatReadyLine } from './model/phoneTexts';
 
 /** Пройденный шаг: ссылка-заглушка без адреса, как в макете, — отклик уже ушёл. */
 function DoneStep({ label, checked }: { readonly label: string; readonly checked: boolean }) {
@@ -47,10 +48,12 @@ const fieldIdOf = (questionId: string) => `tt-${questionId}`;
 interface ActionsProps {
   readonly ready: FormReadiness;
   readonly chat: ChatQuestionnaireState;
+  /** Обводкой и без значка (g06z на 390). */
+  readonly quiet?: boolean;
 }
 
 /** «Ответьте на N вопросов» ведёт к первому пустому; «Отправить анкету» — когда готовы все. */
-function ChatActions({ ready, chat }: ActionsProps) {
+function ChatActions({ ready, chat, quiet }: ActionsProps) {
   const next = ready.nextRequired;
   const done = chat.sent.kind === 'done';
   return (
@@ -61,8 +64,8 @@ function ChatActions({ ready, chat }: ActionsProps) {
         </Button>
       ) : null}
       <Button
-        variant={next || done ? undefined : 'primary'}
-        icon="send"
+        variant={next || done || quiet ? undefined : 'primary'}
+        icon={quiet ? undefined : 'send'}
         disabled={Boolean(next) || done}
         busy={chat.sent.kind === 'busy'}
         onClick={chat.send}
@@ -141,6 +144,18 @@ function ChatHead({ form }: { readonly form: HhChatQuestionnaire }) {
   );
 }
 
+function ReadySide({ ready }: { readonly ready: FormReadiness }) {
+  return (
+    <div className="col">
+      <aside className="qa-side" aria-label="Готовность анкеты">
+        <p className="qa-count">
+          <b className="num">{`${ready.answered} из ${ready.total}`}</b> готовы
+        </p>
+      </aside>
+    </div>
+  );
+}
+
 function ChatForm({
   form,
   chat,
@@ -150,29 +165,35 @@ function ChatForm({
 }) {
   const ready = readiness(form.questions, chat.draft);
   const mobile = useIsMobile();
+  // g06z: ответы готовы — на 390 кнопка идёт сразу под пояснением, не закреплённой полосой.
+  const upFront = mobile && !ready.nextRequired;
+  const actions = (
+    <div className={upFront ? 'actions ap-state' : 'actions qa-mob'}>
+      <ChatActions ready={ready} chat={chat} quiet={upFront} />
+    </div>
+  );
   return (
     <>
       <ChatHead form={form} />
       <div className="col">
         <section className="lead" aria-labelledby="tt-title">
           <h2 className="lead-title is-long" id="tt-title">
-            {readinessTitle(ready)}
+            {mobile ? 'Работодатель прислал анкету в чат hh.ru' : readinessTitle(ready)}
           </h2>
+          {mobile ? (
+            <p className="ap-note-line">
+              {ready.nextRequired ? readinessTitle(ready) : chatReadyLine(ready.total)}
+            </p>
+          ) : null}
+          {upFront ? actions : null}
+          {upFront ? <SentLine chat={chat} /> : null}
           <Questions form={form} chat={chat} />
           {chat.saveError ? <StatusLine state="err" text={chat.saveError} /> : null}
-          <SentLine chat={chat} />
-          <div className="actions qa-mob">
-            <ChatActions ready={ready} chat={chat} />
-          </div>
+          {upFront ? null : <SentLine chat={chat} />}
+          {upFront ? null : actions}
         </section>
       </div>
-      <div className="col">
-        <aside className="qa-side" aria-label="Готовность анкеты">
-          <p className="qa-count">
-            <b className="num">{`${ready.answered} из ${ready.total}`}</b> готовы
-          </p>
-        </aside>
-      </div>
+      <ReadySide ready={ready} />
       {mobile ? null : (
         <div className="act-dock is-auto qa-dock">
           <ChatActions ready={ready} chat={chat} />

@@ -48,17 +48,17 @@ export const PUBLIC_TOOLS: readonly ChromeLink[] = [
 export const TOOLS_MENU_IDS = { nav: 'ps-tooldrop-menu', menu: 'ps-menu-tools' } as const;
 
 export const FOOTER_ABOUT =
-  'Поиск работы с ИИ: резюме, вакансии со всего рынка и отклики в одном месте.';
+  'Вакансии с прямых досок компаний без дублей, резюме под каждую вакансию по вашим фактам, отклики и подготовка к офферу.';
 
-/** Footer columns of mockup `FOOTER`; every link answers 200 (B574 returned relocation). */
+/** Footer columns of mockup `FOOTER`; balanced links without dead or duplicate items. */
 export const PUBLIC_FOOTER_COLUMNS: readonly ChromeColumn[] = [
   {
-    title: 'Поиск',
+    title: 'Вакансии',
     links: [
       { label: 'Все вакансии', href: '/vacancies' },
       { label: 'Удалённая работа', href: '/vacancies/remote' },
       { label: 'Вакансии с релокацией', href: '/vacancies/relocation' },
-      { label: 'Тарифы', href: '/tariffs' },
+      { label: 'Отчёты о рынке', href: '/reports' },
     ],
   },
   {
@@ -74,9 +74,12 @@ export const PUBLIC_FOOTER_COLUMNS: readonly ChromeColumn[] = [
   {
     title: 'Помощь',
     links: [
-      { label: 'Вопросы и ответы', href: '/faq' },
+      { label: 'Блог', href: '/blog' },
       { label: 'Материалы для кандидата', href: '/guides' },
+      { label: 'Тарифы', href: '/tariffs' },
+      { label: 'Вопросы и ответы', href: '/faq' },
       { label: 'Поддержка', href: '/support' },
+      { label: 'О проекте', href: '/about' },
       { label: 'Telegram-бот', href: 'https://t.me/openqareer_bot', external: true },
       { label: 'Приложение для Mac', href: '/downloads/openqareer-macos.dmg' },
       { label: 'Приложение для Windows', href: '/downloads/openqareer-windows.exe' },
@@ -142,8 +145,7 @@ function navLinksHtml(current?: PublicSection): string {
  * an administrator sees «Администрирование» in place of «Открыть кабинет» (B575, B576).
  */
 const HEADER_ACTIONS_HTML =
-  '<a class="ps-btn is-login ps-guest" href="/login">Войти</a>' +
-  '<a class="ps-btn is-cta ps-guest" href="/signup">Найти работу</a>' +
+  '<a class="ps-btn is-cta ps-guest" href="/login">Войти</a>' +
   '<a class="ps-btn is-cta ps-member" href="/app">Открыть кабинет</a>' +
   '<a class="ps-btn is-cta ps-admin" href="/admin">Администрирование</a>';
 

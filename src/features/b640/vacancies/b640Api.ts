@@ -1,4 +1,5 @@
 import type { B640ApplicationQuota, B640HiddenInfo, B640SortKey } from '../../../../shared/b640Vacancies';
+import { noteListTotal } from '../shell/listTotal';
 import type { ApplyTarget } from '../../../../shared/applyTarget';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { apiFetch, malformedResponseError, readDataObject, throwApiError } from '../../coach/apiClient';
@@ -122,7 +123,9 @@ export async function getFirstListPage(
   query.set('tz', candidateTimeZone());
   if (!filters) query.set('roles', 'campaign');
   const url = `${BASE}/matched-vacancies?${query}`;
-  return readMatchedPage(await untilListBuilt(() => apiFetch(url, { signal }), signal));
+  const page = await readMatchedPage(await untilListBuilt(() => apiFetch(url, { signal }), signal));
+  if (!filters) noteListTotal(page.total); // C9: число вкладки «Подборка» без второго чтения.
+  return page;
 }
 
 export async function getApplicationQuota(signal?: AbortSignal): Promise<B640ApplicationQuota> {
@@ -139,7 +142,9 @@ export async function getVacancyCard(vacancyId: string, signal?: AbortSignal): P
 }
 
 /** B797: сверить открытую карточку с площадкой. */
-export async function postVacancyLiveness(vacancyId: string): Promise<{ readonly closed: boolean }> {
+export async function postVacancyLiveness(
+  vacancyId: string,
+): Promise<{ readonly closed: boolean; readonly closedAt?: string }> {
   const data = await readDataObject<{ closed: boolean }>(
     await apiFetch(`${BASE}/vacancies/${encodeURIComponent(vacancyId)}/liveness`, {
       method: 'POST',

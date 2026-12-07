@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '../coach/coachApi';
 import { LegalDocumentPage } from '../legal/LegalDocumentPage';
-import { CountryFitPage } from './CountryFitPage';
 import { FaqPage } from './FaqPage';
 import { LandingPage } from './LandingPage';
 import { NotFoundPage, SupportPage } from './PublicHelpPages';
@@ -42,7 +41,6 @@ const onNavigate = vi.fn();
 
 const PAGES: ReadonlyArray<readonly [string, (viewer: Viewer) => ReactElement]> = [
   ['landing', (v) => <LandingPage onNavigate={onNavigate} session={sessionOf(v)} />],
-  ['country-fit', (v) => <CountryFitPage onNavigate={onNavigate} {...v} />],
   ['relocation', (v) => <RelocationPage onNavigate={onNavigate} {...v} />],
   ['salary-calculator', (v) => <SalaryCalculatorPage onNavigate={onNavigate} {...v} />],
   ['resume-builder', (v) => <ResumeBuilderPage onNavigate={onNavigate} {...v} />],
@@ -64,7 +62,7 @@ describe('landing tariffs Free action (B574)', () => {
   it('carries a guest sign-up link and a member cabinet link', () => {
     const html = renderToStaticMarkup(<LandingPage onNavigate={onNavigate} session={null} />);
     expect(html).toMatch(
-      /<a class="btn ps-guest" href="\/signup\?from=home-tariffs">Найти работу<\/a>/u,
+      /<a class="btn ps-guest" href="\/signup\?from=home-tariffs">Начать бесплатно<\/a>/u,
     );
     expect(html).toMatch(/<a class="btn ps-member" href="\/app">Открыть кабинет<\/a>/u);
   });

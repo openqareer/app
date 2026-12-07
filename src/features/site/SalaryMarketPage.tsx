@@ -1,8 +1,13 @@
+import { METHOD_LABEL, METHOD_PATH } from '../../../shared/marketMethod';
 import {
   skillFamilyForLabel,
   SKILL_LABEL_CLASSIFICATION_VERSION,
 } from '../../../shared/skillLabelClassification';
 import React from 'react';
+import {
+  filterSalaryDirectory,
+  SALARY_SEARCH_MAX_LENGTH,
+} from '../../../shared/salaryDirectorySearch';
 import {
   SALARY_GRADE_LABELS,
   SALARY_LOCATION_LABELS,
@@ -17,7 +22,6 @@ export { salarySnapshotIndexable } from '../../../shared/salaryMarketSnapshot';
 import {
   MIN_SALARY_MARKET_SAMPLE,
   MAX_SALARY_MARKET_GROUPS,
-  SALARY_MARKET_INDEX_LIMIT,
 } from '../../../shared/salaryMarketSnapshot';
 import type {
   SalarySkillQuarterlyTrend,
@@ -27,9 +31,9 @@ import type {
   SalaryMarketSnapshot,
 } from '../../../shared/salaryMarketSnapshot';
 
-export const SALARY_MARKET_TITLE = 'Зарплаты и навыки по профессиям | openqareer';
+export const SALARY_MARKET_TITLE = 'Сколько зарабатывают по профессиям | openqareer';
 export const SALARY_MARKET_DESCRIPTION =
-  'Вилки и навыки из каталога вакансий: валюта, период, размер и дата выборки.';
+  'Сколько зарабатывают по профессиям по вакансиям каталога. Медиана вилок по валютам и периодам оплаты, навыки за 90 дней, выборка и дата.';
 export const SALARY_MARKET_TEMPLATE = 'salary-market.html';
 
 type SalaryGroup = Extract<
@@ -46,7 +50,7 @@ const RANKS = ['p25', 'p50', 'p75', 'p90'] as const;
 
 export function salaryPageTitle(snapshot: SalaryMarketSnapshot | null): string {
   return snapshot
-    ? `Зарплаты и навыки: ${salaryRoleLabel(snapshot)} | openqareer`
+    ? `Зарплаты и навыки ${salaryRoleLabel(snapshot)} | openqareer`
     : SALARY_MARKET_TITLE;
 }
 export function salaryGroupLabel(group: SalaryGroup): string {
@@ -96,7 +100,6 @@ function MarketHeading({ snapshot }: Pick<SalaryMarketPageProps, 'snapshot'>) {
         <span>/</span>
         <span>{snapshot ? salaryRoleLabel(snapshot) : 'Нет данных'}</span>
       </nav>
-      <p className="ps-label">Данные публичного каталога</p>
       <h1>
         {snapshot ? (
           <>
@@ -116,6 +119,8 @@ function MarketHeading({ snapshot }: Pick<SalaryMarketPageProps, 'snapshot'>) {
           <time dateTime={snapshot.updatedAt}>
             {new Date(snapshot.updatedAt).toLocaleDateString('ru-RU', { timeZone: 'UTC' })}
           </time>
+          {' · '}
+          <a href={METHOD_PATH}>{METHOD_LABEL}</a>
         </p>
       ) : null}
     </header>
@@ -282,8 +287,8 @@ function MarketMethodology({ snapshot }: Pick<SalaryMarketPageProps, 'snapshot'>
         <div>
           <h3>Сопоставимость</h3>
           <p>
-            Валюты, периоды и налоги отдельно. Ближайший ранг; P50 — медиана. Неполные вилки и суммы
-            без периода исключены. До {MAX_SALARY_MARKET_GROUPS} групп.
+            Валюты, периоды и налоги раздельно; P50 — медиана. Неполные вилки и суммы без периода
+            исключены (до {MAX_SALARY_MARKET_GROUPS} групп).
           </p>
         </div>
         <div>
@@ -293,18 +298,15 @@ function MarketMethodology({ snapshot }: Pick<SalaryMarketPageProps, 'snapshot'>
               : 'Категории и ограничения'}
           </h3>
           <p>
-            Individual contributor не означает junior. Словарь openqareer: технические — инструменты
-            и инфраструктура; профильные — управление, продукт, комплаенс. Неизвестные не
-            классифицируем. Не оцениваем важность и владение. Нет в срезе — не значит нет в
-            вакансии.
+            Individual contributor не означает junior. Неизвестные навыки не классифицируем. Не
+            оцениваем важность и владение. Нет в срезе — не значит нет в вакансии.
           </p>
         </div>
       </div>
       {snapshot?.skillEvidence && (
         <p className="ps-note">
-          Карточек со скрытыми навыками: {snapshot.skillEvidence.withheldClusterCount}. Himalayas
-          передаёт категории должностей. В карточках из нескольких источников происхождение навыков
-          неизвестно.
+          Карточек со скрытыми навыками: {snapshot.skillEvidence.withheldClusterCount} (источник
+          передаёт категории должностей).
         </p>
       )}
       <MarketExclusions snapshot={snapshot} />
@@ -587,11 +589,11 @@ function DirectoryHeading() {
         <span>/</span>
         <span>Зарплаты и навыки</span>
       </nav>
-      <p className="ps-label">Публичный инструмент</p>
-      <h1>Зарплаты и навыки по профессиям</h1>
+      <h1>Сколько зарабатывают по профессиям</h1>
       <p className="ps-intro">
-        Выберите профессию или название вакансии из текущего среза каталога. Мы показываем
-        опубликованные вилки только там, где есть сравнимые данные.
+        Медианы зарплатных вилок из вакансий каталога. Выберите профессию, чтобы увидеть вилки,
+        навыки и размер выборки. Вилку показываем, только когда данных хватает для сравнения.{' '}
+        <a href={METHOD_PATH}>{METHOD_LABEL}</a>.
       </p>
     </header>
   );
@@ -601,17 +603,17 @@ function DirectoryRoles({ roles }: { roles: readonly SalaryMarketIndexEntry[] })
     <ul className="sm-role-list">
       {roles
         .filter((role) => salaryRolePath(role.role))
-        .map((role) => (
-          <li key={role.role}>
+        .map((role, index) => (
+          <li key={role.role} id={`sm-r-${index}`}>
             <a href={salaryRolePath(role.role)}>
               <b>{salaryRoleLabel(role)}</b>
               <span>
-                {role.sampleSize.toLocaleString('ru-RU')} вакансий ·{' '}
+                {role.sampleSize.toLocaleString('ru-RU')} вакансий за 90 дней
                 {role.profession?.kind === 'unclassified_title'
-                  ? 'профессия пока не определена'
+                  ? ', профессия пока не определена'
                   : role.indexable
-                    ? 'зарплатная выборка доступна'
-                    : 'сравнимых зарплат пока недостаточно'}
+                    ? ''
+                    : ', сравнимых зарплат пока недостаточно'}
               </span>
             </a>
           </li>
@@ -653,16 +655,85 @@ function DirectoryPages({
     </>
   );
 }
+/** One portion of the list; «Показать ещё» adds the next one (DESIGN.md: a list grows on request). */
+const DIRECTORY_PORTION = 20;
+
+function DirectorySearch({ query }: { readonly query: string }) {
+  return (
+    <form className="sm-search" action="/salaries" method="get" role="search">
+      <label htmlFor="sm-q">Найти профессию</label>
+      <div className="sm-search-row">
+        <input
+          id="sm-q"
+          className="sm-search-input"
+          type="search"
+          name="q"
+          defaultValue={query}
+          maxLength={SALARY_SEARCH_MAX_LENGTH}
+          placeholder="Например, аналитик или бухгалтер"
+          autoComplete="off"
+        />
+        <button type="submit" className="ps-btn is-primary">
+          Найти
+        </button>
+        {query ? (
+          <a className="ps-btn" href="/salaries">
+            Сбросить
+          </a>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+function DirectoryList({
+  roles,
+  portions,
+  query,
+}: {
+  readonly roles: readonly SalaryMarketIndexEntry[];
+  readonly portions: number;
+  readonly query: string;
+}) {
+  const matches = filterSalaryDirectory(roles, query);
+  const shown = Math.min(matches.length, portions * DIRECTORY_PORTION);
+  const rest = matches.length - shown;
+  const q = query ? `q=${encodeURIComponent(query)}&` : '';
+  return (
+    <>
+      {roles.length > DIRECTORY_PORTION || query ? <DirectorySearch query={query} /> : null}
+      {matches.length ? (
+        <>
+          <DirectoryRoles roles={matches.slice(0, shown)} />
+          <p className="sm-more">
+            <span>
+              Показано {shown} из {matches.length}
+            </span>
+            {rest > 0 ? (
+              <a className="ps-btn" href={`/salaries?${q}page=${portions + 1}#sm-r-${shown}`}>
+                Показать ещё {Math.min(rest, DIRECTORY_PORTION)}
+              </a>
+            ) : null}
+          </p>
+        </>
+      ) : (
+        <p className="sm-search-empty">
+          Такой профессии нет. Попробуйте другое слово или <a href="/salaries">весь список</a>.
+        </p>
+      )}
+    </>
+  );
+}
+
 export function SalaryMarketDirectory({
   roles,
   page = 1,
+  query = '',
 }: {
   readonly page?: number;
+  readonly query?: string;
   readonly roles: readonly SalaryMarketIndexEntry[];
 }) {
-  const pageCount = Math.max(1, Math.ceil(roles.length / 10));
-  const currentPage = Math.max(1, Math.min(pageCount, page));
-  const visible = roles.slice((currentPage - 1) * 10, currentPage * 10);
   return (
     <>
       <main
@@ -672,17 +743,9 @@ export function SalaryMarketDirectory({
         data-skill-classification={SKILL_LABEL_CLASSIFICATION_VERSION}
       >
         <DirectoryHeading />
-        <section className="sm-skills">
-          <h2>Профессии и названия вакансий в текущем срезе</h2>
+        <section className="sm-skills" aria-label="Профессии">
           {roles.length ? (
-            <>
-              <p className="ps-soft">
-                До {SALARY_MARKET_INDEX_LIMIT} профессий и названий вакансий, сначала с доступной
-                зарплатной выборкой. Число наблюдений относится к каталогу за 90 дней.
-              </p>
-              <DirectoryRoles roles={visible} />
-              <DirectoryPages currentPage={currentPage} pageCount={pageCount} />
-            </>
+            <DirectoryList roles={roles} portions={Math.max(1, page)} query={query} />
           ) : (
             <div className="sm-unavailable">
               <h3>Срез ещё не подготовлен</h3>
@@ -696,7 +759,6 @@ export function SalaryMarketDirectory({
             </div>
           )}
         </section>
-        <CompareResumeCta snapshot={null} />
       </main>
     </>
   );
