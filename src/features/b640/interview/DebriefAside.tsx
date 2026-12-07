@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DebriefAgreement } from '../../../../server/domain/interviewDebrief';
 import { Button, Icon, Link, StatusLine } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { buildNodePath } from '../routes';
 import { acceptAgreement } from './data/debriefApi';
 import { clock } from './model/debriefModel';
@@ -79,10 +80,11 @@ export function Agreements(props: {
   readonly responseId: string;
   readonly items: readonly DebriefAgreement[];
 }) {
+  const narrow = useNarrowScreen();
   if (props.items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="db-facts">
-      <div className="eyebrow">Из записи</div>
+      {narrow ? null : <div className="eyebrow">Из записи</div>}
       <h3 className="mod-title" id="db-facts">
         Что договорились
       </h3>
@@ -100,18 +102,35 @@ export function NextPrep(props: {
   readonly responseId: string;
   readonly items: readonly string[];
 }) {
+  const narrow = useNarrowScreen();
   if (props.items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="db-next">
-      <div className="eyebrow">К следующей встрече</div>
-      {props.items.map((item, index) => (
-        <h3 className="mod-title" id={index === 0 ? 'db-next' : undefined} key={item}>
-          {item}
-        </h3>
-      ))}
+      {narrow ? (
+        <>
+          <h3 className="mod-title" id="db-next">
+            К следующей встрече
+          </h3>
+          {props.items.map((item) => (
+            <p key={item}>{item}</p>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className="eyebrow">К следующей встрече</div>
+          {props.items.map((item, index) => (
+            <h3 className="mod-title" id={index === 0 ? 'db-next' : undefined} key={item}>
+              {item}
+            </h3>
+          ))}
+        </>
+      )}
       <div className="actions">
-        <Link className="btn" to={buildNodePath('i01', { responseId: props.responseId })}>
-          <Icon name="plus" />
+        <Link
+          className={narrow ? 'btn is-quiet' : 'btn'}
+          to={buildNodePath('i01', { responseId: props.responseId })}
+        >
+          {narrow ? null : <Icon name="plus" />}
           Подготовить ответ
         </Link>
       </div>

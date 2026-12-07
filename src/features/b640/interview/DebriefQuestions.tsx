@@ -27,7 +27,10 @@ function ShareStats({ parts }: { readonly parts: ReturnType<typeof shareParts> }
       <dl>
         <div>
           <dt>Темп</dt>
-          <dd className="num">{parts.tempo}</dd>
+          <dd>
+            <span className="num">{parts.tempo}</span>
+            <span className="iv-stats-u">слов в минуту</span>
+          </dd>
         </div>
         <div>
           <dt>Пауз дольше 3 с</dt>

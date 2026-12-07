@@ -43,11 +43,13 @@ function questionsSource(fromDescription: number): string {
 }
 
 function Row({ row }: { readonly row: PrepRow }) {
+  // 390 (макет g24): у вопроса без ответа только вопрос и метка.
+  const narrow = useNarrowScreen();
   return (
     <li className="row">
       <div>
         <div className="row-title">{row.title}</div>
-        <div className="row-sub">{row.sub}</div>
+        {narrow && !row.ready ? null : <div className="row-sub">{row.sub}</div>}
       </div>
       <span className={row.ready ? 'tag ok' : 'tag part'}>
         {row.ready ? 'готово' : 'нужен ответ'}
@@ -77,6 +79,7 @@ function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: st
 /** Тренировка по роли и вакансии отклика (I3). */
 function PracticeRow({ response }: { readonly response: PrepData['response'] }) {
   const { vacancy } = response;
+  const narrow = useNarrowScreen();
   const label =
     TRAINING_CASE_LABEL[
       trainingCase({ vacancyTitle: vacancy?.title ?? '', description: vacancy?.description })
@@ -84,7 +87,9 @@ function PracticeRow({ response }: { readonly response: PrepData['response'] }) 
   return (
     <li className="row">
       <div>
-        <div className="row-title">Пробное интервью · тема {label}</div>
+        <div className="row-title">
+          {narrow ? 'Пробное интервью' : `Пробное интервью · тема ${label}`}
+        </div>
         <div className="row-sub">
           {label} · <span className="num">{SYSTEM_DESIGN_TIME_LIMIT_MINUTES}</span> минут
         </div>
@@ -321,7 +326,7 @@ function NoInterview() {
     return (
       <section className="lead iv-none" aria-labelledby="iv-none-title">
         <h2 className="lead-title is-long" id="iv-none-title">
-          Интервью пока не назначено ни по одному отклику
+          Интервью пока не назначено
         </h2>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('o01')}>

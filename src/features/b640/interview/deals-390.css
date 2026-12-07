@@ -91,9 +91,6 @@
       .actions
       > .btn.is-quiet {
       justify-content: flex-start;
-      padding-inline: var(--career-space-2);
-      color: var(--career-accent);
-      font-weight: 600;
     }
 
     /* Нижняя полоса действий не липкая: главная кнопка закреплена отдельно. */

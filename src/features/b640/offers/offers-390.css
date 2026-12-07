@@ -14,6 +14,7 @@
       display: flex;
       align-items: center;
       gap: var(--career-space-1);
+      min-block-size: var(--career-space-8);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
       font-weight: 600;
@@ -39,7 +40,7 @@
     .b640 .page[data-b640-section='offers'] .of-m dl,
     .b640 .page[data-b640-section='offers'] .of-m-row {
       display: grid;
-      grid-template-columns: 7.5rem minmax(0, 1fr);
+      grid-template-columns: 8rem minmax(0, 1fr);
       gap: var(--career-space-2) var(--career-space-3);
       margin: 0;
     }
@@ -84,10 +85,10 @@
     }
     .b640 .page[data-b640-section='offers'] .of-cons .btn {
       justify-self: start;
-      padding-inline: 0;
       border-color: transparent;
       background: none;
-      color: var(--career-accent);
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons p b {
       font-weight: 600;
     }
     .b640 .page[data-b640-section='offers'] .of-hint {
@@ -119,8 +120,6 @@
     }
     .b640 .page[data-b640-section='offers'] .of-ctx .row-act {
       min-block-size: var(--career-target-min);
-      color: var(--career-accent);
-      font-weight: 600;
     }
     .b640 .page[data-b640-node='o06a'] > .col {
       display: contents;
@@ -152,7 +151,7 @@
     .b640 .page[data-b640-section='offers'] .of-how {
       padding-inline: var(--career-space-4);
       border: var(--career-border-width) solid var(--career-line);
-      border-radius: var(--career-radius-ctl);
+      border-radius: var(--career-radius-md);
     }
     .b640 .page[data-b640-section='offers'] .of-how summary {
       display: flex;
@@ -208,6 +207,28 @@
     /* Макет: на кнопке «Принял оффер» значка нет. */
     .b640 .page[data-b640-section='offers'] .btn > .ico {
       display: none;
+    }
+  }
+}
+
+/* Замер B844 против макета: два оффера, шаги и «Доход за год». */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] .of-m-card:not(:last-child) {
+      padding-block-end: var(--career-space-4);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .app:has(.page[data-b640-section='offers']) .r6-steps a {
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+      color: var(--career-accent);
+    }
+    .b640 .app:has(.page[data-b640-section='offers']) .r6-steps a:is([aria-current], .is-now) {
+      color: var(--career-text);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-sum dt {
+      font-weight: 400;
     }
   }
 }

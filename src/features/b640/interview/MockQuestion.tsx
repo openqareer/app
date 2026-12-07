@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import { apiErrorMessage } from '../../coach/apiClient';
 import {
@@ -26,17 +27,19 @@ interface QuestionProps {
   readonly draft?: string;
 }
 
-function Criteria({ question }: { readonly question: InterviewQuestionView }) {
+export function Criteria({ question }: { readonly question: InterviewQuestionView }) {
+  const narrow = useNarrowScreen();
   if (!question.answer) return null;
   return (
     <ul className="rows exp-rows mi-crit">
       {criteriaRows(question.answer.evaluation).map((row) => (
-        <li className="row" key={row.key}>
+        <li className={narrow && row.ok ? 'row is-ok' : 'row'} key={row.key}>
+          {narrow ? <Icon name={row.ok ? 'checkc' : 'warn'} /> : null}
           <div>
             <div className="row-title">{row.title}</div>
             <div className="row-sub">{row.sub}</div>
           </div>
-          <span className={row.ok ? 'tag ok' : 'tag part'}>{row.tag}</span>
+          <span className={narrow ? 'vh' : row.ok ? 'tag ok' : 'tag part'}>{row.tag}</span>
         </li>
       ))}
     </ul>

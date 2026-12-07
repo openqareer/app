@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Button, Dialog, Icon, useToast } from '../kit';
 import type { CompanyFacts } from './model/companyFacts';
 import { memoText, type Memo } from './model/memoModel';
@@ -64,6 +65,7 @@ async function copyText(text: string): Promise<boolean> {
 export function MemoLink({ memo }: { readonly memo: Memo }) {
   const [open, setOpen] = useState(false);
   const toast = useToast();
+  const narrow = useNarrowScreen();
   async function copy() {
     const copied = await copyText(memoText(memo));
     toast.show({ text: copied ? 'Памятка скопирована' : 'Не удалось скопировать' });
@@ -79,7 +81,7 @@ export function MemoLink({ memo }: { readonly memo: Memo }) {
         onClose={() => setOpen(false)}
         title={memo.title}
         footer={
-          <Button variant="primary" onClick={() => void copy()}>
+          <Button variant={narrow ? 'default' : 'primary'} onClick={() => void copy()}>
             <Icon name="copy" />
             Скопировать
           </Button>

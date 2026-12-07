@@ -1,5 +1,6 @@
-import { useCallback, useId, useState, type ChangeEvent } from 'react';
+import { useCallback, useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
@@ -176,10 +177,15 @@ function VoicesFailed(props: { readonly data: DebriefData; readonly onView: Repl
 type Replace = (next: DebriefData) => void;
 
 /** Заголовок по фазе загрузки: при сбое — снова «Загрузите запись интервью». */
-function leadTitle(phase: UploadPhase, picking: boolean, hasFile: boolean): string {
+function leadTitle(
+  phase: UploadPhase,
+  picking: boolean,
+  hasFile: boolean,
+  narrow: boolean,
+): string {
   if (phase.kind === 'sending') return 'Загружаем запись…';
   if (phase.kind === 'failed') return 'Загрузите запись интервью';
-  if (picking) return 'Запись загружена — отметьте, кто говорит';
+  if (picking) return narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит';
   return hasFile ? 'Запись загружена' : 'Загрузите запись интервью';
 }
 
@@ -188,8 +194,11 @@ function UploadLead(props: {
   readonly upload: ReturnType<typeof useUpload>;
   readonly picking: boolean;
   readonly transcribing: boolean;
+  /** 390: «Чей голос» внутри той же карточки. */
+  readonly voices?: ReactNode;
 }) {
   const { upload } = props;
+  const narrow = useNarrowScreen();
   const sent = upload.phase.kind === 'sent' && !props.picking;
   return (
     <section className="lead" aria-labelledby="ic-t">
@@ -198,6 +207,7 @@ function UploadLead(props: {
           upload.phase,
           props.picking,
           Boolean(upload.file ?? props.data.debrief?.recording),
+          narrow,
         )}
       </h2>
       {upload.file ? (
@@ -225,6 +235,7 @@ function UploadLead(props: {
           </Link>
         </div>
       ) : null}
+      {props.voices}
     </section>
   );
 }
@@ -236,6 +247,7 @@ function UploadBody(props: {
 }) {
   const { data } = props;
   const upload = useUpload(data, props.onSent);
+  const narrow = useNarrowScreen();
   if (!data.debrief) {
     return <StatusLine state="wait" text="Интервью по этому отклику ещё не записано." />;
   }
@@ -245,8 +257,14 @@ function UploadBody(props: {
   return (
     <>
       <div className="col">
-        <UploadLead data={data} upload={upload} picking={picking} transcribing={transcribing} />
-        {picking ? <VoicesBlock data={data} /> : null}
+        <UploadLead
+          data={data}
+          upload={upload}
+          picking={picking}
+          transcribing={transcribing}
+          voices={narrow && picking ? <VoicesBlock data={data} /> : null}
+        />
+        {!narrow && picking ? <VoicesBlock data={data} /> : null}
         {voices?.status === 'failed' ? <VoicesFailed data={data} onView={props.onView} /> : null}
       </div>
       <div className="col">{picking ? null : <Interviewer data={data} />}</div>

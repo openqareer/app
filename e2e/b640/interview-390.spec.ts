@@ -114,6 +114,9 @@ test('напоминание об интервью на «Сегодня» за�
     'href',
     '/app/responses/next/interview',
   );
+  // Макет: напоминание в потоке, в начале «Сегодня», а не поверх экрана.
+  await expect(toast).toHaveCSS('position', 'static');
+  await expect(page.locator('.iv-toast + .page')).toHaveCount(1);
   await toast.getByRole('button', { name: 'Закрыть уведомление' }).click();
   await expect(toast).toHaveCount(0);
   expect(read).toHaveLength(1);

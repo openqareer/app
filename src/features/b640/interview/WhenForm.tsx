@@ -24,7 +24,7 @@ function WhenField(props: {
         onChange={(event) => props.onChange(event.currentTarget.value)}
       />
       {props.error ? (
-        <small className="is-err" id="iw-err">
+        <small className="is-err iv-date-err" id="iw-err">
           <Icon name="warn" />
           {props.error}
         </small>

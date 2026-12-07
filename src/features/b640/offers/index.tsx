@@ -1,4 +1,5 @@
 import '../interview/deals-390.css';
+import '../interview/deals-390-controls.css';
 import './offers-390.css';
 import { NodeStub } from '../shell/NodeStub';
 import type { SectionProps } from '../sections';
