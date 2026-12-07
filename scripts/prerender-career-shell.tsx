@@ -275,8 +275,11 @@ function toolStructuredData(options: {
   return `<script type="application/ld+json">${JSON.stringify(graph).replace(/</gu, '\\u003c')}</script>`;
 }
 
-/** B567: the builder renders its sample resume and copy before the bundle loads. */
-const RESUME_BUILDER_DOCUMENT_BUDGET = 28_000;
+/**
+ * B567: the builder renders its sample resume and copy before the bundle loads.
+ * 28_500: the shared footer gained the «О проекте» link (+~60 bytes on every page).
+ */
+const RESUME_BUILDER_DOCUMENT_BUDGET = 28_500;
 
 async function writeResumeBuilderPage(
   html: string,
