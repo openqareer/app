@@ -143,5 +143,23 @@
     div.b640 .page[data-b640-section='interview'] .iw-lead > .iw-f + .iw-f {
       margin-block-start: var(--career-space-1);
     }
+    /* Отступы кнопок как в макете: подписи выбора и «Поправить» с полями 16 и 12 px. */
+    div.b640 .page[data-b640-section='interview'] .sd-two input + span {
+      padding-inline: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-fact .actions > .row-act {
+      padding-inline: var(--career-space-3);
+    }
+    /* Шаг строк разбора ответа и цифр записи — по замеру макета. */
+    div.b640 .page[data-b640-section='interview'] .mi-crit .row {
+      min-block-size: 0;
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-stats > .iv-stats-l + b {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-stats dd {
+      row-gap: var(--career-space-1);
+      padding-block-start: var(--career-space-1);
+    }
   }
 }
