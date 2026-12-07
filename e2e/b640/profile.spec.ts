@@ -201,21 +201,32 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
 }
 
 const node = (page: Page, code: string) => page.locator(`[data-b640-node="${code}"]`);
+const isNarrow = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+/** p07: на 1440 под формой есть и другие формы профиля, поэтому по названию. */
+const savePlace = (page: Page) =>
+  page.getByRole('button', { name: 'Сохранить место работы' }).filter({ visible: true });
+/** s02: на широком окне это панель справа, на 390 — сам экран. */
+const statusRoot = (page: Page) =>
+  isNarrow(page) ? node(page, 's02') : page.getByRole('dialog', { name: 'Статус поиска' });
 
 test.describe('B651: «Статус» (s02)', () => {
   test('выбор статуса, «Что изменится» и смена ведёт на «Сегодня»; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/status');
-    const screen = node(page, 's02');
-    await expect(screen.locator('.pick label')).toHaveCount(5);
-    await expect(
-      screen.locator('.pick label', { hasText: 'Ищу работу' }).locator('.tag'),
-    ).toHaveText((page.viewportSize()?.width ?? 0) < 768 ? 'Текущий' : 'сейчас');
+    const screen = statusRoot(page);
+    await expect(screen.getByRole('radio')).toHaveCount(5);
+    await expect(screen.locator('label', { hasText: 'Ищу работу' }).first()).toContainText(
+      'Текущий',
+    );
     await expect(screen.getByRole('radio', { name: /Ищу работу/u })).toBeChecked();
     await expect(screen.getByRole('button', { name: 'Сменить статус' })).toHaveCount(0);
 
     await screen.getByRole('radio', { name: 'Работаю' }).check();
-    await expect(screen.locator('#pv-title')).toHaveText('Работаю');
-    await expect(screen.locator('.change.add li')).toHaveCount(2);
+    if (isNarrow(page)) {
+      await expect(screen.locator('#pv-title')).toHaveText('Работаю');
+      await expect(screen.locator('.change.add li')).toHaveCount(2);
+    } else {
+      await expect(screen.getByRole('heading', { name: 'Появится на «Сегодня»' })).toBeVisible();
+    }
     await expect(
       screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }),
     ).toBeChecked();
@@ -223,7 +234,7 @@ test.describe('B651: «Статус» (s02)', () => {
 
     await screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }).uncheck();
     await screen.getByRole('checkbox', { name: 'Подборку в своей роли — раз в неделю' }).check();
-    await page.getByRole('button', { name: 'Сменить статус' }).click();
+    await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(page).toHaveURL(/\/app\/today$/u);
     expect(calls.statusPuts).toEqual([
       { status: 'working', options: { pauseAutoApply: false, weeklySelection: true } },
@@ -237,45 +248,44 @@ test.describe('B651: «Статус» (s02)', () => {
       page,
       `/app/profile/status?status=changing_profession&profession=${encodeURIComponent('Управление продуктом')}`,
     );
-    const screen = node(page, 's02');
+    const screen = statusRoot(page);
     await expect(screen.getByRole('radio', { name: 'Меняю профессию' })).toBeChecked();
     await expect(screen.getByLabel('Новая профессия')).toHaveValue('Управление продуктом');
-    await expect(screen.locator('#pv-title')).toHaveText('Меняю профессию: Управление продуктом');
+    if (isNarrow(page)) {
+      await expect(screen.locator('#pv-title')).toHaveText('Меняю профессию: Управление продуктом');
+    }
 
     await page.goto('/app/profile/status?status=admin&profession=x', {
       waitUntil: 'domcontentloaded',
     });
-    await expect(node(page, 's02').getByRole('radio', { name: /Ищу работу/u })).toBeChecked();
+    await expect(statusRoot(page).getByRole('radio', { name: /Ищу работу/u })).toBeChecked();
   });
 
-  test('раскладка как в макете: список справа, «Что изменится» и история слева', async ({
+  test('1440: панель 560 справа над «Профилем», кнопка внизу (макет g08s)', async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-1440', 'две колонки — на 1440');
+    test.skip(testInfo.project.name !== 'desktop-1440', 'только 1440');
     await openCabinet(page, '/app/profile/status');
-    await expect(page.getByTestId('cabinet-b640')).toHaveAttribute('data-main-right', '1');
-    await expect(page.getByTestId('cabinet-b640')).toHaveAttribute('data-mtight', '1');
-    const screen = node(page, 's02');
-    await screen.getByRole('radio', { name: 'Меняю профессию' }).check();
-    await expect(screen.locator('#pv-title')).toContainText('Меняю профессию');
-    const box = async (selector: string) => (await screen.locator(selector).boundingBox())!;
-    const [page2, pick, lead, history] = await Promise.all([
-      screen.boundingBox(),
-      box('.pick'),
-      box('section.lead'),
-      box('#hist-title'),
-    ]);
-    expect(page2!.width).toBeGreaterThan(1000);
-    expect(pick.x).toBeGreaterThan(lead.x + lead.width / 2);
-    expect(Math.abs(history.x - lead.x)).toBeLessThan(40);
-    expect(history.y).toBeLessThan(lead.y);
+    const sheet = statusRoot(page);
+    await sheet.getByRole('radio', { name: 'Работаю' }).check();
+    const box = (await sheet.boundingBox())!;
+    expect([box.x, box.y, box.width].map(Math.round)).toEqual([856, 24, 560]);
+    await expect(node(page, 's02').locator('.o13-me')).toBeVisible();
+    await expect(sheet.getByRole('link', { name: /До выхода: план/u })).toHaveAttribute(
+      'href',
+      /before-start$/u,
+    );
+    await expectGates(page);
+    await sheet.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(page).toHaveURL(/\/app\/profile$/u);
   });
 
-  test('s15 «Работаю»: одна колонка 640, список сверху, истории нет, план до выхода', async ({
+  test('390 «Работаю»: список над «Что изменится», истории нет, план до выхода', async ({
     page,
   }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'только 390');
     await openCabinet(page, '/app/profile/status');
-    const screen = node(page, 's02');
+    const screen = statusRoot(page);
     await screen.getByRole('radio', { name: 'Работаю' }).check();
     await expect(screen.locator('.optin h3')).toHaveText('Что можно поменять');
     await expect(page.locator('#hist-title')).toHaveCount(0);
@@ -286,22 +296,17 @@ test.describe('B651: «Статус» (s02)', () => {
     const pick = (await screen.locator('.pick').boundingBox())!;
     const lead = (await screen.locator('section.lead').boundingBox())!;
     expect(pick.y + pick.height).toBeLessThanOrEqual(lead.y);
-    expect(Math.abs(pick.x - lead.x)).toBeLessThan(2);
-    if (testInfo.project.name === 'desktop-1440') {
-      expect([Math.round(pick.x), Math.round(pick.width)]).toEqual([438, 640]);
-    }
     await expectGates(page);
-    await page.screenshot({ path: `.s13-shots/s15-${testInfo.project.name}.png` });
   });
 
   test('сбой сохранения: строка на месте, выбор сохранён, повтор проходит', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/status', { statusSaveFailures: 1 });
-    const screen = node(page, 's02');
+    const screen = statusRoot(page);
     await screen.getByRole('radio', { name: 'Присматриваюсь' }).check();
-    await page.getByRole('button', { name: 'Сменить статус' }).click();
+    await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(screen.getByRole('alert')).toContainText('Статус не сохранился');
     await expect(screen.getByRole('radio', { name: 'Присматриваюсь' })).toBeChecked();
-    await page.getByRole('button', { name: 'Сменить статус' }).click();
+    await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(page).toHaveURL(/\/app\/today$/u);
     expect(calls.statusPuts).toHaveLength(1);
   });
@@ -411,7 +416,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
 
     await screen.getByLabel('Компания').fill('');
     await screen.getByLabel('Город').fill('Мсква');
-    await page.locator('.b640 button[type="submit"]:visible').click();
+    await savePlace(page).click();
     await expect(screen.getByText('Укажите компанию')).toBeVisible();
     await expect(screen.getByText('Нет в справочнике — выберите из списка')).toBeVisible();
     expect(calls.resumePuts).toHaveLength(0);
@@ -420,9 +425,11 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     await screen.getByLabel('Город').fill('Мос');
     await screen.getByRole('option', { name: 'Москва' }).click();
     await screen.getByLabel(/Команда, человек/u).fill('12');
-    await page.locator('.b640 button[type="submit"]:visible').click();
+    await savePlace(page).click();
     await expect(page).toHaveURL(/\/app\/profile$/u);
-    await expect(page.locator('.b640').getByText('Сохранено')).toBeVisible();
+    await expect(
+      page.locator('.b640').getByText(isNarrow(page) ? 'Сохранено' : 'Место работы сохранено'),
+    ).toBeVisible();
     const saved = calls.resumePuts[0].experience.find((entry) => entry.id === 'exp-2');
     expect(saved).toMatchObject({ employer: 'Озон Технологии', location: 'Москва', teamSize: 12 });
 
@@ -454,8 +461,19 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     const dialog = page.getByRole('dialog', { name: 'Окончание' });
     await dialog.getByLabel('Год').fill('2017');
     await dialog.getByRole('button', { name: 'Готово' }).click();
-    await page.locator('.b640 button[type="submit"]:visible').click();
+    await savePlace(page).click();
     await expect(screen.getByText('Окончание раньше начала')).toBeVisible();
+  });
+
+  test('1440: удаление места из формы и «Отменить»', async ({ page }) => {
+    test.skip(isNarrow(page), 'удаление есть в макете 1440');
+    const calls = await openCabinet(page, '/app/profile/experience/exp-2');
+    await node(page, 'p07').getByRole('button', { name: 'Удалить место работы' }).click();
+    await expect(page).toHaveURL(/\/app\/profile$/u);
+    expect(calls.resumePuts[0].experience.some((entry) => entry.id === 'exp-2')).toBe(false);
+    await page.getByRole('button', { name: 'Отменить' }).click();
+    await expect.poll(() => calls.resumePuts.length).toBe(2);
+    expect(calls.resumePuts[1].experience.some((entry) => entry.id === 'exp-2')).toBe(true);
   });
 
   test('записи нет: одна строка и путь в профиль', async ({ page }) => {

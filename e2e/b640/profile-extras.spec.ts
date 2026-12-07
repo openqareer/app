@@ -165,18 +165,12 @@ test.describe('B666: «Фото» (p08)', () => {
     const photo = dialog(page);
     // Под окном — сам профиль, как в макете p08.
     await expect(node(page, 'p08').locator('.o13-me, .pf-m-id')).toBeVisible();
-    // B842: на 390 вместо строки — пустой круг и «Загрузить фото» (profile#foto).
-    const empty =
-      (page.viewportSize()?.width ?? 0) < 768
-        ? photo.getByRole('button', { name: 'Загрузить фото' })
-        : photo.getByText('Фото пока нет');
-    await expect(empty).toBeVisible();
+    // Пустой круг и «Загрузить фото» (profile#foto).
+    await expect(photo.getByRole('button', { name: 'Загрузить фото' })).toBeVisible();
     await expect(photo.getByRole('button', { name: 'Убрать фото' })).toHaveCount(0);
-    const mobile = (page.viewportSize()?.width ?? 0) < 768;
     const save = photo.getByRole('button', { name: 'Сохранить' });
-    // B842: на 390 без фото и правок кнопки «Сохранить» нет — только крестик.
-    if (mobile) await expect(save).toHaveCount(0);
-    else await expect(save).toBeDisabled();
+    // Без фото и правок кнопки «Сохранить» нет — только крестик.
+    await expect(save).toHaveCount(0);
     await expectGates(page);
 
     await photo.locator('input[type="file"]').setInputFiles(photoFile);
@@ -230,9 +224,7 @@ test.describe('B666: «Фото» (p08)', () => {
       ),
     });
     await expect(photo.getByRole('alert')).toContainText('Файл не открылся как фото.');
-    const save = photo.getByRole('button', { name: 'Сохранить' });
-    if ((page.viewportSize()?.width ?? 0) < 768) await expect(save).toHaveCount(0);
-    else await expect(save).toBeDisabled();
+    await expect(photo.getByRole('button', { name: 'Сохранить' })).toHaveCount(0);
     expect(calls.uploads).toHaveLength(0);
   });
 
@@ -252,12 +244,8 @@ test.describe('B666: «Фото» (p08)', () => {
     const photo = dialog(page);
     await expect(photo.locator('img.ph-big')).toBeVisible();
     await photo.getByRole('button', { name: 'Убрать фото' }).click();
-    // B842: на 390 вместо строки — пустой круг и «Загрузить фото».
-    const empty =
-      (page.viewportSize()?.width ?? 0) < 768
-        ? photo.getByRole('button', { name: 'Загрузить фото' })
-        : photo.getByText('Фото пока нет');
-    await expect(empty).toBeVisible();
+    // Вместо фото — пустой круг и «Загрузить фото».
+    await expect(photo.getByRole('button', { name: 'Загрузить фото' })).toBeVisible();
     expect(calls.photoRemoved).toBe(0);
     await photo.getByRole('button', { name: 'Сохранить' }).click();
     await expect(page.getByText('Фото убрано')).toBeVisible();
@@ -302,11 +290,11 @@ test.describe('B666: «Фото» (p08)', () => {
     expect(calls.uploads).toEqual([]);
   });
 
-  test('1440: окно 512 по центру, как в макете p08', async ({ page }, testInfo) => {
+  test('1440: панель 560 справа, как в макете g08p', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1440', 'только 1440');
     await openCabinet(page, '/app/profile/photo');
     const box = await dialog(page).boundingBox();
-    expect([box?.x, box?.width].map((value) => Math.round(value ?? 0))).toEqual([464, 512]);
+    expect([box?.x, box?.width].map((value) => Math.round(value ?? 0))).toEqual([856, 560]);
   });
 
   test('390: нижний лист во всю ширину', async ({ page }, testInfo) => {

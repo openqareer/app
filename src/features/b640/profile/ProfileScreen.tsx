@@ -4,7 +4,7 @@ import type { ResumeStudioView } from '../../resume/resumeTypes';
 import { Button, Icon, useIsMobile } from '../kit';
 import type { B640Node } from '../routes';
 import { useLoad } from '../today/useLoad';
-import { PROFILE_CHANGED } from './ExperienceEditScreen';
+import { PROFILE_CHANGED } from './profileChanged';
 import './profile.css';
 import { getIncome } from './profileExtrasApi';
 import { getStatus } from './statusChoice';
@@ -47,7 +47,14 @@ function LoadState({
 }
 
 /** s01 «Профиль › Мой опыт»: на 1440 и на 390 свой вывод одних и тех же данных. */
-export function ProfileScreen({ node }: { readonly node: B640Node }) {
+export function ProfileScreen({
+  node,
+  editId,
+}: {
+  readonly node: B640Node;
+  /** p07 на широком окне: место работы правится внутри «Опыта». */
+  readonly editId?: string;
+}) {
   const profile = useLoad(loadProfile);
   const status = useLoad(getStatus);
   const income = useLoad(getIncome);
@@ -73,6 +80,7 @@ export function ProfileScreen({ node }: { readonly node: B640Node }) {
           status={status}
           income={income.state === 'ready' ? income.data : null}
           terms={terms}
+          editId={editId}
         />
       ) : null}
     </div>
