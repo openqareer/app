@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import type { AppRecording } from './useAppRecording';
 
 export interface RecordConsent {
@@ -66,7 +67,7 @@ function CopyPhrase() {
   );
 }
 
-/** Запись в приложении на 390 (макет g24b): согласия, фраза собеседнику, загрузка файла. */
+/** Запись в приложении (макет g24b): согласия, фраза собеседнику, загрузка файла. */
 export function RecordConsentLead(props: {
   readonly responseId: string;
   readonly recording: AppRecording;
@@ -74,6 +75,7 @@ export function RecordConsentLead(props: {
   readonly onConsent: (next: RecordConsent) => void;
 }) {
   const [asked, setAsked] = useState(false);
+  const narrow = useNarrowScreen();
   const { recording, consent } = props;
   const agreed = consent.record && consent.warned;
   function start() {
@@ -82,7 +84,7 @@ export function RecordConsentLead(props: {
   }
   return (
     <section className="lead ir-consent" aria-labelledby="ia-t">
-      <h2 className="vh" id="ia-t">
+      <h2 className={narrow ? 'vh' : 'lead-title is-long'} id="ia-t">
         Запись интервью для разбора
       </h2>
       <ConsentBoxes consent={consent} onConsent={props.onConsent} />

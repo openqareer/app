@@ -48,26 +48,14 @@ function LiveLine({ recording }: { readonly recording: AppRecording }) {
   );
 }
 
-function RecordLead({ recording }: { readonly recording: AppRecording }) {
-  const idle = recording.phase === 'ready' || recording.phase === 'starting';
+/** Идёт или остановлена: управление в «Во время звонка», здесь только название и причина. */
+function RecordTitle({ error }: { readonly error: string | null }) {
   return (
     <section className="lead" aria-labelledby="ia-t">
       <h2 className="lead-title is-long" id="ia-t">
         Запись интервью для разбора
       </h2>
-      {recording.error ? <StatusLine state="err" text={recording.error} /> : null}
-      {idle ? (
-        <div className="actions">
-          <Button
-            variant="primary"
-            disabled={recording.phase === 'starting'}
-            onClick={() => void recording.start()}
-          >
-            <Icon name="mic" />
-            Начать запись
-          </Button>
-        </div>
-      ) : null}
+      {error ? <StatusLine state="err" text={error} /> : null}
     </section>
   );
 }
@@ -88,14 +76,14 @@ function AfterCall({ responseId }: { readonly responseId: string }) {
   );
 }
 
-/** Галочки живут здесь: смена ширины их не сбрасывает. */
-function LeadByWidth(props: {
+/** Единственный вход в запись: согласия на любой ширине. Галочки живут здесь. */
+function LeadByPhase(props: {
   readonly responseId: string;
   readonly recording: AppRecording;
-  readonly narrow: boolean;
+  readonly idle: boolean;
 }) {
   const [consent, setConsent] = useState(NO_CONSENT);
-  if (!props.narrow) return <RecordLead recording={props.recording} />;
+  if (!props.idle) return <RecordTitle error={props.recording.error} />;
   return (
     <RecordConsentLead
       responseId={props.responseId}
@@ -132,7 +120,7 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
   return (
     <>
       <div className="col">
-        <LeadByWidth responseId={responseId} recording={recording} narrow={narrow && idle} />
+        <LeadByPhase responseId={responseId} recording={recording} idle={idle} />
       </div>
       <div className="col">
         {narrow && idle ? null : (
