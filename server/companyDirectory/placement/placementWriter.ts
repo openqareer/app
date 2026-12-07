@@ -88,17 +88,17 @@ export function recordCompanyPlacements(database: DatabaseSync, companyKey: stri
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(placement_id) DO UPDATE SET
       company_key = COALESCE(company_placement.company_key, excluded.company_key),
-      slug = CASE WHEN company_placement.company_key IS NULL
-                    OR (company_placement.company_key = excluded.company_key AND company_placement.url IS NULL)
-                  THEN excluded.slug ELSE company_placement.slug END,
+      -- The stored slug is never rewritten (not even its case): it is part of the source ID.
+      slug = company_placement.slug,
       url = COALESCE(company_placement.url, excluded.url),
       updated_at = excluded.updated_at
     WHERE company_placement.company_key IS NULL
        OR (company_placement.company_key = excluded.company_key AND company_placement.url IS NULL)`);
   let written = 0;
   for (const board of found.boards) {
-    const slug = board.slug.trim();
-    const identitySlug = slug.toLowerCase();
+    // Slugs are stored lowercase as on origin/main: the slug is part of the source ID.
+    const slug = board.slug.trim().toLowerCase();
+    const identitySlug = slug;
     const publicUrl =
       (board.publicUrl ? atsPublicUrl(board.provider, slug, board.publicUrl) : null) ??
       atsPublicUrlFromCareers(board.provider, slug, found.siteUrl ?? null) ??
