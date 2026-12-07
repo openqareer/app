@@ -15,7 +15,8 @@ afterEach(() => {
 
 const text = () => view!.container.textContent ?? '';
 const button = (label: string) =>
-  [...view!.container.querySelectorAll('button')].find((item) => item.textContent === label) ?? null;
+  [...view!.container.querySelectorAll('button')].find((item) => item.textContent === label) ??
+  null;
 const area = () => view!.container.querySelector('textarea');
 function type(value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;

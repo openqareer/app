@@ -315,9 +315,7 @@ export function DebriefScreen({ responseId }: { readonly responseId: string }) {
       <div className="page two" data-b640-node="i04" data-b640-section="interview">
         {data ? <DebriefHead data={data} /> : null}
         {data ? <DebriefBody data={data} replace={replaceData} /> : null}
-        {state.status === 'ready' && data === null ? (
-          <NoResponse />
-        ) : null}
+        {state.status === 'ready' && data === null ? <NoResponse /> : null}
         {!data && state.status === 'error' ? <StatusLine state="err" text={state.error} /> : null}
         {!data && state.status === 'loading' ? (
           <p className="ls-state" role="status">

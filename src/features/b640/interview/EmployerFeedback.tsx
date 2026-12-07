@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { InterviewDebriefView } from '../../../../server/domain/interviewDebriefView';
 import { Button, StatusLine } from '../kit';
 import { saveEmployerFeedback } from './data/debriefApi';
@@ -15,6 +15,9 @@ function FeedbackForm(props: {
 }) {
   const [draft, setDraft] = useState(props.initial);
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Поле открыли кнопкой — курсор сразу в нём.
+  useEffect(() => field.current?.focus(), []);
   async function save() {
     setState('saving');
     try {
@@ -29,7 +32,7 @@ function FeedbackForm(props: {
       <div className="field">
         <textarea
           aria-labelledby="db-feedback"
-          autoFocus
+          ref={field}
           maxLength={MAX_LENGTH}
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
