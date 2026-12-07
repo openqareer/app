@@ -563,5 +563,8 @@
       background: none;
       color: var(--career-accent);
     }
+    .b640 .page[data-b640-section='apply']:has(.ap-blocks) .ap-hero h2 {
+      font-size: var(--career-text-xl);
+    }
   }
 }
