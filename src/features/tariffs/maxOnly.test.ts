@@ -17,16 +17,10 @@ describe('LinkedIn и автоотклики только на Max', () => {
   it('таблица сравнения и сетка кабинета относят их к Max', () => {
     const steps = COMPARISON_STEPS.filter((step) => /LinkedIn|Автоотклик/u.test(step.title));
     expect(steps.map((step) => step.tierIndex)).toEqual([3, 3]);
-    const rows = TARIFF_GRID.map((tier) =>
-      ['LinkedIn', 'Автоотклики'].map(
-        (label) => tier.rows.find((item) => item.label === label)?.value,
-      ),
-    );
-    expect(rows).toEqual([
-      ['нет', 'нет'],
-      ['нет', 'нет'],
-      ['нет', 'нет'],
-      ['да', 'скоро'],
-    ]);
+    expect(
+      TARIFF_GRID.map((tier) => tier.rows.find((item) => item.label === 'LinkedIn')?.value),
+    ).toEqual(['нет', 'нет', 'нет', 'да']);
+    const soon = TARIFF_GRID.filter((tier) => /автоотклики/u.test(tier.lead));
+    expect(soon.map((tier) => tier.id)).toEqual(['max']);
   });
 });
