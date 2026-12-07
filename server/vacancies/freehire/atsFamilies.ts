@@ -1,5 +1,5 @@
 import type { DetailTextSource } from '../detailTextSources';
-import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { htmlToFeedText } from '../../connectors/feedText';
 import { asArray, fromIso, fromLooseDate, numeric, record, text } from '../jsonVacancyRecord';
 import { feed, REMOTE_RE, type FreehireFeed, type Row } from './feedKit';
@@ -383,7 +383,7 @@ function deelFeed(entry: AtsBoardEntry): FreehireFeed {
       const rows: Row[] = [];
       let partial = false;
       for (const raw of parsed) {
-        const posting = record(raw) as DeelPosting;
+        const posting = record(raw) as unknown as DeelPosting;
         const id = text(posting.id).trim();
         const title = text(posting.title).trim();
         if (!id || !title) {
@@ -786,7 +786,7 @@ function humanbitFeed(entry: AtsBoardEntry): FreehireFeed {
       }
       if (!Array.isArray(payload)) throw new Error('humanbit: listing jobs is not an array');
       if (payload.length > 50_000) throw new Error('humanbit: listing exceeds safety limit');
-      const listing = payload.map((item) => record(item) as HumanBitListing);
+      const listing = payload.map((item) => record(item) as unknown as HumanBitListing);
       const company = text(listing.find((item) => text(item.org_name).trim())?.org_name).trim() || entry.company;
       const rows: Row[] = [];
       let partial = false;
@@ -823,7 +823,7 @@ function humanbitFeed(entry: AtsBoardEntry): FreehireFeed {
             partial = true;
             continue;
           }
-          const job = record(parsed) as HumanBitPosting;
+          const job = record(parsed) as unknown as HumanBitPosting;
           if (text(job.id) !== id || !text(job.title).trim()) {
             partial = true;
             continue;
@@ -924,7 +924,7 @@ function scalisFeed(entry: AtsBoardEntry): FreehireFeed {
         }
         const textRows = nextFlightTextRows(flight);
         for (const raw of data.results) {
-          const posting = record(raw) as ScalisPosting;
+          const posting = record(raw) as unknown as ScalisPosting;
           const id = text(posting.id).trim();
           const title = text(posting.title).trim();
           if (!id || !title) continue;
@@ -1753,7 +1753,11 @@ function inploiFeed(entry: AtsBoardEntry): FreehireFeed {
       const company = text(item.company_name).trim() || entry.company;
       const location = [text(item.town), text(item.city), text(item.country)].filter(Boolean).join(', ');
       const workMode = text(item.location_type).trim().toLowerCase();
-      const periodMap: Record<string, string> = { ANNUALLY: 'year', MONTHLY: 'month', DAILY: 'day', HOURLY: 'hour' };
+      const periodMap: Readonly<Record<string, NonNullable<Row['salary']>['period']>> = {
+        ANNUALLY: 'year',
+        MONTHLY: 'month',
+        HOURLY: 'hour',
+      };
       const period = periodMap[text(item.pay_type).trim().toUpperCase()];
       const currency = (text(item.pay_currency) || text(item.currency_code)).trim().toUpperCase();
       const masked = item.pay_mask === true || item.pay_display === false;
@@ -2008,7 +2012,7 @@ function parsePeopleSoftPage(html: string): PeopleSoftPage {
   return { total, rows, action, fields };
 }
 
-function peopleSoftPosting(html: string, row: PeopleSoftRow): Row | undefined {
+function peopleSoftPosting(html: string, row: PeopleSoftRow, url: string): Row | undefined {
   const id = htmlToFeedText(elementHtmlById(html, 'HRS_SCH_WRK2_HRS_JOB_OPENING_ID') ?? '').trim();
   if (id !== row.id) return undefined;
   const chunks: string[] = [];
@@ -2024,7 +2028,7 @@ function peopleSoftPosting(html: string, row: PeopleSoftRow): Row | undefined {
   const title = htmlToFeedText(elementHtmlById(html, 'HRS_SCH_WRK2_POSTING_TITLE') ?? '').trim() || row.title;
   const timeType = htmlToFeedText(elementHtmlById(html, 'HRS_SCH_WRK_HRS_FULL_PART_TIME') ?? '').trim().toLowerCase();
   const employmentType = timeType.startsWith('full') ? 'full_time' : timeType.startsWith('part') ? 'part_time' : undefined;
-  return { externalId: row.id, title, location: row.location, description, employmentType,
+  return { externalId: row.id, title, location: row.location, description, employmentType, url,
     publishedAt: row.opened ? fromLooseDate(row.opened) : undefined };
 }
 
@@ -2072,7 +2076,7 @@ function peoplesoftFeed(entry: AtsBoardEntry): FreehireFeed {
           await client.pause(delay);
           const postingUrl = peopleSoftPostingUrl(board, row.id);
           const detail = await client.getText(postingUrl, { session: true });
-          output = peopleSoftPosting(detail, row);
+          output = peopleSoftPosting(detail, row, postingUrl);
           if (output) output = { ...output, company: entry.company, url: postingUrl };
           else partial = true;
         } catch { partial = true; }
@@ -2132,7 +2136,7 @@ function recruitingSolutionsFeed(entry: AtsBoardEntry): FreehireFeed {
       if (count === undefined || !Array.isArray(payload.value)) throw new Error('recruitingsolutions: response omitted count or records');
       if (total === undefined) total = count;
       else if (count !== total) throw new Error('recruitingsolutions: total changed during pagination');
-      const records = payload.value.map(record) as RecruitingSolutionsJob[];
+      const records = payload.value.map((item) => record(item) as unknown as RecruitingSolutionsJob);
       for (const item of records) {
         if (!item.isActive) continue;
         const baseId = recruitingSolutionsBaseId(text(item.jobId).trim());
@@ -2213,7 +2217,7 @@ function talentadoreFeed(entry: AtsBoardEntry): FreehireFeed {
 }
 
 function vouchEmploymentType(raw: unknown): string | undefined {
-  const value = asArray(raw).map((item) => text(item).toLowerCase()).join(' ');
+  const value = (asArray(raw) ?? []).map((item) => text(item).toLowerCase()).join(' ');
   if (/\bintern(ship)?\b/.test(value)) return 'internship';
   if (/\bpart[ -]?time\b/.test(value)) return 'part_time';
   if (/\b(contract|contractor|temporary|temp)\b/.test(value)) return 'contract';
@@ -2264,14 +2268,14 @@ function vouchFeed(entry: AtsBoardEntry): FreehireFeed {
         continue;
       }
 
-      const locations = asArray(item.locations).map(record);
+      const locations = (asArray(item.locations) ?? []).map(record);
       const firstLocation = locations[0];
       const location = firstLocation
         ? text(firstLocation.address).trim() ||
           [text(firstLocation.city), text(firstLocation.administrative_area), text(firstLocation.country)]
             .map((part) => part.trim()).filter(Boolean).join(', ')
         : '';
-      const types = asArray(item.employmentType).map((part) => text(part).toLowerCase());
+      const types = (asArray(item.employmentType) ?? []).map((part) => text(part).toLowerCase());
       const companyRecord = record(item.company);
       const known = getKnownVacancy?.(`${atsFeedId(entry)}:${id}`);
       const htmlParts = [item.description, item.must, item.nice]
@@ -2472,7 +2476,7 @@ function apploiJobRow(
       if (parsed.protocol === 'https:') url = parsed.toString();
     } catch { /* the observed public job route remains the safe fallback */ }
   }
-  const skills = asArray(item.skills).map((skill) => htmlToFeedText(text(skill)).trim()).filter(Boolean);
+  const skills = (asArray(item.skills) ?? []).map((skill) => htmlToFeedText(text(skill)).trim()).filter(Boolean);
   return {
     externalId: id,
     title,

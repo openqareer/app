@@ -10,13 +10,11 @@ const items = (value: unknown): unknown[] => asArray(value) ?? [];
 function salaryFor(row: Record<string, unknown>): Row['salary'] {
   const salary = record(row.salary);
   const type = text(record(salary.type).salaryType);
-  const period = type === 'Monthly'
+  const period: NonNullable<Row['salary']>['period'] = type === 'Monthly'
     ? 'month'
     : type === 'Annually' || type === 'Yearly'
       ? 'year'
-      : type === 'Daily'
-        ? 'day'
-        : type === 'Hourly'
+      : type === 'Hourly'
           ? 'hour'
           : undefined;
   const from = numeric(salary.minimum);

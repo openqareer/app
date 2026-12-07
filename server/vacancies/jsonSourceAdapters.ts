@@ -452,9 +452,11 @@ const ADAPTERS: Readonly<Record<string, Adapter>> = {
         title,
         company,
         location: location || undefined,
+        isRemote: /\bremote\b/i.test(location),
         description: text(job.Description),
+        skills: [],
         url: `https://jobs.crelate.com/portal/careertree/job/${encodeURIComponent(jobCode)}`,
-        publishedAt: text(job.LastPostedOnDate) ? fromLooseDate(text(job.LastPostedOnDate)) : undefined,
+        publishedAt: fromLooseDate(text(job.LastPostedOnDate)) ?? context.observedAt,
       });
     });
   },

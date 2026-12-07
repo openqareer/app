@@ -29,9 +29,12 @@ interface Log {
 }
 
 export const SHARD = 10_000;
-const PLACEMENT_URL_RECONCILE_BATCH = 1_000;
+const PLACEMENT_URL_RECONCILE_BATCH = 5_000;
 const BATCH = 30;
 const IN_FLIGHT = 4;
+const APPLY_URL_BACKFILL_BATCH = 120;
+// More concurrent waits fill slow responses; FreehirePagesClient still caps request starts at 4/s.
+const APPLY_URL_BACKFILL_IN_FLIGHT = 12;
 const FIRST_RUN_MS = 8 * 60_000;
 const BETWEEN_MS = 200;
 const DONE_MS = 7 * 24 * 60 * 60_000;
@@ -151,6 +154,7 @@ export function employerJobSite(card: FreehirePageCard): EmployerJobSite | null 
 async function fetchCards(
   client: FreehirePagesClient,
   slugs: readonly string[],
+  inFlight = IN_FLIGHT,
 ): Promise<(FreehirePageCard | null | undefined)[]> {
   const out: (FreehirePageCard | null | undefined)[] = new Array(slugs.length);
   let next = 0;
@@ -160,13 +164,15 @@ async function fetchCards(
       out[at] = await client.card(slugs[at]!);
     }
   };
-  await Promise.all(Array.from({ length: IN_FLIGHT }, worker));
+  await Promise.all(Array.from({ length: inFlight }, worker));
   return out;
 }
 
 export interface PagesPass {
   slugs?: readonly string[];
   applyUrlBackfill?: boolean;
+  batchSize?: number;
+  inFlight?: number;
 }
 
 /** One batch; returns read = 0 when the pass is done or paused. */
@@ -207,10 +213,11 @@ export async function runPagesTick(
     pass.slugs = undefined;
     return { read: 1, state };
   }
-  const slugs = pass.slugs.slice(state.index, state.index + BATCH);
+  const batchSize = pass.batchSize ?? BATCH;
+  const slugs = pass.slugs.slice(state.index, state.index + batchSize);
   let cards: (FreehirePageCard | null | undefined)[];
   try {
-    cards = await fetchCards(client, slugs);
+    cards = await fetchCards(client, slugs, pass.inFlight);
   } catch (error: unknown) {
     if (!(error instanceof FreehirePagesLimitError)) throw error;
     state = { ...state, pausedUntil: new Date(error.untilMs).toISOString() };
@@ -239,8 +246,8 @@ const CANDIDATE_RECONCILE_STATE_SQL = `CREATE TABLE IF NOT EXISTS freehire_candi
   totals TEXT NOT NULL DEFAULT '{}',
   updated_at TEXT NOT NULL
 ) STRICT`;
-const CANDIDATE_RECONCILE_BATCH = 500;
-const CANDIDATE_RECONCILE_INTERVAL_MS = 1_000;
+const CANDIDATE_RECONCILE_BATCH = 5_000;
+const CANDIDATE_RECONCILE_INTERVAL_MS = 250;
 const CANDIDATE_RECONCILE_IDLE_MS = 10_000;
 const CANDIDATE_RECONCILE_CADENCE_MS = 7 * 24 * HOUR_MS;
 
@@ -533,8 +540,12 @@ export function runFreehirePagesLoop(
   // Placement URL repair and FreeHire candidate reconciliation write company data.
   // Both stay opt-in until the full source-adapter reconciliation has a reviewed dry-run manifest.
   const reconcileEnabled = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE === '1';
+  const applyUrlBackfillEnabled = process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL === '1';
   const pass: PagesPass = {
-    applyUrlBackfill: process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL === '1',
+    applyUrlBackfill: applyUrlBackfillEnabled,
+    ...(applyUrlBackfillEnabled
+      ? { batchSize: APPLY_URL_BACKFILL_BATCH, inFlight: APPLY_URL_BACKFILL_IN_FLIGHT }
+      : {}),
   };
   let timer: NodeJS.Timeout | undefined;
   let reconcileTimer: NodeJS.Timeout | undefined;
@@ -639,8 +650,8 @@ export function runFreehirePagesLoop(
       next(FAILED_MS);
     }
   };
-  next(firstRunMs);
-  if (reconcileEnabled) nextReconcile(1_000);
+  next(applyUrlBackfillEnabled ? 0 : firstRunMs);
+  if (reconcileEnabled) nextReconcile(0);
   else log.info({}, 'freehire-candidate-reconcile-disabled');
   return () => {
     stopped = true;

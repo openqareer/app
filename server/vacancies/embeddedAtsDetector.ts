@@ -1,3 +1,5 @@
+import { atsBoardEndpoint } from './atsBoardAdapters';
+
 /** Распознавание ATS, встроенной в страницу вакансий компании (вынесено из genericCorporateSiteAdapter, B628). */
 export type DetectedAtsProvider =
   | 'greenhouse'
@@ -111,6 +113,8 @@ export type DetectedAtsProvider =
   | 'vouch'
   | 'talentglade'
   | 'itechart'
+  | 'huntflow'
+  | 'intervieweb'
   | 'dou';
 
 export interface DetectedAts {

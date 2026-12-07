@@ -3706,6 +3706,10 @@ function readCoveto(
   return vacancies;
 }
 
+const pendingAtsReader = (provider: AtsProvider): BoardReader => () => {
+  throw new Error(`ats_adapter_not_validated: ${provider}`);
+};
+
 const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
   cleverstaff: readHtmlJsonLdBoard,
   gr8people: readHtmlJsonLdBoard,
@@ -4754,6 +4758,10 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
   peoplesoft: readCommonAtsProvider,
   recruitingsolutions: readCommonAtsProvider,
   talentadore: readCommonAtsProvider,
+  apploi: pendingAtsReader('apploi'),
+  itechart: pendingAtsReader('itechart'),
+  talentglade: pendingAtsReader('talentglade'),
+  vouch: pendingAtsReader('vouch'),
 };
 function placeOf(city: string, country: string): string | undefined {
   const parts = [city, country].map((part) => part.trim()).filter((part) => part.length > 0);
