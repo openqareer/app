@@ -60,6 +60,13 @@ describe('счётчики вкладок', () => {
     await expect(loadTabCounts('vacancies')).resolves.toEqual({ v06s: 0, v10: 3 });
   });
 
+  it('на самой подборке её второй раз не читаем', async () => {
+    api.listApplicationsPool.mockResolvedValue({ items: [] });
+    api.getB640CompanyPage.mockResolvedValue({ total: 3 });
+    await loadTabCounts('vacancies', undefined, 's07');
+    expect(api.getFirstListPage).not.toHaveBeenCalled();
+  });
+
   it('разделы без счётчиков не читают ничего', async () => {
     await expect(loadTabCounts('diary')).resolves.toEqual({});
     expect(api.getResponseSummary).not.toHaveBeenCalled();

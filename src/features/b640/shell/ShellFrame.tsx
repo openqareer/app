@@ -10,6 +10,7 @@ import {
   type B640Match,
 } from '../routes';
 import { SECTION_ENTRIES } from '../sections';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { FeatureGate } from './FeatureGate';
 import { hintSectionOf } from '../hints/hintRoots';
 import { SectionHint } from '../hints/SectionHint';
@@ -20,7 +21,7 @@ import { keepKeyOf, navOfTrail, type Journey } from './journey';
 import { KeptScreen } from './KeptScreen';
 import { NO_KEPT, nextKept } from './keptModel';
 import { Link } from './Link';
-import { backLabel, TAB_ROOT_CODES } from './navigation';
+import { backLabel, DEAL_CODES, TAB_ROOT_CODES } from './navigation';
 import { ShellPanels } from './panels';
 import { Rail } from './Rail';
 import { ResumeImportBanner } from './ResumeImportBanner';
@@ -101,6 +102,7 @@ function modeOf(code: string | undefined, hasBack: boolean): TopbarMode {
 
 /** «Назад» и вид заголовка шапки 390 для экрана. */
 function mobileBarOf(match: B640Match | null, trail: readonly Crumb[]) {
+  if (match && DEAL_CODES.has(match.node.code)) return { back: null, mode: 'bare' as const };
   const own = match ? mobileBackOf(match, trail) : null;
   const mode = modeOf(match?.node.code, own !== null);
   const back = own ?? (mode === 'back' && match ? HOME_BACK : null);
@@ -186,6 +188,18 @@ function titleOf(consultant: boolean, own: string | undefined, isKit: boolean, n
   return own ?? (isKit ? 'Общие компоненты' : (node ?? 'Кабинет'));
 }
 
+/** 390 (макеты g24, g25): интервью и офферы подписаны разделом, вкладки называют экран. */
+function useDealTitle(code: string | undefined, title: string): string {
+  const narrow = useNarrowScreen();
+  return narrow && code && DEAL_CODES.has(code) ? 'Отклики' : title;
+}
+
+/** Вкладки раздела с их числами. */
+function useSecTabs(match: ReturnType<typeof useShell>['match'], path: string) {
+  const counts = useTabCounts(match?.node.tabs, path);
+  return match ? tabsOf(match, counts) : null;
+}
+
 /** Большой заголовок «Сегодня» на 390: визуальная копия заголовка шапки. */
 function LargeTitle({ text }: { readonly text: string }) {
   return (
@@ -202,11 +216,11 @@ export function ShellFrame() {
   const isKit = path.replace(/\/$/u, '') === B640_KIT_PATH;
   const node = match?.node ?? null;
   const trail = match ? trailOf(match, chrome.crumb, journey) : [];
-  const tabCounts = useTabCounts(match?.node.tabs, path);
-  const tabs = match ? tabsOf(match, tabCounts) : null;
+  const tabs = useSecTabs(match, path);
   const { back, mode } = mobileBarOf(match, trail);
   const scrolled = useScrolled();
-  const title = titleOf(panel?.kind === 'consultant', chrome.title, isKit, node?.title);
+  const own = titleOf(panel?.kind === 'consultant', chrome.title, isKit, node?.title);
+  const title = useDealTitle(panel ? undefined : node?.code, own);
   const bellCount = chrome.bellCount ?? counted.count;
   const active = navOfTrail(journey?.trail) ?? node?.nav ?? null;
   const contextHead = chrome.hasContextHead || CONTEXT_NODES.has(node?.code ?? '');
