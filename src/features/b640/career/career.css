@@ -539,7 +539,8 @@
   .b640 .sk-card .field textarea {
     min-block-size: 170px;
     padding: var(--career-space-3) var(--career-space-4);
-    border-color: var(--career-line-strong);
+    /* B846: рамка поля не слабее 3:1, как у остальных полей кабинета. */
+    border-color: var(--career-line-field);
     font-size: var(--career-text-md);
   }
   .b640 .sk-mic {
