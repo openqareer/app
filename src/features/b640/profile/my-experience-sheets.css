@@ -453,3 +453,36 @@
     }
   }
 }
+/* Замер g09: отступы значка и переключателя, цвет подписи и заготовки как в макете. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-per {
+      column-gap: var(--career-space-4);
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > .pf-pick-i {
+      margin-inline-end: var(--career-space-4);
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > input::placeholder {
+      color: var(--career-text-dim);
+      opacity: 1;
+    }
+    .b640 .mx .mx-place .pf-per > .pf-sw {
+      padding: 0;
+    }
+    .b640 .mx .mx-place .pf-sw label {
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+  }
+}
+/* Замер g09: колонки и ряды формы через 16 px. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-two {
+      column-gap: var(--career-space-4);
+    }
+    .b640 .mx .mx-place .pf-two + .pf-dates {
+      margin-block-start: var(--career-space-1);
+    }
+  }
+}
