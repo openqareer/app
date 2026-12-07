@@ -7,3 +7,4 @@ import './tariffsPage.css';
 
 export { FaqPage } from './FaqPage';
 export { TariffsPage } from './TariffsPage';
+export { AboutPage, AuthorPage } from './AboutPages';

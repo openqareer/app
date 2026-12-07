@@ -1,0 +1,80 @@
+/**
+ * JSON-LD of /about (AboutPage + Organization + Person) and the author page
+ * (ProfilePage + Person). The Person carries name, role, profile link and
+ * employer only: no phone, personal email, address or birth date.
+ */
+import {
+  ABOUT_PATH,
+  AUTHOR,
+  AUTHOR_BIO,
+  AUTHOR_CARD_PHOTO_PATH,
+  AUTHOR_PAGE_PATH,
+} from '../../../shared/author';
+import { ABOUT_DESCRIPTION, AUTHOR_DESCRIPTION } from './aboutContent';
+import {
+  ORGANIZATION,
+  PUBLIC_COPY_UPDATED_AT,
+  breadcrumb,
+  type Node,
+} from './publicSiteStructuredData';
+import { ORG_ID, SITE_ORIGIN, WEBSITE_ID } from './publicSiteContent';
+
+export const AUTHOR_PERSON_ID = `${SITE_ORIGIN}${AUTHOR_PAGE_PATH}#person`;
+
+function person(): Node {
+  return {
+    '@type': 'Person',
+    '@id': AUTHOR_PERSON_ID,
+    name: AUTHOR.name,
+    jobTitle: 'Основатель',
+    description: AUTHOR_BIO,
+    image: `${SITE_ORIGIN}${AUTHOR_CARD_PHOTO_PATH}`,
+    url: `${SITE_ORIGIN}${AUTHOR_PAGE_PATH}`,
+    sameAs: [AUTHOR.linkedin],
+    worksFor: { '@id': ORG_ID },
+  };
+}
+
+export function aboutStructuredData(): Node {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'AboutPage',
+        '@id': `${SITE_ORIGIN}${ABOUT_PATH}#webpage`,
+        url: `${SITE_ORIGIN}${ABOUT_PATH}`,
+        name: 'О проекте openqareer',
+        description: ABOUT_DESCRIPTION,
+        inLanguage: 'ru-RU',
+        isPartOf: { '@id': WEBSITE_ID },
+        about: { '@id': ORG_ID },
+        publisher: { '@id': ORG_ID },
+        dateModified: PUBLIC_COPY_UPDATED_AT,
+      },
+      { ...ORGANIZATION, founder: { '@id': AUTHOR_PERSON_ID } },
+      person(),
+      breadcrumb('О проекте', ABOUT_PATH),
+    ],
+  };
+}
+
+export function authorStructuredData(): Node {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ProfilePage',
+        '@id': `${SITE_ORIGIN}${AUTHOR_PAGE_PATH}#webpage`,
+        url: `${SITE_ORIGIN}${AUTHOR_PAGE_PATH}`,
+        name: AUTHOR.name,
+        description: AUTHOR_DESCRIPTION,
+        inLanguage: 'ru-RU',
+        isPartOf: { '@id': WEBSITE_ID },
+        mainEntity: { '@id': AUTHOR_PERSON_ID },
+        dateModified: PUBLIC_COPY_UPDATED_AT,
+      },
+      person(),
+      breadcrumb(AUTHOR.name, AUTHOR_PAGE_PATH),
+    ],
+  };
+}

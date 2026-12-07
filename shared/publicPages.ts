@@ -7,6 +7,7 @@
  * Страницы из базы (месячные отчёты рынка) приходят тем же типом через
  * `extraPages` и проходят ту же проверку.
  */
+import { ABOUT_PATH, AUTHOR_PAGE_PATH } from './author';
 import { CALC_COUNTRIES } from './salaryCalculator';
 import { LEGAL_DOCS, LEGAL_PACK_PUBLISHED_AT, legalPath } from './legalRegistry';
 import { GUIDES, GUIDES_ROOT, guidePath } from './guides';
@@ -120,6 +121,21 @@ export function publicPages(): PublicPage[] {
       description:
         'Как связаться с поддержкой openqareer: почта, Telegram, возврат денег по письму и что приложить к обращению.',
       updatedAt: PUBLIC_PAGES_UPDATED_AT,
+      group: 'Продукт',
+    },
+    {
+      path: ABOUT_PATH,
+      title: 'О проекте openqareer',
+      description:
+        'Что делает openqareer, кто стоит за проектом, по каким принципам он устроен и как связаться.',
+      updatedAt: PUBLIC_PAGES_UPDATED_AT,
+      group: 'Продукт',
+    },
+    {
+      path: AUTHOR_PAGE_PATH,
+      title: 'Алексей Денисов, основатель openqareer',
+      description: 'Основатель openqareer: биография и все статьи блога и материалы для кандидата.',
+      updatedAt: newest([...BLOG_POSTS, ...GUIDES].map((entry) => entry.updatedAt)),
       group: 'Продукт',
     },
     {
