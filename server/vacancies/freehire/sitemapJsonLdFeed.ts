@@ -246,7 +246,7 @@ export const SITEMAP_BOARDS: readonly SitemapBoard[] = [
     market: 'International energy',
     homeUrl: 'https://www.energyjobline.com/jobs',
     sitemapUrl: 'https://www.energyjobline.com/sitemap.xml',
-    postingHeaders: { 'User-Agent': 'Googlebot' },
+    postingHeaders: { 'User-Agent': 'OpenQareerBot/1.0 (+https://openqareer.com)' },
     vacancyPattern: /^https?:\/\/(?:www\.)?energyjobline\.com\/job\/[a-z0-9-]+-(\d+)\/?$/i,
     // The upstream crawl paces detail pages at 1.5 seconds and hydrates at most 1,200
     // new postings per run; preserve that budget so the sitemap backlog drains safely.
