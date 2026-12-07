@@ -5,6 +5,8 @@ import { Agreements, NextPrep } from './DebriefAside';
 import { ShareLine } from './DebriefQuestions';
 import { VoicesBlock } from './UploadVoices';
 import type { DebriefData } from './data/debriefApi';
+import { WhenForm } from './WhenForm';
+import { PracticeTask } from './PracticeTask';
 
 const narrow = vi.hoisted(() => ({ value: true }));
 vi.mock('../career/useNarrowScreen', () => ({ useNarrowScreen: () => narrow.value }));
@@ -71,5 +73,41 @@ describe('«Интервью» на 390', () => {
     expect(view.container.textContent).not.toContain('Из записи');
     expect(view.container.querySelector('#db-next')?.textContent).toBe('К следующей встрече');
     expect(view.container.querySelector('a.btn')?.className).toBe('btn is-quiet');
+  });
+
+  it('договорённости: заголовок макета на 390, на широком прежний', () => {
+    const items = [{ atMs: 0, text: 'Созвон' } as never];
+    view = mount(<Agreements responseId="r1" items={items} />);
+    expect(view.container.querySelector('#db-facts')?.textContent).toBe('О чём договорились');
+    view.unmount();
+    narrow.value = false;
+    view = mount(<Agreements responseId="r1" items={items} />);
+    expect(view.container.querySelector('#db-facts')?.textContent).toBe('Что договорились');
+  });
+
+  it('подсказка формата на 390 короткая и помещается в поле', () => {
+    view = mount(<WhenForm responseId="r1" onCreated={() => undefined} />);
+    expect(view.container.querySelector('#iw-format')?.getAttribute('placeholder')).toBe(
+      'Например, видеозвонок',
+    );
+  });
+
+  it('тренировка: время на ответ стоит над названием задачи', () => {
+    view = mount(
+      <PracticeTask
+        task={{ title: 'Склады', timeLimitMinutes: 45, basis: 'vacancy', prompt: 'Три площадки.' } as never}
+        subtitle=""
+        mode="text"
+        voice={false}
+        quota={null}
+        busy={false}
+        running
+        action={null}
+        onMode={() => undefined}
+        onStart={() => undefined}
+      />,
+    );
+    expect(view.container.querySelector('section > :first-child')?.className).toBe('sd-time');
+    expect(view.container.querySelectorAll('.sd-time')).toHaveLength(1);
   });
 });

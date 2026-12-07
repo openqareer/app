@@ -78,8 +78,8 @@
     }
 
     /* Строки вопросов: метка «готово / нужен ответ» под вопросом. */
-    div.b640[data-mtight] .page[data-b640-section='interview'] .exp-rows .row,
-    .b640 .page[data-b640-section='interview'] .exp-rows .row {
+    div.b640[data-mtight] .page[data-b640-section='interview'] .exp-rows:not(.mi-crit) .row,
+    .b640 .page[data-b640-section='interview'] .exp-rows:not(.mi-crit) .row {
       grid-template-columns: minmax(0, 1fr);
       justify-items: start;
       gap: var(--career-space-2);

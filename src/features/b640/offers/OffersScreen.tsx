@@ -84,8 +84,7 @@ function CompareTable(props: { readonly data: OffersData; readonly choice: Curre
   );
 }
 
-const EMPTY_HINT =
-  'Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.';
+const EMPTY_HINT = 'Оффер из отклика появится, когда вы отметите ответ работодателя.';
 
 function OffersEmpty() {
   const narrow = useNarrowScreen();

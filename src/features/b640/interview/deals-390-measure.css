@@ -23,10 +23,17 @@
     div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .actions > .btn:not(.is-primary, .is-quiet) {
       padding-block: 0;
     }
-    div.b640 .page[data-b640-section='offers'] .of-save > button[type='submit'] {
+    /* .actions и .btn нужны для веса: иначе правило вторичной кнопки белит фон под белым текстом. */
+    div.b640 .page[data-b640-section='offers'] .actions.of-save > button.btn[type='submit'] {
       border-color: var(--career-accent);
       background: color-mix(in oklab, var(--career-accent) 96%, transparent);
       color: var(--career-accent-ink);
+    }
+    div.b640 .page[data-b640-section='offers'] .actions.of-save > button.btn[type='submit']:disabled {
+      border-color: var(--career-line-strong);
+      background: var(--career-surface);
+      color: var(--career-text-dim);
+      opacity: 1;
     }
     div.b640 .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers'])) .sec-tabs .n {
       font-weight: 400;

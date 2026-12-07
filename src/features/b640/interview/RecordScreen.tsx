@@ -68,7 +68,6 @@ function AfterCall({ responseId }: { readonly responseId: string }) {
       </h3>
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('i04', { responseId })}>
-          <Icon name="right" />
           Что будет в разборе
         </Link>
       </div>

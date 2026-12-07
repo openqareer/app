@@ -86,7 +86,7 @@ export function Agreements(props: {
     <section className="mod" aria-labelledby="db-facts">
       {narrow ? null : <div className="eyebrow">Из записи</div>}
       <h3 className="mod-title" id="db-facts">
-        Что договорились
+        {narrow ? 'О чём договорились' : 'Что договорились'}
       </h3>
       <ul className="rows">
         {props.items.map((item) => (

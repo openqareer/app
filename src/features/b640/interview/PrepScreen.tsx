@@ -30,8 +30,9 @@ import { WhenForm } from './WhenForm';
 const CURRENCY: Readonly<Record<string, string>> = { RUB: '₽', USD: '$', EUR: '€' };
 
 function floorText(floor: SalaryFloor): string {
-  const amount = new Intl.NumberFormat('ru-RU').format(floor.amount).replace(/\s/g, ' ');
-  return `от ${amount} ${CURRENCY[floor.currency] ?? floor.currency}`;
+  // Неразрывные пробелы: сумма со знаком валюты не переносится по частям.
+  const amount = new Intl.NumberFormat('ru-RU').format(floor.amount).replace(/\s/g, '\u00a0');
+  return `от\u00a0${amount}\u00a0${CURRENCY[floor.currency] ?? floor.currency}`;
 }
 
 /** B635: описания нет — вопросы общие, и кандидат это видит. */
