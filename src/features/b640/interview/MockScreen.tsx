@@ -10,6 +10,8 @@ import { useScreenChrome } from '../shell/ShellContext';
 import { loadMock, recoverMock, type MockLoad } from './data/mockApi';
 import { MockQuestion } from './MockQuestion';
 import { InterviewHead, PrepSteps } from './PrepSteps';
+import { LoadingState } from './LoadingState';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 
 function OtherSession(props: {
   readonly session: InterviewSessionView;
@@ -43,14 +45,14 @@ function OtherSession(props: {
 
 function Unavailable({ kind }: { readonly kind: 'none' | 'paywall' }) {
   const paywall = kind === 'paywall';
+  const narrow = useNarrowScreen();
+  const paid = narrow
+    ? 'Пробное интервью на платном тарифе.'
+    : 'Пробное интервью — на платном тарифе.';
   return (
     <StatusLine
       state="wait"
-      text={
-        paywall
-          ? 'Пробное интервью — на платном тарифе.'
-          : 'Интервью пока не назначено ни по одному отклику.'
-      }
+      text={paywall ? paid : 'Интервью пока не назначено ни по одному отклику.'}
       action={
         <Link className="row-act" to={buildNodePath(paywall ? 't01' : 'o01')}>
           {paywall ? 'Тарифы' : 'К откликам'}
@@ -74,7 +76,7 @@ function Body(props: {
   if (!question) {
     return (
       <StatusLine
-        state="ok"
+        state="wait"
         text="Пробное интервью закончено."
         action={
           <Link className="row-act" to={buildNodePath('i01', { responseId: load.response.id })}>
@@ -146,11 +148,7 @@ export function MockScreen({ responseId }: { readonly responseId: string }) {
             }
           />
         ) : null}
-        {!data && state.status === 'loading' ? (
-          <p className="ls-state" role="status">
-            <span>Готовим вопросы…</span>
-          </p>
-        ) : null}
+        {!data && state.status === 'loading' ? <LoadingState card text="Готовим вопросы…" /> : null}
       </div>
     </>
   );

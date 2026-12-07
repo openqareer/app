@@ -22,6 +22,7 @@ import { debriefLeadSub, durationText, measuresTip } from './model/debriefModel'
 import { formatInterviewWhen } from './model/prepModel';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { PrepSteps } from './PrepSteps';
+import { LoadingState } from './LoadingState';
 
 const POLL_MS = 10_000;
 
@@ -138,9 +139,7 @@ function RecordingState({
   }
   if (status !== 'ready') {
     return (
-      <p className="ls-state" role="status">
-        <span>{status === 'recording' ? 'Идёт запись…' : 'Расшифровываем запись…'}</span>
-      </p>
+      <LoadingState text={status === 'recording' ? 'Идёт запись…' : 'Расшифровываем запись…'} />
     );
   }
   return null;
@@ -177,9 +176,7 @@ function DebriefLead(props: {
         <AnalysisRetry busy={props.analysis.busy} onRetry={() => void props.analysis.run()} />
       ) : null}
       {props.analysis.busy ? (
-        <p className="ls-state" role="status">
-          <span>Разбираем вопросы…</span>
-        </p>
+        <LoadingState text="Разбираем вопросы…" />
       ) : null}
       {ready && debrief.metrics ? (
         <DebriefQuestions
