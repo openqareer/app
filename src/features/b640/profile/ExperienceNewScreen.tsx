@@ -30,7 +30,7 @@ import {
 import { DescriptionField, ResultsField } from './ExperienceTexts';
 import { blankEntry, withNewEntry } from './newExperience';
 
-function useNewEntry() {
+export function useNewEntry(savedText = 'Сохранено') {
   const { navigate } = useShell();
   const toast = useToast();
   const [entry] = useState(() => blankEntry(crypto.randomUUID()));
@@ -52,7 +52,7 @@ function useNewEntry() {
       await saveResumeStudioDraft(withDescription(base, entry.id, descriptionId));
       await saveTexts(entry, formOf(entry), form, facts, () => undefined);
       window.dispatchEvent(new Event(PROFILE_CHANGED));
-      toast.show({ text: 'Сохранено' });
+      toast.show({ text: savedText });
       navigate(buildNodePath('s01'));
     } catch (reason) {
       setError(apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
@@ -112,7 +112,7 @@ export function ExperienceNewScreen({ node }: { readonly node: B640Node }) {
             <ResultsField form={form} onChange={change} />
             <SkillsField form={form} onChange={change} />
             {error ? <StatusLine state="err" text={error} /> : null}
-            <FormActions busy={busy} />
+            <FormActions mobileLabel="Сохранить место работы" busy={busy} />
           </form>
         </section>
       </div>
