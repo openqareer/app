@@ -1,5 +1,5 @@
 /**
- * JSON-LD of /about (AboutPage + Organization + Person) and the author page
+ * JSON-LD of /about (AboutPage + Organization + Person + FAQPage) and the author page
  * (ProfilePage + Person). The Person carries name, role, profile link and
  * employer only: no phone, personal email, address or birth date.
  */
@@ -10,7 +10,12 @@ import {
   AUTHOR_CARD_PHOTO_PATH,
   AUTHOR_PAGE_PATH,
 } from '../../../shared/author';
-import { ABOUT_DESCRIPTION, AUTHOR_DESCRIPTION } from './aboutContent';
+import {
+  ABOUT_DESCRIPTION,
+  ABOUT_FAQ_ITEMS,
+  AUTHOR_DESCRIPTION,
+  type AboutFaqItem,
+} from './aboutContent';
 import {
   ORGANIZATION,
   PUBLIC_COPY_UPDATED_AT,
@@ -35,6 +40,24 @@ function person(): Node {
   };
 }
 
+/** Answer text for FAQPage: the visible answer without link markup. */
+export function faqAnswerText(item: AboutFaqItem): string {
+  return item.answer.map((part) => (typeof part === 'string' ? part : part.label)).join('');
+}
+
+function faqPage(): Node {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${SITE_ORIGIN}${ABOUT_PATH}#faq`,
+    inLanguage: 'ru-RU',
+    mainEntity: ABOUT_FAQ_ITEMS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: faqAnswerText(item) },
+    })),
+  };
+}
+
 export function aboutStructuredData(): Node {
   return {
     '@context': 'https://schema.org',
@@ -48,11 +71,13 @@ export function aboutStructuredData(): Node {
         inLanguage: 'ru-RU',
         isPartOf: { '@id': WEBSITE_ID },
         about: { '@id': ORG_ID },
+        mainEntity: { '@id': ORG_ID },
         publisher: { '@id': ORG_ID },
         dateModified: PUBLIC_COPY_UPDATED_AT,
       },
       { ...ORGANIZATION, founder: { '@id': AUTHOR_PERSON_ID } },
       person(),
+      faqPage(),
       breadcrumb('О проекте', ABOUT_PATH),
     ],
   };

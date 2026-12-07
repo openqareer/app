@@ -23,7 +23,7 @@ import {
 export type Node = Record<string, unknown>;
 
 /** Last change of the public copy; bump together with the texts. */
-export const PUBLIC_COPY_UPDATED_AT = '2026-12-03';
+export const PUBLIC_COPY_UPDATED_AT = '2026-12-07';
 
 function question(item: { readonly question: string; readonly answer: string }): Node {
   return {

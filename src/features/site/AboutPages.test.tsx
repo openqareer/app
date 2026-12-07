@@ -3,24 +3,26 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AboutPage, AuthorPage, authorMaterials } from './AboutPages';
 import {
-  ABOUT_CAPABILITIES,
   ABOUT_DESCRIPTION,
+  ABOUT_FAQ_ITEMS,
   ABOUT_LEAD,
-  ABOUT_PRINCIPLES,
   ABOUT_TITLE,
   AUTHOR_DESCRIPTION,
   AUTHOR_TITLE,
 } from './aboutContent';
-import { aboutStructuredData, authorStructuredData } from './aboutStructuredData';
+import { aboutStructuredData, authorStructuredData, faqAnswerText } from './aboutStructuredData';
 import { AUTHOR_BIO } from '../../../shared/author';
 import { BLOG_POSTS } from '../../../shared/blog';
+import { HOME_TOOLS } from './landingHomeContent';
+import { legalPath } from '../../../shared/legalRegistry';
 import { GUIDES } from '../../../shared/guides';
 import { PUBLIC_FOOTER_COLUMNS } from '../../../shared/publicSiteChrome';
 
 const noop = () => {};
 const about = renderToStaticMarkup(<AboutPage onNavigate={noop} />);
 const author = renderToStaticMarkup(<AuthorPage onNavigate={noop} />);
-const BANNED = /Executive|пробн\S* период|возврат|\d\s?₽|гарантир/iu;
+const BANNED =
+  /Executive|пробн|возврат|отзыв|\d\s?₽|гарантир|Россети Цифра[^.]*руковод|руководитель технологий|VK Tech \(/iu;
 
 /** Text a reader sees: no scripts, no tags (hrefs of listed articles are not copy). */
 function visibleText(html: string): string {
@@ -33,21 +35,97 @@ function jsonLd(html: string): { '@graph': Array<Record<string, unknown>> } {
 }
 
 describe('/about', () => {
-  it('has the lead, the four sections and the exact bio', () => {
+  it('has the lead, the ten blocks in order and the exact bio', () => {
     expect(about).toContain('<h1>О проекте openqareer</h1>');
     expect(about).toContain(ABOUT_LEAD);
-    for (const heading of [
-      'Что делает сервис',
-      'Кто стоит за проектом',
-      'Принципы',
+    const headings = [
+      'Кто и для чего этот сервис?',
+      'Что вы получите',
+      'Откуда у нас цифры и можно ли им верить?',
+      'Кто стоит за openqareer',
+      'Что вы контролируете сами',
+      'Попробуйте без регистрации',
+      'Частые вопросы о сервисе',
       'Контакты и документы',
-    ]) {
-      expect(about).toContain(heading);
-    }
+      'Выберите роль. Остальное подготовим мы',
+    ];
+    const positions = headings.map((heading) => about.indexOf(`<h2>${heading}</h2>`));
+    expect(positions.every((position) => position > 0)).toBe(true);
+    expect([...positions].sort((x, y) => x - y)).toEqual(positions);
     expect(about).toContain(AUTHOR_BIO);
-    expect(ABOUT_CAPABILITIES).toHaveLength(3);
-    expect(ABOUT_PRINCIPLES.length).toBeGreaterThanOrEqual(3);
-    expect(ABOUT_PRINCIPLES.length).toBeLessThanOrEqual(4);
+  });
+
+  it('has no live-number placeholders and no «Обновлено» line', () => {
+    const text = visibleText(about);
+    expect(text).not.toMatch(/[{}]/u);
+    expect(text).not.toContain('Обновлено');
+    expect(text).toContain('Актуальное число вакансий, компаний и источников с датой обновления');
+  });
+
+  it('names no employer positions', () => {
+    const text = visibleText(about) + visibleText(author);
+    for (const title of ['руководитель технологий', 'техническая поддержка и внутренние сервисы']) {
+      expect(text).not.toContain(title);
+    }
+    expect(AUTHOR_BIO).toContain('Kaspersky');
+    expect(AUTHOR_BIO.split(/(?<=[.])\s/u)).toHaveLength(4);
+  });
+
+  it('buttons: right targets, at most two words, one accent per block, session variants', () => {
+    for (const [href, label] of [
+      ['/signup?from=about', 'Найти роль'],
+      ['/signup?from=about-free', 'Начать бесплатно'],
+      ['/signup?from=about-end', 'Найти роль'],
+    ]) {
+      expect(about).toMatch(
+        new RegExp(
+          `href="${href.replace('?', '\\?')}" class="pg-btn is-primary[^"]* ps-guest">${label}<`,
+          'u',
+        ),
+      );
+    }
+    const main = about.slice(about.indexOf('<main'), about.indexOf('</main>'));
+    expect(main.match(/ps-member">Открыть кабинет</gu)).toHaveLength(3);
+    expect(about).toMatch(/href="\/tariffs" class="pg-btn">Тарифы</u);
+    for (const match of main.matchAll(/class="pg-btn[^"]*"[^>]*>([^<]+)</gu)) {
+      expect((match[1] ?? '').trim().split(/\s+/u).length).toBeLessThanOrEqual(2);
+    }
+    // one accent button per action row (guest + member variants of the same row)
+    for (const row of about.split('class="pg-actions"').slice(1)) {
+      const primary = (row.split('</div>')[0] ?? '').match(/pg-btn is-primary/gu) ?? [];
+      expect(primary).toHaveLength(2);
+    }
+  });
+
+  it('tool cards come from HOME_TOOLS and every tool link is present', () => {
+    for (const tool of HOME_TOOLS) {
+      expect(about).toContain(`href="${tool.href}"`);
+      expect(about).toContain(tool.title);
+      expect(about).toContain(tool.text);
+    }
+  });
+
+  it('FAQ: six questions, privacy link through legalPath, and JSON-LD equals the page', () => {
+    expect(ABOUT_FAQ_ITEMS).toHaveLength(6);
+    expect(about).toContain(`href="${legalPath('privacy')}"`);
+    const faq = jsonLd(about)['@graph'].find((node) => node['@type'] === 'FAQPage') as {
+      mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }>;
+    };
+    expect(faq.mainEntity).toHaveLength(6);
+    const squash = (text: string) => text.replace(/\s+/gu, '');
+    const page = squash(visibleText(about));
+    faq.mainEntity.forEach((entity, index) => {
+      const item = ABOUT_FAQ_ITEMS[index]!;
+      expect(entity.name).toBe(item.question);
+      expect(entity.acceptedAnswer.text).toBe(faqAnswerText(item));
+      expect(entity.acceptedAnswer.text).not.toMatch(/\]\(|\[|<a /u);
+      expect(page).toContain(squash(entity.name));
+      expect(page).toContain(squash(entity.acceptedAnswer.text));
+    });
+    const text = JSON.stringify(jsonLd(about));
+    for (const forbidden of ['Review', 'AggregateRating', 'Offer', 'JobPosting']) {
+      expect(text).not.toContain(`"${forbidden}"`);
+    }
   });
 
   it('the author photo has alt, size and lazy loading; links point to LinkedIn and the author page', () => {
@@ -60,6 +138,7 @@ describe('/about', () => {
     expect(about).toContain('mailto:support@openqareer.com');
     expect(about).toContain('https://t.me/openqareer_bot');
     expect(about).toContain('href="/legal/terms"');
+    expect(about).toContain('href="/support"');
   });
 
   it('carries no inline styles and none of the banned words', () => {
@@ -81,7 +160,9 @@ describe('/about', () => {
   it('JSON-LD has AboutPage, Organization and a Person without private data', () => {
     const graph = jsonLd(about)['@graph'];
     const types = graph.map((node) => node['@type']);
-    expect(types).toEqual(expect.arrayContaining(['AboutPage', 'Organization', 'Person']));
+    expect(types).toEqual(
+      expect.arrayContaining(['AboutPage', 'Organization', 'Person', 'FAQPage', 'BreadcrumbList']),
+    );
     const person = graph.find((node) => node['@type'] === 'Person')!;
     expect(person).toMatchObject({
       name: 'Алексей Денисов',

@@ -3,17 +3,35 @@ import { ArrowRight } from '@phosphor-icons/react';
 import { DocCrumbs, PublicDocShell, type DocPageProps } from './PublicDocShell';
 import { SiteLink } from './SiteLink';
 import {
-  ABOUT_CAPABILITIES,
+  ABOUT_ARTICLES,
+  ABOUT_BENEFITS,
+  ABOUT_CONTROL,
+  ABOUT_END,
+  ABOUT_FAQ_ITEMS,
+  ABOUT_FAQ_TITLE,
+  ABOUT_FOUNDER_TITLE,
+  ABOUT_LABEL,
   ABOUT_LEAD,
-  ABOUT_PRINCIPLES,
+  ABOUT_METHOD_HREF,
+  ABOUT_METHOD_LABEL,
   ABOUT_TITLE,
+  ABOUT_TOOLS,
+  ABOUT_TRUST,
+  ABOUT_WHO,
   AUTHOR_MATERIALS_LABEL,
   AUTHOR_PHOTO_ALT,
   AUTHOR_TITLE,
   LINKEDIN_LABEL,
+  type AboutLink,
+  type AboutPoint,
 } from './aboutContent';
+import { HOME_TOOLS } from './landingHomeContent';
 import { aboutStructuredData, authorStructuredData } from './aboutStructuredData';
 import { SUPPORT_EMAIL, TELEGRAM_BOT_URL } from './publicSiteContent';
+
+const SIGNUP_ABOUT = '/signup?from=about';
+const SIGNUP_ABOUT_FREE = '/signup?from=about-free';
+const SIGNUP_ABOUT_END = '/signup?from=about-end';
 import {
   AUTHOR,
   AUTHOR_BIO,
@@ -25,11 +43,60 @@ import { BLOG_POSTS, BLOG_ROOT, blogPath } from '../../../shared/blog';
 import { GUIDES, GUIDES_ROOT, guidePath } from '../../../shared/guides';
 import { LEGAL_DOCS, legalPath } from '../../../shared/legalRegistry';
 
-function SectionHead({ id, title }: Readonly<{ id?: string; title: string }>) {
+function SectionHead({ title, lead }: Readonly<{ title: string; lead?: string }>) {
   return (
-    <div className="pg-sh is-one" id={id}>
-      <h2>{title}</h2>
+    <div className="pg-sh is-one">
+      <div>
+        <h2>{title}</h2>
+        {lead ? <p>{lead}</p> : null}
+      </div>
     </div>
+  );
+}
+
+type Navigate = (path: string) => void;
+
+/** Both variants are in the markup; CSS shows one by the session mark on <html>. */
+function SessionCta({
+  onNavigate,
+  to,
+  label,
+  large,
+}: Readonly<{ onNavigate: Navigate; to: string; label: string; large?: boolean }>) {
+  const size = large ? ' is-lg' : '';
+  return (
+    <>
+      <SiteLink to={to} className={`pg-btn is-primary${size} ps-guest`} onNavigate={onNavigate}>
+        {label}
+      </SiteLink>
+      <SiteLink to="/app" className={`pg-btn is-primary${size} ps-member`} onNavigate={onNavigate}>
+        Открыть кабинет
+      </SiteLink>
+    </>
+  );
+}
+
+function PointList({
+  items,
+  ordered,
+}: Readonly<{ items: readonly AboutPoint[]; ordered?: boolean }>) {
+  const rows = items.map((item) => (
+    <li key={item.title}>
+      <strong>{item.title}</strong> {item.text}
+    </li>
+  ));
+  return ordered ? <ol className="pg-points">{rows}</ol> : <ul className="pg-points">{rows}</ul>;
+}
+
+function LinkRow({ links }: Readonly<{ links: readonly AboutLink[] }>) {
+  return (
+    <p className="pg-author-links">
+      {links.map((link) => (
+        <a className="pg-link" href={link.href} key={link.href}>
+          {link.label}
+        </a>
+      ))}
+    </p>
   );
 }
 
@@ -73,26 +140,6 @@ function AuthorCard({
   );
 }
 
-function Principles() {
-  return (
-    <ul className="pg-points">
-      {ABOUT_PRINCIPLES.map((item) => (
-        <li key={item.text}>
-          {item.text}
-          {item.link ? (
-            <>
-              {' '}
-              <a className="pg-link" href={item.link.href}>
-                {item.link.label}
-              </a>
-            </>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function Contacts() {
   return (
     <ul className="pg-points">
@@ -106,6 +153,22 @@ function Contacts() {
         Telegram-бот:{' '}
         <a className="pg-link" href={TELEGRAM_BOT_URL} rel="noopener">
           @openqareer_bot
+        </a>
+      </li>
+      <li>
+        Автор:{' '}
+        <a className="pg-link" href={AUTHOR.linkedin} rel="author noopener">
+          {LINKEDIN_LABEL}
+        </a>
+      </li>
+      <li>
+        Помощь:{' '}
+        <a className="pg-link" href="/support">
+          Поддержка
+        </a>
+        ,{' '}
+        <a className="pg-link" href="/faq">
+          Вопросы и ответы
         </a>
       </li>
       <li>
@@ -123,6 +186,136 @@ function Contacts() {
   );
 }
 
+function Tools() {
+  const byHref = new Map(HOME_TOOLS.map((tool) => [tool.href, tool]));
+  return (
+    <div className="pg-tools">
+      {ABOUT_TOOLS.order.flatMap((href) => {
+        const tool = byHref.get(href);
+        return tool
+          ? [
+              <a className="pg-tool" href={tool.href} key={tool.href}>
+                <h3>
+                  {tool.title}
+                  <ArrowRight size={16} className="pg-icon" aria-hidden="true" />
+                </h3>
+                <p>{tool.text}</p>
+              </a>,
+            ]
+          : [];
+      })}
+    </div>
+  );
+}
+
+function FaqList() {
+  return (
+    <div className="pg-faq-list">
+      {ABOUT_FAQ_ITEMS.map((item) => (
+        <div className="pg-faq-item" key={item.question}>
+          <h3>{item.question}</h3>
+          <p>
+            {item.answer.map((part) =>
+              typeof part === 'string' ? (
+                <React.Fragment key={part}>{part}</React.Fragment>
+              ) : (
+                <a className="pg-link" href={part.href} key={part.label}>
+                  {part.label}
+                </a>
+              ),
+            )}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Hero({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
+  return (
+    <section className="pg-hero is-short">
+      <div className="ps-wrap">
+        <span className="pg-eyebrow">{ABOUT_LABEL}</span>
+        <h1>О проекте openqareer</h1>
+        <p className="pg-lead">{ABOUT_LEAD}</p>
+        <div className="pg-actions">
+          <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT} label="Найти роль" large />
+          <a className="pg-link" href={ABOUT_METHOD_HREF}>
+            {ABOUT_METHOD_LABEL}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Section({
+  title,
+  lead,
+  first,
+  children,
+}: Readonly<{ title: string; lead?: string; first?: boolean; children: React.ReactNode }>) {
+  return (
+    <section className={first ? 'pg-sec is-first' : 'pg-sec'}>
+      <div className="ps-wrap">
+        <SectionHead title={title} lead={lead} />
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function ValueSections({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
+  return (
+    <>
+      <Section title={ABOUT_WHO.title} lead={ABOUT_WHO.lead} first>
+        <p className="pg-text">{ABOUT_WHO.text}</p>
+        <p className="pg-text">{ABOUT_WHO.stepsTitle}</p>
+        <PointList items={ABOUT_WHO.steps} ordered />
+      </Section>
+      <Section title={ABOUT_BENEFITS.title} lead={ABOUT_BENEFITS.lead}>
+        <PointList items={ABOUT_BENEFITS.items} />
+        <p className="pg-small">{ABOUT_BENEFITS.proof}</p>
+        <div className="pg-actions">
+          <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT_FREE} label="Начать бесплатно" />
+          <SiteLink to="/tariffs" className="pg-btn" onNavigate={onNavigate}>
+            Тарифы
+          </SiteLink>
+        </div>
+      </Section>
+      <Section title={ABOUT_TRUST.title} lead={ABOUT_TRUST.lead}>
+        <PointList items={ABOUT_TRUST.items} />
+        <LinkRow links={ABOUT_TRUST.links} />
+      </Section>
+    </>
+  );
+}
+
+function TrustSections({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
+  return (
+    <>
+      <Section title={ABOUT_FOUNDER_TITLE}>
+        <AuthorCard onNavigate={onNavigate} linkToPage />
+        <p className="pg-small">{ABOUT_ARTICLES.lead}</p>
+        <LinkRow links={ABOUT_ARTICLES.links} />
+      </Section>
+      <Section title={ABOUT_CONTROL.title} lead={ABOUT_CONTROL.lead}>
+        <PointList items={ABOUT_CONTROL.items} />
+        <p className="pg-small">{ABOUT_CONTROL.note}</p>
+      </Section>
+      <Section title={ABOUT_TOOLS.title} lead={ABOUT_TOOLS.lead}>
+        <Tools />
+      </Section>
+      <Section title={ABOUT_FAQ_TITLE}>
+        <FaqList />
+      </Section>
+      <Section title="Контакты и документы">
+        <Contacts />
+      </Section>
+    </>
+  );
+}
+
 export function AboutPage({ onNavigate, signedIn, isAdmin }: DocPageProps) {
   return (
     <PublicDocShell
@@ -133,40 +326,14 @@ export function AboutPage({ onNavigate, signedIn, isAdmin }: DocPageProps) {
       structuredData={aboutStructuredData()}
     >
       <DocCrumbs current="О проекте" onNavigate={onNavigate} />
-      <section className="pg-hero is-short">
-        <div className="ps-wrap">
-          <h1>О проекте openqareer</h1>
-          <p className="pg-lead">{ABOUT_LEAD}</p>
+      <Hero onNavigate={onNavigate} />
+      <ValueSections onNavigate={onNavigate} />
+      <TrustSections onNavigate={onNavigate} />
+      <Section title={ABOUT_END.title} lead={ABOUT_END.text}>
+        <div className="pg-actions">
+          <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT_END} label="Найти роль" large />
         </div>
-      </section>
-      <section className="pg-sec is-first">
-        <div className="ps-wrap">
-          <SectionHead title="Что делает сервис" />
-          <ul className="pg-points">
-            {ABOUT_CAPABILITIES.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </div>
-      </section>
-      <section className="pg-sec">
-        <div className="ps-wrap">
-          <SectionHead title="Кто стоит за проектом" />
-          <AuthorCard onNavigate={onNavigate} linkToPage />
-        </div>
-      </section>
-      <section className="pg-sec">
-        <div className="ps-wrap">
-          <SectionHead title="Принципы" />
-          <Principles />
-        </div>
-      </section>
-      <section className="pg-sec">
-        <div className="ps-wrap">
-          <SectionHead title="Контакты и документы" />
-          <Contacts />
-        </div>
-      </section>
+      </Section>
     </PublicDocShell>
   );
 }

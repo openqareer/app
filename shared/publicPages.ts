@@ -49,7 +49,7 @@ export type PublicPageGroup =
   | 'Правовые документы';
 
 /** Последнее изменение лендинга и страниц помощи (B535). */
-export const PUBLIC_PAGES_UPDATED_AT = '2026-12-03';
+export const PUBLIC_PAGES_UPDATED_AT = '2026-12-07';
 
 function newest(dates: readonly string[]): string | undefined {
   return [...dates].sort().at(-1);
@@ -127,7 +127,7 @@ export function publicPages(): PublicPage[] {
       path: ABOUT_PATH,
       title: 'О проекте openqareer',
       description:
-        'Что делает openqareer, кто стоит за проектом, по каким принципам он устроен и как связаться.',
+        'openqareer помогает выбрать роль по резюме: должности, зарплаты и вакансии с процентом совпадения. Кто делает сервис, откуда данные и как мы считаем.',
       updatedAt: PUBLIC_PAGES_UPDATED_AT,
       group: 'Продукт',
     },
