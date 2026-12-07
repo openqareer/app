@@ -281,3 +281,42 @@
     }
   }
 }
+/* Сверка с макетом: фон и обводка панелей, выделенная форма места, строка инструментов. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .pf-dialog.pf-dialog.mx-sheet {
+      background: var(--career-bg-elevated);
+    }
+    .b640 .pf-dialog.mx-sheet:focus,
+    .b640 .pf-dialog.mx-sheet:focus-visible {
+      outline: none;
+    }
+    .b640 .mx-sheet .pf-df .ico {
+      display: none;
+    }
+    .b640 .mx-sheet .ph-acts .btn,
+    .b640 .mx-sheet .ph-acts .btn.is-danger {
+      border-color: transparent;
+      background: transparent;
+      color: var(--career-accent);
+    }
+    .b640 .mx-sheet .mx-opt .now {
+      padding: 0 var(--career-space-3);
+      border-radius: var(--career-radius-pill);
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+    }
+    .b640 .mx .mx-place.mx-edit {
+      margin-block: var(--career-space-3);
+      padding: var(--career-space-5);
+      border: var(--career-border-width) solid var(--career-accent);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .mx .mx-place .pf-f:has(.pf-skill-add) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .b640 .mx .mx-place .pf-f:has(.pf-skill-add) > :is(.pf-lbl, .pf-chips) {
+      grid-column: 1 / -1;
+    }
+  }
+}
