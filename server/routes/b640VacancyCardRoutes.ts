@@ -71,6 +71,26 @@ function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: FastifyR
   return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
 }
 
+/**
+ * C5: рынок роли для шкалы «Деньги». Страница подборки оценивает только вакансии без зарплаты,
+ * карточка показывает рынок и рядом с названной вилкой.
+ */
+function getVacancyMarket(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = requireCabinetB640(request, reply, deps);
+  if (!principal) return reply;
+  const candidate = sessionCandidate(request, reply, principal.candidate);
+  if (!candidate) return reply;
+  const id = (request.params as { id?: string }).id ?? '';
+  const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
+  if (!cluster)
+    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+  const market = deps.marketSalaryEstimates?.estimate(
+    cluster,
+    (key) => deps.titleParseStore.getByKey(key) ?? undefined,
+  );
+  return { data: { market: market ?? null }, meta: { requestId: request.id } };
+}
+
 async function openedClusterGone(
   deps: CardDeps,
   request: FastifyRequest,
@@ -131,5 +151,6 @@ export function registerB640VacancyCardRoutes(app: FastifyInstance, deps: RouteD
   const bound: CardDeps = { ...deps, hh };
   app.post(`${BASE}/:id/apply-target`, withDeps(bound, postApplyTarget));
   app.post(`${BASE}/:id/liveness`, withDeps(bound, postVacancyLiveness));
+  app.get(`${BASE}/:id/market`, withDeps(bound, getVacancyMarket));
   app.get(`${BASE}/:id`, withDeps(bound, getVacancyCard));
 }
