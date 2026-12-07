@@ -32,7 +32,7 @@ const data = {
 } as unknown as DebriefData;
 
 describe('«Интервью» на 390', () => {
-  it('голоса: без своей карточки, имя и «К разбору» видны до ответа, кнопки не чипы', () => {
+  it('голоса: без своей карточки, имя и «К разбору» видны до ответа, одна карточка', () => {
     view = mount(<VoicesBlock data={data} />);
     const { container } = view;
     expect(container.querySelector('section')).toBeNull();
@@ -40,10 +40,9 @@ describe('«Интервью» на 390', () => {
     expect(container.textContent).toContain('Голос 2: интервьюер');
     expect(container.querySelector('input')).not.toBeNull();
     expect(container.querySelector('a')?.textContent).toBe('К разбору');
-    expect(container.querySelector('.chip')).toBeNull();
   });
 
-  it('голоса на широком экране прежние: своя карточка и чипы', () => {
+  it('голоса на широком экране прежние: своя карточка, поле имени после ответа', () => {
     narrow.value = false;
     view = mount(<VoicesBlock data={data} />);
     expect(view.container.querySelector('section h3')?.textContent).toBe('Чей голос');

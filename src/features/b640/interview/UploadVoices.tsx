@@ -55,11 +55,10 @@ function VoiceRow(props: {
 }
 
 function YesNo(props: { readonly yes: boolean | null; readonly onChange: (yes: boolean) => void }) {
-  const narrow = useNarrowScreen();
   return (
     <div className="ir-yn">
       <button
-        className={narrow ? 'btn' : 'chip'}
+        className="chip"
         type="button"
         aria-pressed={props.yes === true}
         onClick={() => props.onChange(true)}
@@ -67,7 +66,7 @@ function YesNo(props: { readonly yes: boolean | null; readonly onChange: (yes: b
         Да, это я
       </button>
       <button
-        className={narrow ? 'btn is-quiet' : 'chip'}
+        className="chip"
         type="button"
         aria-pressed={props.yes === false}
         onClick={() => props.onChange(false)}

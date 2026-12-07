@@ -96,8 +96,9 @@ test.describe('B659: «Пробное интервью» (I2)', () => {
     const rows = page.locator('ul.mi-crit > li.row');
     await expect(rows).toHaveCount(4);
     await expect(rows.first()).toContainText('Ситуация и ваша роль');
-    await expect(rows.first().locator('.tag')).toHaveText('есть');
-    await expect(rows.last().locator('.tag')).toHaveText('добавить');
+    // 390 (B844): вместо метки значок, слово остаётся для чтения с экрана.
+    await expect(rows.first()).toContainText('есть');
+    await expect(rows.last()).toContainText('добавить');
     await expectGates(page);
     await page.getByRole('button', { name: 'Ответить ещё раз' }).click();
     await page.getByLabel('Ваш ответ').fill('Сократили релиз с 4 часов до 20 минут.');

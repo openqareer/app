@@ -176,7 +176,8 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     await mockPrep(page, { noResponses: true });
     await page.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
     await expect(
-      page.getByText(/^Интервью пока не назначено ни по одному отклику\.?$/u),
+      // 390 (макет g24n) — короче.
+      page.getByText(/^Интервью пока не назначено( ни по одному отклику)?\.?$/u),
     ).toBeVisible({
       timeout: 15_000,
     });
