@@ -10,10 +10,7 @@ export type UploadPhase =
   | { readonly kind: 'failed'; readonly error: string };
 
 /** Ход этой записи с сервера; прежняя запись и деление голосов — без процента. */
-function serverPercent(
-  recording: DebriefRecordingView | null,
-  recordingId: string,
-): number | null {
+function serverPercent(recording: DebriefRecordingView | null, recordingId: string): number | null {
   if (!recording || recording.id !== recordingId || recording.status === 'ready') return null;
   return recording.progress?.percent ?? null;
 }
@@ -35,7 +32,7 @@ function Progress(props: { readonly percent: number | null; readonly sending: bo
           <MeterFill percent={percent} />
         </span>
       )}
-      <span className="num">{percent === null ? word : `${word} · ${percent} %`}</span>
+      <span className="num">{percent === null ? word : `${word} · ${percent}\u00a0%`}</span>
     </div>
   );
 }

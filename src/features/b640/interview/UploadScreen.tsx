@@ -131,27 +131,23 @@ function UploadLead(props: {
   const { upload } = props;
   const narrow = useNarrowScreen();
   const sent = upload.phase.kind === 'sent' && !props.picking;
+  const recording = props.data.debrief?.recording ?? null;
   return (
     <section className="lead" aria-labelledby="ic-t">
       <h2 className="lead-title is-long" id="ic-t">
-        {leadTitle(
-          upload.phase,
-          props.picking,
-          Boolean(upload.file ?? props.data.debrief?.recording),
-          narrow,
-        )}
+        {leadTitle(upload.phase, props.picking, Boolean(upload.file ?? recording), narrow)}
       </h2>
       {upload.file ? (
         <UploadFileRow
           file={upload.file}
           phase={upload.phase}
-          recording={props.data.debrief?.recording ?? null}
+          recording={recording}
           transcribing={props.transcribing}
           onPick={(file) => void upload.send(file)}
         />
-      ) : props.data.debrief?.recording ? (
+      ) : recording ? (
         <ReopenedFile
-          recording={props.data.debrief.recording}
+          recording={recording}
           transcribing={props.transcribing}
           onPick={(file) => void upload.send(file)}
         />
