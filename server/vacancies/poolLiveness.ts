@@ -33,6 +33,7 @@ const FREEHIRE_AGGREGATORS: ReadonlySet<string> = new Set([
   'energyjobline',
   'getmatch',
   'habr-career',
+  'jobindex',
   'mycareersfuture',
 ]);
 const ATS_PROVIDERS: readonly string[] = [
