@@ -1,12 +1,12 @@
 /** B579: остаток квот тарифа в мок-кабинете — по сетке квот `server/billing/tariffQuotas.ts`. */
 type FixtureQuotaPlan = 'free' | 'basic' | 'pro' | 'max';
 
-/** `null` — без лимита (Max: отклики, автоотклики, диалоги, тренировки). */
+/** `null` — без лимита. Ходы консультанта не ограничены: квота — диалоги в `consultation`. */
 const LIMITS: Record<FixtureQuotaPlan, readonly (number | null)[]> = {
-  free: [2, 0, 3, 0, 0],
-  basic: [30, 0, 10, 3, 0],
-  pro: [150, 150, 40, 15, 90],
-  max: [null, null, null, null, 210],
+  free: [2, 0, null, 0, 0],
+  basic: [30, 0, null, 3, 0],
+  pro: [150, 0, null, 15, 0],
+  max: [null, 2000, null, null, 210],
 };
 
 const KEYS = [
