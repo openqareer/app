@@ -42,5 +42,11 @@
       color: var(--career-text);
       cursor: pointer;
     }
+    .b640 .iv-toast-t {
+      padding-block-start: var(--career-space-2);
+    }
+    .b640 .iv-toast > .btn {
+      line-height: 1.2;
+    }
   }
 }
