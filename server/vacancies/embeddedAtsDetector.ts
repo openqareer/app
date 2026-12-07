@@ -1,5 +1,7 @@
 import { atsBoardEndpoint } from './atsBoardAdapters';
 
+/* eslint-disable max-lines -- This file is an ordered catalog of site signatures; detection precedence is intentionally explicit. */
+
 /** Распознавание ATS, встроенной в страницу вакансий компании (вынесено из genericCorporateSiteAdapter, B628). */
 export type DetectedAtsProvider =
   | 'greenhouse'
@@ -488,7 +490,7 @@ const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
     };
   },
   (text) => {
-    const m = text.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,}(?:\/[a-z]{2})?)\/jobs\/(?:detail\/)?[^\/"'\s?#]+-\d+(?:[\/?#\s]|$)/i);
+    const m = text.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,}(?:\/[a-z]{2})?)\/jobs\/(?:detail\/)?[^/"'\s?#]+-\d+(?:[/?#\s]|$)/i);
     if (!m?.[1]) return null;
     return {
       provider: 'odoo',
@@ -632,7 +634,7 @@ const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
     };
   },
   (text) => {
-    const m = text.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})\/jobs\/[^\/?#\s]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:[\/?#\s]|$)/i);
+    const m = text.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})\/jobs\/[^/?#\s]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:[/?#\s]|$)/i);
     if (!m?.[1]) return null;
     const board = m[1].toLowerCase();
     return {
@@ -792,7 +794,7 @@ const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
     };
   },
   (text) => {
-    const m = text.match(/https?:\/\/([a-z0-9-]+)\.career\.velorahr\.com\/([^\/?#\s]+)-([1-9][0-9]{0,8})(?:[\/?#\s]|$)/i);
+    const m = text.match(/https?:\/\/([a-z0-9-]+)\.career\.velorahr\.com\/([^/?#\s]+)-([1-9][0-9]{0,8})(?:[/?#\s]|$)/i);
     if (!m?.[3]) return null;
     const board = m[3];
     const query = new URLSearchParams({ filter: '{}', range: '[0,999]', sort: '["id","DESC"]' });

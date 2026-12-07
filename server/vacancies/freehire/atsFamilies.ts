@@ -6,6 +6,8 @@ import { feed, REMOTE_RE, type FreehireFeed, type Row } from './feedKit';
 import { sitemapFeed } from './sitemapJsonLdFeed';
 import { readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
 
+/* eslint-disable max-lines, max-lines-per-function -- Each provider adapter keeps its bounded fetch, validation, pagination and normalization path together. */
+
 /**
  * ATS, которых у нас не было (B641, третья очередь): iCIMS, Jobvite, Oracle
  * Recruiting Cloud. Перенос `icims.go`, `jobvite.go`, `oracle.go` проекта
@@ -582,7 +584,7 @@ function hireclickFeed(entry: AtsBoardEntry): FreehireFeed {
 
 function hireclickEmploymentType(html: string): string | undefined {
   const raw = /"employmentType"\s*:\s*(\[[^\]]*\]|"[^"]+")/i.exec(html)?.[1] ?? '';
-  const token = raw.replace(/[\[\]"']/g, '').split(',')[0]?.trim().toLowerCase();
+  const token = raw.replaceAll('[', '').replaceAll(']', '').replaceAll('"', '').replaceAll("'", '').split(',')[0]?.trim().toLowerCase();
   if (!token) return undefined;
   if (/intern/.test(token)) return 'internship';
   if (/part/.test(token)) return 'part_time';
@@ -1694,7 +1696,9 @@ function inploiFeed(entry: AtsBoardEntry): FreehireFeed {
     market: 'Международный', homeUrl: `https://www.inploi.com/company/${encodeURIComponent(board)}/search`,
   }, async (client, delay, sourceId, getKnownVacancy) => {
     if (!/^[a-z0-9][a-z0-9-]{0,127}$/.test(board)) throw new Error('inploi: invalid company slug');
-    let { text: searchHtml, url: finalUrl } = await client.getTextResolved(`https://www.inploi.com/company/${encodeURIComponent(board)}/search`);
+  const firstSearchPage = await client.getTextResolved(`https://www.inploi.com/company/${encodeURIComponent(board)}/search`);
+  let searchHtml = firstSearchPage.text;
+  const finalUrl = firstSearchPage.url;
     let host = '';
     try {
       const resolved = new URL(finalUrl);
@@ -2367,7 +2371,6 @@ function talentgladeFeed(entry: AtsBoardEntry): FreehireFeed {
       const city = text(detail.city).trim() || text(posting.city).trim();
       const country = text(detail.country_code).trim() || text(posting.country_code).trim();
       const workplace = text(detail.workplace_type).trim() || text(posting.workplace_type).trim();
-      const department = text(detail.department).trim() || text(posting.department).trim();
       const publishedAt = text(detail.published_at).trim() || text(posting.published_at).trim();
       rows.push({
         externalId: id,

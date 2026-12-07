@@ -1,4 +1,3 @@
-import { leverSalaryPeriod, recruiteeSalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { htmlToFeedText } from '../connectors/feedText';
 import {
@@ -10,7 +9,6 @@ import {
   fromLooseDate,
   isUsableVacancy,
   listOf,
-  numeric,
   record,
   text,
   UNREADABLE,
@@ -25,6 +23,8 @@ import {
   readPaycom,
   readPaylocity,
 } from './atsListingReaders';
+
+/* eslint-disable max-lines, max-lines-per-function -- Keep the exhaustive provider contract and its matching parsers together; each reader has an explicit source/page cap. */
 
 /**
  * Текст Lever лежит в трёх местах: вступление, списки («Requirements»,
@@ -286,7 +286,7 @@ export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
     provider: 'cleverstaff',
     name: 'CleverStaff',
     endpoint: (board) => 'https://cleverstaff.net/hr/public/getAllOpenVacancy?alias=' + encodeURIComponent(board),
-    boardUrl: (board) => 'https://cleverstaff.net/',
+    boardUrl: (_board) => 'https://cleverstaff.net/',
     crawlPermission: 'allowed',
     robotsNote: 'FreeHire public keyless per-tenant API returns full open posting descriptions (checked 2026-12-06)',
     measuredAt: '2026-12-06',
@@ -2355,7 +2355,7 @@ function readEarcu(
     } catch {
       continue;
     }
-    id ||= xmlTag(item, 'guid').split(/[\/?#]/).filter(Boolean).pop() ?? '';
+    id ||= xmlTag(item, 'guid').split(/[/?#]/).filter(Boolean).pop() ?? '';
     if (!id || seen.has(id)) continue;
     seen.add(id);
     vacancies.push(buildJsonVacancy({

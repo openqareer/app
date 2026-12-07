@@ -167,6 +167,40 @@ function jobIndexRow(raw: Record<string, unknown>): Row | null {
   };
 }
 
+async function collectJobIndexCategory(
+  client: Parameters<FreehireFeed['list']>[0],
+  category: number,
+  rowsById: Map<string, Row>,
+): Promise<boolean> {
+  let totalPages = 1;
+  let maxPage = 0;
+  let partial = false;
+  for (let page = 1; page <= Math.min(totalPages, JOBINDEX_MAX_PAGES); page += 1) {
+    if (page > 1) await client.pause(JOBINDEX_PAGE_DELAY_MS);
+    try {
+      const result = await jobIndexPage(
+        client,
+        `${JOBINDEX_PAGE}?subid=${category}&sort=date&page=${page}`,
+      );
+      if (page === 1) {
+        totalPages = result.totalPages || 1;
+        maxPage = result.maxPage;
+      }
+      if (maxPage > 0 && maxPage < totalPages) partial = true;
+      for (const raw of result.results) {
+        const row = jobIndexRow(raw);
+        if (row && !rowsById.has(row.externalId)) rowsById.set(row.externalId, row);
+      }
+      if (result.results.length === 0) break;
+    } catch {
+      partial = true;
+      break;
+    }
+  }
+  if (totalPages > JOBINDEX_MAX_PAGES) partial = true;
+  return partial;
+}
+
 /** Boardless aggregator: discover subcategories from Jobindex and rotate through their pages. */
 export const jobIndexFeed: FreehireFeed = feed(
   {
@@ -186,31 +220,7 @@ export const jobIndexFeed: FreehireFeed = feed(
     const worker = async () => {
       while (nextCategory < first.categories.length) {
         const category = first.categories[nextCategory++]!;
-        let totalPages = 1;
-        let maxPage = 0;
-        for (let page = 1; page <= Math.min(totalPages, JOBINDEX_MAX_PAGES); page += 1) {
-          if (page > 1) await client.pause(JOBINDEX_PAGE_DELAY_MS);
-          try {
-            const result = await jobIndexPage(
-              client,
-              `${JOBINDEX_PAGE}?subid=${category}&sort=date&page=${page}`,
-            );
-            if (page === 1) {
-              totalPages = result.totalPages || 1;
-              maxPage = result.maxPage;
-            }
-            if (maxPage > 0 && maxPage < totalPages) partial = true;
-            for (const raw of result.results) {
-              const row = jobIndexRow(raw);
-              if (row && !rowsById.has(row.externalId)) rowsById.set(row.externalId, row);
-            }
-            if (result.results.length === 0) break;
-          } catch {
-            partial = true;
-            break;
-          }
-        }
-        if (totalPages > JOBINDEX_MAX_PAGES) partial = true;
+        partial = (await collectJobIndexCategory(client, category, rowsById)) || partial;
       }
     };
     await Promise.all(Array.from({ length: Math.min(JOBINDEX_CATEGORY_WORKERS, first.categories.length) }, worker));

@@ -176,6 +176,7 @@ export interface PagesPass {
 }
 
 /** One batch; returns read = 0 when the pass is done or paused. */
+// eslint-disable-next-line max-lines-per-function -- Cursor reset, rate-limit pause and evidence commit share one restart-safe tick.
 export async function runPagesTick(
   database: DatabaseSync,
   client: FreehirePagesClient,
@@ -359,6 +360,7 @@ function readCandidateReconcileTotals(raw: string | null | undefined): Candidate
 }
 
 /** Reconciles a bounded page of the stored FreeHire evidence without refetching those pages. */
+// eslint-disable-next-line max-lines-per-function -- The candidate rows and their cursor are committed atomically.
 export function runFreehireCandidateReconcileTick(
   database: DatabaseSync,
   index: DirectoryIndex | undefined,
@@ -407,6 +409,7 @@ export function runFreehireCandidateReconcileTick(
       (company_key, company_name, source_type, status, created_at, updated_at, evidence)
     VALUES (?, ?, 'freehire_candidate', 'dormant', ?, ?, ?)
     ON CONFLICT(company_key) DO NOTHING`);
+  // eslint-disable-next-line max-lines-per-function -- Process one bounded batch before advancing the persistent cursor.
   const nextTotals = runSqliteTransaction(database, () => {
     const next = { ...totals };
     for (const row of rows) {
@@ -531,6 +534,7 @@ function logTick(
 }
 
 /** The pass loop itself; runs in the worker thread on prod, in-process elsewhere. */
+// eslint-disable-next-line max-lines-per-function -- Scheduling, retry and pause states are one worker lifecycle.
 export function runFreehirePagesLoop(
   database: DatabaseSync,
   log: Log,
@@ -565,6 +569,7 @@ export function runFreehirePagesLoop(
     reconcileTimer = setTimeout(() => reconcile(), delay);
     reconcileTimer.unref();
   };
+  // eslint-disable-next-line max-lines-per-function -- URL and candidate reconciliation share the same persisted cadence.
   const reconcile = () => {
     if (stopped) return;
     try {
