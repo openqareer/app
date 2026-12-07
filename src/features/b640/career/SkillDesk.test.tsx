@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted } from '../kit/testDom';
 import { SkillQuestionDesk, SkillResultDesk } from './SkillDesk';
 import type { SkillResultProps } from './SkillResult';
-import { acceptedTitle, confirmedTitle } from './skillCheckModel';
+import { acceptedTitle, confirmedTitle, doneSkillRows } from './skillCheckModel';
 
 let view: Mounted | null = null;
 afterEach(() => view?.unmount());
@@ -53,6 +53,8 @@ describe('проверка навыков на 1440 (career-skills.html)', () =>
           onNext={() => undefined}
           onAgain={() => undefined}
           onAppeal={async () => true}
+          onSkip={() => undefined}
+          onFinish={() => undefined}
         />,
       );
     };
@@ -78,10 +80,13 @@ describe('проверка навыков на 1440 (career-skills.html)', () =>
         onNext={() => undefined}
         onAgain={() => undefined}
         onAppeal={onAppeal}
+        onSkip={() => undefined}
+        onFinish={() => undefined}
       />,
     );
     const field = () => view!.container.querySelector('textarea')!;
-    view.container.querySelector('details')!.open = true;
+    await act(async () => view!.container.querySelector('summary')!.click());
+    await act(async () => button('Исправить')!.click());
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
         field(),
@@ -92,7 +97,30 @@ describe('проверка навыков на 1440 (career-skills.html)', () =>
     await act(async () => button('Отправить на пересмотр')!.click());
     expect(onAppeal).toHaveBeenCalledWith('Не учли сроки');
     expect(view.container.querySelector('details')!.open).toBe(false);
-    expect(field().value).toBe('');
+    expect(view.container.querySelector('textarea')).toBeNull();
+  });
+
+  it('итог: у подтверждённого день, у отвеченного причина и «Проверить», дальний — без кнопки', () => {
+    const record = (id: string, explanation?: string) => ({
+      assessmentCase: { id },
+      evaluation: explanation ? { criteria: [{ grade: 'partial', explanation }] } : null,
+    });
+    const rows = doneSkillRows({
+      completedAt: '2026-12-01T09:00:00.000Z',
+      updatedAt: '2026-12-01T09:00:00.000Z',
+      currentCaseIndex: 1,
+      skills: [
+        { id: 'a', name: 'Сроки', grade: 'confirmed', caseId: 'c1' },
+        { id: 'b', name: 'Склады', grade: 'partial', caseId: 'c2' },
+        { id: 'c', name: 'Английский', grade: 'not_confirmed', caseId: 'c3' },
+      ],
+      cases: [record('c1'), record('c2', 'В ответе не было примера.'), record('c3')],
+    } as unknown as Parameters<typeof doneSkillRows>[0]);
+    expect(rows.map((row) => [row.sub, row.checkCaseId])).toEqual([
+      ['1 декабря', null],
+      ['Не подтверждено: в ответе не было примера', 'c2'],
+      ['Не проверяли', null],
+    ]);
   });
 
   it('заголовки результата и итога', () => {

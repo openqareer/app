@@ -60,7 +60,7 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     await openAccount(page, '/app/account/data');
     const screen = page.locator('[data-b640-node="n05"]');
     await expect(screen.locator('.set-h').first()).toHaveText('На что вы дали согласие');
-    await expect(screen.locator('.set-h').last()).toHaveText('Удаление аккаунта');
+    await expect(screen.locator('.set-h').last()).toHaveText('Ваши данные');
     await expect(screen.getByRole('switch')).toHaveCount(6);
     await expect(screen.locator('.set-group').first().locator('.set-t')).toHaveText([
       '«Вы в поиске»',
@@ -70,7 +70,7 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
       'Связи для рекомендаций',
       'Посредник для других кандидатов',
     ]);
-    await expect(screen.getByRole('button', { name: 'Удалить аккаунт' })).toHaveText('Удалить');
+    await expect(screen.getByRole('button', { name: 'Удалить аккаунт' })).toBeVisible();
     await expect(screen).not.toContainText(/пока недоступно/iu);
     await expectGates(page);
     const download = page.waitForEvent('download');

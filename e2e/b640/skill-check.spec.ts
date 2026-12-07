@@ -135,6 +135,27 @@ test.describe('B653: «Карьера» — проверка навыков C04'
     await expect(node(page, 'c04').getByLabel('Ваш ответ')).toHaveValue('Первый ответ');
   });
 
+  test('C4: «Завершить и посмотреть итог» — навыки роли и «Проверить» (1440)', async ({ page }) => {
+    test.skip(!wide(page), 'в макете 390 этих действий нет в B839');
+    await openSkillCheck(page, PATH);
+    await node(page, 'c04').getByLabel('Ваш ответ').fill('Мой ответ');
+    await node(page, 'c04')
+      .getByRole('button', { name: submit(page) })
+      .click();
+    const result = node(page, 'c04b');
+    await result.getByText('Не согласны с оценкой?').click();
+    await result.getByRole('button', { name: 'Исправить' }).click();
+    await expect(result.getByRole('button', { name: 'Отправить на пересмотр' })).toBeVisible();
+    await expectGates(page);
+    await result.getByRole('button', { name: 'Завершить и посмотреть итог' }).click();
+    await expect(page.getByRole('heading', { name: /Навыки роли · 3/u })).toBeVisible();
+    await expect(page.locator('.sk-rows li')).toHaveCount(3);
+    await expectGates(page);
+    await page.getByRole('button', { name: 'Проверить «Управление сроками»' }).click();
+    await expectQuestion(page, 'Управление сроками', 5);
+    await expect(page.getByLabel('Ваш ответ')).toHaveValue('Мой ответ');
+  });
+
   test('C4: разговор о роли, затем факты в профиль', async ({ page }) => {
     const calls = await openSkillCheck(page, PATH, {
       run: baseRun('dialogue'),

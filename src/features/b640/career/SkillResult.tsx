@@ -50,7 +50,7 @@ export function AppealField(props: {
       <textarea id={id} value={reason} onChange={(event) => setReason(event.target.value)} />
       <div className="actions">
         <Button
-          icon="send"
+          icon={props.onCancel ? 'send' : undefined}
           busy={props.busy}
           disabled={!reason.trim()}
           onClick={() => void props.onSend(reason)}

@@ -101,7 +101,7 @@ export interface AutomationLine {
 }
 
 /**
- * Строка «Автоотклики, комментарии в LinkedIn»: идут, остановлены или выключены. Остановить есть что,
+ * Строка «Автоотклики и публикации в LinkedIn»: идут, остановлены или выключены. Остановить есть что,
  * если включены автоотклики или в очереди LinkedIn ждут посты (B695).
  */
 export function automationLine(state: AutomationState, now: Date = new Date()): AutomationLine {

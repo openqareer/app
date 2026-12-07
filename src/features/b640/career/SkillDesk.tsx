@@ -12,8 +12,9 @@ import { AppealField, type SkillResultProps } from './SkillResult';
 import {
   acceptedTitle,
   confirmedTitle,
+  doneSkillRows,
   profileLine,
-  runSkillRows,
+  type DoneSkillRow,
   type QuestionPosition,
 } from './skillCheckModel';
 
@@ -132,19 +133,93 @@ function Marks({ evaluation }: { readonly evaluation: RoleSkillEvaluation }) {
   );
 }
 
-/** career-skills.html «Результат ответа»: главное действие подтверждает навык по имени. */
-export function SkillResultDesk(props: SkillResultProps & { readonly position: QuestionPosition }) {
-  const { record, position, busy } = props;
-  const skill = record.assessmentCase.skillName;
-  // Отправленное замечание не остаётся в поле: блок собирается заново и закрыт.
-  const [sent, setSent] = useState(0);
+type DeskResultProps = SkillResultProps & {
+  readonly position: QuestionPosition;
+  /** Дальше без подтверждения: навык не добавляется. */
+  readonly onSkip: () => void;
+  readonly onFinish: () => void;
+};
+
+function ResultActions(props: DeskResultProps & { readonly ask: boolean; readonly skill: string }) {
+  const { ask, busy } = props;
+  return (
+    <div className="cr-form-act sk-res">
+      <Button variant="primary" icon="check" busy={busy} onClick={props.onNext}>
+        {ask ? `Подтвердить «${props.skill}»` : 'Следующий вопрос'}
+      </Button>
+      <div className="sk-acts">
+        {ask ? (
+          <button className="btn is-quiet" type="button" disabled={busy} onClick={props.onSkip}>
+            Следующий вопрос
+          </button>
+        ) : null}
+        <button className="btn is-quiet" type="button" onClick={props.onFinish}>
+          Завершить и посмотреть итог
+        </button>
+        <button className="btn is-quiet" type="button" onClick={props.onAgain}>
+          Пройти ещё раз
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** «Не согласны с оценкой?»: «Верно» закрывает блок, «Исправить» открывает поле замечания. */
+function Dispute({ busy, onAppeal }: Pick<DeskResultProps, 'busy' | 'onAppeal'>) {
+  const [open, setOpen] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const close = () => {
+    setOpen(false);
+    setFixing(false);
+  };
+  // Отправленное замечание не остаётся в поле: блок закрывается.
   const appeal = async (reason: string) => {
-    const done = await props.onAppeal(reason);
-    if (done) setSent((count) => count + 1);
+    const done = await onAppeal(reason);
+    if (done) close();
     return done;
   };
+  return (
+    <details className="sk-fold" open={open}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          if (open) close();
+          else setOpen(true);
+        }}
+      >
+        Не согласны с оценкой?
+        <Icon name="down" />
+      </summary>
+      {open ? (
+        <>
+          <div className="sk-fb">
+            <span>Оценка верна?</span>
+            <button className="chip" type="button" aria-pressed={false} onClick={close}>
+              Верно
+            </button>
+            <button
+              className="chip"
+              type="button"
+              aria-pressed={fixing}
+              onClick={() => setFixing(true)}
+            >
+              Исправить
+            </button>
+          </div>
+          {fixing ? <AppealField busy={busy} onSend={appeal} /> : null}
+        </>
+      ) : null}
+    </details>
+  );
+}
+
+/** career-skills.html «Результат ответа»: главное действие подтверждает навык по имени. */
+export function SkillResultDesk(props: DeskResultProps) {
+  const { record, position, busy } = props;
+  const skill = record.assessmentCase.skillName;
   // Принятый и неподтверждённый итог подтверждать нечего (B734).
-  const ask = record.decision !== 'accepted' && profileLine(skill, record.evaluation.grade);
+  const ask =
+    record.decision !== 'accepted' && Boolean(profileLine(skill, record.evaluation.grade));
   return (
     <div className="sk-narrow">
       <section className="cr-card sk-card" aria-labelledby="q-title">
@@ -156,34 +231,59 @@ export function SkillResultDesk(props: SkillResultProps & { readonly position: Q
         {props.failed ? (
           <StatusLine state="err" text="Не отправилось. Попробуйте ещё раз." />
         ) : null}
-        <div className="cr-form-act sk-res">
-          <Button variant="primary" icon="check" busy={busy} onClick={props.onNext}>
-            {ask ? `Подтвердить «${skill}»` : 'Следующий вопрос'}
-          </Button>
-          <button className="btn is-quiet" type="button" onClick={props.onAgain}>
-            Пройти ещё раз
-          </button>
-        </div>
-        <details className="sk-fold" key={sent}>
-          <summary>
-            Не согласны с оценкой?
-            <Icon name="down" />
-          </summary>
-          <AppealField busy={busy} onSend={appeal} />
-        </details>
+        <ResultActions {...props} ask={ask} skill={skill} />
+        <Dispute busy={busy} onAppeal={props.onAppeal} />
       </section>
     </div>
   );
 }
 
+function SkillRows({
+  rows,
+  onCheck,
+}: {
+  readonly rows: readonly DoneSkillRow[];
+  readonly onCheck: (caseId: string) => void;
+}) {
+  return (
+    <ul className="sk-rows">
+      {rows.map((row) => (
+        <li key={row.id}>
+          <div>
+            <b>{row.name}</b>
+            <span>{row.sub}</span>
+          </div>
+          {row.earned ? <span className="sk-pill">подтверждено</span> : null}
+          {row.checkCaseId ? (
+            <button
+              className="btn is-quiet"
+              type="button"
+              aria-label={`Проверить «${row.name}»`}
+              onClick={() => onCheck(row.checkCaseId!)}
+            >
+              Проверить
+            </button>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** career-skills.html «Итог»: сколько подтверждено и навыки роли списком. */
-export function SkillDoneDesk({ run }: { readonly run: RoleSkillAssessmentRun }) {
+export function SkillDoneDesk({
+  run,
+  onCheck,
+}: {
+  readonly run: RoleSkillAssessmentRun;
+  readonly onCheck: (caseId: string) => void;
+}) {
   const confirmed = run.readiness.confirmedCount;
-  const rows = runSkillRows(run);
+  const rows = doneSkillRows(run);
   return (
     <div className="sk-narrow">
       <section className="cr-card cr-next" aria-labelledby="sk-title">
-        <p className="cr-kicker">Проверка роли пройдена</p>
+        {run.status === 'complete' ? <p className="cr-kicker">Проверка роли пройдена</p> : null}
         <h2 className="cr-h-xl" id="sk-title">
           {confirmedTitle(confirmed, run.skills.length)}
         </h2>
@@ -201,18 +301,7 @@ export function SkillDoneDesk({ run }: { readonly run: RoleSkillAssessmentRun })
         <div className="cr-sec-h">
           <h2 id="sk-list">Навыки роли · {rows.length}</h2>
         </div>
-        <ul className="sk-rows">
-          {rows.map((row) => (
-            <li key={row.id}>
-              <b>{row.name}</b>
-              {row.earned ? (
-                <span className="sk-pill">подтверждено</span>
-              ) : (
-                <span>не подтверждено</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <SkillRows rows={rows} onCheck={onCheck} />
       </section>
     </div>
   );

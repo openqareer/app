@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import { Icon, Link, ResultLine } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
@@ -51,9 +52,13 @@ function SkillList({ run }: { readonly run: RoleSkillAssessmentRun }) {
   );
 }
 
+/** Строка «Добавлено в профиль»: по ходу кейсов, а на 1440 и в «Итоге», как в макете. */
 function ProfileAdded({ check }: { readonly check: SkillCheck }) {
+  const narrow = useNarrowScreen();
   const change = check.run?.profileChange;
-  if (!change?.memoryIds.length || change.revertedAt || check.run?.status !== 'cases') return null;
+  const status = check.run?.status;
+  const shown = status === 'cases' || (!narrow && status === 'complete');
+  if (!change?.memoryIds.length || change.revertedAt || !shown) return null;
   return (
     <ResultLine
       text={`Добавлено в профиль · ${change.memoryIds.length}`}
@@ -62,10 +67,16 @@ function ProfileAdded({ check }: { readonly check: SkillCheck }) {
   );
 }
 
-function Done({ run }: { readonly run: RoleSkillAssessmentRun }) {
+function Done({
+  run,
+  onCheck,
+}: {
+  readonly run: RoleSkillAssessmentRun;
+  readonly onCheck: (caseId: string) => void;
+}) {
   const label = useRoleLabel();
   const narrow = useNarrowScreen();
-  if (!narrow) return <SkillDoneDesk run={run} />;
+  if (!narrow) return <SkillDoneDesk run={run} onCheck={onCheck} />;
   return (
     <section className="lead" aria-labelledby="sk-title">
       <h2 className="lead-title is-long" id="sk-title">
@@ -122,7 +133,7 @@ function QuestionStep({
         onLater={onLater}
       />
     );
-  if (!activeCase) return <Done run={run} />;
+  if (!activeCase) return <Done run={run} onCheck={check.openCase} />;
   return (
     <Question
       position={casePosition(run, activeCase)}
@@ -140,7 +151,13 @@ function QuestionStep({
   );
 }
 
-function ResultStep({ check }: { readonly check: SkillCheck }) {
+function ResultStep({
+  check,
+  onFinish,
+}: {
+  readonly check: SkillCheck;
+  readonly onFinish: () => void;
+}) {
   const { run, state, actions, resultCase } = check;
   const narrow = useNarrowScreen();
   if (!run || !resultCase?.evaluation) return null;
@@ -150,16 +167,31 @@ function ResultStep({ check }: { readonly check: SkillCheck }) {
     failed: Boolean(state.error),
     onNext: () => void check.nextAfterResult(true),
     onAgain: check.answerAgain,
-    onAppeal: actions.appealCase,
+    onAppeal: (reason: string) => actions.appealCase(reason, resultCase.assessmentCase.id),
   };
   if (narrow) return <SkillResult {...props} />;
-  return <SkillResultDesk position={casePosition(run, resultCase)} {...props} />;
+  return (
+    <SkillResultDesk
+      position={casePosition(run, resultCase)}
+      {...props}
+      onSkip={() => void check.nextAfterResult(false)}
+      onFinish={onFinish}
+    />
+  );
 }
 
 function RunStep({ check, onLater }: { readonly check: SkillCheck; readonly onLater: () => void }) {
   const { run, state, actions, resultCase } = check;
+  // «Завершить и посмотреть итог»: итог до последнего кейса, только в этом просмотре.
+  const [finished, setFinished] = useState(false);
+  const recheck = (caseId: string) => {
+    setFinished(false);
+    check.openCase(caseId);
+  };
   if (!run) return null;
-  if (resultCase?.evaluation) return <ResultStep check={check} />;
+  if (finished) return <Done run={run} onCheck={recheck} />;
+  if (resultCase?.evaluation)
+    return <ResultStep check={check} onFinish={() => setFinished(true)} />;
   if (hasNoSuggestions(run))
     return state.error ? (
       <BlockError
@@ -188,7 +220,8 @@ function RunStep({ check, onLater }: { readonly check: SkillCheck; readonly onLa
         onRetry={() => void actions.retryModel()}
       />
     );
-  if (run.status === 'complete' && !check.state.caseEditing) return <Done run={run} />;
+  if (run.status === 'complete' && !check.state.caseEditing)
+    return <Done run={run} onCheck={check.openCase} />;
   return <QuestionStep check={check} onLater={onLater} />;
 }
 
