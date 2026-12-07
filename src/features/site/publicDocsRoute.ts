@@ -2,6 +2,7 @@
 // first-paint sheet, and the prerendered documents link that stylesheet. The
 // prerender imports the pages themselves, which Node loads without CSS.
 import './publicDocs.css';
+import './aboutPage.css';
 import './faqPage.css';
 import './tariffsPage.css';
 

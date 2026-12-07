@@ -7,6 +7,7 @@ import {
   ABOUT_FAQ_ITEMS,
   ABOUT_LEAD,
   ABOUT_TITLE,
+  ABOUT_TOOLS,
   AUTHOR_DESCRIPTION,
   AUTHOR_TITLE,
 } from './aboutContent';
@@ -105,6 +106,21 @@ describe('/about', () => {
     }
   });
 
+  it('is built from the landing patterns: facts, ol.how, icon cards, tool cards, details.q', () => {
+    expect(about).toMatch(/<ul class="ab-facts">(<li>.*?<\/li>){3}<\/ul>/su);
+    expect(about.match(/<ol class="how"[^>]*>(.*?)<\/ol>/su)?.[1]?.match(/<li>/gu)).toHaveLength(5);
+    expect(about).toContain('<span class="n">01</span>');
+    expect(about).not.toContain('class="pg-points"');
+    expect(about.match(/class="ab-card has-icon"/gu)).toHaveLength(10);
+    expect(about.match(/class="ab-card"/gu)).toHaveLength(4);
+    expect(about.match(/<a class="tool"/gu)).toHaveLength(ABOUT_TOOLS.order.length);
+    expect(about.match(/<details class="q">/gu)).toHaveLength(ABOUT_FAQ_ITEMS.length);
+    expect(about.match(/class="ab-chip"/gu)).toHaveLength(3);
+    expect(about.match(/class="ab-article"/gu)).toHaveLength(3);
+    expect(about.match(/<svg/gu)?.length).toBeGreaterThan(20);
+    expect(about).not.toMatch(/<h3>[^<]*\.<\/h3>/u);
+  });
+
   it('FAQ: six questions, privacy link through legalPath, and JSON-LD equals the page', () => {
     expect(ABOUT_FAQ_ITEMS).toHaveLength(6);
     expect(about).toContain(`href="${legalPath('privacy')}"`);
@@ -130,7 +146,7 @@ describe('/about', () => {
 
   it('the author photo has alt, size and lazy loading; links point to LinkedIn and the author page', () => {
     expect(about).toMatch(/<img[^>]*alt="Алексей Денисов, основатель openqareer"/u);
-    expect(about).toMatch(/<img[^>]*width="100"[^>]*height="100"/u);
+    expect(about).toMatch(/<img[^>]*width="144"[^>]*height="144"/u);
     expect(about).toContain('loading="lazy"');
     expect(about).toContain('href="https://www.linkedin.com/in/alexeydenisov/"');
     expect(about).toContain('href="/authors/alexey-denisov"');
