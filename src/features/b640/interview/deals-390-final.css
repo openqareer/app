@@ -107,22 +107,15 @@
     div.b640 .page[data-b640-section='interview'] .sd-task .sd-reqs li::before {
       content: none;
     }
-    /* Договорённости (g24r): время строкой под текстом, цель касания 44 px — через ::after. */
+    /* Договорённости (g24r): время строкой под текстом; блок 44 px поджат отступами. */
     div.b640 .page[data-b640-section='interview'] .ir-fact > .ir-ts {
-      position: relative;
       justify-self: start;
       justify-content: flex-start;
-      min-block-size: 0;
-      margin-block-start: calc(-1 * var(--career-space-1));
+      margin-block: calc(-1 * var(--career-space-4)) calc(-1 * var(--career-space-3));
       padding-inline: 0;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
       font-weight: 400;
-    }
-    div.b640 .page[data-b640-section='interview'] .ir-fact > .ir-ts::after {
-      content: '';
-      position: absolute;
-      inset: calc(-1 * var(--career-space-4)) 0 calc(-1 * var(--career-space-2));
     }
     div.b640 .page[data-b640-section='interview'] .ir-fact .actions > .btn {
       flex: 0 0 auto;
