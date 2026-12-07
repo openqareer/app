@@ -549,5 +549,19 @@
       background: var(--career-accent-soft);
       color: var(--career-text);
     }
+    /* g06s: «Изменить» и «Исправить» — текстовые действия, «Верно» — с обводкой. */
+    .b640 .ap-q > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+      color: var(--career-accent);
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-acts .btn {
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-acts .btn.is-quiet {
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+    }
   }
 }
