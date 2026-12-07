@@ -648,6 +648,26 @@ async function fetchAdminAddress(targetUrl: string): Promise<string> {
   }
 }
 
+/** At most this many same-site career subpages are read per company site pass. */
+const MAX_CAREER_SUBPAGES = 5;
+
+async function readCareerSubpage(
+  careerUrl: string,
+  source: VacancySourceConfig,
+  observedAt: string,
+  fetchHtml: ((url: string) => Promise<string>) | undefined,
+  fetchStealth: typeof fetchWithStealthFallback | undefined,
+  renderPage: RenderScriptPage | undefined,
+): Promise<UnifiedVacancy[]> {
+  const pageHtml = fetchHtml ? await fetchHtml(careerUrl) : await fetchCorporateHtml(careerUrl, fetchStealth);
+  if (!pageHtml) return [];
+  const careerSource = { ...source, targetUrl: careerUrl };
+  const jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt);
+  if (jobs.length > 0 || !renderPage || !hasScriptPageSigns(pageHtml)) return jobs;
+  const rendered = await renderPage(careerUrl);
+  return rendered ? readVacanciesFromHtml(rendered, careerSource, observedAt) : [];
+}
+
 async function fetchCorporateHtml(
   targetUrl: string,
   fetchStealth?: typeof fetchWithStealthFallback,
@@ -777,20 +797,12 @@ async function readGenericCorporateVacancies(
     }
   }
 
-  const careerPages = extractCareerPageLinks(discoveredHtml, targetUrl);
-  if (careerPages.length > 5) throw new Error('company_careers_page_limit_exceeded');
+  const careerPages = extractCareerPageLinks(discoveredHtml, targetUrl).slice(0, MAX_CAREER_SUBPAGES);
   for (const careerUrl of careerPages) {
-    const pageHtml = fetchHtml
-      ? await fetchHtml(careerUrl)
-      : await fetchCorporateHtml(careerUrl, fetchStealth);
-    if (!pageHtml) throw new Error('company_careers_page_unreachable');
-
-    const careerSource = { ...source, targetUrl: careerUrl };
-    let jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt);
-    if (jobs.length === 0 && renderPage && hasScriptPageSigns(pageHtml)) {
-      const rendered = await renderPage(careerUrl);
-      if (rendered) jobs = await readVacanciesFromHtml(rendered, careerSource, observedAt);
-    }
+    // A failed subpage is skipped: it never discards vacancies already found.
+    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, fetchStealth, renderPage).catch(
+      () => [] as UnifiedVacancy[],
+    );
     for (const job of jobs) discovered.set(job.id, job);
   }
   return [...discovered.values()];
