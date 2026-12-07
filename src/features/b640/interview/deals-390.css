@@ -55,6 +55,16 @@
       box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
     }
 
+    /* Макеты B821: «Отклики 14 · Офферы 1» — в этих разделах число видно и на 390. */
+    .b640
+      .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
+      .sec-tabs:not(.r6-steps)
+      a
+      .n.only-desk {
+      display: inline;
+      margin: 0;
+    }
+
     .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']),
     .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) > .col {
       gap: var(--career-space-3);
