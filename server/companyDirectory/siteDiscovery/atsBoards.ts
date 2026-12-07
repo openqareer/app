@@ -229,6 +229,8 @@ function flightArrayCount(flight: string, key: string, open: '[' | '{'): number 
     }
   }
   return -1;
+}
+
 function discoveredSlug(provider: DiscoveredProvider, raw: string, prefix: string): string | null {
   if (!raw || NOT_A_SLUG.test(raw)) return null;
   if (provider === 'avature') {
