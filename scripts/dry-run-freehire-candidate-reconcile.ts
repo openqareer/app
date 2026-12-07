@@ -281,7 +281,20 @@ function freehireCandidateHasSource(database: DatabaseSync, companyName: string)
       const boards = Array.isArray(card.boards) ? card.boards.filter((board) =>
         board && typeof board === 'object' && typeof (board as Record<string, unknown>).provider === 'string' &&
         typeof (board as Record<string, unknown>).slug === 'string') : [];
-      if (site || boards.length > 0) return true;
+      const directJobSource = Array.isArray(card.jobs) && card.jobs.some((item) => {
+        if (!item || typeof item !== 'object') return false;
+        const job = item as Record<string, unknown>;
+        const rawUrl = typeof job.resolvedUrl === 'string' && job.resolvedUrl
+          ? job.resolvedUrl
+          : typeof job.url === 'string' ? job.url : '';
+        if (!rawUrl) return false;
+        try {
+          const url = new URL(rawUrl);
+          return url.protocol === 'https:' && url.hostname !== 'freehire.me' &&
+            !url.hostname.endsWith('.freehire.me') && !url.username && !url.password;
+        } catch { return false; }
+      });
+      if (site || boards.length > 0 || directJobSource) return true;
     } catch { /* malformed staged evidence cannot establish a source */ }
   }
   return false;

@@ -43,6 +43,7 @@ export interface PagesState {
   index: number;
   done?: string;
   candidatePass?: true;
+  applyUrlBackfillVersion?: number;
   pausedUntil?: string;
   read: number;
   failed: number;
@@ -50,6 +51,8 @@ export interface PagesState {
   websites: number;
   linkedin: number;
   careers: number;
+  applyUrlCandidates: number;
+  resolvedApplyUrls: number;
   boards: Record<string, number>;
 }
 
@@ -63,6 +66,8 @@ const EMPTY: PagesState = {
   websites: 0,
   linkedin: 0,
   careers: 0,
+  applyUrlCandidates: 0,
+  resolvedApplyUrls: 0,
   boards: {},
 };
 
@@ -120,9 +125,11 @@ export interface EmployerJobSite {
  */
 export function employerJobSite(card: FreehirePageCard): EmployerJobSite | null {
   for (const job of card.jobs) {
-    if (boardFromJobUrl(job.url, job.source) || isAggregator(job.url)) continue;
+    const directUrl = job.resolvedUrl || job.url;
+    if (!directUrl) continue;
+    if (boardFromJobUrl(directUrl, job.source, job.companySlug ?? card.slug) || isAggregator(directUrl)) continue;
     try {
-      const url = new URL(job.url);
+      const url = new URL(directUrl);
       if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
       if (!cleanWebsite(url.origin) || !hostIsCompany(url.hostname, card)) continue;
       const first = url.pathname.split('/').filter(Boolean)[0];
@@ -159,6 +166,7 @@ async function fetchCards(
 
 export interface PagesPass {
   slugs?: readonly string[];
+  applyUrlBackfill?: boolean;
 }
 
 /** One batch; returns read = 0 when the pass is done or paused. */
@@ -169,12 +177,20 @@ export async function runPagesTick(
   now: () => Date = () => new Date(),
 ): Promise<{ read: number; state: PagesState }> {
   let state = readPagesState(database);
-  if (state.done) {
+  if (pass.applyUrlBackfill && state.applyUrlBackfillVersion !== 1) {
+    state = { ...EMPTY, candidatePass: true, applyUrlBackfillVersion: 1 };
+    savePagesState(database, state, now());
+    pass.slugs = undefined;
+  } else if (state.done) {
     // The completed legacy pass retained only selected placements. Collect its
     // first evidence snapshot immediately, then observe the weekly cadence.
     if (state.candidatePass && now().getTime() < Date.parse(state.done) + DONE_MS)
       return { read: 0, state };
-    state = { ...EMPTY, candidatePass: true };
+    state = {
+      ...EMPTY,
+      candidatePass: true,
+      ...(state.applyUrlBackfillVersion ? { applyUrlBackfillVersion: state.applyUrlBackfillVersion } : {}),
+    };
     savePagesState(database, state, now());
     pass.slugs = undefined;
   }
@@ -279,9 +295,17 @@ function candidateCard(row: CandidateSourceRow): FreehirePageCard | null {
       ? evidence.jobs.flatMap((item) => {
           if (!item || typeof item !== 'object') return [];
           const job = item as Record<string, unknown>;
-          return typeof job.source === 'string' && typeof job.url === 'string'
-            ? [{ source: job.source, url: job.url }]
-            : [];
+          const url = typeof job.url === 'string' ? job.url : '';
+          const applyUrl = typeof job.applyUrl === 'string' ? job.applyUrl : '';
+          const resolvedUrl = typeof job.resolvedUrl === 'string' ? job.resolvedUrl : '';
+          if (!url && !applyUrl && !resolvedUrl) return [];
+          return [{
+            source: typeof job.source === 'string' ? job.source : '',
+            url,
+            ...(applyUrl ? { applyUrl } : {}),
+            ...(resolvedUrl ? { resolvedUrl } : {}),
+            ...(typeof job.companySlug === 'string' ? { companySlug: job.companySlug } : {}),
+          }];
         })
       : [];
     const rawProfiles =
@@ -474,6 +498,8 @@ function writeCandidates(
     if (card.linkedin) state.linkedin++;
     if (careers) state.careers++;
     for (const { provider } of boards) state.boards[provider] = (state.boards[provider] ?? 0) + 1;
+    state.applyUrlCandidates += card.jobs.filter((job) => Boolean(job.applyUrl)).length;
+    state.resolvedApplyUrls += card.jobs.filter((job) => Boolean(job.resolvedUrl)).length;
   }
   return state;
 }
@@ -507,7 +533,9 @@ export function runFreehirePagesLoop(
   // Placement URL repair and FreeHire candidate reconciliation write company data.
   // Both stay opt-in until the full source-adapter reconciliation has a reviewed dry-run manifest.
   const reconcileEnabled = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE === '1';
-  const pass: PagesPass = {};
+  const pass: PagesPass = {
+    applyUrlBackfill: process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL === '1',
+  };
   let timer: NodeJS.Timeout | undefined;
   let reconcileTimer: NodeJS.Timeout | undefined;
   let stopped = false;
