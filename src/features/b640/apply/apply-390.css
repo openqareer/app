@@ -193,6 +193,9 @@
     .b640 .ap-row-v {
       flex: none;
       max-inline-size: 48%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: var(--career-text-sm);
       text-align: end;
       color: var(--career-text-dim);
