@@ -10,6 +10,7 @@ import { CREATE_A_RESUME_ONLINE } from './posts/createAResumeOnline';
 import { WHERE_TO_FIND_A_JOB } from './posts/whereToFindAJob';
 import { RESUME_TEMPLATE } from './posts/resumeTemplate';
 import { REASON_FOR_LEAVING } from './posts/reasonForLeaving';
+import { RECOMMENDATION_LETTER } from './posts/recommendationLetter';
 import { WORKING_ABROAD } from './posts/workingAbroad';
 import { CAREER_GAP_IN_RESUME } from './posts/careerGapInResume';
 import { CHANGE_PROFESSION } from './posts/changeProfession';
@@ -91,6 +92,7 @@ export const BLOG_POSTS: readonly Guide[] = [
   SHORT_COVER_LETTER,
   STRENGTHS_AND_WEAKNESSES,
   TELL_ABOUT_YOURSELF,
+  RECOMMENDATION_LETTER,
 ];
 
 export function blogPath(slug: string): string {
