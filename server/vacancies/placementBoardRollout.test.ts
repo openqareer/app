@@ -13,16 +13,19 @@ const DAY = 86_400_000;
 
 function database(): DatabaseSync {
   const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE company_directory (company_key TEXT PRIMARY KEY, company_name TEXT);
+  db.exec(`CREATE TABLE company_directory (company_key TEXT PRIMARY KEY, company_name TEXT, status TEXT);
     CREATE TABLE company_placement (placement_id TEXT PRIMARY KEY, company_key TEXT, type TEXT, provider TEXT, slug TEXT);`);
   const insert = db.prepare('INSERT INTO company_placement VALUES (?, ?, ?, ?, ?)');
+  const insertCompany = db.prepare('INSERT INTO company_directory VALUES (?, ?, ?)');
   for (let i = 0; i < PLACEMENT_BOARDS_PER_DAY + 5; i += 1) {
     const n = String(i).padStart(4, '0');
     insert.run(`ats:paylocity:${n}`, `pc${n}`, 'ats', 'paylocity', `guid-${n}`);
     insert.run(`ats:join:${n}`, `jc${n}`, 'ats', 'join', `${1000 + i}`);
     insert.run(`ats:paycom:${n}`, `yc${n}`, 'ats', 'paycom', `p${n}`);
+    insertCompany.run(`pc${n}`, i === 0 ? 'Acme Payroll' : `Payroll Company ${n}`, 'active');
+    insertCompany.run(`jc${n}`, `Join Company ${n}`, 'active');
+    insertCompany.run(`yc${n}`, `Paycom Company ${n}`, 'active');
   }
-  db.prepare("INSERT INTO company_directory VALUES ('pc0000', 'Acme Payroll')").run();
   return db;
 }
 

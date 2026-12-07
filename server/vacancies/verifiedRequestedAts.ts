@@ -21,18 +21,24 @@ export function readVerifiedRequestedAts(path: string, sourceId: string): Regist
       FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
       WHERE p.source_id = ? AND p.type = 'ats' AND d.status = 'active'
         AND p.provider = d.ats_provider AND p.slug = d.ats_slug COLLATE NOCASE
-        AND CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
-        AND length(trim(d.website_url)) > 0 AND length(trim(d.careers_url)) > 0
-        AND length(trim(d.linkedin_url)) > 0 AND length(trim(d.linkedin_org_id)) > 0
-        AND trim(d.linkedin_org_id) NOT GLOB '*[^0-9]*'
-        AND length(trim(d.geo)) > 0 AND length(trim(d.industry)) > 0 AND length(trim(d.domain_group)) > 0`)
+        AND CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'`)
       .get(sourceId) as VerifiedBoard | undefined;
     const provider = row && ATS_PROVIDERS.find((entry) => entry.provider === row.ats_provider)?.provider;
-    if (!row || !provider || !SEGMENT.test(row.ats_slug) || /^[.]+$/.test(row.ats_slug) ||
-        (provider !== 'ashby' && row.ats_slug.includes('%')) ||
-        atsBoardSourceId(provider, row.ats_slug) !== sourceId) return undefined;
+    const slug = row?.ats_slug ?? '';
+    const validSlug =
+      provider === 'ukgready'
+        ? /^[a-z0-9.-]+\/(?:[a-z0-9._-]+)$/i.test(slug)
+        : provider === 'ukg'
+          ? /^[a-z0-9.-]+\/[a-z0-9-]+\/[a-z0-9-]+$/i.test(slug)
+          : provider === 'adp'
+            ? /^[a-z0-9._~-]+:[a-z0-9._~-]+$/i.test(slug)
+            : SEGMENT.test(slug);
+    if (!row || !provider || (provider === 'gupy' && /^\d+$/.test(slug)) ||
+        !validSlug || /^[.]+$/.test(slug) ||
+        (provider !== 'ashby' && slug.includes('%')) ||
+        atsBoardSourceId(provider, slug) !== sourceId) return undefined;
     const source = atsBoardSource({
-      provider, board: row.ats_slug, company: row.company_name, jobs: 0,
+      provider, board: slug, company: row.company_name, jobs: 0,
       observedAt: '', lists: ['verified-company-directory'],
     });
     return source.enabled ? { ...source, channelTier: 2, companyKey: row.company_key } : undefined;

@@ -3,7 +3,7 @@ import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { buildJsonVacancy, fromIso, type JsonAdapterContext } from '../jsonVacancyRecord';
 import type { FeedClient } from './feedClient';
 import type { FeedListing, FreehireFeed } from './feedKit';
-import { readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
+import { readJobPostingMicrodata, readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
 
 /**
  * Вакансии сайта по его sitemap и разметке JobPosting (B641, вторая очередь).
@@ -168,7 +168,7 @@ async function hydrate(
 ): Promise<UnifiedVacancy | undefined> {
   const pageUrl = board.postingUrl ? board.postingUrl(hit.url, hit.id) : hit.url;
   const html = await client.getText(pageUrl);
-  const posting = readJsonLdPostings(html)[0] ?? board.fallbackPosting?.(html);
+  const posting = readJsonLdPostings(html)[0] ?? readJobPostingMicrodata(html)[0] ?? board.fallbackPosting?.(html);
   if (!posting?.title) return undefined;
   return buildJsonVacancy({
     sourceId,

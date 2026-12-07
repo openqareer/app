@@ -244,6 +244,47 @@ export function extractSemanticHtmlJobs(html: string, baseUrl: string): Extracte
   return jobs;
 }
 
+export function extractCareerPageLinks(html: string, baseUrl: string): string[] {
+  let base: URL;
+  try {
+    base = new URL(baseUrl);
+  } catch {
+    return [];
+  }
+  const baseHost = base.hostname.toLowerCase().replace(/^www\./, '');
+  const links = new Map<string, { url: string; rank: number }>();
+  const anchor = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  for (const match of html.matchAll(anchor)) {
+    const href = (match[1] ?? '').replace(/&amp;/g, '&').trim();
+    const label = cleanText(match[2] ?? '');
+    let url: URL;
+    try {
+      url = new URL(href, base);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const sameSite =
+      host === baseHost ||
+      host.endsWith('.' + baseHost) ||
+      baseHost.endsWith('.' + host);
+    if (!sameSite) continue;
+    const cue = url.pathname + ' ' + label;
+    if (!/(?:career|jobs?|vacan(?:cy|cies)|employment|join[-\s]?us|work[-\s]?with[-\s]?us|opportunit(?:y|ies))/i.test(cue)) continue;
+    url.search = '';
+    url.hash = '';
+    const path = url.pathname.toLowerCase();
+    const rank = /jobs?/.test(path) ? 0 : /career/.test(path) ? 1 : 2;
+    const resolved = url.toString();
+    const prior = links.get(resolved);
+    if (!prior || rank < prior.rank) links.set(resolved, { url: resolved, rank });
+  }
+  return [...links.values()]
+    .sort((a, b) => a.rank - b.rank)
+    .map((item) => item.url);
+}
+
 export {
   detectEmbeddedAts,
   type DetectedAts,
@@ -720,11 +761,39 @@ async function readGenericCorporateVacancies(
       : await fetchCorporateHtml(targetUrl, fetchStealth);
   if (!html) return [];
 
-  const fromHtml = await readVacanciesFromHtml(html, source, observedAt);
-  if (fromHtml.length > 0 || !renderPage || !hasScriptPageSigns(html)) return fromHtml;
-  // B643: список рисует скрипт — один рендер в браузере и тот же каскад по его HTML.
-  const rendered = await renderPage(targetUrl);
-  return rendered ? readVacanciesFromHtml(rendered, source, observedAt) : [];
+  let discoveredHtml = html;
+  const discovered = new Map<string, UnifiedVacancy>();
+  for (const job of await readVacanciesFromHtml(html, source, observedAt)) {
+    discovered.set(job.id, job);
+  }
+  if (discovered.size === 0 && renderPage && hasScriptPageSigns(html)) {
+    // B643: список рисует скрипт — один рендер в браузере и тот же каскад по его HTML.
+    const rendered = await renderPage(targetUrl);
+    if (rendered) {
+      discoveredHtml = rendered;
+      for (const job of await readVacanciesFromHtml(rendered, source, observedAt)) {
+        discovered.set(job.id, job);
+      }
+    }
+  }
+
+  const careerPages = extractCareerPageLinks(discoveredHtml, targetUrl);
+  if (careerPages.length > 5) throw new Error('company_careers_page_limit_exceeded');
+  for (const careerUrl of careerPages) {
+    const pageHtml = fetchHtml
+      ? await fetchHtml(careerUrl)
+      : await fetchCorporateHtml(careerUrl, fetchStealth);
+    if (!pageHtml) throw new Error('company_careers_page_unreachable');
+
+    const careerSource = { ...source, targetUrl: careerUrl };
+    let jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt);
+    if (jobs.length === 0 && renderPage && hasScriptPageSigns(pageHtml)) {
+      const rendered = await renderPage(careerUrl);
+      if (rendered) jobs = await readVacanciesFromHtml(rendered, careerSource, observedAt);
+    }
+    for (const job of jobs) discovered.set(job.id, job);
+  }
+  return [...discovered.values()];
 }
 
 async function readVacanciesFromHtml(

@@ -8,7 +8,8 @@ import type { DirectoryCompany } from './companyDirectorySources';
  * только по замерам стоянок, памяти и базы, не больше ×1,5 за шаг.
  * Paycom не включается: его robots.txt запрещает эндпоинт списка.
  */
-export const PLACEMENT_ROLLOUT_PROVIDERS = ['paylocity', 'join'] as const;
+import { ATS_PROVIDERS } from './atsBoardAdapters';
+export const PLACEMENT_ROLLOUT_PROVIDERS = ATS_PROVIDERS.filter((contract) => contract.crawlPermission === 'allowed').map((contract) => contract.provider);
 export const PLACEMENT_ROLLOUT_START_MS = Date.UTC(2026, 10, 11);
 export const PLACEMENT_BOARDS_PER_DAY = 300;
 
@@ -19,9 +20,11 @@ export function admittedPlacementBoards(nowMs: number): number {
 
 interface PlacementRow {
   company_key: string;
-  company_name: string | null;
+  company_name: string;
+  careers_url: string | null;
   provider: string;
   slug: string;
+  url: string | null;
 }
 
 /** Только чтение: допущенные на сегодня доски, порядок по ключу места — партия не плавает. */
@@ -35,17 +38,19 @@ export function readRolloutPlacementBoards(
   const limit = admittedPlacementBoards(nowMs);
   if (!table || limit === 0) return [];
   const read = database.prepare(
-    `SELECT p.company_key, d.company_name, p.provider, p.slug
-       FROM company_placement p LEFT JOIN company_directory d ON d.company_key = p.company_key
+    `SELECT p.company_key, d.company_name, d.careers_url, p.provider, p.slug, p.url
+       FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
       WHERE p.type = 'ats' AND p.provider = ? AND p.slug IS NOT NULL AND p.slug != ''
+        AND d.status = 'active' AND length(trim(d.company_name)) > 1
       ORDER BY p.placement_id LIMIT ?`,
   );
   return PLACEMENT_ROLLOUT_PROVIDERS.flatMap((provider) =>
     (read.all(provider, limit) as unknown as PlacementRow[]).map((row) => ({
       companyKey: row.company_key,
-      companyName: row.company_name ?? row.company_key,
+      companyName: row.company_name,
       websiteUrl: null,
-      careersUrl: null,
+      careersUrl: row.careers_url,
+      atsPublicUrl: row.url,
       linkedinOrgId: null,
       atsProvider: row.provider,
       atsSlug: row.slug,
