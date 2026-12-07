@@ -62,7 +62,7 @@ export function QuotaBlock({ head, quota }: QuotaBlockProps) {
   return (
     <>
       <div className="col">
-        <section className="lead" aria-labelledby="pm-title">
+        <section className="lead ap-quota" aria-labelledby="pm-title">
           <h2 className="lead-title is-long" id="pm-title">
             Отклики закончились
           </h2>

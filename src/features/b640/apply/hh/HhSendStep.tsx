@@ -159,7 +159,7 @@ function Outcome({ apply, resumes, responsePath, props }: OutcomeProps) {
         Войти в hh.ru
       </button>
     );
-    return <StatusLine state="err" text="Не отправлен · нужен вход в hh.ru" action={signIn} />;
+    return <StatusLine state="err" text="Не отправлен · нужен вход в hh.ru" action={signIn} className="ap-signin" />;
   }
   if (state.kind === 'form') {
     return <FormNeeded answersText={props.form?.answersText ?? ''} />;
@@ -179,7 +179,7 @@ function Outcome({ apply, resumes, responsePath, props }: OutcomeProps) {
       <ResultLine
         text={SENT_TEXT[state.kind]}
       />
-      <div className="actions">
+      <div className={state.kind === 'already' ? 'actions ap-state is-link' : 'actions'}>
         <Link className="btn is-primary" to={responsePath}>
           <Icon name="right" />К отклику
         </Link>

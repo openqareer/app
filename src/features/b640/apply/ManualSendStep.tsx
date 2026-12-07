@@ -116,7 +116,7 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
   return (
-    <div className="actions">
+    <div className="actions ap-state">
       {fillAction}
       {missing > 0 ? (
         <Button variant="primary" icon="edit" onClick={onForm}>

@@ -1315,6 +1315,22 @@ test.describe('B843: окно отклика на 390 по макету g06', ()
   });
 });
 
+test.describe('B843: состояния окна отклика на 390 по макету g06z', () => {
+  test('письмо не собралось: «Повторить» с обводкой под текстом ошибки', async ({ page }) => {
+    test.skip(!phone(page), 'только 390');
+    await open(page, '/app/responses/a-draft/letter', { failPitch: 1 });
+    const line = page.getByRole('alert');
+    const retry = line.getByRole('button', { name: 'Повторить' });
+    await expect(line).toHaveCSS('font-size', '13px');
+    await expect(retry).toHaveCSS('background-color', 'oklch(1 0 0)');
+    await expect(retry).toHaveCSS('border-radius', '12px');
+    const text = (await line.locator('span').boundingBox())!;
+    const box = (await retry.boundingBox())!;
+    expect(box.height).toBe(44);
+    expect(box.y).toBeGreaterThan(text.y + text.height);
+  });
+});
+
 test.describe('Отклик, который кандидат отправляет сам (B787)', () => {
   test('очередь в «Откликах», всё собрано, «Отправлено» записывает отклик', async ({
     page,

@@ -200,8 +200,8 @@ function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
 function StaleFacts({ letter }: { readonly letter: LetterScreenState }) {
   return (
     <>
-      <StatusLine state="err" text="Факты профиля изменились" />
-      <div className="actions m-commit">
+      <StatusLine state="err" text="Факты профиля изменились" className="ap-stale" />
+      <div className="actions m-commit ap-state">
         <Button variant="primary" icon="repeat" onClick={letter.approval.rebuild}>
           Пересобрать письмо
         </Button>

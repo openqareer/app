@@ -133,7 +133,7 @@ interface SentActionsProps {
 function SentActions({ sent, responsePath, onConfirm }: SentActionsProps) {
   if (sent.kind !== 'done') {
     return (
-      <div className="actions">
+      <div className="actions ap-state">
         <Button variant="primary" icon="checkc" busy={sent.kind === 'busy'} onClick={onConfirm}>
           Я откликнулся
         </Button>
@@ -162,7 +162,7 @@ function AlreadySent({ platform, responseId }: AlreadySentProps) {
   return (
     <section className="lead" aria-label="Отправка">
       <ResultLine text={platform ? `Отправлен ${viaPlatform(platform)}` : 'Отклик отправлен'} />
-      <div className="actions">
+      <div className="actions ap-state is-link">
         <Link className="btn is-primary" to={buildNodePath('o01c', { responseId })}>
           <Icon name="right" />К отклику
         </Link>

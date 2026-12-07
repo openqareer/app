@@ -92,7 +92,7 @@ export function AtsCode({ sending, error, onSend, children }: AtsCodeProps) {
           setEdited(true);
         }}
       />
-      <div className="actions">
+      <div className="actions ap-state">
         <Button
           variant="primary"
           icon="send"

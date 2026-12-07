@@ -1,0 +1,164 @@
+/* B843: блоки листа «Состояния» окна отклика на 390 (apply.html, g06z). От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Ошибка: значок и текст строкой, действие под ними. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.is-err {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: var(--career-space-2);
+      min-block-size: 0;
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+      color: var(--career-text-soft);
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.is-err > span {
+      color: inherit;
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.is-err > .ico {
+      margin-block-start: 2px;
+      color: var(--career-danger);
+    }
+
+    /* Кнопки состояний: обводка по ширине текста, остальные — тихие. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state {
+      position: static;
+      display: flex;
+      flex-flow: column nowrap;
+      align-items: flex-start;
+      gap: 0;
+      margin: var(--career-space-1) 0 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state > .btn.btn,
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line > :is(.btn, .res-act),
+    .b640 .pf-dialog.hh-ask .pf-df > .btn.btn {
+      flex: none;
+      justify-content: center;
+      inline-size: auto;
+      min-block-size: var(--career-target-min);
+      padding: 0 var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      line-height: 1.2;
+      text-decoration: none;
+      color: var(--career-text);
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state > .btn.btn:disabled {
+      background: var(--career-surface);
+      color: var(--career-text-dim);
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state > .btn:first-child {
+      margin-block-end: var(--career-space-1);
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state > .btn.btn:not(:first-child),
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state.is-link > .btn.btn,
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line:has(> .btn + .btn) > .btn:first-of-type,
+    .b640 .pf-dialog.hh-ask .pf-df > .btn.btn:not(.is-primary) {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      padding-inline: var(--career-space-2);
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line > :is(.btn, .res-act) {
+      grid-column: 1 / -1;
+      justify-self: start;
+      margin-block-start: var(--career-space-2);
+    }
+    /* В макете у этих кнопок значков нет. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line > .btn > .ico,
+    .b640 .pf-dialog.hh-ask .pf-df > .btn > .ico {
+      display: none;
+    }
+    /* Резюме не собралось: «Приложить общее резюме» первой, «Повторить» тихой под ней. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line:has(> .btn + .btn) > .btn + .btn {
+      order: 1;
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line:has(> .btn + .btn) > .btn:first-of-type {
+      order: 2;
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+
+    /* Факты профиля изменились: предупреждение, не ошибка. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line.ap-stale {
+      font-weight: 600;
+      color: var(--career-warning);
+    }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line.ap-stale > .ico {
+      color: var(--career-warning);
+    }
+
+    /* Нужен вход в hh.ru: спокойная строка и кнопка. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line.ap-signin {
+      color: var(--career-text-dim);
+    }
+
+    /* Подтверждение отправки на hh.ru. */
+    .b640 .pf-dialog.hh-ask {
+      background: var(--career-bg-elevated);
+    }
+    .b640 .pf-dialog.hh-ask .pf-dh h2 {
+      font-size: var(--career-text-sm);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .b640 .pf-dialog.hh-ask .pf-db p {
+      color: var(--career-text-dim);
+    }
+    .b640 .pf-dialog.hh-ask .pf-df {
+      flex-flow: column nowrap;
+      align-items: flex-start;
+      gap: 0;
+      border: 0;
+    }
+    .b640 .pf-dialog.hh-ask .pf-df > .btn.is-primary {
+      order: -1;
+      margin-block-end: var(--career-space-1);
+    }
+
+    /* Отправка вручную: пояснение вместо крупного заголовка. */
+    .b640 .ap-sheet .lead:has(.cb-list):has(> .ap-state) > .lead-title {
+      max-inline-size: none;
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-sheet .lead:has(> .ap-state) .cb-top .row-act {
+      font-size: var(--career-text-sm);
+    }
+
+    /* Код с почты: подпись поля мелкая, ввод 16 px. */
+    .b640 .ap-sheet .field.ap-code {
+      gap: var(--career-space-1);
+    }
+    .b640 .ap-sheet .field.ap-code label {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-sheet .field.ap-code input[type='text'] {
+      padding: 0 var(--career-space-4);
+      min-block-size: var(--career-target-min);
+      background: var(--career-bg);
+      font-size: var(--career-text-md);
+      line-height: 1;
+    }
+    .b640 .ap-sheet .ap-code-form .actions.ap-state.ap-state {
+      margin-block-start: 0;
+    }
+
+    /* Отклики закончились. */
+    .b640 .page[data-b640-section='apply'] .lead.ap-quota .lead-title {
+      font-size: var(--career-text-sm);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+  }
+}
