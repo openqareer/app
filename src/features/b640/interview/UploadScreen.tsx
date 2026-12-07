@@ -6,18 +6,12 @@ import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { loadDebrief, saveInterviewerName, splitVoices, type DebriefData } from './data/debriefApi';
 import { uploadErrorText, uploadInterviewFile } from './data/fileUpload';
-import { durationText, fileSize, transcriptPending } from './model/debriefModel';
+import { transcriptPending } from './model/debriefModel';
 import { FilePick } from './FilePick';
 import { RecordSteps, SourceHead } from './RecordSteps';
 import { ReopenedFile } from './ReopenedFile';
-import { MeterFill } from './MeterFill';
+import { UploadFileRow, type UploadPhase } from './UploadFileRow';
 import { useVoicesStep, VoicesBlock } from './UploadVoices';
-
-type UploadPhase =
-  | { readonly kind: 'idle' }
-  | { readonly kind: 'sending'; readonly percent: number }
-  | { readonly kind: 'sent'; readonly durationMs: number }
-  | { readonly kind: 'failed'; readonly error: string };
 
 function useUpload(data: DebriefData, onSent: () => void) {
   const [file, setFile] = useState<File | null>(null);
@@ -33,63 +27,13 @@ function useUpload(data: DebriefData, onSent: () => void) {
         { applicationId: data.response.id, interviewId },
         (sent, total) => setPhase({ kind: 'sending', percent: Math.round((sent / total) * 100) }),
       );
-      setPhase({ kind: 'sent', durationMs: result.durationMs });
+      setPhase({ kind: 'sent', ...result });
       onSent();
     } catch (error) {
       setPhase({ kind: 'failed', error: uploadErrorText(error) });
     }
   }
   return { file, phase, send };
-}
-
-function FileRow(props: {
-  readonly file: File;
-  readonly phase: UploadPhase;
-  /** Загруженный файл ещё расшифровывается. */
-  readonly transcribing: boolean;
-  readonly onPick: (file: File) => void;
-}) {
-  const { phase } = props;
-  const narrow = useNarrowScreen();
-  // 390: хода расшифровки сервер не отдаёт — полосу с выдуманными 100 % не рисуем.
-  const bar = phase.kind === 'sending' || !narrow;
-  const percent = phase.kind === 'sending' ? phase.percent : 100;
-  const size = [
-    phase.kind === 'sent' ? durationText(phase.durationMs) : null,
-    fileSize(props.file.size),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  return (
-    <div className="ir-file">
-      <div className="row-title">{props.file.name}</div>
-      <div className="row-sub">
-        {size} ·{' '}
-        {phase.kind === 'sending' ? null : (
-          <FilePick label="Другой файл" quiet onPick={props.onPick} />
-        )}
-      </div>
-      {phase.kind === 'sending' || (phase.kind === 'sent' && props.transcribing) ? (
-        <div className="ir-prog">
-          {bar ? (
-            <span
-              className="meter"
-              role="progressbar"
-              aria-label="Загрузка"
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <MeterFill percent={percent} />
-            </span>
-          ) : null}
-          <span className="num">
-            {phase.kind === 'sending' ? `Загружаем · ${percent}\u00a0%` : 'Расшифровываем'}
-          </span>
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 function Interviewer({ data }: { readonly data: DebriefData }) {
@@ -198,9 +142,10 @@ function UploadLead(props: {
         )}
       </h2>
       {upload.file ? (
-        <FileRow
+        <UploadFileRow
           file={upload.file}
           phase={upload.phase}
+          recording={props.data.debrief?.recording ?? null}
           transcribing={props.transcribing}
           onPick={(file) => void upload.send(file)}
         />

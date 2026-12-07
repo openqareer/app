@@ -89,7 +89,7 @@ export async function uploadInterviewFile(
   file: Blob & { readonly name?: string },
   target: { readonly applicationId: string; readonly interviewId: string },
   onProgress: (sent: number, total: number) => void,
-): Promise<{ readonly durationMs: number }> {
+): Promise<{ readonly durationMs: number; readonly recordingId: string }> {
   const samples = await decodeFile(file);
   const chunks = splitChunks(samples);
   const durationMs = Math.round((samples.length / UPLOAD_SAMPLE_RATE) * 1000);
@@ -110,7 +110,7 @@ export async function uploadInterviewFile(
   }
   if (failed === chunks.length) throw new UploadError('upload');
   await finishUpload(created.recordingId, chunks.length - failed, failed);
-  return { durationMs };
+  return { durationMs, recordingId: created.recordingId };
 }
 
 export function uploadErrorText(error: unknown): string {
