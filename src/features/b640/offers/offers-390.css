@@ -19,6 +19,10 @@
       font-size: var(--career-text-xs);
       font-weight: 600;
     }
+    /* Значок «i» остаётся целью 44 px, но не растягивает строку выше 32 px макета. */
+    .b640 .page[data-b640-section='offers'] .of-ccy-l button {
+      margin-block: calc((var(--career-space-8) - var(--career-target-min)) / 2);
+    }
     .b640 .page[data-b640-section='offers'] .cmp-ccy .vh + .ccy-seg {
       inline-size: fit-content;
       padding: var(--career-space-1);
@@ -37,6 +41,12 @@
       block-size: 40px;
       min-block-size: 40px;
       padding-inline: var(--career-space-3);
+    }
+    /* Макет: строка сравнения под заголовком без зазора; у пустого ряда кнопки нет своего шага. */
+    .b640 .page[data-b640-section='offers'] .lead > .lead-title + .cmp-line,
+    .b640 .page[data-b640-section='offers'] .lead > .actions,
+    .b640 .page[data-b640-section='offers'] .lead > .cmp-line ~ .cmp-ccy + .of-m-card {
+      margin-block-start: calc(-1 * var(--career-space-3));
     }
     .b640 .page[data-b640-section='offers'] .of-m-card {
       display: grid;
