@@ -6,6 +6,7 @@ import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useInterviewRecording } from '../voice/recordingFeature';
 import { AnswerDialog, type AnswerDraft } from './AnswerDialog';
@@ -334,8 +335,10 @@ function Waiting({
   );
 }
 
-function NoInterview() {
+function NoInterview({ responseId }: { readonly responseId: string }) {
   const narrow = useNarrowScreen();
+  // Чужой адрес — не то же, что «next» без интервью.
+  if (narrow && responseId !== 'next') return <PlainState dim text="Такого отклика нет." />;
   // 390 (макет g24n): карточка с заголовком и главной кнопкой над меню вместо строки состояния.
   if (narrow) {
     return (
@@ -382,7 +385,7 @@ export function PrepScreen({ responseId }: { readonly responseId: string }) {
         data-b640-section="interview"
       >
         {data ? <InterviewHead response={data.response} /> : null}
-        {state.status === 'ready' && data === null ? <NoInterview /> : null}
+        {state.status === 'ready' && data === null ? <NoInterview responseId={responseId} /> : null}
         {data && scheduled ? <PrepBody data={data} onSaved={replaceData} /> : null}
         {data && !scheduled ? <WhenForm responseId={data.response.id} onCreated={reload} /> : null}
         {!data && state.status !== 'ready' ? (

@@ -68,6 +68,9 @@ function FileRow(props: {
   readonly onPick: (file: File) => void;
 }) {
   const { phase } = props;
+  const narrow = useNarrowScreen();
+  // 390: хода расшифровки сервер не отдаёт — полосу с выдуманными 100 % не рисуем.
+  const bar = phase.kind === 'sending' || !narrow;
   const percent = phase.kind === 'sending' ? phase.percent : 100;
   const size = [
     phase.kind === 'sent' ? durationText(phase.durationMs) : null,
@@ -86,16 +89,18 @@ function FileRow(props: {
       </div>
       {phase.kind === 'sending' || (phase.kind === 'sent' && props.transcribing) ? (
         <div className="ir-prog">
-          <span
-            className="meter"
-            role="progressbar"
-            aria-label="Загрузка"
-            aria-valuenow={percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <MeterFill percent={percent} />
-          </span>
+          {bar ? (
+            <span
+              className="meter"
+              role="progressbar"
+              aria-label="Загрузка"
+              aria-valuenow={percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <MeterFill percent={percent} />
+            </span>
+          ) : null}
           <span className="num">
             {phase.kind === 'sending' ? `Загружаем · ${percent}\u00a0%` : 'Расшифровываем'}
           </span>
@@ -189,6 +194,17 @@ function leadTitle(
   return hasFile ? 'Запись загружена' : 'Загрузите запись интервью';
 }
 
+/** 390: экран открыли заново, пока идёт расшифровка. Хода в процентах сервер не отдаёт. */
+function ReopenedProgress(props: { readonly data: DebriefData; readonly on: boolean }) {
+  const narrow = useNarrowScreen();
+  if (!narrow || !props.on || !props.data.debrief?.recording) return null;
+  return (
+    <p className="ls-state" role="status">
+      <span>Расшифровываем</span>
+    </p>
+  );
+}
+
 function UploadLead(props: {
   readonly data: DebriefData;
   readonly upload: ReturnType<typeof useUpload>;
@@ -227,6 +243,7 @@ function UploadLead(props: {
           />
         </div>
       )}
+      <ReopenedProgress data={props.data} on={!upload.file && props.transcribing} />
       {upload.phase.kind === 'failed' ? <StatusLine state="err" text={upload.phase.error} /> : null}
       {sent ? (
         <div className="actions">

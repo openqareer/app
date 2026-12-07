@@ -174,3 +174,27 @@
     }
   }
 }
+
+/* Пустые состояния из галереи (g24, g25): текст без значка, действие под ним. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-plain,
+    .b640 .page[data-b640-section='interview'] .iv-norec {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-plain p,
+    .b640 .page[data-b640-section='interview'] .iv-norec p {
+      margin: 0;
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-plain p.is-dim {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-notes textarea {
+      min-block-size: 5.25rem;
+    }
+  }
+}

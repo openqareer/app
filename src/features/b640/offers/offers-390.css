@@ -21,6 +21,22 @@
     }
     .b640 .page[data-b640-section='offers'] .cmp-ccy .vh + .ccy-seg {
       inline-size: fit-content;
+      padding: var(--career-space-1);
+      border: 0;
+      background: var(--career-surface);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy .ccy-seg label {
+      display: grid;
+      align-items: center;
+      min-inline-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy .ccy-seg input + span {
+      display: grid;
+      place-items: center;
+      block-size: 40px;
+      min-block-size: 40px;
+      padding-inline: var(--career-space-3);
     }
     .b640 .page[data-b640-section='offers'] .of-m-card {
       display: grid;
@@ -64,7 +80,8 @@
       margin: 0;
     }
     .b640 .page[data-b640-section='offers'] .decide .seg-ctl {
-      inline-size: 100%;
+      inline-size: fit-content;
+      max-inline-size: 100%;
     }
     .b640 .page[data-b640-section='offers'] .decide .seg-ctl label {
       flex: 1 1 auto;

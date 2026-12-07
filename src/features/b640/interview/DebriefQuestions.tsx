@@ -78,7 +78,7 @@ function QuestionResult(props: { readonly item: DebriefQuestion; readonly respon
   const narrow = useNarrowScreen();
   const tag = (
     <span className={item.prepared ? 'tag ok' : 'tag part'}>
-      {item.prepared ? 'было готово' : 'нужен ответ'}
+      {item.prepared ? (narrow ? 'был готов' : 'было готово') : 'нужен ответ'}
     </span>
   );
   const fix =

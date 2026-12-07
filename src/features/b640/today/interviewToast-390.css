@@ -50,3 +50,16 @@
     }
   }
 }
+
+/* Макет g24p, g24v: напоминание стоит над крупным «Сегодня» (заголовок рисует оболочка). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .main:has(> .iv-toast) {
+      display: flex;
+      flex-direction: column;
+    }
+    .b640 .main > .iv-toast {
+      order: -1;
+    }
+  }
+}

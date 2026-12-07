@@ -90,6 +90,8 @@ export function PracticeTask(props: {
   readonly running: boolean;
   /** Вместо «Начать»: возврат к ответу или переход на тариф. */
   readonly action: ReactNode | null;
+  /** 390 (макет g24t): «Отмена» рядом с «Начать». */
+  readonly cancel?: ReactNode;
   readonly onMode: (mode: InterviewAnswerMode) => void;
   readonly onStart: () => void;
 }) {
@@ -112,6 +114,7 @@ export function PracticeTask(props: {
               <Icon name="play" />
               Начать
             </Button>
+            {props.cancel}
             {quota ? <small className="act-q num">{quota}</small> : null}
           </div>
         </>

@@ -162,6 +162,13 @@
       justify-content: center;
       padding-inline: var(--career-space-3);
     }
+    div.b640 .page[data-b640-section='offers'] .decide .seg-ctl label {
+      flex: 0 1 auto;
+    }
+    /* Свой формат из письма — отдельной строкой, три варианта макета остаются в ряд. */
+    div.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl label.is-own {
+      flex-basis: 100%;
+    }
     div.b640 .page[data-b640-section='offers'] .of-m-card:not(:last-child) {
       padding-block-start: var(--career-space-4);
     }
