@@ -1,3 +1,4 @@
+import { leverSalaryPeriod, recruiteeSalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { htmlToFeedText } from '../connectors/feedText';
 import {
@@ -4745,11 +4746,25 @@ function salaryFromRange(value: unknown): UnifiedVacancy['salary'] {
 }
 
 function leverSalary(value: unknown): UnifiedVacancy['salary'] {
-  return salaryFromRange(value);
+  const salary = salaryFromRange(value);
+  if (!salary) return undefined;
+  const rawPeriod = record(value).interval;
+  const period = leverSalaryPeriod(rawPeriod);
+  return period && typeof rawPeriod === 'string'
+    ? { ...salary, period, periodEvidence: { field: 'lever.salaryRange.interval', value: rawPeriod } }
+    : salary;
 }
 
+/** B803: период назван площадкой. Вилка с периодом без нашей подписи (неделя, день) не берётся. */
 function recruiteeSalary(value: unknown): UnifiedVacancy['salary'] {
-  return salaryFromRange(value);
+  const salary = salaryFromRange(value);
+  if (!salary) return undefined;
+  const rawPeriod = text(record(value).period).trim();
+  if (!rawPeriod) return salary;
+  const period = recruiteeSalaryPeriod(rawPeriod);
+  return period
+    ? { ...salary, period, periodEvidence: { field: 'recruitee.salary.period', value: rawPeriod } }
+    : undefined;
 }
 
 function cleanXmlText(value: string): string {
