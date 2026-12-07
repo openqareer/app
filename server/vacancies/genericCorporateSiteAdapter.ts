@@ -2,6 +2,8 @@ import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacan
 import { buildJsonVacancy, fromIso, fromLooseDate } from './jsonVacancyRecord';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
+import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
+import { readBoundedText } from '../connectors/readBoundedJson';
 import { fetchWithStealthFallback } from './jobspyAdapters';
 import {
   IGNORE_TITLE_REGEX,
@@ -648,6 +650,36 @@ async function fetchAdminAddress(targetUrl: string): Promise<string> {
   }
 }
 
+const MAX_CORPORATE_HTML_BYTES = 8 * 1024 * 1024;
+const MAX_CORPORATE_REDIRECTS = 3;
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+
+/** Directory-sourced URL: the host must be public and resolve to public addresses. */
+async function isPublicTarget(raw: string | URL): Promise<boolean> {
+  try {
+    const url = new URL(raw);
+    return isPublicHost(url) && (await resolvesPublic(url.hostname));
+  } catch {
+    return false;
+  }
+}
+
+/** fetch() with redirects followed by hand, each hop re-checked as public; no https→http downgrade. */
+async function fetchPublicHops(url: string, init: RequestInit): Promise<Response> {
+  let current = new URL(url);
+  for (let hop = 0; ; hop += 1) {
+    if (!(await isPublicTarget(current))) throw new Error('company_site_host_not_public');
+    const response = await fetch(current, { ...init, redirect: 'manual' });
+    if (!REDIRECT_STATUSES.has(response.status)) return response;
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (!location || hop >= MAX_CORPORATE_REDIRECTS) throw new Error('company_site_redirect_rejected');
+    const next = new URL(location, current);
+    if (current.protocol === 'https:' && next.protocol !== 'https:') throw new Error('company_site_redirect_rejected');
+    current = next;
+  }
+}
+
 /** At most this many same-site career subpages are read per company site pass. */
 const MAX_CAREER_SUBPAGES = 5;
 
@@ -672,11 +704,12 @@ async function fetchCorporateHtml(
   targetUrl: string,
   fetchStealth?: typeof fetchWithStealthFallback,
 ): Promise<string> {
+  if (!(await isPublicTarget(targetUrl))) return '';
   try {
     const res = await withRequestTimeout(CORPORATE_FETCH_TIMEOUT_MS, async (signal) => {
-      return fetch(targetUrl, { headers: BROWSER_HEADERS, signal });
+      return fetchPublicHops(targetUrl, { headers: BROWSER_HEADERS, signal });
     });
-    if (res.ok) return await res.text();
+    if (res.ok) return await readBoundedText(res, MAX_CORPORATE_HTML_BYTES);
     if (fetchStealth) {
       const stealthRes = await fetchStealth(targetUrl, { headers: BROWSER_HEADERS });
       if (stealthRes.status >= 200 && stealthRes.status < 300) return stealthRes.body;

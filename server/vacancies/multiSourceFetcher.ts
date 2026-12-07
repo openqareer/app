@@ -71,6 +71,26 @@ const JSON_SOURCE_TIMEOUT_MS = 45_000;
 const MAX_RSS_FEED_BYTES = 8 * 1024 * 1024;
 const MAX_ROBOTS_BYTES = 256 * 1024;
 
+/**
+ * Boards whose key carries a host (UKG Ready, Eightfold, REXX, Oracle, Taleo…)
+ * point at a host taken from directory data; it must be public before polling.
+ */
+async function directoryHostIsPrivate(board: string, targetUrl: string): Promise<boolean> {
+  let head: string;
+  try {
+    head = decodeURIComponent(board).split(/[/:?]/)[0] ?? '';
+  } catch {
+    return true;
+  }
+  if (!head.includes('.')) return false;
+  try {
+    const url = new URL(targetUrl);
+    return !isPublicHost(url) || !(await resolvesPublic(url.hostname));
+  } catch {
+    return true;
+  }
+}
+
 /** Shared cap for public ATS/site responses read by the PR #1525 readers. */
 const MAX_ATS_RESPONSE_BYTES = 8 * 1024 * 1024;
 
@@ -13599,6 +13619,8 @@ async function fetchJsonApi(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const url = withQuery(source, options?.query);
   const board = parseAtsBoardSourceId(source.id);
+  if (board && (await directoryHostIsPrivate(board.board, source.targetUrl)))
+    throw new Error('vacancy_source_host_not_public');
   if (board?.provider === 'gem') return fetchGemBoard(source, board.board);
   if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
