@@ -288,5 +288,19 @@
       block-size: 1px;
       white-space: nowrap;
     }
+    /* Два оффера (g25d): выбор решения во всю ширину карточки. */
+    div.b640 .page[data-b640-section='offers'] .of-m-card .decide .seg-ctl {
+      inline-size: 100%;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card .decide .seg-ctl label {
+      flex: 1 1 auto;
+    }
+    /* g25u: «Решение» подчёркнуто, кнопка принятия по ширине подписи. */
+    div.b640 .app:has(.page[data-b640-section='offers']) .r6-steps a:not([aria-current]) {
+      text-decoration: underline;
+    }
+    div.b640 .page[data-b640-node='o06a'] .mod.is-quiet .actions > .btn {
+      flex: 0 0 auto;
+    }
   }
 }
