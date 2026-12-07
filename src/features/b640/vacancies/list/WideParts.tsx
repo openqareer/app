@@ -71,13 +71,13 @@ export function WideHidden(props: { hidden: HiddenVacancies; env: RowEnv; onUnhi
         </p>
       ) : null}
       {hidden.status === 'failed' ? (
-        <p className="vw-note" role="alert">
+        <div className="vl-err" role="alert">
           <Icon name="warn" />
-          Скрытые вакансии не загрузились.
+          <span>Скрытые вакансии не загрузились.</span>
           <button className="btn is-line" type="button" onClick={hidden.retry}>
             Повторить
           </button>
-        </p>
+        </div>
       ) : null}
       {settled && total === 0 ? <p className="vw-note">Скрытых вакансий нет</p> : null}
       {settled && hidden.left > 0 ? (

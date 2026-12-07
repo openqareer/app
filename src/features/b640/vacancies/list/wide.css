@@ -593,6 +593,95 @@
       font-size: var(--career-text-xs);
     }
 
+    /* Окна строки и состояния списка — карточками g14z */
+    .b640 .vt-wrap .va-pop.va-m {
+      block-size: auto;
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .vt-wrap .va-m-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+    }
+    .b640 .vt-wrap .va-m-opt {
+      position: relative;
+      inline-size: auto;
+      padding-inline: var(--career-space-4);
+      border-color: var(--career-line-strong);
+      border-radius: var(--career-radius-pill, 999px);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .vt-wrap .va-m-opt input {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .b640 .vt-wrap .va-m-opt:has(input:checked) {
+      border-color: var(--career-accent);
+    }
+    .b640 .vt-wrap .va-m-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .vt-wrap .va-m-foot {
+      display: flex;
+      justify-content: flex-start;
+      border: 0;
+    }
+    .b640 .vt-wrap .va-m-foot .btn {
+      inline-size: auto;
+    }
+    .b640 .vw-own-note {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding-inline: var(--career-space-3);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vt-wrap :is(.vl-err, .vl-empty) {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+      max-block-size: none;
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+      text-align: start;
+    }
+    .b640 .vt-wrap .vl-err {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .b640 .vt-wrap .vl-err > .ico {
+      color: var(--career-danger);
+    }
+    .b640 .vt-wrap .vl-err > .btn {
+      grid-column: 1 / -1;
+    }
+    .b640 .vt-wrap .vl-empty-a {
+      display: grid;
+      justify-items: start;
+    }
+    .b640 .vt-wrap .vl-empty-a .btn.is-quiet {
+      padding-inline: 0;
+      color: var(--vw-accent-text);
+    }
+    .b640 .vw-card.sk-strip {
+      display: grid;
+      padding: var(--career-space-6);
+    }
+    .b640 .vw-card.sk-strip > .btn {
+      justify-self: start;
+      margin: 0;
+    }
+
     /* Состояния: загрузка, пусто, без роли, без опыта */
     .b640 .vw-card {
       display: grid;

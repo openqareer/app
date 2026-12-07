@@ -208,7 +208,7 @@ function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runne
       </fieldset>
       {runner.error ? <ErrorLine text={runner.error} onRetry={runner.retry} /> : null}
       <div className="va-m-foot">
-        <button className="btn is-primary" type="button" disabled={runner.pending} onClick={() => runner.run(() => actions.hide(reason))}>
+        <button className={wide ? 'btn is-line' : 'btn is-primary'} type="button" disabled={runner.pending} onClick={() => runner.run(() => actions.hide(reason))}>
           {runner.pending ? 'Скрываем…' : wide ? 'Скрыть вакансию' : 'Скрыть'}
         </button>
       </div>
@@ -253,7 +253,7 @@ function AppliedView({ uid, runner, actions, onBack }: { uid: string; runner: Ru
       </div>
       {runner.error ? <ErrorLine text={runner.error} onRetry={runner.retry} /> : null}
       <div className="va-m-foot">
-        <button className="btn is-primary" type="button" disabled={runner.pending} onClick={save}>
+        <button className={wide ? 'btn is-line' : 'btn is-primary'} type="button" disabled={runner.pending} onClick={save}>
           {runner.pending ? 'Сохраняем…' : wide ? 'Отметить' : 'Сохранить'}
         </button>
       </div>

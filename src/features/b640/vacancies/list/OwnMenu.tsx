@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Icon } from '../../kit';
 import { MenuButton, useMenuDismiss } from './RowMenu';
+import { useWideList } from './useWideList';
 
 export interface OwnMenuProps {
   readonly id: string;
@@ -15,6 +16,7 @@ export interface OwnMenuProps {
 export function OwnMenu({ id, title, onRemove, onClose, url }: OwnMenuProps) {
   const dialog = useRef<HTMLDivElement>(null);
   useMenuDismiss(dialog, 'list', onClose);
+  const wide = useWideList();
   const remove = () => {
     onClose();
     onRemove();
@@ -24,6 +26,12 @@ export function OwnMenu({ id, title, onRemove, onClose, url }: OwnMenuProps) {
       <div className="va-m-back" aria-hidden="true" onClick={onClose} />
       <div ref={dialog} className="va-pop va-m is-list" id={`va-m-${id}`} role="dialog" tabIndex={-1} aria-label={`Действия: ${title}`}>
         <span className="grab" aria-hidden="true" />
+        {wide ? (
+          <p className="vw-own-note">
+            <span className="vw-pill is-off">Вы добавили</span>
+            Сравнение с одной вакансией, не оценка рынка
+          </p>
+        ) : null}
         <ul className="va-m-list">
           {url ? (
             <li>
