@@ -6,6 +6,8 @@ import { useShell } from '../shell/ShellContext';
 import './apply.css';
 import './resume.css';
 import './apply-390.css';
+import './apply-states-390.css';
+import './apply-states2-390.css';
 import { useB640Title } from '../kit/useB640Title';
 
 /** Вход раздела «Отклик»: единый экран отклика (см. ../README.md). */

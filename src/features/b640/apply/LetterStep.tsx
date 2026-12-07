@@ -1,6 +1,7 @@
 import { useContext, useId, useState, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
-import { Button, Icon, ResultLine, StatusLine } from '../kit';
+import { Button, Icon, StatusLine, useIsMobile } from '../kit';
+import { LetterApproved } from './LetterApproved';
 import type { LetterVariantsState } from './useLetterVariants';
 import { VariantButton, VariantSwitch } from './VariantControls';
 import { InlineApply } from './inlineApply';
@@ -173,11 +174,12 @@ interface ApprovalProps {
 /** Не собрался снимок резюме: письмо не одобряется, пока резюме не готово. */
 function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
   const failure = letter.approval.resumeFailure;
+  const mobile = useIsMobile();
   if (!failure) return null;
   return (
     <StatusLine
       state="err"
-      text="Резюме под эту вакансию не собралось"
+      text={mobile ? 'Резюме под эту вакансию не собралось.' : 'Резюме под эту вакансию не собралось'}
       action={
         <>
           {failure.retried ? null : (
@@ -198,11 +200,12 @@ function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
 
 /** Факты профиля опровергли число письма: дальше только пересборка и новое одобрение. */
 function StaleFacts({ letter }: { readonly letter: LetterScreenState }) {
+  const mobile = useIsMobile();
   return (
     <>
-      <StatusLine state="err" text="Факты профиля изменились" />
-      <div className="actions m-commit">
-        <Button variant="primary" icon="repeat" onClick={letter.approval.rebuild}>
+      <StatusLine state="err" text="Факты профиля изменились" className="ap-stale" />
+      <div className="actions m-commit ap-state">
+        <Button variant="primary" icon={mobile ? 'refresh' : 'repeat'} onClick={letter.approval.rebuild}>
           Пересобрать письмо
         </Button>
       </div>
@@ -230,7 +233,7 @@ function InlineApproval({ letter, variants }: Omit<ApprovalProps, 'onSend'>) {
   const { approval } = letter;
   return (
     <>
-      {approval.saved ? <ResultLine text="Письмо одобрено" /> : <ResumeGate letter={letter} />}
+      {approval.saved ? <LetterApproved /> : <ResumeGate letter={letter} />}
       {approval.saved ? null : <DraftSaveFailure letter={letter} />}
       {approval.error ? <StatusLine state="err" text={approval.error} /> : null}
       <InlineLetterActions letter={letter} variants={variants} />
@@ -246,7 +249,7 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
   if (approval.saved) {
     return (
       <>
-        <ResultLine text="Письмо одобрено" />
+        <LetterApproved />
         <div className="actions m-commit">
           <Button variant="primary" icon="send" onClick={onSend}>
             К отправке
@@ -273,7 +276,7 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
         >
           Одобрить
         </Button>
-        <VariantButton variants={variants} />
+        <VariantButton variants={variants} phoneWish />
         {approval.revert ? (
           <Button variant="quiet" icon="undo" onClick={approval.revert}>
             Вернуть прежний
@@ -286,10 +289,11 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
 
 function DraftFailure({ letter }: { readonly letter: LetterScreenState }) {
   const { draft } = letter;
+  const mobile = useIsMobile();
   return (
     <StatusLine
       state="err"
-      text="Письмо не собралось"
+      text={mobile ? 'Письмо не собралось.' : 'Письмо не собралось'}
       action={
         <Button size="sm" variant="primary" icon="repeat" onClick={draft.retry}>
           Повторить
@@ -315,6 +319,19 @@ interface ReferralStepProps {
   readonly onPick: (option: RecipientOption) => void;
 }
 
+/** g06z: на 390 история открывается кнопкой «Сообщения»; отправленного нет — нет и кнопки. */
+function useMessagesToggle(history: ReturnType<typeof useSentHistory>) {
+  const mobile = useIsMobile();
+  const [open, setOpen] = useState(false);
+  const button =
+    mobile && history.some((item) => item.sentAt) ? (
+      <Button variant="quiet" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        Сообщения
+      </Button>
+    ) : null;
+  return { button, shown: !mobile || open };
+}
+
 /** O2g: письмо знакомому — цепочка, черновик B698 и отправленные ему сообщения. */
 function ReferralStep({ letter, options, selected, onPick }: ReferralStepProps) {
   const path = letter.circle.selectedPath;
@@ -322,6 +339,7 @@ function ReferralStep({ letter, options, selected, onPick }: ReferralStepProps) 
   const [sent, setSent] = useState(0);
   const history = useSentHistory(selected.referral.contactId, sent);
   const cold = options.find((option) => option.value === COLD_RECIPIENT);
+  const messages = useMessagesToggle(history);
   return (
     <>
       <section className="lead" aria-labelledby="lt-title">
@@ -337,13 +355,16 @@ function ReferralStep({ letter, options, selected, onPick }: ReferralStepProps) 
             path={path}
             pick={selected.referral}
             onSent={() => setSent((count) => count + 1)}
+            more={messages.button}
             onClose={() => {
               if (cold) onPick(cold);
             }}
           />
         ) : null}
       </section>
-      <SentMessages items={history} name={selected.referral.via.fullName} />
+      {messages.shown || !path || !vacancyId ? (
+        <SentMessages items={history} name={selected.referral.via.fullName} />
+      ) : null}
     </>
   );
 }

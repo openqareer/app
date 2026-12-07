@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { MobileSheet } from './MobileSheet';
 import { InlineApply } from './inlineApply';
 import type { QuestionnaireState } from './FormStep';
@@ -9,6 +8,7 @@ import type { LetterScreenState } from '../../vacancies/vacancyLetterController'
 import type { LetterVariantsState } from './useLetterVariants';
 import type { ApplyStep } from './model/applyModel';
 import { answerOf } from './model/formModel';
+import { missingRequiredLine } from './model/phoneTexts';
 
 const SHEET_TITLES: Readonly<Record<ApplyStep, string>> = {
   resume: 'Резюме под эту вакансию',
@@ -153,19 +153,18 @@ function Questions({ props, show }: { readonly props: MobileApplyProps; readonly
 }
 
 /** Чего не хватает до отправки: сервер принимает отклик только с одобренным письмом. */
-function pending(props: MobileApplyProps): string | null {
+function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
   if (props.inline) return null;
-  if (props.onSite) return 'Резюме и письмо вставьте в форму на сайте';
+  if (props.onSite) return { text: 'Резюме и письмо вставьте в форму на сайте' };
   if (props.letter.approval.saved) {
     const { form, draft } = props.questionnaire;
     const missing = (form?.questions ?? []).filter(
       (question) => question.required && !answerOf(draft, question.id).trim(),
-    ).length;
-    return missing
-      ? `Ответьте ещё на ${missing} ${pluralRu(missing, ['вопрос', 'вопроса', 'вопросов'])}`
-      : null;
+    );
+    if (!missing.length) return null;
+    return { text: missingRequiredLine(missing.map((question) => question.text)), warn: true };
   }
-  return props.resumeOk ? 'Осталось одобрить письмо' : 'Осталось одобрить письмо и резюме';
+  return { text: props.resumeOk ? 'Осталось одобрить письмо' : 'Осталось одобрить письмо и резюме' };
 }
 
 /** g06s: блоки идут подряд, как в макете сайта компании. */
@@ -253,7 +252,12 @@ export function MobileApply(props: MobileApplyProps) {
         kind="auto"
         primary={
           <div className="ap-send">
-            {note ? <p className="ap-note">{note}</p> : null}
+            {note ? (
+              <p className={note.warn ? 'ap-note is-warn' : 'ap-note'}>
+                {note.warn ? <Icon name="warn" /> : null}
+                <span>{note.text}</span>
+              </p>
+            ) : null}
             <SendButton props={props} onSend={apply} />
           </div>
         }
