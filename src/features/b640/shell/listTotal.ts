@@ -22,4 +22,7 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export const useListTotal = (): number | undefined => useSyncExternalStore(subscribe, () => total);
+const read = (): number | undefined => total;
+
+/** Третий аргумент нужен серверной отрисовке: без него она падает. */
+export const useListTotal = (): number | undefined => useSyncExternalStore(subscribe, read, read);
