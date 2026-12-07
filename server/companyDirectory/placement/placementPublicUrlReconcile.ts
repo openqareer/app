@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { runSqliteTransaction } from '../../data/sqliteTransaction';
-import { atsPublicUrl, correctDirectoryAtsPlacementSlug } from './placementWriter';
+import { atsPublicUrl, atsPublicUrlFromCareers, correctDirectoryAtsPlacementSlug } from './placementWriter';
 
 const STATE_SQL = `CREATE TABLE IF NOT EXISTS freehire_placement_url_reconcile_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -76,42 +76,9 @@ function readTotals(raw: string | null | undefined): PlacementPublicUrlReconcile
   }
 }
 
-function apploiPublicPage(raw: string | null): string | null {
-  if (!raw) return null;
-  try {
-    const url = new URL(raw);
-    if (
-      url.protocol === 'https:' && url.hostname.toLowerCase() === 'apply-jobs.apploi.com' &&
-      /^\/jobs\/[a-z0-9][a-z0-9-]{0,127}\/?$/i.test(url.pathname)
-    ) return url.toString();
-  } catch { /* an unparseable profile URL cannot establish an Apploi board */ }
-  return null;
-}
-
-function workdayCareersPage(raw: string | null, slug: string): string | null {
-  if (!raw) return null;
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
-    const host = /^([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com$/i.exec(url.hostname);
-    const path = url.pathname.split('/').filter(Boolean);
-    const site = path.length === 2 && /^[a-z]{2}-[A-Z]{2}$/i.test(path[0]!) ? path[1] : path[0];
-    if (!host?.[1] || !host[2] || !site) return null;
-    const pageSlug = `${host[1]}/${host[2]}/${site}`;
-    return pageSlug.toLowerCase() === slug.toLowerCase() ? `${url.origin}${url.pathname}` : null;
-  } catch { /* profile URL is not a public Workday board */ }
-  return null;
-}
-
 function publicPageFor(row: PlacementRow): { url: string; how: string } | null {
-  if (row.provider === 'apploi') {
-    const url = apploiPublicPage(row.careers_url);
-    return url ? { url, how: 'company_directory.careers_url matched Apploi public employer-page route' } : null;
-  }
-  if (row.provider === 'workday') {
-    const url = workdayCareersPage(row.careers_url, row.slug ?? '');
-    if (url) return { url, how: 'company_directory.careers_url matched the Workday tenant, shard, and site slug' };
-  }
+  const careerPage = atsPublicUrlFromCareers(row.provider, row.slug ?? '', row.careers_url);
+  if (careerPage) return { url: careerPage, how: 'company_directory.careers_url matched the public ATS board host and route' };
   const url = atsPublicUrl(row.provider, row.slug ?? '');
   return url ? { url, how: 'validated ATS provider boardUrl contract' } : null;
 }

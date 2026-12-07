@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
-import { atsPublicUrl } from '../server/companyDirectory/placement/placementWriter';
+import { atsPublicUrl, atsPublicUrlFromCareers } from '../server/companyDirectory/placement/placementWriter';
 import { ATS_PROVIDERS } from '../server/vacancies/atsBoardAdapters';
 
 const HOST = process.argv[2] ?? 'openqareer-de-1';
@@ -149,7 +149,8 @@ async function main(): Promise<void> {
       if (row.url) {
         if (!parsePublicUrl(row.url)) counts.storedInvalidUrls += 1;
         else counts.storedValidPublicUrls += 1;
-        const expectedPublicUrl = atsPublicUrl(row.provider, row.slug);
+        const expectedPublicUrl = atsPublicUrlFromCareers(row.provider, row.slug, row.careersUrl) ??
+          atsPublicUrl(row.provider, row.slug);
         if (expectedPublicUrl && row.url === expectedPublicUrl) counts.storedContractUrlMatches += 1;
         else if (expectedPublicUrl) {
           counts.storedContractUrlMismatches += 1;
@@ -166,7 +167,8 @@ async function main(): Promise<void> {
       }
 
       counts.missingUrlRows += 1;
-      const publicUrl = atsPublicUrl(row.provider, row.slug);
+      const publicUrl = atsPublicUrlFromCareers(row.provider, row.slug, row.careersUrl) ??
+        atsPublicUrl(row.provider, row.slug);
       if (publicUrl && parsePublicUrl(publicUrl)) {
         if (row.companyKey) {
           counts.casFillableFromContract += 1;

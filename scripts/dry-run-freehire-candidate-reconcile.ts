@@ -15,7 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { runFreehireCandidateReconcileTick } from '../server/companyDirectory/freehire/freehirePagesSchedule';
 import { cleanWebsite, nameKey } from '../server/companyDirectory/freehire/freehireImport';
 import { companyKeyFromName, resolveCompanyFromAggregator } from '../server/companyDirectory/placement/aggregatorCompanyResolve';
-import { atsPublicUrl } from '../server/companyDirectory/placement/placementWriter';
+import { atsPublicUrl, atsPublicUrlFromCareers } from '../server/companyDirectory/placement/placementWriter';
 import { runPlacementPublicUrlReconcileTick } from '../server/companyDirectory/placement/placementPublicUrlReconcile';
 import { PLACEMENT_TABLES } from '../server/companyDirectory/placement/placementSchema';
 import { ATS_PROVIDERS } from '../server/vacancies/atsBoardAdapters';
@@ -219,7 +219,8 @@ function placementUrlAudit(database: DatabaseSync): Record<string, unknown> {
           const publicPage = contract.boardUrl(row.slug ?? '');
           if (row.url === endpoint && publicPage !== endpoint) totals.storedApiOnlyUrls += 1;
         }
-        const expectedPublicUrl = atsPublicUrl(row.provider, row.slug ?? '');
+        const expectedPublicUrl = atsPublicUrlFromCareers(row.provider, row.slug ?? '', row.careers_url) ??
+          atsPublicUrl(row.provider, row.slug ?? '');
         if (expectedPublicUrl && row.url === expectedPublicUrl) totals.storedContractUrlMatches += 1;
         else if (expectedPublicUrl) {
           totals.storedContractUrlMismatches += 1;
@@ -232,7 +233,11 @@ function placementUrlAudit(database: DatabaseSync): Record<string, unknown> {
       continue;
     }
     if (!row.company_key) totals.nullUrlsWithoutCompanyOwner += 1;
-    let derived = atsPublicUrl(row.provider, row.slug ?? '');
+    let derived = atsPublicUrlFromCareers(row.provider, row.slug ?? '', row.careers_url) ??
+      atsPublicUrl(row.provider, row.slug ?? '');
+    if (row.provider === 'apploi' && derived && row.careers_url) {
+      totals.apploiCareersPageCandidates += 1;
+    }
     if (!derived && row.provider === 'apploi' && row.careers_url) {
       try {
         const url = new URL(row.careers_url);

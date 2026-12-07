@@ -36,6 +36,38 @@ export function atsPublicUrl(provider: string, slug: string, explicit?: string |
   return null;
 }
 
+const ATS_PUBLIC_HOST_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  greenhouse: ['boards.greenhouse.io', 'job-boards.greenhouse.io'],
+  smartrecruiters: ['jobs.smartrecruiters.com', 'careers.smartrecruiters.com'],
+};
+
+/** Use a directory careers URL only when it is the same verified public ATS board route. */
+export function atsPublicUrlFromCareers(provider: string, slug: string, careersUrl: string | null): string | null {
+  if (!careersUrl) return null;
+  let candidate: URL;
+  try { candidate = new URL(careersUrl); } catch { return null; }
+  if (candidate.protocol !== 'https:' || candidate.username || candidate.password || candidate.port) return null;
+  if (provider === 'apploi') {
+    return candidate.hostname.toLowerCase() === 'apply-jobs.apploi.com' &&
+      /^\/jobs\/[a-z0-9][a-z0-9-]{0,127}\/?$/i.test(candidate.pathname)
+      ? `${candidate.origin}${candidate.pathname}`
+      : null;
+  }
+
+  const expected = atsPublicUrl(provider, slug);
+  if (!expected) return null;
+  let contract: URL;
+  try { contract = new URL(expected); } catch { return null; }
+  const hosts = ATS_PUBLIC_HOST_ALIASES[provider] ?? [contract.hostname.toLowerCase()];
+  if (!hosts.includes(candidate.hostname.toLowerCase())) return null;
+  const normalizedPath = (path: string): string => {
+    try { return decodeURIComponent(path).replace(/\/+$/, '').toLowerCase() || '/'; }
+    catch { return path.replace(/\/+$/, '').toLowerCase() || '/'; }
+  };
+  if (normalizedPath(candidate.pathname) !== normalizedPath(contract.pathname)) return null;
+  return `${candidate.origin}${candidate.pathname}`;
+}
+
 export function placementSiteHost(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
@@ -67,7 +99,10 @@ export function recordCompanyPlacements(database: DatabaseSync, companyKey: stri
   for (const board of found.boards) {
     const slug = board.slug.trim();
     const identitySlug = slug.toLowerCase();
-    const publicUrl = atsPublicUrl(board.provider, slug, board.publicUrl);
+    const publicUrl =
+      (board.publicUrl ? atsPublicUrl(board.provider, slug, board.publicUrl) : null) ??
+      atsPublicUrlFromCareers(board.provider, slug, found.siteUrl ?? null) ??
+      atsPublicUrl(board.provider, slug);
     written += Number(upsert.run(`ats:${board.provider}:${identitySlug}`, companyKey, 'ats', board.provider, slug, publicUrl,
       2, found.discoveredBy, nowMs).changes);
   }

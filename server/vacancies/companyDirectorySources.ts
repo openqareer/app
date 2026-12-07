@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { workdayBoardSource, workdaySourceId } from './workdayBoardSources';
 import { ATS_PROVIDERS, atsBoardSourceId, type AtsProvider } from './atsBoardAdapters';
 import { atsBoardSource } from './atsBoardSources';
+import { atsPublicUrlFromCareers } from '../companyDirectory/placement/placementWriter';
 import type { RegisteredVacancySource } from './defaultVacancySources';
 
 /**
@@ -352,6 +353,7 @@ function companyAtsSource(
     board,
     publicUrl:
       company.atsPublicUrl ??
+      atsPublicUrlFromCareers(provider, board, company.careersUrl) ??
       (provider === 'apploi' ? apploiPublicUrl(company.careersUrl) ?? undefined : undefined),
     jobs: 0,
     observedAt: '',
