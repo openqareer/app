@@ -101,7 +101,11 @@ export interface V2Options {
   /** Отклик уже отправлен. */
   readonly applied?: boolean;
   /** Ответ чтения вакансии вместо карточки. */
-  readonly card?: { readonly status: number; readonly code: string };
+  readonly card?: {
+    readonly status: number;
+    readonly code: string;
+    readonly details?: Readonly<Record<string, string>>;
+  };
 }
 
 function application(applied: boolean, letter: boolean) {
@@ -215,7 +219,14 @@ export async function openV2Card(page: Page, options: V2Options = {}): Promise<v
     options.card
       ? route.fulfill({
           status: options.card.status,
-          json: { error: { code: options.card.code, message: 'x', retryable: false } },
+          json: {
+            error: {
+              code: options.card.code,
+              message: 'x',
+              retryable: false,
+              details: options.card.details,
+            },
+          },
         })
       : json(route, { cluster, explanation: EXPLANATION }),
   );

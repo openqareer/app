@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Icon, Link } from '../../../kit';
+import { Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import { rememberClusters } from '../../../shell/vacancyNames';
 import { appliedOn } from '../../vacancyLinks';
@@ -8,6 +8,7 @@ import type { CardData } from '../useCardData';
 import { useSave } from '../useSave';
 import { useVacancyFit } from '../useVacancyFit';
 import { sourceLinkOf, type ApplyWay, type ComposeAction } from '../waysModel';
+import { BackLink } from './BackLink';
 import { CompanyCard } from './CompanyCard';
 import { FitCard } from './FitCard';
 import { HeadCard } from './HeadCard';
@@ -20,15 +21,6 @@ import { deskWays } from './waysView';
 import './desktop.css';
 
 type LoadedItem = NonNullable<CardData['item']>;
-
-function Crumb() {
-  return (
-    <Link className="vc2-crumb" to={buildNodePath('s07')}>
-      <Icon name="left" />
-      Все вакансии
-    </Link>
-  );
-}
 
 function footerOf(item: LoadedItem, data: CardData): string {
   const date = isoRowDate(item.cluster.firstObservedAt);
@@ -80,7 +72,7 @@ export function DesktopCard({
   const { quota, application, rows } = useDeskRows(item, data, ways);
   return (
     <>
-      <Crumb />
+      <BackLink />
       <div className="vc2-grid">
         <div className="vc2-col">
           <HeadCard
@@ -111,6 +103,11 @@ export function DesktopCard({
   );
 }
 
+function closedText(closedAt: string | undefined): string {
+  const day = closedAt ? isoRowDate(closedAt) : '';
+  return `Работодатель снял её${day ? ` ${day}` : ''}. Похожие есть в подборке.`;
+}
+
 /** Вакансии на экране ещё нет: загрузка, сбой, снята или не найдена. */
 export function DesktopNotice({ data }: { readonly data: CardData }) {
   const back = (
@@ -120,7 +117,7 @@ export function DesktopNotice({ data }: { readonly data: CardData }) {
   );
   return (
     <>
-      <Crumb />
+      <BackLink />
       <div className="vc2-grid">
         <div className="vc2-col">
           {data.load === 'loading' ? (
@@ -130,7 +127,7 @@ export function DesktopNotice({ data }: { readonly data: CardData }) {
               <ErrorRow text="Не удалось загрузить вакансию." onRetry={data.reload} />
             </section>
           ) : data.load === 'closed' ? (
-            <Notice title="Вакансия закрыта" text="Работодатель снял её. Похожие есть в подборке.">
+            <Notice title="Вакансия закрыта" text={closedText(data.closedAt)}>
               {back}
             </Notice>
           ) : (

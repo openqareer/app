@@ -91,9 +91,20 @@ export const V2_STATES: readonly V2State[] = [
   },
   {
     name: 'Вакансия закрыта',
-    open: (page) => openV2Card(page, { card: { status: 410, code: 'vacancy_gone' } }),
+    open: (page) =>
+      openV2Card(page, {
+        card: {
+          status: 410,
+          code: 'vacancy_gone',
+          details: { closedAt: '2026-11-29T08:00:00.000Z' },
+        },
+      }),
     card: '.vc2-notice',
-    texts: ['Вакансия закрыта', 'Смотреть вакансии'],
+    texts: [
+      'Вакансия закрыта',
+      'Работодатель снял её 29.11. Похожие есть в подборке.',
+      'Смотреть вакансии',
+    ],
   },
   {
     name: 'Совпадение считается',

@@ -901,6 +901,8 @@ test.describe('B676: своя вакансия', () => {
         },
       }),
     );
+    // Своя строка приходит отдельным ответом: без ожидания клик попадает в строку подборки.
+    await expect(page.locator(ROWS).first()).toContainText(OWN.title);
     await page.locator(ROWS).first().locator('.vt-toggle').click();
     await page.getByRole('link', { name: 'Открыть полностью' }).click();
     await expect(page).toHaveURL(new RegExp(`/app/vacancies/${OWN.id}$`, 'u'));

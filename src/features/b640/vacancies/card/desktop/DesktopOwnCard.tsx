@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { OwnVacancyDetail } from '../../../../../../shared/b640OwnVacancy';
 import { workFormatLabel } from '../../../../../../shared/vacancyWorkFormat';
-import { Dialog, Icon, Link } from '../../../kit';
+import { Dialog, Icon } from '../../../kit';
 import { useB640Title } from '../../../kit/useB640Title';
-import { buildNodePath } from '../../../routes';
 import type { useLoad } from '../../../today/useLoad';
 import { NO_COMPANY } from '../../companyPath';
 import { safeHttpUrl } from '../../format';
 import { OwnRequirements, OwnTextBody } from '../../list/OwnDetailParts';
+import { BackLink } from './BackLink';
 import { ErrorRow, Skeleton } from './parts';
 import './desktop.css';
 
@@ -70,10 +70,7 @@ export function DesktopOwnCard({
 }) {
   return (
     <div className="page vc2" data-b640-node="v04" data-b640-section="vacancies">
-      <Link className="vc2-crumb" to={buildNodePath('s07')}>
-        <Icon name="left" />
-        Все вакансии
-      </Link>
+      <BackLink />
       <div className="vc2-grid">
         <div className="vc2-col">
           {load.state === 'loading' ? <Skeleton label="Загружаем вакансию" /> : null}

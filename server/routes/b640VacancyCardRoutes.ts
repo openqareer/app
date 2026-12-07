@@ -66,7 +66,10 @@ function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: FastifyR
   const item = id && id.length <= ID_MAX ? cardItem(deps, candidate.id, id) : undefined;
   if (item) return { data: item, meta: { requestId: request.id } };
   if (id && deps.multiSourceEngine.isKnownVacancyGone?.(id)) {
-    return sendError(reply, request, 410, 'vacancy_gone', 'Вакансия снята с площадки.', false);
+    const closedAt = deps.multiSourceEngine.goneSince?.(id);
+    const details = closedAt ? { closedAt } : undefined;
+    const message = 'Вакансия снята с площадки.';
+    return sendError(reply, request, 410, 'vacancy_gone', message, false, undefined, details);
   }
   return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
 }
@@ -120,7 +123,8 @@ async function postVacancyLiveness(deps: CardDeps, request: FastifyRequest, repl
   const closed = cluster
     ? await openedClusterGone(deps, request, { ...cluster, id })
     : (deps.multiSourceEngine.detachedRowGone?.(id) ?? true);
-  return { data: { closed }, meta: { requestId: request.id } };
+  const closedAt = closed ? deps.multiSourceEngine.goneSince?.(id) : undefined;
+  return { data: { closed, closedAt }, meta: { requestId: request.id } };
 }
 
 /** B787: кандидат открыл отклик — адрес трекера раскрывается одним переходом и запоминается. */
