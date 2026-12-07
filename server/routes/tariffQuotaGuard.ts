@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { FEATURE_PLAN_NAMES, TARIFF_FEATURES, featureLockedMessage } from '../billing/tariffFeatures';
 import { quotaExhaustedMessage, type QuotaKey } from '../billing/tariffQuotas';
 import type { RouteDeps } from './deps';
 import { sendError } from './helpers';
@@ -67,7 +68,8 @@ export function releaseTariffQuota(
 
 /**
  * LinkedIn — только на Max (решение владельца 06.12, сетка лендинга): черновики, разбор профиля, очередь постов,
- * стратегия. Без включённого биллинга и для аккаунтов без квот ворота открыты. 402 `max_plan_required` с `upgradePlan`.
+ * стратегия. Без включённого биллинга и для аккаунтов без квот ворота открыты. Отказ тот же, что у общей
+ * таблицы функций (B836): 402 `feature_locked`.
  */
 export function requireLinkedinPlan(
   deps: Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>,
@@ -79,9 +81,13 @@ export function requireLinkedinPlan(
   const ladder = deps.billingRepository.ladder;
   const account = ladder.account(candidateId, new Date().toISOString());
   if (account.unlimited || account.plan === 'max') return true;
-  sendError(reply, request, 402, 'max_plan_required', 'LinkedIn доступен на тарифе Max.', false, undefined, {
+  const { label, minPlan } = TARIFF_FEATURES.linkedin_management;
+  sendError(reply, request, 402, 'feature_locked', featureLockedMessage('linkedin_management'), false, undefined, {
+    feature: 'linkedin_management',
+    label,
     plan: account.plan,
-    upgradePlan: 'max',
+    requiredPlan: minPlan,
+    requiredPlanName: FEATURE_PLAN_NAMES[minPlan],
   });
   return false;
 }

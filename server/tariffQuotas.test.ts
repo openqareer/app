@@ -318,16 +318,16 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     ['PUT', '/api/v1/candidate/b640/linkedin/rhythm', {}],
     ['POST', '/api/v1/candidate/b640/linkedin/feed-posts/approve', { draftIds: ['absent'] }],
     ['POST', '/api/v1/candidate/b640/linkedin/profile/offers/headline/variant', {}],
-  ] as const)('Pro на входе LinkedIn %s %s получает 402 max_plan_required', async (method, url, payload) => {
+  ] as const)('Pro на входе LinkedIn %s %s получает 402 feature_locked', async (method, url, payload) => {
     const { app, headers, databasePath } = await createQuotaApp();
     activateBasic(databasePath);
     withDatabase(databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'pro'"));
     const response = await app.inject({ method, url, headers, payload });
     expect(response.statusCode).toBe(402);
-    expect(response.json().error).toMatchObject({ code: 'max_plan_required', details: { upgradePlan: 'max' } });
+    expect(response.json().error).toMatchObject({ code: 'feature_locked', details: { requiredPlan: 'max' } });
     // На Max тот же вход ворота пропускают.
     withDatabase(databasePath, (database) => database.exec("UPDATE billing_subscriptions SET plan_id = 'max'"));
-    expect((await app.inject({ method, url, headers, payload })).json().error?.code).not.toBe('max_plan_required');
+    expect((await app.inject({ method, url, headers, payload })).json().error?.code).not.toBe('feature_locked');
   });
 
   it('ход, упавший на модели, и повтор того же ключа: диалог считается один раз после успеха', async () => {
