@@ -6,7 +6,7 @@ import {
 import type { StatusSignalAnswer, StatusSignalState } from '../../../../../shared/statusSignal';
 import { apiErrorMessage } from '../../../coach/apiClient';
 import { Button, InfoTip } from '../../kit';
-import { changeStatus } from '../../profile/statusChoice';
+import { changeStatus, getStatus } from '../../profile/statusChoice';
 import { useShell } from '../../shell/ShellContext';
 import { revertStatus } from '../statusApi';
 import {
@@ -24,27 +24,33 @@ const ANSWERS: readonly (readonly [StatusSignalAnswer, string])[] = [
   ['later', 'Не сейчас'],
 ];
 
+type SignalStep = StatusSignalAnswer | 'undo';
+
 function useSignal() {
   const { navigate } = useShell();
   const loaded = useLoad(getStatusSignal);
   const [local, setLocal] = useState<StatusSignalState | null>(null);
-  const [busy, setBusy] = useState<StatusSignalAnswer | 'undo' | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<SignalStep | null>(null);
+  /** Несохранённый шаг: «Повторить» отправляет именно его. */
+  const [error, setError] = useState<{ readonly text: string; readonly step: SignalStep } | null>(
+    null,
+  );
   const state = local ?? (loaded.state === 'ready' ? loaded.data : null);
-  async function run(step: StatusSignalAnswer | 'undo') {
+  async function run(step: SignalStep) {
     const signal = state?.signal ?? null;
-    if (busy) return;
+    if (busy || (step !== 'undo' && !signal)) return;
     setBusy(step);
     setError(null);
     try {
       const next =
-        step === 'undo' || !signal
+        step === 'undo'
           ? await undoStatusSignalAnswer()
-          : await answerStatusSignal(signal.kind, step);
+          : await answerStatusSignal(signal!.kind, step);
       setLocal(next);
       if (step === 'yes' && signal) navigate(signalStatusPath(signal.suggest));
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить ответ. Нажмите ещё раз.'));
+      const text = apiErrorMessage(reason, 'Не удалось сохранить ответ. Нажмите ещё раз.');
+      setError({ text, step });
       void getStatusSignal().then(setLocal, () => undefined);
     } finally {
       setBusy(null);
@@ -93,7 +99,7 @@ export function SignalCard({ statusTitle }: { readonly statusTitle: string }) {
           onAction={() => void run('undo')}
         />
       ) : null}
-      {error ? <ErrorCard text={error} onRetry={() => void run('undo')} /> : null}
+      {error ? <ErrorCard text={error.text} onRetry={() => void run(error.step)} /> : null}
     </>
   );
 }
@@ -102,6 +108,7 @@ export function SignalCard({ statusTitle }: { readonly statusTitle: string }) {
 function useRevert(status: CandidateStatusToday, onChanged: () => void) {
   const [reverted, setReverted] = useState<{
     readonly from: CandidateStatusToday['status'];
+    readonly targetProfession: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,12 +126,16 @@ function useRevert(status: CandidateStatusToday, onChanged: () => void) {
   }
   const back = () =>
     run(async () => {
+      // Профессию читаем до возврата: «Отменить» должно вернуть и её.
+      const before = await getStatus();
       await revertStatus();
-      setReverted({ from: status.status });
+      const targetProfession = before.current.targetProfession ?? '';
+      setReverted({ from: status.status, targetProfession });
     });
   const again = () =>
     run(async () => {
-      await changeStatus({ status: reverted!.from, targetProfession: '' }, {});
+      const { from, targetProfession } = reverted!;
+      await changeStatus({ status: from, targetProfession }, {});
       setReverted(null);
     });
   return { reverted: reverted !== null, busy, error, back, again };

@@ -166,4 +166,33 @@ test.describe('B813: «Сегодня» на 1440 по макету v2', () => {
       /offers/u,
     );
   });
+
+  test('ответ на сигнал не сохранился: «Повторить» отправляет тот же ответ', async ({ page }) => {
+    let failed = false;
+    const calls = await openWideToday(page, {
+      status: 'looking',
+      signal: 'started_search',
+      routes: (target) =>
+        target.route('**/api/v1/candidate/status/signal**', (route) => {
+          if (failed || route.request().method() === 'GET') return route.fallback();
+          failed = true;
+          return route.fulfill({ status: 500, json: {} });
+        }),
+    });
+    await today(page).getByRole('button', { name: 'Нет', exact: true }).click();
+    await today(page).getByRole('button', { name: 'Повторить' }).click();
+    await expect.poll(() => calls.answers).toEqual(['no']);
+  });
+
+  test('«Работаю»: план не прочитался — ошибка и «Повторить»', async ({ page }) => {
+    await openWideToday(page, {
+      status: 'working',
+      routes: (target) =>
+        target.route('**/api/v1/candidate/career-diary', (route) =>
+          route.fulfill({ status: 500, json: {} }),
+        ),
+    });
+    await expect(today(page).getByRole('alert')).toContainText('«Сегодня» не загрузилось.');
+    await expect(today(page).getByRole('button', { name: 'Повторить' })).toBeVisible();
+  });
 });

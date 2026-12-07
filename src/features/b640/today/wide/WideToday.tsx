@@ -29,8 +29,9 @@ export interface WideTodayProps {
   readonly onChanged: () => void;
 }
 
+// Обёртка отличает «профессия не названа» от «ещё не читали» после смены статуса на месте.
 const readTarget = (signal: AbortSignal) =>
-  getStatus(signal).then((state) => state.current.targetProfession ?? null);
+  getStatus(signal).then((state) => ({ value: state.current.targetProfession ?? null }));
 const readRoles = () => loadCampaign().then((campaign) => campaign.roles.value);
 const skipRead = () => Promise.resolve(null);
 
@@ -82,23 +83,26 @@ function usePrompt(status: CandidateStatusToday['status']) {
   const working = useLoad(useMemo(() => (employed ? loadWorkingDay : skipRead), [employed]));
   const day: WorkingDay | null = dataOf(working);
   const waiting = [roles, target, working].some((read) => read.state === 'loading');
+  const read = dataOf(target);
   const kind = promptFor({
     status,
     searchRoles: dataOf(roles),
     // Не прочиталась профессия — вопрос не задаём.
-    targetProfession: target.state === 'error' ? '—' : dataOf(target),
+    targetProfession: read ? read.value : '—',
     hasPlan: day ? Boolean(day.workplace || day.goal) : null,
     skipped,
   });
   const plan = day && (day.workplace || day.goal) ? day : null;
-  return { kind, waiting, skip, plan };
+  const retry = working.state === 'error' ? working.retry : null;
+  return { kind, waiting, skip, plan, retry };
 }
 
 /** «Сегодня» на 1440 по макетам today.html (g07, w1–w4, g07z). */
 export function WideToday(props: WideTodayProps) {
   const { status } = props;
-  const { kind, waiting, skip, plan } = usePrompt(status.status);
+  const { kind, waiting, skip, plan, retry } = usePrompt(status.status);
   if (waiting) return <LoadingCard label="Загружаем «Сегодня»" />;
+  if (retry) return <ErrorCard text="«Сегодня» не загрузилось." onRetry={retry} />;
   if (kind) return <PromptCard kind={kind} onSkip={skip} onDone={props.onChanged} />;
   return (
     <>
