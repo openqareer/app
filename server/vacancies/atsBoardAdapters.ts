@@ -23,6 +23,13 @@ import {
   readPaycom,
   readPaylocity,
 } from './atsListingReaders';
+import { EXTERNAL_ATS_PROVIDERS } from './atsBoardExternalProviders';
+import {
+  readAvatureBoard,
+  readGemBoard,
+  readMokaHRBoard,
+  readRipplingBoard,
+} from './atsBoardExtendedReaders';
 
 /* eslint-disable max-lines, max-lines-per-function -- Keep the exhaustive provider contract and its matching parsers together; each reader has an explicit source/page cap. */
 
@@ -265,6 +272,12 @@ export interface AtsProviderContract {
   readonly blockedBoards?: Readonly<Record<string, string>>;
   readonly robotsNote: string;
   readonly measuredAt: string;
+  /** Slower public boards can declare a lower polling rate than the default. */
+  readonly refreshIntervalMinutes?: number;
+  /** Public APIs with per-posting detail calls can bound each source pass. */
+  readonly maxDetailRequestsPerSync?: number;
+  /** Minimum gap between all requests to this provider host in this process. */
+  readonly minRequestIntervalMs?: number;
 }
 
 export const MOKAHR_ROBOTS_DISALLOWED_BOARDS: ReadonlySet<string> = new Set([
@@ -272,7 +285,7 @@ export const MOKAHR_ROBOTS_DISALLOWED_BOARDS: ReadonlySet<string> = new Set([
   'shopee/74378',
   'tec-do/46639',
 ]);
-export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
+const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
   {
     provider: 'ashbygraphql',
     name: 'Ashby GraphQL',
@@ -381,15 +394,6 @@ export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
     robotsNote: 'FreeHire public REXX board pages; tenant host and path come from the verified posting URL (checked 2026-12-06)',
     measuredAt: '2026-12-06',
   },
-  {
-    provider: 'avature',
-    name: 'Avature',
-    endpoint: (board) => `https://${encodeURIComponent(board)}/careers/sitemap_index.xml`,
-    boardUrl: (board) => `https://${encodeURIComponent(board)}/careers/sitemap_index.xml`,
-    crawlPermission: 'allowed',
-    robotsNote: 'FreeHire public Avature sitemap and JobDetail pages; robots sitemap fallback is tenant-specific (checked 2026-12-06)',
-    measuredAt: '2026-12-06',
-  },
 
   {
     provider: 'feishujobs',
@@ -430,23 +434,6 @@ export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
     boardUrl: (board) => `https://${board}/offre-de-emploi/liste-toutes-offres.aspx?all=1&mode=list&page=1`,
     crawlPermission: 'allowed',
     robotsNote: 'robots.txt empty on FreeHire-verified adsn-career.talent-soft.com sample (checked 2026-12-06)',
-    measuredAt: '2026-12-06',
-  },
-  {
-    provider: 'mokahr',
-    name: 'MokaHR',
-    endpoint: (board) => {
-      const parts = board.split('/');
-      const host = parts.length === 3 ? parts[0] : 'app.mokahr.com';
-      return `https://${host}/api/outer/ats-apply/website/jobs/v2`;
-    },
-    boardUrl: (board) => {
-      const parts = board.split('/');
-      const [host, org, site] = parts.length === 3 ? parts : ['app.mokahr.com', parts[0], parts[1]];
-      return `https://${host}/social-recruitment/${org}/${site}`;
-    },
-    crawlPermission: 'allowed',
-    robotsNote: 'MokaHR public JSON API; current robots.txt excludes three tenant page paths, which are disabled per source (checked 2026-12-06)',
     measuredAt: '2026-12-06',
   },
   {
@@ -811,15 +798,6 @@ export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
     boardUrl: (board) => `https://careers.hireology.com/${board}`,
     crawlPermission: 'allowed',
     robotsNote: 'FreeHire upstream adapter uses the public company JSON:API (checked 2026-12-05)',
-    measuredAt: '2026-12-05',
-  },
-  {
-    provider: 'rippling',
-    name: 'Rippling',
-    endpoint: (board) => `https://ats.rippling.com/api/v1/board/${encodeURIComponent(board)}/jobs`,
-    boardUrl: (board) => `https://ats.rippling.com/${board}/jobs`,
-    crawlPermission: 'allowed',
-    robotsNote: 'FreeHire upstream adapter uses the public ATS board API (checked 2026-12-05)',
     measuredAt: '2026-12-05',
   },
   {
@@ -1771,15 +1749,6 @@ export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
     measuredAt: '2026-12-06',
   },
   {
-    provider: 'gem',
-    name: 'Gem',
-    endpoint: (_board) => 'https://jobs.gem.com/api/public/graphql',
-    boardUrl: (board) => 'https://jobs.gem.com/' + encodeURIComponent(board),
-    crawlPermission: 'allowed',
-    robotsNote: 'FreeHire public unauthenticated GraphQL board and posting detail operations; jobs.gem.com robots.txt was not reachable during local verification (checked 2026-12-06)',
-    measuredAt: '2026-12-06',
-  },
-  {
     provider: 'homerun',
     name: 'Homerun',
     endpoint: (board) => 'https://feed.homerun.co/' + encodeURIComponent(board),
@@ -2106,6 +2075,11 @@ export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
     robotsNote: 'The public employer page on apply-jobs.apploi.com allows /jobs, but api.apploi.com/robots.txt returns 403 and its list endpoint returned 404 during validation. No source will be enabled until the full endpoint and permission are verified.',
     measuredAt: '2026-12-07',
   },
+];
+
+export const ATS_PROVIDERS: readonly AtsProviderContract[] = [
+  ...CORE_ATS_PROVIDERS,
+  ...EXTERNAL_ATS_PROVIDERS,
 ];
 
 const CONTRACTS: Readonly<Record<AtsProvider, AtsProviderContract>> = Object.fromEntries(
@@ -3913,6 +3887,11 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
       });
     }),
 
+  gem: readGemBoard,
+  rippling: readRipplingBoard,
+  avature: readAvatureBoard,
+  mokahr: readMokaHRBoard,
+
   bamboohr: readBamboohr,
   adpmyjobs: (payload, context, sourceId, board) =>
     listOf(payload, (value) => asArray(record(value).jobRequisitions) ?? asArray(value)).map((item) => {
@@ -4072,13 +4051,11 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
       });
     }),
 
-  mokahr: readHtmlJsonLdBoard,
   pageup: readHtmlJsonLdBoard,
   tenstreet: readHtmlJsonLdBoard,
   darwinbox: readHtmlJsonLdBoard,
   dvinci: readHtmlJsonLdBoard,
   traffit: readHtmlJsonLdBoard,
-  avature: readHtmlJsonLdBoard,
 
   hireology: (payload, context, sourceId, board) =>
     listOf(payload, (value) => asArray(record(value).data)).flatMap((item) => {
@@ -4103,27 +4080,6 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
           publishedAt: fromLooseDate(undefined),
         }),
       ];
-    }),
-
-  rippling: (payload, context, sourceId, board) =>
-    listOf(payload, (value) => asArray(record(value).jobs) ?? asArray(record(value).data) ?? asArray(value)).map((item) => {
-      const job = record(item);
-      const id = text(job.uuid);
-      const location = text(record(job.workLocation).label) || undefined;
-      const title = text(job.name);
-      return buildJsonVacancy({
-        sourceId,
-        context,
-        externalId: id,
-        title,
-        company: employer('', context, board),
-        location,
-        isRemote: /\bremote\b/i.test(location ?? ''),
-        description: text(job.description) || title,
-        skills: [],
-        url: text(job.url) || `https://ats.rippling.com/${board}/jobs/${id}`,
-        publishedAt: fromLooseDate(job.createdOn),
-      });
     }),
 
   gupy: (payload, context, sourceId, board) =>
@@ -4601,7 +4557,6 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
   beehire: readBeehire,
   jobscore: readJobscore,
   quickin: readHtmlJsonLdBoard,
-  gem: readHtmlJsonLdBoard,
   likeit: readLikeit,
   homerun: readHomerun,
   peopleforce: readHtmlJsonLdBoard,

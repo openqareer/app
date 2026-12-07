@@ -55,6 +55,10 @@ const ATS_PROVIDERS: readonly string[] = [
   'paylocity',
   'join',
   'paycom',
+  'gem',
+  'rippling',
+  'avature',
+  'mokahr',
 ];
 
 export type SourceKind =

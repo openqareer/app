@@ -1,4 +1,5 @@
 import { atsBoardContract, atsBoardSourceId, MOKAHR_ROBOTS_DISALLOWED_BOARDS, type AtsProvider } from './atsBoardAdapters';
+import { mokahrBoardParts } from './atsBoardExternalProviders';
 import { MEASURED_ATS_BOARDS } from './atsBoardMeasurements';
 import type { RegisteredVacancySource, VacancySourceMeasurement } from './defaultVacancySources';
 
@@ -45,8 +46,9 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
     explicitValid = false;
   }
   const publicUrl = explicitValid && !explicitIsApiOnly ? explicitPublicUrl : boardUrl;
+  const mokahrParts = measured.provider === 'mokahr' ? mokahrBoardParts(measured.board) : null;
   const mokahrForbidden =
-    measured.provider === 'mokahr' && MOKAHR_ROBOTS_DISALLOWED_BOARDS.has(measured.board.toLowerCase().split('/').slice(-2).join('/'));
+    mokahrParts !== null && MOKAHR_ROBOTS_DISALLOWED_BOARDS.has(mokahrParts.join('/').toLowerCase());
   const boardBlockReason = contract.blockedBoards?.[measured.board.toLowerCase()];
   const forbidden = contract.crawlPermission === 'robots_forbidden' || mokahrForbidden;
   const permissionUnknown = contract.crawlPermission === 'unknown';
@@ -97,7 +99,7 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
     enabled: !forbidden && !boardBlockReason && !permissionUnknown && !readinessPending,
     ...(disabledReason ? { disabledReason } : {}),
     targetUrl: contract.endpoint(measured.board),
-    refreshIntervalMinutes: ATS_REFRESH_INTERVAL_MINUTES,
+    refreshIntervalMinutes: contract.refreshIntervalMinutes ?? ATS_REFRESH_INTERVAL_MINUTES,
     itemsFoundTotal: 0,
     itemsActiveTotal: 0,
     ...(robotsOverride ? { robotsOverride } : {}),

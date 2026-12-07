@@ -7,6 +7,14 @@ import { ATS_PROVIDERS, atsBoardEndpoint, paceTalentclueRequest, type AtsProvide
 import { fetchWithStealthFallback } from '../../vacancies/jobspyAdapters';
 import { inploiCredentials, unflattenNuxtPayload } from '../../vacancies/freehire/atsFamilies';
 import { createFeedClient } from '../../vacancies/freehire/feedClient';
+import {
+  boardJobsExtended,
+  countExtendedJobs,
+  extendedBoardApi,
+  isExtendedProvider,
+} from './atsBoardsExtended';
+import { avatureBoardParts, mokahrBoardParts } from '../../vacancies/atsBoardExternalProviders';
+
 export type DiscoveredProvider = AtsProvider | 'workday' | 'dou';
 
 export interface BoardCandidate {
@@ -28,7 +36,6 @@ const LINK_PATTERNS: readonly (readonly [RegExp, DiscoveredProvider, string?])[]
   [/jobs\.lever\.co\/([\w.-]+)/gi, 'lever'],
   [/jobs\.eu\.lever\.co\/([\w.-]+)/gi, 'lever', 'eu-'],
   [/jobs\.ashbyhq\.com\/([\w.-]+)/gi, 'ashby'],
-  [/([a-z0-9.-]+\.avature\.net)\/[^"'#\s]*\/JobDetail\/[^/"'\s]+\/[0-9]+/gi, 'avature'],
   [/([a-z0-9-]+\.careers\.[a-z0-9.-]+)(?:[^"'\s]*?[?&]domain=([a-z0-9.-]+))?/gi, 'eightfold'],
   [/(jobs\.bytedance\.com|[a-z0-9-]+\.jobs\.feishu\.cn)/gi, 'feishujobs'],
   [/apply\.workable\.com\/([\w-]+)/gi, 'workable'],
@@ -55,7 +62,6 @@ const LINK_PATTERNS: readonly (readonly [RegExp, DiscoveredProvider, string?])[]
   [/([a-z0-9.-]+\.(?:talent-soft\.com|profils\.org))/gi, 'talentsoft'],
   [/pulse\.tenstreet\.com\/share_app_(?:index|show_active_jobs)\.php\?[^"'\s]*?company_id=([0-9]+)/gi, 'tenstreet'],
   [/([a-z0-9-]+)\.traffit\.com/gi, 'traffit'],
-  [/((?:app|hire-r1)\.mokahr\.com)\/social-recruitment\/([a-z0-9_-]+)\/([0-9]+)/gi, 'mokahr'],
   [/([a-z0-9.-]+\.rexx-recruitment\.com)/gi, 'rexx'],
   [/recruiterflow\.com\/(?!api(?:\/|$)|assets(?:\/|$)|blog(?:\/|$)|careers(?:\/|$)|jobs(?:\/|$))([a-z0-9-]+)(?:\/|$)/gi, 'recruiterflow'],
   [/([\w-]+)\.pinpointhq\.com/gi, 'pinpoint'],
@@ -139,7 +145,6 @@ const LINK_PATTERNS: readonly (readonly [RegExp, DiscoveredProvider, string?])[]
   [/(?:jobs|app)\.pyjamahr\.com\/([a-z0-9][a-z0-9-]*)/gi, 'pyjamahr'],
   [/jobs\.workable\.com\/companies?\/([A-Za-z0-9]+)/gi, 'workablemarketplace'],
   [/jobs\.quickin\.io\/([a-z0-9][a-z0-9_-]*)/gi, 'quickin'],
-  [/jobs\.gem\.com\/(?!api(?:\/|$))([a-z0-9_-]+)/gi, 'gem'],
   [/([a-z0-9-]+)\.peopleforce\.io/gi, 'peopleforce'],
   [/([a-z0-9-]+)\.homerun\.co/gi, 'homerun'],
   [/([\w-]+)\.teamtailor\.com/gi, 'teamtailor'],
@@ -167,10 +172,18 @@ const LINK_PATTERNS: readonly (readonly [RegExp, DiscoveredProvider, string?])[]
   [/([a-z0-9-]+)\.huntflow\.io\/(?:vacancy\/|_payload\.json)/gi, 'huntflow'],
   [/app\.ismartrecruit\.com\/openJobWebsite\?[^"'\s]*?tenantId=E7p([A-Za-z0-9%+/=_-]+)Q9e/gi, 'ismartrecruit'],
 
+  [/jobs\.gem\.com\/([\w-]+)(?:\/|$)/gi, 'gem'],
+  [/ats\.rippling\.com\/(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+)(?:\/jobs)?(?:[/?#]|$)/gi, 'rippling'],
+  [
+    /app\.mokahr\.com\/(?:social-recruitment|campus_apply|campus-recruitment)\/([\w.-]+\/\d+)/gi,
+    'mokahr',
+  ],
+  [/([\w.-]+\.avature\.net\/(?:[a-z]{2}_[A-Z]{2}\/)?[\w-]+)/gi, 'avature'],
 ];
 // Platform's own hosts and paths, never a tenant (freehire board_platform.go platformLabels).
 const NOT_A_SLUG =
   /^(embed|api|www|jobs|careers|app|static|assets|js|css|v1|search|widget|job_board|cdn|oneclick-ui|dashboard|admin|support|help|blog|docs|tt)$/i;
+const AVATURE_NON_BOARD_PATH = /^(?:jobdetail|searchjobs|error)$/i;
 const MAX_CANDIDATES = 6;
 
 export const PROVIDER_NAMES: ReadonlySet<string> = new Set(LINK_PATTERNS.map(([, p]) => p));
@@ -216,6 +229,24 @@ function flightArrayCount(flight: string, key: string, open: '[' | '{'): number 
     }
   }
   return -1;
+function discoveredSlug(provider: DiscoveredProvider, raw: string, prefix: string): string | null {
+  if (!raw || NOT_A_SLUG.test(raw)) return null;
+  if (provider === 'avature') {
+    try {
+      const parts = decodeURIComponent(raw).split('/');
+      const path = /^[a-z]{2}_[A-Z]{2}$/i.test(parts[1] ?? '') ? parts[2] : parts[1];
+      if (!path || AVATURE_NON_BOARD_PATH.test(path)) return null;
+      const board = encodeURIComponent(`${parts[0]}/${path}`);
+      return avatureBoardParts(board) ? `${prefix}${board}` : null;
+    } catch {
+      return null;
+    }
+  }
+  if (provider === 'mokahr') {
+    const board = encodeURIComponent(raw);
+    return mokahrBoardParts(board) ? `${prefix}${board}` : null;
+  }
+  return `${prefix}${raw}`;
 }
 
 /** Boards linked from page HTML, first seen first, without duplicates. */
@@ -252,10 +283,10 @@ export function boardsFromHtml(html: string): readonly BoardCandidate[] {
     for (const match of html.matchAll(pattern)) {
       const raw = match[1] ?? '';
       if (!raw || NOT_A_SLUG.test(raw)) continue;
-      const slug = provider === 'apploi'
+      const slug = provider === 'avature' || provider === 'mokahr'
+        ? discoveredSlug(provider, raw, prefix)
+        : provider === 'apploi'
         ? apploiTeamId(html)
-        : provider === 'mokahr' && match[2] && match[3]
-        ? `${raw}/${match[2]}/${match[3]}`
         : provider === 'eightfold'
           ? `${raw}/${match[2] ?? raw.split('.').slice(-2).join('.')}`
           : provider === 'pageup' && raw === 'jobs.northmemorial.com'
@@ -305,6 +336,12 @@ export function boardsFromHtml(html: string): readonly BoardCandidate[] {
 }
 
 const SLUG = /^[\w.-]{2,80}$/;
+
+function validBoardSlug(candidate: BoardCandidate): boolean {
+  if (candidate.provider === 'avature') return avatureBoardParts(candidate.slug) !== null;
+  if (candidate.provider === 'mokahr') return mokahrBoardParts(candidate.slug) !== null;
+  return SLUG.test(candidate.slug);
+}
 
 function boardApi(candidate: BoardCandidate): string {
   const s = encodeURIComponent(candidate.slug);
@@ -486,8 +523,6 @@ function boardApi(candidate: BoardCandidate): string {
       return 'https://careers.jobscore.com/jobs/' + s + '/feed.json?sort=date&limit=1000';
     case 'quickin':
       return 'https://api.quickin.io/public/accounts/' + s;
-    case 'gem':
-      return 'https://jobs.gem.com/api/public/graphql';
     case 'homerun':
       return 'https://feed.homerun.co/' + s;
     case 'peopleforce':
@@ -512,11 +547,6 @@ function boardApi(candidate: BoardCandidate): string {
       return candidate.slug === '1023'
         ? 'https://jobs.northmemorial.com/nmh/en-us/search/?page-items=1000'
         : `https://careers.pageuppeople.com/${s}/cw/en/search/?page-items=1000`;
-    case 'mokahr': {
-      const parts = candidate.slug.split('/');
-      const host = parts.length === 3 ? parts[0] : 'app.mokahr.com';
-      return `https://${host}/api/outer/ats-apply/website/jobs/v2`;
-    }
     case 'traffit':
       return `https://${s}.traffit.com/public/an/list/?limit=100&offset=0`;
     case 'tenstreet':
@@ -539,8 +569,6 @@ function boardApi(candidate: BoardCandidate): string {
       return `https://${s}/jobPublication/list.json`;
     case 'digitalrecruiters':
       return `https://api.digitalrecruiters.com/careers/v1/careers-sites/${encodeURIComponent(candidate.slug)}`;
-    case 'avature':
-      return `https://${s}/careers/sitemap_index.xml`;
     case 'feishujobs':
       return `https://${s}/api/v1/config/job/filters/2`;
     case 'eightfold': {
@@ -587,6 +615,7 @@ function boardApi(candidate: BoardCandidate): string {
     default:
       return atsBoardEndpoint(candidate.provider as AtsProvider, candidate.slug);
   }
+  return extendedBoardApi(candidate);
 }
 
 /** Number of jobs the board's API lists; -1 when the board does not answer. */
@@ -651,6 +680,7 @@ export function countJobs(provider: DiscoveredProvider, body: string): number {
   }
   if (provider === 'personio') return (body.match(/<position>/g) ?? []).length;
   if (provider === 'teamtailor') return body.includes('<rss') ? (body.match(/<item>/g) ?? []).length : -1;
+  if (isExtendedProvider(provider)) return countExtendedJobs(provider, body);
   if (provider === 'applicantstack') {
     const table = /<table\b[^>]*\bid=["']data-table["'][^>]*>/i.exec(body);
     if (!table) return -1;
@@ -999,123 +1029,7 @@ const MOKAHR_DISCOVERY_ROBOTS_DISALLOWED = new Set([
   'tec-do/46639',
 ]);
 
-async function mokahrBoardJobs(
-  board: string,
-  fetchImpl: typeof fetch,
-  timeoutMs: number,
-): Promise<number> {
-  const parts = board.split('/');
-  const host = parts.length === 3 ? parts[0] : 'app.mokahr.com';
-  const org = parts.length === 3 ? parts[1] : parts[0];
-  const siteText = parts.length === 3 ? parts[2] : parts[1];
-  if (
-    !host ||
-    (host !== 'app.mokahr.com' && host !== 'hire-r1.mokahr.com') ||
-    !org ||
-    !/^[a-z0-9_-]+$/i.test(org) ||
-    !siteText ||
-    !/^[1-9][0-9]*$/.test(siteText)
-  ) return -1;
-  if (MOKAHR_DISCOVERY_ROBOTS_DISALLOWED.has(org + '/' + siteText)) return 0;
 
-  const response = await fetchImpl('https://' + host + '/api/outer/ats-apply/website/jobs/v2', {
-    method: 'POST',
-    headers: { accept: 'application/json', 'content-type': 'application/json' },
-    body: JSON.stringify({ siteId: Number(siteText), orgId: org, locale: 'zh-CN', limit: 50, offset: 0 }),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (response.status !== 200) return -1;
-
-  let payload: unknown;
-  try {
-    payload = JSON.parse(await response.text());
-  } catch {
-    return -1;
-  }
-  let body = payload && typeof payload === 'object' && !Array.isArray(payload)
-    ? payload as Record<string, unknown>
-    : {};
-  if (typeof body.data === 'string') {
-    const key = String(body.necromancer ?? '');
-    const ciphertext = Buffer.from(body.data, 'base64');
-    if (Buffer.byteLength(key) !== 16 || ciphertext.length === 0 || ciphertext.length % 16 !== 0) return -1;
-    try {
-      const decipher = createDecipheriv('aes-128-cbc', Buffer.from(key), Buffer.from('de7c21ed8d6f50fe'));
-      const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
-      const decoded: unknown = JSON.parse(plaintext);
-      body = decoded && typeof decoded === 'object' && !Array.isArray(decoded)
-        ? decoded as Record<string, unknown>
-        : {};
-    } catch {
-      return -1;
-    }
-  }
-  if (body.success !== true || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) return -1;
-  const data = body.data as Record<string, unknown>;
-  return Array.isArray(data.jobs)
-    ? data.jobs.filter((job) => {
-        if (!job || typeof job !== 'object' || Array.isArray(job)) return false;
-        return String((job as Record<string, unknown>).status ?? '') === 'open';
-      }).length
-    : -1;
-}
-
-async function avatureBoardJobs(
-  board: string,
-  fetchImpl: typeof fetch,
-  timeoutMs: number,
-): Promise<number> {
-  if (!/^[a-z0-9.-]+$/i.test(board) || !board.includes('.')) return -1;
-  const origin = 'https://' + board;
-  const read = async (url: string): Promise<string | undefined> => {
-    try {
-      const response = await fetchImpl(url, {
-        headers: { accept: 'application/xml,text/xml,text/plain' },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (response.status !== 200 || new URL(response.url || url).hostname.toLowerCase() !== board.toLowerCase()) return undefined;
-      return response.text();
-    } catch {
-      return undefined;
-    }
-  };
-  const roots = [origin + '/careers/sitemap_index.xml'];
-  const robots = await read(origin + '/robots.txt');
-  if (robots) {
-    for (const line of robots.split(/\r?\n/)) {
-      const sitemap = /^\s*Sitemap:\s*(\S+)/i.exec(line)?.[1];
-      if (!sitemap || !sitemap.startsWith(origin + '/') || roots.includes(sitemap)) continue;
-      roots.push(sitemap);
-    }
-  }
-
-  for (const sitemapUrl of roots) {
-    const xml = await read(sitemapUrl);
-    if (!xml) continue;
-    const index = /<sitemapindex[\s>]/i.test(xml);
-    let locations = [...xml.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)]
-      .map((match) => (match[1] ?? '').replace(/&amp;/g, '&').trim())
-      .filter(Boolean);
-    if (index) {
-      const locale = locations.filter((url) => /\/en_US\//i.test(url));
-      if (locale.length) locations = locale;
-      else if (locations.length !== 1) continue;
-    } else {
-      locations = [sitemapUrl];
-    }
-
-    let total = 0;
-    for (const location of locations) {
-      if (!location.startsWith(origin + '/')) continue;
-      const body = location === sitemapUrl && !index ? xml : await read(location);
-      if (!body) return -1;
-      total += [...body.matchAll(/<loc>([\s\S]*?\/JobDetail\/[^<]+)<\/loc>/gi)].length;
-    }
-    if (total > 0) return total;
-  }
-  return -1;
-}
 
 const FEISHU_DISCOVERY_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -1291,6 +1205,10 @@ export async function boardJobs(
 ): Promise<number> {
   if (ATS_PROVIDERS.some((contract) => contract.provider === candidate.provider && contract.crawlPermission !== 'allowed')) {
     return -1;
+  }
+  if (isExtendedProvider(candidate.provider)) {
+    if (!validBoardSlug(candidate)) return -1;
+    return boardJobsExtended(candidate, fetchImpl, timeoutMs);
   }
   if (candidate.provider === 'vouch') {
     if (!/^[a-z0-9][a-z0-9-]{0,127}$/i.test(candidate.slug)) return -1;
@@ -1781,26 +1699,6 @@ export async function boardJobs(
       if (jobsResponse.status !== 200) return -1;
       const jobs = JSON.parse(await jobsResponse.text()) as Record<string, unknown>;
       return Array.isArray(jobs.docs) ? jobs.docs.length : -1;
-    } catch {
-      return -1;
-    }
-  }
-  if (candidate.provider === 'gem') {
-    if (!/^[a-z0-9][a-z0-9_-]*$/i.test(candidate.slug)) return -1;
-    const query = 'query JobBoardList($boardId: String!) { oatsExternalJobPostings(boardId: $boardId) { jobPostings { extId title locations { city isoCountry isRemote } job { locationType employmentType department { name } } } } }';
-    try {
-      const response = await fetchImpl(boardApi(candidate), {
-        method: 'POST',
-        headers: { accept: 'application/json', 'content-type': 'application/json' },
-        body: JSON.stringify({ operationName: 'JobBoardList', query, variables: { boardId: candidate.slug } }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (response.status !== 200) return -1;
-      const payload = JSON.parse(await response.text()) as Record<string, unknown>;
-      if (Array.isArray(payload.errors) && payload.errors.length > 0) return -1;
-      const data = payload.data as Record<string, unknown> | undefined;
-      const postings = (data?.oatsExternalJobPostings as Record<string, unknown> | undefined)?.jobPostings;
-      return Array.isArray(postings) ? postings.length : -1;
     } catch {
       return -1;
     }
@@ -3430,13 +3328,6 @@ export async function boardJobs(
       return -1;
     }
   }
-  if (candidate.provider === 'avature') {
-    try {
-      return await avatureBoardJobs(candidate.slug, fetchImpl, timeoutMs);
-    } catch {
-      return -1;
-    }
-  }
   if (candidate.provider === 'feishujobs') {
     try {
       return await feishujobsBoardJobs(candidate.slug, fetchImpl, timeoutMs);
@@ -3452,13 +3343,6 @@ export async function boardJobs(
       });
       if (response.status !== 200) return -1;
       return countJobs(candidate.provider, await response.text());
-    } catch {
-      return -1;
-    }
-  }
-  if (candidate.provider === 'mokahr') {
-    try {
-      return await mokahrBoardJobs(candidate.slug, fetchImpl, timeoutMs);
     } catch {
       return -1;
     }

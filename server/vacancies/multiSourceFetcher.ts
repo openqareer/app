@@ -1,5 +1,7 @@
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { parseRssJobFeed } from '../connectors/rssFeedParser';
+import { readBoundedText } from '../connectors/readBoundedJson';
+import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
 import { normalizeJsonSource } from './jsonSourceAdapters';
 import { createDecipheriv } from 'node:crypto';
 import { MOKAHR_ROBOTS_DISALLOWED_BOARDS, parseAtsBoardSourceId, paceTalentclueRequest } from './atsBoardAdapters';
@@ -46,6 +48,12 @@ import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
 import type { RenderScriptPage } from './scriptPageRenderer';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
 import { fetchPaycomBoard } from './paycomBoardFetch';
+import {
+  fetchAvatureBoard,
+  fetchGemBoard,
+  fetchMokaHRBoard,
+  fetchRipplingBoard,
+} from './atsBoardSourceFetchers';
 import { fetchFreehireFeed, freehireFeedFor } from './freehire/freehireFeeds';
 
 type HhSearch = (input: { text: string; perPage?: number }) => Promise<HhVacancySample>;
@@ -58,6 +66,11 @@ type RemotiveSearch = (input: { text: string; perPage?: number }) => Promise<Vac
  * площадкам отказ «aborted due to timeout» (прод 2026-09-06, 92 источника).
  */
 const JSON_SOURCE_TIMEOUT_MS = 45_000;
+// SwissDevJobs' EU-prod feed measured 1,598,437 decoded bytes (2026-12-05).
+// Keep RSS responses bounded while leaving room for larger public feeds.
+const MAX_RSS_FEED_BYTES = 8 * 1024 * 1024;
+const MAX_ROBOTS_BYTES = 256 * 1024;
+const MAX_PUBLIC_REDIRECTS = 3;
 /**
  * B622: большие ответы Greenhouse и SmartRecruiters могут занимать весь слот
  * опроса, пока maintenance обслуживает другие источники. На загруженном цикле
@@ -76,6 +89,44 @@ const LINKEDIN_PAGE_TIMEOUT_MS = 20_000;
 const FETCH_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)',
 } as const;
+
+/**
+ * Fetch a public source URL without allowing fetch() to follow redirects before
+ * the destination host has been checked. RSS and robots URLs can originate in
+ * source records, so every hop must stay on a public host.
+ */
+async function fetchPublicResource(url: string, init: RequestInit): Promise<Response> {
+  let current: URL;
+  try {
+    current = new URL(url);
+  } catch {
+    throw new Error('vacancy_source_url_invalid');
+  }
+  const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+  for (let redirects = 0; ; redirects += 1) {
+    if (!isPublicHost(current) || !(await resolvesPublic(current.hostname)))
+      throw new Error('vacancy_source_host_not_public');
+    const response = await fetch(current, { ...init, redirect: 'manual' });
+    if (!redirectStatuses.has(response.status)) return response;
+
+    const location = response.headers.get('location');
+    if (!location || redirects >= MAX_PUBLIC_REDIRECTS) {
+      await response.body?.cancel();
+      throw new Error('vacancy_source_redirect_rejected');
+    }
+    let next: URL;
+    try {
+      next = new URL(location, current);
+    } catch {
+      await response.body?.cancel();
+      throw new Error('vacancy_source_redirect_rejected');
+    }
+    await response.body?.cancel();
+    if (current.protocol === 'https:' && next.protocol !== 'https:')
+      throw new Error('vacancy_source_redirect_rejected');
+    current = next;
+  }
+}
 
 function hhSampleToUnified(sample: HhVacancySample, sourceId: string): UnifiedVacancy[] {
   return sample.items.map((v) => ({
@@ -2175,148 +2226,6 @@ async function fetchMokahrJson(
   return { data: mokahrData(result.payload), observedAt: result.observedAt };
 }
 
-async function fetchMokahrBoard(
-  source: VacancySourceConfig,
-  board: string,
-  deps: MultiSourceFetcherDeps,
-): Promise<UnifiedVacancy[] | SourceReading> {
-  const site = mokahrSite(board);
-  if (MOKAHR_ROBOTS_DISALLOWED_BOARDS.has(site.key)) {
-    throw new Error('mokahr: this tenant is disallowed by robots.txt');
-  }
-  const endpoint = 'https://' + site.host + '/api/outer/ats-apply/website/jobs/v2';
-  const target = new URL(source.targetUrl);
-  if (
-    target.protocol !== 'https:' ||
-    target.hostname !== site.host ||
-    target.pathname !== '/api/outer/ats-apply/website/jobs/v2'
-  ) {
-    throw new Error('mokahr: unexpected public API URL');
-  }
-
-  const pageSize = 50;
-  const maxPages = 100;
-  const listed = new Map<string, Record<string, unknown>>();
-  let observedAt = new Date().toISOString();
-  let partial = false;
-  for (let page = 0; page < maxPages; page += 1) {
-    let result: { data: Record<string, unknown>; observedAt: string };
-    try {
-      result = await fetchMokahrJson(site.host, '/api/outer/ats-apply/website/jobs/v2', {
-        siteId: site.siteId,
-        orgId: site.org,
-        locale: 'zh-CN',
-        limit: pageSize,
-        offset: page * pageSize,
-      }, deps);
-    } catch (error: unknown) {
-      if (page === 0) throw error;
-      partial = true;
-      break;
-    }
-    observedAt = result.observedAt;
-    const rows = Array.isArray(result.data.jobs) ? result.data.jobs : [];
-    for (const raw of rows) {
-      const job = objectRecord(raw);
-      const id = gupyText(job.id);
-      if (id && !listed.has(id)) listed.set(id, job);
-    }
-    if (rows.length < pageSize) break;
-    if (page === maxPages - 1) partial = true;
-  }
-
-  const records = new Map<string, Record<string, unknown>>();
-  const unknown: Array<{ id: string; job: Record<string, unknown> }> = [];
-  for (const [id, job] of listed) {
-    if (gupyText(job.status) !== 'open') continue;
-    const title = gupyText(job.title);
-    const description = gupyText(job.jobDescription);
-    if (!title) {
-      partial = true;
-      continue;
-    }
-    const known = deps.getKnownVacancy?.(source.id + ':' + id);
-    const knownDescription =
-      known?.fullDescription ||
-      (known?.description && known.description !== known.title ? known.description : '');
-    if (description) {
-      records.set(id, {
-        externalId: id,
-        title,
-        company: source.name,
-        location: mokahrLocation(job.locations),
-        remote: false,
-        description,
-        employmentType: mokahrEmploymentType(job.commitment),
-        url: 'https://' + site.host + '/social-recruitment/' + site.org + '/' + site.siteId + '#/job/' + encodeURIComponent(id),
-        datePosted: mokahrPublishedAt(job.openedAt),
-      });
-    } else if (known && knownDescription) {
-      records.set(id, {
-        externalId: id,
-        title: known.title || title,
-        company: known.company || source.name,
-        location: known.location || mokahrLocation(job.locations),
-        remote: known.isRemote ?? false,
-        description: knownDescription,
-        employmentType: known.employmentType,
-        url: known.url,
-        datePosted: known.publishedAt,
-      });
-    } else {
-      unknown.push({ id, job });
-    }
-  }
-
-  for (let index = unknown.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(Math.random() * (index + 1));
-    [unknown[index], unknown[swap]] = [unknown[swap]!, unknown[index]!];
-  }
-  const selected = unknown.slice(0, 100);
-  if (selected.length < unknown.length) partial = true;
-
-  let detailFailed = false;
-  let cursor = 0;
-  const detailWorker = async () => {
-    while (cursor < selected.length) {
-      const index = cursor++;
-      const item = selected[index]!;
-      try {
-        const result = await fetchMokahrJson(site.host, '/api/outer/ats-apply/website/job', {
-          siteId: site.siteId,
-          orgId: site.org,
-          jobId: item.id,
-          locale: 'zh-CN',
-        }, deps);
-        const job = result.data;
-        if (gupyText(job.id) !== item.id || gupyText(job.status) !== 'open' || !gupyText(job.jobDescription)) {
-          continue;
-        }
-        records.set(item.id, {
-          externalId: item.id,
-          title: gupyText(job.title) || gupyText(item.job.title),
-          company: source.name,
-          location: mokahrLocation(job.locations) || mokahrLocation(item.job.locations),
-          remote: false,
-          description: gupyText(job.jobDescription),
-          employmentType: mokahrEmploymentType(job.commitment),
-          url: 'https://' + site.host + '/social-recruitment/' + site.org + '/' + site.siteId + '#/job/' + encodeURIComponent(item.id),
-          datePosted: mokahrPublishedAt(job.openedAt || item.job.openedAt),
-        });
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (!/703015/.test(message)) detailFailed = true;
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(2, selected.length) }, () => detailWorker()));
-  const vacancies = normalizeJsonSource(source.id, [...records.values()], {
-    observedAt,
-    sourceName: source.name,
-    sourceUrl: endpoint,
-  });
-  return partial || detailFailed ? { vacancies, partial: true } : vacancies;
-}
 
 let tenstreetNextAt = 0;
 let tenstreetRequestQueue = Promise.resolve();
@@ -2651,77 +2560,6 @@ function avatureFallbackPosting(html: string, company: string): JsonLdPosting | 
   };
 }
 
-async function fetchAvatureBoard(
-  source: VacancySourceConfig,
-  board: string,
-): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[a-z0-9.-]+$/i.test(board) || !board.includes('.')) {
-    throw new Error('avature: board must be the public careers host');
-  }
-  const sitemapUrl = 'https://' + board + '/careers/sitemap_index.xml';
-  const base: SitemapBoard = {
-    id: source.id,
-    name: source.name + ' (Avature)',
-    company: source.name,
-    market: 'Международный',
-    sitemapUrl,
-    vacancyPattern: /\/JobDetail\/[^/]+\/([0-9]+)\/?$/i,
-    maxNewPerSync: 100,
-    pageDelayMs: 1_000,
-    boardOwnsCompany: true,
-    fallbackPosting: (html) => avatureFallbackPosting(html, source.name),
-  };
-
-  const client = createFeedClient();
-  let selected = base;
-  let hits: Awaited<ReturnType<typeof listSitemapHits>> = [];
-  let defaultError: unknown;
-  try {
-    hits = await listSitemapHits(client, base);
-  } catch (error: unknown) {
-    defaultError = error;
-  }
-
-  if (hits.length === 0) {
-    let robots = '';
-    try {
-      robots = await client.getText('https://' + board + '/robots.txt');
-    } catch {
-      // The conventional sitemap remains the only known portal.
-    }
-    const prefix = 'https://' + board + '/';
-    const tried = new Set([sitemapUrl]);
-    for (const line of robots.split(/\r?\n/)) {
-      const match = /^\s*Sitemap:\s*(\S+)/i.exec(line);
-      const candidate = match?.[1]?.trim();
-      if (!candidate || !candidate.startsWith(prefix) || tried.has(candidate)) continue;
-      tried.add(candidate);
-      const alternative = { ...base, sitemapUrl: candidate };
-      try {
-        const alternativeHits = await listSitemapHits(client, alternative);
-        if (alternativeHits.length > 0) {
-          selected = alternative;
-          hits = alternativeHits;
-          break;
-        }
-      } catch {
-        // Try the next same-host sitemap.
-      }
-    }
-  }
-  if (hits.length === 0) {
-    throw defaultError instanceof Error
-      ? defaultError
-      : new Error('avature: no JobDetail sitemap postings found');
-  }
-
-  const listing = await sitemapFeed(selected).list(
-    client,
-    { observedAt: new Date().toISOString(), sourceName: source.name },
-    source.id,
-  );
-  return { vacancies: [...listing.vacancies], partial: listing.partial };
-}
 
 function pageupListingLinks(html: string, base: URL): AtsHtmlBoardLink[] {
   const links = new Map<string, AtsHtmlBoardLink>();
@@ -6789,97 +6627,6 @@ async function fetchQuickinBoard(
   return partial ? { vacancies, partial: true } : vacancies;
 }
 
-async function fetchGemBoard(
-  source: VacancySourceConfig,
-  board: string,
-): Promise<UnifiedVacancy[] | SourceReading> {
-  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(board)) throw new Error('gem: invalid board slug');
-  const target = new URL(source.targetUrl);
-  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== 'jobs.gem.com' || target.pathname !== '/api/public/graphql') {
-    throw new Error('gem: unexpected GraphQL endpoint');
-  }
-
-  const request = async (
-    operationName: string,
-    query: string,
-    variables: Record<string, string>,
-  ): Promise<Record<string, unknown>> => {
-    const data = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
-      const response = await fetch(target.toString(), {
-        method: 'POST',
-        headers: { ...FETCH_HEADERS, Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ operationName, query, variables }),
-        signal,
-      });
-      if (!response.ok) throw unreachableError(response);
-      const envelope = objectRecord(JSON.parse(await response.text()) as unknown);
-      const errors = Array.isArray(envelope.errors) ? envelope.errors : [];
-      if (errors.length > 0) throw new Error('gem: GraphQL returned errors');
-      return objectRecord(envelope.data);
-    });
-    return data;
-  };
-
-  const listing = await request('JobBoardList', GEM_LIST_QUERY, { boardId: board });
-  const result = objectRecord(listing.oatsExternalJobPostings);
-  if (!Array.isArray(result.jobPostings)) throw new Error('gem: job posting list missing');
-  const rawPostings = result.jobPostings;
-  let partial = rawPostings.length > 5_000;
-  const items = rawPostings.slice(0, 5_000);
-  const records: unknown[] = new Array(items.length);
-  let detailFailed = false;
-  let cursor = 0;
-  const detailWorker = async () => {
-    while (cursor < items.length) {
-      const index = cursor++;
-      const posting = objectRecord(items[index]);
-      const id = gemText(posting.extId);
-      const title = gemText(posting.title);
-      if (!id || !title) {
-        detailFailed = true;
-        continue;
-      }
-      const job = objectRecord(posting.job);
-      const locationItems = Array.isArray(posting.locations) ? posting.locations : [];
-      const location = [...new Set(locationItems.map((item) => {
-        const place = objectRecord(item);
-        return [gemText(place.city), gemText(place.isoCountry)].filter(Boolean).join(', ');
-      }).filter(Boolean))].join('; ');
-      const isRemote = locationItems.some((item) => objectRecord(item).isRemote === true) ||
-        /^remote$/i.test(gemText(job.locationType));
-      let description = '';
-      let publishedAt: string | undefined;
-      try {
-        const detail = await request('ExternalJobPostingQuery', GEM_DETAIL_QUERY, { boardId: board, extId: id });
-        const body = objectRecord(detail.oatsExternalJobPosting);
-        description = gustoHtmlText(gemText(body.descriptionHtml));
-        const seconds = Number(body.firstPublishedTsSec);
-        if (Number.isFinite(seconds) && seconds > 0) publishedAt = new Date(seconds * 1000).toISOString();
-        if (!Object.keys(body).length) detailFailed = true;
-      } catch {
-        detailFailed = true;
-      }
-      records[index] = {
-        externalId: id,
-        title,
-        company: source.name,
-        location: location || undefined,
-        remote: isRemote,
-        description: description || title,
-        employmentType: gemEmploymentType(gemText(job.employmentType)),
-        url: 'https://jobs.gem.com/' + encodeURIComponent(board) + '/' + encodeURIComponent(id),
-        datePosted: publishedAt,
-      };
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(3, items.length) }, () => detailWorker()));
-  const vacancies = normalizeJsonSource(source.id, records.filter(Boolean), {
-    observedAt: new Date().toISOString(),
-    sourceName: source.name,
-    sourceUrl: target.toString(),
-  });
-  return partial || detailFailed ? { vacancies, partial: true } : vacancies;
-}
 
 async function fetchHomerunBoard(
   source: VacancySourceConfig,
@@ -13839,6 +13586,10 @@ async function fetchJsonApi(
 ): Promise<UnifiedVacancy[] | SourceReading> {
   const url = withQuery(source, options?.query);
   const board = parseAtsBoardSourceId(source.id);
+  if (board?.provider === 'gem') return fetchGemBoard(source, board.board);
+  if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board);
+  if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
+  if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'geekhunter') return fetchGeekhunterBoard(source, board.board, deps);
   if (board?.provider === 'mindsight') return fetchMindsightBoard(source, board.board, deps);
   if (board?.provider === 'speedrun') return fetchSpeedrunBoard(source, board.board);
@@ -13917,7 +13668,6 @@ async function fetchJsonApi(
   if (board?.provider === 'firefish') return fetchFirefishBoard(source, board.board);
   if (board?.provider === 'appone') return fetchApponeBoard(source, board.board);
   if (board?.provider === 'quickin') return fetchQuickinBoard(source, board.board);
-  if (board?.provider === 'gem') return fetchGemBoard(source, board.board);
   if (board?.provider === 'homerun') return fetchHomerunBoard(source, board.board);
   if (board?.provider === 'peopleforce') return fetchPeopleforceBoard(source, board.board, deps);
   if (board?.provider === 'pandape' || board?.provider === 'pandapelatam') {
@@ -13945,8 +13695,6 @@ async function fetchJsonApi(
   if (board?.provider === 'rexx') return fetchRexxBoard(source, board.board, deps);
   if (board?.provider === 'applicantstack') return fetchApplicantStackBoard(source, board.board, deps);
   if (board?.provider === 'talentsoft') return fetchTalentsoftBoard(source, board.board, deps);
-  if (board?.provider === 'mokahr') return fetchMokahrBoard(source, board.board, deps);
-  if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
   if (board?.provider === 'tenstreet') return fetchTenstreetBoard(source, board.board, deps);
   if (board?.provider === 'hibob') return fetchHibobBoard(source, board.board, deps);
   if (board?.provider === 'inhire') return fetchInhireBoard(source, board.board, deps);
@@ -14720,7 +14468,7 @@ async function fetchRssFeed(
   try {
     const url = withQuery(source, options?.query);
     const xml = await withRequestTimeout(15_000, async (signal) => {
-      const res = await fetch(url, {
+      const res = await fetchPublicResource(url, {
         headers: {
           ...FETCH_HEADERS,
           Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
@@ -14728,12 +14476,13 @@ async function fetchRssFeed(
         signal,
       });
       if (!res.ok) throw new Error(`vacancy_source_unreachable: ${res.status}`);
-      return res.text();
+      return readBoundedText(res, MAX_RSS_FEED_BYTES);
     });
     const observedAt = new Date().toISOString();
     return parseRssJobFeed(xml, {
       sourceId: source.id,
       sourceUrl: url,
+      ...(source.companyKey ? { companyName: source.name } : {}),
       // Имя площадки — не имя работодателя: агрегатор печатал себя в поле
       // нанимателя у каждой своей записи. Работодателя называет сама запись.
       employerShape: source.employerShape,
@@ -14750,11 +14499,18 @@ async function fetchRssFeed(
  * недоступное правило не запрещает и не разрешает (B204).
  */
 export const fetchRobotsTxt: RobotsFetcher = async (robotsUrl) => {
-  const res = await fetch(robotsUrl, {
-    headers: { ...FETCH_HEADERS, Accept: 'text/plain' },
-    signal: AbortSignal.timeout(8_000),
-  });
-  return { status: res.status, body: res.ok ? await res.text() : null };
+  try {
+    const res = await fetchPublicResource(robotsUrl, {
+      headers: { ...FETCH_HEADERS, Accept: 'text/plain' },
+      signal: AbortSignal.timeout(8_000),
+    });
+    return {
+      status: res.status,
+      body: res.ok ? await readBoundedText(res, MAX_ROBOTS_BYTES) : null,
+    };
+  } catch {
+    return { status: 0, body: null };
+  }
 };
 
 export interface MultiSourceFetcherDeps {
