@@ -286,7 +286,9 @@
       display: flex;
       gap: var(--career-space-2);
       align-items: center;
-      margin-top: var(--career-space-2);
+      width: 100%;
+      min-height: var(--career-space-6);
+      margin-block: calc(var(--career-space-2) - 2px) -2px;
       color: var(--career-warning);
       font-size: var(--career-text-xs);
       font-weight: 600;
@@ -1020,6 +1022,19 @@
     .b640 .mx .tags .pf-chip button {
       flex: none;
       min-inline-size: 32px;
+    }
+    .b640 .mx .tags .pf-chip button {
+      margin: 0;
+    }
+    .b640 .page.mx {
+      padding-block-start: var(--career-space-8);
+    }
+    .b640 .mx .tl .res {
+      list-style: circle;
+    }
+    .b640 .mx .tl .res li {
+      display: list-item;
+      list-style: circle;
     }
   }
 }

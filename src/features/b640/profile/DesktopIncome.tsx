@@ -10,6 +10,32 @@ interface EditorProps {
   readonly onSaved: (income: ProfileIncome) => void;
 }
 
+interface FieldProps {
+  readonly value: string;
+  readonly invalid: boolean;
+  readonly onChange: (value: string) => void;
+}
+
+function IncomeField({ value, invalid, onChange }: FieldProps) {
+  return (
+    <>
+      <div className="field">
+        <label htmlFor="mx-inc">Доход сейчас, ₽ в месяц</label>
+        <input
+          className="input"
+          id="mx-inc"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value}
+          aria-invalid={invalid || undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </div>
+      <p className="mx-note">Видите только вы.</p>
+    </>
+  );
+}
+
 /** Правка на месте. Ожидания здесь не правятся и уходят на сервер без изменений. */
 function IncomeEditor({ income, onClose, onSaved }: EditorProps) {
   const [value, setValue] = useState(income.current === null ? '' : RUBLES.format(income.current));
@@ -36,19 +62,7 @@ function IncomeEditor({ income, onClose, onSaved }: EditorProps) {
 
   return (
     <form className="mx-edit" noValidate onSubmit={(event) => void submit(event)}>
-      <div className="field">
-        <label htmlFor="mx-inc">Доход сейчас, ₽ в месяц</label>
-        <input
-          className="input"
-          id="mx-inc"
-          inputMode="numeric"
-          autoComplete="off"
-          value={value}
-          aria-invalid={error ? true : undefined}
-          onChange={(event) => setValue(event.target.value)}
-        />
-      </div>
-      <p className="mx-note">Видите только вы.</p>
+      <IncomeField value={value} invalid={error !== null} onChange={setValue} />
       {error ? (
         <p className="err" role="alert">
           <Icon name="warn" />

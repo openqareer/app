@@ -308,113 +308,55 @@ test.describe('B651: «Статус» (s02)', () => {
 });
 
 test.describe('B651: «Профиль» (s01)', () => {
-  test('шапка по фото, «Уточнить · N», пустые разделы с «Добавить» (B645); гейты', async ({
-    page,
-  }) => {
+  test('шапка, статус, опыт и «Остальное в резюме»; переходы; гейты', async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) < 768, 'на 390 своя разметка: profile-390.spec.ts');
     await openCabinet(page, '/app/profile');
     const screen = node(page, 's01');
-    // Без фото — круг 72 с инициалами, роль одной строкой.
-    await expect(screen.locator('.phead-ini')).toHaveText('МС');
-    // Круг по размеру фото макета: 72 на широком экране; роль одной строкой.
-    const pic = await screen.locator('.phead-ini').boundingBox();
-    expect(Math.round(pic?.width ?? 0)).toBe(72);
-    const head = await screen.locator('.phead').boundingBox();
-    expect(Math.round(head?.height ?? 0)).toBe(72);
-    // B641 s01g: город своей строкой «Город: Москва · Изменить», без заголовка роль не выводится.
-    await expect(screen.locator('.phead-city')).toContainText('Город: Москва');
-    await expect(screen.locator('.phead-city > span')).toHaveCSS('white-space', 'nowrap');
-    await expect(screen.locator('#sec-exp .exp-check')).toContainText('Уточнить · 3 вопроса');
-    await expect(screen.locator('#unk-title ~ .actions')).toContainText('Ответить на 3 вопроса');
-    // B645 s01: пустые разделы — подзаголовки макета и «Не указано · Добавить» под каждым.
-    const empty: Record<string, readonly string[]> = {
-      'sec-recs': [],
-      'sec-awards': ['Награды', 'Публикации и выступления'],
-      'sec-orgs': ['Организации'],
-    };
-    for (const [id, subs] of Object.entries(empty)) {
-      const section = screen.locator(`#${id}`);
-      await section.locator('summary').click();
-      await expect(section.locator('h3.psec-sub')).toHaveText([...subs]);
-      const rows = Math.max(subs.length, 1);
-      await expect(section.getByText('Не указано')).toHaveCount(rows);
-      const add = section.getByRole('link', { name: 'Добавить' });
-      await expect(add).toHaveCount(rows);
-      for (const link of await add.all()) {
-        await expect(link).toHaveAttribute('href', '/app/profile/sources');
-      }
-    }
-    await expect(screen.locator('.psec-addmore .row-act')).toHaveText(['Патенты', 'Волонтёрство']);
-    await expectGates(page);
-  });
-
-  test('шапка, статус, опыт и разделы; переходы к статусу и правке; гейты', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) < 768, 'на 390 своя разметка: profile-390.spec.ts');
-    await openCabinet(page, '/app/profile');
-    const screen = node(page, 's01');
-    await expect(screen.locator('.phead-name')).toHaveText('Мария Соколова');
-    await expect(screen.locator('.status-now')).toHaveText('Ищу работу');
-    await expect(screen.locator('#sec-exp .job').first().locator('.job-title')).toHaveText(
-      'Руководитель продукта',
-    );
-    await expect(screen.locator('#sec-exp .job-org').first()).toContainText(
-      'FinCloud · 2022 — сейчас',
-    );
+    const head = screen.locator('.o13-me');
+    await expect(head.locator('h2')).toHaveText('Мария Соколова');
+    await expect(head.locator('span.avatar')).toHaveText('МС');
+    await expect(head.locator('.who-rows')).toContainText('Живу в Москве');
+    await expect(head.locator('.pill')).toHaveText('Ищу работу');
+    const first = screen.locator('.tl > li').first();
+    await expect(first.locator('b').first()).toHaveText('Руководитель продукта');
+    await expect(first.locator('.co')).toContainText('FinCloud');
+    await expect(screen.locator('#mx-rest')).toHaveText('Остальное в резюме');
+    await expect(screen.locator('#mx-src')).toHaveText('Откуда опыт');
     await expect(page.locator('.b640 .is-primary:visible')).toHaveCount(
-      (await screen.locator('#unk-title').count()) > 0 ? 1 : 0,
+      await head.locator('.is-primary').count(),
     );
     await expectGates(page);
 
     await screen.getByRole('link', { name: 'Изменить запись: FinCloud' }).click();
     await expect(page).toHaveURL(/\/app\/profile\/experience\/exp-1$/u);
     await page.goBack();
-    await node(page, 's01').getByRole('link', { name: 'Сменить' }).click();
+    await node(page, 's01').getByRole('link', { name: 'Сменить статус' }).click();
     await expect(page).toHaveURL(/\/app\/profile\/status$/u);
   });
 
-  test('B720: последняя ссылка правой колонки не под закреплённой панелью', async ({ page }) => {
+  test('B720: последняя ссылка экрана не под закреплённой панелью', async ({ page }) => {
     await openCabinet(page, '/app/profile', { aside: true });
-    await expect(node(page, 's01').locator('.phead, .pf-m-id')).toBeVisible({ timeout: 15_000 });
+    await expect(node(page, 's01').locator('.o13-me, .pf-m-id')).toBeVisible({ timeout: 15_000 });
     await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 569 });
     await expectLastActionReachable(page);
   });
 
-  test('правая колонка: условия, связи, чего мы не знаем, резюме под роль (B645); гейты', async ({
-    page,
-  }) => {
-    test.skip(
-      (page.viewportSize()?.width ?? 0) < 768,
-      'на 390 правой колонки нет: profile-390.spec.ts',
-    );
+  test('роли поиска, готовые резюме и вопрос о команде; гейты', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'на 390 своя разметка: profile-390.spec.ts');
     await openCabinet(page, '/app/profile', { aside: true });
     const screen = node(page, 's01');
-    const terms = screen.locator('.mod.terms');
-    await expect(terms.locator('dd')).toHaveText([
-      'Руководитель разработки',
-      'от 500 000 ₽ на руки',
-      'Москва',
-      'удалённо или гибрид',
-      // B811: должности из опыта вне поиска и переход к выбору роли.
-      'Руководитель продукта, Старший продуктовый менеджер, Продуктовый аналитик',
-    ]);
-    await expect(terms.getByRole('link', { name: 'Выбрать или добавить роль' })).toHaveAttribute(
+    await expect(screen.locator('.fork-r li')).toHaveText(['Руководитель разработки']);
+    await expect(screen.getByRole('link', { name: 'Изменить роли' })).toHaveAttribute(
       'href',
-      '/app/career/roles',
+      '/app/career',
     );
-    await expect(screen.locator('#ln-t')).toHaveText('Связи · 512');
-    await expect(screen.locator('#unk-title')).toHaveText('Чего мы не знаем');
-    await expect(screen.getByRole('link', { name: 'Ответить на 3 вопроса' })).toBeVisible();
-    await expect(screen.locator('.cv-base .cv-main b')).toHaveText('Руководитель разработки');
-    await expect(screen.locator('.cv-sub')).toHaveText('Под вакансии · 14');
-    await expect(screen.locator('.cv-row .tag')).toHaveText([
-      'черновик',
-      'отправлено',
-      'отправлено',
-    ]);
-    await expect(screen.getByRole('link', { name: 'Ещё 11 — в «Откликах»' })).toBeVisible();
+    await expect(screen.locator('.rr b')).toHaveText(['Руководитель разработки']);
+    await expect(screen.locator('.plus-h')).toHaveText('Под вакансии · 14');
+    await expect(screen.locator('.uv li')).toHaveCount(2);
+    await expect(screen.getByRole('link', { name: 'Ещё 12' })).toBeVisible();
     await expectGates(page);
 
-    await screen.getByRole('link', { name: 'Ответить на 3 вопроса' }).click();
+    await screen.getByRole('link', { name: 'Не указан размер команды' }).click();
     await expect(page).toHaveURL(/\/app\/profile\/question$/u);
   });
 
@@ -424,7 +366,7 @@ test.describe('B651: «Профиль» (s01)', () => {
     await expect(screen.getByRole('alert')).toContainText('Профиль не загрузился');
     calls.resume.down = false;
     await screen.getByRole('button', { name: 'Повторить' }).click();
-    await expect(screen.locator('.phead-name, .pf-m-name')).toBeVisible();
+    await expect(screen.locator('#mx-name, .pf-m-name')).toBeVisible();
   });
 });
 

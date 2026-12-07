@@ -27,6 +27,31 @@ function saveFile(blob: Blob, name: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
+interface ActionButtonProps {
+  readonly action: Action;
+  readonly icon: IconName;
+  readonly text: string | null;
+  readonly label: string;
+  readonly busy: Action | null;
+  readonly onRun: (action: Action) => void;
+}
+
+function ActionButton({ action, icon, text, label, busy, onRun }: ActionButtonProps) {
+  return (
+    <button
+      className={text ? 'btn is-quiet' : 'icon-btn'}
+      type="button"
+      aria-label={label}
+      aria-busy={busy === action}
+      disabled={busy !== null}
+      onClick={() => onRun(action)}
+    >
+      <Icon name={icon} />
+      {text}
+    </button>
+  );
+}
+
 /**
  * s01 по макету: стрелка открывает PDF резюме под роль в новой вкладке (там же печать),
  * загрузка скачивает его. Вкладка открывается сразу по нажатию: после ожидания браузер
@@ -61,30 +86,24 @@ export function RoleResumeActions({
     }
   }
 
+  const shared = { busy, onRun: (action: Action) => void run(action) };
+
   return (
     <>
-      <button
-        className={labeled ? 'btn is-quiet' : 'icon-btn'}
-        type="button"
-        aria-label={`Открыть резюме «${title}»`}
-        aria-busy={busy === 'open'}
-        disabled={busy !== null}
-        onClick={() => void run('open')}
-      >
-        <Icon name={labeled ? 'eye' : openIcon} />
-        {labeled ? 'Открыть' : null}
-      </button>
-      <button
-        className={labeled ? 'btn is-quiet' : 'icon-btn'}
-        type="button"
-        aria-label={`Скачать резюме «${title}»`}
-        aria-busy={busy === 'download'}
-        disabled={busy !== null}
-        onClick={() => void run('download')}
-      >
-        <Icon name="download" />
-        {labeled ? 'PDF' : null}
-      </button>
+      <ActionButton
+        {...shared}
+        action="open"
+        icon={labeled ? 'eye' : openIcon}
+        text={labeled ? 'Открыть' : null}
+        label={`Открыть резюме «${title}»`}
+      />
+      <ActionButton
+        {...shared}
+        action="download"
+        icon="download"
+        text={labeled ? 'PDF' : null}
+        label={`Скачать резюме «${title}»`}
+      />
     </>
   );
 }
