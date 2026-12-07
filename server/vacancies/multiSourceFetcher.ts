@@ -70,6 +70,19 @@ const JSON_SOURCE_TIMEOUT_MS = 45_000;
 // Keep RSS responses bounded while leaving room for larger public feeds.
 const MAX_RSS_FEED_BYTES = 8 * 1024 * 1024;
 const MAX_ROBOTS_BYTES = 256 * 1024;
+
+/** Shared cap for public ATS/site responses read by the PR #1525 readers. */
+const MAX_ATS_RESPONSE_BYTES = 8 * 1024 * 1024;
+
+/** One byte-capped body reader for every new ATS reader; never buffers past the cap. */
+async function readAtsBody(response: Response): Promise<string> {
+  if (response.body && typeof response.body.getReader === 'function') {
+    return readBoundedText(response, MAX_ATS_RESPONSE_BYTES);
+  }
+  const text = await response.text();
+  if (text.length > MAX_ATS_RESPONSE_BYTES) throw new Error('vacancy_source_response_too_large');
+  return text;
+}
 const MAX_PUBLIC_REDIRECTS = 3;
 /**
  * B622: большие ответы Greenhouse и SmartRecruiters могут занимать весь слот
@@ -2794,7 +2807,7 @@ async function fetchTalentBrewBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        const payload = objectRecord(JSON.parse(await response.text()) as unknown);
+        const payload = objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
         return gemText(payload.results);
       });
     } catch (error: unknown) {
@@ -3006,7 +3019,7 @@ async function fetchHrofficeBoard(
       signal,
     });
     if (!response.ok) throw unreachableError(response);
-    return JSON.parse(await response.text()) as unknown;
+    return JSON.parse(await readAtsBody(response)) as unknown;
   });
   if (!Array.isArray(listing)) throw new Error('hroffice: vacancy list missing');
   const postings = listing.map(objectRecord);
@@ -3113,7 +3126,7 @@ async function fetchFriendworkBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return JSON.parse(await response.text()) as unknown;
+      return JSON.parse(await readAtsBody(response)) as unknown;
     }),
   );
   return normalizeJsonSource(source.id, payload, {
@@ -3153,7 +3166,7 @@ async function fetchHurmaBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        return objectRecord(JSON.parse(await response.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
       });
     } catch (error) {
       if (page === 1) throw error;
@@ -3233,7 +3246,7 @@ async function fetchHurmaBoard(
             signal,
           });
           if (!result.ok) throw unreachableError(result);
-          return objectRecord(JSON.parse(await result.text()) as unknown);
+          return objectRecord(JSON.parse(await readAtsBody(result)) as unknown);
         });
         const detail = objectRecord(response.data);
         if (!detail.name && !listed.item.name) {
@@ -3298,7 +3311,7 @@ async function fetchKenjoBoard(
       signal,
     });
     if (!response.ok) throw unreachableError(response);
-    return objectRecord(JSON.parse(await response.text()) as unknown);
+    return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
   });
   if (!Array.isArray(listing.activePositions)) throw new Error('kenjo: active positions missing');
   const positions = listing.activePositions.map(objectRecord).slice(0, 5_000);
@@ -3339,7 +3352,7 @@ async function fetchKenjoBoard(
             signal,
           });
           if (!response.ok) throw unreachableError(response);
-          return objectRecord(JSON.parse(await response.text()) as unknown);
+          return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
         });
         if (gemText(detail._id) !== id) {
           detailFailed = true;
@@ -3412,7 +3425,7 @@ async function fetchPolymerBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        return objectRecord(JSON.parse(await response.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
       });
     } catch (error) {
       if (page === 1) throw error;
@@ -3488,7 +3501,7 @@ async function fetchPolymerBoard(
             { headers: { ...FETCH_HEADERS, Accept: 'application/json' }, signal },
           );
           if (!response.ok) throw unreachableError(response);
-          return objectRecord(JSON.parse(await response.text()) as unknown);
+          return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
         });
         const description = gemText(detail.description);
         if (!description) detailFailed = true;
@@ -3566,7 +3579,7 @@ async function fetchRecruitifyBoard(
     return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       const response = await fetch(url, { headers, signal });
       if (!response.ok) throw unreachableError(response);
-      return JSON.parse(await response.text()) as unknown;
+      return JSON.parse(await readAtsBody(response)) as unknown;
     });
   };
 
@@ -3828,7 +3841,7 @@ async function fetchSeniorBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
 
   const profile = await postJson(base + '/actions/getProfileIdBySubdomain', { subdomain: board });
@@ -4097,7 +4110,7 @@ async function fetchHcshiringBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        return objectRecord(JSON.parse(await response.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
       });
     } catch (error) {
       if (page === 1) throw error;
@@ -4174,7 +4187,7 @@ async function fetchHcshiringBoard(
             { headers: { ...FETCH_HEADERS, Accept: 'application/json' }, signal },
           );
           if (!detailResponse.ok) throw unreachableError(detailResponse);
-          return objectRecord(JSON.parse(await detailResponse.text()) as unknown);
+          return objectRecord(JSON.parse(await readAtsBody(detailResponse)) as unknown);
         });
         const description = gemText(objectRecord(response.jobDescriptions).description);
         if (!description) detailFailed = true;
@@ -4238,7 +4251,7 @@ async function fetchMeincheckinBoard(
         finalUrl.pathname.replace(/\/+$/, '').toLowerCase() !== '/' + board.toLowerCase()) {
       throw new Error('meincheckin: start page resolved outside the tenant');
     }
-    listingHtml = await response.text();
+    listingHtml = await readAtsBody(response);
     listingHost = finalUrl.hostname;
     break;
   }
@@ -4776,7 +4789,7 @@ async function fetchIdealtraitsBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        return objectRecord(JSON.parse(await response.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
       });
     } catch (error) {
       if (page === 1) throw error;
@@ -4926,7 +4939,7 @@ async function fetchRecruteiBoard(
       signal,
     });
     if (!response.ok) throw unreachableError(response);
-    return objectRecord(JSON.parse(await response.text()) as unknown);
+    return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
   });
   const data = objectRecord(listing.data);
   const departments = data.vacancies;
@@ -5044,7 +5057,7 @@ async function fetchEpreselecBoard(
           headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
           signal,
         });
-        return { status: response.status, body: await response.text() };
+        return { status: response.status, body: await readAtsBody(response) };
       });
       if (result.status !== 405 || attempt === 8) return result;
       await sleep(5_000);
@@ -5238,7 +5251,7 @@ async function fetchNjoynBoard(
         headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' },
         signal,
       });
-      const html = await response.text();
+      const html = await readAtsBody(response);
       const resolvedHost = (() => {
         try {
           return new URL(response.url || url).hostname.toLowerCase();
@@ -5580,7 +5593,7 @@ async function fetchBrassringBoard(
     }),
   );
   if (!homeResponse.ok) throw unreachableError(homeResponse);
-  const homeHtml = await homeResponse.text();
+  const homeHtml = await readAtsBody(homeResponse);
   const token = /<input\b(?=[^>]*\bname=["']__RequestVerificationToken["'])(?=[^>]*\bvalue=["']([^"']+)["'])[^>]*>/i.exec(homeHtml)?.[1] ?? '';
   const sessionValue = /<input\b(?=[^>]*\bid=["']CookieValue["'])(?=[^>]*\bvalue=["']([^"']+)["'])[^>]*>/i.exec(homeHtml)?.[1] ?? '';
   if (!token || !sessionValue) throw new Error('brassring: home page did not open a posting session');
@@ -5627,7 +5640,7 @@ async function fetchBrassringBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
     const jobsCount = Number(payload.JobsCount);
     const jobs = objectRecord(payload.Jobs);
@@ -5710,7 +5723,7 @@ async function fetchBrassringBoard(
             signal,
           });
           if (!result.ok) throw unreachableError(result);
-          return objectRecord(JSON.parse(await result.text()) as unknown);
+          return objectRecord(JSON.parse(await readAtsBody(result)) as unknown);
         });
         const service = objectRecord(response.ServiceResponse);
         const posting = objectRecord(service.Jobdetails);
@@ -5966,7 +5979,7 @@ async function fetchSparkBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        return objectRecord(JSON.parse(await response.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
       });
     } catch (error) {
       if (page === 1) throw error;
@@ -6070,7 +6083,7 @@ async function fetchHighermeBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
 
@@ -6156,7 +6169,7 @@ async function fetchVelorahrBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
   const site = await getJson(base);
@@ -6215,7 +6228,7 @@ async function fetchEmplyBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 0) throw error;
@@ -6335,7 +6348,7 @@ async function fetchEmploymentHeroBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 1) throw error;
@@ -6431,7 +6444,7 @@ async function fetchApponeBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
 
@@ -6523,7 +6536,7 @@ async function fetchQuickinBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
 
@@ -7668,7 +7681,7 @@ async function fetchCleverstaffBoard(
       signal,
     });
     if (!res.ok) throw unreachableError(res);
-    return objectRecord(JSON.parse(await res.text()) as unknown);
+    return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
   });
   if (response.status !== 'ok' || !Array.isArray(response.objects)) {
     throw new Error('cleverstaff: open vacancy list missing');
@@ -7752,7 +7765,7 @@ async function fetchGr8PeopleBoard(
         signal,
       });
       if (!res.ok) throw unreachableError(res);
-      return objectRecord(JSON.parse(await res.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
     });
     if (Array.isArray(response.errors) && response.errors.length > 0) {
       if (page === 0) throw new Error('gr8people: GraphQL search failed');
@@ -7851,7 +7864,7 @@ async function fetchDarwinboxBoard(
       return fetch(target.toString(), { method: 'POST', headers, body, signal });
     });
     let textBody = '';
-    if (direct.status === 200) textBody = await direct.text();
+    if (direct.status === 200) textBody = await readAtsBody(direct);
     else if (direct.status === 403) {
       const fallback = await (deps.fetchWithStealth ?? fetchWithStealthFallback)(target.toString(), {
         method: 'POST',
@@ -7973,7 +7986,7 @@ async function fetchGreytHrBoard(
       signal,
     });
     if (!response.ok) throw unreachableError(response);
-    return objectRecord(JSON.parse(await response.text()) as unknown);
+    return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
   });
   if (!Array.isArray(listing.data)) throw new Error('greythr: public jobs data missing');
 
@@ -7985,7 +7998,7 @@ async function fetchGreytHrBoard(
         signal,
       });
       if (!res.ok) throw unreachableError(res);
-      return objectRecord(JSON.parse(await res.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
     });
     categories = objectRecord(response.value);
   } catch {
@@ -8063,7 +8076,7 @@ async function fetchAshbyGraphqlBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      const payload = objectRecord(JSON.parse(await response.text()) as unknown);
+      const payload = objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
       if (Array.isArray(payload.errors) && payload.errors.length > 0) throw new Error('ashbygraphql: GraphQL returned errors');
       return objectRecord(payload.data);
     });
@@ -8172,7 +8185,7 @@ async function fetchBullhornBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 0) throw error;
@@ -8265,7 +8278,7 @@ async function fetchDoverBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
 
@@ -8435,7 +8448,7 @@ async function fetchHrmanagerBoard(
       signal,
     });
     if (!res.ok) throw unreachableError(res);
-    return objectRecord(JSON.parse(await res.text()) as unknown);
+    return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
   });
   const transaction = objectRecord(response.TransactionStatus);
   const countSearch = Number(response.PositionCountSearch);
@@ -8675,7 +8688,7 @@ async function fetchHiringroomBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 1) throw error;
@@ -8780,7 +8793,7 @@ async function fetchHarriBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
   const postJson = async (url: string, body: unknown): Promise<Record<string, unknown>> => {
@@ -8793,7 +8806,7 @@ async function fetchHarriBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
 
@@ -9012,7 +9025,7 @@ async function fetchParadoxBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(JSON.parse(await response.text()) as unknown);
+      return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
     });
   };
 
@@ -9292,7 +9305,7 @@ async function fetchPyjamahrBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 0) throw error;
@@ -9350,7 +9363,7 @@ async function fetchPyjamahrBoard(
         detail = await withRequestTimeout(JSON_SOURCE_TIMEOUT_MS, async (signal) => {
           const res = await fetch(detailUrl, { headers: { ...FETCH_HEADERS, Accept: 'application/json' }, signal });
           if (!res.ok) throw unreachableError(res);
-          return objectRecord(JSON.parse(await res.text()) as unknown);
+          return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
         });
       } catch {
         detailFailed = true;
@@ -9425,7 +9438,7 @@ async function fetchLivehireBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 1) throw error;
@@ -9496,7 +9509,7 @@ async function fetchLivehireBoard(
               signal,
             });
             if (!response.ok) throw unreachableError(response);
-            return objectRecord(JSON.parse(await response.text()) as unknown);
+            return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
           });
         } catch {
           detailFailed = true;
@@ -9574,7 +9587,7 @@ async function fetchHirehiveBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 1) throw error;
@@ -9691,7 +9704,7 @@ async function fetchWorkableMarketplaceBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 0) throw error;
@@ -9780,7 +9793,7 @@ async function fetchTalentclueBoard(
       signal,
     });
     if (!res.ok) throw unreachableError(res);
-    return objectRecord(JSON.parse(await res.text()) as unknown);
+    return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
   });
   const rawJobs = response.jobs;
   let listed: Array<[string, Record<string, unknown>]> = [];
@@ -9895,7 +9908,7 @@ async function fetchTalentstormBoard(
       signal,
     });
     if (!res.ok) throw unreachableError(res);
-    return JSON.parse(await res.text()) as unknown;
+    return JSON.parse(await readAtsBody(res)) as unknown;
   });
   if (!Array.isArray(response)) throw new Error('talentstorm: offer list missing');
   const records = response.map(objectRecord).flatMap((offer) => {
@@ -9980,7 +9993,7 @@ async function fetchVentionBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        return objectRecord(JSON.parse(await response.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(response)) as unknown);
       });
     } catch (error) {
       if (pages === 0) throw error;
@@ -10621,7 +10634,7 @@ async function fetchClinchBoard(
         const response = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
           return fetch(item.url, { headers: { ...FETCH_HEADERS, Accept: 'text/html,application/xhtml+xml' }, signal });
         });
-        const html = await response.text();
+        const html = await readAtsBody(response);
         if (isCloudflareChallenge(response.status, html)) {
           challengeSeen = true;
           partial = true;
@@ -10759,7 +10772,7 @@ async function fetchCatchTalentsBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 0) throw error;
@@ -10820,7 +10833,7 @@ async function fetchCatchTalentsBoard(
             signal,
           });
           if (!res.ok) throw unreachableError(res);
-          return objectRecord(JSON.parse(await res.text()) as unknown);
+          return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
         });
       } catch {
         detailFailed = true;
@@ -11022,7 +11035,7 @@ async function fetchBeesiteBoard(
           signal,
         });
         if (!res.ok) throw unreachableError(res);
-        return objectRecord(JSON.parse(await res.text()) as unknown);
+        return objectRecord(JSON.parse(await readAtsBody(res)) as unknown);
       });
     } catch (error: unknown) {
       if (page === 0) throw error;
@@ -12453,7 +12466,7 @@ async function fetchPandapeBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(await response.json());
+      return objectRecord(JSON.parse(await readAtsBody(response)));
     });
     const subtotal = Number(result.subtotal);
     if (!Number.isFinite(subtotal) || typeof result.isLast !== 'boolean' || typeof result.view !== 'string') {
@@ -13002,7 +13015,7 @@ async function fetchTaleoBoard(
       signal,
     });
     if (!response.ok) throw unreachableError(response);
-    const html = await response.text();
+    const html = await readAtsBody(response);
     const cookieHeaders = response.headers as Headers & { getSetCookie?: () => string[] };
     const cookie = (cookieHeaders.getSetCookie?.() ?? [response.headers.get('set-cookie') ?? ''])
       .map((value) => value.split(';', 1)[0] ?? '')
@@ -13031,7 +13044,7 @@ async function fetchTaleoBoard(
         signal,
       });
       if (!response.ok) throw unreachableError(response);
-      return objectRecord(await response.json());
+      return objectRecord(JSON.parse(await readAtsBody(response)));
     });
     const rows = Array.isArray(result.requisitionList) ? result.requisitionList : [];
     if (rows.length === 0) {
@@ -13483,7 +13496,7 @@ async function fetchDayforceBoard(
       .map((value) => value.split(';', 1)[0] ?? '')
       .filter(Boolean)
       .join('; ');
-    return { payload: objectRecord(await response.json()), cookie };
+    return { payload: objectRecord(JSON.parse(await readAtsBody(response))), cookie };
   });
   const token = gupyText(bootstrap.payload.csrfToken);
   if (!token) throw new Error('dayforce: csrf bootstrap returned no token');
@@ -13516,7 +13529,7 @@ async function fetchDayforceBoard(
           signal,
         });
         if (!response.ok) throw unreachableError(response);
-        return objectRecord(await response.json());
+        return objectRecord(JSON.parse(await readAtsBody(response)));
       });
       observedAt = new Date().toISOString();
       const rows = Array.isArray(result.jobPostings) ? result.jobPostings : [];
