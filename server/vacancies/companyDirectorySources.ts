@@ -498,8 +498,11 @@ const COMPANY_SITE_REFRESH_MINUTES = 720;
  * адаптера сайтов (JSON-LD, __NEXT_DATA__, встроенная ATS, разметка). Только
  * явный careers_url: главная страница сайта — не страница вакансий.
  */
-function companySiteSource(company: DirectoryCompany): RegisteredVacancySource | undefined {
-  const url = company.careersUrl?.trim() || company.websiteUrl?.trim() || '';
+function companySiteSource(
+  company: DirectoryCompany,
+  allowWebsite = false,
+): RegisteredVacancySource | undefined {
+  const url = company.careersUrl?.trim() || (allowWebsite ? company.websiteUrl?.trim() : '') || '';
   if (!isOwnSite(url) || !/^https?:\/\//i.test(url)) return undefined;
   return {
     id: `${COMPANY_SITE_SOURCE_PREFIX}${company.companyKey}`,
@@ -521,10 +524,11 @@ function primaryFor(
   company: DirectoryCompany,
   byDomain: ReadonlyMap<string, RegisteredVacancySource>,
   byId: ReadonlyMap<string, RegisteredVacancySource>,
+  allowWebsite: boolean,
 ): { kind: CompanyChannelKind; source: RegisteredVacancySource } | undefined {
   const site = findCareerSite(company, byDomain);
   if (site) return { kind: 'career_site', source: site };
-  const ownSite = companySiteSource(company);
+  const ownSite = companySiteSource(company, allowWebsite);
   if (ownSite) return { kind: 'career_site', source: byId.get(ownSite.id) ?? ownSite };
   const ats = companyAtsSource(company, byId);
   if (ats) return { kind: 'company_ats', source: ats };
@@ -544,8 +548,60 @@ function indexCareerSites(
   return byDomain;
 }
 
+/**
+ * PR #1525 site+ATS+LinkedIn secondary channels per company. Off by default:
+ * on production they would multiply polled sources and let a bare website_url
+ * qualify a company; switched on only with this env set to '1'.
+ */
+export const COMPANY_SECONDARY_CHANNELS_ENV = 'OPENQAREER_COMPANY_SECONDARY_CHANNELS';
+
 /** Чистый план: реестр плюс справочник → реестр с ярусами и основной канал каждой компании. */
 export function planCompanyChannels(
+  registry: readonly RegisteredVacancySource[],
+  companies: readonly DirectoryCompany[],
+  env: NodeJS.ProcessEnv = process.env,
+): CompanyChannelPlan {
+  return env[COMPANY_SECONDARY_CHANNELS_ENV] === '1'
+    ? planWithSecondaryChannels(registry, companies)
+    : planPrimaryChannels(registry, companies);
+}
+
+/** origin/main behaviour: one primary channel per company, nothing else is added. */
+function planPrimaryChannels(
+  registry: readonly RegisteredVacancySource[],
+  companies: readonly DirectoryCompany[],
+): CompanyChannelPlan {
+  const byId = new Map(registry.map((source) => [source.id, source]));
+  const byDomain = indexCareerSites(registry);
+  const channels: CompanyChannel[] = [];
+  const primaries = new Map<string, { companyKey: string; source: RegisteredVacancySource }>();
+  for (const company of companies) {
+    const primary = primaryFor(company, byDomain, byId, false);
+    if (!primary || primaries.has(primary.source.id)) continue;
+    primaries.set(primary.source.id, { companyKey: company.companyKey, source: primary.source });
+    channels.push({
+      companyKey: company.companyKey,
+      companyName: company.companyName,
+      kind: primary.kind,
+      sourceId: primary.source.id,
+    });
+  }
+  const tiered = registry.map((source): RegisteredVacancySource => {
+    const primary = primaries.get(source.id);
+    if (primary) return { ...source, channelTier: 1, companyKey: primary.companyKey };
+    return { ...source, channelTier: isEmployerBoard(source) ? 2 : 3 };
+  });
+  const added = [...primaries.values()]
+    .filter(({ source }) => !byId.has(source.id))
+    .map(({ source, companyKey }): RegisteredVacancySource => ({
+      ...source,
+      channelTier: 1,
+      companyKey,
+    }));
+  return { sources: [...tiered, ...added], channels };
+}
+
+function planWithSecondaryChannels(
   registry: readonly RegisteredVacancySource[],
   companies: readonly DirectoryCompany[],
 ): CompanyChannelPlan {
@@ -560,8 +616,8 @@ export function planCompanyChannels(
   >();
 
   for (const company of companies) {
-    const primary = primaryFor(company, byDomain, byId);
-    const site = findCareerSite(company, byDomain) ?? companySiteSource(company);
+    const primary = primaryFor(company, byDomain, byId, true);
+    const site = findCareerSite(company, byDomain) ?? companySiteSource(company, true);
     const ats = companyAtsSource(company, byId);
     const linkedin = linkedinCompanySource(company);
 
