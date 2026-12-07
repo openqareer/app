@@ -3,6 +3,8 @@ import { useCandidateMediaSrc } from '../../resume/candidateMediaSrc';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
 import { Button, Dialog, Icon, Link, useToast } from '../kit';
+import { initialsFor } from '../../shell/accountIdentity';
+import { CropFrame } from './CropFrame';
 import { buildNodePath, type B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -11,6 +13,7 @@ import { PhotoInResumeSwitch } from './PhotoInResume';
 import { getResumePhoto } from './profileExtrasApi';
 import { ProfileScreen } from './ProfileScreen';
 import { usePhotoDraft, type PhotoStep } from './usePhotoDraft';
+import './my-experience-sheets.css';
 
 interface PhotoProfile {
   readonly hasProfile: boolean;
@@ -18,6 +21,7 @@ interface PhotoProfile {
   /** Фото из последнего импорта LinkedIn; `null` — из LinkedIn не импортировали. */
   readonly linkedinPhotoMediaId: string | null;
   readonly inResume: boolean;
+  readonly fullName: string;
 }
 
 async function loadPhoto(signal: AbortSignal): Promise<PhotoProfile> {
@@ -26,6 +30,7 @@ async function loadPhoto(signal: AbortSignal): Promise<PhotoProfile> {
   const candidate = view.draft?.candidate;
   return {
     hasProfile: view.draft !== null,
+    fullName: candidate?.fullName?.trim() ?? '',
     photoMediaId: candidate?.photoMediaId ?? null,
     linkedinPhotoMediaId: candidate?.linkedinPhotoMediaId ?? null,
     inResume: setting.inResume,
@@ -50,8 +55,22 @@ function WorkLine({ work }: { readonly work: PhotoStep }) {
   );
 }
 
-function CurrentPhoto({ src }: { readonly src: string | null | undefined }) {
-  if (!src) return <p className="mod-text">Фото пока нет</p>;
+/** Пустое фото: пунктирный круг с инициалами и главная кнопка (profile#foto). */
+function EmptyPhoto({ name, onUpload }: { readonly name: string; readonly onUpload: () => void }) {
+  return (
+    <div className="ph-m-empty">
+      <span className="ph-m-ini" aria-hidden="true">
+        {initialsFor(name)}
+      </span>
+      <Button variant="primary" icon="upload" onClick={onUpload}>
+        Загрузить фото
+      </Button>
+      <p>JPEG или PNG, до 5 МБ</p>
+    </div>
+  );
+}
+
+function CurrentPhoto({ src }: { readonly src: string }) {
   return (
     <div className="ph-crop">
       <img
@@ -82,10 +101,14 @@ interface ActionsProps {
   readonly linkedinId: string | null;
   readonly hasPhoto: boolean;
   readonly onUpload: () => void;
+  readonly uploadLabel: string;
+  /** Пустое фото: «Загрузить фото» уже стоит под кругом. */
+  readonly hideUpload: boolean;
 }
 
 /** «Взять из LinkedIn» — только после импорта из LinkedIn, где было фото. */
-function PhotoActions({ draft, linkedinId, hasPhoto, onUpload }: ActionsProps) {
+function PhotoActions(props: ActionsProps) {
+  const { draft, linkedinId, hasPhoto, onUpload, uploadLabel, hideUpload } = props;
   const busy = draft.work.step === 'reading' || draft.work.step === 'saving';
   return (
     <div className="ph-acts">
@@ -94,9 +117,16 @@ function PhotoActions({ draft, linkedinId, hasPhoto, onUpload }: ActionsProps) {
           Взять из LinkedIn
         </Button>
       ) : null}
-      <Button icon="upload" busy={draft.work.step === 'reading'} disabled={busy} onClick={onUpload}>
-        Загрузить
-      </Button>
+      {hideUpload ? null : (
+        <Button
+          icon="upload"
+          busy={draft.work.step === 'reading'}
+          disabled={busy}
+          onClick={onUpload}
+        >
+          {uploadLabel}
+        </Button>
+      )}
       {hasPhoto ? (
         <button
           className="btn is-quiet is-danger"
@@ -124,6 +154,7 @@ function PhotoEditor({ profile, draft }: EditorProps) {
   const { pending, work } = draft;
   const shown = shownPhoto(pending, saved, linkedin);
   const busy = work.step === 'reading' || work.step === 'saving';
+  const upload = () => input.current?.click();
 
   function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -133,7 +164,13 @@ function PhotoEditor({ profile, draft }: EditorProps) {
 
   return (
     <>
-      <CurrentPhoto src={shown} />
+      {pending?.kind === 'file' ? (
+        <CropFrame src={pending.preview} view={draft.crop} onChange={draft.setCrop} />
+      ) : !shown ? (
+        <EmptyPhoto name={profile.fullName} onUpload={upload} />
+      ) : (
+        <CurrentPhoto src={shown} />
+      )}
       <WorkLine work={work} />
       <input
         ref={input}
@@ -148,7 +185,9 @@ function PhotoEditor({ profile, draft }: EditorProps) {
         draft={draft}
         linkedinId={profile.linkedinPhotoMediaId}
         hasPhoto={Boolean(shown)}
-        onUpload={() => input.current?.click()}
+        onUpload={upload}
+        uploadLabel="Загрузить другое"
+        hideUpload={!shown}
       />
       <PhotoInResumeSwitch
         id="ph-cv"
@@ -184,7 +223,7 @@ function Footer({ draft, onClose }: { readonly draft: PhotoDraft; readonly onClo
         disabled={!draft.changed}
         onClick={draft.save}
       >
-        Сохранить
+        {draft.pending?.kind === 'file' ? 'Сохранить фото' : 'Сохранить'}
       </Button>
       <Button variant="quiet" icon="close" onClick={onClose}>
         Отмена
@@ -202,12 +241,15 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
     toast.show({ text });
     onClose();
   });
+  // Фото ещё нет (макет profile#foto): только «Загрузить фото» и крестик.
+  const bare = ready !== null && !ready.photoMediaId && !draft.changed;
   return (
     <Dialog
       open
       title="Фото профиля"
+      className="mx-sheet is-photo"
       onClose={onClose}
-      footer={ready ? <Footer draft={draft} onClose={onClose} /> : undefined}
+      footer={ready && !bare ? <Footer draft={draft} onClose={onClose} /> : undefined}
     >
       {photo.state === 'loading' ? <BlockSkeleton label="Загружаем фото" /> : null}
       {photo.state === 'error' ? (
@@ -219,7 +261,7 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
-/** p08 «Фото» по макету: окно над «Профилем», на 390 — нижний лист (B666, B645). */
+/** p08 «Фото» по макету g08p: панель справа над «Профилем», на 390 — нижний лист. */
 export function PhotoScreen({ node }: { readonly node: B640Node }) {
   const { navigate } = useShell();
   return (

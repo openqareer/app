@@ -50,6 +50,7 @@ import {
 import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
 import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
 import { withOgImage } from '../../shared/seoHead';
+import { normalizeSalarySearchQuery } from '../../shared/salaryDirectorySearch';
 import {
   SalaryCountryPage,
   SalaryPoolCountryPage,
@@ -155,13 +156,39 @@ function readCatalog(code: string, options: SalaryRouteOptions): CountryCatalog 
   }
 }
 
+const TITLE_BRAND = ' | openqareer';
+const TITLE_MAX = 60;
+/** First variant that fits 60 characters with the brand; the shortest one otherwise. */
+const DESCRIPTION_LIMIT = 155;
+
+/** The first sentences of the answer that fit a search snippet. */
+function fitDescription(answer: string): string {
+  if (answer.length <= DESCRIPTION_LIMIT) return answer;
+  const sentences = answer.split(/(?<=[.!?])\s+/u);
+  let result = '';
+  for (const sentence of sentences) {
+    const next = result ? `${result} ${sentence}` : sentence;
+    if (next.length > DESCRIPTION_LIMIT) break;
+    result = next;
+  }
+  return result || `${answer.slice(0, DESCRIPTION_LIMIT - 1).trimEnd()}…`;
+}
+
+function fitTitle(...variants: readonly string[]): string {
+  const fit = variants.find((variant) => variant.length + TITLE_BRAND.length <= TITLE_MAX);
+  return `${fit ?? variants[variants.length - 1]}${TITLE_BRAND}`;
+}
+
 function poolCountryPage(slug: string, options: SalaryRouteOptions): PublicSalaryPage | null {
   if (!isSalaryPoolCountrySlug(slug)) return null;
   const catalog = readCatalog(SALARY_POOL_COUNTRIES[slug].code, options);
   const view = salaryPoolCountryView(slug, catalog ?? undefined);
   return {
-    title: `Зарплаты ${view.inName} в 2026 году по вакансиям | openqareer`,
-    description: view.answer,
+    title: fitTitle(
+      `Сколько зарабатывают ${view.inName} в 2026 году`,
+      `Зарплаты ${view.inName} по вакансиям`,
+    ),
+    description: fitDescription(view.answer),
     crumb: view.name,
     faqs: view.faqs,
     indexable: view.indexable,
@@ -192,8 +219,11 @@ function countryPage(slug: string, options: SalaryRouteOptions): PublicSalaryPag
           ),
         }
       : {}),
-    title: `Зарплата ${view.inName} на руки в ${view.taxYear} году | openqareer`,
-    description: view.answer,
+    title: fitTitle(
+      `Сколько зарабатывают ${view.inName} на руки в ${view.taxYear}`,
+      `Зарплата ${view.inName} на руки`,
+    ),
+    description: fitDescription(view.answer),
     crumb: view.name,
     faqs: view.faqs,
     element: React.createElement(SalaryCountryPage, { view }),
@@ -204,15 +234,18 @@ function professionPage(snapshot: SalaryMarketSnapshot | null): PublicSalaryPage
   const view = snapshot ? salaryProfessionView(snapshot) : null;
   if (!view) return null;
   return {
-    title: `Зарплата ${view.labelGenitive} в 2026 году по городам | openqareer`,
-    description: view.answer,
+    title: fitTitle(
+      `Сколько зарабатывает ${view.label.toLowerCase()} в 2026 году`,
+      `Зарплата ${view.labelGenitive} в 2026 году`,
+    ),
+    description: fitDescription(view.answer),
     crumb: view.label,
     faqs: view.faqs,
     occupation: view.label,
     dataset: {
       '@type': 'Dataset',
       name: `Зарплата ${view.labelGenitive} в вакансиях`,
-      description: view.answer,
+      description: fitDescription(view.answer),
       url: `${SITE_ORIGIN}/salaries/${view.role}`,
       creator: { '@type': 'Organization', name: 'openqareer', url: `${SITE_ORIGIN}/` },
       isAccessibleForFree: true,
@@ -270,17 +303,23 @@ export function renderSalaryMarketDocument(
   skillsPage = 1,
   related: readonly SalaryMarketIndexEntry[] = [],
   location: SalaryMarketLocation = 'all',
+  search = '',
 ): string {
   const path = directory ? '/salaries' : (salaryRolePath(role) ?? '/salaries');
   const canonical = `${SITE_ORIGIN}${path}`;
   const visible = selectSalaryGrade(selectSalaryLocation(snapshot, location), grade);
   const title = escapeHtml(salaryPageTitle(visible ?? snapshot));
   // 11.11: a live page carries no noindex; thin pages simply stay out of the sitemap.
-  const robots = 'index, follow';
+  // A search result is a view of the same list: out of the index, canonical stays /salaries.
+  const robots = directory && search ? 'noindex, follow' : 'index, follow';
   const structured = salaryStructuredData(visible, canonical);
   const content = renderToStaticMarkup(
     directory
-      ? React.createElement(SalaryMarketDirectory, { roles: directory, page: selectedGroup || 1 })
+      ? React.createElement(SalaryMarketDirectory, {
+          roles: directory,
+          page: selectedGroup || 1,
+          query: search,
+        })
       : React.createElement(SalaryMarketPage, {
           snapshot,
           selectedGroup,
@@ -418,7 +457,7 @@ function registerSalaryDirectoryRoute(
   options: SalaryRouteOptions,
   template?: string,
 ): void {
-  app.get<{ Querystring: { page?: string } }>('/salaries', (request, reply) => {
+  app.get<{ Querystring: { page?: string; q?: string } }>('/salaries', (request, reply) => {
     if (!template)
       return reply.code(503).header('X-Robots-Tag', 'noindex').send('Страница временно недоступна');
     try {
@@ -429,7 +468,20 @@ function registerSalaryDirectoryRoute(
       return reply
         .type('text/html; charset=utf-8')
         .header('Cache-Control', 'no-cache')
-        .send(renderSalaryMarketDocument(template, null, '', page, roles));
+        .send(
+          renderSalaryMarketDocument(
+            template,
+            null,
+            '',
+            page,
+            roles,
+            undefined,
+            1,
+            [],
+            'all',
+            normalizeSalarySearchQuery(request.query.q),
+          ),
+        );
     } catch {
       return reply.code(503).header('X-Robots-Tag', 'noindex').send('Данные временно недоступны');
     }

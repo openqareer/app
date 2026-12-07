@@ -9,17 +9,15 @@ const LEGACY_PLANS: Readonly<Record<string, QuotaPlanId>> = {
 };
 
 /**
- * B778: черновики LinkedIn в день — ровно то, что обещают тарифы: Pro — 3 комментария
- * (src/features/tariffs/tariffTypes.ts) и 3 поста («Посты LinkedIn 90» в месяц на t01,
- * src/features/b640/account/billingModel.ts, 90 / 30), Executive/Max — 5 комментариев
- * и 2 поста; Free/Standard — ничего. Сверх дня действует месячная квота `linkedin_drafts`.
+ * Черновики LinkedIn в день (решение владельца 06.12, сетка лендинга): только Max — 5 комментариев и 2 поста;
+ * Free, Standard и Pro — ничего. Сверх дня действует месячная квота `linkedin_drafts`.
  */
 export const LINKEDIN_DRAFTS_PER_DAY: Readonly<
   Record<QuotaPlanId, Readonly<Record<LinkedinDraftKind, number>>>
 > = {
   free: { comment: 0, post: 0 },
   basic: { comment: 0, post: 0 },
-  pro: { comment: 3, post: 3 },
+  pro: { comment: 0, post: 0 },
   max: { comment: 5, post: 2 },
 };
 
@@ -32,6 +30,7 @@ export function draftQuotaPlan(tier: string): QuotaPlanId {
 /** Сколько черновиков этого вида можно получить за день; 0 — вида нет на тарифе. */
 export function linkedinDraftsPerDay(tier: string, kind: LinkedinDraftKind): number {
   const plan = draftQuotaPlan(tier);
-  if (TARIFF_QUOTAS[plan].linkedin_drafts <= 0) return 0;
+  const monthly = TARIFF_QUOTAS[plan].linkedin_drafts;
+  if (monthly !== null && monthly <= 0) return 0;
   return LINKEDIN_DRAFTS_PER_DAY[plan][kind];
 }

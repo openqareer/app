@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { BILLING_PLANS } from './billingPlans';
 import type { PaidPlanId } from './robokassaGateway';
+import { ConsultationRepository } from './consultationRepository';
+import { LadderRepository } from './ladderRepository';
 import {
   QUOTA_ENFORCED_TEST_USERNAMES, QUOTA_EXEMPT_USERNAMES, calendarMonthPeriod, consumeQuotaUnit, readQuotaSummary, releaseQuotaUnit,
   type QuotaConsumeResult, type QuotaKey, type QuotaSummary,
@@ -93,12 +95,22 @@ interface ReminderRow {
 
 export class SqliteBillingRepository {
   private readonly database: DatabaseSync;
+  /** Лестница тарифов: роли подбора, ручные проценты, расчёты подбора, журнал защиты. */
+  readonly ladder: LadderRepository;
+  /** Консультация диалогами: счёт, потолок диалога, суточный потолок, предохранитель. */
+  readonly consultation: ConsultationRepository;
 
   constructor(options: { databasePath: string }) {
     this.database = new DatabaseSync(options.databasePath, {
       timeout: 5_000, enableForeignKeyConstraints: true, defensive: true,
     });
     applySqliteBusyTimeout(this.database);
+    const ladderAccount = (candidateId: string, now: string) => {
+      const account = this.quotaAccount(candidateId, now);
+      return { plan: account.plan, unlimited: account.exempt, period: account.period };
+    };
+    this.ladder = new LadderRepository(this.database, ladderAccount);
+    this.consultation = new ConsultationRepository(this.database, ladderAccount);
   }
 
   reserveCheckout(input: {
@@ -194,22 +206,28 @@ export class SqliteBillingRepository {
     return consumeQuotaUnit(this.database, candidateId, this.quotaAccount(candidateId, now), key, unitKey, now);
   }
 
-  releaseQuota(candidateId: string, key: QuotaKey, unitKey: string): void {
-    releaseQuotaUnit(this.database, candidateId, key, unitKey);
+  /** `false` — база занята и единица не вернулась. */
+  releaseQuota(candidateId: string, key: QuotaKey, unitKey: string): boolean {
+    return releaseQuotaUnit(this.database, candidateId, key, unitKey);
   }
 
   private quotaAccount(candidateId: string, now: string) {
     const user = this.database.prepare(
       'SELECT id, username, is_test FROM users WHERE candidate_id = ?',
     ).get(candidateId) as { id: string; username: string; is_test: number } | undefined;
-    if (!user) return { plan: 'free' as const, unlimited: false, period: calendarMonthPeriod(now) };
+    if (!user) {
+      return { plan: 'free' as const, unlimited: false, exempt: false, period: calendarMonthPeriod(now) };
+    }
     const subscription = this.getSubscription(user.id, now);
     const plan = this.getEffectivePlan(user.id, now);
+    // Служебные и тестовые аккаунты без квот: лестница их не трогает. Max тоже без счётчика квот
+    // (`unlimited`), но защита от автоматизации на него действует, поэтому `exempt` — отдельно.
+    const exempt = (user.is_test === 1 && !QUOTA_ENFORCED_TEST_USERNAMES.has(user.username))
+      || QUOTA_EXEMPT_USERNAMES.has(user.username);
     return {
       plan,
-      unlimited: plan === 'max'
-        || (user.is_test === 1 && !QUOTA_ENFORCED_TEST_USERNAMES.has(user.username))
-        || QUOTA_EXEMPT_USERNAMES.has(user.username),
+      unlimited: plan === 'max' || exempt,
+      exempt,
       period: subscription
         ? { startedAt: subscription.currentPeriodStartedAt, endsAt: subscription.currentPeriodEndsAt }
         : calendarMonthPeriod(now),
