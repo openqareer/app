@@ -353,7 +353,7 @@ function assertSchema(db: DatabaseSync): void {
   for (const table of required) if (!present.has(table)) throw new Error(`missing table ${table}`);
 }
 
-function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boolean) {
+function readCompany(db: DatabaseSync, item: RecordInput): DirectoryRow {
   const company = db.prepare(READ_COMPANY).get(item.companyKey) as DirectoryRow | undefined;
   if (!company) throw new Error(`${item.companyKey}: company directory row not found`);
   for (const key of [
@@ -374,7 +374,10 @@ function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boole
     throw new Error(`${item.companyKey}: company careersUrl compare-and-set failed`);
   if (company.status !== 'active' && company.status !== 'dormant')
     throw new Error(`${item.companyKey}: unsupported company status ${company.status}`);
+  return company;
+}
 
+function readPlacement(db: DatabaseSync, item: RecordInput): PlacementRow | null {
   const placements = db
     .prepare(READ_PLACEMENTS)
     .all(item.ats.provider, item.ats.slug) as unknown as PlacementRow[];
@@ -402,7 +405,10 @@ function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boole
     { placementId: string; companyKey: string | null } | undefined;
   if (otherSource && otherSource.placementId !== placement?.placementId)
     throw new Error(`${item.ats.sourceId}: source ID already belongs to another placement`);
+  return placement;
+}
 
+function planActivation(company: DirectoryRow, item: RecordInput) {
   const hasPrimaryAtsPair = Boolean(company.atsProvider?.trim() && company.atsSlug?.trim());
   const hasAnyPrimaryAtsValue = Boolean(company.atsProvider?.trim() || company.atsSlug?.trim());
   const primaryProvider = hasPrimaryAtsPair
@@ -428,32 +434,62 @@ function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boole
     ? company.careersUrl
     : item.officialLink.careersPortalUrl;
   const nextCompanyStatus = 'active';
-  if (!apply) {
-    return {
-      companyKey: item.companyKey,
-      sourceId: item.ats.sourceId,
-      provider: item.ats.provider,
-      slug: item.ats.slug,
-      status: 'would-apply',
-      beforeCompanyStatus: company.status,
-      afterCompanyStatus: nextCompanyStatus,
-      beforeWebsiteUrl: company.websiteUrl,
-      afterWebsiteUrl: nextWebsiteUrl,
-      beforeCareersUrl: company.careersUrl,
-      afterCareersUrl: nextCareersUrl,
-      beforeAtsProvider: company.atsProvider,
-      afterAtsProvider: primaryProvider,
-      beforeAtsSlug: company.atsSlug,
-      afterAtsSlug: primarySlug,
-      placementAction: placement ? 'promote-or-confirm' : 'insert',
-      placementId:
-        placement?.placementId ?? `ats:${item.ats.provider}:${item.ats.slug.toLowerCase()}`,
-      boardUrl: item.ats.boardUrl,
-      liveJobs: item.liveProbe.jobsCount,
-      syncRequestedAt: now,
-      evidenceBytes: Buffer.byteLength(directoryEvidence),
-    };
-  }
+  return {
+    primaryProvider,
+    primarySlug,
+    directoryEvidence,
+    nextWebsiteUrl,
+    nextCareersUrl,
+    nextCompanyStatus,
+  };
+}
+
+type ActivationPlan = ReturnType<typeof planActivation>;
+
+function previewActivation(
+  company: DirectoryRow,
+  placement: PlacementRow | null,
+  item: RecordInput,
+  plan: ActivationPlan,
+  now: string,
+) {
+  const { primaryProvider, primarySlug, directoryEvidence } = plan;
+  const { nextWebsiteUrl, nextCareersUrl, nextCompanyStatus } = plan;
+  return {
+    companyKey: item.companyKey,
+    sourceId: item.ats.sourceId,
+    provider: item.ats.provider,
+    slug: item.ats.slug,
+    status: 'would-apply',
+    beforeCompanyStatus: company.status,
+    afterCompanyStatus: nextCompanyStatus,
+    beforeWebsiteUrl: company.websiteUrl,
+    afterWebsiteUrl: nextWebsiteUrl,
+    beforeCareersUrl: company.careersUrl,
+    afterCareersUrl: nextCareersUrl,
+    beforeAtsProvider: company.atsProvider,
+    afterAtsProvider: primaryProvider,
+    beforeAtsSlug: company.atsSlug,
+    afterAtsSlug: primarySlug,
+    placementAction: placement ? 'promote-or-confirm' : 'insert',
+    placementId:
+      placement?.placementId ?? `ats:${item.ats.provider}:${item.ats.slug.toLowerCase()}`,
+    boardUrl: item.ats.boardUrl,
+    liveJobs: item.liveProbe.jobsCount,
+    syncRequestedAt: now,
+    evidenceBytes: Buffer.byteLength(directoryEvidence),
+  };
+}
+
+function updateCompany(
+  db: DatabaseSync,
+  company: DirectoryRow,
+  item: RecordInput,
+  plan: ActivationPlan,
+  now: string,
+): void {
+  const { primaryProvider, primarySlug, directoryEvidence } = plan;
+  const { nextWebsiteUrl, nextCareersUrl, nextCompanyStatus } = plan;
   const changed = db
     .prepare(
       `UPDATE company_directory
@@ -480,62 +516,87 @@ function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boole
     );
   if (Number(changed.changes) !== 1)
     throw new Error(`${item.companyKey}: company CAS changed no row`);
+}
 
+function updatePlacement(
+  db: DatabaseSync,
+  placement: PlacementRow,
+  item: RecordInput,
+  evidence: string,
+  updatedAt: number,
+): void {
+  const updated = db
+    .prepare(
+      `UPDATE company_placement
+            SET company_key = ?, type = 'ats', slug = ?, url = ?, source_id = ?, evidence = ?, discovered_by = ?, priority = ?, updated_at = ?
+          WHERE placement_id = ? AND company_key IS ? AND type = ? AND provider = ?
+            AND lower(slug) = lower(?) AND source_id IS ? AND updated_at = ?
+            AND url IS ? AND priority = ? AND discovered_by = ?`,
+    )
+    .run(
+      item.companyKey,
+      item.ats.slug,
+      item.ats.boardUrl,
+      item.ats.sourceId,
+      evidence,
+      placement.type === 'ats_candidate' ? 'verified_repository_source' : placement.discoveredBy,
+      placement.type === 'ats_candidate' ? 2 : placement.priority,
+      updatedAt,
+      placement.placementId,
+      placement.companyKey,
+      placement.type,
+      item.ats.provider,
+      item.ats.slug,
+      placement.sourceId,
+      placement.updatedAt,
+      placement.url,
+      placement.priority,
+      placement.discoveredBy,
+    );
+  if (Number(updated.changes) !== 1)
+    throw new Error(`${item.ats.sourceId}: placement CAS changed no row`);
+}
+
+function insertPlacement(
+  db: DatabaseSync,
+  item: RecordInput,
+  evidence: string,
+  updatedAt: number,
+): void {
+  const placementId = `ats:${item.ats.provider}:${item.ats.slug.toLowerCase()}`;
+  db.prepare(
+    `INSERT INTO company_placement
+         (placement_id, company_key, type, provider, slug, url, priority, source_id, discovered_by, evidence, updated_at)
+       VALUES (?, ?, 'ats', ?, ?, ?, 2, ?, 'verified_repository_source', ?, ?)`,
+  ).run(
+    placementId,
+    item.companyKey,
+    item.ats.provider,
+    item.ats.slug,
+    item.ats.boardUrl,
+    item.ats.sourceId,
+    evidence,
+    updatedAt,
+  );
+}
+
+function writePlacement(
+  db: DatabaseSync,
+  placement: PlacementRow | null,
+  item: RecordInput,
+  now: string,
+): void {
   const evidence = JSON.stringify({
     ...jsonObject(placement?.evidence ?? null, item.ats.sourceId),
     verifiedImport: verifiedImport(item),
   });
   const updatedAt = Date.parse(now);
   if (!Number.isSafeInteger(updatedAt)) throw new Error('now is outside the safe integer range');
-  if (placement) {
-    const updated = db
-      .prepare(
-        `UPDATE company_placement
-            SET company_key = ?, type = 'ats', slug = ?, url = ?, source_id = ?, evidence = ?, discovered_by = ?, priority = ?, updated_at = ?
-          WHERE placement_id = ? AND company_key IS ? AND type = ? AND provider = ?
-            AND lower(slug) = lower(?) AND source_id IS ? AND updated_at = ?
-            AND url IS ? AND priority = ? AND discovered_by = ?`,
-      )
-      .run(
-        item.companyKey,
-        item.ats.slug,
-        item.ats.boardUrl,
-        item.ats.sourceId,
-        evidence,
-        placement.type === 'ats_candidate' ? 'verified_repository_source' : placement.discoveredBy,
-        placement.type === 'ats_candidate' ? 2 : placement.priority,
-        updatedAt,
-        placement.placementId,
-        placement.companyKey,
-        placement.type,
-        item.ats.provider,
-        item.ats.slug,
-        placement.sourceId,
-        placement.updatedAt,
-        placement.url,
-        placement.priority,
-        placement.discoveredBy,
-      );
-    if (Number(updated.changes) !== 1)
-      throw new Error(`${item.ats.sourceId}: placement CAS changed no row`);
-  } else {
-    const placementId = `ats:${item.ats.provider}:${item.ats.slug.toLowerCase()}`;
-    db.prepare(
-      `INSERT INTO company_placement
-         (placement_id, company_key, type, provider, slug, url, priority, source_id, discovered_by, evidence, updated_at)
-       VALUES (?, ?, 'ats', ?, ?, ?, 2, ?, 'verified_repository_source', ?, ?)`,
-    ).run(
-      placementId,
-      item.companyKey,
-      item.ats.provider,
-      item.ats.slug,
-      item.ats.boardUrl,
-      item.ats.sourceId,
-      evidence,
-      updatedAt,
-    );
-  }
+  if (placement) updatePlacement(db, placement, item, evidence, updatedAt);
+  else insertPlacement(db, item, evidence, updatedAt);
+}
 
+function requestSync(db: DatabaseSync, item: RecordInput, now: string): void {
   db.prepare(
     `INSERT INTO vacancy_source_state
        (source_id, items_found_total, items_active_total, sync_requested_at)
@@ -545,7 +606,10 @@ function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boole
          OR vacancy_source_state.sync_requested_at < excluded.sync_requested_at
          THEN excluded.sync_requested_at ELSE vacancy_source_state.sync_requested_at END`,
   ).run(item.ats.sourceId, now);
+}
 
+function verifyActivation(db: DatabaseSync, item: RecordInput, plan: ActivationPlan, now: string) {
+  const { primaryProvider, primarySlug, nextWebsiteUrl, nextCareersUrl } = plan;
   const after = db.prepare(READ_COMPANY).get(item.companyKey) as DirectoryRow | undefined;
   const afterPlacement = db.prepare(READ_PLACEMENTS).get(item.ats.provider, item.ats.slug) as
     PlacementRow | undefined;
@@ -578,7 +642,19 @@ function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boole
     throw new Error(`${item.ats.sourceId}: verification evidence after-check failed`);
   if (!requested || requested.requestedAt !== now)
     throw new Error(`${item.ats.sourceId}: sync request after-check failed`);
+  return { after, afterPlacement };
+}
 
+function applyOne(db: DatabaseSync, item: RecordInput, now: string, apply: boolean) {
+  const company = readCompany(db, item);
+  const placement = readPlacement(db, item);
+  const plan = planActivation(company, item);
+  if (!apply) return previewActivation(company, placement, item, plan, now);
+  updateCompany(db, company, item, plan, now);
+  writePlacement(db, placement, item, now);
+  requestSync(db, item, now);
+  const { after, afterPlacement } = verifyActivation(db, item, plan, now);
+  const { nextCompanyStatus } = plan;
   return {
     companyKey: item.companyKey,
     sourceId: item.ats.sourceId,

@@ -57,16 +57,22 @@ function parseCompanyEvidence(raw: string | null | undefined): Record<string, un
   }
 }
 
+/**
+ * Gem, Rippling, Avature and MokaHR are read through public endpoints, where an
+ * answering board proves it exists but not whose it is: they need an importer
+ * record or a first-party career-page link. Providers already polled in
+ * production keep their sources, or tens of thousands of boards would go silent.
+ */
 function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: string): boolean {
-  const evidence = parseCompanyEvidence(company.evidence);
-  const ats = evidence.ats;
-  const atsEvidence =
-    ats && typeof ats === 'object' && !Array.isArray(ats)
-      ? (ats as Record<string, unknown>)
-      : undefined;
-  if (atsEvidence?.confirmed === false) return false;
+  if (!EXTERNAL_EVIDENCE_PROVIDERS.has(provider)) return true;
   if (provider === 'avature' && !avatureBoardParts(board)) return false;
   if (provider === 'mokahr' && !mokahrBoardParts(board)) return false;
+  const evidence = parseCompanyEvidence(company.evidence);
+  const ats =
+    evidence.ats && typeof evidence.ats === 'object' && !Array.isArray(evidence.ats)
+      ? (evidence.ats as Record<string, unknown>)
+      : undefined;
+  if (ats?.confirmed === false) return false;
   const expectedSourceId = atsBoardSourceId(provider as AtsProvider, board);
   const verified = evidence.verifiedAtsSources;
   const exactVerifiedImport =
@@ -81,24 +87,14 @@ function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: s
       );
     });
   if (exactVerifiedImport) return true;
-
-  const atsValue = typeof atsEvidence?.value === 'string' ? atsEvidence.value : '';
-  const atsHow = typeof atsEvidence?.how === 'string' ? atsEvidence.how : '';
-  if (/freehire/i.test(atsHow)) return false;
-  const exactCompanyPageLink =
-    atsEvidence?.confirmed === true &&
-    atsValue.toLowerCase() === `${provider}:${board}`.toLowerCase() &&
-    /link on company pages/i.test(atsHow);
-  if (exactCompanyPageLink) return true;
-
-  // These providers are newly supported through public endpoints. A board
-  // response alone proves that the board exists, not that it belongs to this
-  // company; they need an importer record or a first-party career-page link.
-  if (EXTERNAL_EVIDENCE_PROVIDERS.has(provider)) return false;
-
-  // Keep old manually curated sources with no weak claim intact. Any explicit
-  // positive claim from an automated discovery path must carry owner evidence.
-  return !atsEvidence || atsEvidence.confirmed !== true;
+  const value = typeof ats?.value === 'string' ? ats.value : '';
+  const how = typeof ats?.how === 'string' ? ats.how : '';
+  return (
+    ats?.confirmed === true &&
+    value.toLowerCase() === `${provider}:${board}`.toLowerCase() &&
+    !/freehire/i.test(how) &&
+    /link on company pages/i.test(how)
+  );
 }
 
 /** Регистрируемый хост без www; пустая строка, если адрес не читается. */

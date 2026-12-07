@@ -19,6 +19,15 @@ export function admittedPlacementBoards(nowMs: number): number {
   return days < 0 ? 0 : (days + 1) * PLACEMENT_BOARDS_PER_DAY;
 }
 
+/** Already polled in production before verifiedImport existed; the old admission rule stays. */
+const LEGACY_PROVIDERS: ReadonlySet<string> = new Set(['paylocity', 'join']);
+const LEGACY_PLACEMENTS = `SELECT p.company_key,
+    COALESCE(d.company_name, p.company_key) AS company_name, d.evidence AS company_evidence,
+    p.provider, p.slug
+  FROM company_placement p LEFT JOIN company_directory d ON d.company_key = p.company_key
+  WHERE p.type = 'ats' AND p.provider = ? AND p.slug IS NOT NULL AND p.slug != ''
+  ORDER BY p.placement_id LIMIT ?`;
+
 interface PlacementRow {
   company_key: string;
   company_name: string;
@@ -37,7 +46,7 @@ export function readRolloutPlacementBoards(
     .get();
   const limit = admittedPlacementBoards(nowMs);
   if (!table || limit === 0) return [];
-  const read = database.prepare(
+  const readVerified = database.prepare(
     `SELECT p.company_key, d.company_name, d.evidence AS company_evidence, p.provider, p.slug
        FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
       WHERE d.status = 'active' AND length(trim(d.company_name)) > 0
@@ -49,8 +58,10 @@ export function readRolloutPlacementBoards(
         AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.slug') END = p.slug
       ORDER BY p.placement_id LIMIT ?`,
   );
-  return PLACEMENT_ROLLOUT_PROVIDERS.flatMap((provider) =>
-    (read.all(provider, limit) as unknown as PlacementRow[]).map((row) => ({
+  const readLegacy = database.prepare(LEGACY_PLACEMENTS);
+  return PLACEMENT_ROLLOUT_PROVIDERS.flatMap((provider) => {
+    const read = LEGACY_PROVIDERS.has(provider) ? readLegacy : readVerified;
+    return (read.all(provider, limit) as unknown as PlacementRow[]).map((row) => ({
       companyKey: row.company_key,
       companyName: row.company_name,
       evidence: row.company_evidence,
@@ -59,6 +70,6 @@ export function readRolloutPlacementBoards(
       linkedinOrgId: null,
       atsProvider: row.provider,
       atsSlug: row.slug,
-    })),
-  );
+    }));
+  });
 }

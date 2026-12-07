@@ -9,6 +9,7 @@ interface RequestQueueState {
 
 const JITTER_MIN_MS = 100;
 const JITTER_MAX_MS = 300;
+const MAX_COOLDOWN_WAIT_MS = 60_000;
 const requests = new Map<AtsProvider, RequestQueueState>();
 
 function stateFor(provider: AtsProvider): RequestQueueState {
@@ -45,6 +46,11 @@ export async function withAtsRequest<T>(
   try {
     const gapMs = atsBoardContract(provider).minRequestIntervalMs ?? 0;
     const nowMs = now();
+    if (state.pausedUntil - nowMs > MAX_COOLDOWN_WAIT_MS) {
+      throw Object.assign(new Error(`${provider}: rate limited, cooling down`), {
+        statusCode: 429,
+      });
+    }
     const waitMs = Math.max(state.lastStartedAt + gapMs - nowMs, state.pausedUntil - nowMs, 0);
     const jitterMs =
       gapMs > 0 || state.pausedUntil > nowMs ? randomInt(JITTER_MIN_MS, JITTER_MAX_MS + 1) : 0;
