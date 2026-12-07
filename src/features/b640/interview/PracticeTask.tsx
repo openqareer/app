@@ -104,7 +104,7 @@ export function PracticeTask(props: {
 }) {
   const { task } = props;
   const quota = quotaLine(props.quota);
-  // 390 (макет g24t): время на ответ — надзаголовок карточки.
+  // 390 (макет g24t): время на ответ — надзаголовок; компания и роль — в шапке контекста.
   const narrow = useNarrowScreen();
   return (
     <section className="lead" aria-labelledby="sa-title">
@@ -112,7 +112,7 @@ export function PracticeTask(props: {
       <h2 className="lead-title is-long" id="sa-title">
         {task.title}
       </h2>
-      <p className="lead-sub">{props.subtitle}</p>
+      {narrow ? null : <p className="lead-sub">{props.subtitle}</p>}
       <Requirements task={task} withTime={!narrow} />
       {props.running ? null : (
         <HowToAnswer mode={props.mode} voice={props.voice} onMode={props.onMode} />

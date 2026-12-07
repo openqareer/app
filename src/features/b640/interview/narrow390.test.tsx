@@ -7,6 +7,7 @@ import { VoicesBlock } from './UploadVoices';
 import type { DebriefData } from './data/debriefApi';
 import { WhenForm } from './WhenForm';
 import { PracticeTask } from './PracticeTask';
+import { QuestionHead } from './MockQuestion';
 
 const narrow = vi.hoisted(() => ({ value: true }));
 vi.mock('../career/useNarrowScreen', () => ({ useNarrowScreen: () => narrow.value }));
@@ -109,5 +110,80 @@ describe('«Интервью» на 390', () => {
     );
     expect(view.container.querySelector('section > :first-child')?.className).toBe('sd-time');
     expect(view.container.querySelectorAll('.sd-time')).toHaveLength(1);
+  });
+});
+
+describe('«Интервью» на 390: расхождения состояний', () => {
+  const questionHead = () =>
+    mount(
+      <QuestionHead
+        company="Арка Холдинг"
+        index={1}
+        total={6}
+        prompt="Как вы вели проекты"
+      />,
+    );
+
+  it('пробное: над вопросом только «Вопрос N из M», без значка', () => {
+    view = questionHead();
+    const eyebrow = view.container.querySelector('.eyebrow')!;
+    expect(eyebrow.textContent).toBe('Вопрос 2 из 6');
+    expect(eyebrow.querySelector('svg')).toBeNull();
+  });
+
+  it('пробное на широком экране прежнее: значок и компания', () => {
+    narrow.value = false;
+    view = questionHead();
+    const eyebrow = view.container.querySelector('.eyebrow')!;
+    expect(eyebrow.textContent).toBe('Пробное интервью · Арка Холдинг · вопрос 2 из 6');
+    expect(eyebrow.querySelector('svg')).not.toBeNull();
+  });
+
+  const task = () =>
+    mount(
+      <PracticeTask
+        task={{ title: 'Задача', points: ['Пункт'], timeLimitMinutes: 45 } as never}
+        subtitle="Арка Холдинг, Руководитель · интервью 12 ноября"
+        mode="text"
+        voice={false}
+        quota={null}
+        busy={false}
+        running={false}
+        action={null}
+        onMode={() => undefined}
+        onStart={() => undefined}
+      />,
+    );
+
+  it('тренировка: строки «компания, роль · интервью» нет — она в шапке контекста', () => {
+    view = task();
+    expect(view.container.querySelector('.lead-sub')).toBeNull();
+  });
+
+  it('тренировка на широком экране: строка на месте', () => {
+    narrow.value = false;
+    view = task();
+    expect(view.container.querySelector('.lead-sub')?.textContent).toContain('Арка Холдинг');
+  });
+
+  const facts = () =>
+    mount(<Agreements responseId="r1" items={[{ atMs: 9000, text: 'Созвон' } as never]} />);
+
+  it('договорённости: «Верно, в отклик» без значков, время под строкой остаётся ссылкой', () => {
+    view = facts();
+    const fact = view.container.querySelector('.ir-fact')!;
+    expect(fact.querySelector('button')?.textContent).toBe('Верно, в отклик');
+    expect(fact.querySelectorAll('svg')).toHaveLength(0);
+    expect(fact.querySelector('.row-title')?.textContent).toBe('Созвон');
+    expect(fact.querySelector('.row-title + a.ir-ts')?.getAttribute('href')).toBe('#t-9');
+  });
+
+  it('договорённости на широком экране прежние', () => {
+    narrow.value = false;
+    view = facts();
+    const fact = view.container.querySelector('.ir-fact')!;
+    expect(fact.querySelector('button')?.textContent).toBe('Верно — в отклик');
+    expect(fact.querySelectorAll('svg')).toHaveLength(2);
+    expect(fact.querySelector('.row-title a.ir-ts')).not.toBeNull();
   });
 });

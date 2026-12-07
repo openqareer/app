@@ -14,6 +14,20 @@ function FactText(props: {
   readonly atMs: number;
   readonly onChange: (text: string) => void;
 }) {
+  const narrow = useNarrowScreen();
+  const time = (
+    <a className="ir-ts" href={`#t-${Math.floor(props.atMs / 1000)}`}>
+      {clock(props.atMs)}
+    </a>
+  );
+  if (!props.editing && narrow) {
+    return (
+      <>
+        <div className="row-title">{props.text}</div>
+        {time}
+      </>
+    );
+  }
   return props.editing ? (
     <div className="field">
       <label htmlFor={`fact-${props.atMs}`}>Договорённость</label>
@@ -25,10 +39,7 @@ function FactText(props: {
     </div>
   ) : (
     <div className="row-title">
-      {props.text} ·{' '}
-      <a className="ir-ts" href={`#t-${Math.floor(props.atMs / 1000)}`}>
-        {clock(props.atMs)}
-      </a>
+      {props.text} · {time}
     </div>
   );
 }
@@ -36,6 +47,7 @@ function FactText(props: {
 function Fact(props: { readonly responseId: string; readonly item: DebriefAgreement }) {
   const [text, setText] = useState(props.item.text);
   const [state, setState] = useState<FactState>('idle');
+  const narrow = useNarrowScreen();
   async function accept() {
     setState('saving');
     try {
@@ -58,12 +70,12 @@ function Fact(props: { readonly responseId: string; readonly item: DebriefAgreem
       ) : (
         <div className="actions">
           <Button disabled={state === 'saving' || !text.trim()} onClick={() => void accept()}>
-            <Icon name="check" />
-            Верно — в отклик
+            {narrow ? null : <Icon name="check" />}
+            {narrow ? 'Верно, в отклик' : 'Верно — в отклик'}
           </Button>
           {state === 'editing' ? null : (
             <button className="row-act" type="button" onClick={() => setState('editing')}>
-              <Icon name="edit" />
+              {narrow ? null : <Icon name="edit" />}
               Поправить
             </button>
           )}

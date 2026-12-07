@@ -95,5 +95,26 @@
     div.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl input:checked + span {
       border: var(--career-border-width) solid var(--career-line-strong);
     }
+    /* Тренировка (g24t): обычные точки списка, без зелёных кружков. */
+    div.b640 .page[data-b640-section='interview'] .sd-task .sd-reqs {
+      display: block;
+      padding-inline-start: var(--career-space-5);
+      list-style: disc;
+    }
+    div.b640 .page[data-b640-section='interview'] .sd-task .sd-reqs li {
+      display: list-item;
+    }
+    div.b640 .page[data-b640-section='interview'] .sd-task .sd-reqs li::before {
+      content: none;
+    }
+    /* Договорённости (g24r): время строкой под текстом, цель касания 44 px сохранена. */
+    div.b640 .page[data-b640-section='interview'] .ir-fact > .ir-ts {
+      justify-self: start;
+      justify-content: flex-start;
+      margin-block: calc(-1 * var(--career-space-2));
+      padding-inline: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
   }
 }

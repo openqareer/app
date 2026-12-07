@@ -85,7 +85,7 @@ test.describe('B659: «Пробное интервью» (I2)', () => {
     page,
   }) => {
     const mock = await open(page);
-    await expect(page.getByText('Пробное интервью · Арка Холдинг · вопрос 1 из 2')).toBeVisible();
+    await expect(page.getByText(/^(Пробное интервью · Арка Холдинг · в|В)опрос 1 из 2$/)).toBeVisible();
     await expect(
       page.getByRole('heading', { name: '«Расскажите о самом тяжёлом релизе»' }),
     ).toBeVisible();
@@ -172,7 +172,7 @@ test.describe('B659: «Пробное интервью» (I2)', () => {
     const mock = await open(page, { otherSession: true });
     await expect(page.getByText('Не закончено пробное интервью «Head of Platform».')).toBeVisible();
     await page.getByRole('button', { name: 'Закончить его и начать это' }).click();
-    await expect(page.getByText('Пробное интервью · Арка Холдинг · вопрос 1 из 2')).toBeVisible();
+    await expect(page.getByText(/^(Пробное интервью · Арка Холдинг · в|В)опрос 1 из 2$/)).toBeVisible();
     expect(mock.calls).toEqual(['finish s-old', 'start']);
   });
 });

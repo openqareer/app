@@ -135,19 +135,24 @@ function Actions(props: {
   );
 }
 
-function QuestionHead({ response, session, question }: QuestionProps) {
+/** 390 (макет g24m): только номер вопроса — компания и роль уже в шапке контекста. */
+export function QuestionHead(props: {
+  readonly company: string | null | undefined;
+  readonly index: number;
+  readonly total: number;
+  readonly prompt: string;
+}) {
+  const narrow = useNarrowScreen();
   return (
     <>
       <div className="eyebrow">
-        <Icon name="play" />
-        {mockEyebrow(
-          response.vacancy?.company,
-          session.currentQuestionIndex,
-          session.questions.length,
-        )}
+        {narrow ? null : <Icon name="play" />}
+        {narrow
+          ? `Вопрос ${props.index + 1} из ${props.total}`
+          : mockEyebrow(props.company, props.index, props.total)}
       </div>
       <h2 className="mod-title" id="mi-title">
-        «{question.prompt}»
+        «{props.prompt}»
       </h2>
     </>
   );
@@ -171,7 +176,12 @@ export function MockQuestion(props: QuestionProps) {
   }
   return (
     <section className="lead mi-lead" aria-labelledby="mi-title">
-      <QuestionHead {...props} />
+      <QuestionHead
+        company={props.response.vacancy?.company}
+        index={session.currentQuestionIndex}
+        total={session.questions.length}
+        prompt={question.prompt}
+      />
       <MockAnswerField
         text={text}
         readOnly={answered}

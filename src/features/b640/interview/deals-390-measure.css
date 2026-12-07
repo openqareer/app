@@ -79,8 +79,7 @@
     div.b640 .page[data-b640-section='interview'] .iv-answer .rows .row {
       gap: var(--career-space-2) var(--career-space-4);
     }
-    div.b640 .page[data-b640-section='interview'] .iv-answer > .vt-opt,
-    div.b640 .page[data-b640-section='interview'] .iv-answer .rows .row:last-child .vt-opt {
+    div.b640 .page[data-b640-section='interview'] .iv-answer .vt-opt {
       column-gap: var(--career-space-3);
       padding-inline: var(--career-space-1);
     }
@@ -192,9 +191,6 @@
     }
     div.b640 .page[data-b640-section='interview'] .iv-steps li:not(.is-now) .num {
       font-weight: 600;
-    }
-    div.b640 .page[data-b640-section='interview'] :is(.field, .pf-f) label .dim {
-      margin-inline-start: var(--career-space-1);
     }
     div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers'])
       .re-line:not(.is-ok, .is-err, :is(.lead, .mod) *):has(> :is(.btn, .row-act)) {
