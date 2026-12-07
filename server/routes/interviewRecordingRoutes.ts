@@ -192,10 +192,6 @@ const handleDelete: Handler = async (deps, request, reply) => {
   const owned = repository.getOwned(candidate.id, id);
   if (!owned) return notFound(reply, request);
   repository.deleteRecording(id);
-  // Отзыв относится к разбору интервью: уходит вместе с его последней записью.
-  if (owned.interviewId && !repository.latestForInterview(candidate.id, owned.interviewId)) {
-    repository.setEmployerFeedbackCipher(candidate.id, owned.interviewId, null);
-  }
   return { data: { recordingId: id, deleted: true }, meta: { requestId: request.id } };
 };
 

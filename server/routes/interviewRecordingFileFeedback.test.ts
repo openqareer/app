@@ -158,16 +158,16 @@ describe('B844: отзыв работодателя', () => {
     expect(t.sql('SELECT * FROM interview_employer_feedback')).toEqual([]);
   });
 
-  it('стирается с последней записью, с интервью и с аккаунтом', async () => {
+  it('переживает удаление записи и стирается вместе с интервью', async () => {
     const t = await setup();
     const count = () => t.sql('SELECT * FROM interview_employer_feedback').length;
     const rec = (await t.create({ source: 'upload', file: FILE })).json().data;
     await t.putFeedback(FEEDBACK);
     await t.send('DELETE', `/api/v1/candidate/recordings/${rec.recordingId}`);
-    expect(count()).toBe(0);
+    // Отзыв кандидат вписал сам: он не производное записи.
+    expect(count()).toBe(1);
     expect(t.sql('SELECT * FROM interview_recording_files')).toEqual([]);
 
-    await t.putFeedback(FEEDBACK);
     await t.send('DELETE', `${t.base}/interviews/${t.interview.id}`);
     expect(count()).toBe(0);
   });
