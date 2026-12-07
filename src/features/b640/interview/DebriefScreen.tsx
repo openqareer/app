@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import {
   voicesAwaitConfirmation,
@@ -17,12 +17,13 @@ import { DebriefNotes } from './DebriefNotes';
 import { DebriefQuestions, ShareLine } from './DebriefQuestions';
 import { DebriefSteps } from './DebriefSteps';
 import { EmployerFeedback } from './EmployerFeedback';
-import { analyzeDebrief, loadDebrief, type DebriefData } from './data/debriefApi';
+import { loadDebrief, type DebriefData } from './data/debriefApi';
 import { debriefLeadSub, durationText, measuresTip } from './model/debriefModel';
 import { formatInterviewWhen } from './model/prepModel';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { PrepSteps } from './PrepSteps';
 import { LoadingState } from './LoadingState';
+import { useAnalysis } from './useAnalysis';
 
 const POLL_MS = 10_000;
 
@@ -67,33 +68,6 @@ function LeadSub(props: { readonly data: DebriefData; readonly debrief: Intervie
 }
 
 /** Модель зовётся один раз, когда расшифровка готова, а разбора ещё нет. */
-function useAnalysis(data: DebriefData | null, replace: (next: DebriefData) => void) {
-  const [busy, setBusy] = useState(false);
-  const asked = useRef(false);
-  const run = useCallback(async () => {
-    if (!data) return;
-    setBusy(true);
-    try {
-      replace({ ...data, debrief: await analyzeDebrief(data.response.id) });
-    } catch {
-      if (data.debrief)
-        replace({ ...data, debrief: { ...data.debrief, analysis: { status: 'failed' } } });
-    } finally {
-      setBusy(false);
-    }
-  }, [data, replace]);
-  const needed =
-    data?.debrief?.recording?.status === 'ready' &&
-    data.debrief.analysis.status === 'none' &&
-    !voicesAwaitConfirmation(data.debrief.voices);
-  useEffect(() => {
-    if (!needed || asked.current) return;
-    asked.current = true;
-    void run();
-  }, [needed, run]);
-  return { busy, run };
-}
-
 /** Путь к записи — в ряду способов ниже («Загрузить запись» / «Записать в приложении»). */
 function NoRecording({ responseId }: { readonly responseId: string }) {
   const narrow = useNarrowScreen();

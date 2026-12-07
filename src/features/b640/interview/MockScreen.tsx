@@ -70,13 +70,14 @@ function Body(props: {
   readonly reload: () => void;
 }) {
   const { load } = props;
+  const narrow = useNarrowScreen();
   if (load.kind === 'none' || load.kind === 'paywall') return <Unavailable kind={load.kind} />;
   if (load.kind === 'other') return <OtherSession session={load.session} onDone={props.reload} />;
   const question = load.session.currentQuestion;
   if (!question) {
     return (
       <StatusLine
-        state="wait"
+        state={narrow ? 'wait' : 'ok'}
         text="Пробное интервью закончено."
         action={
           <Link className="row-act" to={buildNodePath('i01', { responseId: load.response.id })}>
