@@ -48,7 +48,7 @@ describe('/about', () => {
       'Попробуйте без регистрации',
       'Частые вопросы о сервисе',
       'Контакты и документы',
-      'Выберите роль. Остальное подготовим мы',
+      'Начните с роли, которую хотите получить',
     ];
     const positions = headings.map((heading) => about.indexOf(`<h2>${heading}</h2>`));
     expect(positions.every((position) => position > 0)).toBe(true);

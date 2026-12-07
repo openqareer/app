@@ -222,7 +222,7 @@ export const ABOUT_FAQ_ITEMS: readonly AboutFaqItem[] = [
 ];
 
 export const ABOUT_END = {
-  title: 'Выберите роль. Остальное подготовим мы',
+  title: 'Начните с роли, которую хотите получить',
   text: 'Загрузите резюме или расскажите о себе. Первый результат бесплатно.',
 } as const;
 
