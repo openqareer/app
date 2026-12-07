@@ -16,7 +16,9 @@
       color: inherit;
     }
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.is-err > .ico {
-      margin-block-start: 2px;
+      inline-size: 20px;
+      block-size: 20px;
+      margin: 0;
       color: var(--career-danger);
     }
 
@@ -34,6 +36,7 @@
       box-shadow: none;
     }
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state > .btn.btn,
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state > .va-popwrap > .btn.btn,
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line > :is(.btn, .res-act),
     .b640 .pf-dialog.hh-ask .pf-df > .btn.btn {
       flex: none;
@@ -58,6 +61,7 @@
       margin-block-end: var(--career-space-1);
     }
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state > .btn.btn:not(:first-child),
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state > .va-popwrap > .btn.btn,
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state.ap-state.is-link > .btn.btn,
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line:has(> .btn + .btn) > .btn:first-of-type,
     .b640 .pf-dialog.hh-ask .pf-df > .btn.btn:not(.is-primary) {
@@ -72,7 +76,12 @@
       justify-self: start;
       margin-block-start: var(--career-space-2);
     }
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .actions.ap-state > .btn > .ico {
+      inline-size: 20px;
+      block-size: 20px;
+    }
     /* В макете у этих кнопок значков нет. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .ap-code-form .actions.ap-state > .btn > .ico,
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line > .btn > .ico,
     .b640 .pf-dialog.hh-ask .pf-df > .btn > .ico {
       display: none;
@@ -92,6 +101,9 @@
       color: var(--career-warning);
     }
     .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .re-line.re-line.ap-stale > .ico {
+      inline-size: 16px;
+      block-size: 16px;
+      margin-block-start: 2px;
       color: var(--career-warning);
     }
 
@@ -117,6 +129,9 @@
       font-size: var(--career-text-sm);
       font-weight: 700;
       line-height: 1.5;
+    }
+    .b640 .pf-dialog.hh-ask .pf-db {
+      padding-block-end: 0;
     }
     .b640 .pf-dialog.hh-ask .pf-db p {
       color: var(--career-text-dim);
@@ -192,6 +207,36 @@
       line-height: 1.5;
       color: var(--career-text);
     }
+    .b640 .ap-entry b > .ico {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+    .b640 .ap-entry b:has(> .ico) {
+      padding-block: 2px;
+    }
+    /* Действие записи — через 4 px под текстом. */
+    .b640 :is(.ap-sheet, .page[data-b640-section='apply']) .ap-entry + .actions.ap-state.ap-state {
+      margin-block: calc(-1 * var(--career-space-4)) var(--career-space-2);
+    }
+    /* Правки для hh.ru: жирная строка и пояснение сразу под ней. */
+    .b640 .lead[aria-labelledby='hh2-title']:has(> .ap-note-line) > .lead-title {
+      max-inline-size: none;
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .b640 .lead[aria-labelledby='hh2-title'] > .lead-title + .ap-note-line {
+      margin-block-start: calc(-1 * var(--career-space-3));
+    }
+    /* Анкета в чате hh.ru: заголовок и пояснение одним блоком. */
+    .b640 .lead[aria-labelledby='tt-title']:has(> .ap-note-line) > .lead-title {
+      font-size: var(--career-text-sm);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .b640 .lead[aria-labelledby='tt-title'] > .lead-title + .ap-note-line {
+      margin-block-start: calc(-1 * var(--career-space-4));
+    }
     .b640 .ap-note-line {
       margin: 0;
       font-size: var(--career-text-xs);
@@ -213,10 +258,11 @@
     }
     .b640 .ap-waiting > .btn.btn {
       min-block-size: var(--career-target-min);
-      padding-inline: var(--career-space-2);
+      padding: 0 var(--career-space-2);
       border-color: transparent;
       background: none;
       font-size: var(--career-text-sm);
+      line-height: 1.2;
       color: var(--career-accent);
     }
 
@@ -237,7 +283,7 @@
     }
     .b640 .ap-loading i {
       block-size: 12px;
-      border-radius: var(--career-radius-pill);
+      border-radius: calc(var(--career-radius-ctl) / 2);
       background: var(--career-surface);
     }
     .b640 .ap-loading i:nth-child(2) {
@@ -281,9 +327,16 @@
     }
     .b640 .ap-picks li > .btn.btn {
       min-block-size: var(--career-target-min);
+      padding: 0 var(--career-space-2);
       border-color: transparent;
       background: none;
       font-size: var(--career-text-sm);
+      line-height: 1.2;
+      color: var(--career-accent);
+    }
+    .b640 .ap-picks li > .tag.ok {
+      padding: var(--career-space-1) var(--career-space-3);
+      background: var(--career-accent-soft);
       color: var(--career-accent);
     }
     .b640 .ap-picks .hh2-opt {
@@ -375,7 +428,17 @@
 
     /* «Отправлять из приложения» — под кнопками отправки. */
     .b640 .ap-sheet .actions.ap-from-app {
-      margin-block-start: 0;
+      margin-block-start: calc(-1 * var(--career-space-4));
+    }
+    .b640 .ap-sheet .actions.ap-from-app > .row-act {
+      margin: 0 0 0 calc(-1 * var(--career-space-3));
+      padding: 0 var(--career-space-2);
+      border: var(--career-border-width) solid transparent;
+      border-radius: var(--career-radius-ctl);
+      line-height: 1.2;
+    }
+    .b640 .ap-sheet .actions.ap-from-app > .row-act > .ico {
+      display: none;
     }
   }
 }
