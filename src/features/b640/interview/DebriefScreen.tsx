@@ -16,6 +16,7 @@ import { DebriefWays } from './DebriefWays';
 import { DebriefNotes } from './DebriefNotes';
 import { DebriefQuestions, ShareLine } from './DebriefQuestions';
 import { DebriefSteps } from './DebriefSteps';
+import { EmployerFeedback } from './EmployerFeedback';
 import { analyzeDebrief, loadDebrief, type DebriefData } from './data/debriefApi';
 import { debriefLeadSub, durationText, measuresTip } from './model/debriefModel';
 import { formatInterviewWhen } from './model/prepModel';
@@ -264,6 +265,11 @@ function DebriefBody({
       <LeadColumn data={data} debrief={debrief} analysis={analysis} />
       <div className="col">
         <Agreements responseId={response.id} items={findings?.agreements ?? []} />
+        <EmployerFeedback
+          responseId={response.id}
+          text={debrief.employerFeedback ?? null}
+          onSaved={(next) => replace({ ...data, debrief: next })}
+        />
         <NextPrep responseId={response.id} items={findings?.nextPrep ?? []} />
       </div>
     </>

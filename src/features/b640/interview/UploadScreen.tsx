@@ -1,4 +1,4 @@
-import { useCallback, useId, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useScreenChrome } from '../shell/ShellContext';
@@ -7,7 +7,9 @@ import { buildNodePath } from '../routes';
 import { loadDebrief, saveInterviewerName, splitVoices, type DebriefData } from './data/debriefApi';
 import { uploadErrorText, uploadInterviewFile } from './data/fileUpload';
 import { durationText, fileSize, transcriptPending } from './model/debriefModel';
+import { FilePick } from './FilePick';
 import { RecordSteps, SourceHead } from './RecordSteps';
+import { ReopenedFile } from './ReopenedFile';
 import { MeterFill } from './MeterFill';
 import { useVoicesStep, VoicesBlock } from './UploadVoices';
 
@@ -38,26 +40,6 @@ function useUpload(data: DebriefData, onSent: () => void) {
     }
   }
   return { file, phase, send };
-}
-
-function FilePick(props: {
-  readonly label: string;
-  readonly quiet?: boolean;
-  readonly onPick: (file: File) => void;
-}) {
-  const id = useId();
-  function change(event: ChangeEvent<HTMLInputElement>) {
-    const picked = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (picked) props.onPick(picked);
-  }
-  return (
-    <label className={props.quiet ? 'row-act' : 'btn is-primary'} htmlFor={id}>
-      {props.quiet ? null : <Icon name="upload" />}
-      {props.label}
-      <input id={id} className="vh" type="file" accept="audio/*,video/mp4" onChange={change} />
-    </label>
-  );
 }
 
 function FileRow(props: {
@@ -194,17 +176,6 @@ function leadTitle(
   return hasFile ? 'Запись загружена' : 'Загрузите запись интервью';
 }
 
-/** 390: экран открыли заново, пока идёт расшифровка. Хода в процентах сервер не отдаёт. */
-function ReopenedProgress(props: { readonly data: DebriefData; readonly on: boolean }) {
-  const narrow = useNarrowScreen();
-  if (!narrow || !props.on || !props.data.debrief?.recording) return null;
-  return (
-    <p className="ls-state" role="status">
-      <span>Расшифровываем</span>
-    </p>
-  );
-}
-
 function UploadLead(props: {
   readonly data: DebriefData;
   readonly upload: ReturnType<typeof useUpload>;
@@ -233,17 +204,17 @@ function UploadLead(props: {
           transcribing={props.transcribing}
           onPick={(file) => void upload.send(file)}
         />
+      ) : props.data.debrief?.recording ? (
+        <ReopenedFile
+          recording={props.data.debrief.recording}
+          transcribing={props.transcribing}
+          onPick={(file) => void upload.send(file)}
+        />
       ) : (
         <div className="actions">
-          {/* Файл уже на сервере (экран открыли заново): выбор другого — тихой ссылкой, как в макете. */}
-          <FilePick
-            label={props.data.debrief?.recording ? 'Другой файл' : 'Выбрать файл'}
-            quiet={Boolean(props.data.debrief?.recording)}
-            onPick={(file) => void upload.send(file)}
-          />
+          <FilePick label="Выбрать файл" onPick={(file) => void upload.send(file)} />
         </div>
       )}
-      <ReopenedProgress data={props.data} on={!upload.file && props.transcribing} />
       {upload.phase.kind === 'failed' ? <StatusLine state="err" text={upload.phase.error} /> : null}
       {sent ? (
         <div className="actions">

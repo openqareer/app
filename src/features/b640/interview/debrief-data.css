@@ -1,0 +1,11 @@
+/* Данные кандидата на разборе и загрузке: длинное имя файла и отзыв не распирают карточку. */
+@layer b640.sections {
+  .b640 .ir-file .row-title,
+  .b640 .iv-feedback p {
+    overflow-wrap: anywhere;
+  }
+  .b640 .iv-feedback p {
+    margin: 0;
+    white-space: pre-line;
+  }
+}
