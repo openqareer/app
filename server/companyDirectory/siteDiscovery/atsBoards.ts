@@ -2,8 +2,7 @@
  * B627: ATS boards of a company — found as links on its own pages, checked by
  * the provider's public API. A board counts only when the API lists jobs.
  */
-import { createDecipheriv } from 'node:crypto';
-import { ATS_PROVIDERS, atsBoardEndpoint, paceTalentclueRequest, type AtsProvider } from '../../vacancies/atsBoardAdapters';
+import { ATS_PROVIDERS, atsBoardEndpoint, type AtsProvider } from '../../vacancies/atsBoardAdapters';
 import { fetchWithStealthFallback } from '../../vacancies/jobspyAdapters';
 import { inploiCredentials, unflattenNuxtPayload } from '../../vacancies/freehire/atsFamilies';
 import { createFeedClient } from '../../vacancies/freehire/feedClient';
@@ -86,7 +85,7 @@ const LINK_PATTERNS: readonly (readonly [RegExp, DiscoveredProvider, string?])[]
   [/(join\.ventionteams\.com)/gi, 'vention'],
   [/jobs\.compleo\.app\/([a-z0-9][a-z0-9-]*)\/jobdetail\/[A-Za-z0-9]+/gi, 'compleo'],
   [/([a-z0-9.-]+\.[a-z]{2,})\/jobs\/rss/gi, 'earcu'],
-  [/(careers\.epam\.com)\/en\/vacancy\/[^\/?#\s]+/gi, 'epam'],
+  [/(careers\.epam\.com)\/en\/vacancy\/[^/?#\s]+/gi, 'epam'],
   [/([a-z0-9.-]+\.[a-z]{2,})\/job\/[0-9]+-[a-z0-9-]+/gi, 'wpyoast'],
   [/([a-z0-9-]+)\.inhroffice\.com/gi, 'hroffice'],
   [/jobs\.friend\.work\/([a-z0-9][a-z0-9_-]*)(?:\/[0-9]+|\/|[?#\s]|$)/gi, 'friendwork'],
@@ -103,16 +102,16 @@ const LINK_PATTERNS: readonly (readonly [RegExp, DiscoveredProvider, string?])[]
   [/((?:www|vr)\.mein-check-in\.de)\/([a-z0-9][a-z0-9_-]*)(?:\/position-[0-9]+|\/|[?#\s]|$)/gi, 'meincheckin'],
   [/([a-z0-9-]+)\.spark\.work\/(?:career\/job\/[0-9]+|career)(?:\/|[?#\s]|$)/gi, 'spark'],
   [/([a-z0-9-]+)\.hcshiring\.com/gi, 'hcshiring'],
-  [/([a-z0-9-]+)\.njoyn\.com\/([a-z0-9_-]+)\/xweb\/xweb\.asp\?[^\"'\\s]*?clid=([0-9]+)/gi, 'njoyn'],
-  [/jobpage\.cvwarehouse\.com\/\?[^\"'\\s]*?companyGuid=([a-f0-9-]{36})/gi, 'cvwarehouse'],
-  [/([a-z0-9.-]+\.brassring\.com)\/TGnewUI\/Search\/Home\/Home\?[^\"'\\s]*?partnerid=([0-9]+)[^\"'\\s]*?siteid=([0-9]+)/gi, 'brassring'],
-  [/(career\.luxoft\.com)\/jobs(?:\/[^\/?#\\s]*-[0-9]+)?/gi, 'luxoft'],
+  [/([a-z0-9-]+)\.njoyn\.com\/([a-z0-9_-]+)\/xweb\/xweb\.asp\?[^"'\\s]*?clid=([0-9]+)/gi, 'njoyn'],
+  [/jobpage\.cvwarehouse\.com\/\?[^"'\\s]*?companyGuid=([a-f0-9-]{36})/gi, 'cvwarehouse'],
+  [/([a-z0-9.-]+\.brassring\.com)\/TGnewUI\/Search\/Home\/Home\?[^"'\\s]*?partnerid=([0-9]+)[^"'\\s]*?siteid=([0-9]+)/gi, 'brassring'],
+  [/(career\.luxoft\.com)\/jobs(?:\/[^/?#\\s]*-[0-9]+)?/gi, 'luxoft'],
   [/([a-z0-9-]+)\.potok\.io\/open\/jobs\/(?:[0-9]+|\/|[?#\\s]|$)/gi, 'potok'],
   [/([a-z0-9.-]+\.[a-z]{2,})\/Vacancies\/[0-9]+\/Description\/[0-9]+/gi, 'umantis'],
-  [/Code\.ashx\?[^\"'\\s]*?cfg=([a-f0-9]{32})/gi, 'erecruiter'],
+  [/Code\.ashx\?[^"'\\s]*?cfg=([a-f0-9]{32})/gi, 'erecruiter'],
   [/(?:https?:\/\/|\/\/)((?:[a-z0-9-]+\.)*app\.loxo\.co)\/([a-z0-9][a-z0-9-]*)(?:\/job\/[A-Za-z0-9=_-]+|\/|[?#\s]|$)/gi, 'loxo'],
   [/app\.higherme\.com\/careers\/([a-f0-9]{13})/gi, 'higherme'],
-  [/([a-z0-9-]+)\.career\.velorahr\.com\/([^\/?#\s]+)-([1-9][0-9]{0,8})(?:[\/?#\s]|$)/gi, 'velorahr'],
+  [/([a-z0-9-]+)\.career\.velorahr\.com\/([^/?#\s]+)-([1-9][0-9]{0,8})(?:[/?#\s]|$)/gi, 'velorahr'],
   [/jobs\.talenthr\.io\/([a-z0-9][a-z0-9-]*)/gi, 'talenthr'],
   [/([a-z0-9-]+)\.careers-page\.com/gi, 'careerspage'],
   [/([a-z0-9-]+)\.hiringroom\.com/gi, 'hiringroom'],
@@ -127,9 +126,9 @@ const LINK_PATTERNS: readonly (readonly [RegExp, DiscoveredProvider, string?])[]
   [/([a-z0-9.-]+\.[a-z]{2,})\/search\?data=/gi, 'beesite'],
   [/([a-z0-9.-]+\.[a-z]{2,})\/careers\/\d+\/jobs\/\d+/gi, 'catsone'],
   [/([a-z0-9-]+\.catsone\.com)/gi, 'catsone'],
-  [/([a-z0-9.-]+\.[a-z]{2,}(?:\/[a-z]{2})?)\/jobs\/(?:detail\/)?[^\/"'?#\s]+-\d+/gi, 'odoo'],
+  [/([a-z0-9.-]+\.[a-z]{2,}(?:\/[a-z]{2})?)\/jobs\/(?:detail\/)?[^/"'?#\s]+-\d+/gi, 'odoo'],
   [/([a-z0-9-]+)\.concludis\.de/gi, 'concludis'],
-  [/([a-z0-9.-]+\.[a-z]{2,})\/jobs\/[^\/?#\s]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, 'clinch'],
+  [/([a-z0-9.-]+\.[a-z]{2,})\/jobs\/[^/?#\s]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, 'clinch'],
   [/([a-z0-9.-]+\.[a-z]{2,}(?:\/[a-z]{2}(?:-[a-z]{2})?)?)\/search-jobs(?:\/results)?/gi, 'talentbrew'],
   [/([a-z0-9-]+)\.enlizt\.me/gi, 'enlizt'],
   [/([a-z0-9-]+)\.likeit\.fi/gi, 'likeit'],
@@ -380,8 +379,6 @@ function boardApi(candidate: BoardCandidate): string {
       return 'https://' + encodeURIComponent(candidate.slug) + '.onlyfy.jobs/candidate/job/ajax_list?display_length=100&page=1';
     case 'talentclue':
       return 'https://api.talentclue.com/jswidget-ajax/jswidget/jobs/' + encodeURIComponent(candidate.slug) + '/eyJjZGVmIjpmYWxzZSwiY2xvc2VkSm9ic09mVGhlTGFzdE1vbnRocyI6IjEyIiwiY29udHJhY3QiOmZhbHNlLCJjb3VudHJpZXMiOm51bGwsImRlcGFydG1lbnQiOltdLCJpbmNsdWRlT25seUNsb3NlZEpvYnMiOmZhbHNlLCJpbmR1c3RyeSI6W10sImxhbmciOiJlcyIsIm9wIjoxLCJwb3NpdGlvbiI6W10sInByb3ZpbmNlcyI6W10sInNob3dBcmNoaXZlZEpvYnMiOmZhbHNlLCJzdWJzIjoiMSJ9';
-    case 'talentclue':
-      return 'https://api.talentclue.com/jswidget-ajax/jswidget/jobs/' + encodeURIComponent(candidate.slug) + '/eyJjZGVmIjpmYWxzZSwiY2xvc2VkSm9ic09mVGhlTGFzdE1vbnRocyI6IjEyIiwiY29udHJhY3QiOmZhbHNlLCJjb3VudHJpZXMiOm51bGwsImRlcGFydG1lbnQiOltdLCJpbmNsdWRlT25seUNsb3NlZEpvYnMiOmZhbHNlLCJpbmR1c3RyeSI6W10sImxhbmciOiJlcyIsIm9wIjoxLCJwb3NpdGlvbiI6W10sInByb3ZpbmNlcyI6W10sInNob3dBcmNoaXZlZEpvYnMiOmZhbHNlLCJzdWJzIjoiMSJ9';
     case 'talentstorm':
       return 'https://api.talentstorm.de/api/v1/joboffers/basic/' + encodeURIComponent(candidate.slug) + '?pagination=false';
     case 'viterbit':
@@ -439,8 +436,6 @@ function boardApi(candidate: BoardCandidate): string {
       return 'https://hub.spark.work/api/jobOpenings?pageNumber=1&pageSize=100';
     case 'erecruiter':
       return 'https://skk.erecruiter.pl/GetHtml.ashx?' + new URLSearchParams({ cfg: candidate.slug, grid: 'rows', pn: '1' }).toString();
-    case 'cvwarehouse':
-      return 'https://jobpage.cvwarehouse.com/?' + new URLSearchParams({ companyGuid: candidate.slug }).toString();
     case 'cvwarehouse':
       return 'https://jobpage.cvwarehouse.com/?' + new URLSearchParams({ companyGuid: candidate.slug }).toString();
     case 'idealtraits':
@@ -1025,14 +1020,6 @@ async function rexxBoardJobs(
   return jobs.size;
 }
 
-const MOKAHR_DISCOVERY_ROBOTS_DISALLOWED = new Set([
-  'lingjuninvest/46355',
-  'shopee/74378',
-  'tec-do/46639',
-]);
-
-
-
 const FEISHU_DISCOVERY_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 async function feishujobsBoardJobs(
@@ -1252,7 +1239,7 @@ export async function boardJobs(
       });
       if (pageResponse.status !== 200) return -1;
       let html = await pageResponse.text();
-      let host = new URL(pageResponse.url || `https://www.inploi.com/company/${encodeURIComponent(candidate.slug)}/search`).hostname;
+      const host = new URL(pageResponse.url || `https://www.inploi.com/company/${encodeURIComponent(candidate.slug)}/search`).hostname;
       let credentials = inploiCredentials(html);
       if (!credentials) {
         pageResponse = await fetchImpl(`https://${host}/search`, {
@@ -1764,7 +1751,7 @@ export async function boardJobs(
       });
       if (response.status !== 200) return -1;
       const body = await response.text();
-      return new Set([...body.matchAll(/\/job\/([a-z0-9]+)(?:[\/?#"' ]|$)/gi)].map((match) => match[1])).size;
+      return new Set([...body.matchAll(/\/job\/([a-z0-9]+)(?:[/?#"' ]|$)/gi)].map((match) => match[1])).size;
     } catch {
       return -1;
     }
@@ -2795,7 +2782,7 @@ export async function boardJobs(
       });
       if (response.status !== 200) return -1;
       const body = await response.text();
-      return new Set([...body.matchAll(/\/jobs\/([0-9a-fA-F-]{36})(?:[\/?#"' ]|$)/gi)].map((match) => match[1])).size;
+      return new Set([...body.matchAll(/\/jobs\/([0-9a-fA-F-]{36})(?:[/?#"' ]|$)/gi)].map((match) => match[1])).size;
     } catch {
       return -1;
     }
@@ -3106,7 +3093,7 @@ export async function boardJobs(
       if (response.status !== 200) return -1;
       const body = await response.text();
       if (!/<urlset(?:\s|>)/i.test(body)) return -1;
-      return new Set([...body.matchAll(/<loc[^>]*>[^<]*\/jobs\/([^\/<]+)<\/loc>/gi)].map((match) => match[1])).size;
+      return new Set([...body.matchAll(/<loc[^>]*>[^<]*\/jobs\/([^/<]+)<\/loc>/gi)].map((match) => match[1])).size;
     } catch {
       return -1;
     }
@@ -3167,7 +3154,7 @@ export async function boardJobs(
       });
       if (response.status !== 200) return -1;
       const body = await response.text();
-      const ids = new Set([...body.matchAll(/\/careers\/\d+\/jobs\/(\d+)(?:[\/?#"' ]|$)/gi)].map((match) => match[1]));
+      const ids = new Set([...body.matchAll(/\/careers\/\d+\/jobs\/(\d+)(?:[/?#"' ]|$)/gi)].map((match) => match[1]));
       if (ids.size > 0) return ids.size;
       return /catsone\.com|data-label=["']Location/i.test(body) ? 0 : -1;
     } catch {
@@ -3183,7 +3170,7 @@ export async function boardJobs(
       });
       if (response.status !== 200) return -1;
       const body = await response.text();
-      const ids = new Set([...body.matchAll(/\/(?:[a-z]{2}\/)?jobs\/(?:detail\/)?[^\/"'?#\s]+-(\d+)(?:[\/?#"' ]|$)/gi)].map((match) => match[1]));
+      const ids = new Set([...body.matchAll(/\/(?:[a-z]{2}\/)?jobs\/(?:detail\/)?[^/"'?#\s]+-(\d+)(?:[/?#"' ]|$)/gi)].map((match) => match[1]));
       if (ids.size > 0) return ids.size;
       return /itemtype=["']https?:\/\/schema\.org\/JobPosting/i.test(body) ? 0 : -1;
     } catch {
@@ -3218,7 +3205,7 @@ export async function boardJobs(
       });
       if (response.status !== 200) return -1;
       const body = await response.text();
-      return new Set([...body.matchAll(/\/vagas\/([^\/?#"' ]+)(?:[\/?#"' ]|$)/gi)].map((match) => match[1])).size;
+      return new Set([...body.matchAll(/\/vagas\/([^/?#"' ]+)(?:[/?#"' ]|$)/gi)].map((match) => match[1])).size;
     } catch {
       return -1;
     }

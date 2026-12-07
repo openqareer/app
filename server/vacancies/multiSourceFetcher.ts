@@ -3,11 +3,10 @@ import { parseRssJobFeed } from '../connectors/rssFeedParser';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
 import { normalizeJsonSource } from './jsonSourceAdapters';
-import { createDecipheriv } from 'node:crypto';
-import { MOKAHR_ROBOTS_DISALLOWED_BOARDS, parseAtsBoardSourceId, paceTalentclueRequest } from './atsBoardAdapters';
+import { parseAtsBoardSourceId, paceTalentclueRequest } from './atsBoardAdapters';
 import { atsBoardFeed, type AtsBoardEntry } from './freehire/atsFamilies';
 import { createFeedClient } from './freehire/feedClient';
-import { listSitemapHits, sitemapFeed, type SitemapBoard } from './freehire/sitemapJsonLdFeed';
+import { sitemapFeed, type SitemapBoard } from './freehire/sitemapJsonLdFeed';
 import { parseTelegramChannelHtml } from '../connectors/telegramChannelParser';
 import type { HhVacancySample } from '../connectors/hhVacancySearch';
 import type { VacancySample } from '../domain/vacancy';
@@ -621,7 +620,7 @@ function helixjobsTotal(html: string): number | undefined {
 
 async function fetchHelixjobsPage(
   rawUrl: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<string | null> {
   const url = new URL(rawUrl);
   if (
@@ -803,7 +802,7 @@ function rexxJobLinks(html: string, base: URL): AtsHtmlBoardLink[] {
 
 async function fetchRexxHtmlPage(
   rawUrl: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<string> {
   const url = new URL(rawUrl);
   if (url.protocol !== 'https:' || !rexxPublicHost(url.hostname)) {
@@ -2173,92 +2172,6 @@ async function fetchTalentsoftBoard(
   return partial || detailFailed ? { vacancies, partial: true } : vacancies;
 }
 
-function mokahrSite(board: string): { host: string; org: string; siteId: number; key: string } {
-  const parts = board.split('/');
-  const host = parts.length === 2 ? 'app.mokahr.com' : parts[0];
-  const org = parts.length === 2 ? parts[0] : parts[1];
-  const siteText = parts.length === 2 ? parts[1] : parts[2];
-  if (
-    parts.length !== 2 && parts.length !== 3 ||
-    (host !== 'app.mokahr.com' && host !== 'hire-r1.mokahr.com') ||
-    !org ||
-    !/^[a-z0-9_-]+$/i.test(org) ||
-    !siteText ||
-    !/^[1-9][0-9]*$/.test(siteText)
-  ) {
-    throw new Error('mokahr: board must be <org>/<site> or <host>/<org>/<site>');
-  }
-  return { host, org, siteId: Number(siteText), key: org + '/' + siteText };
-}
-
-function mokahrData(payload: unknown): Record<string, unknown> {
-  const envelope = objectRecord(payload);
-  let body: Record<string, unknown>;
-  if (typeof envelope.data === 'string') {
-    const key = gupyText(envelope.necromancer);
-    const ciphertext = Buffer.from(envelope.data, 'base64');
-    if (Buffer.byteLength(key) !== 16 || ciphertext.length === 0 || ciphertext.length % 16 !== 0) {
-      throw new Error('mokahr: malformed encrypted payload');
-    }
-    const decipher = createDecipheriv('aes-128-cbc', Buffer.from(key), Buffer.from('de7c21ed8d6f50fe'));
-    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
-    body = objectRecord(JSON.parse(plaintext));
-  } else {
-    body = envelope;
-  }
-  if (body.success !== true) {
-    throw new Error('mokahr: API code ' + gupyText(body.code) + ' ' + gupyText(body.msg));
-  }
-  if (body.data === null || body.data === undefined) {
-    throw new Error('mokahr: API returned no data');
-  }
-  return objectRecord(body.data);
-}
-
-function mokahrPublishedAt(value: unknown): string {
-  const raw = gupyText(value);
-  if (!raw) return '';
-  const withZone = /(?:Z|[+-][0-9]{2}:[0-9]{2})$/i.test(raw)
-    ? raw
-    : raw.replace(' ', 'T') + '+08:00';
-  const date = new Date(withZone);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
-}
-
-function mokahrLocation(value: unknown): string {
-  if (!Array.isArray(value)) return '';
-  const places: string[] = [];
-  for (const raw of value) {
-    const place = objectRecord(raw);
-    const text = [gupyText(place.cityName), gupyText(place.provinceName)].filter(Boolean).join(', ');
-    if (text && !places.includes(text)) places.push(text);
-  }
-  return places.join('; ');
-}
-
-function mokahrEmploymentType(value: unknown): string {
-  switch (gupyText(value)) {
-    case '全职': return 'full_time';
-    case '兼职': return 'part_time';
-    case '实习': return 'internship';
-    default: return '';
-  }
-}
-
-async function fetchMokahrJson(
-  host: string,
-  path: string,
-  body: Record<string, unknown>,
-  deps: MultiSourceFetcherDeps,
-): Promise<{ data: Record<string, unknown>; observedAt: string }> {
-  const result = await fetchJsonPayload({
-    url: 'https://' + host + path,
-    method: 'POST',
-    body,
-  }, deps.fetchWithStealth);
-  return { data: mokahrData(result.payload), observedAt: result.observedAt };
-}
-
 
 let tenstreetNextAt = 0;
 let tenstreetRequestQueue = Promise.resolve();
@@ -2458,7 +2371,7 @@ async function fetchTenstreetBoard(
   }
   const maxNewDetails = 100;
   const selected = unknown.slice(0, maxNewDetails);
-  let partial = selected.length < unknown.length;
+  const partial = selected.length < unknown.length;
   let detailFailed = false;
   let cursor = 0;
   const detailWorker = async () => {
@@ -2534,63 +2447,6 @@ function avatureClassElements(html: string, className: string): string[] {
     openings.lastIndex = inner.end;
   }
   return out;
-}
-
-function avatureFieldValue(html: string, label: string): string {
-  for (const field of avatureClassElements(html, 'article__content__view__field')) {
-    const labelHtml = avatureClassElements(field, 'article__content__view__field__label')[0] ?? '';
-    if (avaturePlainText(labelHtml).toLowerCase() !== label.toLowerCase()) continue;
-    return avatureClassElements(field, 'article__content__view__field__value')[0] ?? '';
-  }
-  return '';
-}
-
-function avatureInlineValue(html: string, label: string): string {
-  for (const value of avatureClassElements(html, 'article__content__view__field__value')) {
-    const strong = /<strong\b[^>]*>([\s\S]*?)<\/strong>/i.exec(value)?.[1] ?? '';
-    const strongText = avaturePlainText(strong);
-    if (strongText.toLowerCase() !== label.toLowerCase()) continue;
-    const plain = avaturePlainText(value);
-    return plain.slice(strongText.length).replace(/^\s*:\s*/, '').trim();
-  }
-  return '';
-}
-
-function avatureDescription(html: string): string {
-  const fields = avatureClassElements(html, 'article__content__view__field');
-  const prose: string[] = [];
-  const values: string[] = [];
-  for (const field of fields) {
-    const value = avatureClassElements(field, 'article__content__view__field__value')[0] ?? '';
-    if (!value) continue;
-    values.push(value);
-    if (avatureClassElements(field, 'article__content__view__field__label').length > 0) continue;
-    if (!/<(?:p|ul|ol|li|h[1-6]|table)\b/i.test(value)) continue;
-    const strong = /<strong\b[^>]*>([\s\S]*?)<\/strong>/i.exec(value)?.[1] ?? '';
-    const strongText = avaturePlainText(strong);
-    const plain = avaturePlainText(value);
-    if (strongText && plain.startsWith(strongText) && plain.slice(strongText.length).trimStart().startsWith(':')) continue;
-    prose.push(value);
-  }
-  if (prose.length) return prose.join('\n');
-  return values.sort((a, b) => avaturePlainText(b).length - avaturePlainText(a).length)[0] ?? '';
-}
-
-function avatureFallbackPosting(html: string, company: string): JsonLdPosting | undefined {
-  const title = avatureMetaValue(html, 'og:title');
-  const description = avatureDescription(html);
-  if (!title || !description) return undefined;
-  const location = avatureInlineValue(html, 'Locations') || avatureFieldValue(html, 'Duty Station(s)');
-  const workModel = avatureFieldValue(html, 'Work Model');
-  return {
-    title,
-    company,
-    description,
-    location: avaturePlainText(location),
-    datePosted: '',
-    remote: /remote/i.test(avaturePlainText(workModel)),
-    identifier: '',
-  };
 }
 
 
@@ -2688,40 +2544,8 @@ function peopleforceEmploymentType(value: string): string | undefined {
   return undefined;
 }
 
-const GEM_LIST_QUERY = [
-  'query JobBoardList($boardId: String!) {',
-  '  oatsExternalJobPostings(boardId: $boardId) {',
-  '    jobPostings {',
-  '      extId',
-  '      title',
-  '      locations { city isoCountry isRemote }',
-  '      job { locationType employmentType department { name } }',
-  '    }',
-  '  }',
-  '}',
-].join('\n');
-
-const GEM_DETAIL_QUERY = [
-  'query ExternalJobPostingQuery($boardId: String!, $extId: String!) {',
-  '  oatsExternalJobPosting(boardId: $boardId, extId: $extId) {',
-  '    descriptionHtml',
-  '    firstPublishedTsSec',
-  '  }',
-  '}',
-].join('\n');
-
 function gemText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function gemEmploymentType(value: string): string | undefined {
-  switch (value.trim().toUpperCase()) {
-    case 'FULL_TIME': return 'full_time';
-    case 'PART_TIME': return 'part_time';
-    case 'CONTRACT': return 'contract';
-    case 'INTERNSHIP': return 'internship';
-    default: return undefined;
-  }
 }
 
 const TALENTBREW_RESULTS_QUERY =
@@ -4048,7 +3872,7 @@ async function fetchLoxoBoard(
     }
   }
   const allLinks = [...links.entries()].slice(0, 5_000);
-  let partial = links.size > allLinks.length;
+  const partial = links.size > allLinks.length;
   let detailFailed = false;
   const records: unknown[] = new Array(allLinks.length);
   let cursor = 0;
@@ -4292,7 +4116,7 @@ async function fetchMeincheckinBoard(
     });
   }
   const allItems = [...items.values()].slice(0, 5_000);
-  let partial = items.size > allItems.length;
+  const partial = items.size > allItems.length;
   let detailFailed = false;
   const records: unknown[] = new Array(allItems.length);
   let cursor = 0;
@@ -4587,12 +4411,7 @@ async function fetchCvwarehouseBoard(
     return true;
   };
 
-  let home: string;
-  try {
-    home = await getPage(baseUrl);
-  } catch (error) {
-    throw error;
-  }
+  const home = await getPage(baseUrl);
   if (!parsePage(home)) throw new Error('cvwarehouse: home page is not a career page');
   if (sectionIds.size > 100) return { vacancies: [], partial: true };
   for (const section of sectionIds) {
@@ -4702,7 +4521,7 @@ async function fetchPotokBoard(
       }
     }
   }
-  let partial = postings.size > 5_000;
+  const partial = postings.size > 5_000;
   const items = [...postings.values()].slice(0, 5_000);
   let detailFailed = false;
   const records: unknown[] = new Array(items.length);
@@ -5218,8 +5037,8 @@ async function fetchEpreselecBoard(
   return partial || detailFailed ? { vacancies, partial: true } : vacancies;
 }
 
-let njoynRequestTails = new Map<string, Promise<void>>();
-let njoynNextRequestAt = new Map<string, number>();
+const njoynRequestTails = new Map<string, Promise<void>>();
+const njoynNextRequestAt = new Map<string, number>();
 async function withNjoynRequest<T>(
   board: string,
   deps: MultiSourceFetcherDeps,
@@ -6471,7 +6290,7 @@ async function fetchApponeBoard(
   const listing = await getJson(target.toString());
   if (!Array.isArray(listing.jobPosts)) throw new Error('appone: jobPosts list missing');
   const items = listing.jobPosts.slice(0, 100);
-  let partial = listing.jobPosts.length >= 100;
+  const partial = listing.jobPosts.length >= 100;
   let detailFailed = false;
   const records: unknown[] = new Array(items.length);
   let cursor = 0;
@@ -8690,7 +8509,6 @@ async function fetchHiringroomBoard(
     throw new Error('hiringroom: unexpected listing endpoint');
   }
 
-  const pageSize = 20;
   const maxPages = 200;
   const cards = new Map<string, HiringRoomCard>();
   let total: number | undefined;
@@ -9296,7 +9114,7 @@ async function fetchNeogovBoard(
 async function fetchPyjamahrBoard(
   source: VacancySourceConfig,
   board: string,
-  deps: MultiSourceFetcherDeps,
+  _deps: MultiSourceFetcherDeps,
 ): Promise<UnifiedVacancy[] | SourceReading> {
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) throw new Error('pyjamahr: invalid tenant slug');
   const target = new URL(source.targetUrl);
@@ -9536,7 +9354,6 @@ async function fetchLivehireBoard(
         }
       }
       const location = gemText(detail.physicalLocation) || gemText(listing.physicalLocation);
-      const country = gemText(detail.locationCountryIsoCode) || gemText(listing.countryISO);
       const workMode = gemText(detail.flexibleWorkOption) || gemText(listing.flexibleWorkOption);
       const workType = gemText(detail.workType) || gemText(listing.workType);
       const salaryType = gemText(detail.salaryType);
@@ -10983,7 +10800,7 @@ async function fetchEployBoard(
 
   const allLinks = [...links.values()];
   const items = allLinks.slice(0, 5_000);
-  let partial = allLinks.length > items.length;
+  const partial = allLinks.length > items.length;
   let detailFailed = false;
   const records: unknown[] = new Array(items.length);
   let cursor = 0;
@@ -11327,26 +11144,6 @@ function parseUkgReadyBoard(board: string): { host: string; tenant: string } {
     throw new Error('ukgready: board must be an approved host and tenant separated by /');
   }
   return { host, tenant };
-}
-
-function parseUkgProBoard(board: string): { host: string; tenant: string; guid: string } {
-  const [host, tenant, guid, ...extra] = board.split('/');
-  const supportedHost =
-    host?.endsWith('.ultipro.com') ||
-    host?.endsWith('.ultipro.ca') ||
-    host?.endsWith('.ultipro.net');
-  if (
-    !host ||
-    !tenant ||
-    !guid ||
-    extra.length > 0 ||
-    !supportedHost ||
-    !/^[a-z0-9-]+$/i.test(tenant) ||
-    !/^[a-z0-9-]+$/i.test(guid)
-  ) {
-    throw new Error('ukg: board must be <recruiting host>/<tenant>/<board guid>');
-  }
-  return { host, tenant, guid };
 }
 
 function extractUkgDetail(html: string): Record<string, unknown> | undefined {
@@ -13625,6 +13422,7 @@ async function fetchJsonApi(
   if (board?.provider === 'rippling') return fetchRipplingBoard(source, board.board);
   if (board?.provider === 'mokahr') return fetchMokaHRBoard(source, board.board);
   if (board?.provider === 'avature') return fetchAvatureBoard(source, board.board);
+  if (board?.provider === 'cornerstone') return fetchCornerstoneBoard(source, board.board, deps);
   if (board?.provider === 'geekhunter') return fetchGeekhunterBoard(source, board.board, deps);
   if (board?.provider === 'mindsight') return fetchMindsightBoard(source, board.board, deps);
   if (board?.provider === 'speedrun') return fetchSpeedrunBoard(source, board.board);
@@ -14400,7 +14198,7 @@ async function fetchLinkedinGuestSource(
 }
 
 export const BAYT_PAGES_PER_SYNC = 5;
-import { readJsonLdPostings, type JsonLdPosting } from './freehire/jsonLdPosting';
+import { readJsonLdPostings } from './freehire/jsonLdPosting';
 export const BAYT_DELAY_MS = 1_000;
 
 function baytRequestUrl(targetUrl: string, query?: string, page = 1): string {
