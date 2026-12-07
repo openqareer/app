@@ -100,11 +100,11 @@ function SortMenu({ sort, onPick }: SortMenuProps) {
   );
 }
 
-function OwnResponseLink() {
+function OwnResponseLink({ label = 'Добавить отклик' }: { readonly label?: string }) {
   return (
     <Link className="row-act" to={ownPanelPath()}>
       <Icon name="plus" />
-      Откликнулся сам — добавить
+      {label}
     </Link>
   );
 }
@@ -113,17 +113,18 @@ function EmptyResponses({ nodeCode }: { readonly nodeCode: string }) {
   return (
     <div className="page" data-b640-node={nodeCode} data-b640-section="responses">
       <section className="col vl-empty-wrap" aria-labelledby="oe-title">
-        <div className="vl-empty" role="status">
+        <div className="vl-empty ot-empty" role="status">
           <h2 className="vl-empty-t" id="oe-title">
             Откликов пока нет
           </h2>
+          <p>Здесь будут все ваши отклики и ответы компаний.</p>
           <div className="actions">
             <Link className="btn is-primary" to={buildNodePath('s07')}>
               <Icon name="search" />
               Подобрать вакансии
             </Link>
           </div>
-          <OwnResponseLink />
+          <OwnResponseLink label="Добавить отклик вручную" />
         </div>
       </section>
     </div>

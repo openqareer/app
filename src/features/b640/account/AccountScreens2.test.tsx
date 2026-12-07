@@ -195,6 +195,8 @@ describe('n05 «Согласия и данные»', () => {
       ['Цифровой след', true],
       ['Подключённый профиль', false],
       ['Отклики', false],
+      ['Связи для рекомендаций', true],
+      ['Посредник для других кандидатов', true],
     ]);
     const titles = [...root.querySelectorAll('.set-t, .set-h')].map((item) => item.textContent);
     expect(titles.filter((title) => title === 'Действия от вашего имени')).toHaveLength(1);
@@ -225,7 +227,7 @@ describe('n05 «Согласия и данные»', () => {
     const row = root.querySelector('.set-row') as HTMLElement;
     expect(row.querySelector('.set-t')?.textContent).toBe('«Вы в поиске»');
     expect(row.querySelector('.set-res.is-err')?.textContent).toContain('Не загрузилось');
-    expect(root.querySelectorAll('input.sw')).toHaveLength(3);
+    expect(root.querySelectorAll('input.sw')).toHaveLength(5);
     api.getSearchConsent.mockResolvedValue({ granted: true, policyVersion: 'v', updatedAt: '' });
     click(button(row, 'Повторить'));
     await settle();
@@ -257,7 +259,7 @@ describe('n05 «Согласия и данные»', () => {
     expect(link?.closest('.set-row')?.textContent).toContain('выключены');
   });
 
-  it('три согласия сервера и удаление аккаунта, как в макете', async () => {
+  it('согласия сервера и удаление аккаунта, как в макете', async () => {
     const root = await open(<DataScreen node={node('n05')} />);
     expect([...root.querySelectorAll('.set-h')].map((item) => item.textContent)).toEqual([
       'На что вы дали согласие',
@@ -271,6 +273,8 @@ describe('n05 «Согласия и данные»', () => {
       ['Цифровой след', true],
       ['Подключённый профиль', false],
       ['Отклики', false],
+      ['Связи для рекомендаций', true],
+      ['Посредник для других кандидатов', true],
     ]);
     const remove = root.querySelector('button[aria-label="Удалить аккаунт"]') as HTMLButtonElement;
     expect(remove.textContent).toBe('Удалить');

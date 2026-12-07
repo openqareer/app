@@ -225,9 +225,9 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(bar.getByRole('switch', { name: 'Автоотклики' })).toBeChecked();
   });
 
-  test('«Откликнулся сам — добавить» ведёт к своей вакансии (B645)', async ({ page }) => {
+  test('«Добавить отклик» ведёт к своей вакансии (B645)', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
-    await expect(page.getByRole('link', { name: 'Откликнулся сам — добавить' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Добавить отклик' })).toHaveAttribute(
       'href',
       '/app/vacancies?own=1',
     );
@@ -237,7 +237,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
   test('откликов нет: одна строка и путь к вакансиям', async ({ page }) => {
     await open(page, '/app/responses', 'o01', { applications: [] });
     await expect(page.getByRole('heading', { name: 'Откликов пока нет' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Откликнулся сам — добавить' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Добавить отклик вручную' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Подобрать вакансии' })).toHaveAttribute(
       'href',
       '/app/vacancies',

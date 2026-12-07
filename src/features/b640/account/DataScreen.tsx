@@ -27,7 +27,13 @@ import { AccountDeletionGroup } from './AccountDeletion';
 import { getAccountDeletion, type AccountDeletion } from './accountDeletionApi';
 import { countScheduledPosts } from '../platforms/linkedin/linkedinQueueApi';
 import { ConsentDialog, ConsentItems, ConsentSwitch, ConsentTextLink, useAction } from './consentParts';
-import { automationLine, CONSENT_ROWS, type AutomationState, type ConsentRow } from './dataModel';
+import {
+  automationLine,
+  CONSENT_ROWS,
+  grantedVersions,
+  type AutomationState,
+  type ConsentRow,
+} from './dataModel';
 import { SearchConsentRow } from './SearchConsentRow';
 import { ErrorLine, SettingsPage, useLoad, type Load } from './parts';
 
@@ -60,9 +66,7 @@ async function loadData(): Promise<AccountData> {
     countScheduledPosts().catch(() => 0),
   ]);
   return {
-    granted: Object.fromEntries(
-      consents.filter((item) => item.revokedAt === null).map((item) => [item.capability, item.versionId]),
-    ),
+    granted: grantedVersions(consents),
     searchConsent,
     automation: automation
       ? {
@@ -275,6 +279,7 @@ function Export() {
       <li className="set-row">
         <div className="set-l">
           <span className="set-t">Выгрузка данных</span>
+          <span className="set-v">Файл JSON со всеми данными профиля, откликов и дневника</span>
           {busy ? (
             <p className="st-var-line" role="status">
               <Icon name="clock" />
