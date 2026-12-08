@@ -3,6 +3,7 @@ import type {
   CareerDiaryAdaptationStepId,
   CareerDiaryAdaptationStepView,
 } from '../../../../shared/careerDiaryCards';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { Icon } from '../kit/Icon';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
@@ -61,10 +62,11 @@ function StepBody({ data, step, actions }: {
   const span = spanLine(step.id, data.view.startDate);
   const readOnly = data.workplace.status === 'archived';
   const next = NEXT[step.id];
+  const mobile = useIsMobile();
   return (
     <section className="lead" aria-labelledby="as-title">
       <h2 className="lead-title is-long" id="as-title">
-        {STEP_HEADING[step.id] ?? STEP_TITLE[step.id]}
+        {(mobile ? undefined : STEP_HEADING[step.id]) ?? STEP_TITLE[step.id]}
       </h2>
       {span ? <p className="lead-sub">{span}</p> : null}
       {step.id === 'before_start' ? <p className="lead-text">{`Выход ${dayLabel(data.view.startDate)}`}</p> : null}

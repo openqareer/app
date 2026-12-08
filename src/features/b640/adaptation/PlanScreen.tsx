@@ -57,7 +57,10 @@ function TaskItem({ task, onToggle }: {
       </button>
       <span>
         <span className="dn-text">{task.title}</span>
-        <span className="row-sub">{taskWhen(task)}</span>
+        <span className="row-sub">
+          <span className="only-desk"> · </span>
+          {taskWhen(task).replace(' · ', '')}
+        </span>
       </span>
     </li>
   );

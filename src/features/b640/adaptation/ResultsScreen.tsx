@@ -1,6 +1,7 @@
 import type { CareerDiaryResults90 } from '../../../../shared/careerDiaryCheckpoints';
 import { Icon } from '../kit';
 import { StatusLine } from '../kit/ResultLine';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
@@ -45,8 +46,19 @@ function Items({ results, moved }: { readonly results: CareerDiaryResults90; rea
   );
 }
 
+/** Дальше от итогов: на 390 по макету — в первой карточке, на 1440 — под разговором. */
+function NextLinks() {
+  return (
+    <div className="actions dn-links">
+      <Link className="row-act" to={buildNodePath('d00')}>Цели на год вперёд</Link>
+      <Link className="row-act" to={buildNodePath('s12')}>Что дальше в роли</Link>
+    </div>
+  );
+}
+
 function Lead({ results }: { readonly results: CareerDiaryResults90 }) {
   const { cards, replace } = useAchievedCards(results.items);
+  const mobile = useIsMobile();
   const moved = new Set(cards.filter((card) => card.details.transfer).map((card) => card.id));
   return (
     <>
@@ -55,6 +67,7 @@ function Lead({ results }: { readonly results: CareerDiaryResults90 }) {
         <p className="lead-sub">{summaryDay(results.periodTo)}</p>
         <TransferBar cards={cards} onDone={replace} />
         <Items results={results} moved={moved} />
+        {mobile ? <NextLinks /> : null}
       </section>
       {results.resumeText ? (
         <section className="mod" aria-labelledby="rs-cv">
@@ -69,6 +82,9 @@ function Lead({ results }: { readonly results: CareerDiaryResults90 }) {
 
 function Talk({ results }: { readonly results: CareerDiaryResults90 }) {
   const { openConsultant } = useShell();
+  const mobile = useIsMobile();
+  // На 390 ссылки уже в первой карточке: без текста разговора блок был бы пустым.
+  if (mobile && !results.talkText) return null;
   return (
     <section className="mod" {...(results.talkText ? { 'aria-labelledby': 'rs-raise' } : { 'aria-label': 'Что дальше' })}>
       {/* Без текста заголовок не показывается: пустой блок «для разговора» вводит в заблуждение. */}
@@ -85,10 +101,7 @@ function Talk({ results }: { readonly results: CareerDiaryResults90 }) {
           </div>
         </>
       ) : null}
-      <div className="actions dn-links">
-        <Link className="row-act" to={buildNodePath('d00')}>Цели на год вперёд</Link>
-        <Link className="row-act" to={buildNodePath('s12')}>Что дальше в роли</Link>
-      </div>
+      {mobile ? null : <NextLinks />}
     </section>
   );
 }

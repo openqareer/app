@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useIsMobile } from '../kit/useMediaQuery';
 import type {
   CareerDiaryPeopleMap,
   CareerDiaryPersonInput,
@@ -81,6 +82,37 @@ function Groups({ map, limit, setOpen }: {
   );
 }
 
+function PeopleLead({ map, setOpen }: {
+  readonly map: CareerDiaryPeopleMap | null;
+  readonly setOpen: (open: Open) => void;
+}) {
+  const mobile = useIsMobile();
+  const people = map?.groups.flatMap((group) => group.people) ?? [];
+  const next = map?.nextMeeting ? people.find((person) => person.id === map.nextMeeting!.personId) : undefined;
+  const addButton = <Button icon="plus" onClick={() => setOpen({ kind: 'person', person: null })}>Добавить человека</Button>;
+  return (
+    <section className="lead" aria-labelledby="pm-title">
+      <h2 className="lead-title is-long" id="pm-title">{mobile ? 'Карта людей' : 'Карта людей: с кем и как часто'}</h2>
+      <p className="lead-sub">{map && map.total > 0 ? `${peopleCount(map.total)} · ${map.withoutMeeting} без встречи` : 'На карте пока никого'}</p>
+      {mobile && people.length > 0 ? <div className="ap-add">{addButton}</div> : null}
+      {next && map?.nextMeeting ? (
+        <p className="lead-text">{`Встреча: ${personName(next)} · ${dayLabel(map.nextMeeting.date)}`}</p>
+      ) : null}
+      <ActionDock
+        kind="commit"
+        primary={
+          people.length > 0 ? (
+            <Button variant="primary" icon="calendar" onClick={() => setOpen({ kind: 'meeting', personId: null })}>Назначить встречу</Button>
+          ) : (
+            <Button variant="primary" icon="plus" onClick={() => setOpen({ kind: 'person', person: null })}>Добавить человека</Button>
+          )
+        }
+        secondary={people.length > 0 && !mobile ? addButton : undefined}
+      />
+    </section>
+  );
+}
+
 function PeopleBody({ data }: { readonly data: AdaptationData }) {
   const id = data.workplace.id;
   const [map, setMap] = useState<CareerDiaryPeopleMap | null>(data.people);
@@ -89,27 +121,9 @@ function PeopleBody({ data }: { readonly data: AdaptationData }) {
   const people = map?.groups.flatMap((group) => group.people) ?? [];
   const save = (person: CareerDiaryPersonView | null) => async (input: CareerDiaryPersonInput) =>
     setMap(await (person ? updatePerson(id, person.id, input) : addPerson(id, input)));
-  const next = map?.nextMeeting ? people.find((person) => person.id === map.nextMeeting!.personId) : undefined;
   return (
     <>
-      <section className="lead" aria-labelledby="pm-title">
-        <h2 className="lead-title is-long" id="pm-title">Карта людей: с кем и как часто</h2>
-        <p className="lead-sub">{map && map.total > 0 ? `${peopleCount(map.total)} · ${map.withoutMeeting} без встречи` : 'На карте пока никого'}</p>
-        {next && map?.nextMeeting ? (
-          <p className="lead-text">{`Встреча: ${personName(next)} · ${dayLabel(map.nextMeeting.date)}`}</p>
-        ) : null}
-        <ActionDock
-          kind="commit"
-          primary={
-            people.length > 0 ? (
-              <Button variant="primary" icon="calendar" onClick={() => setOpen({ kind: 'meeting', personId: null })}>Назначить встречу</Button>
-            ) : (
-              <Button variant="primary" icon="plus" onClick={() => setOpen({ kind: 'person', person: null })}>Добавить человека</Button>
-            )
-          }
-          secondary={people.length > 0 ? <Button icon="plus" onClick={() => setOpen({ kind: 'person', person: null })}>Добавить человека</Button> : undefined}
-        />
-      </section>
+      <PeopleLead map={map} setOpen={setOpen} />
       {map ? <Groups map={map} limit={limit} setOpen={setOpen} /> : null}
       {people.length > limit ? (
         <button className="btn" type="button" onClick={() => setLimit(limit + PAGE)}>Показать ещё</button>
