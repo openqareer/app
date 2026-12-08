@@ -2,14 +2,33 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { DirectoryCompany } from './companyDirectorySources';
 import { ATS_PROVIDERS } from './atsBoardAdapters';
 
+/** FreeHire family readers can be canaried from exact company-to-board evidence while readiness is pending. */
+const FREEHIRE_FAMILY_PROVIDERS: ReadonlySet<string> = new Set([
+  'deel',
+  'hrsmart',
+  'humanbit',
+  'huntflow',
+  'inploi',
+  'intervieweb',
+  'ismartrecruit',
+  'northstone',
+  'peoplesoft',
+  'prospective',
+  'rapyd',
+  'scalis',
+  'selfrecruit',
+]);
+
 /**
- * B646-5: boards discovered from placements are admitted in bounded daily
- * batches. Only providers with a polling adapter and an allowed robots
- * contract enter this list; Paycom is excluded by its provider contract and
- * ADP MyJobs remains unregistered until a non-empty EU posting URL is verified.
+ * B646-5: exact placements enter bounded daily batches. FreeHire family readers
+ * may be canaried while readiness is pending because ownership is exact and the
+ * reader checks robots at the tenant endpoint. Provider-level disallow remains
+ * excluded; Paycom is excluded by its contract and ADP MyJobs remains unregistered.
  */
 export const PLACEMENT_ROLLOUT_PROVIDERS = ATS_PROVIDERS.filter(
-  (provider) => provider.crawlPermission === 'allowed' && provider.adapterReadiness !== 'pending',
+  (provider) =>
+    provider.crawlPermission === 'allowed' &&
+    (provider.adapterReadiness !== 'pending' || FREEHIRE_FAMILY_PROVIDERS.has(provider.provider)),
 ).map((provider) => provider.provider);
 export const PLACEMENT_ROLLOUT_START_MS = Date.UTC(2026, 10, 11);
 export const PLACEMENT_BOARDS_PER_DAY = 300;
@@ -115,15 +134,23 @@ export function readRolloutPlacementBoards(
       ? []
       : PLACEMENT_ROLLOUT_PROVIDERS.filter((provider) => LEGACY_PROVIDERS.has(provider)).flatMap(
           (provider) =>
-            (database.prepare(LEGACY_PLACEMENTS).all(provider, legacyLimit) as unknown as PlacementRow[]).map(
-              toCompany,
-            ),
+            (
+              database
+                .prepare(LEGACY_PLACEMENTS)
+                .all(provider, legacyLimit) as unknown as PlacementRow[]
+            ).map(toCompany),
         );
   const newLimit = admittedNewProviderBoards(nowMs, newBoardsPerDay(env));
   if (newLimit === 0) return legacy;
-  const newProviders = PLACEMENT_ROLLOUT_PROVIDERS.filter((provider) => !LEGACY_PROVIDERS.has(provider));
+  const newProviders = PLACEMENT_ROLLOUT_PROVIDERS.filter(
+    (provider) => !LEGACY_PROVIDERS.has(provider),
+  );
   const fresh = database
     .prepare(NEW_PROVIDER_PLACEMENTS)
-    .all(JSON.stringify(newProviders), JSON.stringify(VERIFIED_IMPORT_PROVIDERS), newLimit) as unknown as PlacementRow[];
+    .all(
+      JSON.stringify(newProviders),
+      JSON.stringify(VERIFIED_IMPORT_PROVIDERS),
+      newLimit,
+    ) as unknown as PlacementRow[];
   return [...legacy, ...fresh.map(toCompany)];
 }
