@@ -10,6 +10,7 @@ import { Link } from '../shell/Link';
 import { addDays, dayLabel, rangeLabel, STEP_HEADING, STEP_SPAN, STEP_TITLE } from './adaptationModel';
 import { AdaptationGate, type AdaptationActions } from './AdaptationGate';
 import { Relocation } from './Relocation';
+import { StepRecords } from './StepRecords';
 import { TaskChecks, type ToggleTask } from './TaskChecks';
 import type { AdaptationData } from './useAdaptation';
 
@@ -48,6 +49,11 @@ function Group({ group, onToggle, readOnly }: {
   );
 }
 
+function FirstWeeksRecords({ start }: { readonly start: string }) {
+  const [from, to] = STEP_SPAN.first_two_weeks!;
+  return <StepRecords from={addDays(start, from)} to={addDays(start, to)} />;
+}
+
 function spanLine(id: CareerDiaryAdaptationStepId, startDate: string): string | null {
   const span = STEP_SPAN[id];
   return span ? rangeLabel(addDays(startDate, span[0]), addDays(startDate, span[1])) : null;
@@ -74,13 +80,17 @@ function StepBody({ data, step, actions }: {
       {step.groups.map((group) => (
         <Group key={group.name ?? ''} group={group} onToggle={onToggle} readOnly={readOnly} />
       ))}
+      {mobile && step.id === 'first_two_weeks' ? <FirstWeeksRecords start={data.view.startDate} /> : null}
       {step.tasksTotal === 0 ? <p className="lead-text">Задач в этом шаге нет</p> : null}
-      <div className="actions">
-        <Link className="btn" to={buildNodePath(next ?? 'd01')}>
-          <Icon name={next ? 'right' : 'left'} />
-          {next ? NEXT_LABEL[next] : 'План адаптации'}
-        </Link>
-      </div>
+      {/* 390: назад к плану ведёт стрелка шапки, как в макете. */}
+      {next || !mobile ? (
+        <div className="actions">
+          <Link className="btn" to={buildNodePath(next ?? 'd01')}>
+            <Icon name={next ? 'right' : 'left'} />
+            {next ? NEXT_LABEL[next] : 'План адаптации'}
+          </Link>
+        </div>
+      ) : null}
     </section>
   );
 }

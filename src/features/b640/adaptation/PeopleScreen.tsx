@@ -31,8 +31,10 @@ type Open =
   | { kind: 'meeting'; personId: string | null }
   | null;
 
-function personSub(person: CareerDiaryPersonView): string {
-  const met = person.lastMetOn ? dayLabel(person.lastMetOn) : 'не встречались';
+/** 390: у человека с назначенной встречей прошлая подписана «последняя …». */
+function personSub(person: CareerDiaryPersonView, mobile: boolean): string {
+  const last = mobile && person.status === 'scheduled' ? 'последняя ' : '';
+  const met = person.lastMetOn ? `${last}${dayLabel(person.lastMetOn)}` : 'не встречались';
   return [person.name ? person.role : '', CADENCE[person.cadence], met].filter(Boolean).join(' · ');
 }
 
@@ -45,18 +47,27 @@ function PersonRow({
   readonly onEdit: () => void;
   readonly onMove: () => void;
 }) {
+  const mobile = useIsMobile();
+  const meeting = person.status === 'scheduled' ? person.meeting : null;
+  const move = meeting ? (
+    <button
+      className="row-act ap-resched"
+      type="button"
+      aria-label={mobile ? `Перенести встречу ${dayLabel(meeting.date)}` : undefined}
+      onClick={onMove}
+    >
+      {mobile ? 'Перенести' : `Встреча ${dayLabel(meeting.date)} · Перенести`}
+    </button>
+  ) : null;
   return (
     <li className="row">
       <div>
         <div className="row-title">{personName(person)}</div>
-        <div className="row-sub">{personSub(person)}</div>
+        <div className="row-sub">{personSub(person, mobile)}</div>
+        {mobile ? move : null}
       </div>
       <span className="ap-row-end">
-        {person.status === 'scheduled' && person.meeting ? (
-          <button className="row-act" type="button" onClick={onMove}>
-            {`Встреча ${dayLabel(person.meeting.date)} · Перенести`}
-          </button>
-        ) : null}
+        {mobile ? null : move}
         {person.status === 'none' ? <span className="tag part">без встречи</span> : null}
         <button
           className="icon-btn"
@@ -64,7 +75,7 @@ function PersonRow({
           aria-label={`Изменить: ${personName(person)}`}
           onClick={onEdit}
         >
-          <Icon name="edit" />
+          <Icon name={mobile ? 'note' : 'edit'} />
         </button>
       </span>
     </li>
@@ -88,7 +99,9 @@ function Groups({
         const shown = group.people.slice(0, Math.max(0, left));
         left -= shown.length;
         if (shown.length === 0) return null;
-        const count = group.headcount > 1 ? ` · ${group.headcount}` : '';
+        // 390: число у группы только когда за строкой стоит несколько человек.
+        const several = mobile ? group.headcount > group.people.length : group.headcount > 1;
+        const count = several ? ` · ${group.headcount}` : '';
         const rows = (
           <ul className="rows">
             {shown.map((person) => (
@@ -119,6 +132,12 @@ function Groups({
       })}
     </>
   );
+}
+
+/** 390: безымянная роль внутри строки пишется со строчной. */
+function nextName(person: CareerDiaryPersonView, mobile: boolean): string {
+  const name = personName(person);
+  return mobile && !person.name ? name.charAt(0).toLowerCase() + name.slice(1) : name;
 }
 
 function NextMeeting({ mobile, text }: { readonly mobile: boolean; readonly text: string }) {
@@ -193,7 +212,7 @@ function PeopleLead({
       {next && map?.nextMeeting ? (
         <NextMeeting
           mobile={mobile}
-          text={`Встреча: ${personName(next)} · ${dayLabel(map.nextMeeting.date)}`}
+          text={`Встреча: ${nextName(next, mobile)} · ${dayLabel(map.nextMeeting.date)}`}
         />
       ) : null}
       <PeopleDock empty={people.length === 0} addButton={addButton} setOpen={setOpen} />
