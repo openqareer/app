@@ -279,7 +279,10 @@ export function ListScreen() {
   const unread = empty && (pool.loading || retrying || pool.failed);
   const strip = list.noRole ? 'role' : profileIsEmpty(list) ? 'profile' : null;
   const own = useOwnSection();
-  const dropCondition = useRelocationCondition(pool.refresh);
+  const dropCondition = useRelocationCondition(() => {
+    pool.refresh?.();
+    list.server.restart?.();
+  });
   const wide = useWideList();
   const { search } = useShell();
   const [hiddenMuted, setHiddenMuted] = useState(false);

@@ -18,6 +18,7 @@ const screen = vi.hoisted(() => ({
   list: {} as Record<string, unknown>,
   toast: vi.fn(),
   refresh: vi.fn(),
+  restart: vi.fn(),
 }));
 vi.mock('./useWideList', () => ({ useWideList: () => screen.wide }));
 vi.mock('./useVacancyList', () => ({ useVacancyList: () => screen.list, isNarrowed: () => false }));
@@ -68,7 +69,7 @@ function list(over: Record<string, unknown> = {}) {
     countKnown: true,
     blockers: [],
     hunting: false,
-    server: { active: false, status: 'idle' },
+    server: { active: false, status: 'idle', restart: screen.restart },
     setFilters: () => undefined,
     resetFilters: () => undefined,
     ...over,
@@ -123,6 +124,17 @@ describe('условие «помогают с переездом» на экр�
     expect(api.put).toHaveBeenCalledWith({ ...PROFILE, relocationHelpOnly: false });
     expect(screen.refresh).toHaveBeenCalledTimes(1);
     expect(box.textContent).not.toContain(LABEL);
+  });
+
+  it('768–1099 и 390: тот же чип с крестиком в ряду выбранных фильтров', async () => {
+    screen.wide = false;
+    const box = await open();
+    const chips = box.querySelector<HTMLElement>('[aria-label="Выбранные фильтры"]')!;
+    expect(chips.textContent).toContain(LABEL);
+    await press(chips, `Убрать: ${LABEL}`);
+    expect(api.put).toHaveBeenCalledWith({ ...PROFILE, relocationHelpOnly: false });
+    // Список с другим порядком читается сервером заново, а не остаётся суженным.
+    expect(screen.restart).toHaveBeenCalledTimes(1);
   });
 
   it('«Вакансии по роли»: у чипа условия крестик есть', async () => {

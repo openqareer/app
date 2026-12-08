@@ -59,6 +59,20 @@ export function RelocationHelpChip({ onDrop }: { onDrop: () => void }) {
   );
 }
 
+/** Тот же чип в ряду выбранных фильтров уже 1100. */
+export function RelocationHelpItem({ onDrop }: { onDrop: () => void }) {
+  return (
+    <li>
+      <span className="vt-chip">
+        {RELOCATION_HELP_LABEL}
+        <button type="button" aria-label={`Убрать: ${RELOCATION_HELP_LABEL}`} onClick={onDrop}>
+          <Icon name="close" />
+        </button>
+      </span>
+    </li>
+  );
+}
+
 /** Пусто при включённом условии: причина одной фразой и «Снять условие». */
 export function EmptyByCondition({ wide, onDrop }: { wide: boolean; onDrop: () => void }) {
   const text = `С условием «${RELOCATION_HELP_LABEL}» вакансий нет`;

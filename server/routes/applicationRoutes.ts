@@ -44,7 +44,6 @@ import {
 import { salaryAboveFloor, type DigestFloor, type DigestVacancy } from '../domain/roleDigestMarks';
 import { getCurrencyRates } from '../currency/cbrRates';
 import { addStoredVacancyLevels } from '../vacancies/storedVacancyLevels';
-import { withinRelocationHelp } from '../vacancies/vacancyCompany';
 import { registerApplicationOperationsRoutes } from './applicationOperationsRoutes';
 import { registerRejectionReviewRoutes } from './rejectionReviewRoutes';
 import { registerHhRoutes } from './hhRoutes';
@@ -340,12 +339,7 @@ export async function readTodayMatchedVacancies(
           matchGeographyOf(campaign.careerGeography),
         );
   return {
-    matched: [
-      ...withinRelocationHelp(
-        matched.filter((item) => !campaign.remoteOnly || item.cluster.isRemote),
-        candidateStore.decisionProfileRepo?.get(candidateId),
-      ),
-    ],
+    matched: matched.filter((item) => !campaign.remoteOnly || item.cluster.isRemote),
     targetRoles,
     targetLevel,
   };
