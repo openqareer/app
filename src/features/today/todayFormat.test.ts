@@ -7,7 +7,7 @@ import {
   nextInterviewBasis,
   queueDiscussionContext,
   queueActionTitle,
-  queueCompanyLabel,
+  queueDesktopSubtitle,
   queueMobileSubtitle,
   queueMobileTitle,
   dativeNameRu,
@@ -207,7 +207,17 @@ describe('queueActionTitle', () => {
     expect(
       queueActionTitle({ kind: 'follow_up', company: 'Глушкова Ксения Евгеньевна', title: 'X' }),
     ).toBe('Напомнить про ответ по «X»');
-    expect(queueCompanyLabel('Глушкова Ксения Евгеньевна')).toBe('Компания не указана');
+    expect(
+      queueDesktopSubtitle({
+        kind: 'follow_up',
+        company: 'Глушкова Ксения Евгеньевна',
+        eyebrow: 'ответа нет 6 дней',
+        dueAt: null,
+        title: 'X',
+        applicationId: 'app-1',
+        fit: null,
+      }),
+    ).toBe('ответа нет 6 дней');
   });
 });
 

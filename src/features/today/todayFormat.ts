@@ -313,12 +313,6 @@ export function queueDiscussionContext(item: TodayQueueItem): string {
 
 export { dativeNameRu };
 
-/** Компания строки очереди; имя рекрутера в роли компании не показываем. */
-export function queueCompanyLabel(company: string | null | undefined): string {
-  const clean = company?.trim();
-  return clean && !isPersonName(clean) ? clean : 'Компания не указана';
-}
-
 export function formatQueueTitle(company: string | null | undefined, title: string): string {
   const cleanCompany = company?.trim();
   if (!cleanCompany || isPersonName(cleanCompany)) {
@@ -422,21 +416,28 @@ function queueDetail(item: TodayQueueItem): string | undefined {
   return item.eyebrow?.replace(/follow-up/giu, 'Напоминание компании').trim() || undefined;
 }
 
+/** Компания для подписи строки: неназванная не заменяется словами. */
+function queueNamedCompany(company: string | null): string | null {
+  const clean = company?.trim();
+  return clean && !isPersonName(clean) ? clean : null;
+}
+
 /** Подпись строки 1440 по макету: компания в заголовке письма не повторяется. */
 export function queueDesktopSubtitle(item: TodayQueueItem): string {
   if (item.material === 'cover_letter') return queueDetail(item) ?? 'Письмо одобрено';
-  return [queueCompanyLabel(item.company), queueDetail(item)].filter(Boolean).join(' · ');
+  return [queueNamedCompany(item.company), queueDetail(item)].filter(Boolean).join(' · ');
 }
 
 /** Подпись строки 390 по макету: короче, срок интервью и «срок вышел» прямо в строке. */
 export function queueMobileSubtitle(item: TodayQueueItem, overdue: boolean): string {
-  const company = queueCompanyLabel(item.company);
+  const company = queueNamedCompany(item.company);
+  const withCompany = (text: string | undefined) => [company, text].filter(Boolean).join(' · ');
   if (item.material === 'cover_letter') return 'Письмо одобрено, ждёт отправки';
   if (item.material === 'letter_draft') return queueDesktopSubtitle(item);
   if (item.kind === 'linkedin_post') return 'LinkedIn · ждёт вашего одобрения';
-  if (item.kind === 'candidate_turn') return `${company} · ждёт вашего ответа`;
-  if (item.kind === 'interview') return `${company} · ${queueDateLabel(item.dueAt, item.kind)}`;
-  const line = [company, queueDetail(item)].filter(Boolean).join(' · ');
+  if (item.kind === 'candidate_turn') return withCompany('ждёт вашего ответа');
+  if (item.kind === 'interview') return withCompany(queueDateLabel(item.dueAt, item.kind));
+  const line = withCompany(queueDetail(item));
   return item.kind === 'follow_up' && overdue ? `${line}. Срок вышел` : line;
 }
 
