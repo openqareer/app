@@ -1,4 +1,5 @@
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
+import type { PlaceCountRow } from './conditionPlaceCounts';
 import type { CatalogChip, ChipCounts } from './catalogChips';
 import type { PruneControl } from './poolPruneBatches';
 import type { UnifiedVacancy, VacancyCluster, VacancySourceConfig } from '../domain/unifiedVacancy';
@@ -126,6 +127,11 @@ export interface VacancyPoolStore {
     candidate: CandidateMatchProfile,
     options?: MatchCandidateQueryOptions,
   ): Promise<UnifiedVacancy[]>;
+  /** B839: узкие строки без географии для чисел мест; `null` — целиком не прочитать. */
+  queryPlaceRowsAsync?(
+    candidate: CandidateMatchProfile,
+    limit: number,
+  ): Promise<PlaceCountRow[] | null>;
   /**
    * Режим подбора для этого кандидата (B267 S3): пусто — legacy. Вызывающая
    * сторона (движок) использует тот же результат и для запроса, и для
@@ -301,7 +307,7 @@ export interface VacancyPoolStore {
   closedSelectionAsync?(): Promise<ReadonlySet<string>>;
   selectionRecentlyChecked?(id: string, nowMs?: number): boolean;
   dueSelectionLiveness?(limit: number, nowMs?: number): string[];
-  markSelectionLivenessTried?(vacancyId: string, nowMs?: number): void;
+  markSelectionLivenessTried?(vacancyId: string, nowMs?: number, retryInMs?: number): void;
   markSelectionLivenessChecked?(vacancyId: string, nowMs?: number): void;
   /** hh-записи без текста: каталог, потом пул, свежие первыми; курсор обхода (B535). */
   loadHhTextCandidates?(
