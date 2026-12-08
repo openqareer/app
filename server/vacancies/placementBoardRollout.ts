@@ -3,7 +3,7 @@ import type { DirectoryCompany } from './companyDirectorySources';
 import { ATS_PROVIDERS } from './atsBoardAdapters';
 
 /** FreeHire family readers can be canaried from exact company-to-board evidence while readiness is pending. */
-const FREEHIRE_FAMILY_PROVIDERS: ReadonlySet<string> = new Set([
+const FREEHIRE_FAMILY_PROVIDER_LIST = [
   'deel',
   'hrsmart',
   'humanbit',
@@ -17,7 +17,8 @@ const FREEHIRE_FAMILY_PROVIDERS: ReadonlySet<string> = new Set([
   'rapyd',
   'scalis',
   'selfrecruit',
-]);
+] as const;
+const FREEHIRE_FAMILY_PROVIDERS: ReadonlySet<string> = new Set(FREEHIRE_FAMILY_PROVIDER_LIST);
 
 /**
  * B646-5: exact placements enter bounded daily batches. FreeHire family readers
@@ -91,7 +92,9 @@ const NEW_PROVIDER_PLACEMENTS = `SELECT p.company_key, d.company_name, d.evidenc
         )))
       OR (p.source_id IS NULL AND p.discovered_by = 'freehire')
     )
-  ORDER BY p.placement_id LIMIT ?`;
+  ORDER BY CASE WHEN p.provider IN (SELECT value FROM json_each(?)) THEN 0 ELSE 1 END,
+    CASE WHEN p.discovered_by = 'freehire' THEN 0 ELSE 1 END,
+    p.updated_at DESC, p.placement_id LIMIT ?`;
 
 interface PlacementRow {
   company_key: string;
@@ -150,6 +153,7 @@ export function readRolloutPlacementBoards(
     .all(
       JSON.stringify(newProviders),
       JSON.stringify(VERIFIED_IMPORT_PROVIDERS),
+      JSON.stringify(FREEHIRE_FAMILY_PROVIDER_LIST),
       newLimit,
     ) as unknown as PlacementRow[];
   return [...legacy, ...fresh.map(toCompany)];
