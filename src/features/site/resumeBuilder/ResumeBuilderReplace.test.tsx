@@ -53,7 +53,10 @@ describe('B809: конструктор резюме и заполненный п
     await returnFromSignIn(filled);
     await dialogShown();
     expect(api.save).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('В профиле уже 1 место работы.');
+    expect(document.body.textContent).toContain('Заменить профиль данными из конструктора?');
+    expect(document.body.textContent).toContain(
+      'В профиле уже 1 место работы. Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.',
+    );
     await act(async () => click(button('Заменить профиль')));
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(api.download).toHaveBeenCalledTimes(1);

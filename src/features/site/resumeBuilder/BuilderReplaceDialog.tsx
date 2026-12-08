@@ -12,6 +12,7 @@ export default function BuilderReplaceDialog({ replace }: { readonly replace: Pe
     <div className="b640" style={{ display: 'contents' }}>
       <ReplaceConfirm
         places={replace.places}
+        from="конструктора"
         onCancel={replace.onCancel}
         onReplace={replace.onReplace}
       />

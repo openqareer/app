@@ -52,6 +52,7 @@ describe('B809: загрузка файла поверх заполненног�
   it('спрашивает согласие строкой макета с числом мест работы', async () => {
     const file = await upload(draft({ experience: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }));
     expect(startResumeImport).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Заменить профиль данными из файла?');
     expect(document.body.textContent).toContain(
       'В профиле уже 3 места работы. Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.',
     );
