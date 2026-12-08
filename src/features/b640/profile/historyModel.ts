@@ -43,7 +43,7 @@ export interface HistoryDay {
   readonly rows: readonly HistoryRow[];
 }
 
-function rowOf(entry: ProfileHistoryItem): HistoryRow {
+export function rowOf(entry: ProfileHistoryItem): HistoryRow {
   return {
     id: entry.id,
     what: entry.label,
