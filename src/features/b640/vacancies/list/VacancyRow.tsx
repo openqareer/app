@@ -163,14 +163,22 @@ function Actions(props: VacancyRowProps) {
 /** Ячейка «Роль»: название, метка «Хочу», в режиме «Помочь выбрать» ещё флажок и причина. */
 function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: VacancyRowProps) {
   const { cluster } = item;
+  const phone = useNarrowScreen();
   return (
     <td className="vt-c vt-role">
       <div className="vt-rl">
         {pick ? <input className="vz-ck" type="checkbox" checked={pick.checked} aria-label={`Скрыть: ${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`} onChange={pick.onToggle} /> : null}
-        <button className="vt-toggle" type="button" aria-expanded={open} aria-controls={open ? `vacancy-details-${cluster.id}` : undefined} title={cluster.canonicalTitle} onClick={onToggleOpen}>
-          <span>{cluster.canonicalTitle}</span>
-          <Icon name="down" className="vt-chev" />
-        </button>
+        {phone ? (
+          // B821: на телефоне вакансия — отдельный экран, а не раскрытие в списке.
+          <Link className="vt-toggle" title={cluster.canonicalTitle} to={buildNodePath('v04', { vacancyId: cluster.id })}>
+            <span>{cluster.canonicalTitle}</span>
+          </Link>
+        ) : (
+          <button className="vt-toggle" type="button" aria-expanded={open} aria-controls={open ? `vacancy-details-${cluster.id}` : undefined} title={cluster.canonicalTitle} onClick={onToggleOpen}>
+            <span>{cluster.canonicalTitle}</span>
+            <Icon name="down" className="vt-chev" />
+          </button>
+        )}
         {pick ? <span className="vz-why">{pick.reason}</span> : null}
         {wanted ? (
           <Link className="tag va-tag vg-want" title="Хочу в компанию" to={buildNodePath('o08')}>

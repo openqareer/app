@@ -195,6 +195,23 @@
       white-space: normal;
       overflow: visible;
     }
+    /* Вся строка открывает вакансию; действия и компания — поверх. */
+    .b640 .vt-row {
+      position: relative;
+    }
+    .b640 a.vt-toggle {
+      color: inherit;
+      text-decoration: none;
+    }
+    .b640 a.vt-toggle::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    .b640 .vt-row :is(.vt-acts, .vz-ck, .vg-want, a.vt-co, .vt-fitlink) {
+      position: relative;
+      z-index: 1;
+    }
     .b640 .vt-toggle .vt-chev {
       display: none;
     }
