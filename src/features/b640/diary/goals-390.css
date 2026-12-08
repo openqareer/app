@@ -56,7 +56,7 @@
       padding: 2px;
       border: 0;
       border-radius: calc(var(--career-radius-ctl) + 2px);
-      background: var(--career-surface);
+      background: var(--career-surface-raised);
     }
     .b640 .gl-page .dn-seg .seg-i {
       flex: 1 1 0;
@@ -261,6 +261,12 @@
     div.b640 .page.gt-page > .col + .col {
       margin-block-start: 11px;
     }
+    /* Заголовок, состояние и замеры — одна карточка. */
+    .b640 .gt-page .gt-lead {
+      display: block;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
     .b640 .gt-page :is(.gt-head, .gt-state, .gt-hist) {
       margin: 0;
       padding-inline: var(--career-space-4);
@@ -281,6 +287,7 @@
       line-height: 1.3;
     }
     .b640 .gt-page .gt-sub {
+      margin-block-start: var(--career-space-1);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
     }
@@ -288,7 +295,7 @@
       display: flex;
       align-items: center;
       gap: var(--career-space-3);
-      padding-block: var(--career-space-2) 18px;
+      padding-block: var(--career-space-1) var(--career-space-4);
     }
     .b640 .gt-page .gt-num {
       font-size: var(--career-text-xl);
@@ -335,6 +342,39 @@
       line-height: 18px;
       white-space: nowrap;
     }
+    div.b640 .page.gl-page .dn-goal-h > .tag.ok,
+    div.b640 .page.gt-page .gt-tag > .tag.ok {
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+    }
+    /* Мобильный макет без строк «замер устарел» и «Достигнута»: замер вносят в карточке цели,
+       перенос в профиль — во вкладке «Итоги». */
+    .b640 .gl-page .dn-flag {
+      display: none;
+    }
+    .b640 .gt-page .gt-nears {
+      margin-block: -2px -1px;
+    }
+    .b640 .gt-page .gt-hist-v {
+      position: relative;
+      inset-inline-start: 2px;
+    }
+    .b640 .gt-page #ga-p {
+      position: relative;
+      inset-block-start: -1px;
+    }
+    .b640 .gt-page .gt-sec[aria-labelledby='ga-e'] {
+      position: relative;
+      inset-block-start: -2px;
+    }
+    .b640 .gl-page .gl-top .lead-title {
+      position: relative;
+      inset-block-start: 2px;
+    }
+    div.b640 .page.gl-page .gl-top h2.lead-title.is-long {
+      letter-spacing: 0;
+      text-wrap: wrap;
+    }
     .b640 .gt-page .gt-tag > .tag {
       padding: 5px 12px;
       border-radius: var(--career-radius-pill);
@@ -345,7 +385,7 @@
 
     /* d02a «Задачи»: отметка, под названием — срок. */
     .b640 .gt-page .gt-tasks {
-      margin: -4px 0 0;
+      margin: -3px 0 0;
       padding: 0;
     }
     .b640 .gt-page .gt-row:not(.gt-sugg) {
@@ -361,7 +401,7 @@
     }
     .b640 .gt-page .gt-sugg-a {
       margin-block-start: -4px;
-      gap: var(--career-space-1);
+      gap: var(--career-space-3);
     }
     div.b640 .page.gt-page .gt-sugg-a > .row-act {
       padding-inline: 9px;
@@ -516,6 +556,28 @@
       font-size: var(--career-text-xs);
       font-weight: 600;
     }
+    /* Вопрос «Подставить … в «Сейчас»?» с «Да · Нет» одной парой. */
+    div.b640 .page[data-b640-node='d02b'] .gb-sugg .row-act {
+      min-inline-size: var(--career-target-min);
+      padding-inline: var(--career-space-2);
+      border: 0;
+      background: transparent;
+      color: var(--career-accent);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-sugg {
+      margin-block: var(--career-space-3) 11px;
+    }
+    div.b640 .page[data-b640-node='d02b'] .gb-sugg-yn > .row-act {
+      display: inline-flex;
+      justify-content: center;
+      margin: 0;
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-sugg-yn {
+      display: flex;
+      gap: var(--career-space-1);
+    }
     .b640 .page[data-b640-node='d02b'] .gb-inds > legend {
       padding-inline: var(--career-space-2);
     }
@@ -619,6 +681,10 @@
     .b640 .page.kd-page .kp-v {
       grid-area: auto;
       font-weight: 400;
+    }
+    .b640 .page.kd-page .kp-s {
+      position: relative;
+      inset-block-start: 3px;
     }
     .b640 .page.kd-page .kp-row .tag {
       border-radius: var(--career-radius-ctl);
