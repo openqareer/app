@@ -245,3 +245,24 @@ describe('B807: анкета из чата hh.ru в строке отклика'
     expect(closed.tag.label).not.toBe('нужна анкета');
   });
 });
+
+describe('B795: пометка о новом сообщении', () => {
+  const chat = {
+    applicationId: 'x',
+    fresh: true,
+    newAt: '2026-11-11T10:00:00.000Z',
+    listCount: 2,
+    listArchived: false,
+    unread: false,
+    syncedAt: '2026-11-11T10:05:00.000Z',
+  };
+  const marked = (mark?: typeof chat) =>
+    buildResponseRow(application({ stage: 'responded' }), NOW, { chat: mark }).newMessage;
+
+  it('несёт дату сообщения, без даты — пустую строку, без нового — null', () => {
+    expect(marked(chat)).toBe('11 нояб.');
+    expect(marked({ ...chat, newAt: null } as unknown as typeof chat)).toBe('');
+    expect(marked({ ...chat, fresh: false })).toBeNull();
+    expect(marked()).toBeNull();
+  });
+});
