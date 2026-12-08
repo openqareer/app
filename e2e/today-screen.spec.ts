@@ -1096,7 +1096,7 @@ test.describe('B251 today screen', () => {
     await openApp(page);
 
     const desktopRow = page.getByRole('button', {
-      name: 'Открыть: Компания не указана — Head of Engineering',
+      name: 'Открыть: Head of Engineering',
     });
     await expect(desktopRow.locator('.career-today-queue-desktop-copy strong')).toHaveText(
       'Новая вакансия: Head of Engineering',
@@ -1109,7 +1109,7 @@ test.describe('B251 today screen', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileRow = page.getByRole('button', {
-      name: 'Открыть: Компания не указана — Head of Engineering',
+      name: 'Открыть: Head of Engineering',
     });
     await expect(mobileRow.locator('.pm-main b')).toHaveText('Новая вакансия: Head of Engineering');
     await expect(mobileRow.locator('.pm-main')).not.toContainText('Компания не указана');

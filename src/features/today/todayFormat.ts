@@ -11,6 +11,7 @@ import type {
   TodayQueueItem,
 } from './todayApi';
 import { pluralRu } from '../../../shared/pluralRu';
+import { namedEmployer } from '../../../shared/employerName';
 import { companyReminderStep } from '../applications/responseCardFace';
 import type { ReasonedCareerAction } from '../next-action/careerActionPolicy';
 
@@ -233,11 +234,6 @@ export function isPersonName(value: string | null | undefined): boolean {
   return false;
 }
 
-/**
- * D10: Сборка заголовка карточки очереди.
- * Правило: «<Компания> — <Должность>»; нет компании → «Компания не указана — <Должность>»;
- * имя человека в заголовок не попадает никогда.
- */
 /** Строка очереди по макету: действие — объект, а не «компания — вакансия». */
 export function queueActionTitle(item: {
   readonly kind:
@@ -313,17 +309,22 @@ export function queueDiscussionContext(item: TodayQueueItem): string {
 
 export { dativeNameRu };
 
+/** Компания для строки очереди: замена и имя человека компанией не считаются. */
+function queueNamedCompany(company: string | null | undefined): string | null {
+  const name = namedEmployer(company);
+  return name && !isPersonName(name) ? name : null;
+}
+
+/** D10: доступное имя строки очереди, без компании строка названа по должности. */
 export function formatQueueTitle(company: string | null | undefined, title: string): string {
-  const cleanCompany = company?.trim();
-  if (!cleanCompany || isPersonName(cleanCompany)) {
-    return `Компания не указана — ${title}`;
-  }
-  return `${cleanCompany} — ${title}`;
+  const name = queueNamedCompany(company);
+  return name ? `${name} — ${title}` : title;
 }
 
 export function companyInitials(company: string | null | undefined): string {
-  if (!company || isPersonName(company)) return '—';
-  const letters = company
+  const name = queueNamedCompany(company);
+  if (!name) return '—';
+  const letters = name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -414,12 +415,6 @@ export function queueDateLabel(
 
 function queueDetail(item: TodayQueueItem): string | undefined {
   return item.eyebrow?.replace(/follow-up/giu, 'Напоминание компании').trim() || undefined;
-}
-
-/** Компания для подписи строки: неназванная не заменяется словами. */
-function queueNamedCompany(company: string | null): string | null {
-  const clean = company?.trim();
-  return clean && !isPersonName(clean) ? clean : null;
 }
 
 /** Подпись строки 1440 по макету: компания в заголовке письма не повторяется. */
