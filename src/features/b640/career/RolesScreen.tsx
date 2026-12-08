@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
 import { SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { useShell } from '../shell/ShellContext';
@@ -7,7 +7,7 @@ import { Icon, Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
-import { loadCampaign, loadRoles, loadSelectionTotal, type RolesData } from './careerApi';
+import { loadCampaign, loadRoles, type RolesData } from './careerApi';
 import { pageAttrs } from './careerPaths';
 import { ConditionsCard, SkillsCard } from './CareerCards';
 import { roleLabel } from './roleLabel';
@@ -39,41 +39,6 @@ export function RolesLoad({
         <BlockError text="Не удалось загрузить роли." onRetry={load.retry} />
       )}
     </div>
-  );
-}
-
-/**
- * B768: число вакансий выбора догружается в полосу роли, таблица его не ждёт.
- * `undefined` — ещё считается (на месте числа скелетон), `null` — не прочиталось.
- */
-function useSelectionTotal(
-  titles: readonly string[],
-  counting: boolean,
-): number | null | undefined {
-  const [total, setTotal] = useState<number | null | undefined>(undefined);
-  const key = counting ? titles.join('\n') : null;
-  useEffect(() => {
-    setTotal(undefined);
-    if (key === null) return undefined;
-    const controller = new AbortController();
-    void loadSelectionTotal(key ? key.split('\n') : [], controller.signal).then((value) => {
-      if (!controller.signal.aborted) setTotal(value);
-    });
-    return () => controller.abort();
-  }, [key]);
-  return total;
-}
-
-/** B792: место числа вакансий, пока подборка считается (на проде до 15 с). */
-function CountPlace() {
-  useCareerMark('skeleton');
-  return (
-    <span
-      className="ls-bar role-strip-sk role-strip-sk-n"
-      role="status"
-      aria-busy="true"
-      aria-label="Считаем вакансии"
-    />
   );
 }
 
@@ -130,20 +95,15 @@ function SearchRoleList({
 function SearchRoleStrip({
   campaign,
   rows,
-  counting,
   onEdit,
 }: {
   readonly campaign: CampaignMetaView;
   readonly rows: readonly RoleRow[] | null;
-  /** Число вакансий спрашиваем после таблицы: расчёт подборки её задержал бы. */
-  readonly counting: boolean;
   readonly onEdit: () => void;
 }) {
   const titles = campaign.roles.value;
-  const total = useSelectionTotal(titles, counting);
-  const strip = searchStrip(titles, total ?? null, campaign.titlesRu);
+  const strip = searchStrip(titles, campaign.titlesRu);
   useCareerMark('role');
-  useCareerMark('count', Boolean(strip?.count));
   return (
     <section
       className={rows?.length === 0 ? 'card cr-card cr-next cr-desk' : 'card cr-card cr-next'}
@@ -154,8 +114,6 @@ function SearchRoleStrip({
         {strip?.title ?? 'Роль не выбрана'}
       </h2>
       <SearchRoleList titles={titles} titlesRu={campaign.titlesRu} rows={rows} />
-      {strip && total === undefined ? <CountPlace /> : null}
-      {strip?.count ? <p className="cr-count num">{strip.count}</p> : null}
       <div className="cr-form-act">
         {titles.length > 0 ? (
           <>
@@ -200,7 +158,6 @@ export function RolesView({ node }: { readonly node: B640Node }) {
         <SearchRoleStrip
           campaign={meta}
           rows={data?.rows ?? null}
-          counting={data !== null}
           onEdit={() => setPicking(true)}
         />
       ) : campaign.state === 'loading' ? (
