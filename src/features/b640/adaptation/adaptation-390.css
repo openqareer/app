@@ -95,7 +95,7 @@
       margin: 0;
     }
     div.b640 .page[data-b640-section='adaptation'] .actions.m-commit.m-commit {
-      padding-inline: var(--career-space-3);
+      padding: 0 var(--career-space-3);
       border: 0;
       background: transparent;
     }
@@ -164,15 +164,23 @@
     }
     .b640 .page[data-b640-node='d01'] .dn-plan .step-title {
       font-size: var(--career-text-md);
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.5;
     }
     .b640 .page[data-b640-node='d01'] .dn-plan .step > .tag {
       grid-row: 2;
       justify-self: start;
+      min-block-size: 28px;
+      margin-block-start: var(--career-space-3);
+      padding-inline: var(--career-space-3);
     }
     .b640 .page[data-b640-node='d01'] .dn-plan .step {
+      row-gap: 0;
       column-gap: var(--career-space-3);
+      padding-block: 0 var(--career-space-6);
+    }
+    .b640 .page[data-b640-node='d01'] .dn-plan .step:last-child {
+      padding-block-end: 0;
     }
     .b640 .page[data-b640-node='d01'] .dn-plan .dn-tasks {
       grid-column: 2 / -1;
@@ -189,35 +197,35 @@
     .b640 .page[data-b640-node='d01'] .dn-task {
       display: flex;
       align-items: flex-start;
-      gap: var(--career-space-1);
+      gap: var(--career-space-2);
       padding-block: var(--career-space-2);
       border-block-start: var(--career-border-width) solid var(--career-line);
     }
-    .b640 .page[data-b640-node='d01'] .dn-task .icon-btn {
+    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn {
       position: relative;
       inline-size: var(--career-space-5);
       min-inline-size: var(--career-space-5);
       block-size: var(--career-space-5);
       min-block-size: var(--career-space-5);
-      margin-inline-end: var(--career-space-2);
+      margin-block-start: 2px;
       border: var(--career-border-width) solid var(--career-text-dim);
       border-radius: 4px;
       padding: 0;
     }
     /* Зона касания 44 px вокруг квадрата 20 px. */
-    .b640 .page[data-b640-node='d01'] .dn-task .icon-btn::after {
+    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn::after {
       content: '';
       position: absolute;
       inset: -12px;
     }
-    .b640 .page[data-b640-node='d01'] .dn-task .icon-btn .ico {
+    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn .ico {
       visibility: hidden;
     }
-    .b640 .page[data-b640-node='d01'] .dn-task .icon-btn[aria-pressed='true'] {
+    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn[aria-pressed='true'] {
       border-color: var(--career-accent);
       background: var(--career-accent) no-repeat center;
     }
-    .b640 .page[data-b640-node='d01'] .dn-task .icon-btn[aria-pressed='true']::before {
+    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn[aria-pressed='true']::before {
       content: '';
       position: absolute;
       inset-block-start: 3px;
@@ -321,6 +329,344 @@
       padding: 0;
       border: 0;
       font-size: var(--career-text-sm);
+    }
+
+    /* d01 и d04 с вкладками: карточка на 16 px ниже вкладок. */
+    div.b640 .page:is([data-b640-node='d01'], [data-b640-node='d04']) {
+      padding-block-start: var(--career-space-4);
+    }
+
+    /* Свёрнутый остаток группы — рамка с подписью и шевроном. */
+    .b640 .page[data-b640-section='adaptation'] .dn-fs > .more-n {
+      gap: 0;
+      margin-block-start: var(--career-space-2);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    div.b640 .page[data-b640-section='adaptation'] .dn-fs > .more-n > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-direction: row-reverse;
+      min-block-size: var(--career-target-min);
+      padding-block: var(--career-space-3);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+
+    /* d01e: факты без линеек, письмо основным кеглем. */
+    .b640 .page[data-b640-node='d01e'] .facts {
+      display: grid;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .page[data-b640-node='d01e'] .fact {
+      display: grid;
+      gap: 2px;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .page[data-b640-node='d01e'] .mod > .mod-text {
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+
+    /* d04: отметка у строки итога, название обычным весом. */
+    .b640 .page[data-b640-node='d04'] .exp-rows > .row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--career-space-2);
+      padding: var(--career-space-2) 0;
+    }
+    .b640 .page[data-b640-node='d04'] .exp-rows > .row > div {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .b640 .page[data-b640-node='d04'] .exp-rows .row-title {
+      font-size: var(--career-text-sm);
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .b640 .page[data-b640-node='d04'] .rs-box {
+      flex: none;
+      inline-size: var(--career-space-5);
+      block-size: var(--career-space-5);
+      margin: 2px 0 0;
+    }
+
+    /* Шаги и встреча: подзаголовки групп 600, на 4 px плотнее. */
+    .b640
+      .page:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01c'],
+        [data-b640-node='d01f']
+      )
+      .dn-fs {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640
+      .page:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01c'],
+        [data-b640-node='d01f']
+      )
+      .dn-fs
+      > h3 {
+      font-weight: 600;
+    }
+
+    div.b640 .page[data-b640-node='d01e'] .facts > .fact {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      min-block-size: 0;
+    }
+    div.b640 .page[data-b640-node='d01e'] .lead > .re-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: var(--career-space-3);
+      margin: var(--career-space-3) 0 0;
+      font-size: var(--career-text-xs);
+    }
+    div.b640 .page[data-b640-node='d01e'] .lead > .re-line > .row-act {
+      flex-basis: 100%;
+      min-block-size: var(--career-target-min);
+      text-align: start;
+      font-size: var(--career-text-sm);
+    }
+
+    /* Метки состояния в разделе — 28 px, как в макетах. */
+    div.b640 .page[data-b640-section='adaptation'] .tag {
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-node='d01'] .pl-top > .actions {
+      flex-direction: row;
+    }
+    div.b640 .page[data-b640-node='d01'] .pl-top > .actions > .btn.btn.btn:not(.is-primary) {
+      border: var(--career-border-width) solid var(--career-line-strong);
+    }
+
+    /* d01d: имя жирным, метка сверху, правка под ней, свёрнутая группа. */
+    .b640 .page[data-b640-node='d01d'] .mod > .mod-title {
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='d01d'] .row-title {
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='d01d'] .row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='d01d'] .row > div {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .b640 .page[data-b640-node='d01d'] .ap-row-end {
+      display: grid;
+      justify-items: end;
+    }
+    .b640 .page[data-b640-node='d01d'] .ap-fold {
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .page[data-b640-node='d01d'] .ap-fold > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      list-style: none;
+    }
+    .b640 .page[data-b640-node='d01d'] .ap-fold > summary::-webkit-details-marker {
+      display: none;
+    }
+    .b640 .page[data-b640-node='d01d'] .ap-fold > summary::after {
+      content: '';
+      inline-size: 8px;
+      block-size: 8px;
+      margin: 0 var(--career-space-1) 4px;
+      border: solid var(--career-text-dim);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    .b640 .page[data-b640-node='d01d'] .lead > .re-line {
+      margin: var(--career-space-1) 0 0;
+      font-size: var(--career-text-sm);
+    }
+
+    /* d01e и d04: карточки через 24 px. */
+    div.b640 .page:is([data-b640-node='d01e'], [data-b640-node='d04']),
+    div.b640 .page:is([data-b640-node='d01e'], [data-b640-node='d04']) > .col {
+      gap: var(--career-space-6);
+    }
+
+    /* d04: общая отметка в строку, подсказка под ней; переходы — тихими кнопками. */
+    div.b640 .page[data-b640-node='d04'] .dn-all {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 0 var(--career-space-2);
+      margin: var(--career-space-1) 0 0;
+    }
+    div.b640 .page[data-b640-node='d04'] .dn-all > input {
+      inline-size: var(--career-space-5);
+      block-size: var(--career-space-5);
+      margin: 2px 0 0;
+    }
+    div.b640 .page[data-b640-node='d04'] .dn-all > label {
+      flex: 1 1 calc(100% - var(--career-space-8));
+      font-size: var(--career-text-sm);
+    }
+    div.b640 .page[data-b640-node='d04'] .dn-links > .row-act {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+    }
+
+    div.b640 .page[data-b640-section='adaptation'] .tag {
+      white-space: nowrap;
+    }
+    /* Подсказка под общей отметкой — строкой 24 px; зона касания не меньше 44 px. */
+    div.b640 .page[data-b640-node='d04'] .dn-all > :not(input, label) {
+      block-size: var(--career-space-6);
+      min-block-size: 0;
+      margin-inline-start: var(--career-space-6);
+    }
+    div.b640 .page[data-b640-node='d04'] .exp-rows {
+      margin: 0;
+    }
+
+    /* Первый заголовок карточки — сразу под её полем. */
+    div.b640
+      .page:is([data-b640-node='d01'], [data-b640-node='d01e'], [data-b640-node='d04'])
+      .mod
+      > .mod-title:first-child {
+      margin-block-start: 0;
+    }
+
+    /* Пустая полоса действий не занимает строку карточки: кнопка закреплена над таб-баром. */
+    div.b640 .page[data-b640-node='d04'] .lead > .actions.m-commit.m-commit {
+      position: absolute;
+      margin: 0;
+    }
+    div.b640 .page[data-b640-node='d04'] .lead > .dn-all {
+      align-content: start;
+      min-block-size: 0;
+      padding: 0;
+      margin-block-start: var(--career-space-4);
+    }
+
+    div.b640 .page[data-b640-node='d04'] .exp-rows > .row:first-child {
+      padding-block-start: 0;
+    }
+    .b640 .page[data-b640-section='adaptation'] .dn-fs > .more-n {
+      margin-block-end: var(--career-space-1);
+    }
+    /* d01c: итоги встречи — подпись над значением, во всю ширину. */
+    div.b640 .page[data-b640-node='d01c'] .facts {
+      display: grid;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: 0;
+    }
+    div.b640 .page[data-b640-node='d01c'] .facts > .fact {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    div.b640 .page[data-b640-node='d01c'] .dn-fs:has(> .facts) {
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='d01c'] .dn-fs:has(> .facts) > .row-act {
+      justify-self: start;
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+    }
+
+    /* Ссылка на запись по цели задачи — значок справа. */
+    .b640 .page[data-b640-node='d01'] .dn-task > span {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .b640 .page[data-b640-node='d01'] .dn-task > .dn-record {
+      flex: none;
+      inline-size: var(--career-target-min);
+      min-inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border: 0;
+      color: var(--career-text);
+    }
+
+    /* Между этапами — 40 px, как в макете. */
+    .b640 .page[data-b640-node='d01'] .dn-plan .step:not(:last-child) {
+      padding-block-end: 2.375rem;
+    }
+
+    /* Шеврон свёрнутых вопросов — справа, как в макете. */
+    div.b640 .page[data-b640-section='adaptation'] .dn-fs > details.more-n > summary {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      min-block-size: 0;
+      padding: 9px 0;
+    }
+    div.b640 .page[data-b640-section='adaptation'] .dn-fs > details.more-n {
+      margin-block: var(--career-space-3) 0;
+    }
+    div.b640 .page[data-b640-section='adaptation'] .dn-fs > details.more-n > summary > .ico {
+      order: 1;
+    }
+
+    /* d01f: подпись, компактный переключатель и переход к релокации. */
+    .b640 .page[data-b640-node='d01f'] .ap-move > .ap-move-label {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    div.b640 .page[data-b640-node='d01f'] .ap-move > .seg-ctl {
+      justify-self: start;
+      inline-size: auto;
+    }
+    div.b640 .page[data-b640-node='d01f'] .ap-move .row-act {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+    }
+    div.b640 .page[data-b640-node='d01f'] .ap-move > .lead-text {
+      margin: 0;
+    }
+
+    div.b640 .page[data-b640-node='d01f'] .lead > .ap-move {
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-node='d01f'] .ap-move > .seg-ctl {
+      gap: var(--career-space-1);
+      inline-size: 14.625rem;
+      min-block-size: 52px;
+      padding: 3px;
+    }
+    div.b640 .page[data-b640-node='d01f'] .ap-move .seg-ctl span {
+      padding-inline: var(--career-space-3);
+      font-size: var(--career-text-xs);
     }
   }
 }

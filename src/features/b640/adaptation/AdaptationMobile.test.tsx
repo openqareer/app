@@ -6,6 +6,7 @@ import { click, mount, type Mounted } from '../kit/testDom';
 import { nodeByCode } from '../routes';
 import { ShellProvider } from '../shell/ShellContext';
 import { PeopleScreen } from './PeopleScreen';
+import { PlanScreen } from './PlanScreen';
 import { ResultsScreen } from './ResultsScreen';
 
 /** B821: «Карта людей» и «Итоги» на 390 — отличия разметки от широкого экрана. */
@@ -17,11 +18,10 @@ const api = vi.hoisted(() => ({
   addPerson: vi.fn(),
 }));
 vi.mock('./adaptationApi', () => api);
-const checks = vi.hoisted(() => ({ getResults90: vi.fn() }));
+const checks = vi.hoisted(() => ({ getResults90: vi.fn(), getDay30: vi.fn() }));
 vi.mock('./checkpointsApi', () => checks);
-vi.mock('../diary/diaryApi', () => ({
-  listGoalCards: vi.fn(async () => ({ items: [], archived: [] })),
-}));
+const diary = vi.hoisted(() => ({ listGoalCards: vi.fn(), listEntries: vi.fn() }));
+vi.mock('../diary/diaryApi', () => diary);
 vi.mock('../kit/useMediaQuery', () => ({ useIsMobile: () => true, useMediaQuery: () => true }));
 
 const WORKPLACE = {
@@ -106,6 +106,9 @@ beforeEach(() => {
   api.getWorkplace.mockResolvedValue({ ...WORKPLACE, planning: { adaptationPlan: PLAN } });
   api.getAdaptation.mockResolvedValue(VIEW);
   api.getPeople.mockResolvedValue(PEOPLE);
+  diary.listGoalCards.mockResolvedValue({ items: [], archived: [] });
+  diary.listEntries.mockResolvedValue({ items: [] });
+  checks.getDay30.mockRejectedValue(new Error('нет проверки'));
 });
 afterEach(() => {
   view?.unmount();
@@ -148,5 +151,82 @@ describe('390: итоги 90 дней', () => {
     expect(page.querySelector('.lead .dn-links')?.textContent).toContain('Что дальше в роли');
     expect(page.querySelectorAll('.dn-links')).toHaveLength(1);
     expect(page.querySelector('section[aria-label="Что дальше"]')).toBeNull();
+  });
+
+  it('отметка у строки убирает цель из переноса; без отмеченных кнопка не нажимается', async () => {
+    const card = (id: string) => ({
+      id,
+      risk: { status: 'achieved' },
+      details: { transfer: null },
+      indicators: [],
+    });
+    diary.listGoalCards.mockResolvedValue({ items: [card('g1'), card('g2')], archived: [] });
+    checks.getResults90.mockResolvedValue({
+      workplaceId: 'w1',
+      periodFrom: '2026-12-01',
+      periodTo: '2027-02-28',
+      items: [
+        { goalId: 'g1', title: 'Срок релиза', line: 'с 14 до 5 дней', status: 'done' },
+        { goalId: 'g2', title: 'Найм', line: 'с 0 до 2', status: 'done' },
+        { goalId: 'g3', title: 'Инциденты', line: 'с 6 до 3', status: 'behind' },
+      ],
+      resumeText: '',
+      talkText: '',
+    });
+    const page = await open(<ResultsScreen node={nodeByCode('d04')!} />);
+    const box = (id: string) => page.querySelector<HTMLInputElement>(`#rs-${id}`);
+    const add = () =>
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Добавить в профиль')!;
+    expect(box('g3')?.disabled).toBe(true);
+    click(box('g1'));
+    expect(box('g1')?.checked).toBe(false);
+    expect(box('all')?.checked).toBe(false);
+    expect(add().disabled).toBe(false);
+    click(box('g2'));
+    expect(add().disabled).toBe(true);
+    click(box('all'));
+    expect(box('g1')?.checked).toBe(true);
+    expect(add().disabled).toBe(false);
+  });
+});
+
+describe('390: план — запись у задачи', () => {
+  it('у задачи с записью по её цели — ссылка на запись, у остальных её нет', async () => {
+    const task = (id: string, goalId: string | null) => ({
+      id,
+      title: id,
+      description: '',
+      stage: 'days_1_30',
+      category: 'delivery',
+      dueDate: '2027-01-15',
+      completed: false,
+      source: 'template',
+      goalId,
+    });
+    api.getAdaptation.mockResolvedValue({
+      ...VIEW,
+      stages: [
+        {
+          stage: 'days_1_30',
+          title: '',
+          goalId: null,
+          status: 'active',
+          tasksTotal: 2,
+          tasksDone: 0,
+          tasks: [task('с целью', 'g1'), task('без цели', null)],
+        },
+      ],
+    });
+    diary.listEntries.mockResolvedValue({
+      items: [
+        { id: 'e2', date: '2027-01-20', goalId: 'g1' },
+        { id: 'e1', date: '2027-01-13', goalId: 'g1' },
+      ],
+    });
+    const page = await open(<PlanScreen node={nodeByCode('d01')!} />);
+    const links = page.querySelectorAll('.dn-task a');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute('aria-label')).toBe('Запись: 20 января');
+    expect(links[0]?.getAttribute('href')).toBe('/app/diary/goals/g1');
   });
 });

@@ -45,13 +45,16 @@ test.describe('B663: «Дневник» — адаптация', () => {
   test('d01 → шаг → отметка задачи; первая встреча; карта людей', async ({ page }) => {
     const calls = await openNode(page, '/app/diary/adaptation', 'd01');
     const plan = page.locator('[data-b640-node="d01"]');
+    const narrow = (page.viewportSize()?.width ?? 0) < 768;
     await expect(plan.locator('#pl-title')).toHaveText(
-      'День 34 из 90: цель — первый заметный результат',
+      narrow
+        ? 'День 34 из 90. Цель: первый заметный результат'
+        : 'День 34 из 90: цель — первый заметный результат',
     );
     await expect(plan.getByText('13 человек · 2 без встречи')).toBeVisible();
     // Отступы макетов d01, d01a, d01c (B645): плотные на 390 там, где `data-mtight`.
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(plan).toHaveCSS('padding-top', phone ? '12px' : '16px');
+    await expect(plan).toHaveCSS('padding-top', '16px');
     await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '20px');
     await expectGates(page);
     await plan.getByRole('button', { name: 'Готово: Своя тестовая среда для команды' }).click();

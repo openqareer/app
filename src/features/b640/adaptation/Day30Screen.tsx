@@ -24,7 +24,7 @@ function SentLine({ check, ask, onMark, onUnmark }: {
   if (check.sentOn) {
     return <StatusLine state="ok" text={`Письмо отправлено ${dayLabel(check.sentOn)}`} action={<button className="row-act" type="button" onClick={onUnmark}>Отменить</button>} />;
   }
-  if (ask === 'copy_failed') return <StatusLine state="err" text="Не скопировалось — выделите текст письма вручную" />;
+  if (ask === 'copy_failed') return <StatusLine state="err" text="Не скопировалось. Выделите текст письма вручную" />;
   if (ask === 'copied') {
     return <StatusLine state="ok" text="Письмо скопировано" action={<button className="row-act" type="button" onClick={onMark}>Отметить, что отправили</button>} />;
   }
