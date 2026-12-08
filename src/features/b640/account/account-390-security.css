@@ -444,5 +444,10 @@
       border: 0;
       background: none;
     }
+
+    /* n04e: пока коды на экране, остальные группы убраны — «Скопировать коды» на первом экране. */
+    .b640 .page[data-b640-node='n04']:has(.fa-codes) .set-group:not(:has(.fa-codes)) {
+      display: none;
+    }
   }
 }
