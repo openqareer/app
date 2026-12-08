@@ -8,6 +8,7 @@ import {
   deviceLine,
   deviceName,
   devicesTitle,
+  withCity,
   NOTIFICATION_ROWS,
   notificationsSummary,
   securitySummary,
@@ -88,6 +89,15 @@ describe('модель «Аккаунта»', () => {
     expect(deviceLine({ ...session, current: false, lastSeenAt: new Date(2026, 10, 16, 21, 40).toISOString() }, now)).toBe(
       'вчера, 21:40',
     );
+  });
+
+  it('B843: город стоит перед временем; без города строка прежняя', () => {
+    const now = new Date(2026, 10, 17, 12, 0);
+    const lastSeenAt = new Date(2026, 10, 16, 21, 40).toISOString();
+    const session = { id: 'a', current: false, createdAt: '', lastSeenAt, expiresAt: '' };
+    expect(deviceLine({ ...session, city: 'Москва' }, now)).toBe('Москва · вчера, 21:40');
+    expect(deviceLine({ ...session, city: null }, now)).toBe('вчера, 21:40');
+    expect(withCity({ ...session, city: 'Москва' }, 'сейчас · этот сеанс')).toBe('Москва · сейчас · этот сеанс');
   });
 
   it('B754: название устройства из сессии, без него — «Это устройство» и «Другое устройство»', () => {

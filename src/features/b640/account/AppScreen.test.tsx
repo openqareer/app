@@ -104,3 +104,12 @@ describe('n06 «Приложение» в .app', () => {
     expect(view.container.textContent).toContain('Проверить обновления');
   });
 });
+
+describe('n06 «Приложение»: атрибуция базы городов', () => {
+  it('B843: DB-IP link is on the screen and is not hidden with desktop-only blocks', async () => {
+    const { container } = await render();
+    const link = container.querySelector<HTMLAnchorElement>('a[href="https://db-ip.com"]');
+    expect(link?.textContent).toBe('IP Geolocation by DB-IP');
+    expect(link?.closest('.only-desk')).toBeNull();
+  });
+});

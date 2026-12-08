@@ -29,6 +29,8 @@ import {
   derivePassword,
   normalizeUsername,
 } from './authServiceCore';
+import { hashToken } from './authCoreUtils';
+import { locateSession } from './sessionRepository';
 import type {
   AppSignInDelivery,
   AccountProfileUpdate,
@@ -410,6 +412,12 @@ export class AuthService extends AuthServiceCore {
     const user = this.findUserById(userId);
     if (!user || user.blocked_at) return null;
     return this.issueSession(user, clientDeviceId);
+  }
+
+  /** B843: IP и город новой сессии. */
+  locateSession(sessionToken: string, place: { ip: string; city: string | null }): void {
+    if (!sessionToken) return;
+    locateSession(this.database, hashToken(sessionToken), place);
   }
 
   issueAppSession(

@@ -63,6 +63,7 @@ const configSchema = z.object({
     return decoded;
   }),
   OPENQAREER_DATABASE_PATH: z.string().min(1).default('data/openqareer.db'),
+  OPENQAREER_GEOIP_DATABASE_PATH: z.string().min(1).optional(),
   OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS: z.coerce
     .number()
     .int()
@@ -292,6 +293,8 @@ export interface ServerConfig {
   previewToken: string;
   dataEncryptionKey: Buffer;
   databasePath: string;
+  /** B843: база DB-IP City Lite; не задан — `geoip/` рядом с базой приложения. */
+  geoipDatabasePath?: string;
   applicationArchiveStaleDays?: number;
   /** Смысловой подбор вакансий по функции и уровню, флаг B267 S3. */
   /** Необязательно для тестовых литералов `ServerConfig`: отсутствие значит legacy. */
@@ -468,6 +471,7 @@ export function readServerConfig(
     previewToken: parsed.OPENQAREER_PREVIEW_API_TOKEN,
     dataEncryptionKey: parsed.OPENQAREER_DATA_ENCRYPTION_KEY,
     databasePath: parsed.OPENQAREER_DATABASE_PATH,
+    geoipDatabasePath: parsed.OPENQAREER_GEOIP_DATABASE_PATH,
     applicationArchiveStaleDays: parsed.OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS,
     matchMode: parsed.OPENQAREER_MATCH_MODE,
     linkedinRuntimeRoot: parsed.OPENQAREER_LINKEDIN_RUNTIME_ROOT,
