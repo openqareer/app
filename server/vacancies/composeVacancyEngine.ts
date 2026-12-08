@@ -1,5 +1,5 @@
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
-import { readRolloutPlacementBoards } from './placementBoardRollout';
+import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
 import { abortableSleep } from './abortableSleep';
 import { readVerifiedRequestedAts } from './verifiedRequestedAts';
 import { readAdminRequestedSource, readAdminSources } from './adminLinkSources';
@@ -32,7 +32,11 @@ import {
 } from './multiSourceVacancyEngine';
 import type { LinkedinGuestBudget } from './linkedinGuestBudget';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
-import { planCompanyChannels, readDirectoryCompanies } from './companyDirectorySources';
+import {
+  planCompanyChannels,
+  readDirectoryCompanies,
+  VERIFIED_COMPANY_SOURCES_ENV,
+} from './companyDirectorySources';
 import { DEFAULT_VACANCY_SOURCES, type RegisteredVacancySource } from './defaultVacancySources';
 import { RobotsPolicyLoader, type RobotsFetcher } from './robotsPolicyLoader';
 import { SqliteVacancyPoolStore, type PoolWriteEvent } from './sqliteVacancyPoolStore';
@@ -100,6 +104,11 @@ function createPoolJobsReader(databasePath: string, hasVacancy: (id: string) => 
  * читается только на чтение; база без таблицы даёт прежний реестр с ярусами.
  */
 export function registryWithCompanyChannels(databasePath: string): RegisteredVacancySource[] {
+  const sourceEnvironment: NodeJS.ProcessEnv = {
+    ...process.env,
+    [VERIFIED_COMPANY_SOURCES_ENV]: process.env[VERIFIED_COMPANY_SOURCES_ENV]?.trim() || '1',
+    [NEW_BOARDS_PER_DAY_ENV]: process.env[NEW_BOARDS_PER_DAY_ENV]?.trim() || '20000',
+  };
   let companies: ReturnType<typeof readDirectoryCompanies> = [];
   let adminSources: readonly RegisteredVacancySource[] = [];
   try {
@@ -107,7 +116,7 @@ export function registryWithCompanyChannels(databasePath: string): RegisteredVac
     try {
       companies = [
         ...readDirectoryCompanies(database),
-        ...readRolloutPlacementBoards(database, Date.now()),
+        ...readRolloutPlacementBoards(database, Date.now(), sourceEnvironment),
       ];
       adminSources = readAdminSources(database);
     } finally {
@@ -116,7 +125,11 @@ export function registryWithCompanyChannels(databasePath: string): RegisteredVac
   } catch {
     companies = [];
   }
-  const planned = planCompanyChannels(DEFAULT_VACANCY_SOURCES, companies).sources;
+  const planned = planCompanyChannels(
+    DEFAULT_VACANCY_SOURCES,
+    companies,
+    sourceEnvironment,
+  ).sources;
   const known = new Set(planned.map((source) => source.id));
   return [...planned, ...adminSources.filter((source) => !known.has(source.id))];
 }
@@ -195,7 +208,9 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
-    fetcher: options.fetcher ?? buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
+    fetcher:
+      options.fetcher ??
+      buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
     pool,
     // Право обхода спрашивается у самой площадки, а не берётся из записи,
     // сделанной когда-то руками; `Crawl-delay` тоже приходит оттуда (B204).
