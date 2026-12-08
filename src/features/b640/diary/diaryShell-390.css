@@ -11,7 +11,7 @@
       .app:has(.page:is([data-b640-section='diary'], [data-b640-section='adaptation']))
       .sec-tabs
       .sec-tabs-in {
-      gap: 0;
+      gap: 2px;
       padding: 2px;
       border: var(--career-border-width) solid var(--career-m-rim);
       border-radius: calc(var(--career-radius-ctl) + 2px);
