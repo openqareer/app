@@ -1,5 +1,6 @@
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
+import { pluralRu, vacanciesWord } from '../vacancies/format';
 import type { ProfessionData, ProfessionPath } from './professionPathApi';
 import { bridgeRole, formatFork } from './professionPathModel';
 import { skillCheckPath } from './skillCheckModel';
@@ -28,7 +29,8 @@ function MissingCells(props: {
               <span className="cr-m-t">
                 <b>{item.name}</b>
                 <small>
-                  Есть в {item.vacancies} из {props.sample} вакансий
+                  Есть в {item.vacancies} из {props.sample}{' '}
+                  {pluralRu(props.sample, 'вакансии', 'вакансий', 'вакансий')}
                 </small>
               </span>
               <Icon name="right" />
@@ -51,7 +53,9 @@ function Hero(props: { readonly path: Ready; readonly bridge: ReturnType<typeof 
         {path.target}
       </h2>
       {wage ? <p className="cr-m-wage num">{wage}</p> : null}
-      <p className="cr-s">{path.sampleSize} вакансий профессии за 30 дней</p>
+      <p className="cr-s">
+        {path.sampleSize} {vacanciesWord(path.sampleSize)} профессии за 30 дней
+      </p>
       <p className="cr-sum">
         {owned} из {path.requirements.length} требований уже есть в вашем опыте.
       </p>
@@ -60,7 +64,7 @@ function Hero(props: { readonly path: Ready; readonly bridge: ReturnType<typeof 
           <b>Сначала: {bridge.label}</b>
           <span className="num">
             {bridge.wage ? `${bridge.wage} · ` : ''}
-            {bridge.vacancies ?? 0} вакансий
+            {bridge.vacancies ?? 0} {vacanciesWord(bridge.vacancies ?? 0)}
           </span>
         </div>
       ) : null}

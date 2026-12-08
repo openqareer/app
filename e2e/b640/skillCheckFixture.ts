@@ -140,6 +140,10 @@ export interface SkillOptions {
   readonly insufficient?: readonly string[];
   /** B767: русские названия ролей поиска в ответе кампании. */
   readonly titlesRu?: Readonly<Record<string, string>>;
+  /** B839: готовый ответ «current» вместо прогона (например, `role_not_selected`). */
+  readonly current?: Readonly<Record<string, unknown>>;
+  /** B839: оценка ответа не приходит, пока тест не отпустит. */
+  readonly holdAnswer?: Promise<void>;
 }
 
 function answered(run: SkillRun, caseId: string, answer: string): SkillRun {
@@ -238,6 +242,7 @@ export async function openSkillCheck(
     }),
   );
   await page.route(`${BASE}/current*`, (route) => {
+    if (options.current) return route.fulfill({ json: { data: options.current } });
     const role = new URL(route.request().url()).searchParams.get('role') ?? ROLE;
     if (options.insufficient?.includes(role)) {
       const data = {
@@ -256,11 +261,12 @@ export async function openSkillCheck(
     calls.posts.push({ path: 'start', body: route.request().postDataJSON() });
     return route.fulfill({ json: { data: { state: 'run', run } } });
   });
-  await page.route(`${BASE}/*/**`, (route: Route) => {
+  await page.route(`${BASE}/*/**`, async (route: Route) => {
     const path = new URL(route.request().url()).pathname.split('/role-skill-assessments/')[1] ?? '';
     const body = route.request().postDataJSON() as Record<string, unknown>;
     calls.posts.push({ path, body });
     if (path.endsWith('/answer')) {
+      await options.holdAnswer;
       if (fails > 0) {
         fails -= 1;
         return route.fulfill({
