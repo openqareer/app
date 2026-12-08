@@ -20,6 +20,9 @@
       overflow: hidden;
       clip-path: inset(50%);
     }
+    .b640 .panel-col > .grab {
+      flex: none;
+    }
     .b640 .panel-col .ph2 .ph-back {
       justify-content: flex-start;
     }
@@ -111,6 +114,189 @@
       border-radius: var(--career-radius-ctl);
       background: var(--career-accent);
       color: var(--career-accent-ink);
+    }
+
+    /* Правка резюме: «Было» и «Станет» блоками, «Отклонить» своей строкой. */
+    .b640 .panel-col .chat .ec.ec-resume {
+      margin: 0;
+      padding: var(--career-space-4);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .panel-col .ec-resume .ec-diff > div {
+      display: grid;
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-surface);
+    }
+    .b640 .panel-col .ec-resume .ec-diff dd {
+      color: var(--career-text);
+      text-decoration: none;
+    }
+    .b640 .panel-col .chat .ec-resume .msg-acts.ec-acts {
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .panel-col .chat .ec-resume .msg-acts.ec-acts > .btn.btn {
+      flex: 0 0 auto;
+      inline-size: auto;
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .ec-resume .ec-acts .ec-ib > .ico {
+      display: none;
+    }
+    .b640 .panel-col .ec-resume .ec-acts .ec-ib-l {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+    .b640 .panel-col .ec-resume .ec-acts .ec-tip {
+      display: none;
+    }
+    .b640 .panel-col .chat .ec-resume .msg-acts.ec-acts > .btn.btn[aria-label='Отклонить'] {
+      padding-inline: var(--career-space-2);
+      border-color: transparent;
+      background: transparent;
+      color: var(--career-accent);
+    }
+
+    /* Все разговоры, записи, прошлый разговор: название 16/600, темы переносятся. */
+    .b640 .panel-col .ph2 .ph-title {
+      padding: 0;
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    .b640 .panel-col[data-b640-panel='review'] .ph2,
+    .b640 .panel-col[data-b640-panel='conversation'] .ph2 {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+    .b640 .panel-col[data-b640-panel='review'] .ph2 .ph-title,
+    .b640 .panel-col[data-b640-panel='conversation'] .ph2 .ph-title {
+      order: 1;
+      flex: 1 0 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .b640 .panel-col .hist2 {
+      flex: none;
+      align-content: start;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .panel-col .hist2 li + li {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .panel-col .hist2 .hist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      padding: var(--career-space-3) 0;
+      border: 0;
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .b640 .panel-col .hist2 .hist-tt {
+      overflow: visible;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .b640 .panel-col .hist2 .hist-open {
+      flex: none;
+      block-size: auto;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      color: var(--career-text-dim);
+    }
+    .b640 .panel-col .hist2 .hist-open-l {
+      display: none;
+    }
+    .b640 .panel-col .hist2 .hist-open .ico {
+      display: block;
+      inline-size: var(--career-icon-sm);
+      block-size: var(--career-icon-sm);
+    }
+    .b640 .panel-col[data-b640-panel='history'] .vl-foot .btn {
+      inline-size: 100%;
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .panel-col[data-b640-panel='history'] .vl-empty {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+      padding: 0;
+      text-align: start;
+    }
+    .b640 .panel-col[data-b640-panel='history'] .vl-empty-t {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .b640 .panel-col[data-b640-panel='conversation'] > .conv-foot {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: var(--career-space-2) var(--career-space-4)
+        calc(var(--career-space-5) + env(safe-area-inset-bottom, 0px));
+      border: 0;
+    }
+    .b640 .panel-col[data-b640-panel='conversation'] > .conv-foot .btn {
+      border-color: var(--career-accent);
+      background: var(--career-accent);
+      color: var(--career-accent-ink);
+      inline-size: 100%;
+      min-block-size: var(--career-target-min);
+    }
+
+    /* Записи: залита только «Верно» первой карточки. */
+    .b640 .panel-col .chat .rv-list {
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .panel-col .chat .rv-list .fc {
+      margin: 0;
+    }
+    .b640 .panel-col .rv-list .fc ~ .fc .msg-acts .btn.is-write {
+      border-color: var(--career-line-strong);
+      background: transparent;
+      color: var(--career-text);
+    }
+    .b640 .panel-col .res-row.fc-saved {
+      flex-wrap: wrap;
+      max-block-size: none;
+      padding: 0;
+      background: none;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .fc-saved .res-t {
+      flex: 1 1 0;
+      white-space: normal;
+    }
+    .b640 .panel-col .fc-saved .res-act {
+      flex: 1 0 100%;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      padding: 0;
+      color: var(--career-accent);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      text-decoration: none;
     }
   }
 }
