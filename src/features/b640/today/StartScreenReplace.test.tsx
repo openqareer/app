@@ -9,7 +9,10 @@ const startResumeImport = vi.hoisted(() => vi.fn(async () => undefined));
 
 // Ссылкам нужен корень кабинета, а проверяется только загрузка файла.
 vi.mock('../shell/Link', () => ({ Link: () => null }));
-vi.mock('../profile/ExperienceEditScreen', () => ({ freshDraft: async () => profile.draft }));
+vi.mock('../../resume/resumeApi', async (original) => ({
+  ...(await original<object>()),
+  getResumeStudio: async () => ({ draft: profile.draft }),
+}));
 vi.mock('../profile/resumeImportStore', () => ({
   startResumeImport,
   resetResumeImport: vi.fn(),
@@ -46,20 +49,27 @@ async function upload(profileDraft: object): Promise<File> {
 }
 
 describe('B809: загрузка файла поверх заполненного профиля', () => {
-  it('спрашивает согласие и называет полную замену и фото', async () => {
-    const file = await upload(draft({ skills: [{ id: 's' }] }, { photoMediaId: 'm1' }));
+  it('спрашивает согласие строкой макета с числом мест работы', async () => {
+    const file = await upload(draft({ experience: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }));
     expect(startResumeImport).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain('Резюме в профиле заменится целиком');
-    expect(document.body.textContent).toContain('Фото профиля удалится');
-    click(button('Заменить'));
+    expect(document.body.textContent).toContain(
+      'В профиле уже 3 места работы. Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.',
+    );
+    click(button('Заменить профиль'));
     expect(startResumeImport).toHaveBeenCalledWith(file);
   });
 
-  it('без фото о нём не пишет; «Отмена» ничего не загружает', async () => {
-    await upload(draft({ experience: [{ id: 'e' }] }));
-    expect(document.body.textContent).not.toContain('Фото профиля');
+  it('только навыки: без числа мест; «Отмена» ничего не загружает', async () => {
+    await upload(draft({ skills: [{ id: 's' }] }));
+    expect(document.body.textContent).not.toContain('В профиле уже');
+    expect(document.body.textContent).toContain('Из файла возьмём места работы и навыки');
     click(button('Отмена'));
     expect(startResumeImport).not.toHaveBeenCalled();
+  });
+
+  it('одно фото не повод спрашивать: оно переживает импорт', async () => {
+    const file = await upload(draft({}, { photoMediaId: 'm1' }));
+    expect(startResumeImport).toHaveBeenCalledWith(file);
   });
 
   it('пустой профиль загружается сразу', async () => {
