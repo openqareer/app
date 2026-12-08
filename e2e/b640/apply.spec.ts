@@ -1254,7 +1254,9 @@ test.describe('B657: единый экран отклика', () => {
       .boundingBox())!;
     expect(size).toMatchObject({ width: copy.width, height: copy.height, y: copy.y });
     await other.click();
-    await expect(page.getByText('Веду разработку пять лет.').filter({ visible: true })).toBeVisible();
+    await expect(
+      page.getByText('Веду разработку пять лет.').filter({ visible: true }),
+    ).toBeVisible();
     await expect(page.getByRole('group', { name: 'Варианты правки' })).toContainText('2 из 2');
     const acts = (await page.locator('.hh2-acts:visible').last().boundingBox())!;
     const sugg = (await page.locator('.hh2-sugg:visible').last().boundingBox())!;
