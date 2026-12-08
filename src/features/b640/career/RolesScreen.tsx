@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
 import { SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { useShell } from '../shell/ShellContext';
-import { Link } from '../kit';
+import { pluralRu } from '../../../../shared/pluralRu';
+import { Icon, Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
@@ -87,6 +88,9 @@ export function RoleStripPlace() {
   );
 }
 
+/** B839 (390): две плитки ролей, остальные раскрывает «Ещё N ролей». */
+const TILES_NARROW = 2;
+
 function SearchRoleList({
   titles,
   titlesRu,
@@ -96,18 +100,30 @@ function SearchRoleList({
   readonly titlesRu: CampaignMetaView['titlesRu'];
   readonly rows: readonly RoleRow[] | null;
 }) {
+  const narrow = useNarrowScreen();
+  const [all, setAll] = useState(false);
   if (titles.length === 0) return <p className="cr-sum">Роль поиска не выбрана</p>;
+  const shown = narrow && !all ? titles.slice(0, TILES_NARROW) : titles;
+  const rest = titles.length - shown.length;
   return (
-    <ul className="cr-role-l">
-      {titles.map((title) => (
-        <li key={title}>
-          <b>{roleLabel(title, titlesRu)}</b>
-          <span className="cr-money num">
-            {rows?.find((row) => roleKey(row.title) === roleKey(title))?.wage ?? ''}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="cr-role-l">
+        {shown.map((title) => (
+          <li key={title}>
+            <b>{roleLabel(title, titlesRu)}</b>
+            <span className="cr-money num">
+              {rows?.find((row) => roleKey(row.title) === roleKey(title))?.wage ?? ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {rest > 0 ? (
+        <button className="cr-role-more" type="button" onClick={() => setAll(true)}>
+          Ещё {pluralRu(rest, ['роль', 'роли', 'ролей'])}
+          <Icon name="right" />
+        </button>
+      ) : null}
+    </>
   );
 }
 
