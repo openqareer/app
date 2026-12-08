@@ -1983,10 +1983,11 @@ const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
     name: 'Inploi',
     endpoint: (_board) => 'https://api.inploi.com/search/results',
     boardUrl: (board) => `https://www.inploi.com/company/${encodeURIComponent(board)}/search`,
-    crawlPermission: 'allowed',
+    crawlPermission: 'robots_forbidden',
     adapterReadiness: 'pending',
-    robotsNote: 'api.inploi.com robots.txt returned 404; the tenant page redirects to a company host whose robots policy must be checked before activation (checked 2026-12-07).',
-    measuredAt: '2026-12-07',
+    robotsNote:
+      'From eterapy-1 on 2026-12-08, both www.inploi.com/robots.txt and api.inploi.com/robots.txt returned HTTP 403. A resolved 14forty posting on jobs.compass-group.co.uk also returned HTTP 403 from robots.txt. Keep this Inploi adapter disabled; an employer-hosted source must be assessed separately.',
+    measuredAt: '2026-12-08',
   },
   {
     provider: 'prospective',
