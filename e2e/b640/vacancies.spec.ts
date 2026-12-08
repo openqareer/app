@@ -105,7 +105,7 @@ const HIDDEN_ROW = {
 };
 
 async function showHidden(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^Фильтры/ }).click();
+  await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
   await page.getByRole('button', { name: 'Показать скрытые' }).click();
   // На 390 лист фильтров закрывает кнопка «Показать N» в его шапке.
   await page.locator('.vt-sheet-go').click();
