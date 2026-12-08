@@ -9,6 +9,7 @@ import { useWideList } from './useWideList';
 import { WideFiltersBar } from './WideFiltersBar';
 
 export interface FiltersBarProps extends PaneProps, HiddenChipProps {
+  readonly onDropRelocationHelp?: (() => void) | undefined;
   readonly openKind: FilterKind | null;
   readonly linked?: boolean;
   /** Боковой лист фильтров открыт (широкий экран). */
