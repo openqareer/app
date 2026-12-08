@@ -708,9 +708,10 @@ export function runFreehirePagesLoop(
 ): () => void {
   const client = new FreehirePagesClient();
   const pagesEnabled = process.env.OPENQAREER_FREEHIRE_PAGES_OFF !== '1';
-  // Placement URL repair and FreeHire candidate reconciliation write company data.
-  // Both stay opt-in until the full source-adapter reconciliation has a reviewed dry-run manifest.
-  const reconcileEnabled = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE === '1';
+  // Production reconciliation is enabled after the owner-reviewed dry-run; `0` is the rollback switch.
+  const reconcileSetting = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE;
+  const reconcileEnabled =
+    reconcileSetting === '1' || (reconcileSetting !== '0' && process.env.NODE_ENV === 'production');
   const applyUrlBackfillEnabled =
     pagesEnabled && process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL === '1';
   const pass: PagesPass = {

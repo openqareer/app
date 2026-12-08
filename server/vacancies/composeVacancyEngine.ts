@@ -99,16 +99,21 @@ function createPoolJobsReader(databasePath: string, hasVacancy: (id: string) => 
   };
 }
 
+function verifiedCompanySourceEnvironment(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return {
+    ...env,
+    [VERIFIED_COMPANY_SOURCES_ENV]: env[VERIFIED_COMPANY_SOURCES_ENV]?.trim() || '1',
+    [NEW_BOARDS_PER_DAY_ENV]: env[NEW_BOARDS_PER_DAY_ENV]?.trim() || '20000',
+  };
+}
+
 /**
- * Реестр с основными каналами компаний справочника (B622). Справочник
- * читается только на чтение; база без таблицы даёт прежний реестр с ярусами.
+ * Registry of company-owned direct sources (B622). Exact company evidence is
+ * admitted by default; board placements enter through the bounded daily ramp.
  */
 export function registryWithCompanyChannels(databasePath: string): RegisteredVacancySource[] {
-  const sourceEnvironment: NodeJS.ProcessEnv = {
-    ...process.env,
-    [VERIFIED_COMPANY_SOURCES_ENV]: process.env[VERIFIED_COMPANY_SOURCES_ENV]?.trim() || '1',
-    [NEW_BOARDS_PER_DAY_ENV]: process.env[NEW_BOARDS_PER_DAY_ENV]?.trim() || '20000',
-  };
+  // Keep the 4-vCPU host's source rollout bounded while admitting exact channels.
+  const sourceEnvironment = verifiedCompanySourceEnvironment();
   let companies: ReturnType<typeof readDirectoryCompanies> = [];
   let adminSources: readonly RegisteredVacancySource[] = [];
   try {
@@ -174,6 +179,21 @@ function createDescriptionLoader(transport: ReturnType<typeof buildHhPageFetcher
   });
 }
 
+function createHhCrawlCoordinator(
+  settings: SqliteHhCrawlSettings,
+  options: ComposeVacancyEngineOptions,
+  isKnown: (id: string) => boolean,
+): HhCrawlCoordinator {
+  const pageFetcher = buildHhPageFetcher(process.env, options.onHhFetch, options.hhDirect);
+  return new HhCrawlCoordinator(settings, {
+    fetchPage: pageFetcher,
+    sleep: (ms) => abortableSleep(ms, options.signal),
+    ...(options.signal ? { signal: options.signal } : {}),
+    isKnown,
+    demandTerms: currentFanDemand,
+  });
+}
+
 export function composeVacancyEngine(options: ComposeVacancyEngineOptions): ComposedVacancyEngine {
   const pool = new SqliteVacancyPoolStore({
     databasePath: options.databasePath,
@@ -185,16 +205,9 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   // глубокого прохода переживает выкат (B214).
   const hhCrawlSettings = createHhCrawlSettings({ databasePath: options.databasePath });
   const hhPageFetcher = buildHhPageFetcher(process.env, options.onHhFetch, options.hhDirect);
-  const hhCrawlCoordinator = new HhCrawlCoordinator(hhCrawlSettings, {
-    fetchPage: hhPageFetcher,
-    sleep: (ms) => abortableSleep(ms, options.signal),
-    ...(options.signal ? { signal: options.signal } : {}),
-    // Быстрый проход останавливается на странице, где пул всё уже знает (B219).
-    // Движок собирается ниже, поэтому спрашивается через замыкание, а не значением.
-    isKnown: (id: string): boolean => engine.hasVacancy(id),
-    // Роли кандидатов вне справочника hh ищутся по названию (27.10).
-    demandTerms: currentFanDemand,
-  });
+  const hhCrawlCoordinator = createHhCrawlCoordinator(hhCrawlSettings, options, (id) =>
+    engine.hasVacancy(id),
+  );
   // Карточки пула LinkedIn читаются своим соединением и только при опросе источника.
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
