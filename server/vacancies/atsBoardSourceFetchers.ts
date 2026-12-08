@@ -40,7 +40,7 @@ const ATS_ROBOTS = new RobotsPolicyLoader({
 
 async function assertAtsRobotsAllowed(url: string): Promise<void> {
   await assertAtsUrlPublic(url);
-  const policy = await ATS_ROBOTS.policyFor(url);
+  const policy = await ATS_ROBOTS.policyFor(url, Date.now(), 'openqareer');
   if (policy.verdict !== 'allowed') {
     throw new Error(`vacancy_source_robots_${policy.verdict}: ${url}`);
   }
