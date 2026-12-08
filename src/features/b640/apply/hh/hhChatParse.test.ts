@@ -48,6 +48,7 @@ describe('B807 negotiationChats', () => {
         archived: false,
         messages: 2,
         unread: false,
+        viewedByEmployer: false,
       },
       {
         vacancyId: '120000002',
@@ -56,6 +57,7 @@ describe('B807 negotiationChats', () => {
         archived: true,
         messages: 3,
         unread: false,
+        viewedByEmployer: false,
       },
     ]);
   });
@@ -71,7 +73,15 @@ describe('B807 negotiationChats', () => {
       },
     });
     expect(negotiationChats(body)).toEqual([
-      { vacancyId: '7', chatId: '8', lastState: '', archived: false, messages: 0, unread: true },
+      {
+        vacancyId: '7',
+        chatId: '8',
+        lastState: '',
+        archived: false,
+        messages: 0,
+        unread: true,
+        viewedByEmployer: false,
+      },
     ]);
   });
 
@@ -82,6 +92,13 @@ describe('B807 negotiationChats', () => {
       },
     });
     expect(negotiationChats(body)[0]!.archived).toBe(true);
+  });
+
+  it('reads «viewed by the employer» only when hh says so', () => {
+    const body = JSON.stringify({
+      applicantNegotiations: { topicList: [{ vacancyId: 1, chatId: 2, viewedByOpponent: true }] },
+    });
+    expect(negotiationChats(body)[0]!.viewedByEmployer).toBe(true);
   });
 
   it('returns nothing for a page without the list', () => {
@@ -170,13 +187,17 @@ describe('B807 findChatForms', () => {
       urls.push(url);
       return url.includes('negotiations') ? NEGOTIATIONS : CHAT;
     };
-    const found = await findChatForms(
+    const { forms: found, states } = await findChatForms(
       [
         { applicationId: 'a-1', hhVacancyId: '120000001' },
         { applicationId: 'a-2', hhVacancyId: '120000002' },
       ],
       read,
     );
+    expect(states).toEqual([
+      { applicationId: 'a-1', lastState: 'RESPONSE', viewedByEmployer: false },
+      { applicationId: 'a-2', lastState: 'DISCARD', viewedByEmployer: false },
+    ]);
     expect(found.map((item) => item.applicationId)).toEqual(['a-1']);
     expect(found[0]!.form.questions).toHaveLength(4);
     expect(urls).toEqual(['https://hh.ru/applicant/negotiations', chatDataUrl('5100000001')]);
@@ -208,8 +229,9 @@ describe('B807 findChatForms', () => {
       urls.push(url);
       return null;
     };
-    expect(await findChatForms([], read)).toEqual([]);
-    expect(await findChatForms([{ applicationId: 'a', hhVacancyId: '1' }], read)).toEqual([]);
+    const nothing = { forms: [], states: [] };
+    expect(await findChatForms([], read)).toEqual(nothing);
+    expect(await findChatForms([{ applicationId: 'a', hhVacancyId: '1' }], read)).toEqual(nothing);
     expect(urls).toEqual(['https://hh.ru/applicant/negotiations']);
   });
 
@@ -231,7 +253,7 @@ describe('B807 findChatForms', () => {
       applicationId: `a-${topic.vacancyId}`,
       hhVacancyId: String(topic.vacancyId),
     }));
-    const found = await findChatForms(targets, read);
+    const { forms: found } = await findChatForms(targets, read);
     expect(chats).toBe(HH_CHAT_READS_MAX);
     expect(found).toHaveLength(HH_CHAT_READS_MAX);
   });

@@ -98,7 +98,7 @@ interface FormProps {
 /** Черновик формы: места, деньги, формат, стоп-лист; `submit` проверяет сумму и отдаёт итог. */
 function useConditionsDraft({ value, onSave }: FormProps) {
   const [where, setWhere] = useState(() =>
-    createWhere(value.geography.selected, value.format.remote),
+    createWhere(value.geography.selected, value.format.remote, value.geography.relocationHelpOnly),
   );
   const stop = useToggleList(value.stopList.map((company) => company.name));
   const [salary, setSalary] = useState(formatSalaryInput(value.salaryFrom.amountRubles));
@@ -114,7 +114,11 @@ function useConditionsDraft({ value, onSave }: FormProps) {
     setError(null);
     const kept = new Map(value.stopList.map((company) => [company.name, company]));
     onSave({
-      geography: { ...value.geography, selected: where.locations },
+      geography: {
+        ...value.geography,
+        selected: where.locations,
+        relocationHelpOnly: where.relocationHelpOnly,
+      },
       salaryFrom: { amountRubles: parsed.value, showWithoutSalary: withoutSalary },
       format: { ...format, remote: isRemoteOn(where) },
       stopList: stop.checked.map(
@@ -137,15 +141,6 @@ function useConditionsDraft({ value, onSave }: FormProps) {
   };
 }
 
-/** Подборка читалась по условиям, с которыми открыли форму. */
-function useReadConditions(value: SearchConditionsDraft) {
-  const [read] = useState(() => ({
-    locations: value.geography.selected,
-    remote: value.format.remote,
-  }));
-  return read;
-}
-
 function SaveError({ onRetry }: { readonly onRetry: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   // Кнопка сохранения закреплена: сбой не должен остаться за краем экрана.
@@ -166,7 +161,6 @@ function Failure(props: FormProps & { readonly onResubmit: () => void }) {
 export function ConditionsForm(props: FormProps) {
   const draft = useConditionsDraft(props);
   const facets = useConditionFacets();
-  const read = useReadConditions(props.value);
   return (
     <div className="cr-mob cc-m">
       <form
@@ -180,12 +174,7 @@ export function ConditionsForm(props: FormProps) {
           <h2 className="cc-title" id="ccf-title">
             Условия поиска
           </h2>
-          <ConditionsWhere
-            where={draft.where}
-            facets={facets}
-            saved={read}
-            onChange={draft.setWhere}
-          />
+          <ConditionsWhere where={draft.where} facets={facets} onChange={draft.setWhere} />
           <SalaryField
             salary={draft.salary}
             error={draft.error}

@@ -72,3 +72,9 @@ export interface MatchedVacancyFacets {
    */
   readonly filtered?: MatchedFilteredFacets;
 }
+
+/** B839: числа мест «Условий поиска» — подборка без фильтра географии. */
+export type ConditionPlaceCounts = Pick<MatchedVacancyFacets, 'places' | 'remote' | 'remoteFrom'> & {
+  /** Зарубежные неудалённые вакансии компаний, помогающих с переездом. */
+  readonly relocationHelp?: number;
+};

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { searchGeoPlaces, type GeoPlace } from '../../../../shared/geo/geoDirectory';
-import type { MatchedVacancyFacets } from '../../../../shared/matchedVacancyFacets';
+import type { ConditionPlaceCounts } from '../../../../shared/matchedVacancyFacets';
 import { retryGeoDirectory, useGeoDirectory } from '../../geo/useGeoDirectory';
 import { Icon, type IconName } from '../kit';
 import { vacanciesWord } from '../vacancies/format';
@@ -12,9 +12,7 @@ const FOUND = 6;
 
 interface WhereProps {
   readonly where: WhereDraft;
-  readonly facets: MatchedVacancyFacets | undefined;
-  /** Сохранённые условия на момент чтения подборки: по ним видно, что она считала. */
-  readonly saved: { readonly locations: readonly string[]; readonly remote: boolean };
+  readonly facets: ConditionPlaceCounts | undefined;
   readonly onChange: (next: WhereDraft) => void;
 }
 
@@ -61,6 +59,8 @@ interface PlaceGroupProps {
   readonly chips: readonly PlaceChip[];
   readonly where: WhereDraft;
   readonly onChange: (next: WhereDraft) => void;
+  /** Своя строка между подписью и чипами мест. */
+  readonly lead?: ReactNode;
 }
 
 /** Поиск по справочнику мест: раскрывается кнопкой «+ Город» или «+ Страна». */
@@ -117,6 +117,7 @@ function PlaceGroup(props: PlaceGroupProps) {
   return (
     <>
       <span className="cc-wp-l">{props.title}</span>
+      {props.lead}
       <div className="chips" role="group" aria-label={props.title}>
         {props.chips.map((chip) => (
           <Chip
@@ -143,11 +144,11 @@ function PlaceGroup(props: PlaceGroupProps) {
   );
 }
 
-function Tiles({ where, facets, saved, onChange }: WhereProps) {
-  const suggested = places.countryChips(where, facets, saved.locations).map((chip) => chip.value);
+function Tiles({ where, facets, onChange }: WhereProps) {
+  const suggested = places.countryChips(where, facets).map((chip) => chip.value);
   const side = (id: places.Side) => ({
     pressed: places.isSideOn(where, id),
-    count: places.sideCount(facets, saved.locations, id),
+    count: places.sideCount(facets, id),
     onClick: () => onChange(places.toggleSide(where, id, suggested)),
   });
   return (
@@ -157,7 +158,7 @@ function Tiles({ where, facets, saved, onChange }: WhereProps) {
         icon="devices"
         label="Удалённо"
         pressed={places.isRemoteOn(where)}
-        count={places.remoteCount(facets, saved.locations, saved.remote)}
+        count={places.remoteCount(facets)}
         onClick={() => onChange(places.toggleRemote(where))}
       />
       <Tile icon="plane" label="За рубежом" {...side('abroad')} />
@@ -165,7 +166,7 @@ function Tiles({ where, facets, saved, onChange }: WhereProps) {
   );
 }
 
-function RemoteFromChips({ where, facets, saved, onChange }: WhereProps) {
+function RemoteFromChips({ where, facets, onChange }: WhereProps) {
   const title = 'Удалённо, откуда работаете';
   return (
     <>
@@ -176,7 +177,7 @@ function RemoteFromChips({ where, facets, saved, onChange }: WhereProps) {
             key={from}
             label={from === 'ru' ? 'Из России' : 'Из любой страны'}
             pressed={places.isRemoteFromOn(where, from)}
-            count={places.remoteFromCount(facets, saved.locations, saved.remote, from)}
+            count={places.remoteFromCount(facets, from)}
             onClick={() => onChange(places.toggleRemoteFrom(where, from))}
           />
         ))}
@@ -193,10 +194,30 @@ function RemoteFromChips({ where, facets, saved, onChange }: WhereProps) {
   );
 }
 
+function RelocationHelpChip({ where, facets, onChange }: WhereProps) {
+  const pressed = where.relocationHelpOnly;
+  const count = facets?.relocationHelp;
+  return (
+    <div className="chips">
+      <button
+        className="chip is-prop"
+        type="button"
+        aria-pressed={pressed}
+        onClick={() => onChange({ ...where, relocationHelpOnly: !pressed })}
+      >
+        {pressed ? <Icon name="check" /> : null}
+        <Icon name="handshake" className="cc-prop-ico" />
+        Только где помогают с переездом
+        {count === undefined ? null : <span className="cc-cn">{count}</span>}
+      </button>
+    </div>
+  );
+}
+
 /** «Где работать»: три плитки, города, откуда удалённо и страны (макет career-conditions#usloviya). */
 export function ConditionsWhere(props: WhereProps) {
   const directory = useGeoDirectory();
-  const { where, facets, saved, onChange } = props;
+  const { where, facets, onChange } = props;
   return (
     <fieldset className="cc-where">
       <legend>
@@ -210,7 +231,7 @@ export function ConditionsWhere(props: WhereProps) {
         title="Города"
         add="Город"
         kind={(place) => place.kind !== 'country'}
-        chips={places.cityChips(where, facets, saved.locations)}
+        chips={places.cityChips(where, facets)}
         where={where}
         onChange={onChange}
       />
@@ -219,9 +240,10 @@ export function ConditionsWhere(props: WhereProps) {
         title="Страны"
         add="Страна"
         kind={(place) => place.kind === 'country'}
-        chips={places.countryChips(where, facets, saved.locations)}
+        chips={places.countryChips(where, facets)}
         where={where}
         onChange={onChange}
+        lead={<RelocationHelpChip {...props} />}
       />
     </fieldset>
   );
