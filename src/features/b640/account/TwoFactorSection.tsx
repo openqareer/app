@@ -102,7 +102,7 @@ function DialogActions({ action, sheet, busy, empty, onClose }: DialogActionsPro
   const disabling = action === 'disable';
   const confirmLabel = sheet ? 'Отключить защиту' : disabling ? 'Отключить' : 'Показать новые коды';
   return (
-    <div className={sheet ? 'acc-sheet-acts' : 'actions'}>
+    <div className={sheet ? 'acc-sheet-acts acc-sheet-foot' : 'actions'}>
       <button
         className={disabling ? 'btn is-danger' : 'btn is-primary'}
         type="submit"
