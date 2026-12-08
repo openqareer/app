@@ -22,8 +22,8 @@ export interface AccountSnapshot {
     expiresAt: string;
     /** B754: «iPhone · Safari»; нет — устройство не распознано. */
     deviceLabel?: string | null;
-    /** B843: город по IP входа. */
-    city?: string | null;
+    /** B843: адрес входа сессии. */
+    ip?: string | null;
   }>;
 }
 

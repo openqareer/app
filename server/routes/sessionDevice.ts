@@ -1,6 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { deviceLabelOf } from '../auth/deviceLabel';
-import { geoipDatabasePathOf, lookupCity } from '../geoip/cityLookup';
 import type { RouteDeps } from './deps';
 import { extractSessionToken, setSessionCookie } from './helpers';
 
@@ -15,21 +14,23 @@ export function labelDevice(
 }
 
 /** B843: `request.ip` верит X-Forwarded-For только от локального прокси. */
-export function locateDevice(deps: RouteDeps, request: FastifyRequest, sessionToken: string): void {
+export function recordDeviceIp(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  sessionToken: string,
+): void {
   try {
-    const { ip } = request;
-    const city = lookupCity(geoipDatabasePathOf(deps.config), ip);
-    deps.authService.locateSession?.(sessionToken, { ip, city });
+    deps.authService.recordSessionIp?.(sessionToken, request.ip);
   } catch (error) {
     // Сессия уже создана: занятая база не должна превращать вход в ошибку. Адрес не логируется.
     request.log.warn(
       { reason: error instanceof Error ? error.name : 'unknown' },
-      'session-city-skipped',
+      'session-ip-skipped',
     );
   }
 }
 
-/** Новая сессия: cookie, название устройства и город из запроса, которым она открыта. */
+/** Новая сессия: cookie, название устройства и адрес из запроса, которым она открыта. */
 export function startSession(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -38,5 +39,5 @@ export function startSession(
 ): void {
   setSessionCookie(reply, sessionToken, deps.config.secureCookies);
   labelDevice(deps, request, sessionToken);
-  locateDevice(deps, request, sessionToken);
+  recordDeviceIp(deps, request, sessionToken);
 }

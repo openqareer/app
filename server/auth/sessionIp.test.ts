@@ -1,14 +1,12 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { buildMmdb, cityRecord } from '../geoip/mmdbTestBuilder';
 import { createApp, login, resources } from './authRoutesTestSupport';
 import { ensureSessionDeviceHashSchema, purgeExpiredSessions } from './sessionRepository';
 
 const PUBLIC_IP = '5.255.255.7';
 
-async function appWithGeoip(logLines?: string[]) {
+async function appWithDatabase(logLines?: string[]) {
   const app = await createApp(
     undefined,
     undefined,
@@ -18,23 +16,14 @@ async function appWithGeoip(logLines?: string[]) {
       ...(logLines ? { logDestination: { write: (line: string) => logLines.push(line) } } : {}),
     },
   );
-  const { directory } = resources.at(-1)!;
-  mkdirSync(join(directory, 'geoip'));
-  writeFileSync(
-    join(directory, 'geoip', 'dbip-city-lite.mmdb'),
-    buildMmdb([
-      { network: '5.255.255.0', prefix: 24, data: cityRecord({ en: 'Moscow', ru: 'Москва' }) },
-      { network: '8.8.8.0', prefix: 24, data: cityRecord({ en: 'Spoofed' }) },
-    ]),
-  );
-  return { app, databasePath: join(directory, 'app.db') };
+  return { app, databasePath: join(resources.at(-1)!.directory, 'app.db') };
 }
 
 function stored(databasePath: string) {
   const database = new DatabaseSync(databasePath);
   const rows = database
-    .prepare('SELECT ip, city, impersonated_by FROM sessions ORDER BY rowid')
-    .all() as Array<{ ip: string | null; city: string | null; impersonated_by: string | null }>;
+    .prepare('SELECT ip, impersonated_by FROM sessions ORDER BY rowid')
+    .all() as Array<{ ip: string | null; impersonated_by: string | null }>;
   database.close();
   return rows.map((row) => ({ ...row }));
 }
@@ -56,48 +45,40 @@ function signIn(
   });
 }
 
-describe('B843: IP and city of a sign-in session', () => {
-  it('adds the columns to an existing sessions table and can run again', () => {
+describe('B843: IP of a sign-in session', () => {
+  it('adds the column to an existing sessions table and can run again', () => {
     const database = new DatabaseSync(':memory:');
     database.exec('CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT)');
     database.exec("INSERT INTO sessions VALUES ('old', 'u')");
     ensureSessionDeviceHashSchema(database);
     ensureSessionDeviceHashSchema(database);
-    expect({ ...database.prepare('SELECT ip, city FROM sessions').get() }).toEqual({
-      ip: null,
-      city: null,
-    });
+    expect({ ...database.prepare('SELECT ip FROM sessions').get() }).toEqual({ ip: null });
   });
 
-  it('takes the address from the trusted proxy and shows only the city', async () => {
+  it('takes the address from the trusted proxy and returns it only in the account', async () => {
     const lines: string[] = [];
-    const { app, databasePath } = await appWithGeoip(lines);
+    const { app, databasePath } = await appWithDatabase(lines);
     const signedIn = await signIn(app, '127.0.0.1', PUBLIC_IP);
-    expect(stored(databasePath)).toEqual([
-      { ip: PUBLIC_IP, city: 'Москва', impersonated_by: null },
-    ]);
+    expect(stored(databasePath)).toEqual([{ ip: PUBLIC_IP, impersonated_by: null }]);
     const cookie = String(signedIn.headers['set-cookie']).split(';')[0];
     const account = await app.inject({
       method: 'GET',
       url: '/api/v1/account',
       headers: { cookie },
     });
-    expect(account.json().data.sessions[0].city).toBe('Москва');
-    expect(account.body).not.toContain(PUBLIC_IP);
+    expect(account.json().data.sessions[0].ip).toBe(PUBLIC_IP);
     expect(signedIn.body).not.toContain(PUBLIC_IP);
     expect(lines.filter((line) => line.includes(PUBLIC_IP))).toEqual([]);
   });
 
   it('ignores X-Forwarded-For from an untrusted address', async () => {
-    const { app, databasePath } = await appWithGeoip();
+    const { app, databasePath } = await appWithDatabase();
     await signIn(app, PUBLIC_IP, '8.8.8.8');
-    expect(stored(databasePath)).toEqual([
-      { ip: PUBLIC_IP, city: 'Москва', impersonated_by: null },
-    ]);
+    expect(stored(databasePath)).toEqual([{ ip: PUBLIC_IP, impersonated_by: null }]);
   });
 
-  it('writes neither address nor city for an administrator signed in as the candidate', async () => {
-    const { app, databasePath } = await appWithGeoip();
+  it('writes no address for an administrator signed in as the candidate', async () => {
+    const { app, databasePath } = await appWithDatabase();
     const admin = await login(app, 'admin.test', 'admin-password-for-tests');
     const headers = { cookie: admin.cookie, origin: 'http://localhost:3000' };
     const users = await app.inject({ method: 'GET', url: '/api/v1/admin/users', headers });
@@ -119,7 +100,7 @@ describe('B843: IP and city of a sign-in session', () => {
       headers: { cookie },
     });
     const row = stored(databasePath).find((item) => item.impersonated_by);
-    expect(row).toMatchObject({ ip: null, city: null });
+    expect(row).toMatchObject({ ip: null });
   });
 
   it('removes expired sessions together with their address', () => {

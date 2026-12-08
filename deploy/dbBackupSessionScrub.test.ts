@@ -11,13 +11,13 @@ const prepareCopy = /check_copy\(\) \{[\s\S]*?"\$NODE" -e '\n([\s\S]*?)' "\$copy
 )?.[1];
 
 describe('B843: sign-in addresses stay out of database backups', () => {
-  it('clears ip and city in the copy, leaving no bytes behind', () => {
+  it('clears ip in the copy, leaving no bytes behind', () => {
     const directory = mkdtempSync(join(tmpdir(), 'openqareer-backup-scrub-'));
     const copy = join(directory, 'copy.db');
     const database = new DatabaseSync(copy);
     database.exec(
-      `CREATE TABLE sessions (token_hash TEXT, ip TEXT, city TEXT);
-       INSERT INTO sessions VALUES ('t', '203.0.113.77', 'Scrubville');`,
+      `CREATE TABLE sessions (token_hash TEXT, ip TEXT);
+       INSERT INTO sessions VALUES ('t', '203.0.113.77');`,
     );
     database.close();
 
@@ -28,7 +28,6 @@ describe('B843: sign-in addresses stay out of database backups', () => {
     expect(output.trim()).toBe('ok');
     const bytes = readFileSync(copy);
     expect(bytes.includes('203.0.113.77')).toBe(false);
-    expect(bytes.includes('Scrubville')).toBe(false);
     rmSync(directory, { recursive: true, force: true });
   });
 });

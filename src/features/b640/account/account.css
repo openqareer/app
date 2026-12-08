@@ -230,13 +230,8 @@
 }
 
 @layer b640.sections {
-  /* B843: ссылка на источник городов (CC BY 4.0); цель нажатия от 44px. */
-  .b640 .apx-geo {
-    display: inline-flex;
-    align-items: center;
-    justify-self: start;
-    min-block-size: 44px;
-    color: var(--career-text-soft);
-    font-size: var(--career-text-sm);
+  /* B843: адрес IPv6 без пробелов не должен распирать строку сессии. */
+  .b640 .set-v.is-session {
+    overflow-wrap: anywhere;
   }
 }

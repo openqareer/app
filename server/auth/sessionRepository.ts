@@ -27,12 +27,9 @@ export function ensureSessionDeviceHashSchema(database: DatabaseSync): void {
   if (!columns.some((column) => column.name === 'device_label')) {
     database.exec('ALTER TABLE sessions ADD COLUMN device_label TEXT;');
   }
-  // B843: адрес входа и город по нему; живут и удаляются вместе со строкой сессии.
+  // B843: адрес входа; живёт и удаляется вместе со строкой сессии.
   if (!columns.some((column) => column.name === 'ip')) {
     database.exec('ALTER TABLE sessions ADD COLUMN ip TEXT;');
-  }
-  if (!columns.some((column) => column.name === 'city')) {
-    database.exec('ALTER TABLE sessions ADD COLUMN city TEXT;');
   }
   database.exec(
     `CREATE UNIQUE INDEX IF NOT EXISTS sessions_user_device
@@ -49,17 +46,13 @@ export function labelSessionDevice(database: DatabaseSync, tokenHash: string, la
 }
 
 /** B843: пишется один раз; вход администратора за кандидата адреса не оставляет. */
-export function locateSession(
-  database: DatabaseSync,
-  tokenHash: string,
-  place: { readonly ip: string; readonly city: string | null },
-): void {
+export function recordSessionIp(database: DatabaseSync, tokenHash: string, ip: string): void {
   database
     .prepare(
-      `UPDATE sessions SET ip = ?, city = ?
+      `UPDATE sessions SET ip = ?
        WHERE token_hash = ? AND ip IS NULL AND impersonated_by IS NULL`,
     )
-    .run(place.ip, place.city, tokenHash);
+    .run(ip, tokenHash);
 }
 
 export function purgeExpiredSessions(database: DatabaseSync, now: Date): number {

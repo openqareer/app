@@ -191,10 +191,6 @@ export function AppScreen({ node }: { readonly node: B640Node }) {
         </ul>
       </section>
       {isTauriEnvironment() ? <DeviceSettingsSection /> : <WebAppSection />}
-      {/* Условие лицензии CC BY 4.0 базы городов; виден на любой ширине. */}
-      <a className="apx-geo" href="https://db-ip.com" target="_blank" rel="noopener noreferrer">
-        IP Geolocation by DB-IP
-      </a>
     </SettingsPage>
   );
 }

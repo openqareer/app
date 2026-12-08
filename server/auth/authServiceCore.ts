@@ -494,7 +494,7 @@ export class AuthServiceCore implements SessionAuth {
     const currentTokenHash = hashToken(sessionToken);
     const sessions = this.database
       .prepare(
-        `SELECT token_hash, expires_at, created_at, last_seen_at, device_id_hash, device_label, city
+        `SELECT token_hash, expires_at, created_at, last_seen_at, device_id_hash, device_label, ip
          FROM sessions
          WHERE user_id = ? AND expires_at > ?
          ORDER BY last_seen_at DESC, created_at DESC`,
@@ -518,7 +518,7 @@ export class AuthServiceCore implements SessionAuth {
         lastSeenAt: session.last_seen_at,
         expiresAt: session.expires_at,
         deviceLabel: session.device_label ?? null,
-        city: session.city ?? null,
+        ip: session.ip ?? null,
       })),
     };
   }

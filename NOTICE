@@ -104,8 +104,3 @@ taken from the World Bank, World Development Indicators
 (https://data.worldbank.org), under CC BY 4.0. Both are selected, converted and
 extrapolated to countries without their own data by openqareer; the ILO and the
 World Bank do not endorse the result.
-
-City names for sign-in sessions come from the DB-IP City Lite database
-("IP Geolocation by DB-IP", https://db-ip.com), licensed under CC BY 4.0
-(https://creativecommons.org/licenses/by/4.0/). The database is downloaded on
-the server and is not part of this repository.

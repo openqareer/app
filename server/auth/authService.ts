@@ -30,7 +30,7 @@ import {
   normalizeUsername,
 } from './authServiceCore';
 import { hashToken } from './authCoreUtils';
-import { locateSession } from './sessionRepository';
+import { recordSessionIp } from './sessionRepository';
 import type {
   AppSignInDelivery,
   AccountProfileUpdate,
@@ -414,10 +414,10 @@ export class AuthService extends AuthServiceCore {
     return this.issueSession(user, clientDeviceId);
   }
 
-  /** B843: IP и город новой сессии. */
-  locateSession(sessionToken: string, place: { ip: string; city: string | null }): void {
+  /** B843: IP новой сессии. */
+  recordSessionIp(sessionToken: string, ip: string): void {
     if (!sessionToken) return;
-    locateSession(this.database, hashToken(sessionToken), place);
+    recordSessionIp(this.database, hashToken(sessionToken), ip);
   }
 
   issueAppSession(
