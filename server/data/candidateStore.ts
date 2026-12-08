@@ -810,32 +810,6 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
   /** B266: a paid-plan request, idempotent per candidate and plan. */
   requestPlan?(candidateId: string, planId: PlanRequestId, note?: string): StoredPlanRequest;
   listPlanRequests?(candidateId: string): StoredPlanRequest[];
-  /** B471: candidate-owned Executive intake, idempotent by client request key. */
-  createExecutiveRequest?(
-    candidateId: string,
-    input: ExecutiveRequestInput,
-    capacity: number,
-  ): {
-    readonly request: StoredExecutiveRequest;
-    readonly created: boolean;
-    readonly replayed: boolean;
-  };
-  listExecutiveRequests?(
-    candidateId: string,
-    query: ExecutiveRequestPageQuery,
-  ): ExecutiveRequestPage<StoredExecutiveRequest>;
-  getExecutiveRequest?(
-    candidateId: string,
-    requestId: string,
-  ): StoredExecutiveRequest | null;
-  listExecutiveRequestQueue?(
-    query: ExecutiveRequestQueueQuery,
-  ): ExecutiveRequestPage<StoredExecutiveRequest & { readonly candidateId: string }>;
-  setExecutiveRequestStatus?(
-    requestId: string,
-    status: ExecutiveRequestStatus,
-    capacity: number,
-  ): StoredExecutiveRequest | null;
 
   getWorkPreferenceRun(candidateId: string): StoredWorkPreferenceRun | null;
 
@@ -937,6 +911,7 @@ export interface StoredPlanRequest {
   readonly createdAt: string;
 }
 
+/** B835: Executive is no longer sold; rows sent earlier stay and go into the data export. */
 export type ExecutiveRequestStatus =
   | 'submitted'
   | 'waitlisted'
@@ -944,13 +919,6 @@ export type ExecutiveRequestStatus =
   | 'accepted'
   | 'declined'
   | 'completed';
-
-export interface ExecutiveRequestInput {
-  readonly task: string;
-  readonly timeline: string;
-  readonly profileSharingConsent: true;
-  readonly idempotencyKey: string;
-}
 
 export interface StoredExecutiveRequest {
   readonly id: string;
@@ -962,18 +930,4 @@ export interface StoredExecutiveRequest {
   readonly profileSharingConsentVersion: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
-}
-
-export interface ExecutiveRequestPageQuery {
-  readonly limit: number;
-  readonly cursor?: string;
-}
-
-export interface ExecutiveRequestQueueQuery extends ExecutiveRequestPageQuery {
-  readonly status?: ExecutiveRequestStatus;
-}
-
-export interface ExecutiveRequestPage<T> {
-  readonly items: readonly T[];
-  readonly nextCursor: string | null;
 }

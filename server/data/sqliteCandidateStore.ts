@@ -36,7 +36,6 @@ import type {
 } from './candidateStore';
 import { insertPlanRequest, selectPlanRequests } from './store/planRequestStore';
 import { exportExecutiveRequests } from './store/executiveRequestStore';
-import { createSqliteCandidateStoreExecutiveRequestMethods } from './sqliteCandidateStoreExecutiveRequestMethods';
 import { createSqliteCandidateStoreExportMethods } from './sqliteCandidateStoreExportMethods';
 import { purgeCandidateRows } from './candidateRowPurge';
 import type { ConnectorActionRecord } from '../connectors/connectorActionQueue';
@@ -279,12 +278,6 @@ export class SqliteCandidateStore implements CandidateStore {
     Object.assign(this, createNativeSourceMethods(this.sourceConnections, (id) => this.requireCandidate(id)));
     Object.assign(
       this,
-      createSqliteCandidateStoreExecutiveRequestMethods({
-        database: this.database,
-        sealedText: this.sealedText,
-        requireCandidate: (candidateId) => this.requireCandidate(candidateId),
-        transaction: (operation) => this.transaction(operation),
-      }),
     );
     this.consultantMethods = createSqliteCandidateStoreConsultantMethods({
       history: (this.consultantHistory = new ConsultantHistoryStore(this.database, this.sealedText)),
@@ -679,11 +672,6 @@ export class SqliteCandidateStore implements CandidateStore {
   declare exportCandidate: CandidateStore['exportCandidate'];
   /** B738: что последний шаг выгрузки убрал как служебное (см. `withoutForbiddenKeys`). */
   declare exportCandidateStripReport: (candidateId: string) => string[];
-  declare createExecutiveRequest: NonNullable<CandidateStore['createExecutiveRequest']>;
-  declare listExecutiveRequests: NonNullable<CandidateStore['listExecutiveRequests']>;
-  declare getExecutiveRequest: NonNullable<CandidateStore['getExecutiveRequest']>;
-  declare listExecutiveRequestQueue: NonNullable<CandidateStore['listExecutiveRequestQueue']>;
-  declare setExecutiveRequestStatus: NonNullable<CandidateStore['setExecutiveRequestStatus']>;
 
   requestPlan: CandidateStore['requestPlan'] = (id, plan, note) => insertPlanRequest(this.database, id, plan, note);
   listPlanRequests: CandidateStore['listPlanRequests'] = (id) => selectPlanRequests(this.database, id);
