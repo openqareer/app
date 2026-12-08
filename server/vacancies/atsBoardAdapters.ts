@@ -1978,9 +1978,9 @@ const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
     endpoint: (board) => `https://${encodeURIComponent(board)}/en/career`,
     boardUrl: (board) => `https://${encodeURIComponent(board)}/en/career`,
     crawlPermission: 'allowed',
-    adapterReadiness: 'pending',
-    robotsNote: 'Tenant careers hosts vary, including custom domains; exact-host robots.txt and endpoint validation are required before activation.',
-    measuredAt: '2026-12-07',
+    adapterReadiness: 'validated',
+    robotsNote: 'On 2026-12-09, the robots-aware production reader allowed the exact coopaccento.intervieweb.it careers route and returned 15 jobs with partial=false. Robots is still checked per tenant at poll time.',
+    measuredAt: '2026-12-09',
   },
   {
     provider: 'inploi',
