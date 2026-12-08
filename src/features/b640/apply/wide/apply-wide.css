@@ -529,3 +529,22 @@
     }
   }
 }
+
+/* g06z от 768 px: «Создать резюме под вакансию» и причины «Не откликаюсь». Лист живёт вне .ap-wide. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .ap-create {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .ap-why {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .ap-why > .vt-opt {
+      min-block-size: var(--career-target-min);
+      align-items: center;
+    }
+  }
+}

@@ -274,6 +274,13 @@ async function mockApply(page: Page, options: ApplyOptions = {}): Promise<ApplyM
               },
             ],
             fitPercentLimit: null,
+            applicationPeriod: {
+              startedAt: '2026-12-01T00:00:00.000Z',
+              endsAt: '2027-01-01T00:00:00.000Z',
+              calendarMonth: true,
+              sent: 20,
+              invited: 3,
+            },
           },
         },
       }),
@@ -774,8 +781,10 @@ test.describe('B657: единый экран отклика', () => {
       quotaExhausted: true,
       plan: 'free',
     });
-    await expect(page.getByRole('heading', { name: 'Отклики закончились' })).toBeVisible();
-    await expect(page.getByText('20 откликов, 1 приглашение.')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Отклики на декабрь закончились' }),
+    ).toBeVisible();
+    await expect(page.getByText('За месяц: 20 откликов, 3 приглашения.')).toBeVisible();
     // Макет t02: ни шагов, ни шапки отклика.
     await expect(page.getByRole('navigation', { name: 'Отклик', exact: true })).toHaveCount(0);
     await expect(page.locator('.ctx-head')).toHaveCount(0);

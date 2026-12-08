@@ -31,6 +31,8 @@ export interface HhSendStepProps {
   readonly onSent: () => Promise<void>;
   /** a01: название письма открывает шаг «Письмо». */
   readonly onLetter: () => void;
+  /** К шагу «Резюме»: там создаётся резюме hh.ru под вакансию. */
+  readonly onResume?: () => void;
   /** B641: анкета вакансии, если её вопросы прочитаны. */
   readonly form: HhSendForm | null;
   readonly onForm: HhApplyInput['onForm'];
@@ -289,6 +291,33 @@ function useAskNow({ askNow, onAsked }: HhSendStepProps, ready: boolean, apply: 
   }, [askNow, ready, onAsked]);
 }
 
+/** Лист выбора резюме на «Отправке». */
+function SendSheet({
+  resumes,
+  resumeId,
+  onReview,
+  onResume,
+}: {
+  readonly resumes: HhResumesState;
+  readonly resumeId: string | null;
+  readonly onReview: (optimize: boolean) => void;
+  readonly onResume: (() => void) | undefined;
+}) {
+  return (
+    <HhResumeSheet
+      picker={resumes.picker}
+      currentId={resumeId}
+      saving={resumes.saving}
+      onClose={resumes.closePicker}
+      onSignIn={resumes.signIn}
+      onRetry={resumes.openPicker}
+      onChoose={(item, optimize) => resumes.choose(item, () => onReview(optimize))}
+      onCreate={onResume ? (item) => resumes.choose(item, onResume) : undefined}
+      copyId={resumes.snapshot?.copy?.copyId}
+    />
+  );
+}
+
 /** Шаг «Отправка» в приложении (a01): отклик через hh.ru от имени кандидата после подтверждения. */
 export function HhSendStep(props: HhSendStepProps) {
   return (
@@ -336,15 +365,7 @@ function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly 
       )}
       <Outcome apply={apply} resumes={resumes} responsePath={responsePath} props={props} tick={tick} />
       <ConfirmDialog apply={apply} title={props.head.title} summary={summary} />
-      <HhResumeSheet
-        picker={resumes.picker}
-        currentId={resumeId}
-        saving={resumes.saving}
-        onClose={resumes.closePicker}
-        onSignIn={resumes.signIn}
-        onRetry={resumes.openPicker}
-        onChoose={(item, optimize) => resumes.choose(item, () => setReviewing(optimize))}
-      />
+      <SendSheet resumes={resumes} resumeId={resumeId} onReview={setReviewing} onResume={props.onResume} />
     </section>
   );
 }

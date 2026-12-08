@@ -2,6 +2,7 @@ import { useContext, type MouseEvent, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import { Button, useToast } from '../kit';
 import type { LetterVariantsState } from './useLetterVariants';
+import type { ApplyApprovalState } from './usePreviousLetter';
 import { VariantButton, VariantSwitch } from './VariantControls';
 import { WideApplyView } from './inlineApply';
 
@@ -63,7 +64,12 @@ function Decision({ letter }: Pick<ActionsProps, 'letter'>) {
   const { approval, draft } = letter;
   if (approval.saved) {
     return (
-      <Button variant="quiet" icon="edit" onClick={approval.reset}>
+      <Button
+        variant="quiet"
+        icon="edit"
+        disabled={(approval as ApplyApprovalState).previous?.busy === true}
+        onClick={approval.reset}
+      >
         Изменить
       </Button>
     );

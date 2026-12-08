@@ -7,6 +7,7 @@ import { InlineApply, WideApplyView, type WideApplyKind } from '../inlineApply';
 import { SentResult, useClosing } from '../ManualSendStep';
 import { pending, useOpened, type MobileApplyProps } from '../MobileApply';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
+import type { ApplyApprovalState } from '../usePreviousLetter';
 import './apply-wide.css';
 
 export type WideApplyProps = MobileApplyProps & { readonly kind: WideApplyKind };
@@ -64,11 +65,14 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
     );
   }
   const site = props.kind === 'site';
+  const { approval } = props.letter;
+  // Пока возвращается прежнее письмо, отклик не уходит.
+  const restoring = (approval as ApplyApprovalState).previous?.busy === true;
   return (
     <Button
       variant="primary"
       icon={site ? 'out' : 'send'}
-      disabled={!site && !props.letter.approval.saved}
+      disabled={!site && (!approval.saved || restoring)}
       onClick={props.onApply}
     >
       Откликнуться
