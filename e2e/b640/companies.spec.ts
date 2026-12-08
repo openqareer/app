@@ -229,7 +229,10 @@ async function openCompany(page: Page): Promise<void> {
 
 // Узкая раскладка; широкую (от 1100 px) проверяет companies-desk.spec.ts.
 test.beforeEach(({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1440) >= 1100, 'широкая раскладка — companies-desk.spec.ts');
+  test.skip(
+    (page.viewportSize()?.width ?? 1440) >= 1100,
+    'широкая раскладка — companies-desk.spec.ts',
+  );
 });
 
 test.describe('B655/B677: «Компании и люди» нового кабинета', () => {

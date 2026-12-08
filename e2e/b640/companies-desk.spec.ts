@@ -17,7 +17,10 @@ const company = (
   contactsCount: number,
   extra: Record<string, unknown> = {},
 ) => ({
-  key: name === 'Ладога Логистик' ? KEY : Buffer.from(name).toString('hex').slice(0, 24).padEnd(24, '0'),
+  key:
+    name === 'Ладога Логистик'
+      ? KEY
+      : Buffer.from(name).toString('hex').slice(0, 24).padEnd(24, '0'),
   name,
   location,
   industry,
@@ -44,8 +47,16 @@ const COMPANIES = [
 ];
 
 const WANTS = [
-  company('Карго Тех', 'Логистика', 'Москва', 1, 2, { want: true, wantStage: 'want', hasNewVacancies: true }),
-  company('Волна Маркет', 'Маркетплейсы', 'Москва', 2, 0, { want: true, wantStage: 'want', hasNewVacancies: true }),
+  company('Карго Тех', 'Логистика', 'Москва', 1, 2, {
+    want: true,
+    wantStage: 'want',
+    hasNewVacancies: true,
+  }),
+  company('Волна Маркет', 'Маркетплейсы', 'Москва', 2, 0, {
+    want: true,
+    wantStage: 'want',
+    hasNewVacancies: true,
+  }),
   company('Балтик Порт', 'Порты', 'Москва', 0, 1, {
     want: true,
     wantStage: 'waiting',
@@ -54,7 +65,15 @@ const WANTS = [
   company('Тракт Девелопмент', 'Строительство', 'Москва', 0, 0, { want: true, wantStage: 'path' }),
 ];
 
-const vacancy = (id: string, title: string, salary: [number, number], percent: number, total: number, format: string, seen: string) => ({
+const vacancy = (
+  id: string,
+  title: string,
+  salary: [number, number],
+  percent: number,
+  total: number,
+  format: string,
+  seen: string,
+) => ({
   cluster: {
     id,
     canonicalTitle: title,
@@ -81,7 +100,12 @@ const vacancy = (id: string, title: string, salary: [number, number], percent: n
     calculatedAt: '',
     fitView: {
       state: 'ready',
-      result: { status: 'assessed', dataState: 'known', coveragePercent: percent, coverage: { total } },
+      result: {
+        status: 'assessed',
+        dataState: 'known',
+        coveragePercent: percent,
+        coverage: { total },
+      },
     },
   },
 });
@@ -112,7 +136,11 @@ const PEOPLE = [
     nextStep: 'write_known_contact',
     message: { kind: 'known_contact', target: { contactId: 'c-irina' } },
   }),
-  person('p3', 2, { evidence: 'знакомый Дениса Лаврова', platformMember: true, nextStep: 'ask_for_introduction' }),
+  person('p3', 2, {
+    evidence: 'знакомый Дениса Лаврова',
+    platformMember: true,
+    nextStep: 'ask_for_introduction',
+  }),
   person('p4', 3, {
     name: 'Ольга Савина',
     roleTitle: 'Рекрутер вакансии руководителя проектного офиса',
@@ -182,8 +210,24 @@ async function mock(page: Page, sent: string[] = []): Promise<void> {
           company: { ...COMPANIES[1]!, industry: 'Склады и доставка для маркетплейсов', want },
           site: 'ladoga-log.ru',
           roleVacancies: [
-            vacancy('cluster-0', 'Руководитель проектного офиса', [260000, 300000], 86, 7, 'hybrid', AT),
-            vacancy('cluster-1', 'Руководитель проектов запуска складов', [200000, 240000], 75, 8, 'office', '2026-11-23T09:00:00.000Z'),
+            vacancy(
+              'cluster-0',
+              'Руководитель проектного офиса',
+              [260000, 300000],
+              86,
+              7,
+              'hybrid',
+              AT,
+            ),
+            vacancy(
+              'cluster-1',
+              'Руководитель проектов запуска складов',
+              [200000, 240000],
+              75,
+              8,
+              'office',
+              '2026-11-23T09:00:00.000Z',
+            ),
           ],
           roleTotal: 2,
           roleNextOffset: null,
@@ -199,12 +243,23 @@ async function mock(page: Page, sent: string[] = []): Promise<void> {
     return route.fulfill({ json: { data: { ok: true } } });
   });
   // Письмо, одобрение и «отправлено» — заглушки: наружу ничего не уходит.
-  await page.route('**/api/v1/candidate/b640/contact-messages', (route) => route.fulfill({ json: { data: DRAFT } }));
+  await page.route('**/api/v1/candidate/b640/contact-messages', (route) =>
+    route.fulfill({ json: { data: DRAFT } }),
+  );
   await page.route('**/api/v1/candidate/b640/contact-messages/m1/*', (route) => {
     const step = new URL(route.request().url()).pathname.split('/').at(-1)!;
     sent.push(step);
     return route.fulfill({
-      json: { data: { ...DRAFT, state: step === 'sent' ? 'sent' : 'approved', sentAt: AT, openUrl: null, variants: [], remaining: 3 } },
+      json: {
+        data: {
+          ...DRAFT,
+          state: step === 'sent' ? 'sent' : 'approved',
+          sentAt: AT,
+          openUrl: null,
+          variants: [],
+          remaining: 3,
+        },
+      },
     });
   });
 }
@@ -249,7 +304,9 @@ test.describe('C7: «Компании» на 1440', () => {
     await expectGates(page);
   });
 
-  test('карточка: шапка, таблица вакансий, связи; письмо открывается по кнопке', async ({ page }) => {
+  test('карточка: шапка, таблица вакансий, связи; письмо открывается по кнопке', async ({
+    page,
+  }) => {
     const steps: string[] = [];
     await mock(page, steps);
     await page.goto(`${LIST_PATH}/${KEY}`, { waitUntil: 'domcontentloaded' });
