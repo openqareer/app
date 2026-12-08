@@ -32,6 +32,7 @@ function signIn(
   app: Awaited<ReturnType<typeof createApp>>,
   remoteAddress: string,
   forwardedFor?: string,
+  deviceId?: string,
 ) {
   return app.inject({
     method: 'POST',
@@ -40,6 +41,7 @@ function signIn(
     headers: {
       origin: 'http://localhost:3000',
       ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+      ...(deviceId ? { 'x-openqareer-device-id': deviceId } : {}),
     },
     payload: { username: 'candidate.test', password: 'candidate-password-for-tests' },
   });
@@ -101,6 +103,31 @@ describe('B843: IP of a sign-in session', () => {
     });
     const row = stored(databasePath).find((item) => item.impersonated_by);
     expect(row).toMatchObject({ ip: null });
+  });
+
+  it('does not give candidate addresses to an administrator signed in as them', async () => {
+    const { app } = await appWithDatabase();
+    await signIn(app, PUBLIC_IP, undefined, '3f1c2b9a-1111-4222-8333-944455556666');
+    const admin = await login(app, 'admin.test', 'admin-password-for-tests');
+    const headers = { cookie: admin.cookie, origin: 'http://localhost:3000' };
+    const users = await app.inject({ method: 'GET', url: '/api/v1/admin/users', headers });
+    const target = (users.json().data.users as Array<{ id: string; username: string }>).find(
+      (user) => user.username === 'candidate.test',
+    )!;
+    const impersonated = await app.inject({
+      method: 'POST',
+      url: `/api/v1/admin/users/${target.id}/impersonate`,
+      headers,
+    });
+    const cookie = String(impersonated.headers['set-cookie']).split(';')[0];
+    const account = await app.inject({
+      method: 'GET',
+      url: '/api/v1/account',
+      headers: { cookie },
+    });
+    expect(account.statusCode).toBe(200);
+    expect(account.json().data.sessions.length).toBeGreaterThan(1);
+    expect(account.body).not.toContain(PUBLIC_IP);
   });
 
   it('removes expired sessions together with their address', () => {

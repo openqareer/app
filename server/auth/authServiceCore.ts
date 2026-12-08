@@ -518,7 +518,8 @@ export class AuthServiceCore implements SessionAuth {
         lastSeenAt: session.last_seen_at,
         expiresAt: session.expires_at,
         deviceLabel: session.device_label ?? null,
-        ip: session.ip ?? null,
+        // Адреса видит только сам кандидат, не администратор, вошедший за него.
+        ip: principal.impersonatedBy ? null : (session.ip ?? null),
       })),
     };
   }
