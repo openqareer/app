@@ -57,9 +57,6 @@
       font: inherit;
       cursor: pointer;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-count {
-      padding-inline: var(--career-space-1);
-    }
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-form-act > .btn.is-quiet {
       margin-inline-start: 0;
       padding-inline: 0;

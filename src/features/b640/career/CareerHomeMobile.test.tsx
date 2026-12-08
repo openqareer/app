@@ -15,7 +15,6 @@ vi.mock('../shell/ShellContext', () => ({
 vi.mock('./careerApi', () => ({
   loadCampaign: vi.fn(),
   loadRoles: vi.fn(),
-  loadSelectionTotal: vi.fn(),
   loadSkillStrip: vi.fn(),
   loadSkillStripFirst: vi.fn(),
 }));
@@ -49,7 +48,6 @@ beforeEach(() => {
   }));
   vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
   vi.mocked(api.loadRoles).mockResolvedValue({ rows, searchTitles: titles, campaign });
-  vi.mocked(api.loadSelectionTotal).mockResolvedValue(null);
   vi.mocked(api.loadSkillStripFirst).mockResolvedValue({ questions: 5, role: 'Роль 1' });
 });
 afterEach(() => {

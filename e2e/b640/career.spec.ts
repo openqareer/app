@@ -16,7 +16,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await openCareer(page, '/app/career');
     const screen = node(page, 's09');
     await expect(screen.locator('#role-title')).toHaveText('Руководитель разработки');
-    await expect(screen.getByText('64 вакансии · по подборке за 30 дней')).toBeVisible();
+    await expect(screen.getByText(/по подборке за/u)).toHaveCount(0);
     await expect(screen.getByText(/6 вопросов по роли\./u)).toBeVisible();
     await expect(screen.getByRole('heading', { name: 'Условия поиска' })).toBeVisible();
     await expect(
