@@ -6,14 +6,7 @@ import { Fields, useBringPost } from '../BringPost';
 import { useFeedDraft, type Approve } from '../feedDraft';
 import { usePostVariants } from '../usePostVariants';
 import { DeskError, DeskWait } from './DeskPage';
-
-const TITLE_MAX = 80;
-
-export const postTitle = (post: FeedPostItem): string => {
-  const excerpt = post.postExcerpt.trim();
-  if (!excerpt) return 'Пост из ленты';
-  return excerpt.length > TITLE_MAX ? `${excerpt.slice(0, TITLE_MAX)}…` : excerpt;
-};
+import { splitExcerpt } from './postText';
 
 interface CardProps {
   readonly post: FeedPostItem;
@@ -50,10 +43,11 @@ export function PostCard({ post, approve, onChanged }: CardProps) {
   const id = `dr-${post.draftId}`;
   const draft = post.state === 'draft';
   const actions = useFeedDraft({ post, approve, onChanged, text });
+  const { title, body } = splitExcerpt(post.postExcerpt);
   return (
     <section className="li2-card b6-feed" aria-label="Комментарий к посту">
-      <h3>{postTitle(post)}</h3>
-      {post.postExcerpt.length > TITLE_MAX ? <p className="b6-now">{post.postExcerpt}</p> : null}
+      <h3>{title}</h3>
+      {body ? <p className="b6-now">{body}</p> : null}
       {post.postUrl ? (
         <a className="btn is-quiet" href={post.postUrl} target="_blank" rel="noopener noreferrer">
           Открыть в LinkedIn

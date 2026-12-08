@@ -12,7 +12,8 @@ import { commentsToday, nextText } from '../rhythmModel';
 import { useCommentPlan, type CommentPlan } from '../useCommentPlan';
 import { useJournal, type Journal } from '../../journal/useJournal';
 import { DeskError, DeskWait } from './DeskPage';
-import { Bring, PostCard, postTitle } from './FeedPosts';
+import { Bring, PostCard } from './FeedPosts';
+import { splitExcerpt } from './postText';
 import { QueueStage } from './QueueStage';
 import { SentStage, sentSummary } from './SentStage';
 
@@ -148,7 +149,7 @@ function NewPosts({
           {rest.slice(0, shown).map((post) => (
             <li className="b6-row" key={post.draftId}>
               <div className="b6-rt">
-                <b>{postTitle(post)}</b>
+                <b>{splitExcerpt(post.postExcerpt).title}</b>
               </div>
               <button className="btn is-line" type="button" onClick={() => setPicked(post.draftId)}>
                 Подготовить комментарий

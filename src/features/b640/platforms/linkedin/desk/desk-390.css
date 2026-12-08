@@ -96,6 +96,10 @@
       margin-inline-start: calc(-1 * var(--career-space-3));
       padding-inline: var(--career-space-2);
     }
+    /* «Стратегия» и «Новый пост»: «Отмена» без выноса влево. */
+    .b640 .li2 :is(.rw-wr, .rw-strat) .b6-acts > .btn.is-quiet {
+      margin-inline-start: 0;
+    }
 
     /* Комментарии: открытая стадия — заголовок и строка под ним, свёрнутая — карточка-ссылка. */
     .b640 .li2 .rw-stages {
@@ -178,7 +182,10 @@
       inline-size: auto;
       padding-block-end: var(--career-space-4);
       border-radius: var(--career-radius-md);
-      box-shadow: 0 0 0 var(--career-space-5) var(--career-bg-elevated);
+      /* Поле листа вокруг карточки: по бокам 16, снизу до края экрана. */
+      box-shadow:
+        0 0 0 var(--career-space-4) var(--career-bg-elevated),
+        0 calc(var(--career-space-6) * 2) 0 var(--career-space-4) var(--career-bg-elevated);
     }
     .b640 .li2 #va-pop-rh .va-pop-chips {
       display: flex;
@@ -191,6 +198,9 @@
     .b640 .li2 #va-pop-rh .va-pop-foot {
       display: grid;
       justify-items: start;
+    }
+    .b640 .li2 #va-pop-rh .va-pop-foot > .btn:not(.is-primary) {
+      padding-inline: var(--career-space-2);
     }
     .b640 .li2 #va-pop-rh .va-pop-foot > .btn.is-primary {
       justify-self: stretch;
