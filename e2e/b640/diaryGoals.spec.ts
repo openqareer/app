@@ -120,7 +120,11 @@ test.describe('B662: «Дневник» — цели и показатели', (
     expect(calls.goals).toEqual([expect.objectContaining({ title: 'Сократить время ревью' })]);
   });
 
-  test('B744: d02b — «Сейчас» из записей черновиком, цитата в ⓘ, «Верно»', async ({ page }) => {
+  test('B744: d02b — «Сейчас» из записей черновиком, цитата в ⓘ, «Верно»', async ({
+    page,
+  }, testInfo) => {
+    // 390 (B821): поле не заполняется заранее — вопрос «Подставить 18 в «Сейчас»?».
+    const asks = testInfo.project.name === 'mobile-390';
     await mockSignedInCabinet(page, { cabinetB640: true });
     await mockDiary(page);
     const asked: unknown[] = [];
@@ -139,12 +143,13 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await form.getByLabel('Показатель').first().fill('Время до первого ревью, часов');
     await form.getByLabel('Цель', { exact: true }).first().focus();
     const now = form.getByLabel('Сейчас').first();
-    await expect(now).toHaveValue('18');
-    await expect(now).toHaveClass(/is-draft/u);
-    await expect(form.locator('.gb-sugg-t')).toHaveText('18 — из ваших записей');
+    await expect(now).toHaveValue(asks ? '' : '18');
+    await expect(form.locator('.gb-sugg-t')).toHaveText(
+      asks ? 'Подставить 18 в «Сейчас»?' : '18 — из ваших записей',
+    );
     expect(asked).toEqual([{ indicator: 'Время до первого ревью, часов' }]);
     await expectGates(page);
-    await form.getByRole('button', { name: 'Верно' }).click();
+    await form.getByRole('button', { name: asks ? 'Да' : 'Верно', exact: true }).click();
     await expect(form.locator('.gb-sugg')).toHaveCount(0);
     await expect(now).toHaveValue('18');
     await expect(now).not.toHaveClass(/is-draft/u);
