@@ -9,6 +9,7 @@ import { appliedOn, isSaved } from '../vacancyLinks';
 import { NO_COMPANY, companyNodePath } from '../companyPath';
 import { RowMenu, type MenuView, type RowMenuActions } from './RowMenu';
 import { useWideList } from './useWideList';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { WideActions, WideDateCell, WideFit, WideGeo, WideRole } from './WideRowCells';
 
 export interface RowEnv {
@@ -128,6 +129,7 @@ export function CompanyCell({ item, application }: { item: MatchedVacancyItem; a
 
 function Actions(props: VacancyRowProps) {
   const { item, application, menuView } = props;
+  const phone = useNarrowScreen();
   const saved = isSaved(application);
   const favLabel = saved ? 'Убрать из сохранённых' : 'Сохранить вакансию';
   const menuId = `va-m-${item.cluster.id}`;
@@ -137,7 +139,7 @@ function Actions(props: VacancyRowProps) {
   return (
     <div className={`va${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`}>
       <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favLabel} aria-label={favLabel} aria-pressed={saved} onClick={props.onToggleSaved}>
-        <Icon name={saved ? 'starf' : 'star'} />
+        <Icon name={phone ? 'bookmark' : saved ? 'starf' : 'star'} />
       </button>
       <button
         className="va-b va-no"
@@ -179,6 +181,9 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
       </div>
       <div className="vt-co-u">
         <CompanyCell item={item} application={application} />
+        <span className="vt-geo-u">
+          <NarrowGeo item={item} geo={rowGeo(item)} />
+        </span>
       </div>
     </td>
   );
@@ -190,7 +195,7 @@ function NarrowGeo({ item, geo }: { item: MatchedVacancyItem; geo: string }) {
   return (
     <>
       {geo}
-      {format && format.toLowerCase() !== geo.toLowerCase() ? <small className="vt-fmt-u">{format}</small> : null}
+      {format && !geo.toLowerCase().includes(format.toLowerCase()) ? <small className="vt-fmt-u">{format}</small> : null}
     </>
   );
 }

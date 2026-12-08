@@ -400,7 +400,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
   test('390: лист фильтров — диалог, Esc закрывает', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), 'только телефон');
     await openCabinet(page, '/app/vacancies');
-    await page.getByRole('button', { name: /^Фильтры · / }).click();
+    await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Фильтры' });
     await expect(sheet).toBeVisible();
     await expect(sheet).toHaveAttribute('aria-modal', 'true');
@@ -413,7 +413,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
   }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), 'только телефон');
     await openCabinet(page, '/app/vacancies');
-    await page.getByRole('button', { name: /^Фильтры · / }).click();
+    await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Фильтры' });
     await expect(
       sheet.getByRole('link', { name: 'Зарплата от — в условиях поиска' }),
@@ -478,7 +478,8 @@ test.describe('B654: раздел «Вакансии», подборка и со
     // Гибридная каждая вторая: в первой порции их 10, список дочитывает до 20.
     await expect(page.locator(ROWS)).toHaveCount(20);
     await expect(page.locator('.vl-count')).toHaveCount(0);
-    expect(await right()).toBe(edge);
+    // На 390 действия стоят в ленте чипов и сдвигаются вместе с ней (макет B821).
+    if (page.viewportSize()!.width >= 768) expect(await right()).toBe(edge);
     await page.getByRole('button', { name: /^Показать ещё/ }).click();
     await expect(page.locator(ROWS)).toHaveCount(30);
     await expect(page.locator('#list-title')).toContainText('30 вакансий');
