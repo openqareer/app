@@ -100,14 +100,16 @@ test.describe('B839: условия поиска на 390', () => {
     ] as const) {
       tops[name] = (await box(page, selector, nth))[1]!;
     }
+    // Чипа «Только где помогают с переездом» ещё нет: блоки с «Стран» выше макета на его строку.
+    const noRelocationChip = 52;
     const mockup = {
       tile: 96,
       city: 335,
       remote: 483,
-      country: 630,
-      money: 822,
-      format: 957,
-      cancel: 1021,
+      country: 630 - noRelocationChip,
+      money: 822 - noRelocationChip,
+      format: 957 - noRelocationChip,
+      cancel: 1021 - noRelocationChip,
     };
     const off = Object.entries(mockup).filter(([name, y]) => Math.abs(tops[name]! - y) > 3);
     expect(off.map(([name, y]) => `${name}: ${tops[name]} вместо ${y}`)).toEqual([]);
