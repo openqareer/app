@@ -1,0 +1,431 @@
+/* B821: «Дневник» на 390 по макетам diary-goals.html: цели, карточка цели, новая цель,
+   загрузка и проверка KPI. От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* d02: «+» и «Ещё» вместо кнопок шапки; действия под списком не повторяются. */
+    .b640 .topbar:has(.dn-head-acts) .mob-acts:not(.dn-head-acts) {
+      display: none;
+    }
+    .b640 .dn-head-acts .icon-btn {
+      min-inline-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .dn-sheet-row {
+      inline-size: 100%;
+      justify-content: flex-start;
+    }
+    .b640 .gl-page .gl-add-m,
+    .b640 .gl-page .gl-top .lead-head .tip {
+      display: none;
+    }
+    .b640 .page.gl-page,
+    .b640 .page.gl-page > .col,
+    .b640 .gl-page .gl-lead,
+    .b640 .gl-page .gl-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-4);
+    }
+    .b640 .gl-page .gl-top {
+      display: grid;
+      gap: var(--career-space-1);
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .gl-page .lead-title {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .gl-page .lead-sub {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+
+    /* Горизонт — переключатель во всю ширину. */
+    .b640 .gl-page .dn-seg {
+      display: flex;
+      gap: 0;
+      inline-size: 100%;
+      padding: 2px;
+      border: 0;
+      border-radius: calc(var(--career-radius-ctl) + 2px);
+      background: var(--career-surface);
+    }
+    .b640 .gl-page .dn-seg .seg-i {
+      flex: 1 1 0;
+      min-block-size: var(--career-target-min);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      justify-content: center;
+      background: transparent;
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      text-align: center;
+    }
+    .b640 .gl-page .dn-seg .seg-i[aria-pressed='true'] {
+      background: var(--career-bg-elevated);
+      box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
+    }
+
+    /* Цель — карточка; показатели строками: имя и значение, под ними замер. */
+    .b640 .gl-page .dn-goals {
+      display: grid;
+      gap: var(--career-space-5);
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .gl-page .dn-goal {
+      display: grid;
+      gap: var(--career-space-2);
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .gl-page .dn-goal-h {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+    }
+    .b640 .gl-page .dn-goal-t {
+      display: flex;
+      align-items: flex-start;
+      min-block-size: var(--career-space-6);
+      font-size: var(--career-text-md);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .b640 .gl-page .mod-title {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .gl-page .dn-inds {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .gl-page .dn-ind {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 0 var(--career-space-3);
+      padding-block: var(--career-space-3);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .gl-page .dn-ind > .num {
+      font-weight: 600;
+    }
+    .b640 .gl-page .dn-ind > .row-sub {
+      grid-column: 1 / -1;
+    }
+    .b640 .gl-page .dn-ind.is-solo > .num {
+      grid-column: 1 / -1;
+    }
+    .b640 .gl-page > .col > .mod,
+    .b640 .gl-page .col .mod {
+      margin: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+
+    /* Главная кнопка («Разобрать», «Добавить цель») — капсула во всю ширину над таб-баром. */
+    .b640 .gl-page .gl-top > .actions > .btn.is-primary,
+    .b640 .page.dn-nogoals .actions > .btn.is-primary,
+    .b640 .gt-page .gt-state > .btn.is-primary {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+      justify-content: center;
+      inline-size: auto;
+      min-block-size: 50px;
+      margin: 0;
+      border-radius: 25px;
+      font-size: var(--career-text-md);
+      box-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.28),
+        0 8px 24px oklch(20% 0.05 172 / 0.28);
+    }
+    div.b640 .gl-page .gl-top > .actions,
+    div.b640 .page.dn-nogoals .lead > .actions {
+      position: static;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    div.b640:has(.page:is(.gl-page, .dn-nogoals, .gt-page)) #career-main {
+      padding-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-target-min) + var(--career-space-6)
+      );
+    }
+
+    /* d02c: целей нет — одна карточка с примерами. */
+    .b640 #career-main .page.dn-nogoals .lead {
+      display: grid;
+      gap: var(--career-space-4);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page.dn-nogoals .lead-head {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+    }
+    .b640 .page.dn-nogoals .lead-title {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    div.b640 .page.dn-nogoals .lead > .actions {
+      display: flex;
+      justify-content: flex-start;
+    }
+    div.b640 .page.dn-nogoals .lead > .actions > .btn.btn.btn:not(.is-primary) {
+      display: inline-flex;
+      flex: none;
+      min-block-size: var(--career-target-min);
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page.dn-nogoals .ghost {
+      display: grid;
+      gap: var(--career-space-2);
+      padding: 0;
+      border: 0;
+    }
+    .b640 .page.dn-nogoals .ghost-cap {
+      margin: 0;
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .page.dn-nogoals .gc-ex {
+      display: grid;
+      margin: 0;
+      padding: var(--career-space-3) var(--career-space-4);
+      border: var(--career-border-width) dashed var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page.dn-nogoals .gc-ex .row-sub {
+      font-size: var(--career-text-xs);
+    }
+    /* Разделитель «·» перед мерой на 390 не нужен: мера стоит отдельной строкой. */
+    .b640 .page.dn-nogoals .gc-sep {
+      display: none;
+    }
+
+    /* d02a: шапка цели, значение и замеры — одна карточка; дальше карточки разделов. */
+    .b640 .page.gt-page,
+    .b640 .page.gt-page > .col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: 0;
+    }
+    .b640 .gt-page > .col:last-child {
+      margin-block-start: var(--career-space-3);
+    }
+    .b640 .gt-page :is(.gt-head, .gt-state, .gt-hist) {
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      border: 0;
+      background: var(--career-bg-elevated);
+    }
+    .b640 .gt-page .gt-head {
+      padding-block: var(--career-space-4) var(--career-space-1);
+      border-radius: var(--career-radius-md) var(--career-radius-md) 0 0;
+    }
+    .b640 .gt-page .gt-h {
+      font-size: var(--career-text-lg);
+      line-height: 1.3;
+    }
+    .b640 .gt-page .gt-sub {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .gt-page .gt-state {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      padding-block: var(--career-space-2) var(--career-space-3);
+    }
+    .b640 .gt-page .gt-num {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+    }
+    .b640 .gt-page .gt-hist {
+      padding-block-end: var(--career-space-4);
+      border-radius: 0 0 var(--career-radius-md) var(--career-radius-md);
+    }
+    .b640 .gt-page .gt-hist > summary {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .gt-page .gt-sec {
+      margin: var(--career-space-3) 0 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .gt-page > .col:last-child .gt-sec {
+      margin: 0;
+    }
+    .b640 .gt-page .gt-sec-h {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+
+    /* d02b: форма карточкой, показатели в рамке. */
+    .b640 .page.gb-page[data-b640-node='d02b'] {
+      gap: var(--career-space-4);
+      margin: var(--career-space-2) var(--career-space-4) 0;
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-node='d02b'] .lead-title {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-inds {
+      min-inline-size: 0;
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .page[data-b640-node='d02b'] .sec-seg,
+    .b640 .page[data-b640-node='d02b'] .gb-date input {
+      inline-size: fit-content;
+      max-inline-size: 100%;
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-date input {
+      inline-size: 12.5rem;
+    }
+
+    .b640 .page[data-b640-node='d02b'] .sec-seg {
+      border: 0;
+      background: var(--career-surface);
+    }
+    .b640 .page[data-b640-node='d02b'] .sec-seg input:checked + span {
+      background: var(--career-bg-elevated);
+      box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
+    }
+
+    /* d02k и d02l: одна карточка по центру, главная кнопка капсулой. */
+    .b640 .page.kd-page {
+      margin-inline: var(--career-space-4);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page.kd-page[data-b640-node='d02k'] {
+      margin-block-start: min(14vh, 7rem);
+    }
+    .b640 .page.kd-page[data-b640-node='d02l'] {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .page.kd-page :is(.lead-head, .kp-head) {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+    }
+    .b640 .page.kd-page :is(.lead-title, .kp-h) {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .page.kd-page .kd-text {
+      block-size: 12.125rem;
+      font-size: var(--career-text-md);
+    }
+    .b640 .page.kd-page .kd-pick {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--career-space-2);
+    }
+    .b640 .page.kd-page .kd-pick .btn {
+      inline-size: 100%;
+      margin: 0;
+    }
+    .b640 .page.kd-page .kp-count {
+      margin: 0;
+      padding-block-end: var(--career-space-3);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page.kd-page .kp-list {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .b640 .page.kd-page .kp-row {
+      padding-inline: 0;
+      background: transparent;
+    }
+    .b640 .page.kd-page button.kp-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: 0;
+    }
+    .b640 .page.kd-page .kp-v {
+      grid-area: auto;
+      font-weight: 400;
+    }
+    .b640 .page.kd-page .kp-again {
+      margin: 0;
+    }
+    .b640 .page.kd-page .kp-again .btn {
+      padding-inline: 0;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    div.b640 .page:is([data-b640-node='d02b'], .kd-page) .actions.m-commit.m-commit {
+      padding-inline: var(--career-space-3);
+      border: 0;
+      background: transparent;
+    }
+    div.b640
+      .page:is([data-b640-node='d02b'], .kd-page:has(#kd-text), .kd-page)
+      .actions.m-commit.m-commit
+      > .btn.is-primary.is-primary {
+      flex: 1 1 auto;
+      min-block-size: 50px;
+      margin: 0;
+      border-radius: 25px;
+      font-size: var(--career-text-md);
+      box-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.28),
+        0 8px 24px oklch(20% 0.05 172 / 0.28);
+    }
+  }
+}
