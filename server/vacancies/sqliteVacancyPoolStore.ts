@@ -2169,8 +2169,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return dueSelectionLiveness(this.database, limit, nowMs);
   }
 
-  markSelectionLivenessTried(vacancyId: string, nowMs: number = Date.now()): void {
-    markSelectionLivenessTried(this.database, vacancyId, nowMs);
+  markSelectionLivenessTried(
+    vacancyId: string,
+    nowMs: number = Date.now(),
+    retryInMs?: number,
+  ): void {
+    markSelectionLivenessTried(this.database, vacancyId, nowMs, retryInMs);
   }
 
   markSelectionLivenessChecked(vacancyId: string, nowMs: number = Date.now()): void {
