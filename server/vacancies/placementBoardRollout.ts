@@ -75,7 +75,8 @@ const NEW_PROVIDER_PLACEMENTS = `SELECT p.company_key, d.company_name, d.evidenc
     d.careers_url, p.provider, p.slug, p.url
   FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
   WHERE p.type = 'ats' AND p.slug IS NOT NULL AND p.slug != ''
-    AND d.status = 'active' AND length(trim(d.company_name)) > 1
+    AND (d.status = 'active' OR (d.status = 'dormant' AND p.discovered_by = 'freehire'))
+    AND length(trim(d.company_name)) > 1
     AND p.provider IN (SELECT value FROM json_each(?))
     AND (
       (p.source_id = 'ats-' || p.provider || '-' || p.slug
