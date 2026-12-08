@@ -9,3 +9,8 @@
 .rbp .b640:not(#\#) .pf-dialog {
   z-index: 101;
 }
+
+/* Обёртка не занимает места в раскладке сайта. Класс, а не style: CSP прода режет встроенные стили. */
+.rbp .b640.rbp-replace:not(#\#) {
+  display: contents;
+}

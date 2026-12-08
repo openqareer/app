@@ -9,7 +9,7 @@ import type { PendingReplace } from './usePendingProfileSave';
  */
 export default function BuilderReplaceDialog({ replace }: { readonly replace: PendingReplace }) {
   return (
-    <div className="b640" style={{ display: 'contents' }}>
+    <div className="b640 rbp-replace">
       <ReplaceConfirm
         places={replace.places}
         from="конструктора"
