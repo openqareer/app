@@ -81,6 +81,7 @@ function NextMobile({ goal }: { readonly goal: NextGoal | null }) {
   if (!goal) return null;
   return (
     <Link className="dn-next-m only-mob" to={buildNodePath('d02a', { goalId: goal.id })}>
+      <Icon name="calendar" />
       <span className="dn-next-l">Ближайшее</span>
       <span className="dn-next-t">{nextText(goal)}</span>
       <Icon name="right" />
@@ -168,7 +169,11 @@ function BlankDiary(props: {
   readonly day: string;
 }) {
   return (
-    <div className="page" data-b640-node={props.node.code} data-b640-section={props.node.section}>
+    <div
+      className="page dn-start"
+      data-b640-node={props.node.code}
+      data-b640-section={props.node.section}
+    >
       <div className="col">
         <DiaryStart workplace={props.context.workplace} day={props.day} />
       </div>
