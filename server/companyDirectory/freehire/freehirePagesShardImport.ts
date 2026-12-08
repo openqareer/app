@@ -26,6 +26,7 @@ interface WorkerInput {
   state: PagesState;
   rows: number;
   failures: number;
+  failureSamples: Array<{ slug: string; attempts: number; last_error: string }>;
 }
 
 interface ImportSummary {
@@ -77,10 +78,16 @@ function readWorkerInputs(database: DatabaseSync, paths: readonly string[]): Wor
     const failures = database
       .prepare(`SELECT count(*) AS count FROM ${alias}.freehire_company_page_failures`)
       .get() as { count: number };
+    const failureSamples = database
+      .prepare(
+        `SELECT slug, attempts, last_error FROM ${alias}.freehire_company_page_failures
+        ORDER BY attempts DESC, last_attempt_at DESC, slug LIMIT 5`,
+      )
+      .all() as unknown as Array<{ slug: string; attempts: number; last_error: string }>;
     const rows = database
       .prepare(`SELECT count(*) AS count FROM ${alias}.freehire_company_source_candidates`)
       .get() as { count: number };
-    return { alias, path, state, rows: rows.count, failures: failures.count };
+    return { alias, path, state, rows: rows.count, failures: failures.count, failureSamples };
   });
 }
 
@@ -233,6 +240,7 @@ function summarizeImport(
       slugListSha256: input.state.shardInputSha256,
       failedAttempts: input.state.failed,
       unresolvedFailures: input.failures,
+      failureSamples: input.failureSamples,
       completedAt: input.state.done,
     })),
   };
