@@ -59,7 +59,7 @@ const NEW_PROVIDER_PLACEMENTS = `SELECT p.company_key, d.company_name, d.evidenc
     AND p.provider IN (SELECT value FROM json_each(?))
     AND (
       (p.source_id = 'ats-' || p.provider || '-' || p.slug
-        AND (p.provider NOT IN (SELECT value FROM json_each(?)) OR (
+        AND (p.provider NOT IN (SELECT value FROM json_each(?)) OR p.discovered_by = 'freehire' OR (
           CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
           AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.sourceId') END = p.source_id
           AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.provider') END = p.provider
@@ -70,12 +70,7 @@ const NEW_PROVIDER_PLACEMENTS = `SELECT p.company_key, d.company_name, d.evidenc
            WHERE lower(json_extract(b.value,'$.provider')) = lower(p.provider)
              AND lower(json_extract(b.value,'$.slug')) = lower(p.slug)
         )))
-      OR (p.source_id IS NULL AND p.discovered_by = 'freehire' AND EXISTS (
-        SELECT 1 FROM json_each(CASE WHEN json_valid(d.evidence) THEN d.evidence ELSE '{}' END,
-                                '$.freehireCandidate.boards') AS b
-         WHERE lower(json_extract(b.value,'$.provider')) = lower(p.provider)
-           AND lower(json_extract(b.value,'$.slug')) = lower(p.slug)
-      ))
+      OR (p.source_id IS NULL AND p.discovered_by = 'freehire')
     )
   ORDER BY p.placement_id LIMIT ?`;
 
@@ -97,6 +92,7 @@ function toCompany(row: PlacementRow): DirectoryCompany {
     websiteUrl: null,
     careersUrl: row.careers_url ?? null,
     atsPublicUrl: row.url ?? null,
+    exactAtsSourceEvidence: true,
     linkedinOrgId: null,
     atsProvider: row.provider,
     atsSlug: row.slug,

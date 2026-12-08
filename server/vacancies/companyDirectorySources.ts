@@ -22,6 +22,8 @@ export interface DirectoryCompany {
   readonly careersUrl: string | null;
   /** Public employer-facing ATS board URL from company_placement, independent of profile careersUrl. */
   readonly atsPublicUrl?: string | null;
+  /** Exact employer board from an already company-matched placement import. */
+  readonly exactAtsSourceEvidence?: true;
   readonly linkedinOrgId: string | null;
   readonly atsProvider: string | null;
   readonly atsSlug: string | null;
@@ -97,6 +99,7 @@ function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: s
       ? (evidence.ats as Record<string, unknown>)
       : undefined;
   if (ats?.confirmed === false) return false;
+  if (company.exactAtsSourceEvidence) return true;
   if (freehireEvidenceMatchesBoard(evidence, provider, board)) return true;
   const expectedSourceId = atsBoardSourceId(provider as AtsProvider, board);
   const verified = evidence.verifiedAtsSources;
