@@ -10,8 +10,9 @@ vi.mock('../../career/useNarrowScreen', () => ({ useNarrowScreen: () => true }))
 
 // a03n — состояние в приложении; на сайте без импорта показывается a10.
 vi.mock('../../../../services/desktop/desktopBridge', () => ({ isTauriEnvironment: () => true }));
+const shell = vi.hoisted(() => ({ search: '', navigate: vi.fn() }));
 vi.mock('../../shell/ShellContext', () => ({
-  useShell: () => ({ navigate: () => undefined }),
+  useShell: () => shell,
   useScreenChrome: () => undefined,
 }));
 vi.mock('../../../today/linkedinDraftApi', async (original) => ({
@@ -84,7 +85,10 @@ const draft = (index: number, patch: Record<string, unknown> = {}) => ({
 const many = (count: number, kind = 'post', status = 'published') =>
   Array.from({ length: count }, (_, i) => draft(i, { kind, status }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  shell.search = '';
+});
 
 describe('a03: профиль LinkedIn', () => {
   it('без импорта LinkedIn: строка с «Подключить»', async () => {
@@ -109,15 +113,16 @@ describe('a03p, a03b, a05', () => {
     vi.mocked(api.listDrafts).mockResolvedValue(many(27) as never);
     const view = mount(<Section node={node('a03p')} params={{}} />);
     await flush();
-    expect(view.container.querySelectorAll('li.li-pub')).toHaveLength(20);
+    expect(view.container.querySelectorAll('li.b6-row')).toHaveLength(20);
     const more = [...view.container.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Показать ещё'),
     )!;
     await act(async () => click(more));
-    expect(view.container.querySelectorAll('li.li-pub')).toHaveLength(27);
+    expect(view.container.querySelectorAll('li.b6-row')).toHaveLength(27);
     view.unmount();
   });
-  it('посты: текущий черновик с «Скопировать»; без черновика — «Подготовить черновик»', async () => {
+  it('посты: черновик по ссылке из строки; без постов — «Постов пока нет» и «Новый пост»', async () => {
+    shell.search = '?post=d1';
     vi.mocked(api.listDrafts).mockResolvedValue([draft(1)] as never);
     const view = mount(<Section node={node('a03b')} params={{}} />);
     await flush();
@@ -125,16 +130,23 @@ describe('a03p, a03b, a05', () => {
     expect(view.container.textContent).toContain('Одобрить и поставить в план');
     expect(view.container.textContent).toContain('не больше 1 поста в неделю');
     view.unmount();
+    shell.search = '';
     vi.mocked(api.listDrafts).mockResolvedValue([] as never);
     const empty = mount(<Section node={node('a03b')} params={{}} />);
     await flush();
-    expect(empty.container.textContent).toContain('Подготовить черновик');
+    expect(empty.container.textContent).toContain('Постов пока нет');
+    expect(primaries(empty)).toEqual(['Новый пост']);
     empty.unmount();
   });
   it('«Одобрить и поставить в план»: одобряет черновик и ставит его в очередь', async () => {
     vi.mocked(api.listDrafts).mockResolvedValue([draft(1)] as never);
     vi.mocked(api.updateDraft).mockResolvedValue({} as never);
     vi.mocked(queue.enqueueDraft).mockResolvedValue({ scheduledAt: '2026-11-20T07:00:00.000Z' });
+    shell.search = '?post=d1';
+    // «К списку» после постановки в план: адрес меняется, строка результата остаётся.
+    shell.navigate.mockImplementationOnce(() => {
+      shell.search = '';
+    });
     const view = mount(<Section node={node('a03b')} params={{}} />);
     await flush();
     const approve = [...view.container.querySelectorAll('button')].find((b) =>
@@ -151,25 +163,16 @@ describe('a03p, a03b, a05', () => {
     vi.mocked(queue.listFeedPosts).mockResolvedValue({ items: [], total: 0, offset: 0, limit: 20 });
     const view = mount(<Section node={node('a05')} params={{}} />);
     await flush();
-    expect(view.container.querySelector('.vl-empty-t')!.textContent).toBe('Новых постов нет');
+    expect(view.container.querySelector('.b6-nc h3')!.textContent).toBe('Новых постов нет');
     expect(view.container.querySelector('#fp-text')).not.toBeNull();
-    // a05h: «Изменить темы» под строкой «Новых постов нет».
-    expect(
-      [...view.container.querySelectorAll('a')].some((a) =>
-        a.textContent?.includes('Изменить темы'),
-      ),
-    ).toBe(true);
-    // B645-2: «Изменить темы» внутри пустого блока, сразу под «Новых постов нет».
-    expect(
-      view.container.querySelector('.vl-empty-t + .actions a.btn.is-primary')?.textContent,
-    ).toBe('Изменить темы');
-    // Главная кнопка на a05h одна — «Изменить темы»; «Подготовить комментарий» обычная.
-    expect(
-      [...view.container.querySelectorAll('.is-primary')].map((item) => item.textContent),
-    ).toEqual(['Изменить темы']);
+    // Главная кнопка на пустой ленте одна — «Изменить темы», внутри пустого блока.
+    expect(view.container.querySelector('.b6-nc a.btn.is-primary')?.textContent).toBe(
+      'Изменить темы',
+    );
+    expect(primaries(view)).toEqual(['Изменить темы']);
     view.unmount();
   });
-  it('a05b: без новых черновиков главная — «Настроить ритм»', async () => {
+  it('очередь: «Снять с очереди» перечитывает ленту', async () => {
     const at = new Date(Date.now() + 3_600_000).toISOString();
     vi.mocked(queue.listFeedPosts).mockResolvedValue({
       items: [
@@ -206,9 +209,10 @@ describe('a03p, a03b, a05', () => {
       limit: 20,
       paused: false,
     } as never);
+    shell.search = '?stage=queue';
     const view = mount(<Section node={node('a05')} params={{}} />);
     await flush();
-    expect(primaries(view)).toEqual(['Настроить ритм']);
+    expect(view.container.querySelector('#rw-queue')!.textContent).toBe('В очереди · 1');
     // «Снять с очереди» меняет и ленту: карточка этого поста больше не «в очереди».
     vi.mocked(queue.removeQueueItem).mockResolvedValue(undefined as never);
     const feedReads = vi.mocked(queue.listFeedPosts).mock.calls.length;
@@ -221,7 +225,7 @@ describe('a03p, a03b, a05', () => {
     expect(vi.mocked(queue.listFeedPosts).mock.calls.length).toBeGreaterThan(feedReads);
     view.unmount();
   });
-  it('лента a05: «N постов · Сегодня осталось X из Y», меню «Изменить темы», очередь комментариев с ритмом', async () => {
+  it('лента a05: «Новые посты · N», остаток на сегодня, меню «Изменить темы», очередь', async () => {
     const at = new Date(Date.now() + 3_600_000).toISOString();
     vi.mocked(queue.listFeedPosts).mockResolvedValue({
       items: [
@@ -260,18 +264,19 @@ describe('a03p, a03b, a05', () => {
     } as never);
     const view = mount(<Section node={node('a05')} params={{}} />);
     await flush();
-    // a05: главная одна — «Одобрить» первой карточки; «Подготовить комментарий» и «Настроить ритм» обычные.
+    // Главная одна — «Одобрить» раскрытой карточки.
     expect(primaries(view)).toEqual(['Одобрить']);
-    const heading = view.container.querySelector('#cm-title')!.textContent!;
-    expect(heading).toMatch(/^1 пост · Сегодня осталось [0-2] из 2$/u);
-    const menu = view.container.querySelector('.list-head .lk-menu')!;
+    expect(view.container.querySelector('#rw-new')!.textContent).toBe('Новые посты · 1');
+    expect(view.container.querySelector('.rw-st-r .s')!.textContent).toMatch(
+      /^Сегодня осталось [0-2] из 2$/u,
+    );
+    const menu = view.container.querySelector('.rw-st-r .lk-menu')!;
     expect(menu.querySelector('button')!.getAttribute('aria-label')).toBe(
       'Ещё действия: комментарии',
     );
     click(menu.querySelector('button'));
     expect(menu.querySelector('[role="menuitem"]')!.textContent).toBe('Изменить темы');
-    expect(view.container.querySelector('#cq-title')!.textContent).toBe('1 комментарий в очереди');
-    expect(view.container.textContent).toContain('Настроить ритм');
+    expect(view.container.querySelector('#rw-queue')!.textContent).toBe('В очереди · 1');
     view.unmount();
   });
   it('лента: после «Пропустить» первая карточка показывает свой черновик, а не прежний', async () => {
@@ -294,7 +299,7 @@ describe('a03p, a03b, a05', () => {
     vi.mocked(queue.skipFeedPost).mockResolvedValue({ draftId: 'a', skipped: true } as never);
     const view = mount(<Section node={node('a05')} params={{}} />);
     await flush();
-    const field = () => view.container.querySelector<HTMLTextAreaElement>('textarea.lk-draft')!;
+    const field = () => view.container.querySelector<HTMLTextAreaElement>('textarea[id^="dr-"]')!;
     expect(field().value).toBe('Комментарий A');
     const skip = [...view.container.querySelectorAll('button')].find(
       (button) => button.textContent === 'Пропустить',
@@ -324,8 +329,8 @@ describe('a03p, a03b, a05', () => {
     vi.mocked(queue.approveFeedPosts).mockResolvedValue({ results: [] });
     const view = mount(<Section node={node('a05')} params={{}} />);
     await flush();
-    expect(view.container.querySelectorAll('.lk-card')).toHaveLength(2);
-    expect(view.container.querySelector('.lk-au')).toBeNull();
+    expect(view.container.querySelectorAll('.b6-feed')).toHaveLength(1);
+    expect(view.container.querySelectorAll('.b6-rows .b6-row')).toHaveLength(1);
     const all = [...view.container.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Одобрить все'),
     )!;
