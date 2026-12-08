@@ -30,6 +30,7 @@ import type { SeniorityLevel } from '../vacancies/levelMatcher';
 import { dropOutsideLevelGate } from '../vacancies/storedVacancyLevels';
 import { campaignLevelWindow } from '../vacancies/titleParse/candidateRoleFunctions';
 import { normalizeTitleKey } from '../vacancies/titleParse/normalizeTitleKey';
+import { withinRelocationHelp } from '../vacancies/vacancyCompany';
 import { dropForeignRemote, markGeography } from '../vacancies/vacancyGeography';
 import { matchedRoleCountSteps } from '../vacancies/vacancyRoleCounts';
 import { runStepsYielding, type Steps } from '../vacancies/yieldingSteps';
@@ -84,7 +85,7 @@ export function finishMatchedRows(
   const roleFiltered = career ? dropForeignRemote(marked) : marked;
   // B384: жёсткие ограничения профиля — теми же функциями, что на клиенте; O(размер подборки).
   const withinProfile = filterVacanciesByDecisionProfile(
-    roleFiltered,
+    withinRelocationHelp(roleFiltered, limits.profile),
     limits.profile,
     limits.rates,
   );
