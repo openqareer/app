@@ -86,7 +86,7 @@ function handleGroupDirective(group: ParsedGroup, key: string, value: string): v
     group.allow.push(value);
   } else if (key === 'crawl-delay') {
     const delay = Number.parseFloat(value);
-    if (!Number.isNaN(delay) && delay >= 0) {
+    if (Number.isFinite(delay) && delay >= 0) {
       group.crawlDelaySeconds = delay;
     }
   }

@@ -9,7 +9,7 @@ import { ATS_PROVIDERS } from './atsBoardAdapters';
  * ADP MyJobs remains unregistered until a non-empty EU posting URL is verified.
  */
 export const PLACEMENT_ROLLOUT_PROVIDERS = ATS_PROVIDERS.filter(
-  (provider) => provider.crawlPermission === 'allowed',
+  (provider) => provider.crawlPermission === 'allowed' && provider.adapterReadiness !== 'pending',
 ).map((provider) => provider.provider);
 export const PLACEMENT_ROLLOUT_START_MS = Date.UTC(2026, 10, 11);
 export const PLACEMENT_BOARDS_PER_DAY = 300;
@@ -28,7 +28,7 @@ const LEGACY_PLACEMENTS = `SELECT p.company_key,
   WHERE p.type = 'ats' AND p.provider = ? AND p.slug IS NOT NULL AND p.slug != ''
   ORDER BY p.placement_id LIMIT ?`;
 
-/** Public-endpoint providers whose placement must carry an exact importer record. */
+/** Public-endpoint providers whose source ownership must be tied to an exact board. */
 const VERIFIED_IMPORT_PROVIDERS: readonly string[] = ['gem', 'rippling', 'avature', 'mokahr'];
 
 /**
@@ -57,12 +57,26 @@ const NEW_PROVIDER_PLACEMENTS = `SELECT p.company_key, d.company_name, d.evidenc
   WHERE p.type = 'ats' AND p.slug IS NOT NULL AND p.slug != ''
     AND d.status = 'active' AND length(trim(d.company_name)) > 1
     AND p.provider IN (SELECT value FROM json_each(?))
-    AND (p.provider NOT IN (SELECT value FROM json_each(?)) OR (
-      p.source_id = 'ats-' || p.provider || '-' || p.slug
-      AND CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
-      AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.sourceId') END = p.source_id
-      AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.provider') END = p.provider
-      AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.slug') END = p.slug))
+    AND (
+      (p.source_id = 'ats-' || p.provider || '-' || p.slug
+        AND (p.provider NOT IN (SELECT value FROM json_each(?)) OR (
+          CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
+          AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.sourceId') END = p.source_id
+          AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.provider') END = p.provider
+          AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.slug') END = p.slug
+        ) OR EXISTS (
+          SELECT 1 FROM json_each(CASE WHEN json_valid(d.evidence) THEN d.evidence ELSE '{}' END,
+                                  '$.freehireCandidate.boards') AS b
+           WHERE lower(json_extract(b.value,'$.provider')) = lower(p.provider)
+             AND lower(json_extract(b.value,'$.slug')) = lower(p.slug)
+        )))
+      OR (p.source_id IS NULL AND p.discovered_by = 'freehire' AND EXISTS (
+        SELECT 1 FROM json_each(CASE WHEN json_valid(d.evidence) THEN d.evidence ELSE '{}' END,
+                                '$.freehireCandidate.boards') AS b
+         WHERE lower(json_extract(b.value,'$.provider')) = lower(p.provider)
+           AND lower(json_extract(b.value,'$.slug')) = lower(p.slug)
+      ))
+    )
   ORDER BY p.placement_id LIMIT ?`;
 
 interface PlacementRow {
