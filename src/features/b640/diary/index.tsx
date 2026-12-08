@@ -9,7 +9,9 @@ import { KpiUploadScreen } from './KpiUploadScreen';
 import { WeekScreen } from './WeekScreen';
 import { useB640Title } from '../kit/useB640Title';
 import { useDiaryTitleTip } from './diaryTitleTip';
+import './diaryShell-390.css';
 import './diary-390.css';
+import './goals-390.css';
 
 /** Вход раздела «Дневник»: экран по коду узла (B662). */
 export default function Section({ node, params }: SectionProps) {
