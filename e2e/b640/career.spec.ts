@@ -100,8 +100,11 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await expect(dialog.getByRole('button', { name: 'Искать' })).toBeDisabled();
     await dialog.getByRole('link', { name: 'Сравнить роли' }).click();
     await expect(
-      node(page, 's10').getByRole('heading', { level: 2, name: /Ближе всего/u }),
-    ).toHaveText('Ближе всего — Руководитель разработки');
+      node(page, 's10').getByRole('heading', {
+        level: 2,
+        name: desk(page) ? 'Ближе всего — Руководитель разработки' : 'Кем вы можете работать',
+      }),
+    ).toBeVisible();
   });
 
   test('S10 на корне при «Ищу, кем работать»: сравнение, проверка навыков, свои роли; гейты', async ({
@@ -121,34 +124,36 @@ test.describe('B653: «Карьера» — роли и условия поис�
         .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
     }
-    // B645-2: «Как посчитано» на строке последнего слова заголовка, не отдельной строкой
-    // (на 1440 заголовок фикстуры в одну строку; на 390 значок переносится, только если не влезает).
-    const head = await screen
-      .locator('.lead-head')
-      .first()
-      .evaluate((el) => {
-        const title = el.querySelector('.lead-title')!.getClientRects();
-        const tip = el.querySelector('.tip')!.getBoundingClientRect();
-        const last = title[title.length - 1];
-        return { tipMid: tip.top + tip.height / 2, top: last.top, bottom: last.bottom };
-      });
+    // B645-2: «Как посчитано» на строке последнего слова заголовка (на 390 такого заголовка нет).
     if (desk(page)) {
+      const head = await screen
+        .locator('.lead-head')
+        .first()
+        .evaluate((el) => {
+          const title = el.querySelector('.lead-title')!.getClientRects();
+          const tip = el.querySelector('.tip')!.getBoundingClientRect();
+          const last = title[title.length - 1];
+          return { tipMid: tip.top + tip.height / 2, top: last.top, bottom: last.bottom };
+        });
       expect(head.tipMid).toBeGreaterThanOrEqual(head.top);
       expect(head.tipMid).toBeLessThanOrEqual(head.bottom);
     }
     await expectGates(page);
     // Гейты меняют размер окна: курсор мог остаться над ⓘ, и подсказка закрывает строки.
     await page.mouse.move(0, 0);
-    await screen.getByRole('button', { name: 'Назвать свою роль' }).click();
+    await screen
+      .getByRole('button', { name: desk(page) ? 'Назвать свою роль' : /Нет вашей роли/u })
+      .click();
     await screen.getByLabel('Своя роль').fill('Архитектор решений');
     await screen.getByRole('button', { name: 'Добавить роль' }).click();
     await expect(screen.getByText('Роль добавлена в поиск')).toBeVisible();
     expect(calls.ownRoles).toEqual([{ action: 'add', title: 'Архитектор решений' }]);
   });
 
-  test('B645-2: длинный заголовок S10 — «Как посчитано» на строке последнего слова, 1440 и 390', async ({
+  test('B645-2: длинный заголовок S10 — «Как посчитано» на строке последнего слова', async ({
     page,
   }) => {
+    test.skip(!desk(page), 'на 390 экран без этого заголовка');
     await openCareer(page, '/app/career', { status: 'choosing_role', searchRoles: [] });
     const head = node(page, 's10').locator('.lead-head').first();
     await expect(head.locator('.lead-title')).toBeVisible();

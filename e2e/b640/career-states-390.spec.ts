@@ -71,9 +71,10 @@ const GROWTH = {
   wage: null,
 };
 
-async function shot(page: Page, info: TestInfo, state: string): Promise<void> {
+async function shot(page: Page, info: TestInfo, state: string, gates = true): Promise<void> {
   await expectNoSideScroll(page);
-  await expectGates(page);
+  // Блок сбоя по макету без заголовка: гейт первого экрана к нему не относится.
+  if (gates) await expectGates(page);
   await info.attach(state, {
     body: await page.screenshot({ fullPage: true }),
     contentType: 'image/png',
@@ -153,7 +154,8 @@ test.describe('B839: состояния «Карьеры» на 390', () => {
     await empty.getByRole('button', { name: 'Назвать роль' }).click();
     await empty.getByLabel('Своя роль').fill('Архитектор решений');
     await empty.getByRole('button', { name: 'Добавить роль' }).click();
-    await expect(empty.getByText('Роль добавлена в поиск')).toBeVisible();
+    // Результат на месте: с названной ролью пустое состояние уходит.
+    await expect(screen.getByRole('heading', { name: 'Роли появятся после опыта' })).toBeHidden();
     expect(calls.ownRoles).toEqual([{ action: 'add', title: 'Архитектор решений' }]);
   });
 
@@ -325,7 +327,7 @@ test.describe('B839: сбои «Карьеры» на 390', () => {
       await openCareer(page, '/app/career', { ...options, outage: down });
       const alert = page.locator('main').getByRole('alert');
       await expect(alert).toContainText(text);
-      await shot(page, info, `sostoyaniya-${outage}`);
+      await shot(page, info, `sostoyaniya-${outage}`, outage === 'roles');
       down.delete(outage);
       await alert.getByRole('button', { name: 'Повторить' }).click();
       await expect(node(page, code).getByRole('heading', { name: recovered })).toBeVisible();
