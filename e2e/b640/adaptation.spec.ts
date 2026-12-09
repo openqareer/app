@@ -120,8 +120,9 @@ test.describe('B663: «Дневник» — адаптация', () => {
     const node = page.locator('[data-b640-node="d01b"]');
     const title = await node.locator('.lead-title').boundingBox();
     const heading = await node.locator('.dn-fs h3').first().boundingBox();
-    expect(Math.round(title?.height ?? 0)).toBe(26);
-    expect(Math.round((heading?.y ?? 0) - (title?.y ?? 0))).toBe(74);
+    // Заголовок на шрифтах CI может занять две строки: считаем от его низа, 48 до «Первые 2 недели».
+    expect(Math.round((title?.height ?? 0) % 26)).toBe(0);
+    expect(Math.round((heading?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0)))).toBe(48);
     const row = await node.locator('.dn-fs .check').first().boundingBox();
     expect(Math.round((row?.y ?? 0) - (heading?.y ?? 0))).toBe(28);
     await expect(node.locator('.dn-fs .check .when').first()).toHaveCSS('display', 'block');
