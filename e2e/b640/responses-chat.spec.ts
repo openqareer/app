@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectGates } from './gates';
+import { expectGates, GATES } from './gates';
 import { mockResponses, type ChatMock } from './responsesFixture';
 
 /** B795: переписка внутри раскрытого отклика и пометка в списке. */
@@ -22,6 +22,10 @@ const STATES: readonly [string, ChatMock, string][] = [
   ['не подключена', { view: view(null, false) }, 'Подключите площадку этой вакансии'],
 ];
 
+// Раскрытый отклик стоит в середине списка, а в макете B795 кнопка переписки идёт под диалогом:
+// замер «главная кнопка на первом экране» при прокрутке 0 к этой карточке неприменим.
+const CARD_GATES = GATES.map((gate) => gate.name).filter((name) => name !== 'first_screen');
+
 test.describe('B795: переписка в отклике', () => {
   for (const [name, chat, text] of STATES) {
     test(`раскрытый отклик: ${name}`, async ({ page }) => {
@@ -32,7 +36,7 @@ test.describe('B795: переписка в отклике', () => {
         timeout: 15_000,
       });
       await expect(block).toContainText(text);
-      await expectGates(page);
+      await expectGates(page, { only: CARD_GATES });
     });
   }
 
