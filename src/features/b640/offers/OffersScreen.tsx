@@ -47,6 +47,19 @@ function PayCell(props: {
   );
 }
 
+function DecisionRow({ cards }: { readonly cards: OffersData['cards'] }) {
+  return (
+    <tr>
+      <th scope="row">Решение</th>
+      {cards.map((card) => (
+        <td key={card.applicationId}>
+          <OfferDecision card={card} inTable />
+        </td>
+      ))}
+    </tr>
+  );
+}
+
 function CompareTable(props: {
   readonly data: OffersData;
   readonly choice: CurrencyChoice;
@@ -85,16 +98,7 @@ function CompareTable(props: {
             ))}
           </tr>
         ))}
-        {props.decisionRow ? (
-          <tr>
-            <th scope="row">Решение</th>
-            {cards.map((card) => (
-              <td key={card.applicationId}>
-                <OfferDecision card={card} inTable />
-              </td>
-            ))}
-          </tr>
-        ) : null}
+        {props.decisionRow ? <DecisionRow cards={cards} /> : null}
       </tbody>
     </table>
   );

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   B640_HOME_PATH,
   B640_KIT_PATH,
@@ -150,7 +150,11 @@ function Screen({ match, path }: { readonly match: B640Match; readonly path: str
     <ChunkBoundary chunk={section} resetKey={path} frame={pageFrame}>
       <FeatureGate node={match.node} loading={<ScreenLoading code={match.node.code} />}>
         <Suspense fallback={<ScreenLoading code={match.node.code} />}>
-          <ChunkView key={path} chunk={section} props={{ node: match.node, params: match.params }} />
+          <ChunkView
+            key={path}
+            chunk={section}
+            props={{ node: match.node, params: match.params }}
+          />
         </Suspense>
       </FeatureGate>
     </ChunkBoundary>
@@ -202,6 +206,21 @@ function useSecTabs(match: ReturnType<typeof useShell>['match'], path: string) {
 }
 
 /** Большой заголовок «Сегодня» на 390: визуальная копия заголовка шапки. */
+/** Путь над экраном: вкладки раздела его заменяют; на 1440 над интервью и офферами тоже (B844). */
+function useNoCrumbs(hasTabs: boolean, code: string | undefined): boolean {
+  const wide = useDealsWide();
+  return hasTabs || (wide && code !== undefined && DEAL_CODES.has(code));
+}
+
+function PathBar(props: {
+  readonly hidden: boolean;
+  readonly trail: ComponentProps<typeof Crumbs>['trail'];
+  readonly slot: ComponentProps<typeof Crumbs>['contextSlot'];
+}) {
+  if (props.hidden) return null;
+  return <Crumbs trail={props.trail} contextSlot={props.slot} />;
+}
+
 function LargeTitle({ text }: { readonly text: string }) {
   return (
     <p className="m-large" aria-hidden="true">
@@ -224,8 +243,7 @@ export function ShellFrame() {
   const bellCount = chrome.bellCount ?? counted.count;
   const active = navOfTrail(journey?.trail) ?? node?.nav ?? null;
   const contextHead = chrome.hasContextHead || CONTEXT_NODES.has(node?.code ?? '');
-  // 1440 (B844): над интервью и офферами вместо пути стоят вкладки раздела, как в макете.
-  const dealWide = useDealsWide() && DEAL_CODES.has(node?.code ?? '');
+  const noCrumbs = useNoCrumbs(tabs !== null, node?.code);
   const hasPanel = panel?.kind === 'consultant';
 
   return (
@@ -247,9 +265,7 @@ export function ShellFrame() {
       />
       <main className="main" id="career-main" tabIndex={-1}>
         {mode === 'large' ? <LargeTitle text={title} /> : null}
-        {tabs || dealWide ? null : (
-          <Crumbs trail={trail} contextSlot={contextHead ? setCtxSlot : undefined} />
-        )}
+        <PathBar hidden={noCrumbs} trail={trail} slot={contextHead ? setCtxSlot : undefined} />
         {tabs ? <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} /> : null}
         <ResumeImportBanner node={node?.code ?? null} />
         <Suspense fallback={<div className="page b640-loading" aria-busy="true" />}>
