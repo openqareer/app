@@ -158,6 +158,33 @@
     outline-offset: 2px;
   }
 
+  /*
+   * b7-раскладка «Аккаунта» по account.html (v2, ≥768): карточка с заголовком по ширине текста,
+   * строки через 8 px, отступ строки 12 px, кнопки 44 px с полями 20 px. Только внутри
+   * .acc-main: общий Row кита и другие разделы не затронуты.
+   */
+  @media (min-width: 768px) {
+    .b640 .acc-main > .set-group > .set-h {
+      inline-size: fit-content;
+      margin-block-end: var(--career-space-1);
+    }
+    .b640 .acc-main .set-list {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .acc-main .set-row {
+      min-block-size: 0;
+      padding-block: var(--career-space-3);
+    }
+    .b640 .acc-main .set-l {
+      gap: var(--career-space-1);
+    }
+    .b640 .acc-main .set-r .btn {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+    }
+  }
+
   /* n05 «Согласия и данные» по account.html. */
   @media (min-width: 768px) {
     .b640 .page[data-b640-node='n05'] .acc-main .set-row {
