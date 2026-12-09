@@ -15,16 +15,26 @@ export interface ReplyExtrasProps {
 export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
   const records = linkedRecords(extras, memory);
   if (records.length === 0 && extras.actions.length === 0) return null;
+  // Макет K1: ссылка в профиль стоит внутри карточки записи, остальные шаги — под ней.
+  const inCard = records.length > 0 && extras.actions.includes('profile');
+  const actions = inCard ? extras.actions.filter((action) => action !== 'profile') : extras.actions;
+  const profile = actionLink('profile');
   return (
     <>
-      {records.map((record) => (
+      {records.map((record, at) => (
         <div className="ref" key={record.id}>
           <b>{record.statement}</b>
+          {inCard && at === records.length - 1 ? (
+            <Link className="btn is-quiet" to={profile.to}>
+              <Icon name={profile.icon} />
+              {profile.label}
+            </Link>
+          ) : null}
         </div>
       ))}
-      {extras.actions.length > 0 ? (
+      {actions.length > 0 ? (
         <div className="msg-acts">
-          {extras.actions.map((action, index) => {
+          {actions.map((action, index) => {
             const link = actionLink(action);
             return (
               <Link

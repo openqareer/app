@@ -183,12 +183,17 @@ describe('панель консультанта: действия, ссылки 
     expect(refs[0]?.querySelector('b')?.textContent).toBe('Руководитель группы бэкенда — Сфера Платежи');
     // Источник записи кандидату не показываем.
     expect(refs[0]?.querySelector('.from')).toBeNull();
+    // Макет K1: ссылка в профиль стоит внутри карточки записи, остальные шаги — под ней.
+    const inCard = refs[0]?.querySelector('a.btn');
+    expect([inCard?.textContent, inCard?.getAttribute('href')]).toEqual([
+      'Открыть в профиле',
+      '/app/profile',
+    ]);
     const acts = [...bot.querySelectorAll('.msg-acts a.btn')];
     expect(acts.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Открыть в профиле', '/app/profile'],
       ['Открыть вакансии', '/app/vacancies'],
     ]);
-    expect(acts[1]?.classList.contains('is-quiet')).toBe(true);
+    expect(acts[0]?.classList.contains('is-quiet')).toBe(false);
     expect(root.querySelectorAll('.btn.is-primary')).toHaveLength(0);
   });
 
