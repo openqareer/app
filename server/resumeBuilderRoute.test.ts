@@ -202,6 +202,42 @@ describe('POST /api/v1/candidate/resume-builder/export (B567)', () => {
   });
 });
 
+describe('POST /api/v1/candidate/resume-builder/pages', () => {
+  it('needs a session', async () => {
+    const { app } = await createApp();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume-builder/pages',
+      headers: ORIGIN,
+      payload: { template: 'strict', resume: SAMPLE_BUILDER_RESUME },
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('counts the pages of the PDF it would build', async () => {
+    const { app, authorization } = await createApp();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume-builder/pages',
+      headers: { authorization },
+      payload: { template: 'strict', resume: SAMPLE_BUILDER_RESUME },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ data: { pages: 1 } });
+  });
+
+  it('rejects a resume that fails the schema', async () => {
+    const { app, authorization } = await createApp();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume-builder/pages',
+      headers: { authorization },
+      payload: { template: 'photo', resume: SAMPLE_BUILDER_RESUME },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+});
+
 describe('builder resume → profile (B567)', () => {
   it('imports with the source «конструктор резюме»', async () => {
     const { app, store, candidateId, authorization } = await createApp();
