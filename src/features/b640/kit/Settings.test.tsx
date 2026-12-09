@@ -19,7 +19,7 @@ describe('SettingsRow / Switch / SettingsGroup', () => {
       </SettingsGroup>,
     );
     const group = view.container.querySelector('section.set-group');
-    expect(group?.querySelector('h2.set-h')?.textContent).toBe('Уведомления');
+    expect(group?.querySelector('h3.set-h')?.textContent).toBe('Уведомления');
     const row = group?.querySelector('ul.set-list > li.set-row');
     expect(row?.querySelector('.set-l > .set-t#n1')?.textContent).toBe('Письма об откликах');
     expect(row?.querySelector('.set-l > .set-v')?.textContent).toBe('m.sokolova@mail.ru');

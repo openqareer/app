@@ -5,11 +5,11 @@ export interface SettingsGroupProps {
   readonly children: ReactNode;
 }
 
-/** `section.set-group > h2.set-h + ul.set-list`. */
+/** `section.set-group > h3.set-h + ul.set-list`. */
 export function SettingsGroup({ title, children }: SettingsGroupProps) {
   return (
     <section className="set-group">
-      <h2 className="set-h">{title}</h2>
+      <h3 className="set-h">{title}</h3>
       <ul className="set-list">{children}</ul>
     </section>
   );
