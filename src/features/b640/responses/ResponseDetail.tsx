@@ -25,6 +25,7 @@ import {
   type ResponseActions,
   type ResponseWriter,
 } from './useResponseActions';
+import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
 
 /** B787: сохранённый текст согласия, поручение, по которому оно дано, и данные записи. */
 function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
@@ -201,19 +202,19 @@ interface ActionsProps {
 function NextActions({ item, actions, draft }: ActionsProps) {
   const { application, row } = item;
   const copy = useCopy(draft);
+  const lead = usePrimaryClass();
   const busy = actions.outcome.kind === 'busy';
   const interview = application.stage === 'interview';
-  const interviewAhead = interview && row.tag.tone !== 'ok';
-  const past = interview && !interviewAhead;
+  const past = interview && row.tag.tone === 'ok';
   const marks = marksFor(application.stage);
-  // Макет o01c: после интервью «В архив» — в «Другом способе», остальные отметки — в меню.
+  // o01c: после интервью «В архив» — в «Другом способе», остальные отметки — в меню.
   const archive = past ? marks.find((mark) => mark.stage === 'archived') : undefined;
   const menuMarks = archive ? marks.filter((mark) => mark !== archive) : marks;
   return (
     <div className="actions">
       {row.action && row.action.kind !== 'debrief' ? (
         <Link
-          className="btn is-primary"
+          className={lead}
           to={actionPath(row)}
           onClick={() => row.action && pressSend(row.action, actionPath(row))}
         >
@@ -234,7 +235,7 @@ function NextActions({ item, actions, draft }: ActionsProps) {
       {interview ? (
         <InterviewActions
           responseId={application.id}
-          ahead={interviewAhead}
+          ahead={!past}
           archive={archive}
           disabled={busy}
           onArchive={actions.mark}
@@ -329,6 +330,8 @@ export function ResponseDetail(props: ResponseDetailProps) {
   const writer = useResponseWriter(application, onChanged);
   const actions = useResponseActions(application, writer);
   const [draft, setDraft] = useState(() => reminderDraft(application));
+  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
+  const [chatLeads, setChatLeads] = useState(false);
   return (
     <>
       <h3 className="od-head" id={titleId}>
@@ -339,7 +342,9 @@ export function ResponseDetail(props: ResponseDetailProps) {
       {row.remind ? (
         <ReminderDraft fieldId={`${titleId}-drt`} draft={draft} onChange={setDraft} />
       ) : null}
-      <NextActions item={item} actions={actions} draft={draft} />
+      <PrimaryDemoted.Provider value={chatLeads}>
+        <NextActions item={item} actions={actions} draft={draft} />
+      </PrimaryDemoted.Provider>
       <OutcomeLine outcome={actions.outcome} />
       {application.stage === 'rejected' ? (
         <RejectionReasonForm key={application.id} applicationId={application.id} />
@@ -350,6 +355,7 @@ export function ResponseDetail(props: ResponseDetailProps) {
           titleId={titleId}
           stamp={chatStamp}
           onSeen={onChatSeen}
+          onLead={setChatLeads}
         />
       ) : null}
       <History application={application} />

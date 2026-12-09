@@ -35,11 +35,11 @@ const view = (
 let mounted: Mounted | null = null;
 const SHELL = { navigate: () => undefined, path: '/app/responses', search: '' } as never;
 
-async function show(onSeen = vi.fn()) {
+async function show(onSeen = vi.fn(), onLead = vi.fn()) {
   await act(async () => {
     mounted = mount(
       <ShellProvider value={SHELL}>
-        <ChatBlock applicationId="a-1" titleId="t" stamp="" onSeen={onSeen} />
+        <ChatBlock applicationId="a-1" titleId="t" stamp="" onSeen={onSeen} onLead={onLead} />
       </ShellProvider>,
     );
   });
@@ -94,7 +94,9 @@ describe('B795 ChatBlock', () => {
 
   it('asks to connect the platform of the vacancy', async () => {
     get.mockResolvedValue(view(null, false));
-    const link = (await show()).querySelector('a')!;
+    const onLead = vi.fn();
+    const link = (await show(vi.fn(), onLead)).querySelector('a')!;
+    expect(onLead).toHaveBeenLastCalledWith(true);
     expect(link.textContent).toBe('Подключить');
     expect(link.getAttribute('href')).toContain('/app/account/connections');
   });
