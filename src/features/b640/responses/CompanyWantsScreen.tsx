@@ -349,12 +349,12 @@ function useCompanyWantsList(): WantsState {
   };
 }
 
-/** Стили макета `.cow` действуют от 1100 px: на телефоне этот экран пока прежний. */
+/** Классы макета только от 1100 px: на телефоне этот экран пока прежний. */
 function WantsPage({ children }: { readonly children: ReactNode }) {
   const wide = useWideList();
   return (
     <div
-      className={`page two ${wide ? 'cow ' : ''}cow-wants`}
+      className={wide ? 'page two cow cow-wants' : 'page two'}
       data-b640-node="o08"
       data-b640-section="companies"
     >
