@@ -620,16 +620,15 @@
       display: none;
     }
 
-    /* d02k и d02l: одна карточка по центру, главная кнопка капсулой. */
+    /* d02k и d02l: одна карточка, главная кнопка капсулой. */
     .b640 .page.kd-page {
       margin-inline: var(--career-space-4);
       padding: var(--career-space-4);
       border-radius: var(--career-radius-md);
       background: var(--career-bg-elevated);
     }
-    .b640 .page.kd-page[data-b640-node='d02k'] {
-      margin-block-start: max(var(--career-space-2), calc((100dvh - 600px) / 2));
-    }
+    /* Макет g28k/g28l: карточка стоит у верха, на 8 px ниже шапки. */
+    .b640 .page.kd-page[data-b640-node='d02k'],
     .b640 .page.kd-page[data-b640-node='d02l'] {
       margin-block-start: var(--career-space-2);
     }
@@ -638,6 +637,11 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: var(--career-space-2);
+    }
+    /* ⓘ: зона нажатия 44 стоит на 4 выше заголовка, как в макете; соседние блоки не двигаются. */
+    .b640 .page.kd-page :is(.lead-head, .kp-head) .tip {
+      position: relative;
+      inset-block-start: calc(-1 * var(--career-space-1));
     }
     .b640 .page.kd-page :is(.lead-title, .kp-h) {
       letter-spacing: -0.01em;
