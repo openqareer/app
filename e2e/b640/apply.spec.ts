@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { expectGates } from './gates';
+import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import { expectLastActionReachable } from './lastActionReachable';
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
 import { siteDraft, mockResponses, type ResponsesMockOptions } from './responsesFixture';
