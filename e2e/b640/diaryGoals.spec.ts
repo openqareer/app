@@ -56,10 +56,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     const ghost = page.locator('[data-b640-node="d02"] .ghost');
     await expect(ghost.getByRole('status')).toHaveText('Загружаем примеры', { timeout: 15_000 });
     await expect(ghost.locator('.gc-ex')).toHaveCount(0);
-    await expect(page.locator('[data-b640-node="d02"]')).toHaveCSS(
-      'padding-top',
-      '16px',
-    );
+    await expect(page.locator('[data-b640-node="d02"]')).toHaveCSS('padding-top', '16px');
     await expect(ghost.locator('.ghost-cap')).toHaveText('Пример для роли «Коммерческий директор»');
     await expectGates(page);
     answer();
