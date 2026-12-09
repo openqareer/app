@@ -5,6 +5,7 @@ import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead, useDealsWide } from '../interview/useDealsLayout';
 import { PlainState } from '../interview/PlainState';
 import { MobileSectionTabs } from '../interview/MobileSectionTabs';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
@@ -29,7 +30,7 @@ import { LoadingState } from '../interview/LoadingState';
 function ContextHead({ card }: { readonly card: OfferCard }) {
   const pay = payText(card, 'ORIG', null);
   const due = formatDay(card.respondBy);
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const meta = [
     pay.needsTax ? pay.text : `${pay.text} на руки`,
     ...(due ? [`ответ до ${due}`] : []),
@@ -202,6 +203,8 @@ function TermsForm({ card }: { readonly card: OfferCard | null }) {
 
 function StepTabs({ offerId }: { readonly offerId: string }) {
   const narrow = useNarrowScreen();
+  const wide = useDealsWide();
+  if (wide) return null;
   return (
     <>
       {narrow ? <MobileSectionTabs current="o06" /> : null}

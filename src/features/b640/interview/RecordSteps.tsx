@@ -2,6 +2,7 @@ import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead, useDealsWide } from './useDealsLayout';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { MobileSectionTabs } from './MobileSectionTabs';
 import type { DebriefData } from './data/debriefApi';
@@ -15,7 +16,9 @@ export function RecordSteps(props: {
 }) {
   const { responseId, current } = props;
   const narrow = useNarrowScreen();
+  const wide = useDealsWide();
   if (narrow) return <MobileSectionTabs current="i01" />;
+  if (wide) return null;
   const source = canRecordInApp() ? 'i04b' : 'i04c';
   return (
     <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
@@ -42,12 +45,12 @@ export function RecordSteps(props: {
 /** Шапка контекста I4b/I4c: компания, должность, когда и с кем интервью. */
 export function SourceHead({ data }: { readonly data: DebriefData }) {
   const { response, debrief } = data;
-  const narrow = useNarrowScreen();
+  const mockup = useDealsHead();
   const when = formatInterviewWhen(debrief?.scheduledAt ?? null);
   const meta = [when ? `интервью ${when}` : null, debrief?.format?.trim() || null].filter(
     (item): item is string => Boolean(item),
   );
-  if (narrow) return <MobileInterviewHead response={response} meta={meta} />;
+  if (mockup) return <MobileInterviewHead response={response} meta={meta} />;
   return (
     <CtxHead
       kind="Интервью"

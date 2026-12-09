@@ -10,7 +10,7 @@ import {
   type B640Match,
 } from '../routes';
 import { SECTION_ENTRIES } from '../sections';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from '../interview/useDealsLayout';
 import { FeatureGate } from './FeatureGate';
 import { hintSectionOf } from '../hints/hintRoots';
 import { SectionHint } from '../hints/SectionHint';
@@ -190,8 +190,8 @@ function titleOf(own: string | undefined, isKit: boolean, node?: string) {
 
 /** 390 (макеты g24, g25): интервью и офферы подписаны разделом, вкладки называют экран. */
 function useDealTitle(code: string | undefined, title: string): string {
-  const narrow = useNarrowScreen();
-  return narrow && code && DEAL_CODES.has(code) ? 'Отклики' : title;
+  const mockup = useDealsHead();
+  return mockup && code && DEAL_CODES.has(code) ? 'Отклики' : title;
 }
 
 /** Вкладки раздела с их числами. */

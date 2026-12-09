@@ -116,34 +116,36 @@ function OffersEmpty() {
 function OffersLead({ data }: { readonly data: OffersData }) {
   const [choice, setChoice] = useState<CurrencyChoice>('RUB');
   return (
-    <section className="lead col-wide" aria-labelledby="of-title">
-      <h2 className="lead-title is-long" id="of-title">
-        {leadTitle(data.cards, data.floor, data.rates)}
-      </h2>
-      <div className="actions">
-        <Link className="btn is-primary" to={buildNodePath('k01')}>
-          <Icon name="chat" />
-          Подготовить встречное
-        </Link>
-      </div>
-      <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
-      <details className="more-n m-fold cmp-fold">
-        <summary>
-          <Icon name="down" />
-          Все 6 условий рядом
-        </summary>
-        <CurrencySwitch value={choice} rates={data.rates} onChange={setChoice} />
-        <CompareTable data={data} choice={choice} />
-      </details>
+    <>
+      <section className="lead col-wide" aria-labelledby="of-title">
+        <h2 className="lead-title is-long" id="of-title">
+          {leadTitle(data.cards, data.floor, data.rates)}
+        </h2>
+        <div className="actions">
+          <Link className="btn is-primary" to={buildNodePath('k01')}>
+            <Icon name="chat" />
+            Подготовить встречное
+          </Link>
+        </div>
+        <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
+        <details className="more-n m-fold cmp-fold">
+          <summary>
+            <Icon name="down" />
+            Все 6 условий рядом
+          </summary>
+          <CurrencySwitch value={choice} rates={data.rates} onChange={setChoice} />
+          <CompareTable data={data} choice={choice} />
+        </details>
+      </section>
       <OfferDecisions cards={data.cards} />
-      <div className="cons-line">
+      <div className="cons-line col-wide">
         <span>
           Разобрать торг с живым консультантом ·{' '}
           <b className="num">{LIVE_CONSULTANT_PRICE.replace(/ /g, '\u00a0')}</b>
         </span>
         <LiveConsultantRequest />
       </div>
-    </section>
+    </>
   );
 }
 

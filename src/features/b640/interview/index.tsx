@@ -4,6 +4,7 @@ import './interview-390.css';
 import './interview-390-details.css';
 import './deals-390-measure.css';
 import './deals-390-final.css';
+import './deals-1440.css';
 import './record-consent.css';
 import './debrief-data.css';
 import { NodeStub } from '../shell/NodeStub';

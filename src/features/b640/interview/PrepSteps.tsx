@@ -4,6 +4,7 @@ import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead, useDealsWide } from './useDealsLayout';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { MobileSectionTabs } from './MobileSectionTabs';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
@@ -35,7 +36,10 @@ export function PrepSteps(props: { readonly responseId: string; readonly current
   const narrow = useNarrowScreen();
   const { match } = useShell();
   // 390: над I1 вкладки раздела рисует оболочка, на остальных экранах — мы; строки шагов нет.
+  const wide = useDealsWide();
   if (narrow) return match?.node.code === 'i01' ? null : <MobileSectionTabs current="i01" />;
+  // 1440: шаги ведут вкладки раздела, выбор интервью и «Открыть отклик» (макет B821).
+  if (wide) return null;
   return <DesktopSteps {...props} />;
 }
 
@@ -84,8 +88,8 @@ export function interviewMeta(response: ApplicationView): readonly string[] {
 /** Шапка контекста: над каким интервью идёт работа. */
 export function InterviewHead({ response }: { readonly response: ApplicationView }) {
   const meta = interviewMeta(response);
-  const narrow = useNarrowScreen();
-  if (narrow) return <MobileHead response={response} meta={meta} />;
+  const mockup = useDealsHead();
+  if (mockup) return <MobileHead response={response} meta={meta} />;
   return (
     <CtxHead
       kind="Интервью"

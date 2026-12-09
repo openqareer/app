@@ -6,6 +6,7 @@ import {
 } from '../../../../server/domain/interviewDebriefView';
 import { InfoTip, Link, StatusLine } from '../kit';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
@@ -34,8 +35,8 @@ function DebriefHead({ data }: { readonly data: DebriefData }) {
     when ? `интервью ${when}` : null,
     debrief?.metrics ? `запись ${durationText(debrief.metrics.durationMs)}` : null,
   ].filter((item): item is string => item !== null);
-  const narrow = useNarrowScreen();
-  if (narrow) {
+  const mockup = useDealsHead();
+  if (mockup) {
     const line = meta.join(' · ');
     return <MobileInterviewHead response={response} meta={line ? [line] : []} />;
   }
