@@ -20,7 +20,7 @@ const chat = (from: 'employer' | 'candidate', sentAt: string): HhChatSynced => (
     listArchived: false,
     unread: false,
     unreadAt: null,
-    history: { closed: false, messages: [{ from, text: 'Ответ', sentAt }] },
+    history: { closed: false, messages: [{ from, text: 'Команда 9 человек, выйти могу через месяц, ожидания 400 тысяч на руки.', sentAt }] },
   },
 });
 
@@ -28,6 +28,14 @@ describe('B703: анкета, на которую кандидат ответи�
   const forms = new Map([['a1', mark()]]);
   it('реплика кандидата позже анкеты закрывает её', () => {
     expect(answeredInChat([chat('candidate', '2026-12-01T11:00:00.000Z')], forms)).toEqual(['a1']);
+  });
+  it('короткая реплика («спасибо») анкету не закрывает', () => {
+    const short = chat('candidate', '2026-12-01T11:00:00.000Z');
+    const thanks = {
+      ...short,
+      sync: { ...short.sync, history: { closed: false, messages: [{ from: 'candidate' as const, text: 'Спасибо!', sentAt: '2026-12-01T11:00:00.000Z' }] } },
+    };
+    expect(answeredInChat([thanks], forms)).toEqual([]);
   });
   it('реплика раньше анкеты, реплика работодателя и отправленная анкета не закрывают', () => {
     expect(answeredInChat([chat('candidate', '2026-12-01T09:00:00.000Z')], forms)).toEqual([]);

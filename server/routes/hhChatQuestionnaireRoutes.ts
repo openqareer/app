@@ -98,8 +98,12 @@ function chatView(
   };
 }
 
+/** Время сообщения пишет hh.ru: дата из будущего анкету не открывает (запас на часы устройств). */
+const CLOCK_SLACK_MS = 10 * 60 * 1000;
 const isAfter = (later: string, earlier: string | null | undefined): boolean =>
-  Boolean(earlier) && Date.parse(later) > Date.parse(earlier as string);
+  Boolean(earlier) &&
+  Date.parse(later) > Date.parse(earlier as string) &&
+  Date.parse(later) <= Date.now() + CLOCK_SLACK_MS;
 
 const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
 

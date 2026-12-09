@@ -217,10 +217,19 @@ describe('B807: анкета из чата hh.ru — маршруты', () => {
     const next = (
       await call(app, 'PUT', url(id), flagged, {
         ...CHAT_FORM,
-        receivedAt: '2099-01-01T00:00:00.000Z',
+        receivedAt: new Date(Date.now() + 60_000).toISOString(),
       })
     ).json().data;
     expect(next).toMatchObject({ submittedAt: null, answered: 0, total: 4 });
+    // Дата из будущего (чужие часы) анкету не открывает.
+    await call(app, 'POST', url(id, '/submitted'), flagged);
+    const forged = (
+      await call(app, 'PUT', url(id), flagged, {
+        ...CHAT_FORM,
+        receivedAt: '2099-01-01T00:00:00.000Z',
+      })
+    ).json().data;
+    expect(forged.submittedAt).not.toBeNull();
   });
 
   it('не принимает чат не с hh.ru и пустые вопросы', async () => {

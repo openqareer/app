@@ -46,6 +46,9 @@ export function chatTargets(applications: readonly ApplicationView[]): readonly 
   });
 }
 
+/** Короче — это «спасибо» или «когда созвон?», а не ответы на несколько вопросов. */
+const ANSWER_MIN_CHARS = 40;
+
 /**
  * Анкеты, на которые кандидат уже ответил в самом чате hh.ru: его реплика позже анкеты. Иначе
  * строка «Откликов» звала бы заполнить то, что отправлено, пока он сам не нажмёт кнопку.
@@ -59,7 +62,10 @@ export function answeredInChat(
     if (!mark || mark.submittedAt) return [];
     const asked = Date.parse(mark.receivedAt);
     const replied = sync.history?.messages.some(
-      (message) => message.from === 'candidate' && Date.parse(message.sentAt) > asked,
+      (message) =>
+        message.from === 'candidate' &&
+        message.text.length >= ANSWER_MIN_CHARS &&
+        Date.parse(message.sentAt) > asked,
     );
     return replied ? [applicationId] : [];
   });
