@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   B640_HOME_PATH,
   B640_KIT_PATH,
@@ -16,7 +16,7 @@ import { hintSectionOf } from '../hints/hintRoots';
 import { SectionHint } from '../hints/SectionHint';
 import { BottomNav } from './BottomNav';
 import { ChunkBoundary, ChunkView } from './ChunkBoundary';
-import { Crumbs, type Crumb } from './Crumbs';
+import { BackLink, Crumbs, type Crumb } from './Crumbs';
 import { keepKeyOf, navOfTrail, type Journey } from './journey';
 import { KeptScreen } from './KeptScreen';
 import { NO_KEPT, nextKept } from './keptModel';
@@ -41,6 +41,25 @@ function pathOrNull(code: string, params: Readonly<Record<string, string>>): str
   } catch {
     return null;
   }
+}
+
+interface PathOrTabsProps {
+  readonly tabs: { label: string; className?: string; tabs: SecTab[] } | null;
+  readonly back: { readonly label: string; readonly path: string } | undefined;
+  readonly trail: readonly Crumb[];
+  /** На экране есть шапка контекста: в путь встаёт её место. */
+  readonly context: boolean;
+}
+
+/** Над экраном: вкладки раздела; без них — ссылка «← название», если экран её просит, иначе путь из крошек. */
+function PathOrTabs({ tabs, back, trail, context }: PathOrTabsProps) {
+  const { setCtxSlot, match } = useShell();
+  // B844: на 1440 над интервью и офферами пути нет.
+  const hideCrumbs = useNoCrumbs(match?.node.code);
+  if (tabs) return <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} />;
+  if (back) return <BackLink label={back.label} path={back.path} />;
+  if (hideCrumbs) return null;
+  return <Crumbs trail={trail} contextSlot={context ? setCtxSlot : undefined} />;
 }
 
 function trailOf(
@@ -206,19 +225,10 @@ function useSecTabs(match: ReturnType<typeof useShell>['match'], path: string) {
 }
 
 /** Большой заголовок «Сегодня» на 390: визуальная копия заголовка шапки. */
-/** Путь над экраном: вкладки раздела его заменяют; на 1440 над интервью и офферами тоже (B844). */
-function useNoCrumbs(hasTabs: boolean, code: string | undefined): boolean {
+/** Путь над экраном на 1440 над интервью и офферами убран (B844). */
+function useNoCrumbs(code: string | undefined): boolean {
   const wide = useDealsWide();
-  return hasTabs || (wide && code !== undefined && DEAL_CODES.has(code));
-}
-
-function PathBar(props: {
-  readonly hidden: boolean;
-  readonly trail: ComponentProps<typeof Crumbs>['trail'];
-  readonly slot: ComponentProps<typeof Crumbs>['contextSlot'];
-}) {
-  if (props.hidden) return null;
-  return <Crumbs trail={props.trail} contextSlot={props.slot} />;
+  return wide && code !== undefined && DEAL_CODES.has(code);
 }
 
 function LargeTitle({ text }: { readonly text: string }) {
@@ -231,7 +241,7 @@ function LargeTitle({ text }: { readonly text: string }) {
 
 /** Оболочка вокруг экрана: рейл, верхняя полоса, путь, вкладки, нижняя навигация. */
 export function ShellFrame() {
-  const { match, path, session, chrome, setCtxSlot, panel, journey } = useShell();
+  const { match, path, session, chrome, panel, journey } = useShell();
   const counted = useBellCount(path);
   const isKit = path.replace(/\/$/u, '') === B640_KIT_PATH;
   const node = match?.node ?? null;
@@ -243,7 +253,6 @@ export function ShellFrame() {
   const bellCount = chrome.bellCount ?? counted.count;
   const active = navOfTrail(journey?.trail) ?? node?.nav ?? null;
   const contextHead = chrome.hasContextHead || CONTEXT_NODES.has(node?.code ?? '');
-  const noCrumbs = useNoCrumbs(tabs !== null, node?.code);
   const hasPanel = panel?.kind === 'consultant';
 
   return (
@@ -265,8 +274,7 @@ export function ShellFrame() {
       />
       <main className="main" id="career-main" tabIndex={-1}>
         {mode === 'large' ? <LargeTitle text={title} /> : null}
-        <PathBar hidden={noCrumbs} trail={trail} slot={contextHead ? setCtxSlot : undefined} />
-        {tabs ? <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} /> : null}
+        <PathOrTabs tabs={tabs} trail={trail} back={chrome.backLink} context={contextHead} />
         <ResumeImportBanner node={node?.code ?? null} />
         <Suspense fallback={<div className="page b640-loading" aria-busy="true" />}>
           {isKit ? <Showcase /> : null}
