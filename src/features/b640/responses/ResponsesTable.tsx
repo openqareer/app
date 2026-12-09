@@ -139,21 +139,22 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
         <span className="ot-sub">
           {row.company}
           {/* На 390 в строке только дата: «черновик» и «не отправлен» уже говорит плашка. */}
-          {/\d/u.test(row.sent) ? (
+          {row.date ? (
             <>
               {' · '}
-              <span className="num">{row.sent}</span>
+              <span className="num">{row.date}</span>
             </>
           ) : null}
         </span>
+        {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
       </td>
       <td className="vt-c ot-c ot-c-co">{row.company}</td>
       <td className="vt-c ot-c ot-c-st">
         <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
       </td>
       <td className="vt-c ot-c ot-c-nxt">
-        {row.next}
-        <small className="ot-ev num">{row.event}</small>
+        {row.newMessage === null ? row.next : <span className="ot-new">Новое сообщение</span>}
+        <small className="ot-ev num">{row.newMessage ?? row.event}</small>
       </td>
       <td className="vt-c ot-c ot-c-sent is-num num">{row.sent}</td>
       <td className="vt-c ot-c ot-c-act">

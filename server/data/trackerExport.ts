@@ -5,6 +5,14 @@ import {
   type StoredQuestionnaire,
 } from '../candidate/sqliteQuestionnaireRepository';
 import {
+  SqliteApplicationChatRepository,
+  type ExportedApplicationChat,
+} from '../candidate/sqliteApplicationChatRepository';
+import {
+  SqliteChatRequestRepository,
+  type StoredChatRequest,
+} from '../candidate/sqliteChatRequestRepository';
+import {
   SqliteManualApplyRepository,
   type StoredManualApply,
 } from '../candidate/sqliteManualApplyRepository';
@@ -100,6 +108,10 @@ export interface TrackerExport {
   /** Таблица без записи в коде; поле контакта не выгружается, его формат нигде не задан. */
   readonly outreach: OutreachRecord[];
   readonly questionnaires: StoredQuestionnaire[];
+  /** B795: переписка с работодателями, прочитанная приложением. */
+  readonly chats: ExportedApplicationChat[];
+  /** B795: ответы и просьбы, которые ещё не исполнены. */
+  readonly chatRequests: StoredChatRequest[];
   /** B787: отклики, которые кандидат отправляет сам. */
   readonly manualApplications: Array<Omit<StoredManualApply, 'pitch'>>;
   readonly rejectionReasons: Array<{ applicationId: string } & RejectionCandidateReason>;
@@ -197,6 +209,20 @@ function createSeparateReaders({ database, encryptionKey }: TrackerExportSources
       (repository, candidateId) => repository.exportAll(candidateId),
       () => [],
     ),
+    chats: whenTableExists(
+      database,
+      'application_chats',
+      () => new SqliteApplicationChatRepository(database, encryptionKey),
+      (repository, candidateId) => repository.exportAll(candidateId),
+      () => [],
+    ),
+    chatRequests: whenTableExists(
+      database,
+      'application_chat_requests',
+      () => new SqliteChatRequestRepository(database, encryptionKey),
+      (repository, candidateId) => repository.exportAll(candidateId),
+      () => [],
+    ),
     manualApplications: whenTableExists(
       database,
       'manual_apply_queue',
@@ -258,6 +284,8 @@ export function createTrackerExport(sources: TrackerExportSources): (candidateId
       commandApprovals: commandApprovals(database, candidateId),
       outreach: outreach(database, candidateId),
       questionnaires: separate.questionnaires(candidateId),
+      chats: separate.chats(candidateId),
+      chatRequests: separate.chatRequests(candidateId),
       manualApplications: separate.manualApplications(candidateId),
       rejectionReasons: rejections.reasons,
       rejectionReviewHelped: rejections.helped,

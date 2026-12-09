@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { listApplicationsPool, type ApplicationView } from '../../applications/applicationsApi';
 import { Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
 import { useOnReveal } from '../kit/screenActive';
@@ -8,7 +8,7 @@ import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { AutomationBar, useAutomationLoad } from './AutomationBar';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useManualQueue } from './data/manualQueue';
-import { useChatForms } from './data/chatForms';
+import { useHhChats, type HhChats } from './data/chatForms';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
   DEFAULT_SORT,
@@ -28,15 +28,11 @@ import { FunnelStrip, RejectionStrip } from './FunnelStrip';
 import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
 import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
+import { SortMenu } from './SortMenu';
+import { ResponsesTabs } from './ResponsesTabs';
 import { RejectionFocus } from './RejectionFocus';
 
 const PAGE_SIZE = 20;
-
-const SORT_MENU: readonly { readonly label: string; readonly sort: SortState }[] = [
-  { label: 'По сроку действия', sort: DEFAULT_SORT },
-  { label: 'По дате отклика', sort: { key: 'sent', direction: 'desc' } },
-  { label: 'По компании', sort: { key: 'company', direction: 'asc' } },
-];
 
 export async function loadResponses(signal: AbortSignal): Promise<readonly ApplicationView[]> {
   return (await listApplicationsPool({}, signal)).items;
@@ -45,61 +41,6 @@ export async function loadResponses(signal: AbortSignal): Promise<readonly Appli
 function nextSort(current: SortState, key: SortKey): SortState {
   if (current.key !== key) return { key, direction: key === 'sent' ? 'desc' : 'asc' };
   return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' };
-}
-
-interface SortMenuProps {
-  readonly sort: SortState;
-  readonly onPick: (sort: SortState) => void;
-}
-
-/** Сортировка для 390: на компьютере сортируют заголовки столбцов. */
-function SortMenu({ sort, onPick }: SortMenuProps) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const closeOnEscape = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (event.key === 'Escape') setOpen(false);
-  };
-  return (
-    <div className="ot-sortm">
-      <button
-        className="icon-btn ot-sortbtn"
-        type="button"
-        aria-label="Сортировка"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
-        onKeyDown={closeOnEscape}
-      >
-        <Icon name="sortasc" />
-      </button>
-      <ul
-        className="ot-sort-menu"
-        id={id}
-        role="menu"
-        aria-label="Сортировка"
-        hidden={!open}
-        onKeyDown={closeOnEscape}
-      >
-        {SORT_MENU.map((item) => (
-          <li role="none" key={item.label}>
-            <button
-              className="ot-sort-i"
-              type="button"
-              role="menuitemradio"
-              aria-checked={item.sort.key === sort.key && item.sort.direction === sort.direction}
-              onClick={() => {
-                onPick(item.sort);
-                setOpen(false);
-              }}
-            >
-              {item.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 }
 
 function EmptyResponses({ nodeCode }: { readonly nodeCode: string }) {
@@ -131,13 +72,19 @@ interface ListState {
   readonly reload: () => void;
   readonly all: readonly ListedResponse[];
   readonly onChanged: (next: ApplicationView) => void;
+  readonly chats: HhChats;
 }
 
 function useResponsesList(): ListState {
   const { state, reload, setData } = useAsync(loadResponses, 'Отклики не загрузились.');
   const marks = useResponseMarks();
   const manual = useManualQueue();
-  const chatForms = useChatForms(state.data);
+  const onChanged = useCallback(
+    (next: ApplicationView) =>
+      setData((items) => items.map((item) => (item.id === next.id ? next : item))),
+    [setData],
+  );
+  const chats = useHhChats(state.data, onChanged);
   const all = useMemo<readonly ListedResponse[]>(() => {
     const now = new Date();
     const rows = (state.data ?? []).map((application) => ({
@@ -145,16 +92,12 @@ function useResponsesList(): ListState {
       row: buildResponseRow(application, now, {
         letterApproved: marks.approvedLetters.has(application.id),
         manual: manual.get(application.id),
-        chatForm: chatForms.get(application.id),
+        chatForm: chats.forms.get(application.id),
+        chat: chats.marks.get(application.id),
       }),
     }));
     return markAuto(rows, marks.auto);
-  }, [state.data, marks, manual, chatForms]);
-  const onChanged = useCallback(
-    (next: ApplicationView) =>
-      setData((items) => items.map((item) => (item.id === next.id ? next : item))),
-    [setData],
-  );
+  }, [state.data, marks, manual, chats.forms, chats.marks]);
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {
@@ -163,7 +106,7 @@ function useResponsesList(): ListState {
       if (vacancyId) rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
     }
   }, [all]);
-  return { state, reload, all, onChanged };
+  return { state, reload, all, onChanged, chats };
 }
 
 /** Esc сворачивает раскрытый отклик, если не открыто окно или меню. */
@@ -275,9 +218,11 @@ interface RowsProps {
   readonly onToggle: (id: string) => void;
   readonly onChanged: (next: ApplicationView) => void;
   readonly onShowAll: () => void;
+  readonly chats: HhChats;
 }
 
-function ListRows({ view, sort, onSort, opened, onToggle, onChanged, onShowAll }: RowsProps) {
+function ListRows(props: RowsProps) {
+  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats } = props;
   const mobile = useIsMobile();
   if (view.visible.length === 0) {
     return (
@@ -304,6 +249,8 @@ function ListRows({ view, sort, onSort, opened, onToggle, onChanged, onShowAll }
             item={opened}
             titleId={`otklik-${opened.row.id}-t`}
             onChanged={onChanged}
+            chatStamp={chats.marks.get(opened.row.id)?.syncedAt ?? ''}
+            onChatSeen={chats.onSeen}
           />
         ) : null
       }
@@ -320,13 +267,18 @@ function ListStrips({ items }: { readonly items: readonly ListedResponse[] }) {
   );
 }
 
+/** Шапка раскрытого отклика; на телефоне над ней остаются вкладки раздела. */
 function MobileHead({ opened }: { readonly opened: ListedResponse | null }) {
+  const mobile = useIsMobile();
   if (!opened) return null;
   return (
-    <header className="ot-mhead">
-      <h2>{opened.row.role}</h2>
-      <p>{opened.row.company}</p>
-    </header>
+    <>
+      {mobile ? <ResponsesTabs /> : null}
+      <header className="ot-mhead">
+        <h2>{opened.row.role}</h2>
+        <p>{opened.row.company}</p>
+      </header>
+    </>
   );
 }
 
@@ -401,7 +353,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
           onSort={setSort}
           opened={opened}
           onToggle={toggle}
-          onChanged={list.onChanged}
+          onChanged={list.onChanged} chats={list.chats}
           onShowAll={() => pickChips([])}
         />
         <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={() => setShown(view.limit + PAGE_SIZE)} />
