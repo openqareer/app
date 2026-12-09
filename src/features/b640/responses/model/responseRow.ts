@@ -6,6 +6,7 @@ import { deliveryState } from '../../../../../shared/applicationStage';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import { manualApplyReasonText, type ManualApplyItem } from '../../../../../shared/manualApply';
 import type { IconName } from '../../kit';
+import type { ApplicationChatMark } from '../../../../../shared/applicationChat';
 import type { HhChatQuestionnaireMark } from '../../../../../shared/hhChatQuestionnaire';
 
 /** Цвет метки стадии: класс `.tag` макета. */
@@ -48,6 +49,8 @@ export interface ResponseRow {
   readonly remind: boolean;
   /** Причина, по которой отклик не доставлен. */
   readonly failure: string | null;
+  /** B795: работодатель написал; дата («8 дек.») или пустая строка, если её не знаем. */
+  readonly newMessage: string | null;
   /** Порядок «по сроку действия»: меньше — выше. */
   readonly urgency: number;
   readonly sentAt: number;
@@ -429,6 +432,8 @@ export interface RowMarks {
   readonly manual?: ManualApplyItem;
   /** B807: анкета из чата hh.ru по отклику. */
   readonly chatForm?: HhChatQuestionnaireMark;
+  /** B795: переписка по отклику. */
+  readonly chat?: ApplicationChatMark;
 }
 
 /** Строка таблицы «Отклики» из отклика: стадия, «что дальше», событие и действие. */
@@ -451,6 +456,7 @@ export function buildResponseRow(
     date: shortDate(unsent ? unsentAt(application, marks) : sentIso),
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,
+    newMessage: marks.chat?.fresh ? (shortDate(marks.chat.newAt ?? '') ?? '') : null,
     ...face(application, now, failure, marks),
   };
 }
