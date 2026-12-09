@@ -48,6 +48,15 @@
     .b640 .page[data-b640-section='offers'] .lead > .cmp-line ~ .cmp-ccy + .of-m-card {
       margin-block-start: calc(-1 * var(--career-space-3));
     }
+    /* 1440 (макет g25): строка сравнения прижата к заголовку, кнопка отстоит на шаг ряда. */
+    @media (min-width: 768px) {
+      .b640 .page[data-b640-section='offers'] .lead > .lead-title + .cmp-line {
+        margin-block-start: calc(-1 * var(--career-space-4));
+      }
+      .b640 .page[data-b640-section='offers'] .lead > .actions {
+        margin-block-start: -1px;
+      }
+    }
     .b640 .page[data-b640-section='offers'] .of-m-card {
       display: grid;
       gap: var(--career-space-3);

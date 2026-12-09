@@ -35,7 +35,7 @@
       div.b640
         .page:is([data-b640-section='interview'], [data-b640-section='offers'])
         :is(.iv-open, .of-ctx .row-act) {
-        margin-inline-start: 0;
+        margin-inline: 0 calc(-1 * var(--career-space-3));
       }
     }
     div.b640

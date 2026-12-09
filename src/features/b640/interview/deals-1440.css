@@ -68,7 +68,7 @@
       display: none;
     }
     div.b640.b640 .page > .iv-ctx .iv-open {
-      margin: 0;
+      margin: 0 calc(-1 * var(--career-space-3)) 0 0;
     }
 
     /* Карточки: ведущая и боковые. */
@@ -305,7 +305,7 @@
     }
     div.b640.b640 .page[data-b640-section='offers'] .of-ctx .row-act {
       grid-area: open;
-      margin: 0;
+      margin: 0 calc(-1 * var(--career-space-3)) 0 0;
     }
     div.b640.b640 .page[data-b640-section='offers'] form.of-form {
       padding: var(--career-space-6);
