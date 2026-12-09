@@ -147,7 +147,7 @@
     }
 
     .b640 .panel-col form.compose.cmp {
-      padding: var(--career-space-3) var(--career-space-3)
+      padding: var(--career-space-3) var(--career-space-4)
         calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px));
     }
 
