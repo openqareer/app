@@ -1,10 +1,12 @@
 import { namedEmployer } from '../../../../../shared/employerName';
 import { applicationReachedStage } from '../../../applications/pipelineAnalytics';
 import { wasSent } from './sentState';
+import { responsePlatform } from './platform';
 import { deliveryState } from '../../../../../shared/applicationStage';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import { manualApplyReasonText, type ManualApplyItem } from '../../../../../shared/manualApply';
 import type { IconName } from '../../kit';
+import type { ApplicationChatMark } from '../../../../../shared/applicationChat';
 import type { HhChatQuestionnaireMark } from '../../../../../shared/hhChatQuestionnaire';
 
 /** Цвет метки стадии: класс `.tag` макета. */
@@ -38,6 +40,8 @@ export interface ResponseRow {
   readonly event: string;
   /** Столбец «Отклик»: дата отправки или «черновик». */
   readonly sent: string;
+  /** Дата в ячейке на 390: день отправки, у неотправленного — день последнего события. */
+  readonly date: string | null;
   readonly action: ResponseRowAction | null;
   /** Ход за кандидатом. */
   readonly yours: boolean;
@@ -45,6 +49,8 @@ export interface ResponseRow {
   readonly remind: boolean;
   /** Причина, по которой отклик не доставлен. */
   readonly failure: string | null;
+  /** B795: работодатель написал; дата («8 дек.») или пустая строка, если её не знаем. */
+  readonly newMessage: string | null;
   /** Порядок «по сроку действия»: меньше — выше. */
   readonly urgency: number;
   readonly sentAt: number;
@@ -284,6 +290,17 @@ function savedLabel(application: ApplicationView): string | null {
   return application.materials.coverLetter ? 'не отправлен' : 'черновик';
 }
 
+/** День события неотправленного отклика: тот же, что в «что дальше». */
+function unsentAt(application: ApplicationView, marks: RowMarks): string | null {
+  if (application.stage === 'archived') return application.stageChangedAt;
+  return marks.manual ? marks.manual.createdAt : application.updatedAt;
+}
+
+/** Вакансия с сайта компании; без источника площадку не называем. */
+function sentOnSite(application: ApplicationView): boolean {
+  return Boolean(application.vacancy?.source) && responsePlatform(application).site;
+}
+
 /**
  * Письмо привязывается к отклику только одобрением (B717/B723): это уже не черновик,
  * следующий шаг — отправить, как на «Сегодня».
@@ -291,7 +308,7 @@ function savedLabel(application: ApplicationView): string | null {
 function approvedFace(application: ApplicationView): Face {
   return {
     tag: { tone: 'part', label: 'письмо одобрено' },
-    next: 'Отправьте отклик',
+    next: sentOnSite(application) ? 'Отправьте на сайте компании' : 'Отправьте отклик',
     event: withDate('письмо одобрено', dotDate(application.updatedAt)),
     action: SEND_ACTION,
     yours: true,
@@ -334,7 +351,7 @@ function savedFace(application: ApplicationView, marks: RowMarks): Face {
   if (marks.manual) return manualFace(marks.manual);
   if (application.materials.coverLetter || marks.letterApproved) return approvedFace(application);
   return {
-    tag: { tone: 'part', label: 'Черновик' },
+    tag: { tone: 'part', label: 'черновик' },
     next: 'Проверьте и отправьте',
     event: withDate('черновик сохранён', dotDate(application.updatedAt)),
     action: LETTER_ACTION,
@@ -415,6 +432,8 @@ export interface RowMarks {
   readonly manual?: ManualApplyItem;
   /** B807: анкета из чата hh.ru по отклику. */
   readonly chatForm?: HhChatQuestionnaireMark;
+  /** B795: переписка по отклику. */
+  readonly chat?: ApplicationChatMark;
 }
 
 /** Строка таблицы «Отклики» из отклика: стадия, «что дальше», событие и действие. */
@@ -427,14 +446,17 @@ export function buildResponseRow(
   const vacancy = application.vacancy;
   const sentIso = application.appliedAt ?? application.createdAt;
   const company = vacancy?.company?.trim();
+  const unsent = savedLabel(application);
   return {
     id: application.id,
     role: vacancy?.title?.trim() || 'Без названия',
     company: company || (vacancy?.companyHidden ? 'Компания скрыта' : 'Компания не указана'),
     employer: namedEmployer(company),
-    sent: savedLabel(application) ?? shortDate(sentIso) ?? '',
+    sent: unsent ?? shortDate(sentIso) ?? '',
+    date: shortDate(unsent ? unsentAt(application, marks) : sentIso),
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,
+    newMessage: marks.chat?.fresh ? (shortDate(marks.chat.newAt ?? '') ?? '') : null,
     ...face(application, now, failure, marks),
   };
 }
