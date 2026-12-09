@@ -114,6 +114,19 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(field).toHaveCSS('padding-right', phone ? '16px' : '12px');
   });
 
+  test('1440: ритм групп шага «Первые две недели» как в макете g27b', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'ритм 1440');
+    await openNode(page, '/app/diary/adaptation/first-weeks', 'd01b');
+    const node = page.locator('[data-b640-node="d01b"]');
+    const title = await node.locator('.lead-title').boundingBox();
+    const heading = await node.locator('.dn-fs h3').first().boundingBox();
+    expect(Math.round(title?.height ?? 0)).toBe(26);
+    expect(Math.round((heading?.y ?? 0) - (title?.y ?? 0))).toBe(74);
+    const row = await node.locator('.dn-fs .check').first().boundingBox();
+    expect(Math.round((row?.y ?? 0) - (heading?.y ?? 0))).toBe(28);
+    await expect(node.locator('.dn-fs .check .when').first()).toHaveCSS('display', 'block');
+  });
+
   test('d01g–d01i: форма старта, компания из откликов подставляет должность и обязанности', async ({
     page,
   }) => {
