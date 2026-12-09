@@ -24,11 +24,16 @@ describe('readMarketDashboardExtras (B840)', () => {
   it('разбирает снимки навыков по одному за такт: очередь событий успевает между ними', async () => {
     const database = databaseWithSnapshots();
     let turns = 0;
-    const ticker = setInterval(() => {
+    let running = true;
+    // Таймеры в быстром цикле не успевают: считаем такты самой очереди (setImmediate).
+    const tick = (): void => {
+      if (!running) return;
       turns += 1;
-    }, 0);
+      setImmediate(tick);
+    };
+    setImmediate(tick);
     const extras = await readMarketDashboardExtras(database);
-    clearInterval(ticker);
+    running = false;
 
     expect(extras?.topSkills[0]).toEqual({ name: 'SQL', mentions: SNAPSHOTS * 2 });
     expect(turns).toBeGreaterThanOrEqual(10);
