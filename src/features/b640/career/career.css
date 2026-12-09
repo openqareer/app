@@ -739,3 +739,20 @@
     }
   }
 }
+@layer b640.sections {
+  /* career#pusto: пустая «Карьера» на 1440 и 390 — свои блоки на каждый размер. */
+  @media (max-width: 767px) {
+    .b640 .cr-d-only.cr-d-only {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .cr-m-only.cr-m-only {
+      display: none;
+    }
+  }
+  .b640 .cr-d-stack {
+    display: grid;
+    gap: var(--career-space-6);
+  }
+}
