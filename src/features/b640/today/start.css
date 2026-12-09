@@ -293,7 +293,7 @@
       color: var(--career-text-dim);
     }
     .b640 .st-steps .is-ok .st-step-s {
-      color: var(--career-accent-text, var(--career-accent));
+      color: var(--career-accent);
       font-weight: 600;
     }
     .b640 .st-open-list {
