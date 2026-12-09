@@ -50,7 +50,9 @@ test.describe('B839: «Карьера» на 390', () => {
     ).toBeVisible();
     // Два недостающих требования и «Пример из вашего опыта».
     await expect(screen.locator('.cr-m-cells li')).toHaveCount(3);
-    await expect(screen.getByText('Есть в 70 из 118 вакансий')).toBeVisible();
+    await expect(
+      screen.locator('.cr-m-cells').getByText('Есть в 70 из 118 вакансий'),
+    ).toBeVisible();
     const pin = screen.getByRole('link', { name: /вакансии/iu }).last();
     const box = await pin.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(48);

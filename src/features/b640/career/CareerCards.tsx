@@ -31,7 +31,7 @@ function writeHidden(hidden: boolean): void {
   }
 }
 
-function ConditionsSummary() {
+export function ConditionsSummary() {
   const load = useLoad(loadConditions);
   if (load.state === 'loading') return <BlockSkeleton label="Загружаем условия" rows={1} />;
   if (load.state === 'error') return null;
