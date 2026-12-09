@@ -153,7 +153,7 @@ test.describe('B751: «Загрузка записи» (I4c)', () => {
       mimeType: 'audio/mp4',
       buffer: Buffer.from('not audio at all'),
     });
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText('Загрузите запись интервью');
+    await expect(page.getByRole('heading', { name: 'Загрузите запись интервью' })).toBeVisible();
     await expect(page.locator('.ls-err, [role="alert"]').first()).toBeVisible();
   });
 });

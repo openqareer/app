@@ -319,7 +319,7 @@
       color: var(--career-accent-ink);
     }
     div.b640.b640 .page[data-b640-section='offers'] .actions.of-save {
-      flex-wrap: nowrap;
+      flex-flow: row nowrap;
       align-items: center;
     }
     div.b640.b640 .page[data-b640-section='offers'] .actions.of-save > .btn {
@@ -327,8 +327,17 @@
     }
     /* Поля «Период», «Валюта», «Формат» в сетке: сегмент той же высоты, что поле, подписи в одну строку. */
     div.b640.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl {
-      block-size: var(--career-target-min);
+      flex-wrap: nowrap;
+      block-size: 44px;
+      min-block-size: 44px;
+      max-block-size: 44px;
       padding: 2px;
+    }
+    div.b640.b640 .page[data-b640-section='offers'] .of-seg legend {
+      margin-block-end: var(--career-space-2);
+    }
+    div.b640.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl > label {
+      min-block-size: 0;
     }
     div.b640.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl > label > span {
       min-block-size: 0;
