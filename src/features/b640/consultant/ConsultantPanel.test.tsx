@@ -457,9 +457,10 @@ describe('панель консультанта: разговор (K1)', () => {
     expect(opened.querySelector('form.compose.is-off')).toBeNull();
   });
 
-  it('строка остатка: «осталось N из M в этом месяце»', async () => {
+  it('при остатке больше нуля строки о квоте нет (макет K1)', async () => {
     const root = await open({ kind: 'dialog' });
-    expect(root.textContent).toContain('Диалоги с консультантом: осталось 2 из 3 в этом месяце');
+    expect(root.textContent).not.toContain('Диалоги с консультантом');
+    expect(root.querySelector('.cmp-line')).toBeNull();
   });
 
   it('диалог заполнен: «Начать новый» открывает новый разговор', async () => {

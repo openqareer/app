@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 
-// B841: «осталось N», «лимит исчерпан», «диалог заполнен — начать новый» на 1440 и 390.
+// B841: «лимит исчерпан», «диалог заполнен — начать новый» на 1440 и 390; при остатке строки о квоте нет (макет K1).
 const STATES = {
   left: { state: 'ok', dialogsUsed: 3, dialogsLimit: 10, upgradePlan: 'pro' },
   exhausted: { state: 'full', dialogsUsed: 3, dialogsLimit: 3, upgradePlan: 'basic' },
@@ -9,7 +9,6 @@ const STATES = {
 };
 
 const LINES = {
-  left: 'Диалоги с консультантом: осталось 7 из 10 в этом месяце',
   exhausted: /Лимит диалогов исчерпан · обновится 3 января.*Перейти на Standard/u,
   filled: /Диалог заполнен.*Начать новый/u,
 };
@@ -52,8 +51,13 @@ for (const [name, consultation] of Object.entries(STATES)) {
     );
     await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
     const panel = page.locator('.b640 aside.panel-col');
+    if (name === 'left') {
+      await expect(panel.locator('form.compose')).toBeVisible({ timeout: 20_000 });
+      await expect(panel.locator('.cmp-line')).toHaveCount(0);
+      return;
+    }
     const line = panel.locator('.cmp-line').first();
-    await expect(line).toHaveText(LINES[name as keyof typeof STATES], { timeout: 20_000 });
+    await expect(line).toHaveText(LINES[name as Exclude<keyof typeof STATES, 'left'>], { timeout: 20_000 });
     // Текст строки стоит по краю поля ввода.
     const textLeft = await line.evaluate(
       (node) => node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft),
@@ -72,7 +76,7 @@ for (const [name, consultation] of Object.entries(STATES)) {
     if (name === 'filled') {
       await panel.getByRole('button', { name: 'Начать новый' }).click();
       await expect(panel.locator('form.compose.is-off')).toHaveCount(0);
-      await expect(panel.locator('.cmp-line')).toContainText('осталось 8 из 10');
+      await expect(panel.locator('.cmp-line')).toHaveCount(0);
     }
   });
 }
