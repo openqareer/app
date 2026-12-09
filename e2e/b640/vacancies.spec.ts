@@ -544,12 +544,11 @@ test.describe('B654: раздел «Вакансии», подборка и со
   });
 
   test('раскрытая строка: сводка и кнопки, одна раскрытая за раз', async ({ page }, testInfo) => {
-    const mobile = isMobile(testInfo.project.name);
+    test.skip(isMobile(testInfo.project.name), 'на 390 вакансия — отдельный экран (макет B821)');
     await openCabinet(page, '/app/vacancies');
-    const toggles = page.locator(`${ROWS} ${mobile ? '.vt-toggle' : '.vw-toggle'}`);
-    const open = page.locator(mobile ? '.vt-detail-row .vs' : '.vt-detail-row .vw-more');
+    const toggles = page.locator(`${ROWS} .vw-toggle`);
+    const open = page.locator('.vt-detail-row .vw-more');
     // На 1440 первая строка раскрыта сразу (макет g14).
-    if (mobile) await toggles.nth(0).click();
     await expect(open).toHaveCount(1);
     // Макет v06b (M9-2): «Откликнуться» в самой раскрытой строке, без закреплённой полосы.
     await expect(open.getByRole('link', { name: 'Откликнуться' })).toBeVisible();
