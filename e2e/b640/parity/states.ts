@@ -6,6 +6,8 @@ import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { openAccount } from '../accountFixture';
 import { openCareer, type CareerOptions } from '../careerFixture';
+import { openConditionsMockup } from './conditionsState';
+import { mockupRun, openSkillCheck, type MockupSkillState } from '../skillCheckFixture';
 import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
@@ -213,6 +215,27 @@ async function account(page: Page, path: string): Promise<void> {
 }
 
 const ROLE = 'Руководитель разработки';
+
+async function skills(page: Page, state: MockupSkillState): Promise<void> {
+  const role = encodeURIComponent('Руководитель проектного офиса');
+  await openSkillCheck(page, `/app/career/skills?role=${role}`, { run: mockupRun(state) });
+  await settle(page, '[data-b640-node="c04"] h2, [data-b640-node="c04b"] h2');
+  if (state === 'itog') {
+    // На 1440 итог открывается кнопкой, на 390 завершённый прогон сразу показывает итог.
+    const finish = page.getByRole('button', { name: 'Завершить и посмотреть итог' });
+    const next = page.getByRole('button', { name: 'Дальше' });
+    if (await finish.isVisible().catch(() => false)) await finish.click();
+    else if (await next.isVisible().catch(() => false)) await next.click();
+    await settle(page, 'main h2');
+  }
+  if (state === 'vopros') {
+    await page
+      .getByLabel('Ваш ответ')
+      .fill(
+        'Сначала соберу руководителей филиалов и найду, где застряли. Руководству в тот же день назову новый срок и что сдвигаем из плана.',
+      );
+  }
+}
 const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['razdely', '/app/account'],
   ['podklyucheniya', '/app/account/connections'],
@@ -273,6 +296,12 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: `account#${name}`,
     root: 'main',
     open: (p) => account(p, path),
+  })),
+  { id: 'career-conditions#usloviya', root: 'main', open: openConditionsMockup },
+  ...(['vopros', 'rezultat', 'itog'] as const).map((state): ParityState => ({
+    id: `career-skills#${state}`,
+    root: 'main',
+    open: (p) => skills(p, state),
   })),
   { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
   { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
