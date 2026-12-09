@@ -9,7 +9,7 @@
       flex: none;
       block-size: auto;
       min-block-size: 0;
-      padding: calc(var(--career-space-1) * 2.5) var(--career-space-3) var(--career-space-2)
+      padding: var(--career-space-2) var(--career-space-3) var(--career-space-2)
         var(--career-space-4);
       gap: var(--career-space-2);
     }
@@ -85,6 +85,36 @@
       color: var(--career-accent-ink);
     }
 
+    /* «Применено», «Записано»: строка без подложки, «Отменить» тихой кнопкой на своей строке. */
+    .b640 .panel-col .res-row:not(.is-err) {
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      max-block-size: none;
+      padding: 0;
+      background: none;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .res-row:not(.is-err) .res-t {
+      flex: 1 1 0;
+      overflow: visible;
+      white-space: normal;
+    }
+    .b640 .panel-col .res-row:not(.is-err) .res-act {
+      display: inline-flex;
+      flex-basis: 100%;
+      align-items: center;
+      justify-content: flex-start;
+      min-block-size: var(--career-target-min);
+      margin-inline-start: calc(var(--career-space-3) * -1);
+      padding-inline: var(--career-space-3);
+      color: var(--career-accent);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .res-row:not(.is-err) .res-act::before {
+      content: none;
+    }
+
     /* Ошибка на месте действия: «Повторить» кнопкой с обводкой. */
     .b640 .panel-col .res-row.is-err .res-act {
       min-block-size: var(--career-target-min);
@@ -95,23 +125,44 @@
       font-size: var(--career-text-sm);
     }
 
+    /* Поле ввода: круг отправки 44 px, тонкая полоса прокрутки 4 px, справа поле 12 px. */
+    .b640 .panel-col .cmp-dot {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
+    .b640 .panel-col .compose.cmp .cmp-in {
+      padding-inline-end: var(--career-space-3);
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    .b640 .panel-col .compose.cmp .cmp-in::-webkit-scrollbar {
+      inline-size: var(--career-space-1);
+    }
+    .b640 .panel-col .compose.cmp .cmp-in::-webkit-scrollbar-thumb {
+      border-radius: var(--career-radius-pill);
+      background: var(--career-line-strong);
+    }
+    .b640 .panel-col .ptop {
+      border-block-end: 0;
+    }
+
     .b640 .panel-col form.compose.cmp {
       padding: var(--career-space-3) var(--career-space-3)
         calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px));
     }
 
     /* Лимит тарифа: причина и залитая кнопка вместо поля. */
-    .b640 .panel-col .compose.is-off:has(a.cmp-line-a) .cmp-row {
+    .b640 .panel-col .compose.is-off:has(.cmp-line-a) .cmp-row {
       display: none;
     }
-    .b640 .panel-col .compose.is-off .cmp-line:has(a.cmp-line-a) {
+    .b640 .panel-col .compose.is-off .cmp-line:has(.cmp-line-a) {
       display: grid;
       justify-items: start;
       gap: var(--career-space-1);
       color: var(--career-text-soft);
       font-size: var(--career-text-sm);
     }
-    .b640 .panel-col .compose.is-off a.cmp-line-a {
+    .b640 .panel-col .compose.is-off .cmp-line-a {
       display: inline-flex;
       align-items: center;
       min-block-size: var(--career-target-min);
