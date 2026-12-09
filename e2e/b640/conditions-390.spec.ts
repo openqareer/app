@@ -106,11 +106,12 @@ test.describe('B839: условия поиска на 390', () => {
       tile: 96,
       city: 335,
       remote: 483,
-      relocation: 578,
-      country: 630,
-      money: 822,
-      format: 957,
-      cancel: 1021,
+      // Макет v2: «Из любой страны» на второй строке — всё ниже на 52 px (замер свежей загрузкой 390).
+      relocation: 630,
+      country: 682,
+      money: 874,
+      format: 1009,
+      cancel: 1073,
     };
     const off = Object.entries(mockup).filter(([name, y]) => Math.abs(tops[name]! - y) > 3);
     expect(off.map(([name, y]) => `${name}: ${tops[name]} вместо ${y}`)).toEqual([]);
