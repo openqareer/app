@@ -1,6 +1,6 @@
 /* B844, повторный замер: доводка до макетов B821 (interview.html, offers.html) на 390. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.lead-title, .mod-title) {
       display: block;
       line-height: 1.3;

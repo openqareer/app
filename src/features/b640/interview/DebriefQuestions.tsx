@@ -4,7 +4,7 @@ import type {
   DebriefMetrics,
   DebriefQuestion,
 } from '../../../../server/domain/interviewDebrief';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { clock, durationText, shareParts, speakerLabel } from './model/debriefModel';
@@ -44,7 +44,7 @@ function ShareStats({ parts }: { readonly parts: ReturnType<typeof shareParts> }
 /** Доля речи, темп и паузы; без разделения голосов — только темп и паузы. */
 export function ShareLine({ metrics }: { readonly metrics: DebriefMetrics }) {
   const parts = shareParts(metrics);
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const pace = (
     <>
       темп <span className="num">{parts.tempo}</span> слов в минуту · пауз дольше 3 с:{' '}
@@ -75,7 +75,7 @@ export function ShareLine({ metrics }: { readonly metrics: DebriefMetrics }) {
 /** 390 (макет g24d): «что поправить» в тексте вопроса, под ним метка и ссылка в одну строку. */
 function QuestionResult(props: { readonly item: DebriefQuestion; readonly responseId: string }) {
   const { item } = props;
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const tag = (
     <span className={item.prepared ? 'tag ok' : 'tag part'}>
       {item.prepared ? (narrow ? 'был готов' : 'было готово') : 'нужен ответ'}

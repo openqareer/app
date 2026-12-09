@@ -39,7 +39,7 @@ export function PrepSteps(props: { readonly responseId: string; readonly current
   const wide = useDealsWide();
   if (narrow) return match?.node.code === 'i01' ? null : <MobileSectionTabs current="i01" />;
   // 1440: шаги ведут вкладки раздела, выбор интервью и «Открыть отклик» (макет B821).
-  if (wide) return null;
+  if (wide) return match?.node.code === 'i01' ? null : <MobileSectionTabs current="i01" />;
   return <DesktopSteps {...props} />;
 }
 

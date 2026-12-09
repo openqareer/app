@@ -1,6 +1,6 @@
 /* B844: «Офферы» на 390 по макету B821 (offers.html): оффер за оффером, форма условий столбцом. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='offers'] .cmp-line {
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
@@ -209,7 +209,7 @@
 
 /* Сегменты полей «Период», «Валюта», «Формат». */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='offers'] fieldset.of-seg {
       min-inline-size: 0;
       margin: 0;
@@ -240,7 +240,7 @@
 
 /* Замер B844 против макета: два оффера, шаги и «Доход за год». */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='offers'] .of-m-card:not(:last-child) {
       padding-block-end: var(--career-space-4);
       border-block-end: var(--career-border-width) solid var(--career-line);
@@ -264,7 +264,7 @@
 
 /* Пустые «Офферы» (g25n): заголовок во всю ширину карточки, строка 21 px. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='offers'] .of-empty .lead-head {
       display: block;
       text-align: start;
@@ -282,7 +282,7 @@
 
 /* «Решение по офферу» (g25): один оффер — крупный заголовок карточки; два — подпись только для чтения вслух. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     div.b640 .page[data-b640-section='offers'] .of-decide .decide legend {
       margin-block-end: var(--career-space-4);
       color: var(--career-text);

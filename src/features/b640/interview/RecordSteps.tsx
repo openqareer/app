@@ -18,7 +18,7 @@ export function RecordSteps(props: {
   const narrow = useNarrowScreen();
   const wide = useDealsWide();
   if (narrow) return <MobileSectionTabs current="i01" />;
-  if (wide) return null;
+  if (wide) return <MobileSectionTabs current="i01" />;
   const source = canRecordInApp() ? 'i04b' : 'i04c';
   return (
     <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">

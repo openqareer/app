@@ -9,7 +9,7 @@ import { useScreenChrome } from '../shell/ShellContext';
 import { loadOffers, type OffersData } from './data/offersApi';
 import { CurrencySwitch } from './CurrencySwitch';
 import { MobileOffersLead } from './MobileOffersLead';
-import { OfferDecisions } from './OfferDecision';
+import { OfferDecision, OfferDecisions } from './OfferDecision';
 import {
   compareLine,
   conditionRows,
@@ -19,6 +19,7 @@ import {
   type OfferCard,
 } from './model/offerModel';
 import { LoadingState } from '../interview/LoadingState';
+import { useDealsHead, useDealsWide } from '../interview/useDealsLayout';
 
 export const NEW_OFFER_ID = 'new';
 
@@ -33,12 +34,12 @@ function PayCell(props: {
       {pay.text}
       {pay.needsTax ? (
         <>
-          {' · '}
+          <br />
           <Link
-            className="row-act"
+            className="row-act of-tax"
             to={buildNodePath('o06a', { offerId: props.card.applicationId })}
           >
-            Указать налог — пересчитаем на руки
+            Указать налог, пересчитаем на руки
           </Link>
         </>
       ) : null}
@@ -46,7 +47,11 @@ function PayCell(props: {
   );
 }
 
-function CompareTable(props: { readonly data: OffersData; readonly choice: CurrencyChoice }) {
+function CompareTable(props: {
+  readonly data: OffersData;
+  readonly choice: CurrencyChoice;
+  readonly decisionRow?: boolean;
+}) {
   const { cards, rates } = props.data;
   return (
     <table className={cards.length === 2 ? 'cmp two' : 'cmp'}>
@@ -80,6 +85,16 @@ function CompareTable(props: { readonly data: OffersData; readonly choice: Curre
             ))}
           </tr>
         ))}
+        {props.decisionRow ? (
+          <tr>
+            <th scope="row">Решение</th>
+            {cards.map((card) => (
+              <td key={card.applicationId}>
+                <OfferDecision card={card} inTable />
+              </td>
+            ))}
+          </tr>
+        ) : null}
       </tbody>
     </table>
   );
@@ -88,7 +103,7 @@ function CompareTable(props: { readonly data: OffersData; readonly choice: Curre
 const EMPTY_HINT = 'Оффер из отклика появится, когда вы отметите ответ работодателя.';
 
 function OffersEmpty() {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   return (
     <section className="lead col-wide of-empty" aria-labelledby="of-title">
       <div className="lead-head">
@@ -115,6 +130,8 @@ function OffersEmpty() {
 
 function OffersLead({ data }: { readonly data: OffersData }) {
   const [choice, setChoice] = useState<CurrencyChoice>('RUB');
+  const wide = useDealsWide();
+  const inTable = wide && data.cards.length === 2;
   return (
     <>
       <section className="lead col-wide" aria-labelledby="of-title">
@@ -127,21 +144,23 @@ function OffersLead({ data }: { readonly data: OffersData }) {
             Подготовить встречное
           </Link>
         </div>
-        <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
+        {inTable || data.cards.length > 1 || !wide ? (
+          <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
+        ) : null}
         <details className="more-n m-fold cmp-fold">
           <summary>
             <Icon name="down" />
             Все 6 условий рядом
           </summary>
           <CurrencySwitch value={choice} rates={data.rates} onChange={setChoice} />
-          <CompareTable data={data} choice={choice} />
+          <CompareTable data={data} choice={choice} decisionRow={inTable} />
         </details>
       </section>
-      <OfferDecisions cards={data.cards} />
+      {inTable ? null : <OfferDecisions cards={data.cards} />}
       <div className="cons-line col-wide">
         <span>
-          Разобрать торг с живым консультантом ·{' '}
-          <b className="num">{LIVE_CONSULTANT_PRICE.replace(/ /g, '\u00a0')}</b>
+          <b>Разобрать торг с живым консультантом</b>
+          <span className="s num">{LIVE_CONSULTANT_PRICE.replace(/ /g, '\u00a0')}</span>
         </span>
         <LiveConsultantRequest />
       </div>

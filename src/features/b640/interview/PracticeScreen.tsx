@@ -12,7 +12,7 @@ import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { TrainingUpgrade } from './TrainingUpgrade';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { useVoiceInput } from '../voice/useVoiceInput';
 import { loadPractice, startPractice, type PracticeLoad } from './data/practiceApi';
 import { practiceChoice } from './model/practiceModel';
@@ -154,7 +154,7 @@ const ignoreText = (): void => undefined;
 
 /** 390 (макет g24t): «Отмена» возвращает к подготовке. */
 function CancelStart({ responseId }: { readonly responseId: string }) {
-  if (!useNarrowScreen()) return null;
+  if (!useDealsHead()) return null;
   return (
     <Link className="btn is-quiet" to={buildNodePath('i01', { responseId })}>
       Отмена
@@ -318,7 +318,7 @@ export function PracticeScreen({ responseId }: { readonly responseId: string }) 
     if (asked) navigate(stepPath(data.response.id, 'answer'));
   };
   const recovery = useRecovery(reload, onSession);
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const steps = <PracticeSteps responseId={response?.id ?? responseId} current={current} />;
   return (
     <>

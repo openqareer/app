@@ -1,6 +1,6 @@
 /* Замер B844 против макета: подготовка, ответ, пробное, тренировка, разбор. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='interview'] dl.kv {
       display: grid;
       grid-template-columns: 4.5rem minmax(0, 1fr);
@@ -101,7 +101,7 @@
 
 /* Запись в приложении (g24b): согласия, фраза собеседнику, действия столбиком. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='interview'] .ir-optin {
       display: grid;
       gap: var(--career-space-1);
@@ -149,7 +149,7 @@
 
 /* Вопрос в разборе (g24d): метка и «Подготовить ответ» в одну строку. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='interview'] .ir-act {
       display: flex;
       flex-wrap: wrap;
@@ -167,7 +167,7 @@
 
 /* Памятка карточкой в потоке (g24). */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='interview'] .iv-memo .iv-memo-title {
       font-size: var(--career-text-lg);
       font-weight: 700;
@@ -177,7 +177,7 @@
 
 /* «Записей ещё нет» (g24) и высота заметок. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='interview'] .iv-norec {
       display: grid;
       justify-items: start;

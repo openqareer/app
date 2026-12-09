@@ -1,6 +1,6 @@
 /* Состояния из галереи (g24, g25) на 390. Грузится с PlainState: нужен и «Офферам». */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-plain {
       display: grid;
       justify-items: start;

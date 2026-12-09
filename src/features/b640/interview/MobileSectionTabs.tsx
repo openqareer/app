@@ -1,6 +1,6 @@
 import { RESPONSES_TABS } from '../routes/responses';
 import { buildNodePath } from '../routes';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { SecTabs } from '../shell/SecTabs';
 import { useResponsesTabCounts, withTabCounts } from '../shell/useResponsesTabCounts';
 
@@ -9,7 +9,7 @@ import { useResponsesTabCounts, withTabCounts } from '../shell/useResponsesTabCo
  * вкладки «Отклики · Интервью · Офферы», что оболочка рисует над I1 и O6.
  */
 export function MobileSectionTabs({ current }: { readonly current: 'i01' | 'o06' }) {
-  const counts = useResponsesTabCounts(useNarrowScreen());
+  const counts = useResponsesTabCounts(useDealsHead());
   const tabs = withTabCounts(RESPONSES_TABS.tabs, counts).map((tab) => ({
     label: tab.label,
     count: tab.count,

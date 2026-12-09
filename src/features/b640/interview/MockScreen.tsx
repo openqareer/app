@@ -11,7 +11,7 @@ import { loadMock, recoverMock, type MockLoad } from './data/mockApi';
 import { MockQuestion } from './MockQuestion';
 import { InterviewHead, PrepSteps } from './PrepSteps';
 import { LoadingState } from './LoadingState';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 
 function OtherSession(props: {
   readonly session: InterviewSessionView;
@@ -45,7 +45,7 @@ function OtherSession(props: {
 
 function Unavailable({ kind }: { readonly kind: 'none' | 'paywall' }) {
   const paywall = kind === 'paywall';
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const paid = narrow
     ? 'Пробное интервью на платном тарифе.'
     : 'Пробное интервью — на платном тарифе.';
@@ -70,7 +70,7 @@ function Body(props: {
   readonly reload: () => void;
 }) {
   const { load } = props;
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   if (load.kind === 'none' || load.kind === 'paywall') return <Unavailable kind={load.kind} />;
   if (load.kind === 'other') return <OtherSession session={load.session} onDone={props.reload} />;
   const question = load.session.currentQuestion;

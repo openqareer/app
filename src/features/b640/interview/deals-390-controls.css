@@ -1,6 +1,6 @@
 /* B844: общие элементы «Интервью» и «Офферов» на 390 по макетам B821. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     /* Ссылочные кнопки: кегль, цвет и выступ влево, как .btn.is-quiet макета. */
     .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .btn.is-quiet,
     .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .row-act {
@@ -101,7 +101,7 @@
 
 /* Сбой: карточкой, «Повторить» под текстом и не меньше 44 px. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line.is-err {
       display: grid;
       grid-template-columns: var(--career-space-6) minmax(0, 1fr);

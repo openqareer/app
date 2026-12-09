@@ -1,6 +1,6 @@
 /* B844: «Подготовка», пробное интервью, тренировка и разбор на 390 по макету B821 (interview.html). */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     /* Шапка контекста: роль крупно, выбор другого интервью и «Открыть отклик». */
     .b640 .page[data-b640-section='interview'] > .iv-ctx {
       display: grid;
@@ -174,7 +174,7 @@
 
 /* Самосверка B844 с макетом g24. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     /* Главные кнопки и ссылки под ними — без значков. */
     .b640 .page[data-b640-section='interview'] .btn.is-primary > .ico,
     .b640 .page[data-b640-section='interview'] .lead > .actions > .btn > .ico,
@@ -241,7 +241,7 @@
 
 /* Меры разбора, кнопки подготовки и голосов. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     .b640 .page[data-b640-section='interview'] .iv-stats {
       display: grid;
       grid-template-columns: minmax(0, 1fr);

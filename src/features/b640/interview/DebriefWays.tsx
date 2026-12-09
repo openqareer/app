@@ -1,6 +1,6 @@
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { DESKTOP_DOWNLOAD_PATH } from '../../site/DesktopDownload';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { Button, Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 
@@ -12,7 +12,7 @@ export function DebriefWays(props: {
   readonly onAnalyze?: () => void;
 }) {
   const inApp = isTauriEnvironment();
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const upload = buildNodePath('i04c', { responseId: props.responseId });
   const record = buildNodePath('i04b', { responseId: props.responseId });
   const toNotes = () => document.getElementById('db-note')?.focus();

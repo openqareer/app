@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { parseOfferLetter, type ParsedOfferLetter } from '../../../../shared/offerLetterParse';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from '../interview/useDealsLayout';
 import { Button, InfoTip, StatusLine } from '../kit';
 
 export interface OfferLetterPasteProps {
@@ -21,7 +21,7 @@ function Outcome({ outcome }: { readonly outcome: Outcome }) {
 
 /** «Вставить текст письма с оффером» (O6a): разбор на устройстве, текст никуда не уходит. */
 export function OfferLetterPaste({ onParsed }: OfferLetterPasteProps) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const [text, setText] = useState('');
   const [outcome, setOutcome] = useState<Outcome>(null);
   function parse() {

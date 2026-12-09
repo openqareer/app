@@ -10,7 +10,7 @@ import {
   type B640Match,
 } from '../routes';
 import { SECTION_ENTRIES } from '../sections';
-import { useDealsHead } from '../interview/useDealsLayout';
+import { useDealsHead, useDealsWide } from '../interview/useDealsLayout';
 import { FeatureGate } from './FeatureGate';
 import { hintSectionOf } from '../hints/hintRoots';
 import { SectionHint } from '../hints/SectionHint';
@@ -223,6 +223,8 @@ export function ShellFrame() {
   const bellCount = chrome.bellCount ?? counted.count;
   const active = navOfTrail(journey?.trail) ?? node?.nav ?? null;
   const contextHead = chrome.hasContextHead || CONTEXT_NODES.has(node?.code ?? '');
+  // 1440 (B844): над интервью и офферами вместо пути стоят вкладки раздела, как в макете.
+  const dealWide = useDealsWide() && DEAL_CODES.has(node?.code ?? '');
   const hasPanel = panel?.kind === 'consultant';
 
   return (
@@ -244,7 +246,9 @@ export function ShellFrame() {
       />
       <main className="main" id="career-main" tabIndex={-1}>
         {mode === 'large' ? <LargeTitle text={title} /> : null}
-        {tabs ? null : <Crumbs trail={trail} contextSlot={contextHead ? setCtxSlot : undefined} />}
+        {tabs || dealWide ? null : (
+          <Crumbs trail={trail} contextSlot={contextHead ? setCtxSlot : undefined} />
+        )}
         {tabs ? <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} /> : null}
         <ResumeImportBanner node={node?.code ?? null} />
         <Suspense fallback={<div className="page b640-loading" aria-busy="true" />}>

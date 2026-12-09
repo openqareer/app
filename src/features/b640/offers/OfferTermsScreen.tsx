@@ -63,7 +63,7 @@ function ContextHead({ card }: { readonly card: OfferCard }) {
 
 export function AcceptBlock({ card }: { readonly card: OfferCard }) {
   const { navigate } = useShell();
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   async function accept() {
     setState('busy');
@@ -204,10 +204,9 @@ function TermsForm({ card }: { readonly card: OfferCard | null }) {
 function StepTabs({ offerId }: { readonly offerId: string }) {
   const narrow = useNarrowScreen();
   const wide = useDealsWide();
-  if (wide) return null;
   return (
     <>
-      {narrow ? <MobileSectionTabs current="o06" /> : null}
+      {narrow || wide ? <MobileSectionTabs current="o06" /> : null}
       <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
         <div className="sec-tabs-in">
           <Link to={buildNodePath('o06a', { offerId })} aria-current="page">
@@ -221,7 +220,7 @@ function StepTabs({ offerId }: { readonly offerId: string }) {
 }
 
 function NoOffer() {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const back = (className: string) => (
     <Link className={className} to={buildNodePath('o06')}>
       К офферам
