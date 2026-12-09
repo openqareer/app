@@ -7,6 +7,11 @@
     .b640 .sec-tabs[aria-label='Разделы откликов'] {
       padding: var(--career-space-1) var(--career-space-4) 0;
     }
+    /* У раскрытого отклика и «Причины отказа» вкладки внутри страницы: поля уже даёт она. */
+    .b640 .page > .sec-tabs[aria-label='Разделы откликов'] {
+      margin: 0;
+      padding-inline: 0;
+    }
     .b640 .sec-tabs[aria-label='Разделы откликов'] .sec-tabs-in {
       gap: 0;
       padding: 2px;
