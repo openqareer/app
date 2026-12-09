@@ -157,6 +157,24 @@
       gap: var(--career-space-1);
       min-inline-size: 0;
     }
+    /* Список вариантов не раздвигает экран: порядок сжимается, валюта — 76 px. */
+    .b640 .vm-sort {
+      min-inline-size: 0;
+    }
+    .b640 .vm-sort label:first-child {
+      flex: 0 1 auto;
+    }
+    .b640 .vm-sort label:first-child select {
+      min-inline-size: 0;
+      flex: 0 1 176px;
+      inline-size: 176px;
+    }
+    .b640 .vm-sort label:last-child {
+      flex: none;
+    }
+    .b640 .vm-sort label:last-child select {
+      inline-size: 76px;
+    }
     .b640 .vm-sort select {
       min-block-size: var(--career-target-min);
       max-inline-size: 176px;
