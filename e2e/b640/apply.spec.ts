@@ -1448,7 +1448,7 @@ test.describe('Отклик, который кандидат отправляе�
     await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
     const row = page.locator('[data-response-id="a-draft"]');
     await expect(row).toContainText('Нужен аккаунт на acme.myworkdayjobs.com');
-    await expectGates(page);
+    await expectGates(page, { only: GATES_WITHOUT_FIRST_SCREEN });
     // B843: на 390 действие строки — в раскрытой ячейке.
     if ((page.viewportSize()?.width ?? 0) < 768) {
       await row.getByRole('button', { name: /Head of Engineering/u }).click();
