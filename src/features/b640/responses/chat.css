@@ -19,7 +19,7 @@
   .b640 .ch-day {
     align-self: center;
     color: var(--career-text-soft);
-    font-size: var(--career-text-sm);
+    font-size: var(--career-text-xs);
   }
   .b640 .ch-msg {
     align-self: flex-start;
@@ -55,6 +55,15 @@
   }
   .b640 .ch > .field {
     inline-size: 100%;
+  }
+  /* Макет: подпись 13, поле ответа 16 px и от 120 px высотой. */
+  .b640 .ch > .field label {
+    font-size: var(--career-text-xs);
+  }
+  .b640 .ch > .field textarea {
+    min-block-size: 120px;
+    font-size: var(--career-text-md);
+    line-height: 1.5;
   }
   .b640 .ch-send {
     justify-self: end;
