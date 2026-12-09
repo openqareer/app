@@ -109,16 +109,14 @@
 
 /* B795 (К1): карточка записи внутри ответа по макету v2 — 12 / поля 12, радиус 12, ссылка в профиль внутри карточки. */
 @layer b640.sections {
-  @media (min-width: 768px) {
-    .b640 .panel-col .msg .ref {
-      gap: var(--career-space-1);
-      padding: var(--career-space-3);
-      border-radius: var(--career-radius-ctl);
-      font-size: var(--career-text-sm);
-    }
-    .b640 .panel-col .msg .ref .btn {
-      justify-self: start;
-      margin-inline-start: calc(var(--career-space-3) * -1);
-    }
+  .b640 .panel-col .msg .ref {
+    gap: var(--career-space-1);
+    padding: var(--career-space-3);
+    border-radius: var(--career-radius-ctl);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .panel-col .msg .ref .btn {
+    justify-self: start;
+    margin-inline-start: calc(var(--career-space-3) * -1);
   }
 }

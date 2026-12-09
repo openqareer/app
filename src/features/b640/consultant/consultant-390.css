@@ -20,8 +20,12 @@
       overflow: hidden;
       clip-path: inset(50%);
     }
+    /* Макет: ручка листа 40 × 4, на 1 px ниже. */
     .b640 .panel-col > .grab {
       flex: none;
+      inline-size: 40px;
+      block-size: 4px;
+      margin-block-start: calc(var(--career-space-2) + 1px);
     }
     .b640 .panel-col .ph2 .ph-back {
       justify-content: flex-start;
@@ -277,15 +281,18 @@
       min-block-size: 0;
       padding: 0;
       border: 0;
-      color: var(--career-text-dim);
+      color: var(--career-accent);
+      inline-size: var(--career-space-6);
+      block-size: 16px;
+      justify-content: flex-end;
     }
     .b640 .panel-col .hist2 .hist-open-l {
       display: none;
     }
     .b640 .panel-col .hist2 .hist-open .ico {
       display: block;
-      inline-size: var(--career-icon-sm);
-      block-size: var(--career-icon-sm);
+      inline-size: 16px;
+      block-size: 16px;
     }
     .b640 .panel-col[data-b640-panel='history'] .vl-foot .btn {
       inline-size: 100%;
