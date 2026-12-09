@@ -129,3 +129,21 @@
     }
   }
 }
+
+/* B795 (К6): правка резюме на 1440 по макету v2 — «Было» и «Станет» с радиусом 12, кнопки с полями 20, «Отклонить» с полями 12. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .panel-col .ec-resume .ec-diff > div {
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .panel-col .chat .ec-resume .msg-acts.ec-acts {
+      flex-wrap: wrap;
+    }
+    .b640 .panel-col .chat .ec-resume .msg-acts.ec-acts > .btn.btn {
+      padding-inline: var(--career-space-5);
+    }
+    .b640 .panel-col .chat .ec-resume .msg-acts.ec-acts > .btn.btn[aria-label='Отклонить'] {
+      padding-inline: var(--career-space-3);
+    }
+  }
+}

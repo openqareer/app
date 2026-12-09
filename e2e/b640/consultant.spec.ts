@@ -82,6 +82,54 @@ interface ConsultantMocks {
   readonly pendingReads?: number;
   /** B746: первый ход с объектом экрана получает «Объект не найден». */
   readonly subjectMissing?: boolean;
+  /** B795: под ответом правка резюме «Было → Станет» (макет g30 pravka-rezyume), общая для сверки. */
+  readonly resumeEdit?: boolean;
+}
+
+const RESUME_BEFORE = 'Руководила группой бэкенда.';
+const RESUME_AFTER = 'Руководила группой бэкенда из 18 человек, запустила платёжную платформу.';
+
+/** Правка резюме без реальных запросов: черновик, новая формулировка первой строки и пустые варианты. */
+async function mockResumeEdit(page: Page) {
+  await page.route('**/api/v1/candidate/resume', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          draft: {
+            experience: [{ id: 'e1', employer: 'Сфера Платежи', bulletMemoryIds: ['old-1'] }],
+            declinedFactIds: [],
+            factRewrites: [],
+          },
+        },
+      },
+    }),
+  );
+  await page.route('**/api/v1/candidate/experience-fact-rewrite/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/reword')) {
+      return route.fulfill({
+        json: {
+          data: {
+            before: RESUME_BEFORE,
+            proposal: {
+              id: 'p1',
+              places: [
+                {
+                  experienceId: 'e1',
+                  bullets: [
+                    { text: RESUME_AFTER, sourceFactIds: ['fact-1'], replacesMemoryId: 'old-1' },
+                  ],
+                },
+              ],
+              leftOutFactIds: [],
+              sourceFactIds: ['fact-1'],
+            },
+          },
+        },
+      });
+    }
+    return route.fulfill({ json: { data: { variants: [], remaining: 3 } } });
+  });
 }
 
 async function openConsultant(page: Page, path: string, mocks: ConsultantMocks = {}) {
@@ -123,6 +171,7 @@ async function openPanelOver(page: Page, mobile: boolean) {
 
 async function mockConsultant(page: Page, mocks: ConsultantMocks = {}) {
   await mockSignedInCabinet(page, { cabinetB640: true });
+  if (mocks.resumeEdit) await mockResumeEdit(page);
   const memory = [...(mocks.memory ?? [FACT])];
   const sent: { key: string | undefined; content: string; subject?: unknown }[] = [];
   // Раздел под панелью живой: «Сегодня» и число у колокольчика.
@@ -642,5 +691,15 @@ test.describe('B660: «Консультант» нового кабинета', 
         await page.screenshot({ path: `.s13-shots/k01-vacancies-${width}-${theme}.png` });
       }
     }
+  });
+
+  test('B795: правка резюме «Было → Станет» под ответом, кнопки в ряд', async ({ page }) => {
+    await openConsultant(page, '/app/consultant', {
+      resumeEdit: true,
+      replies: [{ messageId: 'a1', actions: [], memoryIds: [], resumeRewordPlace: 'e1' }],
+    });
+    const card = page.locator('.b640 aside.panel-col .chat .ec').first();
+    await expect(card.locator('.ec-diff .was dd')).toHaveText(RESUME_BEFORE);
+    await expect(card.locator('.ec-diff .now dd')).toHaveText(RESUME_AFTER);
   });
 });
