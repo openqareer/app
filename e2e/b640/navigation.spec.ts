@@ -124,7 +124,7 @@ test.describe('B798: список → объект → назад', () => {
     if (phone) {
       await page
         .locator('[data-b640-node="v04"]')
-        .getByRole('link', { name: 'Откликнуться' })
+        .getByRole('link', { name: 'Откликнуться', exact: true })
         .click();
     }
     await expect(page.locator('[data-b640-node="o02"]').first()).toBeVisible();
