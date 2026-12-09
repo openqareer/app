@@ -108,7 +108,6 @@ const screen = (page: Page) => page.locator('[data-b640-node="p10"]');
 const rows = (page: Page) => screen(page).locator('.hx-w-ed');
 
 test.describe('C3, B842: «История» на 390 и от 1100 px (g08h)', () => {
-
   test('правки и дела одной лентой, отбор «Что показать»', async ({ page }) => {
     await openHistory(page);
     // На 390 счётчика нет (макет profile-history).

@@ -100,7 +100,10 @@ test.describe('B649: оболочка нового кабинета', () => {
     expect([sizes.nav.x, sizes.nav.w, sizes.nav.h]).toEqual([12, 366, 58]);
     expect(sizes.navRadius).toBe('29px');
     expect(sizes.height - (sizes.nav.y + sizes.nav.h)).toBeGreaterThanOrEqual(20);
-    await expect(page.locator('.b640 .mob-back')).toHaveAttribute('aria-label', 'Назад к профилю');
+    await expect(page.locator('.b640 .mob-back')).toHaveAttribute(
+      'aria-label',
+      'Назад к «Сегодня»',
+    );
 
     const columns = await page
       .locator('.b640 .bottomnav > *')
