@@ -191,6 +191,8 @@ const probe = (): Probe => {
     if (cs.length < 2) continue;
     // B813 v2 w1/w2: главная 52 px и тихие 44 px по центру ряда — так утверждено в макете.
     if (p.matches('.td-form-acts')) continue;
+    // Макет g30 «Правит резюме»: «Применить» и «Другой вариант» в первом ряду, «Отклонить» — во втором, на обеих ширинах.
+    if (p.matches('.ec-resume .ec-acts')) continue;
     // Макет profile-web на 390: три действия не входят в строку и переносятся — так утверждено.
     if (innerWidth < 768 && p.matches('.fp-wide .fp-acts, .fp-wide .fp-w-acts')) continue;
     const tops = cs.map((c) => c.getBoundingClientRect().top);
@@ -207,8 +209,15 @@ const probe = (): Probe => {
   const prim = [...(modal ?? document).querySelectorAll('.btn.is-primary')].filter(
     (e) => shown(e) && !e.closest('dialog:not([open])'),
   );
-  if (prim.length > 1)
-    out.b.push(`на экране ${prim.length} primary: ${prim.map(label).join(' | ')}`);
+  // Панель консультанта и страница — разные области (макет B813 v2): у каждой своя одна главная.
+  const areas = new Map<Element | null, Element[]>();
+  for (const e of prim) {
+    const area = modal ? null : e.closest('aside.panel-col');
+    areas.set(area, [...(areas.get(area) ?? []), e]);
+  }
+  for (const group of areas.values())
+    if (group.length > 1)
+      out.b.push(`на экране ${group.length} primary: ${group.map(label).join(' | ')}`);
   return { ...out, prims: prim.length };
 };
 

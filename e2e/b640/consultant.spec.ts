@@ -701,5 +701,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     const card = page.locator('.b640 aside.panel-col .chat .ec').first();
     await expect(card.locator('.ec-diff .was dd')).toHaveText(RESUME_BEFORE);
     await expect(card.locator('.ec-diff .now dd')).toHaveText(RESUME_AFTER);
+    // «Открыть отклик» на странице и «Применить» в панели — по одной главной в своей области.
+    await expectGates(page);
   });
 });

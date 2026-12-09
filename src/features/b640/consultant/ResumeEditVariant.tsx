@@ -2,7 +2,6 @@ import type { VariantWish } from '../../../../shared/textVariants';
 import type { VariantControlsState } from '../apply/VariantControls';
 import { Icon } from '../kit/Icon';
 import { StatusLine } from '../kit/ResultLine';
-import { useIsMobile } from '../kit/useMediaQuery';
 
 /** Макет k06: «Другой вариант» без окна «Что поменять» — новый вариант готовится сразу. */
 const PLAIN_WISH: VariantWish = { chips: [], text: '' };
@@ -12,11 +11,11 @@ interface ButtonProps {
   readonly disabled: boolean;
 }
 
-/** K6: «Другой вариант» в ряду действий; вариантов не осталось — кнопки нет, листание остаётся. */
+/** K6: «Переписать с ИИ» в ряду действий; вариантов не осталось — кнопки нет, листание остаётся. */
 export function ResumeEditVariantButton({ variants, disabled }: ButtonProps) {
-  const mobile = useIsMobile();
   if (variants.remaining <= 0) return null;
-  const label = mobile ? 'Переписать с ИИ' : 'Другой вариант';
+  // Макет g30 «Правит резюме»: на 1440 и 390 одна подпись.
+  const label = 'Переписать с ИИ';
   return (
     <button
       className="btn is-sm is-line ec-ib"

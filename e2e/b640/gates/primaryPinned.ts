@@ -27,7 +27,7 @@ const probeSource = (root: string): string => `((ROOT) => { ${SHOWN_JS}
   const prims = [...document.querySelectorAll('.is-primary')]
     .filter((e) => !e.closest('nav, .rail, .bottomnav, .bottom-nav, .topbar') && shown(e) && !e.closest(ROWS));
   const allPrim = [...document.querySelectorAll('.is-primary')].filter((e) => !e.closest('nav, .rail, .bottomnav, .bottom-nav, .topbar') && shown(e));
-  const scopeOf = (e) => inModal(e) || document.body;
+  const scopeOf = (e) => inModal(e) || e.closest('aside.panel-col') || document.body;
   const dup = [...new Set(allPrim.map(scopeOf))].map((sc) => allPrim.filter((e) => scopeOf(e) === sc)).filter((g) => g.length > 1);
   const dups = dup.map((g) => ({ t: g.map((e) => '«' + e.innerText.trim().slice(0, 20) + '»').join(' + '), ok: false, modal: false, par: 'дубль primary', dupe: true }));
   return dups.concat(prims.map((e) => {
