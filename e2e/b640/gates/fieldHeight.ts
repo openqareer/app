@@ -30,7 +30,7 @@ const PROBE = `(() => { ${SHOWN_JS}
   const out = [];
   let rows = 0;
   for (const [host, list] of groups) {
-    // Макет v2: сегмент 48 = 40 + 2×4, в строке с полями сверяем 44, верх ±2 (центровка в строке).
+    // Макет v2: сегмент 48 = 40 + 2×4, в строке с полями сверяем 44, верх ±4 (48 против 44: центр или низ строки).
     const rs = list.map((e) => { const r = e.getBoundingClientRect(); const seg = e.matches('.seg-ctl') && Math.abs(r.height - 48) < 1.01; return { e, b: seg ? { top: r.top, bottom: r.bottom - 4, height: r.height - 4 } : r, seg }; });
     const used = new Set();
     for (const a of rs) {
@@ -39,7 +39,7 @@ const PROBE = `(() => { ${SHOWN_JS}
       row.forEach((x) => used.add(x));
       if (row.length < 2) continue;
       rows++;
-      const hs = row.map((x) => x.b.height), ts = row.map((x) => x.b.top), tol = row.some((x) => x.seg) ? 2.01 : 1.01;
+      const hs = row.map((x) => x.b.height), ts = row.map((x) => x.b.top), tol = row.some((x) => x.seg) ? 4.01 : 1.01;
       const dh = Math.max(...hs) - Math.min(...hs), dt = Math.max(...ts) - Math.min(...ts);
       if (dh > 1.01 || dt > tol) out.push({ host: (host.className || host.tagName).toString().split(' ')[0], d: row.map((x) => (x.e.name || x.e.id || x.e.className || x.e.tagName).toString().split(' ')[0] + ' h' + Math.round(x.b.height * 10) / 10 + ' y' + Math.round(x.b.top)).join(' | ') });
     }
