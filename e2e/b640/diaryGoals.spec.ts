@@ -71,6 +71,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect(list).toHaveCSS('padding-top', phone ? '12px' : '16px');
     await expect(list.locator('.lead-title')).toHaveText('Отстаёт «Закрыть 2 вакансии в команду»');
     await expect(list.locator('.dn-goal')).toHaveCount(2);
+    await list.getByText('Архив · 1').click();
     await expect(list.getByText('Перевести сборку на общий конвейер')).toBeVisible();
     await expectGates(page);
 
@@ -144,6 +145,23 @@ test.describe('B662: «Дневник» — цели и показатели', (
     const sub = await page.locator('.gt-sub').boundingBox();
     const btn = await measure.boundingBox();
     expect(Math.round(btn?.y ?? 0)).toBeGreaterThan(Math.round((sub?.y ?? 0) + 60));
+  });
+
+  test('1440: «Цели» — шапка 166, чипы на 25, первая цель на 77 ниже, «Архив» внутри карточки (макет g28)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openGoals(page, '/app/diary/goals', 'd02');
+    const top = await page.locator('.gl-top').boundingBox();
+    const chips = await page.locator('.gl-body > .dn-seg').boundingBox();
+    const first = await page.locator('.dn-goal').first().boundingBox();
+    expect(Math.round(top?.height ?? 0)).toBe(166);
+    expect(Math.round((chips?.y ?? 0) - (top?.y ?? 0) - (top?.height ?? 0))).toBe(49);
+    expect(Math.round((first?.y ?? 0) - (chips?.y ?? 0) - (chips?.height ?? 0))).toBe(8);
+    const arch = page.locator('.gl-body .gl-arch');
+    await expect(arch).toBeVisible();
+    await arch.locator('summary').click();
+    await expect(arch.locator('.gl-arch-i a').first()).toBeVisible();
   });
 
   test('d02b: ошибки на месте, затем новая цель открывается карточкой', async ({ page }) => {

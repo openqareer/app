@@ -185,23 +185,26 @@ function GoalExamples({
   );
 }
 
+/** «Архив · N»: свёрнутая рамка внутри карточки целей (макет v2); у каждой — причина в ⓘ. */
 function Archive({ cards }: { readonly cards: readonly CareerDiaryGoalCard[] }) {
   if (cards.length === 0) return null;
   return (
-    <section className="mod" aria-labelledby="kp-arch">
-      <div className="eyebrow">
+    <details className="gl-arch">
+      <summary>
         <Icon name="minus" />
         {`Архив · ${cards.length}`}
-      </div>
-      {cards.map((card, index) => (
-        <h3 className="mod-title" id={index === 0 ? 'kp-arch' : undefined} key={card.id}>
-          <Link to={buildNodePath('d02a', { goalId: card.id })}>{card.title}</Link>
-          {card.details.archive ? (
-            <InfoTip label="Почему в архиве" text={archiveNote(card.details.archive, today())} />
-          ) : null}
-        </h3>
-      ))}
-    </section>
+      </summary>
+      <ul className="gl-arch-l" id="kp-arch">
+        {cards.map((card) => (
+          <li className="gl-arch-i" key={card.id}>
+            <Link to={buildNodePath('d02a', { goalId: card.id })}>{card.title}</Link>
+            {card.details.archive ? (
+              <InfoTip label="Почему в архиве" text={archiveNote(card.details.archive, today())} />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -274,6 +277,7 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
           <p className="vl-empty">На этот срок целей нет.</p>
         )}
         <AddActions className="gl-add-m" />
+        <Archive cards={data.archived} />
       </div>
     </section>
   );
@@ -302,7 +306,6 @@ export function GoalsScreen({ node }: { readonly node: B640Node }) {
           <>
             <GoalsHeadActions />
             <GoalsLead data={loaded.data} />
-            <Archive cards={loaded.data.archived} />
           </>
         ) : null}
       </div>
