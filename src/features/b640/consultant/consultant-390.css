@@ -55,6 +55,11 @@
       line-height: 1.5;
     }
 
+    /* Карточка записи в ленте: отступ между репликами даёт сама лента. */
+    .b640 .panel-col .chat .fc {
+      margin: 0;
+    }
+
     /* Запись на решение: 44 px, «Верно» залита. */
     .b640 .panel-col .fc {
       display: grid;
@@ -235,8 +240,10 @@
     .b640 .panel-col[data-b640-panel='history'] .vl-empty {
       display: grid;
       justify-items: start;
-      gap: var(--career-space-3);
-      padding: 0;
+      gap: var(--career-space-4);
+      padding-block: var(--career-space-6);
+      padding-inline: 0;
+      border: 0;
       text-align: start;
     }
     .b640 .panel-col[data-b640-panel='history'] .vl-empty-t {

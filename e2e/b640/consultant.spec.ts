@@ -421,7 +421,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     const panel = page.locator('.b640 aside.panel-col');
     const reply = panel.locator('.msg.bot').first();
     await expect(reply.locator('.ref b')).toHaveText(record.statement);
-    await expect(reply.locator('.ref .from')).toContainText('из hh.ru');
+    await expect(reply.locator('.ref .from')).toHaveCount(0);
     await expect(reply.getByRole('link', { name: 'Открыть в профиле' })).toHaveAttribute(
       'href',
       '/app/profile',
