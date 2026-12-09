@@ -213,7 +213,7 @@ describe('B743: d02a «Задачи»', () => {
       const last = rows.at(-1)!;
       expect(last.className).toBe('gt-row gt-sugg');
       expect(last.querySelector('.gt-sugg-t')?.textContent).toBe(SUGGESTION.text);
-      expect(last.querySelector('button.btn.is-sm')?.textContent).toBe('Добавить');
+      expect(last.querySelector('button.btn.is-quiet')?.textContent).toBe('Добавить');
       expect(last.querySelector('button.row-act')?.textContent).toBe('Пропустить');
       expect(suggestionApi.getTaskSuggestion).toHaveBeenCalledWith('g1');
     });
