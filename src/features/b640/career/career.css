@@ -781,7 +781,4 @@
   .b640 .cr-more .btn {
     margin-inline-start: calc(var(--career-space-3) * -1);
   }
-  .b640 .cr-d-money {
-    margin-block-start: 0;
-  }
 }
