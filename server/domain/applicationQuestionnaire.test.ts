@@ -184,6 +184,7 @@ describe('B788: вопрос о зарплате без данных', () => {
       formUrl: null,
       questions: [{ id: 's', text: 'Ожидаемая зарплата', required: true, kind: 'text' }],
       answers: [],
+      profile: null,
       readAt: null,
       submittedAt: null,
     });
