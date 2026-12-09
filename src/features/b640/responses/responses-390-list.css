@@ -44,17 +44,17 @@
     }
 
     /* g20w: стадии строкой, под ними кнопка «Сортировка». */
-    .b640 .ot-wrap > .list-head.ot-head {
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .list-head.ot-head {
       flex-wrap: wrap;
       row-gap: var(--career-space-2);
     }
-    .b640 .ot-wrap > .ot-head > .chips {
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head > .chips {
       flex-basis: 100%;
     }
-    .b640 .ot-wrap > .ot-head .ot-sortm {
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head .ot-sortm {
       margin-inline-start: 0;
     }
-    .b640 .ot-wrap > .ot-head .ot-sortbtn {
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head .ot-sortbtn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -69,8 +69,18 @@
       font-size: var(--career-text-sm);
       font-weight: 600;
     }
-    .b640 .ot-wrap > .ot-head .ot-sort-menu {
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head .ot-sort-menu {
       inset-inline: 0 auto;
+    }
+
+    /* С раскрытым откликом сортировка остаётся значком в ряду стадий: главная кнопка отклика
+       не уезжает за первый экран. */
+    .b640 .ot-open .ot-wrap > .ot-head .ot-sortbtn-t {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
 
     /* g20, первые дни: значок сортировки справа от «N откликов». */
