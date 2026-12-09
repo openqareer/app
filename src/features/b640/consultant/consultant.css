@@ -141,6 +141,25 @@
       border: 0;
       font-size: var(--career-text-sm);
       color: var(--career-accent);
+      gap: var(--career-space-1);
+    }
+    .b640 .panel-col .hist-open .ico {
+      display: block;
+      inline-size: 16px;
+      block-size: 16px;
+    }
+    /* Карточка «Записать в профиль»: поля 16, кнопки 44 с полями 20 и просветом 8, фон как у карточек панели. */
+    .b640 .panel-col .chat .ec {
+      padding: var(--career-space-4);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .panel-col .chat .ec .msg-acts.act-row {
+      padding-block: 0;
+      margin-block-start: 0;
+      gap: var(--career-space-2);
+    }
+    .b640 .panel-col .chat .ec .msg-acts.act-row > .btn.btn {
+      padding-inline: var(--career-space-5);
     }
   }
 }
