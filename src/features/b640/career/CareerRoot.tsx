@@ -1,13 +1,12 @@
 import type { B640Node } from '../routes';
 import { SECTION_CACHE_KEYS } from '../../shell/sectionCache';
-import { BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { loadStatusId } from './careerApi';
 import { CompareView } from './CompareView';
 import { pageAttrs } from './careerPaths';
 import { GrowthScreen } from './GrowthScreen';
 import { ProfessionScreen } from './ProfessionScreen';
-import { RoleStripPlace, RolesLoad, RolesView } from './RolesScreen';
+import { RoleStripPlace, RolesLoad, RolesView, RolesWaiting } from './RolesScreen';
 
 /**
  * Корень «Карьеры» по статусу кандидата (B665): «Ищу, кем работать» — сравнение ролей (s10),
@@ -20,7 +19,7 @@ export function CareerRoot({ node }: { readonly node: B640Node }) {
       <div className="page cr-page" {...pageAttrs(node)}>
         {/* B792: каркас s09 — экран большинства статусов, иначе страница прыгнула бы. */}
         <RoleStripPlace />
-        <BlockSkeleton label="Подбираем роли" rows={3} />
+        <RolesWaiting />
       </div>
     );
   }

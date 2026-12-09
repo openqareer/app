@@ -5,6 +5,7 @@ import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { ProfessionMobile } from './ProfessionMobile';
+import { ProfessionResponses } from './ProfessionResponses';
 import { useNarrowScreen } from './useNarrowScreen';
 import { ProfessionMoney } from './ProfessionMoney';
 import { loadProfession, type ProfessionData, type ProfessionPath } from './professionPathApi';
@@ -118,64 +119,80 @@ function PathLead({ path, data }: { readonly path: Ready; readonly data: Profess
   );
 }
 
-function Responses({ path }: { readonly path: Ready }) {
-  const texts = professionTexts(path.target, path.forms);
+function EmptyLead(props: {
+  readonly title: string;
+  readonly line?: string;
+  /** Пояснение, которого на 390 нет (макет «меньше текста»). */
+  readonly cut?: boolean;
+  readonly to: string;
+  readonly action: string;
+  /** Тихое «Сменить профессию» рядом с главным действием. */
+  readonly canChange?: boolean;
+}) {
   return (
-    <section className="card cr-card" aria-labelledby="resp-title">
-      <div className="cr-sec-h">
-        <h2 id="resp-title" className="s11-resp-t">
-          {texts.responses}
-        </h2>
-      </div>
-      <p className="cr-sum s11-resp-n">
-        Отправлено <span className="num">{path.responses.sent}</span>, приглашений{' '}
-        <span className="num">{path.responses.invited}</span>
-      </p>
+    <section className="card cr-card cr-next" aria-labelledby="path-title">
+      <h2 className="cr-h-xl" id="path-title">
+        {props.title}
+      </h2>
+      {props.line ? <p className={props.cut ? 'cr-sum cr-cut' : 'cr-sum'}>{props.line}</p> : null}
       <div className="cr-form-act">
-        <Link className="btn is-quiet" to={buildNodePath('o01')}>
-          Открыть отклики
+        <Link className="btn is-primary is-lg" to={props.to}>
+          {props.action}
         </Link>
+        {props.canChange ? (
+          <Link className="btn is-quiet" to={choosePath}>
+            Сменить профессию
+          </Link>
+        ) : null}
       </div>
     </section>
   );
 }
 
-function EmptyLead({ title, line }: { readonly title: string; readonly line?: string }) {
+/** Макет career#sostoyaniya: вакансий нет совсем — переназвать роль, есть мало — взять похожую. */
+function TooFew({ sampleSize }: { readonly sampleSize: number }) {
+  if (sampleSize === 0)
+    return (
+      <EmptyLead
+        title="По этой роли мало данных"
+        line="Назовите роль иначе, например «продакт-менеджер», а не «продакт»."
+        to={choosePath}
+        action="Сменить профессию"
+      />
+    );
   return (
-    <section className="card cr-card cr-next" aria-labelledby="path-title">
-      <h2 className="cr-h-xl" id="path-title">
-        {title}
-      </h2>
-      {line ? <p className="cr-sum">{line}</p> : null}
-      <div className="cr-form-act">
-        <Link className="btn is-primary is-lg" to={choosePath}>
-          {line ? 'Сменить профессию' : 'Выбрать профессию'}
-        </Link>
-      </div>
-    </section>
+    <EmptyLead
+      title="Мало вакансий для разбора"
+      line="Вакансий пока мало, чтобы назвать требования. Посмотрите похожую роль."
+      cut
+      to={buildNodePath('s10')}
+      action="Выбрать похожую роль"
+      canChange
+    />
   );
 }
 
 function PathBody({ data, retry }: { readonly data: ProfessionData; readonly retry: () => void }) {
   const narrow = useNarrowScreen();
   const { path } = data;
-  if (path.state === 'no_target') return <EmptyLead title="Какую профессию вы осваиваете?" />;
-  if (path.state === 'source_unavailable')
-    return <BlockError text="Не удалось прочитать вакансии профессии." onRetry={retry} />;
-  if (path.state === 'too_few')
+  if (path.state === 'no_target')
     return (
       <EmptyLead
-        title={professionTexts(path.target, path.forms).path}
-        line={`По профессии мало вакансий для разбора: ${path.sampleSize} из ${path.threshold}.`}
+        title="Какую профессию вы осваиваете?"
+        to={choosePath}
+        action="Выбрать профессию"
       />
     );
+  if (path.state === 'source_unavailable')
+    return <BlockError text="Вакансии профессии не прочитались." onRetry={retry} />;
+  if (path.state === 'too_few') return <TooFew sampleSize={path.sampleSize} />;
+  if (narrow) return <ProfessionMobile path={path} data={data} />;
   return (
     <>
-      {narrow ? <ProfessionMobile path={path} data={data} /> : null}
       <PathLead path={path} data={data} />
       <div className="cr-two cr-top">
         <ProfessionMoney wage={path.wage} current={data.currentIncome} answer={path.lowerIncome} />
-        <Responses path={path} />
+        <ProfessionResponses {...path.responses} />
       </div>
     </>
   );

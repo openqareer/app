@@ -9,6 +9,9 @@ const node = (page: Page, code: string) =>
 
 const PLACE = { company: 'Вектор Банк', title: 'Руководитель разработки' };
 const NO_GOAL = { state: 'no_goal', ...PLACE };
+/** День внутри «за год»: фиксированная дата со временем выпала бы из списка. */
+const RECENT = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+
 const READY = {
   state: 'ready',
   ...PLACE,
@@ -32,14 +35,14 @@ const READY = {
     {
       id: 'e1',
       text: 'Выпуск релиза: с 14 до 5 дней',
-      date: '2026-01-03',
+      date: RECENT,
       weekStart: '2025-12-29',
       source: 'Дневник, 3 января',
     },
     {
       id: 'e2',
       text: 'Наняли 2 разработчиков в срок',
-      date: '2026-02-20',
+      date: RECENT,
       weekStart: '2026-02-16',
       source: 'Дневник, 20 февраля',
     },
@@ -63,22 +66,22 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
       screen.getByRole('heading', { name: 'Повышение в компании «Вектор Банк»' }),
     ).toBeVisible();
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(screen).toHaveCSS('padding-top', phone ? '12px' : '32px');
+    await expect(screen).toHaveCSS('padding-top', phone ? '8px' : '32px');
     const steps = screen.locator('.steps > li');
     await expect(steps).toHaveCount(3);
-    await expect(steps.nth(0).locator('.tag')).toHaveText('есть');
+    await expect(steps.nth(0).locator('.tag')).toHaveText('сделано');
     await expect(steps.nth(1).locator('.tag')).toHaveText('в работе');
-    await expect(steps.nth(2).locator('.tag')).toHaveText('дальше');
-    await expect(
-      screen.getByRole('heading', { name: 'Аргументы к разговору о повышении' }),
-    ).toBeVisible();
+    await expect(steps.nth(2).locator('.tag')).toHaveText('не начато');
+    await expect(screen.getByRole('heading', { name: 'Ваши результаты за год' })).toBeVisible();
     await expect(screen.getByRole('link', { name: 'Открыть запись' }).first()).toHaveAttribute(
       'href',
       '/app/diary/week?week=2025-12-29',
     );
     await expect(screen.getByText('600–750 тыс. ₽')).toBeVisible();
     await expect(
-      screen.getByRole('button', { name: 'Подготовить разговор о повышении' }),
+      screen.getByRole('button', {
+        name: phone ? 'Подготовить разговор' : 'Подготовить разговор о повышении',
+      }),
     ).toBeVisible();
     await expectGates(page);
   });
@@ -113,7 +116,10 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
     // v2: прежний адрес открывает ту же страницу «Карьера» и заменяется на /app/career.
     await expect(page).toHaveURL(/\/app\/career$/u);
     const actions = node(page, 's12').locator('.cr-next .cr-form-act');
-    await expect(actions.locator('.btn')).toHaveText(['Подготовить разговор о повышении']);
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    await expect(actions.locator('.btn')).toHaveText(
+      phone ? ['Открыть план', 'Подготовить разговор'] : ['Подготовить разговор о повышении'],
+    );
     await expect(node(page, 's12').getByRole('button', { name: 'Сменить цель' })).toHaveCount(0);
   });
 

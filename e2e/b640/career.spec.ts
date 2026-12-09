@@ -162,7 +162,13 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await openCareer(page, '/app/career/roles', {
       searchRoles: ['Технический продакт-менеджер', 'Директор по разработке'],
     });
-    const link = node(page, 's10').getByRole('link', { name: 'Проверить вторую роль' });
+    if (!desk(page)) {
+      // На 390 ссылка лежит в раскрытой карточке роли.
+      const toggles = node(page, 's10').getByRole('button', { name: /^Раскрыть:/u });
+      await expect(toggles.first()).toBeVisible();
+      for (const toggle of await toggles.all()) await toggle.click();
+    }
+    const link = node(page, 's10').getByRole('link', { name: 'Проверить вторую роль' }).first();
     await expect(link).toHaveAttribute('href', '/app/career/skills');
   });
 
@@ -193,7 +199,9 @@ test.describe('B653: «Карьера» — роли и условия поис�
   test('S10: «Искать в роли» сохраняет отмеченную роль', async ({ page }) => {
     const calls = await openCareer(page, '/app/career/roles', { searchRoles: [] });
     await node(page, 's10')
-      .getByRole('button', { name: 'Искать в роли Руководитель разработки' })
+      .getByRole('button', {
+        name: desk(page) ? 'Искать в роли Руководитель разработки' : 'Смотреть вакансии',
+      })
       .click();
     await expect(page).toHaveURL(/\/app\/vacancies$/u);
     expect(calls.campaigns).toEqual([

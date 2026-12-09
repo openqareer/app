@@ -18,7 +18,7 @@ afterEach(() => view?.unmount());
 
 describe('B839: прежние адреса «Карьеры»', () => {
   it.each(['s11', 's12'])('%s рисует ту же страницу, что /app/career (узел s09)', (code) => {
-    view = mount(<Section node={nodeByCode(code)!} />);
+    view = mount(<Section node={nodeByCode(code)!} params={{}} />);
 
     const page = view.container.querySelector('.cr-page');
     expect(page?.getAttribute('data-b640-node')).toBe('s09');

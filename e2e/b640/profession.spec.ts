@@ -47,7 +47,7 @@ test.describe('B669: «Карьера» при «Меняю профессию»
     await expect(screen.getByRole('heading', { name: 'Путь в продакт-менеджеры' })).toBeVisible();
     await expect(screen.getByText('Что уже есть для продакта')).toBeVisible();
     await expect(screen.getByText('Проверка навыков продакта')).toBeVisible();
-    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики продактом');
+    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики в новой роли');
     await expect(
       screen.getByText('Через промежуточную роль: Руководитель разработки'),
     ).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('B669: «Карьера» при «Меняю профессию»
       `/app/career/skills?role=${encodeURIComponent('Продакт-менеджер')}`,
     );
     await expect(screen.getByText(/Вакансии в промежуточной роли · 64/u)).toBeVisible();
-    await expect(screen.locator('.s11-resp-n')).toHaveText('Отправлено 3, приглашений 0');
+    await expect(screen.locator('.s11-resp-n')).toHaveText('Отправлено 3, приглашений пока нет');
     await expect(screen.locator('.s11-metric')).toHaveText('350–420 тыс. ₽');
     await expect(
       screen.getByText('Это на 5–20 % меньше, чем сейчас: 440 тыс. ₽ на руки'),
@@ -127,7 +127,7 @@ test.describe('B669: «Карьера» при «Меняю профессию»
     await expect(screen.getByRole('heading', { name: 'Путь в профессию «Сомелье»' })).toBeVisible();
     await expect(screen.getByText('Что уже есть для новой профессии')).toBeVisible();
     await expect(screen.getByText('Проверка навыков профессии')).toBeVisible();
-    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики в новой профессии');
+    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики в новой роли');
   });
 
   test('профессия не выбрана — ведёт к выбору статуса', async ({ page }) => {

@@ -6,6 +6,8 @@ import './career.css';
 import './career-390.css';
 import './career-home-390.css';
 import './conditions-390.css';
+import './career-states-390.css';
+import './skill-390.css';
 import { CareerRoot } from './CareerRoot';
 import { loadCampaign, loadRoles, loadStatusId } from './careerApi';
 import { isConditionsView } from './careerPaths';

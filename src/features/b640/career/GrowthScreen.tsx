@@ -6,7 +6,9 @@ import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { loadGrowth, type GrowthData } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
-import { goalChosenTip, goalCopy, stepTag, wageTip } from './growthModel';
+import { GrowthLeadMobile } from './GrowthLeadMobile';
+import { dayMonth, goalChosenTip, goalCopy, lastYear, stepTag, wageTip } from './growthModel';
+import { useNarrowScreen } from './useNarrowScreen';
 import { formatFork } from './professionPathModel';
 
 type Ready = Extract<GrowthData, { state: 'ready' }>;
@@ -124,21 +126,21 @@ function WageLine({ data }: { readonly data: Ready }) {
 }
 
 function Arguments({ data }: { readonly data: Ready }) {
-  const copy = goalCopy(data.goal.kind, data.company);
+  const results = lastYear(data.arguments);
   return (
     <section className="card cr-card" aria-labelledby="arg-title">
       <div className="cr-sec-h">
-        <h2 id="arg-title">{copy.side}</h2>
+        <h2 id="arg-title">Ваши результаты за год</h2>
       </div>
-      {data.arguments.length === 0 ? (
+      {results.length === 0 ? (
         <p className="cr-sum">В дневнике пока нет записанных результатов.</p>
       ) : (
         <ul className="cr-lines">
-          {data.arguments.map((item) => (
+          {results.map((item) => (
             <li className="cr-row-line" key={item.id}>
               <div className="cr-grow">
                 <b>{item.text}</b>
-                <span className="cr-s">{item.source}</span>
+                <span className="cr-s">{dayMonth(item.date)}</span>
               </div>
               <Link className="btn is-quiet" to={entryPath(item.weekStart)}>
                 Открыть запись
@@ -173,6 +175,7 @@ function NoWorkplace() {
 }
 
 function GrowthBody({ data, reload }: { readonly data: GrowthData; readonly reload: () => void }) {
+  const narrow = useNarrowScreen();
   if (data.state === 'no_workplace') return <NoWorkplace />;
   if (data.state === 'no_goal')
     return (
@@ -183,7 +186,11 @@ function GrowthBody({ data, reload }: { readonly data: GrowthData; readonly relo
     );
   return (
     <>
-      <GrowLead data={data} />
+      {narrow ? (
+        <GrowthLeadMobile data={data} wage={<WageLine data={data} />} onSaved={reload} />
+      ) : (
+        <GrowLead data={data} />
+      )}
       <div className="cr-two cr-top">
         <Steps data={data} />
         <Arguments data={data} />
@@ -209,7 +216,7 @@ export function GrowthScreen({ node }: { readonly node: B640Node }) {
   if (load.state === 'error')
     return (
       <div className="page cr-page" {...pageAttrs(node)}>
-        <BlockError text="Не удалось загрузить цель роста." onRetry={load.retry} />
+        <BlockError text="Цель роста не загрузилась." onRetry={load.retry} />
       </div>
     );
   return (

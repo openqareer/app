@@ -5,6 +5,9 @@ import { useShell } from '../shell/ShellContext';
 import type { RolesData } from './careerApi';
 import { pageAttrs } from './careerPaths';
 import { OwnRole } from './OwnRole';
+import { CompareMobile } from './CompareMobile';
+import { initialPick } from './compareModel';
+import { useNarrowScreen } from './useNarrowScreen';
 import { PICK_ERROR } from './RolePickDialog';
 import { skillCheckPath } from './skillCheckModel';
 import { roleKey, searchButtonLabel, useRolePick, type RolePick } from './useRolePick';
@@ -119,12 +122,6 @@ function MobileList({ rows, picked, onToggle }: PickProps) {
   );
 }
 
-function initialPick(rows: readonly RoleRow[]): readonly string[] {
-  const search = rows.filter((row) => row.origin === 'search').map((row) => row.title);
-  const first = rows[0];
-  return search.length > 0 ? search : first ? [first.title] : [];
-}
-
 function SearchActions({
   pick,
   columns,
@@ -174,18 +171,19 @@ function ForkBlock() {
   );
 }
 
-/** S10 «Ищу, кем работать»: три ближайшие роли рядом, отметить и искать. */
-export function CompareView({
-  node,
-  state,
-  data,
-  reload,
-}: {
+interface CompareProps {
   readonly node: B640Node;
   readonly state?: string;
   readonly data: RolesData;
   readonly reload: () => void;
-}) {
+}
+
+/** S10 «Ищу, кем работать»: на 390 — свой экран макета, шире — три роли рядом. */
+export function CompareView(props: CompareProps) {
+  return useNarrowScreen() ? <CompareMobile {...props} /> : <CompareWide {...props} />;
+}
+
+function CompareWide({ node, state, data, reload }: CompareProps) {
   const columns = data.rows.slice(0, COLUMNS);
   const pick = useRolePick(columns, initialPick(columns), data.campaign);
   const [top] = columns;

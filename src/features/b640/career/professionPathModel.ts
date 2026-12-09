@@ -114,3 +114,12 @@ export function incomeShift(min: number, max: number, current: number): IncomeSh
   if (min > current) return { kind: 'higher', from: pct(min), to: pct(max) };
   return { kind: 'same' };
 }
+
+/** «от 8 % меньше до 17 % больше, чем сейчас»: вилка против нынешнего дохода. */
+export function shiftPhrase(min: number, max: number, current: number): string {
+  const pct = (value: number) => Math.round((Math.abs(current - value) / current) * 100);
+  const shift = incomeShift(min, max, current);
+  if (shift.kind === 'same') return `от ${pct(min)} % меньше до ${pct(max)} % больше, чем сейчас`;
+  const word = shift.kind === 'lower' ? 'меньше' : 'больше';
+  return `от ${shift.from} % до ${shift.to} % ${word}, чем сейчас`;
+}
