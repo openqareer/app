@@ -14,7 +14,6 @@ import { listGoalCards } from './diaryApi';
 import { getGoalExamples, getRoleTitleRu, type GoalExample } from './goalHintsApi';
 import { useRoleTitle } from './roleTitle';
 import { GoalItem } from './GoalItem';
-import { GoalsHeadActions } from './GoalsHeadActions';
 import { GoalsMeeting } from './GoalsMeeting';
 import { HORIZONS, archiveNote, goalsLead, quarterLabel } from './goalsModel';
 import { today } from './model';
@@ -59,14 +58,6 @@ function AddButtons() {
         Загрузить KPI
       </Link>
     </>
-  );
-}
-
-function AddActions({ className }: { readonly className?: string }) {
-  return (
-    <div className={className ? `actions ${className}` : 'actions'}>
-      <AddButtons />
-    </div>
   );
 }
 
@@ -253,14 +244,14 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
           <InfoTip label="Откуда цифры" text={SOURCE_TEXT} />
         </div>
         <p className="lead-sub">{quarterLabel(now)}</p>
-        <div className={lead.focus ? 'actions' : 'actions only-desk'}>
+        <div className="actions">
           {lead.focus ? (
             <Link className="btn is-primary" to={buildNodePath('d02a', { goalId: lead.focus.id })}>
               <Icon name="target" />
               Разобрать
             </Link>
           ) : null}
-          <span className="gl-add-d only-desk">
+          <span className="gl-add-d">
             <AddButtons />
           </span>
         </div>
@@ -276,7 +267,6 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
         ) : (
           <p className="vl-empty">На этот срок целей нет.</p>
         )}
-        <AddActions className="gl-add-m" />
         <Archive cards={data.archived} />
       </div>
     </section>
@@ -304,7 +294,6 @@ export function GoalsScreen({ node }: { readonly node: B640Node }) {
         {empty ? <NoGoals /> : null}
         {loaded.state === 'ready' && !empty ? (
           <>
-            <GoalsHeadActions />
             <GoalsLead data={loaded.data} />
           </>
         ) : null}

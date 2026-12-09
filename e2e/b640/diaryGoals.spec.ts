@@ -67,8 +67,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
   test('d02 → d02a: отстающая цель в заголовке, замер, в архив', async ({ page }) => {
     const calls = await openGoals(page, '/app/diary/goals', 'd02');
     const list = page.locator('[data-b640-node="d02"]');
-    const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(list).toHaveCSS('padding-top', phone ? '12px' : '16px');
+    await expect(list).toHaveCSS('padding-top', '16px');
     await expect(list.locator('.lead-title')).toHaveText('Отстаёт «Закрыть 2 вакансии в команду»');
     await expect(list.locator('.dn-goal')).toHaveCount(2);
     await list.getByText('Архив · 1').click();

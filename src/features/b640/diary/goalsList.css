@@ -9,6 +9,9 @@
   .b640 .gl-top > .lead-sub {
     margin-block-start: calc(-1 * var(--career-space-3));
   }
+  .b640 .gl-add-d {
+    display: contents;
+  }
   .b640 .gl-arch > summary {
     display: flex;
     align-items: center;
@@ -47,12 +50,6 @@
     color: var(--career-text);
   }
   @media (min-width: 768px) {
-    .b640 .gl-add-m {
-      display: none;
-    }
-    .b640 .gl-add-d {
-      display: contents;
-    }
     .b640 .gl-top,
     .b640 .gl-body {
       display: grid;
