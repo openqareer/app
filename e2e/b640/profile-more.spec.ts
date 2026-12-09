@@ -35,6 +35,7 @@ function contact(
     companyName,
     roleTitle,
     inSelection: false,
+    company: null,
     vacancyId: null,
     circle: 1,
     via: null,
@@ -43,7 +44,11 @@ function contact(
   };
 }
 
-const IN_POOL = { inSelection: true, vacancyId: 'v-1' };
+const IN_POOL = {
+  inSelection: true,
+  vacancyId: 'v-1',
+  company: { key: 'ladoga', vacancies: 2 },
+};
 const CONTACTS = [
   contact(1, 'Роман Ефимов', 'Ладога Банк', 'руководитель группы платежей', IN_POOL),
   contact(2, 'Наталья Седова', 'Ладога Банк', 'директор по разработке', {
@@ -212,9 +217,10 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
 
 const node = (page: Page, code: string) => page.locator(`[data-b640-node="${code}"]`);
 
-test.describe('B651: «История изменений» (p10)', () => {
-  // От 1100 px «История» другая: profile-history-wide.spec.ts.
-  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1100, 'узкая раскладка');
+test.describe('B651: «История изменений» (p10), 768–1099', () => {
+  test.skip(({ isMobile }) => isMobile, 'на 390 — общая лента, profile-history-wide');
+  test.use({ viewport: { width: 900, height: 900 } });
+  // От 1100 px и на 390 «История» другая: profile-history-wide.spec.ts.
 
   test('правки по дням, «Отменить» на месте, догрузка по 20; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/history');
@@ -430,12 +436,22 @@ test.describe('B651: «Связи» (p11)', () => {
     await openCabinet(page, '/app/profile/connections');
     const screen = node(page, 'p11');
     const desktop = testInfo.project.name === 'desktop-1440';
-    await expect(screen.locator(desktop ? '.ln-h-d' : '.ln-h-m')).toHaveText(
-      desktop ? 'Знакомые есть в 1 компании из подборки' : 'Знакомые в 1 компании',
+    await expect(screen.locator(desktop ? '.lead-title' : '.ln-sum')).toHaveText(
+      desktop ? 'Знакомые есть в 1 компании из подборки' : /связ.+ · 1 в компании из подборки$/u,
     );
     await expect(screen.locator('.ln-row')).toHaveCount(20);
     const first = screen.locator('.ln-co').first();
-    await expect(first.locator('.ln-co-t')).toHaveText('Ладога Банк · в подборке');
+    await expect(first.locator('.ln-co-t')).toHaveText(
+      desktop ? 'Ладога Банк · в подборке' : 'Ладога Банк',
+    );
+    if (!desktop) {
+      await expect(first.getByRole('link', { name: '2 вакансии' })).toHaveAttribute(
+        'href',
+        '/app/vacancies/companies/ladoga',
+      );
+      await expect(first.locator('.ln-av').first()).toBeVisible();
+      await expect(screen.getByRole('button', { name: 'Круги' })).toBeVisible();
+    }
     await expect(first.locator('.ln-row')).toHaveCount(2);
     await expect(first.locator('a.ln-open').first()).toHaveAttribute(
       'href',
@@ -451,10 +467,10 @@ test.describe('B651: «Связи» (p11)', () => {
     await expect(screen.locator('.ln-row')).toHaveCount(40);
 
     if (desktop) await screen.getByLabel('Только компании из подборки').check();
-    else await screen.getByRole('button', { name: 'Из подборки' }).click();
+    else await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
     await expect(screen.locator('.ln-row')).toHaveCount(2);
     if (desktop) await screen.getByLabel('Только компании из подборки').uncheck();
-    else await screen.getByRole('button', { name: 'Из подборки' }).click();
+    else await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
 
     await screen.getByLabel('Поиск по связям').fill('северный');
     await expect(screen.locator('.ln-row')).toHaveCount(1);

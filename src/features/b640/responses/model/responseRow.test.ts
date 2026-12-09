@@ -178,10 +178,14 @@ describe('B656: строка отклика', () => {
   });
 
   it('B801: архив после интервью, отказа или ответа — не «Без ответа»', () => {
-    const next = (reachedStages: ApplicationView['reachedStages'], more: Partial<ApplicationView> = {}) =>
-      row({ stage: 'archived', whoseTurn: null, reachedStages, ...more }).next;
+    const next = (
+      reachedStages: ApplicationView['reachedStages'],
+      more: Partial<ApplicationView> = {},
+    ) => row({ stage: 'archived', whoseTurn: null, reachedStages, ...more }).next;
     expect(next(['applied', 'interview', 'archived'])).toBe('Было интервью');
-    expect(next(['applied', 'archived'], { archivePreviousStage: 'interview' })).toBe('Было интервью');
+    expect(next(['applied', 'archived'], { archivePreviousStage: 'interview' })).toBe(
+      'Было интервью',
+    );
     expect(next(['applied', 'interview', 'offer', 'archived'])).toBe('Был оффер');
     expect(next(['applied', 'rejected', 'archived'])).toBe('Отказ получен');
     expect(next(['applied', 'responded', 'archived'])).toBe('Компания ответила');
@@ -264,5 +268,35 @@ describe('B795: пометка о новом сообщении', () => {
     expect(marked({ ...chat, newAt: null } as unknown as typeof chat)).toBe('');
     expect(marked({ ...chat, fresh: false })).toBeNull();
     expect(marked()).toBeNull();
+  });
+});
+
+describe('B839: дата в ячейке списка на 390', () => {
+  it('у отправленного — день отправки', () => {
+    expect(row({}).date).toBe('4 нояб.');
+  });
+
+  it('у черновика и одобренного письма — день последнего события', () => {
+    const updatedAt = '2026-11-11T10:00:00.000Z';
+    const draft = { coverLetter: false, resume: false };
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt, materials: draft }).date).toBe(
+      '11 нояб.',
+    );
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt }).date).toBe('11 нояб.');
+  });
+
+  it('у неотправленного в архиве — день архива', () => {
+    const view = row({
+      stage: 'archived',
+      appliedAt: null,
+      archivePreviousStage: 'saved',
+      stageChangedAt: '2026-11-09T10:00:00.000Z',
+    });
+    expect(view.sent).toBe('не отправлен');
+    expect(view.date).toBe('9 нояб.');
+  });
+
+  it('без даты события дата не выдумывается', () => {
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt: '' }).date).toBeNull();
   });
 });

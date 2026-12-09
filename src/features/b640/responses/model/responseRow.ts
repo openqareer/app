@@ -39,6 +39,8 @@ export interface ResponseRow {
   readonly event: string;
   /** Столбец «Отклик»: дата отправки или «черновик». */
   readonly sent: string;
+  /** Дата в ячейке на 390: день отправки, у неотправленного — день последнего события. */
+  readonly date: string | null;
   readonly action: ResponseRowAction | null;
   /** Ход за кандидатом. */
   readonly yours: boolean;
@@ -287,6 +289,12 @@ function savedLabel(application: ApplicationView): string | null {
   return application.materials.coverLetter ? 'не отправлен' : 'черновик';
 }
 
+/** День события неотправленного отклика: тот же, что в «что дальше». */
+function unsentAt(application: ApplicationView, marks: RowMarks): string | null {
+  if (application.stage === 'archived') return application.stageChangedAt;
+  return marks.manual ? marks.manual.createdAt : application.updatedAt;
+}
+
 /**
  * Письмо привязывается к отклику только одобрением (B717/B723): это уже не черновик,
  * следующий шаг — отправить, как на «Сегодня».
@@ -432,12 +440,14 @@ export function buildResponseRow(
   const vacancy = application.vacancy;
   const sentIso = application.appliedAt ?? application.createdAt;
   const company = vacancy?.company?.trim();
+  const unsent = savedLabel(application);
   return {
     id: application.id,
     role: vacancy?.title?.trim() || 'Без названия',
     company: company || (vacancy?.companyHidden ? 'Компания скрыта' : 'Компания не указана'),
     employer: namedEmployer(company),
-    sent: savedLabel(application) ?? shortDate(sentIso) ?? '',
+    sent: unsent ?? shortDate(sentIso) ?? '',
+    date: shortDate(unsent ? unsentAt(application, marks) : sentIso),
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,
     newMessage: marks.chat?.fresh ? (shortDate(marks.chat.newAt ?? '') ?? '') : null,
