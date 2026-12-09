@@ -137,6 +137,7 @@
       gap: var(--career-space-2);
       margin: 0;
       padding: 0;
+      list-style: none;
     }
     .b640 .vl > .vt-filters {
       align-items: center;
@@ -208,7 +209,12 @@
       position: absolute;
       inset: 0;
     }
-    .b640 .vt-row :is(.vt-acts, .vz-ck, .vg-want, a.vt-co, .vt-fitlink) {
+    .b640 .vt-h {
+      margin: 0;
+      font: inherit;
+    }
+    /* Поверх ссылки — только сами кнопки: лист действий строки должен остаться над меню. */
+    .b640 .vt-row :is(.va-b, .vz-ck, .vg-want, a.vt-co, .vt-fitlink) {
       position: relative;
       z-index: 1;
     }

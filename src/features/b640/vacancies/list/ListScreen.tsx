@@ -184,10 +184,18 @@ function CountBar({ list, hideCount, triage, own }: { list: VacancyList; hideCou
       <div className="vl-top vl-countbar">
         {hideCount || !list.countKnown ? null : <CountTitle count={list.count} word={vacanciesWord(list.count)} tip={!wide && !phone} />}
         {wide && roles && list.countKnown && !hideCount ? <span className="vw-roles">{roles}</span> : null}
-        <div className="va-lact vl-acts">
-          {wide ? review : add}
-          {wide ? add : review}
-        </div>
+        {phone ? (
+          // Каждое действие в своём пункте: в одном пункте ленты — одна кнопка (гейт макетов).
+          <ul className="va-lact vl-acts">
+            <li>{add}</li>
+            {review ? <li>{review}</li> : null}
+          </ul>
+        ) : (
+          <div className="va-lact vl-acts">
+            {wide ? review : add}
+            {wide ? add : review}
+          </div>
+        )}
       </div>
   );
 }

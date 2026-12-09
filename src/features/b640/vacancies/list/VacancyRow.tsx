@@ -170,9 +170,11 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
         {pick ? <input className="vz-ck" type="checkbox" checked={pick.checked} aria-label={`Скрыть: ${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`} onChange={pick.onToggle} /> : null}
         {phone ? (
           // B821: на телефоне вакансия — отдельный экран, а не раскрытие в списке.
-          <Link className="vt-toggle" title={cluster.canonicalTitle} to={buildNodePath('v04', { vacancyId: cluster.id })}>
-            <span>{cluster.canonicalTitle}</span>
-          </Link>
+          <h3 className="vt-h">
+            <Link className="vt-toggle" title={cluster.canonicalTitle} to={buildNodePath('v04', { vacancyId: cluster.id })}>
+              <span>{cluster.canonicalTitle}</span>
+            </Link>
+          </h3>
         ) : (
           <button className="vt-toggle" type="button" aria-expanded={open} aria-controls={open ? `vacancy-details-${cluster.id}` : undefined} title={cluster.canonicalTitle} onClick={onToggleOpen}>
             <span>{cluster.canonicalTitle}</span>
