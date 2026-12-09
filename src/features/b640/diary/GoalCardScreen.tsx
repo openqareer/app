@@ -3,7 +3,7 @@ import type { CareerDiaryGoalSummary } from '../../../../shared/careerDiary';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { Icon } from '../kit/Icon';
 import { InfoTip } from '../kit/InfoTip';
-import type { B640Node } from '../routes';
+import { buildNodePath, type B640Node } from '../routes';
 import { useScreenChrome } from '../shell/ShellContext';
 import { listGoalCards } from './diaryApi';
 import { GoalEntries } from './GoalEntries';
@@ -15,6 +15,7 @@ import { MeasureDialog } from './MeasureDialog';
 import { today } from './model';
 import { LoadState, RetryButton } from './parts';
 import './diary.css';
+import './goalCard-1440.css';
 
 type Loaded =
   | { readonly state: 'loading' }
@@ -143,7 +144,12 @@ function GoalCardView({ card, version, onChanged }: GoalCardViewProps) {
   const [measuring, setMeasuring] = useState(false);
   const goal = goals.find((item) => item.id === selected) ?? goals[0]!;
   // Как у макета d02a (`data-mtight`).
-  useScreenChrome({ crumb: card.title, rootData: { mtight: '1' } });
+  useScreenChrome({
+    crumb: card.title,
+    rootData: { mtight: '1' },
+    // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
+    backLink: { label: 'Цели и показатели', path: buildNodePath('d02') },
+  });
   const saved = () => {
     setMeasuring(false);
     onChanged();

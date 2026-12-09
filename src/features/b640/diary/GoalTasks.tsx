@@ -153,7 +153,7 @@ function useOpenOnReturn(ready: boolean, open: () => void) {
 
 function AddButton({ onClick }: { readonly onClick: () => void }) {
   return (
-    <button className="btn is-quiet is-sm gt-add" type="button" onClick={onClick}>
+    <button className="btn is-quiet gt-add" type="button" onClick={onClick}>
       <Icon name="plus" />
       Задача
     </button>

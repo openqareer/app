@@ -1,0 +1,160 @@
+/* «Цель» (d02a) на 1440 и 1176 по макету v2 g28a: две колонки 610 + 320, разделы — карточки 24 px,
+   справа «Показатели рядом» карточкой 20 px. От 768 px; на 390 раскладка прежняя. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .page.two.gt-page {
+      grid-template-columns: minmax(0, 38.125rem) 20rem;
+      column-gap: var(--career-space-6);
+      align-items: start;
+    }
+    .b640 .crumbs.b5-back + .page.gt-page {
+      padding-block-start: var(--career-space-6);
+    }
+    .b640 .page.gt-page > .col {
+      display: grid;
+      gap: var(--career-space-3);
+      align-content: start;
+      min-inline-size: 0;
+    }
+    .b640 .page.gt-page > .col:first-child > .gt-lead,
+    .b640 .page.gt-page > .col > .gt-sec {
+      display: block;
+      box-sizing: border-box;
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page.gt-page > .col:last-child > .gt-sec {
+      padding: var(--career-space-5);
+    }
+    /* Шапка карточки: заголовок 20/26, «Ещё» справа, подпись через 8. */
+    .b640 .page.gt-page .gt-head {
+      gap: 0;
+    }
+    .b640 .page.gt-page .gt-title {
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .b640 .page.gt-page .gt-h {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .page.gt-page .gt-title .lk-menu {
+      margin-block-start: calc(-1 * var(--career-space-1));
+      margin-inline-end: 0;
+    }
+    .b640 .page.gt-page .gt-title .lk-menu > .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
+    .b640 .page.gt-page .gt-sub {
+      margin-block-start: var(--career-space-2);
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    /* Состояние: «0 из 2» 28/700, плашка и ⓘ рядом, «Внести замер» строкой ниже через 16. */
+    .b640 .page.gt-page .gt-state {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      align-items: center;
+      gap: 0 var(--career-space-3);
+      margin-block-start: var(--career-space-2);
+      padding: 0;
+      border: 0;
+    }
+    .b640 .page.gt-page .gt-num {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .b640 .page.gt-page .gt-tag {
+      gap: var(--career-space-3);
+    }
+    .b640 .page.gt-page .gt-tag > :first-child {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 1.75rem;
+      padding-inline: var(--career-space-3);
+    }
+    .b640 .page.gt-page .gt-tag .tip {
+      margin: calc(-1 * var(--career-space-1) - 2px);
+    }
+    .b640 .page.gt-page .gt-state .btn.is-primary {
+      grid-column: 1 / -1;
+      justify-self: start;
+      margin: var(--career-space-4) 0 0;
+    }
+    /* «Замеры · N» — рамка со скруглением 16 под кнопкой. */
+    .b640 .page.gt-page .gt-hist {
+      margin-block-start: var(--career-space-4);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    /* Разделы: заголовок 20/27, задачи и записи без лишних линий. */
+    .b640 .page.gt-page > .col:first-child > .gt-sec {
+      gap: 0;
+    }
+    .b640 .page.gt-page > .col:first-child .gt-sec-h {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .b640 .page.gt-page > .col:last-child .gt-sec-h {
+      font-size: var(--career-text-md, 1rem);
+      font-weight: 700;
+    }
+    .b640 .page.gt-page .gt-row {
+      display: grid;
+      grid-template-columns: var(--career-space-5) minmax(0, 1fr);
+      column-gap: var(--career-space-3);
+      align-items: start;
+      padding-block: var(--career-space-2);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .page.gt-page .gt-row input[type='checkbox'] {
+      grid-row: 1 / span 2;
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .page.gt-page .gt-row label {
+      grid-column: 2;
+    }
+    .b640 .page.gt-page .gt-row .gt-when {
+      grid-column: 2;
+      white-space: normal;
+    }
+    .b640 .page.gt-page .gt-add {
+      margin-block-start: var(--career-space-2);
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      font-size: var(--career-text-sm);
+    }
+    /* Записи по цели: строка 16 по краям, текст целиком, дата 56. */
+    .b640 .page.gt-page .dn-e > summary {
+      grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+      align-items: start;
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+    }
+    .b640 .page.gt-page .dn-e .dn-text {
+      overflow: visible;
+      white-space: normal;
+      text-overflow: clip;
+    }
+    .b640 .page.gt-page .gt-sec > .vl-empty {
+      margin: 0;
+      padding: var(--career-space-2) 0 0;
+      border: 0;
+      text-align: start;
+    }
+    .b640 .page.gt-page .dn-e .dn-date {
+      justify-self: start;
+    }
+    /* Показатели рядом: строки 44 без линий. */
+    .b640 .page.gt-page .gt-near {
+      padding-block: var(--career-space-2);
+      border-block-end: 0;
+    }
+  }
+}
