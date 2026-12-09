@@ -120,3 +120,12 @@
     margin-inline-start: calc(var(--career-space-3) * -1);
   }
 }
+
+/* B795 (К1, К7): лента панели на 1440 — поля 16 со всех сторон, как в макете v2. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .panel-col > .chat {
+      padding-block: var(--career-space-4);
+    }
+  }
+}
