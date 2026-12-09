@@ -30,6 +30,7 @@ import { NOTICE_PERIOD_HANDOVER } from './posts/noticePeriodHandover';
 import { ONLINE_INTERVIEW } from './posts/onlineInterview';
 import { QUIT_BY_AGREEMENT } from './posts/quitByAgreement';
 import { QUIT_WITHOUT_TWO_WEEKS } from './posts/quitWithoutTwoWeeks';
+import { RELOCATION_JOBS } from './posts/relocationJobs';
 import { RESIGNATION_LETTER } from './posts/resignationLetter';
 import { RESUME_ACCOUNTANT } from './posts/resumeAccountant';
 import { RESUME_FOR_ATS } from './posts/resumeForAts';
@@ -80,6 +81,7 @@ export const BLOG_POSTS: readonly Guide[] = [
   ONLINE_INTERVIEW,
   QUIT_BY_AGREEMENT,
   QUIT_WITHOUT_TWO_WEEKS,
+  RELOCATION_JOBS,
   RESIGNATION_LETTER,
   RESUME_ACCOUNTANT,
   RESUME_FOR_ATS,
