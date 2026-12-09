@@ -114,6 +114,16 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(field).toHaveCSS('padding-right', phone ? '16px' : '12px');
   });
 
+  test('«Открыть релокацию»: тихая кнопка на x макета (на 390 и 1440 левее текста на 12)', async ({
+    page,
+  }) => {
+    await openNode(page, '/app/diary/adaptation/settling', 'd01f');
+    const node = page.locator('[data-b640-node="d01f"]');
+    const link = await node.getByRole('link', { name: 'Открыть релокацию' }).boundingBox();
+    const title = await node.locator('.lead-title').boundingBox();
+    expect(Math.round((title?.x ?? 0) - (link?.x ?? 0))).toBe(12);
+  });
+
   test('1440: письмо 30-го дня справа, «Руководитель» внутри карточки встречи', async ({
     page,
   }) => {
