@@ -1,4 +1,5 @@
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
+import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
 import type { HhTextRateController } from './hhTextRate';
@@ -65,7 +66,12 @@ import {
   clusterProjectionOf,
 } from './vacancyPoolQuery';
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
-import { runSelectionLiveness, type SelectionLivenessReport } from './selectionLiveness';
+import {
+  LIVENESS_REFUSED_RETRY_MS,
+  runSelectionLiveness,
+  type LivenessVerdict,
+  type SelectionLivenessReport,
+} from './selectionLiveness';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
 import {
   clusterBatchByKeys,
@@ -1609,7 +1615,7 @@ export class MultiSourceVacancyEngine {
   private async settleOpenedCheck(vacancy: UnifiedVacancy): Promise<void> {
     const verdict = await this.checkHhLiveness(vacancy);
     // Нет ответа о вакансии — карточка не сверена: следующее открытие спросит снова.
-    if (verdict === 'blocked' || verdict === 'unknown') return;
+    if (verdict !== 'open' && verdict !== 'gone') return;
     if (verdict === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
     this.pool.markSelectionLivenessChecked?.(vacancy.id);
   }
@@ -1623,11 +1629,13 @@ export class MultiSourceVacancyEngine {
       retire: (id) => this.retireGone(id),
       markChecked: (id) => pool.markSelectionLivenessChecked?.(id),
       markTried: (id) => pool.markSelectionLivenessTried?.(id),
+      markRefused: (id) =>
+        pool.markSelectionLivenessTried?.(id, Date.now(), LIVENESS_REFUSED_RETRY_MS),
       stopped,
     });
   }
 
-  private async checkLiveness(id: string): Promise<'open' | 'gone' | 'unknown' | 'blocked'> {
+  private async checkLiveness(id: string): Promise<LivenessVerdict> {
     const vacancy = this.pool.getVacancy(id);
     if (!vacancy) return 'unknown';
     const sourceId = vacancy.provenance.sourceId;
@@ -1641,16 +1649,14 @@ export class MultiSourceVacancyEngine {
     return judgeLinkOutcome(outcome, vacancy.url).verdict;
   }
 
-  private async checkHhLiveness(
-    vacancy: UnifiedVacancy,
-  ): Promise<'open' | 'gone' | 'unknown' | 'blocked'> {
+  private async checkHhLiveness(vacancy: UnifiedVacancy): Promise<LivenessVerdict> {
     const loader = this.descriptionLoader;
     if (!loader?.recheck || this.rights.get(vacancy.provenance.sourceId) !== 'live') {
       return 'unknown';
     }
     const details = await loader.recheck(vacancy.url);
     if (!details || typeof details === 'string') return details ? 'open' : 'unknown';
-    if (details.blocked) return 'blocked';
+    if (details.blocked) return details.blocked === 'refused' ? 'refused' : 'blocked';
     if (details.restricted) return 'unknown';
     return details.archived ? 'gone' : 'open';
   }
@@ -2766,6 +2772,15 @@ export class MultiSourceVacancyEngine {
     }
 
     return matched.sort(compareMatchedVacancies);
+  }
+
+  /** B839: узкие строки подбора без географии для чисел мест; `null` — чисел нет. */
+  public async getPlaceRowsAsync(
+    candidate: CandidateMatchProfile,
+  ): Promise<PlaceCountRow[] | null> {
+    if (!this.pool.queryPlaceRowsAsync) return null;
+    const effective = this.withResolvedSemanticFunctions(candidate);
+    return this.pool.queryPlaceRowsAsync(effective, PLACE_ROW_LIMIT);
   }
 
   public async getMatchedVacanciesAsync(

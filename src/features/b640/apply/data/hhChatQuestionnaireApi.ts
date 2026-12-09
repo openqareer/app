@@ -4,6 +4,8 @@ import type {
   HhChatQuestionnaire,
   HhChatQuestionnaireMark,
 } from '../../../../../shared/hhChatQuestionnaire';
+import type { ApplicationView } from '../../../applications/applicationsApi';
+import type { HhResponseState } from '../hh/hhChatReading';
 import { apiFetch, readDataArray, readDataObject } from '../../../coach/apiClient';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
@@ -59,4 +61,19 @@ export async function listChatQuestionnaires(
   return readDataArray<HhChatQuestionnaireMark>(
     await apiFetch('/api/v1/candidate/hh-chat-questionnaires', { signal }),
   );
+}
+
+/** B795: что список hh.ru говорит об отклике; отклик возвращается, только если этап сдвинулся. */
+export async function saveHhState({
+  applicationId,
+  lastState,
+  viewedByEmployer,
+}: HhResponseState): Promise<ApplicationView | null> {
+  const response = await apiFetch(
+    `/api/v1/candidate/applications/${encodeURIComponent(applicationId)}/hh-state`,
+    { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ lastState, viewedByEmployer }) },
+  );
+  if (!response.ok) return null;
+  const body = (await response.json()) as { data: ApplicationView; meta: { changed: boolean } };
+  return body.meta.changed ? body.data : null;
 }

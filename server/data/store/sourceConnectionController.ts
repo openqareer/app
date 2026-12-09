@@ -1,3 +1,7 @@
+import {
+  ensureAppPreferencesSchema,
+  readLinkedInImportPreference,
+} from '../../candidate/sqliteAppPreferencesStore';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type {
@@ -6,6 +10,7 @@ import type {
   StoredNativeSourceConnection,
 } from '../candidateStore';
 import type { SealedText } from '../sealedText';
+import { addLateColumns } from '../sqliteLateColumn';
 import type { StoreContext } from './shared';
 
 interface SourceConnectionRow {
@@ -17,6 +22,7 @@ interface SourceConnectionRow {
   import_digest: string;
   connected_at: string;
   last_imported_at: string;
+  import_profile: number;
 }
 
 interface StoredReceipt {
@@ -27,6 +33,9 @@ interface StoredReceipt {
   factCount: number;
 }
 
+const SELECT_COLUMNS = `id, candidate_id, platform, access_mode, receipt_cipher,
+  import_digest, connected_at, last_imported_at, import_profile`;
+
 export class SourceConnectionController {
   private readonly database: DatabaseSync;
   private readonly sealedText: SealedText;
@@ -34,6 +43,33 @@ export class SourceConnectionController {
   constructor(context: StoreContext) {
     this.database = context.database;
     this.sealedText = context.sealedText;
+    // B843: additive column; existing connections keep importing (a few thousand rows).
+    addLateColumns(this.database, 'candidate_source_connections', [
+      ['import_profile', 'INTEGER NOT NULL DEFAULT 1'],
+    ]);
+    ensureAppPreferencesSchema(this.database);
+  }
+
+  /** Переключатель подключения; до первого подключения LinkedIn — выбор кандидата. */
+  importProfile(candidateId: string, platform: NativeSourceReceiptInput['platform']): boolean {
+    const existing = this.list(candidateId).find((connection) => connection.platform === platform);
+    if (existing) return existing.importProfile;
+    return platform !== 'linkedin' || readLinkedInImportPreference(this.database, candidateId);
+  }
+
+  setImportProfile(
+    candidateId: string,
+    platform: NativeSourceReceiptInput['platform'],
+    enabled: boolean,
+  ): boolean {
+    return (
+      this.database
+        .prepare(
+          `UPDATE candidate_source_connections SET import_profile = ?, updated_at = ?
+           WHERE candidate_id = ? AND platform = ?`,
+        )
+        .run(enabled ? 1 : 0, new Date().toISOString(), candidateId, platform).changes === 1
+    );
   }
 
   findByDigest(
@@ -43,8 +79,7 @@ export class SourceConnectionController {
   ): StoredNativeSourceConnection | null {
     const row = this.database
       .prepare(
-        `SELECT id, candidate_id, platform, access_mode, receipt_cipher,
-                import_digest, connected_at, last_imported_at
+        `SELECT ${SELECT_COLUMNS}
          FROM candidate_source_connections
          WHERE candidate_id = ? AND platform = ? AND import_digest = ?`,
       )
@@ -55,8 +90,7 @@ export class SourceConnectionController {
   list(candidateId: string): StoredNativeSourceConnection[] {
     const rows = this.database
       .prepare(
-        `SELECT id, candidate_id, platform, access_mode, receipt_cipher,
-                import_digest, connected_at, last_imported_at
+        `SELECT ${SELECT_COLUMNS}
          FROM candidate_source_connections
          WHERE candidate_id = ? ORDER BY platform`,
       )
@@ -90,6 +124,7 @@ export class SourceConnectionController {
     const now = new Date().toISOString();
     const id = existing?.id ?? randomUUID();
     const connectedAt = existing?.connectedAt ?? now;
+    const importProfile = this.importProfile(candidateId, input.platform);
     const receipt: StoredReceipt = {
       sourceUrl: input.sourceUrl,
       capturedAt: input.capturedAt,
@@ -105,6 +140,7 @@ export class SourceConnectionController {
       receipt,
       connectedAt,
       now,
+      importProfile,
     });
     return {
       id,
@@ -113,6 +149,7 @@ export class SourceConnectionController {
       accessMode: input.accessMode,
       connectedAt,
       lastImportedAt: now,
+      importProfile,
       receipt,
     };
   }
@@ -124,8 +161,7 @@ export class SourceConnectionController {
   releaseFacts(candidateId: string, platform: NativeSourceReceiptInput['platform']): void {
     const row = this.database
       .prepare(
-        `SELECT id, candidate_id, platform, access_mode, receipt_cipher,
-                import_digest, connected_at, last_imported_at
+        `SELECT ${SELECT_COLUMNS}
          FROM candidate_source_connections
          WHERE candidate_id = ? AND platform = ?`,
       )
@@ -155,13 +191,15 @@ export class SourceConnectionController {
     receipt: StoredReceipt;
     connectedAt: string;
     now: string;
+    importProfile: boolean;
   }): void {
     this.database
       .prepare(
         `INSERT INTO candidate_source_connections
           (id, candidate_id, platform, access_mode, source_message_id,
-           receipt_cipher, import_digest, connected_at, last_imported_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           receipt_cipher, import_digest, connected_at, last_imported_at, updated_at,
+           import_profile)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(candidate_id, platform) DO UPDATE SET
            id = excluded.id,
            access_mode = excluded.access_mode,
@@ -185,6 +223,7 @@ export class SourceConnectionController {
         context.connectedAt,
         context.now,
         context.now,
+        context.importProfile ? 1 : 0,
       );
   }
 
@@ -202,6 +241,7 @@ export class SourceConnectionController {
       accessMode: row.access_mode,
       connectedAt: row.connected_at,
       lastImportedAt: row.last_imported_at,
+      importProfile: row.import_profile !== 0,
       receipt,
     };
   }

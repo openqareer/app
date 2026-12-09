@@ -1,4 +1,4 @@
-import { importedResidence } from '../domain/residenceImport';
+import { importedResidence, keptProfilePhoto } from '../domain/residenceImport';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteProfileChangeLogRepository } from './sqliteProfileChangeLogRepository';
 import { buildResumeStudioProjection } from '../domain/resumeStudio';
@@ -90,7 +90,9 @@ export function findResumeImportReplay(
     input.sourceReceipt.platform,
     input.sourceReceipt.importDigest,
   );
-  if (!replay) return null;
+  // A connect-only record committed no facts and never stands in for an import.
+  const connectOnly = replay?.receipt.factCount === 0 && input.evidence.entries.length > 0;
+  if (!replay || connectOnly) return null;
   const resume = dependencies.resumeRepository.get(candidateId);
   if (!resume) throw new CandidateStoreConflictError();
   return {
@@ -115,11 +117,15 @@ export function commitSourceConnectionOnly(
   receipt: NativeSourceReceiptInput,
   sourceLabel: string,
 ): StoredNativeSourceConnection {
+  const existing = dependencies.sourceConnections
+    .list(candidateId)
+    .find((connection) => connection.platform === receipt.platform);
+  // B843: import switched off — nothing of this read is recorded, so «Обновлено» stays
+  // true and the same document still imports once the switch is back on.
+  if (existing && !existing.importProfile) return existing;
   // A platform that already owns profile facts keeps them: connecting it
   // again must not orphan them from its receipt (prod, 23.10.2026).
-  const owned = dependencies.sourceConnections
-    .list(candidateId)
-    .find((connection) => connection.platform === receipt.platform && connection.receipt.factCount > 0);
+  const owned = existing && existing.receipt.factCount > 0 ? existing : undefined;
   if (owned) {
     return dependencies.sourceConnections.upsert(candidateId, receipt, {
       messageId: owned.receipt.sourceMessageId,
@@ -239,9 +245,10 @@ function saveResumeImportDraft(
   const previous = dependencies.resumeRepository.get(candidateId)?.draft;
   const remapped = remapResumeImportDraftEvidence(input.draft, prepared.memoryIdMap);
   const platform = input.sourceReceipt?.platform ?? input.evidence.platform;
+  const residence = importedResidence(previous?.candidate, remapped.candidate, platform, new Date().toISOString());
   const draft = {
     ...remapped,
-    candidate: importedResidence(previous?.candidate, remapped.candidate, platform, new Date().toISOString()),
+    candidate: input.sourceReceipt ? residence : keptProfilePhoto(previous?.candidate, residence),
   };
   const projection = buildResumeStudioProjection({
     ...draft,
