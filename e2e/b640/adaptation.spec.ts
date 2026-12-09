@@ -114,6 +114,24 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(field).toHaveCSS('padding-right', phone ? '16px' : '12px');
   });
 
+  test('1440: письмо 30-го дня справа, «Руководитель» внутри карточки встречи', async ({
+    page,
+  }) => {
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    test.skip(phone, 'раскладка колонок только на широком экране');
+    await openNode(page, '/app/diary/adaptation/day-30', 'd01e');
+    const cols = page.locator('[data-b640-node="d01e"] > .col');
+    const left = await cols.nth(0).boundingBox();
+    const right = await cols.nth(1).boundingBox();
+    expect(Math.round(right?.x ?? 0)).toBeGreaterThanOrEqual(
+      Math.round((left?.x ?? 0) + (left?.width ?? 0)),
+    );
+    expect(Math.round(right?.y ?? -1)).toBe(Math.round(left?.y ?? -2));
+    await page.goto('/app/diary/adaptation/manager-meeting', { waitUntil: 'domcontentloaded' });
+    const meeting = page.locator('[data-b640-node="d01c"]');
+    await expect(meeting.locator('.lead').getByRole('link', { name: 'Карта людей' })).toBeVisible();
+  });
+
   test('d01g–d01i: форма старта, компания из откликов подставляет должность и обязанности', async ({
     page,
   }) => {
