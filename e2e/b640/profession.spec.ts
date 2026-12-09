@@ -55,7 +55,7 @@ test.describe('B669: «Карьера» при «Меняю профессию»
     );
     await expect(screen.getByText(/64 вакансии/u)).toBeVisible();
     await expect(screen.locator('.s11-resp-n')).toHaveText('Отправлено 3, приглашений 0');
-    await expect(screen.getByText('350–420 тыс. ₽')).toBeVisible();
+    await expect(screen.getByText('350–420 тыс. ₽').first()).toBeVisible();
     await expect(screen.getByText('от 5 % до 20 % меньше, чем сейчас').first()).toBeVisible();
     await expectGates(page);
     await page.mouse.move(0, 0);
