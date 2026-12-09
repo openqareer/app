@@ -15,6 +15,7 @@ vi.mock('../../shell/ShellContext', () => ({
 vi.mock('../companiesApi', () => ({ getB640Company: vi.fn(), getB640CompanyPeople: vi.fn() }));
 vi.mock('../../../vacancies/candidateCompaniesApi', () => ({
   setCandidateCompanyWant: vi.fn(async () => undefined),
+  listCandidateCompanyWants: vi.fn(async () => []),
   removeCandidateCompanyWant: vi.fn(async () => undefined),
 }));
 
