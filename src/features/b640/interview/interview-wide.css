@@ -213,6 +213,11 @@
     }
     .b640 .page[data-b640-node='i02'] textarea {
       min-block-size: 122px;
+      font-size: var(--career-text-md);
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .mod-title,
+    .b640 .page[data-b640-node='i03'] .lead .lead-title {
+      letter-spacing: -0.01em;
     }
     .b640 .page[data-b640-section='interview'] .mi-crit {
       display: grid;

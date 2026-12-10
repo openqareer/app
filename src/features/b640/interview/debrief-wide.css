@@ -390,6 +390,9 @@
     .b640 .page[data-b640-node='i04c'] .lead > .field input {
       inline-size: 100%;
     }
+    .b640 .page[data-b640-node='i04c'] .lead > .field label {
+      line-height: 20px;
+    }
     .b640 .page[data-b640-node='i04c'] .lead > .actions.m-commit {
       margin-block-start: var(--career-space-4);
       padding-inline: 0;
