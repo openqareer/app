@@ -130,12 +130,7 @@
       line-height: 1.35;
     }
 
-    /* Вкладки раздела ниже верха, как в макете; ссылки-действия одного цвета. */
-    .b640
-      .main:has(> .page:is([data-b640-section='interview'], [data-b640-section='offers']))
-      > .sec-tabs {
-      margin-block-start: var(--career-space-6);
-    }
+    /* Ссылки-действия одного цвета. Вкладки стоят на y32, как в макете: отступ над ними после оболочки v2 не нужен (замер B795). */
     div.b640.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) {
       padding-block-start: var(--career-space-8);
       --deal-link: color-mix(in oklch, var(--career-accent-hover), var(--career-accent) 33%);
@@ -225,8 +220,12 @@
       font-size: var(--career-text-xs);
     }
     div.b640.b640 .page[data-b640-section='offers'] .cons-line .req-btn {
-      border: 0;
+      border: var(--career-border-width) solid transparent;
+      padding-inline: var(--career-space-2);
       background: none;
+    }
+    div.b640.b640 .page > :is(.iv-ctx, .of-ctx) .row-act {
+      border-radius: var(--career-radius-ctl);
     }
     div.b640.b640 .page[data-b640-section='offers'] .cons-line .req-btn .ico {
       display: none;
