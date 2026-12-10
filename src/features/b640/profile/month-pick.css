@@ -80,6 +80,8 @@
   @media (max-width: 767px) {
     .b640 .pf-form .pf-fmt .seg-ctl {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: var(--career-target-min);
+      gap: var(--career-space-1);
     }
     .b640 .pf-form .pf-fmt .seg-ctl > label:last-child:nth-child(odd) {
       grid-column: 1 / -1;
@@ -88,7 +90,7 @@
       min-block-size: 84px;
     }
     .b640 .pf-form .pf-chips {
-      margin-block-start: var(--career-space-3);
+      margin-block-start: 2px;
     }
     .b640 .pf-form .pf-f:has(.pf-skill-add) > .pf-skill-add {
       margin-block-start: var(--career-space-1);
