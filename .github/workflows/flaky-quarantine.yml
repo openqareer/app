@@ -1,0 +1,47 @@
+name: Flaky quarantine
+
+# B851: once a day, e2e tests that failed and passed on retry in two or more different branches within
+# 24 h go to e2e/quarantine.json through a PR (CI skips them; locally they run) and get an issue.
+# Logic and tests: scripts/flaky-quarantine.mjs.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+
+jobs:
+  quarantine:
+    name: Quarantine
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Collect and write
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/flaky-quarantine.mjs --write | tee /tmp/quarantine.json
+          if git diff --quiet e2e/quarantine.json; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Open the PR and the issue
+        if: steps.collect.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="bot/quarantine-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add e2e/quarantine.json
+          git commit -m "test(b851): карантин флаков — $(date -u +%Y-%m-%d)"
+          git push -u origin "$branch"
+          names="$(jq -r '.added[] | "- `\(.file)` › \(.title)"' /tmp/quarantine.json)"
+          issue="$(gh issue create --title "Флаки в карантине $(date -u +%Y-%m-%d)" --body "$(printf 'Упали и прошли при повторе минимум в двух разных ветках за 24 часа:\n\n%s\n\nВ CI пропускаются (e2e/quarantine.json), локально запускаются. Починить причину и убрать запись из файла.' "$names")")"
+          gh pr create --base main --head "$branch" --title "test(b851): карантин флаков $(date -u +%Y-%m-%d)" --body "Автоматический карантин. Карточка: $issue"
