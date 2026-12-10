@@ -50,8 +50,12 @@
     .b640 .rv-low .lead-head {
       display: block;
     }
+    .b640 .rv-low .lead-title.is-long,
     .b640 .rv-low .lead-title {
+      margin: 0;
+      inline-size: 100%;
       max-inline-size: none;
+      text-wrap: wrap;
       font-size: var(--career-text-xl);
       font-weight: 700;
       letter-spacing: 0;
