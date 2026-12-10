@@ -155,7 +155,7 @@ const UPLOAD_RECORDING = {
   id: 'rec-1',
   status: 'processing',
   source: 'upload',
-  startedAt: '2026-11-09T12:00:00.000Z',
+  startedAt: '2026-12-19T12:00:00.000Z',
   gaps: 0,
   durationMs: 3_120_000,
   file: { name: 'ladoga-interview.m4a', sizeBytes: 38 * 1024 * 1024 },
@@ -165,7 +165,7 @@ const UPLOAD_RECORDING = {
 function debriefView(ready: boolean, upload = false) {
   return {
     interviewId: 'iv-1',
-    scheduledAt: '2026-11-09T12:00:00.000Z',
+    scheduledAt: '2026-12-19T12:00:00.000Z',
     format: 'Видео',
     interviewerName: 'Ирина Петрова',
     recording: upload
@@ -174,7 +174,7 @@ function debriefView(ready: boolean, upload = false) {
           id: 'rec-1',
           status: 'ready',
           source: 'upload',
-          startedAt: '2026-11-09T12:00:00.000Z',
+          startedAt: '2026-12-19T12:00:00.000Z',
           gaps: 0,
         },
     transcript: LINES,
