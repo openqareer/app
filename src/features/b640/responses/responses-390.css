@@ -494,6 +494,8 @@
       min-block-size: var(--career-target-min);
       margin-block-start: var(--career-space-4);
       font-weight: 600;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
       color: var(--career-accent);
     }
     .b640 .ot-empty .ot-m-card > .row-act .ico {
