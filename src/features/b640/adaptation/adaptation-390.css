@@ -840,21 +840,3 @@
     }
   }
 }
-
-/* B795: план 30-60-90 на 390 — «Добавить задачу» в потоке под заголовком, как в макете, а не капсулой над таб-баром. */
-@layer b640.sections {
-  @media (max-width: 767px) {
-    div.b640.b640 .page[data-b640-node='d01'] .pl-top > .actions > .btn.is-primary.is-primary {
-      position: static;
-      flex: none;
-      inline-size: auto;
-      min-block-size: var(--career-target-min);
-      border-radius: var(--career-radius-ctl);
-      font-size: var(--career-text-sm);
-      box-shadow: none;
-    }
-    div.b640:has(.page[data-b640-node='d01'] .pl-top > .actions > .btn.is-primary) #career-main {
-      padding-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
-    }
-  }
-}
