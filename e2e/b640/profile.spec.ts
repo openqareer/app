@@ -304,7 +304,7 @@ test.describe('B651: «Статус» (s02)', () => {
     await sheet.getByRole('radio', { name: /^Работаю(?!,)/u }).check();
     const box = (await sheet.boundingBox())!;
     expect([box.x, box.width, box.y + box.height].map(Math.round)).toEqual([0, 390, 844]);
-    await expect(sheet.getByRole('button', { name: 'Кто видит статус' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /Кто видит статус/u })).toBeVisible();
     await expect(sheet.getByRole('link', { name: /До выхода: план/u })).toHaveAttribute(
       'href',
       /before-start$/u,

@@ -195,6 +195,9 @@
     block-size: 44px;
   }
   @media (min-width: 768px) {
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh {
+      align-items: flex-start;
+    }
     .b640 .pf-dialog.mx-status .pf-dt h2 .icon-btn.info {
       min-inline-size: 32px;
       min-block-size: 32px;
