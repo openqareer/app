@@ -71,3 +71,17 @@ describe('compareState', () => {
     expect(card.verdict).toBe('не совпадает');
   });
 });
+
+describe('buildReport: известное расхождение', () => {
+  it('причина из reasons.json попадает в строку состояния с фикстурой', async () => {
+    const { mkdtempSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { buildReport } = await import('./compare.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'parity-'));
+    writeFileSync(join(dir, 'account__prilozhenie@1440.json'), JSON.stringify({ items: [] }));
+    const mockups = { 'account#prilozhenie@1440': [] };
+    const { markdown } = buildReport(mockups, dir, { 'account#prilozhenie': 'будущая задача B845' });
+    expect(markdown).toContain('известное расхождение: будущая задача B845');
+  });
+});

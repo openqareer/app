@@ -95,12 +95,13 @@ export function compareState(mockItems, builtItems) {
   return { verdict, coverage, diffs, missing, slack };
 }
 
-function row(key, width, result) {
+function row(key, width, result, reason) {
   const cover = `${Math.round(result.coverage * 100)} %`;
   const notes = [
     ...result.diffs.slice(0, MAX_SHOWN),
     ...result.missing.slice(0, MAX_SHOWN).map((m) => `нет: ${m}`),
     ...(result.slack > 0 ? [`запас на шрифт применён: ${result.slack}`] : []),
+    ...(reason ? [`известное расхождение: ${reason}`] : []),
   ];
   return `| ${key} | ${width} | ${result.verdict} | ${cover} | ${notes.join('; ') || '—'} |`;
 }
@@ -152,7 +153,7 @@ export function buildReport(mockups, dir, reasons = {}) {
     } else {
       const result = compareState(mockups[entry], built.items ?? []);
       counts[result.verdict] += 1;
-      rows.push(row(key, width, result));
+      rows.push(row(key, width, result, reasons[key]));
     }
   }
   const total = rows.length;
