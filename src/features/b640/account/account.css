@@ -189,6 +189,91 @@
     }
   }
 
+  /* t03 «Подписка и оплата» на 1440 по account.html v2 (замер B843): «Платежей нет» простой строкой с кнопкой ниже,
+     «Чек» тихой кнопкой, «Живой консультант» — заголовок слева, цена и «Оставить заявку» справа. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='t03'] .blx-none {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+      padding-block: 0;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-none .set-t {
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-none .set-r > .btn {
+      padding-inline: var(--career-space-5);
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-list {
+      margin: 0;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-row {
+      gap: var(--career-space-2);
+      padding: 0;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-l {
+      display: contents;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-t {
+      margin-inline-end: auto;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-v:not(.is-err) {
+      color: var(--career-text);
+      font-size: var(--career-text-xl);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live small {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .req-btn {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .req-btn .ico {
+      display: none;
+    }
+  }
+
+  /* n06 «Приложение» на 1440 (account.html): значение текстом и кнопка «Другой часовой пояс»; список лежит под ней. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n06'] .apx-tz {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='n06'] .apx-tz > select {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .b640 .page[data-b640-node='n06'] .apx-tz:focus-within {
+      outline: calc(var(--career-border-width) * 2) solid var(--career-accent);
+      outline-offset: 2px;
+    }
+  }
+
   /* Строки всех разделов «Аккаунта» на 1440 по account.html v2: поля 12, строка из двух текстов через 4,
      список через 8, кнопка строки с полями 20 (замер B843: «Изменить» 112 вместо 96, карточка 238 вместо 209). */
   @media (min-width: 768px) {
