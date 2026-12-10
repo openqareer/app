@@ -345,12 +345,61 @@
     .b640 .page.two[data-b640-node='i04c'] {
       grid-template-columns: minmax(0, 1fr);
     }
+    /* g24u «Отметьте, кто говорит»: файл, голоса строками, имя и кнопки в одной карточке. */
+    .b640 .page[data-b640-node='i04c'] > .col > .lead {
+      display: block;
+    }
+    .b640 .page[data-b640-node='i04c'] .lead .ir-file,
+    .b640 .page[data-b640-node='i04c'] .lead > .actions:not(.m-commit) {
+      inline-size: 100%;
+      margin: var(--career-space-4) 0 0;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-prog {
+      inline-size: 480px;
+      max-inline-size: 100%;
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .rows {
+      margin: var(--career-space-2) 0 0;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-voice {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-yn {
+      display: flex;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-yn .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-yn .chip + .chip {
+      padding-inline: var(--career-space-3);
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .field {
+      inline-size: 480px;
+      max-inline-size: 100%;
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .field input {
+      inline-size: 100%;
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .actions.m-commit {
+      margin-block-start: var(--career-space-4);
+      padding-inline: 0;
+    }
     /* g24b «Запись»: слева карточка согласий 610, справа «Во время звонка» и «После звонка». */
     .b640 .page.two[data-b640-node='i04b'] {
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
       align-items: start;
     }
-    .b640 .page[data-b640-node='i04b'] .ir-consent {
+    .b640 .page[data-b640-node='i04b'] > .col > .lead.ir-consent {
       display: block;
     }
     .b640 .page[data-b640-node='i04b'] .ir-consent .lead-title {
