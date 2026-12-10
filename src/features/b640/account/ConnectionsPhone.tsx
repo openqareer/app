@@ -77,7 +77,7 @@ export function ConnectionsIndex(props: ConnectionsIndexProps) {
   const { title, emailVerified, platforms, hhExpired, telegram, onOpen } = props;
   return (
     <section className="cnx" aria-label={title}>
-      <h3 className="cnx-h">{title}</h3>
+      <h2 className="cnx-h">{title}</h2>
       <ul className="cnx-list">
         <IndexRow
           name="Почта"
