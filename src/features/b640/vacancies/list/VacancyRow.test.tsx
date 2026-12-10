@@ -52,7 +52,8 @@ describe('строка таблицы по макету s07', () => {
     expect(out).toContain('va-b va-fav');
     expect(out).toContain('va-b va-no');
     expect(out).toContain('va-b va-more');
-    expect(out).toContain('aria-label="Сохранить вакансию"');
+    expect(out).toContain('aria-label="Сохранить: ');
+    expect(out).toContain('aria-label="Ещё: не подходит, скрыть, поделиться. ');
     expect(out).toContain('/app/vacancies/companies/');
   });
 
@@ -60,7 +61,7 @@ describe('строка таблицы по макету s07', () => {
     const out = html({ item, application: { stage: 'saved', starred: true } as never });
     expect(out).toContain('va-fav is-on');
     expect(out).toContain('aria-pressed="true"');
-    expect(out).toContain('Убрать из сохранённых');
+    expect(out).toContain('aria-label="Сохранено: ');
   });
 
   it('метка «Откликнулся» и «Хочу в компанию»', () => {

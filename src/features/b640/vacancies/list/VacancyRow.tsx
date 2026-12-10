@@ -1,3 +1,4 @@
+import { moreLabel, saveLabel } from './rowActionNames';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -131,14 +132,15 @@ function Actions(props: VacancyRowProps) {
   const { item, application, menuView } = props;
   const phone = useNarrowScreen();
   const saved = isSaved(application);
-  const favLabel = saved ? 'Убрать из сохранённых' : 'Сохранить вакансию';
+  const favTitle = saved ? 'Убрать из сохранённых' : 'Сохранить вакансию';
+  const favLabel = saveLabel(saved, item.cluster);
   const menuId = `va-m-${item.cluster.id}`;
   const hiding = menuView === 'hide';
   const more = menuView !== null && !hiding;
   const toggle = (view: MenuView, current: boolean) => (current ? props.onCloseMenu() : props.onMenu(view));
   return (
     <div className={`va${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`}>
-      <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favLabel} aria-label={favLabel} aria-pressed={saved} onClick={props.onToggleSaved}>
+      <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favTitle} aria-label={favLabel} aria-pressed={saved} onClick={props.onToggleSaved}>
         <Icon name={phone ? 'bookmark' : saved ? 'starf' : 'star'} />
       </button>
       <button
@@ -152,7 +154,7 @@ function Actions(props: VacancyRowProps) {
       >
         <Icon name="close" />
       </button>
-      <button className="va-b va-more" type="button" title="Ещё действия" aria-label="Ещё действия" aria-expanded={more} aria-controls={more ? menuId : undefined} onClick={() => toggle('list', more)}>
+      <button className="va-b va-more" type="button" title="Ещё действия" aria-label={moreLabel(item.cluster)} aria-expanded={more} aria-controls={more ? menuId : undefined} onClick={() => toggle('list', more)}>
         <Icon name="more" />
       </button>
       {menuView ? <RowMenu key={menuView} item={item} initialView={menuView} actions={props.menuActions} onClose={props.onCloseMenu} /> : null}

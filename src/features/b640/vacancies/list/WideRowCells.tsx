@@ -1,3 +1,4 @@
+import { moreLabel, saveLabel } from './rowActionNames';
 import { BookmarkSimple } from '@phosphor-icons/react';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
@@ -110,7 +111,7 @@ export function WideActions(props: VacancyRowProps) {
         className="vw-ib vw-save"
         type="button"
         aria-pressed={saved}
-        aria-label={saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
+        aria-label={saveLabel(saved, cluster)}
         title={saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
         onClick={props.onToggleSaved}
       >
@@ -119,7 +120,7 @@ export function WideActions(props: VacancyRowProps) {
       <button
         className="vw-ib va-more"
         type="button"
-        aria-label="Ещё действия"
+        aria-label={moreLabel(cluster)}
         title="Ещё действия"
         aria-expanded={menuView !== null}
         aria-controls={menuView ? menuId : undefined}
