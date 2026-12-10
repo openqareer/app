@@ -510,6 +510,36 @@ async function mockConsultantFacts(
   );
 }
 
+/** Макетный «лимит»: в ленте один вопрос, ответа нет, внизу «Лимит исчерпан» и «Перейти на Basic». */
+async function mockConsultantLimitChat(page: Page): Promise<void> {
+  const messages = [
+    {
+      id: 'u1',
+      role: 'user',
+      content: 'Как это сформулировать?',
+      createdAt: '2026-12-01T16:10:00.000Z',
+    },
+  ];
+  await page.route('**/api/v1/candidate/me/messages**', (route) =>
+    route.fulfill({ json: { data: messages, meta: { nextOffset: null } } }),
+  );
+  await page.route('**/api/v1/candidate/consultant/current**', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          id: 'current',
+          stage: 'today',
+          startedAt: '2026-12-01T16:00:00.000Z',
+          closedAt: null,
+          messages,
+          replies: [],
+          analysisPending: false,
+        },
+      },
+    }),
+  );
+}
+
 /** Консультант: тариф и тема разговора, как в consultant-dialog-states.spec. */
 async function consultant(
   page: Page,
@@ -553,6 +583,7 @@ async function consultant(
     route.fulfill({ json: { data: feed, meta: { nextOffset: null } } }),
   );
   if (withFeed) await mockConsultantFacts(page, feed);
+  else await mockConsultantLimitChat(page);
   await page.route('**/api/v1/candidate/billing/quotas', (route) =>
     route.fulfill({
       json: {
@@ -569,6 +600,10 @@ async function consultant(
   );
   await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
   await settle(page, '.b640 aside.panel-col .cmp-line');
+  // Макет снят с лентой в начале; кабинет по ходу прокручивает её к последней реплике.
+  await page.evaluate(() => {
+    for (const chat of document.querySelectorAll('.b640 aside.panel-col .chat')) chat.scrollTop = 0;
+  });
 }
 
 async function career(page: Page, options: CareerOptions): Promise<void> {
