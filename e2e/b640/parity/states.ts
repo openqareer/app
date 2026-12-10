@@ -711,7 +711,7 @@ async function pickMockFilters(page: Page): Promise<void> {
     sheet
       .getByRole('button', { name })
       .first()
-      .click({ timeout: 4000 })
+      .evaluate((el) => (el as HTMLElement).click(), undefined, { timeout: 4000 })
       .catch(() => undefined);
   await press(/^Москва/u);
   await press(/^Удалённо/u);
@@ -722,6 +722,14 @@ async function pickMockFilters(page: Page): Promise<void> {
     .fill('250000', { timeout: 4000 })
     .catch(() => undefined);
   await page.waitForTimeout(400);
+  // В макете лист открыт с начала: после ввода суммы возвращаем прокрутку тела наверх.
+  await sheet
+    .locator('.vt-sheet-body')
+    .evaluate((el) => {
+      el.scrollTop = 0;
+    })
+    .catch(() => undefined);
+  await page.waitForTimeout(200);
 }
 
 const json = (data: unknown) => ({ json: { data } });
