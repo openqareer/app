@@ -6,9 +6,9 @@ import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { openAccount } from '../accountFixture';
 import { openCareer, type CareerOptions } from '../careerFixture';
+import { PUSTO, ROL_NE_VYBRANA, ROL_VYBRANA, ROST, SMENA } from './careerMockupStates';
 import { openConditionsMockup } from './conditionsState';
 import { mockupRun, openSkillCheck, type MockupSkillState } from '../skillCheckFixture';
-import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { openWideToday, type WideMocks } from '../todayWideFixture';
@@ -214,8 +214,6 @@ async function account(page: Page, path: string): Promise<void> {
   await settle(page, '.b640 .page.set-page');
 }
 
-const ROLE = 'Руководитель разработки';
-
 async function skills(page: Page, state: MockupSkillState): Promise<void> {
   const role = encodeURIComponent('Руководитель проектного офиса');
   await openSkillCheck(page, `/app/career/skills?role=${role}`, { run: mockupRun(state) });
@@ -303,18 +301,11 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => skills(p, state),
   })),
-  { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
-  { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
-  {
-    id: 'career#pusto',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [] }),
-  },
-  {
-    id: 'career#rol-vybrana',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
-  },
+  { id: 'career#smena', root: 'main', open: (p) => career(p, SMENA) },
+  { id: 'career#rost', root: 'main', open: (p) => career(p, ROST) },
+  { id: 'career#pusto', root: 'main', open: (p) => career(p, PUSTO) },
+  { id: 'career#rol-vybrana', root: 'main', open: (p) => career(p, ROL_VYBRANA) },
+  { id: 'career#rol-ne-vybrana', root: 'main', open: (p) => career(p, ROL_NE_VYBRANA) },
   { id: 'vacancies#podborka', root: 'main', open: (p) => vacancies(p, '/app/vacancies') },
   {
     id: 'vacancies-saved#sohranennye',
@@ -339,14 +330,6 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   })),
   { id: 'profile#obychnyj', root: 'main', open: profile },
-  {
-    id: 'career#rol-ne-vybrana',
-    root: 'main',
-    open: async (p) => {
-      await openCareer(p, '/app/career');
-      await settle(p, '[data-b640-node]');
-    },
-  },
   {
     id: 'vacancy#vakansiya',
     root: 'main',
