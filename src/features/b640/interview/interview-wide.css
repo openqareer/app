@@ -188,8 +188,17 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .b640 .page[data-b640-node='i02'] > .col > .lead {
-      display: grid;
-      gap: var(--career-space-4);
+      display: block;
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {
+      margin-block-end: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > :is(.mi-ans, .mi-crit) {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .actions {
+      margin-block-start: var(--career-space-6);
+      padding-inline: 0;
     }
     .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {
       color: var(--career-text-dim);
@@ -209,7 +218,7 @@
       display: grid;
       gap: var(--career-space-3);
     }
-    .b640 .page[data-b640-section='interview'] .exp-rows.mi-crit .row {
+    .b640 .page[data-b640-section='interview'] > .col > .lead .exp-rows.mi-crit .row {
       grid-template-columns: var(--career-space-6) minmax(0, 1fr);
       gap: var(--career-space-2);
       min-block-size: 0;
