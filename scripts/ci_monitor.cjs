@@ -131,7 +131,7 @@ function main(args) {
   }
   if (command === "deploy-keys") {
     gh([
-      "api", "repos/alex-denisov/openqareer/keys",
+      "api", "repos/openqareer/app/keys",
       "--jq", ".[] | {title: .title, read_only: .read_only, verified: .verified}",
     ]);
     return;
@@ -143,13 +143,13 @@ function main(args) {
   if (command === "delete-deploy-key") {
     if (!first) fail("delete-deploy-key requires an exact title");
     const ids = ghCapture([
-      "api", "repos/alex-denisov/openqareer/keys",
+      "api", "repos/openqareer/app/keys",
       "--jq", `.[] | select(.title == ${JSON.stringify(first)}) | .id`,
     ]).split(/\s+/).filter(Boolean);
     if (ids.length !== 1 || !/^[1-9]\d*$/.test(ids[0])) {
       fail(`expected exactly one deploy key titled ${JSON.stringify(first)}`);
     }
-    gh(["api", "--method", "DELETE", `repos/alex-denisov/openqareer/keys/${ids[0]}`]);
+    gh(["api", "--method", "DELETE", `repos/openqareer/app/keys/${ids[0]}`]);
     return;
   }
   if (command === "set-secret") {

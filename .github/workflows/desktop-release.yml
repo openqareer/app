@@ -236,7 +236,13 @@ jobs:
             rm -rf src-tauri/target/{aarch64,x86_64}-apple-darwin
             sleep 10
           done
-          hdiutil verify "out/$name.dmg"
+          # verify иногда не видит только что записанный образ: sync, пауза, три попытки.
+          for attempt in 1 2 3; do
+            sync
+            hdiutil verify "out/$name.dmg" && break
+            [[ "$attempt" -lt 3 ]] || exit 1
+            sleep 15
+          done
           cp "$bundle/OpenQareer.app.tar.gz" "out/$name.app.tar.gz"
           cp "$bundle/OpenQareer.app.tar.gz.sig" "out/$name.app.tar.gz.sig"
           ls -la out
@@ -304,6 +310,12 @@ jobs:
 
       - name: Build the desktop web folder
         run: npx tsx scripts/build-desktop-dist.ts
+
+      # The separate «Desktop app for Windows» workflow is gone (B851): its Rust tests run here,
+      # on pull requests only (a release must not wait for them a second time).
+      - name: Rust tests
+        if: github.event_name == 'pull_request'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
       # beforeBuildCommand is a POSIX chain for macOS; its steps already ran above.
       - name: Build and sign the installer

@@ -1,10 +1,14 @@
-name: Rerun cancelled shards
+name: Rerun runner failures
 
-# B851: a PR run that is red only because runner shards ended "cancelled" or "timed_out"
-# (no job failed on its own) is rerun once. Logic and tests: scripts/rerun-cancelled.mjs.
+# B851: a run that is red only because runner jobs ended "cancelled" or "timed_out" (no job failed
+# on its own) is rerun: «Verify and deploy» once (pull requests and the merge queue), «Desktop
+# release» up to twice (a macOS runner "not granted due to capacity" cancels the job before its
+# first step and nothing is published). Policy and tests: scripts/rerun-cancelled.mjs.
+# A rerun made with GITHUB_TOKEN raises no new workflow_run, so the desktop loop below waits for
+# the rerun itself and decides again.
 on:
   workflow_run:
-    workflows: [Verify and deploy]
+    workflows: [Verify and deploy, Desktop release]
     types: [completed]
 
 permissions:
@@ -13,13 +17,15 @@ permissions:
 
 jobs:
   rerun:
-    name: Rerun once
+    name: Rerun on runner failure
     if: >-
-      github.event.workflow_run.event == 'pull_request'
-      && github.event.workflow_run.conclusion == 'failure'
-      && github.event.workflow_run.run_attempt == 1
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
+      && github.event.workflow_run.run_attempt <= 2
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 240
+    concurrency:
+      group: rerun-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
     steps:
       # Always main's copy of the script, never the PR's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,18 +34,31 @@ jobs:
       - name: Decide and rerun
         env:
           GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          jobs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100" \
-            --jq '[.jobs[] | {name, conclusion}]')"
-          verdict="$(jq -n --argjson jobs "$jobs" \
-            --arg event "$RUN_EVENT" --arg conclusion "$RUN_CONCLUSION" --argjson attempt "$RUN_ATTEMPT" \
-            '{run: {event: $event, conclusion: $conclusion, run_attempt: $attempt}, jobs: $jobs}' \
-            | node scripts/rerun-cancelled.mjs)"
-          echo "$verdict"
-          case "$verdict" in
-            rerun*) gh run rerun "$RUN_ID" --failed ;;
-          esac
+          attempt="$RUN_ATTEMPT"
+          conclusion="$RUN_CONCLUSION"
+          for _ in 1 2; do
+            jobs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${attempt}/jobs?per_page=100" \
+              --jq '[.jobs[] | {name, conclusion, steps: [.steps[]? | {conclusion}]}]')"
+            verdict="$(jq -n --argjson jobs "$jobs" --arg workflow "$WORKFLOW" \
+              --arg event "$RUN_EVENT" --arg conclusion "$conclusion" --argjson attempt "$attempt" \
+              '{workflow: $workflow, run: {event: $event, conclusion: $conclusion, run_attempt: $attempt}, jobs: $jobs}' \
+              | node scripts/rerun-cancelled.mjs)"
+            echo "attempt ${attempt}: ${verdict}"
+            case "$verdict" in
+              rerun*) gh run rerun "$RUN_ID" --failed ;;
+              *) break ;;
+            esac
+            # Only the long desktop run is followed to its end (to decide on a second rerun).
+            [ "$WORKFLOW" = "Desktop release" ] || break
+            attempt=$((attempt + 1))
+            until [ "$(gh run view "$RUN_ID" --json status,attempt --jq 'select(.attempt == '"$attempt"') | .status')" = "completed" ]; do
+              sleep 60
+            done
+            conclusion="$(gh run view "$RUN_ID" --json conclusion --jq .conclusion)"
+          done
