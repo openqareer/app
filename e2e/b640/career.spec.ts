@@ -15,6 +15,11 @@ test.describe('B653: «Карьера» — роли и условия поис�
   }) => {
     await openCareer(page, '/app/career');
     const screen = node(page, 's09');
+    if (!desk(page)) {
+      await expect(screen.getByRole('heading', { name: 'Ваши роли' })).toBeVisible();
+      await expectGates(page);
+      return;
+    }
     await expect(screen.locator('#role-title')).toHaveText('Руководитель разработки');
     await expect(screen.getByText(/по подборке за/u)).toHaveCount(0);
     await expect(screen.getByText(/6 вопросов по роли\./u)).toBeVisible();
@@ -45,6 +50,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
   test('B737: роль поиска на английском — по-русски в полосе и в выборе ролей', async ({
     page,
   }) => {
+    test.skip(!desk(page), 'на 390 — m-view макета, см. career-390.spec.ts');
     await openCareer(page, '/app/career', {
       searchRoles: ['Chief Operating Officer'],
       titlesRu: { 'Chief Operating Officer': 'Операционный директор (COO)' },
@@ -59,6 +65,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
   });
 
   test('S9: крестик скрывает предложение, «Отменить» возвращает', async ({ page }) => {
+    test.skip(!desk(page), 'на 390 — m-view макета, см. career-390.spec.ts');
     await openCareer(page, '/app/career');
     const strip = page.locator('.sk-strip');
     await strip.getByRole('button', { name: 'Скрыть предложение' }).click();
@@ -107,6 +114,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
   test('S10 на корне при «Ищу, кем работать»: сравнение, проверка навыков, свои роли; гейты', async ({
     page,
   }) => {
+    test.skip(!desk(page), 'на 390 — m-view макета, см. career-390.spec.ts');
     const options: CareerOptions = { status: 'choosing_role', searchRoles: [] };
     const calls = await openCareer(page, '/app/career', options);
     const screen = node(page, 's10');
@@ -147,6 +155,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
   test('B645-2: длинный заголовок S10 — «Как посчитано» на строке последнего слова, 1440 и 390', async ({
     page,
   }) => {
+    test.skip(!desk(page), 'на 390 — m-view макета, см. career-390.spec.ts');
     await openCareer(page, '/app/career', { status: 'choosing_role', searchRoles: [] });
     const head = node(page, 's10').locator('.lead-head').first();
     await expect(head.locator('.lead-title')).toBeVisible();
