@@ -921,4 +921,80 @@
       align-self: flex-start;
     }
   }
+  /* Строка подписи поля: действие справа не растит строку выше подписи. */
+  .b640 .cr-lab-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--career-space-3);
+  }
+  .b640 .cr-lab-row .btn {
+    margin-block: calc((21px - var(--career-target-min)) / 2);
+  }
+  /* Кнопка-значок: на 390 — «›» 44×44 с подписью для скринридера, шире — текст. */
+  @media (min-width: 768px) {
+    .b640 .cr-ib .ico {
+      display: none;
+    }
+  }
+  @media (max-width: 767px) {
+    .b640 .cr-ib {
+      font-size: 0;
+      inline-size: var(--career-target-min);
+      padding-inline: 0;
+      justify-content: center;
+    }
+    .b640 .cr-ib-t {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* career#rost / #smena на 390: страница начинается в 8 px от шапки, как у прочих экранов «Карьеры». */
+    .b640 .page.cr-page:is([data-b640-state='s12'], [data-b640-state='s11']) {
+      padding-block-start: var(--career-space-2);
+    }
+    .b640 [data-b640-state='s12'] .cr-next .cr-h-xl.cr-grow-t {
+      line-height: 1.3;
+    }
+    .b640 [data-b640-state='s12'] .cr-grow-t ~ .cr-d-money {
+      gap: 0;
+      margin-block: var(--career-space-4) calc(var(--career-space-4) - 1px);
+    }
+    .b640 [data-b640-state='s12'] .cr-seg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--career-space-1);
+      padding: 1px;
+    }
+    .b640 [data-b640-state='s12'] .cr-seg label {
+      padding-block: 2px;
+    }
+    .b640 [data-b640-state='s12'] .cr-next .cr-form-act {
+      justify-content: center;
+      padding-block-start: 27px;
+    }
+    .b640 [data-b640-state='s12'] .cr-sec-h + .cr-steps {
+      margin-block-start: calc(var(--career-space-2) * -1);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      padding-block: var(--career-space-3);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li > .cr-pill {
+      align-self: flex-start;
+    }
+    .b640 .cr-page[data-b640-state='s12'] .cr-sec-h h2 {
+      flex: 0 1 auto;
+    }
+    .b640 [data-b640-state='s12'] .cr-steps .step-a {
+      justify-self: start;
+      margin-block-start: var(--career-space-1);
+      margin-inline-start: calc(var(--career-space-3) * -1);
+      padding-inline: var(--career-space-2);
+    }
+  }
 }

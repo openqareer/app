@@ -4,7 +4,7 @@ import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 /** Свои данные «Карьеры» для B653: роли по профилю, кампания, условия поиска. */
 const API = '**/api/v1';
 
-function observed(
+export function observed(
   id: string,
   title: string,
   sampleSize: number,
@@ -110,6 +110,7 @@ export interface CareerOptions {
   /** B737: русские названия ролей поиска в ответе кампании. */
   readonly titlesRu?: Readonly<Record<string, string>>;
   /** B764: псевдонимы ролей по названию и ответ «checked-roles» вместо прежнего. */
+  readonly roleRows?: ReadonlyArray<ReturnType<typeof observed> | ReturnType<typeof notFound>>;
   readonly roleAliases?: Readonly<Record<string, readonly string[]>>;
   readonly checkedRoles?: readonly unknown[];
   /** B839: профиль без опыта — ролей по профилю нет. */
@@ -191,7 +192,7 @@ export async function openCareer(
     (url) => url.pathname.endsWith('/candidate/role-hypotheses'),
     (route) => {
       if (options.outage?.has('roles')) return route.fulfill(FAILED);
-      const source = options.noRoles ? [] : ((options.hypotheses ?? ROLES) as typeof ROLES);
+      const source = options.noRoles ? [] : ((options.roleRows ?? options.hypotheses ?? ROLES) as typeof ROLES);
       const data = source.map((role) =>
         options.roleAliases?.[role.title]
           ? { ...role, aliases: options.roleAliases[role.title] }
