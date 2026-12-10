@@ -35,9 +35,11 @@ function TitleField({
 export function OwnRole({
   onAdded,
   label = 'Назвать свою роль',
+  icon,
 }: {
   readonly onAdded: () => void;
   readonly label?: string;
+  readonly icon?: 'edit';
 }) {
   const [state, setState] = useState<State>('closed');
   const [title, setTitle] = useState('');
@@ -62,7 +64,7 @@ export function OwnRole({
       <>
         {state === 'done' ? <ResultLine text="Роль добавлена в поиск" /> : null}
         <button className="btn is-quiet cr-own" type="button" onClick={() => setState('open')}>
-          {narrow ? <Icon name="plus" /> : null}
+          {icon ? <Icon name={icon} /> : narrow ? <Icon name="plus" /> : null}
           {label}
         </button>
       </>

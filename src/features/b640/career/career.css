@@ -904,7 +904,21 @@
       line-height: 1.5;
     }
     .b640 .cr-roles.only-desk-t {
-      margin-block-start: var(--career-space-2);
+      margin-block-start: var(--career-space-8);
+    }
+    .b640 .cr-d-bar {
+      margin-block-start: var(--career-space-6);
+    }
+    .b640 .cr-page > section.cr-card.cr-d-only[aria-labelledby] {
+      margin-block-start: var(--career-space-6);
+    }
+    .b640 .cr-page > section.cr-card.cr-d-only[aria-label='Условия поиска'] {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .cr-page > .cr-more.cr-d-only {
+      margin-block-start: var(--career-space-8);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
     }
   }
 }
