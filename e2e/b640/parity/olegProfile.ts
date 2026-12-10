@@ -21,6 +21,11 @@ function memory(id: string, domain: string, statement: string): Record<string, u
 
 const MEMORIES = [
   memory('o-r1', 'responsibility', 'Руководитель проектного офиса «Норд Строй»'),
+  memory(
+    'o-d1',
+    'responsibility',
+    'Вёл проектный офис: портфель из 14 проектов строительства и запуска объектов, бюджет 1,2 млрд ₽',
+  ),
   memory('o-r2', 'responsibility', 'Закупки и логистика для 40 магазинов'),
   memory('o-r3', 'responsibility', 'Поставщики стройматериалов для сети'),
   memory('o-o1', 'outcome', 'Запустили учётную систему в трёх филиалах'),
@@ -108,6 +113,7 @@ const EXPERIENCE = [
     title: 'Руководитель проектного офиса',
     employer: 'Норд Строй',
     location: 'Москва',
+    descriptionMemoryId: 'o-d1',
     startDate: '2018-03',
     current: true,
     teamSize: 40,
