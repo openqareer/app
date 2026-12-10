@@ -1,8 +1,8 @@
 /* B839: состояния «Карьеры» на 390 и правки сверки B645 (макет B813 career). От 768 px не действует. */
 @layer b640.sections {
   @media (max-width: 767px) {
-    /* Первая карточка на y=60: под шапкой 8 px. s12a — из другого макета. */
-    div.b640 .page.cr-page:not([data-b640-state='s12a']) {
+    /* Первая карточка на y=60: под шапкой 8 px. s12a — из другого макета, s12 — «Рост» ведёт свои отступы (mtight). */
+    div.b640 .page.cr-page:not([data-b640-state='s12a']):not([data-b640-state='s12']) {
       padding-block-start: var(--career-space-2);
     }
 
@@ -202,41 +202,6 @@
     }
 
     /* career#rost: выбор на год сегментом, разговор ссылкой по центру. */
-    .b640 .cr-lab {
-      margin: var(--career-space-2) 0 0;
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-      color: var(--career-text-dim);
-    }
-    .b640 .cr-grow-lead .goal-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--career-space-1);
-      padding: var(--career-space-1);
-      border-radius: var(--career-radius-ctl);
-      background: var(--career-bg);
-    }
-    .b640 .cr-grow-lead .goal-chips .chip {
-      flex: 1 1 40%;
-      justify-content: center;
-      min-block-size: var(--career-target-min);
-      border: var(--career-border-width) solid transparent;
-      border-radius: var(--career-radius-ctl);
-      background: none;
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-      color: var(--career-text-soft);
-    }
-    .b640 .cr-grow-lead .goal-chips .chip[aria-pressed='true'] {
-      border-color: var(--career-line-strong);
-      background: var(--career-bg-elevated);
-      color: var(--career-text);
-    }
-    .b640 .cr-grow-lead .cr-form-act > .btn.is-quiet {
-      justify-content: center;
-      inline-size: 100%;
-    }
-
     /* career#pusto: короткая страница по центру свободной области. */
     .b640 .cr-page:has(> .cr-empty) {
       align-content: center;

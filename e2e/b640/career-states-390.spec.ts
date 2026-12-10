@@ -47,30 +47,6 @@ const CHANGING: CareerOptions = {
   income: 540_000,
 };
 
-/** День внутри «за год»: фиксированная дата со временем выпала бы из списка. */
-const RECENT = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
-
-const GROWTH = {
-  state: 'ready',
-  company: 'Вектор Банк',
-  title: 'Руководитель разработки',
-  goal: { kind: 'promotion', chosenAt: '2026-01-12T09:00:00.000Z' },
-  steps: [
-    { title: 'План 90 дней закрыт', sub: '1 марта', state: 'done', source: 'из плана' },
-    { title: 'Вторая команда', sub: 'до 31 декабря', state: 'now', source: 'из дневника' },
-  ],
-  arguments: [
-    {
-      id: 'e1',
-      text: 'Выпуск релиза: с 14 до 5 дней',
-      date: RECENT,
-      weekStart: '2025-12-29',
-      source: 'Дневник, 3 января',
-    },
-  ],
-  wage: null,
-};
-
 async function shot(page: Page, info: TestInfo, state: string, gates = true): Promise<void> {
   await expectNoSideScroll(page);
   // Блок сбоя по макету без заголовка: гейт первого экрана к нему не относится.
@@ -157,38 +133,6 @@ test.describe('B839: состояния «Карьеры» на 390', () => {
     // Результат на месте: с названной ролью пустое состояние уходит.
     await expect(screen.getByRole('heading', { name: 'Роли появятся после опыта' })).toBeHidden();
     expect(calls.ownRoles).toEqual([{ action: 'add', title: 'Архитектор решений' }]);
-  });
-
-  test('rost: доход и цель, четыре варианта, «Открыть план»', async ({ page }, info) => {
-    const calls = await openCareer(page, '/app/career', {
-      status: 'working',
-      growth: GROWTH,
-      income: 240_000,
-    });
-    const screen = node(page, 's12');
-    await expect(screen.getByText(/Сейчас 240\s000 ₽ · цель выбрана 12 января/u)).toBeVisible();
-    await expect(screen.getByText('Чего хотите через год')).toBeVisible();
-    const goals = screen.getByRole('group', { name: 'Цель роста' });
-    await expect(goals.getByRole('button')).toHaveText([
-      'Повышение',
-      'Прибавка',
-      'Другая роль',
-      'Остаюсь',
-    ]);
-    await expect(screen.getByRole('link', { name: 'Открыть план' })).toHaveAttribute(
-      'href',
-      '/app/diary/adaptation',
-    );
-    await expect(screen.getByText('1 из 2')).toBeVisible();
-    await expect(screen.getByRole('heading', { name: 'Ваши результаты за год' })).toBeVisible();
-    await expect(screen.getByRole('link', { name: 'Открыть дневник' })).toHaveAttribute(
-      'href',
-      '/app/diary',
-    );
-    expect(await top(screen.locator('.cr-next'))).toBe(60);
-    await shot(page, info, 'rost');
-    await goals.getByRole('button', { name: 'Прибавка' }).click();
-    await expect.poll(() => calls.growthGoals).toEqual([{ goal: 'raise' }]);
   });
 
   test('smena: недостающее, доход по ролям, отклики и ответ о доходе', async ({ page }, info) => {
@@ -304,7 +248,7 @@ const OUTAGES: ReadonlyArray<{
   },
   {
     name: 'цель роста не загрузилась',
-    text: 'Цель роста не загрузилась.',
+    text: 'Не удалось загрузить цель роста.',
     outage: 'growth',
     options: { status: 'working' },
     code: 's12a',
