@@ -3,13 +3,14 @@ import {
   B640_CONNECTION_SEARCH_MAX,
   type B640ConnectionList,
 } from '../../../../shared/b640Connections';
-import { Button, Icon, InfoTip, Link, useIsMobile } from '../kit';
+import { Button, Icon, InfoTip, Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { ConnectionRows } from './ConnectionRows';
 import { connectionGroups, connectionsHeading, connectionsSummary } from './connectionsModel';
 import { CONNECTIONS_STEP, useConnections } from './useConnections';
 import './profile.css';
+import './wide/links-wide.css';
 
 const CIRCLES_TIP =
   'Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.';
@@ -21,31 +22,17 @@ interface ToolsProps {
   readonly onPool: (value: boolean) => void;
 }
 
-/** На 390 отметка подборки — чип под поиском, на широком окне — флажок рядом с ним. */
+/** Отметка «Только компании из подборки» — чип под поиском (g08c, на 390 и 1440). */
 function PoolFilter({ pool, onPool }: Pick<ToolsProps, 'pool' | 'onPool'>) {
-  const mobile = useIsMobile();
-  if (mobile) {
-    return (
-      <button
-        className="chip ln-chip-pool"
-        type="button"
-        aria-pressed={pool}
-        onClick={() => onPool(!pool)}
-      >
-        Только компании из подборки
-      </button>
-    );
-  }
   return (
-    <div className="check ln-only">
-      <input
-        id="ln-pool"
-        type="checkbox"
-        checked={pool}
-        onChange={(event) => onPool(event.target.checked)}
-      />
-      <label htmlFor="ln-pool">Только компании из подборки</label>
-    </div>
+    <button
+      className="chip ln-chip-pool"
+      type="button"
+      aria-pressed={pool}
+      onClick={() => onPool(!pool)}
+    >
+      Только компании из подборки
+    </button>
   );
 }
 
@@ -124,7 +111,7 @@ interface HeadProps {
   readonly list: B640ConnectionList | null;
 }
 
-/** 390: «Мои связи», подсказка про круги и счёт строкой ниже. */
+/** «Мои связи», подсказка про круги и счёт связей (g08c: на 390 строкой ниже, на 1440 справа). */
 function MobileHead({ id, list }: HeadProps) {
   return (
     <div className="lead-head ln-head-m">
@@ -142,13 +129,12 @@ function MobileHead({ id, list }: HeadProps) {
 }
 
 function Head({ id, list }: HeadProps) {
-  const mobile = useIsMobile();
-  // Без связей считать нечего: на обеих ширинах «Связи ещё не подключены».
-  if (mobile && list?.connections !== 0) return <MobileHead id={id} list={list} />;
+  // Без связей считать нечего: «Связи ещё не подключены».
+  if (list?.connections !== 0) return <MobileHead id={id} list={list} />;
   return (
     <div className="lead-head">
       <h2 className="lead-title is-long" id={id}>
-        {list ? connectionsHeading(list.connections, list.selectionCompanies) : 'Связи'}
+        {connectionsHeading(0, list.selectionCompanies)}
       </h2>
     </div>
   );
