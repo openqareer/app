@@ -158,6 +158,9 @@
     }
 
     /* Боковые 12, как у `.b6-ask` макета (сверка B843: поле x 16 вместо 12, w 266 вместо 274). */
+    .b640 .panel-col .compose.cmp .cmp-field.is-ring {
+      margin-inline: 1px;
+    }
     .b640 .panel-col form.compose.cmp {
       padding: var(--career-space-3) var(--career-space-3)
         calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px));
@@ -297,7 +300,7 @@
       block-size: var(--career-icon-sm);
     }
     .b640 .panel-col[data-b640-panel='history'] .vl-foot {
-      padding: var(--career-space-6) var(--career-space-4) 0;
+      padding: calc(var(--career-space-6) + var(--career-space-3)) var(--career-space-4) 0;
     }
     .b640 .panel-col[data-b640-panel='history'] .vl-foot .btn {
       inline-size: 100%;

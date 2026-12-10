@@ -300,8 +300,8 @@
   .b640 .panel-col .fc-saved .btn.res-act {
     box-sizing: border-box;
   }
-  .b640 .panel-col .compose.cmp .cmp-field.is-ring {
-    margin-inline: 1px;
+  .b640 .panel-col .res-row.fc-saved {
+    line-height: 1.5;
   }
   @media (min-width: 768px) {
     .b640 .panel-col .chat .ec.ec-resume {
@@ -309,7 +309,11 @@
       padding: var(--career-space-4);
     }
     .b640 .panel-col .vl-foot {
+      margin-block-start: calc(var(--career-space-3) * -1);
       padding: 0;
+    }
+    .b640 .panel-col .chat .ec-resume .btn.is-quiet {
+      padding-inline: var(--career-space-3);
     }
   }
 }
