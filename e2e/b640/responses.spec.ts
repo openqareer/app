@@ -307,9 +307,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
 
   test('разбор отказов: мало данных, отказ с догадкой, первый шаг', async ({ page }) => {
     await open(page, '/app/responses/review', 'o07');
-    await expect(
-      page.getByRole('heading', { name: 'Мало данных для вывода' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Мало данных для вывода' })).toBeVisible();
     await expect(page.getByRole('img', { name: '6 откликов из 20 нужных' })).toBeVisible();
     await expect(page.getByText('Сбыт Онлайн')).toBeVisible();
     await expect(page.getByText(/Вероятно, не хватило: Команда от 20 человек/u)).toBeVisible();
@@ -407,9 +405,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     page,
   }, info) => {
     const mock = await open(page, '/app/responses/review', 'o07', { askedResumeEdit: true });
-    await expect(
-      page.getByRole('heading', { name: 'Мало данных для вывода' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Мало данных для вывода' })).toBeVisible();
     // Макет o07c: кнопки «Поправить резюме» здесь нет, путь к k06 — через консультанта.
     await expect(page.getByRole('button', { name: 'Поправить резюме' })).toHaveCount(0);
     const opener =
