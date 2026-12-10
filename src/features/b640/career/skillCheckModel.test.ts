@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import {
-  caseEyebrow,
-  dialogueEyebrow,
-  gradeTag,
-  profileLine,
+  casePosition,
+  dialoguePosition,
+  missedLine,
+  notCountedTitle,
+  recordingTime,
+  canConfirm,
   resultTitle,
-  runSkillRows,
   skillCheckPath,
 } from './skillCheckModel';
 
@@ -55,9 +56,13 @@ const run = (patch: Partial<RoleSkillAssessmentRun> = {}): RoleSkillAssessmentRu
 
 describe('skillCheckModel', () => {
   it('numbers dialogue and cases as one row of questions', () => {
-    expect(dialogueEyebrow(run())).toBe('О вашем опыте · вопрос 2 из 5');
+    expect(dialoguePosition(run())).toEqual({ label: 'О вашем опыте', number: 2, total: 5 });
     const current = run();
-    expect(caseEyebrow(current, current.cases[1]!)).toBe('Сроки · вопрос 5 из 5');
+    expect(casePosition(current, current.cases[1]!)).toEqual({
+      label: 'Сроки',
+      number: 5,
+      total: 5,
+    });
   });
 
   it('titles the case result by criteria disclosed', () => {
@@ -71,29 +76,31 @@ describe('skillCheckModel', () => {
     expect(resultTitle(evaluation(Array(5).fill('confirmed')))).toBe('Раскрыты все 5 пунктов');
   });
 
-  it('tags each grade', () => {
-    expect(gradeTag('confirmed')).toEqual({ tone: 'ok', text: 'раскрыто' });
-    expect(gradeTag('partial')).toEqual({ tone: 'part', text: 'частично' });
-    expect(gradeTag('not_confirmed')).toEqual({ tone: 'miss', text: 'не раскрыто' });
+  it('asks to confirm only a counted and not yet accepted answer', () => {
+    const record = (grade: 'confirmed' | 'partial' | 'not_confirmed', decision?: 'accepted') =>
+      ({ decision, evaluation: { grade } }) as unknown as RunCase;
+    expect(canConfirm(record('partial'))).toBe(true);
+    expect(canConfirm(record('confirmed', 'accepted'))).toBe(false);
+    expect(canConfirm(record('not_confirmed'))).toBe(false);
   });
 
-  it('says what goes into the profile', () => {
-    expect(profileLine('Сроки', 'confirmed')).toBe(
-      'В профиль попадёт: «Сроки — подтверждено кейсом». Верно?',
-    );
-    expect(profileLine('Сроки', 'partial')).toBe(
-      'В профиль попадёт: «Сроки — частично подтверждено кейсом». Верно?',
-    );
-    expect(profileLine('Сроки', 'not_confirmed')).toBeNull();
+  it('says what a not counted answer lacked (390)', () => {
+    const missed = evaluation(['confirmed', 'not_confirmed', 'partial']);
+    const named = {
+      criteria: missed.criteria.map((item, index) => ({
+        ...item,
+        criterionId: ['context', 'actions', 'verification'][index]!,
+      })),
+    };
+    expect(notCountedTitle(named)).toBe('Ответ не засчитан: 1 пункт из 3');
+    expect(missedLine(named)).toBe('Не хватило: порядок действий и проверка результата.');
+    expect(missedLine(evaluation(['confirmed']))).toBeNull();
   });
 
-  it('lists role skills with the current case marked', () => {
-    expect(runSkillRows(run())).toEqual([
-      { id: 's-Go', name: 'Go', earned: true, sub: null },
-      { id: 's-Сроки', name: 'Сроки', earned: false, sub: 'Идёт сейчас · 5 из 5' },
-      { id: 's-K8s', name: 'Kubernetes', earned: false, sub: null },
-    ]);
-    expect(runSkillRows(run({ status: 'complete' }))[1]?.sub).toBeNull();
+  it('shows recording time as minutes and seconds', () => {
+    expect(recordingTime(0)).toBe('0:00');
+    expect(recordingTime(42)).toBe('0:42');
+    expect(recordingTime(125)).toBe('2:05');
   });
 
   it('builds the check path with an optional role', () => {

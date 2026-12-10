@@ -10,8 +10,8 @@ const ANSWERS: ReadonlyArray<readonly [LowerIncomeAnswer, string]> = [
   ['depends', 'Зависит'],
 ];
 
-function LowerIncomeAsk(props: {
-  readonly range: string;
+export function LowerIncomeAsk(props: {
+  readonly question: string;
   readonly initial: LowerIncomeAnswer | null;
 }) {
   const [answer, setAnswer] = useState(props.initial);
@@ -29,7 +29,7 @@ function LowerIncomeAsk(props: {
   };
   return (
     <fieldset className="optin s11-ask">
-      <legend>Готовы на время перехода к доходу на {props.range} ниже?</legend>
+      <legend>{props.question}</legend>
       <div className="chips" role="group" aria-label="Ответ">
         {ANSWERS.map(([value, label]) => (
           <button
@@ -88,7 +88,12 @@ function Comparison(props: {
           value={formatFork(wage.min, wage.max)}
         />
       </div>
-      {shift.kind === 'lower' ? <LowerIncomeAsk range={range} initial={props.answer} /> : null}
+      {shift.kind === 'lower' ? (
+        <LowerIncomeAsk
+          question={`Готовы на время перехода к доходу на ${range} ниже?`}
+          initial={props.answer}
+        />
+      ) : null}
     </>
   );
 }

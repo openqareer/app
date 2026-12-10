@@ -1,6 +1,7 @@
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import type { RoleSkillAssessmentUiState } from '../../skills/roleSkillAssessmentState';
 import { ActionDock, Button, StatusLine } from '../kit';
+import { useNarrowScreen } from './useNarrowScreen';
 
 export interface SkillSuggestionsProps {
   readonly run: RoleSkillAssessmentRun;
@@ -19,18 +20,63 @@ function SuggestionsFailed(props: {
   readonly onRetry: () => void;
   readonly onSkip: () => void;
 }) {
+  const narrow = useNarrowScreen();
   return (
-    <section className="lead" aria-labelledby="sg-title">
-      <h2 className="lead-title is-long" id="sg-title">
+    <section className={narrow ? 'skm-card skm-state' : 'lead'} aria-labelledby="sg-title">
+      <h2 className={narrow ? undefined : 'lead-title is-long'} id="sg-title">
         Не удалось собрать факты из ответов
       </h2>
-      <div className="actions">
-        <Button variant="primary" icon="repeat" busy={props.busy} onClick={props.onRetry}>
+      <div className={narrow ? 'skm-two' : 'actions'}>
+        <Button
+          variant={narrow ? 'default' : 'primary'}
+          icon="repeat"
+          busy={props.busy}
+          onClick={props.onRetry}
+        >
           Повторить
         </Button>
-        <Button onClick={props.onSkip}>Перейти к кейсам</Button>
+        <Button variant={narrow ? 'quiet' : 'default'} onClick={props.onSkip}>
+          Перейти к кейсам
+        </Button>
       </div>
     </section>
+  );
+}
+
+type ActionsProps = Pick<SkillSuggestionsProps, 'onSave' | 'onSkip'> & {
+  readonly busy: boolean;
+  readonly count: number;
+};
+
+/** 390 — две кнопки в карточке (макет), шире — закреплённый блок действий формы. */
+function SuggestionActions({ busy, count, onSave, onSkip }: ActionsProps) {
+  const narrow = useNarrowScreen();
+  const save = count > 0 ? `Добавить в профиль · ${count}` : 'Дальше без изменений';
+  if (narrow)
+    return (
+      <div className="skm-two">
+        <Button busy={busy} onClick={onSave}>
+          {save}
+        </Button>
+        <Button variant="quiet" disabled={busy} onClick={onSkip}>
+          Пропустить
+        </Button>
+      </div>
+    );
+  return (
+    <ActionDock
+      kind="commit"
+      secondary={
+        <button className="row-act" type="button" disabled={busy} onClick={onSkip}>
+          Пропустить
+        </button>
+      }
+      primary={
+        <Button variant="primary" icon="check" busy={busy} onClick={onSave}>
+          {save}
+        </Button>
+      }
+    />
   );
 }
 
@@ -43,12 +89,13 @@ export function SkillSuggestions({
   onSkip,
   onRetry,
 }: SkillSuggestionsProps) {
+  const narrow = useNarrowScreen();
   const failedModel = run.status === 'model_error' && run.modelError?.action === 'suggestions';
   const count = run.suggestions.filter((item) => isOn(state, item.id)).length;
   if (failedModel) return <SuggestionsFailed busy={state.busy} onRetry={onRetry} onSkip={onSkip} />;
   return (
-    <section className="lead" aria-labelledby="sg-title">
-      <h2 className="lead-title is-long" id="sg-title">
+    <section className={narrow ? 'skm-card skm-add' : 'lead'} aria-labelledby="sg-title">
+      <h2 className={narrow ? undefined : 'lead-title is-long'} id="sg-title">
         Что добавить в профиль
       </h2>
       <ul className="vt-opts" aria-label="Факты из ответов">
@@ -65,19 +112,7 @@ export function SkillSuggestions({
           </li>
         ))}
       </ul>
-      <ActionDock
-        kind="commit"
-        secondary={
-          <button className="row-act" type="button" disabled={state.busy} onClick={onSkip}>
-            Пропустить
-          </button>
-        }
-        primary={
-          <Button variant="primary" icon="check" busy={state.busy} onClick={onSave}>
-            {count > 0 ? `Добавить в профиль · ${count}` : 'Дальше без изменений'}
-          </Button>
-        }
-      />
+      <SuggestionActions busy={state.busy} count={count} onSave={onSave} onSkip={onSkip} />
       {state.error ? (
         <StatusLine state="err" text="Не сохранилось. Отметки остались — попробуйте ещё раз." />
       ) : null}

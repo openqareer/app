@@ -1,4 +1,5 @@
 import { apiFetch, readData } from '../../coach/apiClient';
+import { getIncome } from '../profile/profileExtrasApi';
 import type { ProfessionWage } from './professionPathApi';
 
 const GROWTH_API = '/api/v1/candidate/career/growth';
@@ -40,6 +41,15 @@ export type GrowthData =
 
 export async function loadGrowth(signal: AbortSignal): Promise<GrowthData> {
   return readData<GrowthData>(await apiFetch(GROWTH_API, { signal }));
+}
+
+/** Нынешний доход на руки из профиля; не прочитался — строка цели обходится без него. */
+export async function loadCurrentIncome(signal: AbortSignal): Promise<number | null> {
+  try {
+    return (await getIncome(signal)).current;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveGrowthGoal(goal: GrowthGoalKind): Promise<GrowthGoal> {

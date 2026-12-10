@@ -54,4 +54,15 @@ describe('SkillSuggestions: c04b без тупика (B801)', () => {
     expect(onSkip).toHaveBeenCalledOnce();
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it('на 390 карточка макета: без залитой кнопки и закреплённой полосы', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    render({ a: { accepted: true, statement: 'Вёл релизы' } });
+    expect(view?.container.querySelector('.is-primary, .m-commit')).toBeNull();
+    vi.unstubAllGlobals();
+  });
 });

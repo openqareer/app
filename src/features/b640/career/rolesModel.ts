@@ -26,6 +26,9 @@ export interface RoleRow {
   readonly wage: string | null;
   /** «96 вакансий» или «нет данных о зарплатах». */
   readonly wageNote: string;
+  /** Границы вилки в рублях — для сравнения ролей; без вилки их нет. */
+  readonly wageMin?: number;
+  readonly wageMax?: number;
   /** Вакансий роли в подборке; `null` — не найдено. */
   readonly vacancies: number | null;
   readonly origin: RoleOrigin;
@@ -53,6 +56,11 @@ function namesOf(role: ProposedRole): readonly string[] {
 function wageSample(role: ProposedRole): number {
   const conf = role.confirmation;
   return conf.state === 'observed' ? (conf.wage?.sampleSize ?? 0) : 0;
+}
+
+function wageBounds(role: ProposedRole): { wageMin?: number; wageMax?: number } {
+  const wage = role.confirmation.state === 'observed' ? role.confirmation.wage : undefined;
+  return wage ? { wageMin: wage.min, wageMax: wage.max } : {};
 }
 
 function listOf(items: readonly { readonly text: string }[]): string | null {
@@ -92,6 +100,7 @@ function rowOf(
     label,
     wage: model.isWageCalculated ? model.wageDisplay : null,
     wageNote,
+    ...(model.isWageCalculated ? wageBounds(role) : {}),
     vacancies: model.vacancyCount > 0 ? model.vacancyCount : null,
     origin: originOf(role, search),
     confirms: listOf(model.confirmedItems),
