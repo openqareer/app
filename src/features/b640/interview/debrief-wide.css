@@ -173,33 +173,46 @@
       .btn {
       margin-inline: 0;
     }
+    /* Макет b42-row: время, вопрос и итог в колонке слева, метка справа в первой строке. */
     div.b640 .page[data-b640-node='i04'] .ir-q {
-      grid-template-columns: minmax(0, 1fr);
-      column-gap: 0;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--career-space-4);
+      row-gap: var(--career-space-1);
+      align-items: start;
     }
     div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts {
+      position: relative;
+      grid-column: 1;
       justify-self: start;
-      margin-inline-start: calc(var(--career-space-2) * -1);
+      min-block-size: 0;
+      min-inline-size: 0;
+      padding: 0;
     }
-    /* Макет b42-row: текст слева, метка (и «Подготовить ответ») справа в той же строке. */
+    div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts::before {
+      content: '';
+      position: absolute;
+      inset: calc(var(--career-space-3) * -1) calc(var(--career-space-2) * -1);
+    }
     div.b640 .page[data-b640-node='i04'] .ir-q-body {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: start;
-      column-gap: var(--career-space-4);
+      display: contents;
     }
-    div.b640 .page[data-b640-node='i04'] .ir-q-body .tag {
-      justify-self: end;
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 28px;
-      padding-inline: var(--career-space-3);
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > div:first-child {
+      grid-column: 1;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:not(:has(.btn)) {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      justify-content: flex-end;
     }
     div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:has(.btn) {
       grid-column: 1 / -1;
       justify-content: flex-start;
     }
-    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:not(:has(.btn)) {
-      justify-content: flex-end;
+    div.b640 .page[data-b640-node='i04'] .ir-q-body .tag {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
     }
     /* Заголовок карточки с подсказкой: его рамка 44 начинается на 20 от края карточки. */
     div.b640 .page[data-b640-node='i04'] .lead-head:has(.tip) {
