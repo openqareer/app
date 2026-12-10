@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { Icon, Link } from '../kit';
+import { useNarrowScreen } from './useNarrowScreen';
 import { buildNodePath } from '../routes';
 import { useConditionFacets } from './conditionFacets';
 import { formatSalaryInput, parseSalary, salaryHint } from './conditionsModel';
@@ -157,12 +158,74 @@ function Failure(props: FormProps & { readonly onResubmit: () => void }) {
   return <SaveError onRetry={props.undoFailed ? props.onUndo : props.onResubmit} />;
 }
 
-/** c10 на 390 (макет career-conditions#usloviya): все условия одной формой и «Сохранить условия» над таб-баром. */
-export function ConditionsForm(props: FormProps) {
-  const draft = useConditionsDraft(props);
+function SaveRow({ narrow, busy }: { readonly narrow: boolean; readonly busy: boolean }) {
+  const save = (
+    <button
+      className={narrow ? 'btn is-primary cc-save' : 'btn is-primary'}
+      type="submit"
+      disabled={busy}
+      aria-busy={busy || undefined}
+    >
+      Сохранить условия
+    </button>
+  );
+  if (narrow) return save;
+  return (
+    <div className="cr-form-act cc-act">
+      {save}
+      <Link className="btn is-quiet" to={buildNodePath('s09')}>
+        Отменить
+      </Link>
+    </div>
+  );
+}
+
+type Draft = ReturnType<typeof useConditionsDraft>;
+
+function Fields(props: { readonly draft: Draft; readonly narrow: boolean }) {
+  const { draft, narrow } = props;
   const facets = useConditionFacets();
   return (
-    <div className="cr-mob cc-m">
+    <>
+      <h2 className="cc-title" id="ccf-title">
+        Условия поиска
+      </h2>
+      {narrow ? null : (
+        <p className="cc-n">
+          Увидите только вакансии, которые подходят вам по деньгам, городу и формату.
+        </p>
+      )}
+      <ConditionsWhere where={draft.where} facets={facets} onChange={draft.setWhere} />
+      <SalaryField
+        salary={draft.salary}
+        error={draft.error}
+        withoutSalary={draft.withoutSalary}
+        onSalary={draft.setSalary}
+        onWithout={draft.setWithoutSalary}
+      />
+      <FormatField format={draft.format} onChange={draft.setFormat} />
+    </>
+  );
+}
+
+/** c10 (макет career-conditions#usloviya): все условия одной формой; на 390 «Сохранить условия» над таб-баром. */
+export function ConditionsForm(props: FormProps) {
+  const draft = useConditionsDraft(props);
+  const narrow = useNarrowScreen();
+  const tail = (
+    <>
+      <Failure {...props} onResubmit={draft.submit} />
+      <SaveRow narrow={narrow} busy={props.busy} />
+    </>
+  );
+  return (
+    <div className={narrow ? 'cr-mob cc-m' : 'cc-m cc-d'}>
+      {narrow ? null : (
+        <Link className="cc-crumb" to={buildNodePath('s09')}>
+          <Icon name="left" />
+          Карьера
+        </Link>
+      )}
       <form
         aria-labelledby="ccf-title"
         onSubmit={(event) => {
@@ -171,32 +234,17 @@ export function ConditionsForm(props: FormProps) {
         }}
       >
         <div className="cc-form">
-          <h2 className="cc-title" id="ccf-title">
-            Условия поиска
-          </h2>
-          <ConditionsWhere where={draft.where} facets={facets} onChange={draft.setWhere} />
-          <SalaryField
-            salary={draft.salary}
-            error={draft.error}
-            withoutSalary={draft.withoutSalary}
-            onSalary={draft.setSalary}
-            onWithout={draft.setWithoutSalary}
-          />
-          <FormatField format={draft.format} onChange={draft.setFormat} />
-          <Link className="btn is-quiet cc-cancel" to={buildNodePath('s09')}>
-            Отменить
-          </Link>
+          <Fields draft={draft} narrow={narrow} />
+          {narrow ? (
+            <Link className="btn is-quiet cc-cancel" to={buildNodePath('s09')}>
+              Отменить
+            </Link>
+          ) : (
+            tail
+          )}
         </div>
         <ConditionsStop stop={draft.stop} />
-        <Failure {...props} onResubmit={draft.submit} />
-        <button
-          className="btn is-primary cc-save"
-          type="submit"
-          disabled={props.busy}
-          aria-busy={props.busy || undefined}
-        >
-          Сохранить условия
-        </button>
+        {narrow ? tail : null}
       </form>
       {props.saved ? <ConditionsToast onUndo={props.onUndo} /> : null}
     </div>

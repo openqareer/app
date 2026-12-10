@@ -858,7 +858,9 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...CAREER_V2_STATES,
-  ...CAREER_VAC_PARITY_STATES.filter((state) => state.id.startsWith('career-skills#')),
+  ...CAREER_VAC_PARITY_STATES.filter(
+    (state) => state.id.startsWith('career-skills#') || state.id.startsWith('career-conditions#'),
+  ),
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',

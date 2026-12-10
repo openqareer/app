@@ -143,6 +143,7 @@ const PLACE_COUNTS = {
 };
 
 const CONDITIONS_PROFILE = {
+  relocationHelpOnly: true,
   citizenship: ['РФ'],
   searchLocations: ['Москва', 'Удалённо из РФ', 'Сербия'],
   languages: [],
@@ -163,9 +164,7 @@ async function openConditions(page: Page): Promise<void> {
     (route) => route.fulfill({ json: { data: CONDITIONS_PROFILE } }),
   );
   await page.reload();
-  await page
-    .getByRole('heading', { level: 1, name: 'Условия поиска' })
-    .waitFor({ timeout: 20_000 });
+  await page.getByRole('heading', { name: 'Условия поиска' }).first().waitFor({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Казань 9' }).waitFor({ timeout: 20_000 });
   await page.waitForTimeout(SETTLE_MS);
 }

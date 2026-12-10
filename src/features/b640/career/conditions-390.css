@@ -1,6 +1,6 @@
 @layer b640.sections {
   /* c10 на 390: макет B813 career-conditions (#usloviya, #sostoyaniya). */
-  @media (max-width: 767px) {
+  @media (min-width: 0) {
     div.b640[data-mtight] .page[data-b640-state='c10'] {
       padding-block-start: var(--career-space-2);
     }
@@ -30,7 +30,7 @@
       padding: var(--career-space-4);
     }
     /* Заголовок уже в шапке; в карточке он только для скринридера. */
-    .b640 .cc-title {
+    .b640 .cc-m:not(.cc-d) .cc-title {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -404,6 +404,80 @@
       color: inherit;
       font-weight: 600;
       text-decoration: underline;
+    }
+  }
+}
+
+@layer b640.sections {
+  /* 1440 (макет career-conditions#usloviya): та же форма карточкой шириной 820 px. */
+  @media (min-width: 768px) {
+    div.b640 .page.two:has(> .col > .cc-d) {
+      max-inline-size: calc(820px + var(--career-space-8) * 2 + 16px);
+    }
+    div.b640 .page.two > .col:has(> .cc-d) {
+      max-inline-size: 820px;
+    }
+    .b640 .cc-d .cc-form {
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-surface);
+    }
+    .b640 .cc-d .cc-title {
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .b640 .cc-d .cc-n {
+      margin: calc(var(--career-space-2) * -1) 0 0;
+      color: var(--career-text-soft);
+    }
+    .b640 .cc-d .cc-act {
+      margin: 0;
+    }
+    .b640 .cc-d .cc-stop {
+      margin-block-start: var(--career-space-3);
+    }
+  }
+}
+
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .cc-d .cc-crumb {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-block-size: 44px;
+      margin-block-end: var(--career-space-6);
+      color: var(--career-text-soft);
+      text-decoration: none;
+    }
+    .b640 .cc-d .cc-wts {
+      margin-block-end: var(--career-space-3);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .b640 .cc-d .cc-wt {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      row-gap: var(--career-space-1);
+      padding: var(--career-space-3) var(--career-space-4);
+    }
+    .b640 .cc-d .cc-money {
+      gap: var(--career-space-2);
+    }
+    .b640 .cc-d .cc-sw {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .cc-d .cc-format legend {
+      margin-block-end: 0;
+    }
+    .b640 .cc-d .cc-wt-c {
+      position: absolute;
+      inset-block-start: var(--career-space-3);
+      inset-inline-end: var(--career-space-3);
     }
   }
 }
