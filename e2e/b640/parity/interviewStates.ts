@@ -189,6 +189,9 @@ function debriefView(ready: boolean, upload = false) {
       ? { status: 'ready', findings: FINDINGS, answeredBy: 'openrouter z-ai/glm' }
       : { status: 'none' },
     notes: null,
+    employerFeedback: ready
+      ? '«Сильный опыт с запуском учётных систем, мало про управление командами складов»'
+      : null,
     voices: upload ? VOICES_READY : VOICES_NONE,
   };
 }
