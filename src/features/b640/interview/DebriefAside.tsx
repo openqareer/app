@@ -97,9 +97,9 @@ export function Agreements(props: {
   return (
     <section className="mod" aria-labelledby="db-facts">
       {narrow ? null : <div className="eyebrow">Из записи</div>}
-      <h3 className="mod-title" id="db-facts">
+      <h2 className="mod-title" id="db-facts">
         {narrow ? 'О чём договорились' : 'Что договорились'}
-      </h3>
+      </h2>
       <ul className="rows">
         {props.items.map((item) => (
           <Fact key={`${item.atMs}-${item.text}`} responseId={props.responseId} item={item} />
@@ -120,9 +120,9 @@ export function NextPrep(props: {
     <section className="mod" aria-labelledby="db-next">
       {narrow ? (
         <>
-          <h3 className="mod-title" id="db-next">
+          <h2 className="mod-title" id="db-next">
             К следующей встрече
-          </h3>
+          </h2>
           {props.items.map((item) => (
             <p key={item}>{item}</p>
           ))}

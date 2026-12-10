@@ -335,7 +335,12 @@
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways > p {
       grid-column: 1 / -1;
-      margin: var(--career-space-4) 0 var(--career-space-2);
+      margin: var(--career-space-6) 0 var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i04'] .lead-title:has(.tip) {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
     }
     /* Способы разбора на всю ширину над колонками: левая колонка растворяется в сетку страницы. */
     .b640 .page.two[data-b640-node='i04'] > .col:has(> .debrief-ways) {
@@ -350,7 +355,8 @@
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways > p .btn {
       inline-size: auto;
-      padding-inline: var(--career-space-1);
+      padding-inline: var(--career-space-3);
+      margin-inline-start: calc(var(--career-space-3) * -1);
     }
     /* g24w: загрузка записи — одна колонка на всю ширину. */
     .b640 .page.two[data-b640-node='i04c'] {
