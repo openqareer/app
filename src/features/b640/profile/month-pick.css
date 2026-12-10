@@ -74,3 +74,40 @@
     }
   }
 }
+
+/* g09 на 390: формат переносится по строкам, «Результаты» 84, крестик чипа 44 px. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .pf-form .pf-fmt .seg-ctl {
+      flex-wrap: wrap;
+    }
+    .b640 .pf-form .pf-fmt .seg-ctl > label {
+      flex: 1 1 40%;
+      min-inline-size: 0;
+    }
+    .b640 .pf-form textarea#rs {
+      min-block-size: 84px;
+    }
+    .b640 .pf-form .pf-chips {
+      margin-block-start: var(--career-space-3);
+    }
+    .b640 .pf-form .pf-f:has(.pf-skill-add) > .pf-skill-add {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .pf-form .pf-chips .pf-chip button {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      margin-block: -8px;
+      margin-inline: -6px -16px;
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-f:has(.pf-skill-add) {
+      column-gap: var(--career-space-2);
+    }
+    .b640 .mx .mx-place .pf-del {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      margin-block-start: var(--career-space-2);
+    }
+  }
+}
