@@ -149,6 +149,18 @@
       .btn {
       margin-inline: 0;
     }
+    /* Макет b42-row: текст слева, метка (и «Подготовить ответ») справа в той же строке. */
+    div.b640 .page[data-b640-node='i04'] .ir-q-body {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > .tag {
+      justify-self: end;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act {
+      justify-content: flex-end;
+    }
     .b640 .page[data-b640-section='interview'] .ir-act {
       display: flex;
       flex-wrap: wrap;
