@@ -1,5 +1,6 @@
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { desktopTotalYears } from './desktopModel';
+import { ProfileTabsInline } from './ProfileMobileTop';
 import { PlaceEdit } from './DesktopPlaceForm';
 import { EducationCard, OtherPlaces } from './PlaceAside';
 
@@ -16,6 +17,7 @@ export function DesktopPlacePage({ draft, statements, editId }: Props) {
   if (!edited) return null;
   return (
     <>
+      <ProfileTabsInline className="mx-tabs" />
       <section className="card" aria-labelledby="mx-exp">
         <div className="sec-h">
           <h2 id="mx-exp">Опыт</h2>

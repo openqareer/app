@@ -61,7 +61,7 @@ export function Identity({ draft, status }: IdentityProps) {
 }
 
 /** Вкладки раздела стоят под личностью (макет G8); полосу оболочки на этом экране прячет CSS. */
-export function ProfileTabsInline() {
+export function ProfileTabsInline({ className = 'pf-m-tabs' }: { readonly className?: string }) {
   const tabs = PROFILE_TABS.tabs
     .filter((tab) => !tab.onlyWhenCurrent)
     .map((tab) => ({
@@ -69,7 +69,7 @@ export function ProfileTabsInline() {
       path: buildNodePath(tab.code),
       current: tab.code === 's01',
     }));
-  return <SecTabs label={PROFILE_TABS.label} tabs={tabs} className="pf-m-tabs" />;
+  return <SecTabs label={PROFILE_TABS.label} tabs={tabs} className={className} />;
 }
 
 /** «Ищу работу как»: роли поиска ячейками, своя роль и переход к вакансиям. */
