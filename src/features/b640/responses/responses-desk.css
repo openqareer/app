@@ -37,6 +37,15 @@
       border-radius: var(--career-radius-pill);
       font-weight: 600;
     }
+    /* Шеврон раскрытой строки (g20): кнопка 44×44, стрелка вверх; остальные действия строки скрыты. */
+    .b640 .ot .ot-row.is-open .ot-c-act > .ot-fold {
+      visibility: visible;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
+    .b640 .ot .ot-fold .ot-fold-ico {
+      transform: rotate(180deg);
+    }
     /* Плашка стадии макета: 28 по высоте, поля 12 и 2. */
     .b640 .ot .ot-c-st .tag {
       min-block-size: 28px;
