@@ -185,6 +185,16 @@ const FIELD_TEXT = {
   8: 'Хочу понять, почему в Карго Тех 71 %, а в Гранд Ритейл 82 %. Чего мне не хватает в профиле? Бюджет я уже назвал, команду из шести человек тоже. Что ещё можно подтвердить из опыта, чтобы процент вырос до отклика? Ещё важно, чтобы письмо в Карго Тех начиналось с внедрения учётной системы на 14 складах, потому что это главное требование вакансии. Подскажи, как это написать коротко.',
 } as const;
 
+/** Макет показывает поле с обводкой от клавиатуры: уводим фокус и возвращаем без мыши. */
+async function keyboardRing(page: Page): Promise<void> {
+  await page.evaluate((root) => {
+    const field = document.querySelector<HTMLTextAreaElement>(`${root} .cmp-in`);
+    field?.blur();
+    field?.focus();
+  }, ROOT);
+  await page.waitForTimeout(200);
+}
+
 function typed(id: string, text: string): ConsultantParityState {
   return {
     id,
@@ -241,6 +251,7 @@ export const CONSULTANT_PARITY_STATES: readonly ConsultantParityState[] = [
       await show(page, '/app/consultant', '.cmp-in');
       await page.locator(`${ROOT} .cmp-mic`).click();
       await page.waitForTimeout(600);
+      await keyboardRing(page);
     },
   },
   {
@@ -321,6 +332,7 @@ export const CONSULTANT_PARITY_STATES: readonly ConsultantParityState[] = [
         }),
       );
       await show(page, '/app/consultant', '.ec');
+      await keyboardRing(page);
     },
   },
   {
