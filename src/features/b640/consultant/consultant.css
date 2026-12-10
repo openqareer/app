@@ -83,11 +83,23 @@
   .b640 .panel-col .cmp-mic:not(.is-rec) {
     border-radius: var(--career-radius-ctl);
   }
-  .b640 .panel-col .fc .msg-acts .btn,
-  .b640 .panel-col .ec .msg-acts .btn {
-    padding-inline: var(--career-space-5);
-  }
   @media (min-width: 768px) {
+    .b640 .panel-col .chat .fc .msg-acts.act-row,
+    .b640 .panel-col .chat .ec .msg-acts.act-row {
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .panel-col .chat .fc .msg-acts.act-row > .btn.btn,
+    .b640 .panel-col .chat .ec .msg-acts.act-row > .btn.btn {
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .chat .msg-acts.act-row > .btn.btn::before {
+      content: none;
+    }
     .b640 .panel-col .vl-foot {
       justify-content: flex-start;
       padding: var(--career-space-3) 0 0;
@@ -192,7 +204,7 @@
       padding-inline: var(--career-space-4);
     }
     .b640 .panel-col .hist-t.hist-row {
-      min-block-size: 0;
+      min-block-size: var(--career-target-min);
       padding: var(--career-space-3) 0;
       border-radius: 0;
       border-block-end: var(--career-border-width) solid var(--career-line);

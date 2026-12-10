@@ -60,7 +60,6 @@ function Empty({ onStart }: { readonly onStart: () => void }) {
       <p className="vl-empty-t">Разговоров пока нет</p>
       <div className="actions">
         <button className="btn is-primary" type="button" onClick={onStart}>
-          <Icon name="chat" />
           Начать
         </button>
       </div>

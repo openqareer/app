@@ -1,6 +1,5 @@
 import type { CandidateMemory } from '../../coach/coachApi';
 import { useState } from 'react';
-import { Icon } from '../kit/Icon';
 import { Link } from '../shell/Link';
 import { dismissOffer, isOfferDismissed } from './dismissedOffers';
 import { actionLink, linkedRecords, type ConsultantReplyExtras } from './replyModel';
@@ -53,7 +52,6 @@ export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
                 className={`btn ${index === 0 ? 'is-line' : 'is-quiet'}`}
                 to={link.to}
               >
-                <Icon name={link.icon} />
                 {link.label}
               </Link>
             );
