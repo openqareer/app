@@ -6,13 +6,13 @@ export const COMPANY_KEY = 'a1b2c3d4e5f6a1b2c3d4e5f6';
 
 const company = {
   key: COMPANY_KEY,
-  name: 'Ладога Банк',
+  name: 'Ладога Логистик',
   location: 'Москва',
-  industry: 'Банки',
-  vacancyCount: 1,
-  contactsCount: 2,
+  industry: 'Склады и доставка для маркетплейсов',
+  vacancyCount: 2,
+  contactsCount: 3,
   contactsImportedAt: '2026-11-10T09:00:00.000Z',
-  want: false,
+  want: true,
   nextStep: null,
   hasRecruiter: true,
   recruiterSearchStatus: 'idle',
@@ -22,21 +22,26 @@ const company = {
   relocation: null,
 };
 
-const vacancy = (id: string, title: string, from: number, to: number, percent?: number) => ({
+const vacancy = (
+  id: string,
+  title: string,
+  [from, to]: readonly [number, number],
+  extra: { percent?: number; total?: number; day: string; hybrid: boolean },
+) => ({
   cluster: {
     id,
     canonicalTitle: title,
-    canonicalCompany: 'Ладога Банк',
+    canonicalCompany: 'Ладога Логистик',
     canonicalLocation: 'Москва',
     isRemote: false,
-    workFormat: 'hybrid',
+    workFormat: extra.hybrid ? 'hybrid' : 'office',
     salary: { from, to, currency: 'RUR' },
     skills: [],
     descriptionSummary: '',
     primaryUrl: '',
     sources: [],
-    firstObservedAt: '2026-11-11T09:00:00.000Z',
-    lastSeenAt: '2026-11-11T09:00:00.000Z',
+    firstObservedAt: `${extra.day}T09:00:00.000Z`,
+    lastSeenAt: `${extra.day}T09:00:00.000Z`,
     status: 'active',
     vacanciesCount: 1,
   },
@@ -47,15 +52,15 @@ const vacancy = (id: string, title: string, from: number, to: number, percent?: 
     missingPoints: [],
     summary: '',
     calculatedAt: '',
-    ...(percent
+    ...(extra.percent
       ? {
           fitView: {
             state: 'ready',
             result: {
               status: 'assessed',
               dataState: 'known',
-              coveragePercent: percent,
-              coverage: { total: 5 },
+              coveragePercent: extra.percent,
+              coverage: { total: extra.total ?? 5 },
             },
           },
         }
@@ -77,22 +82,30 @@ const person = (id: string, circle: 1 | 2 | 3, fields: Record<string, unknown>) 
 
 const PEOPLE = [
   person('p1', 1, {
-    name: 'Роман Ефимов',
-    roleTitle: 'руководитель группы платежей',
-    evidence: 'общее место работы в вашем резюме: «Сфера Платежи», 2018–2021',
+    name: 'Денис Лавров',
+    roleTitle: 'Руководитель складов',
+    evidence: 'работали вместе в «Норд Строй» 2017–2020',
     nextStep: 'write_known_contact',
-    message: { kind: 'known_contact', target: { contactId: 'c-roman' } },
+    message: { kind: 'known_contact', target: { contactId: 'c-denis' } },
   }),
-  person('p2', 2, {
-    name: 'Наталья Седова',
-    roleTitle: 'директор по разработке',
-    evidence: 'Знакома с вашим контактом Роман Ефимов · импорт контактов LinkedIn, 10.11',
+  person('p2', 1, {
+    name: 'Ирина Кольцова',
+    roleTitle: 'HR-директор',
+    evidence: 'знакомы по контактам LinkedIn',
+    nextStep: 'write_known_contact',
+    message: { kind: 'known_contact', target: { contactId: 'c-irina' } },
+  }),
+  person('p3', 2, {
+    name: null,
+    roleTitle: null,
+    evidence: 'Имя скрыто · знакомый Дениса Лаврова',
+    platformMember: true,
     nextStep: 'ask_for_introduction',
   }),
   person('p4', 3, {
-    name: 'Алина Громова',
-    roleTitle: 'технический рекрутер',
-    evidence: 'рекрутер вакансии на hh.ru, 11.11',
+    name: 'Ольга Савина',
+    roleTitle: 'Рекрутер вакансии руководителя проектного офиса',
+    evidence: null,
     nextStep: 'cold_application',
   }),
 ];
@@ -109,11 +122,24 @@ export async function mockCompanyCard(page: Page): Promise<void> {
         data: {
           company,
           site: null,
-          roleVacancies: [vacancy('cluster-0', 'Руководитель разработки', 480000, 580000, 86)],
-          roleTotal: 1,
+          roleVacancies: [
+            vacancy('cluster-0', 'Руководитель проектного офиса', [260000, 300000], {
+              percent: 86,
+              total: 7,
+              day: '2026-11-27',
+              hybrid: true,
+            }),
+            vacancy('cluster-1', 'Руководитель проектов запуска складов', [200000, 240000], {
+              percent: 75,
+              total: 8,
+              day: '2026-11-23',
+              hybrid: false,
+            }),
+          ],
+          roleTotal: 2,
           roleNextOffset: null,
-          otherVacancies: [vacancy('cluster-9', 'Аналитик данных', 220000, 280000)],
-          otherTotal: 1,
+          otherVacancies: [],
+          otherTotal: 0,
           applications: {},
         },
       },
