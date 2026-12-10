@@ -1,7 +1,7 @@
 import { VOICE_FAILURE_TEXT } from '../voice/failureText';
 import type { VoiceInput } from '../voice/useVoiceInput';
 import { Button, Icon, StatusLine } from '../kit';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import './states-390.css';
 
 /** Тексты галереи g24 на 390. */
@@ -56,7 +56,7 @@ function VoiceFailureLine(props: {
   readonly failure: NonNullable<VoiceInput['failure']>;
   readonly onRetry: () => void;
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const mic = props.failure === 'mic';
   if (narrow) {
     return (
