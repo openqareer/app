@@ -24,7 +24,13 @@ export interface TwoFactorState {
   readonly setView: (view: TwoFactorView) => void;
 }
 
-function Group({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
+function Group({
+  title,
+  children,
+}: {
+  readonly title: string;
+  readonly children: React.ReactNode;
+}) {
   const id = useId();
   return (
     <section className="set-group" aria-labelledby={id}>
@@ -41,7 +47,6 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
   const { load, view, setView } = state;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isMobile = useIsMobile();
   if (load.state !== 'ready' || view.kind !== 'idle') return null;
   async function start() {
     setBusy(true);
@@ -60,19 +65,25 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
       <div className="set-l">
         <span className="set-t">Двухфакторная защита</span>
         <span className="set-v">{enabled ? 'включена' : 'выключена'}</span>
-        {enabled && isMobile ? <span className="set-v">{`Резервные коды: осталось ${backupCodesLeft}`}</span> : null}
+        {enabled ? (
+          <span className="set-v">{`Резервные коды: осталось ${backupCodesLeft}`}</span>
+        ) : null}
         {error ? <ErrorLine text={error} /> : null}
       </div>
-      {enabled && isMobile ? (
+      {enabled ? (
         <div className="scx-acts">
           <CodeButton action="codes" label="Новые коды" state={state} />
           <CodeButton action="disable" label="Отключить" state={state} danger />
         </div>
-      ) : enabled ? (
-        <CodeButton action="disable" label="Отключить" state={state} />
       ) : (
         <div className="set-r">
-          <button className="btn is-sm" type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void start()}>
+          <button
+            className="btn is-sm"
+            type="button"
+            disabled={busy}
+            aria-busy={busy || undefined}
+            onClick={() => void start()}
+          >
             Включить
           </button>
         </div>
@@ -156,7 +167,13 @@ function CodeDialog({ action, state, onClose }: CodeDialogProps) {
       >
         <CodeField label="Код из приложения-аутентификатора" value={code} onChange={setCode} />
         {error ? <ErrorLine text={error} /> : null}
-        <DialogActions action={action} sheet={sheet} busy={busy} empty={!code.trim()} onClose={onClose} />
+        <DialogActions
+          action={action}
+          sheet={sheet}
+          busy={busy}
+          empty={!code.trim()}
+          onClose={onClose}
+        />
       </form>
     </Dialog>
   );
@@ -171,30 +188,20 @@ function CodeButton(props: {
 }) {
   const { action, label, state, danger } = props;
   const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
+  // Макет: на телефоне — текстовые кнопки строки, на 1440 — «Новые коды» в рамке и тихое красное «Отключить».
+  const tone = danger
+    ? isMobile
+      ? 'btn is-sm is-danger'
+      : 'btn is-sm is-quiet is-danger'
+    : 'btn is-sm';
   return (
     <div className="set-r">
-      <button className={danger ? 'btn is-sm is-danger' : 'btn is-sm'} type="button" onClick={() => setOpen(true)}>
+      <button className={tone} type="button" onClick={() => setOpen(true)}>
         {label}
       </button>
       {open ? <CodeDialog action={action} state={state} onClose={() => setOpen(false)} /> : null}
     </div>
-  );
-}
-
-/** Строка включённой защиты: сколько кодов осталось и новые коды. */
-export function BackupCodesRow({ state }: { readonly state: TwoFactorState }) {
-  const { load, view } = state;
-  // На телефоне коды стоят в строке самой защиты (g36).
-  if (useIsMobile()) return null;
-  if (load.state !== 'ready' || view.kind !== 'idle' || !load.data.enabled) return null;
-  return (
-    <li className="set-row">
-      <div className="set-l">
-        <span className="set-t">Резервные коды</span>
-        <span className="set-v">{`осталось: ${load.data.backupCodesLeft}`}</span>
-      </div>
-      <CodeButton action="codes" label="Новые коды" state={state} />
-    </li>
   );
 }
 

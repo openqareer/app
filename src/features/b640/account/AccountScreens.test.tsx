@@ -40,9 +40,12 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('./hhSessionApi', () => ({ getHhSessionState: api.getHhSessionState }));
 vi.mock('../../connections/HhConnectModal', () => ({
-  HhConnectModal: ({ isOpen }: { readonly isOpen: boolean }) => (isOpen ? <div className="hh-connect-modal" /> : null),
+  HhConnectModal: ({ isOpen }: { readonly isOpen: boolean }) =>
+    isOpen ? <div className="hh-connect-modal" /> : null,
 }));
-vi.mock('./twoFactorApi', () => ({ getTwoFactorStatus: async () => ({ enabled: false, backupCodesLeft: 0 }) }));
+vi.mock('./twoFactorApi', () => ({
+  getTwoFactorStatus: async () => ({ enabled: false, backupCodesLeft: 0 }),
+}));
 
 vi.mock('../../coach/coachApi', async (original) => ({
   ...(await original<typeof import('../../coach/coachApi')>()),
@@ -112,10 +115,28 @@ const account = {
   username: 'flagged.test',
   email: 'm.sokolova@mail.test',
   displayName: 'Марина Соколова',
-  profile: { headline: null, location: null, workMode: null, timezone: 'Europe/Moscow', updatedAt: null },
+  profile: {
+    headline: null,
+    location: null,
+    workMode: null,
+    timezone: 'Europe/Moscow',
+    updatedAt: null,
+  },
   sessions: [
-    { id: 'aaaaaaaaaaaaaaaa', current: true, createdAt: '2026-11-01T10:00:00.000Z', lastSeenAt: new Date(now).toISOString(), expiresAt: '2026-12-17T10:00:00.000Z' },
-    { id: 'bbbbbbbbbbbbbbbb', current: false, createdAt: '2026-11-02T10:00:00.000Z', lastSeenAt: '2026-11-03T18:40:00.000Z', expiresAt: '2026-12-17T10:00:00.000Z' },
+    {
+      id: 'aaaaaaaaaaaaaaaa',
+      current: true,
+      createdAt: '2026-11-01T10:00:00.000Z',
+      lastSeenAt: new Date(now).toISOString(),
+      expiresAt: '2026-12-17T10:00:00.000Z',
+    },
+    {
+      id: 'bbbbbbbbbbbbbbbb',
+      current: false,
+      createdAt: '2026-11-02T10:00:00.000Z',
+      lastSeenAt: '2026-11-03T18:40:00.000Z',
+      expiresAt: '2026-12-17T10:00:00.000Z',
+    },
   ],
 };
 const hh = {
@@ -129,7 +150,13 @@ const hh = {
   lastImportedAt: '2026-11-03T06:12:00.000Z',
   factCount: 12,
 };
-const linkedin = { platform: 'linkedin', available: true, capabilities: [], importsCareerHistory: true, status: 'disconnected' };
+const linkedin = {
+  platform: 'linkedin',
+  available: true,
+  capabilities: [],
+  importsCareerHistory: true,
+  status: 'disconnected',
+};
 const channels = (connected: boolean, available = true) => ({
   emailAvailable: true,
   telegram: { available, connected, linkedAt: null, botUsername: 'openqareer_bot' },
@@ -186,16 +213,37 @@ beforeEach(() => {
   api.getConnections.mockResolvedValue([hh, linkedin]);
   api.getHhSessionState.mockResolvedValue({ expired: false, since: null });
   api.getNotificationPreferences.mockResolvedValue(events);
-  api.getInvitationPreference.mockResolvedValue({ key: 'ev-invitation', app: true, email: true, telegram: true });
+  api.getInvitationPreference.mockResolvedValue({
+    key: 'ev-invitation',
+    app: true,
+    email: true,
+    telegram: true,
+  });
   api.getNotificationChannelStatus.mockResolvedValue(channels(false));
   api.getDeliverySettings.mockResolvedValue({ frequency: 'immediate', hideCompany: false });
   api.getTelegramLinkState.mockResolvedValue({ state: 'none', expiresAt: null, username: null });
   api.getAccountCapabilityConsents.mockResolvedValue([
-    { id: 'c1', capability: 'profile_activity', versionId: 'v1', grantedAt: '2026-11-01', revokedAt: null },
-    { id: 'c2', capability: 'digital_footprint', versionId: 'v1', grantedAt: '2026-11-01', revokedAt: '2026-11-05' },
+    {
+      id: 'c1',
+      capability: 'profile_activity',
+      versionId: 'v1',
+      grantedAt: '2026-11-01',
+      revokedAt: null,
+    },
+    {
+      id: 'c2',
+      capability: 'digital_footprint',
+      versionId: 'v1',
+      grantedAt: '2026-11-01',
+      revokedAt: '2026-11-05',
+    },
   ]);
   api.getSearchConsent.mockResolvedValue({ granted: true, policyVersion: 'v', updatedAt: '' });
-  api.getCandidateBillingSummary.mockResolvedValue({ currentPlan: 'pro', subscription: null, plans: [] });
+  api.getCandidateBillingSummary.mockResolvedValue({
+    currentPlan: 'pro',
+    subscription: null,
+    plans: [],
+  });
   api.getPendingAccountEmailChange.mockResolvedValue(null);
   api.getResumeStudio.mockResolvedValue({ draft: { candidate: { photoMediaId: null } } });
 });
@@ -216,7 +264,11 @@ describe('n00 «Аккаунт»: разделы', () => {
     expect(rows).toEqual([
       ['/app/account/connections', 'Подключения', 'hh.ru подключён'],
       ['/app/account/notifications', 'Уведомления', 'В приложении и на почту'],
-      ['/app/account/security', 'Вход и безопасность', 'Пароль, двухфакторная защита, 2 устройства'],
+      [
+        '/app/account/security',
+        'Вход и безопасность',
+        'Пароль, двухфакторная защита, 2 устройства',
+      ],
       ['/app/account/data', 'Согласия и данные', 'Согласия, выгрузка, удаление'],
       ['/app/account/billing', 'Подписка и оплата', 'Pro'],
       ['/app/account/app', 'Приложение', 'Тема, язык, часовой пояс, валюта'],
@@ -281,7 +333,9 @@ describe('n03 «Подключения»', () => {
       { ...hh, platform: 'linkedin', account: 'linkedin.com/in/msokolova' },
     ]);
     const root = await open(<ConnectionsScreen node={node('n03')} />);
-    const lines = [...root.querySelectorAll('.set-row.cn-row .set-v')].map((item) => item.textContent);
+    const lines = [...root.querySelectorAll('.set-row.cn-row .set-v')].map(
+      (item) => item.textContent,
+    );
     expect(lines).toContain('Марина Соколова · подключено');
     expect(lines).toContain('linkedin.com/in/msokolova · подключено');
   });
@@ -346,7 +400,9 @@ describe('n03 «Подключения»', () => {
   it('список не загрузился: строка с «Повторить»', async () => {
     api.getConnections.mockRejectedValueOnce(new Error('сеть'));
     const root = await open(<ConnectionsScreen node={node('n03')} />);
-    expect(root.querySelector('.set-res.is-err span')?.textContent).toBe('Подключения не загрузились');
+    expect(root.querySelector('.set-res.is-err span')?.textContent).toBe(
+      'Подключения не загрузились',
+    );
     click(root.querySelector('.set-res.is-err .btn'));
     await settle();
     expect(root.querySelector('.set-h')?.textContent).toBe('Подключено 2 из 4');
@@ -356,7 +412,9 @@ describe('n03 «Подключения»', () => {
 describe('n02 «Уведомления»', () => {
   it('n02: чтения «Как присылать» и Telegram начинаются при открытии, не после таблицы', async () => {
     let release: (value: unknown) => void = () => undefined;
-    api.getNotificationPreferences.mockImplementationOnce(() => new Promise((done) => (release = done)));
+    api.getNotificationPreferences.mockImplementationOnce(
+      () => new Promise((done) => (release = done)),
+    );
     const view = mount(
       <ShellProvider value={shellValue()}>
         <NotificationSettingsScreen node={node('n02')} />
@@ -371,26 +429,37 @@ describe('n02 «Уведомления»', () => {
 
   it('таблица: все события сервера по каналам', async () => {
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    expect([...root.querySelectorAll('.set-mx.is-head .set-ch')].map((cell) => cell.textContent)).toEqual([
-      'Приложение',
-      'Почта',
-      'Telegram',
-    ]);
+    expect(
+      [...root.querySelectorAll('.set-mx.is-head .set-ch')].map((cell) => cell.textContent),
+    ).toEqual(['Приложение', 'Почта', 'Telegram']);
     expect(root.querySelectorAll('.set-mx:not(.is-head)')).toHaveLength(7);
     expect(root.querySelector('.set-mx:not(.is-head) .set-t')?.textContent).toBe('Приглашения');
     const reply = root.querySelector('input[aria-label="Ответы: Приложение"]') as HTMLInputElement;
     expect(reply.checked).toBe(true);
-    expect((root.querySelector('input[aria-label="Итоги недели: Приложение"]') as HTMLInputElement).checked).toBe(false);
+    expect(
+      (root.querySelector('input[aria-label="Итоги недели: Приложение"]') as HTMLInputElement)
+        .checked,
+    ).toBe(false);
   });
 
   it('«Приглашения» сохраняются своим маршрутом, прежний ключ не трогают', async () => {
-    api.putInvitationPreference.mockResolvedValueOnce({ key: 'ev-invitation', app: true, email: false, telegram: true });
+    api.putInvitationPreference.mockResolvedValueOnce({
+      key: 'ev-invitation',
+      app: true,
+      email: false,
+      telegram: true,
+    });
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    const input = () => root.querySelector('input[aria-label="Приглашения: Почта"]') as HTMLInputElement;
+    const input = () =>
+      root.querySelector('input[aria-label="Приглашения: Почта"]') as HTMLInputElement;
     expect(input().checked).toBe(true);
     click(input());
     await settle();
-    expect(api.putInvitationPreference).toHaveBeenCalledWith({ app: true, email: false, telegram: true });
+    expect(api.putInvitationPreference).toHaveBeenCalledWith({
+      app: true,
+      email: false,
+      telegram: true,
+    });
     expect(api.updateNotificationPreference).not.toHaveBeenCalled();
     expect(input().checked).toBe(false);
   });
@@ -398,10 +467,16 @@ describe('n02 «Уведомления»', () => {
   it('«Как часто» и «Не показывать название компании» под таблицей, сохраняются сразу', async () => {
     api.putDeliverySettings.mockImplementation(async (value: object) => value);
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    const group = root.querySelector('section.set-group[aria-label="Как присылать"]') as HTMLElement;
+    const group = root.querySelector(
+      'section.set-group[aria-label="Как присылать"]',
+    ) as HTMLElement;
     expect(group).not.toBeNull();
     const radios = [...group.querySelectorAll<HTMLInputElement>('.seg-ctl input[type="radio"]')];
-    expect(radios.map((radio) => radio.parentElement?.textContent)).toEqual(['Сразу', 'Раз в день', 'Раз в неделю']);
+    expect(radios.map((radio) => radio.parentElement?.textContent)).toEqual([
+      'Сразу',
+      'Раз в день',
+      'Раз в неделю',
+    ]);
     expect(radios[0]!.checked).toBe(true);
     const hide = () => group.querySelector('input[role="switch"]') as HTMLInputElement;
     expect(document.getElementById(hide().getAttribute('aria-labelledby')!)?.textContent).toContain(
@@ -413,7 +488,10 @@ describe('n02 «Уведомления»', () => {
 
     click(radios[1]!);
     await settle();
-    expect(api.putDeliverySettings).toHaveBeenLastCalledWith({ frequency: 'daily', hideCompany: false });
+    expect(api.putDeliverySettings).toHaveBeenLastCalledWith({
+      frequency: 'daily',
+      hideCompany: false,
+    });
     expect(radios[1]!.checked).toBe(true);
 
     click(hide());
@@ -427,22 +505,36 @@ describe('n02 «Уведомления»', () => {
     click(radios[2]!);
     await settle();
     expect(radios[1]!.checked).toBe(true);
-    expect(group.querySelector('.set-res.is-err span')?.textContent).toBe('Настройка не сохранилась');
+    expect(group.querySelector('.set-res.is-err span')?.textContent).toBe(
+      'Настройка не сохранилась',
+    );
   });
 
   it('переключатель сохраняется сразу; сбой возвращает значение и показан на месте', async () => {
-    api.updateNotificationPreference.mockResolvedValueOnce({ key: 'ev-reply', app: false, email: true, telegram: false });
+    api.updateNotificationPreference.mockResolvedValueOnce({
+      key: 'ev-reply',
+      app: false,
+      email: true,
+      telegram: false,
+    });
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    const input = () => root.querySelector('input[aria-label="Ответы: Приложение"]') as HTMLInputElement;
+    const input = () =>
+      root.querySelector('input[aria-label="Ответы: Приложение"]') as HTMLInputElement;
     click(input());
     await settle();
-    expect(api.updateNotificationPreference).toHaveBeenCalledWith('ev-reply', { app: false, email: true, telegram: false });
+    expect(api.updateNotificationPreference).toHaveBeenCalledWith('ev-reply', {
+      app: false,
+      email: true,
+      telegram: false,
+    });
     expect(input().checked).toBe(false);
     api.updateNotificationPreference.mockRejectedValueOnce(new Error('сеть'));
     click(input());
     await settle();
     expect(input().checked).toBe(false);
-    expect(root.querySelector('.set-res.is-err span')?.textContent).toBe('Настройка не сохранилась');
+    expect(root.querySelector('.set-res.is-err span')?.textContent).toBe(
+      'Настройка не сохранилась',
+    );
   });
 
   it('Telegram: переключатель ведёт к подключению, ждём подтверждения, затем «Отвязать»', async () => {
@@ -451,13 +543,17 @@ describe('n02 «Уведомления»', () => {
       expiresAt: new Date(Date.now() + 600_000).toISOString(),
     });
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    const gate = root.querySelector('a.sw-gate[aria-label="Ответы: Telegram — подключить Telegram"]');
+    const gate = root.querySelector(
+      'a.sw-gate[aria-label="Ответы: Telegram — подключить Telegram"]',
+    );
     expect(gate?.getAttribute('aria-checked')).toBe('false');
     click(gate);
     await settle();
     const waiting = root.querySelector('p.set-res[role=status]') as HTMLElement;
     expect(waiting.querySelector('span')?.textContent).toBe('Ждём подтверждения в Telegram');
-    expect(waiting.querySelector('a.btn')?.getAttribute('href')).toBe('https://t.me/openqareer_bot?start=code');
+    expect(waiting.querySelector('a.btn')?.getAttribute('href')).toBe(
+      'https://t.me/openqareer_bot?start=code',
+    );
     expect(waiting.querySelector('a.btn')?.getAttribute('rel')).toContain('noopener');
   });
 
@@ -467,8 +563,10 @@ describe('n02 «Уведомления»', () => {
       () => new Promise((resolve) => finish.push(resolve)),
     );
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    const reply = () => root.querySelector('input[aria-label="Ответы: Приложение"]') as HTMLInputElement;
-    const digest = () => root.querySelector('input[aria-label="Итоги недели: Приложение"]') as HTMLInputElement;
+    const reply = () =>
+      root.querySelector('input[aria-label="Ответы: Приложение"]') as HTMLInputElement;
+    const digest = () =>
+      root.querySelector('input[aria-label="Итоги недели: Приложение"]') as HTMLInputElement;
     click(reply());
     click(digest());
     expect(reply().disabled && digest().disabled).toBe(true);
@@ -476,7 +574,9 @@ describe('n02 «Уведомления»', () => {
     await settle();
     expect(reply().checked).toBe(false);
     expect(digest().checked).toBe(true);
-    await act(async () => finish[1]({ key: 'ev-weekly-digest', app: true, email: true, telegram: false }));
+    await act(async () =>
+      finish[1]({ key: 'ev-weekly-digest', app: true, email: true, telegram: false }),
+    );
     await settle();
     expect(digest().checked).toBe(true);
     expect(digest().disabled).toBe(false);
@@ -511,12 +611,22 @@ describe('n02 «Уведомления»', () => {
 
   it('B690: подключённый Telegram показан с именем, устаревшая ссылка видна после перезагрузки', async () => {
     api.getNotificationChannelStatus.mockResolvedValue(channels(true));
-    api.getTelegramLinkState.mockResolvedValue({ state: 'connected', expiresAt: null, username: '@msokolova_dev' });
+    api.getTelegramLinkState.mockResolvedValue({
+      state: 'connected',
+      expiresAt: null,
+      username: '@msokolova_dev',
+    });
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    expect(root.querySelector('p.set-res[role=status] span')?.textContent).toBe('Telegram · @msokolova_dev');
+    expect(root.querySelector('p.set-res[role=status] span')?.textContent).toBe(
+      'Telegram · @msokolova_dev',
+    );
     view?.unmount();
     api.getNotificationChannelStatus.mockResolvedValue(channels(false));
-    api.getTelegramLinkState.mockResolvedValue({ state: 'expired', expiresAt: null, username: null });
+    api.getTelegramLinkState.mockResolvedValue({
+      state: 'expired',
+      expiresAt: null,
+      username: null,
+    });
     const again = await open(<NotificationSettingsScreen node={node('n02')} />);
     expect(again.querySelector('p.set-res.is-err span')?.textContent).toBe('Ссылка устарела');
     expect(again.textContent).toContain('Получить новую');
@@ -532,13 +642,19 @@ describe('n02 «Уведомления»', () => {
       const root = await open(<NotificationSettingsScreen node={node('n02')} />);
       click(root.querySelector('a.sw-gate'));
       await settle();
-      api.getTelegramLinkState.mockResolvedValue({ state: 'connected', expiresAt: null, username: '@msokolova_dev' });
+      api.getTelegramLinkState.mockResolvedValue({
+        state: 'connected',
+        expiresAt: null,
+        username: '@msokolova_dev',
+      });
       api.getNotificationChannelStatus.mockResolvedValue(channels(true));
       await act(async () => {
         vi.advanceTimersByTime(3_000);
       });
       await settle();
-      expect(root.querySelector('p.set-res[role=status] span')?.textContent).toBe('Telegram · @msokolova_dev');
+      expect(root.querySelector('p.set-res[role=status] span')?.textContent).toBe(
+        'Telegram · @msokolova_dev',
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -547,7 +663,10 @@ describe('n02 «Уведомления»', () => {
   it('канала Telegram нет — колонки и строки о нём нет', async () => {
     api.getNotificationChannelStatus.mockResolvedValue(channels(false, false));
     const root = await open(<NotificationSettingsScreen node={node('n02')} />);
-    expect([...root.querySelectorAll('.set-ch')].map((cell) => cell.textContent)).toEqual(['Приложение', 'Почта']);
+    expect([...root.querySelectorAll('.set-ch')].map((cell) => cell.textContent)).toEqual([
+      'Приложение',
+      'Почта',
+    ]);
     expect(root.textContent).not.toContain('Telegram');
     expect(root.querySelector('.tip-bubble')?.textContent).toBe(
       'На заблокированном экране и в письме будет «Ответ работодателя».',
@@ -576,27 +695,45 @@ describe('n04 «Вход и безопасность»', () => {
 
   it('смена пароля на месте: пароли сверяются, ошибка сервера остаётся у поля, введённое не теряется', async () => {
     const root = await open(<SecurityScreen node={node('n04')} />);
-    click([...root.querySelectorAll('button.btn.is-sm')].find((b) => b.textContent === 'Сменить пароль')!);
-    const inputs = () => [...root.querySelectorAll('form.c5-form input[type=password]')] as HTMLInputElement[];
-    expect(inputs().map((input) => input.autocomplete)).toEqual(['current-password', 'new-password', 'new-password']);
+    click(
+      [...root.querySelectorAll('button.btn.is-sm')].find(
+        (b) => b.textContent === 'Сменить пароль',
+      )!,
+    );
+    const inputs = () =>
+      [...root.querySelectorAll('form.c5-form input[type=password]')] as HTMLInputElement[];
+    expect(inputs().map((input) => input.autocomplete)).toEqual([
+      'current-password',
+      'new-password',
+      'new-password',
+    ]);
     const submit = () => root.querySelector('form.c5-form .btn.is-primary') as HTMLButtonElement;
     type(inputs()[0], 'old-secret');
     type(inputs()[1], 'new-secret-1');
     type(inputs()[2], 'new-secret-2');
-    expect(root.querySelector('form.c5-form .set-res.is-err')?.textContent).toBe('Пароли не совпадают');
+    expect(root.querySelector('form.c5-form .set-res.is-err')?.textContent).toBe(
+      'Пароли не совпадают',
+    );
     expect(submit().disabled).toBe(true);
     type(inputs()[2], 'new-secret-1');
     api.changePassword.mockRejectedValueOnce(
-      new CoachApiError('Проверьте поля', 'validation_failed', false, { currentPassword: 'Пароль не подошёл' }),
+      new CoachApiError('Проверьте поля', 'validation_failed', false, {
+        currentPassword: 'Пароль не подошёл',
+      }),
     );
     click(submit());
     await settle();
-    expect(root.querySelector('form.c5-form .set-res.is-err')?.textContent).toBe('Пароль не подошёл');
+    expect(root.querySelector('form.c5-form .set-res.is-err')?.textContent).toBe(
+      'Пароль не подошёл',
+    );
     expect(inputs()[1].value).toBe('new-secret-1');
     api.changePassword.mockResolvedValueOnce(session);
     click(submit());
     await settle();
-    expect(api.changePassword).toHaveBeenLastCalledWith({ currentPassword: 'old-secret', newPassword: 'new-secret-1' });
+    expect(api.changePassword).toHaveBeenLastCalledWith({
+      currentPassword: 'old-secret',
+      newPassword: 'new-secret-1',
+    });
     expect(root.querySelector('form.c5-form')).toBeNull();
     expect(root.querySelector('.res-row')?.textContent).toBe('Пароль изменён');
   });
@@ -614,10 +751,18 @@ describe('n04 «Вход и безопасность»', () => {
   });
 
   it('новая почта ждёт кода: форма кода открыта сразу', async () => {
-    api.getPendingAccountEmailChange.mockResolvedValue({ email: 'new@mail.test', expiresAt: '2026-11-18', resendAfterSeconds: 0 });
+    api.getPendingAccountEmailChange.mockResolvedValue({
+      email: 'new@mail.test',
+      expiresAt: '2026-11-18',
+      resendAfterSeconds: 0,
+    });
     const root = await open(<SecurityScreen node={node('n04')} />);
-    expect(root.querySelector('.set-row .set-v')?.textContent).toBe('m.sokolova@mail.test · ждёт кода: new@mail.test');
-    expect(root.querySelector('form.c5-form label')?.textContent).toBe('Код из письма на new@mail.test');
+    expect(root.querySelector('.set-row .set-v')?.textContent).toBe(
+      'm.sokolova@mail.test · ждёт кода: new@mail.test',
+    );
+    expect(root.querySelector('form.c5-form label')?.textContent).toBe(
+      'Код из письма на new@mail.test',
+    );
   });
 
   it('сеанс завершается, «Выйти на других устройствах» и выход из аккаунта', async () => {
@@ -629,10 +774,17 @@ describe('n04 «Вход и безопасность»', () => {
     click(end);
     await settle();
     expect(api.revokeAccountSession).toHaveBeenCalledWith('bbbbbbbbbbbbbbbb');
-    click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Выйти на других устройствах')!);
+    click(
+      [...root.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Выйти на других устройствах',
+      )!,
+    );
     await settle();
     expect(api.revokeOtherSessions).toHaveBeenCalled();
-    click(root.querySelector('button.set-rowbtn'));
+    click(
+      [...root.querySelectorAll('button')].find((b) => b.textContent === 'Выйти из аккаунта') ??
+        null,
+    );
     await settle();
     expect(signOut).toHaveBeenCalled();
   });

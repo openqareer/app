@@ -110,6 +110,22 @@
       min-inline-size: 0;
     }
     /* «Обновления» и «Работа приложения» лежат в обёртке: она не создаёт блок, карточки стоят в одном ряду со всеми. */
+    /* n00 на 1440 — «Подключения» с боковой карточкой, без пути «Назад»: в макете account.html его нет. */
+    .b640:has(.page.set-page[data-b640-node='n00']) .crumbs {
+      display: none;
+    }
+    /* «Вход и безопасность»: действия строки справа в ряд, ряд кнопок «Устройств» слева (account.html). */
+    .b640 .page[data-b640-node='n04'] .scx-acts {
+      display: flex;
+      gap: var(--career-space-2);
+      align-items: center;
+    }
+    .b640 .page[data-b640-node='n04'] .scx-foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      align-items: center;
+    }
     .b640 .acc-main > .only-desk,
     .b640 .acc-main > .apx-device {
       display: contents;

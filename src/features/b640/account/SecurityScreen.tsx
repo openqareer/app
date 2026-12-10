@@ -10,13 +10,18 @@ import { Icon } from '../kit/Icon';
 import { ResultLine } from '../kit/ResultLine';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
-import { deviceLine, deviceName, devicesTitle, emailConfirmed, withIp, type AccountSession } from './model';
+import { deviceLine, deviceName, emailConfirmed, withIp, type AccountSession } from './model';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 import { PhoneBanner } from './states';
 import { EmailCodeForm, EmailForm, NameForm, PasswordForm } from './securityForms';
 import { PasskeyForm, PasskeyRow, usePasskeys, type PasskeyState } from './PasskeySection';
 import { getTwoFactorStatus } from './twoFactorApi';
-import { BackupCodesRow, TwoFactorPanel, TwoFactorRow, type TwoFactorState, type TwoFactorView } from './TwoFactorSection';
+import {
+  TwoFactorPanel,
+  TwoFactorRow,
+  type TwoFactorState,
+  type TwoFactorView,
+} from './TwoFactorSection';
 
 interface Security {
   readonly account: AccountSnapshot;
@@ -60,7 +65,13 @@ function Row({ title, value, action, onAction, className }: RowProps) {
   );
 }
 
-function Group({ title, children }: { readonly title: React.ReactNode; readonly children: React.ReactNode }) {
+function Group({
+  title,
+  children,
+}: {
+  readonly title: React.ReactNode;
+  readonly children: React.ReactNode;
+}) {
   const id = useId();
   return (
     <section className="set-group" aria-labelledby={id}>
@@ -77,7 +88,11 @@ interface SectionProps {
   readonly load: Load<Security>;
 }
 
-function emailLine(email: string | null, verified: boolean, pending: PendingAccountEmailChange | null) {
+function emailLine(
+  email: string | null,
+  verified: boolean,
+  pending: PendingAccountEmailChange | null,
+) {
   if (pending) return `${email ?? ''} · ждёт кода: ${pending.email}`.replace(/^ · /u, '');
   return [email, verified ? 'подтверждена' : 'не подтверждена'].filter(Boolean).join(' · ');
 }
@@ -103,10 +118,17 @@ function Identity({ data, load }: SectionProps) {
         onAction={() => setEditing('email')}
       />
       {editing === 'email' && !pendingEmail ? (
-        <EmailForm onCancel={close} onDone={({ pending }) => (pending ? load.retry() : done('Почта изменена'))} />
+        <EmailForm
+          onCancel={close}
+          onDone={({ pending }) => (pending ? load.retry() : done('Почта изменена'))}
+        />
       ) : null}
       {editing === 'email' && pendingEmail ? (
-        <EmailCodeForm email={pendingEmail.email} onCancel={close} onDone={() => done('Почта изменена')} />
+        <EmailCodeForm
+          email={pendingEmail.email}
+          onCancel={close}
+          onDone={() => done('Почта изменена')}
+        />
       ) : null}
       <Row
         title="Имя"
@@ -152,13 +174,17 @@ function SignIn({ onChanged, twoFactor, passkeys, deviceLabel }: SignInProps) {
   const changed = () => {
     setOpen(false);
     setSaved(
-      hadPasskeys ? 'Пароль изменён. Ключи входа удалены — добавьте Touch ID заново' : 'Пароль изменён',
+      hadPasskeys
+        ? 'Пароль изменён. Ключи входа удалены — добавьте Touch ID заново'
+        : 'Пароль изменён',
     );
     // Смена пароля завершает остальные сеансы и удаляет ключи входа: оба списка перечитываются.
     onChanged();
     if (hadPasskeys) passkeys.load.retry();
   };
-  const form = open ? <PasswordForm needsCode={needsCode} onCancel={() => setOpen(false)} onDone={changed} /> : null;
+  const form = open ? (
+    <PasswordForm needsCode={needsCode} onCancel={() => setOpen(false)} onDone={changed} />
+  ) : null;
   // g36b: на телефоне форма раскрывается под «Паролем», остальные строки остаются на месте.
   const alone = open && !isMobile;
   return (
@@ -175,7 +201,6 @@ function SignIn({ onChanged, twoFactor, passkeys, deviceLabel }: SignInProps) {
           />
           {form}
           <TwoFactorRow state={twoFactor} />
-          <BackupCodesRow state={twoFactor} />
           <PasskeyRow state={passkeys} currentLabel={deviceLabel} />
           <PasskeyForm state={passkeys} needsCode={needsCode} />
         </>
@@ -208,7 +233,8 @@ function useRevoke(load: Load<Security>) {
   return {
     busy,
     failed,
-    revoke: (session: AccountSession) => void run(session.id, () => revokeAccountSession(session.id)),
+    revoke: (session: AccountSession) =>
+      void run(session.id, () => revokeAccountSession(session.id)),
     revokeOthers: () => void run('others', revokeOtherSessions),
   };
 }
@@ -235,7 +261,11 @@ function DeviceRow({ session, busy, onRevoke }: DeviceRowProps) {
     <li className="set-row">
       <div className="set-l">
         <span className="set-t">{deviceName(session)}</span>
-        <span className="set-v is-session">{isMobile && session.current ? withIp(session, 'сейчас · этот сеанс') : deviceLine(session)}</span>
+        <span className="set-v is-session">
+          {isMobile && session.current
+            ? withIp(session, 'сейчас · этот сеанс')
+            : deviceLine(session)}
+        </span>
       </div>
       {session.current ? null : (
         <div className="set-r">
@@ -260,20 +290,33 @@ function Devices({ data, load }: SectionProps) {
   const isMobile = useIsMobile();
   const others = sessions.filter((session) => !session.current);
   return (
-    <Group title={isMobile ? <PhoneDevicesTitle count={sessions.length} /> : devicesTitle(sessions.length)}>
+    <Group title={<PhoneDevicesTitle count={sessions.length} />}>
       {sessions.map((session) => (
-        <DeviceRow key={session.id} session={session} busy={busy !== null} onRevoke={() => revoke(session)} />
+        <DeviceRow
+          key={session.id}
+          session={session}
+          busy={busy !== null}
+          onRevoke={() => revoke(session)}
+        />
       ))}
       {failed ? (
         <li className="set-foot">
           <ErrorLine text="Сеанс не завершился" />
         </li>
       ) : null}
-      {others.length > 0 ? (
-        <li className="set-foot">
-          <button className="btn is-sm" type="button" disabled={busy !== null} onClick={revokeOthers}>
-            Выйти на других устройствах
-          </button>
+      {others.length > 0 || !isMobile ? (
+        <li className="set-foot scx-foot">
+          {others.length > 0 ? (
+            <button
+              className="btn is-sm"
+              type="button"
+              disabled={busy !== null}
+              onClick={revokeOthers}
+            >
+              Выйти на других устройствах
+            </button>
+          ) : null}
+          {isMobile ? null : <SignOutButton />}
         </li>
       ) : null}
       {isMobile ? <SignOutRows rowClass="set-foot" icon /> : null}
@@ -281,13 +324,23 @@ function Devices({ data, load }: SectionProps) {
   );
 }
 
-function SignOutRows({ rowClass, icon = false }: { readonly rowClass: string; readonly icon?: boolean }) {
+function SignOutRows({
+  rowClass,
+  icon = false,
+}: {
+  readonly rowClass: string;
+  readonly icon?: boolean;
+}) {
   const { signOut } = useShell();
   const [failed, setFailed] = useState(false);
   return (
     <>
       <li className={rowClass}>
-        <button className="set-rowbtn" type="button" onClick={() => void signOut().catch(() => setFailed(true))}>
+        <button
+          className="set-rowbtn"
+          type="button"
+          onClick={() => void signOut().catch(() => setFailed(true))}
+        >
           {icon ? <Icon name="out" /> : null}
           Выйти из аккаунта
         </button>
@@ -301,15 +354,22 @@ function SignOutRows({ rowClass, icon = false }: { readonly rowClass: string; re
   );
 }
 
-/** На телефоне выход стоит в карточке «Устройства» (g36). */
-function SignOut() {
-  if (useIsMobile()) return null;
+/** На 1440 выход стоит в строке действий карточки «Устройства» (макет account.html). */
+function SignOutButton() {
+  const { signOut } = useShell();
+  const [failed, setFailed] = useState(false);
   return (
-    <section className="set-group" aria-label="Выход">
-      <ul className="set-list">
-        <SignOutRows rowClass="set-row" />
-      </ul>
-    </section>
+    <>
+      <button
+        className="btn is-sm is-quiet"
+        type="button"
+        onClick={() => void signOut().catch(() => setFailed(true))}
+      >
+        <Icon name="out" />
+        Выйти из аккаунта
+      </button>
+      {failed ? <ErrorLine text="Выйти не получилось" /> : null}
+    </>
   );
 }
 
@@ -326,7 +386,9 @@ export function SecurityScreen({ node }: { readonly node: B640Node }) {
   const passkeys = usePasskeys();
   return (
     <SettingsPage node={node} heading="Вход и безопасность" busy={load.state === 'loading'}>
-      {load.state === 'error' ? <SectionError text="Раздел не загрузился" onRetry={load.retry} /> : null}
+      {load.state === 'error' ? (
+        <SectionError text="Раздел не загрузился" onRetry={load.retry} />
+      ) : null}
       {load.state === 'ready' ? (
         <>
           <Identity data={load.data} load={load} />
@@ -334,11 +396,12 @@ export function SecurityScreen({ node }: { readonly node: B640Node }) {
             onChanged={load.retry}
             twoFactor={twoFactor}
             passkeys={passkeys}
-            deviceLabel={load.data.account.sessions.find((session) => session.current)?.deviceLabel ?? null}
+            deviceLabel={
+              load.data.account.sessions.find((session) => session.current)?.deviceLabel ?? null
+            }
           />
           <TwoFactorPanel state={twoFactor} />
           <Devices data={load.data} load={load} />
-          <SignOut />
         </>
       ) : null}
     </SettingsPage>
