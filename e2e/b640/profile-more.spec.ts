@@ -488,22 +488,16 @@ test.describe('B651: «Связи» (p11)', () => {
     await openCabinet(page, '/app/profile/connections');
     const screen = node(page, 'p11');
     const desktop = testInfo.project.name === 'desktop-1440';
-    await expect(screen.locator(desktop ? '.lead-title' : '.ln-sum')).toHaveText(
-      desktop ? 'Знакомые есть в 1 компании из подборки' : /связ.+ · 1 в компании из подборки$/u,
-    );
+    await expect(screen.locator('.ln-sum')).toHaveText(/связ.+ · 1 в компании из подборки$/u);
     await expect(screen.locator('.ln-row')).toHaveCount(20);
     const first = screen.locator('.ln-co').first();
-    await expect(first.locator('.ln-co-t')).toHaveText(
-      desktop ? 'Ладога Банк · в подборке' : 'Ладога Банк',
+    await expect(first.locator('.ln-co-t')).toHaveText('Ладога Банк');
+    await expect(first.getByRole('link', { name: '2 вакансии' })).toHaveAttribute(
+      'href',
+      '/app/vacancies/companies/ladoga',
     );
-    if (!desktop) {
-      await expect(first.getByRole('link', { name: '2 вакансии' })).toHaveAttribute(
-        'href',
-        '/app/vacancies/companies/ladoga',
-      );
-      await expect(first.locator('.ln-av').first()).toBeVisible();
-      await expect(screen.getByRole('button', { name: 'Круги' })).toBeVisible();
-    }
+    await expect(first.locator('.ln-av').first()).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Круги' })).toBeVisible();
     await expect(first.locator('.ln-row')).toHaveCount(2);
     await expect(first.locator('a.ln-open').first()).toHaveAttribute(
       'href',
@@ -518,11 +512,9 @@ test.describe('B651: «Связи» (p11)', () => {
     await screen.getByRole('button', { name: 'Показать ещё 20 · осталось 1344' }).click();
     await expect(screen.locator('.ln-row')).toHaveCount(40);
 
-    if (desktop) await screen.getByLabel('Только компании из подборки').check();
-    else await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
+    await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
     await expect(screen.locator('.ln-row')).toHaveCount(2);
-    if (desktop) await screen.getByLabel('Только компании из подборки').uncheck();
-    else await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
+    await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
 
     await screen.getByLabel('Поиск по связям').fill('северный');
     await expect(screen.locator('.ln-row')).toHaveCount(1);
