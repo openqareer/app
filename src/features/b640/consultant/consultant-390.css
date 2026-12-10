@@ -158,7 +158,7 @@
     }
 
     /* Боковые 12, как у `.b6-ask` макета (сверка B843: поле x 16 вместо 12, w 266 вместо 274). */
-    .b640 .panel-col .compose.cmp .cmp-field {
+    .b640 .panel-col .compose.cmp .cmp-field.is-ring {
       margin-inline: 1px;
     }
     .b640 .panel-col form.compose.cmp {
