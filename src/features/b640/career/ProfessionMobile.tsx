@@ -24,13 +24,17 @@ function MissingCells(props: {
       <ul className="cr-m-cells">
         {props.missing.map((item) => (
           <li key={item.name}>
-            <Link to={skillCheckPath(props.target)}>
-              <span className="cr-m-t">
-                <b>{item.name}</b>
-                <small>
-                  Есть в {item.vacancies} из {props.sample} вакансий
-                </small>
-              </span>
+            <span className="cr-m-t">
+              <b>{item.name}</b>
+              <small>
+                Есть в {item.vacancies} из {props.sample} вакансий
+              </small>
+            </span>
+            <Link
+              className="btn is-quiet cr-m-ib"
+              to={skillCheckPath(props.target)}
+              aria-label={`Проверить навык: ${item.name}`}
+            >
               <Icon name="right" />
             </Link>
           </li>
