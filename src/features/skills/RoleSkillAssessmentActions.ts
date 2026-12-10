@@ -5,6 +5,7 @@ import {
   answerRoleAssessmentCase,
   answerRoleAssessmentDialogue,
   appealRoleAssessmentCase,
+  addRoleAssessmentCaseFacts,
   decideRoleAssessmentCase,
   decideRoleAssessmentSuggestions,
   discussRoleAssessmentCase,
@@ -267,6 +268,17 @@ export class RoleSkillAssessmentActions {
     const requestId = this.requestId('decision', payload);
     return this.performMutation(() =>
       decideRoleAssessmentCase({ runId: run.id, ...payload, requestId }),
+    );
+  };
+
+  /** B851: факты из ответа на кейс — выбранные в профиль, пустой список — «Пропустить». */
+  addCaseFacts = async (caseId: string, factIds: readonly string[]): Promise<boolean> => {
+    const run = this.run;
+    if (!run) return false;
+    const payload = { expectedRevision: run.revision, caseId, factIds };
+    const requestId = this.requestId('facts', payload);
+    return this.performMutation(() =>
+      addRoleAssessmentCaseFacts({ runId: run.id, ...payload, requestId }),
     );
   };
 
