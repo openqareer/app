@@ -79,11 +79,10 @@
 @layer b640.sections {
   @media (max-width: 767px) {
     .b640 .pf-form .pf-fmt .seg-ctl {
-      flex-wrap: wrap;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .b640 .pf-form .pf-fmt .seg-ctl > label {
-      flex: 1 1 40%;
-      min-inline-size: 0;
+    .b640 .pf-form .pf-fmt .seg-ctl > label:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
     .b640 .pf-form textarea#rs {
       min-block-size: 84px;
@@ -98,7 +97,7 @@
       inline-size: var(--career-target-min);
       block-size: var(--career-target-min);
       margin-block: -8px;
-      margin-inline: -6px -16px;
+      margin-inline: -6px -10px;
     }
   }
   @media (min-width: 768px) {
