@@ -403,6 +403,10 @@
       justify-content: center;
       gap: var(--career-space-3);
     }
+    /* g09: переключатель стоит перед подписью. */
+    div.b640 .pf-m-edit .pf-sw > input {
+      order: -1;
+    }
     div.b640 .pf-m-edit .pf-form label {
       font-weight: 600;
     }
