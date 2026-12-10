@@ -186,6 +186,20 @@
       color: var(--career-text-soft);
       font-size: var(--career-text-xs);
     }
+    /* g36: плашка по ширине текста и по центру ячейки, длинная подпись переносится. */
+    .b640 .page[data-b640-node='n02'] .ntx-how .seg-ctl label {
+      display: flex;
+      justify-content: center;
+      padding-block: 0;
+      margin-block: 0;
+    }
+    .b640 .page[data-b640-node='n02'] .ntx-how .seg-ctl span {
+      flex: 0 1 auto;
+      max-inline-size: calc(100% - var(--career-space-2));
+      padding-inline: var(--career-space-2);
+      white-space: normal;
+      text-align: center;
+    }
     .b640 .page[data-b640-node='n02'] .ntx-how .seg-ctl input:checked + span {
       background: var(--career-bg-elevated);
       color: var(--career-text);
