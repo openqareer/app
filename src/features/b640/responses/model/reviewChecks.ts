@@ -68,6 +68,13 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
   ];
 }
 
+/** «с 1 декабря», «со 2 октября»: начало счёта откликов; пусто, если даты нет. */
+export function sinceLabel(since: string): string {
+  const date = longDate(since);
+  if (!date) return '';
+  return `${date.startsWith('2 ') ? 'со' : 'с'} ${date}`;
+}
+
 /** Основание чисел: «Отклики со 2 октября. Порог — 20 откликов, как в сводке воронки.» */
 export function checksBasis(checks: RejectionReviewChecks, threshold: number): string {
   const date = longDate(checks.since);
