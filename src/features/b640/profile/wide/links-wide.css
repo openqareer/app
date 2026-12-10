@@ -6,6 +6,11 @@
       flex-wrap: nowrap;
       align-items: center;
       gap: var(--career-space-1);
+      min-block-size: 32px;
+    }
+    .b640 [data-b640-node='p11'] .ln-head-m > .tip {
+      inline-size: 32px;
+      block-size: 32px;
     }
     .b640 [data-b640-node='p11'] .ln-head-m .lead-title {
       font-size: var(--career-text-lg);
@@ -21,7 +26,10 @@
       flex-wrap: wrap;
       align-items: center;
       gap: var(--career-space-3);
-      margin-block-start: var(--career-space-4);
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 [data-b640-node='p11'] .ln-tools input {
+      font-size: var(--career-text-md);
     }
     .b640 [data-b640-node='p11'] .ln-tools .field {
       flex: 1 1 280px;
