@@ -74,9 +74,10 @@
       align-items: center;
       flex: none;
       min-block-size: var(--career-target-min);
-      padding-inline: var(--career-space-6);
-      border: var(--career-border-width) solid var(--career-line);
+      padding-inline: var(--career-space-3);
+      border: var(--career-border-width) solid transparent;
       border-radius: var(--career-radius-ctl);
+      background: none;
     }
     .b640 .page.two[data-b640-section='interview'] {
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -137,6 +138,7 @@
     }
     .b640 .page[data-b640-section='interview'] .iv-open {
       margin: 0;
+      margin-inline-end: calc(var(--career-space-3) * -1);
     }
     .b640 .page[data-b640-section='interview'] > .col > .lead > .rows {
       margin-block-start: var(--career-space-2);

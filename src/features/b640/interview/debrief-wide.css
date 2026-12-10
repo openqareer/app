@@ -366,6 +366,9 @@
       inline-size: 100%;
       max-inline-size: none;
     }
+    .b640 .page[data-b640-section='interview'] form.iw-lead input {
+      font-size: var(--career-text-md);
+    }
     .b640 .page[data-b640-section='interview'] form.iw-lead .actions .btn > .ico {
       display: none;
     }
