@@ -189,6 +189,7 @@ function Ready({ state, onClose }: SheetProps) {
       open
       title="Статус поиска"
       titleExtra={whoSees}
+      extraInTitle
       subtitle="Подстроим «Сегодня» и «Карьеру» под вашу задачу"
       className="mx-sheet mx-status"
       onClose={onClose}
