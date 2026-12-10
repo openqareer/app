@@ -10,6 +10,20 @@ export interface ReplyExtrasProps {
   readonly memory: readonly CandidateMemory[];
 }
 
+function RefCard({ statement }: { readonly statement: string }) {
+  const profile = actionLink('profile');
+  return (
+    <div className="ref">
+      <b>{statement}</b>
+      {profile ? (
+        <Link className="btn is-quiet" to={profile.to}>
+          {profile.label}
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * K1: под ответом консультанта — записи профиля, на которые он опирается,
  * и шаги в разделы кабинета. Первое действие обычное, остальные тихие.
@@ -26,17 +40,13 @@ export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
   return (
     <>
       {records.map((record) => (
-        <div className="ref" key={record.id}>
-          <b>{record.statement}</b>
-          <Link className="btn is-quiet" to={actionLink('profile').to}>
-            {actionLink('profile').label}
-          </Link>
-        </div>
+        <RefCard key={record.id} statement={record.statement} />
       ))}
       {actions.length > 0 ? (
         <div className="msg-acts">
           {actions.map((action, index) => {
-            const link = actionLink(action);
+            const link = actionLink(action, extras.vacancyId);
+            if (!link) return null;
             return (
               <Link
                 key={action}

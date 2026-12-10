@@ -28,7 +28,7 @@
 @layer b640.sections {
   .b640 .panel-col .msg .ref {
     gap: var(--career-space-1);
-    margin-block-start: 0;
+    margin-block-start: var(--career-space-3);
     padding: var(--career-space-3);
     border-color: var(--career-line);
     border-radius: var(--career-radius-ctl);
@@ -45,6 +45,16 @@
     margin-inline-start: calc(var(--career-space-3) * -1);
   }
   @media (min-width: 768px) {
+    .b640 .panel-col .chat {
+      padding: var(--career-space-4);
+    }
+    .b640 .panel-col .chat .fc {
+      margin: 0;
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
     .b640 .panel-col .compose.is-off:has(.cmp-line-a) {
       padding-block-start: var(--career-space-3);
     }

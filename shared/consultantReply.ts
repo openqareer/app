@@ -26,6 +26,8 @@ export interface ConsultantReplyExtras {
   readonly actions: readonly ConsultantReplyAction[];
   /** Записи профиля, на которые опирается ответ. */
   readonly memoryIds: readonly string[];
+  /** Вакансия письма: есть, только когда среди действий `letter`; по ней открывается окно отклика. */
+  readonly vacancyId?: string;
   /** B796: правки, которые кандидат назвал в своём вопросе; есть только под последней репликой. */
   readonly corrections?: readonly FactCorrectionProposal[];
   /** B786: кандидат попросил поправить резюме — факт беседы для готовой правки K6; только под последней репликой. */

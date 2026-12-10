@@ -206,10 +206,12 @@ describe('панель консультанта: действия, ссылки 
       id: 'current',
       stage: 'responses',
       messages: feed,
-      replies: [{ messageId: 'a1', actions: ['letter'], memoryIds: [] }],
+      replies: [{ messageId: 'a1', actions: ['letter'], memoryIds: [], vacancyId: 'cluster-77' }],
     });
     const root = await open({ kind: 'dialog' });
-    expect(root.querySelector('.msg-acts a.btn')?.textContent).toBe('Открыть письмо');
+    const letter = root.querySelector('.msg-acts a.btn');
+    expect(letter?.textContent).toBe('Открыть письмо');
+    expect(letter?.getAttribute('href')).toBe('/app/responses/cluster-77/letter');
     const later = [...root.querySelectorAll('.msg-acts button')].find(
       (b) => b.textContent === 'Не сейчас',
     );

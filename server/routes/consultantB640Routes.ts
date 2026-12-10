@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ConsultantReplyExtras } from '../../shared/consultantReply';
 import { coachTurnStageSchema } from '../domain/coach';
 import { factCorrectionProposals } from '../domain/factCorrectionProposals';
+import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { replyExtrasOf } from '../domain/consultantReplyExtras';
 import { resumeEditRequest } from '../domain/resumeEditRequest';
 import { confirmConsultantFact } from '../orchestration/consultantFactConfirmation';
@@ -38,9 +39,12 @@ const handleCurrent: Handler = async (deps, request, reply) => {
   const id = candidateId(deps, request, reply);
   if (!id) return reply;
   const query = currentQuery.safeParse(request.query);
-  if (!query.success) return sendError(reply, request, 400, 'invalid_stage', 'Проверьте раздел.', false);
+  if (!query.success)
+    return sendError(reply, request, 400, 'invalid_stage', 'Проверьте раздел.', false);
   const conversation = deps.candidateStore.currentConsultantConversation(id, query.data.stage);
-  const data = conversation ? { ...conversation, ...replyExtras(deps, id, conversation.id, conversation.messages) } : null;
+  const data = conversation
+    ? { ...conversation, ...replyExtras(deps, id, conversation.id, conversation.messages) }
+    : null;
   return { data, meta: { requestId: request.id } };
 };
 
@@ -58,7 +62,10 @@ interface ThreadMessage {
 }
 
 /** Вопрос кандидата перед этой репликой. */
-function askedBefore(messages: readonly ThreadMessage[], messageId: string | undefined): string | null {
+function askedBefore(
+  messages: readonly ThreadMessage[],
+  messageId: string | undefined,
+): string | null {
   const index = messages.findIndex(({ id }) => id === messageId);
   const asked = messages
     .slice(0, Math.max(0, index))
@@ -78,6 +85,15 @@ function cardsFor(deps: RouteDeps, candidateId: string, asked: string | null) {
   return { corrections };
 }
 
+/** Вакансия кабинета по id вакансии hh.ru из рыночных наблюдений консультанта. */
+function vacancyOfMarket(deps: RouteDeps, marketId: string): string | undefined {
+  for (const id of [marketId, `src-hh-search:${marketId}`]) {
+    const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, id);
+    if (cluster) return cluster.id;
+  }
+  return undefined;
+}
+
 function replyExtras(
   deps: RouteDeps,
   candidateId: string,
@@ -86,19 +102,27 @@ function replyExtras(
 ): ReplyExtrasData {
   const results = deps.candidateStore.consultantReplyResults(candidateId, conversationId);
   if (results.length === 0) return { replies: [], analysisPending: false };
-  const analysisPending = results.some(({ result }) => withStaleAnalysis(result).analysis === 'pending');
+  const analysisPending = results.some(
+    ({ result }) => withStaleAnalysis(result).analysis === 'pending',
+  );
   const memory = deps.candidateStore.getSnapshot(candidateId).memory;
   const lastId = results.at(-1)?.messageId;
   const { corrections, ...edit } = cardsFor(deps, candidateId, askedBefore(messages, lastId));
   const replies = results
     .map(({ messageId, result }) => ({
       messageId,
-      ...replyExtrasOf(result, memory),
+      ...replyExtrasOf(result, memory, (marketId) => vacancyOfMarket(deps, marketId)),
       ...(messageId === lastId && corrections.length > 0 ? { corrections } : {}),
       ...(messageId === lastId ? edit : {}),
     }))
     .filter(
-      ({ actions, memoryIds, corrections: fixes, resumeFactId, resumeRewordPlace }: ConsultantReplyExtras) =>
+      ({
+        actions,
+        memoryIds,
+        corrections: fixes,
+        resumeFactId,
+        resumeRewordPlace,
+      }: ConsultantReplyExtras) =>
         actions.length > 0 ||
         memoryIds.length > 0 ||
         Boolean(fixes) ||
@@ -119,9 +143,21 @@ const handleResume: Handler = async (deps, request, reply) => {
   const id = candidateId(deps, request, reply);
   if (!id) return reply;
   const params = conversationParams.safeParse(request.params);
-  if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', 'Проверьте идентификатор беседы.', false);
-  const conversation = deps.candidateStore.resumeConsultantConversation(id, params.data.conversationId);
-  if (!conversation) return sendError(reply, request, 404, 'conversation_not_found', 'Беседа не найдена.', false);
+  if (!params.success)
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_conversation_id',
+      'Проверьте идентификатор беседы.',
+      false,
+    );
+  const conversation = deps.candidateStore.resumeConsultantConversation(
+    id,
+    params.data.conversationId,
+  );
+  if (!conversation)
+    return sendError(reply, request, 404, 'conversation_not_found', 'Беседа не найдена.', false);
   return { data: conversation, meta: { requestId: request.id } };
 };
 
@@ -129,10 +165,20 @@ const handleConfirmFact: Handler = async (deps, request, reply) => {
   const id = candidateId(deps, request, reply);
   if (!id) return reply;
   const params = factParams.safeParse(request.params);
-  if (!params.success) return sendError(reply, request, 400, 'invalid_memory_id', 'Проверьте запись.', false);
+  if (!params.success)
+    return sendError(reply, request, 400, 'invalid_memory_id', 'Проверьте запись.', false);
   const result = confirmConsultantFact(deps.candidateStore, id, params.data.memoryId);
-  if (result.state === 'not_found') return sendError(reply, request, 404, 'memory_not_found', 'Запись не найдена.', false);
-  if (result.state === 'not_proposed') return sendError(reply, request, 409, 'memory_already_decided', 'По этой записи уже есть решение.', false);
+  if (result.state === 'not_found')
+    return sendError(reply, request, 404, 'memory_not_found', 'Запись не найдена.', false);
+  if (result.state === 'not_proposed')
+    return sendError(
+      reply,
+      request,
+      409,
+      'memory_already_decided',
+      'По этой записи уже есть решение.',
+      false,
+    );
   return { data: { changeId: result.changeId }, meta: { requestId: request.id } };
 };
 
