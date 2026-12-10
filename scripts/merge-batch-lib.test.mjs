@@ -313,6 +313,14 @@ describe('bot merge heads (#809/#792/#784/#769)', () => {
 });
 
 describe('shouldNoticeStuck', () => {
+  it('B851: a conflict with main is noticed at once, once per head', () => {
+    expect(
+      shouldNoticeStuck({ reason: 'conflicts with main', ageMin: 0, alreadyNoticed: false }),
+    ).toBe(true);
+    expect(
+      shouldNoticeStuck({ reason: 'conflicts with main', ageMin: 0, alreadyNoticed: true }),
+    ).toBe(false);
+  });
   it('comments once on a merge-ready PR skipped for an hour', () => {
     expect(
       shouldNoticeStuck({ reason: 'no light run yet', ageMin: 61, alreadyNoticed: false }),
