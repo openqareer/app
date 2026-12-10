@@ -28,7 +28,7 @@ export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
   const [head, about] = TALK[kind];
   return {
     title: `${head} ${where}`,
-    action: `Подготовить разговор ${about}`,
+    action: 'Подготовить разговор',
     side: `Аргументы к разговору ${about}`,
   };
 }

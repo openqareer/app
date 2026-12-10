@@ -10,6 +10,8 @@ export interface GrowthStep {
   readonly sub: string;
   readonly state: 'done' | 'now' | 'next';
   readonly source: string;
+  /** Шаг про недостающий навык: роль для проверки навыков (макет career#rost). */
+  readonly skillRole?: string;
 }
 
 export interface GrowthArgument {

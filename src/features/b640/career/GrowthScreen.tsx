@@ -8,6 +8,7 @@ import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { loadGrowth, saveGrowthGoal, type GrowthData, type GrowthGoalKind } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
+import { skillCheckPath } from './skillCheckModel';
 import { goalCopy, stepTag } from './growthModel';
 import { formatFork } from './professionPathModel';
 
@@ -72,6 +73,11 @@ function Steps({ data }: { readonly data: Ready }) {
                 <div className="cr-grow">
                   <b className="step-title">{step.title}</b>
                   <span className="cr-s step-sub">{step.sub}</span>
+                  {step.skillRole ? (
+                    <Link className="btn is-quiet step-a" to={skillCheckPath(step.skillRole)}>
+                      Проверить навык
+                    </Link>
+                  ) : null}
                 </div>
                 <span className={`tag cr-pill ${tag.tag}`}>{tag.text}</span>
               </li>

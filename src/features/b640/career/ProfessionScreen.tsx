@@ -4,8 +4,6 @@ import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { ProfessionDesk } from './ProfessionDesk';
-import { ProfessionMobile } from './ProfessionMobile';
-import { useNarrowScreen } from './useNarrowScreen';
 import { ProfessionMoney } from './ProfessionMoney';
 import { loadProfession, type ProfessionData, type ProfessionPath } from './professionPathApi';
 import { bridgeRole, professionTexts } from './professionPathModel';
@@ -18,9 +16,7 @@ function Responses({ path }: { readonly path: Ready }) {
   return (
     <section className="card cr-card" aria-labelledby="resp-title">
       <div className="cr-sec-h">
-        <h2 id="resp-title" className="s11-resp-t">
-          {texts.responses}
-        </h2>
+        <h2 id="resp-title">{texts.responses}</h2>
       </div>
       <p className="cr-sum s11-resp-n">
         Отправлено <span className="num">{path.responses.sent}</span>, приглашений{' '}
@@ -52,7 +48,6 @@ function EmptyLead({ title, line }: { readonly title: string; readonly line?: st
 }
 
 function PathBody({ data, retry }: { readonly data: ProfessionData; readonly retry: () => void }) {
-  const narrow = useNarrowScreen();
   const { path } = data;
   if (path.state === 'no_target') return <EmptyLead title="Какую профессию вы осваиваете?" />;
   if (path.state === 'source_unavailable')
@@ -66,7 +61,6 @@ function PathBody({ data, retry }: { readonly data: ProfessionData; readonly ret
     );
   return (
     <>
-      {narrow ? <ProfessionMobile path={path} data={data} /> : null}
       <ProfessionDesk path={path} data={data} />
       <div className="cr-two cr-top">
         <ProfessionMoney
