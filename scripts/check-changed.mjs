@@ -42,6 +42,28 @@ export function changedFiles(base) {
   return [...new Set(all)].filter((f) => fs.existsSync(path.join(root, f)));
 }
 
+/**
+ * B851: инвариантные тесты дерева. Падают от правки любого файла в src/server/shared, а не только
+ * «своего», поэтому `vitest related` их не находит, а CI красит PR (15 % красных за 4 недели).
+ */
+export const FAST_INVARIANTS = [
+  'src/features/shell/cssContract.test.ts',
+  'src/features/shell/cssTokenContract.test.ts',
+  'src/features/shell/productVocabulary.test.ts',
+  'server/domain/dataRetention.test.ts',
+  'server/routes/accountPurgeCoverage.test.ts',
+];
+const TREE_INPUT = /^(src|server|shared)\//u;
+
+/** Чистая часть быстрого уровня: типы по изменённому и инварианты, если тронуто дерево кода. */
+export function planFast(files) {
+  const touched = files.some((f) => TREE_INPUT.test(f) || f === 'tsconfig.json');
+  return {
+    typecheck: files.some((f) => TYPED.test(f) || f === 'tsconfig.json'),
+    invariants: touched ? FAST_INVARIANTS : [],
+  };
+}
+
 /** Чистая часть: какие шаги нужны для набора файлов. */
 export function planChecks(files, impact, prettierTargets) {
   const lintFiles = files.filter((f) => LINTABLE.test(f) && !f.startsWith('.claude/'));
@@ -143,10 +165,31 @@ async function runSequential(steps) {
   return 0;
 }
 
+/** Быстрый неотключаемый уровень pre-push: tsgo и инварианты дерева, ≤60 с на спокойной машине. */
+async function runFast(files) {
+  const plan = planFast(files);
+  console.log(
+    `[check:fast] файлов ${files.length}, типы ${plan.typecheck ? 'да' : 'нет'}, инвариантов ${plan.invariants.length}`,
+  );
+  if (plan.typecheck) {
+    const [, cmd, args] = staticSteps({ lintFiles: [], formatFiles: [], typecheck: true })[0];
+    const r = await run('tsgo', cmd, args);
+    if (r.code !== 0) return r.code;
+  }
+  if (plan.invariants.length === 0) return 0;
+  const r = await run('инварианты', bin('vitest'), [
+    'run',
+    ...plan.invariants,
+    ...localWorkerLimit('vitest'),
+  ]);
+  return r.code;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const i = args.indexOf('--base');
   const base = i >= 0 ? args[i + 1] : defaultBase();
+  if (args.includes('--fast')) return runFast(changedFiles(base));
   const withE2e = !args.includes('--no-e2e') && process.env.CHECK_E2E !== '0';
   const files = changedFiles(base);
   const map = JSON.parse(fs.readFileSync(path.join(root, 'e2e/impact-map.json'), 'utf8'));
