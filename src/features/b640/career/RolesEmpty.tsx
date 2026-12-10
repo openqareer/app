@@ -6,19 +6,19 @@ import { OwnRole } from './OwnRole';
 /** s09 без ролей на 1440 (макет career#pusto): объяснение с «Добавить опыт» и открытые разделы. */
 function RolesEmptyDesk({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => void }) {
   return (
-    <div className="cr-d-only cr-d-stack">
+    <div className="cr-d-stack">
       <section className="card cr-card cr-next" aria-labelledby="empty-d-title">
         <h2 className="cr-h-xl" id="empty-d-title">
           Роли появятся после опыта
         </h2>
-        <p className="cr-sum">
+        <p className="cr-sum cr-d-only">
           По резюме покажем три роли с зарплатой. Если роль уже знаете, назовите её.
         </p>
         <div className="cr-form-act">
           <Link className="btn is-primary is-lg" to={buildNodePath('p04')}>
             Добавить опыт
           </Link>
-          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" />
+          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" plain />
         </div>
       </section>
       <section className="card cr-card" aria-labelledby="open-d-title">
@@ -29,7 +29,7 @@ function RolesEmptyDesk({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => voi
           <div className="cr-row-line">
             <div className="cr-grow">
               <b>Условия поиска</b>
-              <span className="cr-s">Город, деньги, формат</span>
+              <span className="cr-s cr-d-only">Город, деньги, формат</span>
             </div>
             <Link className="btn is-quiet" to={conditionsPath()}>
               Изменить
@@ -38,7 +38,7 @@ function RolesEmptyDesk({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => voi
           <div className="cr-row-line">
             <div className="cr-grow">
               <b>Релокация</b>
-              <span className="cr-s">Работа в другом городе или стране</span>
+              <span className="cr-s cr-d-only">Работа в другом городе или стране</span>
             </div>
             <Link className="btn is-quiet" to={buildNodePath('c06')}>
               Открыть
@@ -60,8 +60,11 @@ export function RolesEmpty({
 }) {
   return (
     <>
-      {desk ? <RolesEmptyDesk onOwnRoleAdded={onOwnRoleAdded} /> : null}
-      <RolesEmptyMobile onOwnRoleAdded={onOwnRoleAdded} />
+      {desk ? (
+        <RolesEmptyDesk onOwnRoleAdded={onOwnRoleAdded} />
+      ) : (
+        <RolesEmptyMobile onOwnRoleAdded={onOwnRoleAdded} />
+      )}
     </>
   );
 }

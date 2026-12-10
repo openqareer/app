@@ -36,7 +36,7 @@
     }
 
     /* Главная кнопка экрана закреплена над таб-баром: зазор 10 px. */
-    .b640 .cr-page > .cr-card.cr-next .cr-form-act > .btn.is-primary,
+    .b640 :is(.cr-page, .cr-d-stack) > .cr-card.cr-next .cr-form-act > .btn.is-primary,
     .b640 .cr-page > .r2-actions > .btn.is-primary {
       position: fixed;
       z-index: 11;
@@ -52,13 +52,14 @@
         inset 0 1px 0 oklch(100% 0 0 / 0.28),
         0 8px 24px oklch(20% 0.05 172 / 0.28);
     }
-    div.b640:has(.cr-page > .cr-card.cr-next .cr-form-act > .btn.is-primary) #career-main {
+    div.b640:has(:is(.cr-page, .cr-d-stack) > .cr-card.cr-next .cr-form-act > .btn.is-primary)
+      #career-main {
       padding-block-end: calc(
         var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
           var(--career-target-min) + var(--career-space-6)
       );
     }
-    .b640 .cr-page > .cr-card.cr-next .cr-form-act:has(> .btn.is-primary) {
+    .b640 :is(.cr-page, .cr-d-stack) > .cr-card.cr-next .cr-form-act:has(> .btn.is-primary) {
       margin-block-start: 0;
     }
     /* Таблица и три карточки — для широких экранов; на 390 их место занимают списки. */

@@ -53,10 +53,13 @@ export function OwnRole({
   onAdded,
   label = 'Назвать свою роль',
   icon,
+  plain = false,
 }: {
   readonly onAdded: () => void;
   readonly label?: string;
   readonly icon?: 'edit';
+  /** Без значка «+» на узком экране (макет career#pusto). */
+  readonly plain?: boolean;
 }) {
   const [state, setState] = useState<State>('closed');
   const [title, setTitle] = useState('');
@@ -71,7 +74,7 @@ export function OwnRole({
       <>
         {state === 'done' ? <ResultLine text="Роль добавлена в поиск" /> : null}
         <button className="btn is-quiet cr-own" type="button" onClick={() => setState('open')}>
-          {icon ? <Icon name={icon} /> : narrow ? <Icon name="plus" /> : null}
+          {icon ? <Icon name={icon} /> : narrow && !plain ? <Icon name="plus" /> : null}
           {label}
         </button>
       </>

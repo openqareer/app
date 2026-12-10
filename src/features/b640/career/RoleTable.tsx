@@ -4,30 +4,13 @@ import { Icon, InfoTip, Link } from '../kit';
 import { OwnRole } from './OwnRole';
 import { roleVacanciesPath } from './careerPaths';
 import { useNarrowScreen } from './useNarrowScreen';
-import { ORIGIN_LABEL, type RoleRow } from './rolesModel';
+import type { RoleRow } from './rolesModel';
 
 const SHOWN = 5;
 /** B839 (390): по макету три строки, остальные за «Ещё N ролей». */
 const SHOWN_NARROW = 3;
 const SOURCE =
   'Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.';
-
-function Origin({ row }: { readonly row: RoleRow }) {
-  return row.origin === 'search' ? (
-    <span className="tag ok">{ORIGIN_LABEL.search}</span>
-  ) : (
-    <>{ORIGIN_LABEL[row.origin]}</>
-  );
-}
-
-function Wage({ row }: { readonly row: RoleRow }) {
-  return (
-    <>
-      {row.wage}
-      <span className="c9-n">{row.wageNote}</span>
-    </>
-  );
-}
 
 function GoLink({ row }: { readonly row: RoleRow }) {
   return (
@@ -65,29 +48,21 @@ function DeskTable({ rows }: { readonly rows: readonly RoleRow[] }) {
   );
 }
 
+/** 390 (макет career#rol-vybrana): роль строкой-ссылкой — название, вилка, «›»; вакансии роли открываются целиком по строке. */
 function MobileList({ rows }: { readonly rows: readonly RoleRow[] }) {
   return (
     <ul className="c9-accs only-mob" aria-label="Роли по вашему профилю">
       {rows.map((row) => (
         <li className="c9-acc" key={row.id}>
-          <details>
-            <summary>
-              <span className="c9-name">{row.label}</span>
-              {row.wage ? <span className="num c9-pay">{row.wage}</span> : null}
-              <Icon name="right" className="c9-chev" />
-            </summary>
-            <dl className="kv">
-              <dt>Вилка</dt>
-              <dd className="num">
-                <Wage row={row} />
-              </dd>
-              <dt>Откуда</dt>
-              <dd>
-                <Origin row={row} />
-              </dd>
-            </dl>
-            <GoLink row={row} />
-          </details>
+          <Link
+            className="c9-row"
+            to={roleVacanciesPath(row.title)}
+            aria-label={`Вакансии: ${row.label}`}
+          >
+            <span className="c9-name">{row.label}</span>
+            {row.wage ? <span className="num c9-pay">{row.wage}</span> : null}
+            <Icon name="right" className="c9-chev" />
+          </Link>
         </li>
       ))}
     </ul>
@@ -104,23 +79,22 @@ export function RoleTable({
 }) {
   const [all, setAll] = useState(false);
   const narrow = useNarrowScreen();
-  const shown = all ? rows : rows.slice(0, narrow ? SHOWN_NARROW : SHOWN);
-  const rest = rows.length - shown.length;
+  // На 390 роли поиска уже в карточке «Ваши роли»: список — только остальные (макет «· 7»).
+  const listed = narrow ? rows.filter((row) => row.origin !== 'search') : rows;
+  const shown = all ? listed : listed.slice(0, narrow ? SHOWN_NARROW : SHOWN);
+  const rest = listed.length - shown.length;
   return (
     <section className="card cr-card c9-near" aria-labelledby="near-title">
       <div className="cr-sec-h">
         <span className="cr-h-t">
-          <h2 id="near-title">Роли по вашему опыту · {rows.length}</h2>
+          <h2 id="near-title">Роли по вашему опыту · {listed.length}</h2>
           <InfoTip label="Как посчитано" text={SOURCE} />
         </span>
       </div>
-      {rows.length === 0 ? (
+      {listed.length === 0 ? (
         <p className="mod-text">Ролей пока нет — добавьте опыт в профиль</p>
       ) : (
-        <>
-          <DeskTable rows={shown} />
-          <MobileList rows={shown} />
-        </>
+        <>{narrow ? <MobileList rows={shown} /> : <DeskTable rows={shown} />}</>
       )}
       <div className="cr-form-act">
         {rest > 0 ? (

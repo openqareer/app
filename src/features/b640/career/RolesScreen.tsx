@@ -17,6 +17,7 @@ import { RolesEmpty } from './RolesEmpty';
 import { useNarrowScreen } from './useNarrowScreen';
 import { searchStrip, type RoleRow } from './rolesModel';
 import { roleKey } from './useRolePick';
+import { roleVacanciesPath } from './careerPaths';
 import { useCareerMark } from './loadMarks';
 
 /** Ожидание и ошибка первого чтения ролей — на месте страницы. */
@@ -56,6 +57,27 @@ export function RoleStripPlace() {
 /** B839 (390): две плитки ролей, остальные раскрывает «Ещё N ролей». */
 const TILES_NARROW = 2;
 
+/** Плитка роли поиска; на 390 она ведёт к вакансиям роли (макет career#rol-vybrana). */
+function RoleTile(props: {
+  readonly to: string | null;
+  readonly label: string;
+  readonly wage: string;
+}) {
+  const body = (
+    <>
+      <b>{props.label}</b>
+      <span className="cr-money num">{props.wage}</span>
+    </>
+  );
+  return props.to ? (
+    <Link className="cr-role-lk" to={props.to}>
+      {body}
+    </Link>
+  ) : (
+    body
+  );
+}
+
 function SearchRoleList({
   titles,
   titlesRu,
@@ -75,10 +97,11 @@ function SearchRoleList({
       <ul className="cr-role-l">
         {shown.map((title) => (
           <li key={title}>
-            <b>{roleLabel(title, titlesRu)}</b>
-            <span className="cr-money num">
-              {rows?.find((row) => roleKey(row.title) === roleKey(title))?.wage ?? ''}
-            </span>
+            <RoleTile
+              to={narrow ? roleVacanciesPath(title) : null}
+              label={roleLabel(title, titlesRu)}
+              wage={rows?.find((row) => roleKey(row.title) === roleKey(title))?.wage ?? ''}
+            />
           </li>
         ))}
       </ul>
@@ -88,6 +111,23 @@ function SearchRoleList({
           <Icon name="right" />
         </button>
       ) : null}
+    </>
+  );
+}
+
+function StripHead({ narrow, title }: { readonly narrow: boolean; readonly title: string }) {
+  if (narrow)
+    return (
+      <h2 className="cr-m-h" id="role-title">
+        Ваши роли
+      </h2>
+    );
+  return (
+    <>
+      <p className="cr-kicker">Ваши роли</p>
+      <h2 className="vh" id="role-title">
+        {title}
+      </h2>
     </>
   );
 }
@@ -103,23 +143,23 @@ function SearchRoleStrip({
 }) {
   const titles = campaign.roles.value;
   const strip = searchStrip(titles, campaign.titlesRu);
+  const narrow = useNarrowScreen();
   useCareerMark('role');
   return (
     <section
       className={rows?.length === 0 ? 'card cr-card cr-next cr-desk' : 'card cr-card cr-next'}
       aria-labelledby="role-title"
     >
-      <p className="cr-kicker">Ваши роли</p>
-      <h2 className="vh" id="role-title">
-        {strip?.title ?? 'Роль не выбрана'}
-      </h2>
+      <StripHead narrow={narrow} title={strip?.title ?? 'Роль не выбрана'} />
       <SearchRoleList titles={titles} titlesRu={campaign.titlesRu} rows={rows} />
       <div className="cr-form-act">
         {titles.length > 0 ? (
           <>
-            <Link className="btn is-primary is-lg" to={buildNodePath('s07')}>
-              Смотреть вакансии
-            </Link>
+            {narrow ? null : (
+              <Link className="btn is-primary is-lg" to={buildNodePath('s07')}>
+                Смотреть вакансии
+              </Link>
+            )}
             <button className="btn is-quiet" type="button" onClick={onEdit}>
               Сменить роли
             </button>

@@ -74,9 +74,9 @@ describe('B839: главный экран «Карьера» на 390', () => {
     expect(button(page, 'Сменить роли')).not.toBeNull();
   });
 
-  it('строка роли по опыту: название и вилка, без числа вакансий; без вилки — пусто', async () => {
+  it('строка роли по опыту — ссылка: название и вилка, без числа вакансий; без вилки — пусто', async () => {
     const page = await render();
-    const lines = [...page.querySelectorAll('.c9-acc summary')];
+    const lines = [...page.querySelectorAll('.c9-acc .c9-row')];
     expect(lines.map((line) => line.textContent)).toEqual([
       'Первая200–280 тыс. ₽',
       'Вторая',
@@ -96,14 +96,14 @@ describe('B839: главный экран «Карьера» на 390', () => {
     expect(links[1]?.textContent).toContain('Другой город или страна');
   });
 
-  it('проверка навыков — одна строка, один лёгкий загрузчик, крестик на месте', async () => {
+  it('проверка навыков — одна строка, один лёгкий загрузчик, без крестика (макет 390)', async () => {
     const page = await render();
     const strip = page.querySelector('.sk-strip')!;
     expect(strip.querySelectorAll('a')).toHaveLength(1);
     expect(strip.querySelector('a')?.textContent).toBe(
       '5 вопросов по роли. Подтверждённые навыки работодатель увидит в вашем резюме.',
     );
-    expect(strip.querySelector('[aria-label="Скрыть предложение"]')).not.toBeNull();
+    expect(strip.querySelector('[aria-label="Скрыть предложение"]')).toBeNull();
     expect(api.loadSkillStrip).not.toHaveBeenCalled();
   });
 });
