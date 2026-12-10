@@ -104,6 +104,32 @@
       justify-content: flex-start;
       padding: var(--career-space-3) 0 0;
     }
+    .b640 .panel-col .msg-acts .btn.is-quiet {
+      padding-inline: var(--career-space-3);
+    }
+  }
+}
+
+/* B851: итог записи — строка и «Открыть в профиле» тихой кнопкой на своей строке (.b6-res). */
+@layer b640.sections {
+  .b640 .panel-col .res-row.fc-saved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--career-space-2);
+    max-block-size: none;
+    padding: 0;
+    background: none;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .panel-col .fc-saved .btn.res-act {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    margin-inline-start: calc(var(--career-space-3) * -1);
+    padding-inline: var(--career-space-3);
+    font-weight: 400;
+    color: var(--career-accent);
   }
 }
 
@@ -204,7 +230,7 @@
       padding-inline: var(--career-space-4);
     }
     .b640 .panel-col .hist-t.hist-row {
-      min-block-size: var(--career-target-min);
+      min-block-size: calc(var(--career-target-min) + var(--career-space-3) * 2);
       padding: var(--career-space-3) 0;
       border-radius: 0;
       border-block-end: var(--career-border-width) solid var(--career-line);

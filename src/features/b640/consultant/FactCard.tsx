@@ -88,7 +88,7 @@ function Saved({ statement }: { readonly statement: string }) {
     <p className="res-row fc-saved" role="status">
       <Icon name="checkc" />
       <span className="res-t">Записано в профиль: {statement}</span>
-      <Link className="res-act" to={buildNodePath('s01')}>
+      <Link className="btn is-quiet res-act" to={buildNodePath('s01')}>
         Открыть в профиле
       </Link>
     </p>

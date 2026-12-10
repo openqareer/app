@@ -70,6 +70,9 @@
       background: var(--career-bg-elevated);
       border-radius: var(--career-radius-md);
     }
+    .b640 .panel-col .msg > .msg-acts .btn {
+      font-size: var(--career-text-sm);
+    }
     .b640 .panel-col .fc .msg-acts {
       gap: var(--career-space-2);
       margin: 0;
