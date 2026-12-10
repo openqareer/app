@@ -90,7 +90,7 @@
       min-block-size: 84px;
     }
     .b640 .pf-form .pf-chips {
-      margin-block-start: 2px;
+      margin-block-start: var(--career-space-2);
     }
     .b640 .pf-form .pf-f:has(.pf-skill-add) > .pf-skill-add {
       margin-block-start: var(--career-space-1);
