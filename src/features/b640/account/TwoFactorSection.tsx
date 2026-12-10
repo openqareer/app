@@ -24,13 +24,7 @@ export interface TwoFactorState {
   readonly setView: (view: TwoFactorView) => void;
 }
 
-function Group({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: React.ReactNode;
-}) {
+function Group({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
   const id = useId();
   return (
     <section className="set-group" aria-labelledby={id}>
@@ -65,9 +59,7 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
       <div className="set-l">
         <span className="set-t">Двухфакторная защита</span>
         <span className="set-v">{enabled ? 'включена' : 'выключена'}</span>
-        {enabled ? (
-          <span className="set-v">{`Резервные коды: осталось ${backupCodesLeft}`}</span>
-        ) : null}
+        {enabled ? <span className="set-v">{`Резервные коды: осталось ${backupCodesLeft}`}</span> : null}
         {error ? <ErrorLine text={error} /> : null}
       </div>
       {enabled ? (
@@ -77,13 +69,7 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
         </div>
       ) : (
         <div className="set-r">
-          <button
-            className="btn is-sm"
-            type="button"
-            disabled={busy}
-            aria-busy={busy || undefined}
-            onClick={() => void start()}
-          >
+          <button className="btn is-sm" type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void start()}>
             Включить
           </button>
         </div>
@@ -167,13 +153,7 @@ function CodeDialog({ action, state, onClose }: CodeDialogProps) {
       >
         <CodeField label="Код из приложения-аутентификатора" value={code} onChange={setCode} />
         {error ? <ErrorLine text={error} /> : null}
-        <DialogActions
-          action={action}
-          sheet={sheet}
-          busy={busy}
-          empty={!code.trim()}
-          onClose={onClose}
-        />
+        <DialogActions action={action} sheet={sheet} busy={busy} empty={!code.trim()} onClose={onClose} />
       </form>
     </Dialog>
   );
@@ -190,11 +170,7 @@ function CodeButton(props: {
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   // Макет: на телефоне — текстовые кнопки строки, на 1440 — «Новые коды» в рамке и тихое красное «Отключить».
-  const tone = danger
-    ? isMobile
-      ? 'btn is-sm is-danger'
-      : 'btn is-sm is-quiet is-danger'
-    : 'btn is-sm';
+  const tone = danger ? (isMobile ? 'btn is-sm is-danger' : 'btn is-sm is-quiet is-danger') : 'btn is-sm';
   return (
     <div className="set-r">
       <button className={tone} type="button" onClick={() => setOpen(true)}>
