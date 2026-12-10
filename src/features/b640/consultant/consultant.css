@@ -267,6 +267,14 @@
   }
 }
 
+/* B851: «Свернуть» в шапке по .b6-head: 14 px, радиус контрола. */
+@layer b640.sections {
+  .b640 .panel-col .panel-head .icon-btn[aria-label='Свернуть'] {
+    border-radius: var(--career-radius-ctl);
+    font-size: var(--career-text-sm);
+  }
+}
+
 /* B851: пустая история слева и правка резюме по .b6-empty / .b6-edit. */
 @layer b640.sections {
   .b640 .panel-col .chat > .vl-empty {
@@ -278,7 +286,6 @@
   }
   .b640 .panel-col .chat > .vl-empty .actions {
     justify-content: flex-start;
-    inline-size: 100%;
   }
   .b640 .panel-col .fc-saved .res-t {
     flex: 1 1 0;
