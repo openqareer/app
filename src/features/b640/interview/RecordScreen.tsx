@@ -3,6 +3,7 @@ import { Button, Icon, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { useMockupLayout } from '../companies/useMockupLayout';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useShell } from '../shell/ShellContext';
 import { loadDebrief, type DebriefData } from './data/debriefApi';
 import { clock, durationText } from './model/debriefModel';
@@ -12,7 +13,7 @@ import './states-390.css';
 import { useAppRecording, type AppRecording } from './useAppRecording';
 
 function LiveLine({ recording }: { readonly recording: AppRecording }) {
-  const narrow = useMockupLayout();
+  const narrow = useNarrowScreen();
   if (recording.phase === 'stopped') {
     return (
       <div className="ir-live is-err" role="alert">
@@ -63,11 +64,14 @@ function RecordTitle({ error }: { readonly error: string | null }) {
 }
 
 function AfterCall({ responseId }: { readonly responseId: string }) {
+  // Макет g24b (1440): заголовок карточки h2, кнопка под ним.
+  const phone = useNarrowScreen();
+  const Title = phone ? 'h3' : 'h2';
   return (
     <section className="mod" aria-labelledby="ia-after">
-      <h3 className="mod-title" id="ia-after">
+      <Title className="mod-title" id="ia-after">
         После звонка
-      </h3>
+      </Title>
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('i04', { responseId })}>
           Что будет в разборе
@@ -100,6 +104,7 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
   const recording = useAppRecording(responseId, data.debrief?.interviewId ?? null);
   const { navigate } = useShell();
   // 390 (макет g24b): до начала записи блока «Во время звонка» нет.
+  const phone = useNarrowScreen();
   const narrow = useMockupLayout();
   const idle = recording.phase === 'ready' || recording.phase === 'starting';
   useEffect(() => {
@@ -128,12 +133,23 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
         <LeadByPhase responseId={responseId} recording={recording} idle={idle} />
       </div>
       <div className="col">
-        {narrow && idle ? null : (
+        {phone && idle ? null : (
           <section className="mod" aria-labelledby="ia-live">
-            <div className="eyebrow">Во время звонка</div>
-            <h3 className="mod-title" id="ia-live">
-              Окно звонка остаётся у вас на экране
-            </h3>
+            {phone ? (
+              <>
+                <div className="eyebrow">Во время звонка</div>
+                <h3 className="mod-title" id="ia-live">
+                  Окно звонка остаётся у вас на экране
+                </h3>
+              </>
+            ) : (
+              <>
+                <h2 className="mod-title" id="ia-live">
+                  Во время звонка
+                </h2>
+                <p className="ir-why">Окно звонка остаётся у вас на экране</p>
+              </>
+            )}
             <LiveLine recording={recording} />
           </section>
         )}

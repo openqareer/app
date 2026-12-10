@@ -342,9 +342,72 @@
       padding-inline: var(--career-space-1);
     }
     /* g24w: загрузка записи — одна колонка на всю ширину. */
-    .b640 .page.two[data-b640-node='i04c'],
-    .b640 .page.two[data-b640-node='i04b'] {
+    .b640 .page.two[data-b640-node='i04c'] {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* g24b «Запись»: слева карточка согласий 610, справа «Во время звонка» и «После звонка». */
+    .b640 .page.two[data-b640-node='i04b'] {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: start;
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:nth-of-type(1) > .ir-consent {
+      display: block;
+    }
+    .b640 .page[data-b640-node='i04b'] .ir-consent .lead-title {
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='i04b'] .ir-consent .ir-optin,
+    .b640 .page[data-b640-node='i04b'] .ir-consent .ir-phrase {
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions:not(.m-commit) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions > .is-primary {
+      justify-self: auto;
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions > .btn.is-quiet {
+      margin: 0;
+      padding-inline: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions > .btn > .ico {
+      display: inline-block;
+    }
+    .b640 .page[data-b640-node='i04b'] .ir-why {
+      margin: var(--career-space-2) 0 0;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:nth-of-type(2) {
+      display: grid;
+      gap: var(--career-space-6);
+      align-content: start;
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:nth-of-type(2) > .mod {
+      box-sizing: border-box;
+      margin: 0;
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:nth-of-type(2) .mod-title {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:nth-of-type(2) .ir-live {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:nth-of-type(2) [aria-labelledby='ia-after'] .actions {
+      margin-block-start: var(--career-space-2);
+      margin-inline-start: calc(var(--career-space-3) * -1);
     }
     /* g24k «Когда интервью?»: карточка 560, поля на всю её ширину. */
     .b640 .page[data-b640-section='interview'] form.iw-lead {
