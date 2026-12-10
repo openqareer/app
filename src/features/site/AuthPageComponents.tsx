@@ -95,9 +95,7 @@ export function AuthInputField({
   disabled,
   required,
   error,
-  errorId,
-  action,
-  ...limits
+  errorId, action, ...limits
 }: AuthInputFieldProps) {
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === 'password';
@@ -130,11 +128,8 @@ export function AuthInputField({
           />
         ) : null}
       </div>
-      {error ? (
-        <p id={errorId} className="auth-field-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <p id={errorId} className="auth-field-error" role="alert">{error}</p> : null}
     </div>
   );
 }
+

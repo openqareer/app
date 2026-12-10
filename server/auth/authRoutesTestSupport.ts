@@ -85,13 +85,7 @@ export async function createApp(
     ],
     candidates,
   );
-  const config = createTestConfig(
-    directory,
-    databasePath,
-    authOptions,
-    onPasswordReset,
-    testOptions,
-  );
+  const config = createTestConfig(directory, databasePath, authOptions, onPasswordReset, testOptions);
   const app = await buildApp({
     config,
     coachProvider: provider,
@@ -110,11 +104,7 @@ function createTestConfig(
   directory: string,
   databasePath: string,
   authOptions: Partial<Omit<AuthServiceOptions, 'databasePath'>>,
-  onPasswordReset?: (input: {
-    email: string;
-    displayName: string | null;
-    token: string;
-  }) => Promise<void>,
+  onPasswordReset?: (input: { email: string; displayName: string | null; token: string }) => Promise<void>,
   testOptions: AuthRouteTestOptions = {},
 ): ServerConfig {
   return {
