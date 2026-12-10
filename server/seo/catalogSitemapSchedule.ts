@@ -135,6 +135,7 @@ export function scheduleCatalogSitemapJob(
         {
           ms: Date.now() - started,
           files: files.map((file) => `${file.name}:${file.urlCount}`).join(','),
+          ...build.phasesMs,
         },
         'catalog-sitemaps-written',
       );

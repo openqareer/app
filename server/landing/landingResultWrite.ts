@@ -96,6 +96,8 @@ export interface LandingWriteSummary {
   readonly sources: PortionReport;
   readonly salaryStats: PortionReport;
   readonly chips: Record<string, number>;
+  /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
+  readonly phasesMs: Record<'counts' | 'stats' | 'salary' | 'chips' | 'write', number>;
 }
 
 /**
@@ -110,11 +112,16 @@ export function computeAndWriteLanding(
   read: WindowedReadOptions = {},
 ): LandingWriteSummary {
   const now = new Date(nowMs);
+  const t0 = Date.now();
   const pool = readPoolCounts(reader, read);
+  const t1 = Date.now();
   const landing = computeLandingStats(reader, now, { ...read, pool });
   const sources = catalogSourcesOf(pool);
+  const t2 = Date.now();
   const salary = computeCatalogSalaryStats(reader, read);
+  const t3 = Date.now();
   const chips = computeCatalogChips(reader, nowMs, read);
+  const t4 = Date.now();
   closeReader();
   const writer = openWriter();
   const computedAt = now.toISOString();
@@ -140,5 +147,12 @@ export function computeAndWriteLanding(
     sources: sourcesReport,
     salaryStats: salaryReport,
     chips: { ...chipsReport },
+    phasesMs: {
+      counts: t1 - t0,
+      stats: t2 - t1,
+      salary: t3 - t2,
+      chips: t4 - t3,
+      write: Date.now() - t4,
+    },
   };
 }
