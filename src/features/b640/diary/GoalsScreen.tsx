@@ -254,7 +254,9 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
           {lead.focus ? (
             <Link className="btn is-primary" to={buildNodePath('d02a', { goalId: lead.focus.id })}>
               <Icon name="target" />
-              Разобрать
+              {lead.focus.details.shortTitle
+                ? `Разобрать ${lead.focus.details.shortTitle}`
+                : 'Разобрать'}
             </Link>
           ) : null}
           <span className="gl-add-d only-desk">
