@@ -107,6 +107,7 @@ const EXPERIENCE = [
     chronologyMemoryId: 'o-r1',
     title: 'Руководитель проектного офиса',
     employer: 'Норд Строй',
+    location: 'Москва',
     startDate: '2018-03',
     current: true,
     teamSize: 40,
