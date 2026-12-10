@@ -46,7 +46,13 @@ async function setup() {
     ...noSessions,
     authenticate: (token: string) => sessions.get(token) ?? null,
   };
-  const app = await buildApp({ config, candidateStore, authService, coachProvider: {} as never, serveStatic: false });
+  const app = await buildApp({
+    config,
+    candidateStore,
+    authService,
+    coachProvider: {} as never,
+    serveStatic: false,
+  });
   cleanups.push(
     () => rmSync(directory, { recursive: true, force: true }),
     () => candidateStore.close(),
@@ -55,7 +61,13 @@ async function setup() {
   return app;
 }
 
-function call(app: App, method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, token?: string, payload?: unknown) {
+function call(
+  app: App,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  url: string,
+  token?: string,
+  payload?: unknown,
+) {
   return app.inject({
     method,
     url,
@@ -103,7 +115,12 @@ describe('candidate status routes without the B640 flag', () => {
   it('leaves the old pause, Today and history routes working as before', async () => {
     const app = await setup();
     const todayBefore = await call(app, 'GET', '/api/v1/candidate/today?tz=Europe/Moscow', plain);
-    const todayFlagged = await call(app, 'GET', '/api/v1/candidate/today?tz=Europe/Moscow', flagged);
+    const todayFlagged = await call(
+      app,
+      'GET',
+      '/api/v1/candidate/today?tz=Europe/Moscow',
+      flagged,
+    );
     expect(todayBefore.statusCode).toBe(200);
     expect(Object.keys(todayFlagged.json().data)).toEqual(Object.keys(todayBefore.json().data));
     const pause = await call(app, 'POST', '/api/v1/candidate/automation/pause', plain, { days: 3 });
@@ -121,9 +138,18 @@ describe('candidate status routes with the B640 flag', () => {
     const response = await call(app, 'GET', STATUS, flagged);
     expect(response.statusCode).toBe(200);
     const { current, statuses, history, revert } = response.json().data;
-    expect(current).toMatchObject({ status: 'job_search', label: 'Ищу работу', chosen: false, since: null });
+    expect(current).toMatchObject({
+      status: 'job_search',
+      label: 'Ищу работу',
+      chosen: false,
+      since: null,
+    });
     expect(statuses.map((item: { label: string }) => item.label)).toEqual([
-      'Присматриваюсь', 'Ищу работу', 'Ищу, кем работать', 'Меняю профессию', 'Работаю',
+      'Присматриваюсь',
+      'Ищу работу',
+      'Ищу, кем работать',
+      'Меняю профессию',
+      'Работаю',
     ]);
     expect(history).toEqual([]);
     expect(revert).toBeNull();
@@ -134,13 +160,22 @@ describe('candidate status routes with the B640 flag', () => {
     const response = await call(app, 'POST', `${STATUS}/preview`, flagged, { status: 'working' });
     expect(response.statusCode).toBe(200);
     const { preview } = response.json().data;
-    expect(preview).toMatchObject({ from: 'job_search', to: 'working', title: 'Работаю', unchanged: false });
+    expect(preview).toMatchObject({
+      from: 'job_search',
+      to: 'working',
+      title: 'Работаю',
+      unchanged: false,
+    });
     expect(preview.appears.length).toBeGreaterThan(0);
     expect(preview.leaves.length).toBeGreaterThan(0);
     expect(preview.stays.length).toBeGreaterThan(0);
     expect(preview.options).toEqual([
       { key: 'pauseAutoApply', label: 'Поставить автоотклики на паузу', checked: true },
-      { key: 'weeklySelection', label: 'Присылать подборку в своей роли раз в неделю', checked: false },
+      {
+        key: 'weeklySelection',
+        label: 'Присылать подборку в своей роли раз в неделю',
+        checked: false,
+      },
     ]);
     expect((await call(app, 'GET', STATUS, flagged)).json().data.current.chosen).toBe(false);
     expect(await pausedUntil(app, flagged)).toBeNull();
@@ -168,12 +203,20 @@ describe('candidate status routes with the B640 flag', () => {
     expect(data.current).toMatchObject({ status: 'working', title: 'Работаю', chosen: true });
     expect(data.applied).toEqual({ pauseAutoApply: true });
     expect(data.history).toHaveLength(1);
-    expect(data.revert).toMatchObject({ previousStatus: 'job_search', previousTitle: 'Ищу работу' });
+    expect(data.revert).toMatchObject({
+      previousStatus: 'job_search',
+      previousTitle: 'Ищу работу',
+    });
     expect(await pausedUntil(app, flagged)).not.toBeNull();
     expect(await pausedUntil(app, plain)).toBeNull();
     const [entry] = await profileHistory(app, flagged);
     expect(entry).toMatchObject({
-      section: 'status', label: 'Статус', previousText: 'Ищу работу', appliedText: 'Работаю', actor: 'candidate', revertedAt: null,
+      section: 'status',
+      label: 'Статус',
+      previousText: 'Ищу работу',
+      appliedText: 'Работаю',
+      actor: 'candidate',
+      revertedAt: null,
     });
   });
 
@@ -190,14 +233,21 @@ describe('candidate status routes with the B640 flag', () => {
       .data.preview.options.find((option: { key: string }) => option.key === 'weeklySelection');
     expect(weekly).toMatchObject({ checked: true });
     expect(
-      (await call(app, 'PUT', STATUS, flagged, { status: 'looking', options: { weeklySelection: 'yes' } }))
-        .statusCode,
+      (
+        await call(app, 'PUT', STATUS, flagged, {
+          status: 'looking',
+          options: { weeklySelection: 'yes' },
+        })
+      ).statusCode,
     ).toBe(400);
   });
 
   it('does not pause when the candidate cleared the mark', async () => {
     const app = await setup();
-    const response = await call(app, 'PUT', STATUS, flagged, { status: 'working', options: { pauseAutoApply: false } });
+    const response = await call(app, 'PUT', STATUS, flagged, {
+      status: 'working',
+      options: { pauseAutoApply: false },
+    });
     expect(response.json().data.applied).toEqual({ pauseAutoApply: false });
     expect(await pausedUntil(app, flagged)).toBeNull();
   });
@@ -206,7 +256,10 @@ describe('candidate status routes with the B640 flag', () => {
     const app = await setup();
     await call(app, 'PUT', STATUS, flagged, { status: 'looking' });
     expect(await pausedUntil(app, flagged)).toBeNull();
-    await call(app, 'PUT', STATUS, flagged, { status: 'choosing_role', options: { pauseAutoApply: true } });
+    await call(app, 'PUT', STATUS, flagged, {
+      status: 'choosing_role',
+      options: { pauseAutoApply: true },
+    });
     expect(await pausedUntil(app, flagged)).not.toBeNull();
   });
 
@@ -215,12 +268,16 @@ describe('candidate status routes with the B640 flag', () => {
     const payload = { status: 'changing_profession', targetProfession: ' продакт-менеджер ' };
     const saved = await call(app, 'PUT', STATUS, flagged, payload);
     expect(saved.json().data.current).toMatchObject({
-      title: 'Меняю профессию: продакт-менеджер', targetProfession: 'продакт-менеджер',
+      title: 'Меняю профессию: продакт-менеджер',
+      targetProfession: 'продакт-менеджер',
     });
     const again = await call(app, 'PUT', STATUS, flagged, payload);
     expect(again.statusCode).toBe(409);
     expect(again.json().error.code).toBe('status_unchanged');
-    const other = await call(app, 'PUT', STATUS, flagged, { status: 'changing_profession', targetProfession: 'аналитик' });
+    const other = await call(app, 'PUT', STATUS, flagged, {
+      status: 'changing_profession',
+      targetProfession: 'аналитик',
+    });
     expect(other.statusCode).toBe(200);
     expect(other.json().data.history).toHaveLength(2);
   });
@@ -247,7 +304,9 @@ describe('candidate status routes with the B640 flag', () => {
   it('keeps a pause the candidate changed after the status change', async () => {
     const app = await setup();
     await call(app, 'PUT', STATUS, flagged, { status: 'working' });
-    const manual = await call(app, 'POST', '/api/v1/candidate/automation/pause', flagged, { days: 3 });
+    const manual = await call(app, 'POST', '/api/v1/candidate/automation/pause', flagged, {
+      days: 3,
+    });
     await call(app, 'POST', `${STATUS}/revert`, flagged);
     expect(await pausedUntil(app, flagged)).toBe(manual.json().data.settings.pausedUntil);
   });
@@ -283,7 +342,11 @@ describe('candidate status routes with the B640 flag', () => {
     await call(app, 'PUT', STATUS, flagged, { status: 'working' });
     const today = (await call(app, 'GET', `${STATUS}/today`, flagged)).json().data.today;
     expect(today).toMatchObject({ status: 'working', title: 'Работаю', chosen: true });
-    expect(today.modules.map((module: { key: string }) => module.key)).toEqual(['onboarding_plan', 'next_meeting', 'record_result']);
+    expect(today.modules.map((module: { key: string }) => module.key)).toEqual([
+      'onboarding_plan',
+      'next_meeting',
+      'record_result',
+    ]);
     expect(today.revert).toMatchObject({ previousTitle: 'Ищу работу' });
   });
 });

@@ -102,7 +102,10 @@ function appearsFor(to: StatusChoice): readonly string[] {
     : base;
 }
 
-function optionsFor(to: StatusChoice, context: StatusPreviewContext): readonly StatusChangeOption[] {
+function optionsFor(
+  to: StatusChoice,
+  context: StatusPreviewContext,
+): readonly StatusChangeOption[] {
   const weekly: StatusChangeOption = {
     key: 'weeklySelection',
     label: WEEKLY_SELECTION_LABEL,
@@ -165,7 +168,8 @@ function localSecondsSinceMidnight(now: Date, timezone: string): number {
     second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(now);
-  const part = (type: string): number => Number(parts.find((item) => item.type === type)?.value ?? 0);
+  const part = (type: string): number =>
+    Number(parts.find((item) => item.type === type)?.value ?? 0);
   return part('hour') * 3600 + part('minute') * 60 + part('second');
 }
 
@@ -183,6 +187,7 @@ export function normalizeTargetProfession(
   if (status !== 'changing_profession' || !value) return null;
   const text = value
     .replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ')
-    .trim().slice(0, TARGET_PROFESSION_MAX_LENGTH);
+    .trim()
+    .slice(0, TARGET_PROFESSION_MAX_LENGTH);
   return text || null;
 }

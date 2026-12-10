@@ -251,7 +251,9 @@ test.describe('B651: «Статус» (s02)', () => {
     await expectGates(page);
 
     await screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }).uncheck();
-    await screen.getByRole('checkbox', { name: 'Присылать подборку в своей роли раз в неделю' }).check();
+    await screen
+      .getByRole('checkbox', { name: 'Присылать подборку в своей роли раз в неделю' })
+      .check();
     await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(page).toHaveURL(/\/app\/today$/u);
     expect(calls.statusPuts).toEqual([
