@@ -252,6 +252,41 @@
       grid-row: 1;
       padding: 0;
     }
+    /* g20: строка — одна кнопка 358×62: должность, «компания · дата» и плашка стадии. */
+    .b640 .ot-wrap .ot-row > .ot-c-role {
+      grid-column: 1 / -1;
+      padding: 0;
+    }
+    .b640 .ot-wrap .ot-row:has(> .ot-c-role > .ot-m-main) {
+      padding: 0;
+    }
+    .b640 .ot-wrap .ot-m-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--career-space-3);
+      inline-size: 100%;
+      min-block-size: 62px;
+      padding: 10px var(--career-space-4);
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .b640 .ot-wrap .ot-m-t {
+      display: grid;
+      min-inline-size: 0;
+    }
+    .b640 .ot-wrap .ot-m-t > b {
+      overflow: hidden;
+      font-size: var(--career-text-md);
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
     .b640 .ot-wrap .ot-c-role .vt-toggle {
       min-inline-size: 0;
       padding: 0;
@@ -280,7 +315,7 @@
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    .b640 .ot-wrap .ot-c-st .tag {
+    :is(.b640 .ot-wrap .ot-c-st, .b640 .ot-wrap .ot-m-main) .tag {
       padding: 2px 10px;
       border: 0;
       border-radius: var(--career-radius-md);
@@ -290,7 +325,7 @@
       font-weight: 600;
       white-space: nowrap;
     }
-    .b640 .ot-wrap .ot-c-st .tag.part {
+    :is(.b640 .ot-wrap .ot-c-st, .b640 .ot-wrap .ot-m-main) .tag.part {
       background: var(--career-warning-soft);
       color: var(--career-warning);
     }
