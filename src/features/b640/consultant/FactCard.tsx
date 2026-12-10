@@ -26,7 +26,7 @@ function Ask({ statement, busy, onDecide, onStep }: StepProps) {
       <p className="ec-title">Записать в профиль: {statement}</p>
       <div className="msg-acts act-row">
         <button
-          className="btn is-sm is-write"
+          className="btn is-write"
           type="button"
           disabled={busy}
           onClick={() => onDecide({ action: 'confirm' })}
@@ -34,7 +34,7 @@ function Ask({ statement, busy, onDecide, onStep }: StepProps) {
           Верно
         </button>
         <button
-          className="btn is-sm is-line"
+          className="btn is-line"
           type="button"
           disabled={busy}
           onClick={() => onStep('edit')}
@@ -42,7 +42,7 @@ function Ask({ statement, busy, onDecide, onStep }: StepProps) {
           Исправить
         </button>
         <button
-          className="btn is-sm is-line"
+          className="btn is-line"
           type="button"
           disabled={busy}
           onClick={() => onDecide({ action: 'delete' })}
@@ -72,15 +72,10 @@ function Edit({ statement, busy, onDecide, onStep }: StepProps) {
         onChange={(event) => setDraft(event.target.value)}
       />
       <div className="msg-acts act-row">
-        <button className="btn is-sm is-write" type="submit" disabled={busy || !draft.trim()}>
+        <button className="btn is-write" type="submit" disabled={busy || !draft.trim()}>
           Сохранить
         </button>
-        <button
-          className="btn is-sm is-line"
-          type="button"
-          disabled={busy}
-          onClick={() => onStep('ask')}
-        >
+        <button className="btn is-line" type="button" disabled={busy} onClick={() => onStep('ask')}>
           Отмена
         </button>
       </div>

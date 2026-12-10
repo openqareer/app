@@ -40,7 +40,7 @@ export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
             return (
               <Link
                 key={action}
-                className={`btn is-sm${index === 0 ? '' : ' is-quiet'}`}
+                className={`btn ${index === 0 ? 'is-line' : 'is-quiet'}`}
                 to={link.to}
               >
                 <Icon name={link.icon} />
@@ -50,7 +50,7 @@ export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
           })}
           {offersLetter ? (
             <button
-              className="btn is-sm is-quiet"
+              className="btn is-quiet"
               type="button"
               onClick={() => {
                 dismissOffer(extras.messageId);

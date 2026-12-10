@@ -1,7 +1,7 @@
 /* Раздел «Консультант»: списки и заголовки в ответе (в макете реплики без разметки). */
 @layer b640.sections {
   .b640 .msg.bot > * + * {
-    margin-block-start: var(--career-space-2);
+    margin-block-start: var(--career-space-3);
   }
   .b640 .msg.bot ul,
   .b640 .msg.bot ol {
@@ -21,6 +21,44 @@
   }
   .b640 .msg.bot strong {
     font-weight: 600;
+  }
+}
+
+/* B851: запись-ссылка в реплике и подвал лимита по макету (g2.css: .b6-ref, .b6-closed). */
+@layer b640.sections {
+  .b640 .panel-col .msg .ref {
+    gap: var(--career-space-1);
+    margin-block-start: 0;
+    padding: var(--career-space-3);
+    border-color: var(--career-line);
+    border-radius: var(--career-radius-ctl);
+  }
+  .b640 .panel-col .msg .ref > .btn {
+    justify-self: start;
+    margin-inline-start: calc(var(--career-space-3) * -1);
+  }
+  @media (min-width: 768px) {
+    .b640 .panel-col .compose.is-off:has(.cmp-line-a) {
+      padding-block-start: var(--career-space-3);
+    }
+    .b640 .panel-col .compose.is-off .cmp-line:has(.cmp-line-a) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+      color: var(--career-text-soft);
+    }
+    .b640 .panel-col .compose.is-off .cmp-line-a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-accent);
+      color: var(--career-accent-ink);
+      font-weight: 600;
+    }
   }
 }
 
