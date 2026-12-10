@@ -178,6 +178,7 @@
       grid-template-columns: minmax(0, 1fr) auto;
       column-gap: var(--career-space-4);
       row-gap: var(--career-space-1);
+      padding-block: var(--career-space-4);
       align-items: start;
     }
     div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts {
@@ -202,11 +203,13 @@
     div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:not(:has(.btn)) {
       grid-column: 2;
       grid-row: 1 / span 2;
+      align-self: center;
       justify-content: flex-end;
     }
     div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:has(.btn) {
       grid-column: 1 / -1;
       justify-content: flex-start;
+      margin-block-start: var(--career-space-1);
     }
     div.b640 .page[data-b640-node='i04'] .ir-q-body .tag {
       display: inline-flex;
