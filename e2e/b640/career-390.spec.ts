@@ -70,7 +70,7 @@ test.describe('B839: главный экран «Карьера» на 390', () 
     await expect(tiles).toHaveCount(2);
     await expect(screen.locator('.cr-kicker')).toHaveCSS('font-size', '16px');
     await expect(screen.getByRole('button', { name: 'Сменить роли' })).toBeVisible();
-    const first = screen.locator('.c9-acc summary').first();
+    const first = screen.locator('.c9-acc .c9-row').first();
     await expect(first).toContainText('380–520 тыс. ₽');
     await expect(screen.getByText('6 вопросов по роли.', { exact: false })).toBeVisible();
     expect(requests).toHaveLength(1);
@@ -105,7 +105,8 @@ test.describe('B839: главный экран «Карьера» на 390', () 
       expect(box!.width).toBeGreaterThanOrEqual(350);
       expect(box!.height).toBeGreaterThanOrEqual(52);
     }
-    await expect(screen.getByRole('button', { name: 'Скрыть предложение' })).toBeVisible();
+    // Макет 390: «по желанию» внутри заголовка группы, крестика нет.
+    await expect(screen.getByRole('button', { name: 'Скрыть предложение' })).toHaveCount(0);
     mkdirSync(SHOTS_DIR, { recursive: true });
     await page.screenshot({ path: `${SHOTS_DIR}/b839-roles-390.png`, fullPage: true });
   });

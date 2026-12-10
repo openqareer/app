@@ -1111,6 +1111,7 @@
       margin-inline-start: calc(var(--career-space-3) * -1);
     }
     .b640 .cr-page .s11-ask legend {
+      font-size: var(--career-text-sm);
       margin-block-end: var(--career-space-1);
     }
   }

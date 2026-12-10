@@ -137,7 +137,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await expectGates(page);
     // Гейты меняют размер окна: курсор мог остаться над ⓘ, и подсказка закрывает строки.
     await page.mouse.move(0, 0);
-    await screen.getByRole('button', { name: 'Назвать свою роль' }).click();
+    await screen.getByRole('button', { name: /^Назвать свою/u }).click();
     await screen.getByLabel('Своя роль').fill('Архитектор решений');
     await screen.getByRole('button', { name: 'Добавить роль' }).click();
     await expect(screen.getByText('Роль добавлена в поиск')).toBeVisible();

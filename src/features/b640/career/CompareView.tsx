@@ -1,34 +1,18 @@
-import { pluralRu } from '../../../../shared/pluralRu';
-import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
+import { InfoTip, Link, StatusLine } from '../kit';
 import type { B640Node } from '../routes';
-import { useShell } from '../shell/ShellContext';
 import type { RolesData } from './careerApi';
 import { pageAttrs } from './careerPaths';
 import { DeskConditions, DeskMore, DeskPickBar, DeskRestRoles } from './CompareDesk';
-import { OwnRole } from './OwnRole';
+import { CompareMobile } from './CompareMobile';
+import { useNarrowScreen } from './useNarrowScreen';
 import { PICK_ERROR } from './RolePickDialog';
 import { skillCheckPath } from './skillCheckModel';
 import { roleKey, searchButtonLabel, useRolePick, type RolePick } from './useRolePick';
-import { compareCheckTag, type RoleRow } from './rolesModel';
+import type { RoleRow } from './rolesModel';
 
 const COLUMNS = 3;
 const TIP =
   'Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.';
-
-const vacancyCount = (row: RoleRow): string =>
-  row.vacancies === null
-    ? 'вакансий не найдено'
-    : pluralRu(row.vacancies, ['вакансия', 'вакансии', 'вакансий']);
-
-function market(row: RoleRow): string {
-  const count = vacancyCount(row);
-  return row.wage ? `${row.wage} · ${count}` : count;
-}
-
-function CheckTag({ row }: { readonly row: RoleRow }) {
-  const tag = compareCheckTag(row);
-  return <span className={tag.ok ? 'tag ok' : 'tag miss'}>{tag.text}</span>;
-}
 
 interface PickProps {
   readonly rows: readonly RoleRow[];
@@ -77,43 +61,6 @@ function DeskTable({ rows, picked, onToggle }: PickProps) {
   );
 }
 
-function MobileList({ rows, picked, onToggle }: PickProps) {
-  return (
-    <ul className="rr-list only-mob" aria-label="Роли">
-      {rows.map((row) => (
-        <li className="rr-item" key={row.id}>
-          <label className="rr-pick">
-            <input
-              type="checkbox"
-              checked={picked.has(roleKey(row.title))}
-              onChange={() => onToggle(row.title)}
-            />
-            <span className="vh">Выбрать роль: {row.label}</span>
-          </label>
-          <details className="rr-row">
-            <summary>
-              <span className="rr-name">{row.label}</span>
-              <CheckTag row={row} />
-              <span className="rr-meta num">{market(row)}</span>
-              <Icon name="down" />
-            </summary>
-            <dl className="kv">
-              <dt>Подтверждает опыт</dt>
-              <dd>{row.confirms ?? '—'}</dd>
-              <dt>Чего не хватает</dt>
-              <dd>{row.lacks ?? '—'}</dd>
-              <dt>Проверка навыков</dt>
-              <dd>
-                <CheckTag row={row} />
-              </dd>
-            </dl>
-          </details>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function initialPick(rows: readonly RoleRow[]): readonly string[] {
   const search = rows.filter((row) => row.origin === 'search').map((row) => row.title);
   const first = rows[0];
@@ -135,7 +82,6 @@ function SearchActions({
   const checkRole = first?.check ? undefined : pick.selected[0];
   return (
     <>
-      {pick.state === 'error' ? <StatusLine state="err" text={PICK_ERROR} /> : null}
       <div className="actions r2-actions cr-pick-bar cr-m-only">
         <button
           className="btn is-primary r2-main"
@@ -151,21 +97,6 @@ function SearchActions({
         </Link>
       </div>
     </>
-  );
-}
-
-function ForkBlock() {
-  const { openConsultant } = useShell();
-  return (
-    <section className="card cr-card" aria-labelledby="fork-title">
-      <div className="cr-sec-h">
-        <h2 id="fork-title">Не можете выбрать</h2>
-      </div>
-      <p className="cr-sum">Поможет выбрать роль за пару вопросов.</p>
-      <div className="cr-form-act">
-        <Button onClick={() => openConsultant()}>Поговорить</Button>
-      </div>
-    </section>
   );
 }
 
@@ -201,32 +132,32 @@ export function CompareView({
   const rest = data.rows.slice(COLUMNS);
   const pick = useRolePick(data.rows, initialPick(data.rows), data.campaign);
   const [top] = columns;
+  const narrow = useNarrowScreen();
+  const title = top ? 'Кем вы можете работать' : 'Ролей пока нет';
+  if (narrow)
+    return (
+      <div className="page cr-page" {...pageAttrs(node, state)}>
+        <CompareMobile
+          title={title}
+          columns={columns}
+          rest={rest}
+          pick={pick}
+          onOwnRoleAdded={reload}
+        />
+        <SearchActions pick={pick} columns={columns} />
+      </div>
+    );
   return (
     <div className="page cr-page" {...pageAttrs(node, state)}>
       <CompareHead top={top} />
       {columns.length > 0 ? (
-        <>
-          <DeskTable rows={columns} picked={pick.picked} onToggle={pick.toggle} />
-          <MobileList rows={columns} picked={pick.picked} onToggle={pick.toggle} />
-        </>
+        <DeskTable rows={columns} picked={pick.picked} onToggle={pick.toggle} />
       ) : null}
+      {pick.state === 'error' ? <StatusLine state="err" text={PICK_ERROR} /> : null}
       <DeskPickBar pick={pick} />
-      <SearchActions pick={pick} columns={columns} />
       <DeskRestRoles rows={rest} pick={pick} />
       <DeskConditions />
       <DeskMore onAdded={reload} />
-      <div className="cr-two cr-top cr-m-only">
-        <ForkBlock />
-        <section className="card cr-card" aria-labelledby="own-title">
-          <div className="cr-sec-h">
-            <h2 id="own-title">Нет вашей роли?</h2>
-          </div>
-          <p className="cr-sum">Назовите её, посчитаем так же.</p>
-          <div className="cr-form-act">
-            <OwnRole onAdded={reload} />
-          </div>
-        </section>
-      </div>
     </div>
   );
 }

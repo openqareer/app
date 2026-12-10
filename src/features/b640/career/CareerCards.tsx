@@ -47,8 +47,17 @@ export function ConditionsSummary() {
   return <p className="cr-sum">{summaryText(load.data.conditions)}</p>;
 }
 
+/** Условия одной строкой для 390 (суммы не рвутся по разрядам); пока читаются — полоска. */
+export function ConditionsLine() {
+  const load = useLoad(loadConditions);
+  if (load.state === 'loading')
+    return <span className="ls-bar" role="status" aria-label="Загружаем условия" />;
+  if (load.state === 'error') return <>Изменить условия</>;
+  return <>{summaryText(load.data.conditions).replace(/(\d) (?=\d|₽)/gu, '$1\u00A0')}</>;
+}
+
 /** Строка-ссылка группы на 390: значок, текст, «›»; нажимается целиком. */
-function CellLink({
+export function CellLink({
   to,
   icon,
   children,
