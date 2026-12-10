@@ -228,6 +228,12 @@ function HorizonSeg({ value, onChange }: HorizonSegProps) {
   );
 }
 
+/** Подпись главной кнопки: «Разобрать найм» по короткому названию, без него «Разобрать». */
+function focusLabel(card: CareerDiaryGoalCard): string {
+  const name = card.details.shortTitle;
+  return name ? `Разобрать ${name}` : 'Разобрать';
+}
+
 function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
   const now = today();
   const [horizon, setHorizon] = useState<CareerDiaryHorizon>('quarter');
@@ -254,9 +260,7 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
           {lead.focus ? (
             <Link className="btn is-primary" to={buildNodePath('d02a', { goalId: lead.focus.id })}>
               <Icon name="target" />
-              {lead.focus.details.shortTitle
-                ? `Разобрать ${lead.focus.details.shortTitle}`
-                : 'Разобрать'}
+              {focusLabel(lead.focus)}
             </Link>
           ) : null}
           <span className="gl-add-d only-desk">
