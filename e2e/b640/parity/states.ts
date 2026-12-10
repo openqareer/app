@@ -5,7 +5,7 @@ import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
-import { openAccount } from '../accountFixture';
+import { openAccount, type AccountMocks } from '../accountFixture';
 import { openCareer, type CareerOptions } from '../careerFixture';
 import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
@@ -208,17 +208,18 @@ async function vacancies(page: Page, path: string): Promise<void> {
   await settle(page, '[data-b640-node]');
 }
 
-async function account(page: Page, path: string): Promise<void> {
-  await openAccount(page, path);
+async function account(page: Page, path: string, mocks: AccountMocks = {}): Promise<void> {
+  await openAccount(page, path, mocks);
   await settle(page, '.b640 .page.set-page');
 }
 
 const ROLE = 'Руководитель разработки';
-const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
+/** Как в макетах v2: у Олега подключены hh.ru и LinkedIn, Telegram привязан, защита включена, окно приложения. */
+const ACCOUNT_PAGES: readonly (readonly [string, string, AccountMocks?])[] = [
   ['razdely', '/app/account'],
-  ['podklyucheniya', '/app/account/connections'],
-  ['uvedomleniya', '/app/account/notifications'],
-  ['bezopasnost', '/app/account/security'],
+  ['podklyucheniya', '/app/account/connections', { linkedin: 'on', desktop: true }],
+  ['uvedomleniya', '/app/account/notifications', { telegram: 'on' }],
+  ['bezopasnost', '/app/account/security', { twoFactor: 'on' }],
   ['dannye', '/app/account/data'],
   ['podpiska', '/app/account/billing'],
   ['prilozhenie', '/app/account/app'],
@@ -294,10 +295,10 @@ async function fillRole(page: Page): Promise<void> {
 }
 
 export const PARITY_STATES: readonly ParityState[] = [
-  ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
+  ...ACCOUNT_PAGES.map(([name, path, mocks]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
-    open: (p) => account(p, path),
+    open: (p) => account(p, path, mocks),
   })),
   { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
   { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },

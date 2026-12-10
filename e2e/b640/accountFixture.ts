@@ -32,7 +32,22 @@ const EVENTS = [
 
 export interface AccountMocks {
   readonly telegram?: 'off' | 'on';
+  /** LinkedIn подключён: в макете «Подключения» их три из четырёх. */
+  readonly linkedin?: 'off' | 'on';
+  /** Двухфакторная защита включена: в макете «Вход и безопасность» есть «Новые коды» и «Отключить». */
+  readonly twoFactor?: 'off' | 'on';
+  /** Окно настольного приложения: «Обновить сейчас» и «Сменить резюме» есть только в нём. */
+  readonly desktop?: boolean;
 }
+
+const LINKEDIN_ON = {
+  ...LINKEDIN,
+  status: 'connected',
+  accessMode: 'native_session_snapshot',
+  connectedAt: '2026-11-10T09:00:00.000Z',
+  lastImportedAt: '2026-11-03T06:12:00.000Z',
+  factCount: 4,
+} as const;
 
 export interface Calls {
   preferenceWrites: number;
@@ -109,6 +124,11 @@ export async function openAccount(
     }
     return false;
   };
+  if (mocks.desktop) {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {}, configurable: true });
+    });
+  }
   await mockSignedInCabinet(page, {
     cabinetB640: true,
     accountNotificationHandler: notifications,
@@ -137,8 +157,15 @@ export async function openAccount(
       return route.fulfill({ json: { data: { platform, connectionRemoved: true } } });
     }
     const hh = state.hh ? HH : { ...LINKEDIN, platform: 'hh' };
-    return route.fulfill({ json: { data: [hh, LINKEDIN] } });
+    return route.fulfill({
+      json: { data: [hh, mocks.linkedin === 'on' ? LINKEDIN_ON : LINKEDIN] },
+    });
   });
+  if (mocks.twoFactor === 'on') {
+    await page.route('**/api/v1/account/two-factor', (route) =>
+      route.fulfill({ json: { data: { enabled: true, backupCodesLeft: 8 } } }),
+    );
+  }
   await page.route('**/api/v1/account/password', (route) => {
     calls.passwordChanges += 1;
     return route.fulfill({
