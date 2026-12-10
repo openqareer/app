@@ -158,6 +158,61 @@
     outline-offset: 2px;
   }
 
+  /* t03 «Подписка и оплата» на 1440 по account.html v2 (замер B843): «Платежей нет» простой строкой с кнопкой ниже,
+     «Чек» тихой кнопкой, «Живой консультант» — заголовок слева, цена и «Оставить заявку» справа. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='t03'] .blx-none {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+      padding-block: 0;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-none .set-t {
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-none .set-r > .btn {
+      padding-inline: var(--career-space-5);
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-list {
+      margin: 0;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-row {
+      gap: var(--career-space-2);
+      padding: 0;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-l {
+      display: contents;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-t {
+      margin-inline-end: auto;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .set-v:not(.is-err) {
+      color: var(--career-text);
+      font-size: var(--career-text-xl);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live small {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .req-btn {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='t03'] .blx-live .req-btn .ico {
+      display: none;
+    }
+  }
+
   /* n05 «Согласия и данные» по account.html. */
   @media (min-width: 768px) {
     .b640 .page[data-b640-node='n05'] .acc-main .set-row {
