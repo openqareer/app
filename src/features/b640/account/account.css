@@ -109,6 +109,11 @@
       gap: var(--career-space-6);
       min-inline-size: 0;
     }
+    /* «Обновления» и «Работа приложения» лежат в обёртке: она не создаёт блок, карточки стоят в одном ряду со всеми. */
+    .b640 .acc-main > .only-desk,
+    .b640 .acc-main > .apx-device {
+      display: contents;
+    }
     .b640 .acc-main > .set-group {
       padding: var(--career-space-6);
       border: var(--career-border-width) solid var(--career-line);
