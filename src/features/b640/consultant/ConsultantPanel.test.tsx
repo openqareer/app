@@ -174,22 +174,50 @@ describe('панель консультанта: действия, ссылки 
       id: 'current',
       stage: 'vacancies',
       messages: feed,
-      replies: [{ messageId: 'a1', actions: ['profile', 'vacancies'], memoryIds: ['imp-1', 'foreign'] }],
+      replies: [
+        { messageId: 'a1', actions: ['profile', 'vacancies'], memoryIds: ['imp-1', 'foreign'] },
+      ],
     });
     const root = await open({ kind: 'dialog' });
     const bot = root.querySelector('.msg.bot') as HTMLElement;
     const refs = [...bot.querySelectorAll('.ref')];
     expect(refs).toHaveLength(1);
-    expect(refs[0]?.querySelector('b')?.textContent).toBe('Руководитель группы бэкенда — Сфера Платежи');
+    expect(refs[0]?.querySelector('b')?.textContent).toBe(
+      'Руководитель группы бэкенда — Сфера Платежи',
+    );
     // Источник записи кандидату не показываем.
     expect(refs[0]?.querySelector('.from')).toBeNull();
+    // «Открыть в профиле» стоит в самой карточке записи (макет K1), под ответом — остальные шаги.
+    const toProfile = refs[0]?.querySelector('a.btn');
+    expect([toProfile?.textContent, toProfile?.getAttribute('href')]).toEqual([
+      'Открыть в профиле',
+      '/app/profile',
+    ]);
     const acts = [...bot.querySelectorAll('.msg-acts a.btn')];
     expect(acts.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Открыть в профиле', '/app/profile'],
       ['Открыть вакансии', '/app/vacancies'],
     ]);
-    expect(acts[1]?.classList.contains('is-quiet')).toBe(true);
     expect(root.querySelectorAll('.btn.is-primary')).toHaveLength(0);
+  });
+
+  it('«Открыть письмо» и «Не сейчас»: после «Не сейчас» предложение скрыто и не возвращается', async () => {
+    sessionStorage.clear();
+    api.fetchCurrentConversation.mockResolvedValue({
+      id: 'current',
+      stage: 'responses',
+      messages: feed,
+      replies: [{ messageId: 'a1', actions: ['letter'], memoryIds: [] }],
+    });
+    const root = await open({ kind: 'dialog' });
+    expect(root.querySelector('.msg-acts a.btn')?.textContent).toBe('Открыть письмо');
+    const later = [...root.querySelectorAll('.msg-acts button')].find(
+      (b) => b.textContent === 'Не сейчас',
+    );
+    click(later ?? null);
+    expect(root.textContent).not.toContain('Открыть письмо');
+    view?.unmount();
+    const again = await open({ kind: 'dialog' });
+    expect(again.textContent).not.toContain('Открыть письмо');
   });
 
   it('строка «ждут проверки» открывает записи в панели, «Верно» решает там', async () => {
@@ -485,13 +513,21 @@ describe('панель консультанта: разговор (K1)', () => {
 
   it('отказ consultation_dialogs_exhausted: «Лимит диалогов исчерпан» и тариф', async () => {
     api.sendCoachTurn.mockRejectedValueOnce(
-      new CoachApiError('Лимит', 'consultation_dialogs_exhausted', false, {}, { upgradePlan: 'pro' }),
+      new CoachApiError(
+        'Лимит',
+        'consultation_dialogs_exhausted',
+        false,
+        {},
+        { upgradePlan: 'pro' },
+      ),
     );
     const root = await open({ kind: 'dialog' });
     ask(root, 'Как это сформулировать?');
     await settle();
     const form = root.querySelector('form.compose.cmp.is-off') as HTMLFormElement;
-    expect((form.querySelector('a.cmp-line-a') as HTMLAnchorElement).textContent).toBe('Перейти на Pro');
+    expect((form.querySelector('a.cmp-line-a') as HTMLAnchorElement).textContent).toBe(
+      'Перейти на Pro',
+    );
   });
 
   it('лента не загрузилась: строка с «Повторить» на месте ленты', async () => {

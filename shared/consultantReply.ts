@@ -4,8 +4,15 @@ import type { FactCorrectionProposal } from './factCorrection';
  * B688: что ответ консультанта несёт кроме текста. Действия — только из закрытого
  * списка разделов кабинета; ссылка — только на запись профиля самого кандидата
  * (сервер оставляет записи, которые нашёл в его памяти, клиент — в своём снимке).
+ * `letter` — «Открыть письмо»: черновик письма или готовый отклик, который консультант предложил.
  */
-export const CONSULTANT_REPLY_ACTIONS = ['profile', 'career', 'vacancies', 'responses'] as const;
+export const CONSULTANT_REPLY_ACTIONS = [
+  'profile',
+  'career',
+  'vacancies',
+  'responses',
+  'letter',
+] as const;
 
 export type ConsultantReplyAction = (typeof CONSULTANT_REPLY_ACTIONS)[number];
 

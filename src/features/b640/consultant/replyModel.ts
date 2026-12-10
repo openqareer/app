@@ -26,6 +26,7 @@ const ACTION_LINK: Readonly<Record<ConsultantReplyAction, ReplyActionLink>> = {
   career: { label: 'Открыть «Карьеру»', icon: 'career', to: buildNodePath('s09') },
   vacancies: { label: 'Открыть вакансии', icon: 'search', to: buildNodePath('s07') },
   responses: { label: 'Открыть отклики', icon: 'send', to: buildNodePath('o01') },
+  letter: { label: 'Открыть письмо', icon: 'mail', to: buildNodePath('o01') },
 };
 
 export function actionLink(action: ConsultantReplyAction): ReplyActionLink {

@@ -24,8 +24,8 @@ const ACTION_OF_KIND: Readonly<Record<string, ConsultantReplyAction>> = {
   'vacancies.local_query': 'vacancies',
   'company.evaluate': 'vacancies',
   'market.evaluate': 'vacancies',
-  'cover_letter.draft': 'responses',
-  'application.prepare': 'responses',
+  'cover_letter.draft': 'letter',
+  'application.prepare': 'letter',
   'application.submit': 'responses',
 };
 

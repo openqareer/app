@@ -85,6 +85,14 @@ describe('replyExtrasOf (B688)', () => {
     expect(extras.memoryIds).toEqual(['m0', 'm1', 'm2']);
   });
 
+  it('письмо и подготовка отклика дают действие «letter»', () => {
+    const extras = replyExtrasOf(
+      result({ actionProposals: [proposal('cover_letter.draft', ['memory:m0'])] }),
+      memory,
+    );
+    expect(extras.actions).toEqual(['letter']);
+  });
+
   it('gives nothing for a plain answer', () => {
     expect(replyExtrasOf(result({}), memory)).toEqual({ actions: [], memoryIds: [] });
   });
