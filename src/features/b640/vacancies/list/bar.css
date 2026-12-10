@@ -1,0 +1,103 @@
+/* Строка фильтров и чипы подборки по макету v2 (g14): на 1440 и на 390 одна и та же капсульная лента. */
+@layer b640.sections {
+  /* Лента чипов */
+  .b640 .vw-fbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--career-space-2);
+  }
+  .b640 .vw-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--career-space-1);
+    min-block-size: var(--career-target-min);
+    padding: 0 var(--career-space-4);
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-pill);
+    background: var(--career-bg-elevated);
+    color: var(--career-text);
+    font: inherit;
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .b640 .vw-chip:hover {
+    border-color: var(--career-text-dim);
+  }
+  .b640 .vw-chip[aria-pressed='true'] {
+    border-color: var(--career-accent);
+    box-shadow: inset 0 0 0 1px var(--career-accent);
+  }
+  .b640 .vw-chip[aria-pressed='true']::before {
+    content: '✓';
+    content: '✓' / '';
+  }
+  .b640 .vw-chip.is-add {
+    color: var(--vw-accent-text, var(--career-accent));
+  }
+  .b640 .vw-chip.is-x {
+    gap: 0;
+    padding: 0 0 0 var(--career-space-4);
+    border-color: var(--career-accent);
+    background: var(--career-accent-soft);
+    cursor: auto;
+  }
+  .b640 .vw-chip.is-x > button {
+    min-block-size: var(--career-target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  /* Крестик как в g2: 36 px, нормальный вес, круглый; зона нажатия 44 px — невидимое расширение влево. */
+  .b640 .vw-chip.is-x > .vw-cx {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: calc(var(--career-target-min) - var(--career-space-2));
+    border-radius: var(--career-radius-pill);
+    font-weight: 400;
+    color: var(--career-text-dim);
+  }
+  .b640 .vw-chip.is-x > .vw-cx::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(-1 * var(--career-space-2)) 0;
+  }
+  .b640 .vw-chip.is-x.is-plain {
+    padding-inline: var(--career-space-4);
+  }
+  .b640 .vw-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-2);
+  }
+
+  /* 390: лента в одну строку с боковой прокруткой; действия списка идут её продолжением (g14, g2-m). */
+  @media (max-width: 767px) {
+    .b640 .vw-fbar {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-block: var(--career-space-1);
+    }
+    .b640 .vw-fbar > *,
+    .b640 .vw-fbar .vm-tail .btn {
+      flex: none;
+      white-space: nowrap;
+    }
+    .b640 .vw-fbar .vm-tail,
+    .b640 .vw-fbar .vm-tail .vl-countbar,
+    .b640 .vw-fbar .vm-tail .vl-acts,
+    .b640 .vw-fbar .vm-tail .vl-acts > li {
+      display: contents;
+    }
+  }
+}

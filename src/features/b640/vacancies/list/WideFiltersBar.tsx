@@ -1,3 +1,5 @@
+import './bar.css';
+import type { ReactNode } from 'react';
 import type { RoleTitlesRu } from '../../career/roleLabel';
 import { Icon } from '../../kit';
 import type { MoneyCurrency } from '../format';
@@ -17,6 +19,8 @@ export interface WideBarProps {
   readonly onReset: () => void;
   /** Включено условие профиля о переезде (B839): чип с крестиком, и на g05 тоже. */
   readonly onDropRelocationHelp?: (() => void) | undefined;
+  /** 390: действия списка продолжают ленту чипов. */
+  readonly tail?: ReactNode;
 }
 
 const WHERE_WORDS = { ru: 'в России', remote: 'удалённо', abroad: 'за рубежом' } as const;
@@ -94,7 +98,7 @@ export function WideFiltersBar(props: WideBarProps) {
     </button>
   );
   return (
-    <div className="vt-fbar vw-fbar" role="group" aria-label="Фильтры вакансий">
+    <div className="vw-fbar" role="group" aria-label="Фильтры вакансий">
       {linked ? null : all}
       {chosenChips(filters, props.currency).map((chip) => (
         <span className={`vw-chip is-x${linked ? ' is-plain' : ''}`} key={chip.key}>
@@ -118,6 +122,7 @@ export function WideFiltersBar(props: WideBarProps) {
           Сбросить всё
         </button>
       ) : null}
+      {props.tail ? <div className="vm-tail">{props.tail}</div> : null}
     </div>
   );
 }

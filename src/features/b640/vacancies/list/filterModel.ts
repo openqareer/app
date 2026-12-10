@@ -228,7 +228,7 @@ export function serverPlaces(filters: ListFilters): ServerPlaces | null {
   return {
     places: filters.locations.filter((place) => place !== REMOTE_LOCATION),
     remote: filters.locations.includes(REMOTE_LOCATION),
-    where,
+    ...(where.length > 0 ? { where } : {}),
     ...(filters.remoteFrom ? { remoteFrom: filters.remoteFrom } : {}),
   };
 }
