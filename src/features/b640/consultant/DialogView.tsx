@@ -164,7 +164,7 @@ function LimitLine({
       <>
         <span className="cmp-line-t">Диалог заполнен</span>
         {onStartNew ? (
-          <button type="button" className="cmp-line-a" onClick={onStartNew}>
+          <button type="button" className="btn is-primary cmp-line-a" onClick={onStartNew}>
             Начать новый
           </button>
         ) : null}
@@ -185,7 +185,7 @@ function LimitLine({
         ) : null}
       </span>
       {limit.upgradePlan ? (
-        <Link className="cmp-line-a" to={tariffsPath}>
+        <Link className="btn is-primary cmp-line-a" to={tariffsPath}>
           Перейти на {limit.upgradePlan}
         </Link>
       ) : null}
