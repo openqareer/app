@@ -1,7 +1,8 @@
 /* B843: «Аккаунт» на 390 по макету B813 v2: уведомления g35–g35b, вход и безопасность g36–g36c. */
 @layer b640.sections {
   @media (max-width: 767px) {
-    div.b640[data-template='settings'] .page.set-page:is([data-b640-node='n02'], [data-b640-node='n04']),
+    div.b640[data-template='settings']
+      .page.set-page:is([data-b640-node='n02'], [data-b640-node='n04']),
     div.b640[data-tabs][data-template='settings']
       .page.set-page:is([data-b640-node='n02'], [data-b640-node='n04']) {
       padding-block-start: var(--career-space-2);
@@ -69,7 +70,8 @@
       min-inline-size: max-content;
       min-block-size: var(--career-target-min);
       box-sizing: border-box;
-      border: var(--career-border-width) solid color-mix(in srgb, var(--career-text) 52%, transparent);
+      border: var(--career-border-width) solid
+        color-mix(in srgb, var(--career-text) 52%, transparent);
       border-radius: var(--career-radius-pill);
       color: var(--career-text-soft);
       font-size: var(--career-text-xs);
@@ -183,6 +185,20 @@
       border-radius: var(--career-space-2);
       color: var(--career-text-soft);
       font-size: var(--career-text-xs);
+    }
+    /* g36: плашка по ширине текста и по центру ячейки, длинная подпись переносится. */
+    .b640 .page[data-b640-node='n02'] .ntx-how .seg-ctl label {
+      display: flex;
+      justify-content: center;
+      padding-block: 0;
+      margin-block: 0;
+    }
+    .b640 .page[data-b640-node='n02'] .ntx-how .seg-ctl span {
+      flex: 0 1 auto;
+      max-inline-size: calc(100% - var(--career-space-2));
+      padding-inline: var(--career-space-2);
+      white-space: normal;
+      text-align: center;
     }
     .b640 .page[data-b640-node='n02'] .ntx-how .seg-ctl input:checked + span {
       background: var(--career-bg-elevated);
@@ -388,7 +404,8 @@
       min-block-size: var(--career-target-min);
       block-size: var(--career-target-min);
       padding: 0 var(--career-space-3);
-      border: var(--career-border-width) solid color-mix(in srgb, var(--career-text) 52%, transparent);
+      border: var(--career-border-width) solid
+        color-mix(in srgb, var(--career-text) 52%, transparent);
       border-radius: var(--career-radius-ctl);
       background: var(--career-bg-elevated);
     }
