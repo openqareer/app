@@ -266,3 +266,24 @@
     }
   }
 }
+
+/* B851: пустая история слева и правка резюме по .b6-empty / .b6-edit. */
+@layer b640.sections {
+  .b640 .panel-col .chat > .vl-empty {
+    justify-items: start;
+    margin: 0;
+    padding-block: var(--career-space-6);
+    border-block: 0;
+    text-align: start;
+  }
+  .b640 .panel-col .chat > .vl-empty .actions {
+    justify-content: flex-start;
+    inline-size: 100%;
+  }
+  .b640 .panel-col .fc-saved .res-t {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    overflow: visible;
+    white-space: normal;
+  }
+}
