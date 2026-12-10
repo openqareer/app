@@ -325,6 +325,9 @@
     .b640 .page[data-b640-node='i03'] .lead .actions .btn > .ico {
       display: none;
     }
+    .b640 .page[data-b640-node='i03'] .sd-two label {
+      margin-block: 0;
+    }
     .b640 .page[data-b640-node='i03'] .sd-two input + span {
       padding-inline: var(--career-space-3);
     }
