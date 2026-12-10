@@ -56,3 +56,21 @@
     border-radius: var(--career-radius-pill);
   }
 }
+
+/* g09, g10: высота многострочных полей и отступы вокруг чипов и поля добавления. */
+@layer b640.sections {
+  .b640 .pf-form .pf-chips {
+    margin-block-start: var(--career-space-2);
+  }
+  .b640 .pf-form .pf-f:has(.pf-skill-add) {
+    padding-block-end: var(--career-space-3);
+  }
+  .b640 .pf-form .pf-f:has(.pf-skill-add) > :is(input, .pf-skill-add) {
+    margin-block-start: var(--career-space-3);
+  }
+  @media (min-width: 768px) {
+    .b640 .pf-form.mx-place .pf-f textarea {
+      min-block-size: 120px;
+    }
+  }
+}
