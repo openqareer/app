@@ -45,6 +45,16 @@ export default defineConfig({
     ? [['line'], ['json', { outputFile: 'reports/playwright.json' }]]
     : 'list',
   use: {
+    // B851: E2E_PARITY=1 — хром без хинтинга глифов и с субпиксельным позиционированием: на Linux
+    // ширина глифов иначе округляется (60ch = 660 px вместо 638). Включено по флагу, чтобы не сдвинуть
+    // отметки остальных спеков; вместе с applyParityFont (e2e/b640/parity/parityFont.mjs).
+    ...(process.env.E2E_PARITY
+      ? {
+          launchOptions: {
+            args: ['--font-render-hinting=none', '--enable-font-subpixel-positioning'],
+          },
+        }
+      : {}),
     baseURL: `http://127.0.0.1:${port}`,
     reducedMotion: 'reduce',
     screenshot: 'only-on-failure',
