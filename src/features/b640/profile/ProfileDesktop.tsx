@@ -5,6 +5,7 @@ import { DesktopAside } from './DesktopAside';
 import { DesktopEmpty } from './DesktopEmpty';
 import { DesktopExperience } from './DesktopExperience';
 import { DesktopHead, DesktopNudge } from './DesktopHead';
+import { DesktopPlacePage } from './DesktopPlacePage';
 import { PlaceNew } from './DesktopPlaceForm';
 import { DesktopRest } from './DesktopRest';
 import { NEW_ENTRY_ID } from './newExperience';
@@ -39,6 +40,8 @@ export function ProfileDesktop(props: Props) {
       <DesktopEmpty />
     );
   }
+  // g09: место правится на странице из одной карточки «Опыт» и карточки «Образование».
+  if (editId !== undefined) return <DesktopPlacePage view={view} draft={draft} editId={editId} />;
   return (
     <>
       <DesktopHead draft={draft} status={status} terms={terms} />

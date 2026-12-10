@@ -73,7 +73,9 @@ describe('адреса узлов нового кабинета (B649)', () => {
       if (node.parent)
         expect(nodeByCode(node.parent), `${node.code} → ${node.parent}`).toBeDefined();
     }
-    expect(crumbTrail('p07').map((node) => node.code)).toEqual(['s01', 'p06', 'p07']);
+    expect(crumbTrail('p07c').map((node) => node.code)).toEqual(['s01', 'p06', 'p07c']);
+    // g09: место правится на вкладке «Мой опыт», без пути через проверку записей.
+    expect(crumbTrail('p07').map((node) => node.code)).toEqual(['p07']);
     expect(crumbTrail('s03').map((node) => node.code)).toEqual(['s03']);
     expect(crumbTrail('d02l').map((node) => node.code)).toEqual(['d00', 'd02', 'd02k', 'd02l']);
     // B645 f03/f03b: «Профиль › Цифровой след › Сводка › находка», как в макете.

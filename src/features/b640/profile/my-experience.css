@@ -1038,3 +1038,59 @@
     }
   }
 }
+
+/* g09: страница правки места — строки мест и образования под формой. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .pp-list {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .mx .pp-row {
+      display: grid;
+      gap: var(--career-space-3);
+      padding-block: var(--career-space-5);
+    }
+    .b640 .mx .pp-row + .pp-row {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .mx .pp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+    }
+    .b640 .mx .pp-head .grow {
+      display: grid;
+      min-inline-size: 0;
+    }
+    .b640 .mx .pp-head b {
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .mx .pp-head .s {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .mx .pp-res .s {
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+    .b640 .mx .pp-res p {
+      margin: 2px 0 0;
+      font-size: var(--career-text-sm);
+    }
+    .b640 .mx .pp-list:has(+ .mx-add) .pp-row:last-child {
+      padding-block-end: 0;
+    }
+    .b640 .mx [aria-labelledby='mx-edu'] .pp-row {
+      padding-block: var(--career-space-4);
+    }
+    .b640 .mx [aria-labelledby='mx-edu'] .pp-head b {
+      font-size: var(--career-text-sm);
+    }
+  }
+}

@@ -50,7 +50,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/experience/:entryId',
     'Профиль',
     'focus',
-    { parent: 'p06', crumb: 'Место работы' },
+    { tabs: 'profile', crumb: 'Мой опыт', tabOf: 's01' },
   ],
   [
     'p07c',
