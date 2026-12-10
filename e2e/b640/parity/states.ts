@@ -15,6 +15,7 @@ import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { DIARY_PARITY_STATES } from './diaryStates';
+import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { openAccount } from '../accountFixture';
 import { openCareer, type CareerOptions } from '../careerFixture';
@@ -497,7 +498,12 @@ async function mockConsultantFacts(
           messages: feed.map((item) => ({ ...item, createdAt: '2026-12-01T10:00:00.000Z' })),
           replies: [
             { messageId: 'a1', actions: ['profile'], memoryIds: [REF_ID] },
-            { messageId: 'a4', actions: ['letter'], memoryIds: [] },
+            {
+              messageId: 'a4',
+              actions: ['letter'],
+              memoryIds: [],
+              vacancyId: 'cluster-src-hh-search:1',
+            },
           ],
           analysisPending: false,
         },
@@ -537,11 +543,12 @@ async function mockConsultantLimitChat(page: Page): Promise<void> {
 }
 
 /** Консультант: тариф и тема разговора, как в consultant-dialog-states.spec. */
-async function consultant(
+export async function consultant(
   page: Page,
   consultation: Record<string, unknown>,
   withFeed: boolean,
 ): Promise<void> {
+  await windowLikeMockup(page);
   await mockSignedInCabinet(page, { cabinetB640: true });
   const feed = withFeed
     ? [
@@ -851,6 +858,7 @@ async function fillRole(page: Page): Promise<void> {
 export const PARITY_STATES: readonly ParityState[] = [
   ...DIARY_PARITY_STATES,
   ...INTERVIEW_PARITY_STATES,
+  ...CONSULTANT_PARITY_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
