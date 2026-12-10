@@ -76,7 +76,7 @@ describe('B839: главный экран «Карьера» на 390', () => {
 
   it('строка роли по опыту: название и вилка, без числа вакансий; без вилки — пусто', async () => {
     const page = await render();
-    const lines = [...page.querySelectorAll('.c9-acc summary')];
+    const lines = [...page.querySelectorAll('.c9-acc .c9-flat-row')];
     expect(lines.map((line) => line.textContent)).toEqual([
       'Первая200–280 тыс. ₽',
       'Вторая',

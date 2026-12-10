@@ -22,7 +22,11 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await expect(
       screen.getByRole('link', { name: desk(page) ? 'Релокация' : /^Другой город или страна/u }),
     ).toBeVisible();
-    await expect(screen.getByRole('heading', { name: /Роли по вашему опыту · 5/u })).toBeVisible();
+    await expect(
+      screen.getByRole('heading', {
+        name: desk(page) ? /Роли по вашему опыту · 5/u : /Роли по вашему опыту · 4/u,
+      }),
+    ).toBeVisible();
     const list = desk(page) ? screen.locator('.cr-rt-r') : screen.locator('.c9-acc');
     await expect(list).toHaveCount(desk(page) ? 5 : 3);
     await expectGates(page);
@@ -52,7 +56,12 @@ test.describe('B653: «Карьера» — роли и условия поис�
     const screen = node(page, 's09');
     await expect(screen.locator('#role-title')).toHaveText('Операционный директор (COO)');
     const wide = (page.viewportSize()?.width ?? 0) >= 768;
-    await screen.getByRole('button', { name: wide ? 'Ещё 1 роль' : 'Ещё 3 роли' }).click();
+    // На 390 выбранная роль не повторяется в списке (макет g10): проверяем только полосу.
+    if (!wide) {
+      await expect(page.getByText('Chief Operating Officer')).toHaveCount(0);
+      return;
+    }
+    await screen.getByRole('button', { name: 'Ещё 1 роль' }).click();
     const rows = desk(page) ? screen.locator('.cr-rt-r') : screen.locator('.c9-acc');
     await expect(rows.last()).toContainText('Операционный директор (COO)');
     await expect(page.getByText('Chief Operating Officer')).toHaveCount(0);
