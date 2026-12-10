@@ -34,6 +34,7 @@
     .b640 .ot-wrap > .ot-head > .chips .chip {
       min-block-size: var(--career-target-min);
       padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
       font-weight: 600;
     }
     /* Плашка стадии макета: 28 по высоте, поля 12 и 2. */
