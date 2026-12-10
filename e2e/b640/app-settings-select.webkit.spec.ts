@@ -40,7 +40,9 @@ async function expectControlShape(selects: Locator, theme: string, info: TestInf
 test.use({ browserName: 'webkit', viewport: { width: 1440, height: 900 } });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`n06 time zone button keeps the control shape in WebKit, ${theme}`, async ({ page }, info) => {
+  test(`n06 time zone button keeps the control shape in WebKit, ${theme}`, async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== 'desktop-1440', 'one viewport is enough for the engine check');
     await page.addInitScript((value) => localStorage.setItem('oq_b640_theme', value), theme);
     await mockSignedInCabinet(page, { cabinetB640: true });
@@ -53,7 +55,9 @@ for (const theme of ['light', 'dark'] as const) {
     const [box, inner] = await Promise.all([button.boundingBox(), select.boundingBox()]);
     expect(box?.height).toBe(44);
     expect(inner).toEqual(box);
-    const radius = await button.evaluate((node) => parseFloat(getComputedStyle(node).borderTopLeftRadius));
+    const radius = await button.evaluate((node) =>
+      parseFloat(getComputedStyle(node).borderTopLeftRadius),
+    );
     expect(radius).toBeGreaterThanOrEqual(12);
   });
 }
