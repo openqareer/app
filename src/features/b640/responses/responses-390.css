@@ -272,6 +272,7 @@
       background: none;
       color: inherit;
       font: inherit;
+      font-size: var(--career-text-sm);
       text-align: start;
       cursor: pointer;
     }
