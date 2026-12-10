@@ -21,6 +21,9 @@
     .b640 .td-page .td-next .td-form {
       gap: var(--career-space-3);
     }
+    .b640 .td-page .td-next .td-field {
+      margin-block-start: var(--career-space-3);
+    }
     .b640 .td-page .td-next h2 {
       line-height: 1.3;
     }
