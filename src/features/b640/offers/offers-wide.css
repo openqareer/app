@@ -10,6 +10,108 @@
       max-inline-size: 1040px;
       padding-inline: 0;
     }
+    /* g25 «Оффер и решение»: три карточки — сравнение, решение, консультант. */
+    .b640 .page[data-b640-section='offers'] {
+      row-gap: var(--career-space-6);
+    }
+    .b640 .page[data-b640-section='offers'] :is(.of-lead, .of-decide > .decide, .of-decide > .decide-set .decide, .cons-line) {
+      box-sizing: border-box;
+      padding: var(--career-space-6);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+    }
+    .b640 .page[data-b640-section='offers'] .of-lead {
+      display: block;
+    }
+    .b640 .page[data-b640-section='offers'] .of-lead > h2 {
+      max-inline-size: none;
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .b640 .page[data-b640-section='offers'] .of-lead > .actions {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-section='offers'] .of-lead > .actions .btn > svg,
+    .b640 .page[data-b640-section='offers'] .of-lead > .cmp-line,
+    .b640 .page[data-b640-section='offers'] .cmp-fold > summary,
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl svg,
+    .b640 .page[data-b640-section='offers'] .cons-line .req .btn .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ccy-l {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-block-size: var(--career-space-8);
+      margin-block-start: var(--career-space-6);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ccy-l button {
+      margin-block: calc((var(--career-space-8) - var(--career-target-min)) / 2);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp thead th {
+      padding-block-start: var(--career-space-3);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp :is(thead small, td .row-act) {
+      margin-inline-start: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy {
+      display: block;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-fold {
+      display: block;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp tbody th {
+      inline-size: 257px;
+      padding-inline-start: 0;
+      color: var(--career-text);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp .of-dot {
+      display: none;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp td .row-act {
+      display: block;
+    }
+    .b640 .page[data-b640-section='offers'] .decide legend {
+      float: inline-start;
+      inline-size: 100%;
+      margin: 0;
+      color: var(--career-text);
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl {
+      clear: both;
+      inline-size: fit-content;
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-section='offers'] .cons-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-4);
+    }
+    .b640 .page[data-b640-section='offers'] .cons-line b {
+      display: block;
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .cons-line .s {
+      display: block;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
     .b640 .page[data-b640-section='offers'] .of-empty .tip {
       display: none;
     }
