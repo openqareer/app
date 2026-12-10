@@ -39,3 +39,20 @@
     color: var(--career-text-dim);
   }
 }
+
+/* g09, g10: чипы систем и инструментов — 28 px, крестик 32×28 без обводки. */
+@layer b640.sections {
+  .b640 .pf-form .pf-chips .pf-chip {
+    gap: 0;
+    min-block-size: 28px;
+    padding-inline: var(--career-space-3) 0;
+    border: 0;
+    background: var(--career-surface);
+  }
+  .b640 .pf-form .pf-chips .pf-chip button {
+    inline-size: 32px;
+    block-size: 28px;
+    margin-inline-end: 0;
+    border-radius: var(--career-radius-pill);
+  }
+}
