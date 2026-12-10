@@ -5,6 +5,7 @@
     .b640 .page[data-b640-section='interview'] {
       max-inline-size: 1040px;
       padding-inline: 0;
+      gap: var(--career-space-6);
     }
     .b640 .page[data-b640-section='interview'] > .iv-ctx {
       display: flex;
