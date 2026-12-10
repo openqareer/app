@@ -8,9 +8,14 @@
       gap: var(--career-space-1);
       min-block-size: 32px;
     }
+    .b640 [data-b640-node='p11'] .ln-head-m > .tip {
+      min-block-size: 0;
+      block-size: 32px;
+    }
     .b640 [data-b640-node='p11'] .ln-head-m > .tip .icon-btn {
       inline-size: 32px;
       block-size: 32px;
+      min-block-size: 0;
     }
     .b640 [data-b640-node='p11'] .ln-head-m .lead-title {
       font-size: var(--career-text-lg);
