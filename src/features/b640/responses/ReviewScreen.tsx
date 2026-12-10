@@ -91,9 +91,8 @@ function RejectedList({ items, total }: RejectedListProps) {
               {item.guess ? <div className="row-sub">{guessLine(item.guess)}</div> : null}
             </div>
             {mobile ? (
-              <Link className="rv-mark" to={markPath(item)}>
+              <Link className="rv-mark btn is-quiet" to={markPath(item)}>
                 Отметить, чего не хватило
-                <Icon name="right" />
               </Link>
             ) : (
               <div className="rv-act">
