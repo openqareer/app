@@ -394,6 +394,7 @@
     /* g09: от вкладок до карточки 19 px. */
     div.b640 .pf-m:has(> .pf-m-edit) > .pf-m-tabs.pf-m-tabs {
       margin-block-end: -3px;
+      margin-block-start: calc(-1 * var(--career-space-2));
     }
     div.b640 .pf-m-edit .pf-per {
       grid-template-columns: 1fr;
