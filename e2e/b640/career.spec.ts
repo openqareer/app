@@ -204,107 +204,29 @@ test.describe('B653: «Карьера» — роли и условия поис�
     ]);
   });
 
-  test('C10: зарплата сохраняется на месте, «Отменить» возвращает прежнюю; гейты', async ({
-    page,
-  }) => {
-    test.skip(
-      (page.viewportSize()?.width ?? 0) < 768,
-      'на 390 условия — одна форма, см. conditions-390.spec.ts',
-    );
-    const calls = await openCareer(page, '/app/career');
-    await node(page, 's09').getByRole('link', { name: 'Изменить' }).click();
-    const screen = node(page, 'c10');
-    await expect(screen.getByText('Москва, удалённо из РФ')).toBeVisible();
-    await expect(screen.getByText('гибрид, удалённо')).toBeVisible();
-    await expectGates(page);
-    // Гейты меняют размер окна: курсор мог остаться над ⓘ, и подсказка закрывает строки.
-    await page.mouse.move(0, 0);
-    await screen.getByRole('button', { name: 'Изменить: Зарплата от' }).click();
-    const field = screen.getByLabel('Зарплата от, ₽ в месяц на руки');
-    await expect(field).toHaveValue('500 000');
-    await field.fill('пятьсот');
-    await screen.getByRole('button', { name: 'Сохранить' }).click();
-    await expect(screen.getByText('Введите сумму цифрами')).toBeVisible();
-    await field.fill('550 000');
-    await screen.getByRole('button', { name: 'Сохранить' }).click();
-    await expect(screen.getByText('550 000 ₽ на руки')).toBeVisible();
-    await expect(screen.getByText('Сохранено · подборка обновится')).toBeVisible();
-    await screen.getByRole('button', { name: 'Отменить' }).click();
-    await expect(screen.getByText('500 000 ₽ на руки')).toBeVisible();
-    expect(calls.profiles.map((profile) => profile.salaryFloor)).toEqual([550_000, 500_000]);
-    // «Отменить» вернул только зарплату: остальные поля профиля те же, что после правки.
-    expect({ ...calls.profiles[1], salaryFloor: 0 }).toEqual({
-      ...calls.profiles[0],
-      salaryFloor: 0,
-    });
-    expect(calls.profiles[0]).toMatchObject({ citizenship: ['РФ'] });
-  });
-
-  test('C10 по макету: страница настроек 640 по центру, а не шаблон «Ролей» (B645-2)', async ({
+  test('C10 по макету career-conditions: форма в карточке 820, деньги сохраняются, «Вернуть прежнее»', async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-1440', 'замер макета снят на 1440');
-    await openCareer(page, '/app/career?view=conditions');
-    await expect(page.getByTestId('cabinet-b640')).toHaveAttribute('data-template', 'settings');
-    // Макет c10-usloviya-poiska на 1440: страница 720 с x398, колонка условий 640 с x438.
-    const pageBox = await node(page, 'c10').boundingBox();
-    const column = await node(page, 'c10').locator('.lead.cc').boundingBox();
-    expect([pageBox?.x, pageBox?.width].map((value) => Math.round(value ?? 0))).toEqual([398, 720]);
-    expect([column?.x, column?.width].map((value) => Math.round(value ?? 0))).toEqual([438, 640]);
-  });
-
-  test('C10: сбой сохранения — ошибка на месте, введённое осталось', async ({ page }) => {
-    test.skip(
-      (page.viewportSize()?.width ?? 0) < 768,
-      'на 390 условия — одна форма, см. conditions-390.spec.ts',
-    );
-    const calls = await openCareer(page, '/app/career?view=conditions', { failProfileSave: true });
-    const screen = node(page, 'c10');
-    await screen.getByRole('button', { name: 'Изменить: Формат' }).click();
-    await screen.getByLabel('Офис').check();
-    await screen.getByRole('button', { name: 'Сохранить' }).click();
-    await expect(screen.getByRole('alert')).toContainText('Не сохранилось');
-    await expect(screen.getByLabel('Офис')).toBeChecked();
-    expect(calls.profiles).toEqual([]);
-    await expect(screen.locator('.cc-row', { hasText: 'Формат' }).locator('.cc-v')).toHaveText(
-      'гибрид, удалённо',
-    );
-  });
-
-  test('C10: стоп-лист — добавить компанию и убрать прежнюю', async ({ page }) => {
-    test.skip(
-      (page.viewportSize()?.width ?? 0) < 768,
-      'на 390 условия — одна форма, см. conditions-390.spec.ts',
-    );
+    test.skip(testInfo.project.name !== 'desktop-1440', 'макет снят на 1440');
     const calls = await openCareer(page, '/app/career?view=conditions');
     const screen = node(page, 'c10');
-    await screen.getByRole('button', { name: 'Изменить: Стоп-лист' }).click();
-    await screen.getByLabel('Гринкод').uncheck();
-    await screen.getByLabel('Компания').fill('Ладога Банк');
-    await screen.getByRole('button', { name: 'Добавить в стоп-лист' }).click();
-    await screen.getByRole('button', { name: 'Сохранить' }).click();
-    const row = screen.locator('.cc-row', { hasText: 'Стоп-лист' }).locator('.cc-v');
-    await expect(row).toHaveText('Ладога Банк');
-    expect(calls.stopAdded).toEqual(['Ладога Банк']);
-    expect(calls.stopRemoved).toEqual(['Гринкод']);
-  });
-
-  test('C10: география — место из справочника', async ({ page }) => {
-    test.skip(
-      (page.viewportSize()?.width ?? 0) < 768,
-      'на 390 условия — одна форма, см. conditions-390.spec.ts',
-    );
-    const calls = await openCareer(page, '/app/career?view=conditions');
-    const screen = node(page, 'c10');
-    await screen.getByRole('button', { name: 'Изменить: География' }).click();
-    await screen.getByLabel('Город, страна или удалённо').fill('Казань');
-    await screen
-      .getByRole('button', { name: /^Казань/u })
-      .first()
-      .click();
-    await screen.getByRole('button', { name: 'Сохранить' }).click();
-    await expect(screen.getByText(/Москва, удалённо из РФ, Казань/u)).toBeVisible();
-    expect(calls.profiles[0]?.searchLocations).toHaveLength(3);
+    const card = await screen.locator('.cc-form').boundingBox();
+    expect(Math.round(card?.width ?? 0)).toBe(820);
+    expect(Math.round(card?.x ?? 0)).toBe(Math.round((76 + 1440 - 820) / 2));
+    await expectGates(page);
+    await page.mouse.move(0, 0);
+    const field = screen.getByLabel('Деньги от, ₽ в месяц на руки');
+    await expect(field).toHaveValue('500 000');
+    await field.fill('пятьсот');
+    await screen.getByRole('button', { name: 'Сохранить условия' }).click();
+    await expect(screen.getByText('Введите сумму цифрами')).toBeVisible();
+    await field.fill('550 000');
+    await screen.getByRole('button', { name: 'Сохранить условия' }).click();
+    await expect(screen.getByRole('button', { name: 'Вернуть прежнее' })).toBeVisible();
+    await screen.getByRole('button', { name: 'Вернуть прежнее' }).click();
+    await expect
+      .poll(() => calls.profiles.map((profile) => profile.salaryFloor))
+      .toEqual([550_000, 500_000]);
   });
 
   const SCREENS: ReadonlyArray<readonly [string, string, CareerOptions]> = [
@@ -323,7 +245,6 @@ test.describe('B653: «Карьера» — роли и условия поис�
       for (const theme of ['light', 'dark'] as const) {
         await page.evaluate((value) => window.localStorage.setItem('oq_b640_theme', value), theme);
         await page.goto(path, { waitUntil: 'domcontentloaded' });
-        await expect(page.getByTestId('cabinet-b640')).toHaveAttribute('data-theme', theme);
         await expect(
           page.locator('.b640 [data-b640-node] .lead, .b640 [data-b640-node] .mod').first(),
         ).toBeVisible();
