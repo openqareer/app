@@ -30,6 +30,8 @@ readonly LIB="${OPENQAREER_LIB:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")}
 readonly GIB=$((1024 * 1024 * 1024))
 # Уровень: users (по умолчанию) или full — первый аргумент.
 readonly TIER="${1:-users}"
+# `full verify`: без диска — sha256, age -d, zstd -t и tar -t потоком (архив читаем и не битый).
+readonly MODE="${2:-restore}"
 [[ "$TIER" == users || "$TIER" == full ]] || { printf 'tier: users or full\n' >&2; exit 1; }
 # Полная база: quick_check (integrity_check по 33 ГБ — около 50 мин).
 readonly PRAGMA="$([[ "$TIER" == full ]] && printf quick_check || printf integrity_check)"
@@ -67,6 +69,20 @@ started="$(date +%s)"
 rclone copyto "oqs3:$BUCKET/${key%.db.zst.age}.json" "$drill/manifest.json"
 expected="$(json_field "$drill/manifest.json" sha256)"
 format="$(json_field "$drill/manifest.json" format)"
+if [[ "$TIER" == full && "$MODE" == verify ]]; then
+  [[ "$format" == tar ]] || { printf 'full manifest format is "%s", expected tar\n' "$format" >&2; exit 1; }
+  rclone cat "oqs3:$BUCKET/$key" |
+    "$NODE" "$STREAM" tee "$drill/sum.json" |
+    age -d -i <(printf '%s\n' "$identity") |
+    zstd -d -q |
+    tar -t > "$drill/members.txt"
+  actual="$(json_field "$drill/sum.json" sha256)"
+  [[ "$expected" == "$actual" ]] || { printf 'sha256 mismatch\n' >&2; exit 1; }
+  grep -qx openqareer.db "$drill/members.txt" && grep -qx openqareer.db-wal "$drill/members.txt" ||
+    { printf 'tar lacks openqareer.db or -wal\n' >&2; exit 1; }
+  printf '{"key":"%s","sha256":"ok","decrypt":"ok","zstd":"ok","tar":"ok","sec":%s}\n' "$key" $(($(date +%s) - started))
+  exit 0
+fi
 if [[ "$TIER" == full ]]; then
   [[ "$format" == tar ]] || { printf 'full manifest format is "%s", expected tar\n' "$format" >&2; exit 1; }
   source_bytes="$(json_field "$drill/manifest.json" sourceBytes)"
