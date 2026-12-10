@@ -26,8 +26,7 @@ export function ProfileMobileEmpty() {
 
   return (
     <section className="pf-m-card pf-m-empty" aria-labelledby="pf-empty">
-      <h2 id="pf-empty">Добавьте опыт, чтобы увидеть, кем вы можете работать</h2>
-      <p>По опыту покажем подходящие роли, зарплаты и вакансии.</p>
+      <h2 id="pf-empty">Добавьте опыт</h2>
       <button type="button" className="pf-m-drop" disabled={busy} onClick={pick}>
         PDF или DOCX, до 10 МБ
       </button>
