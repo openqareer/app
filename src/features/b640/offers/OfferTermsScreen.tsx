@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import type { ParsedOfferLetter } from '../../../../shared/offerLetterParse';
-import { Button, Icon, Link, StatusLine } from '../kit';
+import { Button, Link, StatusLine } from '../kit';
 import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
@@ -80,8 +80,7 @@ export function AcceptBlock({ card }: { readonly card: OfferCard }) {
       </h3>
       <div className="actions">
         <Button disabled={state === 'busy'} onClick={() => void accept()}>
-          <Icon name="swap" />
-          {narrow ? 'Принял оффер, перейти в «Работаю»' : 'Принял оффер — перейти в «Работаю»'}
+          Принял оффер, перейти в «Работаю»
         </Button>
       </div>
       {state === 'error' ? (
@@ -117,7 +116,6 @@ function SaveActions(props: { readonly state: SaveState; readonly onRetry: () =>
       ) : null}
       <div className="actions of-save">
         <Button type="submit" disabled={props.state === 'saving'}>
-          <Icon name="check" />
           Сохранить условия
         </Button>
         <Link className="btn is-quiet" to={buildNodePath('o06')}>
