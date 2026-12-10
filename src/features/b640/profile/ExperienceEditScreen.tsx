@@ -26,6 +26,7 @@ import {
 import { ExperienceDelete } from './ExperienceDelete';
 import { totalYears } from './profileMobileModel';
 import { ProfileTabsInline } from './ProfileMobileTop';
+import { EducationCard, OtherPlaces } from './PlaceAside';
 import './profile-390.css';
 import { IncomeField, useCurrentIncome } from './CurrentIncome';
 import {
@@ -334,7 +335,17 @@ function MobileEditPage({ node, draft, entry }: MobileEditProps) {
             />
           ) : null}
           {draft.state === 'ready' && !entry ? <Missing /> : null}
+          {draft.state === 'ready' && entry && draft.data.draft ? (
+            <OtherPlaces
+              draft={draft.data.draft}
+              statements={draft.data.statements}
+              editId={entry.id}
+            />
+          ) : null}
         </section>
+        {draft.state === 'ready' && entry && draft.data.draft ? (
+          <EducationCard draft={draft.data.draft} />
+        ) : null}
       </div>
     </div>
   );
