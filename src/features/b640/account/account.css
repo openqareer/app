@@ -158,6 +158,20 @@
     outline-offset: 2px;
   }
 
+  /* n02 «Уведомления» на 1440 по account.html v2 (замер): шапка 28, строки 53, колонки по 112. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n02'] .set-mx {
+      grid-template-columns: minmax(0, 1fr) repeat(3, 7rem);
+      column-gap: 0;
+      min-block-size: 0;
+      padding-block: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='n02'] .set-mx.is-head {
+      min-block-size: 0;
+      padding-block: 0 var(--career-space-2);
+    }
+  }
+
   /* n05 «Согласия и данные» по account.html. */
   @media (min-width: 768px) {
     .b640 .page[data-b640-node='n05'] .acc-main .set-row {
