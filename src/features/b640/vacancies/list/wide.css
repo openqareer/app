@@ -207,7 +207,7 @@
       min-inline-size: 0;
       max-inline-size: 52px;
       field-sizing: content;
-      appearance: none;
+      appearance: auto;
       padding: 0 var(--career-space-1);
       border: 0;
       border-radius: var(--career-radius-ctl);
