@@ -239,6 +239,8 @@
       content: none;
     }
     .b640 .page[data-b640-node='i03'] .iv-steps a {
+      min-block-size: 28px;
+      block-size: 28px;
       padding-inline: 0;
       background: none;
       color: var(--career-text-dim);
@@ -260,9 +262,24 @@
       background: none;
     }
     .b640 .page[data-b640-node='i03'] > .col > .lead {
-      display: grid;
-      justify-items: start;
-      gap: var(--career-space-3);
+      display: block;
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .sd-time {
+      margin-block-end: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .sd-task {
+      margin-block-start: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .decide {
+      margin: var(--career-space-4) 0 0;
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .actions {
+      margin-block-start: var(--career-space-4);
+      padding-inline: 0;
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .actions > .act-q {
+      flex: 0 0 100%;
+      margin-block-start: var(--career-space-4);
     }
     .b640 .page[data-b640-node='i03'] .lead .lead-title {
       max-inline-size: none;
@@ -285,7 +302,7 @@
       background: none;
     }
     .b640 .page[data-b640-node='i03'] .sd-task .mod-title {
-      margin: 0 0 var(--career-space-2);
+      margin: 0 0 var(--career-space-3);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
       font-weight: 600;
@@ -309,7 +326,7 @@
       display: none;
     }
     .b640 .page[data-b640-node='i03'] .sd-two input + span {
-      padding-inline: var(--career-space-4);
+      padding-inline: var(--career-space-3);
     }
     /* В макете g24* над вкладками раздела пути нет. */
     .b640:has(.page[data-b640-section='interview']) .crumbs {
