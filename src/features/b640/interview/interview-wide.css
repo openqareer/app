@@ -165,6 +165,7 @@
     }
     /* g24n «Интервью нет»: карточка 560 с заголовком 28/700 и главной кнопкой. */
     .b640 .page[data-b640-section='interview'] > .iv-none {
+      display: block;
       box-sizing: border-box;
       max-inline-size: 560px;
       margin: 0;
@@ -176,6 +177,10 @@
     .b640 .page[data-b640-section='interview'] > .iv-none .lead-title {
       font-size: var(--career-text-xl);
       font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .b640 .page[data-b640-section='interview'] > .iv-none .actions {
+      margin-block-start: var(--career-space-4);
     }
     /* g24m «Пробное интервью»: один вопрос на всю ширину страницы. */
     .b640 .page.two[data-b640-node='i02'] {
