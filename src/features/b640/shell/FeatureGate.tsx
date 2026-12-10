@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from '../interview/useDealsLayout';
 import { MobileSectionTabs } from '../interview/MobileSectionTabs';
 import '../interview/deals-390.css';
 import { useTariffFeature } from '../../tariffs/useTariffFeature';
@@ -20,7 +20,7 @@ export function FeatureLocked({
   readonly planName: string;
 }) {
   // 390 (B844): на экранах интервью строки «Назад» нет — путь из замка ведут вкладки раздела.
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   return (
     <div
       className="page"

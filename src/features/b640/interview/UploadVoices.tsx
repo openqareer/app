@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { InterviewDebriefView } from '../../../../server/domain/interviewDebriefView';
 import type { VoiceSummaryItem } from '../../../../server/domain/interviewVoices';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
@@ -131,7 +131,7 @@ interface VoiceListProps {
 }
 
 function VoiceList(props: VoiceListProps) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const { mineFirst } = props;
   const field = <NameField value={props.name} onChange={props.onName} />;
   return (
@@ -158,7 +158,7 @@ function VoiceList(props: VoiceListProps) {
  * На 390 блок стоит внутри карточки файла, без своей рамки и заголовка.
  */
 export function VoicesBlock({ data }: { readonly data: DebriefData }) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const debrief = data.debrief!;
   const [first, second] = debrief.voices?.items ?? [];
   const [mineFirst, setMineFirst] = useState<boolean | null>(

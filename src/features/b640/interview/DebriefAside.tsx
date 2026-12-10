@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { DebriefAgreement } from '../../../../server/domain/interviewDebrief';
 import { Button, Icon, Link, StatusLine } from '../kit';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { buildNodePath } from '../routes';
 import { acceptAgreement } from './data/debriefApi';
 import { clock } from './model/debriefModel';
@@ -14,7 +14,7 @@ function FactText(props: {
   readonly atMs: number;
   readonly onChange: (text: string) => void;
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const time = (
     <a className="ir-ts" href={`#t-${Math.floor(props.atMs / 1000)}`}>
       {clock(props.atMs)}
@@ -47,7 +47,7 @@ function FactText(props: {
 function Fact(props: { readonly responseId: string; readonly item: DebriefAgreement }) {
   const [text, setText] = useState(props.item.text);
   const [state, setState] = useState<FactState>('idle');
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   async function accept() {
     setState('saving');
     try {
@@ -92,7 +92,7 @@ export function Agreements(props: {
   readonly responseId: string;
   readonly items: readonly DebriefAgreement[];
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   if (props.items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="db-facts">
@@ -114,7 +114,7 @@ export function NextPrep(props: {
   readonly responseId: string;
   readonly items: readonly string[];
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   if (props.items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="db-next">

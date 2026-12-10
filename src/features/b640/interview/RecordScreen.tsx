@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { useShell } from '../shell/ShellContext';
 import { loadDebrief, type DebriefData } from './data/debriefApi';
 import { clock, durationText } from './model/debriefModel';
@@ -12,7 +12,7 @@ import './states-390.css';
 import { useAppRecording, type AppRecording } from './useAppRecording';
 
 function LiveLine({ recording }: { readonly recording: AppRecording }) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   if (recording.phase === 'stopped') {
     return (
       <div className="ir-live is-err" role="alert">
@@ -100,7 +100,7 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
   const recording = useAppRecording(responseId, data.debrief?.interviewId ?? null);
   const { navigate } = useShell();
   // 390 (макет g24b): до начала записи блока «Во время звонка» нет.
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const idle = recording.phase === 'ready' || recording.phase === 'starting';
   useEffect(() => {
     if (recording.phase === 'done') navigate(buildNodePath('i04', { responseId }));

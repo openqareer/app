@@ -5,7 +5,7 @@ import { SYSTEM_DESIGN_TIME_LIMIT_MINUTES } from '../../../../server/domain/syst
 import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useInterviewRecording } from '../voice/recordingFeature';
@@ -41,7 +41,7 @@ const GENERIC_QUESTIONS = 'Описания этой вакансии нет, п
 
 /** 390 (галерея g24): та же мысль короче. */
 function GenericNote() {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   return <p className="note">{narrow ? 'Вопросы общие, по должности.' : GENERIC_QUESTIONS}</p>;
 }
 
@@ -53,7 +53,7 @@ function questionsSource(fromDescription: number): string {
 
 function Row({ row }: { readonly row: PrepRow }) {
   // 390 (макет g24): у вопроса без ответа только вопрос и метка.
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   return (
     <li className="row">
       <div>
@@ -88,7 +88,7 @@ function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: st
 /** Тренировка по роли и вакансии отклика (I3). */
 function PracticeRow({ response }: { readonly response: PrepData['response'] }) {
   const { vacancy } = response;
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const label =
     TRAINING_CASE_LABEL[
       trainingCase({ vacancyTitle: vacancy?.title ?? '', description: vacancy?.description })
@@ -251,7 +251,7 @@ function PrepLead({
   const ready = rows.filter((row) => row.ready).length + (data.floor ? 1 : 0);
   const next = rows.find((row) => !row.ready) ?? null;
   const answer = useAnswer(data, onSaved);
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const dialog = answerDialog(answer, data.stories, narrow);
   const [memoOpen, setMemoOpen] = useState(false);
   if (narrow && dialog) return dialog;
@@ -340,7 +340,7 @@ function Waiting({
 }
 
 function NoInterview({ responseId }: { readonly responseId: string }) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   // Чужой адрес — не то же, что «next» без интервью.
   if (narrow && responseId !== 'next') return <PlainState dim text="Такого отклика нет." />;
   // 390 (макет g24n): карточка с заголовком и главной кнопкой над меню вместо строки состояния.

@@ -10,7 +10,7 @@ import {
   type B640Match,
 } from '../routes';
 import { SECTION_ENTRIES } from '../sections';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead, useDealsWide } from '../interview/useDealsLayout';
 import { FeatureGate } from './FeatureGate';
 import { hintSectionOf } from '../hints/hintRoots';
 import { SectionHint } from '../hints/SectionHint';
@@ -53,9 +53,12 @@ interface PathOrTabsProps {
 
 /** Над экраном: вкладки раздела; без них — ссылка «← название», если экран её просит, иначе путь из крошек. */
 function PathOrTabs({ tabs, back, trail, context }: PathOrTabsProps) {
-  const { setCtxSlot } = useShell();
+  const { setCtxSlot, match } = useShell();
+  // B844: на 1440 над интервью и офферами пути нет.
+  const hideCrumbs = useNoCrumbs(match?.node.code);
   if (tabs) return <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} />;
   if (back) return <BackLink label={back.label} path={back.path} />;
+  if (hideCrumbs) return null;
   return <Crumbs trail={trail} contextSlot={context ? setCtxSlot : undefined} />;
 }
 
@@ -211,8 +214,8 @@ function titleOf(own: string | undefined, isKit: boolean, node?: string) {
 
 /** 390 (макеты g24, g25): интервью и офферы подписаны разделом, вкладки называют экран. */
 function useDealTitle(code: string | undefined, title: string): string {
-  const narrow = useNarrowScreen();
-  return narrow && code && DEAL_CODES.has(code) ? 'Отклики' : title;
+  const mockup = useDealsHead();
+  return mockup && code && DEAL_CODES.has(code) ? 'Отклики' : title;
 }
 
 /** Вкладки раздела с их числами. */
@@ -222,6 +225,12 @@ function useSecTabs(match: ReturnType<typeof useShell>['match'], path: string) {
 }
 
 /** Большой заголовок «Сегодня» на 390: визуальная копия заголовка шапки. */
+/** Путь над экраном на 1440 над интервью и офферами убран (B844). */
+function useNoCrumbs(code: string | undefined): boolean {
+  const wide = useDealsWide();
+  return wide && code !== undefined && DEAL_CODES.has(code);
+}
+
 function LargeTitle({ text }: { readonly text: string }) {
   return (
     <p className="m-large" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import './states-390.css';
 
 /** Загрузка: на 390 (галерея g24, g25) — тихая подпись и три полосы, шире — одна строка. */
@@ -7,7 +7,7 @@ export function LoadingState(props: {
   /** Своя карточка: вокруг блока карточки нет. */
   readonly card?: boolean;
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   if (!narrow) {
     return (
       <p className="ls-state" role="status">

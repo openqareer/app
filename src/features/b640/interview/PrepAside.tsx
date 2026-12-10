@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { Button, Dialog, Icon, useToast } from '../kit';
 import type { CompanyFacts } from './model/companyFacts';
 import { memoText, type Memo } from './model/memoModel';
@@ -101,7 +101,7 @@ export function MemoLink(props: {
   readonly onOpen: (open: boolean) => void;
 }) {
   const { memo, open } = props;
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const toast = useToast();
   const copy = async () => toast.show({ text: await copyMemo(memo) });
   return (

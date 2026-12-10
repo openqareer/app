@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { createApplicationInterview } from '../../applications/applicationsApi';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from './useDealsLayout';
 import { Button, Icon, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
@@ -41,7 +41,7 @@ function FormatField(props: {
   readonly onChange: (value: string) => void;
 }) {
   // 390: длинный пример обрезается полем, в макете он короткий.
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   return (
     <div className="pf-f iw-f">
       <label htmlFor="iw-format">

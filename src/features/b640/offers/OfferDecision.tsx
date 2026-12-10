@@ -62,8 +62,40 @@ function OutcomeLine(props: {
   );
 }
 
+function DecisionOptions(props: {
+  readonly name: string;
+  readonly choice: Choice;
+  readonly onPick: (next: Choice) => void;
+}) {
+  return (
+    <div className="seg-ctl">
+      {OPTIONS.map((option) => (
+        <label key={option.value}>
+          <input
+            type="radio"
+            name={props.name}
+            checked={props.choice === option.value}
+            onChange={() => props.onPick(option.value)}
+          />
+          <span>
+            <Icon name={option.icon} />
+            {option.label}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** «Решение по офферу»: принимаю, думаю, отказываюсь — записывается сразу, ошибка на месте. */
-export function OfferDecision({ card }: { readonly card: OfferCard }) {
+export function OfferDecision({
+  card,
+  inTable,
+}: {
+  readonly card: OfferCard;
+  /** 1440, два оффера: решение стоит строкой сравнения, под каждым оффером (макет o06). */
+  readonly inTable?: boolean;
+}) {
   const name = useId();
   const [choice, setChoice] = useState<Choice>(card.view.decision ?? 'thinking');
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
@@ -90,24 +122,15 @@ export function OfferDecision({ card }: { readonly card: OfferCard }) {
 
   return (
     <>
-      <fieldset className="decide" disabled={busy} aria-busy={busy || undefined}>
-        <legend>{`Решение по офферу: ${card.company}`}</legend>
-        <div className="seg-ctl">
-          {OPTIONS.map((option) => (
-            <label key={option.value}>
-              <input
-                type="radio"
-                name={name}
-                checked={choice === option.value}
-                onChange={() => void decide(option.value)}
-              />
-              <span>
-                <Icon name={option.icon} />
-                {option.label}
-              </span>
-            </label>
-          ))}
-        </div>
+      <fieldset
+        className={inTable ? 'decide is-cell' : 'decide'}
+        disabled={busy}
+        aria-busy={busy || undefined}
+      >
+        <legend
+          className={inTable ? 'vh' : undefined}
+        >{`Решение по офферу: ${card.company}`}</legend>
+        <DecisionOptions name={name} choice={choice} onPick={(next) => void decide(next)} />
       </fieldset>
       <OutcomeLine outcome={outcome} onRetry={(retry) => void decide(retry)} />
     </>

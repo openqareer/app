@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useDealsHead } from '../interview/useDealsLayout';
 import { Icon } from '../kit';
 import {
   leftFieldError,
@@ -84,7 +84,7 @@ function Field(props: {
 function TextField({ spec, ...props }: OfferFieldsProps & { readonly spec: TextSpec }) {
   const [left, setLeft] = useState(false);
   const value = props.form[spec.key];
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   const found = (left ? leftFieldError(spec.key, value) : undefined) ?? props.errors[spec.key];
   // 390 (галерея g25): строка про испытательный срок — словами макета.
   const error =
@@ -151,7 +151,7 @@ function SegmentField(props: ChoiceProps) {
 }
 
 function SelectField(props: ChoiceProps) {
-  const narrow = useNarrowScreen();
+  const narrow = useDealsHead();
   return narrow ? <SegmentField {...props} /> : <DropdownField {...props} />;
 }
 

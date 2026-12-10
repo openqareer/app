@@ -1,6 +1,6 @@
 /* B844, замечания критика: «Интервью» и «Офферы» на 390 по макетам B821. */
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     /* Пустые экраны (g24n, g25n): карточка по центру между вкладками и кнопкой. */
     /* Пустое «Интервью»: карточка сверху, как в interview.html#net (замер B795). */
     div.b640 .page[data-b640-section='interview'] .iv-none {
@@ -39,7 +39,7 @@
 }
 
 @layer b640.sections {
-  @media (max-width: 767px) {
+  @media (max-width: 767px), (min-width: 1100px) {
     /* Дата и формат интервью одной строкой: точка не открывает новую. */
     div.b640 .iv-sw-t .ctx-meta {
       display: block;
