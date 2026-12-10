@@ -16,6 +16,7 @@ import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { DIARY_PARITY_STATES } from './diaryStates';
 import { CAREER_V2_STATES } from './careerV2States';
+import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { openAccount } from '../accountFixture';
@@ -857,6 +858,7 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...CAREER_V2_STATES,
+  ...CAREER_VAC_PARITY_STATES.filter((state) => state.id.startsWith('career-skills#')),
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',

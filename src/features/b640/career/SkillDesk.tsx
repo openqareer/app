@@ -4,7 +4,8 @@ import type {
   RoleSkillEvaluation,
 } from '../../../../server/domain/roleSkillAssessment';
 import { criterionLabel } from '../../skills/roleSkillLabels';
-import { Button, Icon, Link, StatusLine } from '../kit';
+import { ActionDock, Button, Icon, Link, StatusLine } from '../kit';
+import { useNarrowScreen } from './useNarrowScreen';
 import { buildNodePath } from '../routes';
 import { SkillAnswerField } from './SkillAnswerField';
 import { EVAL_ERROR, type SkillQuestionProps } from './SkillQuestion';
@@ -48,7 +49,7 @@ function Progress({ position }: { readonly position: QuestionPosition }) {
   );
 }
 
-type DeskQuestionProps = Omit<SkillQuestionProps, 'eyebrow'> & {
+type DeskQuestionProps = SkillQuestionProps & {
   readonly position: QuestionPosition;
 };
 
@@ -140,13 +141,25 @@ type DeskResultProps = SkillResultProps & {
   readonly onFinish: () => void;
 };
 
-function ResultActions(props: DeskResultProps & { readonly ask: boolean; readonly skill: string }) {
+function ResultMain(props: DeskResultProps & { readonly ask: boolean; readonly skill: string }) {
+  return (
+    <Button variant="primary" icon="check" busy={props.busy} onClick={props.onNext}>
+      {props.ask ? `Подтвердить «${props.skill}»` : 'Следующий вопрос'}
+    </Button>
+  );
+}
+
+function ResultActions(
+  props: DeskResultProps & {
+    readonly ask: boolean;
+    readonly skill: string;
+    readonly dock: boolean;
+  },
+) {
   const { ask, busy } = props;
   return (
     <div className="cr-form-act sk-res">
-      <Button variant="primary" icon="check" busy={busy} onClick={props.onNext}>
-        {ask ? `Подтвердить «${props.skill}»` : 'Следующий вопрос'}
-      </Button>
+      {props.dock ? null : <ResultMain {...props} />}
       <div className="sk-acts">
         {ask ? (
           <button className="btn is-quiet" type="button" disabled={busy} onClick={props.onSkip}>
@@ -216,6 +229,7 @@ function Dispute({ busy, onAppeal }: Pick<DeskResultProps, 'busy' | 'onAppeal'>)
 /** career-skills.html «Результат ответа»: главное действие подтверждает навык по имени. */
 export function SkillResultDesk(props: DeskResultProps) {
   const { record, position, busy } = props;
+  const narrow = useNarrowScreen();
   const skill = record.assessmentCase.skillName;
   // Принятый и неподтверждённый итог подтверждать нечего (B734).
   const ask =
@@ -231,9 +245,13 @@ export function SkillResultDesk(props: DeskResultProps) {
         {props.failed ? (
           <StatusLine state="err" text="Не отправилось. Попробуйте ещё раз." />
         ) : null}
-        <ResultActions {...props} ask={ask} skill={skill} />
+        <ResultActions {...props} ask={ask} skill={skill} dock={narrow} />
         <Dispute busy={busy} onAppeal={props.onAppeal} />
       </section>
+      {/* 390 (макет): главная кнопка закреплена внизу. */}
+      {narrow ? (
+        <ActionDock kind="commit" primary={<ResultMain {...props} ask={ask} skill={skill} />} />
+      ) : null}
     </div>
   );
 }
@@ -253,7 +271,7 @@ function SkillRows({
             <b>{row.name}</b>
             <span>{row.sub}</span>
           </div>
-          {row.earned ? <span className="sk-pill">подтверждено</span> : null}
+          {row.earned ? <span className="pill sk-pill">подтверждено</span> : null}
           {row.checkCaseId ? (
             <button
               className="btn is-quiet"
@@ -262,6 +280,7 @@ function SkillRows({
               onClick={() => onCheck(row.checkCaseId!)}
             >
               Проверить
+              <Icon name="right" className="sk-row-go" />
             </button>
           ) : null}
         </li>
@@ -280,6 +299,12 @@ export function SkillDoneDesk({
 }) {
   const confirmed = run.readiness.confirmedCount;
   const rows = doneSkillRows(run);
+  const narrow = useNarrowScreen();
+  const roles = (
+    <Link className={narrow ? 'btn is-primary' : 'btn is-primary is-lg'} to={buildNodePath('s09')}>
+      К ролям
+    </Link>
+  );
   return (
     <div className="sk-narrow">
       <section className="cr-card cr-next" aria-labelledby="sk-title">
@@ -289,13 +314,13 @@ export function SkillDoneDesk({
         </h2>
         {confirmed > 0 ? <p className="cr-sum">Навыки видны работодателям в резюме.</p> : null}
         <div className="cr-form-act">
-          <Link className="btn is-primary is-lg" to={buildNodePath('s09')}>
-            К ролям
-          </Link>
+          {narrow ? null : roles}
           <Link className="btn is-quiet" to={buildNodePath('s07')}>
             Вакансии
           </Link>
         </div>
+        {/* 390 (макет): «К ролям» закреплена внизу. */}
+        {narrow ? <ActionDock kind="commit" primary={roles} /> : null}
       </section>
       <section className="cr-card" aria-labelledby="sk-list">
         <div className="cr-sec-h">

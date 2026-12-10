@@ -6,8 +6,11 @@ import { SkillQuestion, type SkillQuestionProps } from './SkillQuestion';
 let view: Mounted | null = null;
 afterEach(() => view?.unmount());
 
-const props = (patch: Partial<SkillQuestionProps>): SkillQuestionProps => ({
-  eyebrow: 'Управление сроками · вопрос 4 из 6',
+const position = { label: 'Управление сроками', number: 4, total: 6 };
+const props = (
+  patch: Partial<SkillQuestionProps>,
+): SkillQuestionProps & { readonly position: typeof position } => ({
+  position,
   title: 'Сроки сорвались. Что сделаете?',
   criteria: ['Что сделаете в первые три дня', 'Как скажете заказчику', 'Как не допустить повтора'],
   answer: 'Разберу причины с командой.',

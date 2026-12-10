@@ -301,7 +301,11 @@
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-sec-h {
       block-size: auto;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-d-stack .cr-card) > .cr-sec-h h2 {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .cr-card:not(.cr-next):not(.cr-d-stack .cr-card)
+      > .cr-sec-h
+      h2 {
       line-height: 19.5px;
     }
   }

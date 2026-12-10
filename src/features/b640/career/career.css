@@ -481,7 +481,7 @@
   }
   .b640 .sk-narrow {
     display: grid;
-    gap: var(--career-space-4);
+    gap: var(--career-space-5);
     max-inline-size: 760px;
   }
   .b640 .sk-card h2,
@@ -534,6 +534,7 @@
     font-weight: 600;
   }
   .b640 .sk-card .field textarea {
+    display: block;
     min-block-size: 170px;
     padding: var(--career-space-3) var(--career-space-4);
     /* B846: рамка поля не слабее 3:1, как у остальных полей кабинета. */
@@ -1177,5 +1178,40 @@
       padding-inline: var(--career-space-2);
       font-weight: 600;
     }
+  }
+}
+
+@layer b640.sections {
+  .b640 .sk-card > .cr-form-act:not(.sk-res) {
+    margin-block-start: var(--career-space-2);
+  }
+}
+
+@layer b640.sections {
+  .b640 .sk-toast {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+    max-inline-size: 760px;
+    margin-block-end: calc(var(--career-space-1) * -1);
+    padding: var(--career-space-3) var(--career-space-4);
+    border-radius: var(--career-radius-md);
+    background: var(--career-text);
+    color: var(--career-bg);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-toast .btn.is-quiet {
+    min-block-size: var(--career-target-min);
+    margin-inline-start: auto;
+    color: var(--career-bg);
+    font-size: var(--career-text-sm);
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+}
+
+@layer b640.sections {
+  .b640 .sk-row-go {
+    display: none;
   }
 }

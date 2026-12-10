@@ -6,6 +6,7 @@ import './career.css';
 import './career-390.css';
 import './career-home-390.css';
 import './career-compare-390.css';
+import './career-skills-390.css';
 import './conditions-390.css';
 import { CareerRoot } from './CareerRoot';
 import { loadCampaign, loadRoles, loadStatusId } from './careerApi';

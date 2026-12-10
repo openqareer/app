@@ -1,70 +1,40 @@
 import { useState } from 'react';
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
-import { Icon, Link, ResultLine } from '../kit';
+import { ResultLine } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { pageAttrs } from './careerPaths';
-import {
-  CASE_CRITERIA_LABELS,
-  caseEyebrow,
-  casePosition,
-  dialogueEyebrow,
-  dialoguePosition,
-  runSkillRows,
-} from './skillCheckModel';
+import { CASE_CRITERIA_LABELS, casePosition, dialoguePosition } from './skillCheckModel';
 import { SkillDoneDesk, SkillQuestionDesk, SkillResultDesk } from './SkillDesk';
 import { SkillQuestion, type SkillQuestionProps } from './SkillQuestion';
-import { SkillResult } from './SkillResult';
 import { useNarrowScreen } from './useNarrowScreen';
 import { SkillStart } from './SkillStart';
 import { SkillSuggestions } from './SkillSuggestions';
 import { hasNoSuggestions, useSkillCheck, type SkillCheck } from './useSkillCheck';
 import { loadSkillRoles, loadSkillRolesOnDemand } from './careerApi';
 import { useLoad } from '../today/useLoad';
-import { RoleTitlesProvider, useRoleLabel } from './roleLabelContext';
-
-function SkillList({ run }: { readonly run: RoleSkillAssessmentRun }) {
-  const label = useRoleLabel();
-  const rows = runSkillRows(run);
-  return (
-    <details className="more-n">
-      <summary>
-        <Icon name="down" />
-        Навыки роли «{label(run.roleTitle)}» · {rows.length}
-      </summary>
-      <ul className="rows exp-rows">
-        {rows.map((row) => (
-          <li className="row" key={row.id}>
-            <div>
-              <div className="row-title">{row.name}</div>
-              {row.sub ? <div className="row-sub">{row.sub}</div> : null}
-            </div>
-            {row.earned ? (
-              <span className="earned" role="img" aria-label="Подтверждено кейсом">
-                <Icon name="checkc" />
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
+import { RoleTitlesProvider } from './roleLabelContext';
 
 /** Строка «Добавлено в профиль»: по ходу кейсов, а на 1440 и в «Итоге», как в макете. */
 function ProfileAdded({ check }: { readonly check: SkillCheck }) {
-  const narrow = useNarrowScreen();
   const change = check.run?.profileChange;
   const status = check.run?.status;
-  const shown = status === 'cases' || (!narrow && status === 'complete');
+  const shown = status === 'cases' || status === 'complete';
   if (!change?.memoryIds.length || change.revertedAt || !shown) return null;
-  return (
-    <ResultLine
-      text={`Добавлено в профиль · ${change.memoryIds.length}`}
-      onUndo={() => void check.actions.rollbackSuggestions()}
-    />
-  );
+  const text = `Добавлено в профиль · ${change.memoryIds.length}`;
+  const undo = () => void check.actions.rollbackSuggestions();
+  // Итог (макет career-skills): тёмная плашка с «Отменить» над карточкой.
+  if (status === 'complete')
+    return (
+      <div className="sk-toast" role="status">
+        <span>{text}</span>
+        <button className="btn is-quiet" type="button" onClick={undo}>
+          Отменить
+        </button>
+      </div>
+    );
+  return <ResultLine text={text} onUndo={undo} />;
 }
 
 function Done({
@@ -74,32 +44,16 @@ function Done({
   readonly run: RoleSkillAssessmentRun;
   readonly onCheck: (caseId: string) => void;
 }) {
-  const label = useRoleLabel();
-  const narrow = useNarrowScreen();
-  if (!narrow) return <SkillDoneDesk run={run} onCheck={onCheck} />;
-  return (
-    <section className="lead" aria-labelledby="sk-title">
-      <h2 className="lead-title is-long" id="sk-title">
-        Проверка роли «{label(run.roleTitle)}» пройдена · подтверждено{' '}
-        {run.readiness.confirmedCount} из {run.skills.length}
-      </h2>
-      <div className="actions">
-        <Link className="btn is-primary" to={buildNodePath('s09')}>
-          К ролям
-        </Link>
-      </div>
-    </section>
-  );
+  return <SkillDoneDesk run={run} onCheck={onCheck} />;
 }
 
 /** Один вопрос, две разметки: 390 — прежняя, шире — карточка career-skills.html. */
 function Question({
   position,
-  eyebrow,
   ...props
 }: SkillQuestionProps & { readonly position: ReturnType<typeof casePosition> }) {
   const narrow = useNarrowScreen();
-  if (narrow) return <SkillQuestion eyebrow={eyebrow} {...props} />;
+  if (narrow) return <SkillQuestion position={position} {...props} />;
   return <SkillQuestionDesk position={position} {...props} />;
 }
 
@@ -122,7 +76,6 @@ function QuestionStep({
     return (
       <Question
         position={dialoguePosition(run)}
-        eyebrow={dialogueEyebrow(run)}
         title={run.dialogueQuestions[run.currentDialogueIndex] ?? ''}
         answer={state.dialogueAnswer}
         busy={state.busy}
@@ -137,7 +90,6 @@ function QuestionStep({
   return (
     <Question
       position={casePosition(run, activeCase)}
-      eyebrow={caseEyebrow(run, activeCase)}
       title={activeCase.assessmentCase.prompt}
       criteria={CASE_CRITERIA_LABELS}
       answer={state.caseAnswer}
@@ -159,7 +111,6 @@ function ResultStep({
   readonly onFinish: () => void;
 }) {
   const { run, state, actions, resultCase } = check;
-  const narrow = useNarrowScreen();
   if (!run || !resultCase?.evaluation) return null;
   const props = {
     record: { ...resultCase, evaluation: resultCase.evaluation },
@@ -169,7 +120,6 @@ function ResultStep({
     onAgain: check.answerAgain,
     onAppeal: (reason: string) => actions.appealCase(reason, resultCase.assessmentCase.id),
   };
-  if (narrow) return <SkillResult {...props} />;
   return (
     <SkillResultDesk
       position={casePosition(run, resultCase)}
@@ -289,12 +239,6 @@ function CheckPage({
     <div className="page" {...pageAttrs(node, check.resultCase ? 'c04b' : undefined)}>
       <div className={narrow ? 'col' : 'sk-col'}>
         <Body check={check} onLater={() => void later()} otherRoles={otherRoles} />
-        {narrow &&
-        check.run &&
-        !check.resultCase &&
-        check.state.current?.state !== 'role_changed' ? (
-          <SkillList run={check.run} />
-        ) : null}
       </div>
     </div>
   );

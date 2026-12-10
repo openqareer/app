@@ -3,7 +3,8 @@
 import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { openCareer } from '../careerFixture';
-import { baseRun, evaluation, openSkillCheck } from '../skillCheckFixture';
+import { openSkillCheck } from '../skillCheckFixture';
+import { PMO_ROLE, pmoEvaluation, pmoRun } from './careerSkillsRun';
 import type { ParityState } from './states';
 
 const SETTLE_MS = 800;
@@ -174,33 +175,39 @@ async function openConditions(page: Page): Promise<void> {
 const SKILLS_PATH = '/app/career/skills';
 const node = (page: Page, code: string) =>
   page.locator(`[data-b640-node="${code}"]:not([data-b640-state]), [data-b640-state="${code}"]`);
-const wide = (page: Page): boolean => (page.viewportSize()?.width ?? 0) >= 768;
-const submitName = (page: Page): string => (wide(page) ? 'Проверить ответ' : 'Ответить');
+const submitName = (): string => 'Проверить ответ';
+
+const ANSWER =
+  'Сначала соберу руководителей филиалов и найду, где застряли. Руководству в тот же день назову новый срок и что сдвигаем из плана.';
 
 async function answerQuestion(page: Page): Promise<void> {
   await node(page, 'c04').getByLabel('Ваш ответ').waitFor({ timeout: 20_000 });
-  await node(page, 'c04')
-    .getByLabel('Ваш ответ')
-    .fill(
-      'Соберу руководителей филиалов, найду, где застряли, и в тот же день назову руководству новый срок.',
-    );
-  await node(page, 'c04')
-    .getByRole('button', { name: submitName(page) })
-    .click();
+  await node(page, 'c04').getByLabel('Ваш ответ').fill(ANSWER);
+  await node(page, 'c04').getByRole('button', { name: submitName() }).click();
   await node(page, 'c04b').getByRole('heading').first().waitFor({ timeout: 20_000 });
+}
+
+/** Блок «Не согласны с оценкой?» открыт на «Исправить» с замечанием, как в макете. */
+async function openDispute(page: Page): Promise<void> {
+  const screen = node(page, 'c04b');
+  await screen.getByText('Не согласны с оценкой?').click();
+  await screen.getByRole('button', { name: 'Исправить' }).click();
+  await screen
+    .getByLabel('Что оценка упустила')
+    .fill('Про повтор: ввёл еженедельную сверку сроков с филиалами');
 }
 
 /** Результат ответа как в макете: засчитано 2 пункта из 3 (мок по умолчанию засчитывает все три). */
 async function partialAnswer(page: Page): Promise<void> {
   await page.route('**/role-skill-assessments/*/cases/*/answer', (route) => {
-    const run = baseRun();
+    const run = pmoRun();
     const cases = run.cases.map((record, index) =>
       index === 1
         ? {
             ...record,
             status: 'answered' as const,
             answer: 'ответ',
-            evaluation: evaluation('ответ', ['confirmed', 'confirmed', 'partial']),
+            evaluation: pmoEvaluation('ответ', ['confirmed', 'confirmed', 'partial']),
             decision: 'pending' as const,
           }
         : record,
@@ -229,8 +236,8 @@ export const CAREER_VAC_PARITY_STATES: readonly ParityState[] = [
     id: 'career-skills#vopros',
     root: 'main',
     open: async (p) => {
-      await openSkillCheck(p, SKILLS_PATH, { ready: true });
-      await node(p, 'c04').getByLabel('Ваш ответ').waitFor({ timeout: 20_000 });
+      await openSkillCheck(p, SKILLS_PATH, { ready: true, run: pmoRun(), searchRoles: [PMO_ROLE] });
+      await node(p, 'c04').getByLabel('Ваш ответ').fill(ANSWER);
       await p.waitForTimeout(SETTLE_MS);
     },
   },
@@ -238,9 +245,10 @@ export const CAREER_VAC_PARITY_STATES: readonly ParityState[] = [
     id: 'career-skills#rezultat',
     root: 'main',
     open: async (p) => {
-      await openSkillCheck(p, SKILLS_PATH, { ready: true });
+      await openSkillCheck(p, SKILLS_PATH, { ready: true, run: pmoRun(), searchRoles: [PMO_ROLE] });
       await partialAnswer(p);
       await answerQuestion(p);
+      await openDispute(p);
       await p.waitForTimeout(SETTLE_MS);
     },
   },
@@ -248,11 +256,10 @@ export const CAREER_VAC_PARITY_STATES: readonly ParityState[] = [
     id: 'career-skills#itog',
     root: 'main',
     open: async (p) => {
-      await openSkillCheck(p, SKILLS_PATH, { ready: true });
-      await answerQuestion(p);
+      await openSkillCheck(p, SKILLS_PATH, { run: pmoRun(true), searchRoles: [PMO_ROLE] });
       await node(p, 'c04b')
         .getByRole('button', { name: 'Завершить и посмотреть итог' })
-        .click({ timeout: 8000 });
+        .click({ timeout: 20_000 });
       await p.getByRole('heading', { name: /Навыки роли/u }).waitFor({ timeout: 20_000 });
       await p.waitForTimeout(SETTLE_MS);
     },

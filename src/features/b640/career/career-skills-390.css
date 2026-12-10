@@ -1,0 +1,184 @@
+/* B851: «Проверка навыков» на 390 по макету career-skills (m-view вопроса; результат и итог — карточки 1440). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Поле ответа занимает место до кнопки (макет g12): шапка 52, нижняя панель 58, кнопка и отступы 120. */
+    .b640 .sk-m-form {
+      display: grid;
+      gap: var(--career-space-3);
+      align-content: start;
+      grid-template-rows: auto auto auto auto auto 1fr;
+      min-block-size: calc(
+        100vh - 52px - var(--career-space-2) - 58px - 120px -
+          max(env(safe-area-inset-bottom, 0px), 12px)
+      );
+    }
+    .b640 .sk-m-form > .sk-m-ans {
+      display: flex;
+      min-block-size: 150px;
+    }
+    .b640 .sk-m-ans.sk-m-ans textarea {
+      flex: 1;
+      block-size: auto;
+      font-size: var(--career-text-md);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .sk-m-prog {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .sk-m-bar {
+      display: flex;
+      block-size: 4px;
+      border-radius: 2px;
+      background: var(--career-surface);
+      overflow: hidden;
+    }
+    .b640 .sk-m-bar span {
+      flex: 1;
+    }
+    .b640 .sk-m-bar span[data-done] {
+      background: var(--career-accent);
+    }
+    .b640 .sk-m-ttl {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.25;
+      hyphens: none;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .b640 .sk-m-sub {
+      margin: 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .sk-m-pts {
+      margin: calc(var(--career-space-1) * -1) 0 0;
+      padding-inline-start: var(--career-space-4);
+      font-size: var(--career-text-sm);
+      color: var(--career-text-soft);
+    }
+    .b640 .sk-m-ans {
+      position: relative;
+    }
+    .b640 .sk-m-ans textarea {
+      box-sizing: border-box;
+      display: block;
+      inline-size: 100%;
+      min-block-size: 150px;
+      padding: var(--career-space-3) 48px var(--career-space-3) var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-field);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font: inherit;
+    }
+    .b640 .sk-m-ans .sk-m-mic {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: 50%;
+      position: absolute;
+      inset-inline-end: var(--career-space-1);
+      inset-block-end: var(--career-space-1);
+    }
+
+    .b640 .sk-toast .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .sk-narrow .cr-next {
+      gap: var(--career-space-2);
+    }
+    .b640 .sk-narrow .cr-next .cr-h-xl {
+      line-height: 1.3;
+    }
+    .b640 .sk-narrow .cr-next .cr-sum {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .sk-narrow .cr-next .cr-form-act {
+      gap: var(--career-space-1);
+    }
+    .b640 .sk-narrow .cr-form-act .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+
+    .b640 .sk-narrow .cr-next .cr-form-act {
+      justify-content: center;
+    }
+    .b640 .sk-narrow .cr-sec-h {
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .sk-narrow .cr-sec-h h2 {
+      font-size: var(--career-text-md);
+    }
+
+    .b640 .sk-narrow .cr-next .cr-form-act .btn.is-quiet {
+      margin-inline-start: 0;
+    }
+    .b640 .sk-narrow .sk-rows li {
+      padding-block: var(--career-space-3);
+    }
+
+    .b640 .sk-narrow .cr-card {
+      border-width: 0;
+    }
+
+    .b640 .sk-narrow .sk-rows li > .btn.is-quiet {
+      gap: 0;
+      margin-inline-start: calc(var(--career-space-3) * -1);
+      min-inline-size: var(--career-target-min);
+      padding: 0;
+      font-size: 0;
+      color: var(--career-text-dim);
+    }
+    .b640 .sk-narrow .sk-rows .sk-row-go {
+      display: block;
+      inline-size: 20px;
+      block-size: 20px;
+    }
+
+    .b640 .sk-card .sk-q {
+      font-size: var(--career-text-md);
+      line-height: 1.3;
+    }
+
+    .b640 .sk-narrow .sk-acts {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .b640 .sk-narrow .sk-card .sk-acts .btn.is-quiet {
+      padding-inline-start: 0;
+      margin-inline-end: 0;
+    }
+
+    .b640 .sk-fb > span {
+      flex-basis: 100%;
+    }
+
+    .b640 .sk-card .sk-fold textarea {
+      block-size: 84px;
+      min-block-size: 84px;
+    }
+    .b640 .sk-fold .field {
+      gap: var(--career-space-1);
+      padding-block-end: 0;
+    }
+    .b640 .sk-fold .actions {
+      margin-block-start: var(--career-space-3);
+      padding-block-end: var(--career-space-3);
+    }
+    .b640 .sk-card .sk-fold .actions {
+      display: flex;
+    }
+    .b640 .sk-card .sk-fold .actions .btn.btn {
+      flex: none;
+      inline-size: auto;
+      min-inline-size: 0;
+      padding-inline: var(--career-space-4);
+    }
+  }
+}
