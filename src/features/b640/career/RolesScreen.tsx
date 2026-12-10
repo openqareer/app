@@ -19,6 +19,20 @@ import { searchStrip, type RoleRow } from './rolesModel';
 import { roleKey } from './useRolePick';
 import { useCareerMark } from './loadMarks';
 
+/** Макет career#sostoyaniya: на 390 над каркасом видна строка, шире она только у скринридера. */
+export function RolesWaiting() {
+  return (
+    <>
+      {useNarrowScreen() ? (
+        <p className="cr-s cr-wait" aria-hidden="true">
+          Подбираем роли по вашему опыту
+        </p>
+      ) : null}
+      <BlockSkeleton label="Подбираем роли по вашему опыту" rows={3} />
+    </>
+  );
+}
+
 /** Ожидание и ошибка первого чтения ролей — на месте страницы. */
 export function RolesLoad({
   node,
@@ -32,11 +46,11 @@ export function RolesLoad({
   const load = useLoad(loadRoles, SECTION_CACHE_KEYS.careerRoles);
   if (load.state === 'ready') return <>{children(load.data, load.retry)}</>;
   return (
-    <div className="page" {...pageAttrs(node, state)}>
+    <div className="page cr-page" {...pageAttrs(node, state)}>
       {load.state === 'loading' ? (
-        <BlockSkeleton label="Подбираем роли" rows={3} />
+        <RolesWaiting />
       ) : (
-        <BlockError text="Не удалось загрузить роли." onRetry={load.retry} />
+        <BlockError text="Роли не загрузились." onRetry={load.retry} />
       )}
     </div>
   );
@@ -168,9 +182,9 @@ export function RolesView({ node }: { readonly node: B640Node }) {
           <RoleTable rows={data.rows} onOwnRoleAdded={roles.retry} />
         </div>
       ) : null}
-      {roles.state === 'loading' ? <BlockSkeleton label="Подбираем роли" rows={3} /> : null}
+      {roles.state === 'loading' ? <RolesWaiting /> : null}
       {roles.state === 'error' ? (
-        <BlockError text="Не удалось загрузить роли." onRetry={roles.retry} />
+        <BlockError text="Роли не загрузились." onRetry={roles.retry} />
       ) : null}
       {bare ? null : (
         <div className={noRows ? 'cr-two cr-desk' : 'cr-two'}>

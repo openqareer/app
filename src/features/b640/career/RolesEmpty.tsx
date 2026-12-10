@@ -68,16 +68,13 @@ export function RolesEmpty({
 
 function RolesEmptyMobile({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => void }) {
   return (
-    <div className="cr-mob cr-m-view cr-m-only">
+    <div className="cr-mob cr-m-view cr-m-only cr-empty">
       <section className="card cr-card" aria-labelledby="empty-title">
         <div className="cr-sec-h">
           <h2 id="empty-title">Роли появятся после опыта</h2>
         </div>
-        <p className="cr-sum">
-          По резюме покажем три роли с зарплатой. Если роль уже знаете, назовите её.
-        </p>
         <div className="cr-form-act">
-          <OwnRole onAdded={onOwnRoleAdded} />
+          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" />
         </div>
       </section>
       <section className="card cr-card cr-m-group" aria-labelledby="open-title">
@@ -89,7 +86,6 @@ function RolesEmptyMobile({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => v
             <Link to={conditionsPath()}>
               <span className="cr-m-t">
                 <b>Условия поиска</b>
-                <small>Город, деньги, формат</small>
               </span>
               <Icon name="right" />
             </Link>
@@ -98,7 +94,6 @@ function RolesEmptyMobile({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => v
             <Link to={buildNodePath('c06')}>
               <span className="cr-m-t">
                 <b>Релокация</b>
-                <small>Работа в другом городе или стране</small>
               </span>
               <Icon name="right" />
             </Link>

@@ -11,8 +11,13 @@ async function openCabinet(page: Page, path: string): Promise<void> {
   await expect(page.getByTestId('cabinet-b640')).toBeVisible({ timeout: 15_000 });
 }
 
-/** Узлы, которые без своих данных в адресе уводят на соседний (d02l без ?import → d02k). */
-const REDIRECTS: Readonly<Record<string, string>> = { d02l: 'd02k', o01e: 'o01' };
+/** Узлы, которые уводят на соседний: без данных в адресе (d02l → d02k) и прежние адреса «Карьеры». */
+const REDIRECTS: Readonly<Record<string, string>> = {
+  d02l: 'd02k',
+  o01e: 'o01',
+  s11: 's09',
+  s12: 's09',
+};
 
 function samplePath(path: string): string {
   return path.replace(/:[A-Za-z]+/gu, 'x1');

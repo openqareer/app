@@ -1,60 +1,129 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useVoiceInput } from '../voice/useVoiceInput';
-import { Icon, InfoTip, useToast } from '../kit';
-
-const TIP = 'Ответ остаётся у вас — в профиль попадёт только итог.';
+import { Icon, useToast } from '../kit';
+import { recordingTime } from './skillCheckModel';
 
 export interface SkillAnswerFieldProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly disabled?: boolean;
-  /** 1440 (career-skills.html): диктовка подписанной кнопкой под полем, без значка «i». */
+  /** 1440 (career-skills.html): диктовка подписанной кнопкой под полем; без него — поле 390. */
   readonly desk?: boolean;
 }
 
-/** Поле ответа с диктовкой: сказанное дописывается к тексту. */
-export function SkillAnswerField({ value, onChange, disabled, desk }: SkillAnswerFieldProps) {
-  const id = useId();
+/** Диктовка ответа: сказанное дописывается к тексту; отказ микрофона на 390 стоит строкой. */
+function useAnswerDictation({ value, onChange, desk }: SkillAnswerFieldProps) {
   const dictation = useVoiceInput(onChange);
   const toast = useToast();
   useEffect(() => {
-    const text = dictation.denied ? 'Нет доступа к микрофону' : dictation.notice;
+    const denied = desk && dictation.denied ? 'Нет доступа к микрофону' : null;
+    const text = denied ?? dictation.notice;
     if (text) toast.show({ text });
-  }, [dictation.denied, dictation.notice, toast]);
-  const recording = dictation.recording || dictation.settling;
-  const toggle = () => (recording ? dictation.stop() : dictation.start(value));
-  const micLabel = recording ? 'Остановить запись' : 'Надиктовать';
+  }, [desk, dictation.denied, dictation.notice, toast]);
+  const { supported, settling } = dictation;
+  const recording = dictation.recording || settling;
+  const starting = dictation.starting ?? false;
+  // Пока ждём микрофон, повторное нажатие не открывает вторую запись.
+  const toggle = () => {
+    if (starting) return;
+    if (recording) dictation.stop();
+    else dictation.start(value);
+  };
+  const noMic = dictation.denied || dictation.failure === 'mic';
+  return { supported, recording, settling, starting, noMic, toggle };
+}
+
+function DeskField(props: SkillAnswerFieldProps) {
+  const id = useId();
+  const voice = useAnswerDictation(props);
   return (
     <div className="field">
-      <label htmlFor={id}>
-        Ваш ответ
-        {desk ? null : <InfoTip label="Пояснение" text={TIP} />}
-      </label>
+      <label htmlFor={id}>Ваш ответ</label>
       <div className="fld-mic">
         <textarea
           id={id}
-          rows={desk ? 6 : undefined}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
+          rows={6}
+          value={props.value}
+          disabled={props.disabled}
+          onChange={(event) => props.onChange(event.target.value)}
         />
-        {dictation.supported && !desk ? (
+      </div>
+      {voice.supported ? (
+        <button className="btn is-quiet sk-mic" type="button" onClick={voice.toggle}>
+          <Icon name="mic" />
+          {voice.recording ? 'Остановить запись' : 'Надиктовать'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function RecordingCard({ onStop }: { readonly onStop: () => void }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="skm-card skm-rec">
+      <p>
+        <span aria-hidden="true" />
+        <b>Запись · {recordingTime(seconds)}</b>
+      </p>
+      <button className="btn" type="button" onClick={onStop}>
+        Остановить запись
+      </button>
+    </div>
+  );
+}
+
+/** 390: поле с подсказкой внутри и микрофоном в углу; запись и отказ — карточками под ним. */
+function PhoneField(props: SkillAnswerFieldProps) {
+  const id = useId();
+  const voice = useAnswerDictation(props);
+  return (
+    <>
+      <div className="skm-ans">
+        <label className="vh" htmlFor={id}>
+          Ваш ответ
+        </label>
+        <textarea
+          id={id}
+          placeholder="Ваш ответ"
+          value={props.value}
+          disabled={props.disabled}
+          onChange={(event) => props.onChange(event.target.value)}
+        />
+        {voice.supported && !voice.recording ? (
           <button
-            className={recording ? 'icon-btn mic-btn is-rec' : 'icon-btn mic-btn'}
+            className="skm-mic"
             type="button"
-            aria-label={micLabel}
-            onClick={toggle}
+            aria-label="Надиктовать"
+            disabled={props.disabled || voice.starting}
+            onClick={voice.toggle}
           >
             <Icon name="mic" />
           </button>
         ) : null}
       </div>
-      {dictation.supported && desk ? (
-        <button className="btn is-quiet sk-mic" type="button" onClick={toggle}>
-          <Icon name="mic" />
-          {micLabel}
-        </button>
+      {voice.settling ? (
+        <div className="skm-card" role="status">
+          <p>Расшифровываем…</p>
+        </div>
+      ) : voice.recording ? (
+        <RecordingCard onStop={voice.toggle} />
       ) : null}
-    </div>
+      {voice.noMic ? (
+        <div className="skm-card skm-err">
+          <Icon name="micoff" />
+          <p>Нет доступа к микрофону. Разрешите его или напишите ответ.</p>
+        </div>
+      ) : null}
+    </>
   );
+}
+
+/** Поле ответа с диктовкой. */
+export function SkillAnswerField(props: SkillAnswerFieldProps) {
+  return props.desk ? <DeskField {...props} /> : <PhoneField {...props} />;
 }
