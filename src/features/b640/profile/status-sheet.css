@@ -201,6 +201,7 @@
     .b640 .pf-dialog.mx-status .pf-dt h2 .icon-btn.info {
       font-size: 13.3333px;
       font-weight: 400;
+      border-radius: 50%;
       min-inline-size: 32px;
       min-block-size: 32px;
       inline-size: 32px;
@@ -244,6 +245,7 @@
     .b640 .pf-dialog.mx-status .pf-dt h2 .icon-btn.info {
       font-size: 13.3333px;
       font-weight: 400;
+      border-radius: 50%;
     }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-db {
       align-content: start;
