@@ -138,6 +138,7 @@
       display: block;
     }
     .b640 .page[data-b640-section='offers'] .of-empty .lead-head {
+      display: block;
       margin: 0;
     }
     .b640 .page[data-b640-section='offers'] .of-empty .actions .btn > svg {
