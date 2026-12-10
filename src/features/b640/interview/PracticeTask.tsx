@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { InterviewAnswerMode } from '../../interview/interviewSimulatorApi';
 import type { TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { Button, Icon, InfoTip } from '../kit';
 import type { PracticeTask as Task } from './data/practiceApi';
 import { shownPoints } from './model/practiceModel';
@@ -105,7 +105,7 @@ export function PracticeTask(props: {
   const { task } = props;
   const quota = quotaLine(props.quota);
   // 390 (макет g24t): время на ответ — надзаголовок; компания и роль — в шапке контекста.
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   return (
     <section className="lead" aria-labelledby="sa-title">
       {narrow ? <TimeLimit task={task} /> : null}

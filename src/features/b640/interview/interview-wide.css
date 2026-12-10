@@ -152,5 +152,134 @@
     .b640 .page[data-b640-section='interview'] > .col > .lead .lead-title {
       font-weight: 700;
     }
+    /* g24m «Пробное интервью»: один вопрос на всю ширину страницы. */
+    .b640 .page.two[data-b640-node='i02'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .page[data-b640-node='i02'] > .col > .lead {
+      display: grid;
+      gap: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .mod-title {
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .b640 .page[data-b640-node='i02'] textarea {
+      min-block-size: 122px;
+    }
+    .b640 .page[data-b640-section='interview'] .mi-crit {
+      display: grid;
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='interview'] .exp-rows.mi-crit .row {
+      grid-template-columns: var(--career-space-6) minmax(0, 1fr);
+      gap: var(--career-space-2);
+      min-block-size: 0;
+      padding-block: 0;
+      border: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .mi-crit .row > .ico {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      color: var(--career-warning);
+    }
+    .b640 .page[data-b640-section='interview'] .mi-crit .row.is-ok > .ico {
+      color: var(--career-success);
+    }
+    /* g24t «Тренировка»: шаги строкой, задача и ответ в одной карточке на всю ширину. */
+    .b640 .page.two[data-b640-node='i03'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .page[data-b640-node='i03'] > .iv-steps {
+      display: flex;
+      gap: var(--career-space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps li + li::before {
+      content: none;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps a {
+      padding-inline: 0;
+      background: none;
+      color: var(--career-text-dim);
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps li.is-now a {
+      color: var(--career-text);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps .num {
+      display: inline;
+      inline-size: auto;
+      block-size: auto;
+      margin-inline-end: var(--career-space-1);
+      border: 0;
+      background: none;
+    }
+    .b640 .page[data-b640-node='i03'] > .col > .lead {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='i03'] .lead .lead-title {
+      max-inline-size: none;
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-time {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-time > .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task {
+      padding: 0;
+      background: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .mod-title {
+      margin: 0 0 var(--career-space-2);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .sd-reqs {
+      display: block;
+      padding-inline-start: var(--career-space-5);
+      list-style: disc;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .sd-reqs li {
+      display: list-item;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .sd-reqs li::before {
+      content: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-two {
+      inline-size: fit-content;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-two .ico,
+    .b640 .page[data-b640-node='i03'] .lead .actions .btn > .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-two input + span {
+      padding-inline: var(--career-space-4);
+    }
   }
 }
