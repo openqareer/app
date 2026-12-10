@@ -50,7 +50,7 @@ function preview(body: { status: string; targetProfession?: string }) {
             // B779: как на сервере — подборка раз в неделю, отметка по тому, включена ли она.
             {
               key: 'weeklySelection',
-              label: 'Подборку в своей роли — раз в неделю',
+              label: 'Присылать подборку в своей роли раз в неделю',
               checked: false,
             },
           ]
@@ -234,7 +234,7 @@ test.describe('B651: «Статус» (s02)', () => {
     await expectGates(page);
 
     await screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }).uncheck();
-    await screen.getByRole('checkbox', { name: 'Подборку в своей роли — раз в неделю' }).check();
+    await screen.getByRole('checkbox', { name: 'Присылать подборку в своей роли раз в неделю' }).check();
     await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(page).toHaveURL(/\/app\/today$/u);
     expect(calls.statusPuts).toEqual([

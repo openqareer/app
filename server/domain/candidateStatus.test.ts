@@ -40,7 +40,7 @@ describe('buildStatusPreview', () => {
     expect(toWorking.options).toEqual([
       { key: 'pauseAutoApply', label: 'Поставить автоотклики на паузу', checked: true },
       // B779: подборка раз в неделю — отметка по тому, включена ли она сейчас.
-      { key: 'weeklySelection', label: 'Подборку в своей роли — раз в неделю', checked: false },
+      { key: 'weeklySelection', label: 'Присылать подборку в своей роли раз в неделю', checked: false },
     ]);
     const toLooking = buildStatusPreview({ status: 'job_search', targetProfession: null }, { status: 'looking', targetProfession: null }, idle);
     expect(toLooking.options[0]?.checked).toBe(false);

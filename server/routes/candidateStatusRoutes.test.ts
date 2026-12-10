@@ -140,7 +140,7 @@ describe('candidate status routes with the B640 flag', () => {
     expect(preview.stays.length).toBeGreaterThan(0);
     expect(preview.options).toEqual([
       { key: 'pauseAutoApply', label: 'Поставить автоотклики на паузу', checked: true },
-      { key: 'weeklySelection', label: 'Подборку в своей роли — раз в неделю', checked: false },
+      { key: 'weeklySelection', label: 'Присылать подборку в своей роли раз в неделю', checked: false },
     ]);
     expect((await call(app, 'GET', STATUS, flagged)).json().data.current.chosen).toBe(false);
     expect(await pausedUntil(app, flagged)).toBeNull();

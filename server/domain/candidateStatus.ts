@@ -88,7 +88,7 @@ const STAYS: readonly string[] = [
 ];
 
 const PAUSE_AUTO_APPLY_LABEL = 'Поставить автоотклики на паузу';
-const WEEKLY_SELECTION_LABEL = 'Подборку в своей роли — раз в неделю';
+const WEEKLY_SELECTION_LABEL = 'Присылать подборку в своей роли раз в неделю';
 
 function sameChoice(from: StatusChoice, to: StatusChoice): boolean {
   return from.status === to.status && from.targetProfession === to.targetProfession;
