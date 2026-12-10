@@ -114,6 +114,12 @@
     .b640:has(.page.set-page[data-b640-node='n00']) .crumbs {
       display: none;
     }
+    /* «Язык»: «Русский» текстом в строке высотой переключателя макета (44 + поля), английского интерфейса нет. */
+    .b640 .page[data-b640-node='n06'] .set-row.apx-lang .set-v {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+    }
     /* «Вход и безопасность»: действия строки справа в ряд, ряд кнопок «Устройств» слева (account.html). */
     .b640 .page[data-b640-node='n04'] .scx-acts {
       display: flex;
