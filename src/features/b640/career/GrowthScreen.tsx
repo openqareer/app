@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import { useId, useState } from 'react';
-=======
-import { useState } from 'react';
->>>>>>> origin/main
 import { Icon, Link, StatusLine } from '../kit';
 import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
 import { getIncome } from '../profile/profileExtrasApi';
@@ -12,11 +8,7 @@ import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { loadGrowth, saveGrowthGoal, type GrowthData, type GrowthGoalKind } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
-<<<<<<< HEAD
 import { goalCopy, hasTargetRole, stepTag } from './growthModel';
-=======
-import { goalCopy, stepTag } from './growthModel';
->>>>>>> origin/main
 import { formatFork } from './professionPathModel';
 import { skillCheckPath } from './skillCheckModel';
 
@@ -111,24 +103,16 @@ const SEG_LABELS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
 ];
 
 /** «Чего хотите через год»: смена цели одним нажатием, как в макете g10r. */
-<<<<<<< HEAD
 function GoalSeg(props: {
   readonly current: GrowthGoalKind;
   readonly targetRole: string | null;
   readonly onSaved: () => void;
 }) {
-=======
-function GoalSeg(props: { readonly current: GrowthGoalKind; readonly onSaved: () => void }) {
->>>>>>> origin/main
   const [failed, setFailed] = useState(false);
   const choose = async (kind: GrowthGoalKind) => {
     setFailed(false);
     try {
-<<<<<<< HEAD
       await saveGrowthGoal(kind, hasTargetRole(kind) ? props.targetRole : null);
-=======
-      await saveGrowthGoal(kind);
->>>>>>> origin/main
       props.onSaved();
     } catch {
       setFailed(true);
@@ -185,7 +169,6 @@ function WageBlock({ data }: { readonly data: Ready }) {
   );
 }
 
-<<<<<<< HEAD
 /** «Кем хотите стать»: необязательная роль цели; с ней заголовок и деньги говорят о ней. */
 function TargetRole(props: {
   readonly kind: GrowthGoalKind;
@@ -231,8 +214,6 @@ function TargetRole(props: {
   );
 }
 
-=======
->>>>>>> origin/main
 /** S12: цель, деньги роли, смена цели и подготовка разговора (макет g10r). */
 function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () => void }) {
   const { openConsultant } = useShell();
@@ -242,7 +223,6 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
   return (
     <section className="card cr-card cr-next" aria-labelledby="grow-title">
       <p className="cr-kicker">Цель</p>
-<<<<<<< HEAD
       <h2 className="cr-h-xl cr-grow-t" id="grow-title">
         {data.goal.targetRole ?? data.title} в «{data.company}»
       </h2>
@@ -259,15 +239,6 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
           }}
         />
       ) : null}
-=======
-      <div className="cr-sec-h">
-        <h2 className="cr-h-xl" id="grow-title">
-          {data.title} в «{data.company}»
-        </h2>
-      </div>
-      <WageBlock data={data} />
-      <GoalSeg current={data.goal.kind} onSaved={reload} />
->>>>>>> origin/main
       <div className="cr-form-act">
         <Link className="btn is-primary is-lg" to={B640_HOME_PATH}>
           Открыть план
@@ -278,14 +249,11 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
             {copy.action}
           </button>
         ) : null}
-<<<<<<< HEAD
         {canName && !naming ? (
           <button className="btn is-quiet" type="button" onClick={() => setNaming(true)}>
             {data.goal.targetRole ? 'Изменить роль' : 'Назвать роль'}
           </button>
         ) : null}
-=======
->>>>>>> origin/main
       </div>
     </section>
   );
@@ -351,11 +319,7 @@ function GrowthBody({ data, reload }: { readonly data: GrowthData; readonly relo
   return (
     <>
       <GrowLead data={data} reload={reload} />
-<<<<<<< HEAD
       <div className="cr-two">
-=======
-      <div className="cr-two cr-top">
->>>>>>> origin/main
         <Steps data={data} />
         <Arguments data={data} />
       </div>
