@@ -112,6 +112,10 @@ export interface CareerOptions {
   /** B764: псевдонимы ролей по названию и ответ «checked-roles» вместо прежнего. */
   readonly roleAliases?: Readonly<Record<string, readonly string[]>>;
   readonly checkedRoles?: readonly unknown[];
+  /** Сверка с макетами: роли по профилю вместо общего набора. */
+  readonly hypotheses?: readonly unknown[];
+  /** Сверка с макетами: свои ответы поверх общих, до открытия страницы. */
+  readonly override?: (page: Page) => Promise<void>;
 }
 
 function campaign(roles: string[], titlesRu?: Readonly<Record<string, string>>) {
@@ -180,7 +184,7 @@ export async function openCareer(
     (route) =>
       route.fulfill({
         json: {
-          data: ROLES.map((role) =>
+          data: (options.hypotheses ?? ROLES).map((role: any) =>
             options.roleAliases?.[role.title]
               ? { ...role, aliases: options.roleAliases[role.title] }
               : role,
@@ -358,6 +362,7 @@ export async function openCareer(
   await page.route(`${API}/companies?**`, (route) =>
     route.fulfill({ json: { total: options.relocationCompanies ?? 0, items: [] } }),
   );
+  await options.override?.(page);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   return calls;
 }

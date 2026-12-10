@@ -18,7 +18,7 @@ function RolesEmptyDesk({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => voi
           <Link className="btn is-primary is-lg" to={buildNodePath('p04')}>
             Добавить опыт
           </Link>
-          <OwnRole onAdded={onOwnRoleAdded} />
+          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" />
         </div>
       </section>
       <section className="card cr-card" aria-labelledby="open-d-title">

@@ -32,7 +32,13 @@ function TitleField({
 }
 
 /** «Назвать свою роль»: роль кандидата становится ролью поиска. */
-export function OwnRole({ onAdded }: { readonly onAdded: () => void }) {
+export function OwnRole({
+  onAdded,
+  label = 'Назвать свою роль',
+}: {
+  readonly onAdded: () => void;
+  readonly label?: string;
+}) {
   const [state, setState] = useState<State>('closed');
   const [title, setTitle] = useState('');
   const narrow = useNarrowScreen();
@@ -57,7 +63,7 @@ export function OwnRole({ onAdded }: { readonly onAdded: () => void }) {
         {state === 'done' ? <ResultLine text="Роль добавлена в поиск" /> : null}
         <button className="btn is-quiet cr-own" type="button" onClick={() => setState('open')}>
           {narrow ? <Icon name="plus" /> : null}
-          Назвать свою роль
+          {label}
         </button>
       </>
     );
