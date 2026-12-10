@@ -350,7 +350,7 @@ function NoInterview({ responseId }: { readonly responseId: string }) {
     return (
       <section className="lead iv-none" aria-labelledby="iv-none-title">
         <h2 className="lead-title is-long" id="iv-none-title">
-          Интервью пока не назначено ни по одному отклику
+          {narrow ? 'Интервью пока не назначено' : 'Интервью пока не назначено ни по одному отклику'}
         </h2>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('o01')}>
