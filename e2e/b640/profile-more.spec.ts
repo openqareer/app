@@ -497,7 +497,7 @@ test.describe('B651: «Связи» (p11)', () => {
       '/app/vacancies/companies/ladoga',
     );
     await expect(first.locator('.ln-av').first()).toBeVisible();
-    await expect(screen.getByRole('button', { name: 'Круги' })).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^1 круг: вы знакомы/u })).toBeVisible();
     await expect(first.locator('.ln-row')).toHaveCount(2);
     await expect(first.locator('a.ln-open').first()).toHaveAttribute(
       'href',

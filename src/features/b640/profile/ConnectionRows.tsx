@@ -91,6 +91,7 @@ function Row(props: RowProps) {
             onSent={(at) => draft.onSent(person.id, at)}
             onClose={() => draft.onToggle(person.id)}
             card={mobile ? undefined : { sentLabel: 'Отметить отправленным' }}
+            resumeVacancyId={person.vacancyId ?? undefined}
           />
         </li>
       ) : null}
