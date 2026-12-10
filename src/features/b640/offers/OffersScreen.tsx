@@ -86,6 +86,8 @@ function CompareTable(props: { readonly data: OffersData; readonly choice: Curre
 }
 
 const EMPTY_HINT = 'Оффер из отклика появится, когда вы отметите ответ работодателя.';
+const EMPTY_HINT_WIDE =
+  'Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.';
 
 function OffersEmpty() {
   const narrow = useNarrowScreen();
@@ -102,7 +104,7 @@ function OffersEmpty() {
           />
         )}
       </div>
-      {narrow ? <p className="of-hint">{EMPTY_HINT}</p> : null}
+      <p className="of-hint">{narrow ? EMPTY_HINT : EMPTY_HINT_WIDE}</p>
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('o06a', { offerId: NEW_OFFER_ID })}>
           <Icon name="plus" />
