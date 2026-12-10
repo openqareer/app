@@ -173,6 +173,14 @@
       .btn {
       margin-inline: 0;
     }
+    div.b640 .page[data-b640-node='i04'] .ir-q {
+      grid-template-columns: minmax(0, 1fr);
+      column-gap: 0;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts {
+      justify-self: start;
+      margin-inline-start: calc(var(--career-space-2) * -1);
+    }
     /* Макет b42-row: текст слева, метка (и «Подготовить ответ») справа в той же строке. */
     div.b640 .page[data-b640-node='i04'] .ir-q-body {
       grid-template-columns: minmax(0, 1fr) auto;
