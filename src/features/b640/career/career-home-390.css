@@ -120,6 +120,18 @@
       font-size: var(--career-text-sm);
       white-space: nowrap;
     }
+    /* g10: строка без раскрытия — название слева, вилка справа, тап ведёт к вакансиям. */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-flat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      min-block-size: calc(var(--career-target-min) + var(--career-space-2));
+      margin-inline: var(--career-space-4);
+      padding-block: var(--career-space-2);
+      color: inherit;
+      text-decoration: none;
+    }
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-acc details[open] .c9-chev {
       transform: rotate(90deg);
     }

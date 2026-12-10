@@ -73,11 +73,8 @@ function RolesEmptyMobile({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => v
         <div className="cr-sec-h">
           <h2 id="empty-title">Роли появятся после опыта</h2>
         </div>
-        <p className="cr-sum">
-          По резюме покажем три роли с зарплатой. Если роль уже знаете, назовите её.
-        </p>
         <div className="cr-form-act">
-          <OwnRole onAdded={onOwnRoleAdded} />
+          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" />
         </div>
       </section>
       <section className="card cr-card cr-m-group" aria-labelledby="open-title">
