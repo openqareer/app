@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Icon, Link } from '../kit';
+import { useShell } from '../shell/ShellContext';
 import { buildNodePath } from '../routes';
 import type { ProfessionData, ProfessionPath } from './professionPathApi';
 import { bridgeRole, formatFork } from './professionPathModel';
@@ -10,19 +12,34 @@ const choosePath = `${buildNodePath('s02')}?status=changing_profession`;
 
 type Missing = Ready['requirements'][number];
 
+const SHOWN_MISSING = 2;
+
 function MissingCells(props: {
   readonly missing: readonly Missing[];
   readonly target: string;
   readonly sample: number;
 }) {
+  const { openConsultant } = useShell();
+  const [all, setAll] = useState(false);
   if (props.missing.length === 0) return null;
+  const shown = all ? props.missing : props.missing.slice(0, SHOWN_MISSING);
   return (
     <section className="card cr-card cr-m-group" aria-labelledby="pm-miss">
       <div className="cr-sec-h">
         <h2 id="pm-miss">Чего не хватает</h2>
+        {props.missing.length > SHOWN_MISSING ? (
+          <button
+            className="btn is-quiet"
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+          >
+            {all ? 'Свернуть' : `Все ${props.missing.length}`}
+          </button>
+        ) : null}
       </div>
       <ul className="cr-m-cells">
-        {props.missing.map((item) => (
+        {shown.map((item) => (
           <li key={item.name}>
             <span className="cr-m-t">
               <b>{item.name}</b>
@@ -35,10 +52,21 @@ function MissingCells(props: {
               to={skillCheckPath(props.target)}
               aria-label={`Проверить навык: ${item.name}`}
             >
+              Проверить навык
               <Icon name="right" />
             </Link>
           </li>
         ))}
+        <li>
+          <span className="cr-m-t">
+            <b>Пример из вашего опыта</b>
+            <small>Одна история для письма и интервью</small>
+          </span>
+          <button className="btn is-quiet cr-m-ib" type="button" onClick={() => openConsultant()}>
+            Рассказать
+            <Icon name="right" />
+          </button>
+        </li>
       </ul>
     </section>
   );

@@ -48,7 +48,7 @@ test.describe('B839: «Карьера» на 390', () => {
     await expect(
       screen.locator('.cr-m-hero').getByRole('heading', { name: 'Продакт-менеджер' }),
     ).toBeVisible();
-    await expect(screen.locator('.cr-m-cells li')).toHaveCount(2);
+    await expect(screen.locator('.cr-m-cells li')).toHaveCount(3);
     await expect(
       screen.locator('.cr-m-cells').getByText('Есть в 70 из 118 вакансий'),
     ).toBeVisible();

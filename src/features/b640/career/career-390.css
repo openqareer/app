@@ -220,6 +220,7 @@
     }
     .b640 .cr-m-ib {
       flex: none;
+      font-size: 0;
       inline-size: var(--career-target-min);
       padding-inline: 0;
       justify-content: center;
