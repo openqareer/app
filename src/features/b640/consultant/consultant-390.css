@@ -296,6 +296,9 @@
       inline-size: var(--career-icon-sm);
       block-size: var(--career-icon-sm);
     }
+    .b640 .panel-col[data-b640-panel='history'] .vl-foot {
+      padding: var(--career-space-6) var(--career-space-4) 0;
+    }
     .b640 .panel-col[data-b640-panel='history'] .vl-foot .btn {
       inline-size: 100%;
       min-block-size: var(--career-target-min);

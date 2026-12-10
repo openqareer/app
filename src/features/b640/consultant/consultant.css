@@ -294,3 +294,22 @@
     white-space: normal;
   }
 }
+
+/* B851: итог записи на всю ширину, правка резюме и подвал истории по .b6-res / .b6-edit / .b6-foot-c. */
+@layer b640.sections {
+  .b640 .panel-col .fc-saved .btn.res-act {
+    box-sizing: border-box;
+  }
+  .b640 .panel-col .compose.cmp .cmp-field.is-ring {
+    margin-inline: 1px;
+  }
+  @media (min-width: 768px) {
+    .b640 .panel-col .chat .ec.ec-resume {
+      margin: 0;
+      padding: var(--career-space-4);
+    }
+    .b640 .panel-col .vl-foot {
+      padding: 0;
+    }
+  }
+}
