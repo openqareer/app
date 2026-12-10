@@ -283,5 +283,9 @@
     .b640 .page[data-b640-node='i03'] .sd-two input + span {
       padding-inline: var(--career-space-4);
     }
+    /* В макете g24* над вкладками раздела пути нет. */
+    .b640:has(.page[data-b640-section='interview']) .crumbs {
+      display: none;
+    }
   }
 }
