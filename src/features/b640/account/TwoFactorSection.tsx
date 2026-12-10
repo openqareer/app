@@ -168,12 +168,9 @@ function CodeButton(props: {
 }) {
   const { action, label, state, danger } = props;
   const [open, setOpen] = useState(false);
-  const isMobile = useIsMobile();
-  // Макет: на телефоне — текстовые кнопки строки, на 1440 — «Новые коды» в рамке и тихое красное «Отключить».
-  const tone = danger ? (isMobile ? 'btn is-sm is-danger' : 'btn is-sm is-quiet is-danger') : 'btn is-sm';
   return (
     <div className="set-r">
-      <button className={tone} type="button" onClick={() => setOpen(true)}>
+      <button className={danger ? 'btn is-sm is-danger' : 'btn is-sm'} type="button" onClick={() => setOpen(true)}>
         {label}
       </button>
       {open ? <CodeDialog action={action} state={state} onClose={() => setOpen(false)} /> : null}

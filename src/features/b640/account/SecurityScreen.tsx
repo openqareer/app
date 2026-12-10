@@ -309,7 +309,7 @@ function SignOutButton() {
   const [failed, setFailed] = useState(false);
   return (
     <>
-      <button className="btn is-sm is-quiet" type="button" onClick={() => void signOut().catch(() => setFailed(true))}>
+      <button className="set-rowbtn" type="button" onClick={() => void signOut().catch(() => setFailed(true))}>
         <Icon name="out" />
         Выйти из аккаунта
       </button>
