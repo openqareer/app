@@ -223,6 +223,7 @@ export function serverMoney(filters: ListFilters, currency: MoneyCurrency): Serv
 
 /** «Где» для сервера (B850): города без «Удалённо» и отдельно признак удалёнки; без мест — `null`. */
 export function serverPlaces(filters: ListFilters): ServerPlaces | null {
+<<<<<<< HEAD
   const where = filters.where ?? [];
   if (filters.locations.length === 0 && where.length === 0 && !filters.remoteFrom) return null;
   return {
@@ -230,6 +231,12 @@ export function serverPlaces(filters: ListFilters): ServerPlaces | null {
     remote: filters.locations.includes(REMOTE_LOCATION),
     where,
     ...(filters.remoteFrom ? { remoteFrom: filters.remoteFrom } : {}),
+=======
+  if (filters.locations.length === 0) return null;
+  return {
+    places: filters.locations.filter((place) => place !== REMOTE_LOCATION),
+    remote: filters.locations.includes(REMOTE_LOCATION),
+>>>>>>> origin/main
   };
 }
 
@@ -319,7 +326,11 @@ export function blockersOf(
   },
 ): readonly Blocker[] {
   const active = activeKinds(filters, context.currency, context.titlesRu);
+<<<<<<< HEAD
   const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates' || kind === 'locations' || kind === 'where'));
+=======
+  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates' || kind === 'locations'));
+>>>>>>> origin/main
   const freeing = active.filter((entry) => unseen(entry.kind) || applyFilters(items, withoutKind(filters, entry.kind), context).length > 0);
   return freeing.length > 0 ? freeing : active;
 }
