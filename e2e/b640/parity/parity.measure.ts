@@ -51,6 +51,21 @@ for (const state of PARITY_STATES) {
         `${MEASURE_SOURCE}(${JSON.stringify(state.root)})`,
       );
       const items = state.root === 'main' ? await withTitle(page, measured) : measured;
+      const dbg: unknown = await page.evaluate(() => {
+        const pg = document.querySelector('.page.set-page');
+        const root = document.querySelector('.b640');
+        if (!pg || !root) return null;
+        const c = getComputedStyle(pg);
+        return {
+          tpl: (root as HTMLElement).dataset.template,
+          tabs: (root as HTMLElement).dataset.tabs,
+          cols: c.gridTemplateColumns,
+          disp: c.display,
+          max: c.maxInlineSize,
+          w: innerWidth,
+          mq: matchMedia('(min-width: 768px)').matches,
+        };
+      });
       const text = await page
         .locator('[data-b640-node]')
         .first()
@@ -58,7 +73,7 @@ for (const state of PARITY_STATES) {
         .catch(() => '');
       writeFileSync(
         fileName(state.id, width),
-        JSON.stringify({ id: state.id, width, items, text: text.slice(0, 900) }),
+        JSON.stringify({ id: state.id, width, items, text: text.slice(0, 900), dbg }),
       );
       // Снимок состояния рядом с замером: по нему видно раскладку, когда числа расходятся.
       await page.screenshot({
