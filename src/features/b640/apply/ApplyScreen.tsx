@@ -56,7 +56,7 @@ import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply } from './MobileApply';
 import type { ManualApplyItem } from '../../../../shared/manualApply';
-import { WideApply, WideHead, type SiteSent } from './wide/WideApply';
+import { MarkSent, WideApply, WideHead, type SiteSent } from './wide/WideApply';
 import { WideApplyView } from './inlineApply';
 import {
   useEarlyManualApply,
@@ -545,6 +545,12 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   );
 }
 
+/** g06s на 390: отметка отправки под кнопкой, когда отклик — из очереди. */
+function markSentOf(item: ManualApplyItem | undefined, questionnaire: QuestionnaireState) {
+  if (!item) return {};
+  return { markSent: <MarkSent sent={siteSent(item)} questionnaire={questionnaire} /> };
+}
+
 function siteSent(item: ManualApplyItem): SiteSent {
   const { vacancyId, applicationId, url, reason, host } = item;
   return { vacancyId, applicationId, url, reason, host };
@@ -585,15 +591,16 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     formBody: <FormBody body={body} />,
     sendBody: <SendBody {...body} />,
   };
+  const queued = !onHh && url ? body.manual?.item : undefined;
   if (mobile) {
     return (
       <>
         <VacancyColumn head={head} fallbacks={body.texts} />
-        <MobileApply {...props} />
+        <MobileApply {...props} {...markSentOf(queued, flow.questionnaire)} />
       </>
     );
   }
-  const item = !onHh && url ? body.manual?.item : undefined;
+  const item = queued;
   const page = (
     <WideApply
       props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }}

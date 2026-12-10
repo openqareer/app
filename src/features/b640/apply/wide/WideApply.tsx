@@ -5,6 +5,7 @@ import { buildNodePath } from '../../routes';
 import { ApplyHero } from '../ApplyHero';
 import { InlineApply, WideApplyView, type WideApplyKind } from '../inlineApply';
 import { manualApplyReasonText, type ManualApplyReason } from '../../../../../shared/manualApply';
+import type { QuestionnaireState } from '../FormStep';
 import { SentResult, useClosing, useAnswers } from '../ManualSendStep';
 import { pending, useOpened, type MobileApplyProps } from '../MobileApply';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
@@ -82,10 +83,16 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
 }
 
 /** g06s: форму отправили на сайте — отклик отмечается одним нажатием. */
-function MarkSent({ sent, props }: { readonly sent: SiteSent; readonly props: WideApplyProps }) {
+export function MarkSent({
+  sent,
+  questionnaire,
+}: {
+  readonly sent: SiteSent;
+  readonly questionnaire: QuestionnaireState;
+}) {
   const { closing, close } = useClosing(sent.vacancyId);
   // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
-  const { easy } = useAnswers(sent.url, props.questionnaire, () => close('sent'));
+  const { easy } = useAnswers(sent.url, questionnaire, () => close('sent'));
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
@@ -146,7 +153,7 @@ function SendCard({
           <span>{note.text}</span>
         </p>
       ) : null}
-      {sent ? <MarkSent sent={sent} props={props} /> : null}
+      {sent ? <MarkSent sent={sent} questionnaire={props.questionnaire} /> : null}
     </section>
   );
 }

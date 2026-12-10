@@ -39,6 +39,8 @@ export interface MobileApplyProps {
   readonly resumeBody: ReactNode;
   readonly formBody: ReactNode;
   readonly sendBody: ReactNode;
+  /** Сайт компании из очереди: «Отметить отправленным» под кнопкой (g06s). */
+  readonly markSent?: ReactNode;
 }
 
 /**
@@ -228,10 +230,8 @@ export function MobileApply(props: MobileApplyProps) {
   const close = props.variants.wishOpen ? () => {} : leave;
   const note = pending(props);
   const sendOpened = useOpened(shown === 'send');
-  const apply = () => {
-    props.onApply();
-    show('send');
-  };
+  // g06s: отметка уже под кнопкой, отдельный лист отправки не нужен.
+  const apply = () => (props.onApply(), props.markSent ? undefined : show('send'));
   const sheet = (step: ApplyStep, body: ReactNode) => (
     <MobileSheet open={shown === step} title={SHEET_TITLES[step]} onClose={close}>
       {body}
@@ -259,6 +259,7 @@ export function MobileApply(props: MobileApplyProps) {
               </p>
             ) : null}
             <SendButton props={props} onSend={apply} />
+            {props.markSent}
           </div>
         }
       />
@@ -269,7 +270,7 @@ export function MobileApply(props: MobileApplyProps) {
           {sheet('form', shown === 'form' ? props.formBody : null)}
         </>
       )}
-      {sheet('send', sendOpened ? props.sendBody : null)}
+      {sheet('send', sendOpened && !props.markSent ? props.sendBody : null)}
     </>
   );
 }
