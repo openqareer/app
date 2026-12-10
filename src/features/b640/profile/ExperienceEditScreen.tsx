@@ -164,10 +164,10 @@ export function FormActions({
 }) {
   return (
     <>
+      <Link className="btn is-quiet pf-mob pf-cancel" to={PROFILE_PATH}>
+        Отменить
+      </Link>
       <div className="actions m-commit pf-mob pf-mbar">
-        <Link className="row-act" to={PROFILE_PATH}>
-          Отменить
-        </Link>
         <Button type="submit" variant="primary" icon="check" busy={busy}>
           {mobileLabel}
         </Button>

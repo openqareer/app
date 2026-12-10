@@ -112,3 +112,13 @@
     }
   }
 }
+
+/* g09 на 390: «Отменить» стоит в потоке формы, «Сохранить» — в закреплённой полосе. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .pf-form .btn.pf-cancel.pf-mob {
+      display: inline-flex;
+      justify-self: start;
+    }
+  }
+}
