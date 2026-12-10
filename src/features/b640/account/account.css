@@ -158,6 +158,36 @@
     outline-offset: 2px;
   }
 
+  /* n06 «Приложение» на 1440 (account.html): значение текстом и кнопка «Другой часовой пояс»; список лежит под ней. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n06'] .apx-tz {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='n06'] .apx-tz > select {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .b640 .page[data-b640-node='n06'] .apx-tz:focus-within {
+      outline: calc(var(--career-border-width) * 2) solid var(--career-accent);
+      outline-offset: 2px;
+    }
+  }
+
   /* Строки всех разделов «Аккаунта» на 1440 по account.html v2: поля 12, строка из двух текстов через 4,
      список через 8, кнопка строки с полями 20 (замер B843: «Изменить» 112 вместо 96, карточка 238 вместо 209). */
   @media (min-width: 768px) {

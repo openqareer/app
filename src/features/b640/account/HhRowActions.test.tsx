@@ -99,7 +99,10 @@ async function open(): Promise<HTMLElement> {
 }
 
 function menuItem(root: HTMLElement, text: string): Element | undefined {
-  return [...root.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === text);
+  // В вебе пункты лежат в меню «⋯», в окне приложения — кнопками в строке (макет account.html).
+  return [...root.querySelectorAll('[role="menuitem"], .cn-row .cn-end > button')].find(
+    (item) => item.textContent === text,
+  );
 }
 
 const result = (root: HTMLElement) => root.querySelector('.cn-row .set-l .res-row')?.textContent;
@@ -129,6 +132,14 @@ describe('n03, строка hh.ru: «Обновить сейчас» и «Сме
     expect(menuItem(root, 'Отключить')).toBeDefined();
   });
 
+  it('в приложении на ПК кнопки стоят в строке, меню «⋯» нет, время обновления — текстом строки', async () => {
+    const root = await open();
+    const buttons = [...root.querySelectorAll('.cn-row .cn-end > button')].map((item) => item.textContent);
+    expect(buttons).toEqual(['Обновить сейчас', 'Сменить резюме', 'Отключить']);
+    expect(root.querySelector('.cn-menu .icon-btn')).toBeNull();
+    expect(root.querySelectorAll('.cn-row .set-l')[1]?.textContent).toContain('Обновлено 3 ноября');
+  });
+
   it('B704: вход истёк — «Подключить» на месте; после входа данные обновлены, пометки нет', async () => {
     api.getHhSessionState.mockResolvedValue({ expired: true });
     let signedIn: (ok: boolean) => void = () => undefined;
@@ -140,7 +151,7 @@ describe('n03, строка hh.ru: «Обновить сейчас» и «Сме
     const root = await open();
     const connect = root.querySelector('[aria-label="Подключить hh.ru"]');
     expect(connect?.textContent).toBe('Подключить');
-    expect(root.querySelector('.cn-off')).toBeNull();
+    // Отключить остаётся рядом с «Подключить»: тихой кнопкой, не меню.
     expect(menuItem(root, 'Отключить')).toBeDefined();
     click(connect);
     await settle();
