@@ -186,9 +186,12 @@
       min-block-size: 28px;
       padding-inline: var(--career-space-3);
     }
-    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act {
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:has(.btn) {
       grid-column: 1 / -1;
       justify-content: flex-start;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:not(:has(.btn)) {
+      justify-content: flex-end;
     }
     /* Заголовок карточки с подсказкой: его рамка 44 начинается на 20 от края карточки. */
     div.b640 .page[data-b640-node='i04'] .lead-head:has(.tip) {
