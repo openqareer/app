@@ -1,7 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { CandidateMemory } from '../../coach/coachApi';
 import { Icon } from '../kit/Icon';
-import { ResultLine } from '../kit/ResultLine';
 import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
@@ -85,8 +84,6 @@ function Edit({ statement, busy, onDecide, onStep }: StepProps) {
 
 /** Решённая запись: на 390 с самой записью и переходом в профиль. */
 function Saved({ statement }: { readonly statement: string }) {
-  const mobile = useIsMobile();
-  if (!mobile) return <ResultLine text="Записано в профиль" />;
   return (
     <p className="res-row fc-saved" role="status">
       <Icon name="checkc" />

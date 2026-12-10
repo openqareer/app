@@ -78,14 +78,29 @@
   }
 }
 
+/* B851: «Продолжить разговор» и «Показать ещё» по .b6-foot-c макета; кнопки записи и правки 20 по бокам; микрофон 12. */
+@layer b640.sections {
+  .b640 .panel-col .cmp-mic:not(.is-rec) {
+    border-radius: var(--career-radius-ctl);
+  }
+  .b640 .panel-col .fc .msg-acts .btn,
+  .b640 .panel-col .ec .msg-acts .btn {
+    padding-inline: var(--career-space-5);
+  }
+  @media (min-width: 768px) {
+    .b640 .panel-col .vl-foot {
+      justify-content: flex-start;
+      padding: var(--career-space-3) 0 0;
+    }
+  }
+}
+
 /* B688: «Продолжить разговор» под лентой прошлого разговора — на месте поля ввода, на 390 закреплена внизу листа. */
 @layer b640.sections {
   .b640 .panel-col > .conv-foot {
     flex: none;
-    justify-content: center;
-    padding: var(--career-space-3) var(--career-space-4) var(--career-space-4);
-    border-block-start: var(--career-border-width) solid var(--career-line);
-    background: var(--career-bg-elevated);
+    justify-content: flex-start;
+    padding: var(--career-space-3) 0 0;
   }
 }
 

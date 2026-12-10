@@ -239,7 +239,9 @@ describe('панель консультанта: действия, ссылки 
     click(card.querySelector('.btn.is-write'));
     await settle();
     expect(api.confirmFact).toHaveBeenCalledWith('fact-1');
-    expect(review.querySelector('.rv-list .res-row')?.textContent).toBe('Записано в профиль');
+    expect(review.querySelector('.rv-list .res-row')?.textContent).toMatch(
+      /^Записано в профиль: .+Открыть в профиле$/u,
+    );
     click(back);
     expect(onView).toHaveBeenCalledWith({ kind: 'dialog' });
   });
@@ -324,7 +326,9 @@ describe('панель консультанта: разговор (K1)', () => {
     expect(api.confirmFact).toHaveBeenCalledWith('fact-1');
     expect(api.changeMemory).not.toHaveBeenCalled();
     expect(root.querySelector('section.ec.fc')).toBeNull();
-    expect(root.querySelector('.chat .res-row')?.textContent).toBe('Записано в профиль');
+    expect(root.querySelector('.chat .res-row')?.textContent).toMatch(
+      /^Записано в профиль: .+Открыть в профиле$/u,
+    );
     expect(root.querySelector('.ptop')).toBeNull();
   });
 
