@@ -67,7 +67,11 @@ export const ROST: CareerOptions = {
   growth: {
     state: 'ready',
     ...PLACE,
-    goal: { kind: 'promotion', chosenAt: '2026-12-01T09:00:00.000Z' },
+    goal: {
+      kind: 'promotion',
+      chosenAt: '2026-12-01T09:00:00.000Z',
+      targetRole: 'Операционный директор',
+    },
     steps: [
       {
         title: 'Отчётность проектов для совета директоров',
