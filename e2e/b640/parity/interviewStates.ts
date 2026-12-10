@@ -140,19 +140,43 @@ const FINDINGS = {
 
 const VOICES_NONE = { status: 'none', candidate: null, items: [] };
 
-function debriefView(ready: boolean) {
+/** Макет g24u «Отметьте, кто говорит»: два голоса, кандидат ещё не выбран. */
+const VOICES_READY = {
+  status: 'ready',
+  candidate: null,
+  items: [
+    { voice: 1, sharePercent: 58, quote: 'Запуск учётной системы занял четыре месяца' },
+    { voice: 2, sharePercent: 42, quote: 'Вилку для этой роли мы видим 260–300 тысяч' },
+  ],
+};
+
+/** Файл записи из макета: расшифровка на 40 % при готовых голосах (как в g24u). */
+const UPLOAD_RECORDING = {
+  id: 'rec-1',
+  status: 'processing',
+  source: 'upload',
+  startedAt: '2026-11-09T12:00:00.000Z',
+  gaps: 0,
+  durationMs: 3_120_000,
+  file: { name: 'ladoga-interview.m4a', sizeBytes: 38 * 1024 * 1024 },
+  progress: { percent: 40 },
+};
+
+function debriefView(ready: boolean, upload = false) {
   return {
     interviewId: 'iv-1',
     scheduledAt: '2026-11-09T12:00:00.000Z',
     format: 'Видео',
     interviewerName: 'Ирина Петрова',
-    recording: {
-      id: 'rec-1',
-      status: 'ready',
-      source: 'upload',
-      startedAt: '2026-11-09T12:00:00.000Z',
-      gaps: 0,
-    },
+    recording: upload
+      ? UPLOAD_RECORDING
+      : {
+          id: 'rec-1',
+          status: 'ready',
+          source: 'upload',
+          startedAt: '2026-11-09T12:00:00.000Z',
+          gaps: 0,
+        },
     transcript: LINES,
     metrics: {
       durationMs: 3_120_000,
@@ -165,7 +189,7 @@ function debriefView(ready: boolean) {
       ? { status: 'ready', findings: FINDINGS, answeredBy: 'openrouter z-ai/glm' }
       : { status: 'none' },
     notes: null,
-    voices: VOICES_NONE,
+    voices: upload ? VOICES_READY : VOICES_NONE,
   };
 }
 
@@ -180,7 +204,7 @@ async function openDebrief(
   if (desktop) await asDesktopApp(page);
   await mockPrep(page, { interviewRecording: true, plan: 'max', mockup: 'ladoga' });
   await page.route('**/api/v1/candidate/applications/r-arka/debrief**', (route) =>
-    route.fulfill({ json: { data: debriefView(node === 'i04') } }),
+    route.fulfill({ json: { data: debriefView(node === 'i04', node === 'i04c') } }),
   );
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, node);
