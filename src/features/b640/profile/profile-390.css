@@ -459,6 +459,12 @@
     div.b640:has(.pf-m-empty) .topbar h1 {
       opacity: 1;
     }
+    .b640 .pf-m-card.pf-m-empty {
+      gap: var(--career-space-3);
+    }
+    .b640 .pf-m-empty > .pf-m-drop {
+      margin-block: var(--career-space-1);
+    }
     .b640 .pf-m-drop {
       min-block-size: 88px;
       border: 2px dashed var(--career-line-strong);
