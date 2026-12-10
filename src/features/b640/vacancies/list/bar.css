@@ -93,6 +93,13 @@
       flex: none;
       white-space: nowrap;
     }
+    /* В ленте кнопка называется целиком, как в g14. */
+    .b640 .vw-fbar .vl-countbar .vl-lg {
+      display: inline;
+    }
+    .b640 .vw-fbar .vl-countbar .vl-sm {
+      display: none;
+    }
     .b640 .vw-fbar .vm-tail,
     .b640 .vw-fbar .vm-tail .vl-countbar,
     .b640 .vw-fbar .vm-tail .vl-acts,

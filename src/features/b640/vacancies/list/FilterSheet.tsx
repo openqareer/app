@@ -94,7 +94,9 @@ function SheetBody(props: FilterSheetProps) {
 }
 
 function SheetFoot(props: FilterSheetProps) {
-  const wide = useWideList() || useNarrowScreen();
+  const wideList = useWideList();
+  const phone = useNarrowScreen();
+  const wide = wideList || phone;
   return (
     <div className="vt-sheet-foot">
       <button className="btn is-primary vt-sheet-show" type="button" onClick={props.onClose}>
@@ -124,7 +126,9 @@ function SheetHead({ titleId, shown, onClose }: { titleId: string; shown: number
 /** Нижний лист фильтров на 390: модальный, фокус внутри, Esc закрывает. */
 export function FilterSheet(props: FilterSheetProps) {
   const { open, onClose } = props;
-  const wide = useWideList() || useNarrowScreen();
+  const wideList = useWideList();
+  const phone = useNarrowScreen();
+  const wide = wideList || phone;
   const titleId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const dialog = useRef<HTMLDivElement>(null);

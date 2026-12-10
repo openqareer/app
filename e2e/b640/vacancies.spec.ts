@@ -263,16 +263,20 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await expect(page.locator('.vl-count .num')).toHaveText(expected);
   });
 
-  test('B645: роли «Карьеры» — фильтр по умолчанию; чип убирается, «Сбросить всё» очищает', async ({
+  test('B645: роли «Карьеры» — фильтр по умолчанию; чип убирается, «Сбросить всё» очищает, обе кнопки списка рядом', async ({
     page,
   }, testInfo) => {
-    test.skip(isMobile(testInfo.project.name), 'на 390 фильтры — нижний лист');
     await openCabinet(page, '/app/vacancies', {
       campaignRoles: ['Руководитель разработки', 'Директор по разработке'],
     });
     const chips = page.locator('.vw-chip.is-x');
     await expect(chips).toHaveText('Роли · 2');
-    await expect(page.locator('.vw-roles')).toContainText('директор по разработке');
+    if (!isMobile(testInfo.project.name)) {
+      await expect(page.locator('.vw-roles')).toContainText('директор по разработке');
+    }
+    // Лента g14 одна на 1440 и 390: действия списка доступны из неё.
+    await expect(page.getByRole('link', { name: 'Помочь выбрать' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Проверить свою вакансию' })).toBeVisible();
     await page.getByRole('button', { name: 'Убрать: Роли' }).click();
     await expect(chips).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Все фильтры', exact: true })).toBeVisible();
@@ -283,10 +287,12 @@ test.describe('B654: раздел «Вакансии», подборка и со
       campaignRoles: ['CTO', 'Руководитель продукта'],
       titlesRu: { CTO: 'Технический директор (CTO)' },
     });
-    const name = isMobile(testInfo.project.name)
-      ? page.locator('.vt-chips .vt-chip').first()
-      : page.locator('.vw-sec-h h2');
-    await expect(name).toHaveText('Технический директор (CTO)');
+    if (isMobile(testInfo.project.name)) {
+      // На 390 роль — чип ленты по макету g14: «Роли · N», название роли — в листе фильтров.
+      await expect(page.locator('.vw-chip.is-x').first()).toHaveText('Роли · 1');
+      return;
+    }
+    await expect(page.locator('.vw-sec-h h2')).toHaveText('Технический директор (CTO)');
   });
 
   test('B768: «Вакансии по роли» читают подборку сразу с ролью, снятая роль — вся подборка', async ({
@@ -303,14 +309,14 @@ test.describe('B654: раздел «Вакансии», подборка и со
       titlesRu: { CTO: 'Технический директор (CTO)' },
     });
     const mobile = isMobile(testInfo.project.name);
-    await expect(page.locator(mobile ? '.vt-chips .vt-chip' : '.vw-sec-h h2').first()).toHaveText(
-      'Технический директор (CTO)',
+    await expect(page.locator(mobile ? '.vw-chip.is-x' : '.vw-sec-h h2').first()).toHaveText(
+      mobile ? 'Роли · 1' : 'Технический директор (CTO)',
     );
     await expect.poll(() => rows.length).toBeGreaterThan(0);
     expect(rows.every((roles) => roles !== '')).toBe(true);
     await page
       .getByRole('button', {
-        name: mobile ? 'Убрать: Технический директор (CTO)' : 'Все вакансии',
+        name: mobile ? 'Убрать: Роли' : 'Все вакансии',
       })
       .click();
     await expect.poll(() => rows.includes('')).toBe(true);
@@ -325,7 +331,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
       if (url.pathname.endsWith('matched-vacancies')) reads.push(url);
     });
     await openCabinet(page, '/app/vacancies', { campaignRoles: ['CTO'], total: 450 });
-    await expect(page.locator('.vt-chips .vt-chip, .vw-chip.is-x').first()).toBeVisible();
+    await expect(page.locator('.vw-chip.is-x').first()).toBeVisible();
     await expect(page.locator(ROWS)).toHaveCount(20);
     await page.waitForLoadState('networkidle');
     expect(reads.map((url) => url.search)).toHaveLength(1);
@@ -415,9 +421,10 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await openCabinet(page, '/app/vacancies');
     await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Фильтры' });
-    await expect(
-      sheet.getByRole('link', { name: 'Зарплата от — в условиях поиска' }),
-    ).toHaveAttribute('href', /conditions/);
+    await expect(sheet.getByRole('link', { name: 'Открыть условия поиска' })).toHaveAttribute(
+      'href',
+      /conditions/,
+    );
     const scrolling = await sheet.locator('.vt-sheet-body *').evaluateAll(
       (nodes) =>
         nodes.filter((node) => {
