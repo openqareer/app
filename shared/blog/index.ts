@@ -43,6 +43,7 @@ import { SALARY_EXPECTATIONS } from './posts/salaryExpectations';
 import { SHORT_COVER_LETTER } from './posts/shortCoverLetter';
 import { STRENGTHS_AND_WEAKNESSES } from './posts/strengthsAndWeaknesses';
 import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
+import { ABOUT_ME_IN_A_RESUME } from './posts/aboutMeInResume';
 
 /**
  * B617: статьи блога. Каждая попадает сюда только смёрженным PR после вычитки
@@ -52,6 +53,7 @@ import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
 export const BLOG_ROOT = BLOG_COLLECTION.root;
 
 export const BLOG_POSTS: readonly Guide[] = [
+  ABOUT_ME_IN_A_RESUME,
   INTERVIEW_QUESTIONS_AND_ANSWERS,
   QUESTIONS_TO_ASK_AN_EMPLOYER,
   REASON_FOR_LEAVING,
