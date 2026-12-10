@@ -1,0 +1,41 @@
+/* g09, g10: месяц и год — кнопка во всю ширину поля, значок календаря справа. */
+@layer b640.sections {
+  .b640 .pf-f > button.pf-pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--career-space-2);
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--career-target-min);
+    padding-inline: var(--career-space-4);
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-ctl);
+    background: var(--career-bg);
+    color: var(--career-text);
+    font: inherit;
+    font-size: var(--career-text-md);
+    text-align: start;
+    cursor: pointer;
+  }
+  .b640 .pf-f > button.pf-pick > span {
+    text-transform: lowercase;
+  }
+  .b640 .pf-f > button.pf-pick:disabled {
+    color: var(--career-text-dim);
+    cursor: default;
+  }
+  .b640 .pf-f > button.pf-pick[data-invalid] {
+    border-color: var(--career-danger);
+  }
+  .b640 .pf-f > button.pf-pick:focus-visible {
+    outline: 2px solid var(--career-accent);
+    outline-offset: var(--career-focus-offset);
+  }
+  .b640 .pf-f > button.pf-pick .pf-pick-i {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--career-text-dim);
+  }
+}

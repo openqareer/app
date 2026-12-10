@@ -165,7 +165,7 @@ export function FormActions({
     <>
       <div className="actions m-commit pf-mob pf-mbar">
         <Link className="row-act" to={PROFILE_PATH}>
-          Отмена
+          Отменить
         </Link>
         <Button type="submit" variant="primary" icon="check" busy={busy}>
           {mobileLabel}
@@ -177,7 +177,7 @@ export function FormActions({
         </Button>
         <Link className="btn is-quiet" to={PROFILE_PATH}>
           <Icon name="close" />
-          Отмена
+          Отменить
         </Link>
       </div>
     </>
@@ -258,7 +258,7 @@ function Editor({ current, ...props }: EditorProps & { readonly current: boolean
       </div>
       <DescriptionField {...fields} />
       <ResultsField form={form} onChange={change} />
-      <SkillsField form={form} onChange={change} />
+      <SkillsField form={form} onChange={change} addButton />
       <IncomeField income={income} />
       {income.error ? <StatusLine state="err" text={income.error} /> : null}
       {error ? <StatusLine state="err" text={error} /> : null}

@@ -1,0 +1,64 @@
+/* g09 на 1440: другие места работы и учёба под формой правки. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .exp {
+      display: grid;
+      gap: var(--career-space-3);
+      padding: var(--career-space-5) 0;
+      border-bottom: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .mx .exp-h {
+      display: flex;
+      gap: var(--career-space-3);
+      align-items: flex-start;
+    }
+    .b640 .mx .exp-h .grow {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .b640 .mx .exp-h b {
+      display: block;
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .mx .exp-h span,
+    .b640 .mx .row-line span.s {
+      display: block;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .mx .dl {
+      display: grid;
+      gap: var(--career-space-3);
+      margin: 0;
+    }
+    .b640 .mx .dl dt {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+      font-weight: 600;
+    }
+    .b640 .mx .dl dd {
+      margin: 2px 0 0;
+    }
+    .b640 .mx .add-l {
+      margin: var(--career-space-1) 0 0 calc(var(--career-space-3) * -1);
+    }
+    .b640 .mx .row-line {
+      display: flex;
+      gap: var(--career-space-3);
+      align-items: center;
+      padding: var(--career-space-4) 0;
+      border-bottom: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .mx .row-line:last-child {
+      border-bottom: 0;
+    }
+    .b640 .mx .row-line .grow {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .b640 .mx .row-line b {
+      font-weight: 600;
+    }
+  }
+}

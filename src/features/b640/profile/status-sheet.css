@@ -220,13 +220,15 @@
     }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh {
       display: flex;
-      align-items: center;
-      gap: var(--career-space-2);
+      align-items: flex-start;
+      gap: var(--career-space-3);
       padding: var(--career-space-6) var(--career-space-4) var(--career-space-4);
       border-block-end: var(--career-border-width) solid var(--career-line);
     }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh .icon-btn[aria-label='Закрыть'] {
       margin-inline-start: auto;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
     }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-db {
       align-content: start;
