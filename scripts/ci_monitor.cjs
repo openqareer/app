@@ -1,6 +1,7 @@
-#const REPO = process.env.GITHUB_REPOSITORY ?? 'openqareer/app';
-!/usr/bin/env node
+#!/usr/bin/env node
 "use strict";
+
+const REPO = process.env.GITHUB_REPOSITORY ?? "openqareer/app";
 
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
