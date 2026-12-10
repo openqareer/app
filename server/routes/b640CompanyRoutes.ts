@@ -12,8 +12,15 @@ import { trim } from '../vacancies/matchedVacancyPage';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { addStoredVacancyLevels } from '../vacancies/storedVacancyLevels';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
-import { citiesOf, filterByPlace, findCompanyRow, withRelocation } from './b640CompanyModel';
+import {
+  citiesOf,
+  filterByPlace,
+  findCompanyRow,
+  siteHost,
+  withRelocation,
+} from './b640CompanyModel';
 import { companyMissing, registerB640CompanyPeopleRoute } from './b640CompanyPeople';
+import { directoryCompany, withDirectoryIndustry } from './companyDirectoryFacts';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import { companyContext, filterCounts, pageQuerySchema } from './candidateCompanyRoutes';
@@ -64,7 +71,10 @@ async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: Fas
     filterCandidateCompanyRows(placed, query.filter, query.search),
     query.sort,
   );
-  const items = sorted.slice(query.offset, query.offset + query.limit);
+  const items = withDirectoryIndustry(
+    deps,
+    sorted.slice(query.offset, query.offset + query.limit),
+  );
   const data: B640CompanyPage = {
     items,
     total: sorted.length,
@@ -141,7 +151,8 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
   startShownPageFit(backgroundDeps, candidate.id, roleVacancies, 0, fitLimit, request);
   const shownIds = [...roleVacancies, ...otherVacancies].map((item) => item.cluster.id);
   const data: B640CompanyCard<MatchedVacancyItem> = {
-    company: withRelocation([row], findCompany)[0]!,
+    company: withDirectoryIndustry(deps, withRelocation([row], findCompany))[0]!,
+    site: siteHost(directoryCompany(deps, row.name)?.websiteUrl),
     roleVacancies,
     roleTotal: byRoles.length,
     roleNextOffset:

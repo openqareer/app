@@ -45,13 +45,16 @@ test.describe('B663: «Дневник» — адаптация', () => {
   test('d01 → шаг → отметка задачи; первая встреча; карта людей', async ({ page }) => {
     const calls = await openNode(page, '/app/diary/adaptation', 'd01');
     const plan = page.locator('[data-b640-node="d01"]');
+    const narrow = (page.viewportSize()?.width ?? 0) < 768;
     await expect(plan.locator('#pl-title')).toHaveText(
-      'День 34 из 90: цель — первый заметный результат',
+      narrow
+        ? 'День 34 из 90. Цель: первый заметный результат'
+        : 'День 34 из 90. Цель: первый заметный результат',
     );
     await expect(plan.getByText('13 человек · 2 без встречи')).toBeVisible();
     // Отступы макетов d01, d01a, d01c (B645): плотные на 390 там, где `data-mtight`.
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(plan).toHaveCSS('padding-top', phone ? '12px' : '16px');
+    await expect(plan).toHaveCSS('padding-top', phone ? '16px' : '32px');
     await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '20px');
     await expectGates(page);
     await plan.getByRole('button', { name: 'Готово: Своя тестовая среда для команды' }).click();
@@ -69,14 +72,14 @@ test.describe('B663: «Дневник» — адаптация', () => {
     const meeting = page.locator('[data-b640-node="d01c"]');
     await expect(meeting.locator('.fact')).toHaveCount(6);
     await expect(meeting).toHaveCSS('padding-top', phone ? '12px' : '8px');
-    // Главная кнопка — под датой, как в макете d01c: на 390 прижата к правому полю
-    // полосы, на 1440 левый край — край заголовка. Ширина зависит от шрифта, числом не сверяем.
+    // Главная кнопка d01c: на 390 — капсула во всю ширину над таб-баром (макет B821),
+    // на 1440 — под датой, левый край — край заголовка. Ширина зависит от шрифта, числом не сверяем.
     const kpi = await meeting.getByRole('link', { name: 'Сделать цели и KPI' }).boundingBox();
     const title = await meeting.locator('#mt-title').boundingBox();
     const prep = await meeting.locator('.dn-fs').first().boundingBox();
     if (phone) {
-      expect(Math.round((kpi?.x ?? 0) + (kpi?.width ?? 0))).toBe(374);
-      expect(kpi?.width ?? 0).toBeLessThan(358);
+      expect(Math.round(kpi?.x ?? 0)).toBe(12);
+      expect(Math.round(kpi?.width ?? 0)).toBe(366);
     } else {
       expect(Math.round(kpi?.x ?? 0)).toBe(Math.round(title?.x ?? -1));
       expect(kpi?.y ?? 0).toBeGreaterThan(title?.y ?? Infinity);
@@ -98,13 +101,69 @@ test.describe('B663: «Дневник» — адаптация', () => {
       .toEqual(['/workplaces/w1/people/p4/meeting']);
   });
 
+  test('поля встречи по прямому адресу: боковые отступы 16 на 390, 12 шире', async ({ page }) => {
+    await openNode(page, '/app/diary/adaptation/manager-meeting', 'd01c');
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    await page.getByRole('button', { name: 'Изменить итоги' }).click();
+    const field = page
+      .locator(
+        '[data-b640-node="d01c"] textarea, [data-b640-node="d01c"] input:not([type="checkbox"])',
+      )
+      .first();
+    await expect(field).toHaveCSS('padding-left', phone ? '16px' : '12px');
+    await expect(field).toHaveCSS('padding-right', phone ? '16px' : '12px');
+  });
+
+  test('1440: ритм групп шага «Первые две недели» как в макете g27b', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'ритм 1440');
+    await openNode(page, '/app/diary/adaptation/first-weeks', 'd01b');
+    const node = page.locator('[data-b640-node="d01b"]');
+    const title = await node.locator('.lead-title').boundingBox();
+    const heading = await node.locator('.dn-fs h3').first().boundingBox();
+    // Заголовок на шрифтах CI может занять две строки: считаем от его низа, 48 до «Первые 2 недели».
+    expect(Math.round((title?.height ?? 0) % 26)).toBe(0);
+    expect(Math.round((heading?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0)))).toBe(48);
+    const row = await node.locator('.dn-fs .check').first().boundingBox();
+    expect(Math.round((row?.y ?? 0) - (heading?.y ?? 0))).toBe(28);
+    await expect(node.locator('.dn-fs .check .when').first()).toHaveCSS('display', 'block');
+  });
+
+  test('«Открыть релокацию»: тихая кнопка на x макета (на 390 и 1440 левее текста на 12)', async ({
+    page,
+  }) => {
+    await openNode(page, '/app/diary/adaptation/settling', 'd01f');
+    const node = page.locator('[data-b640-node="d01f"]');
+    const link = await node.getByRole('link', { name: 'Открыть релокацию' }).boundingBox();
+    const title = await node.locator('.lead-title').boundingBox();
+    expect(Math.round((title?.x ?? 0) - (link?.x ?? 0))).toBe(12);
+  });
+
+  test('1440: письмо 30-го дня справа, «Руководитель» внутри карточки встречи', async ({
+    page,
+  }) => {
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    test.skip(phone, 'раскладка колонок только на широком экране');
+    await openNode(page, '/app/diary/adaptation/day-30', 'd01e');
+    const cols = page.locator('[data-b640-node="d01e"] > .col');
+    const left = await cols.nth(0).boundingBox();
+    const right = await cols.nth(1).boundingBox();
+    expect(Math.round(right?.x ?? 0)).toBeGreaterThanOrEqual(
+      Math.round((left?.x ?? 0) + (left?.width ?? 0)),
+    );
+    expect(Math.round(right?.y ?? -1)).toBe(Math.round(left?.y ?? -2));
+    await page.goto('/app/diary/adaptation/manager-meeting', { waitUntil: 'domcontentloaded' });
+    const meeting = page.locator('[data-b640-node="d01c"]');
+    await expect(meeting.locator('.lead').getByRole('link', { name: 'Карта людей' })).toBeVisible();
+  });
+
   test('d01g–d01i: форма старта, компания из откликов подставляет должность и обязанности', async ({
     page,
   }) => {
     const { created, plans } = await openStart(page);
     const screen = page.locator('[data-b640-node="d01"]');
+    const narrow = (page.viewportSize()?.width ?? 0) < 768;
     await expect(screen.locator('h2.lead-title')).toHaveText(
-      'Чтобы собрать план, укажите, куда вы выходите',
+      narrow ? 'Куда вы выходите?' : 'Чтобы собрать план, укажите, куда вы выходите',
     );
     await expectGates(page);
     const company = page.getByRole('combobox', { name: 'Компания' });
@@ -136,7 +195,10 @@ test.describe('B663: «Дневник» — адаптация', () => {
   }) => {
     const calls = await openNode(page, '/app/diary/adaptation/day-30', 'd01e');
     const check = page.locator('[data-b640-node="d01e"]');
-    await expect(check.locator('#d30-title')).toHaveText('Проверка на 30‑й день: один сигнал');
+    const narrow = (page.viewportSize()?.width ?? 0) < 768;
+    await expect(check.locator('#d30-title')).toHaveText(
+      narrow ? 'Проверка на 30‑й день' : 'Проверка на 30‑й день: один сигнал',
+    );
     await expect(check.locator('.fact')).toHaveCount(3);
     await expectGates(page);
     await check.getByRole('button', { name: 'Попросить встречу' }).click();

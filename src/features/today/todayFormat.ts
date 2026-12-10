@@ -11,6 +11,7 @@ import type {
   TodayQueueItem,
 } from './todayApi';
 import { pluralRu } from '../../../shared/pluralRu';
+import { namedEmployer } from '../../../shared/employerName';
 import { companyReminderStep } from '../applications/responseCardFace';
 import type { ReasonedCareerAction } from '../next-action/careerActionPolicy';
 
@@ -233,11 +234,6 @@ export function isPersonName(value: string | null | undefined): boolean {
   return false;
 }
 
-/**
- * D10: Сборка заголовка карточки очереди.
- * Правило: «<Компания> — <Должность>»; нет компании → «Компания не указана — <Должность>»;
- * имя человека в заголовок не попадает никогда.
- */
 /** Строка очереди по макету: действие — объект, а не «компания — вакансия». */
 export function queueActionTitle(item: {
   readonly kind:
@@ -251,6 +247,7 @@ export function queueActionTitle(item: {
   const company = item.company?.trim();
   const named = company && !isPersonName(company) ? company : null;
   if (item.kind === 'follow_up') return followUpTitle(item, named);
+  // Компания не названа: дело называется по должности, без замены вместо имени.
   if (item.kind === 'interview') return 'Подготовиться к интервью';
   if (item.kind === 'linkedin_post')
     return /^(о|об|про)\s/u.test(item.title)
@@ -258,29 +255,43 @@ export function queueActionTitle(item: {
       : `Одобрить пост «${item.title}»`;
   // Письмо в очереди уже одобрено (B717): следующий шаг — отправить отклик.
   if (item.kind === 'candidate_turn' && item.material === 'cover_letter')
-    return named ? `Отправить отклик в «${named}»` : 'Отправить отклик';
+    return named ? `Отправить отклик в «${named}»` : byRole('Отправить отклик на', item.title);
   if (item.material === 'letter_draft') return item.title;
   if (item.kind === 'candidate_turn') return `Ваш ход: ${item.title}`;
   if (item.kind === 'shortlist') return `Из подборки: ${item.title}`;
   return `Новая вакансия: ${item.title}`;
 }
 
+/** «Отклик на «Должность»»; без должности — только начало фразы. */
+function byRole(lead: string, title: string): string {
+  const role = title.trim();
+  return role ? `${lead} «${role}»` : lead.replace(/ (на|по)$/u, '');
+}
+
 function followUpTitle(
-  item: { readonly contactName?: string; readonly afterInterview?: boolean },
+  item: {
+    readonly title: string;
+    readonly contactName?: string;
+    readonly afterInterview?: boolean;
+  },
   company: string | null,
 ): string {
   const contact = item.contactName?.trim();
   if (contact) {
     return `Напомнить ${dativeNameRu(contact)} ${item.afterInterview ? 'про итог интервью' : 'про ответ'}`;
   }
-  return companyReminderStep(company);
+  return company ? companyReminderStep(company) : byRole('Напомнить про ответ по', item.title);
 }
 
 /** Заголовок строки 390 по макету: напоминание называет только человека, компания — в подписи, без повтора. */
 export function queueMobileTitle(item: Parameters<typeof queueActionTitle>[0]): string {
   if (item.kind !== 'follow_up') return queueActionTitle(item);
   const contact = item.contactName?.trim();
-  return contact ? `Напомнить ${dativeNameRu(contact)}` : 'Напомнить про ответ';
+  if (contact) return `Напомнить ${dativeNameRu(contact)}`;
+  const company = item.company?.trim();
+  return company && !isPersonName(company)
+    ? 'Напомнить про ответ'
+    : byRole('Напомнить про ответ по', item.title);
 }
 
 export function queueDiscussionContext(item: TodayQueueItem): string {
@@ -298,23 +309,22 @@ export function queueDiscussionContext(item: TodayQueueItem): string {
 
 export { dativeNameRu };
 
-/** Компания строки очереди; имя рекрутера в роли компании не показываем. */
-export function queueCompanyLabel(company: string | null | undefined): string {
-  const clean = company?.trim();
-  return clean && !isPersonName(clean) ? clean : 'Компания не указана';
+/** Компания для строки очереди: замена и имя человека компанией не считаются. */
+function queueNamedCompany(company: string | null | undefined): string | null {
+  const name = namedEmployer(company);
+  return name && !isPersonName(name) ? name : null;
 }
 
+/** D10: доступное имя строки очереди, без компании строка названа по должности. */
 export function formatQueueTitle(company: string | null | undefined, title: string): string {
-  const cleanCompany = company?.trim();
-  if (!cleanCompany || isPersonName(cleanCompany)) {
-    return `Компания не указана — ${title}`;
-  }
-  return `${cleanCompany} — ${title}`;
+  const name = queueNamedCompany(company);
+  return name ? `${name} — ${title}` : title;
 }
 
 export function companyInitials(company: string | null | undefined): string {
-  if (!company || isPersonName(company)) return '—';
-  const letters = company
+  const name = queueNamedCompany(company);
+  if (!name) return '—';
+  const letters = name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -410,18 +420,19 @@ function queueDetail(item: TodayQueueItem): string | undefined {
 /** Подпись строки 1440 по макету: компания в заголовке письма не повторяется. */
 export function queueDesktopSubtitle(item: TodayQueueItem): string {
   if (item.material === 'cover_letter') return queueDetail(item) ?? 'Письмо одобрено';
-  return [queueCompanyLabel(item.company), queueDetail(item)].filter(Boolean).join(' · ');
+  return [queueNamedCompany(item.company), queueDetail(item)].filter(Boolean).join(' · ');
 }
 
 /** Подпись строки 390 по макету: короче, срок интервью и «срок вышел» прямо в строке. */
 export function queueMobileSubtitle(item: TodayQueueItem, overdue: boolean): string {
-  const company = queueCompanyLabel(item.company);
+  const company = queueNamedCompany(item.company);
+  const withCompany = (text: string | undefined) => [company, text].filter(Boolean).join(' · ');
   if (item.material === 'cover_letter') return 'Письмо одобрено, ждёт отправки';
   if (item.material === 'letter_draft') return queueDesktopSubtitle(item);
   if (item.kind === 'linkedin_post') return 'LinkedIn · ждёт вашего одобрения';
-  if (item.kind === 'candidate_turn') return `${company} · ждёт вашего ответа`;
-  if (item.kind === 'interview') return `${company} · ${queueDateLabel(item.dueAt, item.kind)}`;
-  const line = [company, queueDetail(item)].filter(Boolean).join(' · ');
+  if (item.kind === 'candidate_turn') return withCompany('ждёт вашего ответа');
+  if (item.kind === 'interview') return withCompany(queueDateLabel(item.dueAt, item.kind));
+  const line = withCompany(queueDetail(item));
   return item.kind === 'follow_up' && overdue ? `${line}. Срок вышел` : line;
 }
 

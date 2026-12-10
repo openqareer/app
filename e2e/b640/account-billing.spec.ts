@@ -60,21 +60,31 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     await openAccount(page, '/app/account/data');
     const screen = page.locator('[data-b640-node="n05"]');
     await expect(screen.locator('.set-h').first()).toHaveText('На что вы дали согласие');
-    await expect(screen.locator('.set-h').last()).toHaveText('Удаление аккаунта');
-    await expect(screen.getByRole('switch')).toHaveCount(4);
+    await expect(screen.locator('.set-h').last()).toHaveText('Ваши данные');
+    await expect(screen.getByRole('switch')).toHaveCount(6);
     await expect(screen.locator('.set-group').first().locator('.set-t')).toHaveText([
       '«Вы в поиске»',
       'Цифровой след',
       'Подключённый профиль',
       'Отклики',
+      'Связи для рекомендаций',
+      'Посредник для других кандидатов',
     ]);
-    await expect(screen.getByRole('button', { name: 'Удалить аккаунт' })).toHaveText('Удалить');
+    await expect(screen.getByRole('button', { name: 'Удалить аккаунт' })).toBeVisible();
     await expect(screen).not.toContainText(/пока недоступно/iu);
     await expectGates(page);
     const download = page.waitForEvent('download');
     await screen.getByRole('button', { name: 'Скачать мои данные' }).click();
     expect((await download).suggestedFilename()).toBe('openqareer-candidate-export.json');
-    await expect(screen.locator('.res-row')).toHaveText('Файл сохранён');
+    // g39z: на телефоне итог выгрузки — в подписи строки и на кнопке.
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expect(screen.getByRole('status')).toHaveText(
+        'Файл сохранён: openqareer-candidate-export.json',
+      );
+      await expect(screen.getByRole('button', { name: 'Скачать ещё раз' })).toBeVisible();
+    } else {
+      await expect(screen.locator('.res-row')).toHaveText('Файл сохранён');
+    }
   });
 
   test('n05b: удаление с отсрочкой после окна и вход закрыт', async ({ page }) => {
@@ -82,7 +92,10 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     const screen = page.locator('[data-b640-node="n05"]');
     await screen.getByRole('button', { name: 'Удалить аккаунт' }).click();
     const dialog = page.getByRole('dialog', { name: 'Удалить аккаунт?' });
-    await expect(dialog.locator('.c5-list li')).toHaveCount(4);
+    // g37b: на телефоне при выключенных автооткликах строки об их остановке нет.
+    await expect(dialog.locator('.c5-list li')).toHaveCount(
+      page.viewportSize()!.width < 768 ? 3 : 4,
+    );
     await expectGates(page);
     await dialog.getByRole('button', { name: 'Оставить' }).click();
     await expect(dialog).toHaveCount(0);
@@ -150,11 +163,11 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     const row = screen.locator('.set-row').first();
     await expect(row.locator('.set-t')).toHaveText('«Вы в поиске»');
     await expect(row.locator('.set-res.is-err')).toContainText('Не загрузилось');
-    await expect(screen.getByRole('switch')).toHaveCount(3);
+    await expect(screen.getByRole('switch')).toHaveCount(5);
     fail = false;
     await row.getByRole('button', { name: 'Повторить' }).click();
     await expect(screen.getByRole('switch', { name: '«Вы в поиске»' })).toBeChecked();
-    await expect(screen.getByRole('switch')).toHaveCount(4);
+    await expect(screen.getByRole('switch')).toHaveCount(6);
   });
 
   test('n05: текст согласия показан до выдачи', async ({ page }) => {
@@ -288,6 +301,25 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     expect(calls.planRequests).toBe(1);
   });
 
+  test('t01: «Входит в любой тариф» и «Живой консультант» из данных, заявка уходит', async ({
+    page,
+  }, testInfo) => {
+    const calls = await openAccount(page, '/app/tariffs', 'basic');
+    const screen = page.locator('[data-b640-node="t01"]');
+    const phone = testInfo.project.name === 'mobile-390';
+    await expect(screen.getByRole('heading', { name: 'Входит в любой тариф' })).toBeVisible();
+    await expect(screen.getByText('Конструктор резюме')).toBeVisible();
+    // Текущий — Standard, следующий — Pro: главная кнопка именно у него.
+    const next = phone ? '.act-dock a.btn.is-primary' : 'article.tier.next a.btn.is-primary';
+    await expect(screen.locator(next)).toHaveText('Перейти на Pro');
+    await expect(screen.getByRole('heading', { name: 'Живой консультант' })).toBeVisible();
+    await expect(screen.getByText(/5\s000\s₽/u).first()).toBeVisible();
+    await expectGates(page);
+    await screen.getByRole('button', { name: 'Оставить заявку' }).click();
+    await expect(screen.locator('.req-done')).toHaveText('Заявка отправлена');
+    expect(calls.planRequests).toBe(1);
+  });
+
   test('t03 на Free: платежей нет и путь к тарифам', async ({ page }) => {
     await openAccount(page, '/app/account/billing', 'free');
     const screen = page.locator('[data-b640-node="t03"]');
@@ -303,14 +335,25 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
   }, testInfo) => {
     const calls = await openAccount(page, '/app/tariffs', 'free');
     const screen = page.locator('[data-b640-node="t01"]');
-    await expect(screen.locator('article.tier')).toHaveCount(4);
-    await expect(screen.locator('article.tier.now h3')).toContainText('Free');
+    const phone = testInfo.project.name === 'mobile-390';
+    // На 390 вместо карточек тарифов — таблица сравнения и закреплённая кнопка (g40).
+    if (phone) {
+      await expect(screen.locator('.tfm-cmp thead th b')).toHaveText([
+        'Free',
+        'Standard',
+        'Pro',
+        'Max',
+      ]);
+      await expect(screen.locator('.tfm-cmp thead th.cur em')).toHaveText('ваш');
+    } else {
+      await expect(screen.locator('article.tier')).toHaveCount(4);
+      await expect(screen.locator('article.tier.now h3')).toContainText('Free');
+    }
     await expect(screen).not.toContainText(/Executive|на сутки/iu);
     await expectGates(page);
-    if (testInfo.project.name === 'mobile-390') {
-      await expect(screen.locator('article.tier:visible')).toHaveCount(1);
-    }
-    await screen.locator('article.tier.next a.btn.is-primary').click();
+    await screen
+      .locator(phone ? '.act-dock a.btn.is-primary' : 'article.tier.next a.btn.is-primary')
+      .click();
     await expect(page).toHaveURL(/\/app\/account\/billing\?pay=basic$/u);
     const pay = page.locator('[data-b640-view="checkout"]');
     await expect(pay.locator('.lead-title')).toHaveText('Перейти к оплате Standard');

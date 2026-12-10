@@ -13,17 +13,17 @@ export interface TariffTier {
   /** Одна строка под названием. */
   readonly line: string;
   readonly applications: string;
-  readonly coachTurns: string;
+  readonly coachDialogs: string;
   /** `null` — в тариф не входит. */
   readonly interviews: string | null;
   readonly posts: string | null;
 }
 
 export const TARIFF_TIERS: readonly TariffTier[] = [
-  { id: 'free', name: 'Free', line: 'Начало поиска без оплаты', applications: '2', coachTurns: '30', interviews: null, posts: null },
-  { id: 'basic', name: 'Standard', line: 'Больше писем под вакансии и пробные интервью', applications: '30', coachTurns: '300', interviews: '3', posts: null },
-  { id: 'pro', name: 'Pro', line: 'Работает по всем ролям и ведёт LinkedIn', applications: '150', coachTurns: '1\u00a0000', interviews: '15', posts: '90' },
-  { id: 'max', name: 'Max', line: 'Для активного поиска сразу в нескольких ролях', applications: 'без лимита', coachTurns: '3\u00a0000', interviews: 'без лимита', posts: '210' },
+  { id: 'free', name: 'Free', line: 'Начало поиска без оплаты', applications: '2', coachDialogs: '3', interviews: null, posts: null },
+  { id: 'basic', name: 'Standard', line: 'Больше писем под вакансии и пробные интервью', applications: '30', coachDialogs: '10', interviews: '3', posts: null },
+  { id: 'pro', name: 'Pro', line: 'Работает по всем ролям, больше откликов и тренировок', applications: '150', coachDialogs: '40', interviews: '15', posts: null },
+  { id: 'max', name: 'Max', line: 'Для активного поиска сразу в нескольких ролях', applications: 'без лимита', coachDialogs: 'без лимита', interviews: 'без лимита', posts: '210' },
 ];
 
 /** Что входит в каждый тариф, начиная с Free (в макете — галочки). */
@@ -97,12 +97,28 @@ export function renewalLine(summary: CandidateBillingSummary): string | null {
   return until ? `${tierOf(currentPlan).name} действует до ${until}` : null;
 }
 
+const DAY_MS = 86_400_000;
+
+/** «1–31 декабря» или «15 ноября – 14 декабря»: конец периода показываем включительно. */
+function periodLabel(start: string | null | undefined, end: string | null | undefined): string | null {
+  const from = day(start ?? null);
+  const until = end ? day(new Date(Date.parse(end) - DAY_MS).toISOString()) : null;
+  if (!from || !until) return null;
+  const [fromDay, fromMonth] = from.split(/\s/u);
+  return fromMonth === until.split(/\s/u)[1] ? `${fromDay}–${until}` : `${from} – ${until}`;
+}
+
 export function receiptLine(
-  receipt: Pick<CandidateBillingReceipt, 'planId' | 'amountKopecks' | 'paidAt'>,
+  receipt: Pick<CandidateBillingReceipt, 'planId' | 'amountKopecks' | 'paidAt' | 'periodStart' | 'periodEnd'>,
 ): { title: string; value: string } {
   const paid = day(receipt.paidAt);
   const amount = rubles(receipt.amountKopecks);
-  return { title: tierOf(receipt.planId).name, value: paid ? `${paid} · ${amount}` : amount };
+  const period = periodLabel(receipt.periodStart, receipt.periodEnd);
+  const name = tierOf(receipt.planId).name;
+  return {
+    title: period ? `${name} · ${period}` : name,
+    value: paid ? `${paid} · ${amount}` : amount,
+  };
 }
 
 /** Строки «Перейти к оплате» (макет T3b): тариф, сумма, период. */

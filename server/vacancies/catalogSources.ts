@@ -7,7 +7,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { syncSection } from '../observability/syncSections';
 import { nextTurn, readRowsChunked } from '../data/chunkedRows';
-import { readInWindows, type WindowedReadOptions } from '../data/windowedRead';
+import type { WindowedReadOptions } from '../data/windowedRead';
+import { readPoolCounts, type PoolCounts } from './poolCounts';
+import { mapYielding } from './mapYielding';
 
 export interface CatalogSourceCount {
   readonly sourceId: string;
@@ -22,44 +24,8 @@ CREATE TABLE IF NOT EXISTS catalog_sources (
 ) STRICT;
 `;
 
-export interface PoolCounts {
-  readonly active: number;
-  readonly remote: number;
-  readonly bySource: ReadonlyMap<string, number>;
-}
-
-/**
- * B776: живые записи пула по источникам — один проход окнами rowid вместо двух
- * сплошных просмотров (подсчёт лендинга 137 с на проде 23.11, GROUP BY — столько же).
- */
-export function readPoolCounts(
-  database: DatabaseSync,
-  options: WindowedReadOptions = {},
-): PoolCounts {
-  const bySource = new Map<string, number>();
-  let active = 0;
-  let remote = 0;
-  readInWindows<{ source_id: string; n: number; remote: number | null }>(
-    database,
-    {
-      table: 'vacancy_pool_index',
-      sql: `SELECT source_id, count(*) AS n, sum(is_remote = 1) AS remote
-              FROM vacancy_pool_index NOT INDEXED
-             WHERE rowid > ? AND rowid <= ? AND is_active = 1 AND expired = 0
-             GROUP BY source_id`,
-    },
-    (rows) => {
-      for (const row of rows) {
-        active += Number(row.n);
-        remote += Number(row.remote ?? 0);
-        if (row.source_id)
-          bySource.set(row.source_id, (bySource.get(row.source_id) ?? 0) + Number(row.n));
-      }
-    },
-    options,
-  );
-  return { active, remote, bySource };
-}
+export type { PoolCounts } from './poolCounts';
+export { readPoolCounts };
 
 export function catalogSourcesOf(counts: PoolCounts): CatalogSourceCount[] {
   return Array.from(counts.bySource, ([sourceId, count]) => ({ sourceId, count })).sort(
@@ -114,7 +80,10 @@ export async function readCatalogSources(database: DatabaseSync): Promise<Catalo
     ),
   );
   await nextTurn();
-  const sources = rows.map((row) => ({ sourceId: row.source_id, count: Number(row.vacancy_count) }));
+  const sources = await mapYielding(rows, (row) => ({
+    sourceId: row.source_id,
+    count: Number(row.vacancy_count),
+  }));
   return syncSection('catalog-sources:sort', () => sources.sort(compareCatalogSources));
 }
 

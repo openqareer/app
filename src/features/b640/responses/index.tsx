@@ -6,6 +6,10 @@ import { buildNodePath } from '../routes';
 import { loadResponses, ResponsesScreen } from './ResponsesScreen';
 import { ReviewScreen } from './ReviewScreen';
 import './responses.css';
+import './responses-390.css';
+import './chat.css';
+import './responses-390-list.css';
+import './responses-desk.css';
 import { useB640Title } from '../kit/useB640Title';
 
 /** B792: список откликов — рядом с вопросом о сессии. */

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { MatchedPool } from '../../../vacancies/useMatchedPool';
-import { getSortedMatchedPage, type ServerMoney } from '../b640Api';
+import { getSortedMatchedPage, type ServerMoney, type ServerPlaces } from '../b640Api';
 import { DEFAULT_LIST_SORT, type SortState } from './sortModel';
 
 export type ServerListStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -21,6 +21,8 @@ export interface ServerSortedList {
   readonly hasMore: boolean;
   readonly loadMore: () => void;
   readonly retry: () => void;
+  /** B839: сменилось условие профиля — прежние порции больше не годятся. */
+  readonly restart: () => void;
 }
 
 /** Порция по умолчанию, прочитанная вместе с пулом; `null` — пул ещё читается. */
@@ -57,6 +59,7 @@ interface ReadArgs {
   readonly roles: readonly string[];
   readonly days: number | null;
   readonly money: ServerMoney | null;
+  readonly places: ServerPlaces | null;
   readonly offset: number;
   readonly base: State;
   readonly seq: MutableRefObject<number>;
@@ -79,6 +82,7 @@ function readPortion({
   roles,
   days,
   money,
+  places,
   offset,
   base,
   seq,
@@ -87,7 +91,10 @@ function readPortion({
   const id = ++seq.current;
   const controller = new AbortController();
   setState({ ...base, key, status: 'loading', pending: offset });
-  getSortedMatchedPage(sort, roles, offset, controller.signal, days, money)
+  const read = places
+    ? getSortedMatchedPage(sort, roles, offset, controller.signal, days, money, true, places)
+    : getSortedMatchedPage(sort, roles, offset, controller.signal, days, money, true);
+  read
     .then((page) => {
       if (seq.current !== id) return;
       // Порядок мог сдвинуться между порциями: строка не показывается дважды.
@@ -122,7 +129,16 @@ interface FirstRead {
 }
 
 /** Первая порция: готовая из пула или запросом. */
-function useFirstRead({ active, held, plain, key, first, seq, setState, fetchFrom }: FirstRead): void {
+function useFirstRead({
+  active,
+  held,
+  plain,
+  key,
+  first,
+  seq,
+  setState,
+  fetchFrom,
+}: FirstRead): void {
   const taken = useRef<FirstPortion | undefined>(undefined);
   useEffect(() => {
     if (!active || held) {
@@ -165,22 +181,30 @@ export function useServerSortedList(
   money: ServerMoney | null = null,
   /** Первая порция пула; `undefined` — пул её не даёт, список читает сам. */
   first?: FirstPortion,
+  /** «Где» (B850): города и «Удалённо» тоже на сервере; `null` — без мест. */
+  places: ServerPlaces | null = null,
 ): ServerSortedList {
   const [reload, setReload] = useState(0);
   const moneyKey = money ? `${money.from}${money.currency}` : '';
-  const key = `${sort.key}:${sort.dir}:${roles.join('\n')}:${days ?? ''}:${moneyKey}:${reload}`;
+  const placesKey = places ? `${places.places.join('|')}${places.remote ? '+r' : ''}` : '';
+  const key = `${sort.key}:${sort.dir}:${roles.join('\n')}:${days ?? ''}:${moneyKey}:${placesKey}:${reload}`;
   const [state, setState] = useState<State | null>(null);
   const seq = useRef(0);
 
   const fetchFrom = useCallback(
     (offset: number, base: State) =>
-      readPortion({ key, sort, roles, days, money, offset, base, seq, setState }),
+      readPortion({ key, sort, roles, days, money, places, offset, base, seq, setState }),
     // sort, roles, days и money закрыты над key.
     [key],
   );
 
   // Порцию берут один раз: после другого столбца, «Даты» или суммы порядок читается заново.
-  const plain = sort === DEFAULT_LIST_SORT && days === null && money === null && reload === 0;
+  const plain =
+    sort === DEFAULT_LIST_SORT &&
+    days === null &&
+    money === null &&
+    places === null &&
+    reload === 0;
   const held = first !== undefined && !sameRoles(first?.roles, roles);
   useFirstRead({ active, held, plain, key, first, seq, setState, fetchFrom });
 
@@ -198,6 +222,7 @@ export function useServerSortedList(
     retry: () => {
       if (fresh && fresh.status === 'failed') fetchFrom(fresh.pending, fresh);
     },
+    restart: () => setReload((value) => value + 1),
   };
 }
 

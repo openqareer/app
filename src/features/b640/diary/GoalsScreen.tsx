@@ -14,10 +14,11 @@ import { listGoalCards } from './diaryApi';
 import { getGoalExamples, getRoleTitleRu, type GoalExample } from './goalHintsApi';
 import { useRoleTitle } from './roleTitle';
 import { GoalItem } from './GoalItem';
+import { GoalsHeadActions } from './GoalsHeadActions';
 import { GoalsMeeting } from './GoalsMeeting';
 import { HORIZONS, archiveNote, goalsLead, quarterLabel } from './goalsModel';
 import { today } from './model';
-import { RetryButton } from './parts';
+import { LoadState, RetryButton } from './parts';
 import './diary.css';
 import './goalsList.css';
 
@@ -173,7 +174,10 @@ function GoalExamples({
         rows.map((example) => (
           <p className="gc-ex" key={example.title}>
             <strong>{example.title}</strong>
-            <span className="row-sub"> · {example.measure}</span>
+            <span className="row-sub">
+              <span className="gc-sep"> · </span>
+              {example.measure}
+            </span>
           </p>
         ))
       )}
@@ -224,6 +228,12 @@ function HorizonSeg({ value, onChange }: HorizonSegProps) {
   );
 }
 
+/** Подпись главной кнопки: «Разобрать найм» по короткому названию, без него «Разобрать». */
+function focusLabel(card: CareerDiaryGoalCard): string {
+  const name = card.details.shortTitle;
+  return name ? `Разобрать ${name}` : 'Разобрать';
+}
+
 function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
   const now = today();
   const [horizon, setHorizon] = useState<CareerDiaryHorizon>('quarter');
@@ -250,7 +260,7 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
           {lead.focus ? (
             <Link className="btn is-primary" to={buildNodePath('d02a', { goalId: lead.focus.id })}>
               <Icon name="target" />
-              Разобрать
+              {focusLabel(lead.focus)}
             </Link>
           ) : null}
           <span className="gl-add-d only-desk">
@@ -284,22 +294,19 @@ export function GoalsScreen({ node }: { readonly node: B640Node }) {
     loaded.state === 'ready' && loaded.data.items.length === 0 && loaded.data.archived.length === 0;
   return (
     <div
-      className={empty ? 'page' : 'page two gl-page'}
+      className={empty ? 'page dn-nogoals' : 'page two gl-page'}
       data-b640-node={node.code}
       data-b640-section={node.section}
     >
       <div className="col">
-        {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем цели" /> : null}
+        {loaded.state === 'loading' ? <LoadState text="Загружаем цели" /> : null}
         {loaded.state === 'error' ? (
-          <StatusLine
-            state="err"
-            text="Цели не загрузились"
-            action={<RetryButton onClick={retry} />}
-          />
+          <LoadState text="Цели не загрузились" retry={<RetryButton onClick={retry} />} />
         ) : null}
         {empty ? <NoGoals /> : null}
         {loaded.state === 'ready' && !empty ? (
           <>
+            <GoalsHeadActions />
             <GoalsLead data={loaded.data} />
             <Archive cards={loaded.data.archived} />
           </>

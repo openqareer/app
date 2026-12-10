@@ -7,9 +7,10 @@ import { Button, Icon, InfoTip, Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { ConnectionRows } from './ConnectionRows';
-import { connectionGroups, connectionsHeading } from './connectionsModel';
+import { connectionGroups, connectionsHeading, connectionsSummary } from './connectionsModel';
 import { CONNECTIONS_STEP, useConnections } from './useConnections';
 import './profile.css';
+import './wide/links-wide.css';
 
 const CIRCLES_TIP =
   'Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.';
@@ -19,6 +20,20 @@ interface ToolsProps {
   readonly onQuery: (value: string) => void;
   readonly pool: boolean;
   readonly onPool: (value: boolean) => void;
+}
+
+/** Отметка «Только компании из подборки» — чип под поиском (g08c, на 390 и 1440). */
+function PoolFilter({ pool, onPool }: Pick<ToolsProps, 'pool' | 'onPool'>) {
+  return (
+    <button
+      className="chip ln-chip-pool"
+      type="button"
+      aria-pressed={pool}
+      onClick={() => onPool(!pool)}
+    >
+      Только компании из подборки
+    </button>
+  );
 }
 
 function Tools({ query, onQuery, pool, onPool }: ToolsProps) {
@@ -38,23 +53,7 @@ function Tools({ query, onQuery, pool, onPool }: ToolsProps) {
           onChange={(event) => onQuery(event.target.value)}
         />
       </div>
-      <div className="check ln-only">
-        <input
-          id="ln-pool"
-          type="checkbox"
-          checked={pool}
-          onChange={(event) => onPool(event.target.checked)}
-        />
-        <label htmlFor="ln-pool">Только компании из подборки</label>
-      </div>
-      <button
-        className="chip ln-chip-pool"
-        type="button"
-        aria-pressed={pool}
-        onClick={() => onPool(!pool)}
-      >
-        Из подборки
-      </button>
+      <PoolFilter pool={pool} onPool={onPool} />
     </div>
   );
 }
@@ -107,27 +106,35 @@ function Found({ list, feed }: FoundProps) {
   );
 }
 
-function Head({ id, list }: { readonly id: string; readonly list: B640ConnectionList | null }) {
-  const heading = list
-    ? connectionsHeading(list.connections, list.selectionCompanies)
-    : { full: 'Связи', short: 'Связи' };
-  const imported = list?.linkedinImport.state === 'imported';
+interface HeadProps {
+  readonly id: string;
+  readonly list: B640ConnectionList | null;
+}
+
+/** «Мои связи», подсказка про круги и счёт связей (g08c: на 390 строкой ниже, на 1440 справа). */
+function MobileHead({ id, list }: HeadProps) {
+  return (
+    <div className="lead-head ln-head-m">
+      <h2 className="lead-title" id={id}>
+        Мои связи
+      </h2>
+      <InfoTip label="Круги" text={CIRCLES_TIP} />
+      {list ? (
+        <p className="ln-sum num">
+          {connectionsSummary(list.connections, list.selectionCompanies)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Head({ id, list }: HeadProps) {
+  // Без связей считать нечего: «Связи ещё не подключены».
+  if (list?.connections !== 0) return <MobileHead id={id} list={list} />;
   return (
     <div className="lead-head">
       <h2 className="lead-title is-long" id={id}>
-        {heading.full === heading.short ? (
-          heading.full
-        ) : (
-          <>
-            <span className="ln-h-d">{heading.full}</span>
-            <span className="ln-h-m">{heading.short}</span>
-          </>
-        )}
-        {imported ? (
-          <span className="ln-tip-m">
-            <InfoTip label="Круги" text={CIRCLES_TIP} />
-          </span>
-        ) : null}
+        {connectionsHeading(0, list.selectionCompanies)}
       </h2>
     </div>
   );

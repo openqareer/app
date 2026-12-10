@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ActionDock, Button, Icon, ResultLine, StatusLine } from '../../kit';
 import {
   MAX_AUDIENCE,
@@ -14,6 +14,7 @@ import {
   type VoiceSample,
 } from '../../../../../shared/linkedinStrategy';
 import { PlatformRetry } from '../PlatformRetry';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { useLoad } from '../../today/useLoad';
 import { getStrategy, saveStrategy } from './strategyApi';
 import { addTopic, removeAt, strategyProblem } from './strategyModel';
@@ -170,6 +171,35 @@ function VoiceSamples({
   );
 }
 
+function TopicChips({
+  topics,
+  onRemove,
+}: {
+  readonly topics: readonly string[];
+  readonly onRemove: (index: number) => void;
+}) {
+  return topics.map((topic, index) => (
+    <span className="chip is-x" key={topic}>
+      <span>{topic}</span>
+      <button
+        className="cx"
+        type="button"
+        aria-label={`Убрать тему: ${topic}`}
+        onClick={() => onRemove(index)}
+      >
+        <Icon name="close" />
+      </button>
+    </span>
+  ));
+}
+
+/** Чип исчезает по нажатию — фокус переходит в открывшееся поле. */
+function useFocusWhen(open: boolean, id: string): void {
+  useEffect(() => {
+    if (open) document.getElementById(id)?.focus();
+  }, [open, id]);
+}
+
 function Topics({
   strategy,
   onChange,
@@ -178,6 +208,9 @@ function Topics({
   readonly onChange: (next: LinkedinStrategy) => void;
 }) {
   const [draft, setDraft] = useState('');
+  // Макет g31l: поле своей темы открывает чип «Добавить тему».
+  const [typing, setTyping] = useState(false);
+  useFocusWhen(typing, 'st-nt');
   const full = strategy.topics.length >= MAX_STRATEGY_TOPICS;
   const add = () => {
     onChange({ ...strategy, topics: addTopic(strategy.topics, draft) });
@@ -188,21 +221,18 @@ function Topics({
       <h3 id="st-th">О чём писать</h3>
       <p className="s">От 3 до 5 тем</p>
       <div className="chips" aria-labelledby="st-th">
-        {strategy.topics.map((topic, index) => (
-          <span className="chip is-x" key={topic}>
-            <span>{topic}</span>
-            <button
-              className="cx"
-              type="button"
-              aria-label={`Убрать тему: ${topic}`}
-              onClick={() => onChange({ ...strategy, topics: removeAt(strategy.topics, index) })}
-            >
-              <Icon name="close" />
-            </button>
-          </span>
-        ))}
+        <TopicChips
+          topics={strategy.topics}
+          onRemove={(index) => onChange({ ...strategy, topics: removeAt(strategy.topics, index) })}
+        />
+        {full || typing ? null : (
+          <button className="chip" type="button" onClick={() => setTyping(true)}>
+            <Icon name="plus" />
+            Добавить тему
+          </button>
+        )}
       </div>
-      {full ? null : (
+      {full || !typing ? null : (
         <div className="rw-inline">
           <TextField
             id="st-nt"
@@ -269,21 +299,26 @@ function SaveDock({
   readonly onSave: () => void;
   readonly onDone: () => void;
 }) {
-  return (
-    <ActionDock
-      kind="commit"
-      primary={
-        <Button variant="primary" disabled={disabled} onClick={onSave}>
-          Сохранить стратегию
-        </Button>
-      }
-      secondary={
-        <Button variant="quiet" onClick={onDone}>
-          {saved ? 'К постам' : 'Отмена'}
-        </Button>
-      }
-    />
+  const narrow = useNarrowScreen();
+  const primary = (
+    <Button variant="primary" disabled={disabled} onClick={onSave}>
+      Сохранить стратегию
+    </Button>
   );
+  const secondary = (
+    <Button variant="quiet" onClick={onDone}>
+      {saved ? 'К постам' : 'Отмена'}
+    </Button>
+  );
+  // Телефон (g31l): главная закреплена над навигацией, «Отмена» — в конце карточки.
+  if (narrow)
+    return (
+      <div className="b6-acts">
+        <div className="li2-pin">{primary}</div>
+        {secondary}
+      </div>
+    );
+  return <ActionDock kind="commit" primary={primary} secondary={secondary} />;
 }
 
 function Editor({

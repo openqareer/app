@@ -22,6 +22,8 @@ import { buildResumeStudioProjection } from '../domain/resumeStudio';
 import { LEGACY_REWRITE_PREFIX, legacyRewriteItems } from './profileHistoryRewrites';
 import { experienceFactIds } from './careerCommandDispatcher';
 import { experienceEntryView } from './profileHistoryBullets';
+import { listCandidateActions } from './candidateActions';
+import { outsideRevertFor } from './outsideRevert';
 
 export const PROFILE_HISTORY_PAGE_SIZE = 20;
 const CANDIDATE_CONFIRMED = 'candidate-confirmed';
@@ -59,6 +61,10 @@ export interface ProfileHistoryItem {
   readonly details?: readonly string[];
   readonly createdAt: string;
   readonly revertedAt: string | null;
+  /** Только у статуса, дохода и фото: можно ли сейчас отменить из «Истории». */
+  readonly revertable?: boolean;
+  /** Только у них же: можно ли вернуть отменённую правку. */
+  readonly reappliable?: boolean;
 }
 
 /** Источник правки для отбора на p10: кандидат или консультант. */
@@ -74,12 +80,12 @@ export interface ProfileHistoryPage {
   readonly sources: Readonly<Record<'all' | ProfileHistorySource, number>>;
 }
 
-export function listProfileHistory(
-  store: CandidateStore,
-  candidateId: string,
-  page: number,
-  source?: ProfileHistorySource,
-): ProfileHistoryPage {
+/** Какие строки показать в «Истории»: всё, только правки профиля или только дела openqareer. */
+export const PROFILE_HISTORY_VIEWS = ['all', 'edits', 'actions'] as const;
+export type ProfileHistoryView = (typeof PROFILE_HISTORY_VIEWS)[number];
+
+/** Все правки профиля от свежих к старым и их счёт по источникам. */
+function allEdits(store: CandidateStore, candidateId: string, source?: ProfileHistorySource) {
   const allLegacy = [
     ...legacyRevisionItems(store, candidateId),
     ...legacyRewriteItems(store, candidateId, store.getSnapshot(candidateId)),
@@ -95,15 +101,8 @@ export function listProfileHistory(
       .filter((item): item is ProfileHistoryItem => item !== null);
   const visible = shown(source);
   const all = source ? shown().length : visible.length;
-  const window = (page + 1) * PROFILE_HISTORY_PAGE_SIZE;
-  const merged = [...visible, ...legacy]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(page * PROFILE_HISTORY_PAGE_SIZE, window);
   return {
-    entries: merged,
-    total: visible.length + legacy.length,
-    page,
-    pageSize: PROFILE_HISTORY_PAGE_SIZE,
+    entries: [...visible, ...legacy].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     sources: {
       all: all + allLegacy.length,
       candidate: source === 'candidate' ? visible.length : shown('candidate').length,
@@ -111,6 +110,66 @@ export function listProfileHistory(
         (source === 'consultant' ? visible.length : shown('consultant').length) + allLegacy.length,
     },
   };
+}
+
+function pageOf<T>(entries: readonly T[], page: number): readonly T[] {
+  return entries.slice(page * PROFILE_HISTORY_PAGE_SIZE, (page + 1) * PROFILE_HISTORY_PAGE_SIZE);
+}
+
+export function listProfileHistory(
+  store: CandidateStore,
+  candidateId: string,
+  page: number,
+  source?: ProfileHistorySource,
+): ProfileHistoryPage {
+  const { entries, sources } = allEdits(store, candidateId, source);
+  return {
+    entries: pageOf(entries, page).map((item) => withRevertable(store, candidateId, item)),
+    total: entries.length,
+    page,
+    pageSize: PROFILE_HISTORY_PAGE_SIZE,
+    sources,
+  };
+}
+
+/** «История» v2: правки вперемешку с делами openqareer, новые первыми. */
+export function listProfileTimeline(
+  store: CandidateStore,
+  candidateId: string,
+  page: number,
+  view: ProfileHistoryView,
+) {
+  const edits = allEdits(store, candidateId);
+  const actions = listCandidateActions(store, candidateId);
+  const entries = [
+    ...(view === 'actions' ? [] : edits.entries),
+    ...(view === 'edits' ? [] : actions),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return {
+    entries: pageOf(entries, page).map((item) =>
+      'section' in item ? withRevertable(store, candidateId, item) : item,
+    ),
+    total: entries.length,
+    page,
+    pageSize: PROFILE_HISTORY_PAGE_SIZE,
+    sources: edits.sources,
+    counts: { edits: edits.entries.length, actions: actions.length },
+  };
+}
+
+function withRevertable(
+  store: CandidateStore,
+  candidateId: string,
+  item: ProfileHistoryItem,
+): ProfileHistoryItem {
+  const outside = outsideRevertFor(store, item.section);
+  if (!outside) return item;
+  const entry = store.profileChangeLog.get(candidateId, item.id);
+  if (item.revertedAt) {
+    const back = entry !== null && (outside.canReapply?.(candidateId, entry) ?? false);
+    return { ...item, revertable: false, reappliable: back };
+  }
+  return { ...item, revertable: entry !== null && outside.canRevert(candidateId, entry) };
 }
 
 function describeEntry(entry: ProfileChangeEntry) {
@@ -260,6 +319,7 @@ export async function revertProfileChange(
     await revertCommand(entry.commandId);
     return;
   }
+  if (revertOutside(store, candidateId, entry)) return;
   store.transaction(() => {
     const revertedAt = new Date().toISOString();
     if (entry.kind === 'confirmation') {
@@ -269,6 +329,37 @@ export async function revertProfileChange(
     }
     store.profileChangeLog.markReverted(candidateId, entry.id, revertedAt);
   });
+}
+
+/** Статус, доход и фото отменяет их раздел; `false` — правка самого профиля. */
+function revertOutside(
+  store: CandidateStore,
+  candidateId: string,
+  entry: ProfileChangeEntry,
+): boolean {
+  const outside = outsideRevertFor(store, entry.section);
+  if (!outside) return false;
+  // Без общей транзакции: значение пишет репозиторий раздела своим соединением.
+  if (!outside.canRevert(candidateId, entry)) throw new ProfileChangeConflictError();
+  outside.revert(candidateId, entry);
+  store.profileChangeLog.markReverted(candidateId, entry.id, new Date().toISOString());
+  return true;
+}
+
+/** Статус возвращает его раздел; `false` — правка самого профиля. */
+function reapplyOutside(
+  store: CandidateStore,
+  candidateId: string,
+  entry: ProfileChangeEntry,
+): boolean {
+  const outside = outsideRevertFor(store, entry.section);
+  if (!outside) return false;
+  if (!outside.reapply || !outside.canReapply?.(candidateId, entry)) {
+    throw new ProfileChangeConflictError();
+  }
+  outside.reapply(candidateId, entry);
+  store.profileChangeLog.markReapplied(candidateId, entry.id);
+  return true;
 }
 
 export class ProfileChangeNotRevertedError extends Error {
@@ -293,6 +384,7 @@ export function reapplyProfileChange(
   const entry = store.profileChangeLog.get(candidateId, changeId);
   if (!entry) throw new ProfileChangeNotFoundError();
   if (!entry.revertedAt) throw new ProfileChangeNotRevertedError();
+  if (reapplyOutside(store, candidateId, entry)) return;
   const plainValue =
     entry.kind === 'value' && !entry.commandId && !OUTSIDE_DRAFT_SECTIONS.has(entry.section);
   if (!plainValue) throw new ProfileChangeConflictError();

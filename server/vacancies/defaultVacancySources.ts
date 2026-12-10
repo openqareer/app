@@ -3,10 +3,14 @@ import { ATS_BOARD_MEASUREMENTS, ATS_BOARD_SOURCES } from './atsBoardSources';
 import { WORKDAY_BOARD_MEASUREMENTS, WORKDAY_BOARD_SOURCES } from './workdayBoardSources';
 import { MEASUREMENTS } from './vacancySourceMeasurementData';
 import { DEFAULT_TELEGRAM_RELOCATION_SOURCES } from './defaultTelegramRelocationSources';
-import { FREEHIRE_TELEGRAM_MEASUREMENTS, FREEHIRE_TELEGRAM_SOURCES } from './freehireTelegramSources';
+import {
+  FREEHIRE_TELEGRAM_MEASUREMENTS,
+  FREEHIRE_TELEGRAM_SOURCES,
+} from './freehireTelegramSources';
 import { DEFAULT_CORPORATE_SOURCES } from './defaultCorporateSources';
 import { FREEHIRE_FEED_MEASUREMENTS, FREEHIRE_FEED_SOURCES } from './freehire/freehireFeeds';
-
+import { OPENRADAR_PUBLIC_RSS_SOURCES } from './openradarPublicSources';
+import { VERIFIED_COMPANY_RSS_SOURCES } from './verifiedCompanyRssSources';
 
 /**
  * The three access classes the owner named for B164: what may be read from the
@@ -633,8 +637,7 @@ const PLATFORM_SOURCES: readonly RegisteredVacancySource[] = [
     market: 'Global / US / EU (Glassdoor GraphQL & Obscura Stealth)',
     addressStatus: 'official_access_required',
     enabled: false,
-    disabledReason:
-      'Не подключён: вакансии площадки покрывает Indeed (решение владельца 03.11).',
+    disabledReason: 'Не подключён: вакансии площадки покрывает Indeed (решение владельца 03.11).',
     targetUrl: 'https://www.glassdoor.com/graph',
     refreshIntervalMinutes: 60,
     itemsFoundTotal: 0,
@@ -709,8 +712,7 @@ const PLATFORM_SOURCES: readonly RegisteredVacancySource[] = [
     market: 'US, Canada (мобильный API ZipRecruiter)',
     addressStatus: 'official_access_required',
     enabled: false,
-    disabledReason:
-      'Не подключён: вакансии площадки покрывает Indeed (решение владельца 03.11).',
+    disabledReason: 'Не подключён: вакансии площадки покрывает Indeed (решение владельца 03.11).',
     targetUrl: 'https://api.ziprecruiter.com/jobs-app/jobs',
     refreshIntervalMinutes: 60,
     itemsFoundTotal: 0,
@@ -744,6 +746,21 @@ const PLATFORM_SOURCES: readonly RegisteredVacancySource[] = [
     itemsFoundTotal: 0,
     itemsActiveTotal: 0,
   },
+  {
+    id: 'src-crelate-careertree',
+    name: 'Career Tree Network — Crelate client postings',
+    type: 'json_api',
+    accessClass: 'api',
+    market: 'Агрегатор вакансий клиентов (Crelate)',
+    addressStatus: 'live',
+    enabled: false,
+    disabledReason: 'Публичный портал и list endpoint подтверждены; агрегатор ждёт общего dry-run и проверки повторной атрибуции работодателей перед включением.',
+    publicUrl: 'https://jobs.crelate.com/portal/careertree',
+    targetUrl: 'https://jobs.crelate.com/api/candidateportal/GetAllJobs?requestEnvelope=%7B%22Locations%22%3Anull%2C%22OrganizationId%22%3A%22ec546cba-84d5-4d8a-97e5-52e8ef47db08%22%2C%22SearchText%22%3Anull%2C%22Tags%22%3Anull%7D',
+    refreshIntervalMinutes: 360,
+    itemsFoundTotal: 0,
+    itemsActiveTotal: 0,
+  },
 ];
 
 /**
@@ -756,6 +773,8 @@ export const DEFAULT_VACANCY_SOURCES: readonly RegisteredVacancySource[] = [
   ...DEFAULT_TELEGRAM_RELOCATION_SOURCES,
   ...FREEHIRE_TELEGRAM_SOURCES,
   ...DEFAULT_CORPORATE_SOURCES,
+  ...VERIFIED_COMPANY_RSS_SOURCES,
+  ...OPENRADAR_PUBLIC_RSS_SOURCES,
   ...ATS_BOARD_SOURCES,
   ...WORKDAY_BOARD_SOURCES,
   ...FREEHIRE_FEED_SOURCES,

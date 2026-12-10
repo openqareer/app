@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, it } from 'vitest';
 import { readVerifiedRequestedAts } from './verifiedRequestedAts';
 
-it('registers the exact verified board only after its profile and ownership agree', () => {
+it('registers the exact verified board and rejects mismatched import evidence', () => {
   const dir = mkdtempSync(join(tmpdir(), 'oq-verified-ats-'));
   const path = join(dir, 'test.db');
   const db = new DatabaseSync(path);
@@ -18,16 +18,14 @@ it('registers the exact verified board only after its profile and ownership agre
       );
       CREATE TABLE company_placement (company_key, source_id UNIQUE, type, provider, slug, evidence);
       INSERT INTO company_directory VALUES (
-        'abode', 'Abode Money', 'ashby', 'Abode%20Money', 'active', 'https://abodemoney.com/',
-        'https://jobs.ashbyhq.com/Abode%20Money', 'https://www.linkedin.com/company/abode-money/jobs/',
-        '101801760', 'United States', 'Financial Services', NULL
+        'abode', 'Abode Money', 'ashby', 'Abode%20Money', 'active',
+        NULL, NULL, NULL, NULL, NULL, NULL, NULL
       );
       INSERT INTO company_placement VALUES (
-        'abode', 'ats-ashby-Abode%20Money', 'ats', 'ashby', 'abode%20money', '{"verifiedImport":{}}'
+        'abode', 'ats-ashby-Abode%20Money', 'ats', 'ashby', 'Abode%20Money',
+        '{"verifiedImport":{"sourceId":"ats-ashby-Abode%20Money","provider":"ashby","slug":"Abode%20Money"}}'
       );
     `);
-    expect(readVerifiedRequestedAts(path, sourceId)).toBeUndefined();
-    db.exec("UPDATE company_directory SET domain_group = 'Fintech'");
     expect(readVerifiedRequestedAts(path, sourceId)).toMatchObject({
       id: sourceId,
       companyKey: 'abode',
@@ -35,8 +33,15 @@ it('registers the exact verified board only after its profile and ownership agre
       channelTier: 2,
     });
     expect(readVerifiedRequestedAts(path, 'ats-ashby-abode%20money')).toBeUndefined();
+    // The company's own directory row naming this board is enough evidence (PR #1568).
     db.exec("UPDATE company_placement SET evidence = '{}'");
+    expect(readVerifiedRequestedAts(path, sourceId)).toMatchObject({ id: sourceId });
+    db.exec("UPDATE company_directory SET ats_slug = 'Other'");
     expect(readVerifiedRequestedAts(path, sourceId)).toBeUndefined();
+    db.exec(
+      `UPDATE company_placement SET evidence = '{"verifiedImport":{"sourceId":"${sourceId}","provider":"ashby","slug":"Abode%20Money"}}'`,
+    );
+    expect(readVerifiedRequestedAts(path, sourceId)).toMatchObject({ id: sourceId });
   } finally {
     db.close();
     rmSync(dir, { recursive: true, force: true });

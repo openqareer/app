@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { saveResumeStudioDraft } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Button, Icon } from '../kit';
+import { livesIn } from './desktopModel';
 import { freshDraft, PROFILE_CHANGED } from './ExperienceEditScreen';
 import { RESIDENCE_MAX, residenceCity, withResidence } from './residenceModel';
 
@@ -88,14 +89,34 @@ function CityEditor({ initial, onClose }: EditorProps) {
   );
 }
 
-/** s01g: «Город: Москва» и «Изменить» под должностью; без города — вопрос и «Указать город». */
-export function CityRow({ draft }: { readonly draft: ResumeDraft }) {
+/** s01g: «Живу в Москве» и «Изменить» под должностью; без города — вопрос и «Указать город». */
+export function CityRow({
+  draft,
+  compact = false,
+}: {
+  readonly draft: ResumeDraft;
+  /** 390 (макет G8): одна кнопка «булавка · город» под должностью. */
+  readonly compact?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const city = residenceCity(draft);
   if (editing) return <CityEditor initial={city ?? ''} onClose={() => setEditing(false)} />;
+  if (compact) {
+    return (
+      <button
+        type="button"
+        className="pf-m-city"
+        aria-label={city ? 'Изменить город' : undefined}
+        onClick={() => setEditing(true)}
+      >
+        <Icon name="pin" />
+        {city ? livesIn(city) : 'Указать город'}
+      </button>
+    );
+  }
   return (
     <p className={city ? 'phead-city' : 'phead-city is-ask'}>
-      <span>{city ? `Город: ${city}` : 'Где вы ищете работу?'}</span>
+      <span>{city ? livesIn(city) : 'Где вы ищете работу?'}</span>
       <button
         type="button"
         className="row-act"

@@ -1,4 +1,5 @@
 import type { B640ApplicationQuota, B640HiddenInfo, B640SortKey } from '../../../../shared/b640Vacancies';
+import { noteListTotal } from '../shell/listTotal';
 import type { ApplyTarget } from '../../../../shared/applyTarget';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { apiFetch, malformedResponseError, readDataObject, throwApiError } from '../../coach/apiClient';
@@ -77,12 +78,19 @@ export interface ServerMoney {
   readonly currency: 'RUB' | 'USD' | 'EUR' | 'AED';
 }
 
+/** «Где» списка (B850): города и «Удалённо» режет и считает сервер, как деньги и дату. */
+export interface ServerPlaces {
+  readonly places: readonly string[];
+  readonly remote: boolean;
+}
+
 export function matchedPageQuery(
   sort: SortState,
   roles: readonly string[],
   offset: number,
   days: number | null = null,
   money: ServerMoney | null = null,
+  places: ServerPlaces | null = null,
 ): string {
   const query = new URLSearchParams(matchedVacancyQuery(offset, { roles, regions: [], remoteOnly: false }));
   query.set('sort', SERVER_KEY[sort.key]);
@@ -95,6 +103,8 @@ export function matchedPageQuery(
     query.set('money', String(money.from));
     query.set('moneyCurrency', money.currency);
   }
+  for (const place of places?.places ?? []) query.append('place', place);
+  if (places?.remote) query.set('placeRemote', '1');
   return query.toString();
 }
 
@@ -105,8 +115,12 @@ export async function getSortedMatchedPage(
   signal?: AbortSignal,
   days: number | null = null,
   money: ServerMoney | null = null,
+  /** B839: список «Вакансий» просит применить условия профиля, чьи чипы он показывает. */
+  shownConditions = false,
+  places: ServerPlaces | null = null,
 ): Promise<PageResult<MatchedVacancyItem>> {
-  const url = `${BASE}/matched-vacancies?${matchedPageQuery(sort, roles, offset, days, money)}`;
+  const asked = shownConditions ? '&relocationHelp=1' : '';
+  const url = `${BASE}/matched-vacancies?${matchedPageQuery(sort, roles, offset, days, money, places)}${asked}`;
   return readPage<MatchedVacancyItem>(await untilListBuilt(() => apiFetch(url, { signal }), signal));
 }
 
@@ -120,9 +134,12 @@ export async function getFirstListPage(
 ): Promise<MatchedVacancyPage> {
   const query = new URLSearchParams(matchedPageQuery(DEFAULT_LIST_SORT, filters?.roles ?? [], 0));
   query.set('tz', candidateTimeZone());
+  query.set('relocationHelp', '1');
   if (!filters) query.set('roles', 'campaign');
   const url = `${BASE}/matched-vacancies?${query}`;
-  return readMatchedPage(await untilListBuilt(() => apiFetch(url, { signal }), signal));
+  const page = await readMatchedPage(await untilListBuilt(() => apiFetch(url, { signal }), signal));
+  if (!filters) noteListTotal(page.total); // C9: число вкладки «Подборка» без второго чтения.
+  return page;
 }
 
 export async function getApplicationQuota(signal?: AbortSignal): Promise<B640ApplicationQuota> {
@@ -139,7 +156,9 @@ export async function getVacancyCard(vacancyId: string, signal?: AbortSignal): P
 }
 
 /** B797: сверить открытую карточку с площадкой. */
-export async function postVacancyLiveness(vacancyId: string): Promise<{ readonly closed: boolean }> {
+export async function postVacancyLiveness(
+  vacancyId: string,
+): Promise<{ readonly closed: boolean; readonly closedAt?: string }> {
   const data = await readDataObject<{ closed: boolean }>(
     await apiFetch(`${BASE}/vacancies/${encodeURIComponent(vacancyId)}/liveness`, {
       method: 'POST',

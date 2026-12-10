@@ -130,35 +130,26 @@ describe('buildRoleRows', () => {
 });
 
 describe('searchStrip', () => {
-  it('одна роль: название и число вакансий выбора', () => {
-    expect(searchStrip(['Руководитель разработки'], 64)).toEqual({
-      title: 'Руководитель разработки',
-      count: '64 вакансии · по подборке за 30 дней',
-    });
+  it('одна роль: только название, без числа и пометки источника', () => {
+    expect(searchStrip(['Руководитель разработки'])).toEqual({ title: 'Руководитель разработки' });
   });
 
   it('несколько ролей: первая и «ещё N»', () => {
     expect(
-      searchStrip(['Руководитель разработки', 'Директор по разработке', 'Head of Platform'], 912)
-        ?.title,
+      searchStrip(['Руководитель разработки', 'Директор по разработке', 'Head of Platform'])?.title,
     ).toBe('Руководитель разработки и ещё 2');
   });
 
   it('роль не выбрана — null', () => {
-    expect(searchStrip([], 10)).toBeNull();
-  });
-
-  it('число не прочитано или ноль — подпись пустая', () => {
-    expect(searchStrip(['Архитектор'], null)?.count).toBeNull();
-    expect(searchStrip(['Архитектор'], 0)?.count).toBeNull();
+    expect(searchStrip([])).toBeNull();
   });
 });
 
 describe('skillStripText', () => {
-  it('склоняет число навыков', () => {
-    expect(skillStripText(1)).toBe('Проверьте 1 навык — точнее подбор');
-    expect(skillStripText(3)).toBe('Проверьте 3 навыка — точнее подбор');
-    expect(skillStripText(5)).toBe('Проверьте 5 навыков — точнее подбор');
+  it('называет число вопросов проверки по макету career.html', () => {
+    expect(skillStripText(4)).toBe('4 вопроса по роли.');
+    expect(skillStripText(6)).toBe('6 вопросов по роли.');
+    expect(skillStripText(0)).toBe('Вопросы по роли.');
   });
 });
 
@@ -232,9 +223,7 @@ describe('role label (B737)', () => {
   });
 
   it('полоса «Роль поиска» показывает русское название первой роли', () => {
-    expect(searchStrip([COO, 'CTO'], null, TITLES_RU)?.title).toBe(
-      'Операционный директор (COO) и ещё 1',
-    );
-    expect(searchStrip([COO], null)?.title).toBe(COO);
+    expect(searchStrip([COO, 'CTO'], TITLES_RU)?.title).toBe('Операционный директор (COO) и ещё 1');
+    expect(searchStrip([COO])?.title).toBe(COO);
   });
 });

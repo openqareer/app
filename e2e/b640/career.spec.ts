@@ -16,13 +16,15 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await openCareer(page, '/app/career');
     const screen = node(page, 's09');
     await expect(screen.locator('#role-title')).toHaveText('Руководитель разработки');
-    await expect(screen.getByText('64 вакансии · по подборке за 30 дней')).toBeVisible();
-    await expect(screen.getByText(/Проверьте 3 навыка — точнее подбор\./u)).toBeVisible();
+    await expect(screen.getByText(/по подборке за/u)).toHaveCount(0);
+    await expect(screen.getByText(/6 вопросов по роли\./u)).toBeVisible();
     await expect(screen.getByRole('heading', { name: 'Условия поиска' })).toBeVisible();
-    await expect(screen.getByRole('link', { name: 'Релокация' })).toBeVisible();
+    await expect(
+      screen.getByRole('link', { name: desk(page) ? 'Релокация' : /^Другой город или страна/u }),
+    ).toBeVisible();
     await expect(screen.getByRole('heading', { name: /Роли по вашему опыту · 5/u })).toBeVisible();
     const list = desk(page) ? screen.locator('.cr-rt-r') : screen.locator('.c9-acc');
-    await expect(list).toHaveCount(5);
+    await expect(list).toHaveCount(desk(page) ? 5 : 3);
     await expectGates(page);
     // Гейты меняют размер окна: курсор мог остаться над ⓘ, и подсказка закрывает строки.
     await page.mouse.move(0, 0);
@@ -49,7 +51,8 @@ test.describe('B653: «Карьера» — роли и условия поис�
     });
     const screen = node(page, 's09');
     await expect(screen.locator('#role-title')).toHaveText('Операционный директор (COO)');
-    await screen.getByRole('button', { name: 'Ещё 1 роль' }).click();
+    const wide = (page.viewportSize()?.width ?? 0) >= 768;
+    await screen.getByRole('button', { name: wide ? 'Ещё 1 роль' : 'Ещё 3 роли' }).click();
     const rows = desk(page) ? screen.locator('.cr-rt-r') : screen.locator('.c9-acc');
     await expect(rows.last()).toContainText('Операционный директор (COO)');
     await expect(page.getByText('Chief Operating Officer')).toHaveCount(0);
@@ -97,8 +100,8 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await expect(dialog.getByRole('button', { name: 'Искать' })).toBeDisabled();
     await dialog.getByRole('link', { name: 'Сравнить роли' }).click();
     await expect(
-      node(page, 's10').getByRole('heading', { level: 2, name: /Ближе всего/u }),
-    ).toHaveText('Ближе всего — Руководитель разработки');
+      node(page, 's10').getByRole('heading', { level: 2, name: /Кем вы можете работать/u }),
+    ).toHaveText('Кем вы можете работать');
   });
 
   test('S10 на корне при «Ищу, кем работать»: сравнение, проверка навыков, свои роли; гейты', async ({
@@ -110,8 +113,6 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await expect(screen).toHaveAttribute('data-b640-node', 's09');
     if (desk(page)) {
       await expect(screen.locator('.cr-role .r2-pick')).toHaveCount(3);
-      await expect(screen.locator('.cr-roles')).toContainText('пройдена · 3 из 3');
-      await expect(screen.locator('.cr-roles')).toContainText('не начата');
       // v2: три карточки ролей равной ширины.
       const widths = await screen
         .locator('.cr-role')
@@ -156,6 +157,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
   test('B764: «Проверить вторую роль» не называет роль — C04 сам берёт роль, проверку которой можно начать', async ({
     page,
   }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 768, 'на 1440 по макету g11 ссылки нет');
     await openCareer(page, '/app/career/roles', {
       searchRoles: ['Технический продакт-менеджер', 'Директор по разработке'],
     });
@@ -181,16 +183,12 @@ test.describe('B653: «Карьера» — роли и условия поис�
     });
     const screen = node(page, 's10');
     await expect(screen.getByText(/пройдена для/u)).toHaveCount(0);
-    if (desk(page)) {
-      const cell = screen.locator('.cr-role dd[data-col="Директор по разработке"] .tag').last();
-      await expect(cell).toHaveText('не начата');
-    }
   });
 
   test('S10: «Искать в роли» сохраняет отмеченную роль', async ({ page }) => {
     const calls = await openCareer(page, '/app/career/roles', { searchRoles: [] });
     await node(page, 's10')
-      .getByRole('button', { name: 'Искать в роли Руководитель разработки' })
+      .getByRole('button', { name: /Искать в роли Руководитель разработки|Смотреть вакансии/u })
       .click();
     await expect(page).toHaveURL(/\/app\/vacancies$/u);
     expect(calls.campaigns).toEqual([
@@ -201,6 +199,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   test('C10: зарплата сохраняется на месте, «Отменить» возвращает прежнюю; гейты', async ({
     page,
   }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. conditions-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career');
     await node(page, 's09').getByRole('link', { name: 'Изменить' }).click();
     const screen = node(page, 'c10');
@@ -244,6 +246,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   });
 
   test('C10: сбой сохранения — ошибка на месте, введённое осталось', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. conditions-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career?view=conditions', { failProfileSave: true });
     const screen = node(page, 'c10');
     await screen.getByRole('button', { name: 'Изменить: Формат' }).click();
@@ -258,6 +264,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   });
 
   test('C10: стоп-лист — добавить компанию и убрать прежнюю', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. conditions-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career?view=conditions');
     const screen = node(page, 'c10');
     await screen.getByRole('button', { name: 'Изменить: Стоп-лист' }).click();
@@ -272,6 +282,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   });
 
   test('C10: география — место из справочника', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. conditions-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career?view=conditions');
     const screen = node(page, 'c10');
     await screen.getByRole('button', { name: 'Изменить: География' }).click();

@@ -2,12 +2,14 @@ import { useId, useState } from 'react';
 import { showHhCaptcha } from './hhDesktop';
 import type { HhResumeFit } from '../../../../../shared/hhCandidateSession';
 import type { HhResumeItem } from '../../../connections/hhSessionPoll';
-import { Button, Dialog, InfoTip, StatusLine } from '../../kit';
+import { Button, Dialog, InfoTip, StatusLine, useIsMobile } from '../../kit';
+import { useStateCopy } from '../wide/useStateCopy';
 import { editsWord } from './HhResumeEdits';
+import { PhoneChoices } from './HhPhoneChoices';
 import type { HhResumeVacancyReview } from './hhSessionApi';
 import type { HhPicker } from './useHhResumes';
 
-interface ResumeChoicesProps {
+export interface ResumeChoicesProps {
   readonly resumes: readonly HhResumeItem[];
   readonly review: HhResumeVacancyReview | null;
   readonly selectedId: string | null;
@@ -118,10 +120,11 @@ function SheetStop({ picker, onSignIn, onRetry }: Pick<SheetBodyProps, 'picker' 
 
 function SheetBody(props: SheetBodyProps) {
   const { picker } = props;
+  const Choices = useIsMobile() ? PhoneChoices : ResumeChoices;
   if (picker.kind === 'reading') return <StatusLine state="wait" text="Читаем резюме в hh.ru" />;
   if (picker.kind === 'choose') {
     return (
-      <ResumeChoices
+      <Choices
         resumes={picker.resumes}
         review={picker.review}
         selectedId={props.selectedId}
@@ -143,6 +146,29 @@ interface SheetProps {
   readonly onSignIn: () => void;
   readonly onRetry: () => void;
   readonly onChoose: (item: HhResumeItem, optimize: boolean) => void;
+  /** 390: к созданию резюме под вакансию из этого резюме (шаг «Резюме», B787). */
+  readonly onCreate?: (item: HhResumeItem) => void;
+  /** Резюме, уже созданное под эту вакансию. */
+  readonly copyId?: string | undefined;
+}
+
+/** Копия под вакансию собирается из правок: без них она повторила бы резюме — кнопки нет. */
+function CreateForVacancy({
+  chosen,
+  editCount,
+  onCreate,
+  copyId,
+}: Pick<SheetProps, 'onCreate' | 'copyId'> & {
+  readonly chosen: HhResumeItem | undefined;
+  readonly editCount: number;
+}) {
+  const mobile = useStateCopy();
+  if (!mobile || !onCreate || !chosen || editCount === 0 || chosen.id === copyId) return null;
+  return (
+    <div className="ap-create">
+      <Button onClick={() => onCreate(chosen)}>Создать резюме под вакансию</Button>
+    </div>
+  );
 }
 
 /** Лист a01b «Какими резюме откликаться»: список из сессии hh.ru кандидата. */
@@ -178,6 +204,7 @@ export function HhResumeSheet(props: SheetProps) {
         onSignIn={props.onSignIn}
         onRetry={onRetry}
       />
+      <CreateForVacancy chosen={chosen} editCount={editCount} onCreate={props.onCreate} copyId={props.copyId} />
     </Dialog>
   );
 }

@@ -2,6 +2,7 @@ import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-brid
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { expectGates } from './gates';
 import { mockResponses, siteDraft } from './responsesFixture';
+import { openApplySheet, phone, expectApplyStep } from './applyPhone';
 
 const claim = (value: string | boolean) => ({
   value,
@@ -153,6 +154,18 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     expect(sent[0]?.resume).toMatchObject({ about: FULL.about, languages: 'Английский (C1)' });
   });
 
+  test('одна страница отклика: превью листа и «Открыть» окном', async ({ page }) => {
+    await open(page, FULL);
+    await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
+    const preview = page.locator('.ap-peek .cv-stage');
+    await expect(preview).toBeVisible({ timeout: 15_000 });
+    expect((await preview.boundingBox())?.height).toBeLessThanOrEqual(480);
+    await page.getByRole('button', { name: 'Открыть', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Резюме' });
+    await expect(dialog.getByRole('article', { name: 'Резюме' })).toBeVisible();
+    await expect(dialog).toContainText('Английский');
+  });
+
   test('меню закрывается по Esc, ошибка файла видна', async ({ page }) => {
     await open(page, FULL);
     await page.route('**/api/v1/candidate/resume-builder/export', (route) =>
@@ -186,7 +199,9 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     };
     const gap = { ...FULL.experience[1]!, endDate: null };
     await open(page, { ...FULL, experience: [FULL.experience[0], gap] }, handler);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Резюме');
+    // 390 (B843, макет g06): заголовок экрана — куда уходит отклик, «Резюме» названо листом.
+    if (phone(page)) await expectApplyStep(page, 'Резюме');
+    else await expect(page.getByRole('heading', { level: 1 })).toHaveText('Отклик');
     await expect(page.getByRole('heading', { name: '1 правка под эту вакансию' })).toBeVisible();
     await expect(page.getByText('Даты в «Сфера Платежи»')).toHaveCount(1);
     await page.getByText('Что изменено · 1').click();
@@ -241,24 +256,19 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     await expect(button).toHaveCount(1);
     const size = page.viewportSize()!;
     if (size.width >= 768) {
-      const dock = page.locator('.act-dock.is-auto');
-      await expect(dock).toHaveCSS('position', 'sticky');
-      const [box, bar, lead] = await Promise.all([
-        button.boundingBox(),
-        dock.boundingBox(),
-        page.locator('.cv-lead').boundingBox(),
-      ]);
-      expect(Math.abs(bar!.y + bar!.height - size.height)).toBeLessThanOrEqual(1);
-      expect(Math.abs(box!.x - lead!.x)).toBeLessThanOrEqual(1);
+      // v2: резюме стоит колонкой, одобрение — под листом, своей полосы нет.
+      await expect(page.locator('.act-dock.is-auto')).toHaveCount(0);
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport();
       await page
         .getByRole('article', { name: 'Резюме' })
         .evaluate((node) => node.scrollIntoView(false));
       await page.mouse.wheel(0, 5_000);
       await expectGates(page);
-    } else await expect(page.locator('.act-dock')).toHaveCount(0);
+    } else await expect(page.locator('.cv-dock')).toHaveCount(0);
     await button.click();
     await expect(page).toHaveURL(/letter/u);
-    await expect(page.locator('.act-dock.is-auto')).toHaveCount(0);
+    await expect(page.locator('.cv-dock')).toHaveCount(0);
   });
 });
 
@@ -336,6 +346,8 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     const selected = { id: 'a', title: resumes[0]!.title, text: 'x', sections: SECTIONS };
     const prepared = await openHh(page, { resumes, selected, readAt: 'x' });
     const select = page.getByLabel('Резюме hh.ru');
+    // v2: и на 390, и на 1440 выбор резюме hh.ru открывается через «Выбрать другое».
+    await page.getByRole('button', { name: 'Выбрать другое' }).click({ timeout: 15_000 });
     await expect(select).toHaveValue('a', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: '1 правка под эту вакансию' })).toBeVisible();
     await expect(page.getByText('Вёл платформу.')).toBeVisible();
@@ -351,12 +363,17 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     await expect(page.getByText('Вёл платформу.')).toHaveCount(0);
     await expectGates(page);
     await page.getByRole('button', { name: 'Одобрить резюме' }).click();
-    await expect(page.getByRole('heading', { name: 'Проверьте письмо' })).toBeVisible();
+    // 390 (B843): одобренное резюме возвращает на страницу отклика, письмо — в своей строке.
+    if (phone(page)) await openApplySheet(page, 'Письмо');
+    const title = phone(page) ? 'Проверьте письмо' : 'Письмо';
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   });
 
   test('резюме hh.ru не читали — выбора нет, путь дальше к письму', async ({ page }) => {
     const prepared = await openHh(page, null);
-    await expect(page.getByRole('button', { name: 'К письму' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Одобрить резюме' })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByLabel('Резюме hh.ru')).toHaveCount(0);
     expect(prepared).toEqual([]);
     await expectGates(page);

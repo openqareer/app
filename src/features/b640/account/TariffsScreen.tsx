@@ -1,15 +1,26 @@
-import { Fragment } from 'react';
 import {
   getCandidateBillingSummary,
   type CandidateBillingSummary,
 } from '../../shell/candidateBillingApi';
 import type { B640Node } from '../routes';
+import { useIsMobile } from '../kit';
 import { Link } from '../shell/Link';
 import { isPaidPlan, payUrl } from './billingModel';
 import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
 import { ErrorLine, useLoad } from './parts';
-import { renewNote, TARIFF_GRID, TARIFF_NOTE, tierPrice, type TariffGridTier } from './tariffGrid';
+import { TariffsPhone } from './TariffsPhone';
+import {
+  COMMON_FEATURES,
+  renewNote,
+  TARIFF_GRID,
+  TARIFF_NOTE,
+  TARIFF_TITLE,
+  tierPrice,
+  type TariffGridTier,
+} from './tariffGrid';
 import './tariffs.css';
+
+const [LIVE_RATE, LIVE_UNIT] = LIVE_CONSULTANT_PRICE.split(/\sв\s/u);
 
 type TierState = 'now' | 'next' | 'above' | 'below';
 
@@ -34,13 +45,16 @@ function Buy({
 }) {
   if (state === 'now') {
     const note = renewNote(summary);
-    return note ? (
+    return (
       <div className="buy">
-        <p className="renew">
-          {note} Отключить в <Link to="/app/account/billing">Аккаунте</Link>
-        </p>
+        <span className="cur">Ваш тариф</span>
+        {note ? (
+          <p className="renew">
+            {note} Отключить в <Link to="/app/account/billing">Аккаунте</Link>
+          </p>
+        ) : null}
       </div>
-    ) : null;
+    );
   }
   if ((state !== 'next' && state !== 'above') || !isPaidPlan(tier.id)) return null;
   return (
@@ -65,23 +79,22 @@ function TierCard({
   const stateClass = state === 'now' || state === 'next' ? state : '';
   return (
     <article className={`tier ${stateClass}`.trim()} data-t={tier.id} aria-labelledby={headingId}>
-      <h3 id={headingId}>
-        {tier.name}
-        {state === 'now' ? <span className="tag">Ваш тариф</span> : null}
-      </h3>
+      <h3 id={headingId}>{tier.name}</h3>
       <p className="tier-line">{tier.lead}</p>
-      {price ? (
-        <div className="price num">
-          {price}
-          {tier.id === 'free' ? null : <small> в месяц</small>}
-        </div>
-      ) : null}
+      <div className="price num">
+        {price}
+        {tier.priceRub > 0 ? (
+          <>
+            {' '}
+            <small>в месяц</small>
+          </>
+        ) : null}
+      </div>
       <ul className="q">
         {tier.rows.map((item) => (
           <li key={item.label} className={item.none ? 'is-no' : undefined}>
             <span>{item.label}</span>
             <b>{item.value}</b>
-            {item.example ? <span className="ex">{item.example}</span> : null}
           </li>
         ))}
       </ul>
@@ -91,43 +104,30 @@ function TierCard({
 }
 
 function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
-  const currentIndex = ORDER.indexOf(summary.currentPlan);
-  const shown = TARIFF_GRID[Math.min(currentIndex + 1, TARIFF_GRID.length - 1)].name;
-  const current = TARIFF_GRID[Math.max(currentIndex, 0)];
   return (
     <section className="lead tf-wrap" aria-labelledby="b640-tariffs-title">
       <h2 className="lead-title is-long" id="b640-tariffs-title">
-        Сколько работы openqareer берёт на себя
+        {TARIFF_TITLE}
       </h2>
-      <div className="tf-now">
-        <span>Ваш тариф</span>
-        <b>{current.name}</b>
-      </div>
-      <div className="seg tf-seg" role="radiogroup" aria-label="Тариф">
-        {TARIFF_GRID.map((tier) => (
-          <Fragment key={tier.id}>
-            <input
-              className="vh"
-              type="radio"
-              name="tier"
-              id={`tr-${tier.id}`}
-              defaultChecked={tier.name === shown}
-            />
-            <label className="seg-i" htmlFor={`tr-${tier.id}`}>
-              {tier.name}
-            </label>
-          </Fragment>
-        ))}
-      </div>
       <div className="tiers">
         {TARIFF_GRID.map((tier) => (
           <TierCard key={tier.id} tier={tier} summary={summary} />
         ))}
       </div>
+      <section className="tf-all" aria-labelledby="b640-common-title">
+        <h3 id="b640-common-title">Входит в любой тариф</h3>
+        <ul className="tf-chips">
+          {COMMON_FEATURES.map((label) => (
+            <li key={label}>{label}</li>
+          ))}
+        </ul>
+      </section>
       <p className="tf-note">{TARIFF_NOTE}</p>
       <section className="cons-card cons-slim" aria-labelledby="b640-live-title">
         <h3 id="b640-live-title">Живой консультант</h3>
-        <div className="price num">{LIVE_CONSULTANT_PRICE}</div>
+        <div className="price num">
+          {LIVE_RATE} <small>в {LIVE_UNIT}</small>
+        </div>
         <LiveConsultantRequest />
       </section>
     </section>
@@ -137,6 +137,7 @@ function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
 /** t01 «Тарифы»: четыре тарифа по сетке B832 и заявка на живого консультанта. */
 export function TariffsScreen({ node }: { readonly node: B640Node }) {
   const load = useLoad(getCandidateBillingSummary);
+  const phone = useIsMobile();
   return (
     <div
       className="page"
@@ -147,7 +148,13 @@ export function TariffsScreen({ node }: { readonly node: B640Node }) {
       {load.state === 'error' ? (
         <ErrorLine text="Тарифы не загрузились" onRetry={load.retry} />
       ) : null}
-      {load.state === 'ready' ? <Tiers summary={load.data} /> : null}
+      {load.state === 'ready' ? (
+        phone ? (
+          <TariffsPhone summary={load.data} />
+        ) : (
+          <Tiers summary={load.data} />
+        )
+      ) : null}
     </div>
   );
 }

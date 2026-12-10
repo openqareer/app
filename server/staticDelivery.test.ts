@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app';
 import type { SessionAuth } from './auth/authService';
@@ -46,7 +46,12 @@ const provider: CoachProvider = {
 };
 
 async function createStaticApp(
-  options: { adminDocument?: boolean; legalDocuments?: boolean; indexHtml?: string } = {},
+  options: {
+    adminDocument?: boolean;
+    legalDocuments?: boolean;
+    indexHtml?: string;
+    files?: readonly string[];
+  } = {},
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openqareer-static-'));
   writeFileSync(
@@ -76,6 +81,10 @@ async function createStaticApp(
       join(directory, 'admin.html'),
       '<!doctype html><title>administrator console</title>',
     );
+  }
+  for (const file of options.files ?? []) {
+    mkdirSync(dirname(join(directory, file)), { recursive: true });
+    writeFileSync(join(directory, file), `contents of ${file}`);
   }
   const store = new SqliteCandidateStore({
     databasePath: ':memory:',
@@ -108,6 +117,39 @@ async function createStaticApp(
 }
 
 describe('static release delivery', () => {
+  /** The release folder holds the server beside the client; only the client is public. */
+  const SERVER_FILES = [
+    'server.mjs',
+    'maintenance.mjs',
+    'company-cleanup.mjs',
+    'maintenance.fingerprint',
+    'chunks/chunk-AAAA.mjs',
+    'data/careerOps/employer-boards.ndjson',
+    'fonts/resume/DejaVuSans.ttf',
+    'no-warm-reserve',
+  ];
+  const CLIENT_FILES = ['assets/pdf.worker-abc.mjs', 'robots.txt', 'og/home.png'];
+
+  it('answers 404 for every server file of the release', async () => {
+    const app = await createStaticApp({ files: [...SERVER_FILES, ...CLIENT_FILES] });
+    for (const file of SERVER_FILES) {
+      for (const method of ['GET', 'HEAD'] as const) {
+        const response = await app.inject({ method, url: `/${file}` });
+        expect(response.statusCode, `${method} /${file}`).toBe(404);
+        expect(response.body).not.toContain('contents of');
+      }
+    }
+  });
+
+  it('still serves the client files beside them', async () => {
+    const app = await createStaticApp({ files: [...SERVER_FILES, ...CLIENT_FILES] });
+    for (const file of CLIENT_FILES) {
+      const response = await app.inject({ method: 'GET', url: `/${file}` });
+      expect(response.statusCode, file).toBe(200);
+      expect(response.body).toBe(`contents of ${file}`);
+    }
+  });
+
   it('never validates entry HTML with a release-agnostic ETag', async () => {
     const app = await createStaticApp();
     const first = await app.inject({ method: 'GET', url: '/' });
@@ -195,17 +237,19 @@ describe('static release delivery', () => {
     expect(landing.body).toContain('LandingPage-x.js');
   });
 
-  it('answers /faq and /support with their own prerendered documents', async () => {
+  it('answers /faq and /support with their own prerendered documents and redirects legacy /tools/country-fit', async () => {
     const app = await createStaticApp();
     for (const [url, marker] of [
       ['/faq', 'faq document'],
       ['/support', 'support document'],
-      ['/tools/country-fit', 'country fit document'],
     ] as const) {
       const response = await app.inject({ method: 'GET', url });
       expect(response.statusCode, url).toBe(200);
       expect(response.body, url).toContain(marker);
     }
+    const redirect = await app.inject({ method: 'GET', url: '/tools/country-fit?country=DE' });
+    expect(redirect.statusCode).toBe(301);
+    expect(redirect.headers.location).toBe('/tools/salary-calculator?country=DE');
   });
 
   it('answers unknown addresses with 404 and keeps client routes on 200 (B535)', async () => {

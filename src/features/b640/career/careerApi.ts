@@ -30,10 +30,10 @@ export interface RolesData {
   readonly campaign: CampaignMetaView;
 }
 
-/** Полоса «Проверьте N навыков»: роль поиска, проверку которой можно начать. */
+/** Карточка «Проверка навыков»: роль поиска, проверку которой можно начать. */
 export interface SkillStripData {
-  /** Частых требований роли, которых нет в профиле. */
-  readonly gap: number;
+  /** Вопросов в проверке этой роли. */
+  readonly questions: number;
   readonly role: string;
 }
 
@@ -68,7 +68,8 @@ function pickReady(
 ): { readonly title: string; readonly skills: number } | null {
   const index = answers.findIndex((current) => current?.state === 'ready');
   const current = answers[index];
-  if (current?.state === 'ready') return { title: searchTitles[index]!, skills: current.skills.length };
+  if (current?.state === 'ready')
+    return { title: searchTitles[index]!, skills: current.skills.length };
   if (!orChecked) return null;
   // B645 s07: пройденная проверка — не тупик: ссылка ведёт к её результату и повтору,
   // число — частые требования роли, которых нет в профиле (без данных спроса строки нет).
@@ -207,27 +208,59 @@ export function loadSelectionTotal(
   return titles.length > 0 ? readSelectionTotal(titles, signal) : Promise.resolve(null);
 }
 
-/** Полоса навыков догружается после таблицы ролей и её не держит. */
+// Состав проверки на сервере: три вопроса об опыте и до трёх кейсов по частым требованиям.
+const DIALOGUE_QUESTIONS = 3;
+const MAX_CASES = 3;
+
+const stripOf = (ready: Awaited<ReturnType<typeof readyRole>>): SkillStripData | null =>
+  ready
+    ? { questions: DIALOGUE_QUESTIONS + Math.min(MAX_CASES, ready.skills), role: ready.title }
+    : null;
+
+/** Число вопросов догружается после таблицы ролей и её не держит. */
 export async function loadSkillStrip(): Promise<SkillStripData | null> {
-  const demandRead = readDemand();
   const campaign = await loadCampaign();
-  const [ready, demand] = await Promise.all([readyRole(campaign.roles.value), demandRead]);
-  return ready ? { gap: gapOf(demand, ready), role: ready.title } : null;
+  return stripOf(await readyRole(campaign.roles.value));
 }
 
-/** C04 без роли в адресе: роли поиска и первая из них, проверку которой можно начать. */
-export async function loadSkillRoles(signal: AbortSignal): Promise<{
+/** B839 (390): только первая роль поиска — на проде их 15, запрос по каждой держал экран. */
+export async function loadSkillStripFirst(): Promise<SkillStripData | null> {
+  const campaign = await loadCampaign();
+  return stripOf(await readyRole(campaign.roles.value.slice(0, 1)));
+}
+
+export interface SkillRoles {
   readonly searchTitles: readonly string[];
   /** Роли поиска, проверку которых можно открыть: выбор на месте не ведёт в тупик. */
   readonly checkable: readonly string[];
   readonly ready: string | null;
   readonly titlesRu: Readonly<Record<string, string>>;
-}> {
+}
+
+/**
+ * B839 (390): роли поиска без статусов проверки — статус читается только у открытой роли.
+ * Какой вариант одной роли оставить (B767), говорит один список пройденных проверок.
+ */
+export async function loadSkillRolesOnDemand(signal: AbortSignal): Promise<SkillRoles> {
+  const [campaign, checked] = await Promise.all([
+    getCandidateCampaign(signal),
+    getCheckedRoles(signal).catch(() => []),
+  ]);
+  const titlesRu = campaign.titlesRu ?? {};
+  const all = campaign.roles.value;
+  const passed = new Set(checked.map((entry) => key(entry.roleTitle)));
+  const picked = onePerLabel(all, (index) => passed.has(key(all[index]!)), titlesRu);
+  const searchTitles = picked.map((index) => all[index]!);
+  return { searchTitles, checkable: searchTitles, ready: null, titlesRu };
+}
+
+/** C04 без роли в адресе: роли поиска и первая из них, проверку которой можно начать. */
+export async function loadSkillRoles(signal: AbortSignal): Promise<SkillRoles> {
   const campaign = await getCandidateCampaign(signal);
   const titlesRu = campaign.titlesRu ?? {};
   const all = campaign.roles.value;
   const allAnswers = await readAnswers(all);
-  const picked = onePerLabel(all, allAnswers, titlesRu);
+  const picked = onePerLabel(all, (index) => allAnswers[index]?.state === 'result', titlesRu);
   const searchTitles = picked.map((index) => all[index]!);
   const answers = picked.map((index) => allAnswers[index] ?? null);
   return {
@@ -244,7 +277,7 @@ export async function loadSkillRoles(signal: AbortSignal): Promise<{
  */
 function onePerLabel(
   titles: readonly string[],
-  answers: readonly Answer[],
+  isChecked: (index: number) => boolean,
   titlesRu: Readonly<Record<string, string>>,
 ): readonly number[] {
   const byLabel = new Map<string, number[]>();
@@ -252,9 +285,7 @@ function onePerLabel(
     const label = key(titlesRu[title] ?? title);
     byLabel.set(label, [...(byLabel.get(label) ?? []), index]);
   });
-  return [...byLabel.values()].map(
-    (group) => group.find((index) => answers[index]?.state === 'result') ?? group[0]!,
-  );
+  return [...byLabel.values()].map((group) => group.find(isChecked) ?? group[0]!);
 }
 
 /** Роли поиска целиком: подборка пересчитывается по ним. */

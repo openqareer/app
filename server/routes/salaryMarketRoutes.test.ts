@@ -93,7 +93,7 @@ describe('bounded salary SSR', () => {
     const json = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/u)![1]!;
     expect(JSON.parse(json)['@graph'][0].itemListElement[1].name).toBe(label);
   });
-  it('bounds the prepared directory to 10 visible roles and offers real pagination', async () => {
+  it('shows the first portion of 20 roles and grows on request', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'salary-directory-'));
     writeFileSync(join(dir, 'salary-market.html'), template);
     const roles = Array.from({ length: 25 }, (_, i) => ({
@@ -108,11 +108,17 @@ describe('bounded salary SSR', () => {
     try {
       const first = await app.inject('/salaries');
       expect(first.statusCode).toBe(200);
-      expect(first.body).toContain('href="/salaries?page=2"');
+      expect(first.body).toContain('href="/salaries?page=2#sm-r-20"');
+      expect(first.body).toContain('Показано 20 из 25');
       expect(first.body).not.toContain('Analyst 24');
-      const second = await app.inject('/salaries?page=3');
+      const second = await app.inject('/salaries?page=2');
       expect(second.body).toContain('Analyst 24');
-      expect(second.body).not.toContain('>Analyst 0<');
+      expect(second.body).toContain('>Analyst 0<');
+      expect(second.body).not.toContain('Показать ещё');
+      const found = await app.inject('/salaries?q=analyst%2024');
+      expect(found.body).toContain('noindex, follow');
+      expect(found.body).toContain('Показано 1 из 1');
+      expect(found.body).toContain('href="https://openqareer.com/salaries"');
     } finally {
       await app.close();
       rmSync(dir, { recursive: true, force: true });
@@ -202,7 +208,7 @@ describe('bounded salary SSR', () => {
     try {
       const response = await app.inject('/salaries/germany');
       expect(response.statusCode).toBe(200);
-      expect(response.body).toContain('Зарплата в Германии: сколько остаётся на руки');
+      expect(response.body).toContain('Сколько зарабатывают в Германии и сколько остаётся на руки');
       expect(response.body).toContain('"@type":"FAQPage"');
       expect(response.body).toContain('4 225 €');
       expect(response.body).toContain('href="/signup?from=salaries&amp;country=DE&amp;next=match"');
@@ -240,7 +246,7 @@ describe('bounded salary SSR', () => {
     try {
       const usa = await app.inject('/salaries/usa');
       expect(usa.statusCode).toBe(200);
-      expect(usa.body).toContain('Зарплаты в США в 2026 году');
+      expect(usa.body).toContain('Сколько зарабатывают в США по вакансиям в 2026 году');
       expect(usa.body).toMatch(/140\s000\s\$/u);
       expect(usa.body).toContain('64\u00a0вакансии с вилкой');
       expect(usa.body).toContain('08.11.2026');
@@ -292,7 +298,7 @@ describe('bounded salary SSR', () => {
     });
     try {
       const city = await app.inject('/salaries/accountant');
-      expect(city.body).toContain('Зарплата бухгалтера в 2026 году по городам');
+      expect(city.body).toContain('Сколько зарабатывает бухгалтер в 2026 году');
       expect(city.body).toContain('105 000–140 000 ₽');
       expect(city.body).toContain('href="/vacancies/moscow/accountant"');
       expect(city.body).toContain('"@type":"FAQPage"');

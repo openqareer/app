@@ -18,7 +18,7 @@ import {
   type WeekForm,
 } from './weekModel';
 import { useDiaryContext } from './useDiaryContext';
-import { RetryButton } from './parts';
+import { LoadState, RetryButton } from './parts';
 import { WeekAchieved } from './WeekAchieved';
 import { BlockersStep, MetersStep, PlanStep } from './WeekSteps';
 import './diary.css';
@@ -60,7 +60,7 @@ function useWeekData(weekStart: string): readonly [Loaded, () => void] {
 /** Экран d00d «Итог недели»: замеры, что получилось, что мешает, план на неделю. */
 export function WeekScreen({ node }: { readonly node: B640Node }) {
   const { search } = useShell();
-  // Как у макета d00d (`data-mtight`): на 390 поле «Что мешает» 68 px, отступы плотнее.
+  // `data-mtight`: плотные отступы; высота «Что мешает» на 390 — 98 px по макету B821.
   useScreenChrome({ rootData: { mtight: '1' } });
   const day = today();
   const weekStart = weekFromSearch(search, diaryWeekStart(day) ?? day);
@@ -74,13 +74,9 @@ export function WeekScreen({ node }: { readonly node: B640Node }) {
             Итог недели
           </h2>
           <p className="lead-sub">{`${number ? `Неделя ${number}` : 'Неделя'} · ${weekRangeLong(weekStart)}`}</p>
-          {loaded.state === 'loading' ? <StatusLine state="wait" text="Собираем неделю" /> : null}
+          {loaded.state === 'loading' ? <LoadState text="Собираем неделю" /> : null}
           {loaded.state === 'error' ? (
-            <StatusLine
-              state="err"
-              text="Неделя не загрузилась"
-              action={<RetryButton onClick={retry} />}
-            />
+            <LoadState text="Неделя не загрузилась" retry={<RetryButton onClick={retry} />} />
           ) : null}
           {loaded.state === 'ready' ? <WeekFormView key={weekStart} data={loaded.data} /> : null}
         </section>
@@ -133,12 +129,7 @@ function WeekFormView({ data }: { readonly data: WeekData }) {
     <>
       <ol className="dn-flow">
         <MetersStep form={form} change={change} meters={meterFields(cards, draft.weekStart)} />
-        <WeekAchieved
-          entries={draft.entries}
-          form={form}
-          onChange={change}
-          dateOf={(date) => ` · ${shortDate(date)}`}
-        />
+        <WeekAchieved entries={draft.entries} form={form} onChange={change} dateOf={shortDate} />
         <BlockersStep form={form} change={change} />
         <PlanStep form={form} change={change} draft={draft} />
       </ol>

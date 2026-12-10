@@ -117,11 +117,13 @@ export function quarterLabel(day: string): string {
 }
 
 /** «директор · договорились 12 декабря · до 29 января». */
-export function goalByline(card: CareerDiaryGoalCard, now: string): string {
+export function goalByline(card: CareerDiaryGoalCard, now: string, yearGoalYear = false): string {
   const who = SETTERS.find((setter) => setter.value === card.details.setBy)?.label ?? 'Вы';
   const parts = [who.toLowerCase()];
   if (card.details.agreedOn) parts.push(`договорились ${longDate(card.details.agreedOn, now)}`);
-  parts.push(`до ${longDate(card.dueDate, now)}`);
+  // 390 (B821): у годовой цели год в сроке виден и в текущем году.
+  const dueNow = yearGoalYear && card.horizon === 'year' ? '' : now;
+  parts.push(`до ${longDate(card.dueDate, dueNow)}`);
   return parts.join(' · ');
 }
 
@@ -194,7 +196,7 @@ export function indicatorView(goal: CareerDiaryGoalSummary): IndicatorView {
     target: latest ? targetText(goal) : '',
     sub: latest
       ? `${shortDate(latest.measuredAt.slice(0, 10))}${baseline}`
-      : '— · внесите в итоге недели',
+      : 'внесите в итоге недели',
   };
 }
 
@@ -228,6 +230,32 @@ export interface GoalsLead {
   readonly focus: CareerDiaryGoalCard | null;
 }
 
+function shortName(card: CareerDiaryGoalCard): string | null {
+  return card.details.shortTitle?.trim() || null;
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Сводка по коротким названиям: «Найм отстаёт, оборот контейнера идёт по плану»; без них — прежнее правило. */
+function behindTitle(
+  cards: readonly CareerDiaryGoalCard[],
+  behind: readonly CareerDiaryGoalCard[],
+): string {
+  const names = behind.map(shortName);
+  const onTrack = cards.filter((card) => card.risk.status === 'on_track').map(shortName);
+  if (names.every((name) => name !== null) && onTrack.slice(0, 1).every((name) => name !== null)) {
+    const late = names.join(', ');
+    const lateText = `${capitalized(late)} ${behind.length === 1 ? 'отстаёт' : 'отстают'}`;
+    const first = onTrack[0];
+    return first ? `${lateText}, ${first} идёт по плану` : lateText;
+  }
+  return behind.length === 1
+    ? `Отстаёт «${behind[0]!.title}»`
+    : `Отстают ${behind.length} ${plural(behind.length, 'цель', 'цели', 'целей')}`;
+}
+
 /** Заголовок вкладки: что отстаёт, иначе «идут по плану». */
 export function goalsLead(cards: readonly CareerDiaryGoalCard[]): GoalsLead {
   const behind = cards.filter((card) => card.risk.status === 'at_risk');
@@ -236,9 +264,5 @@ export function goalsLead(cards: readonly CareerDiaryGoalCard[]): GoalsLead {
     if (unmeasured === cards.length) return { title: 'Внесите первые замеры', focus: null };
     return { title: 'Цели идут по плану', focus: null };
   }
-  const title =
-    behind.length === 1
-      ? `Отстаёт «${behind[0]!.title}»`
-      : `Отстают ${behind.length} ${plural(behind.length, 'цель', 'цели', 'целей')}`;
-  return { title, focus: behind[0]! };
+  return { title: behindTitle(cards, behind), focus: behind[0]! };
 }

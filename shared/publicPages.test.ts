@@ -5,7 +5,7 @@ import { staticSitemapUrls } from '../server/seo/sitemapXml';
 import { RELOCATION_PLACE } from '../server/vacancies/catalogChips';
 
 const report: PublicPage = {
-  path: '/reports/rynok-vakansiy-2026-10',
+  path: '/reports/job-market-2026-10',
   title: 'Рынок вакансий, октябрь 2026',
   description: 'Число вакансий, медианы зарплат по периодам, доля удалёнки и топ ролей.',
   updatedAt: '2026-11-01',
@@ -42,6 +42,17 @@ describe('page registry → sitemap and llms.txt', () => {
 
   it('the relocation listing slug matches the catalog chip', () => {
     expect(publicPages().map((page) => page.path)).toContain(`/vacancies/${RELOCATION_PLACE}`);
+  });
+
+  it('registers /about and the author page, once each, with a dated entry', () => {
+    const pages = publicPages();
+    for (const path of ['/about', '/authors/alexey-denisov']) {
+      const rows = pages.filter((page) => page.path === path);
+      expect(rows, path).toHaveLength(1);
+      expect(rows[0]?.updatedAt, path).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+      expect(staticSitemapUrls(undefined, []).map((url) => url.path)).toContain(path);
+      expect(buildLlmsTxt()).toContain(`(${SITE_ORIGIN}${path})`);
+    }
   });
 
   it('paths are unique', () => {

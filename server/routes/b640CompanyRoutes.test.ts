@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { SqliteCompanyDirectoryRepository } from '../data/sqliteCompanyDirectoryRepository';
 import { createB640Harness, poolItem } from '../testHelpers/b640VacancyHarness';
 import { forgetMatchedListsForTests } from './matchedVacancyList';
 
@@ -64,6 +65,41 @@ describe('B677: GET b640/companies/:id', () => {
     expect(data.otherTotal).toBe(0); // пул подборки уже без вакансий вне ролей
     expect(data.applications).toEqual({});
     expect(data.roleNextOffset).toBeNull();
+  });
+  it('сайт компании из справочника — одним доменом; без записи его нет', async () => {
+    const h = await setup();
+    const directory = new SqliteCompanyDirectoryRepository({ databasePath: h.databasePath });
+    directory.upsertCompany({
+      companyKey: 'ромашка',
+      companyName: 'Ромашка',
+      websiteUrl: 'https://www.romashka.example/about?from=x',
+      careersUrl: null,
+      linkedinUrl: null,
+      linkedinOrgId: null,
+      sourceType: 'corporate_portal',
+      atsProvider: null,
+      atsSlug: null,
+      status: 'active',
+      geo: null,
+      industry: 'Финтех',
+      domainGroup: null,
+      notes: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    directory.close();
+    const card = async (name: string) =>
+      (await h.get(`${BASE}/${encodeURIComponent(name)}`, 'flagged.test')).json().data;
+    expect((await card('ромашка')).site).toBe('romashka.example');
+    expect((await card('лютик')).site).toBeNull();
+    // Отрасль из справочника — там же и в списке; без записи её нет.
+    expect((await card('ромашка')).company.industry).toBe('Финтех');
+    const list = (await h.get(BASE, 'flagged.test')).json().data.items;
+    expect(
+      Object.fromEntries(
+        list.map((item: { name: string; industry: string | null }) => [item.name, item.industry]),
+      ),
+    ).toEqual({ Ромашка: 'Финтех', Лютик: null });
   });
   it('порции по limit и 404 для компании вне подборки', async () => {
     const h = await setup();

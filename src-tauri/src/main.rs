@@ -16,6 +16,7 @@ mod connector_session;
 mod desktop_notify;
 mod device_settings;
 mod hh_apply;
+mod hh_chat_send;
 mod hh_apply_scripts;
 #[cfg(test)]
 mod hh_jsdom_harness;
@@ -31,6 +32,7 @@ mod linkedin_easy_apply;
 mod linkedin_form_capture;
 mod linkedin_read_guard;
 mod native_answer;
+mod native_timeout;
 mod network_probe;
 mod recording;
 mod recording_clock;
@@ -148,6 +150,26 @@ async fn run_hh_apply(
         return Err("forbidden_caller".into());
     }
     hh_apply::run_hh_apply(&app, request).await
+}
+
+/// B795: whether the hh.ru window may be used for a chat request right now.
+#[tauri::command]
+fn hh_chat_window_free(app: AppHandle, webview: tauri::Webview) -> bool {
+    webview.label() == "main" && hh_chat_send::is_window_free(&app)
+}
+
+/// B795: one reply to an employer, written and confirmed by the candidate.
+#[tauri::command]
+async fn run_hh_chat_send(
+    app: AppHandle,
+    webview: tauri::Webview,
+    request: hh_chat_send::HhChatSendRequest,
+) -> Result<hh_chat_send::HhChatSendReport, String> {
+    // Only the cabinet window may ask; a page opened in the hh.ru window never can.
+    if webview.label() != "main" {
+        return Err("forbidden_caller".into());
+    }
+    hh_chat_send::run_hh_chat_send(&app, request).await
 }
 
 /// B641: confirmed answers in the LinkedIn Easy Apply form in the candidate's own
@@ -416,6 +438,8 @@ pub struct NativeHttpRequest {
     pub method: String,
     pub headers: Option<std::collections::HashMap<String, String>>,
     pub body: Option<String>,
+    #[serde(default)]
+    pub timeout_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -434,7 +458,7 @@ async fn desktop_native_fetch(
     request: NativeHttpRequest,
     state: State<'_, AppState>,
 ) -> Result<NativeHttpResponse, String> {
-    let mut builder = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20));
+    let mut builder = reqwest::Client::builder().timeout(native_timeout::of(request.timeout_ms));
 
     // Routing through a proxy port nothing listens on turns every LinkedIn call
     // into a connect error, so ask the tunnel whether it is really up (B149).
@@ -891,6 +915,8 @@ fn main() {
             run_hh_experience_edit,
             run_hh_resume_copy,
             run_hh_resume_hide,
+            run_hh_chat_send,
+            hh_chat_window_free,
             run_hh_resume_publish,
             run_hh_resume_delete_copy,
             run_hh_raise,

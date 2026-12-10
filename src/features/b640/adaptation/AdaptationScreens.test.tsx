@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   getOverview: vi.fn(),
   getWorkplace: vi.fn(),
   getAdaptation: vi.fn(),
+  ensureStepTasks: vi.fn(),
   getPeople: vi.fn(),
   savePlan: vi.fn(),
   createWorkplace: vi.fn(),
@@ -88,6 +89,7 @@ beforeEach(() => {
   api.getOverview.mockResolvedValue({ primaryWorkplace: WORKPLACE });
   api.getWorkplace.mockResolvedValue({ ...WORKPLACE, planning: { adaptationPlan: PLAN } });
   api.getAdaptation.mockResolvedValue(VIEW);
+  api.ensureStepTasks.mockResolvedValue({ added: 0 });
   api.getPeople.mockResolvedValue(PEOPLE);
   responsesApi.listApplicationsPool.mockResolvedValue({ items: RESPONSES, meta: { total: 2, offset: 0 } });
   responsesApi.fetchVacancyDetail.mockResolvedValue({ id: 'cl-bank', description: '', truncated: false, skills: [], responsibilities: ['Руководить командой из 25 человек', 'Выстроить поставку'] });
@@ -102,12 +104,21 @@ describe('d01 план адаптации', () => {
   it('день из 90, этап с задачей, шаги вместе с «Проверкой на 30-й день»; отметка задачи сохраняет план', async () => {
     api.savePlan.mockResolvedValue({ ...WORKPLACE, planning: { adaptationPlan: PLAN } });
     const page = await open(<PlanScreen node={nodeByCode('d01')!} />);
-    expect(page.querySelector('#pl-title')?.textContent).toBe('День 34 из 90: цель — познакомиться с командой');
+    expect(page.querySelector('#pl-title')?.textContent).toBe('День 34 из 90. Цель: познакомиться с командой');
     expect(page.textContent).toContain('2 человека · 1 без встречи');
     expect(page.textContent).toContain('Проверка на 30-й день');
     click(page.querySelector('[aria-label="Готово: Доступы к почте"]'));
     await settle();
     expect(api.savePlan).toHaveBeenCalledWith('w1', expect.objectContaining({ tasks: [expect.objectContaining({ id: 't1', completed: true })] }));
+  });
+
+  it('B821: группы шагов догоняются до чтения плана; сбой догона не прячет план', async () => {
+    api.ensureStepTasks.mockRejectedValue(new Error('down'));
+    const page = await open(<PlanScreen node={nodeByCode('d01')!} />);
+    expect(page.querySelector('#pl-title')).not.toBeNull();
+    expect(api.ensureStepTasks.mock.invocationCallOrder[0]!).toBeLessThan(
+      api.getWorkplace.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('d01g: нет места работы — фраза-лид, четыре поля без подсказок, ошибки на месте, затем место и план', async () => {
@@ -236,6 +247,13 @@ describe('шаги, встреча и карта людей', () => {
     click(page.querySelector('#at-t1'));
     await settle();
     expect(page.textContent).toContain('Отметка не сохранилась');
+  });
+
+  it('B821: у пустой формы встречи есть «Сделать цели и KPI» и «Карта людей»', async () => {
+    const page = await open(<MeetingScreen node={nodeByCode('d01c')!} />);
+    expect(page.querySelector('#mt-day')).not.toBeNull();
+    expect(page.textContent).toContain('Сделать цели и KPI');
+    expect(page.textContent).toContain('Карта людей');
   });
 
   it('d01c: итоги первой встречи сохраняются в план', async () => {

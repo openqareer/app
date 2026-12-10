@@ -14,6 +14,10 @@ export interface ProfileHistoryItem {
   readonly details?: readonly string[];
   readonly createdAt: string;
   readonly revertedAt: string | null;
+  /** Только у статуса, дохода и фото: сервер говорит, можно ли отменить из «Истории». */
+  readonly revertable?: boolean;
+  /** Только у них же: сервер подтверждает, что отменённую правку можно вернуть. */
+  readonly reappliable?: boolean;
 }
 
 /** Отбор по источнику правки (p10). */
@@ -39,6 +43,40 @@ export async function getProfileHistory(
     signal,
   });
   const data = await readDataObject<ProfileHistoryPage>(response);
+  if (!Array.isArray(data.entries)) throw malformedResponseError();
+  return data;
+}
+
+/** Дело openqareer в «Истории»: письмо, резюме под вакансию, отклик, чтение источника. */
+export interface ProfileActionItem {
+  readonly id: string;
+  readonly entry: 'action';
+  readonly text: string;
+  readonly createdAt: string;
+  readonly target:
+    { readonly kind: 'application'; readonly applicationId: string } | { readonly kind: 'profile' };
+}
+
+export type ProfileTimelineView = 'all' | 'edits' | 'actions';
+
+export interface ProfileTimelinePage {
+  readonly entries: readonly (ProfileHistoryItem | ProfileActionItem)[];
+  readonly total: number;
+  readonly page: number;
+  readonly pageSize: number;
+  /** Счёт правок и дел; до обновления сервера поля нет. */
+  readonly counts?: Readonly<Record<'edits' | 'actions', number>>;
+}
+
+export async function getProfileTimeline(
+  page: number,
+  view: ProfileTimelineView,
+  signal?: AbortSignal,
+): Promise<ProfileTimelinePage> {
+  const response = await apiFetch(`/api/v1/candidate/profile/history?page=${page}&view=${view}`, {
+    signal,
+  });
+  const data = await readDataObject<ProfileTimelinePage>(response);
   if (!Array.isArray(data.entries)) throw malformedResponseError();
   return data;
 }

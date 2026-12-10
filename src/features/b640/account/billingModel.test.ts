@@ -38,12 +38,12 @@ const n = (value: string | null): string | null => value?.replace(/\s/gu, ' ') ?
 
 describe('тарифы и подписка', () => {
   it('сетка квот утверждена 28.10: Free, Standard, Pro, Max — без суточного Pro и Executive', () => {
-    const grid = TARIFF_TIERS.map((tier) => [tier.id, n(tier.applications), n(tier.coachTurns), tier.interviews, tier.posts]);
+    const grid = TARIFF_TIERS.map((tier) => [tier.id, n(tier.applications), n(tier.coachDialogs), tier.interviews, tier.posts]);
     expect(grid).toEqual([
-      ['free', '2', '30', null, null],
-      ['basic', '30', '300', '3', null],
-      ['pro', '150', '1 000', '15', '90'],
-      ['max', 'без лимита', '3 000', 'без лимита', '210'],
+      ['free', '2', '3', null, null],
+      ['basic', '30', '10', '3', null],
+      ['pro', '150', '40', '15', null],
+      ['max', 'без лимита', 'без лимита', 'без лимита', '210'],
     ]);
     expect(tierOf('pro').name).toBe('Pro');
   });
@@ -82,6 +82,13 @@ describe('тарифы и подписка', () => {
     const paid = receiptLine({ planId: 'pro', amountKopecks: 240000, paidAt: '2026-11-15T09:00:00.000Z' });
     expect([paid.title, n(paid.value)]).toEqual(['Pro', '15 ноября · 2 400 ₽']);
     expect(n(receiptLine({ planId: 'basic', amountKopecks: 99000, paidAt: null }).value)).toBe('990 ₽');
+  });
+
+  it('receiptLine: оплаченный период в названии, последний день включительно', () => {
+    const title = (periodStart: string, periodEnd: string) =>
+      n(receiptLine({ planId: 'pro', amountKopecks: 990000, paidAt: periodStart, periodStart, periodEnd }).title);
+    expect(title('2026-12-01T09:00:00.000Z', '2027-01-01T09:00:00.000Z')).toBe('Pro · 1–31 декабря');
+    expect(title('2026-11-15T09:00:00.000Z', '2026-12-15T09:00:00.000Z')).toBe('Pro · 15 ноября – 14 декабря');
   });
 
   it('переход к оплате: тариф, сумма, период', () => {

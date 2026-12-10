@@ -36,7 +36,6 @@ import type {
 } from './candidateStore';
 import { insertPlanRequest, selectPlanRequests } from './store/planRequestStore';
 import { exportExecutiveRequests } from './store/executiveRequestStore';
-import { createSqliteCandidateStoreExecutiveRequestMethods } from './sqliteCandidateStoreExecutiveRequestMethods';
 import { createSqliteCandidateStoreExportMethods } from './sqliteCandidateStoreExportMethods';
 import { purgeCandidateRows } from './candidateRowPurge';
 import type { ConnectorActionRecord } from '../connectors/connectorActionQueue';
@@ -111,6 +110,8 @@ import {
   createSqliteCandidateStoreConsultantMethods,
   type ConsultantStoreMethods,
 } from './sqliteCandidateStoreConsultantMethods';
+import type { NativeSourceConnectionStore } from './nativeSourceConnectionStore';
+import { createNativeSourceMethods } from './sqliteCandidateStoreNativeSourceMethods';
 import { SourceConnectionController } from './store/sourceConnectionController';
 import {
   commitNewResumeImport as commitResumeImportWithDedupe,
@@ -271,16 +272,12 @@ export class SqliteCandidateStore implements CandidateStore {
     this.wireApplicationTrackerMethods();
     this.wireDocumentMethods();
     this.conversations = new ConversationController({ database: this.database, sealedText: this.sealedText, documentRepository: this.documentRepository });
-    this.sourceConnections = new SourceConnectionController({ database: this.database, sealedText: this.sealedText });
     this.configureDatabase();
+    // After the migrations: the controller adds its late column to the existing table.
+    this.sourceConnections = new SourceConnectionController({ database: this.database, sealedText: this.sealedText });
+    Object.assign(this, createNativeSourceMethods(this.sourceConnections, (id) => this.requireCandidate(id)));
     Object.assign(
       this,
-      createSqliteCandidateStoreExecutiveRequestMethods({
-        database: this.database,
-        sealedText: this.sealedText,
-        requireCandidate: (candidateId) => this.requireCandidate(candidateId),
-        transaction: (operation) => this.transaction(operation),
-      }),
     );
     this.consultantMethods = createSqliteCandidateStoreConsultantMethods({
       history: (this.consultantHistory = new ConsultantHistoryStore(this.database, this.sealedText)),
@@ -448,7 +445,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare closeConsultantConversation: CandidateStore['closeConsultantConversation'];
   declare resumeConsultantConversation: CandidateStore['resumeConsultantConversation'];
   declare currentConsultantConversation: CandidateStore['currentConsultantConversation'];
-  declare consultantReplyResults: CandidateStore['consultantReplyResults'];
+  declare peekConsultantDialog: CandidateStore['peekConsultantDialog']; declare consultantReplyResults: CandidateStore['consultantReplyResults'];
   declare exportConsultantConversations: CandidateStore['exportConsultantConversations'];
   declare listPendingConsultantSummaries: CandidateStore['listPendingConsultantSummaries'];
   declare getConsultantSummaryInput: CandidateStore['getConsultantSummaryInput'];
@@ -675,11 +672,6 @@ export class SqliteCandidateStore implements CandidateStore {
   declare exportCandidate: CandidateStore['exportCandidate'];
   /** B738: что последний шаг выгрузки убрал как служебное (см. `withoutForbiddenKeys`). */
   declare exportCandidateStripReport: (candidateId: string) => string[];
-  declare createExecutiveRequest: NonNullable<CandidateStore['createExecutiveRequest']>;
-  declare listExecutiveRequests: NonNullable<CandidateStore['listExecutiveRequests']>;
-  declare getExecutiveRequest: NonNullable<CandidateStore['getExecutiveRequest']>;
-  declare listExecutiveRequestQueue: NonNullable<CandidateStore['listExecutiveRequestQueue']>;
-  declare setExecutiveRequestStatus: NonNullable<CandidateStore['setExecutiveRequestStatus']>;
 
   requestPlan: CandidateStore['requestPlan'] = (id, plan, note) => insertPlanRequest(this.database, id, plan, note);
   listPlanRequests: CandidateStore['listPlanRequests'] = (id) => selectPlanRequests(this.database, id);
@@ -780,27 +772,11 @@ export class SqliteCandidateStore implements CandidateStore {
     return { database, conversations, sourceConnections, resumeRepository, candidateMediaRepository, profileChangeLog };
   }
 
-  listNativeSourceConnections(candidateId: string): StoredNativeSourceConnection[] {
-    this.requireCandidate(candidateId);
-    return this.sourceConnections.list(candidateId);
-  }
-
-  findNativeSourceConnectionByDigest(
-    candidateId: string,
-    platform: NativeSourceReceiptInput['platform'],
-    importDigest: string,
-  ): StoredNativeSourceConnection | null {
-    this.requireCandidate(candidateId);
-    return this.sourceConnections.findByDigest(candidateId, platform, importDigest);
-  }
-
-  deleteNativeSourceConnection(
-    candidateId: string,
-    platform: StoredNativeSourceConnection['platform'],
-  ): boolean {
-    this.requireCandidate(candidateId);
-    return this.sourceConnections.delete(candidateId, platform);
-  }
+  declare listNativeSourceConnections: NativeSourceConnectionStore['listNativeSourceConnections'];
+  declare findNativeSourceConnectionByDigest: NativeSourceConnectionStore['findNativeSourceConnectionByDigest'];
+  declare deleteNativeSourceConnection: NativeSourceConnectionStore['deleteNativeSourceConnection'];
+  declare setNativeSourceImportProfile: NativeSourceConnectionStore['setNativeSourceImportProfile'];
+  declare nativeSourceImportProfile: NativeSourceConnectionStore['nativeSourceImportProfile'];
 
   changeMemory(candidateId: string, memoryId: string, change: MemoryChange): StoredMemory | null {
     return this.conversations.changeMemory(candidateId, memoryId, change);

@@ -1,0 +1,337 @@
+/* B844: «Офферы» на 390 по макету B821 (offers.html): оффер за оффером, форма условий столбцом. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] .cmp-line {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-1);
+    }
+    .b640 .page[data-b640-section='offers'] .of-ccy-l {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-block-size: var(--career-space-8);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    /* Значок «i» остаётся целью 44 px, но не растягивает строку выше 32 px макета. */
+    .b640 .page[data-b640-section='offers'] .of-ccy-l button {
+      margin-block: calc((var(--career-space-8) - var(--career-target-min)) / 2);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy .vh + .ccy-seg {
+      inline-size: fit-content;
+      padding: var(--career-space-1);
+      border: 0;
+      background: var(--career-surface);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy .ccy-seg label {
+      display: grid;
+      align-items: center;
+      min-inline-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy .ccy-seg input + span {
+      display: grid;
+      place-items: center;
+      block-size: 40px;
+      min-block-size: 40px;
+      padding-inline: var(--career-space-3);
+    }
+    /* Макет: строка сравнения под заголовком без зазора; у пустого ряда кнопки нет своего шага. */
+    .b640 .page[data-b640-section='offers'] .lead > .lead-title + .cmp-line,
+    .b640 .page[data-b640-section='offers'] .lead > .actions,
+    .b640 .page[data-b640-section='offers'] .lead > .cmp-line ~ .cmp-ccy + .of-m-card {
+      margin-block-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 .page[data-b640-section='offers'] .of-m-card {
+      display: grid;
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='offers'] .of-m h3 {
+      display: grid;
+      margin: 0 0 var(--career-space-3);
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m h3 small {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m dl,
+    .b640 .page[data-b640-section='offers'] .of-m-row {
+      display: grid;
+      grid-template-columns: 8rem minmax(0, 1fr);
+      gap: var(--career-space-2) var(--career-space-3);
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m-row {
+      grid-column: 1 / -1;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m dt {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-m dd {
+      margin: 0;
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-section='offers'] .of-tax {
+      display: block;
+      color: var(--career-accent);
+      text-decoration: underline;
+    }
+    .b640 .page[data-b640-section='offers'] .decide {
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl {
+      inline-size: fit-content;
+      max-inline-size: 100%;
+    }
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl label {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons p {
+      display: grid;
+      gap: var(--career-space-1);
+      margin: 0;
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons p span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons .btn {
+      justify-self: start;
+      border-color: transparent;
+      background: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons p b {
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-hint {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+
+    /* o06a: шаги строкой, роль крупно, «Доход за год» перед «Оффер принят?». */
+    .b640 .app:has(.page[data-b640-section='offers']) .r6-steps .sec-tabs-in {
+      border: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-1);
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx h2 {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx p {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx .row-act {
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .page[data-b640-node='o06a'] > .col {
+      display: contents;
+    }
+    .b640 .page[data-b640-node='o06a'] .col > .mod.is-quiet {
+      order: 2;
+    }
+    .b640 .page[data-b640-node='o06a'] .col > .of-calc {
+      order: 1;
+    }
+    .b640 .page[data-b640-section='offers'] .of-total {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--career-space-1) var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='offers'] .of-total b {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-section='offers'] .of-total span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-sum > div {
+      grid-template-columns: 6rem minmax(0, 1fr);
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='offers'] .of-how {
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .page[data-b640-section='offers'] .of-how summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-block-size: var(--career-target-min);
+      list-style: none;
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-how p {
+      margin: 0 0 var(--career-space-3);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-save {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .b640 .page[data-b640-section='offers'] .of-save > .btn.is-quiet {
+      flex: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-paste .actions .btn {
+      flex: none;
+    }
+  }
+}
+
+/* Сегменты полей «Период», «Валюта», «Формат». */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] fieldset.of-seg {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-seg legend {
+      margin-block-end: var(--career-space-1);
+      padding: 0;
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-seg .seg-ctl {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      inline-size: 100%;
+    }
+    .b640 .page[data-b640-section='offers'] .of-seg.is-letter .seg-ctl {
+      outline: var(--career-border-width) solid var(--career-accent);
+    }
+    /* Макет: на кнопке «Принял оффер» значка нет. */
+    .b640 .page[data-b640-section='offers'] .btn > .ico {
+      display: none;
+    }
+  }
+}
+
+/* Замер B844 против макета: два оффера, шаги и «Доход за год». */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] .of-m-card:not(:last-child) {
+      padding-block-end: var(--career-space-4);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .app:has(.page[data-b640-section='offers']) .r6-steps a {
+      border-block-end-color: transparent;
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+      color: var(--career-accent);
+    }
+    .b640 .app:has(.page[data-b640-section='offers']) .r6-steps a:is([aria-current], .is-now) {
+      border-block-end-color: transparent;
+      color: var(--career-text);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-sum dt {
+      font-weight: 400;
+    }
+  }
+}
+
+/* Пустые «Офферы» (g25n): заголовок во всю ширину карточки, строка 21 px. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] .of-empty .lead-head {
+      display: block;
+      text-align: start;
+    }
+    .b640 .page[data-b640-section='offers'] .of-empty h2 {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      line-height: 1.3;
+      min-block-size: 21px;
+      text-align: start;
+    }
+  }
+}
+
+/* «Решение по офферу» (g25): один оффер — крупный заголовок карточки; два — подпись только для чтения вслух. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .page[data-b640-section='offers'] .of-decide .decide legend {
+      margin-block-end: var(--career-space-4);
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card .decide legend {
+      position: absolute;
+      overflow: hidden;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      block-size: 1px;
+      white-space: nowrap;
+    }
+    /* Два оффера (g25d): выбор решения во всю ширину карточки. */
+    div.b640 .page[data-b640-section='offers'] .of-m-card .decide .seg-ctl {
+      inline-size: 100%;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card .decide .seg-ctl label {
+      flex: 1 1 auto;
+    }
+    /* g25u: «Решение» подчёркнуто, кнопка принятия по ширине подписи. */
+    div.b640 .app:has(.page[data-b640-section='offers']) .r6-steps a:not([aria-current]) {
+      text-decoration: underline;
+    }
+    div.b640 .page[data-b640-node='o06a'] .mod.is-quiet .actions > .btn {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+/* Замер B795 против макета (offers.html на 390): заголовки карточек во всю ширину, «Открыть отклик» радиусом 12 у левого края,
+   «Оставить заявку» с отступом 8 как тихая кнопка. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] .lead-title.is-long {
+      max-inline-size: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx {
+      padding-inline: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx .row-act {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons .btn {
+      padding-block: 0;
+      padding-inline: var(--career-space-2);
+    }
+  }
+}

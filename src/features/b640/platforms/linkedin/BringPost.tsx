@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Button, StatusLine } from '../../kit';
-import { LiError } from './LiError';
 import { createFeedPost } from './linkedinQueueApi';
 import { draftErrorText } from './useLinkedinDrafts';
 
 type Phase = { readonly kind: 'idle' | 'busy' } | { readonly kind: 'error'; readonly text: string };
 
-function Fields({
+export function Fields({
   text,
   url,
   setText,
@@ -43,18 +41,8 @@ function Fields({
   );
 }
 
-/**
- * Пост приносит кандидат: текст обязателен (по ссылке одной мы пост не читаем), ссылка нужна
- * только для «Открыть в LinkedIn». Автора и причину выбора платформа не придумывает.
- */
-export function BringPost({
-  onCreated,
-  primary = true,
-}: {
-  readonly onCreated: () => void;
-  /** На a05h главная кнопка — «Изменить темы»: здесь обычная, вторую главную макет не допускает. */
-  readonly primary?: boolean;
-}) {
+/** Принесённый пост: поля, отправка и ошибка. */
+export function useBringPost(onCreated: () => void) {
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -73,30 +61,5 @@ export function BringPost({
       setPhase({ kind: 'error', text: draftErrorText(error) });
     }
   }
-
-  return (
-    <section className="mod" aria-labelledby="fp-title">
-      <h3 className="mod-title" id="fp-title">
-        Добавить пост
-      </h3>
-      <form className="col" onSubmit={(event) => void submit(event)}>
-        <Fields text={text} url={url} setText={setText} setUrl={setUrl} />
-        {phase.kind === 'error' ? (
-          <LiError text={phase.text} onRetry={() => void submit()} />
-        ) : null}
-        {phase.kind === 'busy' ? <StatusLine state="wait" text="Готовим комментарий…" /> : null}
-        <div className="actions">
-          <Button
-            variant={primary ? 'primary' : 'default'}
-            icon="plus"
-            type="submit"
-            disabled={!text.trim()}
-            busy={phase.kind === 'busy'}
-          >
-            Подготовить комментарий
-          </Button>
-        </div>
-      </form>
-    </section>
-  );
+  return { text, url, setText, setUrl, phase, submit };
 }

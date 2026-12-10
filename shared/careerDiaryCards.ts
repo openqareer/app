@@ -6,6 +6,20 @@ export const GOAL_SETTERS = ['self', 'manager', 'team'] as const;
 export type CareerDiaryGoalSetter = (typeof GOAL_SETTERS)[number];
 
 export const GOAL_INDICATORS_MAX = 3;
+/** Короткое название цели («найм», «оборот контейнера»): до трёх слов. */
+export const GOAL_SHORT_TITLE_MAX = 40;
+export const GOAL_SHORT_TITLE_WORDS = 3;
+
+/** Предложение короткого названия из текста цели: первые три слова; кандидат правит. */
+export function suggestGoalShortTitle(title: string): string {
+  const words = title
+    .replace(/[«»"]/gu, '')
+    .trim()
+    .split(/\s+/u)
+    .filter(Boolean)
+    .slice(0, GOAL_SHORT_TITLE_WORDS);
+  return words.join(' ').slice(0, GOAL_SHORT_TITLE_MAX).toLowerCase();
+}
 export const DIARY_NOTE_MAX = 500;
 
 /** Строка результата в профиле; длиннее не принимаем. */
@@ -43,6 +57,8 @@ export interface CareerDiaryGoalDetails {
   readonly quarterTargets: readonly CareerDiaryQuarterTarget[] | null;
   /** Перенос в профиль; не переносили — null (так читаются прежние цели). */
   readonly transfer: CareerDiaryGoalTransfer | null;
+  /** Короткое название для сводки вкладки; нет — null (так читаются прежние цели). */
+  readonly shortTitle: string | null;
 }
 
 /** Цель одним ответом: сама цель, её поля из макета и показатели внутри. */
@@ -74,6 +90,7 @@ export interface CareerDiaryGoalCardInput {
   readonly agreedOn?: string | null;
   readonly weight?: number | null;
   readonly quarterTargets?: readonly CareerDiaryQuarterTarget[] | null;
+  readonly shortTitle?: string | null;
   readonly indicators: readonly CareerDiaryIndicatorInput[];
 }
 
@@ -127,7 +144,10 @@ export interface CareerDiaryStageGoal {
  * Детали задачи как они хранятся: названо только то, что кандидат задал сам.
  * Шаг не назван — задача встаёт в шаг по этапу и виду; `step: null` — «ни в одном шаге».
  */
-export type CareerDiaryStoredTaskDetails = Partial<CareerDiaryTaskDetails>;
+export type CareerDiaryStoredTaskDetails = Partial<CareerDiaryTaskDetails> & {
+  /** B821: добавлена, когда дни шага уже прошли, — открытой не держит шаг. */
+  readonly optional?: boolean;
+};
 
 /** Всё, что хранится сверх прежнего плана адаптации. */
 export interface CareerDiaryAdaptationDetails {
@@ -214,4 +234,5 @@ export const DEFAULT_GOAL_DETAILS: CareerDiaryGoalDetails = {
   archive: null,
   quarterTargets: null,
   transfer: null,
+  shortTitle: null,
 };

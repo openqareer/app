@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/textVariants';
 import { Button, Icon, StatusLine, useIsMobile } from '../kit';
 import type { LetterVariantsState } from './useLetterVariants';
+import { useStateCopy } from './wide/useStateCopy';
 
 /** То, что нужно кнопке и листанию: у письма и у поста (B694) одно и то же. */
 export type VariantControlsState = Pick<
@@ -53,6 +54,10 @@ export function VariantSwitch({
 interface WishProps {
   readonly popId: string;
   readonly variants: VariantControlsState;
+  /** Лист «Что поменять» окна отклика на 390 (g06z): свои подписи, действие обводкой. */
+  readonly phoneWish?: boolean;
+  /** Счётчик под своим пожеланием (g31n, LinkedIn). */
+  readonly counter?: boolean;
 }
 
 interface ChipsProps {
@@ -111,14 +116,15 @@ function usePopFocus(onClose: () => void) {
 }
 
 /** «Что поменять»: чипы и своё пожелание к другому варианту. */
-export function WishPop({ popId, variants }: WishProps) {
+export function WishPop({ popId, variants, phoneWish, counter }: WishProps) {
+  const phone = useStateCopy() && phoneWish === true;
   const [chips, setChips] = useState<readonly VariantWishChip[]>([]);
   const [text, setText] = useState('');
   const ref = usePopFocus(() => variants.setWishOpen(false));
   const toggle = (chip: VariantWishChip) =>
     setChips(chips.includes(chip) ? chips.filter((item) => item !== chip) : [...chips, chip]);
   return (
-    <div className="va-pop" id={popId} ref={ref} role="dialog" aria-labelledby={`${popId}-t`} tabIndex={-1}>
+    <div className={phone ? 'va-pop ap-wish' : 'va-pop'} id={popId} ref={ref} role="dialog" aria-labelledby={`${popId}-t`} tabIndex={-1}>
       <h3 className="va-pop-t" id={`${popId}-t`}>
         Что поменять
       </h3>
@@ -132,19 +138,24 @@ export function WishPop({ popId, variants }: WishProps) {
           id={`${popId}-w`}
           rows={2}
           maxLength={VARIANT_WISH_MAX_LENGTH}
-          placeholder="Например, начать с результата"
+          placeholder={phone ? 'Например, упомянуть 1С:ERP' : 'Например, начать с результата'}
           value={text}
           onChange={(event) => setText(event.currentTarget.value)}
         />
+        {counter ? (
+          <span className="s num">
+            {text.length} из {VARIANT_WISH_MAX_LENGTH}
+          </span>
+        ) : null}
       </div>
       {variants.error ? <StatusLine state="err" text={variants.error} /> : null}
       <div className="va-pop-foot">
         <Button
-          variant="primary"
+          variant={phone ? undefined : 'primary'}
           busy={variants.busy}
           onClick={() => variants.create({ chips, text: text.trim() })}
         >
-          Переписать с ИИ
+          {phone ? 'Сделать вариант' : 'Переписать с ИИ'}
         </Button>
         <Button onClick={() => variants.setWishOpen(false)}>Отмена</Button>
       </div>
@@ -156,10 +167,17 @@ export function WishPop({ popId, variants }: WishProps) {
 export function VariantButton({
   variants,
   className = 'btn',
+  label,
+  phoneWish,
+  counter,
 }: {
   readonly variants: VariantControlsState;
+  readonly phoneWish?: boolean;
+  readonly counter?: boolean;
   /** На ленте a05 кнопка — строчное действие `row-act`, как в макете. */
   readonly className?: string;
+  /** Своя подпись без значка и счётчика (g06s «Что поменять»). */
+  readonly label?: string;
 }) {
   const popId = useId();
   const mobile = useIsMobile();
@@ -173,7 +191,9 @@ export function VariantButton({
     wasOpen.current = open;
   }, [open]);
   if (variants.remaining <= 0) return null;
-  const pop = open ? <WishPop popId={popId} variants={variants} /> : null;
+  const pop = open ? (
+    <WishPop popId={popId} variants={variants} phoneWish={phoneWish} counter={counter} />
+  ) : null;
   // На 390 лист встаёт в корень кабинета: внутри закреплённой полосы его закрыло бы затемнение.
   const root = mobile ? cabinet : null;
   return (
@@ -187,8 +207,12 @@ export function VariantButton({
         aria-controls={popId}
         onClick={() => variants.setWishOpen(!variants.wishOpen)}
       >
-        <Icon name="refresh" />
-        Переписать с ИИ · <span className="num">{variants.remaining}</span>
+        {label ?? (
+          <>
+            <Icon name="refresh" />
+            Переписать с ИИ · <span className="num">{variants.remaining}</span>
+          </>
+        )}
       </button>
       {pop && root ? createPortal(pop, root) : pop}
     </span>

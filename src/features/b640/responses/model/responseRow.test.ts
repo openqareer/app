@@ -25,13 +25,25 @@ describe('B656: строка отклика', () => {
     expect(view.yours).toBe(true);
   });
 
+  it('B787: вакансию сняли с площадки — «Отправить» не зовёт, строка говорит о закрытии', () => {
+    const view = buildResponseRow(
+      application({ stage: 'saved', updatedAt: '2026-11-11T10:00:00.000Z' }),
+      NOW,
+      { vacancyClosed: true },
+    );
+    expect(view.tag).toEqual({ tone: '', label: 'вакансия закрыта' });
+    expect(view.action).toBeNull();
+    expect(view.yours).toBe(false);
+    expect(view.sent).toBe('не отправлен');
+  });
+
   it('черновик зовёт проверить письмо', () => {
     const view = row({
       stage: 'saved',
       updatedAt: '2026-11-11T10:00:00.000Z',
       materials: { coverLetter: false, resume: false },
     });
-    expect(view.tag).toEqual({ tone: 'part', label: 'Черновик' });
+    expect(view.tag).toEqual({ tone: 'part', label: 'черновик' });
     expect(view.next).toBe('Проверьте и отправьте');
     expect(view.event).toBe('черновик сохранён 11.11');
     expect(view.sent).toBe('черновик');
@@ -60,6 +72,16 @@ describe('B656: строка отклика', () => {
       icon: 'send',
     });
     expect(view.yours).toBe(true);
+  });
+
+  it('одобренное письмо к вакансии с сайта компании зовёт отправить там (макет responses)', () => {
+    const base = application({ stage: 'saved' });
+    const view = buildResponseRow(
+      { ...base, vacancy: { ...base.vacancy!, source: 'ats-ashby-snowflake' } },
+      NOW,
+      { letterApproved: true },
+    );
+    expect(view.next).toBe('Отправьте на сайте компании');
   });
 
   it('недоставленный отклик зовёт повторить', () => {
@@ -178,10 +200,14 @@ describe('B656: строка отклика', () => {
   });
 
   it('B801: архив после интервью, отказа или ответа — не «Без ответа»', () => {
-    const next = (reachedStages: ApplicationView['reachedStages'], more: Partial<ApplicationView> = {}) =>
-      row({ stage: 'archived', whoseTurn: null, reachedStages, ...more }).next;
+    const next = (
+      reachedStages: ApplicationView['reachedStages'],
+      more: Partial<ApplicationView> = {},
+    ) => row({ stage: 'archived', whoseTurn: null, reachedStages, ...more }).next;
     expect(next(['applied', 'interview', 'archived'])).toBe('Было интервью');
-    expect(next(['applied', 'archived'], { archivePreviousStage: 'interview' })).toBe('Было интервью');
+    expect(next(['applied', 'archived'], { archivePreviousStage: 'interview' })).toBe(
+      'Было интервью',
+    );
     expect(next(['applied', 'interview', 'offer', 'archived'])).toBe('Был оффер');
     expect(next(['applied', 'rejected', 'archived'])).toBe('Отказ получен');
     expect(next(['applied', 'responded', 'archived'])).toBe('Компания ответила');
@@ -243,5 +269,56 @@ describe('B807: анкета из чата hh.ru в строке отклика'
     expect(sent.tag.label).not.toBe('нужна анкета');
     const closed = buildResponseRow(application({ stage: 'rejected' }), NOW, { chatForm: mark });
     expect(closed.tag.label).not.toBe('нужна анкета');
+  });
+});
+
+describe('B795: пометка о новом сообщении', () => {
+  const chat = {
+    applicationId: 'x',
+    fresh: true,
+    newAt: '2026-11-11T10:00:00.000Z',
+    listCount: 2,
+    listArchived: false,
+    unread: false,
+    syncedAt: '2026-11-11T10:05:00.000Z',
+  };
+  const marked = (mark?: typeof chat) =>
+    buildResponseRow(application({ stage: 'responded' }), NOW, { chat: mark }).newMessage;
+
+  it('несёт дату сообщения, без даты — пустую строку, без нового — null', () => {
+    expect(marked(chat)).toBe('11 нояб.');
+    expect(marked({ ...chat, newAt: null } as unknown as typeof chat)).toBe('');
+    expect(marked({ ...chat, fresh: false })).toBeNull();
+    expect(marked()).toBeNull();
+  });
+});
+
+describe('B839: дата в ячейке списка на 390', () => {
+  it('у отправленного — день отправки', () => {
+    expect(row({}).date).toBe('4 нояб.');
+  });
+
+  it('у черновика и одобренного письма — день последнего события', () => {
+    const updatedAt = '2026-11-11T10:00:00.000Z';
+    const draft = { coverLetter: false, resume: false };
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt, materials: draft }).date).toBe(
+      '11 нояб.',
+    );
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt }).date).toBe('11 нояб.');
+  });
+
+  it('у неотправленного в архиве — день архива', () => {
+    const view = row({
+      stage: 'archived',
+      appliedAt: null,
+      archivePreviousStage: 'saved',
+      stageChangedAt: '2026-11-09T10:00:00.000Z',
+    });
+    expect(view.sent).toBe('не отправлен');
+    expect(view.date).toBe('9 нояб.');
+  });
+
+  it('без даты события дата не выдумывается', () => {
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt: '' }).date).toBeNull();
   });
 });

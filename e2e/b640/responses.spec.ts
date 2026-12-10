@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { expectGates } from './gates';
+import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import {
   mockResponses,
   RESUME_ASK,
@@ -22,15 +22,20 @@ async function open(page: Page, path: string, node: string, options: ResponsesMo
 
 const row = (page: Page, id: string) => page.locator(`tr[data-response-id="${id}"]`);
 
+const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+
 test.describe('B656: «Отклики» нового кабинета', () => {
   test('список: строки, чипы стадий, главное действие у черновика', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
     await expect(page.getByRole('heading', { name: '7 откликов' })).toBeAttached();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
-    await expect(row(page, 'a-draft').locator('.tag')).toHaveText('Черновик');
-    await expect(row(page, 'a-draft').getByRole('link', { name: 'Проверить письмо' })).toHaveClass(
-      /is-primary/u,
-    );
+    await expect(row(page, 'a-draft').locator('.tag')).toHaveText('черновик');
+    // B843: на 390 строка — ячейка, действие открывается в раскрытом отклике.
+    if (!phone(page)) {
+      await expect(
+        row(page, 'a-draft').getByRole('link', { name: 'Проверить письмо' }),
+      ).toHaveClass(/is-primary/u);
+    }
     await expect(row(page, 'a-failed').locator('.tag')).toHaveText('не доставлен');
     await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дней');
     await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-draft');
@@ -39,7 +44,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(page.locator('tr.ot-row')).toHaveCount(2);
     await page.getByRole('button', { name: 'Архив · 2' }).click();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
-    await expectGates(page);
+    await expectGates(page, { only: GATES_WITHOUT_FIRST_SCREEN });
   });
 
   test('«не отправлен» не рвётся по буквам при окне 1176 (B678)', async ({ page }, info) => {
@@ -162,7 +167,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
   });
 
   test('автоотклики: счётчик дня, настройка в листе, выключение', async ({ page }) => {
-    const mock = await open(page, '/app/responses', 'o01');
+    const mock = await open(page, '/app/responses', 'o01', { plan: 'max' });
     await page.route('**/api/v1/candidate/campaign', (route) =>
       route.fulfill({
         json: { data: { roles: { value: ['Руководитель проектного офиса'], origin: 'explicit' } } },
@@ -192,15 +197,15 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     expect(mock.calls.some((call) => call.endsWith('/automation/disable'))).toBe(true);
   });
 
-  test('тариф без автооткликов: лист зовёт на Pro', async ({ page }) => {
-    await open(page, '/app/responses', 'o01', { plan: 'free' });
+  test('тариф без автооткликов: лист зовёт на Max', async ({ page }) => {
+    await open(page, '/app/responses', 'o01', { plan: 'pro' });
     await page
       .getByRole('group', { name: 'Автоотклики' })
       .getByRole('button', { name: 'Настроить' })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Настроить автоотклики' });
-    await expect(dialog.getByText('Автоотклики на Pro')).toBeVisible();
-    await expect(dialog.getByRole('link', { name: 'Перейти на Pro' })).toHaveAttribute(
+    await expect(dialog.getByText('Автоотклики на Max (скоро)')).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Перейти на Max' })).toHaveAttribute(
       'href',
       '/app/account/billing',
     );
@@ -210,7 +215,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
   test('без согласий строка есть: включение открывает лист с согласием (B645)', async ({
     page,
   }) => {
-    const mock = await open(page, '/app/responses', 'o01', { automation: false });
+    const mock = await open(page, '/app/responses', 'o01', { automation: false, plan: 'max' });
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
     const bar = page.getByRole('group', { name: 'Автоотклики' });
     await expect(bar.getByRole('switch', { name: 'Автоотклики' })).not.toBeChecked();
@@ -225,9 +230,9 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(bar.getByRole('switch', { name: 'Автоотклики' })).toBeChecked();
   });
 
-  test('«Откликнулся сам — добавить» ведёт к своей вакансии (B645)', async ({ page }) => {
+  test('«Добавить отклик» ведёт к своей вакансии (B645)', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
-    await expect(page.getByRole('link', { name: 'Откликнулся сам — добавить' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Добавить отклик' })).toHaveAttribute(
       'href',
       '/app/vacancies?own=1',
     );
@@ -237,7 +242,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
   test('откликов нет: одна строка и путь к вакансиям', async ({ page }) => {
     await open(page, '/app/responses', 'o01', { applications: [] });
     await expect(page.getByRole('heading', { name: 'Откликов пока нет' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Откликнулся сам — добавить' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Добавить отклик вручную' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Подобрать вакансии' })).toHaveAttribute(
       'href',
       '/app/vacancies',
@@ -315,7 +320,9 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(page.getByRole('heading', { name: 'Разбор помог?' })).toHaveCount(0);
     // B645, O7c: три проверки и путь к 20 откликам.
     await expect(
-      page.getByRole('heading', { name: 'Три проверки, которым данные не нужны' }),
+      page.getByRole('heading', {
+        name: phone(page) ? 'Три проверки уже сейчас' : 'Три проверки, которым данные не нужны',
+      }),
     ).toBeVisible();
     await expect(page.getByText('Незавершённых откликов — 3 из 6.')).toBeVisible();
     await expect(
@@ -353,6 +360,10 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     expect(mock.calls).toContain('PUT feedback true');
   });
 
+  /** «Новый вариант» правки: на 390 по макету B821 кнопка называется «Переписать с ИИ». */
+  const variantName = (project: string) =>
+    project === 'mobile-390' ? 'Переписать с ИИ' : 'Другой вариант';
+
   test('«Поправить резюме»: готовая правка у консультанта, пишет её кандидат (o07 → k06)', async ({
     page,
   }, info) => {
@@ -375,7 +386,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     }
     expect(mock.calls).toEqual([]);
     // Макет k06: «Другой вариант» без окна «Что поменять» — новый вариант сразу в «Станет».
-    await card.getByRole('button', { name: 'Другой вариант' }).click();
+    await card.getByRole('button', { name: variantName(info.project.name) }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     await expect(page.getByRole('dialog', { name: 'Что поменять' })).toHaveCount(0);
     await expect(card.locator('.var-sw')).toHaveText('2 из 2');
@@ -417,7 +428,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
       mkdirSync(SHOTS, { recursive: true });
       await page.screenshot({ path: `${SHOTS}/k06-ask-${info.project.name}.png` });
     }
-    await card.getByRole('button', { name: 'Другой вариант' }).click();
+    await card.getByRole('button', { name: variantName(info.project.name) }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/k06-ask-variant-${info.project.name}.png` });
     expect(mock.calls).toEqual(['variant']);
@@ -448,14 +459,8 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     const card = panel.locator('.ec');
     await expect(card.locator('.ec-title')).toContainText('Сфера Платежи · первая строка');
     await expect(card.locator('.now dd')).toHaveText(RESUME_BULLET);
-    if (mobile) {
-      await expect(card.locator('.ec-diff .was')).toBeHidden();
-      await card.getByText('Показать, что было').click();
-      await expect(card.locator('.ec-was p')).toHaveText(RESUME_BEFORE);
-    } else {
-      await expect(card.locator('.ec-diff .was dd')).toHaveText(RESUME_BEFORE);
-      await expect(card.locator('.ec-was')).toBeHidden();
-    }
+    await expect(card.locator('.ec-diff .was dd')).toBeVisible();
+    await expect(card.locator('.ec-diff .was dd')).toHaveText(RESUME_BEFORE);
     await card.scrollIntoViewIfNeeded();
     if (SHOTS) {
       mkdirSync(SHOTS, { recursive: true });
@@ -463,7 +468,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     }
     // Как в макете k06: своей реплики у карточки нет, говорит ответ консультанта.
     await expect(panel.getByText('Новая формулировка первой строки')).toHaveCount(0);
-    await card.getByRole('button', { name: 'Другой вариант' }).click();
+    await card.getByRole('button', { name: variantName(info.project.name) }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     await expect(card.locator('.var-sw')).toHaveText('2 из 2');
     if (SHOTS)

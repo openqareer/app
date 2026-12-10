@@ -30,7 +30,9 @@ import {
   addOwnRole,
   loadRoles,
   loadSkillRoles,
+  loadSkillRolesOnDemand,
   loadSkillStrip,
+  loadSkillStripFirst,
   readSkillGap,
   saveSearchRoles,
 } from './careerApi';
@@ -49,7 +51,7 @@ beforeEach(() => {
   api.getCurrentRoleSkillAssessment.mockResolvedValue({
     state: 'ready',
     roleTitle: 'Аналитик',
-    skills: [],
+    skills: [{ name: 'SQL' }, { name: 'BI' }, { name: 'Excel' }],
   });
 });
 
@@ -101,7 +103,7 @@ describe('loadRoles', () => {
     });
     const data = await loadRoles(new AbortController().signal);
     await expect(loadSkillStrip()).resolves.toEqual({
-      gap: 2,
+      questions: 6,
       role: 'Аналитик',
     });
     expect(data.searchTitles).toEqual(['Аналитик']);
@@ -126,7 +128,7 @@ describe('loadRoles', () => {
     await vi.waitFor(() => expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(3));
     // Все три запроса ушли до первого ответа; последний отвечает первым.
     [...pending].reverse().forEach((answer) => answer());
-    await expect(strip).resolves.toEqual({ gap: 2, role: 'COO' });
+    await expect(strip).resolves.toEqual({ questions: 5, role: 'COO' });
   });
 
   it('таблица ролей не ждёт проверки навыков (B645 s09)', async () => {
@@ -209,7 +211,7 @@ describe('loadRoles', () => {
     const data = await loadRoles(new AbortController().signal);
     expect(data.rows).toHaveLength(1);
     await expect(loadSkillStrip()).resolves.toEqual({
-      gap: 0,
+      questions: 6,
       role: 'Аналитик',
     });
   });
@@ -240,7 +242,11 @@ describe('readSkillGap (строка навыков в «Вакансиях», s
     api.getCurrentRoleSkillAssessment.mockImplementation(async (role: string) =>
       role === 'VP'
         ? { state: 'insufficient_requirements', roleTitle: 'VP', collecting: false }
-        : { state: 'ready', roleTitle: role, skills: [{ name: 'X' }, { name: 'Y' }, { name: 'Z' }] },
+        : {
+            state: 'ready',
+            roleTitle: role,
+            skills: [{ name: 'X' }, { name: 'Y' }, { name: 'Z' }],
+          },
     );
     api.getRoleSkillDemand.mockResolvedValue({ state: 'ready', roles: [] });
     expect(await readSkillGap(['VP', 'COO'])).toEqual({ gap: 3, role: 'COO' });
@@ -254,14 +260,25 @@ describe('readSkillGap (строка навыков в «Вакансиях», s
     );
     api.getRoleSkillDemand.mockResolvedValue({
       state: 'ready',
-      roles: [{ roleTitle: 'COO', skills: [{ name: 'P&L', inProfile: false }, { name: 'Lean', inProfile: false }, { name: 'ITIL', inProfile: true }] }],
+      roles: [
+        {
+          roleTitle: 'COO',
+          skills: [
+            { name: 'P&L', inProfile: false },
+            { name: 'Lean', inProfile: false },
+            { name: 'ITIL', inProfile: true },
+          ],
+        },
+      ],
     });
     expect(await readSkillGap(['VP', 'CTO', 'COO'])).toEqual({ gap: 2, role: 'COO' });
   });
 
   it('готовая проверка важнее пройденной; у пройденной без данных спроса строки нет', async () => {
     api.getCurrentRoleSkillAssessment.mockImplementation(async (role: string) =>
-      role === 'COO' ? { state: 'result', run: { roleTitle: 'COO' } } : { state: 'ready', roleTitle: role, skills: [{ name: 'X' }] },
+      role === 'COO'
+        ? { state: 'result', run: { roleTitle: 'COO' } }
+        : { state: 'ready', roleTitle: role, skills: [{ name: 'X' }] },
     );
     api.getRoleSkillDemand.mockResolvedValue({ state: 'ready', roles: [] });
     expect(await readSkillGap(['COO', 'CTO'])).toEqual({ gap: 1, role: 'CTO' });
@@ -269,7 +286,10 @@ describe('readSkillGap (строка навыков в «Вакансиях», s
   });
 
   it('ни одна роль не готова — строки нет', async () => {
-    api.getCurrentRoleSkillAssessment.mockResolvedValue({ state: 'insufficient_requirements', roleTitle: 'VP' });
+    api.getCurrentRoleSkillAssessment.mockResolvedValue({
+      state: 'insufficient_requirements',
+      roleTitle: 'VP',
+    });
     api.getRoleSkillDemand.mockResolvedValue({ state: 'ready', roles: [] });
     expect(await readSkillGap(['VP'])).toEqual({ gap: 0, role: null });
   });
@@ -277,7 +297,9 @@ describe('readSkillGap (строка навыков в «Вакансиях», s
 
 describe('loadSkillRoles (выбор роли на C04)', () => {
   it('B726: на выбор только роли, проверку которых можно открыть; непрочитанная роль остаётся', async () => {
-    api.getCandidateCampaign.mockResolvedValue(campaign(['CTO', 'COO', 'Head of IT', 'CIO', 'VP', 'Lead']));
+    api.getCandidateCampaign.mockResolvedValue(
+      campaign(['CTO', 'COO', 'Head of IT', 'CIO', 'VP', 'Lead']),
+    );
     const answers: Record<string, unknown> = {
       CTO: { state: 'insufficient_requirements', roleTitle: 'CTO', collecting: false },
       COO: { state: 'result', run: {} },
@@ -304,7 +326,11 @@ describe('loadSkillRoles (выбор роли на C04)', () => {
       },
     });
     const answers: Record<string, unknown> = {
-      'Head of Technical Support': { state: 'ready', roleTitle: 'Head of Technical Support', skills: [] },
+      'Head of Technical Support': {
+        state: 'ready',
+        roleTitle: 'Head of Technical Support',
+        skills: [],
+      },
       CTO: { state: 'ready', roleTitle: 'CTO', skills: [] },
       'Customer Support Director': { state: 'result', run: {} },
     };
@@ -315,5 +341,40 @@ describe('loadSkillRoles (выбор роли на C04)', () => {
     expect(roles.searchTitles).toEqual(['Customer Support Director', 'CTO']);
     expect(roles.checkable).toEqual(['Customer Support Director', 'CTO']);
     expect(roles.ready).toBe('CTO');
+  });
+});
+
+describe('B839: на 390 проверка навыков не спрашивает все роли поиска', () => {
+  const roles = Array.from({ length: 15 }, (_, index) => `Роль ${index + 1}`);
+
+  beforeEach(() => api.getCandidateCampaign.mockResolvedValue(campaign(roles)));
+
+  it('главная: один запрос — по первой роли поиска', async () => {
+    await expect(loadSkillStripFirst()).resolves.toEqual({ questions: 6, role: 'Роль 1' });
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(1);
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledWith('Роль 1');
+  });
+
+  it('главная: первая роль не готова — числа вопросов нет, другие не спрашиваются', async () => {
+    api.getCurrentRoleSkillAssessment.mockResolvedValue({ state: 'insufficient_requirements' });
+    await expect(loadSkillStripFirst()).resolves.toBeNull();
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(1);
+  });
+
+  it('экран проверки: роли без статусов, запрос уйдёт только по открытой роли', async () => {
+    const data = await loadSkillRolesOnDemand(new AbortController().signal);
+    expect(data.checkable).toEqual(roles);
+    expect(data.ready).toBeNull();
+    expect(api.getCurrentRoleSkillAssessment).not.toHaveBeenCalled();
+  });
+
+  it('B767: из двух вариантов одной роли остаётся тот, чья проверка пройдена', async () => {
+    api.getCandidateCampaign.mockResolvedValue({
+      ...campaign(['Head of Support', 'Support Director']),
+      titlesRu: { 'Head of Support': 'Поддержка', 'Support Director': 'Поддержка' },
+    });
+    api.getCheckedRoles.mockResolvedValue([{ roleTitle: 'Support Director' }]);
+    const data = await loadSkillRolesOnDemand(new AbortController().signal);
+    expect(data.checkable).toEqual(['Support Director']);
   });
 });

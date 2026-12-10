@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
+import {
+  GOAL_SHORT_TITLE_MAX,
+  suggestGoalShortTitle,
+  type CareerDiaryGoalCard,
+} from '../../../../shared/careerDiaryCards';
 import { ActionDock } from '../kit/ActionDock';
 import { Button } from '../kit/Button';
 import { StatusLine } from '../kit/ResultLine';
@@ -33,6 +37,10 @@ async function saveEdit(card: CareerDiaryGoalCard, draft: GoalDraft): Promise<vo
     dueDate: draft.dueDate,
   });
   if (draft.setBy !== card.details.setBy) await patchGoalDetails(card.id, { setBy: draft.setBy });
+  const short = draft.shortTitle.trim() || null;
+  if (short !== (card.details.shortTitle ?? null)) {
+    await patchGoalDetails(card.id, { shortTitle: short });
+  }
   const ownIndicator = card.indicators.length === 0;
   await Promise.all(
     draft.indicators
@@ -109,6 +117,24 @@ interface MainFieldsProps {
   readonly change: (patch: Partial<GoalDraft>) => void;
 }
 
+/** Короткое название цели для сводки вкладки; пусто — берутся первые слова названия. */
+function ShortTitleField({ draft, errors, change }: MainFieldsProps) {
+  return (
+    <div className="gb-f gb-short">
+      <label htmlFor="gb-s">Коротко, для заголовка</label>
+      <input
+        id="gb-s"
+        type="text"
+        maxLength={GOAL_SHORT_TITLE_MAX}
+        value={draft.shortTitle}
+        placeholder={suggestGoalShortTitle(draft.title) || 'Например: найм'}
+        onChange={(event) => change({ shortTitle: event.target.value })}
+      />
+      <FieldError text={errors.shortTitle} />
+    </div>
+  );
+}
+
 /** Название, горизонт, срок и кто поставил. */
 function MainFields({ draft, errors, change }: MainFieldsProps) {
   return (
@@ -125,6 +151,7 @@ function MainFields({ draft, errors, change }: MainFieldsProps) {
         />
         <FieldError text={errors.title} />
       </div>
+      <ShortTitleField draft={draft} errors={errors} change={change} />
       <SegField
         label="Горизонт"
         name="gb-hz"
@@ -155,8 +182,17 @@ function MainFields({ draft, errors, change }: MainFieldsProps) {
   );
 }
 
-function GoalForm({ card }: { readonly card: CareerDiaryGoalCard | null }) {
-  const [draft, setDraft] = useState<GoalDraft>(() => (card ? draftOf(card) : emptyDraft()));
+function GoalForm({
+  card,
+  title,
+}: {
+  readonly card: CareerDiaryGoalCard | null;
+  /** Название новой цели из вопроса «Сегодня». */
+  readonly title: string;
+}) {
+  const [draft, setDraft] = useState<GoalDraft>(() =>
+    card ? draftOf(card) : { ...emptyDraft(), title },
+  );
   const { busy, failed, errors, save } = useSave(card);
   const change = (patch: Partial<GoalDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
   return (
@@ -221,6 +257,8 @@ export function GoalFormScreen({ node }: { readonly node: B640Node }) {
   useScreenChrome({
     ...(editing ? { title: 'Изменить цель' } : {}),
     rootData: { mtight: '1' },
+    // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
+    backLink: { label: 'Цели и показатели', path: buildNodePath('d02') },
   });
   return (
     <div className="page gb-page" data-b640-node={node.code} data-b640-section={node.section}>
@@ -229,7 +267,12 @@ export function GoalFormScreen({ node }: { readonly node: B640Node }) {
       </h2>
       {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем цель" /> : null}
       {loaded.state === 'error' ? <StatusLine state="err" text="Цель не загрузилась" /> : null}
-      {loaded.state === 'ready' ? <GoalForm card={loaded.card} /> : null}
+      {loaded.state === 'ready' ? (
+        <GoalForm
+          card={loaded.card}
+          title={(new URLSearchParams(search).get('title') ?? '').slice(0, 200)}
+        />
+      ) : null}
     </div>
   );
 }

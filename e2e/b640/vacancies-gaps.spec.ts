@@ -59,7 +59,7 @@ test.describe('B801: пустой профиль и роль не выбрана
     await mockSignedInCabinet(page, { cabinetB640: true, vacancyTotal: 12 });
     await serveNoProfilePool(page);
     await openList(page);
-    const strip = page.getByRole('region', { name: 'Профиль пуст' });
+    const strip = page.locator('.vw-noexp, section[aria-label="Профиль пуст"]');
     await expect(strip).toContainText('Опыта в профиле нет');
     await strip.getByRole('link', { name: 'Добавить опыт' }).click();
     await expect(page).toHaveURL(/\/app\/profile\/sources$/u);
@@ -67,7 +67,7 @@ test.describe('B801: пустой профиль и роль не выбрана
 
   test('v06o: роль не выбрана — полоса «Роль поиска не выбрана» ведёт к выбору роли', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await mockSignedInCabinet(page, {
       cabinetB640: true,
       vacancyTotal: 12,
@@ -75,20 +75,29 @@ test.describe('B801: пустой профиль и роль не выбрана
     });
     await openList(page);
     const strip = page.getByRole('region', { name: 'Роль не выбрана' });
-    await expect(strip).toContainText('Роль поиска не выбрана');
+    await expect(strip).toContainText(
+      testInfo.project.name === 'mobile-390' ? 'Роль поиска не выбрана' : 'Выберите роль',
+    );
     await strip.getByRole('link', { name: 'Выбрать роль' }).click();
     await expect(page).toHaveURL(/\/app\/career\/roles$/u);
   });
 
-  test('v04h: карточка при пустом профиле — «Нет профиля» вместо процента', async ({ page }) => {
+  test('v04h: карточка при пустом профиле — «Нет профиля» вместо процента', async ({
+    page,
+  }, testInfo) => {
     await mockSignedInCabinet(page, { cabinetB640: true, firstVacancyFitView: NO_PROFILE_FIT });
     await page.route('**/api/v1/vacancies/*/contacts', (route) =>
       route.fulfill({ json: { data: { contacts: [], job: null } } }),
     );
     await page.goto('/app/vacancies/cluster-0', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-b640-node="v04"]')).toBeVisible({ timeout: 15_000 });
-    const note = page.locator('.v4-none').first();
+    // Макет B821: на телефоне только заголовок и действие, без пояснения.
+    const note = page.locator('.vc2-notice').first();
     await expect(note).toContainText('Нет профиля');
-    await expect(note).toContainText('Загрузите резюме — посчитаем совпадение.');
+    if (testInfo.project.name === 'desktop-1440') {
+      await expect(note).toContainText(
+        'Загрузите резюме, и посчитаем совпадение с этой вакансией.',
+      );
+    }
   });
 });

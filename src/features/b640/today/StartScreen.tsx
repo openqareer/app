@@ -1,12 +1,15 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
-import { resumeFileRefusal, RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
+import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { changeStatus } from '../profile/statusChoice';
-import { startResumeImport, useResumeImport } from '../profile/resumeImportStore';
+import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
+import { ReplaceDialog, useUpload } from '../profile/SourcesScreen';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { DEFAULT_GOAL, START_GOALS, START_GOAL_SHORT } from './startModel';
+import { DoneStep } from './StartDone';
+import { ReadingStep } from './StartReading';
 import './start.css';
 
 interface StartScreenProps {
@@ -19,7 +22,7 @@ function OpenNow() {
   return (
     <section className="st-card st-open" aria-labelledby="st-open-t">
       <h2 id="st-open-t">Можно уже сейчас</h2>
-      <div className="st-open-acts">
+      <div className="st-open-list">
         <Link className="btn is-quiet" to={buildNodePath('s07')}>
           <Icon name="brief2" />
           Открыть вакансии
@@ -181,49 +184,6 @@ function ExperienceStep({
   );
 }
 
-function ReadingStep({ onFinish }: { readonly onFinish: () => void }) {
-  return (
-    <section className="st-card st-next" aria-labelledby="st-next-t" aria-live="polite">
-      <h2 id="st-next-t">Читаем ваше резюме</h2>
-      <p>Можно уйти в любой раздел. Итог появится здесь и в уведомлениях.</p>
-      <ol className="st-steps">
-        <li className="is-run">
-          <span className="st-dot" />
-          <span className="st-step-t">Места работы, навыки и образование</span>
-          <span className="st-step-s">идёт</span>
-        </li>
-        <li className="is-wait">
-          <span className="st-dot" />
-          <span className="st-step-t">Кем вы можете работать</span>
-          <span className="st-step-s">дальше</span>
-        </li>
-      </ol>
-      <div className="st-act">
-        <Button variant="quiet" onClick={onFinish}>
-          Пропустить
-        </Button>
-      </div>
-    </section>
-  );
-}
-
-function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
-  return (
-    <section className="st-card st-next" aria-labelledby="st-next-t" aria-live="polite">
-      <h2 id="st-next-t">Ваш опыт из резюме</h2>
-      <p>По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.</p>
-      <div className="st-act">
-        <Link className="btn is-primary" to={buildNodePath('s10')} onClick={onFinish}>
-          Показать роли
-        </Link>
-        <Link className="btn is-quiet" to={buildNodePath('p04')} onClick={onFinish}>
-          Проверить опыт
-        </Link>
-      </div>
-    </section>
-  );
-}
-
 function ImportError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <section className="st-card st-next">
@@ -245,7 +205,7 @@ function useStartState(onGoalSaved: () => void) {
   const [goal, setGoal] = useState<CandidateStatusId>(DEFAULT_GOAL);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const upload = useUpload();
 
   const saveGoal = async () => {
     setBusy(true);
@@ -264,12 +224,21 @@ function useStartState(onGoalSaved: () => void) {
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-    const refusal = resumeFileRefusal(file);
-    setFileError(refusal);
-    if (!refusal) void startResumeImport(file);
+    if (file) void upload.choose(file);
   };
-  return { step, setStep, goal, setGoal, busy, error, fileError, setFileError, saveGoal, onFile };
+  return { step, setStep, goal, setGoal, busy, error, upload, saveGoal, onFile };
+}
+
+/** Макет today-start.html «Опыт уже есть: заменить?». */
+function StartReplace({ upload }: { readonly upload: ReturnType<typeof useUpload> }) {
+  const { state, run, cancel } = upload;
+  return (
+    <ReplaceDialog
+      state={state}
+      onCancel={cancel}
+      onReplace={() => state.step === 'confirm' && run(state.file)}
+    />
+  );
 }
 
 /** Макет today-start.html (o01 → o02 → o03 → g03): первый день, когда дел ещё нет. */
@@ -277,10 +246,14 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   const state = useStartState(onGoalSaved);
   const resume = useResumeImport();
   let body;
-  if (resume.step === 'reading') body = <ReadingStep onFinish={onFinish} />;
+  if (resume.step === 'reading') body = <ReadingStep draft={resume.draft} onFinish={onFinish} />;
   else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
   else if (resume.step === 'error') {
-    body = <ImportError message={resume.message} onRetry={() => state.setFileError(null)} />;
+    const retry = () => {
+      state.upload.cancel();
+      resetResumeImport();
+    };
+    body = <ImportError message={resume.message} onRetry={retry} />;
   } else if (state.step === 'goal') {
     body = (
       <GoalStep
@@ -298,7 +271,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
         goal={state.goal}
         onGoal={state.setGoal}
         onFinish={onFinish}
-        fileError={state.fileError}
+        fileError={state.upload.state.step === 'error' ? state.upload.state.message : null}
         onFile={state.onFile}
       />
     );
@@ -307,6 +280,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
     <div className="col" data-b640-start="">
       {body}
       <OpenNow />
+      <StartReplace upload={state.upload} />
     </div>
   );
 }

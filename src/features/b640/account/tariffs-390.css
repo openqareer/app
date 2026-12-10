@@ -1,0 +1,206 @@
+/* «Тарифы» на 390 по макету B832 (T1, T2): сравнение таблицей, кнопка над меню. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .tfm {
+      display: grid;
+      gap: var(--career-space-3);
+      min-inline-size: 0;
+    }
+    .b640 .tfm > * {
+      min-inline-size: 0;
+    }
+    .b640 .tfm-lead {
+      margin: 0;
+      padding-inline: var(--career-space-1);
+      font-size: var(--career-text-md);
+      font-weight: 400;
+      color: var(--career-text-soft);
+    }
+    /* Подпись строки над цифрами: длинные значения («без ограничений») помещаются в столбец. */
+    .b640 .tfm-cmp {
+      display: block;
+      overflow: hidden;
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-sm);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .b640 .tfm-cmp > thead,
+    .b640 .tfm-cmp > tbody {
+      display: block;
+    }
+    .b640 .tfm-cmp tr {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .b640 .tfm-cmp tbody tr {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .tfm-cmp thead td {
+      display: none;
+    }
+    .b640 .tfm-cmp th,
+    .b640 .tfm-cmp td {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 2px;
+      min-block-size: 40px;
+      font-weight: 400;
+    }
+    .b640 .tfm-cmp thead th {
+      min-block-size: 56px;
+    }
+    .b640 .tfm-cmp thead th b {
+      font-weight: 600;
+    }
+    .b640 .tfm-cmp thead th small {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-cmp thead th em {
+      font-style: normal;
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      color: var(--career-accent);
+    }
+    .b640 .tfm-cmp tbody th {
+      grid-column: 1 / -1;
+      align-items: flex-start;
+      min-block-size: 0;
+      padding: 8px 10px 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-soft);
+    }
+    .b640 .tfm-cmp td {
+      font-size: var(--career-text-xs);
+      overflow-wrap: break-word;
+    }
+    .b640 .tfm-cmp .is-no {
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-cmp .cur {
+      background: var(--career-accent-soft);
+    }
+    .b640 .tfm-cmp tbody .next {
+      background: color-mix(in oklab, var(--career-accent-soft) 45%, transparent);
+      font-weight: 600;
+    }
+    .b640 .tfm-others {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .tfm-others li + li {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .tfm-others a {
+      display: grid;
+      gap: 2px;
+      min-block-size: 56px;
+      padding: 12px var(--career-space-4);
+      color: inherit;
+      text-decoration: none;
+    }
+    .b640 .tfm-others b {
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .tfm-others span {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-all {
+      display: grid;
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .tfm-all h2 {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .tfm-all ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .tfm-all li {
+      padding: 4px 12px;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-accent-soft);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .tfm-note {
+      margin: 0;
+      padding-inline: var(--career-space-1);
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-note a {
+      color: var(--career-accent);
+      text-decoration: underline;
+    }
+    .b640 .tfm-live {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1px 12px;
+      align-items: center;
+      min-block-size: 56px;
+      padding: 12px var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .tfm-live h2 {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 400;
+    }
+    .b640 .tfm-live .req {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .b640 .tfm-live .req-btn {
+      min-block-size: 44px;
+    }
+    .b640 .tfm-live .req-btn .ico {
+      display: none;
+    }
+    .b640 .tfm:has(.act-dock) {
+      --career-dock-h: 50px;
+      padding-block-end: calc(
+        var(--career-mobile-nav-height) + var(--career-dock-h) + var(--career-space-5)
+      );
+    }
+    .b640 .tfm .act-dock {
+      display: contents;
+    }
+    .b640 .tfm .act-dock > .btn.is-primary {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: var(--career-mobile-nav-height);
+      inline-size: auto;
+      min-block-size: var(--career-dock-h);
+      block-size: var(--career-dock-h);
+      border-radius: calc(var(--career-dock-h) / 2);
+      font-size: var(--career-text-md);
+      font-weight: 600;
+      box-shadow: 0 8px 24px color-mix(in oklch, var(--career-accent) 28%, transparent);
+    }
+    .b640 .tfm-rate {
+      grid-column: 1 / -1;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+  }
+}

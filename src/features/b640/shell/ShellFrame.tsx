@@ -10,16 +10,18 @@ import {
   type B640Match,
 } from '../routes';
 import { SECTION_ENTRIES } from '../sections';
+import { useNarrowScreen } from '../career/useNarrowScreen';
+import { FeatureGate } from './FeatureGate';
 import { hintSectionOf } from '../hints/hintRoots';
 import { SectionHint } from '../hints/SectionHint';
 import { BottomNav } from './BottomNav';
 import { ChunkBoundary, ChunkView } from './ChunkBoundary';
-import { Crumbs, type Crumb } from './Crumbs';
+import { BackLink, Crumbs, type Crumb } from './Crumbs';
 import { keepKeyOf, navOfTrail, type Journey } from './journey';
 import { KeptScreen } from './KeptScreen';
 import { NO_KEPT, nextKept } from './keptModel';
 import { Link } from './Link';
-import { backLabel, TAB_ROOT_CODES } from './navigation';
+import { backLabel, DEAL_CODES, TAB_ROOT_CODES } from './navigation';
 import { ShellPanels } from './panels';
 import { Rail } from './Rail';
 import { ResumeImportBanner } from './ResumeImportBanner';
@@ -29,6 +31,7 @@ import { SecTabs, type SecTab } from './SecTabs';
 import { useShell } from './ShellContext';
 import { Topbar } from './Topbar';
 import { useBellCount } from './useBellCount';
+import { useTabCounts, type TabCounts } from './useTabCounts';
 
 const Showcase = lazy(() => import('../kit/Showcase'));
 
@@ -38,6 +41,22 @@ function pathOrNull(code: string, params: Readonly<Record<string, string>>): str
   } catch {
     return null;
   }
+}
+
+interface PathOrTabsProps {
+  readonly tabs: { label: string; className?: string; tabs: SecTab[] } | null;
+  readonly back: { readonly label: string; readonly path: string } | undefined;
+  readonly trail: readonly Crumb[];
+  /** На экране есть шапка контекста: в путь встаёт её место. */
+  readonly context: boolean;
+}
+
+/** Над экраном: вкладки раздела; без них — ссылка «← название», если экран её просит, иначе путь из крошек. */
+function PathOrTabs({ tabs, back, trail, context }: PathOrTabsProps) {
+  const { setCtxSlot } = useShell();
+  if (tabs) return <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} />;
+  if (back) return <BackLink label={back.label} path={back.path} />;
+  return <Crumbs trail={trail} contextSlot={context ? setCtxSlot : undefined} />;
 }
 
 function trailOf(
@@ -58,7 +77,10 @@ function trailOf(
   });
 }
 
-function tabsOf(match: B640Match): { label: string; className?: string; tabs: SecTab[] } | null {
+function tabsOf(
+  match: B640Match,
+  counts: TabCounts,
+): { label: string; className?: string; tabs: SecTab[] } | null {
   const { node } = match;
   if (!node.tabs) return null;
   const tabSet = B640_TAB_SETS[node.tabs];
@@ -66,7 +88,9 @@ function tabsOf(match: B640Match): { label: string; className?: string; tabs: Se
   const tabs = tabSet.tabs.flatMap((tab) => {
     const path = pathOrNull(tab.code, { ...match.params, ...tab.params });
     const current = tab.code === currentCode;
-    return path ? [{ label: tab.label, shortLabel: tab.shortLabel, path, current }] : [];
+    const count = counts[tab.code];
+    if (tab.onlyWhenCurrent && !current) return [];
+    return path ? [{ label: tab.label, path, current, count }] : [];
   });
   return { label: tabSet.label, className: tabSet.className, tabs };
 }
@@ -86,15 +110,17 @@ function mobileBackOf(match: B640Match, trail: readonly Crumb[]) {
 /** Куда ведёт «Назад» на переходе без своего родителя (Карьера, Дневник, Аккаунт, Тарифы). */
 const HOME_BACK = { path: B640_HOME_PATH, label: 'Назад к «Сегодня»' } as const;
 
-type TopbarMode = 'large' | 'bare' | 'back';
+type TopbarMode = 'large' | 'root' | 'bare' | 'back';
 
 function modeOf(code: string | undefined, hasBack: boolean): TopbarMode {
   if (hasBack || !code || !TAB_ROOT_CODES.has(code)) return 'back';
-  return code === 's03' ? 'large' : 'bare';
+  if (code === 's03') return 'large';
+  return code === 's01' ? 'bare' : 'root';
 }
 
 /** «Назад» и вид заголовка шапки 390 для экрана. */
 function mobileBarOf(match: B640Match | null, trail: readonly Crumb[]) {
+  if (match && DEAL_CODES.has(match.node.code)) return { back: null, mode: 'root' as const };
   const own = match ? mobileBackOf(match, trail) : null;
   const mode = modeOf(match?.node.code, own !== null);
   const back = own ?? (mode === 'back' && match ? HOME_BACK : null);
@@ -138,9 +164,15 @@ function Screen({ match, path }: { readonly match: B640Match; readonly path: str
   const section = SECTION_ENTRIES[match.node.section];
   return (
     <ChunkBoundary chunk={section} resetKey={path} frame={pageFrame}>
-      <Suspense fallback={<ScreenLoading code={match.node.code} />}>
-        <ChunkView key={path} chunk={section} props={{ node: match.node, params: match.params }} />
-      </Suspense>
+      <FeatureGate node={match.node} loading={<ScreenLoading code={match.node.code} />}>
+        <Suspense fallback={<ScreenLoading code={match.node.code} />}>
+          <ChunkView
+            key={path}
+            chunk={section}
+            props={{ node: match.node, params: match.params }}
+          />
+        </Suspense>
+      </FeatureGate>
     </ChunkBoundary>
   );
 }
@@ -172,10 +204,21 @@ function hintOf(code: string | undefined) {
   return section ? <SectionHint section={section} /> : null;
 }
 
-/** Заголовок шапки: панель консультанта, заголовок экрана, витрина или заголовок узла. */
-function titleOf(consultant: boolean, own: string | undefined, isKit: boolean, node?: string) {
-  if (consultant) return 'ИИ-консультант';
+/** Заголовок шапки: заголовок экрана, витрина или заголовок узла. Панель его не меняет. */
+function titleOf(own: string | undefined, isKit: boolean, node?: string) {
   return own ?? (isKit ? 'Общие компоненты' : (node ?? 'Кабинет'));
+}
+
+/** 390 (макеты g24, g25): интервью и офферы подписаны разделом, вкладки называют экран. */
+function useDealTitle(code: string | undefined, title: string): string {
+  const narrow = useNarrowScreen();
+  return narrow && code && DEAL_CODES.has(code) ? 'Отклики' : title;
+}
+
+/** Вкладки раздела с их числами. */
+function useSecTabs(match: ReturnType<typeof useShell>['match'], path: string) {
+  const counts = useTabCounts(match?.node.tabs, path);
+  return match ? tabsOf(match, counts) : null;
 }
 
 /** Большой заголовок «Сегодня» на 390: визуальная копия заголовка шапки. */
@@ -189,15 +232,15 @@ function LargeTitle({ text }: { readonly text: string }) {
 
 /** Оболочка вокруг экрана: рейл, верхняя полоса, путь, вкладки, нижняя навигация. */
 export function ShellFrame() {
-  const { match, path, session, chrome, setCtxSlot, panel, journey } = useShell();
+  const { match, path, session, chrome, panel, journey } = useShell();
   const counted = useBellCount(path);
   const isKit = path.replace(/\/$/u, '') === B640_KIT_PATH;
   const node = match?.node ?? null;
   const trail = match ? trailOf(match, chrome.crumb, journey) : [];
-  const tabs = match ? tabsOf(match) : null;
+  const tabs = useSecTabs(match, path);
   const { back, mode } = mobileBarOf(match, trail);
   const scrolled = useScrolled();
-  const title = titleOf(panel?.kind === 'consultant', chrome.title, isKit, node?.title);
+  const title = useDealTitle(node?.code, titleOf(chrome.title, isKit, node?.title));
   const bellCount = chrome.bellCount ?? counted.count;
   const active = navOfTrail(journey?.trail) ?? node?.nav ?? null;
   const contextHead = chrome.hasContextHead || CONTEXT_NODES.has(node?.code ?? '');
@@ -222,8 +265,7 @@ export function ShellFrame() {
       />
       <main className="main" id="career-main" tabIndex={-1}>
         {mode === 'large' ? <LargeTitle text={title} /> : null}
-        {tabs ? null : <Crumbs trail={trail} contextSlot={contextHead ? setCtxSlot : undefined} />}
-        {tabs ? <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} /> : null}
+        <PathOrTabs tabs={tabs} trail={trail} back={chrome.backLink} context={contextHead} />
         <ResumeImportBanner node={node?.code ?? null} />
         <Suspense fallback={<div className="page b640-loading" aria-busy="true" />}>
           {isKit ? <Showcase /> : null}

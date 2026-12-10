@@ -80,10 +80,6 @@ const resumeBuilderPage = preloadablePage(() =>
   })),
 );
 const ResumeBuilderPage = resumeBuilderPage.Page;
-const countryFitPage = preloadablePage(() =>
-  import('./features/site/CountryFitPage').then((module) => ({ default: module.CountryFitPage })),
-);
-const CountryFitPage = countryFitPage.Page;
 const relocationPage = preloadablePage(() =>
   import('./features/site/relocationRoute').then((module) => ({ default: module.RelocationPage })),
 );
@@ -102,6 +98,14 @@ const tariffsPage = preloadablePage(() =>
   import('./features/site/publicDocsRoute').then((module) => ({ default: module.TariffsPage })),
 );
 const TariffsPage = tariffsPage.Page;
+const aboutPage = preloadablePage(() =>
+  import('./features/site/publicDocsRoute').then((module) => ({ default: module.AboutPage })),
+);
+const AboutPage = aboutPage.Page;
+const authorPage = preloadablePage(() =>
+  import('./features/site/publicDocsRoute').then((module) => ({ default: module.AuthorPage })),
+);
+const AuthorPage = authorPage.Page;
 const supportPage = preloadablePage(() => loadHelpPage('SupportPage'));
 const SupportPage = supportPage.Page;
 const notFoundPage = preloadablePage(() => loadHelpPage('NotFoundPage'));
@@ -113,12 +117,14 @@ const PUBLIC_PAGE_PRELOADS: Readonly<Record<string, () => Promise<void>>> = {
   '/': landingPage.preload,
   '/index.html': landingPage.preload,
   [RESUME_BUILDER_PATH]: resumeBuilderPage.preload,
-  '/tools/country-fit': countryFitPage.preload,
+  '/tools/country-fit': salaryCalculatorPage.preload,
   '/tools/relocation': relocationPage.preload,
   '/tools/salary-calculator': salaryCalculatorPage.preload,
   '/faq': faqPage.preload,
   '/tariffs': tariffsPage.preload,
   '/support': supportPage.preload,
+  '/about': aboutPage.preload,
+  '/authors/alexey-denisov': authorPage.preload,
 };
 
 /**
@@ -686,8 +692,7 @@ export default function App() {
       : null;
   // Пока сессия неизвестна, устройство, где новый кабинет уже открывался, видит
   // нейтральный кадр, а не прежнюю оболочку; ошибку сессии показывает прежний экран.
-  const b640Expected =
-    state.session === undefined && !sessionError && readRememberedCabinetB640();
+  const b640Expected = state.session === undefined && !sessionError && readRememberedCabinetB640();
   const renderLegacyWorkspace = (pending: boolean) => (
     <Suspense fallback={<WorkspaceLoadingFallback />}>
       <CareerWorkspaceShell
@@ -784,11 +789,14 @@ export default function App() {
       </AppErrorBoundary>
     );
   }
-  if (helpPath === '/tools/country-fit' && !isDesktop) {
+  if (
+    (helpPath === '/tools/salary-calculator' || helpPath === '/tools/country-fit') &&
+    !isDesktop
+  ) {
     return (
       <AppErrorBoundary>
         <Suspense fallback={null}>
-          <CountryFitPage
+          <SalaryCalculatorPage
             onNavigate={navigate}
             signedIn={Boolean(state.session)}
             isAdmin={state.session?.role === 'admin'}
@@ -810,23 +818,16 @@ export default function App() {
       </AppErrorBoundary>
     );
   }
-  if (helpPath === '/tools/salary-calculator' && !isDesktop) {
-    return (
-      <AppErrorBoundary>
-        <Suspense fallback={null}>
-          <SalaryCalculatorPage
-            onNavigate={navigate}
-            signedIn={Boolean(state.session)}
-            isAdmin={state.session?.role === 'admin'}
-          />
-        </Suspense>
-      </AppErrorBoundary>
-    );
-  }
-  if ((helpPath === '/faq' || helpPath === '/tariffs' || helpPath === '/support') && !isDesktop) {
-    const HelpPage = { '/faq': FaqPage, '/tariffs': TariffsPage, '/support': SupportPage }[
-      helpPath
-    ];
+  // Literal paths: importing shared/author here reshuffles chunks and bloats the /tools/resume document.
+  const HELP_PAGES_BY_PATH: Readonly<Record<string, typeof FaqPage> | undefined> = {
+    '/faq': FaqPage,
+    '/tariffs': TariffsPage,
+    '/support': SupportPage,
+    '/about': AboutPage,
+    '/authors/alexey-denisov': AuthorPage,
+  };
+  const HelpPage = HELP_PAGES_BY_PATH[helpPath];
+  if (HelpPage && !isDesktop) {
     return (
       <AppErrorBoundary>
         <Suspense fallback={null}>

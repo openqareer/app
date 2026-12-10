@@ -15,6 +15,19 @@ async function openKpi(page: Page, path: string, node: string): Promise<DiaryCal
 }
 
 test.describe('B686: «Дневник» — загрузка и проверка KPI', () => {
+  test('1440: «Загрузить KPI» — ссылка «← Цели и показатели» над карточкой, карточка на y164 (макет g28k)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openKpi(page, '/app/diary/goals/import', 'd02k');
+    const back = await page.locator('.crumbs.b5-back .crumb-back').boundingBox();
+    const card = await page.locator('[data-b640-node="d02k"]').boundingBox();
+    expect(Math.round(back?.y ?? 0)).toBe(96);
+    expect(Math.round(card?.y ?? 0)).toBe(164);
+    await page.getByRole('link', { name: 'Цели и показатели' }).click();
+    await expect(page).toHaveURL(/\/app\/diary\/goals$/u);
+  });
+
   test('d02k → d02l → цели: текст разобран, строки приняты', async ({ page }, testInfo) => {
     const calls = await openKpi(page, '/app/diary/goals/import', 'd02k');
     const upload = page.locator('[data-b640-node="d02k"]');
@@ -30,18 +43,19 @@ test.describe('B686: «Дневник» — загрузка и проверка
       const head = await rect('.lead-head');
       const label = await rect('label[for="kd-text"]');
       const field = await rect('#kd-text');
-      expect(Math.round(label.top - head.bottom)).toBe(20);
+      // Макет g28k на 1440: от шапки до подписи 16; на 390 прежние 20.
+      expect(Math.round(label.top - head.bottom)).toBe(
+        (page.viewportSize()?.width ?? 0) >= 768 ? 16 : 20,
+      );
       expect(label.size).toBe('13px');
       expect(Math.round(field.top - label.bottom)).toBe(8);
       expect(Math.round(field.height)).toBe(194);
     } else {
-      // B645 (f4ca81f9) d02k на 390: поле 110 с y 185 (177 + 8 px выросшей шапки B821), «Разобрать» — правая половина панели (195, 179).
+      // Макет B821 d02k: поле 194 px, «Разобрать» капсулой во всю ширину над таб-баром.
       const field = await upload.locator('#kd-text').boundingBox();
-      // Шрифты Linux-раннера сдвигают строку подписи на 2 px — допуск 2 px, как у таблицы.
-      expect(Math.abs(field!.y - 185)).toBeLessThanOrEqual(2);
-      expect(Math.round(field!.height)).toBe(110);
+      expect(Math.round(field!.height)).toBe(194);
       const go = await upload.getByRole('button', { name: 'Разобрать' }).boundingBox();
-      expect([Math.round(go!.x), Math.round(go!.width)]).toEqual([195, 179]);
+      expect([Math.round(go!.x), Math.round(go!.width)]).toEqual([12, 366]);
     }
     await upload.getByLabel('Текст').fill('Релиз — не дольше недели к концу января, вес 30 %.');
     await upload.getByRole('button', { name: 'Разобрать' }).click();
@@ -49,7 +63,7 @@ test.describe('B686: «Дневник» — загрузка и проверка
     const review = page.locator('[data-b640-node="d02l"]');
     await expect(review).toHaveCSS(
       'padding-top',
-      testInfo.project.name === 'mobile-390' ? '12px' : '8px',
+      testInfo.project.name === 'mobile-390' ? '16px' : '24px',
     );
     if (testInfo.project.name === 'mobile-390') {
       await expect(review.locator('.kp-tbl')).toHaveCount(0);
@@ -68,12 +82,10 @@ test.describe('B686: «Дневник» — загрузка и проверка
       await expect(sheet.getByLabel('Название')).toHaveValue(title);
       await sheet.getByRole('button', { name: 'Готово' }).click();
       await expect(sheet).toHaveCount(0);
-      await review.getByRole('button', { name: 'Ещё действия: показатели' }).click();
-      await expect(review.getByRole('menuitem', { name: 'Загрузить заново' })).toBeVisible();
-      await page.keyboard.press('Escape');
-      // B645 (5a4083db): на d02l «Принять 4» во всю ширину панели — правило половины только для d02k.
+      await expect(review.getByRole('link', { name: 'Загрузить заново' })).toBeVisible();
+      // Макет B821: «Принять 4» капсулой во всю ширину над таб-баром.
       const accept = (await review.getByRole('button', { name: 'Принять 4' }).boundingBox())!;
-      expect([Math.round(accept.x), Math.round(accept.width)]).toEqual([16, 358]);
+      expect([Math.round(accept.x), Math.round(accept.width)]).toEqual([12, 366]);
     } else {
       await expect(review.locator('.kp-tbl tbody tr')).toHaveCount(4);
       if (testInfo.project.name === 'desktop-1440') {
@@ -84,12 +96,13 @@ test.describe('B686: «Дневник» — загрузка и проверка
           const box = (selector: string) => root.querySelector(selector)!.getBoundingClientRect();
           return { table: box('.kp-tbl'), row: box('.kp-tbl tbody tr'), form: box('form') };
         });
-        expect(geometry.table.left).toBe(438);
+        // v2 g28l: карточка с x 238, таблица на 25 внутри (рамка 1 + поле 24), от верха страницы 262.
+        expect(geometry.table.left).toBe(263);
         expect(Math.round(geometry.table.right)).toBeLessThanOrEqual(
           Math.round(geometry.form.right) + 24,
         );
         // Шрифты Linux-раннера сдвигают строку на 1 px — допуск 2 px.
-        expect(Math.abs(geometry.table.top - 198)).toBeLessThanOrEqual(2);
+        expect(Math.abs(geometry.table.top - 262)).toBeLessThanOrEqual(2);
         // B645 (f4ca81f9): значения в таблице видны целиком на 1440 и 1176.
         expect(await cutValues(page)).toEqual([]);
         await page.setViewportSize({ width: 1176, height: 900 });

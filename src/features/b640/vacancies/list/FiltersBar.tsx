@@ -1,23 +1,20 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import type { RoleTitlesRu } from '../../career/roleLabel';
 import { Icon } from '../../kit';
 import { vacanciesWord, type MoneyCurrency } from '../format';
 import { FilterPane, type PaneProps } from './FilterPanes';
 import { HiddenChip, type HiddenChipProps } from './HiddenChip';
-import {
-  CHIP_LIMIT,
-  FILTER_KINDS,
-  activeCount,
-  chipsOf,
-  hasChosen,
-  labelOf,
-  withoutChip,
-  type FilterKind,
-} from './filterModel';
+import { CHIP_LIMIT, FILTER_KINDS, activeCount, chipsOf, hasChosen, labelOf, withoutChip, type FilterKind } from './filterModel';
+import { useWideList } from './useWideList';
+import { RelocationHelpItem } from './relocationCondition';
+import { WideFiltersBar } from './WideFiltersBar';
 
 export interface FiltersBarProps extends PaneProps, HiddenChipProps {
+  readonly onDropRelocationHelp?: (() => void) | undefined;
   readonly openKind: FilterKind | null;
-  /** Боковой лист фильтров открыт (от 1280 px). */
+  readonly linked?: boolean;
+  /** Боковой лист фильтров открыт (широкий экран). */
   readonly sheetOpen?: boolean;
   /** `null` — подборка ещё читается и число неполное (B728): кнопка без числа. */
   readonly shown: number | null;
@@ -26,16 +23,13 @@ export interface FiltersBarProps extends PaneProps, HiddenChipProps {
   readonly onReset: () => void;
   /** B726: русские названия ролей поиска для чипов (`titlesRu` кампании). */
   readonly roleTitlesRu?: RoleTitlesRu;
+  /** B821: на 390 действия списка стоят в конце ленты чипов. */
+  readonly tail?: ReactNode;
 }
 
 export function RelocChip({ filters, onChange }: Pick<PaneProps, 'filters' | 'onChange'>) {
   return (
-    <button
-      className="chip vt-reloc"
-      type="button"
-      aria-pressed={filters.reloc}
-      onClick={() => onChange({ ...filters, reloc: !filters.reloc })}
-    >
+    <button className="chip vt-reloc" type="button" aria-pressed={filters.reloc} onClick={() => onChange({ ...filters, reloc: !filters.reloc })}>
       <Icon name="plane" />
       Релокация
     </button>
@@ -49,14 +43,7 @@ function Popover(props: FiltersBarProps & { kind: FilterKind }) {
     <div className="vt-pop" id={`pop-${kind}`} role="dialog" aria-label={`Фильтры: ${search}`}>
       <div className="vt-pop-tabs" role="tablist" aria-label="Фильтры">
         {FILTER_KINDS.map((entry) => (
-          <button
-            key={entry.kind}
-            className="vt-pop-tab"
-            type="button"
-            role="tab"
-            aria-selected={entry.kind === kind}
-            onClick={() => onOpenKind(entry.kind)}
-          >
+          <button key={entry.kind} className="vt-pop-tab" type="button" role="tab" aria-selected={entry.kind === kind} onClick={() => onOpenKind(entry.kind)}>
             {entry.name}
           </button>
         ))}
@@ -82,7 +69,9 @@ function Chips({
   onChange,
   onReset,
   onMore,
-}: Pick<FiltersBarProps, 'filters' | 'roleTitlesRu' | 'currency' | 'onChange' | 'onReset'> & {
+  onDropRelocationHelp,
+  tail,
+}: Pick<FiltersBarProps, 'filters' | 'roleTitlesRu' | 'currency' | 'onChange' | 'onReset' | 'onDropRelocationHelp' | 'tail'> & {
   onMore: () => void;
 }) {
   const chips = chipsOf(filters, currency, roleTitlesRu);
@@ -93,15 +82,12 @@ function Chips({
       <li className="only-mob">
         <RelocChip filters={filters} onChange={onChange} />
       </li>
+      {onDropRelocationHelp ? <RelocationHelpItem onDrop={onDropRelocationHelp} /> : null}
       {shown.map((chip) => (
         <li key={`${chip.kind}:${chip.id}`}>
           <span className="vt-chip">
             {chip.label}
-            <button
-              type="button"
-              aria-label={`Убрать: ${chip.label}`}
-              onClick={() => onChange(withoutChip(filters, chip))}
-            >
+            <button type="button" aria-label={`Убрать: ${chip.label}`} onClick={() => onChange(withoutChip(filters, chip))}>
               <Icon name="close" />
             </button>
           </span>
@@ -121,6 +107,7 @@ function Chips({
           </button>
         </li>
       ) : null}
+      {tail ? <li className="vm-tail">{tail}</li> : null}
     </ul>
   );
 }
@@ -148,59 +135,16 @@ function useCloseOnOutside(active: boolean, root: RefObject<HTMLElement>, close:
   }, [active, root]);
 }
 
-const WIDE_QUERY = '(min-width: 1280px)';
-
-/** Окно от 1280 px: макет v2 (g14), одна кнопка «Все фильтры» и чипы выбранного. */
-function useWideFilters(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE_QUERY).matches);
-  useEffect(() => {
-    const query = window.matchMedia(WIDE_QUERY);
-    const sync = () => setWide(query.matches);
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
-  }, []);
-  return wide;
-}
-
 interface BarParts {
   readonly props: FiltersBarProps;
   readonly root: RefObject<HTMLDivElement>;
   readonly more: () => void;
 }
 
-/** Окно от 1280 px: одна кнопка «Все фильтры», чипы выбранного и «Сбросить всё» (g14). */
-function WideBar({ props, root, more }: BarParts) {
-  const { filters, currency } = props;
-  return (
-    <div ref={root} className="vt-filters is-wide" role="group" aria-label="Фильтры вакансий">
-      <div className="vt-fwrap">
-        <button
-          className="vt-fbtn vt-allf"
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={props.sheetOpen === true}
-          onClick={props.onOpenSheet}
-        >
-          <Icon name="funnel" />
-          Все фильтры
-        </button>
-      </div>
-      <RelocChip filters={filters} onChange={props.onChange} />
-      <Chips
-        filters={filters}
-        roleTitlesRu={props.roleTitlesRu}
-        currency={currency}
-        onChange={props.onChange}
-        onReset={props.onReset}
-        onMore={more}
-      />
-    </div>
-  );
-}
-
-/** Панель фильтров: кнопки с поповером (до 1280), «Фильтры · N» и чипы (390). */
+/** Панель фильтров: кнопки с поповером (до 1100), «Фильтры · N» и чипы (390). */
 function DropBar({ props, root, more }: BarParts) {
   const { filters, currency, openKind, onOpenKind } = props;
+  const phone = useNarrowScreen();
   return (
     <div ref={root} className="vt-filters" role="group" aria-label="Фильтры вакансий">
       <div className="vt-fbar">
@@ -208,14 +152,7 @@ function DropBar({ props, root, more }: BarParts) {
           const open = openKind === entry.kind;
           return (
             <div className="vt-fwrap" key={entry.kind}>
-              <button
-                className="vt-fbtn"
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                aria-controls={`pop-${entry.kind}`}
-                onClick={() => onOpenKind(open ? null : entry.kind)}
-              >
+              <button className="vt-fbtn" type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={`pop-${entry.kind}`} onClick={() => onOpenKind(open ? null : entry.kind)}>
                 {labelOf(entry.kind, filters, currency as MoneyCurrency)}
                 <Icon name="down" className="vt-chev" />
               </button>
@@ -227,24 +164,11 @@ function DropBar({ props, root, more }: BarParts) {
           <RelocChip filters={filters} onChange={props.onChange} />
         </div>
       </div>
-      <button
-        className="vt-mfilter"
-        type="button"
-        aria-haspopup="dialog"
-        aria-controls="vt-sheet"
-        onClick={props.onOpenSheet}
-      >
-        <Icon name="funnel" />
-        Фильтры · {activeCount(filters)}
+      <button className="vt-mfilter" type="button" aria-haspopup="dialog" aria-controls="vt-sheet" onClick={props.onOpenSheet}>
+        <Icon name={phone ? 'sliders' : 'funnel'} />
+        {phone ? 'Все фильтры' : `Фильтры · ${activeCount(filters)}`}
       </button>
-      <Chips
-        filters={filters}
-        roleTitlesRu={props.roleTitlesRu}
-        currency={currency}
-        onChange={props.onChange}
-        onReset={props.onReset}
-        onMore={more}
-      />
+      <Chips filters={filters} roleTitlesRu={props.roleTitlesRu} currency={currency} onChange={props.onChange} onReset={props.onReset} onMore={more} onDropRelocationHelp={props.onDropRelocationHelp} tail={phone ? props.tail : undefined} />
     </div>
   );
 }
@@ -252,13 +176,15 @@ function DropBar({ props, root, more }: BarParts) {
 export function FiltersBar(props: FiltersBarProps) {
   const { filters, currency, openKind, onOpenKind } = props;
   const root = useRef<HTMLDivElement>(null);
-  const wide = useWideFilters();
+  const wide = useWideList();
   useCloseOnOutside(openKind !== null, root, () => onOpenKind(null));
   const more = () => {
     const first = chipsOf(filters, currency)[CHIP_LIMIT];
     props.onOpenSheet();
     if (first && !window.matchMedia('(max-width: 767px)').matches) onOpenKind(first.kind);
   };
-  const Bar = wide ? WideBar : DropBar;
-  return <Bar props={props} root={root} more={more} />;
+  if (wide) {
+    return <WideFiltersBar {...props} sheetOpen={props.sheetOpen === true} />;
+  }
+  return <DropBar props={props} root={root} more={more} />;
 }

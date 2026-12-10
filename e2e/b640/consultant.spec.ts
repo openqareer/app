@@ -91,6 +91,25 @@ async function openConsultant(page: Page, path: string, mocks: ConsultantMocks =
   return calls;
 }
 
+/** Раздел под панелью живой: с 1100 px «Сегодня» без полосы статуса (макет v2). */
+async function expectTodayUnderPanel(page: Page) {
+  const today = page.locator('[data-b640-node="s03"]');
+  await expect(today).toBeVisible();
+  const width = page.viewportSize()?.width ?? 0;
+  // Состав макета v2 (от 1100 и на телефоне) строку статуса не показывает.
+  if (width >= 1100 || width < 768) {
+    await expect(today.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  } else {
+    await expect(today).toContainText('Ищу работу');
+  }
+}
+
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+
+/** Итог записи: на 390 по макету — с самой записью и переходом в профиль. */
+const savedLine = (page: Page) =>
+  isPhone(page) ? /^Записано в профиль: .+Открыть в профиле$/u : 'Записано в профиль';
+
 /** Открыть панель кнопкой над экраном: на 390 — ссылкой в шапке, на 1440 — кнопкой панели. */
 async function openPanelOver(page: Page, mobile: boolean) {
   const open = mobile
@@ -310,7 +329,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     );
     await expectGates(page);
     await card.getByRole('button', { name: 'Верно' }).click();
-    await expect(panel.locator('.chat .res-row')).toHaveText('Записано в профиль');
+    await expect(panel.locator('.chat .res-row')).toHaveText(savedLine(page));
     expect(consultant.confirmed).toEqual([FACT.id]);
     await expect(panel.locator('.ptop')).toHaveCount(0);
     await expect(panel).not.toContainText(/пока недоступно|gemini|gpt|openrouter|vertex/iu);
@@ -354,7 +373,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     await field.fill('Как это сформулировать?');
     await field.press('Enter');
     const line = panel.locator('form.compose.is-off .cmp-line');
-    await expect(line).toContainText('Лимит сообщений исчерпан');
+    await expect(line).toContainText('Лимит диалогов исчерпан');
     await expect(field).toBeDisabled();
     await expectGates(page);
     await line.getByRole('link', { name: /Перейти на/u }).click();
@@ -371,7 +390,8 @@ test.describe('B660: «Консультант» нового кабинета', 
     await expect(rows.first().locator('.hist-tt')).toHaveText(TOPICS[0]);
     await expect(panel.locator('ul.hist')).not.toContainText(/Что выяснили|\*\*/u);
     const row = await rows.first().boundingBox();
-    expect(row?.height).toBeLessThanOrEqual(56);
+    // По макету v2 тема переносится на вторую строку на обеих ширинах.
+    expect(row?.height).toBeLessThanOrEqual(70);
     await expectGates(page);
     await panel.getByRole('button', { name: 'Показать ещё' }).click();
     await expect(rows).toHaveCount(23);
@@ -401,7 +421,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     const panel = page.locator('.b640 aside.panel-col');
     const reply = panel.locator('.msg.bot').first();
     await expect(reply.locator('.ref b')).toHaveText(record.statement);
-    await expect(reply.locator('.ref .from')).toContainText('из hh.ru');
+    await expect(reply.locator('.ref .from')).toHaveCount(0);
     await expect(reply.getByRole('link', { name: 'Открыть в профиле' })).toHaveAttribute(
       'href',
       '/app/profile',
@@ -415,7 +435,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     await expect(card).toHaveCount(1);
     await expectGates(page);
     await card.getByRole('button', { name: 'Верно' }).click();
-    await expect(panel.locator('.rv-list .res-row')).toHaveText('Записано в профиль');
+    await expect(panel.locator('.rv-list .res-row')).toHaveText(savedLine(page));
     expect(consultant.confirmed).toEqual([FACT.id]);
     await panel.getByRole('link', { name: 'К разговору' }).click();
     await expect(page).toHaveURL(/\/app\/consultant$/u);
@@ -463,7 +483,8 @@ test.describe('B660: «Консультант» нового кабинета', 
     await panel.getByRole('link', { name: 'Все разговоры' }).click();
     await panel.locator('ul.hist.hist2 > li').first().locator('a').click();
     await expect(page).toHaveURL(/\/app\/consultant\?conversation=c0$/u);
-    await expect(panel.getByRole('button', { name: 'Новый разговор' })).toHaveCount(0);
+    // «Новый разговор» над прошлым разговором есть в макете K5c и на 1440, и на 390.
+    await expect(panel.getByRole('button', { name: 'Новый разговор' })).toHaveCount(1);
     await expectGates(page);
     await panel.getByRole('button', { name: 'Продолжить разговор' }).click();
     await expect(page).toHaveURL(/\/app\/consultant$/u);
@@ -560,8 +581,7 @@ test.describe('B660: «Консультант» нового кабинета', 
   test('B700: адрес консультанта открывает панель над «Сегодня», гейты', async ({ page }) => {
     await openConsultant(page, '/app/consultant', { memory: [] });
     await expect(page.getByTestId('cabinet-b640')).toHaveAttribute('data-active', 'today');
-    await expect(page.locator('[data-b640-node="s03"]')).toBeVisible();
-    await expect(page.locator('[data-b640-node="s03"]')).toContainText('Ищу работу');
+    await expectTodayUnderPanel(page);
     await expect(page.locator('.b640 .bell:visible .dot')).toHaveText('2');
     await expect(page.locator('.b640 aside.panel-col .ph-conv')).toHaveText(
       'ИИ-консультант · Сегодня',
@@ -604,7 +624,7 @@ test.describe('B660: «Консультант» нового кабинета', 
           await page.setViewportSize({ width, height });
           await openConsultant(page, view.path, view.mocks);
           await page.locator('.b640 .chat').locator('> *').first().waitFor();
-          await expect(page.locator('[data-b640-node="s03"]')).toContainText('Ищу работу');
+          await expectTodayUnderPanel(page);
           await page.screenshot({ path: `.s13-shots/${view.name}-${width}-${theme}.png` });
         }
       }

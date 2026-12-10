@@ -1,5 +1,100 @@
 /* Стартовый экран «Сегодня» (макет today-start.html, o01–o03, g03): только от 768 px. */
 @layer b640.sections {
+  /* g03 «Ваш опыт из резюме»: отметка шага и теги прочитанного — на всех ширинах. */
+  .b640 [data-b640-start] .st-steps .is-ok .st-dot {
+    display: grid;
+    place-items: center;
+    border-color: var(--career-accent);
+    background: var(--career-accent);
+    color: var(--career-accent-ink);
+  }
+  .b640 [data-b640-start] .st-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-2);
+    margin: var(--career-space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 [data-b640-start] .st-steps .st-tags li {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 28px;
+    padding: 0 var(--career-space-3);
+    border: 0;
+    border-radius: var(--career-radius-pill);
+    background: var(--career-surface);
+    font-size: var(--career-text-xs);
+  }
+  /* o03: вопрос о городе, пока идёт разбор. */
+  /* Ход разбора уже на месте: общая плашка оболочки его не повторяет. */
+  .b640:has([data-b640-start]) .rimp {
+    display: none;
+  }
+  .b640 .st-ask {
+    margin-block-start: var(--career-space-4);
+    padding: var(--career-space-5);
+    border: var(--career-border-width) solid transparent;
+    border-radius: var(--career-radius-md);
+    background: var(--career-surface);
+  }
+  .b640 .st-ask h3 {
+    margin: 0;
+    font-size: var(--career-text-md);
+  }
+  .b640 [data-b640-start] .st-ask p {
+    margin: var(--career-space-1) 0 0;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-md);
+  }
+  .b640 .st-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-2);
+    margin-block-start: var(--career-space-4);
+  }
+  .b640 .st-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--career-space-1);
+    min-block-size: var(--career-target-min);
+    padding: 0 var(--career-space-4);
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-pill);
+    background: var(--career-bg-elevated);
+    color: var(--career-text);
+    font-family: inherit;
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .b640 .st-chip .ico {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+  .b640 .st-chip[aria-pressed='true'] {
+    border-color: var(--career-accent);
+    background: var(--career-accent-soft);
+  }
+  .b640 .st-city-form {
+    display: flex;
+    gap: var(--career-space-2);
+  }
+  .b640 .st-city-form input {
+    min-inline-size: 0;
+    min-block-size: var(--career-target-min);
+    padding: 0 var(--career-space-3);
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-ctl);
+    background: var(--career-bg-elevated);
+    color: var(--career-text);
+    font: inherit;
+  }
+  .b640 .st-step-d {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
   @media (min-width: 768px) {
     .b640 [data-b640-start] .col {
       gap: var(--career-space-6);
@@ -91,7 +186,8 @@
     .b640 .st-choice,
     .b640 .st-drop,
     .b640 .st-alts,
-    .b640 .st-steps {
+    .b640 .st-steps,
+    .b640 .st-ask {
       margin-block-start: var(--career-space-4);
     }
     .b640 .st-drop {
@@ -106,7 +202,7 @@
     .b640 .st-drop p {
       margin: 0;
       font-size: var(--career-text-md);
-      color: var(--career-text-dim);
+      color: var(--career-text-soft);
     }
     .b640 .st-alts {
       display: grid;
@@ -129,6 +225,7 @@
     .b640 .st-act .btn.is-primary,
     .b640 .st-drop .btn.is-primary {
       min-block-size: 52px;
+      padding-inline: var(--career-space-6);
       font-size: var(--career-text-md);
     }
     .b640 .st-foot {
@@ -172,10 +269,6 @@
     .b640 .st-step-t {
       font-weight: 600;
     }
-    .b640 .st-step-s {
-      font-size: var(--career-text-xs);
-      color: var(--career-text-dim);
-    }
     .b640 .st-open {
       background: var(--career-surface);
       border-color: transparent;
@@ -186,8 +279,24 @@
     }
     .b640 .st-open h2 {
       font-size: var(--career-text-md);
+      line-height: 24px;
     }
-    .b640 .st-open-acts {
+    /* o03: пока город не выбран, кнопка — приглушённый зелёный, как в макете, не серая. */
+    .b640 .st-act .btn.is-primary:disabled {
+      background: var(--career-accent);
+      border-color: var(--career-accent);
+      color: var(--career-accent-ink);
+      opacity: 0.55;
+    }
+    .b640 .st-steps .st-step-s {
+      font-size: var(--career-text-sm);
+      color: var(--career-text-dim);
+    }
+    .b640 .st-steps .is-ok .st-step-s {
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 .st-open-list {
       display: flex;
       flex-wrap: wrap;
       gap: var(--career-space-2);
@@ -196,6 +305,16 @@
       to {
         transform: rotate(360deg);
       }
+    }
+  }
+}
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 [data-b640-start] .st-ask p {
+      font-size: var(--career-text-sm);
+    }
+    .b640 [data-b640-start] .st-act .btn.is-quiet {
+      padding-inline: var(--career-space-2);
     }
   }
 }

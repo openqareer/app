@@ -77,7 +77,7 @@ async function open(
   recordingOn = true,
 ) {
   await page.clock.setFixedTime(new Date(PREP_NOW));
-  await mockPrep(page, { interviewRecording: recordingOn });
+  await mockPrep(page, { interviewRecording: recordingOn, plan: 'max' });
   const calls: string[] = [];
   await page.route('**/api/v1/candidate/applications/r-arka/debrief**', async (route) => {
     const method = route.request().method();
@@ -147,7 +147,9 @@ test.describe('B751: «Загрузка записи» (I4c)', () => {
 
   test('до файла текущий шаг — «Запись или файл»; файл не прочитался — снова «Загрузите запись»', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    // 390 (B844): строки шагов нет, вместо неё вкладки раздела.
+    test.skip(testInfo.project.name === 'mobile-390', 'строка шагов есть только на 1440');
     await open(page, '/app/responses/r-arka/debrief/upload', 'i04c', 'none', 'none', false);
     const steps = page.getByRole('navigation', { name: 'Шаги' });
     await expect(steps.getByRole('link', { name: 'Запись или файл' })).toHaveAttribute(
@@ -184,7 +186,7 @@ const VOICES = {
 /** I4c после расшифровки файла: голоса ещё не разделены, POST делит, PUT подтверждает. */
 async function openVoices(page: Page, split: 'none' | 'ready' = 'none') {
   await page.clock.setFixedTime(new Date(PREP_NOW));
-  await mockPrep(page, { interviewRecording: true });
+  await mockPrep(page, { interviewRecording: true, plan: 'max' });
   const calls: string[] = [];
   let confirmed = false;
   await page.route('**/api/v1/candidate/applications/r-arka/debrief**', async (route) => {
@@ -206,16 +208,21 @@ async function openVoices(page: Page, split: 'none' | 'ready' = 'none') {
 test.describe('B642: «Чей голос» после расшифровки файла (I4c)', () => {
   test('голоса делятся один раз; «Нет» — кандидат второй голос, имя у первого; подтверждение ведёт к разбору', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const calls = await openVoices(page);
+    // 390 (B844, макет g24u): одна карточка, подписи через двоеточие, имя под списком.
+    const narrow = testInfo.project.name === 'mobile-390';
     await expect(
-      page.getByRole('heading', { name: 'Запись загружена — отметьте, кто говорит' }),
+      page.getByRole('heading', {
+        name: narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит',
+      }),
     ).toBeVisible();
-    const voices = page.locator('section.mod', { hasText: 'Чей голос' });
-    await expect(voices.locator('.ir-voice .row-title')).toHaveText([
-      'Голос 1 — это вы?',
-      'Голос 2',
-    ]);
+    const voices = narrow
+      ? page.locator('[data-b640-node="i04c"] section.lead')
+      : page.locator('section.mod', { hasText: 'Чей голос' });
+    await expect(voices.locator('.ir-voice .row-title')).toHaveText(
+      narrow ? ['Голос 1: это вы?', 'Голос 2: интервьюер'] : ['Голос 1 — это вы?', 'Голос 2'],
+    );
     await expect(voices.locator('.ir-voice').first()).toContainText(
       '84 % речи · «Мы перенесли кластеры',
     );
@@ -226,13 +233,16 @@ test.describe('B642: «Чей голос» после расшифровки ф�
     await expect(confirm).toBeDisabled();
     await expectGates(page);
     await voices.getByRole('button', { name: 'Да, это я' }).click();
-    await expect(voices.locator('.ir-voice .row-title').nth(1)).toHaveText('Голос 2 — интервьюер');
+    await expect(voices.locator('.ir-voice .row-title').nth(1)).toHaveText(
+      narrow ? 'Голос 2: интервьюер' : 'Голос 2 — интервьюер',
+    );
     await expect(confirm).toBeEnabled();
     await voices.getByRole('button', { name: 'Нет' }).click();
-    await expect(voices.locator('.ir-voice .row-title').nth(1)).toHaveText('Голос 2 — это вы');
-    await expect(voices.locator('.ir-voice').first().getByLabel('Имя собеседника')).toHaveValue(
-      'Ирина Петрова',
+    await expect(voices.locator('.ir-voice .row-title').nth(1)).toHaveText(
+      narrow ? 'Голос 2: это вы' : 'Голос 2 — это вы',
     );
+    const nameHolder = narrow ? voices : voices.locator('.ir-voice').first();
+    await expect(nameHolder.getByLabel('Имя собеседника')).toHaveValue('Ирина Петрова');
     await confirm.click();
     await expect(page.locator('[data-b640-node="i04"]')).toBeVisible();
     expect(calls.filter((call) => call.startsWith('POST /voices'))).toHaveLength(1);
@@ -241,11 +251,17 @@ test.describe('B642: «Чей голос» после расшифровки ф�
 
   test('разбор до подтверждения голосов ведёт на «Чей голос» и модель не зовёт', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const calls = await openVoices(page, 'ready');
-    await page.getByRole('link', { name: 'Разбор', exact: true }).click();
+    // 390 (B844): строки шагов нет — на разбор приходят по адресу.
+    if (testInfo.project.name === 'mobile-390') await page.goto('/app/responses/r-arka/debrief');
+    else await page.getByRole('link', { name: 'Разбор', exact: true }).click();
     await expect(page).toHaveURL(/\/debrief\/upload$/u);
-    await expect(page.getByRole('heading', { name: 'Чей голос' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', {
+        name: testInfo.project.name === 'mobile-390' ? 'Отметьте, кто говорит' : 'Чей голос',
+      }),
+    ).toBeVisible();
     await expect.poll(() => calls.filter((call) => call === 'GET /').length).toBeGreaterThan(2);
     await expect(page).toHaveURL(/\/debrief\/upload$/u);
     expect(calls.filter((call) => call.startsWith('POST /analysis'))).toEqual([]);
