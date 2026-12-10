@@ -182,11 +182,11 @@ export function isNarrowed(filters: ListFilters): boolean {
 function countOf({ input, serverMode, waitingFirst, filtered }: { readonly input: RowsInput; readonly serverMode: boolean; readonly waitingFirst: boolean; readonly filtered: number }) {
   const { pool, hidden, filters, server, rolesReady } = input;
   // B726, B765: «Дату» и «Зарплату от» в серверном порядке режет и считает сервер — число известно сразу.
-  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null, locations: [] } : filters);
+  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null, locations: [], where: [], remoteFrom: undefined } : filters);
   // Серверный итог уже без скрытых в этой сессии (их вычел список порций), пул — нет.
   const { serverKnows, serverPending } = serverCountState({
     serverMode,
-    dated: serverDays(filters) !== null || filters.moneyFrom !== null || filters.locations.length > 0,
+    dated: serverDays(filters) !== null || filters.moneyFrom !== null || filters.locations.length > 0 || serverPlaces(filters) !== null,
     total: server.total,
     loadingFirst: server.rows.length === 0 && server.status === 'loading',
   });

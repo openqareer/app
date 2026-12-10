@@ -223,10 +223,13 @@ export function serverMoney(filters: ListFilters, currency: MoneyCurrency): Serv
 
 /** «Где» для сервера (B850): города без «Удалённо» и отдельно признак удалёнки; без мест — `null`. */
 export function serverPlaces(filters: ListFilters): ServerPlaces | null {
-  if (filters.locations.length === 0) return null;
+  const where = filters.where ?? [];
+  if (filters.locations.length === 0 && where.length === 0 && !filters.remoteFrom) return null;
   return {
     places: filters.locations.filter((place) => place !== REMOTE_LOCATION),
     remote: filters.locations.includes(REMOTE_LOCATION),
+    where,
+    ...(filters.remoteFrom ? { remoteFrom: filters.remoteFrom } : {}),
   };
 }
 
@@ -250,8 +253,7 @@ export function applyFilters(
       (context.serverCut === true || matchesLocations(item, filters.locations)) &&
       (filters.formats.length === 0 || filters.formats.includes(vacancyFormat(item))) &&
       (!filters.reloc || item.cluster.companyFeatures?.relocation === true) &&
-      matchesWhere(item, filters.where ?? []) &&
-      matchesRemoteFrom(item, filters.remoteFrom) &&
+      (context.serverCut === true || (matchesWhere(item, filters.where ?? []) && matchesRemoteFrom(item, filters.remoteFrom))) &&
       !(filters.hideApplied && context.appliedIds?.has(item.cluster.id)) &&
       matchesDate(item, filters.date, context.now),
   );
@@ -317,7 +319,7 @@ export function blockersOf(
   },
 ): readonly Blocker[] {
   const active = activeKinds(filters, context.currency, context.titlesRu);
-  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates' || kind === 'locations'));
+  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates' || kind === 'locations' || kind === 'where'));
   const freeing = active.filter((entry) => unseen(entry.kind) || applyFilters(items, withoutKind(filters, entry.kind), context).length > 0);
   return freeing.length > 0 ? freeing : active;
 }
