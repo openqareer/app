@@ -69,7 +69,7 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
 }
 
 /** «с 1 декабря», «со 2 октября»: начало счёта откликов; пусто, если даты нет. */
-export function sinceLabel(since: string): string {
+export function sinceLabel(since: string | null): string {
   const date = longDate(since);
   if (!date) return '';
   return `${date.startsWith('2 ') ? 'со' : 'с'} ${date}`;
