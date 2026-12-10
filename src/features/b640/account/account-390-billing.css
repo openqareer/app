@@ -1,11 +1,15 @@
 /* B843: «Аккаунт» на 390 по макету B813 v2: подписка g38–g38b, приложение g39, вход в hh.ru g34b. */
 @layer b640.sections {
   @media (max-width: 767px) {
-    div.b640[data-template='settings'] .page.set-page:is([data-b640-node='t03'], [data-b640-node='n06']),
-    div.b640[data-tabs][data-template='settings'] .page.set-page:is([data-b640-node='t03'], [data-b640-node='n06']) {
+    div.b640[data-template='settings']
+      .page.set-page:is([data-b640-node='t03'], [data-b640-node='n06']),
+    div.b640[data-tabs][data-template='settings']
+      .page.set-page:is([data-b640-node='t03'], [data-b640-node='n06']) {
       padding-block-start: var(--career-space-2);
     }
-    .b640 .page:is([data-b640-node='t03'], [data-b640-node='n06']) :is(.acc-main, .apx-device, .sec-grp) {
+    .b640
+      .page:is([data-b640-node='t03'], [data-b640-node='n06'])
+      :is(.acc-main, .apx-device, .sec-grp) {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--career-space-4);
@@ -93,7 +97,8 @@
     .b640 .page:is([data-b640-node='t03'], [data-b640-node='n06']) input.sw::before {
       content: '';
       position: absolute;
-      inset: calc((var(--career-space-6) - var(--career-target-min)) / 2) calc(var(--career-border-width) * -2);
+      inset: calc((var(--career-space-6) - var(--career-target-min)) / 2)
+        calc(var(--career-border-width) * -2);
     }
     /* Действия строк — текстом под значением. */
     .b640 .page:is([data-b640-node='t03'], [data-b640-node='n06']) .set-r > .btn {
@@ -248,7 +253,13 @@
       flex: none;
     }
     .b640 .page[data-b640-node='n06'] .set-row.apx-lang {
-      gap: var(--career-space-1);
+      gap: var(--career-space-3);
+    }
+    /* g39: «Русский» стоит в строке высотой 52, как капсула сегментов в макете. */
+    .b640 .page[data-b640-node='n06'] .set-row.apx-lang .set-v {
+      display: flex;
+      align-items: center;
+      min-block-size: calc(var(--career-target-min) + var(--career-space-1) * 2);
     }
     .b640 .page[data-b640-node='n06'] .apx-tz {
       position: relative;
