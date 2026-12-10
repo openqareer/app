@@ -441,6 +441,7 @@ async function profileEmpty(page: Page): Promise<void> {
 const QUOTA_END = '2027-01-03T09:00:00.000Z';
 
 const FACT_ID = 'm-budget';
+const REF_ID = 'm-role';
 
 /**
  * Запись памяти на проверку и ссылка «Открыть в профиле» под ответом: в макете
@@ -452,12 +453,22 @@ async function mockConsultantFacts(
 ): Promise<void> {
   const memory = [
     {
+      id: REF_ID,
+      kind: 'fact',
+      domain: 'role',
+      statement: 'Северный Терминал · операционный директор',
+      confidence: 'confirmed',
+      sourceMessageIds: [],
+      sensitive: false,
+      status: 'confirmed',
+    },
+    {
       id: FACT_ID,
       kind: 'fact',
       domain: 'outcome',
-      statement: 'Северный Терминал: бюджет 140 млн ₽ в год',
+      statement: 'Северный Терминал, бюджет 140 млн ₽ в год',
       confidence: 'candidate-reported',
-      sourceMessageIds: ['u1'],
+      sourceMessageIds: ['u2'],
       sensitive: false,
       status: 'proposed',
     },
@@ -484,7 +495,10 @@ async function mockConsultantFacts(
           startedAt: '2026-12-01T10:00:00.000Z',
           closedAt: null,
           messages: feed.map((item) => ({ ...item, createdAt: '2026-12-01T10:00:00.000Z' })),
-          replies: [{ messageId: 'a1', actions: ['profile'], memoryIds: [FACT_ID] }],
+          replies: [
+            { messageId: 'a1', actions: ['profile'], memoryIds: [REF_ID] },
+            { messageId: 'a4', actions: ['letter'], memoryIds: [] },
+          ],
           analysisPending: false,
         },
       },
@@ -501,8 +515,34 @@ async function consultant(
   await mockSignedInCabinet(page, { cabinetB640: true });
   const feed = withFeed
     ? [
-        { id: 'u1', role: 'user', content: 'Что с Карго Тех?' },
-        { id: 'a1', role: 'assistant', content: 'Не хватает опыта управления бюджетом.' },
+        { id: 'u1', role: 'user', content: 'Почему у Гранд Ритейл 82 %, а у Карго Тех только 71?' },
+        {
+          id: 'a1',
+          role: 'assistant',
+          content:
+            'В Гранд Ритейл совпало 9 из 11 требований. Не хватает одного: «опыт управления бюджетом от 100 млн ₽». Он у вас есть, но в профиле так не назван:',
+        },
+        { id: 'u2', role: 'user', content: 'Да, бюджет был 140 млн ₽ в год.' },
+        {
+          id: 'a2',
+          role: 'assistant',
+          content:
+            'Принято. Это нужно записать в профиль, иначе процент для Гранд Ритейл останется ниже.',
+        },
+        { id: 'u3', role: 'user', content: 'А что с Карго Тех?' },
+        {
+          id: 'a3',
+          role: 'assistant',
+          content:
+            'Карго Тех просит «опыт внедрения учётных систем». В профиле есть проект на 14 складов, но не сказано, вели ли вы его сами. Как было?',
+        },
+        { id: 'u4', role: 'user', content: 'Вёл сам, команда из 6 человек.' },
+        {
+          id: 'a4',
+          role: 'assistant',
+          content:
+            'Это сильнее, чем «участвовал во внедрении». Поставлю первой строкой в письмо в Карго Тех, черновик уже есть.',
+        },
       ]
     : [];
   await page.route('**/api/v1/candidate/me/messages**', (route) =>
