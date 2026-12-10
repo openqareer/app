@@ -378,7 +378,7 @@
     }
     /* g10: подпись ближе к полю (4), поля друг от друга дальше (16). */
     div.b640 .pf-m-edit .pf-form.pf-form {
-      row-gap: var(--career-space-4);
+      row-gap: var(--career-space-3);
     }
     div.b640 .pf-m-edit .pf-form .pf-f.pf-f {
       row-gap: var(--career-space-1);
