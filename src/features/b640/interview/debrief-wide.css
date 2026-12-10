@@ -43,6 +43,30 @@
       font-size: var(--career-text-lg);
       font-weight: 600;
     }
+    /* Макет rw-stats: три колонки — доля речи, темп, паузы. */
+    div.b640 .page[data-b640-node='i04'] .iv-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--career-space-1) var(--career-space-6);
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > :not(dl) {
+      grid-column: 1;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl {
+      display: contents;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl > div {
+      grid-row: 1 / span 4;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl > div:nth-child(1) {
+      grid-column: 2;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl > div:nth-child(2) {
+      grid-column: 3;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats .meter {
+      margin-block-start: var(--career-space-1);
+    }
     .b640 .page[data-b640-section='interview'] .iv-stats-l,
     .b640 .page[data-b640-section='interview'] .iv-stats dt {
       color: var(--career-text-dim);
@@ -352,6 +376,10 @@
     .b640 .page[data-b640-section='interview'] .debrief-ways > p {
       grid-column: 1 / -1;
       margin: var(--career-space-6) 0 var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i04'] .lead-title .tip .icon-btn {
+      font-size: var(--career-text-xs);
+      font-weight: 400;
     }
     .b640 .page[data-b640-node='i04'] .lead-title:has(.tip) {
       display: flex;
