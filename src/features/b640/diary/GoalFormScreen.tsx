@@ -117,6 +117,24 @@ interface MainFieldsProps {
   readonly change: (patch: Partial<GoalDraft>) => void;
 }
 
+/** Короткое название цели для сводки вкладки; пусто — берутся первые слова названия. */
+function ShortTitleField({ draft, errors, change }: MainFieldsProps) {
+  return (
+    <div className="gb-f gb-short">
+      <label htmlFor="gb-s">Коротко, для заголовка</label>
+      <input
+        id="gb-s"
+        type="text"
+        maxLength={GOAL_SHORT_TITLE_MAX}
+        value={draft.shortTitle}
+        placeholder={suggestGoalShortTitle(draft.title) || 'Например: найм'}
+        onChange={(event) => change({ shortTitle: event.target.value })}
+      />
+      <FieldError text={errors.shortTitle} />
+    </div>
+  );
+}
+
 /** Название, горизонт, срок и кто поставил. */
 function MainFields({ draft, errors, change }: MainFieldsProps) {
   return (
@@ -133,18 +151,7 @@ function MainFields({ draft, errors, change }: MainFieldsProps) {
         />
         <FieldError text={errors.title} />
       </div>
-      <div className="gb-f gb-short">
-        <label htmlFor="gb-s">Коротко, для заголовка</label>
-        <input
-          id="gb-s"
-          type="text"
-          maxLength={GOAL_SHORT_TITLE_MAX}
-          value={draft.shortTitle}
-          placeholder={suggestGoalShortTitle(draft.title) || 'Например: найм'}
-          onChange={(event) => change({ shortTitle: event.target.value })}
-        />
-        <FieldError text={errors.shortTitle} />
-      </div>
+      <ShortTitleField draft={draft} errors={errors} change={change} />
       <SegField
         label="Горизонт"
         name="gb-hz"
