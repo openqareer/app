@@ -1,0 +1,119 @@
+/* «Мои связи» от 768 px, макет B813 v2 profile-links.html (g08c): та же раскладка, что на 390. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 [data-b640-node='p11'] .ln-head-m {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-block-size: 32px;
+    }
+    .b640 [data-b640-node='p11'] .ln-head-m > .tip {
+      inline-size: 32px;
+      block-size: 32px;
+    }
+    .b640 [data-b640-node='p11'] .ln-head-m .lead-title {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 [data-b640-node='p11'] .ln-head-m .ln-sum {
+      margin: 0 0 0 auto;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-soft);
+    }
+    .b640 [data-b640-node='p11'] .ln-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 [data-b640-node='p11'] .ln-tools input {
+      font-size: var(--career-text-md);
+    }
+    .b640 [data-b640-node='p11'] .ln-tools .field {
+      flex: 1 1 280px;
+    }
+    .b640 [data-b640-node='p11'] .ln-chip-pool {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 [data-b640-node='p11'] .ln-chip-pool[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+    }
+    .b640 [data-b640-node='p11'] .ln-list > .ln-co {
+      padding: var(--career-space-4) 0;
+      border: 0;
+      border-radius: 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+      background: none;
+    }
+    .b640 [data-b640-node='p11'] .ln-list > .ln-co:last-child {
+      border-block-end: 0;
+    }
+    .b640 [data-b640-node='p11'] .ln-co-h {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 [data-b640-node='p11'] .ln-co-t {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 [data-b640-node='p11'] .ln-co-v {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-3);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      color: var(--career-accent);
+      text-decoration: none;
+    }
+    .b640 [data-b640-node='p11'] .ln-row {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--career-space-3);
+      padding-block: var(--career-space-2);
+      border: 0;
+    }
+    .b640 [data-b640-node='p11'] .ln-av {
+      display: grid;
+      place-items: center;
+      inline-size: 40px;
+      block-size: 40px;
+      border-radius: 50%;
+      background: var(--career-surface);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 [data-b640-node='p11'] .ln-open .row-title {
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 [data-b640-node='p11'] .ln-open .row-sub {
+      overflow: visible;
+      white-space: normal;
+    }
+    .b640 [data-b640-node='p11'] .ln-row .ln-chip-m {
+      min-block-size: 0;
+      block-size: 22px;
+      min-inline-size: 28px;
+      padding-inline: var(--career-space-2);
+      justify-content: center;
+    }
+    .b640 [data-b640-node='p11'] .ln-chip-m.ok {
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+    }
+  }
+}
