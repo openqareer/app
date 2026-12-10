@@ -527,16 +527,26 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await expect(page.locator('.sv-empty')).toContainText('Сохранённых вакансий нет');
     await page.getByRole('link', { name: 'Перейти в подборку' }).click();
     await expect(page.locator('[data-b640-node="s07"]')).toBeVisible();
-    const star = page.locator(ROWS).first().getByRole('button', { name: /^Сохранить: / });
+    const star = page
+      .locator(ROWS)
+      .first()
+      .getByRole('button', { name: /^Сохранить: / });
     await star.click();
     await expect(
-      page.locator(ROWS).first().getByRole('button', { name: /^Сохранено: / }),
+      page
+        .locator(ROWS)
+        .first()
+        .getByRole('button', { name: /^Сохранено: / }),
     ).toHaveAttribute('aria-pressed', 'true');
     await page.goto('/app/vacancies/saved', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-b640-node="v06s"]')).toBeVisible();
     await expect(page.locator(ROWS)).toHaveCount(1);
     await expect(page.locator('.vl-count')).toContainText('1 сохранённая вакансия');
-    await page.locator(ROWS).first().getByRole('button', { name: /^Сохранено: / }).click();
+    await page
+      .locator(ROWS)
+      .first()
+      .getByRole('button', { name: /^Сохранено: / })
+      .click();
     await expect(page.getByText('Убрано из сохранённых')).toBeVisible();
     await page.getByRole('button', { name: 'Отменить', exact: true }).click();
     await expect(page.locator(ROWS)).toHaveCount(1);
@@ -862,7 +872,10 @@ test.describe('B676: своя вакансия', () => {
       deleted.push(route.request().url().split('/').pop() ?? '');
       return route.fulfill({ status: 204 });
     });
-    const more = page.locator(ROWS).first().getByRole('button', { name: /^Ещё: не подходит, скрыть, поделиться\./ });
+    const more = page
+      .locator(ROWS)
+      .first()
+      .getByRole('button', { name: /^Ещё: не подходит, скрыть, поделиться\./ });
     const hit = await more.evaluate((node) => {
       const box = node.getBoundingClientRect();
       const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
