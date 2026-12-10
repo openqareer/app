@@ -118,7 +118,7 @@
       min-inline-size: 0;
     }
     .b640 .page[data-b640-section='interview'] > .col > .lead > .lead-head {
-      margin-block-end: var(--career-space-2);
+      margin-block-end: calc(var(--career-space-1) * -1);
     }
     .b640 .page[data-b640-section='interview'] > .col > .lead > .actions {
       flex: 0 0 auto;
