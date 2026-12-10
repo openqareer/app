@@ -60,6 +60,13 @@ for (const state of PARITY_STATES) {
         fileName(state.id, width),
         JSON.stringify({ id: state.id, width, items, text: text.slice(0, 900) }),
       );
+      // Снимок состояния рядом с замером: по нему видно раскладку, когда числа расходятся.
+      await page.screenshot({
+        path: fileName(state.id, width).replace(/\.json$/u, '.jpg'),
+        type: 'jpeg',
+        quality: 55,
+        fullPage: true,
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
       writeFileSync(
