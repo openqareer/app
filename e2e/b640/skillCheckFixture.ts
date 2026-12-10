@@ -140,9 +140,45 @@ export interface SkillOptions {
   readonly insufficient?: readonly string[];
   /** B767: русские названия ролей поиска в ответе кампании. */
   readonly titlesRu?: Readonly<Record<string, string>>;
+  /** B851: факты, которые модель нашла в ответе на кейс. */
+  readonly facts?: readonly string[];
 }
 
-function answered(run: SkillRun, caseId: string, answer: string): SkillRun {
+function factsOf(statements: readonly string[] | undefined) {
+  if (!statements?.length) return undefined;
+  return {
+    status: 'pending' as const,
+    memoryIds: [] as string[],
+    items: statements.map((statement, index) => ({
+      id: `00000000-0000-4000-8000-00000000000${index + 1}`,
+      domain: 'skill' as const,
+      statement,
+      sourceExcerpt: 'ответ',
+    })),
+  };
+}
+
+function factsAdded(run: SkillRun, caseId: string, ids: readonly string[]): SkillRun {
+  const cases = run.cases.map((record) =>
+    record.assessmentCase.id === caseId && record.profileFacts
+      ? {
+          ...record,
+          profileFacts: {
+            ...record.profileFacts,
+            status: ids.length > 0 ? ('added' as const) : ('skipped' as const),
+          },
+        }
+      : record,
+  );
+  return { ...run, revision: run.revision + 1, cases };
+}
+
+function answered(
+  run: SkillRun,
+  caseId: string,
+  answer: string,
+  facts?: readonly string[],
+): SkillRun {
   const cases = run.cases.map((record) =>
     record.assessmentCase.id === caseId
       ? {
@@ -151,6 +187,7 @@ function answered(run: SkillRun, caseId: string, answer: string): SkillRun {
           answer,
           evaluation: evaluation(answer, ['confirmed', 'confirmed', 'confirmed']),
           decision: 'pending' as const,
+          profileFacts: factsOf(facts),
         }
       : record,
   );
@@ -268,9 +305,11 @@ export async function openSkillCheck(
           json: { error: { code: 'model_failed', message: 'x' } },
         });
       }
-      run = answered(run, path.split('/')[2] ?? '', String(body.answer));
+      run = answered(run, path.split('/')[2] ?? '', String(body.answer), options.facts);
     } else if (path.endsWith('/decision')) {
       run = decided(run, path.split('/')[2] ?? '', body.accepted === true);
+    } else if (path.endsWith('/facts')) {
+      run = factsAdded(run, path.split('/')[2] ?? '', (body.factIds as string[]) ?? []);
     } else if (path.endsWith('/dialogue')) {
       run = afterDialogue(run);
     } else if (path.endsWith('/suggestions')) {

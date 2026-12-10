@@ -92,6 +92,26 @@ test.describe('B653: «Карьера» — проверка навыков C04'
     expect(calls.posts.some((post) => post.body.accepted !== undefined)).toBe(false);
   });
 
+  test('B851: факты из ответа — «Добавить в профиль · N» и «Пропустить»', async ({ page }) => {
+    const calls = await openSkillCheck(page, PATH, { facts: ['Вёл релизы', 'Нанял команду'] });
+    await node(page, 'c04').getByLabel('Ваш ответ').fill('Мой ответ');
+    await node(page, 'c04').getByRole('button', { name: submit() }).click();
+    const result = node(page, 'c04b');
+    await expect(result.getByRole('heading', { name: 'Что добавить в профиль' })).toBeVisible();
+    await result.getByLabel('Нанял команду').uncheck();
+    await result.getByRole('button', { name: 'Добавить в профиль · 1' }).click();
+    await expect(result.getByRole('heading', { name: 'Что добавить в профиль' })).toHaveCount(0);
+    expect(calls.posts.find((post) => post.path.endsWith('/facts'))?.body.factIds).toHaveLength(1);
+  });
+
+  test('B851: нет фактов — карточки нет', async ({ page }) => {
+    await openSkillCheck(page, PATH);
+    await node(page, 'c04').getByLabel('Ваш ответ').fill('Мой ответ');
+    await node(page, 'c04').getByRole('button', { name: submit() }).click();
+    await expect(node(page, 'c04b').getByRole('heading', { name: accepted() })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Что добавить в профиль' })).toHaveCount(0);
+  });
+
   test('C4: сбой оценки — строка на месте, ответ остался, «Повторить» тем же запросом', async ({
     page,
   }) => {

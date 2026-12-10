@@ -125,6 +125,7 @@ function ResultStep({
       position={casePosition(run, resultCase)}
       {...props}
       onSkip={() => void check.nextAfterResult(false)}
+      onFacts={(ids) => void actions.addCaseFacts(resultCase.assessmentCase.id, ids)}
       onFinish={onFinish}
     />
   );

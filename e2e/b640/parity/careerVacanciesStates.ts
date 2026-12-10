@@ -207,6 +207,25 @@ async function partialAnswer(page: Page): Promise<void> {
             status: 'answered' as const,
             answer: 'ответ',
             evaluation: pmoEvaluation('ответ', ['confirmed', 'confirmed', 'partial']),
+            profileFacts: {
+              status: 'pending' as const,
+              memoryIds: [],
+              items: [
+                {
+                  id: '8f6d1c52-1111-4111-8111-000000000001',
+                  domain: 'outcome' as const,
+                  statement:
+                    'Возвращал отстающий проект в срок: собрал руководителей филиалов, назвал руководству новый срок',
+                  sourceExcerpt: 'ответ',
+                },
+                {
+                  id: '8f6d1c52-1111-4111-8111-000000000002',
+                  domain: 'responsibility' as const,
+                  statement: 'Ввёл еженедельную сверку сроков с филиалами',
+                  sourceExcerpt: 'ответ',
+                },
+              ],
+            },
             decision: 'pending' as const,
           }
         : record,

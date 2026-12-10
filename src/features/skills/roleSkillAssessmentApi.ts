@@ -194,6 +194,18 @@ export async function decideRoleAssessmentCase(input: {
   return post(`${base(runId)}/cases/${encodeURIComponent(caseId)}/decision`, body);
 }
 
+/** B851: «Добавить в профиль» (выбранные факты) или «Пропустить» (пустой список) после ответа на кейс. */
+export async function addRoleAssessmentCaseFacts(input: {
+  runId: string;
+  caseId: string;
+  expectedRevision: number;
+  requestId: string;
+  factIds: readonly string[];
+}): Promise<RoleSkillAssessmentMutationResult> {
+  const { runId, caseId, ...body } = input;
+  return post(`${base(runId)}/cases/${encodeURIComponent(caseId)}/facts`, body);
+}
+
 export async function retryRoleSkillAssessment(input: {
   runId: string;
   expectedRevision: number;

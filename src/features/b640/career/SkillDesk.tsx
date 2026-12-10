@@ -1,3 +1,4 @@
+import { SkillCaseFacts } from './SkillCaseFacts';
 import { useState } from 'react';
 import type {
   RoleSkillAssessmentRun,
@@ -139,6 +140,8 @@ type DeskResultProps = SkillResultProps & {
   /** Дальше без подтверждения: навык не добавляется. */
   readonly onSkip: () => void;
   readonly onFinish: () => void;
+  /** B851: факты из ответа; без обработчика карточки нет. */
+  readonly onFacts?: (factIds: readonly string[]) => void;
 };
 
 function ResultMain(props: DeskResultProps & { readonly ask: boolean; readonly skill: string }) {
@@ -248,6 +251,14 @@ export function SkillResultDesk(props: DeskResultProps) {
         <ResultActions {...props} ask={ask} skill={skill} dock={narrow} />
         <Dispute busy={busy} onAppeal={props.onAppeal} />
       </section>
+      {record.profileFacts?.status === 'pending' && props.onFacts ? (
+        <SkillCaseFacts
+          facts={record.profileFacts}
+          busy={busy}
+          failed={props.failed}
+          onSend={props.onFacts}
+        />
+      ) : null}
       {/* 390 (макет): главная кнопка закреплена внизу. */}
       {narrow ? (
         <ActionDock kind="commit" primary={<ResultMain {...props} ask={ask} skill={skill} />} />

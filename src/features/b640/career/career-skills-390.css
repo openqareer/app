@@ -182,3 +182,45 @@
     }
   }
 }
+
+@layer b640.sections {
+  .b640 .sk-card.sk-facts {
+    gap: 0;
+  }
+  .b640 .sk-facts .cbx {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    padding-block: var(--career-space-2);
+    font-size: var(--career-text-xs);
+    color: var(--career-text);
+  }
+  .b640 .sk-facts .cbx input {
+    inline-size: var(--career-icon-md);
+    block-size: var(--career-icon-md);
+    margin: 0;
+    accent-color: var(--career-accent);
+  }
+  .b640 .sk-facts .sk-facts-act.cr-form-act {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-3);
+    margin-block-start: var(--career-space-4);
+  }
+}
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .sk-facts .sk-facts-act.cr-form-act {
+      column-gap: var(--career-space-1);
+    }
+    .b640 .sk-facts .sk-facts-act .is-line {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .sk-facts .sk-facts-act .is-quiet {
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+  }
+}
