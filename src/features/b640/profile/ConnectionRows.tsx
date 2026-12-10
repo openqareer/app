@@ -69,20 +69,16 @@ function RowAction({ person, draft }: RowProps) {
 
 function Row(props: RowProps) {
   const { person, lead, draft } = props;
+  // Макет g08c на 1440: письмо копируется и открывает LinkedIn, «Отметить отправленным» пишет в историю.
   const mobile = useIsMobile();
   return (
     <>
       <li className={lead ? 'row ln-row is-next' : 'row ln-row'}>
-        {mobile ? (
-          <span className="ln-av" aria-hidden="true">
-            {initialsFor(person.fullName)}
-          </span>
-        ) : null}
+        <span className="ln-av" aria-hidden="true">
+          {initialsFor(person.fullName)}
+        </span>
         <RowName person={person} />
         <span className="ln-end">
-          <span className={person.circle === 1 ? 'tag ln-tag-d ok' : 'tag ln-tag-d'}>
-            {`${person.circle}-й круг`}
-          </span>
           <RowAction {...props} />
         </span>
       </li>
@@ -94,6 +90,7 @@ function Row(props: RowProps) {
             recipientName={person.via ?? person.fullName}
             onSent={(at) => draft.onSent(person.id, at)}
             onClose={() => draft.onToggle(person.id)}
+            card={mobile ? undefined : { sentLabel: 'Отметить отправленным' }}
           />
         </li>
       ) : null}
@@ -101,16 +98,12 @@ function Row(props: RowProps) {
   );
 }
 
-/** Название компании; на 390 справа «N вакансии» на её страницу, на 1440 — «в подборке». */
+/** Название компании и справа «N вакансии» на её страницу (g08c). */
 function CompanyHead({ group }: { readonly group: ConnectionGroup }) {
-  const mobile = useIsMobile();
   return (
     <div className="ln-co-h">
-      <h3 className="ln-co-t">
-        {group.company}
-        {!mobile && group.inSelection ? <span className="dim"> · в подборке</span> : null}
-      </h3>
-      {mobile && group.page ? (
+      <h3 className="ln-co-t">{group.company}</h3>
+      {group.page ? (
         <Link className="ln-co-v num" to={buildNodePath('v10b', { companyId: group.page.key })}>
           {pluralRu(group.page.vacancies, ['вакансия', 'вакансии', 'вакансий'])}
         </Link>

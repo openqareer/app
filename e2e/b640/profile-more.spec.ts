@@ -488,22 +488,16 @@ test.describe('B651: «Связи» (p11)', () => {
     await openCabinet(page, '/app/profile/connections');
     const screen = node(page, 'p11');
     const desktop = testInfo.project.name === 'desktop-1440';
-    await expect(screen.locator(desktop ? '.lead-title' : '.ln-sum')).toHaveText(
-      desktop ? 'Знакомые есть в 1 компании из подборки' : /связ.+ · 1 в компании из подборки$/u,
-    );
+    await expect(screen.locator('.ln-sum')).toHaveText(/связ.+ · 1 в компании из подборки$/u);
     await expect(screen.locator('.ln-row')).toHaveCount(20);
     const first = screen.locator('.ln-co').first();
-    await expect(first.locator('.ln-co-t')).toHaveText(
-      desktop ? 'Ладога Банк · в подборке' : 'Ладога Банк',
+    await expect(first.locator('.ln-co-t')).toHaveText('Ладога Банк');
+    await expect(first.getByRole('link', { name: '2 вакансии' })).toHaveAttribute(
+      'href',
+      '/app/vacancies/companies/ladoga',
     );
-    if (!desktop) {
-      await expect(first.getByRole('link', { name: '2 вакансии' })).toHaveAttribute(
-        'href',
-        '/app/vacancies/companies/ladoga',
-      );
-      await expect(first.locator('.ln-av').first()).toBeVisible();
-      await expect(screen.getByRole('button', { name: 'Круги' })).toBeVisible();
-    }
+    await expect(first.locator('.ln-av').first()).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Круги' })).toBeVisible();
     await expect(first.locator('.ln-row')).toHaveCount(2);
     await expect(first.locator('a.ln-open').first()).toHaveAttribute(
       'href',
@@ -518,11 +512,9 @@ test.describe('B651: «Связи» (p11)', () => {
     await screen.getByRole('button', { name: 'Показать ещё 20 · осталось 1344' }).click();
     await expect(screen.locator('.ln-row')).toHaveCount(40);
 
-    if (desktop) await screen.getByLabel('Только компании из подборки').check();
-    else await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
+    await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
     await expect(screen.locator('.ln-row')).toHaveCount(2);
-    if (desktop) await screen.getByLabel('Только компании из подборки').uncheck();
-    else await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
+    await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
 
     await screen.getByLabel('Поиск по связям').fill('северный');
     await expect(screen.locator('.ln-row')).toHaveCount(1);
@@ -533,23 +525,31 @@ test.describe('B651: «Связи» (p11)', () => {
 
   test('«Написать» и «Попросить представить» открывают черновик, ничего не отправляя', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const desktop = testInfo.project.name === 'desktop-1440';
+    const DRAFT = /^(Черновик|Письмо: .+)$/u;
     const calls = await openCabinet(page, '/app/profile/connections');
     const screen = node(page, 'p11');
     await screen.getByRole('button', { name: 'Написать: Роман Ефимов' }).click();
-    await expect(screen.getByRole('textbox', { name: 'Черновик' })).toHaveValue(
-      'Черновик сообщения',
-    );
-    await expect(screen.locator('.is-primary:visible')).toHaveCount(1);
+    await expect(screen.getByRole('textbox', { name: DRAFT })).toHaveValue('Черновик сообщения');
+    // 1440 (g08c): «Скопировать и открыть LinkedIn» и «Отметить отправленным», ничего не уходит само.
+    if (desktop) {
+      await expect(
+        screen.getByRole('button', { name: 'Скопировать и открыть LinkedIn' }),
+      ).toBeVisible();
+      await expect(screen.getByRole('button', { name: 'Отметить отправленным' })).toBeVisible();
+    } else {
+      await expect(screen.locator('.is-primary:visible')).toHaveCount(1);
+    }
     // Панель черновика общая с «Контактами»; здесь проверяем, что она не распирает экран.
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
     await screen.getByRole('button', { name: 'Не отправлять' }).click();
-    await expect(screen.getByRole('textbox', { name: 'Черновик' })).toHaveCount(0);
+    await expect(screen.getByRole('textbox', { name: DRAFT })).toHaveCount(0);
     await screen.getByRole('button', { name: 'Попросить представить: Наталья Седова' }).click();
-    await expect(screen.getByRole('textbox', { name: 'Черновик' })).toBeVisible();
+    await expect(screen.getByRole('textbox', { name: DRAFT })).toBeVisible();
     expect(calls.drafts).toEqual([
       { contactId: 'c-1', kind: 'known_contact' },
       { contactId: 'c-1', vacancyId: 'v-1', kind: 'ask_introduction' },
