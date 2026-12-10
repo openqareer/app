@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { pluralRu } from '../../../../shared/pluralRu';
-import { InfoTip, Link } from '../kit';
+import { Icon, InfoTip, Link } from '../kit';
 import { OwnRole } from './OwnRole';
 import { roleVacanciesPath } from './careerPaths';
 import { useNarrowScreen } from './useNarrowScreen';
@@ -61,6 +61,7 @@ function MobileList({ rows }: { readonly rows: readonly RoleRow[] }) {
           >
             <span className="c9-name">{row.label}</span>
             {row.wage ? <span className="num c9-pay">{row.wage}</span> : null}
+            <Icon name="right" className="c9-chev" />
           </Link>
         </li>
       ))}
@@ -102,6 +103,7 @@ export function RoleTable({
         {rest > 0 ? (
           <button className="btn is-quiet" type="button" onClick={() => setAll(true)}>
             Ещё {pluralRu(rest, ['роль', 'роли', 'ролей'])}
+            {narrow ? <Icon name="right" className="c9-chev" /> : null}
           </button>
         ) : null}
         <OwnRole onAdded={onOwnRoleAdded} />
