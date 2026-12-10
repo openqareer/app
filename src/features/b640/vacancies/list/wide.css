@@ -187,6 +187,13 @@
       min-block-size: var(--career-target-min);
       white-space: nowrap;
     }
+    /* Заголовок столбца — кнопка во всю ширину столбца (g2: .vt-h button — элемент сетки). «Деньги» делит ячейку с валютой. */
+    .b640 .vt-wrap .vt-th:not(.vt-money) .vt-thin {
+      display: grid;
+    }
+    .b640 .vt-wrap .vt-th:not(.vt-money) .vt-sort {
+      justify-content: flex-start;
+    }
     .b640 .vt-wrap .vt-sort.is-on {
       color: var(--career-text);
     }
@@ -197,13 +204,13 @@
     }
     .b640 .vw-cur select {
       min-block-size: var(--career-target-min);
-      min-inline-size: var(--career-target-min);
+      min-inline-size: 0;
       max-inline-size: 52px;
-      margin-inline-end: calc(-1 * var(--career-space-4));
       field-sizing: content;
       appearance: none;
-      padding: 0 2px;
+      padding: 0 var(--career-space-1);
       border: 0;
+      border-radius: var(--career-radius-ctl);
       background: none;
       color: inherit;
       font: inherit;
