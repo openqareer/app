@@ -187,7 +187,12 @@
       padding-inline: var(--career-space-3);
     }
     div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act {
-      justify-content: flex-end;
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+    }
+    /* Заголовок карточки с подсказкой: его рамка 44 начинается на 20 от края карточки. */
+    div.b640 .page[data-b640-node='i04'] .lead-head:has(.tip) {
+      margin-block-start: calc(var(--career-space-1) * -1 - 1px);
     }
     .b640 .page[data-b640-section='interview'] .ir-act {
       display: flex;
