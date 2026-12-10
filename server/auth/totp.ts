@@ -6,7 +6,7 @@ const DIGITS = 6;
 /** Соседний шаг в обе стороны: часы телефона и сервера расходятся. */
 const DRIFT_STEPS = 1;
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const ISSUER = 'openqareer';
+const ISSUER = 'OpenQareer';
 
 export function base32Encode(bytes: Buffer): string {
   let bits = 0;
@@ -73,6 +73,12 @@ export function matchTotp(secret: string, input: string, unixSeconds: number): n
 /** Ссылка для QR-кода приложения-аутентификатора. */
 export function otpauthUrl(secret: string, account: string): string {
   const label = encodeURIComponent(`${ISSUER}:${account}`);
-  const params = new URLSearchParams({ secret, issuer: ISSUER, algorithm: 'SHA1', digits: String(DIGITS), period: String(STEP_SECONDS) });
+  const params = new URLSearchParams({
+    secret,
+    issuer: ISSUER,
+    algorithm: 'SHA1',
+    digits: String(DIGITS),
+    period: String(STEP_SECONDS),
+  });
   return `otpauth://totp/${label}?${params.toString()}`;
 }

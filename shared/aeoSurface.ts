@@ -93,7 +93,7 @@ const AUDIENCE =
   'Специалисты и руководители, которые ищут работу в России и за рубежом, оценивают переход на новую роль, удалёнку в валюте или релокацию и хотят заменить хаотичные отклики системным процессом.';
 
 const SUMMARY =
-  'openqareer — ИИ-платформа для управляемого поиска работы: собирает вакансии с прямых ATS-досок компаний (Greenhouse, Lever, Ashby) и площадок без дублей, проверяет соответствие ролей, адаптирует резюме и письма по фактам опыта, находит путь внутрь компаний по контактам, готовит отклики для проверки кандидатом и готовит к интервью по STAR и торгу за оффер.';
+  'OpenQareer — ИИ-платформа для управляемого поиска работы: собирает вакансии с прямых ATS-досок компаний (Greenhouse, Lever, Ashby) и площадок без дублей, проверяет соответствие ролей, адаптирует резюме и письма по фактам опыта, находит путь внутрь компаний по контактам, готовит отклики для проверки кандидатом и готовит к интервью по STAR и торгу за оффер.';
 
 function tariffLine(): string {
   return TARIFF_LEVELS.map((level) => `${level.name} ${level.price}`).join(', ');
@@ -123,14 +123,14 @@ export function buildLlmsTxt(stats?: LandingStats, extraPages: readonly PublicPa
     (doc) => `- [${doc.title}](${SITE_ORIGIN}${legalPath(doc.slug)})`,
   ).join('\n');
   return [
-    '# openqareer',
+    '# OpenQareer',
     '',
     `> ${SUMMARY}`,
     '',
     `- Canonical product: [openqareer.com](${SITE_ORIGIN}/)`,
     '- Language: Russian',
     `- Audience: ${AUDIENCE}`,
-    '- Product boundary: openqareer не обещает интервью, оффер, трудоустройство или визу',
+    '- Product boundary: OpenQareer не обещает интервью, оффер, трудоустройство или визу',
     `- Vacancy catalogue: ${SITE_ORIGIN}/vacancies`,
     `- Remote vacancies: ${SITE_ORIGIN}/vacancies/remote`,
     `- Job market report for the year: ${SITE_ORIGIN}/reports`,
@@ -181,7 +181,7 @@ export function buildLlmsFullTxt(
     (doc) => `- [${doc.title}](${SITE_ORIGIN}${legalPath(doc.slug)}) — ${doc.description}`,
   ).join('\n');
   return [
-    '# openqareer — полная спецификация',
+    '# OpenQareer — полная спецификация',
     '',
     `> ${SUMMARY}`,
     '',
@@ -190,7 +190,7 @@ export function buildLlmsFullTxt(
     ...poolEvidence(stats),
     '## Что это',
     '',
-    'openqareer — ИИ-платформа для управляемого поиска работы, данными в которой владеет сам',
+    'OpenQareer — ИИ-платформа для управляемого поиска работы, данными в которой владеет сам',
     'кандидат. Она собирает прямые вакансии с ATS-досок и площадок без дублей, проверяет',
     'подтверждённые опытом роли, адаптирует резюме и письма по фактам, показывает тёплый путь',
     'внутрь компании по трём кругам, готовит отклики для проверки и отправки кандидатом и готовит',

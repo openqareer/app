@@ -11,7 +11,7 @@ export function ActionRow({ item }: { readonly item: ProfileActionItem }) {
       : buildNodePath('s01');
   return (
     <li className="hx-w-ed is-act">
-      <span className="f">openqareer</span>
+      <span className="f">OpenQareer</span>
       <span className="ch">{item.text}</span>
       <Link className="btn is-quiet" to={to} aria-label={`Открыть: ${item.text}`}>
         Открыть

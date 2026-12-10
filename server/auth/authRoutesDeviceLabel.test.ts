@@ -22,7 +22,7 @@ describe('B754: device names in the account sessions', () => {
       deviceLabel: string | null;
     }>;
     expect(sessions.find((session) => session.current)?.deviceLabel).toBe(
-      'MacBook · приложение openqareer',
+      'MacBook · приложение OpenQareer',
     );
     expect(JSON.stringify(account.json())).not.toContain('AppleWebKit');
   });

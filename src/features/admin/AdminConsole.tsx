@@ -101,17 +101,23 @@ function AdminNav({
   onSelectTab,
 }: {
   activeTab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo';
-  onSelectTab: (tab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo') => void;
+  onSelectTab: (
+    tab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo',
+  ) => void;
 }) {
   return (
     <nav className="admin-nav" aria-label="Разделы администратора">
       <p className="admin-nav-label">Разделы</p>
-      <button type="button" className={`admin-nav-item ${activeTab === 'users' ? 'is-active' : ''}`}
+      <button
+        type="button"
+        className={`admin-nav-item ${activeTab === 'users' ? 'is-active' : ''}`}
         onClick={() => onSelectTab('users')}
       >
         <UsersThree size={16} aria-hidden="true" /> Учётные записи
       </button>
-      <button type="button" className={`admin-nav-item ${activeTab === 'vacancies' ? 'is-active' : ''}`}
+      <button
+        type="button"
+        className={`admin-nav-item ${activeTab === 'vacancies' ? 'is-active' : ''}`}
         onClick={() => onSelectTab('vacancies')}
       >
         <Briefcase size={16} aria-hidden="true" /> База вакансий
@@ -123,8 +129,13 @@ function AdminNav({
       >
         <Broadcast size={16} aria-hidden="true" /> Источники вакансий
       </button>
-      <button type="button" className={`admin-nav-item ${activeTab === 'coverage' ? 'is-active' : ''}`} onClick={() => onSelectTab('coverage')}>
-        <Buildings size={16} aria-hidden="true" /> Покрытие компаний</button>
+      <button
+        type="button"
+        className={`admin-nav-item ${activeTab === 'coverage' ? 'is-active' : ''}`}
+        onClick={() => onSelectTab('coverage')}
+      >
+        <Buildings size={16} aria-hidden="true" /> Покрытие компаний
+      </button>
       <button
         type="button"
         className={`admin-nav-item ${activeTab === 'audit' ? 'is-active' : ''}`}
@@ -139,8 +150,11 @@ function AdminNav({
       >
         <LinkedinLogo size={16} aria-hidden="true" /> Аккаунты LinkedIn
       </button>
-      <button type="button" className={`admin-nav-item ${activeTab === 'seo' ? 'is-active' : ''}`}
-        onClick={() => onSelectTab('seo')}>
+      <button
+        type="button"
+        className={`admin-nav-item ${activeTab === 'seo' ? 'is-active' : ''}`}
+        onClick={() => onSelectTab('seo')}
+      >
         <Broadcast size={16} aria-hidden="true" /> SEO-сводка
       </button>
     </nav>
@@ -191,14 +205,25 @@ function AdminVacancySourcesTab() {
 function AdminCoverageTab() {
   const coverage = useAdminCoverage({ withList: false });
   const companies = useAdminCompanies();
-  return <AdminCoverageView {...coverage} companies={<AdminCompaniesSection model={companies} />} />;
+  return (
+    <AdminCoverageView {...coverage} companies={<AdminCompaniesSection model={companies} />} />
+  );
 }
 
-function getInitialAdminTab(): 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo' {
+function getInitialAdminTab():
+  'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo' {
   if (typeof window === 'undefined') return 'users';
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  if (tab === 'vacancies' || tab === 'sources' || tab === 'coverage' || tab === 'audit' || tab === 'linkedin' || tab === 'seo') return tab;
+  if (
+    tab === 'vacancies' ||
+    tab === 'sources' ||
+    tab === 'coverage' ||
+    tab === 'audit' ||
+    tab === 'linkedin' ||
+    tab === 'seo'
+  )
+    return tab;
   if (params.get('vacancyId')) return 'vacancies';
   return 'users';
 }
@@ -217,14 +242,16 @@ export function AdminConsole({
   >(getInitialAdminTab);
 
   useEffect(() => {
-    document.title = isCareerPartner ? 'Кандидаты · openqareer' : 'Администрирование · openqareer';
+    document.title = isCareerPartner ? 'Кандидаты · OpenQareer' : 'Администрирование · OpenQareer';
   }, [isCareerPartner]);
 
   useEffect(() => {
     if (!sessionPending && !isAuthorized) onUnauthorized?.();
   }, [isAuthorized, onUnauthorized, sessionPending]);
 
-  const handleSelectTab = (tab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo') => {
+  const handleSelectTab = (
+    tab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo',
+  ) => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -730,7 +757,7 @@ function AdminFrame({ children }: { children: ReactNode }) {
   return (
     <div className="admin-console">
       <header className="admin-frame-header">
-        <a className="admin-brand" href="/" aria-label="openqareer">
+        <a className="admin-brand" href="/" aria-label="OpenQareer">
           <BrandMark variant="lockup" size={26} />
         </a>
         <span className="admin-frame-title">Панель управления</span>

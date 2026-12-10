@@ -111,16 +111,31 @@ describe('notification channel delivery processor', () => {
 });
 
 describe('n02: «Как часто» и «Не показывать название компании» в почте и Telegram', () => {
-  function reply(repository: SqliteNotificationRepository, key: string, extra: { invitation?: boolean } = {}) {
+  function reply(
+    repository: SqliteNotificationRepository,
+    key: string,
+    extra: { invitation?: boolean } = {},
+  ) {
     return repository.recordEvent(
       'candidate-a',
-      { idempotencyKey: key, kind: 'employer_reply', sourceType: 'application', sourceId: `app-${key}`, ...extra },
+      {
+        idempotencyKey: key,
+        kind: 'employer_reply',
+        sourceType: 'application',
+        sourceId: `app-${key}`,
+        ...extra,
+      },
       NOW,
     );
   }
 
-  function processorFor(repository: SqliteNotificationRepository, company: string | null = 'Ладога Банк') {
-    const sendEmail = vi.fn(async (_input: { subject: string; text: string }) => ({ providerId: 'mail' }));
+  function processorFor(
+    repository: SqliteNotificationRepository,
+    company: string | null = 'Ладога Банк',
+  ) {
+    const sendEmail = vi.fn(async (_input: { subject: string; text: string }) => ({
+      providerId: 'mail',
+    }));
     const sendTelegram = vi.fn(async (_input: { text: string }) => ({ providerId: 'tg' }));
     const processor = new NotificationDeliveryProcessor({
       repository,
@@ -137,7 +152,12 @@ describe('n02: «Как часто» и «Не показывать назван
 
   function setUp(settings: { frequency: 'immediate' | 'daily' | 'weekly'; hideCompany: boolean }) {
     const repository = createRepository();
-    repository.setPreference('candidate-a', 'ev-reply', { app: true, email: true, telegram: true }, NOW);
+    repository.setPreference(
+      'candidate-a',
+      'ev-reply',
+      { app: true, email: true, telegram: true },
+      NOW,
+    );
     repository.linkTelegramChat('candidate-a', '100', NOW);
     repository.setDeliverySettings('candidate-a', settings, NOW);
     return repository;
@@ -180,7 +200,7 @@ describe('n02: «Как часто» и «Не показывать назван
     const text = sendEmail.mock.calls[0]![0].text;
     expect(text.match(/Есть ответ работодателя · Ладога Банк/gu)).toHaveLength(2);
     expect(text).toContain('https://openqareer.test/app/notifications');
-    expect(sendEmail.mock.calls[0]![0].subject).toBe('Уведомления openqareer за день');
+    expect(sendEmail.mock.calls[0]![0].subject).toBe('Уведомления OpenQareer за день');
   });
 
   it('«Раз в неделю»: сводка в понедельник 09:00', async () => {
@@ -206,11 +226,21 @@ describe('n02: «Как часто» и «Не показывать назван
 describe('n02: сводка по поясу из «Приложения»', () => {
   it('«Раз в день» в Тбилиси уходит в 09:00 по Тбилиси', async () => {
     const repository = createRepository();
-    repository.setPreference('candidate-a', 'ev-reply', { app: true, email: true, telegram: false }, NOW);
+    repository.setPreference(
+      'candidate-a',
+      'ev-reply',
+      { app: true, email: true, telegram: false },
+      NOW,
+    );
     repository.setDeliverySettings('candidate-a', { frequency: 'daily', hideCompany: false }, NOW);
     repository.recordEvent(
       'candidate-a',
-      { idempotencyKey: 'tz', kind: 'employer_reply', sourceType: 'application', sourceId: 'app-tz' },
+      {
+        idempotencyKey: 'tz',
+        kind: 'employer_reply',
+        sourceType: 'application',
+        sourceId: 'app-tz',
+      },
       NOW,
     );
     const sendEmail = vi.fn(async () => ({ providerId: 'mail' }));

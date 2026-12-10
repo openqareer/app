@@ -49,7 +49,7 @@ export function buildAppSignInNotifier({
       body: JSON.stringify({
         from,
         to: [input.email],
-        subject: 'Вход в приложение openqareer',
+        subject: 'Вход в приложение OpenQareer',
         html: appSignInHtml(greeting, input.deviceLabel, when, securityUrl),
       }),
     });
@@ -70,7 +70,7 @@ function appSignInHtml(
   <body style="margin:0;background:#f4f7f6;font-family:Arial,sans-serif;color:#17211f">
     <main style="max-width:560px;margin:0 auto;padding:32px 24px">
       <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${greeting}</p>
-      <p style="margin:0 0 24px;font-size:16px;line-height:1.5">Выполнен вход в ваш аккаунт openqareer: «${escapeHtml(deviceLabel)}», ${escapeHtml(when)}.</p>
+      <p style="margin:0 0 24px;font-size:16px;line-height:1.5">Выполнен вход в ваш аккаунт OpenQareer: «${escapeHtml(deviceLabel)}», ${escapeHtml(when)}.</p>
       <a href="${escapeHtml(securityUrl)}" style="display:inline-block;padding:12px 18px;border-radius:12px;background:#2f6f62;color:#ffffff;text-decoration:none;font-weight:700">Вход и безопасность</a>
       <p style="margin:24px 0 0;color:#60736e;font-size:13px;line-height:1.5">Если это были не вы, завершите эту сессию в «Вход и безопасность» и смените пароль.</p>
       ${privacyFooterHtml()}

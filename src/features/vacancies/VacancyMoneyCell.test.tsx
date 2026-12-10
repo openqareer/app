@@ -59,7 +59,7 @@ describe('VacancyMoneyCell (B546)', () => {
         observedDate="05.10"
       />,
     );
-    expect(text(markup)).toBe('≈ 480–560 тыс. ₽ оценка Оценка openqareer, 05.10');
+    expect(text(markup)).toBe('≈ 480–560 тыс. ₽ оценка Оценка OpenQareer, 05.10');
   });
 
   it('keeps a stated salary as it was', () => {
@@ -74,13 +74,13 @@ describe('VacancyMoneyCell (B546)', () => {
 });
 
 describe('vacancyMoneySummary (G5 item 8: 390 push = 1440 row)', () => {
-  it('gives the push the openqareer estimate or missing salary', () => {
+  it('gives the push the OpenQareer estimate or missing salary', () => {
     const estimate = { currency: 'RUR', period: 'month', tax: 'unknown', computedAt } as const;
     expect(
       vacancyMoneySummary(item(undefined, { ...estimate, low: 480_000, high: 560_000 })),
     ).toEqual({
       value: '≈ 480–560 тыс. ₽ оценка',
-      note: 'Оценка openqareer, 05.10',
+      note: 'Оценка OpenQareer, 05.10',
       fromSource: false,
     });
     expect(vacancyMoneySummary(item(undefined))).toMatchObject({ value: 'не указана' });

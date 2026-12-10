@@ -228,7 +228,7 @@ export function moneyModel({
   const big = (stated && foreignRange(stated)) ?? original ?? formatMarketSalaryRange(market!);
   return {
     big,
-    sub: stated ? subLine(big, period, stated.gross) : 'Оценка openqareer',
+    sub: stated ? subLine(big, period, stated.gross) : 'Оценка OpenQareer',
     ...(converted ? { converted } : {}),
     ...compare({ item, market, rates, expectation }, period),
   };

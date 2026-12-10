@@ -59,10 +59,7 @@ export type {
   SessionAuth,
 } from './authTypes';
 
-export {
-  AuthServiceCore,
-  SESSION_IDLE_DAYS,
-} from './authServiceCore';
+export { AuthServiceCore, SESSION_IDLE_DAYS } from './authServiceCore';
 export {
   AuthUsernameTakenError,
   AuthEmailTakenError,
@@ -92,7 +89,7 @@ export interface AuthServiceOptions extends AuthServiceCoreOptions {
 }
 
 /** B755: так сессия приложения, открытая через системный лист, видна в «Вход и безопасность». */
-export const APP_SESSION_LABEL = 'Приложение openqareer · Mac';
+export const APP_SESSION_LABEL = 'Приложение OpenQareer · Mac';
 
 export class AuthService extends AuthServiceCore {
   private readonly emailVerification: EmailVerificationService;
@@ -126,18 +123,22 @@ export class AuthService extends AuthServiceCore {
   }
 
   getCandidateEmail(candidateId: string): string | null {
-    const row = this.database.prepare(
-      `SELECT candidate_id, email, display_name, role, is_test, created_at
+    const row = this.database
+      .prepare(
+        `SELECT candidate_id, email, display_name, role, is_test, created_at
        FROM users WHERE candidate_id = ? AND role = 'candidate' AND blocked_at IS NULL AND email IS NOT NULL
        ORDER BY created_at DESC LIMIT 1`,
-    ).get(candidateId) as {
-      candidate_id: string;
-      email: string;
-      display_name: string | null;
-      role: 'candidate' | 'admin';
-      is_test: number;
-      created_at: string;
-    } | undefined;
+      )
+      .get(candidateId) as
+      | {
+          candidate_id: string;
+          email: string;
+          display_name: string | null;
+          role: 'candidate' | 'admin';
+          is_test: number;
+          created_at: string;
+        }
+      | undefined;
     if (!row) return null;
     const status = this.emailVerification.status({
       candidateId: row.candidate_id,
@@ -216,10 +217,18 @@ export class AuthService extends AuthServiceCore {
       );
     }
     const delivery = await this.persistRegisteredCandidate(
-      identity, password, candidateStore, profile, now,
+      identity,
+      password,
+      candidateStore,
+      profile,
+      now,
     );
     if (delivery) {
-      await this.emailVerification.sendPrepared(delivery, Date.parse(now), onEmailVerificationFailure);
+      await this.emailVerification.sendPrepared(
+        delivery,
+        Date.parse(now),
+        onEmailVerificationFailure,
+      );
     }
     const authenticated = clientDeviceId
       ? await this.login(identity.username, password, clientDeviceId)
@@ -257,8 +266,14 @@ export class AuthService extends AuthServiceCore {
       if (this.findUser(identity.username)) throw new AuthUsernameTakenError();
       if (identity.email && this.findUserByEmail(identity.email)) throw new AuthEmailTakenError();
       this.insertRegisteredUser(
-        identity.username, identity.email, identity.displayName, salt, passwordHash,
-        candidate.id, now, profile.timezone,
+        identity.username,
+        identity.email,
+        identity.displayName,
+        salt,
+        passwordHash,
+        candidate.id,
+        now,
+        profile.timezone,
       );
       const delivery = identity.email
         ? this.emailVerification.prepareNewAccount(
@@ -269,7 +284,11 @@ export class AuthService extends AuthServiceCore {
       this.database.exec('COMMIT');
       return delivery;
     } catch (error) {
-      try { this.database.exec('ROLLBACK'); } catch { /* SQLite may already have rolled back. */ }
+      try {
+        this.database.exec('ROLLBACK');
+      } catch {
+        /* SQLite may already have rolled back. */
+      }
       candidateStore.deleteCandidate(candidate.id);
       if (this.findUser(identity.username)) throw new AuthUsernameTakenError();
       if (identity.email && this.findUserByEmail(identity.email)) throw new AuthEmailTakenError();
@@ -408,7 +427,10 @@ export class AuthService extends AuthServiceCore {
   }
 
   /** B401: сессия после второго фактора; заблокированный или удалённый пользователь её не получит. */
-  issueSessionForUser(userId: string, clientDeviceId?: string): { principal: AuthPrincipal; sessionToken: string } | null {
+  issueSessionForUser(
+    userId: string,
+    clientDeviceId?: string,
+  ): { principal: AuthPrincipal; sessionToken: string } | null {
     const user = this.findUserById(userId);
     if (!user || user.blocked_at) return null;
     return this.issueSession(user, clientDeviceId);

@@ -37,7 +37,7 @@ export function VacancyBox({ model }: { readonly model: ResumeBuilderModel }) {
         </p>
       ) : null}
       <p className="small">
-        Ссылки с hh.ru и LinkedIn ищем в каталоге openqareer. Если вакансии там нет — вставьте её
+        Ссылки с hh.ru и LinkedIn ищем в каталоге OpenQareer. Если вакансии там нет — вставьте её
         текст.
       </p>
       {model.keywordsMessage ? <p role="status">{model.keywordsMessage}</p> : null}

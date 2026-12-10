@@ -24,7 +24,7 @@ export function AuthCardHeader({
           e.preventDefault();
           if (!isDesktop) onNavigate('/');
         }}
-        aria-label="openqareer"
+        aria-label="OpenQareer"
       >
         <BrandMark variant="lockup" size={32} />
       </a>
@@ -95,7 +95,9 @@ export function AuthInputField({
   disabled,
   required,
   error,
-  errorId, action, ...limits
+  errorId,
+  action,
+  ...limits
 }: AuthInputFieldProps) {
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === 'password';
@@ -128,8 +130,11 @@ export function AuthInputField({
           />
         ) : null}
       </div>
-      {error ? <p id={errorId} className="auth-field-error" role="alert">{error}</p> : null}
+      {error ? (
+        <p id={errorId} className="auth-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
-

@@ -12,7 +12,11 @@ import {
 import { NotificationCursorError } from '../data/sqliteNotificationRepository';
 import type { NotificationPreferenceKey } from '../data/notificationPolicy';
 import { NotificationDeliveryProcessor } from '../notifications/notificationDelivery';
-import { forgetTelegramUsername, registerTelegramLinkStateRoutes, rememberTelegramUsername } from './telegramLinkStateRoutes';
+import {
+  forgetTelegramUsername,
+  registerTelegramLinkStateRoutes,
+  rememberTelegramUsername,
+} from './telegramLinkStateRoutes';
 import {
   buildNotificationEmailSender,
   buildNotificationTelegramSender,
@@ -316,12 +320,13 @@ async function linkTelegramChat(deps: RouteDeps, request: FastifyRequest): Promi
     opaqueTokenHash('telegram-link-v1', match[1]!),
     chatId,
   );
-  if (candidateId) rememberTelegramUsername(deps, request.log, candidateId, update.data.message.from?.username);
+  if (candidateId)
+    rememberTelegramUsername(deps, request.log, candidateId, update.data.message.from?.username);
   if (candidateId && deps.config.telegramBotToken) {
     try {
       await buildNotificationTelegramSender(deps.config.telegramBotToken)({
         chatId,
-        text: 'Уведомления openqareer подключены. Управлять ими можно в настройках аккаунта.',
+        text: 'Уведомления OpenQareer подключены. Управлять ими можно в настройках аккаунта.',
       });
     } catch (error) {
       request.log.error(
@@ -353,7 +358,7 @@ async function handleUnsubscribePage(request: FastifyRequest, reply: FastifyRepl
     );
   const token = query.data.token;
   reply.type('text/html; charset=utf-8');
-  return `<!doctype html><html lang="ru"><meta charset="utf-8"><title>Настройки писем — openqareer</title><main><h1>Отписаться от необязательных писем?</h1><p>Обязательные сообщения о безопасности и платежах останутся включены.</p><form method="post" action="/api/v1/candidate/notifications/unsubscribe"><input type="hidden" name="token" value="${token}"><button type="submit">Отписаться</button></form></main></html>`;
+  return `<!doctype html><html lang="ru"><meta charset="utf-8"><title>Настройки писем — OpenQareer</title><main><h1>Отписаться от необязательных писем?</h1><p>Обязательные сообщения о безопасности и платежах останутся включены.</p><form method="post" action="/api/v1/candidate/notifications/unsubscribe"><input type="hidden" name="token" value="${token}"><button type="submit">Отписаться</button></form></main></html>`;
 }
 
 async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -362,9 +367,7 @@ async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply
     request.body instanceof URLSearchParams
       ? { token: request.body.get('token') ?? '' }
       : request.body;
-  const body = z
-    .object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) })
-    .safeParse(payload);
+  const body = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) }).safeParse(payload);
   if (!body.success)
     return sendError(
       reply,
@@ -387,7 +390,7 @@ async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply
       false,
     );
   reply.type('text/html; charset=utf-8');
-  return '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Готово — openqareer</title><main><h1>Настройки писем обновлены</h1><p>Необязательные письма отключены. Обязательные сообщения останутся включены.</p></main></html>';
+  return '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Готово — OpenQareer</title><main><h1>Настройки писем обновлены</h1><p>Необязательные письма отключены. Обязательные сообщения останутся включены.</p></main></html>';
 }
 
 export function registerNotificationRoutes(app: FastifyInstance, deps: RouteDeps): void {
@@ -465,7 +468,11 @@ const telegramUpdateSchema = z
       .object({
         text: z.string().max(200).optional(),
         // B690: имя отправителя для «Telegram · @имя»; чужая форма поля — имени нет.
-        from: z.object({ username: z.unknown().optional() }).passthrough().optional().catch(undefined),
+        from: z
+          .object({ username: z.unknown().optional() })
+          .passthrough()
+          .optional()
+          .catch(undefined),
         chat: z.object({
           id: z.union([z.number().int().safe(), z.string().regex(/^-?[0-9]{1,20}$/u)]),
         }),
@@ -547,7 +554,9 @@ function applicationCompany(
 ): string | null {
   try {
     if (source.type === 'interview') {
-      return deps.candidateStore.getInterviewSubject(candidateId, source.id)?.vacancyCompany ?? null;
+      return (
+        deps.candidateStore.getInterviewSubject(candidateId, source.id)?.vacancyCompany ?? null
+      );
     }
     if (source.type !== 'application') return null;
     return deps.candidateStore.getApplication(candidateId, source.id)?.vacancy?.company || null;
