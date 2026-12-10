@@ -69,7 +69,15 @@
       flex: none;
       padding-inline: var(--career-space-1);
     }
+    /* Макет g07: кнопка «Все отклики» на 8 px от края карточки, заголовок на 8 px от верха кнопки. */
+    .b640 .td-page .td-todo {
+      padding-block-start: var(--career-space-2);
+    }
+    .b640 .td-page .td-todo .td-sec-h {
+      align-items: flex-start;
+    }
     .b640 .td-page .td-todo .td-sec-h h2 {
+      margin-block-start: var(--career-space-2);
       margin-inline-start: var(--career-space-1);
     }
     .b640 .td-page .td-todo .td-sec-h > .btn {
