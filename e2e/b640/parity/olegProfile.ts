@@ -57,7 +57,7 @@ const DRAFT = {
     {
       id: 'edu-1',
       evidenceMemoryId: 'o-r1',
-      institution: 'МГСУ',
+      institution: 'МГСУ, промышленное и гражданское строительство',
       qualification: 'Инженер',
       startDate: '2003',
       endDate: '2008',
