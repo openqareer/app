@@ -61,7 +61,7 @@ describe('peopleCount', () => {
 describe('заголовки', () => {
   it('день из 90 с целью текущего этапа; до выхода — сколько осталось', () => {
     const active = stage({ status: 'active', title: 'первый заметный результат команды' });
-    expect(dayHeading(34, [active])).toBe('День 34 из 90: цель — первый заметный результат команды');
+    expect(dayHeading(34, [active])).toBe('День 34 из 90. Цель: первый заметный результат команды');
     expect(dayHeading(120, [])).toBe('День 90 из 90');
     expect(dayHeading(-5, [])).toBe('До выхода 5 дн.');
   });
