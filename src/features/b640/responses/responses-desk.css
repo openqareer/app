@@ -32,6 +32,7 @@
 
     /* g22, мало данных: две колонки 3fr/2fr, три карточки по макету responses.html. */
     .b640 .page.rv-low[data-b640-node='o07'] {
+      inline-size: 100%;
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
       column-gap: var(--career-space-6);
     }
@@ -81,6 +82,7 @@
       color: var(--career-text-dim);
     }
     .b640 .rv-low .mod > .mod-title {
+      margin: 0;
       font-size: var(--career-text-lg);
       font-weight: 700;
     }

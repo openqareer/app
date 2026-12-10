@@ -36,9 +36,9 @@ export function ReviewChecks({ checks }: { readonly checks: RejectionReviewCheck
 export function ReviewThreshold({ threshold }: { readonly threshold: number }) {
   return (
     <section className="mod" aria-labelledby="md-next">
-      <h3 className="mod-title" id="md-next">
+      <h2 className="mod-title" id="md-next">
         {`Что будет при ${threshold} откликах`}
-      </h3>
+      </h2>
       <p className="md-why">Покажем, чего чаще всего не хватало, и что поправить в резюме.</p>
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('s07')}>
