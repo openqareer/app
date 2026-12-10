@@ -946,6 +946,11 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await vacanciesV2(p, '/app/vacancies');
+      await pickMockFilters(p);
+      await p
+        .getByRole('button', { name: 'Закрыть фильтры' })
+        .click({ timeout: 4000 })
+        .catch(() => p.keyboard.press('Escape'));
       await p
         .getByRole('button', { name: /^Раскрыть:/u })
         .first()
