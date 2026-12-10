@@ -93,7 +93,9 @@
       display: none;
     }
     div.b640[data-template='settings'] .page.set-page[data-b640-node],
-    div.b640[data-tabs][data-template='settings'] .page.set-page[data-b640-node] {
+    div.b640[data-tabs][data-template='settings'] .page.set-page[data-b640-node],
+    /* n00 «Аккаунт» на 1440 — те же две колонки: шаблон узла «list» нужен телефону (список разделов). */
+    div.b640[data-template='list'] .page.set-page[data-b640-node='n00'] {
       grid-template-columns: 18.75rem minmax(0, 1fr);
       align-items: start;
       column-gap: var(--career-space-6);
