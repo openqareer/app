@@ -51,7 +51,15 @@ for (const state of PARITY_STATES) {
         `${MEASURE_SOURCE}(${JSON.stringify(state.root)})`,
       );
       const items = state.root === 'main' ? await withTitle(page, measured) : measured;
-      writeFileSync(fileName(state.id, width), JSON.stringify({ id: state.id, width, items }));
+      const text = await page
+        .locator('[data-b640-node]')
+        .first()
+        .innerText({ timeout: 2000 })
+        .catch(() => '');
+      writeFileSync(
+        fileName(state.id, width),
+        JSON.stringify({ id: state.id, width, items, text: text.slice(0, 900) }),
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
       writeFileSync(
