@@ -198,7 +198,7 @@ export function CompareMobile(props: CompareMobileProps) {
   if (props.data.rows.length > 0) return <CompareCells {...props} />;
   return (
     <div className="page cr-page" {...pageAttrs(props.node, props.state)}>
-      <RolesEmpty onOwnRoleAdded={props.reload} />
+      <RolesEmpty desk={false} onOwnRoleAdded={props.reload} />
     </div>
   );
 }
