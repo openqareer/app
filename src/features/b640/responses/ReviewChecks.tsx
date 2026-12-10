@@ -46,7 +46,6 @@ export function ReviewThreshold({ threshold }: { readonly threshold: number }) {
       {mobile ? <p>Покажем, чего чаще всего не хватало, и что поправить в резюме.</p> : null}
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('s07')}>
-          <Icon name="vacancies" />
           Посмотреть вакансии
         </Link>
       </div>

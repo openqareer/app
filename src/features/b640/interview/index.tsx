@@ -3,6 +3,7 @@ import './deals-390-controls.css';
 import './interview-390.css';
 import './interview-390-details.css';
 import './deals-390-measure.css';
+import './deals-1440-parity.css';
 import './deals-390-final.css';
 import './record-consent.css';
 import './debrief-data.css';

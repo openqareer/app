@@ -105,7 +105,6 @@ function OffersEmpty() {
       {narrow ? <p className="of-hint">{EMPTY_HINT}</p> : null}
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('o06a', { offerId: NEW_OFFER_ID })}>
-          <Icon name="plus" />
           Добавить оффер
         </Link>
       </div>
