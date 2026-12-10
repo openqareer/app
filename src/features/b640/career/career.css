@@ -826,4 +826,14 @@
   .b640 .cr-more .btn {
     margin-inline-start: calc(var(--career-space-3) * -1);
   }
+  /* Поле «Кем хотите стать»: ввод и «Сохранить» в строку. */
+  .b640 .cr-inline {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+  }
+  .b640 .cr-inline .input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
 }
