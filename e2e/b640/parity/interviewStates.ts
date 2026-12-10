@@ -29,7 +29,7 @@ async function asDesktopApp(page: Page): Promise<void> {
     localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
     const bridge = {
       invoke: async (command: string, args: Record<string, unknown>) => {
-        if (command === 'recording_permissions') {
+        if (command === 'recording_permissions' || command === 'recording_request_permissions') {
           return { supported: true, microphone: 'granted', screen: 'granted' };
         }
         if (command !== 'desktop_native_fetch') return {};
