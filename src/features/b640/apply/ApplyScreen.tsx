@@ -55,7 +55,8 @@ import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply } from './MobileApply';
-import { WideApply, WideHead } from './wide/WideApply';
+import type { ManualApplyItem } from '../../../../shared/manualApply';
+import { WideApply, WideHead, type SiteSent } from './wide/WideApply';
 import { WideApplyView } from './inlineApply';
 import {
   useEarlyManualApply,
@@ -544,6 +545,11 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   );
 }
 
+function siteSent(item: ManualApplyItem): SiteSent {
+  const { vacancyId, applicationId, url, reason, host } = item;
+  return { vacancyId, applicationId, url, reason, host };
+}
+
 /** Одна страница отклика: от 768 px — две колонки (v2), на 390 — листы (B843). */
 function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: boolean }) {
   const { body, head } = flow;
@@ -591,7 +597,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
   const page = (
     <WideApply
       props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }}
-      sent={item ? { vacancyId: item.vacancyId, applicationId: item.applicationId } : null}
+      sent={item ? siteSent(item) : null}
     />
   );
   return onHh ? <SharedHhResumes vacancyId={body.vacancyId}>{page}</SharedHhResumes> : page;
