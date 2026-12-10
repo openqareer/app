@@ -428,7 +428,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     const calls = await openCabinet(page, '/app/profile/experience/exp-2');
     const screen = node(page, 'p07');
     await expect(screen.getByLabel('Компания')).toHaveValue('Ozon');
-    await expect(screen.getByLabel('Начало')).toHaveValue('Январь 2019');
+    await expect(screen.getByLabel('Начало')).toHaveText(/Январь 2019/u);
     await expectGates(page);
 
     await screen.getByLabel('Компания').fill('');

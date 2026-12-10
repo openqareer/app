@@ -27,19 +27,13 @@ export function FieldError({
 }
 
 /** Период одной строкой: начало, окончание и «Ещё работаю здесь». */
-export function PeriodFields({
-  form,
-  errors,
-  onChange,
-  calendar,
-}: FieldsProps & { readonly calendar?: boolean }) {
+export function PeriodFields({ form, errors, onChange }: FieldsProps) {
   return (
     <fieldset className="pf-dates">
       <legend>Период работы</legend>
       <div className="pf-per">
         <MonthField
           id="wd1"
-          calendar={calendar}
           label="Начало"
           value={form.start}
           invalid={Boolean(errors.period)}
@@ -48,7 +42,6 @@ export function PeriodFields({
         />
         <MonthField
           id="wd2"
-          calendar={calendar}
           label="Окончание"
           value={form.current ? '' : form.end}
           disabled={form.current}
