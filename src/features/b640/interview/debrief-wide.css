@@ -155,8 +155,12 @@
       align-items: start;
       column-gap: var(--career-space-4);
     }
-    div.b640 .page[data-b640-node='i04'] .ir-q-body > .tag {
+    div.b640 .page[data-b640-node='i04'] .ir-q-body .tag {
       justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
     }
     div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act {
       justify-content: flex-end;
