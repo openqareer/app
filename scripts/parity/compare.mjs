@@ -191,7 +191,10 @@ export function buildReport(mockups, dir, reasons = {}, appOnly = {}) {
     } else {
       const result = compareState(mockups[entry], built.items ?? [], appOnly[entry]);
       counts[result.verdict] += 1;
-      rows.push(row(key, width, result));
+      const accepted = reasons[entry] ?? reasons[key];
+      const line = row(key, width, result);
+      // Принятое отклонение: причина (в reasons.json) пишется рядом с расхождениями.
+      rows.push(accepted ? line.replace(/ \|\s*$/, ` · принято: ${accepted} |`) : line);
     }
   }
   const total = rows.length;
