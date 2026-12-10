@@ -24,9 +24,7 @@ function OtherPlace({ job }: { readonly job: JobRow }) {
         <dl className="dl">
           <div>
             <dt>Результаты</dt>
-            {job.results.map((result) => (
-              <dd key={result}>{result}</dd>
-            ))}
+            <dd>{job.results[0]}</dd>
           </div>
         </dl>
       ) : null}
