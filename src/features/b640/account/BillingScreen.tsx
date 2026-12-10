@@ -199,8 +199,14 @@ function ReceiptRow({ receipt }: { readonly receipt: CandidateBillingReceipt }) 
       </div>
       {href ? (
         <div className="set-r">
-          <a className="btn is-sm" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Чек: ${line.value}`}>
-            {mobile ? <Icon name="receipt" /> : null}
+          <a
+            className={mobile ? 'btn is-sm' : 'btn is-sm is-quiet'}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Чек: ${line.value}`}
+          >
+            <Icon name="receipt" />
             Чек
           </a>
         </div>
@@ -237,7 +243,7 @@ function Receipts({ billing, load }: PartProps) {
             </div>
             {billing.summary.currentPlan === 'free' && !mobile ? (
               <div className="set-r">
-                <Link className="btn is-sm" to={TARIFFS_PATH}>
+                <Link className="btn is-primary" to={TARIFFS_PATH}>
                   Выбрать тариф
                 </Link>
               </div>
@@ -262,7 +268,6 @@ function Receipts({ billing, load }: PartProps) {
 }
 
 function LiveConsultantRow() {
-  const mobile = useIsMobile();
   const [price, unit] = LIVE_CONSULTANT_PRICE.split(/\s+в\s+/u);
   return (
     <section className="set-group blx-live" aria-label="Живой консультант">
@@ -271,13 +276,7 @@ function LiveConsultantRow() {
           <div className="set-l">
             <span className="set-t">Живой консультант</span>
             <span className="set-v">
-              {mobile ? (
-                <>
-                  {price} <small>в {unit}</small>
-                </>
-              ) : (
-                LIVE_CONSULTANT_PRICE
-              )}
+              {price} <small>в {unit}</small>
             </span>
           </div>
           <div className="set-r">
