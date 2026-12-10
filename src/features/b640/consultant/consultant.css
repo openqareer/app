@@ -239,6 +239,11 @@
       border-radius: 0;
       border-block-end: var(--career-border-width) solid var(--career-line);
     }
+    .b640 .panel-col .hist-open svg {
+      display: block;
+      inline-size: var(--career-icon-sm);
+      block-size: var(--career-icon-sm);
+    }
     .b640 .panel-col .hist-tt {
       overflow: visible;
       text-overflow: clip;
@@ -246,7 +251,13 @@
       font-size: var(--career-text-sm);
       line-height: 1.5;
     }
+    .b640 .panel-col .hist-t.hist-row {
+      gap: var(--career-space-3);
+    }
     .b640 .panel-col .hist-open {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
       block-size: auto;
       padding: 0;
       border: 0;

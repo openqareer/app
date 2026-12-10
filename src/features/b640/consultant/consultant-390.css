@@ -70,8 +70,14 @@
       background: var(--career-bg-elevated);
       border-radius: var(--career-radius-md);
     }
+    .b640 .panel-col .chat .msg > .msg-acts {
+      padding-block: 0;
+    }
     .b640 .panel-col .chat .msg-acts > .btn {
       font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .chat .msg-acts > .btn.is-line {
+      padding-inline: var(--career-space-4);
     }
     .b640 .panel-col .fc .msg-acts {
       gap: var(--career-space-2);
