@@ -8,7 +8,7 @@
       gap: var(--career-space-1);
       min-block-size: 32px;
     }
-    .b640 [data-b640-node='p11'] .ln-head-m > .tip {
+    .b640 [data-b640-node='p11'] .ln-head-m > .tip .icon-btn {
       inline-size: 32px;
       block-size: 32px;
     }
@@ -35,6 +35,9 @@
       flex: 1 1 280px;
     }
     .b640 [data-b640-node='p11'] .ln-chip-pool {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
       min-block-size: var(--career-target-min);
       padding-inline: var(--career-space-4);
       border-radius: var(--career-radius-pill);
