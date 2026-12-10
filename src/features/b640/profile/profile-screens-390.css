@@ -403,10 +403,11 @@
       margin-block-end: -6px;
     }
     div.b640 .pf-m-edit .pf-fmt legend {
-      line-height: 1.5;
+      line-height: 1.35;
     }
     div.b640 .pf-m-edit .pf-dates {
       margin-block-start: var(--career-space-1);
+      padding-block-end: var(--career-space-1);
     }
     div.b640 .pf-m-edit .pf-per {
       grid-template-columns: 1fr;
