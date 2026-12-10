@@ -767,7 +767,11 @@ async function mockOlegAccount(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/account/deletion', (route) => route.fulfill(json(null)));
 }
 
+/** Строки hh.ru с «Обновить сейчас» и «Сменить резюме» есть только в окне приложения (макет account.html). */
+const APP_ACCOUNT_PATHS: readonly string[] = ['/app/account', '/app/account/connections'];
+
 async function account(page: Page, path: string): Promise<void> {
+  if (APP_ACCOUNT_PATHS.includes(path)) await installHhApp(page);
   await openAccount(page, path, { before: mockOlegAccount, plan: 'free' });
   await settle(page, '.b640 .page.set-page');
 }
