@@ -239,7 +239,7 @@
     /* Разбор: доля речи зелёной полосой, расшифровка в рамке. */
     div.b640 .page[data-b640-section='interview'] .iv-stats .meter {
       block-size: 6px;
-      background: var(--career-surface);
+      background: var(--career-bg-elevated);
     }
     div.b640 .page[data-b640-section='interview'] .iv-stats .meter i {
       background: var(--career-accent);
@@ -311,7 +311,7 @@
     }
     div.b640 .page[data-b640-section='interview'] .ir-prog .meter {
       block-size: 6px;
-      background: var(--career-surface);
+      background: var(--career-bg-elevated);
     }
     div.b640 .page[data-b640-section='interview'] .ir-voice .row-sub {
       margin-block-start: var(--career-space-1);
@@ -345,6 +345,29 @@
     .b640 .page.two[data-b640-node='i04c'],
     .b640 .page.two[data-b640-node='i04b'] {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* g24k «Когда интервью?»: карточка 560, поля на всю её ширину. */
+    .b640 .page[data-b640-section='interview'] form.iw-lead {
+      display: grid;
+      gap: var(--career-space-4);
+      box-sizing: border-box;
+      max-inline-size: 560px;
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-section='interview'] form.iw-lead .lead-title {
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-section='interview'] form.iw-lead :is(.pf-f, input, textarea) {
+      inline-size: 100%;
+      max-inline-size: none;
+    }
+    .b640 .page[data-b640-section='interview'] form.iw-lead .actions .btn > .ico {
+      display: none;
     }
   }
 }
