@@ -30,7 +30,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const headText = (e) => {
     if (!e.matches('h1,h2,h3')) return '';
     const copy = e.cloneNode(true);
-    copy.querySelectorAll('.scx-n,.vh').forEach((n) => n.remove());
+    copy.querySelectorAll('.scx-n,.vh,.tip-bubble').forEach((n) => n.remove());
     return copy.textContent || '';
   };
   const textBox = (e) => {
