@@ -195,6 +195,9 @@ function Arguments({ data }: { readonly data: Ready }) {
     <section className="card cr-card" aria-labelledby="arg-title">
       <div className="cr-sec-h">
         <h2 id="arg-title">Ваши результаты за год</h2>
+        {data.entriesTotal ? (
+          <span className="cr-sec-r num">из {data.entriesTotal} записей «Дневника»</span>
+        ) : null}
       </div>
       {data.arguments.length === 0 ? (
         <p className="cr-sum">В дневнике пока нет записанных результатов.</p>

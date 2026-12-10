@@ -25,8 +25,9 @@ function Hero({ path, bridge }: { readonly path: Ready; readonly bridge: Bridge 
         <span className="cr-s num">{vacanciesCount(path.sampleSize)} профессии за 30 дней</span>
       </div>
       <p className="cr-sum">
-        {owned} из {path.requirements.length} требований уже есть в вашем опыте.{' '}
-        {missingLine(missing)}
+        {owned} из {path.requirements.length} требований уже есть
+        <span className="cr-d-only"> в вашем опыте. {missingLine(missing)}</span>
+        <span className="cr-m-only">.</span>
       </p>
       {bridge ? (
         <div className="cr-row-line cr-d-step">
@@ -66,6 +67,7 @@ function Missing({ path, checkReady }: { readonly path: Ready; readonly checkRea
               <b>{item.name}</b>
               <span className="cr-s">
                 Есть в {item.vacancies} из {path.sampleSize} вакансий
+                {path.forms ? ` ${path.forms.genitive}` : ''}
               </span>
             </div>
             {checkReady ? (
@@ -78,7 +80,7 @@ function Missing({ path, checkReady }: { readonly path: Ready; readonly checkRea
         <div className="cr-row-line">
           <div className="cr-grow">
             <b>Пример из вашего опыта</b>
-            <span className="cr-s">Одна история для письма и интервью</span>
+            <span className="cr-s cr-d-only">Одна история для письма и интервью</span>
           </div>
           <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
             Рассказать

@@ -122,7 +122,11 @@ const PRODUCT = 'Продакт-менеджер';
 const PATH_V2 = {
   state: 'ready',
   target: PRODUCT,
-  forms: { toBecome: 'продакт-менеджеры', genitive: 'продакта', instrumental: 'продактом' },
+  forms: {
+    toBecome: 'продакт-менеджеры',
+    genitive: 'продакт-менеджера',
+    instrumental: 'продактом',
+  },
   sampleSize: 118,
   observedAt: '2026-12-10T09:00:00.000Z',
   requirements: [
@@ -184,6 +188,7 @@ const GROWTH_V2 = {
       skillRole: COO,
     },
   ],
+  entriesTotal: 14,
   arguments: [
     {
       id: 'e1',

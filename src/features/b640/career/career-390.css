@@ -11,7 +11,7 @@
     .b640 .cr-page {
       gap: var(--career-space-3);
     }
-    .b640 .page.cr-page:has(> .cr-m-view) {
+    div.b640 .page.cr-page.cr-page.cr-page {
       padding-block-start: var(--career-space-2);
     }
     /* Карточки без рамки, как «inset grouped» макета. */

@@ -31,6 +31,23 @@ function TitleField({
   );
 }
 
+async function submitOwnRole(
+  title: string,
+  setState: (state: State) => void,
+  setTitle: (title: string) => void,
+  onAdded: () => void,
+): Promise<void> {
+  setState('busy');
+  try {
+    await addOwnRole(title);
+    setState('done');
+    setTitle('');
+    onAdded();
+  } catch {
+    setState('error');
+  }
+}
+
 /** «Назвать свою роль»: роль кандидата становится ролью поиска. */
 export function OwnRole({
   onAdded,
@@ -47,17 +64,7 @@ export function OwnRole({
   const trimmed = title.trim();
   const valid = trimmed.length >= MIN_LENGTH && trimmed.length <= MAX_LENGTH;
 
-  const add = async () => {
-    setState('busy');
-    try {
-      await addOwnRole(trimmed);
-      setState('done');
-      setTitle('');
-      onAdded();
-    } catch {
-      setState('error');
-    }
-  };
+  const add = () => submitOwnRole(trimmed, setState, setTitle, onAdded);
 
   if (state === 'closed' || state === 'done') {
     return (

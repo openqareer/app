@@ -37,6 +37,8 @@ export type GrowthData =
       readonly goal: GrowthGoal;
       readonly steps: readonly GrowthStep[];
       readonly arguments: readonly GrowthArgument[];
+      /** Сколько записей «Дневника» в основе результатов (подпись у «Ваши результаты за год»). */
+      readonly entriesTotal?: number;
       readonly wage: ProfessionWage | null;
     };
 

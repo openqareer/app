@@ -73,12 +73,14 @@ async function readGrowth(deps: BoundDeps, candidateId: string) {
   const entries = deps.candidateStore.diaryEntryRepo.list(candidateId, ARGUMENT_PAGE, undefined, {
     kind: 'result',
   });
+  const allEntries = deps.candidateStore.diaryEntryRepo.list(candidateId, ARGUMENT_PAGE);
   return {
     state: 'ready',
     ...place,
     goal,
     steps: growthSteps(planOf(workplace), diary, today),
     arguments: growthArguments(entries.items),
+    entriesTotal: allEntries.items.length,
     wage: await wageOf(deps, candidateId, workplace.title),
   } as const;
 }
