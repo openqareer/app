@@ -63,6 +63,15 @@
     .b640 .cow-row > .cow-name {
       grid-area: name;
     }
+    /* Макет g18: название — ссылка высотой 44, подпись сразу под ней, «N вакансий» ниже на 4. */
+    .b640 .cow-row .cow-name h3 {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .cow-row > .cow-n {
+      margin-block-start: calc(var(--career-space-1) / 2);
+    }
     .b640 .cow-row > .cow-n {
       grid-area: n;
       display: flex;
