@@ -398,10 +398,12 @@
     }
     div.b640 .pf-m-edit .pf-per {
       grid-template-columns: 1fr;
+      row-gap: var(--career-space-5);
     }
     div.b640 .pf-m-edit .pf-sw {
       justify-content: center;
       gap: var(--career-space-3);
+      margin-block: calc(-1 * var(--career-space-1));
     }
     /* g09: переключатель стоит перед подписью. */
     div.b640 .pf-m-edit .pf-sw > input {
