@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
+import {
+  GOAL_SHORT_TITLE_MAX,
+  suggestGoalShortTitle,
+  type CareerDiaryGoalCard,
+} from '../../../../shared/careerDiaryCards';
 import { ActionDock } from '../kit/ActionDock';
 import { Button } from '../kit/Button';
 import { StatusLine } from '../kit/ResultLine';
@@ -33,6 +37,10 @@ async function saveEdit(card: CareerDiaryGoalCard, draft: GoalDraft): Promise<vo
     dueDate: draft.dueDate,
   });
   if (draft.setBy !== card.details.setBy) await patchGoalDetails(card.id, { setBy: draft.setBy });
+  const short = draft.shortTitle.trim() || null;
+  if (short !== (card.details.shortTitle ?? null)) {
+    await patchGoalDetails(card.id, { shortTitle: short });
+  }
   const ownIndicator = card.indicators.length === 0;
   await Promise.all(
     draft.indicators
@@ -124,6 +132,18 @@ function MainFields({ draft, errors, change }: MainFieldsProps) {
           onChange={(event) => change({ title: event.target.value })}
         />
         <FieldError text={errors.title} />
+      </div>
+      <div className="gb-f gb-short">
+        <label htmlFor="gb-s">Коротко, для заголовка</label>
+        <input
+          id="gb-s"
+          type="text"
+          maxLength={GOAL_SHORT_TITLE_MAX}
+          value={draft.shortTitle}
+          placeholder={suggestGoalShortTitle(draft.title) || 'Например: найм'}
+          onChange={(event) => change({ shortTitle: event.target.value })}
+        />
+        <FieldError text={errors.shortTitle} />
       </div>
       <SegField
         label="Горизонт"
