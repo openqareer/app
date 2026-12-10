@@ -33,6 +33,14 @@ function skillCase(id: string, skillName: string, prompt: string) {
   };
 }
 
+/** `CASE_CRITERIA` сервера: по ним экран берёт русские названия пунктов. */
+const CRITERIA = ['context', 'actions', 'verification'];
+
+function overall(grades: readonly Grade[]): Grade {
+  if (grades.every((grade) => grade === 'confirmed')) return 'confirmed';
+  return grades.every((grade) => grade === 'not_confirmed') ? 'not_confirmed' : 'partial';
+}
+
 export function evaluation(answer: string, grades: readonly Grade[]) {
   const names = [
     'Что сделаете в первые три дня',
@@ -41,9 +49,9 @@ export function evaluation(answer: string, grades: readonly Grade[]) {
   ];
   return {
     candidateAnswer: answer,
-    grade: grades.every((grade) => grade === 'confirmed') ? 'confirmed' : 'partial',
+    grade: overall(grades),
     criteria: grades.map((grade, index) => ({
-      criterionId: `k${index}`,
+      criterionId: CRITERIA[index] ?? `k${index}`,
       grade,
       explanation: names[index] ?? `Пункт ${index + 1}`,
       candidateExcerpt: 'разбор причин с командой',
@@ -140,17 +148,63 @@ export interface SkillOptions {
   readonly insufficient?: readonly string[];
   /** B767: русские названия ролей поиска в ответе кампании. */
   readonly titlesRu?: Readonly<Record<string, string>>;
+  /** B839: готовый ответ «current» вместо прогона (например, `role_not_selected`). */
+  readonly current?: Readonly<Record<string, unknown>>;
+  /** B839: оценка ответа не приходит, пока тест не отпустит. */
+  readonly holdAnswer?: Promise<void>;
+  /** B839: оценки пунктов ответа; по умолчанию все три раскрыты. */
+  readonly grades?: readonly Grade[];
+  /** B839: пересмотр оценки не приходит, пока тест не отпустит. */
+  readonly holdAppeal?: Promise<void>;
 }
 
-function answered(run: SkillRun, caseId: string, answer: string): SkillRun {
+/** B839: распознавание речи для 390 — идущая запись или отказ в микрофоне. */
+export async function installSpeech(page: Page, mode: 'record' | 'deny'): Promise<void> {
+  await page.addInitScript((kind) => {
+    class FakeRecognition {
+      static available = async () => 'available';
+      processLocally = false;
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      onstart: (() => void) | null = null;
+      onresult: (() => void) | null = null;
+      onerror: ((event: { error: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        if (kind === 'record') return this.onstart?.();
+        this.onerror?.({ error: 'not-allowed' });
+        this.onend?.();
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', {
+      configurable: true,
+      value: FakeRecognition,
+    });
+  }, mode);
+}
+
+function answered(
+  run: SkillRun,
+  caseId: string,
+  answer: string,
+  grades: readonly Grade[] = ['confirmed', 'confirmed', 'confirmed'],
+): SkillRun {
   const cases = run.cases.map((record) =>
     record.assessmentCase.id === caseId
       ? {
           ...record,
           status: 'answered' as const,
           answer,
-          evaluation: evaluation(answer, ['confirmed', 'confirmed', 'confirmed']),
-          decision: 'pending' as const,
+          evaluation: evaluation(answer, grades),
+          // Незасчитанный ответ решения не ждёт, как на сервере.
+          decision: overall(grades) === 'not_confirmed' ? undefined : ('pending' as const),
         }
       : record,
   );
@@ -238,6 +292,7 @@ export async function openSkillCheck(
     }),
   );
   await page.route(`${BASE}/current*`, (route) => {
+    if (options.current) return route.fulfill({ json: { data: options.current } });
     const role = new URL(route.request().url()).searchParams.get('role') ?? ROLE;
     if (options.insufficient?.includes(role)) {
       const data = {
@@ -256,11 +311,12 @@ export async function openSkillCheck(
     calls.posts.push({ path: 'start', body: route.request().postDataJSON() });
     return route.fulfill({ json: { data: { state: 'run', run } } });
   });
-  await page.route(`${BASE}/*/**`, (route: Route) => {
+  await page.route(`${BASE}/*/**`, async (route: Route) => {
     const path = new URL(route.request().url()).pathname.split('/role-skill-assessments/')[1] ?? '';
     const body = route.request().postDataJSON() as Record<string, unknown>;
     calls.posts.push({ path, body });
     if (path.endsWith('/answer')) {
+      await options.holdAnswer;
       if (fails > 0) {
         fails -= 1;
         return route.fulfill({
@@ -268,7 +324,9 @@ export async function openSkillCheck(
           json: { error: { code: 'model_failed', message: 'x' } },
         });
       }
-      run = answered(run, path.split('/')[2] ?? '', String(body.answer));
+      run = answered(run, path.split('/')[2] ?? '', String(body.answer), options.grades);
+    } else if (path.endsWith('/appeal')) {
+      await options.holdAppeal;
     } else if (path.endsWith('/decision')) {
       run = decided(run, path.split('/')[2] ?? '', body.accepted === true);
     } else if (path.endsWith('/dialogue')) {

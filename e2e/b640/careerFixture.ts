@@ -112,7 +112,15 @@ export interface CareerOptions {
   /** B764: псевдонимы ролей по названию и ответ «checked-roles» вместо прежнего. */
   readonly roleAliases?: Readonly<Record<string, readonly string[]>>;
   readonly checkedRoles?: readonly unknown[];
+  /** B839: профиль без опыта — ролей по профилю нет. */
+  readonly noRoles?: boolean;
+  /** B839: сбои чтения; пока ключ в наборе, ответ сбойный — тест снимает его перед «Повторить». */
+  readonly outage?: ReadonlySet<CareerOutage>;
 }
+
+export type CareerOutage = 'roles' | 'growth' | 'profession-sources';
+
+const FAILED = { status: 500, json: { error: 'down' } };
 
 function campaign(roles: string[], titlesRu?: Readonly<Record<string, string>>) {
   return {
@@ -177,16 +185,15 @@ export async function openCareer(
   // «Карьера» шлёт пояс кандидата (`?tz=`, B726): ловим по пути, без запроса.
   await page.route(
     (url) => url.pathname.endsWith('/candidate/role-hypotheses'),
-    (route) =>
-      route.fulfill({
-        json: {
-          data: ROLES.map((role) =>
-            options.roleAliases?.[role.title]
-              ? { ...role, aliases: options.roleAliases[role.title] }
-              : role,
-          ),
-        },
-      }),
+    (route) => {
+      if (options.outage?.has('roles')) return route.fulfill(FAILED);
+      const data = (options.noRoles ? [] : ROLES).map((role) =>
+        options.roleAliases?.[role.title]
+          ? { ...role, aliases: options.roleAliases[role.title] }
+          : role,
+      );
+      return route.fulfill({ json: { data } });
+    },
   );
   await page.route(`${API}/candidate/campaign`, (route) => {
     if (route.request().method() === 'POST') {
@@ -269,9 +276,12 @@ export async function openCareer(
     }
     return route.fulfill({ json: { data: { stopCompanies: stop } } });
   });
-  await page.route(`${API}/candidate/career/profession-path`, (route) =>
-    route.fulfill({ json: { data: options.professionPath ?? { state: 'no_target' } } }),
-  );
+  await page.route(`${API}/candidate/career/profession-path`, (route) => {
+    const data = options.outage?.has('profession-sources')
+      ? { state: 'source_unavailable' }
+      : (options.professionPath ?? { state: 'no_target' });
+    return route.fulfill({ json: { data } });
+  });
   await page.route(`${API}/candidate/career/profession-path/lower-income`, (route) => {
     const body = route.request().postDataJSON() as { answer: string };
     calls.lowerIncome.push(body);
@@ -282,7 +292,7 @@ export async function openCareer(
   );
   let growth = options.growth ?? { state: 'no_workplace' };
   await page.route(`${API}/candidate/career/growth`, (route) =>
-    route.fulfill({ json: { data: growth } }),
+    route.fulfill(options.outage?.has('growth') ? FAILED : { json: { data: growth } }),
   );
   await page.route(`${API}/candidate/career/growth/goal`, (route) => {
     const body = route.request().postDataJSON() as { goal: string };
