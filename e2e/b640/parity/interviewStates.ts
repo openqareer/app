@@ -180,8 +180,8 @@ function debriefView(ready: boolean, upload = false) {
     transcript: LINES,
     metrics: {
       durationMs: 3_120_000,
-      candidateShare: 0.58,
-      interviewerShare: 0.42,
+      candidateShare: 58,
+      interviewerShare: 42,
       wordsPerMinute: 135,
       longPauses: 3,
     },
