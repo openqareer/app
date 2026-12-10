@@ -163,9 +163,7 @@ const FORMATS: readonly (readonly [WorkplaceType, string])[] = [
 export function FormatField({ form, onChange }: Pick<FieldsProps, 'form' | 'onChange'>) {
   return (
     <fieldset className="pf-f pf-fmt">
-      <legend className="pf-lbl">
-        Формат<span className="dim"> · необязательно</span>
-      </legend>
+      <legend className="pf-lbl">Формат</legend>
       <div className="seg-ctl">
         {FORMATS.map(([value, label]) => (
           <label key={value}>
@@ -186,9 +184,7 @@ export function FormatField({ form, onChange }: Pick<FieldsProps, 'form' | 'onCh
 export function TeamField({ form, errors, onChange }: FieldsProps) {
   return (
     <div className="pf-f">
-      <label htmlFor="tm">
-        Команда, человек<span className="dim"> · необязательно</span>
-      </label>
+      <label htmlFor="tm">Команда</label>
       <input
         id="tm"
         type="text"
