@@ -337,16 +337,10 @@
       grid-column: 1 / -1;
       margin: var(--career-space-6) 0 var(--career-space-2);
     }
-    /* Макет: подсказка стоит в заголовке, его рамка 44 включает кнопку (рамка h2 = текст + 44). */
-    .b640 .page[data-b640-node='i04'] .lead-head:has(.tip) {
-      gap: 0;
-    }
-    .b640 .page[data-b640-node='i04'] .lead-head:has(.tip) > .lead-title {
+    .b640 .page[data-b640-node='i04'] .lead-title:has(.tip) {
       display: flex;
       align-items: center;
-      min-block-size: var(--career-target-min);
-      padding-inline-end: var(--career-target-min);
-      margin-inline-end: calc(var(--career-target-min) * -1);
+      gap: var(--career-space-1);
     }
     /* Способы разбора на всю ширину над колонками: левая колонка растворяется в сетку страницы. */
     .b640 .page.two[data-b640-node='i04'] > .col:has(> .debrief-ways) {
