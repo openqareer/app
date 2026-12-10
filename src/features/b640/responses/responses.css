@@ -113,7 +113,7 @@
       margin-block-start: var(--career-space-4);
       padding-inline: var(--career-space-3);
       border: var(--career-border-width) solid transparent;
-      border-radius: var(--career-radius-md);
+      border-radius: var(--career-radius-ctl);
     }
     .b640 .ot-none .ico {
       display: none;
