@@ -44,9 +44,15 @@
       flex-wrap: wrap;
       gap: var(--career-space-1) var(--career-space-2);
       align-items: center;
-      margin-block-start: var(--career-space-4);
+      margin-block-start: var(--career-space-5);
     }
     .b640 .td-page .td-form .td-acts > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    /* «Не знаю, кем»: у карточки без поля «Пропустить» стоит в 32 px под тегами (главная кнопка закреплена). */
+    .b640 .td-page .td-next > .td-acts:has(> .btn.is-primary) > .btn.is-quiet {
+      justify-self: start;
+      margin-block-start: var(--career-space-6);
       padding-inline: var(--career-space-2);
     }
 
