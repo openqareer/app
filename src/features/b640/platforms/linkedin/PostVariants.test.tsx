@@ -2,11 +2,25 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted } from '../../kit/testDom';
-import { DraftEditor } from './DraftEditor';
+import { nodeByCode } from '../../routes';
+import Section from '../index';
 
 vi.mock('./postVariantsApi', () => ({ listPostVariants: vi.fn(), createPostVariant: vi.fn() }));
-vi.mock('../../../today/linkedinDraftApi', () => ({ updateDraft: vi.fn() }));
-vi.mock('./linkedinQueueApi', () => ({ enqueueDraft: vi.fn() }));
+const shell = vi.hoisted(() => ({ search: '?post=d1', navigate: vi.fn() }));
+vi.mock('../../shell/ShellContext', () => ({
+  useShell: () => shell,
+  useScreenChrome: () => undefined,
+}));
+vi.mock('../../../today/linkedinDraftApi', async (original) => ({
+  ...(await original<typeof import('../../../today/linkedinDraftApi')>()),
+  listDrafts: vi.fn(),
+  updateDraft: vi.fn(),
+}));
+vi.mock('./linkedinQueueApi', () => ({
+  enqueueDraft: vi.fn(),
+  getRhythm: vi.fn().mockResolvedValue(null),
+  listQueue: vi.fn().mockResolvedValue({ items: [], total: 0, offset: 0, limit: 20 }),
+}));
 vi.mock('../../../tariffs/useTariffQuotas', () => ({ useTariffQuotas: vi.fn() }));
 
 // jsdom без matchMedia: широкий экран (Fold и useIsMobile читают медиа-запрос).
@@ -55,16 +69,20 @@ const flush = () =>
   });
 const button = (text: string) =>
   [...view!.container.querySelectorAll('button')].find((item) => item.textContent?.includes(text));
+const submit = () =>
+  [...view!.container.querySelectorAll('button')].find(
+    (item) => item.textContent === 'Переписать с ИИ',
+  );
 const field = () => view!.container.querySelector<HTMLTextAreaElement>('#po-text')!;
 
 async function render(quota: unknown = null) {
   vi.mocked(quotas.useTariffQuotas).mockReturnValue(quota as never);
   vi.mocked(variantsApi.listPostVariants).mockResolvedValue({ variants: [], remaining: 3 });
+  vi.mocked(draftApi.listDrafts).mockResolvedValue([DRAFT] as never);
   await act(async () => {
-    view = mount(
-      <DraftEditor draft={DRAFT} onChanged={() => undefined} onPlaced={() => undefined} />,
-    );
+    view = mount(<Section node={nodeByCode('a03b')!} params={{}} />);
   });
+  await flush();
   await flush();
 }
 
@@ -74,17 +92,17 @@ async function makeVariant() {
     variants: [variant(1)],
     remaining: 2,
   });
-  await act(async () => click(button('Другой вариант')!));
+  await act(async () => click(button('Переписать с ИИ')!));
   await act(async () => click(button('Короче')!));
-  await act(async () => click(button('Сделать вариант')!));
+  await act(async () => click(submit()!));
   await flush();
 }
 
 describe('B694 a03b: «Другой вариант» поста', () => {
-  it('вместо «Скопировать» — «Другой вариант · 3», листать пока нечего', async () => {
+  it('вместо «Скопировать» — «Переписать с ИИ · 3», листать пока нечего', async () => {
     await render();
     expect(button('Скопировать')).toBeUndefined();
-    expect(button('Другой вариант')?.textContent).toBe('Другой вариант · 3');
+    expect(button('Переписать с ИИ')?.textContent).toBe('Переписать с ИИ · 3');
     expect(view!.container.querySelector('.var-sw')).toBeNull();
     expect(variantsApi.listPostVariants).toHaveBeenCalledWith('post', 'd1', expect.anything());
   });
@@ -98,7 +116,7 @@ describe('B694 a03b: «Другой вариант» поста', () => {
     });
     expect(field().value).toBe('Вариант 1');
     expect(view!.container.querySelector('.var-sw .num')?.textContent).toBe('2 из 2');
-    expect(button('Другой вариант')?.textContent).toBe('Другой вариант · 2');
+    expect(button('Переписать с ИИ')?.textContent).toBe('Переписать с ИИ · 2');
     await act(async () =>
       click(view!.container.querySelector<HTMLButtonElement>('[aria-label="Предыдущий вариант"]')!),
     );
@@ -124,8 +142,8 @@ describe('B694 a03b: «Другой вариант» поста', () => {
     vi.mocked(variantsApi.createPostVariant).mockRejectedValue(
       new Error('Для этого черновика нужен другой тариф.'),
     );
-    await act(async () => click(button('Другой вариант')!));
-    await act(async () => click(button('Сделать вариант')!));
+    await act(async () => click(button('Переписать с ИИ')!));
+    await act(async () => click(submit()!));
     await flush();
     expect(view!.container.querySelector('.va-pop')?.textContent).toContain(
       'Другой вариант не собрался. Повторите.',
@@ -149,7 +167,7 @@ describe('B694 a03b: «Другой вариант» поста', () => {
       quotas: [quota],
       fitPercentLimit: null,
     });
-    const tip = view!.container.querySelector('h2.po-name .tip');
+    const tip = view!.container.querySelector('#po-title .tip');
     expect(tip?.querySelector('[aria-label="О посте"]')).not.toBeNull();
     expect(tip?.querySelector('[role="tooltip"]')?.textContent).toBe(
       'Ваши посты: осталось 88 из 90 в этом месяце.',
@@ -162,6 +180,6 @@ describe('B694 a03b: «Другой вариант» поста', () => {
       quotas: [quota],
       fitPercentLimit: null,
     });
-    expect(view!.container.querySelector('h2.po-name .tip')).toBeNull();
+    expect(view!.container.querySelector('#po-title .tip')).toBeNull();
   });
 });

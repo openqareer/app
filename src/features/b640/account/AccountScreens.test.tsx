@@ -150,8 +150,8 @@ async function settle(): Promise<void> {
   });
 }
 
-async function open(element: ReactElement): Promise<HTMLElement> {
-  const value = {
+function shellValue() {
+  return {
     session,
     path: '/app/account',
     search: '',
@@ -162,7 +162,10 @@ async function open(element: ReactElement): Promise<HTMLElement> {
     theme: 'light' as const,
     setTheme: () => undefined,
   };
-  view = mount(<ShellProvider value={value}>{element}</ShellProvider>);
+}
+
+async function open(element: ReactElement): Promise<HTMLElement> {
+  view = mount(<ShellProvider value={shellValue()}>{element}</ShellProvider>);
   await settle();
   return view.container;
 }
@@ -202,56 +205,51 @@ afterEach(() => {
 });
 
 describe('n00 «Аккаунт»: разделы', () => {
-  it('«Вы в поиске» не прочиталось — подпись согласий остаётся, без числа', async () => {
-    api.getSearchConsent.mockRejectedValue(new Error('down'));
-    const root = await open(<SectionsScreen node={node('n00')} />);
-    const row = root.querySelector('a[href="/app/account/data"]')?.closest('.set-row');
-    expect(row?.querySelector('.set-v')?.textContent).toBe('Выгрузка, удаление');
-  });
-
   it('шесть разделов со ссылками и подписями по данным', async () => {
     const root = await open(<SectionsScreen node={node('n00')} />);
-    expect(root.querySelector('.lead-title')?.textContent).toBe('Марина Соколова');
-    const rows = [...root.querySelectorAll('.set-list > .set-row')].map((row) => [
-      row.querySelector('a.set-t.set-a')?.getAttribute('href'),
-      row.querySelector('.set-t')?.textContent,
-      row.querySelector('.set-v')?.textContent ?? null,
+    expect(root.querySelector('.acx-name')?.textContent).toBe('Марина Соколова');
+    const rows = [...root.querySelectorAll('a.acx-row')].map((row) => [
+      row.getAttribute('href'),
+      row.querySelector('.acx-t')?.textContent,
+      row.querySelector('.acx-s')?.textContent ?? null,
     ]);
     expect(rows).toEqual([
-      ['/app/account/security', 'Вход и безопасность', 'Пароль, 2 устройства'],
       ['/app/account/connections', 'Подключения', 'hh.ru подключён'],
       ['/app/account/notifications', 'Уведомления', 'В приложении и на почту'],
-      ['/app/account/data', 'Согласия и данные', '2 согласия, выгрузка, удаление'],
-      ['/app/account/app', 'Приложение', 'Тема и часовой пояс'],
-      ['/app/account/billing', 'Подписка и платежи', 'Pro'],
+      ['/app/account/security', 'Вход и безопасность', 'Пароль, двухфакторная защита, 2 устройства'],
+      ['/app/account/data', 'Согласия и данные', 'Согласия, выгрузка, удаление'],
+      ['/app/account/billing', 'Подписка и оплата', 'Pro'],
+      ['/app/account/app', 'Приложение', 'Тема, язык, часовой пояс, валюта'],
     ]);
   });
 
   it('фото из профиля вместо буквы; фото нет или профиль не прочитался — буква', async () => {
     const first = await open(<SectionsScreen node={node('n00')} />);
-    expect(first.querySelector('.acc-photo img')).toBeNull();
-    expect(first.querySelector('.acc-photo .phead-ini')?.textContent).toBe('М');
+    expect(first.querySelector('img.acx-av')).toBeNull();
+    expect(first.querySelector('span.acx-av')?.textContent).toBe('МС');
     view?.unmount();
     api.getResumeStudio.mockResolvedValue({ draft: { candidate: { photoMediaId: 'media-1' } } });
     const second = await open(<SectionsScreen node={node('n00')} />);
-    const photo = second.querySelector('.acc-photo img.phead-photo') as HTMLImageElement;
+    const photo = second.querySelector('img.acx-av') as HTMLImageElement;
     expect(photo.getAttribute('src')).toContain('/api/v1/candidate/media/media-1');
     expect(photo.alt).toBe('');
-    expect(second.querySelector('.phead-ini')).toBeNull();
+    expect(second.querySelector('span.acx-av')).toBeNull();
     view?.unmount();
     api.getResumeStudio.mockRejectedValue(new Error('сеть'));
     const third = await open(<SectionsScreen node={node('n00')} />);
-    expect(third.querySelector('.acc-photo .phead-ini')?.textContent).toBe('М');
-    expect(third.querySelectorAll('.set-list > .set-row')).toHaveLength(6);
+    expect(third.querySelector('span.acx-av')?.textContent).toBe('МС');
+    expect(third.querySelectorAll('a.acx-row')).toHaveLength(6);
   });
 
   it('сбой одного чтения не прячет разделы: подпись просто не показана', async () => {
     api.getConnections.mockRejectedValue(new Error('сеть'));
     const root = await open(<SectionsScreen node={node('n00')} />);
-    const rows = [...root.querySelectorAll('.set-list > .set-row')];
+    const rows = [...root.querySelectorAll('a.acx-row')];
     expect(rows).toHaveLength(6);
-    expect(rows[1].querySelector('.set-v')).toBeNull();
-    expect(rows[0].querySelector('.set-v')?.textContent).toBe('Пароль, 2 устройства');
+    expect(rows[0].querySelector('.acx-s')).toBeNull();
+    expect(rows[2].querySelector('.acx-s')?.textContent).toBe(
+      'Пароль, двухфакторная защита, 2 устройства',
+    );
   });
 });
 
@@ -359,7 +357,11 @@ describe('n02 «Уведомления»', () => {
   it('n02: чтения «Как присылать» и Telegram начинаются при открытии, не после таблицы', async () => {
     let release: (value: unknown) => void = () => undefined;
     api.getNotificationPreferences.mockImplementationOnce(() => new Promise((done) => (release = done)));
-    const view = mount(<NotificationSettingsScreen node={node('n02')} />);
+    const view = mount(
+      <ShellProvider value={shellValue()}>
+        <NotificationSettingsScreen node={node('n02')} />
+      </ShellProvider>,
+    );
     expect(early.delivery.start).toHaveBeenCalledTimes(1);
     expect(early.telegram.start).toHaveBeenCalledTimes(1);
     view.unmount();
@@ -406,7 +408,7 @@ describe('n02 «Уведомления»', () => {
       'Не показывать название компании',
     );
     expect(group.querySelector('.tip-bubble')?.textContent).toBe(
-      'На заблокированном экране, в письме и в Telegram будет «Ответ работодателя».',
+      'На заблокированном экране и в письме будет «Ответ работодателя».',
     );
 
     click(radios[1]!);

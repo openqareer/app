@@ -18,6 +18,7 @@ import { CopyItem } from './SendStep';
 import type { ManualApplyFlow } from './useManualApply';
 import { easyApplyPayload } from './linkedin/easyApplyModel';
 import { useEasyApplyFill } from './linkedin/EasyApplyFill';
+import { useStateCopy } from './wide/useStateCopy';
 
 type Closing =
   | { readonly kind: 'idle' | 'sending' | 'skipping' | 'sent' }
@@ -115,8 +116,9 @@ interface FooterProps {
 function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) {
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
+  const mobile = useStateCopy();
   return (
-    <div className="actions">
+    <div className="actions ap-state">
       {fillAction}
       {missing > 0 ? (
         <Button variant="primary" icon="edit" onClick={onForm}>
@@ -130,7 +132,7 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
         disabled={busy}
         onClick={() => onClose('sent')}
       >
-        Отправлено
+        {mobile ? 'Отправил' : 'Отправлено'}
       </Button>
       <Button
         variant="quiet"
@@ -145,7 +147,7 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
 }
 
 /** «Отправлено» и «Не откликаюсь». */
-function useClosing(vacancyId: string) {
+export function useClosing(vacancyId: string) {
   const { navigate } = useShell();
   const [closing, setClosing] = useState<Closing>({ kind: 'idle' });
   function close(how: 'sent' | 'skip') {
@@ -165,7 +167,7 @@ function useClosing(vacancyId: string) {
   return { closing, close };
 }
 
-function SentResult({ applicationId }: { readonly applicationId: string }) {
+export function SentResult({ applicationId }: { readonly applicationId: string }) {
   return (
     <>
       <ResultLine text="Отклик отмечен как отправленный" />

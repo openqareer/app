@@ -11,18 +11,21 @@ export function historyHeading(total: number): string {
 const OWN_SCREEN_SECTIONS: ReadonlySet<string> = new Set(['status', 'photo', 'income']);
 
 /**
- * «Отменить» есть у неотменённой правки профиля. Смену статуса возвращает
- * «Вернуть прежний» на «Сегодня», фото и доход меняют там же, где задают.
+ * «Отменить» есть у неотменённой правки профиля. У статуса, дохода и фото —
+ * только когда сервер подтверждает, что прежнее значение можно вернуть.
  */
 export function canRevert(entry: ProfileHistoryItem): boolean {
-  return entry.revertedAt === null && !OWN_SCREEN_SECTIONS.has(entry.section);
+  if (entry.revertedAt !== null) return false;
+  return entry.revertable ?? !OWN_SCREEN_SECTIONS.has(entry.section);
 }
 
-/** «Вернуть» есть у отменённой правки значения профиля: её можно применить снова. */
+/**
+ * «Вернуть» есть у отменённой правки значения профиля: её можно применить снова.
+ * У статуса — только когда это подтверждает сервер.
+ */
 export function canReapply(entry: ProfileHistoryItem): boolean {
-  return (
-    entry.revertedAt !== null && entry.kind === 'value' && !OWN_SCREEN_SECTIONS.has(entry.section)
-  );
+  if (entry.revertedAt === null) return false;
+  return entry.reappliable ?? (entry.kind === 'value' && !OWN_SCREEN_SECTIONS.has(entry.section));
 }
 
 export interface HistoryRow {
@@ -42,7 +45,7 @@ export interface HistoryDay {
   readonly rows: readonly HistoryRow[];
 }
 
-function rowOf(entry: ProfileHistoryItem): HistoryRow {
+export function rowOf(entry: ProfileHistoryItem): HistoryRow {
   return {
     id: entry.id,
     what: entry.label,

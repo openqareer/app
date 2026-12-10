@@ -4,7 +4,7 @@
 // (в) .row-act и ссылки в строках без подчёркивания, цель не меньше 44×44 либо 24×24 без соседей (WCAG 2.5.8);
 // (г) .only-desk на действиях внутри строки запрещён;
 // (д) правка 86: у кнопок одной группы верх одинаковый ±2 px на 1440, 1176 и 390, закреплённая полоса исключена.
-// Исключений по экранам нет. Высота окна 900 на всех ширинах, как в исходнике.
+// Исключение одно — ряд формы «Сегодня» в (д), B813 v2 w1/w2. Высота окна 900 на всех ширинах.
 // Источник: _build/gates/verify_row_actions.mjs макетов B640.
 import type { Gate, GateResult } from './common';
 
@@ -21,7 +21,7 @@ interface Probe {
 // Исполняется в странице: без ссылок на внешние переменные модуля.
 const probe = (): Probe => {
   const ROW =
-    'li, tr, .notif, .resp-card, .au-cards li, .ir-fact, .dn-goal, .lk-card, .au-q-row, .rec-mark, .acc-card, dd.rec, .cv-row, .ha-item, .src, .step';
+    'li, tr, .notif, .resp-card, .au-cards li, .ir-fact, .dn-goal, .lk-card, .au-q-row, .rec-mark, .acc-card, dd.rec, .cv-row, .ha-item, .src, .step, .inc';
   const CTL = 'a, button, [role=button], .btn, input[type=button], input[type=submit]';
   const shown = (el: Element): boolean => {
     const r = el.getBoundingClientRect();
@@ -100,6 +100,7 @@ const probe = (): Probe => {
     )
       continue;
     if (c.matches('.chip, [role=radio], [role=tab]')) continue; // выбор из набора, а не действие строки
+    if (c.closest('form.mx-edit')) continue; // B813 g08: правка на месте внутри карточки — форма, а не строка
     let r = owner(c);
     if (!r) continue;
     // строка таблицы сравнения: у каждой ячейки своя кнопка, считаем по ячейке
@@ -188,6 +189,10 @@ const probe = (): Probe => {
   }
   for (const [p, cs] of byParent) {
     if (cs.length < 2) continue;
+    // B813 v2 w1/w2: главная 52 px и тихие 44 px по центру ряда — так утверждено в макете.
+    if (p.matches('.td-form-acts')) continue;
+    // Макет profile-web на 390: три действия не входят в строку и переносятся — так утверждено.
+    if (innerWidth < 768 && p.matches('.fp-wide .fp-acts, .fp-wide .fp-w-acts')) continue;
     const tops = cs.map((c) => c.getBoundingClientRect().top);
     const d = Math.max(...tops) - Math.min(...tops);
     if (d > 2)

@@ -41,9 +41,13 @@ import {
 import { RESUME_VERSION_MIGRATION } from '../resumeVersionSchema';
 import { PROFILE_REVISION_EXPERIENCE_LINKS_MIGRATION } from '../profileRevisionSchema';
 import { MIGRATION_40 } from '../consultantHistorySchema';
+import { MIGRATION_COACH_CALL_METRICS } from '../coachCallMetricsSchema';
+import { MIGRATION_CONSULTANT_DIALOG_SUMMARY } from '../consultantDialogSummarySchema';
 import { MIGRATION_BILLING } from '../../billing/billingSchema';
 import { MIGRATION_PRO_TRIAL } from '../../billing/proTrialSchema';
 import { MIGRATION_TARIFF_QUOTAS } from '../../billing/tariffQuotaSchema';
+import { MIGRATION_TARIFF_LADDER } from '../../billing/tariffLadderSchema';
+import { MIGRATION_CONSULTATION_USAGE } from '../../billing/consultationUsageSchema';
 import { MIGRATION_41 as MIGRATION_EXECUTIVE_REQUEST } from '../executiveRequestSchema';
 import { MIGRATION_47 as MIGRATION_ROLE_SKILL_ASSESSMENT } from '../roleSkillAssessmentSchema';
 import { MIGRATION_48 as MIGRATION_STAR_STORIES } from '../starStoriesSchema';
@@ -115,6 +119,14 @@ export const MIGRATIONS = [
   MIGRATION_INTERVIEW_DESIGN_SCHEMA,
   // B750: только новая таблица задачи System Design по отклику.
   MIGRATION_INTERVIEW_DESIGN_TASK,
+  // B-H0: только новая таблица журнала состава входа консультанта.
+  MIGRATION_COACH_CALL_METRICS,
+  // Скользящая сводка беседы консультанта: только новая таблица.
+  MIGRATION_CONSULTANT_DIALOG_SUMMARY,
+  // Лестница тарифов 03.12: только новые таблицы счётчиков и смены роли.
+  MIGRATION_TARIFF_LADDER,
+  // Журнал использования консультации по диалогам: только новая таблица, не зависит от бесед и ходов.
+  MIGRATION_CONSULTATION_USAGE,
 ] as const;
 
 export function applyMigrations(

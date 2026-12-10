@@ -67,23 +67,34 @@ describe('ats board source id', () => {
     expect(breezy?.crawlPermission).toBe('allowed');
     const pinpoint = ATS_PROVIDERS.find((p) => p.provider === 'pinpoint');
     expect(pinpoint?.crawlPermission).toBe('allowed');
-    expect(
-      ATS_PROVIDERS.filter((p) => p.crawlPermission === 'allowed').map((p) => p.provider),
-    ).toEqual([
-      'greenhouse',
-      'lever',
-      'ashby',
-      'workable',
-      'recruitee',
-      'smartrecruiters',
-      'breezy',
-      'pinpoint',
-      'personio',
-      'bamboohr',
-      'teamtailor',
-      'paylocity',
-      'join',
-    ]);
+    // PR #1525 adds the FreeHire provider families: 176 allowed contracts (Inploi is robots-forbidden), each listed once.
+    const allowed = ATS_PROVIDERS.filter((p) => p.crawlPermission === 'allowed').map(
+      (p) => p.provider,
+    );
+    expect(new Set(allowed).size).toBe(allowed.length);
+    expect(allowed).toHaveLength(176);
+    expect(allowed).not.toContain('paycom');
+    expect(allowed).toEqual(
+      expect.arrayContaining([
+        'greenhouse',
+        'lever',
+        'ashby',
+        'workable',
+        'recruitee',
+        'smartrecruiters',
+        'breezy',
+        'pinpoint',
+        'personio',
+        'bamboohr',
+        'teamtailor',
+        'paylocity',
+        'join',
+        'gem',
+        'rippling',
+        'avature',
+        'mokahr',
+      ]),
+    );
   });
 });
 

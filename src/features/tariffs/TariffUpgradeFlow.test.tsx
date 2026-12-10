@@ -14,9 +14,9 @@ const freeSummary: CandidateBillingSummary = {
   currentPlan: 'free',
   subscription: null,
   plans: [
-    { id: 'basic', name: 'Basic', amountKopecks: 399_000, currency: 'RUB', interval: 'month' },
-    { id: 'pro', name: 'Pro', amountKopecks: 990_000, currency: 'RUB', interval: 'month' },
-    { id: 'max', name: 'Max', amountKopecks: 3_990_000, currency: 'RUB', interval: 'month' },
+    { id: 'basic', name: 'Standard', amountKopecks: 99_000, currency: 'RUB', interval: 'month' },
+    { id: 'pro', name: 'Pro', amountKopecks: 240_000, currency: 'RUB', interval: 'month' },
+    { id: 'max', name: 'Max', amountKopecks: 590_000, currency: 'RUB', interval: 'month' },
   ],
 };
 
@@ -34,7 +34,7 @@ const basicSummary: CandidateBillingSummary = {
 const pendingCheckout: upgradeApi.CandidateCheckout = {
   invoiceId: 731,
   planId: 'basic',
-  amountKopecks: 399_000,
+  amountKopecks: 99_000,
   currency: 'RUB',
   status: 'pending',
   autoRenew: false,
@@ -67,7 +67,7 @@ describe('TariffUpgradeFlow', () => {
       },
       plans: [
         ...basicSummary.plans,
-        { id: 'pro', name: 'Pro', amountKopecks: 990_000, currency: 'RUB', interval: 'month' },
+        { id: 'pro', name: 'Pro', amountKopecks: 240_000, currency: 'RUB', interval: 'month' },
       ],
     };
     const checkout = vi.spyOn(upgradeApi, 'createCandidateCheckout');
@@ -79,7 +79,7 @@ describe('TariffUpgradeFlow', () => {
       await Promise.resolve();
     });
 
-    await clickButton(host, 'Понизить до Basic');
+    await clickButton(host, 'Понизить до Standard');
 
     expect(
       host.querySelector('[data-testid="tariff-plan-change-unavailable"]')?.textContent,
@@ -130,7 +130,7 @@ describe('TariffUpgradeFlow', () => {
     });
   }
 
-  it('creates a priced Basic checkout and enables it only after the server confirms payment', async () => {
+  it('creates a priced Standard checkout and enables it only after the server confirms payment', async () => {
     const getSession = vi.spyOn(coachApi, 'getSession').mockResolvedValue({
       username: 'qa.candidate',
       email: 'verified@example.test',
@@ -147,17 +147,17 @@ describe('TariffUpgradeFlow', () => {
       .mockResolvedValue(basicSummary);
     await mount({ kind: 'plan', planId: 'basic' });
 
-    expect(host.textContent).toContain('Basic');
-    expect(host.textContent?.replace(/[\u00a0\u202f]/gu, ' ')).toContain('3 990 ₽');
+    expect(host.textContent).toContain('Standard');
+    expect(host.textContent?.replace(/[\u00a0\u202f]/gu, ' ')).toContain('990 ₽');
     expect(host.textContent).not.toContain('письмо за 2 дня');
     expect(host.textContent).not.toContain('Пробный Pro');
     expect(host.textContent).not.toMatch(/24\s+час/u);
-    clickButton(host, 'Перейти на Basic');
+    clickButton(host, 'Перейти на Standard');
     await flush();
     expect(host.textContent).toContain('Ваш заказ');
     expect(host.textContent).toContain('verified@example.test');
 
-    clickButton(host, 'Перейти к оплате, 3 990 ₽');
+    clickButton(host, 'Перейти к оплате, 990 ₽');
     await flush();
     expect(upgradeApi.createCandidateCheckout).toHaveBeenCalledWith({
       planId: 'basic',
@@ -165,13 +165,13 @@ describe('TariffUpgradeFlow', () => {
       idempotencyKey: expect.any(String),
     });
     expect(host.querySelector('a[href^="https://auth.robokassa.ru/"]')).not.toBeNull();
-    expect(host.textContent).not.toContain('Basic подключён');
+    expect(host.textContent).not.toContain('Standard подключён');
 
     clickButton(host, 'Проверить статус');
     await flush();
     expect(upgradeApi.getCandidateCheckout).toHaveBeenCalledWith(731);
     expect(getSummary).toHaveBeenCalledOnce();
-    expect(host.textContent).toContain('Basic подключён');
+    expect(host.textContent).toContain('Standard подключён');
     expect(host.textContent).toContain('8 ноября');
     expect(getSession).toHaveBeenCalled();
   });
@@ -180,15 +180,15 @@ describe('TariffUpgradeFlow', () => {
     vi.spyOn(upgradeApi, 'createCandidateCheckout').mockResolvedValue(pendingCheckout);
     await mount({ kind: 'plan', planId: 'basic' }, basicSummary);
 
-    expect(host.textContent).toContain('Basic уже подключён');
+    expect(host.textContent).toContain('Standard уже подключён');
     expect(upgradeApi.createCandidateCheckout).not.toHaveBeenCalled();
   });
 
-  it('uses the Basic and Pro offer for the action that triggered the paywall', async () => {
+  it('uses the Standard and Pro offer for the action that triggered the paywall', async () => {
     vi.spyOn(upgradeApi, 'createCandidateCheckout').mockResolvedValue(pendingCheckout);
     await mount({ kind: 'feature', feature: 'resume' });
-    expect(host.textContent).toContain('Резюме под вакансию: тариф Basic');
-    expect(host.textContent).toContain('Перейти на Basic');
+    expect(host.textContent).toContain('Резюме под вакансию: тариф Standard');
+    expect(host.textContent).toContain('Перейти на Standard');
 
     await act(async () => {
       root.render(
@@ -227,7 +227,7 @@ describe('TariffUpgradeFlow', () => {
     await flush();
     expect(host.textContent).toContain('Обновить способ оплаты');
     expect(host.querySelector<HTMLInputElement>('input[name="auto-renew"]')?.checked).toBe(true);
-    clickButton(host, 'Перейти к оплате, 3 990 ₽');
+    clickButton(host, 'Перейти к оплате, 990 ₽');
     await flush();
 
     expect(upgradeApi.createCandidateCheckout).toHaveBeenCalledWith({
@@ -236,46 +236,6 @@ describe('TariffUpgradeFlow', () => {
       idempotencyKey: expect.any(String),
     });
     expect(host.querySelector('a[href^="https://auth.robokassa.ru/"]')).not.toBeNull();
-  });
-
-  it('submits an Executive request only after the candidate opts in and reflects the server waitlist state', async () => {
-    const request = vi.spyOn(upgradeApi, 'createExecutiveSearchRequest').mockResolvedValue({
-      id: 'b070e908-b525-4fb9-9aa4-3b289d5d190b',
-      task: 'Найти CTO в финтех-компанию',
-      timeline: 'До конца года',
-      status: 'waitlisted',
-      profileSharingConsent: true,
-      profileSharingConsentAt: '2026-10-11T12:00:00.000Z',
-      profileSharingConsentVersion: 'executive-profile-sharing-v1',
-      createdAt: '2026-10-11T12:00:00.000Z',
-      updatedAt: '2026-10-11T12:00:00.000Z',
-    });
-    await mount({ kind: 'executive' });
-
-    const task = host.querySelector<HTMLTextAreaElement>('textarea[name="task"]');
-    const timeline = host.querySelector<HTMLInputElement>('input[name="timeline"]');
-    expect(task).not.toBeNull();
-    expect(timeline).not.toBeNull();
-    setInput(task!, 'Найти CTO в финтех-компанию');
-    setInput(timeline!, 'До конца года');
-    const submit = button(host, 'Отправить заявку');
-    expect(submit.disabled).toBe(true);
-    const consent = host.querySelector<HTMLInputElement>('input[name="profile-consent"]');
-    expect(consent).not.toBeNull();
-    await act(async () => consent!.click());
-    expect(submit.disabled).toBe(false);
-
-    await act(async () => submit.click());
-    await flush();
-    expect(request).toHaveBeenCalledWith({
-      task: 'Найти CTO в финтех-компанию',
-      timeline: 'До конца года',
-      profileSharingConsent: true,
-      idempotencyKey: expect.any(String),
-    });
-    expect(host.textContent).toContain('Вы в списке ожидания');
-    expect(host.textContent).toContain('Оплата не списывалась');
-    expect(host.textContent).not.toContain('ответит в течение недели на почту');
   });
 });
 
@@ -289,18 +249,6 @@ function button(host: HTMLElement, label: string): HTMLButtonElement {
 
 function clickButton(host: HTMLElement, label: string): void {
   act(() => button(host, label).click());
-}
-
-function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
-  act(() => {
-    const prototype =
-      input instanceof HTMLTextAreaElement
-        ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
 }
 
 async function flush(): Promise<void> {

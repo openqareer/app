@@ -6,6 +6,7 @@ import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
 import { closeCurrentConversation } from './consultantApi';
 import { DialogView } from './DialogView';
+import { HistoryPending } from './HistoryPending';
 import { ConversationView, HistoryView } from './HistoryView';
 import { ReviewView } from './ReviewView';
 import { panelTitle } from './model';
@@ -42,7 +43,7 @@ interface PanelHeadProps {
   readonly conversation: string | null;
   /** Куда ведёт «‹»: из записей на проверку — к разговору, иначе — ко всем разговорам. */
   readonly back: PanelBack;
-  /** «Новый разговор»; нет — кнопки нет (открыт прошлый разговор). */
+  /** «Новый разговор»; нет — кнопки нет (прошлый разговор на 1440, записи, пустой список). */
   readonly onNew?: () => void;
   readonly newBusy: boolean;
   readonly onClose: () => void;
@@ -150,9 +151,27 @@ function useFreshDialog(onDialog: () => void): FreshDialog {
   return { key, opening, busy, failed, startNew, reopen };
 }
 
-/** «Новый разговор» в шапке: в разговоре и в непустом списке (K5); в K5b его нет. */
+/** «Новый разговор» в шапке: в разговоре, над прошлым разговором и в непустом списке; в K5b его нет. */
 function newAllowed(view: PanelView, historyEmpty: boolean): boolean {
-  return view.kind === 'dialog' || (view.kind === 'history' && !historyEmpty);
+  return view.kind !== 'history' ? view.kind !== 'review' : !historyEmpty;
+}
+
+/** Над прошлым разговором стоит его тема, а не раздел под панелью (макет K5c, 1440 и 390). */
+function useConversationTitle(view: PanelView) {
+  const [read, setRead] = useState<{ readonly id: string; readonly title: string }>();
+  const id = view.kind === 'conversation' ? view.id : null;
+  const onTitle = useCallback(
+    (title: string) => {
+      if (id) setRead({ id, title });
+    },
+    [id],
+  );
+  return { title: read && read.id === id ? read.title : null, onTitle };
+}
+
+function NewFailed({ fresh }: { readonly fresh: FreshDialog }) {
+  if (!fresh.failed) return null;
+  return <ErrorRow text="Новый разговор не начался" onRetry={fresh.startNew} />;
 }
 
 function headTitle(view: PanelView, stage: CoachTurnStage | null): string | null {
@@ -189,6 +208,7 @@ interface PanelBodyProps {
   readonly pathOf: (view: PanelView) => string;
   readonly onView: (view: PanelView) => void;
   readonly onHistoryEmpty: (empty: boolean) => void;
+  readonly onTitle: (title: string) => void;
 }
 
 function PanelBody({
@@ -199,10 +219,12 @@ function PanelBody({
   pathOf,
   onView,
   onHistoryEmpty,
+  onTitle,
 }: PanelBodyProps) {
   if (view.kind === 'review') return <ReviewView />;
   if (view.kind === 'conversation') {
-    return <ConversationView key={view.id} id={view.id} onContinued={fresh.reopen} />;
+    const { id } = view;
+    return <ConversationView key={id} id={id} onContinued={fresh.reopen} onTitle={onTitle} />;
   }
   if (view.kind === 'history') {
     return (
@@ -225,6 +247,7 @@ function PanelBody({
       reviewPath={pathOf({ kind: 'review' })}
       onReview={() => onView({ kind: 'review' })}
       tariffsPath={TARIFFS_PATH}
+      onStartNew={fresh.startNew}
     />
   );
 }
@@ -247,6 +270,7 @@ export function ConsultantPanel({
   const showDialog = useCallback(() => onView({ kind: 'dialog' }), [onView]);
   const fresh = useFreshDialog(showDialog);
   const [historyEmpty, setHistoryEmpty] = useState(false);
+  const conversation = useConversationTitle(view);
   return (
     <>
       <div className="backdrop only-mob" aria-hidden="true" onClick={onClose} />
@@ -259,15 +283,14 @@ export function ConsultantPanel({
         <span className="grab" aria-hidden="true" />
         <PanelHead
           titleId={titleId}
-          conversation={headTitle(view, named ? stage : null)}
+          conversation={conversation.title ?? headTitle(view, named ? stage : null)}
           back={backOf(view, pathOf, onView)}
           onNew={newAllowed(view, historyEmpty) ? fresh.startNew : undefined}
           newBusy={fresh.busy}
           onClose={onClose}
         />
-        {fresh.failed ? (
-          <ErrorRow text="Новый разговор не начался" onRetry={fresh.startNew} />
-        ) : null}
+        <NewFailed fresh={fresh} />
+        <HistoryPending view={view} pathOf={pathOf} onView={onView} />
         <PanelBody
           view={view}
           stage={stage}
@@ -276,6 +299,7 @@ export function ConsultantPanel({
           pathOf={pathOf}
           onView={onView}
           onHistoryEmpty={setHistoryEmpty}
+          onTitle={conversation.onTitle}
         />
       </aside>
     </>

@@ -1,4 +1,5 @@
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
+import type { PlaceCountRow } from './conditionPlaceCounts';
 import type { CatalogChip, ChipCounts } from './catalogChips';
 import type { PruneControl } from './poolPruneBatches';
 import type { UnifiedVacancy, VacancyCluster, VacancySourceConfig } from '../domain/unifiedVacancy';
@@ -126,6 +127,11 @@ export interface VacancyPoolStore {
     candidate: CandidateMatchProfile,
     options?: MatchCandidateQueryOptions,
   ): Promise<UnifiedVacancy[]>;
+  /** B839: узкие строки без географии для чисел мест; `null` — целиком не прочитать. */
+  queryPlaceRowsAsync?(
+    candidate: CandidateMatchProfile,
+    limit: number,
+  ): Promise<PlaceCountRow[] | null>;
   /**
    * Режим подбора для этого кандидата (B267 S3): пусто — legacy. Вызывающая
    * сторона (движок) использует тот же результат и для запроса, и для
@@ -195,6 +201,8 @@ export interface VacancyPoolStore {
    * сколько записей похоронено этим вызовом (B200 срез 2).
    */
   markExpired(vacancyIds: readonly string[], atIso: string): number;
+  /** B817: puts buried vacancies back (the admin showed a link or company again). */
+  reinstateExpired?(vacancyIds: readonly string[]): number;
   /** B642: ссылки записей этих источников, невиденных с `beforeMs`, давние первыми. */
   loadUnseenLinks?(sourceIds: readonly string[], beforeMs: number, limit: number): VacancyLink[];
   /** B642: ссылка открылась — запись считается виденной в `nowMs`. */
@@ -261,6 +269,8 @@ export interface VacancyPoolStore {
    * без данных наружу.
    */
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
+  /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
+  expiredAtOf?(id: string): string | undefined;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
   clusterIdForMemberKey?(key: string): string | undefined;
   catalogProjectionReady?(): boolean;
@@ -297,7 +307,7 @@ export interface VacancyPoolStore {
   closedSelectionAsync?(): Promise<ReadonlySet<string>>;
   selectionRecentlyChecked?(id: string, nowMs?: number): boolean;
   dueSelectionLiveness?(limit: number, nowMs?: number): string[];
-  markSelectionLivenessTried?(vacancyId: string, nowMs?: number): void;
+  markSelectionLivenessTried?(vacancyId: string, nowMs?: number, retryInMs?: number): void;
   markSelectionLivenessChecked?(vacancyId: string, nowMs?: number): void;
   /** hh-записи без текста: каталог, потом пул, свежие первыми; курсор обхода (B535). */
   loadHhTextCandidates?(

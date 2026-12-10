@@ -48,13 +48,29 @@ async function openList(page: Page): Promise<{ poolReads: () => number }> {
 async function arrangeList(page: Page) {
   await page.getByRole('button', { name: /Показать ещё/u }).click();
   await expect(page.locator(ROWS)).toHaveCount(40);
-  const toggle = page.locator(ROWS).nth(30).locator('.vt-toggle');
+  // От 1100 px — раскладка макета v2: своя кнопка раскрытия, карточка открывается по названию.
+  const wide = (page.viewportSize()?.width ?? 0) >= 1100;
+  const row = page.locator(ROWS).nth(30);
+  const toggle = row.locator(wide ? '.vw-toggle' : '.vt-toggle');
+  // На телефоне строка сама открывает экран вакансии (макет B821): раскрытия нет.
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await toggle.scrollIntoViewIfNeeded();
+    const title = (await toggle.getAttribute('title')) ?? '';
+    const scroll = await page.evaluate(() => window.scrollY);
+    return { toggle, apply: toggle, open: toggle, title, scroll };
+  }
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  const apply = page.locator('.vs-acts, .act-dock').getByRole('link', { name: 'Откликнуться' });
+  const apply = page
+    .locator(wide ? '.vw-more' : '.vs-acts, .act-dock')
+    .getByRole('link', { name: 'Откликнуться' });
   await apply.scrollIntoViewIfNeeded();
-  const title = (await toggle.getAttribute('title')) ?? '';
-  return { toggle, apply, title, scroll: await page.evaluate(() => window.scrollY) };
+  const name = wide ? row.locator('.vt-role h3 a') : toggle;
+  const title = (await name.getAttribute('title')) ?? '';
+  const open = wide
+    ? name
+    : page.locator('.vs-acts').getByRole('link', { name: 'Открыть полностью' });
+  return { toggle, apply, open, title, scroll: await page.evaluate(() => window.scrollY) };
 }
 
 async function expectSameList(
@@ -63,7 +79,9 @@ async function expectSameList(
 ) {
   await expect(page.locator('[data-b640-node="s07"]')).toBeVisible();
   await expect(page.locator(ROWS)).toHaveCount(40);
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  }
   await expect
     .poll(() => page.evaluate((at) => Math.abs(window.scrollY - at), scroll))
     .toBeLessThan(3);
@@ -75,7 +93,7 @@ test.describe('B798: список → объект → назад', () => {
     const list = await arrangeList(page);
     const before = poolReads();
     expect(list.scroll).toBeGreaterThan(300);
-    await page.locator('.vs-acts').getByRole('link', { name: 'Открыть полностью' }).click();
+    await list.open.click();
     await expect(page.locator('[data-b640-node="v04"]').first()).toBeVisible();
     await expect(page.locator('[data-b640-node="s07"]')).toHaveCount(0);
     const text = page.getByRole('button', { name: /Текст вакансии/u }).first();
@@ -88,7 +106,11 @@ test.describe('B798: список → объект → назад', () => {
     await expectSameList(page, list);
     await page.goForward();
     await expect(page.locator('[data-b640-node="v04"]').first()).toBeVisible();
-    await page.getByRole('link', { name: 'Назад к вакансиям' }).locator('visible=true').click();
+    // На 390 «Назад» в шапке, от 768 px — «Все вакансии» из макета v2.
+    await page
+      .getByRole('link', { name: /Назад к вакансиям|Все вакансии/u })
+      .locator('visible=true')
+      .click();
     await expectSameList(page, list);
     expect(poolReads()).toBe(before);
   });
@@ -98,22 +120,37 @@ test.describe('B798: список → объект → назад', () => {
     await openList(page);
     const list = await arrangeList(page);
     await list.apply.click();
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    if (phone) {
+      await page
+        .locator('[data-b640-node="v04"]')
+        .getByRole('link', { name: 'Откликнуться', exact: true })
+        .click();
+    }
     await expect(page.locator('[data-b640-node="o02"]').first()).toBeVisible();
     await expect(page.locator('.b640')).toHaveAttribute('data-active', 'vacancies');
-    await expect(page.locator('.ctx-title').first()).toContainText(list.title);
+    // Макет v2: от 768 px вакансию называет шапка страницы, на 390 — шапка кабинета.
+    const named = page.locator(wide ? '.ap-hero p' : '.ctx-title').first();
+    await expect(named).toContainText(list.title);
     if (wide) {
-      const crumbs = page.locator('nav.crumbs');
-      await expect(crumbs.getByRole('link').first()).toHaveText('Вакансии');
+      const back = page.locator('.ap-crumb').filter({ hasText: 'Вакансия' });
+      await expect(back).toBeVisible();
       await expect(page.locator('.rail a[aria-current="page"]')).toHaveText('Вакансии');
       await expect(page.locator('.vac-col .vac-text')).toContainText(TEXT);
       await page.reload();
-      await expect(crumbs.getByRole('link').first()).toHaveText('Вакансии');
+      await expect(back).toBeVisible();
       await expect(page.locator('.b640')).toHaveAttribute('data-active', 'vacancies');
       await page.goBack();
       await expect(page.locator(ROWS).first()).toBeVisible();
       return;
     }
-    await page.locator('.b640 .topbar').getByRole('link', { name: 'Назад к вакансиям' }).click();
+    if (phone) {
+      await page.goBack();
+      await expect(page.locator('[data-b640-node="v04"]').first()).toBeVisible();
+      await page.goBack();
+    } else {
+      await page.locator('.b640 .topbar').getByRole('link', { name: 'Назад к вакансиям' }).click();
+    }
     await expectSameList(page, list);
   });
 
@@ -158,32 +195,31 @@ test.describe('B798: список → объект → назад', () => {
       await expect(page.locator('[data-b640-node="o01c"]')).toBeVisible();
       await page.goBack();
     }
+    // 390 (B843): действий в строке нет, письмо открывают из раскрытого отклика.
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    if (phone) await page.getByRole('button', { name: /Head of Engineering/u }).click();
     const letter = page.locator('a[href*="/letter"]').locator('visible=true').first();
     await letter.click();
     await expect(page.locator('[data-b640-node="o02"]').first()).toBeVisible();
     await expect(page.locator('.b640')).toHaveAttribute('data-active', 'responses');
     await page.goBack();
+    // На 390 «назад» из письма возвращает в раскрытый отклик, из него — к списку.
+    if (phone) await page.goBack();
     await expect(page.locator('[data-b640-node="o01"]')).toBeVisible();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
-test.describe('B791: «Откликнуться» на 390 (v06b2)', () => {
-  // Макеты v06b и v06b2 (M9-2): «Откликнуться» и «Открыть» — в самой раскрытой строке, полосы над навигацией нет.
-  test('«Откликнуться» в строке рядом с «Открыть», полосы нет, конец списка не перекрыт', async ({
-    page,
-  }) => {
+test.describe('B791: список вакансий на 390', () => {
+  // Макет B821: тап по строке открывает экран вакансии, конец списка не перекрыт меню.
+  test('строка открывает экран вакансии, конец списка не перекрыт', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openList(page);
-    await page.locator(`${ROWS} .vt-toggle`).first().click();
-    const acts = page.locator('.vs-acts');
-    await expect(acts.getByRole('link', { name: 'Откликнуться' })).toBeVisible();
-    await expect(acts.getByRole('link', { name: 'Открыть полностью' })).toHaveCount(1);
-    await expect(page.locator('.act-dock.is-auto')).toHaveCount(0);
-    const more = page.getByRole('button', { name: /Показать ещё/u });
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const nav = (await page.locator('nav').last().boundingBox())!;
-    const last = (await more.boundingBox())!;
+    const last = (await page.getByRole('button', { name: /Показать ещё/u }).boundingBox())!;
     expect(last.y + last.height).toBeLessThanOrEqual(nav.y + 1);
+    await page.locator(`${ROWS} .vt-toggle`).first().click();
+    await expect(page.locator('[data-b640-node="v04"]').first()).toBeVisible();
   });
 });

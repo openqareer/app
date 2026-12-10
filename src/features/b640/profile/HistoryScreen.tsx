@@ -1,13 +1,13 @@
-import { useState } from 'react';
-import { apiErrorMessage, CoachApiError } from '../../coach/apiClient';
-import { getProfileHistory, revertProfileHistoryEntry } from '../../resume/profileHistoryApi';
-import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
+import { getProfileHistory } from '../../resume/profileHistoryApi';
+import { Button, Icon, InfoTip, Link, StatusLine, useIsMobile } from '../kit';
+import { useWideList } from '../vacancies/list/useWideList';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
-import { reapplyChange } from './profileExtrasApi';
 import { historyDays, historyHeading, type HistoryDay, type HistoryRow } from './historyModel';
 import { useHistoryFeed, type FeedState } from './useHistoryFeed';
+import { useRowAction } from './useRowAction';
+import { WideHistory } from './wide/WideHistory';
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const HISTORY_TIP =
@@ -16,8 +16,6 @@ const HISTORY_TIP =
 function loadFirstPage(signal: AbortSignal) {
   return getProfileHistory(0, signal);
 }
-
-type RevertState = 'idle' | 'busy' | { readonly error: string };
 
 interface RowProps {
   readonly row: HistoryRow;
@@ -61,38 +59,6 @@ function RowDiff({ row, day, busy, onReapply }: RowDiffProps) {
   );
 }
 
-/** «Отменить» и «Вернуть» у правки: ожидание на кнопке, отказ — строкой в правке. */
-function useRowAction(row: HistoryRow, onChanged: (id: string) => void) {
-  const [state, setState] = useState<RevertState>('idle');
-
-  async function run(action: (id: string) => Promise<void>, settled: string, fallback: string) {
-    setState('busy');
-    try {
-      await action(row.id);
-      setState('idle');
-      onChanged(row.id);
-    } catch (reason) {
-      // Уже сделано в другой вкладке: показываем как есть на сервере.
-      if (reason instanceof CoachApiError && reason.code === settled) {
-        setState('idle');
-        onChanged(row.id);
-        return;
-      }
-      setState({ error: apiErrorMessage(reason, fallback) });
-    }
-  }
-
-  const revert = () =>
-    void run(
-      revertProfileHistoryEntry,
-      'profile_change_already_reverted',
-      'Не удалось отменить правку.',
-    );
-  const reapply = () =>
-    void run(reapplyChange, 'profile_change_not_reverted', 'Не удалось вернуть правку.');
-  return { state, revert, reapply };
-}
-
 function Row({ row, day, onReverted }: RowProps) {
   const { state, revert, reapply } = useRowAction(row, onReverted);
 
@@ -106,7 +72,7 @@ function Row({ row, day, onReverted }: RowProps) {
         <RowDiff row={row} day={day} busy={state === 'busy'} onReapply={reapply} />
         {row.revertable ? (
           <button
-            className="row-act is-neutral hx-undo"
+            className="btn is-quiet hx-undo"
             type="button"
             disabled={state === 'busy'}
             aria-busy={state === 'busy' || undefined}
@@ -152,7 +118,7 @@ function Empty() {
   return (
     <>
       <h2 className="lead-title" id="hx-title">
-        История изменений
+        История
       </h2>
       <div className="vl-empty" role="status">
         <p className="vl-empty-t">Правок пока нет</p>
@@ -173,10 +139,11 @@ function History({ first }: { readonly first: FeedState }) {
   if ((feed.sources?.all ?? feed.total) === 0) return <Empty />;
   return (
     <>
-      <div className="lead-head">
+      <div className="lead-head hx-head">
         <h2 className="lead-title" id="hx-title">
-          {historyHeading(feed.sources?.all ?? feed.total)}
+          История
         </h2>
+        <p className="hx-count">{historyHeading(feed.sources?.all ?? feed.total)}</p>
         <InfoTip label="Как ведётся история" text={HISTORY_TIP} />
       </div>
       <Days
@@ -185,7 +152,7 @@ function History({ first }: { readonly first: FeedState }) {
       />
       {left > 0 ? (
         <div className="actions">
-          <Button variant="quiet" icon="down" busy={busy} onClick={() => more()}>
+          <Button icon="down" busy={busy} onClick={() => more()}>
             {`Показать ещё ${Math.min(20, left)}`}
           </Button>
         </div>
@@ -197,8 +164,14 @@ function History({ first }: { readonly first: FeedState }) {
   );
 }
 
-/** p10 «История изменений»: правки профиля по дням, «Отменить» у каждой, по 20 на порцию. */
+/** p10 «История»: правки профиля по дням, «Отменить» у каждой, по 20 на порцию. */
 export function HistoryScreen({ node }: { readonly node: B640Node }) {
+  const wide = useWideList();
+  const mobile = useIsMobile();
+  return wide || mobile ? <WideHistory node={node} /> : <NarrowHistory node={node} />;
+}
+
+function NarrowHistory({ node }: { readonly node: B640Node }) {
   const first = useLoad(loadFirstPage);
   return (
     <div className="page" data-b640-node={node.code} data-b640-section={node.section}>
@@ -207,7 +180,7 @@ export function HistoryScreen({ node }: { readonly node: B640Node }) {
           {first.state === 'loading' ? (
             <>
               <h2 className="lead-title" id="hx-title">
-                История изменений
+                История
               </h2>
               <BlockSkeleton label="Загружаем историю" rows={4} />
             </>
@@ -215,7 +188,7 @@ export function HistoryScreen({ node }: { readonly node: B640Node }) {
           {first.state === 'error' ? (
             <>
               <h2 className="lead-title" id="hx-title">
-                История изменений
+                История
               </h2>
               <BlockError text="Не удалось загрузить историю." onRetry={first.retry} />
             </>

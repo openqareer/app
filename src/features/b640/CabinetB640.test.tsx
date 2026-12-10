@@ -73,7 +73,7 @@ describe('CabinetB640 (корень нового кабинета, B649)', () =>
     const tabbed = render('/app/profile/footprint/start');
     expect(tabbed).toContain('aria-label="Разделы профиля"');
     expect(tabbed).toMatch(
-      /<a (?=[^>]*href="\/app\/profile\/footprint")(?=[^>]*aria-current="page")[^>]*>Цифровой след/u,
+      /<a (?=[^>]*href="\/app\/profile\/footprint")(?=[^>]*aria-current="page")[^>]*>Что о вас в сети/u,
     );
     expect(tabbed).not.toContain('class="crumbs');
   });
@@ -99,6 +99,12 @@ describe('CabinetB640 (корень нового кабинета, B649)', () =>
     expect(plain).toMatch(/class="mob-coach"[^>]*aria-expanded="false"/u);
   });
 
+  it('при открытой панели консультанта шапка называет раздел под ней (B847)', () => {
+    const html = render('/app/consultant/history');
+    expect(html).toMatch(/<h1[^>]*>Сегодня<\/h1>/u);
+    expect(html).not.toMatch(/<h1[^>]*>ИИ-консультант<\/h1>/u);
+  });
+
   it('над «Все уведомления» вкладки аккаунта, текущая — «Уведомления» (B700)', () => {
     const html = render('/app/notifications');
     expect(html).toContain('data-active="settings"');
@@ -106,11 +112,6 @@ describe('CabinetB640 (корень нового кабинета, B649)', () =>
     expect(html).toMatch(
       /<a (?=[^>]*href="\/app\/account\/notifications")(?=[^>]*aria-current="page")[^>]*>Уведомления/u,
     );
-  });
-
-  it('вкладка с короткой подписью: остаток виден только на 1440 и 1176 (B700)', () => {
-    const html = render('/app/vacancies');
-    expect(html).toContain('<span>Компании<span class="only-desk"> и люди</span></span>');
   });
 
   it('колокольчик полосы открывает панель n01, адрес «Все уведомления» остаётся запасным', () => {

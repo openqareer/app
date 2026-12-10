@@ -1,3 +1,4 @@
+import { namedEmployer } from '../../../../../shared/employerName';
 import {
   APPLY_CHANNEL_LABELS,
   type ApplyTarget as ApplyDestination,
@@ -72,6 +73,8 @@ export interface ApplyHead {
   readonly platform: Platform | null;
   /** Id отклика, который уже ушёл: отправлять его второй раз нечего. */
   readonly sentId?: string;
+  /** Когда он ушёл, если это известно. */
+  readonly sentAt?: string;
 }
 
 interface HeadSources {
@@ -161,14 +164,16 @@ export function buildHead({ application, known, cluster }: HeadSources): ApplyHe
     title:
       snapshot?.title || known?.vacancyTitle || cluster?.canonicalTitle || UNKNOWN_VACANCY_TITLE,
     company:
-      (snapshot?.companyHidden ? '' : snapshot?.company) ||
-      known?.companyName ||
-      cluster?.canonicalCompany ||
+      namedEmployer(snapshot?.companyHidden ? '' : snapshot?.company) ??
+      namedEmployer(known?.companyName) ??
+      namedEmployer(cluster?.canonicalCompany) ??
       '',
     url: route.url,
     source: platform?.label ?? null,
     platform,
-    ...(application && wasSent(application) ? { sentId: application.id } : {}),
+    ...(application && wasSent(application)
+      ? { sentId: application.id, ...(application.appliedAt ? { sentAt: application.appliedAt } : {}) }
+      : {}),
   };
 }
 

@@ -8,6 +8,8 @@ import type { AutomationPausePort } from '../candidate/automationPausePort';
 import {
   candidateStatusToday,
   changeCandidateStatus,
+  STATUS_HISTORY_SECTION,
+  statusHistoryRevert,
   previewCandidateStatus,
   readCandidateStatus,
   revertCandidateStatus,
@@ -19,6 +21,7 @@ import { SqliteCandidateStatusRepository } from '../candidate/sqliteCandidateSta
 import type { CandidateIdentity } from '../data/candidateStore';
 import { normalizeTargetProfession, type StatusChoice } from '../domain/candidateStatus';
 import { requireCabinetB640 } from './cabinetB640Flag';
+import { registerOutsideRevert } from '../orchestration/outsideRevert';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 import { registerB640NotificationRoutes } from './b640NotificationRoutes';
@@ -26,6 +29,7 @@ import { registerGrowthGoalRoutes } from './growthGoalRoutes';
 import { registerProfessionPathRoutes } from './professionPathRoutes';
 import { registerRelocationPayRoutes } from './relocationPayRoutes';
 import { registerRelocationPlacesRoutes } from './relocationPlacesRoutes';
+import { registerSectionHintsRoutes } from './sectionHintsRoutes';
 import { registerStatusSignalRoutes } from './statusSignalRoutes';
 
 /**
@@ -185,6 +189,11 @@ export function registerCandidateStatusRoutes(
       changeLog: deps.candidateStore.profileChangeLog,
     },
   };
+  registerOutsideRevert(
+    deps.candidateStore,
+    STATUS_HISTORY_SECTION,
+    statusHistoryRevert(bound.status),
+  );
   const write = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
   app.get('/api/v1/candidate/status', withDeps(bound, getStatus));
   app.post('/api/v1/candidate/status/preview', withDeps(bound, previewStatus));
@@ -200,5 +209,7 @@ export function registerCandidateStatusRoutes(
   // B653 C06: вилки мест для «Релокации».
   registerRelocationPayRoutes(app, deps);
   registerRelocationPlacesRoutes(app, deps);
+  // B594: флаг «подсказка раздела показана».
+  registerSectionHintsRoutes(app, deps);
   registerB640NotificationRoutes(app, deps);
 }

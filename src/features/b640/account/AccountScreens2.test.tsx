@@ -96,9 +96,9 @@ const session: AuthUser = {
 };
 
 const plans = [
-  { id: 'basic', name: 'Basic', amountKopecks: 399000, currency: 'RUB', interval: 'month' },
-  { id: 'pro', name: 'Pro', amountKopecks: 990000, currency: 'RUB', interval: 'month' },
-  { id: 'max', name: 'Max', amountKopecks: 3990000, currency: 'RUB', interval: 'month' },
+  { id: 'basic', name: 'Standard', amountKopecks: 99000, currency: 'RUB', interval: 'month' },
+  { id: 'pro', name: 'Pro', amountKopecks: 240000, currency: 'RUB', interval: 'month' },
+  { id: 'max', name: 'Max', amountKopecks: 590000, currency: 'RUB', interval: 'month' },
 ];
 const paid = {
   currentPlan: 'pro',
@@ -114,7 +114,7 @@ const free = { currentPlan: 'free', subscription: null, plans };
 const receipt = (invoiceId: number, receiptUrl: string | null) => ({
   invoiceId,
   planId: 'pro',
-  amountKopecks: 990000,
+  amountKopecks: 240000,
   currency: 'RUB',
   paidAt: '2026-11-15T09:00:00.000Z',
   paymentMethod: null,
@@ -195,6 +195,8 @@ describe('n05 «Согласия и данные»', () => {
       ['Цифровой след', true],
       ['Подключённый профиль', false],
       ['Отклики', false],
+      ['Связи для рекомендаций', true],
+      ['Посредник для других кандидатов', true],
     ]);
     const titles = [...root.querySelectorAll('.set-t, .set-h')].map((item) => item.textContent);
     expect(titles.filter((title) => title === 'Действия от вашего имени')).toHaveLength(1);
@@ -225,7 +227,7 @@ describe('n05 «Согласия и данные»', () => {
     const row = root.querySelector('.set-row') as HTMLElement;
     expect(row.querySelector('.set-t')?.textContent).toBe('«Вы в поиске»');
     expect(row.querySelector('.set-res.is-err')?.textContent).toContain('Не загрузилось');
-    expect(root.querySelectorAll('input.sw')).toHaveLength(3);
+    expect(root.querySelectorAll('input.sw')).toHaveLength(5);
     api.getSearchConsent.mockResolvedValue({ granted: true, policyVersion: 'v', updatedAt: '' });
     click(button(row, 'Повторить'));
     await settle();
@@ -238,12 +240,12 @@ describe('n05 «Согласия и данные»', () => {
     const root = await open(<DataScreen node={node('n05')} />);
     const row = (title: string) =>
       [...root.querySelectorAll('.set-row')].find((item) => item.querySelector('.set-t')?.textContent === title)!;
-    expect(row('Подключённый профиль').textContent).not.toContain('Текст согласия');
-    click(button(row('Цифровой след'), 'Текст согласия'));
+    expect(row('Подключённый профиль').querySelector('button.set-doc')).toBeNull();
+    click(row('Цифровой след').querySelector('button.set-doc'));
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
     expect(dialog.querySelectorAll('li').length).toBeGreaterThan(0);
     expect(dialog.textContent).not.toContain('Дать согласие');
-    click(button(row('«Вы в поиске»'), 'Текст согласия'));
+    click(row('«Вы в поиске»').querySelector('button.set-doc'));
     const search = [...document.querySelectorAll('.pf-dialog[role=dialog]')].at(-1) as HTMLElement;
     expect(search.textContent).toContain('мы будем искать контакты нанимающих');
     expect(search.textContent).not.toContain('Дать согласие');
@@ -257,13 +259,12 @@ describe('n05 «Согласия и данные»', () => {
     expect(link?.closest('.set-row')?.textContent).toContain('выключены');
   });
 
-  it('три согласия сервера и удаление аккаунта, как в макете', async () => {
+  it('согласия сервера и удаление аккаунта, как в макете', async () => {
     const root = await open(<DataScreen node={node('n05')} />);
     expect([...root.querySelectorAll('.set-h')].map((item) => item.textContent)).toEqual([
       'На что вы дали согласие',
       'Действия от вашего имени',
       'Ваши данные',
-      'Удаление аккаунта',
     ]);
     const switches = [...root.querySelectorAll('input.sw')] as HTMLInputElement[];
     expect(switches.map((item) => [item.getAttribute('aria-label'), item.checked])).toEqual([
@@ -271,11 +272,12 @@ describe('n05 «Согласия и данные»', () => {
       ['Цифровой след', true],
       ['Подключённый профиль', false],
       ['Отклики', false],
+      ['Связи для рекомендаций', true],
+      ['Посредник для других кандидатов', true],
     ]);
-    const remove = root.querySelector('button[aria-label="Удалить аккаунт"]') as HTMLButtonElement;
-    expect(remove.textContent).toBe('Удалить');
-    expect(remove.className).toBe('btn is-sm is-danger');
-    expect(remove.closest('.set-row')?.querySelector('.set-t')?.textContent).toBe('Удалить аккаунт');
+    const remove = button(root, 'Удалить аккаунт') as HTMLButtonElement;
+    expect(remove.className).toBe('btn is-line is-danger');
+    expect(remove.closest('.set-row')?.querySelector('.set-t')?.textContent).toBe('Удаление аккаунта');
     expect(api.deleteCandidateAccount).not.toHaveBeenCalled();
   });
 
@@ -286,7 +288,7 @@ describe('n05 «Согласия и данные»', () => {
     });
     const root = await open(<DataScreen node={node('n05')} />);
     const dialog = () => document.querySelector('.pf-dialog[role=dialog]') as HTMLElement | null;
-    click(root.querySelector('button[aria-label="Удалить аккаунт"]'));
+    click(button(root, 'Удалить аккаунт'));
     expect(dialog()?.querySelector('h2')?.textContent).toBe('Удалить аккаунт?');
     expect([...dialog()!.querySelectorAll('.c5-list li')].map((item) => item.textContent)).toEqual([
       'Профиль, отклики и дневник сотрутся через 30 дней.',
@@ -299,7 +301,7 @@ describe('n05 «Согласия и данные»', () => {
     expect(dialog()).toBeNull();
     expect(api.requestDeletion).not.toHaveBeenCalled();
 
-    click(root.querySelector('button[aria-label="Удалить аккаунт"]'));
+    click(button(root, 'Удалить аккаунт'));
     click(button(dialog()!, 'Удалить аккаунт'));
     await settle();
     expect(api.requestDeletion).toHaveBeenCalledTimes(1);
@@ -324,7 +326,7 @@ describe('n05 «Согласия и данные»', () => {
   it('ошибка удаления остаётся в окне, аккаунт не помечен', async () => {
     api.requestDeletion.mockRejectedValue(new Error('500'));
     const root = await open(<DataScreen node={node('n05')} />);
-    click(root.querySelector('button[aria-label="Удалить аккаунт"]'));
+    click(button(root, 'Удалить аккаунт'));
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
     click(button(dialog, 'Удалить аккаунт'));
     await settle();
@@ -396,7 +398,7 @@ describe('n05 «Согласия и данные»', () => {
     ]);
     const root = await open(<DataScreen node={node('n05')} />);
     const row = root.querySelector('input[aria-label="Отклики"]')!.closest('li')!;
-    click(button(row, 'Текст согласия'));
+    click(row.querySelector('button.set-doc'));
     await settle();
     expect(document.body.textContent).toContain('Платформа помогает направлять согласованные отклики');
     expect(document.body.textContent).not.toContain('Поручаю OpenQareer');
@@ -444,7 +446,7 @@ describe('n05 «Согласия и данные»', () => {
     api.pauseAutomation.mockResolvedValue(undefined);
     const root = await open(<DataScreen node={node('n05')} />);
     const group = root.querySelectorAll('.set-group')[1];
-    expect(group.querySelector('.set-t')?.textContent).toBe('Автоотклики, комментарии в LinkedIn');
+    expect(group.querySelector('.set-t')?.textContent).toBe('Автоотклики и публикации в LinkedIn');
     expect(group.querySelector('.set-v')?.textContent).toBe('идут');
     click(button(root, 'Остановить всё'));
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
@@ -538,9 +540,9 @@ describe('t03 «Подписка и оплата»', () => {
       n(row.querySelector('.set-v')?.textContent),
     ]);
     expect(rows).toEqual([
-      ['Pro', '9 900 ₽ в месяц · до 14 декабря'],
+      ['Pro', '2 400 ₽ в месяц · до 14 декабря'],
       ['Автопродление', 'Следующее списание 15 декабря'],
-      ['Pro', '15 ноября · 9 900 ₽'],
+      ['Pro', '15 ноября · 2 400 ₽'],
       ['Живой консультант', '5 000 ₽ в час'],
     ]);
     expect(button(root, 'Сменить тариф')?.getAttribute('href')).toBe('/app/tariffs');
@@ -571,7 +573,7 @@ describe('t03 «Подписка и оплата»', () => {
     api.getSummary.mockResolvedValue(free);
     api.getReceipts.mockResolvedValue({ receipts: [], nextCursor: null });
     const root = await open(<BillingScreen node={node('t03')} />);
-    expect(n(root.querySelector('.set-row .set-v')?.textContent)).toBe('20 откликов в месяц');
+    expect(n(root.querySelector('.set-row .set-v')?.textContent)).toBe('2 отклика в месяц');
     expect(root.querySelector('input[aria-label="Автопродление"]')).toBeNull();
     expect(root.textContent).toContain('Платежей нет');
     expect(button(root, 'Выбрать тариф')?.getAttribute('href')).toBe('/app/tariffs');
@@ -581,7 +583,7 @@ describe('t03 «Подписка и оплата»', () => {
     api.getSummary.mockResolvedValue({ ...free, currentPlan: 'max' });
     api.getReceipts.mockResolvedValue({ receipts: [], nextCursor: null });
     const root = await open(<BillingScreen node={node('t03')} />);
-    expect(n(root.querySelector('.set-row .set-v')?.textContent)).toBe('2 000 откликов в месяц · подключён без оплаты');
+    expect(n(root.querySelector('.set-row .set-v')?.textContent)).toBe('Отклики без лимита · подключён без оплаты');
     expect(root.textContent).toContain('Платежей нет');
     expect(button(root, 'Выбрать тариф')).toBeNull();
   });
@@ -614,7 +616,7 @@ describe('t03b «Перейти к оплате»', () => {
   const checkout = (status: string, paymentUrl: string | null) => ({
     invoiceId: 731,
     planId: 'basic',
-    amountKopecks: 399000,
+    amountKopecks: 99000,
     currency: 'RUB',
     status,
     autoRenew: false,
@@ -626,11 +628,11 @@ describe('t03b «Перейти к оплате»', () => {
     api.getSummary.mockResolvedValue(free);
     api.createCheckout.mockResolvedValue(checkout('pending', 'https://auth.robokassa.ru/Merchant/Index?InvoiceID=731'));
     const root = await open(<BillingScreen node={node('t03')} />, '?pay=basic');
-    expect(root.querySelector('.lead-title')?.textContent).toBe('Перейти к оплате Basic');
+    expect(root.querySelector('.lead-title')?.textContent).toBe('Перейти к оплате Standard');
     const pairs = [...root.querySelectorAll('dl.kv > dt')].map((dt) => [dt.textContent, n(dt.nextElementSibling?.textContent)]);
     expect(pairs).toEqual([
-      ['Тариф', 'Basic · 100 откликов в месяц'],
-      ['Сумма', '3 990 ₽'],
+      ['Тариф', 'Standard · 30 откликов в месяц'],
+      ['Сумма', '990 ₽'],
       ['Период', '30 дней от даты оплаты'],
     ]);
     expect(button(root, 'Остаться на Free')?.getAttribute('href')).toBe('/app/tariffs');
@@ -658,7 +660,7 @@ describe('t03b «Перейти к оплате»', () => {
     click(button(root, 'Проверить оплату'));
     await settle();
     expect(navigate).toHaveBeenCalledWith('/app/account/billing');
-    expect(document.body.textContent).toContain('Basic подключён');
+    expect(document.body.textContent).toContain('Standard подключён');
   });
 
   it('банк отклонил платёж: сообщение на месте, счёт можно создать заново', async () => {
@@ -701,21 +703,29 @@ describe('t01 «Тарифы»', () => {
     api.getSummary.mockResolvedValue(free);
     const root = await open(<TariffsScreen node={node('t01')} />);
     const tiers = [...root.querySelectorAll('.tiers > article.tier')];
-    expect(tiers.map((tier) => [tier.getAttribute('data-t'), n(tier.querySelector('.price')?.textContent)])).toEqual([
+    expect(tiers.map((tier) => [n(tier.querySelector('h3')?.firstChild?.textContent), n(tier.querySelector('.price')?.textContent)])).toEqual([
       ['Free', '0 ₽'],
-      ['Basic', '3 990 ₽ в месяц'],
-      ['Pro', '9 900 ₽ в месяц'],
-      ['Max', '39 900 ₽ в месяц'],
+      ['Standard', '990 ₽ в месяц'],
+      ['Pro', '2 400 ₽ в месяц'],
+      ['Max', '5 900 ₽ в месяц'],
     ]);
     expect(tiers[0].classList.contains('now')).toBe(true);
-    expect(tiers[0].querySelector('.tag')?.textContent).toBe('Ваш тариф');
+    expect(tiers[0].querySelector('.cur')?.textContent).toBe('Ваш тариф');
     expect(tiers[1].classList.contains('next')).toBe(true);
     expect(root.querySelectorAll('.btn.is-primary')).toHaveLength(1);
     expect(tiers[1].querySelector('a.btn.is-primary')?.getAttribute('href')).toBe('/app/account/billing?pay=basic');
     expect(tiers[3].querySelector('a.btn')?.getAttribute('href')).toBe('/app/account/billing?pay=max');
     expect(tiers[0].querySelector('a.btn')).toBeNull();
-    expect(n(tiers[2].querySelector('li b')?.textContent)).toBe('500 · часть — автоотклики');
-    expect((root.querySelector('#tr-Basic') as HTMLInputElement).checked).toBe(true);
+    expect(tiers.map((tier) => [...tier.querySelectorAll('.q li')].map((item) => n(item.textContent)))).toEqual([
+      ['Отклики2 в месяц', 'Автооткликинет', 'Консультант3 диалога в месяц', 'Тренировкинет', 'LinkedInнет'],
+      ['Отклики30 в месяц', 'Автооткликинет', 'Консультант10 диалогов', 'Тренировки3 в месяц', 'LinkedInнет'],
+      ['Отклики150 в месяц', 'Автооткликинет', 'Консультант40 диалогов', 'Тренировки15 в месяц', 'LinkedInнет'],
+      ['Откликибез лимита', 'Автооткликискоро', 'Консультантбез ограничений', 'Тренировкибез лимита', 'LinkedInесть'],
+    ]);
+    expect(n(root.querySelector('.tf-all')?.textContent)).toContain('Входит в любой тариф');
+    expect(root.querySelectorAll('.tf-chips li').length).toBeGreaterThan(0);
+    expect(root.querySelector('.renew')).toBeNull();
+    expect(root.textContent).not.toMatch(/Pro Trial|пробн|возврат/iu);
     expect(root.textContent).not.toMatch(/Executive|на сутки|под ключ/iu);
   });
 
@@ -725,6 +735,19 @@ describe('t01 «Тарифы»', () => {
     expect(root.querySelectorAll('.tiers a.btn')).toHaveLength(0);
     const card = root.querySelector('.cons-card.cons-slim') as HTMLElement;
     expect(n(card.textContent)).toBe('Живой консультант5 000 ₽ в часОставить заявку');
+  });
+
+  it('«Продлится…» только под текущим платным тарифом; без автопродления — «Действует до»', async () => {
+    api.getSummary.mockResolvedValue({ ...paid, currentPlan: 'basic' });
+    const root = await open(<TariffsScreen node={node('t01')} />);
+    const renews = [...root.querySelectorAll('.renew')];
+    expect(renews.map((item) => item.closest('article')?.getAttribute('data-t'))).toEqual(['basic']);
+    expect(n(renews[0].textContent)).toBe('Продлится 15 декабря, 990 ₽. Отключить в Аккаунте');
+    expect(renews[0].querySelector('a')?.getAttribute('href')).toBe('/app/account/billing');
+    view?.unmount();
+    api.getSummary.mockResolvedValue({ ...paid, currentPlan: 'basic', subscription: { ...paid.subscription, autoRenew: false, nextChargeAt: null } });
+    const again = await open(<TariffsScreen node={node('t01')} />);
+    expect(n(again.querySelector('.renew')?.textContent)).toMatch(/^Действует до 14 декабря\./u);
   });
 
   it('тарифы не загрузились: строка с «Повторить»', async () => {

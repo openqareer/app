@@ -1,12 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon } from '../../kit';
+import { vacanciesWord } from '../format';
 import { useScreenActive } from '../../kit/screenActive';
 import { useModalFocus } from '../../kit/useModalFocus';
 import { FilterPane, type PaneProps } from './FilterPanes';
 import { HiddenChip, type HiddenChipProps } from './HiddenChip';
 import { dateLabel, labelOf, type FilterKind } from './filterModel';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
+import { useWideList } from './useWideList';
+import { WideSheetBody } from './WideSheetBody';
 
 export interface FilterSheetProps extends PaneProps, HiddenChipProps {
   readonly open: boolean;
@@ -16,6 +20,11 @@ export interface FilterSheetProps extends PaneProps, HiddenChipProps {
   readonly onSort: (key: SortKey) => void;
   readonly onClose: () => void;
   readonly onReset: () => void;
+  /** Поля широкого листа (g15). */
+  readonly onSetSort: (sort: SortState) => void;
+  readonly loaded: { readonly items: readonly MatchedVacancyItem[]; readonly complete: boolean };
+  readonly hiddenMuted: boolean;
+  readonly onMuteHidden: (muted: boolean) => void;
 }
 
 function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
@@ -83,9 +92,38 @@ function SheetBody(props: FilterSheetProps) {
   );
 }
 
+function SheetFoot(props: FilterSheetProps) {
+  const wide = useWideList();
+  return (
+    <div className="vt-sheet-foot">
+      <button className="btn is-primary vt-sheet-show" type="button" onClick={props.onClose}>
+        {props.shown === null ? 'Показать' : `Показать ${props.shown} ${vacanciesWord(props.shown)}`}
+      </button>
+      <button className="btn is-quiet" type="button" onClick={props.onReset}>
+        {wide ? 'Сбросить фильтры' : 'Сбросить всё'}
+      </button>
+    </div>
+  );
+}
+
+function SheetHead({ titleId, shown, onClose }: { titleId: string; shown: number | null; onClose: () => void }) {
+  return (
+    <div className="vt-sheet-head">
+      <h2 id={titleId}>Фильтры</h2>
+      <button className="btn is-primary vt-sheet-go" type="button" onClick={onClose}>
+        {shown === null ? 'Показать' : `Показать ${shown}`}
+      </button>
+      <button className="icon-btn" type="button" aria-label="Закрыть фильтры" onClick={onClose}>
+        <Icon name="close" />
+      </button>
+    </div>
+  );
+}
+
 /** Нижний лист фильтров на 390: модальный, фокус внутри, Esc закрывает. */
 export function FilterSheet(props: FilterSheetProps) {
   const { open, onClose } = props;
+  const wide = useWideList();
   const titleId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -108,24 +146,12 @@ export function FilterSheet(props: FilterSheetProps) {
       {shown
         ? createPortal(
             <>
-              <div ref={back} className="backdrop only-mob" aria-hidden="true" onClick={onClose} />
+              <div ref={back} className="backdrop only-mob vt-sheet-back" aria-hidden="true" onClick={onClose} />
               <div ref={dialog} className="vt-sheet" id="vt-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
                 <span className="grab" aria-hidden="true" />
-                <div className="vt-sheet-head">
-                  <h2 id={titleId}>Фильтры</h2>
-                  <button className="btn is-primary vt-sheet-go" type="button" onClick={onClose}>
-                    {props.shown === null ? 'Показать' : `Показать ${props.shown}`}
-                  </button>
-                  <button className="icon-btn" type="button" aria-label="Закрыть фильтры" onClick={onClose}>
-                    <Icon name="close" />
-                  </button>
-                </div>
-                <SheetBody {...props} />
-                <div className="vt-sheet-foot">
-                  <button className="btn is-quiet" type="button" onClick={props.onReset}>
-                    Сбросить всё
-                  </button>
-                </div>
+                <SheetHead titleId={titleId} shown={props.shown} onClose={onClose} />
+                {wide ? <WideSheetBody {...props} /> : <SheetBody {...props} />}
+                <SheetFoot {...props} />
               </div>
             </>,
             host,

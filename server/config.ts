@@ -72,6 +72,8 @@ const configSchema = z.object({
   // Подбор по смыслу (B267 S3): по умолчанию старое поведение, включается
   // явно, пока не приняты срезы S4/S5 (план §7, риски §8).
   OPENQAREER_MATCH_MODE: z.enum(['legacy', 'semantic']).default('legacy'),
+  // Потолок длины одного диалога консультанта, в ходах: дальше ответ с состоянием dialog_full и предложением начать новый.
+  OPENQAREER_COACH_DIALOG_TURN_CEILING: z.coerce.number().int().min(5).max(1_000).default(60),
   OPENQAREER_LINKEDIN_RUNTIME_ROOT: blankAsUnset(z.string().min(1).max(1_024)),
   OPENQAREER_AI_MODEL: z.enum(supportedModels).default('gpt-5.6-sol'),
   OPENQAREER_PERSONAL_AI_PROVIDER: z.enum(PROVIDER_IDS).default('openai'),
@@ -111,7 +113,6 @@ const configSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
   ),
-  OPENQAREER_EXECUTIVE_REQUEST_CAPACITY: z.coerce.number().int().min(0).max(10_000).default(0),
   OPENQAREER_TEST_FIXED_CODE: blankAsUnset(z.string().regex(/^\d{6}$/u)),
   OPENQAREER_MX_CHECK_BYPASS_DOMAINS: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -311,6 +312,8 @@ export interface ServerConfig {
   secureCookies: boolean;
   /** Runtime enforcement of paid AI entitlements; absent in test config literals. */
   billingEnforcement?: boolean;
+  /** Потолок длины диалога консультанта в ходах; по умолчанию 60. */
+  coachDialogTurnCeiling?: number;
   allowedOrigins: string[];
   seedAccounts: Array<{
     username: string;
@@ -330,8 +333,6 @@ export interface ServerConfig {
   /** B642: маршруты записей разговоров; выключено — их нет (404). */
   interviewRecordingEnabled?: boolean;
   emailVerificationFixedCode?: string;
-  /** B471: zero means new Executive requests are placed on the waitlist. */
-  executiveRequestCapacity?: number;
   emailMxCheckBypassDomains?: readonly string[];
   /** B649: кому включён новый кабинет B640; пусто — никому, `*` — всем. */
   cabinetB640Usernames?: readonly string[];
@@ -482,10 +483,10 @@ export function readServerConfig(
     cabinetB640Usernames: parsed.OPENQAREER_CABINET_B640_USERNAMES,
     emailVerificationRequired: parsed.OPENQAREER_EMAIL_VERIFICATION_REQUIRED,
     interviewRecordingEnabled: parsed.OPENQAREER_INTERVIEW_RECORDING_ENABLED,
-    executiveRequestCapacity: parsed.OPENQAREER_EXECUTIVE_REQUEST_CAPACITY,
     emailVerificationFixedCode: parsed.OPENQAREER_TEST_FIXED_CODE,
     secureCookies,
     billingEnforcement: true,
+    coachDialogTurnCeiling: parsed.OPENQAREER_COACH_DIALOG_TURN_CEILING,
     allowedOrigins: secureCookies
       ? [
           'https://openqareer.com',

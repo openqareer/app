@@ -4,6 +4,9 @@ import { Button, Icon, Link, StatusLine } from '../kit';
 import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
+import { useNarrowScreen } from '../career/useNarrowScreen';
+import { PlainState } from '../interview/PlainState';
+import { MobileSectionTabs } from '../interview/MobileSectionTabs';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { loadOffers, putOfferDecision, type OffersData } from './data/offersApi';
 import { OfferCalc } from './OfferCalc';
@@ -21,25 +24,45 @@ import {
 import { applyLetter, type OfferFormKey } from './model/offerLetterForm';
 import { formatDay, payText, type OfferCard } from './model/offerModel';
 import { useSaveOffer, type SaveState } from './useSaveOffer';
+import { LoadingState } from '../interview/LoadingState';
 
 function ContextHead({ card }: { readonly card: OfferCard }) {
   const pay = payText(card, 'ORIG', null);
   const due = formatDay(card.respondBy);
+  const narrow = useNarrowScreen();
+  const meta = [
+    pay.needsTax ? pay.text : `${pay.text} на руки`,
+    ...(due ? [`ответ до ${due}`] : []),
+  ];
+  const path = buildNodePath('o01c', { responseId: card.applicationId });
+  // 390 (макет g25u): роль крупно, условия строкой и «Открыть отклик».
+  if (narrow) {
+    return (
+      <div className="of-ctx">
+        <h2>{[card.title, card.company].filter(Boolean).join(', ')}</h2>
+        <p>{meta.join(' · ')}</p>
+        <Link className="row-act" to={path}>
+          Открыть отклик
+        </Link>
+      </div>
+    );
+  }
   return (
     <CtxHead
       kind="Оффер"
       title={[card.title, card.company].filter(Boolean).join(' · ')}
-      meta={[pay.needsTax ? pay.text : `${pay.text} на руки`, ...(due ? [`ответ до ${due}`] : [])]}
+      meta={meta}
       open={{
-        path: buildNodePath('o01c', { responseId: card.applicationId }),
+        path,
         label: 'Открыть: отклик',
       }}
     />
   );
 }
 
-function AcceptBlock({ card }: { readonly card: OfferCard }) {
+export function AcceptBlock({ card }: { readonly card: OfferCard }) {
   const { navigate } = useShell();
+  const narrow = useNarrowScreen();
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   async function accept() {
     setState('busy');
@@ -58,11 +81,21 @@ function AcceptBlock({ card }: { readonly card: OfferCard }) {
       <div className="actions">
         <Button disabled={state === 'busy'} onClick={() => void accept()}>
           <Icon name="swap" />
-          Принял оффер — перейти в «Работаю»
+          {narrow ? 'Принял оффер, перейти в «Работаю»' : 'Принял оффер — перейти в «Работаю»'}
         </Button>
       </div>
       {state === 'error' ? (
-        <StatusLine state="err" text="Решение не записалось. Попробуйте ещё раз." />
+        <StatusLine
+          state="err"
+          text="Решение не записалось. Попробуйте ещё раз."
+          action={
+            narrow ? (
+              <Button size="sm" onClick={() => void accept()}>
+                Повторить
+              </Button>
+            ) : undefined
+          }
+        />
       ) : null}
     </section>
   );
@@ -168,16 +201,31 @@ function TermsForm({ card }: { readonly card: OfferCard | null }) {
 }
 
 function StepTabs({ offerId }: { readonly offerId: string }) {
+  const narrow = useNarrowScreen();
   return (
-    <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
-      <div className="sec-tabs-in">
-        <Link to={buildNodePath('o06a', { offerId })} aria-current="page">
-          Условия
-        </Link>
-        <Link to={buildNodePath('o06')}>Решение</Link>
-      </div>
-    </nav>
+    <>
+      {narrow ? <MobileSectionTabs current="o06" /> : null}
+      <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
+        <div className="sec-tabs-in">
+          <Link to={buildNodePath('o06a', { offerId })} aria-current="page">
+            Условия
+          </Link>
+          <Link to={buildNodePath('o06')}>Решение</Link>
+        </div>
+      </nav>
+    </>
   );
+}
+
+function NoOffer() {
+  const narrow = useNarrowScreen();
+  const back = (className: string) => (
+    <Link className={className} to={buildNodePath('o06')}>
+      К офферам
+    </Link>
+  );
+  if (narrow) return <PlainState text="Такого оффера нет">{back('btn')}</PlainState>;
+  return <StatusLine state="err" text="Такого оффера нет" action={back('row-act')} />;
 }
 
 function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRetry: () => void }) {
@@ -194,23 +242,9 @@ function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRe
       />
     );
   }
-  if (props.state.status === 'ready') {
-    return (
-      <StatusLine
-        state="err"
-        text="Такого оффера нет"
-        action={
-          <Link className="row-act" to={buildNodePath('o06')}>
-            К офферам
-          </Link>
-        }
-      />
-    );
-  }
+  if (props.state.status === 'ready') return <NoOffer />;
   return (
-    <p className="ls-state" role="status">
-      Загружаем оффер…
-    </p>
+    <LoadingState card text="Загружаем оффер…" />
   );
 }
 

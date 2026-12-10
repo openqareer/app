@@ -1,0 +1,275 @@
+/* B830 (К8): «Аккаунт» на 1440 по макету v2 (account.html): слева карточка разделов 300 px,
+   справа карточки содержимого. Правки от 768 px; на 390 раскладка прежняя (её ведёт B821). */
+@layer b640.sections {
+  .b640 .cn-imp {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    font-size: var(--career-text-xs);
+    cursor: pointer;
+  }
+
+  .b640 .acc-side {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .b640 .acc-side {
+      display: grid;
+      gap: var(--career-space-4);
+      align-content: start;
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .acc-who {
+      display: flex;
+      gap: var(--career-space-4);
+      align-items: center;
+    }
+    .b640 .acc-av {
+      display: grid;
+      flex: none;
+      place-items: center;
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .acc-who b {
+      display: block;
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .acc-who span:not(.acc-av) {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .acc-nav {
+      display: grid;
+      gap: var(--career-space-1);
+      margin-inline: calc(var(--career-space-3) * -1);
+    }
+    .b640 .acc-nav a {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      padding: var(--career-space-1) var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .b640 .acc-nav a:hover {
+      background: var(--career-surface);
+    }
+    .b640 .acc-nav a[aria-current='page'] {
+      background: var(--career-accent-soft);
+    }
+    .b640 .acc-nav a:focus-visible {
+      outline: 2px solid var(--career-accent);
+      outline-offset: 2px;
+    }
+    .b640 .acc-out {
+      padding-block-start: var(--career-space-3);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .acc-out .btn {
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+
+    /* Выход из аккаунта — в боковой карточке; отдельная карточка внизу «Входа» не нужна. */
+    .b640 .acc-main > .set-group[aria-label='Выход'] {
+      display: none;
+    }
+
+    /* Вкладки заменены боковой карточкой. */
+    .b640 .main .sec-tabs.acct-tabs {
+      display: none;
+    }
+    div.b640[data-template='settings'] .page.set-page[data-b640-node],
+    div.b640[data-tabs][data-template='settings'] .page.set-page[data-b640-node] {
+      grid-template-columns: 18.75rem minmax(0, 1fr);
+      align-items: start;
+      column-gap: var(--career-space-6);
+      /* 1200 px содержимого + поля страницы по 40 px. */
+      max-inline-size: 80rem;
+      padding-block-start: var(--career-space-8);
+      margin-inline: auto;
+    }
+    .b640 .acc-main {
+      display: grid;
+      gap: var(--career-space-6);
+      min-inline-size: 0;
+    }
+    .b640 .acc-main > .set-group {
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .acc-main > .set-group > .set-h {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .acc-main > .set-group > .set-list {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .b640 .acc-main .set-row {
+      padding-inline: 0;
+    }
+    .b640 .acc-main .set-list > .set-foot {
+      padding-inline: 0;
+    }
+    /* «Подключено 3 из 4» — строка над списком, не заголовок карточки. */
+    .b640 .page:is([data-b640-node='n00'], [data-b640-node='n03']) .acc-main > .set-group > .set-h {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-sm);
+      font-weight: 400;
+    }
+  }
+}
+
+@layer b640.sections {
+  /* Название строки с данным согласием выглядит как название; зона нажатия — не меньше 44 px. */
+  .b640 .set-doc {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .b640 .set-doc::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--career-space-3) * -1) 0;
+  }
+  .b640 .set-doc:focus-visible {
+    outline: 2px solid var(--career-accent);
+    outline-offset: 2px;
+  }
+
+  /* Строки всех разделов «Аккаунта» на 1440 по account.html v2: поля 12, строка из двух текстов через 4,
+     список через 8, кнопка строки с полями 20 (замер B843: «Изменить» 112 вместо 96, карточка 238 вместо 209). */
+  @media (min-width: 768px) {
+    .b640 .acc-main .set-row {
+      min-block-size: 0;
+      padding-block: var(--career-space-3);
+    }
+    .b640 .acc-main .set-l {
+      gap: var(--career-space-1);
+    }
+    .b640 .acc-main > .set-group > .set-h {
+      margin-block-end: var(--career-space-1);
+    }
+    .b640 .acc-main .set-list {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .acc-main .set-r > .btn.is-sm:not(.is-quiet, .is-danger, .cn-off) {
+      padding-inline: var(--career-space-5);
+    }
+  }
+
+  /* n05 на 1440: ячейка переключателя 40, как метка макета; высота нажатия 44 остаётся. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n05'] .set-r > .sw-cell {
+      min-inline-size: 0;
+    }
+  }
+
+  /* n05 «Согласия и данные» по account.html. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n05'] .acc-main .set-row {
+      min-block-size: 0;
+      padding-block: var(--career-space-3);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-node='n05'] .acc-main > .set-group {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-node='n05'] .set-h {
+      margin-block-end: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='n05'] .set-list {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='n05'] .set-r .btn.is-line {
+      padding-block: 0;
+      background: var(--career-bg-elevated);
+      line-height: 1.2;
+    }
+    .b640 .page[data-b640-node='n05'] .set-r .btn.is-line.is-danger {
+      color: var(--career-danger);
+    }
+    .b640 .page[data-b640-node='n05'] .set-l {
+      gap: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='n05'] .set-v:not(.is-err, .is-warn) {
+      color: var(--career-text-dim);
+    }
+    .b640 .page[data-b640-node='n05'] .set-group:has([data-auto='off']) {
+      display: none;
+    }
+    .b640 .page[data-b640-node='n05'] .sw {
+      border: 0;
+    }
+    .b640 .page[data-b640-node='n05'] .sw::after {
+      inline-size: 18px;
+      block-size: 18px;
+    }
+    .b640 .page[data-b640-node='n05'] .sw:not(:checked) {
+      background: var(--career-line-strong);
+    }
+    .b640 .page[data-b640-node='n05'] .sw:not(:checked)::after {
+      background: var(--career-bg-elevated);
+    }
+  }
+}
+
+/* B847: узкая колонка (.app 1176, открытая панель консультанта) — контрол уходит под подпись,
+   как в account.html при окне ≤1240 (main ≤1167 px). Переключатель остаётся в строке. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    @container main (max-width: 1167px) {
+      .b640 .acc-main .set-row:has(> .set-r):not(:has(> .set-r > .sw-cell:only-child)) {
+        flex-wrap: wrap;
+      }
+      .b640 .acc-main .set-row:not(:has(> .set-r > .sw-cell:only-child)) > .set-r {
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        min-inline-size: 0;
+        white-space: normal;
+      }
+      /* Меню «⋯» подключений привязано к правому краю: кнопка остаётся справа. */
+      .b640 .acc-main .set-row:not(:has(> .set-r > .sw-cell:only-child)) > .set-r.cn-end {
+        justify-content: flex-end;
+      }
+      .b640 .acc-main .set-row .seg-ctl.sec-seg {
+        max-inline-size: 100%;
+      }
+      .b640 .acc-main .set-row .seg-ctl.sec-seg span {
+        white-space: normal;
+        text-align: center;
+      }
+    }
+  }
+}
+
+@layer b640.sections {
+  /* B843: адрес IPv6 без пробелов не должен распирать строку сессии. */
+  .b640 .set-v.is-session {
+    overflow-wrap: anywhere;
+  }
+}

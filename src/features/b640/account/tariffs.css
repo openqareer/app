@@ -1,0 +1,189 @@
+/* B831: «Тарифы» на 1440 по макетам B832 (T1, T2). Только от 768 px: мобильный вид живёт в base-08. */
+@layer b640.base {
+  @media (min-width: 768px) {
+    div.b640[data-template]:not([data-main-right]) .page[data-b640-node='t01'] {
+      max-inline-size: var(--career-page-max);
+      margin-inline: auto;
+    }
+    .b640 .tf-wrap {
+      display: grid;
+      gap: var(--career-space-5);
+      padding: 0;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      max-inline-size: none;
+    }
+    .b640 #career-main .tf-wrap .lead-title.is-long {
+      max-inline-size: none;
+      font-size: var(--career-text-xl);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      font-weight: 700;
+      text-wrap: initial;
+    }
+    .b640 .tf-wrap .tiers {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--career-space-4);
+      align-items: stretch;
+    }
+    .b640 .tf-wrap .tier {
+      display: flex;
+      font-size: var(--career-text-sm);
+      flex-direction: column;
+      gap: var(--career-space-3);
+      padding: var(--career-space-5);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .tf-wrap .tier.now {
+      background: var(--career-surface);
+      border-color: var(--career-line);
+    }
+    .b640 .tf-wrap .tier.next {
+      background: var(--career-bg-elevated);
+      border: 2px solid var(--career-accent);
+    }
+    .b640 .tf-wrap .tier h3 {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--career-space-2);
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .tf-wrap .tier .tag {
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+      white-space: nowrap;
+    }
+    .b640 .tf-wrap .tier-line {
+      min-block-size: 60px;
+      font-size: var(--career-text-sm);
+      color: var(--career-text-soft);
+    }
+    .b640 .tf-wrap .tier .price {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .b640 .tf-wrap .tier .price small {
+      margin-inline-start: 6px;
+      white-space: nowrap;
+    }
+    .b640 .tf-wrap .tier .q {
+      display: grid;
+      gap: var(--career-space-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      flex: 1;
+    }
+    .b640 .tf-wrap .tier .q li {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-1);
+      align-items: baseline;
+      flex-wrap: nowrap;
+      min-block-size: 0;
+      border-block-start: var(--career-border-width) solid var(--career-line);
+      border-block-end: 0;
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .tf-wrap .tier .q li b {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      white-space: nowrap;
+      color: var(--career-text);
+    }
+    .b640 .tf-wrap .tier .q li.is-no b {
+      font-weight: 400;
+      color: var(--career-text-dim);
+    }
+    .b640 .tf-wrap .tier .cur {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+      color: var(--career-text-dim);
+    }
+    .b640 .tf-wrap .tf-all {
+      display: grid;
+      gap: var(--career-space-3);
+      padding: var(--career-space-6);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .tf-wrap .tf-all h3 {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .tf-wrap .tf-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .tf-wrap .tf-chips li {
+      padding: 4px 12px;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-accent-soft);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .tf-wrap .tier .buy {
+      margin-block-start: auto;
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .tf-wrap .tier .renew {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tf-wrap .tier .renew a {
+      color: var(--career-accent);
+      text-decoration: underline;
+    }
+    .b640 .tf-wrap .tf-note {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tf-wrap .cons-card.cons-slim {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      padding: var(--career-space-6);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      gap: var(--career-space-4);
+    }
+    .b640 .tf-wrap .cons-card.cons-slim h3 {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .tf-wrap .cons-card.cons-slim .price {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+      display: block;
+    }
+    .b640 .tf-wrap .cons-card.cons-slim .price small {
+      margin-inline-start: 6px;
+      white-space: nowrap;
+    }
+    .b640 .tf-wrap .cons-card.cons-slim .req-btn .ico {
+      display: none;
+    }
+  }
+}

@@ -87,6 +87,7 @@ import type { RobokassaGateway } from './billing/robokassaGateway';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { registerBillingRoutes } from './billing/billingRoutes';
 import { registerQuotaRoutes } from './billing/quotaRoutes';
+import { registerTariffFeatureGuard } from './routes/tariffFeatureGuard';
 import { installRateLimitPolicy } from './routes/rateLimitPolicy';
 import { authenticateSession } from './routes/helpers';
 import { createRobokassaGateway } from './billing/robokassaProtocol';
@@ -100,6 +101,7 @@ import { meteredVertexFetchFor } from './providers/meteredVertexFetch';
 import { currentVacancyFitProfileValidator } from './domain/vacancyFitProfileStamp';
 import { VacancyMechanicsRuntime } from './domain/vacancyMechanicsRuntime';
 import { registerVacancyFitRoutes } from './routes/vacancyFitRoutes';
+import { registerRoleLimit } from './routes/campaignContext';
 import { registerBulkLlmSpendRoutes } from './routes/bulkLlmSpendRoutes';
 import { storedHhVacancySample } from './vacancies/storedHhVacancySample';
 
@@ -157,6 +159,8 @@ interface BuildAppOptions {
   candidateCompanyWantsRepo?: SqliteCandidateCompanyWantsRepository;
   networkIndexRepo?: SqliteNetworkIndexRepository;
   companyDirectoryRepo?: SqliteCompanyDirectoryRepository;
+  /** Test seam for admin address checks (default: real DNS). */
+  hostResolver?: RouteDeps['hostResolver'];
   candidateActionRepository?: SqliteCandidateActionRepository;
   candidateActionExecutor?: CandidateActionExecutor;
   linkedinPool?: import('./linkedinPool/sqliteLinkedinPoolRepository').SqliteLinkedinPoolRepository;
@@ -348,6 +352,7 @@ async function registerApiRoutes(
   app: FastifyInstance,
   deps: CandidateDraftRouteDeps,
 ): Promise<void> {
+  registerTariffFeatureGuard(app, deps);
   await registerAdminRoutes(app, deps);
   await registerBulkLlmSpendRoutes(app, deps);
   await registerVacancyFitRoutes(app, deps);
@@ -433,7 +438,10 @@ function createCandidateRepositories(options: BuildAppOptions) {
       new SqliteCandidateActionRepository({ databasePath: config.databasePath }),
     companyDirectoryRepo:
       options.companyDirectoryRepo ??
-      new SqliteCompanyDirectoryRepository({ databasePath: config.databasePath }),
+      new SqliteCompanyDirectoryRepository({
+        databasePath: config.databasePath,
+        encryptionKey: config.dataEncryptionKey,
+      }),
   };
 }
 
@@ -468,7 +476,7 @@ function assembleRouteDeps(
     candidateStore,
     uploadStaging: createUploadStaging(),
     coachProvider,
-    ...createBillingRouteDependencies(options, config),
+    ...createBillingRouteDependencies(options, config, candidateStore),
     importProfile,
     resumeStructurer,
     roleNamer,
@@ -491,7 +499,7 @@ function assembleRouteDeps(
     ...(runtimeMemory ? { runtimeMemory } : {}),
     ...(matchedPoolPrecompute ? { matchedPoolPrecompute } : {}),
     ...(options.vacancyDemand ? { vacancyDemand: options.vacancyDemand } : {}), ...(options.smmTelegram ? { smmTelegram: options.smmTelegram } : {}), ...(options.skillNameTranslator ? { skillNameTranslator: options.skillNameTranslator } : {}),
-    ...services,
+    ...services, hostResolver: options.hostResolver,
   };
 }
 
@@ -517,9 +525,22 @@ function withPrecomputedFit<T extends RouteDeps>(deps: T): T {
   return deps;
 }
 
+/** Лестница 03.12: подбор читает роли со срезом по тарифу кандидата (только при включённом биллинге). */
+function registerBillingRoleLimit(
+  config: ServerConfig,
+  candidateStore: RouteDeps['candidateStore'],
+  billing: SqliteBillingRepository | undefined,
+): void {
+  if (config.billingEnforcement !== true || !billing) return;
+  registerRoleLimit(candidateStore, (candidateId) =>
+    billing.ladder.roleLimit(candidateId, new Date().toISOString()),
+  );
+}
+
 function createBillingRouteDependencies(
   options: BuildAppOptions,
   config: ServerConfig,
+  candidateStore: RouteDeps['candidateStore'],
 ): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository'> {
   const robokassaGateway = options.robokassaGateway
     ?? (config.robokassa?.recurringApproved ? createRobokassaGateway(config.robokassa) : undefined);
@@ -527,6 +548,7 @@ function createBillingRouteDependencies(
     ?? (config.databasePath === ':memory:'
       ? undefined
       : new SqliteBillingRepository({ databasePath: config.databasePath }));
+  registerBillingRoleLimit(config, candidateStore, billingRepository);
   return {
     ...(robokassaGateway ? { robokassaGateway } : {}),
     ...(billingRepository ? { billingRepository } : {}),

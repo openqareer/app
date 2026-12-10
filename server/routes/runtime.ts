@@ -36,12 +36,15 @@ import { VacancyMatchUnavailable } from '../vacancies/vacancyMatchReader';
 
 const ADMIN_DOCUMENT = 'admin.html';
 const ENTRY_DOCUMENT = 'index.html';
+/** Carries the live pool counter, so the tokens are replaced on every answer. */
+const FAQ_DOCUMENT = 'faq.html';
 /** B535: public help pages prerendered at build time. */
 const HELP_DOCUMENTS: Record<string, string> = {
   '/faq': 'faq.html',
   '/support': 'support.html',
+  '/about': 'about.html',
+  '/authors/alexey-denisov': 'author.html',
   '/tariffs': 'tariffs.html',
-  '/tools/country-fit': 'country-fit.html',
   '/tools/resume': 'resume-builder.html',
   '/tools/relocation': 'relocation.html',
   '/tools/salary-calculator': 'salary-calculator.html',
@@ -83,6 +86,12 @@ function entryDocumentHtml(staticRoot: string): string {
 
 function sendEntryDocument(reply: FastifyReply, document: string, staticRoot: string, url: string) {
   reply.header('Cache-Control', 'no-store, max-age=0');
+  if (document === FAQ_DOCUMENT) {
+    const file = join(staticRoot, document);
+    return reply
+      .type('text/html; charset=utf-8')
+      .send(applyLandingStats(readFileSync(file, 'utf8'), getLandingStats()));
+  }
   if (document !== ENTRY_DOCUMENT) return reply.sendFile(document);
   const html = entryDocumentHtml(staticRoot);
   // B535: only the landing defers the application bundle; deep links keep it.
@@ -476,6 +485,29 @@ function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void
   });
 }
 
+/**
+ * The release folder holds the server beside the client build, and the server
+ * part is not public. `*.mjs` matches the root only, so `assets/*.mjs` (the PDF
+ * worker) stays served. A new server folder in `scripts/build-server.mjs` has
+ * to be listed here.
+ */
+const SERVER_ONLY_FILES = [
+  '*.mjs',
+  '*.fingerprint',
+  'chunks/**',
+  'data/**',
+  'fonts/**',
+  'no-warm-reserve',
+];
+
+function registerLegacyRedirects(app: FastifyInstance): void {
+  app.get('/tools/country-fit', (request, reply) => {
+    const qIndex = request.url.indexOf('?');
+    const query = qIndex >= 0 ? request.url.slice(qIndex) : '';
+    return reply.redirect(`/tools/salary-calculator${query}`, 301);
+  });
+}
+
 export async function registerStaticDelivery(
   app: FastifyInstance,
   config: ServerConfig,
@@ -484,6 +516,7 @@ export async function registerStaticDelivery(
   readAuthorPhoto?: AuthorPhotoReader,
 ): Promise<void> {
   if (serveStatic) {
+    registerLegacyRedirects(app);
     registerAeoRoutes(app);
     registerSalaryMarketRoutes(app, config);
     registerInterviewQuestionRoutes(app, { ...config, signedIn });
@@ -497,13 +530,15 @@ export async function registerStaticDelivery(
       // Sitemaps are generated in the maintenance process. Exclude the index
       // and child directory so files left in `dist` cannot shadow live routes.
       globIgnore: [
-        'server.mjs',
+        ...SERVER_ONLY_FILES,
         'health',
         'sitemap.xml',
         'sitemaps/**',
         'llms.txt',
         'llms-full.txt',
         'salary-market.html',
+        // Carries pool tokens: only /faq answers it, with the numbers filled in.
+        FAQ_DOCUMENT,
         ENTRY_DOCUMENT,
       ],
       etag: false,
@@ -518,7 +553,7 @@ export async function registerStaticDelivery(
             : 'public, max-age=31536000, immutable',
         );
       },
-      allowedPath: (pathName) => pathName !== '/server.mjs' && pathName !== '/health',
+      allowedPath: (pathName) => pathName !== '/health',
     });
 
     registerEntryFallback(app, config);

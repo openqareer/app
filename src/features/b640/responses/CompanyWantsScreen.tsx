@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type {
   CandidateCompanyOpportunity,
   CandidateCompanyWantPage,
@@ -9,12 +9,17 @@ import { DEFAULT_COMPANY_WANT_QUERY, getCompanyWantPage } from '../../applicatio
 import { apiErrorMessage } from '../../coach/apiClient';
 import { setCandidateCompanyWantByName } from '../../vacancies/candidateCompaniesApi';
 import { companyLookupKey } from '../../vacancies/vacancyScreenCollections';
-import { Button, InfoTip, Link, ResultLine, StatusLine } from '../kit';
+import { Button, Icon, InfoTip, Link, ResultLine, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
+import { CompanySeg } from '../companies/CompanySeg';
+import { getB640CompanyPage } from '../companies/companiesApi';
 import { companyNodePath } from '../vacancies/companyPath';
+import { useWideList } from '../vacancies/list/useWideList';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useAsync, type AsyncState } from './data/useAsync';
 import { longDate, pluralRu, type TagTone } from './model/responseRow';
+import './wants-m.css';
+import '../companies/wide/companies-wide.css';
 
 const NAME_MAX = 120;
 
@@ -28,7 +33,7 @@ const CHIPS: readonly Chip[] = [
   { id: 'all', label: 'Все', count: (page) => page.counts.all },
   { id: 'new', label: 'Новые вакансии', count: (page) => page.counts.new },
   { id: 'waiting', label: 'Жду вакансию', count: (page) => page.counts.waiting },
-  { id: 'path', label: 'Ищу путь', count: (page) => page.counts.path },
+  { id: 'path', label: 'Ищу связи', count: (page) => page.counts.path },
 ];
 
 export interface CompanyWantFace {
@@ -97,8 +102,12 @@ function faceAction(
     };
   }
   const hasVacancies = company.hasNewVacancies || (!pending && company.vacancyCount > 0);
+  const withoutVacancies =
+    (company.contactsCount ?? 0) > 0
+      ? 'Написать знакомому'
+      : (nextStepLabel(company) ?? 'Найти связи');
   return {
-    actionLabel: hasVacancies ? 'Смотреть вакансии' : (nextStepLabel(company) ?? 'Найти путь'),
+    actionLabel: hasVacancies ? 'Смотреть вакансии' : withoutVacancies,
     actionPath: companyPath(company),
   };
 }
@@ -106,7 +115,7 @@ function faceAction(
 function faceTag(company: CandidateCompanyOpportunity): CompanyWantFace['tag'] {
   if (company.hasNewVacancies) return { tone: 'ok', label: 'новые вакансии' };
   if (company.wantStage === 'waiting') return { tone: 'part', label: 'жду вакансию' };
-  if (company.wantStage === 'path') return { tone: 'miss', label: 'ищу путь' };
+  if (company.wantStage === 'path') return { tone: 'miss', label: 'ищу связи' };
   return { tone: '', label: 'хочу' };
 }
 
@@ -141,6 +150,7 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const wide = useWideList();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -177,7 +187,7 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
         />
         {error ? <StatusLine state="err" text={error} /> : null}
       </div>
-      <Button type="submit" variant={primary ? 'primary' : 'default'} icon="plus" busy={busy}>
+      <Button type="submit" variant={primary ? 'primary' : 'default'} icon={wide ? undefined : 'plus'} busy={busy}>
         {primary ? 'Добавить компанию' : 'Добавить'}
       </Button>
     </form>
@@ -194,11 +204,12 @@ interface CompanyRowProps {
 
 function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
   const face = companyWantFace(company, pending, draftId);
+  const wide = useWideList();
   return (
     <li className={next ? 'cw-row is-next' : 'cw-row'}>
       <Link className="cw-co" to={companyPath(company)}>
         <b>{company.name}</b>
-        {company.industry ? <span className="cw-ind"> · {company.industry}</span> : null}
+        {company.industry ? <span className="cw-ind">{wide ? '' : ' · '}{company.industry}</span> : null}
       </Link>
       <span className="cw-st">
         <span className={`tag ${face.tag.tone}`}>{face.tag.label}</span>
@@ -211,13 +222,18 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
       </span>
       <span className="cw-act">
         <Link
-          className={next ? 'btn is-primary' : 'btn cw-ib'}
+          className={next ? 'btn is-primary' : wide ? 'btn is-quiet' : 'btn cw-ib'}
           to={face.actionPath}
           aria-label={`${face.actionLabel}: ${company.name}`}
         >
           {face.actionLabel}
         </Link>
       </span>
+      {wide ? (
+        <Link className="cw-open" to={companyPath(company)} aria-label={`Открыть: ${company.name}`}>
+          <Icon name="right" />
+        </Link>
+      ) : null}
     </li>
   );
 }
@@ -272,6 +288,25 @@ function useDrafts(): Pick<WantsState, 'applications' | 'approved'> {
   return { applications: state.data ?? NO_APPLICATIONS, approved: approvedLetters };
 }
 
+/** Число на вкладке «Все компании» (g23); не загрузилось — вкладка без числа. */
+function useAllCompaniesCount(): number | undefined {
+  const wide = useWideList();
+  const [all, setAll] = useState<number>();
+  useEffect(() => {
+    if (!wide) return undefined;
+    let live = true;
+    getB640CompanyPage()
+      .then((page) => {
+        if (live) setAll(page.filterCounts.all);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [wide]);
+  return all;
+}
+
 function useCompanyWantsList(): WantsState {
   const [stage, setStage] = useState<CandidateCompanyWantStageFilter>('all');
   const [extra, setExtra] = useState<readonly CandidateCompanyOpportunity[]>([]);
@@ -314,9 +349,24 @@ function useCompanyWantsList(): WantsState {
   };
 }
 
+/** Классы макета только от 1100 px: на телефоне этот экран пока прежний. */
+function WantsPage({ children }: { readonly children: ReactNode }) {
+  const wide = useWideList();
+  return (
+    <div
+      className={wide ? 'page two cow cow-wants' : 'page two'}
+      data-b640-node="o08"
+      data-b640-section="companies"
+    >
+      {children}
+    </div>
+  );
+}
+
 function WantsPending({ wants }: { readonly wants: WantsState }) {
   return (
-    <div className="page two" data-b640-node="o08" data-b640-section="responses">
+    <WantsPage>
+      <CompanySeg current="o08" />
       {wants.state.status === 'error' ? (
         <StatusLine
           state="err"
@@ -332,13 +382,14 @@ function WantsPending({ wants }: { readonly wants: WantsState }) {
           Загружаем компании…
         </p>
       )}
-    </div>
+    </WantsPage>
   );
 }
 
 function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
   return (
-    <div className="page two" data-b640-node="o08" data-b640-section="responses">
+    <WantsPage>
+      <CompanySeg current="o08" />
       <div className="col col-wide">
         <section className="lead" aria-labelledby="cw-title">
           <h2 className="lead-title is-long" id="cw-title">
@@ -347,7 +398,7 @@ function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
           <AddCompanyForm primary onAdded={onAdded} />
         </section>
       </div>
-    </div>
+    </WantsPage>
   );
 }
 
@@ -402,11 +453,14 @@ function WantsList({ wants, page }: WantsListProps) {
 /** «Хочу в компанию» (O8) и пустое состояние (O8b). */
 export function CompanyWantsScreen() {
   const wants = useCompanyWantsList();
+  const all = useAllCompaniesCount();
+  const wide = useWideList();
   const page = wants.state.data;
   if (!page) return <WantsPending wants={wants} />;
   if (page.counts.all === 0) return <WantsEmpty onAdded={wants.onAdded} />;
   return (
-    <div className="page two" data-b640-node="o08" data-b640-section="responses">
+    <WantsPage>
+      <CompanySeg current="o08" all={all} want={wide ? page.counts.all : undefined} />
       <div className="col col-wide">
         <section className="lead" aria-labelledby="cw-title">
           <div className="lead-head">
@@ -443,6 +497,6 @@ export function CompanyWantsScreen() {
           {wants.added ? <ResultLine text={`${wants.added} — в списке`} /> : null}
         </section>
       </div>
-    </div>
+    </WantsPage>
   );
 }

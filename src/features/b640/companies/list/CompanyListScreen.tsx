@@ -1,8 +1,11 @@
+import { CompanySeg } from '../CompanySeg';
 import type { CandidateCompanyFilter, CandidateCompanySort } from '../../../../../shared/candidateCompany';
 import { Button, Icon, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
+import { useMockupLayout } from '../useMockupLayout';
 import { companiesTitle, formatCount } from '../format';
 import { RetryLine } from '../RetryLine';
+import { WideCompanyList } from '../wide/WideCompanyList';
 import { useCompanyWant } from '../useCompanyWant';
 import { CompanyRow } from './CompanyRow';
 import { filterChips, SORT_OPTIONS } from './listModel';
@@ -180,9 +183,12 @@ function Body({ list }: { readonly list: CompanyList }) {
 /** Узел v10: компании подборки, отметка «Хочу», переход в карточку компании. */
 export function CompanyListScreen() {
   const list = useCompanyList();
+  const wide = useMockupLayout();
   const all = list.counts?.all;
+  if (wide) return <WideCompanyList list={list} />;
   return (
     <div className="page" data-b640-node="v10" data-b640-section="companies">
+      <CompanySeg current="v10" all={all} want={list.counts?.want} />
       <section className="col col-wide co-list" aria-labelledby="co-title">
         <h2 className="co-h" id="co-title">
           {list.query.relocation ? (

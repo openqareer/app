@@ -29,7 +29,13 @@ const EMPLOYER_SITE_IDS: ReadonlySet<string> = new Set([
  * ATS работодателей, сайты компаний и две площадки-агрегатора.
  */
 const FREEHIRE_PREFIX = 'src-fh-';
-const FREEHIRE_AGGREGATORS: ReadonlySet<string> = new Set(['getmatch', 'habr-career']);
+const FREEHIRE_AGGREGATORS: ReadonlySet<string> = new Set([
+  'energyjobline',
+  'getmatch',
+  'habr-career',
+  'jobindex',
+  'mycareersfuture',
+]);
 const ATS_PROVIDERS: readonly string[] = [
   'greenhouse',
   'lever',
@@ -49,6 +55,10 @@ const ATS_PROVIDERS: readonly string[] = [
   'paylocity',
   'join',
   'paycom',
+  'gem',
+  'rippling',
+  'avature',
+  'mokahr',
 ];
 
 export type SourceKind =

@@ -1,53 +1,13 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import { ResultLine, RowAction, StatusLine, Button } from '../../kit';
+/** Сохранение черновика поста. В LinkedIn платформа ничего не отправляет: кандидат публикует сам. */
+import { useRef, useState } from 'react';
+import { ResultLine, StatusLine } from '../../kit';
 import { updateDraft, type LinkedinDraft } from '../../../today/linkedinDraftApi';
-import {
-  VariantButton,
-  VariantSwitch,
-  type VariantControlsState,
-} from '../../apply/VariantControls';
 import { LiError } from './LiError';
 import { enqueueDraft } from './linkedinQueueApi';
-import { PostTip } from './PostTip';
-import { usePostVariants } from './usePostVariants';
 
 type Save = 'idle' | 'busy' | 'done' | 'error';
 
-function Actions({
-  variants,
-  dirty,
-  busy,
-  on,
-}: {
-  readonly variants: VariantControlsState;
-  readonly dirty: boolean;
-  readonly busy: boolean;
-  readonly on: {
-    readonly approve: () => void;
-    readonly save: () => void;
-    readonly reject: () => void;
-  };
-}) {
-  return (
-    <div className="actions">
-      <Button variant="primary" icon="check" disabled={busy} onClick={on.approve}>
-        Одобрить и поставить в план
-      </Button>
-      <VariantButton variants={variants} />
-      <VariantSwitch variants={variants} label="Варианты поста" />
-      {dirty ? (
-        <RowAction type="button" icon="check" onClick={on.save}>
-          Сохранить
-        </RowAction>
-      ) : null}
-      <RowAction type="button" onClick={on.reject}>
-        Не публиковать
-      </RowAction>
-    </div>
-  );
-}
-
-function SaveStatus({
+export function SaveStatus({
   save,
   dirty,
   onRetry,
@@ -62,7 +22,7 @@ function SaveStatus({
   return null;
 }
 
-function useDraftActions(
+export function useDraftActions(
   draft: LinkedinDraft,
   text: string,
   after: { readonly onChanged: () => void; readonly onPlaced: (scheduledAt: string) => void },
@@ -99,44 +59,4 @@ function useDraftActions(
     reject: () => void run(() => set({ status: 'rejected' }), onChanged),
   };
   return { save, setSave, on, retry: () => last.current() };
-}
-
-/**
- * Текущий черновик: правка текста, «Одобрить и поставить в план», «Другой вариант · N»
- * с листанием вариантов (B694), «Не публиковать».
- * В LinkedIn платформа ничего не отправляет: в назначенное время кандидат публикует сам.
- */
-export function DraftEditor({
-  draft,
-  onChanged,
-  onPlaced,
-}: {
-  readonly draft: LinkedinDraft;
-  readonly onChanged: () => void;
-  readonly onPlaced: (scheduledAt: string) => void;
-}) {
-  const [text, setText] = useState(draft.text);
-  const dirty = text !== draft.text;
-  const actions = useDraftActions(draft, text, { onChanged, onPlaced });
-  const { save, on } = actions;
-  const variants = usePostVariants(draft.kind, draft.id, { draftText: draft.text, text, setText });
-  const edit = (event: ChangeEvent<HTMLTextAreaElement>) => {
-    setText(event.target.value);
-    actions.setSave('idle');
-  };
-
-  return (
-    <section className="lead" aria-labelledby="po-title">
-      <h2 className="po-name" id="po-title">
-        {draft.topic}
-        <PostTip />
-      </h2>
-      <Actions variants={variants} dirty={dirty} busy={save === 'busy'} on={on} />
-      <label className="vh" htmlFor="po-text">
-        Текст поста
-      </label>
-      <textarea className="lk-edit" id="po-text" rows={4} value={text} onChange={edit} />
-      <SaveStatus save={save} dirty={dirty} onRetry={actions.retry} />
-    </section>
-  );
 }

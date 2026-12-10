@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useIsMobile } from '../kit';
 import type { B640Node } from '../routes';
+import { AccountSide } from './AccountSide';
+import './account.css';
+import './account-390.css';
+import './account-390-security.css';
+import './account-390-data.css';
+import './account-390-billing.css';
+import './account-390-states.css';
+import { ErrorCard, SectionSkeleton } from './states';
 
 export type LoadState<T> =
   | { readonly state: 'loading' }
@@ -57,6 +66,12 @@ export function ErrorLine({ text, onRetry }: { readonly text: string; readonly o
   );
 }
 
+/** Раздел не прочитался: на телефоне — одна карточка g39z. */
+export function SectionError({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
+  if (useIsMobile()) return <ErrorCard text="Раздел не загрузился" onRetry={onRetry} />;
+  return <ErrorLine text={text} onRetry={onRetry} />;
+}
+
 export interface SettingsPageProps {
   readonly node: B640Node;
   /** Заголовок страницы для экранного чтеца (в макете — `h2.vh`). */
@@ -67,6 +82,7 @@ export interface SettingsPageProps {
 
 /** Страница настроек аккаунта: `div.page.set-page` с атрибутами узла. */
 export function SettingsPage({ node, heading, busy = false, children }: SettingsPageProps) {
+  const mobile = useIsMobile();
   return (
     <div
       className="page set-page"
@@ -74,8 +90,12 @@ export function SettingsPage({ node, heading, busy = false, children }: Settings
       data-b640-section={node.section}
       aria-busy={busy || undefined}
     >
-      <h2 className="vh">{heading}</h2>
-      {children}
+      <AccountSide code={node.code} />
+      <div className="acc-main">
+        <h2 className="vh">{heading}</h2>
+        {mobile && busy ? <SectionSkeleton /> : null}
+        {children}
+      </div>
     </div>
   );
 }

@@ -11,7 +11,13 @@ import {
 import type { CandidateIdentity } from '../data/candidateStore';
 import { normalizeWish, wishInstruction } from '../domain/textVariants';
 import { requireCabinetB640 } from './cabinetB640Flag';
-import { accountContext, type CandidateDraftRouteDeps } from './candidateDraftRoutes';
+import { strategyForWriter } from '../domain/linkedinStrategy';
+import { readStrategy } from './linkedinStrategyRoutes';
+import {
+  accountContext,
+  workflowDatabase,
+  type CandidateDraftRouteDeps,
+} from './candidateDraftRoutes';
 import { sendError } from './helpers';
 import { generationFailed, limitReached, wishSchema } from './textVariantRoutes';
 
@@ -73,6 +79,7 @@ async function writeVariant(
     topic: draft.topic,
     profileHeadline: accountContext(deps, request, candidate).headline,
     facts: collectDraftFacts({ memory: snapshot.memory, resume: snapshot.resume }),
+    strategy: strategyForWriter(readStrategy(workflowDatabase(deps), candidate.id)),
     variant: { instruction: wishInstruction(wish), previousText: draft.text },
   });
   const variant = variants.add({
@@ -95,8 +102,8 @@ function prepareJob(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Job | null {
-  const refuse = (status: number, code: string, message: string) => {
-    sendError(reply, request, status, code, message, false);
+  const refuse = (status: number, code: string, message: string, details?: Record<string, unknown>) => {
+    sendError(reply, request, status, code, message, false, undefined, details);
     return null;
   };
   const candidate = candidateOf(deps, request, reply);
@@ -108,9 +115,9 @@ function prepareJob(
   }
   const draft = deps.candidateDraftRepository.find(candidate.id, params.data.id);
   if (!draft) return refuse(404, 'draft_not_found', 'Черновик не найден.');
-  // Тариф тот же, что у черновика (B778, tariffQuotas.ts: Free/Basic — 0); месячную квоту вариант не расходует — предел три на текст.
+  // Тариф тот же, что у черновика (B778, tariffQuotas.ts: Free/Standard — 0); месячную квоту вариант не расходует — предел три на текст.
   if (!linkedinDraftsPerDay(effectiveTier(deps, request, candidate), draft.kind)) {
-    return refuse(402, 'paywall_required', 'Для этого черновика нужен другой тариф.');
+    return refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', { upgradePlan: 'max' });
   }
   const subject = { candidateId: candidate.id, kind: draft.kind, subjectId: draft.id };
   if (variants.count(subject) >= MAX_TEXT_VARIANTS) {

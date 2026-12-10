@@ -12,6 +12,7 @@ import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { TrainingUpgrade } from './TrainingUpgrade';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useVoiceInput } from '../voice/useVoiceInput';
 import { loadPractice, startPractice, type PracticeLoad } from './data/practiceApi';
 import { practiceChoice } from './model/practiceModel';
@@ -127,7 +128,10 @@ function useStart(load: Ready, onSession: (session: InterviewSessionView) => voi
   return { busy, error, start };
 }
 
-function StartError({ error, quota }: {
+function StartError({
+  error,
+  quota,
+}: {
   readonly error: string;
   readonly quota: TariffQuotaStatus | null;
 }) {
@@ -148,6 +152,16 @@ function StartError({ error, quota }: {
 
 const ignoreText = (): void => undefined;
 
+/** 390 (макет g24t): «Отмена» возвращает к подготовке. */
+function CancelStart({ responseId }: { readonly responseId: string }) {
+  if (!useNarrowScreen()) return null;
+  return (
+    <Link className="btn is-quiet" to={buildNodePath('i01', { responseId })}>
+      Отмена
+    </Link>
+  );
+}
+
 function TaskStep(props: {
   readonly load: Ready;
   readonly onSession: (session: InterviewSessionView) => void;
@@ -160,7 +174,9 @@ function TaskStep(props: {
   const started = useStart(load, props.onSession);
   const running = practiceChoice(load.session, load.response.id) === 'resume';
   const { quota } = load;
-  const spent = quota !== null && (quota.remaining <= 0 || started.error === 'paywall');
+  const spent =
+    quota !== null &&
+    ((quota.remaining !== null && quota.remaining <= 0) || started.error === 'paywall');
   const upgrade = spent ? quota.upgradePlan : null;
   return (
     <div className="col">
@@ -184,6 +200,7 @@ function TaskStep(props: {
             <TrainingUpgrade planId={upgrade} />
           ) : null
         }
+        cancel={<CancelStart responseId={load.response.id} />}
         onMode={setMode}
         onStart={() => void started.start(mode)}
       />
@@ -259,6 +276,32 @@ function useRecovery(
   };
 }
 
+/** Задача ещё не прочитана: загрузка или ошибка с повтором. */
+function Pending(props: {
+  readonly state: { readonly status: string; readonly error?: string | null };
+  readonly reload: () => void;
+}) {
+  if (props.state.status === 'error') {
+    return (
+      <StatusLine
+        state="err"
+        text={props.state.error ?? 'Тренировка не открылась.'}
+        action={
+          <Button size="sm" onClick={props.reload}>
+            Повторить
+          </Button>
+        }
+      />
+    );
+  }
+  if (props.state.status !== 'loading') return null;
+  return (
+    <p className="ls-state" role="status">
+      <span>Готовим задачу…</span>
+    </p>
+  );
+}
+
 /** «Тренировка System Design» (I3): задача по вакансии отклика, ответ со схемой, разбор. */
 export function PracticeScreen({ responseId }: { readonly responseId: string }) {
   const { search, navigate } = useShell();
@@ -275,12 +318,15 @@ export function PracticeScreen({ responseId }: { readonly responseId: string }) 
     if (asked) navigate(stepPath(data.response.id, 'answer'));
   };
   const recovery = useRecovery(reload, onSession);
+  const narrow = useNarrowScreen();
+  const steps = <PracticeSteps responseId={response?.id ?? responseId} current={current} />;
   return (
     <>
       <PrepSteps responseId={response?.id ?? responseId} current="prep" />
-      <PracticeSteps responseId={response?.id ?? responseId} current={current} />
+      {narrow ? null : steps}
       <div className="page two" data-b640-node="i03" data-b640-section="interview">
         {response ? <InterviewHead response={response} /> : null}
+        {narrow ? steps : null}
         {data ? (
           <Body
             load={data}
@@ -290,22 +336,7 @@ export function PracticeScreen({ responseId }: { readonly responseId: string }) 
             reload={reload}
           />
         ) : null}
-        {!data && state.status === 'error' ? (
-          <StatusLine
-            state="err"
-            text={state.error}
-            action={
-              <Button size="sm" onClick={reload}>
-                Повторить
-              </Button>
-            }
-          />
-        ) : null}
-        {!data && state.status === 'loading' ? (
-          <p className="ls-state" role="status">
-            <span>Готовим задачу…</span>
-          </p>
-        ) : null}
+        {data ? null : <Pending state={state} reload={reload} />}
       </div>
     </>
   );

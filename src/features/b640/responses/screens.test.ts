@@ -51,13 +51,13 @@ describe('B656: «Хочу в компанию»', () => {
   it('у каждой компании следующий шаг ведёт в карточку этой компании (B801 О5)', () => {
     expect(
       companyWantFace(company({ wantStage: 'waiting', contactsCount: 1, nextStep: { text: 'написать Igor Siusiukov', dueAt: null } })),
-    ).toMatchObject({ actionLabel: 'Написать Igor Siusiukov', actionPath: CARD });
+    ).toMatchObject({ actionLabel: 'Написать знакомому', actionPath: CARD });
     expect(companyWantFace(company({ hasNewVacancies: true, vacancyCount: 2 }))).toMatchObject({
       actionLabel: 'Смотреть вакансии',
       actionPath: CARD,
     });
     expect(companyWantFace(company({ wantStage: 'want' }))).toMatchObject({
-      actionLabel: 'Найти путь',
+      actionLabel: 'Найти связи',
       actionPath: CARD,
     });
   });
@@ -106,7 +106,7 @@ describe('B656: «Хочу в компанию»', () => {
 
   it('без списка знакомых число знакомых не выдумывается', () => {
     expect(companyWantFace(company({ wantStage: 'path' }))).toMatchObject({
-      tag: { tone: 'miss', label: 'ищу путь' },
+      tag: { tone: 'miss', label: 'ищу связи' },
       brief: 'нет вакансий',
     });
     expect(companyWantFace(company({ wantStage: 'waiting', contactsCount: 0 })).brief).toBe(

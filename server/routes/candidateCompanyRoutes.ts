@@ -34,6 +34,7 @@ import {
   registerCandidateConnectionRoutes,
 } from './candidateConnectionRoutes';
 import { registerConnectionSearchRoutes } from './connectionSearchRoutes';
+import { referralsAllowed } from '../domain/networkConsent';
 import { registerCandidateCompanyWantRoutes } from './candidateCompanyWantRoutes';
 import type { RouteDeps } from './deps';
 import {
@@ -104,7 +105,8 @@ function projectVacancyItems(
   return items.flatMap(({ cluster }) => {
     const companyName = (companyNameOverride ?? cluster.canonicalCompany).trim();
     // INC-023: частное лицо — не компания, в «Компаниях» его нет (CPO 26.10).
-    if (!companyName || isJobCommunityName(companyName) || isPrivateEmployerCluster(cluster)) return [];
+    if (!companyName || isJobCommunityName(companyName) || isPrivateEmployerCluster(cluster))
+      return [];
     const source = cluster.sources[0];
     return [
       {
@@ -318,7 +320,11 @@ export async function companyContext(
     wants,
     recruiters,
     jobs,
-    networkContactCounts: networkContactCounts ?? undefined,
+    // C9: отметка импорта остаётся, а числа знакомых без согласия не показываются.
+    networkContactCounts: referralsAllowed(deps.capabilityConsentStore, candidateId)
+      ? (networkContactCounts ?? undefined)
+      : undefined,
+    ...(deps.companyDirectoryRepo ? { groups: deps.companyDirectoryRepo.groupLookup() } : {}),
   }).map((row) => (dismissed?.has(row.key) ? { ...row, contactProposalDismissed: true } : row));
   const contactsImportedAt = networkContactCounts?.values().next().value?.importedAt ?? null;
   return {
@@ -408,6 +414,19 @@ async function handleListCompanies(deps: RouteDeps, request: FastifyRequest, rep
   };
 }
 
+/** B817: a group's vacancies are its brands' (a brand's row shows only its own). */
+function vacanciesOfCompany(
+  deps: RouteDeps,
+  vacancies: CandidateCompanyContext['vacancies'],
+  companyKey: string,
+): CandidateCompanyContext['vacancies'] {
+  const groups = deps.companyDirectoryRepo?.groupLookup();
+  return vacancies.filter((vacancy) => {
+    const key = candidateCompanyKey(vacancy.companyName);
+    return key === companyKey || groups?.get(key)?.key === companyKey;
+  });
+}
+
 async function handleGetCompany(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const candidate = authenticateCandidate(
     request,
@@ -433,9 +452,7 @@ async function handleGetCompany(deps: RouteDeps, request: FastifyRequest, reply:
   const context = await companyContext(deps, candidate.id);
   const company = context.rows.find((row) => row.key === companyKey);
   if (!company) return candidateNotFound(reply, request);
-  const companyVacancies = context.vacancies.filter(
-    (vacancy) => candidateCompanyKey(vacancy.companyName) === companyKey,
-  );
+  const companyVacancies = vacanciesOfCompany(deps, context.vacancies, companyKey);
   const { vacancyOffset, vacancyLimit } = parsed.data;
   const vacancies = companyVacancies.slice(vacancyOffset, vacancyOffset + vacancyLimit);
   const nextOffset =

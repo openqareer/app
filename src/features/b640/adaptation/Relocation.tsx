@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Icon } from '../kit/Icon';
 import { SegControl } from '../kit/SegControl';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { StatusLine } from '../kit/ResultLine';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
@@ -22,6 +24,7 @@ export function Relocation({
 }) {
   const relocated = data.view.relocated;
   const [failed, setFailed] = useState(false);
+  const mobile = useIsMobile();
   const value: Answer = relocated === null ? '' : relocated ? 'yes' : 'no';
   async function answer(next: Answer) {
     setFailed(false);
@@ -32,16 +35,26 @@ export function Relocation({
     }
   }
   return (
-    <div className="dn-fs">
-      <SegControl label="Переезд ради этой работы" name="ap-move" value={value} options={OPTIONS} onChange={(next) => void answer(next)} />
-      {failed ? <StatusLine state="err" text="Ответ не сохранился" /> : null}
-      {relocated ? (
-        <p className="lead-text">
-          <Link className="row-act" to={buildNodePath('c06')}>
-            Открыть релокацию
-          </Link>
-        </p>
+    <div className="dn-fs ap-move">
+      {mobile ? (
+        <span className="ap-move-label" aria-hidden="true">
+          Переезд ради этой работы
+        </span>
       ) : null}
+      <SegControl
+        label="Переезд ради этой работы"
+        name="ap-move"
+        value={value}
+        options={OPTIONS}
+        onChange={(next) => void answer(next)}
+      />
+      {failed ? <StatusLine state="err" text="Ответ не сохранился" /> : null}
+      <p className="lead-text">
+        <Link className="btn is-quiet" to={buildNodePath('c06')}>
+          <Icon name="plane" />
+          Открыть релокацию
+        </Link>
+      </p>
     </div>
   );
 }

@@ -5,12 +5,16 @@ import { ResumeRevisionConflictError } from '../orchestration/careerCommandDispa
 import {
   confirmExperience,
   listProfileHistory,
+  listProfileTimeline,
+  PROFILE_HISTORY_VIEWS,
   PROFILE_HISTORY_SOURCES,
   ProfileChangeAlreadyRevertedError,
   ProfileChangeConflictError,
   ProfileChangeNotFoundError,
   revertProfileChange,
 } from '../orchestration/profileHistory';
+import { outsideRevertFor } from '../orchestration/outsideRevert';
+import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import {
   authenticateCandidate,
@@ -25,6 +29,7 @@ type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) =
 const pageQuery = z.object({
   page: z.coerce.number().int().min(0).max(10_000).default(0),
   source: z.enum(PROFILE_HISTORY_SOURCES).optional(),
+  view: z.enum(PROFILE_HISTORY_VIEWS).optional(),
 });
 // Consultant edits accepted before the change log are listed as `revision:<id>`
 // and consultant rewrites accepted in «Опыт» as `rewrite:<id>`.
@@ -47,9 +52,11 @@ function signedInMutation(deps: RouteDeps, request: FastifyRequest, reply: Fasti
 const handleList: Handler = async (deps, request, reply) => {
   const candidate = signedIn(deps, request, reply);
   if (!candidate) return undefined;
-  const { page, source } = pageQuery.parse(request.query);
+  const { page, source, view } = pageQuery.parse(request.query);
   return {
-    data: listProfileHistory(deps.candidateStore, candidate.id, page, source),
+    data: view
+      ? listProfileTimeline(deps.candidateStore, candidate.id, page, view)
+      : listProfileHistory(deps.candidateStore, candidate.id, page, source),
     meta: { requestId: request.id },
   };
 };
@@ -58,6 +65,11 @@ const handleRevert: Handler = async (deps, request, reply) => {
   const candidate = signedInMutation(deps, request, reply);
   if (!candidate) return undefined;
   const { changeId } = changeParams.parse(request.params);
+  // Статус, доход и фото меняются только в новом кабинете: отмена — под теми же воротами.
+  const entry = deps.candidateStore.profileChangeLog.get(candidate.id, changeId);
+  if (entry && outsideRevertFor(deps.candidateStore, entry.section)) {
+    if (!requireCabinetB640(request, reply, deps)) return reply;
+  }
   const dispatcher = deps.careerCommandDispatcher;
   try {
     await revertProfileChange(deps.candidateStore, candidate.id, changeId, async (commandId) => {

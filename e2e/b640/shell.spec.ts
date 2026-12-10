@@ -12,7 +12,7 @@ async function openCabinet(page: Page, path: string): Promise<void> {
 }
 
 /** Узлы, которые без своих данных в адресе уводят на соседний (d02l без ?import → d02k). */
-const REDIRECTS: Readonly<Record<string, string>> = { d02l: 'd02k' };
+const REDIRECTS: Readonly<Record<string, string>> = { d02l: 'd02k', o01e: 'o01' };
 
 function samplePath(path: string): string {
   return path.replace(/:[A-Za-z]+/gu, 'x1');
@@ -55,40 +55,55 @@ test.describe('B649: оболочка нового кабинета', () => {
       await expect(page.locator('.b640 .bottomnav')).toBeHidden();
       const account = await rail.locator('.rail-end').boundingBox();
       expect(account && account.y + account.height).toBeLessThanOrEqual(900);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-${width}-profile.png` });
     }
   });
 
-  test('390: шапка по токенам, пять равных колонок внизу, меню «Ещё»', async ({
+  test('390: шапка и меню по макетам B821, пять равных колонок, меню «Ещё»', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
-    await openCabinet(page, '/app/profile/status');
+    // «Статус» на 390 — лист поверх экрана, поэтому шапку меряем на «Истории».
+    await openCabinet(page, '/app/profile/history');
     await expect(page.locator('.b640 .rail')).toBeHidden();
     const sizes = await page.evaluate(() => {
-      const root = document.querySelector('.b640') as HTMLElement;
-      const token = (name: string) => getComputedStyle(root).getPropertyValue(name).trim();
-      const title = getComputedStyle(document.querySelector('.b640 .topbar h1') as HTMLElement);
-      const back = document.querySelector('.b640 .mob-back') as HTMLElement;
-      const circle = getComputedStyle(back, '::before');
+      const box = (selector: string) => {
+        const element = document.querySelector(selector) as HTMLElement;
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+      };
+      const style = (selector: string) =>
+        getComputedStyle(document.querySelector(selector) as HTMLElement);
       return {
-        titleToken: token('--career-ios-title'),
-        buttonToken: token('--career-ios-btn'),
-        iconToken: token('--career-ios-icon'),
-        titleSize: title.fontSize,
-        target: back.getBoundingClientRect().width,
-        circleWidth: circle.width,
-        circleHeight: circle.height,
-        iconWidth: getComputedStyle(back.querySelector('svg') as SVGElement).width,
+        topbar: box('.b640 .topbar'),
+        back: box('.b640 .mob-back'),
+        acts: box('.b640 .mob-acts'),
+        title: style('.b640 .topbar h1'),
+        titleSize: style('.b640 .topbar h1').fontSize,
+        titleAlign: style('.b640 .topbar h1').textAlign,
+        titleOpacity: style('.b640 .topbar h1').opacity,
+        iconWidth: style('.b640 .mob-back svg').width,
+        nav: box('.b640 .bottomnav'),
+        navRadius: style('.b640 .bottomnav').borderRadius,
+        height: window.innerHeight,
       };
     });
-    expect(sizes.titleToken).toBe('17px');
-    expect(sizes.titleSize).toBe(sizes.titleToken);
-    // Поле касания 44 px, видимый круг и значок — по токенам шапки.
-    expect(sizes.target).toBe(44);
-    expect(sizes.circleWidth).toBe(sizes.buttonToken);
-    expect(sizes.circleHeight).toBe(sizes.buttonToken);
-    expect(sizes.iconWidth).toBe(sizes.iconToken);
-    await expect(page.locator('.b640 .mob-back')).toHaveAttribute('aria-label', 'Назад к профилю');
+    // Переход: «Назад» слева, заголовок по центру, пилюля «уведомления + консультант» справа.
+    expect(sizes.topbar.h).toBe(52);
+    expect([sizes.back.w, sizes.back.h, sizes.back.x]).toEqual([44, 44, 12]);
+    expect([sizes.acts.w, sizes.acts.h, sizes.acts.x]).toEqual([90, 46, 288]);
+    expect(sizes.titleSize).toBe('16px');
+    expect(sizes.titleAlign).toBe('center');
+    expect(sizes.titleOpacity).toBe('1');
+    expect(sizes.iconWidth).toBe('22px');
+    // Меню: капсула 58 px, слева и справа по 12, снизу не меньше 20 (8 + безопасная зона).
+    expect([sizes.nav.x, sizes.nav.w, sizes.nav.h]).toEqual([12, 366, 58]);
+    expect(sizes.navRadius).toBe('29px');
+    expect(sizes.height - (sizes.nav.y + sizes.nav.h)).toBeGreaterThanOrEqual(20);
+    await expect(page.locator('.b640 .mob-back')).toHaveAttribute(
+      'aria-label',
+      'Назад к «Сегодня»',
+    );
 
     const columns = await page
       .locator('.b640 .bottomnav > *')
@@ -131,6 +146,122 @@ test.describe('B649: оболочка нового кабинета', () => {
     expect(await page.evaluate(() => (window as unknown as { b640Probe?: number }).b640Probe)).toBe(
       1,
     );
+  });
+
+  test('390: у «Сегодня» большой заголовок, у «Профиля» шапка пустая', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
+    await openCabinet(page, '/app');
+    const large = page.locator('.b640 .m-large');
+    await expect(large).toBeVisible();
+    await expect(large).toHaveText('Сегодня');
+    await expect(page.locator('.b640 .mob-back')).toHaveCount(0);
+    expect(
+      await page.locator('.b640 .topbar h1').evaluate((h) => getComputedStyle(h).opacity),
+    ).toBe('0');
+    await page.goto('/app/profile', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.b640 .m-large')).toHaveCount(0);
+    await expect(page.locator('.b640 .mob-back')).toHaveCount(0);
+    expect(
+      await page.locator('.b640 .topbar h1').evaluate((h) => getComputedStyle(h).opacity),
+    ).toBe('0');
+    // Переход без своего родителя: «Назад» ведёт на «Сегодня».
+    await page.goto('/app/career', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.b640 .mob-back')).toHaveAttribute('href', '/app/today');
+    await expect(page.locator('.b640 .topbar h1')).toBeVisible();
+  });
+
+  test('390: у «Вакансий» и «Откликов» заголовок слева виден сразу и не меняется при прокрутке', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
+    await openCabinet(page, '/app');
+    const title = page.locator('.b640 .topbar h1');
+    const measure = () =>
+      title.evaluate((h) => {
+        const css = getComputedStyle(h);
+        const rect = h.getBoundingClientRect();
+        return {
+          box: [rect.x, rect.y, rect.width, rect.height].map(Math.round),
+          font: [css.fontSize, css.fontWeight, css.textAlign, css.opacity],
+        };
+      });
+    const expected = { box: [12, 12, 268, 30], font: ['20px', '700', 'start', '1'] };
+    for (const [path, name] of [
+      ['/app/vacancies', 'Вакансии'],
+      ['/app/responses', 'Отклики'],
+    ] as const) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(title).toHaveText(name);
+      await expect.poll(measure, { message: path }).toEqual(expected);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-390-${path.split('/').at(-1)}.png` });
+      await page.evaluate(() => {
+        document.body.style.minBlockSize = '2000px';
+        window.scrollTo(0, 300);
+      });
+      await expect(page.locator('.b640 #screen')).toHaveAttribute('data-scrolled', '');
+      expect(await measure(), path).toEqual(expected);
+    }
+  });
+
+  test('390: подпись о диалогах в листе консультанта с отступом поля ввода', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
+    await mockSignedInCabinet(page, { cabinetB640: true });
+    await page.route('**/api/v1/candidate/billing/quotas', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            plan: 'max',
+            unlimited: true,
+            period: null,
+            quotas: [],
+            fitPercentLimit: null,
+            consultation: {
+              dialogsUsed: 1,
+              dialogsLimit: null,
+              state: 'ok',
+              resetsAt: '2027-01-01T00:00:00.000Z',
+              upgradePlan: null,
+            },
+          },
+        },
+      }),
+    );
+    await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
+    const line = page.locator('.b640 aside.panel-col .cmp-line-t');
+    await expect(line).toHaveText('Диалоги с консультантом: без ограничений', { timeout: 15_000 });
+    const text = await line.boundingBox();
+    const field = await page.locator('.b640 aside.panel-col .cmp-row').boundingBox();
+    // Боковые 12, как у `.b6-ask` макета v2 (замер сверки B843: поле x 12).
+    expect(Math.round(text?.x ?? 0)).toBe(12);
+    expect(Math.round(field?.x ?? 0)).toBe(12);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-390-consultant.png` });
+  });
+
+  test('390: закреплённая кнопка и меню не пересекаются, меню над безопасной зоной', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
+    await openCabinet(page, '/app/profile');
+    await page.evaluate(() => {
+      const dock = document.createElement('div');
+      dock.className = 'act-dock';
+      dock.innerHTML = '<a class="btn is-primary" href="/app">Действие</a>';
+      document.querySelector('.b640')?.appendChild(dock);
+    });
+    const gap = await page.evaluate(() => {
+      const nav = (
+        document.querySelector('.b640 .bottomnav') as HTMLElement
+      ).getBoundingClientRect();
+      const btn = (
+        document.querySelector('.b640 .act-dock .btn') as HTMLElement
+      ).getBoundingClientRect();
+      return nav.top - btn.bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(8);
   });
 
   test('снимки оболочки для сверки с макетами', async ({ page }, testInfo) => {

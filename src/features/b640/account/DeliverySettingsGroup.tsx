@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useIsMobile } from '../kit';
 import { InfoTip } from '../kit/InfoTip';
 import { SegControl, type SegOption } from '../kit/SegControl';
 import { Switch } from '../kit/Settings';
@@ -16,12 +17,8 @@ const FREQUENCIES: readonly SegOption<DeliveryFrequency>[] = [
   { value: 'weekly', label: 'Раз в неделю' },
 ];
 
-/** Подсказка называет только каналы, которые есть: без Telegram на проде его в тексте нет. */
-function hideHint(telegram: boolean): string {
-  return telegram
-    ? 'На заблокированном экране, в письме и в Telegram будет «Ответ работодателя».'
-    : 'На заблокированном экране и в письме будет «Ответ работодателя».';
-}
+/** Подсказка как в макете g35: без перечня каналов. */
+const HIDE_HINT = 'На заблокированном экране и в письме будет «Ответ работодателя».';
 
 /** Значение меняется сразу; сбой сохранения возвращает прежнее и показан на месте. */
 function useSave(settings: DeliverySettings, replace: (value: DeliverySettings) => void) {
@@ -44,16 +41,39 @@ function useSave(settings: DeliverySettings, replace: (value: DeliverySettings) 
   return { saving, failed, save };
 }
 
+interface HideCompanyProps {
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  readonly onChange: (checked: boolean) => void;
+}
+
+/** На телефоне пояснение стоит под названием (g35), на широком экране — в подсказке. */
+function HideCompanyRow({ checked, disabled, onChange }: HideCompanyProps) {
+  const hideId = useId();
+  const isMobile = useIsMobile();
+  return (
+    <li className="set-row">
+      <div className="set-l">
+        <span className="set-t" id={hideId}>
+          Не показывать название компании{' '}
+          {isMobile ? null : <InfoTip label="Что увидят вместо названия" text={HIDE_HINT} />}
+        </span>
+        {isMobile ? <span className="set-v">{HIDE_HINT}</span> : null}
+      </div>
+      <div className="set-r">
+        <Switch labelledBy={hideId} checked={checked} disabled={disabled} onChange={onChange} />
+      </div>
+    </li>
+  );
+}
+
 function DeliveryRows({
   settings,
   replace,
-  telegram,
 }: {
   readonly settings: DeliverySettings;
   readonly replace: (value: DeliverySettings) => void;
-  readonly telegram: boolean;
 }) {
-  const hideId = useId();
   const { saving, failed, save } = useSave(settings, replace);
   return (
     <>
@@ -74,34 +94,27 @@ function DeliveryRows({
             />
           </div>
         </li>
-        <li className="set-row">
-          <div className="set-l">
-            <span className="set-t" id={hideId}>
-              Не показывать название компании{' '}
-              <InfoTip label="Что увидят вместо названия" text={hideHint(telegram)} />
-            </span>
-          </div>
-          <div className="set-r">
-            <Switch
-              labelledBy={hideId}
-              checked={settings.hideCompany}
-              disabled={saving}
-              onChange={(hideCompany) => void save({ ...settings, hideCompany })}
-            />
-          </div>
-        </li>
+        <HideCompanyRow
+          checked={settings.hideCompany}
+          disabled={saving}
+          onChange={(hideCompany) => void save({ ...settings, hideCompany })}
+        />
       </ul>
     </>
   );
 }
 
 /** n02: «Как часто» и «Не показывать название компании» под таблицей событий. */
-export function DeliverySettingsGroup({ telegram }: { readonly telegram: boolean }) {
+export function DeliverySettingsGroup() {
   const load = useLoad(getDeliverySettings);
+  const isMobile = useIsMobile();
   return (
-    <section className="set-group" aria-label="Как присылать">
-      {load.state === 'error' ? <ErrorLine text="Настройки не загрузились" onRetry={load.retry} /> : null}
-      {load.state === 'ready' ? <DeliveryRows settings={load.data} replace={load.replace} telegram={telegram} /> : null}
+    <section className="set-group ntx-how" aria-label="Как присылать">
+      {isMobile ? <h2 className="set-h">Как присылать</h2> : null}
+      {load.state === 'error' ? (
+        <ErrorLine text="Настройки не загрузились" onRetry={load.retry} />
+      ) : null}
+      {load.state === 'ready' ? <DeliveryRows settings={load.data} replace={load.replace} /> : null}
     </section>
   );
 }

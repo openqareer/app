@@ -6,13 +6,14 @@ import {
 } from '../../../../shared/careerDiaryKpi';
 import { CoachApiError } from '../../coach/apiClient';
 import { ActionDock } from '../kit/ActionDock';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
 import { InfoTip } from '../kit/InfoTip';
 import { StatusLine } from '../kit/ResultLine';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
-import { useShell } from '../shell/ShellContext';
+import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { createKpiImport } from './diaryApi';
 import './diary.css';
 
@@ -216,8 +217,23 @@ function TextField({
   );
 }
 
+/** Заголовок d02k; на 390 он короче (макет B821). */
+function UploadHead() {
+  const mobile = useIsMobile();
+  return (
+    <div className="lead-head">
+      <h2 className="lead-title" id="kd-title">
+        {mobile ? 'Загрузите KPI' : 'Загрузите KPI — разберём на цели'}
+      </h2>
+      <InfoTip label="Пояснение" text={ABOUT} />
+    </div>
+  );
+}
+
 /** Экран d02k «Загрузить KPI»: текст, таблица или фото слайда → черновик на проверку. */
 export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
+  // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
+  useScreenChrome({ backLink: { label: 'Цели и показатели', path: buildNodePath('d02') } });
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<Picked | null>(null);
   const { busy, failure, submit, clear } = useUpload();
@@ -229,12 +245,7 @@ export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
       data-b640-node={node.code}
       data-b640-section={node.section}
     >
-      <div className="lead-head">
-        <h2 className="lead-title" id="kd-title">
-          Загрузите KPI — разберём на цели
-        </h2>
-        <InfoTip label="Пояснение" text={ABOUT} />
-      </div>
+      <UploadHead />
       <form
         className="gb-form"
         onSubmit={(event) => (event.preventDefault(), void submit(text, picked))}

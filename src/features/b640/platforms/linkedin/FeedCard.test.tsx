@@ -3,12 +3,12 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FeedPostItem } from '../../../../../shared/b640FeedComments';
 import { click, mount, type Mounted } from '../../kit/testDom';
-import { FeedCard } from './FeedCard';
+import { PostCard } from './desk/FeedPosts';
 import type { PostVariant } from './postVariantsApi';
 
 vi.mock('./postVariantsApi', () => ({ listPostVariants: vi.fn(), createPostVariant: vi.fn() }));
 vi.mock('../../../today/linkedinDraftApi', () => ({ updateDraft: vi.fn() }));
-vi.mock('./linkedinQueueApi', () => ({ skipFeedPost: vi.fn() }));
+vi.mock('./linkedinQueueApi', () => ({ skipFeedPost: vi.fn(), createFeedPost: vi.fn() }));
 
 // jsdom без matchMedia: широкий экран (useIsMobile читает медиа-запрос).
 window.matchMedia = ((query: string) => ({
@@ -50,7 +50,7 @@ const flush = () =>
   });
 const button = (text: string) =>
   [...view!.container.querySelectorAll('button')].find((item) => item.textContent?.includes(text));
-const field = () => view!.container.querySelector<HTMLTextAreaElement>('textarea.lk-draft')!;
+const field = () => view!.container.querySelector<HTMLTextAreaElement>('textarea')!;
 
 async function render(
   item = post(),
@@ -65,7 +65,7 @@ async function render(
       : { variants: [], remaining: 3 },
   );
   await act(async () => {
-    view = mount(<FeedCard post={item} first approve={approve} onChanged={onChanged} />);
+    view = mount(<PostCard post={item} approve={approve} onChanged={onChanged} />);
   });
   await flush();
   return { approve, onChanged };
@@ -78,13 +78,13 @@ function type(value: string) {
 }
 
 describe('B694 a05: карточка комментария по макету', () => {
-  it('черновик правится; «Другой вариант · 3» и «Пропустить» — row-act; «Скопировать» нет', async () => {
+  it('черновик правится; «Переписать с ИИ · 3» и «Пропустить» тише «Одобрить»; «Скопировать» нет', async () => {
     await render();
     expect(field().readOnly).toBe(false);
     expect(button('Скопировать')).toBeUndefined();
-    expect(button('Другой вариант')?.className).toBe('row-act');
-    expect(button('Другой вариант')?.textContent).toBe('Другой вариант · 3');
-    expect(button('Пропустить')?.className).toBe('row-act');
+    expect(button('Переписать с ИИ')?.className).toBe('btn is-line');
+    expect(button('Переписать с ИИ')?.textContent).toBe('Переписать с ИИ · 3');
+    expect(button('Пропустить')?.className).toBe('btn is-quiet');
     expect(variantsApi.listPostVariants).toHaveBeenCalledWith('comment', 'f1', expect.anything());
   });
 
@@ -100,7 +100,7 @@ describe('B694 a05: карточка комментария по макету', 
       },
     ]);
     expect(view!.container.querySelector('.var-sw .num')?.textContent).toBe('1 из 2');
-    expect(button('Другой вариант')?.textContent).toBe('Другой вариант · 2');
+    expect(button('Переписать с ИИ')?.textContent).toBe('Переписать с ИИ · 2');
     await act(async () =>
       click(view!.container.querySelector<HTMLButtonElement>('[aria-label="Следующий вариант"]')!),
     );
@@ -150,7 +150,7 @@ describe('B694 a05: карточка комментария по макету', 
   it('в очереди: текст только для чтения, вариантов и «Пропустить» нет', async () => {
     await render(post({ state: 'queued', scheduledAt: '2026-11-24T07:00:00.000Z' }));
     expect(field().readOnly).toBe(true);
-    expect(button('Другой вариант')).toBeUndefined();
+    expect(button('Переписать с ИИ')).toBeUndefined();
     expect(button('Пропустить')).toBeUndefined();
     expect(variantsApi.listPostVariants).not.toHaveBeenCalled();
   });
@@ -160,7 +160,7 @@ describe('B694 a05: карточка комментария по макету', 
     const { onChanged } = await render(post({ state: 'approved', scheduledAt: null }));
     expect(field().readOnly).toBe(true);
     expect(button('Одобрить')).toBeUndefined();
-    expect(button('Другой вариант')).toBeUndefined();
+    expect(button('Переписать с ИИ')).toBeUndefined();
     await act(async () => click(button('Пропустить')!));
     await flush();
     expect(queueApi.skipFeedPost).toHaveBeenCalledWith('f1');

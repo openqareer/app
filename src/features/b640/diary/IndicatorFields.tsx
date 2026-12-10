@@ -74,6 +74,7 @@ function useIndicatorRows(
   draft: GoalDraft,
   editing: boolean,
   onChange: IndicatorFieldsProps['onChange'],
+  askFirst: boolean,
 ) {
   // Ответ о значении приходит позже правок: заполняем по последней форме, а не по снимку.
   const latest = useRef(draft);
@@ -83,14 +84,18 @@ function useIndicatorRows(
   const replaceIn: Replace = (indicators, index, next) =>
     onChange({ indicators: indicators.map((item, at) => (at === index ? next(item) : item)) });
   // Значение из записей — только для новой цели: у сохранённой «Сейчас» уже внесено.
-  const baseline = useBaselineHints(!editing, (index, now, title) => {
-    const row = latest.current.indicators[index];
-    if (!row || (title !== undefined && (row.title.trim() !== title || row.now.trim() !== ''))) {
-      return false;
-    }
-    replaceIn(latest.current.indicators, index, (item) => ({ ...item, now }));
-    return true;
-  });
+  const baseline = useBaselineHints(
+    !editing,
+    (index, now, title) => {
+      const row = latest.current.indicators[index];
+      if (!row || (title !== undefined && (row.title.trim() !== title || row.now.trim() !== ''))) {
+        return false;
+      }
+      replaceIn(latest.current.indicators, index, (item) => ({ ...item, now }));
+      return true;
+    },
+    askFirst,
+  );
   const onItem = (index: number, patch: Partial<IndicatorDraft>) =>
     replaceIn(draft.indicators, index, (item) => baseline.edited(index, { ...item, ...patch }));
   const onTitleDone = (index: number) => {
@@ -102,7 +107,8 @@ function useIndicatorRows(
 
 /** «Показатели · 1 из 3»: название, значение сейчас и цель; «+ Показатель». */
 export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFieldsProps) {
-  const { baseline, onItem, onTitleDone } = useIndicatorRows(draft, editing, onChange);
+  // Макет v2 (g28b), 1440 и 390: «Сейчас» не заполняется заранее, под полем вопрос «Подставить … в «Сейчас»?».
+  const { baseline, onItem, onTitleDone } = useIndicatorRows(draft, editing, onChange, true);
   return (
     <fieldset className="gb-inds">
       <legend>{`Показатели · ${draft.indicators.length} из ${GOAL_INDICATORS_MAX}`}</legend>
@@ -113,7 +119,7 @@ export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFi
             <IndicatorRow
               index={index}
               item={item}
-              hint={hint}
+              hint={undefined}
               onItem={onItem}
               onTitleDone={onTitleDone}
             />
@@ -121,6 +127,7 @@ export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFi
               <BaselineSuggestion
                 id={`gb-${index}-sg`}
                 hint={hint}
+                askFirst
                 onAccept={() => baseline.accept(index)}
                 onReject={() => baseline.reject(index)}
               />

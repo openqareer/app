@@ -1,23 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import {
   voicesAwaitConfirmation,
   type InterviewDebriefView,
 } from '../../../../server/domain/interviewDebriefView';
-import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { InfoTip, Link, StatusLine } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
+import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
 import { AnalysisRetry, Agreements, NextPrep } from './DebriefAside';
+import { DebriefWays } from './DebriefWays';
 import { DebriefNotes } from './DebriefNotes';
 import { DebriefQuestions, ShareLine } from './DebriefQuestions';
 import { DebriefSteps } from './DebriefSteps';
-import { analyzeDebrief, loadDebrief, type DebriefData } from './data/debriefApi';
+import { EmployerFeedback } from './EmployerFeedback';
+import { loadDebrief, type DebriefData } from './data/debriefApi';
 import { debriefLeadSub, durationText, measuresTip } from './model/debriefModel';
 import { formatInterviewWhen } from './model/prepModel';
+import { MobileInterviewHead } from './MobileInterviewHead';
 import { PrepSteps } from './PrepSteps';
+import { LoadingState } from './LoadingState';
+import { useAnalysis } from './useAnalysis';
 
 const POLL_MS = 10_000;
 
@@ -28,6 +34,11 @@ function DebriefHead({ data }: { readonly data: DebriefData }) {
     when ? `интервью ${when}` : null,
     debrief?.metrics ? `запись ${durationText(debrief.metrics.durationMs)}` : null,
   ].filter((item): item is string => item !== null);
+  const narrow = useNarrowScreen();
+  if (narrow) {
+    const line = meta.join(' · ');
+    return <MobileInterviewHead response={response} meta={line ? [line] : []} />;
+  }
   return (
     <CtxHead
       kind="Интервью"
@@ -57,49 +68,25 @@ function LeadSub(props: { readonly data: DebriefData; readonly debrief: Intervie
 }
 
 /** Модель зовётся один раз, когда расшифровка готова, а разбора ещё нет. */
-function useAnalysis(data: DebriefData | null, replace: (next: DebriefData) => void) {
-  const [busy, setBusy] = useState(false);
-  const asked = useRef(false);
-  const run = useCallback(async () => {
-    if (!data) return;
-    setBusy(true);
-    try {
-      replace({ ...data, debrief: await analyzeDebrief(data.response.id) });
-    } catch {
-      if (data.debrief)
-        replace({ ...data, debrief: { ...data.debrief, analysis: { status: 'failed' } } });
-    } finally {
-      setBusy(false);
-    }
-  }, [data, replace]);
-  const needed =
-    data?.debrief?.recording?.status === 'ready' &&
-    data.debrief.analysis.status === 'none' &&
-    !voicesAwaitConfirmation(data.debrief.voices);
-  useEffect(() => {
-    if (!needed || asked.current) return;
-    asked.current = true;
-    void run();
-  }, [needed, run]);
-  return { busy, run };
+/** Путь к записи — в ряду способов ниже («Загрузить запись» / «Записать в приложении»). */
+function NoRecording({ responseId }: { readonly responseId: string }) {
+  const narrow = useNarrowScreen();
+  const text = 'Записи этого интервью ещё нет.';
+  if (!narrow) return <StatusLine state="wait" text={text} />;
+  return (
+    <div className="iv-norec">
+      <p>{text}</p>
+      <Link className="btn" to={buildNodePath('i04b', { responseId })}>
+        Записать интервью
+      </Link>
+    </div>
+  );
 }
 
-function NoRecording({ response }: { readonly response: ApplicationView }) {
-  const inApp = isTauriEnvironment();
-  return (
-    <StatusLine
-      state="wait"
-      text="Записи этого интервью ещё нет."
-      action={
-        <Link
-          className="row-act"
-          to={buildNodePath(inApp ? 'i04b' : 'i04c', { responseId: response.id })}
-        >
-          {inApp ? 'Записать интервью' : 'Загрузить запись'}
-        </Link>
-      }
-    />
-  );
+function NoResponse() {
+  const narrow = useNarrowScreen();
+  const text = 'Такого отклика нет.';
+  return narrow ? <PlainState dim text={text} /> : <StatusLine state="wait" text={text} />;
 }
 
 function RecordingState({
@@ -110,7 +97,7 @@ function RecordingState({
   readonly response: ApplicationView;
 }) {
   const status = debrief.recording?.status;
-  if (!debrief.recording) return <NoRecording response={response} />;
+  if (!debrief.recording) return <NoRecording responseId={response.id} />;
   if (status === 'failed') {
     return (
       <StatusLine
@@ -126,9 +113,7 @@ function RecordingState({
   }
   if (status !== 'ready') {
     return (
-      <p className="ls-state" role="status">
-        <span>{status === 'recording' ? 'Идёт запись…' : 'Расшифровываем запись…'}</span>
-      </p>
+      <LoadingState text={status === 'recording' ? 'Идёт запись…' : 'Расшифровываем запись…'} />
     );
   }
   return null;
@@ -138,6 +123,7 @@ function DebriefLead(props: {
   readonly data: DebriefData;
   readonly debrief: InterviewDebriefView;
   readonly analysis: ReturnType<typeof useAnalysis>;
+  readonly children?: ReactNode;
 }) {
   const { response } = props.data;
   const { debrief } = props;
@@ -164,9 +150,7 @@ function DebriefLead(props: {
         <AnalysisRetry busy={props.analysis.busy} onRetry={() => void props.analysis.run()} />
       ) : null}
       {props.analysis.busy ? (
-        <p className="ls-state" role="status">
-          <span>Разбираем вопросы…</span>
-        </p>
+        <LoadingState text="Разбираем вопросы…" />
       ) : null}
       {ready && debrief.metrics ? (
         <DebriefQuestions
@@ -177,8 +161,50 @@ function DebriefLead(props: {
           interviewerName={debrief.interviewerName}
         />
       ) : null}
-      <DebriefNotes responseId={response.id} initial={debrief.notes ?? ''} />
+      {props.children}
     </section>
+  );
+}
+
+/** «Разобрать запись»: повторяет несостоявшийся разбор, готовый — показывает. */
+function analyzeAction(debrief: InterviewDebriefView, analysis: ReturnType<typeof useAnalysis>) {
+  if (debrief.recording?.status !== 'ready') return undefined;
+  return () => {
+    if (debrief.analysis.status === 'failed' && !analysis.busy) void analysis.run();
+    document.getElementById('db-title')?.scrollIntoView?.({ block: 'start' });
+  };
+}
+
+/** На 390 (макет g24) способы разбора стоят над карточкой, заметки — своей карточкой под ней. */
+function LeadColumn(props: Omit<Parameters<typeof DebriefLead>[0], 'children'>) {
+  const { response } = props.data;
+  const narrow = useNarrowScreen();
+  const ways = (
+    <DebriefWays
+      responseId={response.id}
+      recording
+      onAnalyze={analyzeAction(props.debrief, props.analysis)}
+    />
+  );
+  // Набранное переживает смену раскладки: на другой ширине заметки монтируются заново.
+  const [draft, setDraft] = useState(props.debrief.notes ?? '');
+  const notes = <DebriefNotes responseId={response.id} initial={draft} onDraft={setDraft} />;
+  if (!narrow) {
+    return (
+      <div className="col">
+        <DebriefLead {...props}>
+          {ways}
+          {notes}
+        </DebriefLead>
+      </div>
+    );
+  }
+  return (
+    <div className="col">
+      {ways}
+      <DebriefLead {...props} />
+      <section className="mod iv-notes">{notes}</section>
+    </div>
   );
 }
 
@@ -207,11 +233,14 @@ function DebriefBody({
   const findings = debrief.analysis.status === 'ready' ? debrief.analysis.findings : null;
   return (
     <>
-      <div className="col">
-        <DebriefLead data={data} debrief={debrief} analysis={analysis} />
-      </div>
+      <LeadColumn data={data} debrief={debrief} analysis={analysis} />
       <div className="col">
         <Agreements responseId={response.id} items={findings?.agreements ?? []} />
+        <EmployerFeedback
+          responseId={response.id}
+          text={debrief.employerFeedback ?? null}
+          onSaved={(next) => replace({ ...data, debrief: next })}
+        />
         <NextPrep responseId={response.id} items={findings?.nextPrep ?? []} />
       </div>
     </>
@@ -231,8 +260,7 @@ function usePolling(data: DebriefData | null, reload: () => void) {
 /** Голоса файла разделены, но не подтверждены: вместо разбора — I4c; «Назад» сюда не возвращает. */
 function useVoicesFirst(data: DebriefData | null): boolean {
   const debrief = data?.debrief;
-  const waiting =
-    voicesAwaitConfirmation(debrief?.voices) && debrief?.analysis.status !== 'ready';
+  const waiting = voicesAwaitConfirmation(debrief?.voices) && debrief?.analysis.status !== 'ready';
   const responseId = data?.response.id;
   useEffect(() => {
     if (!waiting || !responseId) return;
@@ -258,9 +286,7 @@ export function DebriefScreen({ responseId }: { readonly responseId: string }) {
       <div className="page two" data-b640-node="i04" data-b640-section="interview">
         {data ? <DebriefHead data={data} /> : null}
         {data ? <DebriefBody data={data} replace={replaceData} /> : null}
-        {state.status === 'ready' && data === null ? (
-          <StatusLine state="wait" text="Такого отклика нет." />
-        ) : null}
+        {state.status === 'ready' && data === null ? <NoResponse /> : null}
         {!data && state.status === 'error' ? <StatusLine state="err" text={state.error} /> : null}
         {!data && state.status === 'loading' ? (
           <p className="ls-state" role="status">

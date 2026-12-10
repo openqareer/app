@@ -54,12 +54,12 @@ test.describe('B662: «Дневник» — цели и показатели', (
     });
     await page.goto('/app/diary/goals', { waitUntil: 'domcontentloaded' });
     const ghost = page.locator('[data-b640-node="d02"] .ghost');
-    const phone = (page.viewportSize()?.width ?? 0) < 768;
     await expect(ghost.getByRole('status')).toHaveText('Загружаем примеры', { timeout: 15_000 });
     await expect(ghost.locator('.gc-ex')).toHaveCount(0);
+    const wide = (page.viewportSize()?.width ?? 0) >= 768;
     await expect(page.locator('[data-b640-node="d02"]')).toHaveCSS(
       'padding-top',
-      phone ? '12px' : '16px',
+      wide ? '32px' : '16px',
     );
     await expect(ghost.locator('.ghost-cap')).toHaveText('Пример для роли «Коммерческий директор»');
     await expectGates(page);
@@ -72,7 +72,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     const calls = await openGoals(page, '/app/diary/goals', 'd02');
     const list = page.locator('[data-b640-node="d02"]');
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(list).toHaveCSS('padding-top', phone ? '12px' : '16px');
+    await expect(list).toHaveCSS('padding-top', phone ? '12px' : '32px');
     await expect(list.locator('.lead-title')).toHaveText('Отстаёт «Закрыть 2 вакансии в команду»');
     await expect(list.locator('.dn-goal')).toHaveCount(2);
     await expect(list.getByText('Перевести сборку на общий конвейер')).toBeVisible();
@@ -81,7 +81,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await list.locator('.lead').getByRole('link').first().click();
     const card = page.locator('[data-b640-node="d02a"]');
     await expect(card.locator('.gt-h')).toHaveText('Закрыть 2 вакансии в команду');
-    await expect(card).toHaveCSS('padding-top', phone ? '12px' : '8px');
+    await expect(card).toHaveCSS('padding-top', '8px');
     await expectGates(page);
     await card.getByRole('button', { name: 'Внести замер' }).click();
     const dialog = page.getByRole('dialog');
@@ -102,11 +102,41 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect.poll(() => calls.archived.length).toBe(1);
   });
 
+  test('1440: «Новая цель» — подпись на 50, поле на 77 от заголовка (макет g28b)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openGoals(page, '/app/diary/goals/new', 'd02b');
+    const form = page.locator('[data-b640-node="d02b"]');
+    const title = await form.locator('.lead-title').boundingBox();
+    const label = await form.locator('label[for="gb-n"]').boundingBox();
+    const input = await form.locator('#gb-n').boundingBox();
+    expect(Math.round((label?.y ?? 0) - (title?.y ?? 0))).toBe(50);
+    expect(Math.round((input?.y ?? 0) - (title?.y ?? 0))).toBe(77);
+  });
+
+  test('1440: «Новая цель» — ссылка над карточкой на y96, карточка на y164, «+ Показатель» на 12 левее текста (g28b)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openGoals(page, '/app/diary/goals/new', 'd02b');
+    const form = page.locator('[data-b640-node="d02b"]');
+    const back = await page.locator('.crumbs.b5-back .crumb-back').boundingBox();
+    const card = await form.boundingBox();
+    expect(Math.round(back?.y ?? 0)).toBe(96);
+    expect(Math.round(card?.y ?? 0)).toBe(164);
+    const label = await form.locator('.gb-inds label').first().boundingBox();
+    const add = await form.getByRole('button', { name: 'Показатель', exact: true }).boundingBox();
+    expect(Math.round((label?.x ?? 0) - (add?.x ?? 0))).toBe(12);
+    await page.getByRole('link', { name: 'Цели и показатели' }).click();
+    await expect(page).toHaveURL(/\/app\/diary\/goals$/u);
+  });
+
   test('d02b: ошибки на месте, затем новая цель открывается карточкой', async ({ page }) => {
     const calls = await openGoals(page, '/app/diary/goals/new', 'd02b');
     const form = page.locator('[data-b640-node="d02b"]');
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(form).toHaveCSS('padding-top', phone ? '12px' : '8px');
+    await expect(form).toHaveCSS('padding-top', phone ? '16px' : '24px');
     await expectGates(page);
     await form.getByRole('button', { name: 'Сохранить цель' }).click();
     await expect(form.locator('.va-err').first()).toHaveText('Назовите цель');
@@ -120,7 +150,8 @@ test.describe('B662: «Дневник» — цели и показатели', (
     expect(calls.goals).toEqual([expect.objectContaining({ title: 'Сократить время ревью' })]);
   });
 
-  test('B744: d02b — «Сейчас» из записей черновиком, цитата в ⓘ, «Верно»', async ({ page }) => {
+  test('B744: d02b — «Сейчас» из записей вопросом, «Да» подставляет', async ({ page }) => {
+    // Макет v2 (g28b), 1440 и 390: поле не заполняется заранее — вопрос «Подставить 18 в «Сейчас»?».
     await mockSignedInCabinet(page, { cabinetB640: true });
     await mockDiary(page);
     const asked: unknown[] = [];
@@ -139,12 +170,11 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await form.getByLabel('Показатель').first().fill('Время до первого ревью, часов');
     await form.getByLabel('Цель', { exact: true }).first().focus();
     const now = form.getByLabel('Сейчас').first();
-    await expect(now).toHaveValue('18');
-    await expect(now).toHaveClass(/is-draft/u);
-    await expect(form.locator('.gb-sugg-t')).toHaveText('18 — из ваших записей');
+    await expect(now).toHaveValue('');
+    await expect(form.locator('.gb-sugg-t')).toHaveText('Подставить 18 в «Сейчас»?');
     expect(asked).toEqual([{ indicator: 'Время до первого ревью, часов' }]);
     await expectGates(page);
-    await form.getByRole('button', { name: 'Верно' }).click();
+    await form.getByRole('button', { name: 'Да', exact: true }).click();
     await expect(form.locator('.gb-sugg')).toHaveCount(0);
     await expect(now).toHaveValue('18');
     await expect(now).not.toHaveClass(/is-draft/u);
@@ -229,7 +259,9 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect(section.locator('.gt-row label')).toHaveText([
       'Финальное интервью, решение за 2 дня',
     ]);
-    await expect(section.locator('.gt-when')).toHaveText(['до 14 янв']);
+    // На 390 по макету B821 месяц полностью.
+    const narrow14 = (page.viewportSize()?.width ?? 1440) < 768;
+    await expect(section.locator('.gt-when')).toHaveText([narrow14 ? 'до 14 января' : 'до 14 янв']);
     await expectGates(page);
     await section.getByLabel('Финальное интервью, решение за 2 дня').check();
     await expect.poll(() => saved.length).toBe(1);
@@ -336,7 +368,9 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await add.click();
     await expect(row).toHaveCount(0);
     await expect(section.locator('.gt-row label')).toHaveText([SUGGESTED]);
-    await expect(section.locator('.gt-when')).toHaveText(['до 12 янв']);
+    // На 390 по макету B821 месяц полностью.
+    const narrow12 = (page.viewportSize()?.width ?? 1440) < 768;
+    await expect(section.locator('.gt-when')).toHaveText([narrow12 ? 'до 12 января' : 'до 12 янв']);
     await expect
       .poll(() => calls.suggestion)
       .toEqual([

@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BulkChannelUnavailable, BulkInputTooLarge, type BulkLlmChannelEvent } from './bulkLlmClient';
+import {
+  BulkChannelUnavailable,
+  BulkInputTooLarge,
+  type BulkLlmChannelEvent,
+} from './bulkLlmClient';
 import { createBulkLlmRuntime } from './bulkLlmRuntime';
 import type { VertexConfig } from './vertexAi';
 
@@ -272,14 +276,19 @@ describe('Vertex first stage of the bulk channel', () => {
   it('an ordinary error of body() on an OpenRouter stage after a Vertex refusal behaves as before', async () => {
     const h = harness({ vertex: () => new Response('boom', { status: 500 }) });
     await expect(
-      h.runtime.client!.complete({ ...req, input: 'x'.repeat(400_000) }),
+      h.runtime.client!.complete({ ...req, input: 'x'.repeat(499_000) }),
     ).rejects.toThrow('Request exceeds reserved budget');
     expect(h.vertexCalls).toHaveLength(1);
     h.runtime.close();
   });
 
   describe('a task whose answer depends on the model (04.11: one fit input read 33 % on Vertex and 4 % on the fallback)', () => {
-    const steady = { ...req, task: 'vacancy-fit', patientVertex: true, firstLane: 'deepseek/deepseek-v4.1-flash' };
+    const steady = {
+      ...req,
+      task: 'vacancy-fit',
+      patientVertex: true,
+      firstLane: 'deepseek/deepseek-v4.1-flash',
+    };
     const refused = () => new Response('Resource exhausted', { status: 429 });
 
     it('a short refusal is asked again on Vertex before any other model', async () => {
@@ -382,12 +391,14 @@ describe('Vertex first stage of the bulk channel', () => {
     it('on no stage is a final refusal: no OpenRouter call, no outage, the channel stays open', async () => {
       const h = harness({});
       const error = await h.runtime
-        .client!.complete({ ...req, withoutVertex: true, input: 'x'.repeat(400_000) })
+        .client!.complete({ ...req, withoutVertex: true, input: 'x'.repeat(700_000) })
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(BulkInputTooLarge);
       expect(error).not.toBeInstanceOf(BulkChannelUnavailable);
       expect(h.openRouterCalls).toBe(0);
-      expect(h.events.some((event) => event.kind === 'channel_down' || event.kind === 'fallback')).toBe(false);
+      expect(
+        h.events.some((event) => event.kind === 'channel_down' || event.kind === 'fallback'),
+      ).toBe(false);
       await h.runtime.client!.complete({ ...req, withoutVertex: true });
       expect(h.openRouterCalls).toBe(1);
       h.runtime.close();

@@ -35,10 +35,41 @@ test.describe('B662: «Дневник» нового кабинета — зап
     expect(calls.created).toHaveLength(1);
 
     const first = screen.locator('.dn-entry').first();
+    // На 390 записи свёрнуты (макет B821): действия открываются касанием записи.
+    if ((page.viewportSize()?.width ?? 1440) < 768) await first.locator('summary').click();
     await first.getByRole('button', { name: 'Удалить' }).click();
     await expect(screen.locator('.dn-entry')).toHaveCount(8);
     await page.getByRole('button', { name: 'Отменить' }).click();
     await expect(screen.locator('.dn-entry')).toHaveCount(9);
+  });
+
+  test('1440: полоса вкладок на y96, содержимое на y173 (оболочка макета v2)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openDiary(page, '/app/diary', 'd00');
+    const strip = await page.locator('.sec-tabs-in').boundingBox();
+    const first = await page.locator('[data-b640-node="d00"] > *').first().boundingBox();
+    expect(Math.round(strip?.y ?? 0)).toBe(96);
+    expect(Math.round(first?.y ?? 0)).toBe(173);
+  });
+
+  test('1440: поле быстрой записи 16/16 и зазор до «Записать» 12 (макет g26)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openDiary(page, '/app/diary', 'd00');
+    const field = page.locator('[data-b640-node="d00"] .dn-quick input').first();
+    await expect(field).toHaveCSS('padding-left', '16px');
+    await expect(field).toHaveCSS('font-size', '16px');
+    await expect(page.locator('[data-b640-node="d00"] .dn-q-row')).toHaveCSS('column-gap', '12px');
+  });
+
+  test('1440: ⓘ у заголовка — значок центром на 232, зона нажатия 44×44 (макет g26)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openDiary(page, '/app/diary', 'd00');
+    const tip = await page.locator('.topbar .top-tip button').boundingBox();
+    expect(Math.round(tip?.width ?? 0)).toBe(44);
+    expect(Math.round(tip?.height ?? 0)).toBe(44);
+    expect(Math.abs(Math.round((tip?.x ?? 0) + 22) - 232)).toBeLessThanOrEqual(2);
   });
 
   test('d00d: итог недели — замер, что получилось, план; возврат в ленту', async ({ page }) => {
@@ -51,11 +82,11 @@ test.describe('B662: «Дневник» нового кабинета — зап
       /^План на неделю/u,
     ]);
     await expectGates(page);
-    // B645: «Что мешает» с текстом макета d00d — 96 px на 1440 и 68 px на 390 (корень `data-mtight`).
+    // B645: «Что мешает» с текстом макета d00d — 96 px на 1440; на 390 — 98 px по макету B821.
     const mobile = (page.viewportSize()?.width ?? 1440) < 768;
     const blockers = screen.locator('#wk-bad');
     await blockers.fill('Тестовая среда общая с соседней командой: ждали 4 дня.');
-    expect(Math.round((await blockers.boundingBox())?.height ?? 0)).toBe(mobile ? 68 : 96);
+    expect(Math.round((await blockers.boundingBox())?.height ?? 0)).toBe(mobile ? 98 : 96);
     await screen.getByLabel('Срок релиза, дней').fill('5');
     await screen.getByRole('button', { name: 'Сохранить итог' }).click();
     await expect(page.locator('[data-b640-node="d00"]')).toBeVisible();
@@ -66,6 +97,7 @@ test.describe('B662: «Дневник» нового кабинета — зап
   test('B645-2 п. 97: ⓘ «Кто видит» у заголовка — с клавиатуры, в пределах экрана, Esc снимает', async ({
     page,
   }) => {
+    test.skip((page.viewportSize()?.width ?? 1440) < 768, 'на 390 в макете B821 ⓘ нет');
     await openDiary(page, '/app/diary', 'd00');
     const tip = page.locator('.topbar h1 .top-tip');
     const button = tip.getByRole('button', { name: 'Кто видит' });

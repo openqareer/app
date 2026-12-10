@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import type { FootprintRiskItem, FootprintRiskSummary } from '../../../../shared/footprintRisk';
-import { Button, Icon, InfoTip, Link, PagedList, StatusLine } from '../kit';
+import { Button, Icon, InfoTip, Link, PagedList, StatusLine, useIsMobile } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { FindingRow } from './FindingRow';
 import { revokeAccountCapabilityConsent } from './footprintApi';
@@ -10,6 +10,8 @@ import { repeatIds, useStartSearch } from './useStartSearch';
 import { reportFailure } from './reportFailure';
 import { checksStatus } from './removalModel';
 import { NetworkRows } from './NetworkRows';
+import { WideSummary } from './wide/WideSummary';
+import { useWideList } from '../vacancies/list/useWideList';
 
 const PAGE = 20;
 
@@ -85,8 +87,7 @@ function SummaryLead({ data, reload }: ViewProps) {
       {summary.items.length > 0 ? (
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('f03')}>
-            <Icon name="list" />
-            Разобрать по одной
+            {`Разобрать ${findingsWord(summary.items.length)}`}
           </Link>
         </div>
       ) : null}
@@ -145,13 +146,9 @@ function ChecksModule({ data, reload }: ViewProps) {
   );
 }
 
-/** «Отозвать» спрашивает подтверждение на месте: проверки и находки удалятся вместе с согласием. */
-function ConsentModule({ data, reload }: ViewProps) {
-  const [open, setOpen] = useState(false);
+export function useRevokeConsent(reload: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const since = shortDate(data.consentGrantedAt);
-
   async function revoke() {
     setBusy(true);
     setError(false);
@@ -165,6 +162,14 @@ function ConsentModule({ data, reload }: ViewProps) {
       setBusy(false);
     }
   }
+  return { busy, error, revoke };
+}
+
+/** «Отозвать» спрашивает подтверждение на месте: проверки и находки удалятся вместе с согласием. */
+function ConsentModule({ data, reload }: ViewProps) {
+  const [open, setOpen] = useState(false);
+  const { busy, error, revoke } = useRevokeConsent(reload);
+  const since = shortDate(data.consentGrantedAt);
 
   return (
     <section className="mod" aria-labelledby="fp-cons">
@@ -197,8 +202,11 @@ function ConsentModule({ data, reload }: ViewProps) {
   );
 }
 
-/** P2: сводка следа, находки, проверки и согласие. */
+/** P2: сводка следа, находки, проверки и согласие; на 390 и от 1100 px — карточки макета v2. */
 export function SummaryView({ node, data, reload }: ViewProps & { readonly node: B640Node }) {
+  const mobile = useIsMobile();
+  const wide = useWideList();
+  if (wide || mobile) return <WideSummary node={node} data={data} reload={reload} />;
   return (
     <div className="page two" {...pageAttrs(node)}>
       <div className="col">

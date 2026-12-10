@@ -11,6 +11,8 @@ import type { LinkedinDraftWriter } from '../providers/linkedinDraftWriter';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate, authenticateSession, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
 import { recordNotificationFromSource } from './notificationRepositoryAccess';
+import { installStrategySchema, readStrategy, registerLinkedinStrategyRoutes } from './linkedinStrategyRoutes';
+import { strategyForWriter } from '../domain/linkedinStrategy';
 import { releaseTariffQuota, requireTariffQuota } from './tariffQuotaGuard';
 
 export type CandidateDraftRouteDeps = RouteDeps & {
@@ -89,8 +91,8 @@ function authenticate(deps: CandidateDraftRouteDeps, request: FastifyRequest, re
   return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
 }
 
-function routeError(reply: FastifyReply, request: FastifyRequest, status: number, code: string, message: string) {
-  return sendError(reply, request, status, code, message, false);
+function routeError(reply: FastifyReply, request: FastifyRequest, status: number, code: string, message: string, details?: Record<string, unknown>) {
+  return sendError(reply, request, status, code, message, false, undefined, details);
 }
 
 export function accountContext(deps: CandidateDraftRouteDeps, request: FastifyRequest, candidate: CandidateIdentity) {
@@ -375,6 +377,7 @@ async function writeCandidateDraft(
       length: input.length,
       profileHeadline: headline,
       facts,
+      strategy: strategyForWriter(readStrategy(workflowDatabase(deps), candidate.id)),
     };
     return (await deps.linkedinDraftWriter.writeDraft(writerInput)).text;
   } catch (error) {
@@ -399,20 +402,20 @@ export async function prepareDraftText(
   candidate: CandidateIdentity,
   input: z.infer<typeof createSchema>,
 ): Promise<{ readonly text: string; readonly localDate: string } | null> {
-  const refuse = (status: number, code: string, message: string) => {
-    routeError(reply, request, status, code, message);
+  const refuse = (status: number, code: string, message: string, details?: Record<string, unknown>) => {
+    routeError(reply, request, status, code, message, details);
     return null;
   };
   const account = accountContext(deps, request, candidate);
   const limit = linkedinDraftsPerDay(account.tier, input.kind);
-  if (!limit) return refuse(402, 'paywall_required', 'Для этого черновика нужен другой тариф.');
+  if (!limit) return refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', { upgradePlan: 'max' });
   const localDate = formatLocalDate(new Date(), account.timezone);
   if (deps.candidateDraftRepository.countForDay(candidate.id, localDate, input.kind) >= limit)
     return refuse(429, 'draft_daily_limit', `На сегодня черновиков больше нет: лимит ${limit} в день`);
   const quotaUnit = randomUUID();
   if (!requireTariffQuota(deps, request, reply, candidate.id, 'linkedin_drafts', quotaUnit)) return null;
   const text = await writeCandidateDraft(deps, request, candidate, input, account.headline);
-  if (!text) releaseTariffQuota(deps, candidate.id, 'linkedin_drafts', quotaUnit);
+  if (!text) releaseTariffQuota(deps, candidate.id, 'linkedin_drafts', quotaUnit, request);
   if (!text) return refuse(503, 'draft_writer_unavailable', 'Не получилось подготовить черновик. Попробуйте позже.');
   return { text, localDate };
 }
@@ -658,7 +661,11 @@ export function registerCandidateDraftRoutes(app: FastifyInstance, deps: Candida
   const queues = new Map<string, Promise<unknown>>();
   const pendingCounts = new Map<string, number>();
   const database = workflowDatabase(deps);
-  if (database) installWorkflowSchema(database);
+  if (database) {
+    installWorkflowSchema(database);
+    installStrategySchema(database);
+  }
+  registerLinkedinStrategyRoutes(app, deps, database);
   registerDraftCreationRoute(app, deps, database, queues, pendingCounts);
   registerDraftTopicListRoute(app, deps, database);
   registerDraftTopicDismissRoute(app, deps, database);

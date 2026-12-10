@@ -24,7 +24,14 @@ import { getStatusToday } from './statusApi';
 import { StatusSignalBlock } from './StatusSignalBlock';
 import { StatusStrip } from './StatusStrip';
 import { moduleLayout, withoutEvents } from './todayModel';
-import { useLoad } from './useLoad';
+import { useLoad, type Load } from './useLoad';
+import { useRoleSkip } from './useRoleSkip';
+import { StartScreen } from './StartScreen';
+import { useWideList } from '../vacancies/list/useWideList';
+import { usePhone } from './usePhone';
+import { WideToday } from './wide/WideToday';
+import { ErrorCard, LoadingCard } from './wide/cards';
+import { readStartSkipped, rememberStartSkipped, startFlowAtEntry } from './startModel';
 
 function weeklyTitle(today: TodayDay, fallback: string): string {
   const count = today.snapshot?.digest.newVacancies ?? 0;
@@ -39,9 +46,10 @@ interface ModuleProps {
   readonly today: TodayDay;
   /** Первый модуль левой колонки: у него главная кнопка экрана. */
   readonly lead: boolean;
+  readonly onSkipRole: () => void;
 }
 
-function TodayModule({ module, status, today, lead }: ModuleProps) {
+function TodayModule({ module, status, today, lead, onSkipRole }: ModuleProps) {
   switch (module.key) {
     case 'next_action':
       return <NextActionModule today={today} lead={lead} />;
@@ -58,7 +66,7 @@ function TodayModule({ module, status, today, lead }: ModuleProps) {
     case 'role_vacancies':
       return <VacanciesModule title={module.title} lead={lead} />;
     case 'role_options':
-      return <RoleOptionsModule title={module.title} />;
+      return <RoleOptionsModule title={module.title} onSkip={onSkipRole} />;
     case 'profession_fit':
       return <ProfessionFitModule title={module.title} />;
     case 'onboarding_plan':
@@ -96,8 +104,16 @@ interface TodayBodyProps {
   readonly onReverted: (title: string) => void;
 }
 
+function skipRoleOptions(
+  modules: readonly TodayStatusModule[],
+  skipped: boolean,
+): readonly TodayStatusModule[] {
+  return skipped ? modules.filter((module) => module.key !== 'role_options') : modules;
+}
+
 function TodayBody({ status, today, revertedTitle, onReverted }: TodayBodyProps) {
-  const layout = moduleLayout(status.status, status.modules);
+  const [roleSkipped, skipRole] = useRoleSkip();
+  const layout = moduleLayout(status.status, skipRoleOptions(status.modules, roleSkipped));
   const { items, events, debrief } = useApplicationsToday();
   const { snapshot } = today;
   const shown = new Set(events.map((event) => event.id));
@@ -118,6 +134,7 @@ function TodayBody({ status, today, revertedTitle, onReverted }: TodayBodyProps)
         status={status}
         today={day}
         lead={withLead && index === 0}
+        onSkipRole={skipRole}
       />
     ));
   return (
@@ -146,32 +163,89 @@ function TodayBody({ status, today, revertedTitle, onReverted }: TodayBodyProps)
   );
 }
 
+function useStartFlow(status: ReturnType<typeof useLoad<CandidateStatusToday>>) {
+  const [startFlow, setStartFlow] = useState<boolean | null>(null);
+  const flowOn =
+    startFlow ??
+    (status.state === 'ready' && startFlowAtEntry(status.data.chosen, readStartSkipped()));
+  return { flowOn, setStartFlow };
+}
+
+/** От 1100 px и на телефоне — состав макета B813 v2; между ними — модули по статусу. */
+function WideBody({
+  status,
+  today,
+  onChanged,
+}: {
+  readonly status: CandidateStatusToday;
+  readonly today: TodayDay;
+  readonly onChanged: () => void;
+}) {
+  const applications = useApplicationsToday();
+  return <WideToday status={status} today={today} onChanged={onChanged} {...applications} />;
+}
+
+function pageClass(wide: boolean, twoColumns: boolean): string {
+  if (wide) return 'page td-page';
+  return twoColumns ? 'page two' : 'page one';
+}
+
+/** Чтение статуса в составе v2: загрузка и ошибка карточками макета. */
+function WideRead({ status }: { readonly status: Load<CandidateStatusToday> }) {
+  if (status.state === 'loading') return <LoadingCard label="Загружаем «Сегодня»" />;
+  if (status.state !== 'error') return null;
+  return <ErrorCard text="«Сегодня» не загрузилось." onRetry={status.retry} />;
+}
+
+/** То же от 768 до 1099 px. */
+function NarrowRead({ status }: { readonly status: Load<CandidateStatusToday> }) {
+  if (status.state === 'ready') return null;
+  return (
+    <div className="col">
+      {status.state === 'loading' ? (
+        <BlockSkeleton label="Загружаем «Сегодня»" rows={3} />
+      ) : (
+        <BlockError text="Не удалось загрузить «Сегодня»." onRetry={status.retry} />
+      )}
+    </div>
+  );
+}
+
 /** s03 «Сегодня»: модули по выбранному статусу кандидата (B650, B665). */
 export function TodayScreen({ node }: { readonly node: B640Node }) {
   const status = useLoad(getStatusToday);
   const [revertedTitle, setRevertedTitle] = useState<string | null>(null);
   const today = useTodayDay();
-
+  const { flowOn, setStartFlow } = useStartFlow(status);
+  // Состав макета v2: от 1100 px и на телефоне (макеты B821); между ними — модули по статусу.
+  const desktop = useWideList();
+  const phone = usePhone();
+  const wide = desktop || phone;
   const twoColumns =
     status.state === 'ready' &&
+    !flowOn &&
     moduleLayout(status.data.status, status.data.modules).side.length > 0;
   return (
     <div
-      className={twoColumns ? 'page two' : 'page one'}
+      className={pageClass(wide, twoColumns)}
       data-b640-node={node.code}
       data-b640-section={node.section}
     >
-      {status.state === 'loading' ? (
-        <div className="col">
-          <BlockSkeleton label="Загружаем «Сегодня»" rows={3} />
-        </div>
+      {wide ? <WideRead status={status} /> : <NarrowRead status={status} />}
+      {status.state === 'ready' && flowOn ? (
+        <StartScreen
+          onGoalSaved={() => setStartFlow(true)}
+          onFinish={() => {
+            rememberStartSkipped();
+            setStartFlow(false);
+            status.retry();
+          }}
+        />
       ) : null}
-      {status.state === 'error' ? (
-        <div className="col">
-          <BlockError text="Не удалось загрузить «Сегодня»." onRetry={status.retry} />
-        </div>
+      {status.state === 'ready' && !flowOn && wide ? (
+        <WideBody status={status.data} today={today} onChanged={status.retry} />
       ) : null}
-      {status.state === 'ready' ? (
+      {status.state === 'ready' && !flowOn && !wide ? (
         <TodayBody
           status={status.data}
           today={today}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowsClockwise, Clock, LockSimple, Warning, XCircle } from '@phosphor-icons/react';
 import type { CoverageCompany, CoverageFilter, CoverageTotals } from './coverageApi';
 import { agoLabel, computedAtLabel, isStale } from './coverageModel';
@@ -26,6 +27,8 @@ export interface AdminCoverageViewProps {
   onFilter: (filter: CoverageFilter) => void;
   onMore: () => void;
   onRetryList: () => void;
+  /** B817: when given, replaces the coverage-class chips and the old company list. */
+  companies?: ReactNode;
 }
 
 function Freshness({ totals, now }: { totals: CoverageTotalsState; now: number }) {
@@ -43,7 +46,11 @@ function Freshness({ totals, now }: { totals: CoverageTotalsState; now: number }
   );
 }
 
-function Header({ totals, now, onRefresh }: Pick<AdminCoverageViewProps, 'totals' | 'now' | 'onRefresh'>) {
+function Header({
+  totals,
+  now,
+  onRefresh,
+}: Pick<AdminCoverageViewProps, 'totals' | 'now' | 'onRefresh'>) {
   return (
     <div className="admin-coverage-head">
       <div>
@@ -54,7 +61,12 @@ function Header({ totals, now, onRefresh }: Pick<AdminCoverageViewProps, 'totals
       {totals.status === 'forbidden' ? null : (
         <div className="admin-coverage-head__actions">
           <Freshness totals={totals} now={now} />
-          <button type="button" className="admin-btn is-secondary" onClick={onRefresh} disabled={totals.status === 'loading'}>
+          <button
+            type="button"
+            className="admin-btn is-secondary"
+            onClick={onRefresh}
+            disabled={totals.status === 'loading'}
+          >
             <ArrowsClockwise size={16} aria-hidden="true" /> Обновить
           </button>
         </div>
@@ -65,7 +77,11 @@ function Header({ totals, now, onRefresh }: Pick<AdminCoverageViewProps, 'totals
 
 function Loading() {
   return (
-    <section className="admin-coverage-panel admin-coverage-loading" aria-busy="true" aria-label="Итоги и список считаются">
+    <section
+      className="admin-coverage-panel admin-coverage-loading"
+      aria-busy="true"
+      aria-label="Итоги и список считаются"
+    >
       <div className="admin-coverage-skel is-big" />
       <div className="admin-coverage-skel" />
       <div className="admin-coverage-skel is-short" />
@@ -98,27 +114,34 @@ function NoAccess() {
   );
 }
 
-function Body(props: AdminCoverageViewProps & { totals: { status: 'ready'; totals: CoverageTotals } }) {
+function Body(
+  props: AdminCoverageViewProps & { totals: { status: 'ready'; totals: CoverageTotals } },
+) {
   const { totals, list, now, onFilter, onMore, onRetryList } = props;
   const filter = list.filter;
-  const total = filter === 'all' ? totals.totals.totalCompanies : totals.totals.classes[filter].companies;
+  const total =
+    filter === 'all' ? totals.totals.totalCompanies : totals.totals.classes[filter].companies;
   return (
     <>
       <CoverageLead totals={totals.totals} />
       <CoverageClassTable totals={totals.totals} filter={filter} onFilter={onFilter} />
-      <div className="admin-coverage-section-title">
-        <h2>Компании</h2>
-        <span className="admin-note">По числу объявлений в пуле, сначала крупные</span>
-      </div>
-      <CoverageFilterChips filter={filter} onFilter={onFilter} />
-      <CoverageCompanyList
-        list={list}
-        total={total}
-        now={now}
-        onMore={onMore}
-        onRetryList={onRetryList}
-        onShowAll={() => onFilter('all')}
-      />
+      {props.companies ? null : (
+        <>
+          <div className="admin-coverage-section-title">
+            <h2>Компании</h2>
+            <span className="admin-note">По числу объявлений в пуле, сначала крупные</span>
+          </div>
+          <CoverageFilterChips filter={filter} onFilter={onFilter} />
+          <CoverageCompanyList
+            list={list}
+            total={total}
+            now={now}
+            onMore={onMore}
+            onRetryList={onRetryList}
+            onShowAll={() => onFilter('all')}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -132,6 +155,8 @@ export function AdminCoverageView(props: AdminCoverageViewProps) {
       {totals.status === 'error' ? <TotalsError onRefresh={props.onRefresh} /> : null}
       {totals.status === 'forbidden' ? <NoAccess /> : null}
       {totals.status === 'ready' ? <Body {...props} totals={totals} /> : null}
+      {/* B817: the company list does not depend on the coverage summary above. */}
+      {totals.status === 'forbidden' ? null : (props.companies ?? null)}
     </section>
   );
 }

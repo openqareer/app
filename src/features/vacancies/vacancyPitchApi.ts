@@ -47,7 +47,7 @@ export interface VacancyPitchResult {
   readonly bodySource?: 'model' | 'template';
   /** Есть ли резюме, которое приложится при одобрении письма (B601). */
   readonly resumeAvailable?: boolean;
-  /** Резюме под вакансию (Basic и выше) или общее резюме (Free). */
+  /** Резюме под вакансию (Standard и выше) или общее резюме (Free). */
   readonly resumeKind?: 'targeted' | 'master';
   /** Отпечаток профиля, по которому собрано письмо. */
   readonly profileHash?: string;
@@ -73,6 +73,8 @@ export async function requestVacancyPitch(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload ?? {}),
+        // B847: первое письмо пишется 20–25 с, обычный нативный срок обрывал его.
+        nativeTimeoutMs: PITCH_DEADLINE_MS,
       }),
     (response) => readData<VacancyPitchResult>(response),
   );

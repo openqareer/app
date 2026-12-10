@@ -17,9 +17,10 @@ vi.mock('./careerApi', () => ({
   loadFreshCampaign: vi.fn(),
   saveSearchRoles: vi.fn(),
   loadRoles: vi.fn(),
-  loadSelectionTotal: vi.fn().mockResolvedValue(null),
   loadSkillStrip: vi.fn().mockResolvedValue(null),
 }));
+
+vi.mock('./conditionsApi', () => ({ loadConditions: vi.fn().mockRejectedValue(new Error('нет')) }));
 
 const campaign = {
   roles: { value: ['Архитектор'], origin: 'user' },
@@ -28,7 +29,6 @@ let view: Mounted | null = null;
 beforeEach(() => {
   vi.clearAllMocks();
   shell.search = '';
-  vi.mocked(api.loadSelectionTotal).mockResolvedValue(null);
   vi.mocked(api.loadSkillStrip).mockResolvedValue(null);
 });
 afterEach(() => {
@@ -43,7 +43,7 @@ const render = async () => {
 };
 
 describe('B792: «Карьера» частями', () => {
-  it('роль поиска видна, пока роли ещё считаются; число и навыки ждут таблицу', async () => {
+  it('роль поиска видна, пока роли ещё считаются; навыки ждут таблицу', async () => {
     let done!: (data: api.RolesData) => void;
     vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
     vi.mocked(api.loadRoles).mockReturnValue(new Promise((resolve) => (done = resolve)));
@@ -51,11 +51,21 @@ describe('B792: «Карьера» частями', () => {
     expect(page.textContent).toContain('Архитектор');
     expect(page.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(api.loadSkillStrip).not.toHaveBeenCalled();
-    expect(api.loadSelectionTotal).not.toHaveBeenCalledWith(['Архитектор'], expect.anything());
     await act(async () => done({ rows: [], searchTitles: ['Архитектор'], campaign }));
     expect(page.querySelector('[aria-busy="true"]')).toBeNull();
     expect(api.loadSkillStrip).toHaveBeenCalled();
-    expect(api.loadSelectionTotal).toHaveBeenLastCalledWith(['Архитектор'], expect.anything());
+    expect(page.textContent).not.toContain('по подборке');
+  });
+
+  it('ни опыта, ни роли поиска — только объяснение и открытые разделы (career#pusto)', async () => {
+    const empty = { roles: { value: [], origin: 'default' } } as unknown as CampaignMetaView;
+    vi.mocked(api.loadCampaign).mockResolvedValue(empty);
+    vi.mocked(api.loadRoles).mockResolvedValue({ rows: [], searchTitles: [], campaign: empty });
+    const page = await render();
+    expect(page.textContent).toContain('Роли появятся после опыта');
+    expect(page.textContent).toContain('Уже открыто');
+    expect(page.textContent).not.toContain('Проверка навыков');
+    expect(page.textContent).not.toContain('Ваши роли');
   });
 
   it('сбой ролей — ошибка на месте таблицы, роль поиска остаётся', async () => {
@@ -66,15 +76,16 @@ describe('B792: «Карьера» частями', () => {
     expect(page.textContent).toContain('Не удалось загрузить роли.');
   });
 
-  it('место полосы навыков держится с первого кадра до её чтения', async () => {
-    let done!: (value: null) => void;
+  it('«Проверка навыков» видна с первого кадра, число вопросов дописывается после чтения', async () => {
+    let done!: (value: { questions: number; role: string }) => void;
     vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
     vi.mocked(api.loadRoles).mockResolvedValue({ rows: [], searchTitles: [], campaign });
     vi.mocked(api.loadSkillStrip).mockReturnValue(new Promise((resolve) => (done = resolve)));
     const page = await render();
-    expect(page.querySelector('.sk-place')).not.toBeNull();
-    await act(async () => done(null));
-    expect(page.querySelector('.sk-place')).toBeNull();
+    expect(page.textContent).toContain('Вопросы по роли.');
+    expect(page.textContent).toContain('Проверить навыки');
+    await act(async () => done({ questions: 6, role: 'Архитектор' }));
+    expect(page.textContent).toContain('6 вопросов по роли.');
   });
 
   it('выбор ролей отмечает роли свежей кампании, а не показанной', async () => {

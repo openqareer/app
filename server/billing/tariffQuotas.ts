@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { writeWithBusyRetry } from './busyRetry';
 
 /**
  * B579 (решение владельца 28.10): месячные квоты тарифов — рычаг перехода между
@@ -18,34 +19,45 @@ export type QuotaKey = (typeof QUOTA_KEYS)[number];
 
 const PLAN_ORDER: readonly QuotaPlanId[] = ['free', 'basic', 'pro', 'max'];
 
-/** 0 — квоты на тарифе нет. Автоотклики — часть откликов с резюме и письмом. */
-export const TARIFF_QUOTAS: Readonly<Record<QuotaPlanId, Readonly<Record<QuotaKey, number>>>> = {
+/**
+ * Месячные квоты по тарифам. 0 — квоты на тарифе нет, `null` — без лимита.
+ *
+ * Сетка лендинга (решение владельца 03.12 и 06.12; значения отклика и тренировок совпадают с PR 1486):
+ * отклики 2 / 30 / 150 / без лимита, тренировки 0 / 3 / 15 / без лимита, LinkedIn и автоотклики только
+ * на Max (у Pro 0). Автоотклики — часть откликов с резюме и письмом.
+ *
+ * У Max квоты не ведутся (`unlimited`). `coach_turns` без числа: консультация считается диалогами
+ * (consultationDialogs.ts). Роли подбора и расчёты подбора лежат в tariffLadder.ts.
+ */
+export const TARIFF_QUOTAS: Readonly<
+  Record<QuotaPlanId, Readonly<Record<QuotaKey, number | null>>>
+> = {
   free: {
-    applications: 20,
+    applications: 2,
     auto_applications: 0,
-    coach_turns: 30,
+    coach_turns: null,
     interview_trainings: 0,
     linkedin_drafts: 0,
   },
   basic: {
-    applications: 100,
+    applications: 30,
     auto_applications: 0,
-    coach_turns: 300,
-    interview_trainings: 10,
+    coach_turns: null,
+    interview_trainings: 3,
     linkedin_drafts: 0,
   },
   pro: {
-    applications: 500,
-    auto_applications: 500,
-    coach_turns: 1_000,
-    interview_trainings: 30,
-    linkedin_drafts: 90,
+    applications: 150,
+    auto_applications: 0,
+    coach_turns: null,
+    interview_trainings: 15,
+    linkedin_drafts: 0,
   },
   max: {
-    applications: 2_000,
+    applications: null,
     auto_applications: 2_000,
-    coach_turns: 3_000,
-    interview_trainings: 100,
+    coach_turns: null,
+    interview_trainings: null,
     linkedin_drafts: 210,
   },
 };
@@ -53,14 +65,14 @@ export const TARIFF_QUOTAS: Readonly<Record<QuotaPlanId, Readonly<Record<QuotaKe
 export const QUOTA_LABELS: Readonly<Record<QuotaKey, string>> = {
   applications: 'Отклики с резюме и письмом',
   auto_applications: 'Автоотклики',
-  coach_turns: 'Ходы ИИ-консультанта',
+  coach_turns: 'Диалоги консультанта',
   interview_trainings: 'Тренировки интервью',
   linkedin_drafts: 'Черновики LinkedIn',
 };
 
 const PLAN_NAMES: Readonly<Record<QuotaPlanId, string>> = {
   free: 'Free',
-  basic: 'Basic',
+  basic: 'Standard',
   pro: 'Pro',
   max: 'Max',
 };
@@ -86,9 +98,11 @@ export interface QuotaPeriod {
 export interface QuotaStatus {
   readonly key: QuotaKey;
   readonly label: string;
-  readonly limit: number;
+  /** `null` — без лимита. */
+  readonly limit: number | null;
   readonly used: number;
-  readonly remaining: number;
+  /** `null` — без лимита. */
+  readonly remaining: number | null;
   readonly upgradePlan: QuotaPlanId | null;
 }
 
@@ -106,10 +120,12 @@ export type QuotaConsumeResult =
 /** Первый тариф выше текущего, где этой квоты больше. */
 export function upgradePlanFor(plan: QuotaPlanId, key: QuotaKey): QuotaPlanId | null {
   const current = TARIFF_QUOTAS[plan][key];
+  if (current === null) return null;
   return (
-    PLAN_ORDER.slice(PLAN_ORDER.indexOf(plan) + 1).find(
-      (next) => TARIFF_QUOTAS[next][key] > current,
-    ) ?? null
+    PLAN_ORDER.slice(PLAN_ORDER.indexOf(plan) + 1).find((next) => {
+      const candidate = TARIFF_QUOTAS[next][key];
+      return candidate === null || candidate > current;
+    }) ?? null
   );
 }
 
@@ -124,9 +140,11 @@ export function calendarMonthPeriod(now: string): QuotaPeriod {
 /** Сообщение 402: название квоты и тариф, где её больше. */
 export function quotaExhaustedMessage(status: QuotaStatus): string {
   const base =
-    status.limit === 0
-      ? `${status.label} не входят в ваш тариф.`
-      : `${status.label}: квота месяца исчерпана (${status.limit}).`;
+    status.limit === null
+      ? `${status.label}: без лимита.`
+      : status.limit === 0
+        ? `${status.label} не входят в ваш тариф.`
+        : `${status.label}: квота месяца исчерпана (${status.limit}).`;
   return status.upgradePlan
     ? `${base} Больше — на тарифе ${PLAN_NAMES[status.upgradePlan]}.`
     : base;
@@ -166,7 +184,7 @@ function statusOf(
     label: QUOTA_LABELS[key],
     limit,
     used,
-    remaining: Math.max(0, limit - used),
+    remaining: limit === null ? null : Math.max(0, limit - used),
     upgradePlan: upgradePlanFor(account.plan, key),
   };
 }
@@ -226,24 +244,32 @@ function consumeInTransaction(
     return { kind: 'allowed', status: null };
   }
   const status = statusOf(database, candidateId, account, key);
-  if (status.remaining <= 0) return { kind: 'exhausted', status, plan: account.plan };
+  if (status.remaining !== null && status.remaining <= 0) {
+    return { kind: 'exhausted', status, plan: account.plan };
+  }
   insertQuotaEvent(database, candidateId, account.period, key, unitKey, now);
   return {
     kind: 'allowed',
-    status: { ...status, used: status.used + 1, remaining: status.remaining - 1 },
+    status: {
+      ...status,
+      used: status.used + 1,
+      remaining: status.remaining === null ? null : status.remaining - 1,
+    },
   };
 }
 
-/** Возвращает единицу, если работа не состоялась (модель не ответила). */
+/** Возвращает единицу, если работа не состоялась (модель не ответила); `false` — база занята, единица не вернулась. */
 export function releaseQuotaUnit(
   database: DatabaseSync,
   candidateId: string,
   key: QuotaKey,
   unitKey: string,
-): void {
-  database
-    .prepare('DELETE FROM billing_quota_events WHERE candidate_id = ? AND quota_key = ? AND unit_key = ?')
-    .run(candidateId, key, unitKey);
+): boolean {
+  return writeWithBusyRetry(() => {
+    database
+      .prepare('DELETE FROM billing_quota_events WHERE candidate_id = ? AND quota_key = ? AND unit_key = ?')
+      .run(candidateId, key, unitKey);
+  });
 }
 
 function insertQuotaEvent(

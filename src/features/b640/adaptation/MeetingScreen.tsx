@@ -10,6 +10,7 @@ import { useScreenChrome } from '../shell/ShellContext';
 import { dayLabel } from './adaptationModel';
 import { AdaptationGate, type AdaptationActions } from './AdaptationGate';
 import { Field } from './StartPlan';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { NextMeetings } from './NextMeetings';
 import { TaskChecks } from './TaskChecks';
 import type { AdaptationData } from './useAdaptation';
@@ -99,6 +100,7 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
   useScreenChrome({ rootData: { mtight: '1' } });
   const meeting = data.view.firstMeeting;
   const [editing, setEditing] = useState(meeting === null);
+  const mobile = useIsMobile();
   const step = data.view.steps.find((item) => item.id === 'first_meeting');
   const tasks = step?.groups.flatMap((group) => group.tasks) ?? [];
   async function save(next: CareerDiaryFirstMeeting) {
@@ -110,14 +112,12 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
       <section className="lead" aria-labelledby="mt-title">
         <h2 className="lead-title is-long" id="mt-title">Первая встреча с руководителем</h2>
         {meeting?.heldOn ? <p className="lead-sub">{dayLabel(meeting.heldOn)}</p> : null}
-        {editing ? null : (
-          <div className="actions">
-            <Link className="btn is-primary" to={buildNodePath('d02k')}>
-              <Icon name="target" />
-              Сделать цели и KPI
-            </Link>
-          </div>
-        )}
+        <div className="actions">
+          <Link className="btn is-primary" to={buildNodePath('d02k')}>
+            <Icon name="target" />
+            Сделать цели и KPI
+          </Link>
+        </div>
         {tasks.length > 0 ? (
           <div className="dn-fs">
             <h3>Подготовка</h3>
@@ -129,17 +129,42 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
         ) : (
           <Facts meeting={meeting!} onEdit={() => setEditing(true)} />
         )}
-        <NextMeetings meetings={data.view.meetings ?? []} onSave={(meetings) => actions.patchDetails({ meetings })} />
+        {mobile ? null : <BossInCard data={data} />}
+        {/* 390: пустой блок встреч открывается вместе с «Изменить итоги», как в макете. */}
+        {!mobile || editing || (data.view.meetings?.length ?? 0) > 0 ? (
+          <NextMeetings meetings={data.view.meetings ?? []} onSave={(meetings) => actions.patchDetails({ meetings })} />
+        ) : null}
       </section>
+      {/* 390: «Руководитель» — низ той же карточки, а не вторая колонка. */}
+      {mobile ? <Boss data={data} /> : null}
     </>
   );
+}
+
+/** 1440: «Руководитель» — низ той же карточки, как в макете g27c. */
+function BossInCard({ data }: { readonly data: AdaptationData }) {
+  const manager = data.view.firstMeeting?.manager;
+  return (
+    <div className="dn-fs">
+      <h3>Руководитель</h3>
+      {manager ? <p className="lead-text">{manager}</p> : null}
+      <Link className="btn is-quiet" to={buildNodePath('d01d')}>
+        <Icon name="users" />
+        Карта людей
+      </Link>
+    </div>
+  );
+}
+
+function Boss({ data }: { readonly data: AdaptationData }) {
+  return <ManagerCard manager={data.view.firstMeeting?.manager ?? ''} />;
 }
 
 function ManagerCard({ manager }: { readonly manager: string }) {
   return (
     <section className="mod" aria-labelledby="mt-boss">
-      <div className="eyebrow">Руководитель</div>
-      <h3 className="mod-title" id="mt-boss">{manager}</h3>
+      <div className="eyebrow" id="mt-boss">Руководитель</div>
+      {manager ? <h3 className="mod-title">{manager}</h3> : null}
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('d01d')}>
           <Icon name="users" />
@@ -153,10 +178,7 @@ function ManagerCard({ manager }: { readonly manager: string }) {
 /** Экран d01c: подготовка к первой встрече с руководителем и её итоги. */
 export function MeetingScreen({ node }: { readonly node: B640Node }) {
   return (
-    <AdaptationGate
-      node={node}
-      aside={(data) => (data.view.firstMeeting?.manager ? <ManagerCard manager={data.view.firstMeeting.manager} /> : null)}
-    >
+    <AdaptationGate node={node}>
       {(data, actions) => <MeetingBody data={data} actions={actions} />}
     </AdaptationGate>
   );

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { FootprintReview } from '../../../../shared/candidateFootprint';
 import type { FootprintRiskItem } from '../../../../shared/footprintRisk';
-import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
+import { Button, Link, ResultLine, StatusLine, useToast } from '../kit';
 import { buildNodePath } from '../routes';
 import {
   addFindingToProfile,
@@ -9,9 +9,12 @@ import {
   reviewCandidateFootprintFinding,
   reviewFootprintMismatch,
 } from './footprintApi';
-import { ACTION_ICON, confirmsOwner, levelTag, opensRemovalPath } from './footprintModel';
+import { confirmsOwner, levelTag, opensRemovalPath, shortDate } from './footprintModel';
 import { reportFailure } from './reportFailure';
 import { announceFootprintChanged } from './useFootprint';
+
+/** v2 g08b от 1100 px: свои подписи действий, «Это не моё» у каждой находки. */
+export const WideFindings = createContext(false);
 
 /** Что отмечаем: находку следа или расхождение с резюме (B645 p02). */
 export interface ReviewTarget {
@@ -80,6 +83,7 @@ export function useReview(onChanged: () => void) {
 function AddToProfile({ findingId }: { readonly findingId: string }) {
   const toast = useToast();
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'already' | 'error'>('idle');
+  const wide = useContext(WideFindings);
   if (state === 'done') return <ResultLine text="Добавлено в профиль" />;
   if (state === 'already') return <ResultLine text="Уже в профиле" />;
 
@@ -109,8 +113,13 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
 
   return (
     <>
-      <Button variant="quiet" size="sm" icon="plus" busy={state === 'busy'} onClick={() => void add()}>
-        В профиль
+      <Button
+        variant={wide ? undefined : 'quiet'}
+        icon={wide ? undefined : 'plus'}
+        busy={state === 'busy'}
+        onClick={() => void add()}
+      >
+        {wide ? 'Добавить в опыт' : 'В профиль'}
       </Button>
       {state === 'error' ? <StatusLine state="err" text="Не удалось добавить. Повторите." /> : null}
     </>
@@ -120,12 +129,14 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
 /** «Это не моё» у находки: страница чужая — уходит из сводки, в тосте «Отменить». */
 function NotMine({ item, onChanged }: { readonly item: FootprintRiskItem; readonly onChanged: () => void }) {
   const review = useReview(onChanged);
+  const wide = useContext(WideFindings);
   const { findingId } = item;
   if (!findingId) return null;
+  const text = wide ? 'Находка убрана из сводки' : 'Отмечено: это не ваша страница';
   return (
     <>
       <button className="row-act" type="button" disabled={review.busy}
-        onClick={() => void review.mark({ kind: 'finding', id: findingId }, 'not_self', 'Отмечено: это не ваша страница')}>
+        onClick={() => void review.mark({ kind: 'finding', id: findingId }, 'not_self', text)}>
         Это не моё
       </button>
       {review.error ? <StatusLine state="err" text={review.error} /> : null}
@@ -139,8 +150,7 @@ function OwnerActions({ item, onChanged }: { readonly item: FootprintRiskItem; r
   if (!action) return null;
   return (
     <div className="fp-acts">
-      <Link className="btn is-sm" to={buildNodePath('f03b', { findingId: item.id })}>
-        <Icon name={ACTION_ICON[action.kind]} />
+      <Link className="btn is-line" to={buildNodePath('f03b', { findingId: item.id })}>
         {action.label}
       </Link>
       <NotMine item={item} onChanged={onChanged} />
@@ -150,6 +160,7 @@ function OwnerActions({ item, onChanged }: { readonly item: FootprintRiskItem; r
 
 function RowActions({ item, onChanged }: { readonly item: FootprintRiskItem; readonly onChanged: () => void }) {
   const review = useReview(onChanged);
+  const wide = useContext(WideFindings);
   const { action, findingId } = item;
   if (!action) return null;
   if (confirmsOwner(item)) return <OwnerActions item={item} onChanged={onChanged} />;
@@ -165,8 +176,7 @@ function RowActions({ item, onChanged }: { readonly item: FootprintRiskItem; rea
     <div className="fp-acts">
       {action.kind === 'add_to_profile' && findingId ? <AddToProfile findingId={findingId} /> : null}
       {opensRemovalPath(item) ? (
-        <Link className="btn is-sm" to={buildNodePath('f03b', { findingId: item.id })}>
-          <Icon name={ACTION_ICON[action.kind]} />
+        <Link className="btn is-line" to={buildNodePath('f03b', { findingId: item.id })}>
           {action.label}
         </Link>
       ) : null}
@@ -176,6 +186,7 @@ function RowActions({ item, onChanged }: { readonly item: FootprintRiskItem; rea
           Это не проблема
         </button>
       ) : null}
+      {wide && opensRemovalPath(item) ? <NotMine item={item} onChanged={onChanged} /> : null}
       {review.error ? <StatusLine state="err" text={review.error} /> : null}
     </div>
   );
@@ -199,6 +210,18 @@ function ProfileOnlyActions({ item }: { readonly item: FootprintRiskItem }) {
   );
 }
 
+/** Метка находки: разобрана, жалоба уже ушла (v2) или уровень риска. */
+function LevelTag({ item }: { readonly item: FootprintRiskItem }) {
+  const wide = useContext(WideFindings);
+  const asked = wide && !item.resolved ? shortDate(item.removal?.requestedAt ?? null) : null;
+  if (asked) return <span className="tag wn">{`жалоба отправлена ${asked}`}</span>;
+  return (
+    <span className={item.resolved ? 'tag ok' : levelTag(item.level)}>
+      {item.resolved ? 'разобрано' : item.levelLabel}
+    </span>
+  );
+}
+
 export function FindingRow({ item, showLevel = false, profileOnly = false, onChanged }: FindingRowProps) {
   return (
     <li className="row fp-find">
@@ -207,9 +230,7 @@ export function FindingRow({ item, showLevel = false, profileOnly = false, onCha
         {item.detail ? <div className="row-sub">{item.detail}</div> : null}
         {showLevel ? (
           <div className="fp-risk">
-            <span className={item.resolved ? 'tag ok' : levelTag(item.level)}>
-              {item.resolved ? 'разобрано' : item.levelLabel}
-            </span>
+            <LevelTag item={item} />
           </div>
         ) : null}
         {profileOnly ? <ProfileOnlyActions item={item} /> : <RowActions item={item} onChanged={onChanged} />}

@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { createApplicationInterview } from '../../applications/applicationsApi';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Button, Icon, StatusLine } from '../kit';
+import { buildNodePath } from '../routes';
+import { useShell } from '../shell/ShellContext';
 import { parseWhen } from './model/whenModel';
 
 function WhenField(props: {
@@ -22,7 +25,7 @@ function WhenField(props: {
         onChange={(event) => props.onChange(event.currentTarget.value)}
       />
       {props.error ? (
-        <small className="is-err" id="iw-err">
+        <small className="is-err iv-date-err" id="iw-err">
           <Icon name="warn" />
           {props.error}
         </small>
@@ -37,6 +40,8 @@ function FormatField(props: {
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  // 390: длинный пример обрезается полем, в макете он короткий.
+  const narrow = useNarrowScreen();
   return (
     <div className="pf-f iw-f">
       <label htmlFor="iw-format">
@@ -45,7 +50,9 @@ function FormatField(props: {
       <input
         id="iw-format"
         type="text"
-        placeholder="Например, видеозвонок с техническим директором"
+        placeholder={
+          narrow ? 'Например, видеозвонок' : 'Например, видеозвонок с техническим директором'
+        }
         maxLength={FORMAT_MAX}
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value)}
@@ -56,13 +63,14 @@ function FormatField(props: {
 
 /** «Когда интервью?» (I1d): интервью ещё не записано — дата заводит его и открывает подготовку. */
 export function WhenForm(props: { readonly responseId: string; readonly onCreated: () => void }) {
+  const { navigate } = useShell();
   const [value, setValue] = useState('');
   const [format, setFormat] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const when = parseWhen(value, new Date());
+  /** `held` — «Интервью уже было»: прошедшая дата, сразу на разбор (B817). */
+  async function save(mode: 'upcoming' | 'held') {
+    const when = parseWhen(value, new Date(), mode);
     setError(when.ok ? null : when.error);
     if (!when.ok) return;
     setState('saving');
@@ -72,10 +80,15 @@ export function WhenForm(props: { readonly responseId: string; readonly onCreate
         scheduledAt: when.iso,
         format: format.trim() || null,
       });
-      props.onCreated();
+      if (mode === 'held') navigate(buildNodePath('i04', { responseId: props.responseId }));
+      else props.onCreated();
     } catch {
       setState('failed');
     }
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void save('upcoming');
   }
   return (
     <form className="lead col-wide iw-lead" aria-labelledby="iw-t" noValidate onSubmit={submit}>
@@ -91,6 +104,9 @@ export function WhenForm(props: { readonly responseId: string; readonly onCreate
         <Button type="submit" variant="primary" disabled={state === 'saving'}>
           <Icon name="compass" />
           Готовиться
+        </Button>
+        <Button type="button" disabled={state === 'saving'} onClick={() => void save('held')}>
+          Интервью уже было
         </Button>
       </div>
     </form>

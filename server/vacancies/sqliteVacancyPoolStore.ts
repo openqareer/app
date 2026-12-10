@@ -1,4 +1,5 @@
 import { withTextSalary } from './textSalary';
+import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /* eslint-disable max-lines -- pool persistence and its bounded public projection
    share one SQLite transaction boundary. */
@@ -68,6 +69,7 @@ import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { hasSemanticCoverIndex } from './semanticCoverIndex';
+import { isMatchFactsReady } from './matchFactsTable';
 import {
   storedHhSampleByRole,
   storedHhSampleByText,
@@ -450,6 +452,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * обслуживатель её не опустошает, а лишний запрос на каждого кандидата не нужен. */
   private semanticTableSeenReady = false;
   private semanticCoverIndexSeen = false;
+  private matchFactsSeen = false;
   /** Докуда дошло обогащение управленческими навыками по описаниям (B307). */
   private descriptionSkillsCursor = 0;
   /** Позиция прохода очистки сирот (B535): сначала кластеры, потом карточки. */
@@ -706,6 +709,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.readVacancies(`${PAYLOAD_OF} WHERE i.id = ?`, [id])[0];
   }
 
+  expiredAtOf(id: string): string | undefined {
+    const row = this.database
+      .prepare('SELECT expired_at FROM vacancy_pool WHERE id = ?')
+      .get(id) as { expired_at: string | null } | undefined;
+    return row?.expired_at ?? undefined;
+  }
+
   hasVacancy(id: string): boolean {
     return (
       this.database
@@ -869,6 +879,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     window: FreshnessWindow,
     preferRemote: boolean,
     limit: number,
+    projection?: 'places',
   ): { sql: string; params: SQLInputValue[] } {
     const levelFloorRank = campaignLevelFloor(candidate.targetRoles, candidate.targetLevel);
     this.noteHhTextRoleTarget(candidate.candidateId, functionCodes, levelFloorRank ?? null);
@@ -885,7 +896,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       preferRemote,
       limit,
       coverIndex: this.isSemanticCoverIndexReady(),
+      facts: this.isMatchFactsReady(),
+      ...(projection ? { projection } : {}),
     });
+  }
+
+  /** B702: перенос идёт в обслуживании; до его конца подбор читает прежние таблицы. */
+  private isMatchFactsReady(): boolean {
+    this.matchFactsSeen ||= isMatchFactsReady(this.database);
+    return this.matchFactsSeen;
   }
 
   /** B725: индекс строит обслуживание; до того подбор идёт по прежнему. */
@@ -936,6 +955,48 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }
 
     return results;
+  }
+
+  /**
+   * B839: строки для чисел мест — условия подборки без географии и без окна выдачи. `null`:
+   * целиком не прочитать (подбор не смысловой или строк больше предела), числа не показываются.
+   */
+  async queryPlaceRowsAsync(
+    candidate: CandidateMatchProfile,
+    limit: number,
+  ): Promise<PlaceCountRow[] | null> {
+    const functions = candidate.semanticRoleFunctions?.length
+      ? candidate.semanticRoleFunctions
+      : this.resolveSemanticFunctions(candidate);
+    if (functions.length === 0) return null;
+    const { matchGeography: _ignored, ...anywhere } = candidate;
+    const query = this.semanticQuery(
+      anywhere,
+      functions,
+      freshnessWindow(),
+      false,
+      limit,
+      'places',
+    );
+    const rows =
+      this.databasePath === ':memory:'
+        ? (this.database.prepare(query.sql).all(...query.params) as { payload: string }[])
+        : await this.readInOwnProcess(query);
+    if (rows.length >= limit) return null;
+    return mapYielding(rows, (row) => parsePlaceRow(row.payload));
+  }
+
+  /** Свой процесс на одно чтение: в очереди читателя подборки «Вакансии» ждали бы этот обход. */
+  private async readInOwnProcess(query: {
+    sql: string;
+    params: SQLInputValue[];
+  }): Promise<{ payload: string }[]> {
+    const reader = new VacancyMatchReader(this.databasePath, SNAPSHOT_READ_TIMEOUT_MS);
+    try {
+      return await reader.read(query.sql, query.params);
+    } finally {
+      reader.close();
+    }
   }
 
   async queryMatchCandidatesAsync(
@@ -1093,6 +1154,24 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         semantic.run(id, nowMs);
       }
     });
+  }
+
+  reinstateExpired(vacancyIds: readonly string[]): number {
+    if (vacancyIds.length === 0) return 0;
+    const pool = this.database.prepare(
+      'UPDATE vacancy_pool SET expired_at = NULL WHERE id = ? AND expired_at IS NOT NULL',
+    );
+    const index = this.database.prepare(
+      'UPDATE vacancy_pool_index SET expired = 0 WHERE id = ? AND expired = 1',
+    );
+    let restored = 0;
+    this.inTransaction(() => {
+      for (const id of vacancyIds) {
+        restored += Number(pool.run(id).changes);
+        index.run(id);
+      }
+    });
+    return restored;
   }
 
   markExpired(vacancyIds: readonly string[], atIso: string): number {
@@ -2090,8 +2169,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return dueSelectionLiveness(this.database, limit, nowMs);
   }
 
-  markSelectionLivenessTried(vacancyId: string, nowMs: number = Date.now()): void {
-    markSelectionLivenessTried(this.database, vacancyId, nowMs);
+  markSelectionLivenessTried(
+    vacancyId: string,
+    nowMs: number = Date.now(),
+    retryInMs?: number,
+  ): void {
+    markSelectionLivenessTried(this.database, vacancyId, nowMs, retryInMs);
   }
 
   markSelectionLivenessChecked(vacancyId: string, nowMs: number = Date.now()): void {
@@ -2574,20 +2657,39 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   private prepareClusterKeyStatements() {
     return {
-      clear: this.database.prepare('DELETE FROM vacancy_cluster_keys WHERE cluster_id = ?'),
+      existing: this.database.prepare(
+        'SELECT kind, key FROM vacancy_cluster_keys WHERE cluster_id = ?',
+      ),
+      remove: this.database.prepare(
+        'DELETE FROM vacancy_cluster_keys WHERE cluster_id = ? AND kind = ? AND key = ?',
+      ),
       insert: this.database.prepare(
         'INSERT OR IGNORE INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES (?, ?, ?)',
       ),
     };
   }
 
-  /** Ключи следуют за кластером: каждая запись кластера переписывает их целиком. */
+  /**
+   * Ключи следуют за кластером. Прод 10.12: кластеры в 4–10 тысяч ключей переписывались целиком
+   * при каждой записи (29–33 тысячи записей, блокировка 1,3–5 с, 522 раза за сутки; сосед по базе
+   * ждал её в цикле событий). Теперь пишется только разность: итоговый набор ключей тот же.
+   */
   private writeClusterKeys(
     cluster: VacancyCluster,
     statements = this.prepareClusterKeyStatements(),
   ): void {
-    statements.clear.run(cluster.id);
-    for (const { kind, key } of clusterKeys(cluster)) statements.insert.run(kind, key, cluster.id);
+    const wanted = new Map<string, { kind: string; key: string }>();
+    for (const { kind, key } of clusterKeys(cluster))
+      wanted.set(`${kind}\u0000${key}`, { kind, key });
+    const stored = statements.existing.all(cluster.id) as Array<{ kind: string; key: string }>;
+    const kept = new Set<string>();
+    for (const { kind, key } of stored) {
+      const id = `${kind}\u0000${key}`;
+      if (wanted.has(id)) kept.add(id);
+      else statements.remove.run(cluster.id, kind, key);
+    }
+    for (const [id, { kind, key }] of wanted)
+      if (!kept.has(id)) statements.insert.run(kind, key, cluster.id);
   }
 
   private deleteClusterKeys(clusterId: string): void {

@@ -3,7 +3,7 @@
    Столбцы не убираем из таблицы, а сводим к нулевой ширине: раскрытая строка занимает
    восемь колонок, и без этого лишние колонки отняли бы место у роли. */
 @layer b640.sections {
-  @media (min-width: 768px) {
+  @media (min-width: 768px) and (max-width: 1099px) {
     @container main (max-width: 1091px) {
       .b640 .vt-th.vt-format,
       .b640 .vt-row > .vt-format {
@@ -24,6 +24,66 @@
         visibility: hidden;
       }
     }
+  }
+  /* Деления и «по N треб.» у процента видны только в широкой области (карточка компании);
+     подборку от 1100 рисует wide.css. */
+  .b640 .vt-co-u,
+  .b640 .vt-fmt-u,
+  .b640 .vt-lv,
+  .b640 .vt-fit-n {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    @container main (min-width: 1200px) {
+      .b640 .vt-fit-n {
+        display: block;
+        color: var(--career-text-soft);
+        font-size: var(--career-text-xs);
+        font-weight: 400;
+      }
+      .b640 .vt-lv {
+        display: inline-flex;
+        gap: 2px;
+        margin-inline-start: var(--career-space-2);
+        vertical-align: middle;
+      }
+      .b640 .vt-lv i {
+        inline-size: 3px;
+        block-size: 12px;
+        border-radius: 1px;
+        background: var(--career-line-strong);
+      }
+      .b640 .vt-lv i.on {
+        background: currentColor;
+      }
+      .b640 .vt-fitc .fit {
+        display: inline-block;
+      }
+    }
+  }
+  .b640 .vt-sheet-show {
+    display: none;
+  }
+  /* «Сохранённые»: пустое состояние карточкой, не строкой (g17z). */
+  .b640 .sv-empty {
+    padding: var(--career-space-5);
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-md);
+    background: var(--career-surface);
+    display: grid;
+    gap: var(--career-space-2);
+    justify-items: start;
+  }
+  .b640 .sv-empty > b {
+    font-size: var(--career-text-md);
+  }
+  .b640 .sv-empty > p {
+    margin: 0;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .sv-empty .btn {
+    margin-block-start: var(--career-space-2);
   }
   /* Н-А: без числа вакансий (подборка ещё читается) кнопки остаются справа, как в макете s07. */
   .b640 .vl-countbar .vl-acts {

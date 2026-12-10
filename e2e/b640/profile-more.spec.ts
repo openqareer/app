@@ -35,6 +35,7 @@ function contact(
     companyName,
     roleTitle,
     inSelection: false,
+    company: null,
     vacancyId: null,
     circle: 1,
     via: null,
@@ -43,7 +44,11 @@ function contact(
   };
 }
 
-const IN_POOL = { inSelection: true, vacancyId: 'v-1' };
+const IN_POOL = {
+  inSelection: true,
+  vacancyId: 'v-1',
+  company: { key: 'ladoga', vacancies: 2 },
+};
 const CONTACTS = [
   contact(1, 'Роман Ефимов', 'Ладога Банк', 'руководитель группы платежей', IN_POOL),
   contact(2, 'Наталья Седова', 'Ладога Банк', 'директор по разработке', {
@@ -63,7 +68,45 @@ const CONTACTS = [
   ),
 ];
 
+const LADOGA = { company: { key: 'ladoga-logistics', vacancies: 2 }, vacancyId: 'v-1' };
+
+/** Набор макета g08c «Мои связи»: 512 связей, три компании из подборки, четыре человека. */
+const CONTACTS_V2 = [
+  contact(
+    1,
+    'Денис Лавров',
+    'Ладога Логистик',
+    'Руководитель складов · работали вместе в «Норд Строй»',
+    {
+      inSelection: true,
+      ...LADOGA,
+    },
+  ),
+  contact(2, 'Ирина Кольцова', 'Ладога Логистик', 'HR-директор', { inSelection: true, ...LADOGA }),
+  contact(3, 'Олеся Миронова', 'Северный Терминал', 'Руководитель отдела закупок', {
+    inSelection: true,
+    vacancyId: 'v-2',
+    company: { key: 'severny-terminal', vacancies: 1 },
+  }),
+  contact(
+    4,
+    'Артём Соколов',
+    'Гранд Ритейл',
+    'Операционный директор · знакомы через Дениса Лаврова',
+    {
+      inSelection: true,
+      vacancyId: 'v-3',
+      company: { key: 'grand-retail', vacancies: 4 },
+      circle: 2,
+      via: 'Денис Лавров',
+      message: { kind: 'ask_introduction', target: { contactId: 'c-1', vacancyId: 'v-3' } },
+    },
+  ),
+];
+
 interface Mocks {
+  /** Набор макета вместо 1364 знакомых: 512 связей, четыре человека. */
+  readonly contactsV2?: boolean;
   readonly historyTotal?: number;
   readonly noContacts?: boolean;
   /** Сколько первых отмен правки отдать конфликтом. */
@@ -137,7 +180,7 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
   await page.route(`${API}/b640/connections**`, (route) => {
     const params = new URL(route.request().url()).searchParams;
     const needle = (params.get('search') ?? '').toLowerCase();
-    const all = mocks.noContacts ? [] : CONTACTS;
+    const all = mocks.noContacts ? [] : mocks.contactsV2 ? CONTACTS_V2 : CONTACTS;
     const found = all.filter(
       (item) =>
         (params.get('pool') !== 'true' || item.inSelection) &&
@@ -151,8 +194,8 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
         data: {
           items,
           total: found.length,
-          connections: all.length,
-          selectionCompanies: mocks.noContacts ? 0 : 1,
+          connections: mocks.contactsV2 ? 512 : all.length,
+          selectionCompanies: mocks.noContacts ? 0 : mocks.contactsV2 ? 3 : 1,
           selectionPending: false,
           offset,
           nextOffset: shown < found.length ? shown : null,
@@ -161,7 +204,7 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
             : {
                 state: 'imported',
                 importedAt: '2026-11-10T09:00:00.000Z',
-                importedCount: all.length,
+                importedCount: mocks.contactsV2 ? 512 : all.length,
               },
         },
       },
@@ -212,11 +255,16 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
 
 const node = (page: Page, code: string) => page.locator(`[data-b640-node="${code}"]`);
 
-test.describe('B651: «История изменений» (p10)', () => {
+test.describe('B651: «История изменений» (p10), 768–1099', () => {
+  test.skip(({ isMobile }) => isMobile, 'на 390 — общая лента, profile-history-wide');
+  test.use({ viewport: { width: 900, height: 900 } });
+  // От 1100 px и на 390 «История» другая: profile-history-wide.spec.ts.
+
   test('правки по дням, «Отменить» на месте, догрузка по 20; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/history');
     const screen = node(page, 'p10');
-    await expect(screen.locator('#hx-title')).toHaveText('23 правки профиля');
+    await expect(screen.locator('#hx-title')).toHaveText('История');
+    await expect(screen.locator('.hx-count')).toHaveText('23 правки профиля');
     await expect(screen.locator('.hx-row')).toHaveCount(20);
     await expect(screen.locator('.hx-d').first()).toHaveText('12 ноября');
     await expectGates(page);
@@ -244,7 +292,8 @@ test.describe('B651: «История изменений» (p10)', () => {
   test('без фильтра по источнику; подсказка ⓘ — правила истории', async ({ page }) => {
     await openCabinet(page, '/app/profile/history');
     const screen = node(page, 'p10');
-    await expect(screen.locator('#hx-title')).toHaveText('23 правки профиля');
+    await expect(screen.locator('#hx-title')).toHaveText('История');
+    await expect(screen.locator('.hx-count')).toHaveText('23 правки профиля');
     // Владелец запретил пометки источника: строки чипов «Источник правки» нет (макет p10).
     await expect(screen.getByRole('group', { name: 'Источник правки' })).toHaveCount(0);
     await expect(screen.locator('.chips')).toHaveCount(0);
@@ -261,7 +310,7 @@ test.describe('B651: «История изменений» (p10)', () => {
 
   test('правок нет: p10b с «Открыть профиль»', async ({ page }) => {
     await openCabinet(page, '/app/profile/history', { historyTotal: 0 });
-    await expect(node(page, 'p10').locator('#hx-title')).toHaveText('История изменений');
+    await expect(node(page, 'p10').locator('#hx-title')).toHaveText('История');
     await expect(node(page, 'p10').locator('.vl-empty-t')).toHaveText('Правок пока нет');
     await expect(node(page, 'p10').getByRole('link', { name: 'Открыть профиль' })).toBeVisible();
     await expectGates(page);
@@ -406,6 +455,20 @@ test.describe('B651: «Откуда взять опыт» (p04): замена п
     await expect(screen.getByRole('button', { name: 'Выбрать файл' })).toBeEnabled();
   });
 
+  test('«Мои связи»: набор макета — три компании, люди и круги', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'сверка 390');
+    await openCabinet(page, '/app/profile/connections', { contactsV2: true });
+    const screen = node(page, 'p11');
+    await expect(screen.locator('.ln-co')).toHaveCount(3);
+    await expect(screen.locator('.ln-co-t')).toHaveText([
+      'Ладога Логистик',
+      'Северный Терминал',
+      'Гранд Ритейл',
+    ]);
+    await expect(screen.locator('.ln-row')).toHaveCount(4);
+    await expect(screen.locator('.ln-row .row-title').last()).toContainText('Артём Соколов');
+  });
+
   test('файл не читается: понятная причина без технического текста', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/sources');
     const screen = node(page, 'p04');
@@ -425,12 +488,16 @@ test.describe('B651: «Связи» (p11)', () => {
     await openCabinet(page, '/app/profile/connections');
     const screen = node(page, 'p11');
     const desktop = testInfo.project.name === 'desktop-1440';
-    await expect(screen.locator(desktop ? '.ln-h-d' : '.ln-h-m')).toHaveText(
-      desktop ? 'Знакомые есть в 1 компании из подборки' : 'Знакомые в 1 компании',
-    );
+    await expect(screen.locator('.ln-sum')).toHaveText(/связ.+ · 1 в компании из подборки$/u);
     await expect(screen.locator('.ln-row')).toHaveCount(20);
     const first = screen.locator('.ln-co').first();
-    await expect(first.locator('.ln-co-t')).toHaveText('Ладога Банк · в подборке');
+    await expect(first.locator('.ln-co-t')).toHaveText('Ладога Банк');
+    await expect(first.getByRole('link', { name: '2 вакансии' })).toHaveAttribute(
+      'href',
+      '/app/vacancies/companies/ladoga',
+    );
+    await expect(first.locator('.ln-av').first()).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Круги' })).toBeVisible();
     await expect(first.locator('.ln-row')).toHaveCount(2);
     await expect(first.locator('a.ln-open').first()).toHaveAttribute(
       'href',
@@ -445,11 +512,9 @@ test.describe('B651: «Связи» (p11)', () => {
     await screen.getByRole('button', { name: 'Показать ещё 20 · осталось 1344' }).click();
     await expect(screen.locator('.ln-row')).toHaveCount(40);
 
-    if (desktop) await screen.getByLabel('Только компании из подборки').check();
-    else await screen.getByRole('button', { name: 'Из подборки' }).click();
+    await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
     await expect(screen.locator('.ln-row')).toHaveCount(2);
-    if (desktop) await screen.getByLabel('Только компании из подборки').uncheck();
-    else await screen.getByRole('button', { name: 'Из подборки' }).click();
+    await screen.getByRole('button', { name: 'Только компании из подборки' }).click();
 
     await screen.getByLabel('Поиск по связям').fill('северный');
     await expect(screen.locator('.ln-row')).toHaveCount(1);
@@ -495,15 +560,20 @@ test.describe('B651: «Связи» (p11)', () => {
 test.describe('B651: «Добавить навык» (s01)', () => {
   test('навык записывается в профиль; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile');
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    // B842: на 390 навыки свёрнуты в облако, поле под «Добавить»; на 1440 поле открыто.
+    if (mobile) await node(page, 's01').locator('.pf-m-chip.is-more').click();
     const add = node(page, 's01').locator('.skill-add');
-    await add.locator('summary').click();
-    await add.getByLabel('Навык').fill('Terraform');
+    if (mobile) await add.locator('summary').click();
+    const field = add.getByLabel(mobile ? 'Навык' : 'Новый навык');
+    await field.fill('Terraform');
     await expectGates(page);
-    await add.getByLabel('Навык').press('Enter');
+    await field.press('Enter');
     await expect.poll(() => calls.resumePuts.length).toBe(1);
     const { skills } = calls.resumePuts[0] as unknown as { skills: Array<{ name: string }> };
     expect(skills.at(-1)?.name).toBe('Terraform');
-    await expect(add).not.toHaveAttribute('open', '');
+    if (mobile) await expect(add).not.toHaveAttribute('open', '');
+    else await expect(field).toHaveValue('');
   });
 });
 

@@ -1,3 +1,5 @@
+import { CompanyCard } from '../companyDirectory/adminCompanies/companyCard';
+import { CompanyListQuery } from '../companyDirectory/adminCompanies/companyListQuery';
 import { CoverageReport } from '../companyDirectory/placementCoverage/coverageReport';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -9,9 +11,13 @@ import {
   COMPANY_DIRECTORY_MIGRATION,
   COMPANY_DIRECTORY_TABLE,
 } from './companyDirectorySchema';
-import defaultCompanyDirectorySeed from './companyDirectorySeed.json';
+import { CompanyCuration } from '../companyDirectory/curation/companyCuration';
+import { curationQueues } from '../companyDirectory/curation/curationQueues';
+import { CompanyGroupCache } from '../companyDirectory/curation/companyGroups';
+import { applyCurationLayer } from '../companyDirectory/curation/curationSchema';
+import { loadCompanyDirectorySeed } from './companyDirectorySeedLoader';
 
-export type CompanySourceType = 'corporate_portal' | 'ats_direct' | 'linkedin_guest';
+export type CompanySourceType = 'corporate_portal' | 'ats_direct' | 'linkedin_guest' | 'freehire_candidate';
 export type CompanyDirectoryStatus = 'active' | 'dormant';
 
 export interface CompanyDirectoryRecord {
@@ -63,7 +69,7 @@ interface RawDirectoryRow {
 
 export type CompanyDirectoryRepoOptions =
   | DatabaseSync
-  | { databasePath: string; autoSeed?: boolean };
+  | { databasePath: string; autoSeed?: boolean; encryptionKey?: Buffer };
 
 const UPSERT_COMPANY_SQL = `
   INSERT INTO ${COMPANY_DIRECTORY_TABLE} (
@@ -168,11 +174,13 @@ export class SqliteCompanyDirectoryRepository {
       this.database.exec(COMPANY_DIRECTORY_MIGRATION);
       this.database.exec(COMPANY_DIRECTORY_DEAD_ATS_BOARDS_MIGRATION);
       ensureEvidenceColumn(this.database);
+      applyCurationLayer(this.database);
     } else {
       if (options.databasePath !== ':memory:') {
         mkdirSync(dirname(options.databasePath), { recursive: true });
       }
       this.database = new DatabaseSync(options.databasePath);
+      this.encryptionKey = options.encryptionKey;
       this.ownsDatabase = true;
       this.database.exec('PRAGMA journal_mode = WAL;');
       applySqliteBusyTimeout(this.database);
@@ -180,6 +188,7 @@ export class SqliteCompanyDirectoryRepository {
       this.database.exec(COMPANY_DIRECTORY_MIGRATION);
       this.database.exec(COMPANY_DIRECTORY_DEAD_ATS_BOARDS_MIGRATION);
       ensureEvidenceColumn(this.database);
+      applyCurationLayer(this.database);
 
       if (options.autoSeed ?? true) {
         this.seedDefaultsIfEmpty();
@@ -190,8 +199,9 @@ export class SqliteCompanyDirectoryRepository {
   seedDefaultsIfEmpty(): number {
     const count = this.countCompanies();
     if (count > 0) return 0;
-    this.upsertBatch(defaultCompanyDirectorySeed as unknown as readonly CompanyDirectoryRecord[]);
-    return defaultCompanyDirectorySeed.length;
+    const { records } = loadCompanyDirectorySeed();
+    this.upsertBatch(records);
+    return records.length;
   }
 
   upsertCompany(record: CompanyDirectoryRecord): void {
@@ -265,6 +275,52 @@ export class SqliteCompanyDirectoryRepository {
   coverageReport(): CoverageReport {
     this.coverage ??= new CoverageReport(this.database);
     return this.coverage;
+  }
+
+  private adminList: CompanyListQuery | null = null;
+  private adminCard: CompanyCard | null = null;
+
+  /** B817: admin company list over the precomputed summary. */
+  companyAdminList(): CompanyListQuery {
+    this.adminList ??= new CompanyListQuery(this.database);
+    return this.adminList;
+  }
+
+  private curationService: CompanyCuration | null = null;
+  private encryptionKey: Buffer | undefined;
+
+  /** Data key of the candidate tables: a rename moves candidate data, which is sealed with it. */
+  useEncryptionKey(key: Buffer): void {
+    this.encryptionKey = key;
+    this.curationService = null;
+  }
+
+  /** B817 stage 2: admin edits (layer, links, queues). */
+  curation(): CompanyCuration {
+    this.curationService ??= new CompanyCuration(
+      this.database,
+      curationQueues(this.database, { ...(this.encryptionKey ? { encryptionKey: this.encryptionKey } : {}) }),
+    );
+    return this.curationService;
+  }
+
+  private groups: CompanyGroupCache | null = null;
+
+  /** B817 stage 3: brand names that belong to a group; cached for a minute. */
+  groupLookup(): ReadonlyMap<string, { readonly key: string; readonly name: string }> {
+    this.groups ??= new CompanyGroupCache(this.database);
+    return this.groups.lookup();
+  }
+
+  /** B817 stage 3: the clean-up report and proposals read and write through this handle. */
+  cleanupDatabase(): DatabaseSync {
+    return this.database;
+  }
+
+  /** B817: one company's card with links and their states. */
+  companyAdminCard(): CompanyCard {
+    this.adminCard ??= new CompanyCard(this.database);
+    return this.adminCard;
   }
 
   close(): void {

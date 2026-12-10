@@ -13,6 +13,9 @@ import {
 } from './helpers';
 import { requireAdmin } from './adminAuth';
 import { registerAdminCoverageRoutes } from './adminCoverageRoutes';
+import { registerAdminCompaniesRoutes } from './adminCompaniesRoutes';
+import { registerAdminCompanyEditRoutes } from './adminCompanyEditRoutes';
+import { registerAdminCompanyCleanupRoutes } from './adminCompanyCleanupRoutes';
 import { registerAdminPermissionRoutes } from './adminPermissions';
 import { registerAdminPartnerRoutes } from './adminPartnerRoutes';
 import { toAdminSourceSchedule } from '../vacancies/adminSourceSchedule';
@@ -24,7 +27,6 @@ import { CAREER_SUPER_PROMPT_REVISION } from '../prompts/careerSuperPrompt';
 import { registerHhCrawlFilterRoutes } from './hhCrawlFilterRoutes';
 import { registerLinkedinPoolRoutes } from './linkedinPoolRoutes';
 import { registerLinkedinRemoteLoginRoutes } from './linkedinRemoteLoginRoutes';
-import { registerAdminExecutiveRequestRoutes } from './executiveRequestRoutes';
 import { cancelFootprintRunForCandidate } from '../osint/candidateFootprintWorker';
 import {
   adminVacancyQuerySchema,
@@ -261,10 +263,18 @@ async function toggleSource(deps: RouteDeps, request: FastifyRequest, reply: Fas
   if (!principal) return;
   const { sourceId } = request.params as { sourceId: string };
   const body = adminVacancySourceToggleSchema.parse(request.body ?? {});
-  return {
-    data: deps.multiSourceEngine.toggleSource(sourceId, body.enabled),
-    meta: { requestId: request.id },
-  };
+  // Unknown ids fail here, before anything is stored.
+  const source = deps.multiSourceEngine.toggleSource(sourceId, body.enabled);
+  // B817: the switch is stored in the database, the maintenance worker has its own engine.
+  deps.companyDirectoryRepo
+    ?.curation()
+    .setSourceSwitch(sourceId, body.enabled, { id: principal.userId, name: principal.username });
+  deps.authService.recordAdminAction?.({
+    actor: principal,
+    action: body.enabled ? 'vacancy_source.enable' : 'vacancy_source.disable',
+    subjectUsername: sourceId,
+  });
+  return { data: source, meta: { requestId: request.id } };
 }
 
 /** Ход консультанта идёт по цепочке из кода (28.10): отчёт берёт её у самой маршрутизации. */
@@ -448,7 +458,6 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps)
   registerRuntimeMemory(app, deps);
   registerLinkedinPoolRoutes(app, deps);
   registerLinkedinRemoteLoginRoutes(app, deps);
-  registerAdminExecutiveRequestRoutes(app, deps);
   app.get('/api/v1/admin/users', withDeps(deps, handleListUsers));
   app.get('/api/v1/admin/users/:userId', withDeps(deps, handleGetUser));
   app.patch('/api/v1/admin/users/:userId', withDeps(deps, handlePatchUser));
@@ -460,6 +469,9 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps)
 
   registerVacancyList(app, deps);
   registerAdminCoverageRoutes(app, deps);
+  registerAdminCompaniesRoutes(app, deps);
+  registerAdminCompanyEditRoutes(app, deps);
+  registerAdminCompanyCleanupRoutes(app, deps);
   app.get('/api/v1/admin/vacancy-sources', withDeps(deps, handleListSources));
   app.get('/api/v1/admin/vacancy-sources/audit', withDeps(deps, handleSourceOwnershipAudit));
   app.post('/api/v1/admin/vacancy-sources/:sourceId/test', withDeps(deps, testSource));

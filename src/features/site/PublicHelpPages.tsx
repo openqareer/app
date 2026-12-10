@@ -2,12 +2,7 @@ import React from 'react';
 import { SiteLink } from './SiteLink';
 import { preloadAuthPages } from './authPagesLoader';
 import { PublicFooter, PublicHeader } from './PublicSiteChrome';
-import {
-  OPERATOR_TAX_ID,
-  SUPPORT_EMAIL,
-  TELEGRAM_BOT_URL,
-  TELEGRAM_COMMUNITY_URL,
-} from './publicSiteContent';
+import { SUPPORT_EMAIL, TELEGRAM_BOT_URL, TELEGRAM_COMMUNITY_URL } from './publicSiteContent';
 import { supportStructuredData } from './publicSiteStructuredData';
 
 export const SUPPORT_TITLE = 'Поддержка openqareer: почта, Telegram-бот и сообщество';
@@ -83,8 +78,8 @@ function SupportChannels() {
         <div className="ps-channel">
           <h3>Почта</h3>
           <p>
-            Для вопросов по оплате, данным и аккаунту. Пишите с адреса, на который зарегистрирован
-            аккаунт.
+            Для вопросов по оплате, данным и аккаунту. Возврат денег тоже по письму. Пишите с
+            адреса, на который зарегистрирован аккаунт.
           </p>
           <a className="ps-btn is-primary" href={`mailto:${SUPPORT_EMAIL}`}>
             {SUPPORT_EMAIL}
@@ -109,6 +104,18 @@ function SupportChannels() {
         </div>
       </div>
     </>
+  );
+}
+
+function LegalDocumentLinks() {
+  return (
+    <div className="ps-req">
+      <b>Документы</b>
+      <span>
+        <a href="/legal/terms">Оферта</a>, <a href="/legal/consent">согласие</a>,{' '}
+        <a href="/legal/privacy">персональные данные</a>.
+      </span>
+    </div>
   );
 }
 
@@ -150,14 +157,7 @@ function SupportExtras({ onNavigate }: { onNavigate: (p: string) => void }) {
           </SiteLink>
         </div>
       </div>
-      <div className="ps-req">
-        <b>Реквизиты</b>
-        <span>ИП, ИНН {OPERATOR_TAX_ID}</span>
-        <span>
-          Документы: <a href="/legal/terms">соглашение</a>,{' '}
-          <a href="/legal/privacy">персональные данные</a>.
-        </span>
-      </div>
+      <LegalDocumentLinks />
     </>
   );
 }

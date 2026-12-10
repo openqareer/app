@@ -62,7 +62,12 @@ export const accountProfileSchema = z
     headline: z.string().trim().min(2).max(220).nullable().optional(),
     location: z.string().trim().min(2).max(160).nullable().optional(),
     workMode: z.enum(['office', 'hybrid', 'remote', 'flexible']).nullable().optional(),
-    timezone: z.string().trim().refine(isValidTimezone, 'Неверный часовой пояс IANA').nullable().optional(),
+    timezone: z
+      .string()
+      .trim()
+      .refine(isValidTimezone, 'Неверный часовой пояс IANA')
+      .nullable()
+      .optional(),
   })
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: 'at least one profile field is required',
@@ -291,7 +296,12 @@ export const adminLinkedinPoolPatchSchema = z.object({
   adminLabel: linkedinAdminLabelSchema.optional(),
   emailLogin: linkedinEmailLoginSchema.optional(),
   providerAccountMarker: z.string().trim().max(240).nullable().optional(),
-  timezone: z.string().trim().refine(isValidTimezone, 'Неверный часовой пояс IANA').nullable().optional(),
+  timezone: z
+    .string()
+    .trim()
+    .refine(isValidTimezone, 'Неверный часовой пояс IANA')
+    .nullable()
+    .optional(),
 });
 
 export const adminLinkedinPoolParamsSchema = z.object({
@@ -313,7 +323,16 @@ export const adminLinkedinRemoteLoginInputSchema = z.discriminatedUnion('type', 
   z.object({ type: z.literal('text'), text: z.string().min(1).max(256) }),
   z.object({
     type: z.literal('key'),
-    key: z.enum(['Enter', 'Tab', 'Backspace', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']),
+    key: z.enum([
+      'Enter',
+      'Tab',
+      'Backspace',
+      'Escape',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+    ]),
   }),
 ]);
 
@@ -321,14 +340,16 @@ export const adminLinkedinPoolDeleteSchema = z.object({
   revision: z.number().int().min(0),
 });
 
-export const adminLinkedinPoolCompleteSchema = z.object({
-  handle: z.string().regex(/^lhs_[A-Za-z0-9_-]{40,}$/),
-  state: z.enum(['ready', 'login_required', 'challenge_required', 'expired', 'banned']),
-  accountMarker: z.string().trim().max(240).optional(),
-}).refine((value) => value.state !== 'ready' || Boolean(value.accountMarker), {
-  path: ['accountMarker'],
-  message: 'profile marker is required to confirm a LinkedIn account',
-});
+export const adminLinkedinPoolCompleteSchema = z
+  .object({
+    handle: z.string().regex(/^lhs_[A-Za-z0-9_-]{40,}$/),
+    state: z.enum(['ready', 'login_required', 'challenge_required', 'expired', 'banned']),
+    accountMarker: z.string().trim().max(240).optional(),
+  })
+  .refine((value) => value.state !== 'ready' || Boolean(value.accountMarker), {
+    path: ['accountMarker'],
+    message: 'profile marker is required to confirm a LinkedIn account',
+  });
 
 export const adminLinkedinPoolSessionSchema = z.object({
   cookies: z
@@ -368,6 +389,58 @@ export const adminCoverageQuerySchema = z.object({
   class: z.enum(['site', 'ats', 'linkedin_only', 'aggregator_only', 'none']).optional(),
   cursor: z.string().min(1).max(500).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+const csv = (allowed: readonly [string, ...string[]]) =>
+  z
+    .string()
+    .max(200)
+    .transform((value) => value.split(',').filter(Boolean))
+    .pipe(z.array(z.enum(allowed)).max(10));
+const flag = z.enum(['1', 'true']).transform(() => true);
+
+/** B817: filters of the admin company list; lists are comma-separated, `linkState` is `type:state`. */
+export const adminCompaniesQuerySchema = z.object({
+  view: z.enum(['all', 'reviewed', 'problem']).optional(),
+  source: z
+    .string()
+    .max(300)
+    .regex(/^(site|ats|hh|linkedin):[a-z_]+(,(site|ats|hh|linkedin):[a-z_]+)*$/)
+    .transform((value) => value.split(','))
+    .optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+  hasLink: csv(['site', 'ats', 'linkedin', 'hh', 'other']).optional(),
+  noLink: csv(['site', 'ats', 'linkedin', 'hh', 'other']).optional(),
+  linkState: z
+    .string()
+    .max(300)
+    .regex(/^[a-z_]+:[a-z_]+(,[a-z_]+:[a-z_]+)*$/)
+    .transform((value) => value.split(','))
+    .optional(),
+  ats: z
+    .string()
+    .regex(/^[a-z0-9_-]{1,40}$/)
+    .optional(),
+  addedBy: z.enum(['auto', 'admin']).optional(),
+  emptyField: csv(['website', 'careers', 'ats', 'linkedin_id', 'industry', 'countries']).optional(),
+  suspiciousName: flag.optional(),
+  possibleDuplicate: flag.optional(),
+  hasDemand: flag.optional(),
+  inReview: flag.optional(),
+  sort: z
+    .enum([
+      'vacancies',
+      'demand',
+      'checked',
+      ...(['site', 'ats', 'hh', 'linkedin'] as const).flatMap((t) => [t, `${t}_desc`] as const),
+    ])
+    .default('vacancies'),
+  cursor: z.string().min(1).max(500).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const adminCompanyKeyParamsSchema = z.object({
+  companyKey: z.string().min(1).max(200),
 });
 
 export const adminVacancySourceTestSchema = z.object({
@@ -616,4 +689,114 @@ export const structuredResumeImportSchema = z
     /** One import source per profile (owner, 23.10.2026); see `resumeImportSchema`. */
     importMode: z.enum(['profile', 'connect_only', 'replace_profile']).optional(),
   })
+  .strict();
+
+const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
+
+/** B817 stage 2: field edits of one company. Absent = untouched, null/'' = cleared. */
+export const adminCompanyPatchSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    aliases: z.array(z.string().trim().min(2).max(200)).max(30).optional(),
+    divisions: z.array(z.string().trim().min(2).max(200)).max(30).optional(),
+    labelOnly: z.boolean().optional(),
+    parentKey: z.string().trim().min(1).max(200).nullable().optional(),
+    websiteUrl: optionalText(2000),
+    industry: optionalText(200),
+    domainGroup: optionalText(200),
+    geo: optionalText(400),
+    linkedinOrgId: z
+      .string()
+      .trim()
+      .regex(/^\d{1,15}$/, 'ID организации LinkedIn — число.')
+      .nullable()
+      .or(z.literal('').transform(() => null))
+      .optional(),
+    status: z.enum(['active', 'hidden']).optional(),
+    notes: optionalText(4000),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'Нет изменений.');
+
+export const adminLinkTypeSchema = z.enum(['site', 'ats', 'linkedin', 'hh', 'other']);
+
+export const adminCompanyLinkCreateSchema = z
+  .object({
+    type: adminLinkTypeSchema,
+    url: z.string().trim().min(1).max(2000),
+    polled: z.boolean().default(true),
+    comment: z.string().trim().max(1000).nullable().optional(),
+  })
+  .strict();
+
+export const adminCompanyLinkPatchSchema = z
+  .object({
+    url: z.string().trim().min(1).max(2000).optional(),
+    type: adminLinkTypeSchema.optional(),
+    polled: z.boolean().optional(),
+    comment: z.string().trim().max(1000).nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'Нет изменений.')
+  .refine(
+    (value) => value.url === undefined || value.type !== undefined,
+    'Для нового адреса укажите тип ссылки.',
+  );
+
+export const adminCompanyLinkParamsSchema = z.object({
+  companyKey: z.string().min(1).max(200),
+  placementId: z.string().min(1).max(300),
+});
+
+export const adminCompanyEditParamsSchema = z.object({
+  companyKey: z.string().min(1).max(200),
+  editId: z.coerce.number().int().positive(),
+});
+
+export const adminLinkReviewSchema = z
+  .object({ comment: z.string().trim().max(1000).nullish() })
+  .strict();
+
+export const adminLinkReviewVerdictSchema = z
+  .object({ verdict: z.enum(['right', 'wrong']), comment: z.string().trim().max(1000).nullish() })
+  .strict();
+
+export const adminLinkCheckSchema = z
+  .object({ url: z.string().trim().min(1).max(2000), type: adminLinkTypeSchema.optional() })
+  .strict();
+
+/** B817 stage 3: name clean-up report, safe apply, proposals and merge. */
+const cleanupKind = z.enum(['safe', 'slug_agree', 'slug_single', 'slug_conflict']);
+export const adminCleanupReportQuerySchema = z.object({
+  afterKey: z.string().max(200).default(''),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  kind: cleanupKind.optional(),
+  countOnly: z
+    .enum(['0', '1'])
+    .default('0')
+    .transform((v) => v === '1'),
+});
+export const adminCleanupApplySchema = z
+  .object({
+    afterKey: z.string().max(200).default(''),
+    limit: z.number().int().min(1).max(50).default(20),
+    confirm: z.literal(true),
+  })
+  .strict();
+export const adminCleanupRefreshSchema = z
+  .object({ afterKey: z.string().max(200).default('') })
+  .strict();
+export const adminProposalListQuerySchema = z.object({
+  kind: z.enum(['rename', 'merge', 'group', 'legal']).optional(),
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export const adminProposalDecideSchema = z
+  .object({
+    ids: z.array(z.number().int().positive()).min(1).max(100),
+    decision: z.enum(['accept', 'reject']),
+  })
+  .strict();
+export const adminCompanyMergeSchema = z
+  .object({ intoKey: z.string().trim().min(1).max(200) })
   .strict();

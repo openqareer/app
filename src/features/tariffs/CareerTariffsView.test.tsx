@@ -5,28 +5,27 @@ import { TariffMobileView } from './TariffMobileView';
 import type { TariffSubscriptionInfo } from './tariffsData';
 
 describe('CareerTariffsView (B442)', () => {
-  it('renders all five levels with exact prices and volumes from Mockup 7 (Criterion 1)', () => {
+  it('renders all four levels with exact prices and volumes from Mockup 7 (Criterion 1)', () => {
     const html = renderToStaticMarkup(<CareerTariffsView activeTierId="free" />);
 
-    // Five levels and prices
+    // Four levels and prices
     expect(html).toContain('Free');
     expect(html).toContain('0 ₽');
-    expect(html).toContain('Basic');
-    expect(html).toContain('3 990 ₽');
+    expect(html).toContain('Standard');
+    expect(html).toContain('990 ₽');
     expect(html).toContain('Pro');
-    expect(html).toContain('9 900 ₽');
+    expect(html).toContain('2 400 ₽');
     expect(html).toContain('Max');
-    expect(html).toContain('39 900 ₽');
-    expect(html).toContain('Executive');
-    expect(html).toContain('150–300 тыс. ₽');
+    expect(html).toContain('5 900 ₽');
+    expect(html).not.toContain('Executive');
+    expect(html).not.toContain('150–300 тыс. ₽');
 
     // Volume items
     expect(html).toContain('Профиль из LinkedIn и hh.ru, источник у каждого факта');
     expect(html).toContain('Резюме и письма под вакансии');
-    expect(html).toContain('Отклики за вас каждый день по вашим правилам');
-    expect(html).toContain('Самая сильная модель консультанта: 3 000 ходов в месяц');
+    expect(html).toContain('Резюме и письма под вакансии: 150 в месяц');
+    expect(html).toContain('Диалоги с консультантом без лимита');
     expect(html).not.toContain('Эксперт проверит');
-    expect(html).toContain('Скрытый рынок и рекрутеры');
 
     // The approved Free layout shows included and not included columns. Its
     // platform automation copy remains available when another tier is active.
@@ -36,11 +35,8 @@ describe('CareerTariffsView (B442)', () => {
       'Считает процент совпадения для первых 300 вакансий подборки',
     );
     expect(htmlWithPaidTierActive).toContain('Собирает подборку каждый день');
-    expect(htmlWithPaidTierActive).toContain('Очередь на одобрение и журнал с квитанциями');
+    expect(htmlWithPaidTierActive).toContain('Каждый отклик вы проверяете и отправляете сами');
     expect(htmlWithPaidTierActive).toContain('Готовит справку о компании к каждым воротам');
-    expect(htmlWithPaidTierActive).toContain(
-      'Заявка попадёт в очередь команды. Срок ответа пока не подтверждён.',
-    );
   });
 
   it('offers no Pro trial on the tariffs page (B571)', () => {
@@ -60,8 +56,8 @@ describe('CareerTariffsView (B442)', () => {
   it('contains honest action buttons without fake payment and forbids the word «Купить» (Criterion 3)', () => {
     const html = renderToStaticMarkup(<CareerTariffsView activeTierId="free" />);
 
-    expect(html).toContain('Оставить заявку');
-    expect(html).toContain('Перейти на Basic');
+    expect(html).not.toContain('Оставить заявку');
+    expect(html).toContain('Перейти на Standard');
     expect(html).toContain('Перейти на Pro');
     expect(html).toContain('Перейти на Max');
 
@@ -107,10 +103,10 @@ describe('CareerTariffsView (B442)', () => {
     expect(cmpHtml).toContain('data-mv="cmp"');
     expect(cmpHtml).toContain('Назад к тарифам');
     expect(cmpHtml).toContain('Уже на Free');
-    expect(cmpHtml).toContain('С уровня Basic');
+    expect(cmpHtml).toContain('С уровня Standard');
     expect(cmpHtml).toContain('С уровня Pro');
     expect(cmpHtml).toContain('С уровня Max');
-    expect(cmpHtml).toContain('С уровня Executive');
+    expect(cmpHtml).not.toContain('Executive');
   });
 
   it('renders Pro subscription block only when subscription data is provided (Criterion 3 requirement)', () => {
@@ -120,7 +116,7 @@ describe('CareerTariffsView (B442)', () => {
     const sampleSub: TariffSubscriptionInfo = {
       activeUntil: '08.11',
       autoRenew: true,
-      amount: '9 900 ₽',
+      amount: '2 400 ₽',
       nextChargeDate: '08.11',
       paymentMethod: 'Карта РФ или СБП',
       todayUsage: { used: 27, total: 35 },
@@ -139,7 +135,7 @@ describe('CareerTariffsView (B442)', () => {
     const html = renderToStaticMarkup(<CareerTariffsView activeTierId="free" />);
     expect(html).toContain('Сравнить уровни по шагам пути');
     expect(html).toContain('Профиль с источниками');
-    expect(html).toContain('Отклики: черновики в очередь (вы здесь)');
-    expect(html).toContain('Скрытый рынок и представления через связи');
+    expect(html).toContain('Отклики: резюме и письма под вакансию (вы здесь)');
+    expect(html).not.toContain('Скрытый рынок и представления через связи');
   });
 });

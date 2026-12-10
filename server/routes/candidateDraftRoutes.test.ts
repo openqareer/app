@@ -21,7 +21,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 async function setup(
-  tier = 'pro',
+  tier = 'executive',
   writer = vi.fn(async () => ({ text: 'Мой опыт.' })),
   memory: readonly Record<string, unknown>[] = [],
   subscriptionPlanId?: string,
@@ -140,7 +140,7 @@ describe('candidate draft HTTP boundary', () => {
       (await post(undefined, { authorization: '', origin: 'https://evil.example' })).statusCode,
     ).toBe(403);
   });
-  it('uses the server tier: Free and Basic have no drafts (B778)', async () => {
+  it('uses the server tier: Free and Standard have no drafts (B778)', async () => {
     for (const tier of ['free', 'basic']) {
       const plan = await setup(tier);
       for (const kind of ['comment', 'post']) {
@@ -151,30 +151,28 @@ describe('candidate draft HTTP boundary', () => {
       expect(plan.writer).not.toHaveBeenCalled();
     }
   });
-  it('gives Pro 3 posts a day from «Посты LinkedIn 90» (B778)', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-09-29T09:00:00Z'));
-    const { post } = await setup();
-    for (let i = 0; i < 3; i++)
-      expect((await post({ kind: 'post', topic: 'Опыт' })).statusCode).toBe(200);
-    const fourth = await post({ kind: 'post', topic: 'Опыт' });
-    expect(fourth.statusCode).toBe(429);
-    expect(fourth.json().error.code).toBe('draft_daily_limit');
-    expect((await post()).statusCode).toBe(200);
+  it('Pro: черновиков LinkedIn нет — только Max (сетка лендинга, решение владельца 06.12)', async () => {
+    const pro = await setup('pro');
+    for (const kind of ['comment', 'post']) {
+      const response = await pro.post({ kind, topic: 'Опыт' });
+      expect(response.statusCode, kind).toBe(402);
+      expect(response.json().error).toMatchObject({ code: 'paywall_required', details: { upgradePlan: 'max' } });
+    }
+    expect(pro.writer).not.toHaveBeenCalled();
   });
   it('fails closed when server tier is unknown', async () => {
     const { post } = await setup('unexpected');
     expect((await post()).statusCode).toBe(402);
   });
-  it('counts the candidate local day and refuses the fourth pro comment', async () => {
+  it('counts the candidate local day and refuses the sixth Max comment', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-09-29T18:00:00Z'));
     const { post, repository } = await setup();
-    for (let i = 0; i < 3; i++) expect((await post()).statusCode).toBe(200);
+    for (let i = 0; i < 5; i++) expect((await post()).statusCode).toBe(200);
     const response = await post();
     expect(response.statusCode).toBe(429);
     expect(response.json().error.code).toBe('draft_daily_limit');
-    expect(repository.countForDay('alice', '2026-09-30', 'comment')).toBe(3);
+    expect(repository.countForDay('alice', '2026-09-30', 'comment')).toBe(5);
   });
   it('gives Max and legacy Executive 2 posts and 5 comments a day on separate counters', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -197,14 +195,14 @@ describe('candidate draft HTTP boundary', () => {
   });
   it('serializes concurrent generation so quota cannot be bypassed', async () => {
     const { post, repository } = await setup();
-    const results = await Promise.all(Array.from({ length: 5 }, () => post()));
-    expect(results.filter((result) => result.statusCode === 200)).toHaveLength(3);
+    const results = await Promise.all(Array.from({ length: 7 }, () => post()));
+    expect(results.filter((result) => result.statusCode === 200)).toHaveLength(5);
     expect(results.filter((result) => result.statusCode === 429)).toHaveLength(2);
-    expect(repository.listRecent('alice')).toHaveLength(3);
+    expect(repository.listRecent('alice')).toHaveLength(5);
   });
   it('returns 503 without saving a draft when the writer fails', async () => {
     const { post, repository, logs } = await setup(
-      'pro',
+      'executive',
       vi.fn(async () => {
         throw new Error('private provider detail');
       }),
@@ -237,7 +235,7 @@ describe('candidate draft HTTP boundary', () => {
       candidateDraftRepository: repository,
       authService: {
         authenticate: () => ({ userId: 'user', candidate }),
-        getUser: () => ({ subscriptionTier: 'pro', headline: '', timezone: 'Europe/Moscow' }),
+        getUser: () => ({ subscriptionTier: 'executive', headline: '', timezone: 'Europe/Moscow' }),
       },
       linkedinDraftWriter: {
         writeDraft: async () => {
@@ -272,7 +270,7 @@ describe('candidate draft HTTP boundary', () => {
       release = resolve;
     });
     const { post } = await setup(
-      'pro',
+      'executive',
       vi.fn(async () => result),
     );
     const pending = Array.from({ length: 3 }, () => post());
@@ -287,7 +285,7 @@ describe('candidate draft HTTP boundary', () => {
     expect(busy.json().error.code).toBe('draft_request_busy');
     await Promise.all(pending);
     const failures = await setup(
-      'pro',
+      'executive',
       vi.fn(async () => {
         throw new Error('unavailable');
       }),
@@ -500,5 +498,58 @@ describe('candidate draft HTTP boundary', () => {
     expect(closedWindow.statusCode).toBe(409);
     expect(closedWindow.json().error.code).toBe('draft_cadence_limit');
     expect(closedWindow.json().error.message).toContain('2026-10-12T00:00:00.000Z');
+  });
+});
+
+describe('B820: стратегия постов', () => {
+  const strategy = {
+    voiceSamples: [{ title: 'Мой пост', kind: 'post', text: 'Мы убрали сверку документов.' }],
+    audience: 'Руководители логистики',
+    topics: ['Склад', 'Транспорт', 'Команда'],
+    frequency: 'weekly',
+  };
+  const url = '/api/v1/candidate/linkedin/strategy';
+
+  it('пустая стратегия по умолчанию; сохраняется на сервере и читается обратно', async () => {
+    const { app, headers } = await setup();
+    const empty = await app.inject({ method: 'GET', url, headers });
+    expect(empty.json().data).toEqual({ voiceSamples: [], audience: '', topics: [], frequency: 'biweekly' });
+    const saved = await app.inject({ method: 'PUT', url, headers, payload: strategy });
+    expect(saved.statusCode).toBe(200);
+    const read = await app.inject({ method: 'GET', url, headers });
+    expect(read.json().data).toEqual(strategy);
+  });
+
+  it('отвергает частоту чаще раза в неделю, меньше трёх тем и чужой origin', async () => {
+    const { app, headers } = await setup();
+    const put = (payload: unknown, h = headers) => app.inject({ method: 'PUT', url, headers: h, payload: payload as never });
+    expect((await put({ ...strategy, frequency: 'daily' })).statusCode).toBe(400);
+    expect((await put({ ...strategy, topics: ['Склад'] })).statusCode).toBe(400);
+    expect((await put(strategy, { authorization: '', origin: 'https://evil.example' })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
+  });
+
+  it('генератор получает голос, аудиторию и темы вместе с выбранной темой', async () => {
+    const { app, headers, post, writer } = await setup();
+    await app.inject({ method: 'PUT', url, headers, payload: strategy });
+    const generated = await post({ kind: 'post', topic: 'Оборот контейнера' });
+    expect(generated.statusCode).toBe(200);
+    expect(writer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        topic: 'Оборот контейнера',
+        strategy: {
+          voiceSamples: ['Мы убрали сверку документов.'],
+          audience: 'Руководители логистики',
+          topics: ['Склад', 'Транспорт', 'Команда'],
+        },
+      }),
+    );
+  });
+
+  it('без стратегии генератор работает по-прежнему', async () => {
+    const { post, writer } = await setup();
+    await post({ kind: 'post', topic: 'Тема' });
+    const call = (writer.mock.calls as unknown as Array<[Record<string, unknown>]>)[0][0];
+    expect(call.strategy).toBeUndefined();
   });
 });

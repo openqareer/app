@@ -42,7 +42,13 @@ function response(cost: number) {
   });
 }
 it('accounts actual cost and pins privacy, routing and reasoning', async () => {
-  let body: { provider: unknown; reasoning: unknown; temperature: unknown; seed?: unknown; messages: Array<{ content: string }> };
+  let body: {
+    provider: unknown;
+    reasoning: unknown;
+    temperature: unknown;
+    seed?: unknown;
+    messages: Array<{ content: string }>;
+  };
   const runtime = createBulkLlmRuntime(
     options((async (_u, init) => {
       body = JSON.parse(String(init?.body));
@@ -108,7 +114,8 @@ it('bounded 429 retries retain one reservation and stable prefix', async () => {
   });
   await runtime.client!.complete(req);
   expect(calls).toBe(3);
-  expect(delays).toEqual([5000, 5000]);
+  // 02.12: a 429 sends the call to the next attempt at once, without a pause.
+  expect(delays).toEqual([]);
   expect(runtime.status().spentUsd).toBe(0.02);
   expect(runtime.status().heldUsd).toBe(0);
   runtime.close();
@@ -242,4 +249,69 @@ it('expires a hold left by a call that never settled after the TTL at the averag
   } finally {
     vi.useRealTimers();
   }
+});
+it('routes a pooled lane by price and latency across every fp8 host instead of a pinned list (01.12)', async () => {
+  let body: { model: string; provider: Record<string, unknown> };
+  const runtime = createBulkLlmRuntime(
+    options((async (_u, init) => {
+      body = JSON.parse(String(init?.body));
+      return Response.json({
+        model: body.model,
+        provider: 'Pearl Research',
+        choices: [{ message: { content: '{}' } }],
+        usage: { cost: 0.0004, prompt_tokens: 100, completion_tokens: 10 },
+      });
+    }) as typeof fetch),
+  );
+  const result = await runtime.client!.complete({
+    ...req,
+    dataClass: 'candidate',
+    firstLane: 'deepseek/deepseek-v4.1-flash-1017',
+  });
+  expect(result.content).toBe('{}');
+  expect(body!.model).toBe('deepseek/deepseek-v4.1-flash-1017');
+  expect(body!.provider).toEqual({
+    sort: 'price',
+    preferred_max_latency: { p90: 3 },
+    allow_fallbacks: true,
+    require_parameters: true,
+    data_collection: 'deny',
+    quantizations: ['fp8'],
+    max_price: { prompt: 0.12, completion: 0.5 },
+  });
+  runtime.close();
+});
+it('fp4 (any host quantization) only for the background fit line; other tasks stay on fp8 (02.12)', async () => {
+  const bodies: Array<{ provider: Record<string, unknown> }> = [];
+  const runtime = createBulkLlmRuntime(
+    options((async (_u, init) => {
+      const body = JSON.parse(String(init?.body));
+      bodies.push(body);
+      return Response.json({
+        model: body.model,
+        provider: 'Pearl Research',
+        choices: [{ message: { content: '{}' } }],
+        usage: { cost: 0.0004, prompt_tokens: 100, completion_tokens: 10 },
+      });
+    }) as typeof fetch),
+  );
+  for (const task of ['vacancy-fit', 'requirements', 'facts']) {
+    await runtime.client!.complete({
+      ...req,
+      task,
+      dataClass: 'candidate',
+      firstLane: 'deepseek/deepseek-v4.1-flash-1017',
+    });
+  }
+  const [fit, requirements, facts] = bodies.map((b) => b.provider);
+  expect(fit).not.toHaveProperty('quantizations');
+  expect(fit).toMatchObject({
+    sort: 'price',
+    data_collection: 'deny',
+    allow_fallbacks: true,
+    max_price: { prompt: 0.12, completion: 0.5 },
+  });
+  expect(requirements.quantizations).toEqual(['fp8']);
+  expect(facts.quantizations).toEqual(['fp8']);
+  runtime.close();
 });

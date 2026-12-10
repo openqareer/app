@@ -1,20 +1,17 @@
-import { useCallback, useId, useState, type ChangeEvent } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { loadDebrief, saveInterviewerName, splitVoices, type DebriefData } from './data/debriefApi';
 import { uploadErrorText, uploadInterviewFile } from './data/fileUpload';
-import { durationText, fileSize, transcriptPending } from './model/debriefModel';
+import { transcriptPending } from './model/debriefModel';
+import { FilePick } from './FilePick';
 import { RecordSteps, SourceHead } from './RecordSteps';
-import { MeterFill } from './MeterFill';
+import { ReopenedFile } from './ReopenedFile';
+import { UploadFileRow, type UploadPhase } from './UploadFileRow';
 import { useVoicesStep, VoicesBlock } from './UploadVoices';
-
-type UploadPhase =
-  | { readonly kind: 'idle' }
-  | { readonly kind: 'sending'; readonly percent: number }
-  | { readonly kind: 'sent'; readonly durationMs: number }
-  | { readonly kind: 'failed'; readonly error: string };
 
 function useUpload(data: DebriefData, onSent: () => void) {
   const [file, setFile] = useState<File | null>(null);
@@ -30,78 +27,13 @@ function useUpload(data: DebriefData, onSent: () => void) {
         { applicationId: data.response.id, interviewId },
         (sent, total) => setPhase({ kind: 'sending', percent: Math.round((sent / total) * 100) }),
       );
-      setPhase({ kind: 'sent', durationMs: result.durationMs });
+      setPhase({ kind: 'sent', ...result });
       onSent();
     } catch (error) {
       setPhase({ kind: 'failed', error: uploadErrorText(error) });
     }
   }
   return { file, phase, send };
-}
-
-function FilePick(props: {
-  readonly label: string;
-  readonly quiet?: boolean;
-  readonly onPick: (file: File) => void;
-}) {
-  const id = useId();
-  function change(event: ChangeEvent<HTMLInputElement>) {
-    const picked = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (picked) props.onPick(picked);
-  }
-  return (
-    <label className={props.quiet ? 'row-act' : 'btn is-primary'} htmlFor={id}>
-      {props.quiet ? null : <Icon name="upload" />}
-      {props.label}
-      <input id={id} className="vh" type="file" accept="audio/*,video/mp4" onChange={change} />
-    </label>
-  );
-}
-
-function FileRow(props: {
-  readonly file: File;
-  readonly phase: UploadPhase;
-  /** Загруженный файл ещё расшифровывается. */
-  readonly transcribing: boolean;
-  readonly onPick: (file: File) => void;
-}) {
-  const { phase } = props;
-  const percent = phase.kind === 'sending' ? phase.percent : 100;
-  const size = [
-    phase.kind === 'sent' ? durationText(phase.durationMs) : null,
-    fileSize(props.file.size),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  return (
-    <div className="ir-file">
-      <div className="row-title">{props.file.name}</div>
-      <div className="row-sub">
-        {size} ·{' '}
-        {phase.kind === 'sending' ? null : (
-          <FilePick label="Другой файл" quiet onPick={props.onPick} />
-        )}
-      </div>
-      {phase.kind === 'sending' || (phase.kind === 'sent' && props.transcribing) ? (
-        <div className="ir-prog">
-          <span
-            className="meter"
-            role="progressbar"
-            aria-label="Загрузка"
-            aria-valuenow={percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <MeterFill percent={percent} />
-          </span>
-          <span className="num">
-            {phase.kind === 'sending' ? `Загружаем · ${percent}\u00a0%` : 'Расшифровываем'}
-          </span>
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 function Interviewer({ data }: { readonly data: DebriefData }) {
@@ -176,10 +108,15 @@ function VoicesFailed(props: { readonly data: DebriefData; readonly onView: Repl
 type Replace = (next: DebriefData) => void;
 
 /** Заголовок по фазе загрузки: при сбое — снова «Загрузите запись интервью». */
-function leadTitle(phase: UploadPhase, picking: boolean, hasFile: boolean): string {
+function leadTitle(
+  phase: UploadPhase,
+  picking: boolean,
+  hasFile: boolean,
+  narrow: boolean,
+): string {
   if (phase.kind === 'sending') return 'Загружаем запись…';
   if (phase.kind === 'failed') return 'Загрузите запись интервью';
-  if (picking) return 'Запись загружена — отметьте, кто говорит';
+  if (picking) return narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит';
   return hasFile ? 'Запись загружена' : 'Загрузите запись интервью';
 }
 
@@ -188,33 +125,35 @@ function UploadLead(props: {
   readonly upload: ReturnType<typeof useUpload>;
   readonly picking: boolean;
   readonly transcribing: boolean;
+  /** 390: «Чей голос» внутри той же карточки. */
+  readonly voices?: ReactNode;
 }) {
   const { upload } = props;
+  const narrow = useNarrowScreen();
   const sent = upload.phase.kind === 'sent' && !props.picking;
+  const recording = props.data.debrief?.recording ?? null;
   return (
     <section className="lead" aria-labelledby="ic-t">
       <h2 className="lead-title is-long" id="ic-t">
-        {leadTitle(
-          upload.phase,
-          props.picking,
-          Boolean(upload.file ?? props.data.debrief?.recording),
-        )}
+        {leadTitle(upload.phase, props.picking, Boolean(upload.file ?? recording), narrow)}
       </h2>
       {upload.file ? (
-        <FileRow
+        <UploadFileRow
           file={upload.file}
           phase={upload.phase}
+          recording={recording}
+          transcribing={props.transcribing}
+          onPick={(file) => void upload.send(file)}
+        />
+      ) : recording ? (
+        <ReopenedFile
+          recording={recording}
           transcribing={props.transcribing}
           onPick={(file) => void upload.send(file)}
         />
       ) : (
         <div className="actions">
-          {/* Файл уже на сервере (экран открыли заново): выбор другого — тихой ссылкой, как в макете. */}
-          <FilePick
-            label={props.data.debrief?.recording ? 'Другой файл' : 'Выбрать файл'}
-            quiet={Boolean(props.data.debrief?.recording)}
-            onPick={(file) => void upload.send(file)}
-          />
+          <FilePick label="Выбрать файл" onPick={(file) => void upload.send(file)} />
         </div>
       )}
       {upload.phase.kind === 'failed' ? <StatusLine state="err" text={upload.phase.error} /> : null}
@@ -225,6 +164,7 @@ function UploadLead(props: {
           </Link>
         </div>
       ) : null}
+      {props.voices}
     </section>
   );
 }
@@ -236,6 +176,7 @@ function UploadBody(props: {
 }) {
   const { data } = props;
   const upload = useUpload(data, props.onSent);
+  const narrow = useNarrowScreen();
   if (!data.debrief) {
     return <StatusLine state="wait" text="Интервью по этому отклику ещё не записано." />;
   }
@@ -245,8 +186,14 @@ function UploadBody(props: {
   return (
     <>
       <div className="col">
-        <UploadLead data={data} upload={upload} picking={picking} transcribing={transcribing} />
-        {picking ? <VoicesBlock data={data} /> : null}
+        <UploadLead
+          data={data}
+          upload={upload}
+          picking={picking}
+          transcribing={transcribing}
+          voices={narrow && picking ? <VoicesBlock data={data} /> : null}
+        />
+        {!narrow && picking ? <VoicesBlock data={data} /> : null}
         {voices?.status === 'failed' ? <VoicesFailed data={data} onView={props.onView} /> : null}
       </div>
       <div className="col">{picking ? null : <Interviewer data={data} />}</div>

@@ -4,6 +4,7 @@ import type {
   StartedTurn,
   TurnRequest,
 } from './candidateStore';
+import { windowAfterSummary } from '../domain/coachDialogSummary';
 import type { CoachProviderResult } from '../providers/coachProvider';
 import type { ConsultantHistoryStore } from './store/consultantHistoryStore';
 import type { ConversationController } from './store/conversationController';
@@ -17,13 +18,18 @@ type PublicHistoryMethods = Pick<CandidateStore,
   | 'closeConsultantConversation'
   | 'resumeConsultantConversation'
   | 'currentConsultantConversation'
+  | 'peekConsultantDialog'
   | 'consultantReplyResults'
   | 'exportConsultantConversations'
   | 'listPendingConsultantSummaries'
   | 'getConsultantSummaryInput'
   | 'saveConsultantSummary'
+  | 'planConsultantDialogSummary'
+  | 'saveConsultantDialogSummary'
   | 'claimConsultantSummary'
   | 'releaseConsultantSummaryClaim'>;
+
+type DialogSummaryMethod = 'planConsultantDialogSummary' | 'saveConsultantDialogSummary';
 
 export interface ConsultantStoreMethods extends PublicHistoryMethods {
   decorateTurn(started: StartedTurn, candidateId: string, key: string, request: TurnRequest): StartedTurn;
@@ -42,6 +48,8 @@ export function createSqliteCandidateStoreConsultantMethods(input: {
       input.transaction(() => {
         input.conversations.completeTurn(candidateId, key, result);
         input.history.recordAssistantTurn(candidateId, key);
+        // Журнал диалогов консультации дописывается вместе с ходом и переживает удаление беседы.
+        input.history.recordUsage(candidateId, key);
       });
     },
     proposeCandidateFacts(candidateId, facts) {
@@ -49,12 +57,13 @@ export function createSqliteCandidateStoreConsultantMethods(input: {
       input.transaction(() => input.conversations.proposeCandidateFacts(candidateId, facts));
     },
     ...createPublicHistoryMethods(input),
+    ...createDialogSummaryMethods(input),
   };
 }
 
 function createPublicHistoryMethods(
   input: Parameters<typeof createSqliteCandidateStoreConsultantMethods>[0],
-): Omit<ConsultantStoreMethods, 'decorateTurn' | 'completeTurn' | 'proposeCandidateFacts'> {
+): Omit<ConsultantStoreMethods, 'decorateTurn' | 'completeTurn' | 'proposeCandidateFacts' | DialogSummaryMethod> {
   const requireCandidate = (candidateId: string) => input.requireCandidate(candidateId);
   return {
     listConsultantConversations(candidateId, options) {
@@ -103,7 +112,7 @@ function createPublicHistoryMethods(
  */
 function createConversationControls(
   input: Parameters<typeof createSqliteCandidateStoreConsultantMethods>[0],
-): Pick<ConsultantStoreMethods, 'closeConsultantConversation' | 'resumeConsultantConversation' | 'currentConsultantConversation' | 'consultantReplyResults'> {
+): Pick<ConsultantStoreMethods, 'closeConsultantConversation' | 'resumeConsultantConversation' | 'currentConsultantConversation' | 'consultantReplyResults' | 'peekConsultantDialog'> {
   const now = () => new Date().toISOString();
   return {
     closeConsultantConversation(candidateId) {
@@ -113,6 +122,10 @@ function createConversationControls(
     resumeConsultantConversation(candidateId, conversationId) {
       input.requireCandidate(candidateId);
       return input.transaction(() => input.history.resume(candidateId, conversationId, now())?.conversation ?? null);
+    },
+    peekConsultantDialog(candidateId, key, request) {
+      input.requireCandidate(candidateId);
+      return input.history.peekDialog(candidateId, key, request);
     },
     currentConsultantConversation(candidateId, stage) {
       input.requireCandidate(candidateId);
@@ -139,17 +152,35 @@ function decorateTurn(
   const { currentConversationId } = history.recordUserTurn(candidateId, key, request);
   const tasks = history.pendingSummaryTasks(candidateId);
   const stage = request.stage ?? 'today';
+  const vacancyThread = request.subject?.kind === 'vacancy';
+  // Разговор этапа смешал бы вакансии: у вакансии лента своя (B608).
+  const active = vacancyThread ? started.input.messages : history.activeMessages(candidateId, currentConversationId);
+  const dialogSummary = vacancyThread ? undefined : history.dialogSummaries.read(candidateId, currentConversationId);
+  const messages = vacancyThread ? active : windowAfterSummary(active, dialogSummary);
   return {
     ...started,
     closedConversations: tasks,
     input: {
       ...started.input,
-      // Разговор этапа смешал бы вакансии: у вакансии лента своя (B608).
-      messages:
-        request.subject?.kind === 'vacancy'
-          ? started.input.messages
-          : history.activeMessages(candidateId, currentConversationId),
+      messages,
+      ...(dialogSummary ? { dialogSummary } : {}),
       knowledgeContext: history.buildHistoryContext(candidateId, stage, request.content, started.input.knowledgeContext),
+    },
+  };
+}
+
+/** Скользящая сводка открытой беседы: что свернуть после хода и где сохранить. */
+function createDialogSummaryMethods(
+  input: Parameters<typeof createSqliteCandidateStoreConsultantMethods>[0],
+): Pick<ConsultantStoreMethods, DialogSummaryMethod> {
+  return {
+    planConsultantDialogSummary(candidateId, key) {
+      const identity = input.requireCandidate(candidateId);
+      return input.transaction(() => input.history.dialogSummaries.plan(candidateId, key, identity));
+    },
+    saveConsultantDialogSummary(candidateId, task, result) {
+      input.requireCandidate(candidateId);
+      return input.transaction(() => input.history.dialogSummaries.save(candidateId, task, result));
     },
   };
 }

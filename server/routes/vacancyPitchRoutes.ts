@@ -31,7 +31,7 @@ import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { prepareVacancyLang } from './resumeDefaultLang';
 import { currentMaster, masterProjectionOf } from './resumeMaster';
-import { latestLetterApproval, APPROVED_LETTER_PREFIX, handleReadLetterApproval } from './letterApprovalRead';
+import { latestLetterApproval, APPROVED_LETTER_PREFIX, handleReadLetterApproval, handleReadPreviousLetterApproval } from './letterApprovalRead';
 import { letterVacancyTexts, registerLetterDraftRoutes, type LetterDraftDeps } from './letterDraftRoutes';
 import { SqliteLetterDraftRepository } from '../candidate/sqliteLetterDraftRepository';
 import { letterFactMark, letterFactSource, type LetterFactMark } from '../domain/letterFreshness';
@@ -552,7 +552,7 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
   const result = await writeVacancyPitch(deps, request, candidateId, body, vacancy);
   // Вся цепочка отказала: шаблон не подменяет письмо (решение владельца, 06.11), единица квоты возвращается.
   if (result.written.refused) {
-    await retryOnSqliteBusy(() => releaseTariffQuota(deps, candidateId, 'applications', vacancy.id));
+    await retryOnSqliteBusy(() => releaseTariffQuota(deps, candidateId, 'applications', vacancy.id, request));
     return sendError(reply, request, 503, 'letter_generation_failed', LETTER_GENERATION_FAILED, true);
   }
   const { applicationId } = body ?? {};
@@ -780,6 +780,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
     withDeps(editDeps, handleApproveVacancyLetter),
   );
   app.get('/api/v1/candidate/vacancies/:id/letter-approvals/latest', withDeps(editDeps, handleReadLetterApproval));
+  app.get('/api/v1/candidate/vacancies/:id/letter-approvals/previous', withDeps(editDeps, handleReadPreviousLetterApproval));
   app.post(
     '/api/v1/candidate/vacancies/:id/letter-resume',
     { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },

@@ -1,17 +1,15 @@
 /**
  * B535: timers for the landing's pool numbers.
- * - Maintenance process: compute and write `landing_stats` every 30 minutes.
+ * - Maintenance process: compute and write `landing_stats` every 3 hours.
  * - Web server: read that one row every 5 minutes into the in-memory cache.
  */
 import { DatabaseSync } from 'node:sqlite';
 import { labelledTimer } from '../observability/backgroundSteps';
-import { nextTurn } from '../data/chunkedRows';
-import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
 import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
-import { readCatalogSources, setCatalogSources } from '../vacancies/catalogSources';
-import { readLandingStats } from './landingStatsJob';
+import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
+import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 
 interface StatsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -19,7 +17,11 @@ interface StatsLog {
 }
 
 const JOB_FIRST_RUN_MS = 60_000;
-const JOB_INTERVAL_MS = 30 * 60_000;
+/**
+ * Прод 10.12: расчёт читает пул целиком (≈10 ГБ за запуск, 34 запуска за сутки, 325 с каждый) при 7,9 ГБ ОЗУ
+ * и вытесняет горячий кеш. Страница лендинга терпит трёхчасовую давность: веб читает готовую строку.
+ */
+export const LANDING_JOB_INTERVAL_MS = 3 * 60 * 60_000;
 const REFRESH_INTERVAL_MS = 5 * 60_000;
 
 function errorName(error: unknown): string {
@@ -44,6 +46,9 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
           sourcesTransactions: summary.sources.transactions,
           salaryRows: summary.salaryStats.written,
           salaryTransactions: summary.salaryStats.transactions,
+          ...Object.fromEntries(
+            Object.entries(summary.phasesMs).map(([phase, ms]) => [`${phase}Ms`, ms]),
+          ),
         },
         'landing-stats-written',
       );
@@ -56,30 +61,38 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
   return schedulePersistedJob(database, log, {
     job: 'landing-stats',
     firstRunMs: JOB_FIRST_RUN_MS,
-    intervalMs: JOB_INTERVAL_MS,
+    intervalMs: LANDING_JOB_INTERVAL_MS,
     run,
   });
 }
 
-/** Web server: one row and the sources list (57 thousand rows, B776: read in portions). */
-export function scheduleLandingStatsRefresh(databasePath: string, log: StatsLog): () => void {
+/**
+ * Web server: one row and the sources list (57 thousand rows). Прод 10.12: чтение — в потоке
+ * (`web-refresh-worker.mjs`), главный поток принимает готовые части по 2 тысячи строк.
+ */
+export function scheduleLandingStatsRefresh(
+  databasePath: string,
+  log: StatsLog,
+  options: RunWebRefreshOptions = {},
+): () => void {
   let running = false;
   const read = async () => {
     if (running) return;
     running = true;
-    let database: DatabaseSync | undefined;
     try {
-      await nextTurn();
-      database = new DatabaseSync(databasePath, { readOnly: true });
-      applySqliteBusyTimeout(database);
-      const stats = readLandingStats(database);
-      if (stats) setLandingStats(stats);
-      await nextTurn();
-      setCatalogSources(await readCatalogSources(database));
+      const sources: CatalogSourceCount[] = [];
+      await runWebRefresh(
+        { path: databasePath, job: 'landing', sitemapSeen: null },
+        (part) => {
+          if (part.kind === 'landing' && part.stats) setLandingStats(part.stats);
+          else if (part.kind === 'sources') sources.push(...part.rows);
+        },
+        options,
+      );
+      setCatalogSources(sources);
     } catch (error: unknown) {
       log.error({ errorName: errorName(error) }, 'landing-stats-refresh-failed');
     } finally {
-      database?.close();
       running = false;
     }
   };

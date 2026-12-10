@@ -17,6 +17,12 @@ export interface TopbarProps {
   readonly coachDot: boolean;
   /** Вложенный экран: на 390 слева «Назад» вместо колокольчика. */
   readonly back: { readonly path: string; readonly label: string } | null;
+  /**
+   * 390: `large` — корень «Сегодня» (большой заголовок на странице), `root` — «Вакансии» и «Отклики»
+   * (заголовок слева виден всегда), `bare` — «Профиль» (заголовок появляется при прокрутке),
+   * `back` — переход с «Назад» и заголовком по центру.
+   */
+  readonly mode?: 'large' | 'root' | 'bare' | 'back';
 }
 
 /** Нажатие с клавишей-модификатором открывает адрес ссылки в новой вкладке: панель не трогаем. */
@@ -105,11 +111,7 @@ function TopActions({ bell, tariffs }: { readonly bell: BellState; readonly tari
           ИИ-консультант
         </Link>
       )}
-      <Link
-        className="btn is-quiet is-sm"
-        to={TARIFFS_PATH}
-        aria-current={tariffs ? 'page' : undefined}
-      >
+      <Link className="btn is-quiet" to={TARIFFS_PATH} aria-current={tariffs ? 'page' : undefined}>
         <Icon name="wallet" />
         Тарифы
       </Link>
@@ -145,18 +147,17 @@ export function Topbar({
   bellCritical,
   coachDot,
   back,
+  mode = back ? 'back' : 'bare',
 }: TopbarProps) {
   const bell: BellState = { active: active === 'bell', count: bellCount, critical: bellCritical };
   return (
-    <header className="topbar">
+    <header className="topbar" data-mode={mode}>
       <div className="mob-left">
         {back ? (
           <Link className="mob-back" to={back.path} aria-label={back.label} title={back.label}>
             <Icon name="back" />
           </Link>
-        ) : (
-          <Bell className="icon-btn bell mob-bell" {...bell} />
-        )}
+        ) : null}
       </div>
       <h1>
         {title}
@@ -167,7 +168,10 @@ export function Topbar({
         ) : null}
       </h1>
       <TopActions bell={bell} tariffs={active === 'tariffs'} />
-      <MobCoach dot={coachDot} />
+      <div className="mob-acts">
+        <Bell className="icon-btn bell mob-bell" {...bell} />
+        <MobCoach dot={coachDot} />
+      </div>
     </header>
   );
 }

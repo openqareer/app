@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { B640Connection } from '../../../../shared/b640Connections';
+import { pluralRu } from '../../../../shared/pluralRu';
+import { initialsFor } from '../../shell/accountIdentity';
 import { Link } from '../kit';
 import { MessageDraft } from '../messages/MessageDraft';
 import { statusTag } from '../platforms/contacts/contactsFilters';
@@ -27,7 +29,7 @@ function RowName({ person }: { readonly person: B640Connection }) {
       <div className="row-title">
         {person.fullName}
         <span className={person.circle === 1 ? 'tag ln-chip-m ok' : 'tag ln-chip-m'}>
-          {`${person.circle}-й`}
+          {`${person.circle} круг`}
         </span>
       </div>
       <div className="row-sub" title={note}>
@@ -45,24 +47,22 @@ function RowName({ person }: { readonly person: B640Connection }) {
   );
 }
 
-function RowAction({ person, lead, draft }: RowProps) {
+function RowAction({ person, draft }: RowProps) {
   const sentAt = draft.sent.get(person.id);
   if (sentAt) {
     const tag = statusTag({ state: 'written', at: sentAt });
     return <span className={tag.cls}>{tag.text}</span>;
   }
-  const direct = person.circle === 1;
-  const label = direct ? 'Написать' : 'Попросить представить';
+  const label = person.circle === 1 ? 'Написать' : 'Попросить представить';
   return (
     <button
-      className={lead ? 'btn is-sm is-primary' : 'btn is-sm'}
+      className={'btn is-line'}
       type="button"
       aria-label={`${label}: ${person.fullName}`}
       aria-expanded={draft.openId === person.id}
       onClick={() => draft.onToggle(person.id)}
     >
-      <span className="ln-bd">{label}</span>
-      <span className="ln-bm">{direct ? label : 'Представить'}</span>
+      {label}
     </button>
   );
 }
@@ -72,11 +72,11 @@ function Row(props: RowProps) {
   return (
     <>
       <li className={lead ? 'row ln-row is-next' : 'row ln-row'}>
+        <span className="ln-av" aria-hidden="true">
+          {initialsFor(person.fullName)}
+        </span>
         <RowName person={person} />
         <span className="ln-end">
-          <span className={person.circle === 1 ? 'tag ln-tag-d ok' : 'tag ln-tag-d'}>
-            {`${person.circle}-й круг`}
-          </span>
           <RowAction {...props} />
         </span>
       </li>
@@ -92,6 +92,20 @@ function Row(props: RowProps) {
         </li>
       ) : null}
     </>
+  );
+}
+
+/** Название компании и справа «N вакансии» на её страницу (g08c). */
+function CompanyHead({ group }: { readonly group: ConnectionGroup }) {
+  return (
+    <div className="ln-co-h">
+      <h3 className="ln-co-t">{group.company}</h3>
+      {group.page ? (
+        <Link className="ln-co-v num" to={buildNodePath('v10b', { companyId: group.page.key })}>
+          {pluralRu(group.page.vacancies, ['вакансия', 'вакансии', 'вакансий'])}
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -114,10 +128,7 @@ export function ConnectionRows({ groups }: { readonly groups: readonly Connectio
     <ul className="ln-list" aria-label="Связи по компаниям">
       {groups.map((group) => (
         <li className="ln-co" key={group.company}>
-          <h3 className="ln-co-t">
-            {group.company}
-            <span className="dim">{group.inSelection ? ' · в подборке' : ''}</span>
-          </h3>
+          <CompanyHead group={group} />
           <ul className="rows">
             {group.people.map((person) => (
               <Row key={person.id} person={person} lead={person.id === leadId} draft={draft} />

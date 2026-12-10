@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { HhResumeEdit, HhResumeEditSection } from '../../../../../shared/hhCandidateSession';
-import { Button, Dialog, Icon, SegControl, useToast } from '../../kit';
+import { Button, Dialog, Icon, SegControl, useToast, useIsMobile } from '../../kit';
+import { editsReadyLine } from '../model/phoneTexts';
 import { HhEditVariantButton, HhEditVariantError, HhEditVariantSwitch } from '../HhEditVariant';
 import { useHhEditVariants } from '../useHhEditVariants';
 import { showHhCaptcha } from './hhDesktop';
 import { canApply, useHhResumeApply, type HhApplyState, type HhResumeApply } from './useHhResumeApply';
+import { useStateCopy } from '../wide/useStateCopy';
 
 /** B678, A1c: разбор резюме hh.ru — разделы hh.ru, сейчас и предложение платформы. */
 const SECTIONS: ReadonlyArray<readonly [HhResumeEditSection, string]> = [
@@ -162,10 +164,13 @@ interface EditsTopProps {
 /** a01c: сверху выбранное резюме и «Применить все на hh.ru». */
 function EditsTop({ switcher, resumeId, resumeTitle, busy, onApplyAll }: EditsTopProps) {
   const switchName = useId();
-  if (!switcher && !onApplyAll) return null;
+  const mobile = useIsMobile();
+  // g06z: на 390 переключателя нет — название резюме уже под заголовком, смена в листе отправки.
+  const shown = switcher && !mobile;
+  if (!shown && !onApplyAll) return null;
   return (
     <div className="hh2-top">
-      {switcher ? (
+      {shown ? (
         <SegControl
           label="Резюме hh.ru"
           name={switchName}
@@ -175,8 +180,8 @@ function EditsTop({ switcher, resumeId, resumeTitle, busy, onApplyAll }: EditsTo
         />
       ) : null}
       {onApplyAll ? (
-        <div className="actions">
-          <Button variant="primary" icon="check" disabled={busy} busy={busy} onClick={onApplyAll}>
+        <div className={mobile ? 'actions ap-state' : 'actions'}>
+          <Button {...(mobile ? {} : { variant: 'primary' as const, icon: 'check' as const })} disabled={busy} busy={busy} onClick={onApplyAll}>
             Применить все на hh.ru
           </Button>
         </div>
@@ -267,11 +272,13 @@ export interface HhResumeEditsProps extends Pick<HhEditsListProps, 'resumeId' | 
 }
 
 export function HhResumeEdits({ resumeId, resumeTitle, edits, onBack }: HhResumeEditsProps) {
+  const mobile = useStateCopy();
   return (
     <section className="lead" aria-labelledby="hh2-title">
       <h2 className="lead-title" id="hh2-title">
-        Резюме «{resumeTitle}» · {editsWord(edits.length)}
+        {mobile ? editsReadyLine(edits.length) : `Резюме «${resumeTitle}» · ${editsWord(edits.length)}`}
       </h2>
+      {mobile ? <p className="ap-note-line">Резюме «{resumeTitle}»</p> : null}
       <HhEditsList resumeId={resumeId} resumeTitle={resumeTitle} edits={edits} switcher />
       <div className="actions">
         <Button icon="back" onClick={onBack}>

@@ -1,3 +1,9 @@
+import { ReviewTicker } from './companyDirectory/readingRules/reviewTicker';
+import { ReviewAgent } from './companyDirectory/readingRules/reviewAgent';
+import { DEFAULT_LIMITS } from './companyDirectory/readingRules/reviewBudget';
+import { RobotsPolicyLoader } from './vacancies/robotsPolicyLoader';
+import { fetchRobotsTxt } from './vacancies/multiSourceFetcher';
+import { CurationJobsTicker } from './companyDirectory/curation/curationJobs';
 import {
   CLUSTER_SPLIT_START_DELAY_MS,
   readClusterSplitConfig,
@@ -7,6 +13,11 @@ import {
   PlacementBackfill,
   PlacementBackfillTicker,
 } from './companyDirectory/placement/placementBackfill';
+import {
+  CompanySummaryBuilder,
+  CompanySummaryTicker,
+  PlacementWithSummaryTicker,
+} from './companyDirectory/adminCompanies/summaryBuilder';
 import { CareersPrune, CareersPruneTicker } from './companyDirectory/siteDiscovery/careersPrune';
 import {
   AggregatorCompanyBackfill,
@@ -14,6 +25,7 @@ import {
 } from './companyDirectory/placement/aggregatorBackfill';
 import { DatabaseSync } from 'node:sqlite';
 import { readServerConfig } from './config';
+import { scheduleSessionPurge } from './auth/sessionPurgeSchedule';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
@@ -70,6 +82,8 @@ import { scheduleEmployerCountryJob } from './vacancies/vacancyCountry/employerC
 import { scheduleMarketSalaryEstimateJob } from './vacancies/marketSalary/marketSalaryEstimateSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
 import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
+import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
+import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
 import { scheduleOpenStatisticsJob } from './vacancies/occupationEarnings/occupationEarningSchedule';
 import { pauseClusterWrite } from './vacancies/clusterWritePause';
 import { createLinkedinGuestBudget } from './vacancies/linkedinGuestBudget';
@@ -199,6 +213,15 @@ semanticDatabase.exec('PRAGMA journal_mode = WAL;');
 // B649-3: a checkpoint that resets the WAL truncates the file back to 256 MB (872 MB on 12.11).
 semanticDatabase.exec('PRAGMA journal_size_limit = 268435456;');
 applySqliteBusyTimeout(semanticDatabase);
+// B817: новое название и показ/скрытие вакансий по правкам админа; откат — OPENQAREER_COMPANY_CURATION_OFF=1.
+const curationJobs =
+  process.env.OPENQAREER_COMPANY_CURATION_OFF === '1'
+    ? undefined
+    : new CurationJobsTicker(semanticDatabase, {
+        retire: (refs) => composed.engine.retireVacancies(refs),
+        reinstate: (ids) => composed.engine.reinstateVacancies(ids),
+        renameSources: (ids, name) => composed.engine.renameSourceCompany(ids, name),
+      });
 // Роли кандидатов идут первыми в опросы LinkedIn и Indeed (27.10): новые первыми.
 const MAX_DEMAND_TERMS = 40;
 const vacancyDemand = new SqliteVacancyDemandStore(semanticDatabase);
@@ -256,6 +279,45 @@ const titleBulkRuntime = createBulkLlmRuntime({ databasePath: config.databasePat
 const titleModelParser = titleBulkRuntime.client
   ? new BulkTitleParser(titleBulkRuntime.client)
   : undefined;
+// B817 этап 4: агент разбора трудных ссылок. Включается на хосте OPENQAREER_LINK_REVIEW_AGENT_ON=1;
+// суточные пределы — OPENQAREER_LINK_REVIEW_DAILY_CALLS (по умолчанию 40) и OPENQAREER_LINK_REVIEW_DAILY_USD (0.5).
+const linkReview =
+  process.env.OPENQAREER_LINK_REVIEW_AGENT_ON === '1' && titleBulkRuntime.client
+    ? new ReviewTicker(
+        semanticDatabase,
+        new ReviewAgent({
+          db: semanticDatabase,
+          model: titleBulkRuntime.client,
+          robots: new RobotsPolicyLoader({ fetchRobots: fetchRobotsTxt }),
+          limits: {
+            ...DEFAULT_LIMITS,
+            dailyCalls: readPositiveInteger(
+              process.env.OPENQAREER_LINK_REVIEW_DAILY_CALLS,
+              DEFAULT_LIMITS.dailyCalls,
+            ),
+            dailyCostMicroUsd: Math.round(
+              (Number(process.env.OPENQAREER_LINK_REVIEW_DAILY_USD) ||
+                DEFAULT_LIMITS.dailyCostMicroUsd / 1_000_000) * 1_000_000,
+            ),
+          },
+        }),
+      )
+    : undefined;
+// Свой таймер, а не шаг рабочего: страница и модель ждут дольше такта и не должны держать обход.
+// unref — таймер не мешает остановке процесса; сбой одной ссылки уже записан в её журнал.
+if (linkReview) {
+  setInterval(() => {
+    void linkReview
+      .tick()
+      .then((report) => {
+        if (report)
+          log.info({ outcome: report.outcome.kind, enqueued: report.enqueued }, 'link-review-pass');
+      })
+      .catch((error: unknown) =>
+        log.error({ reason: describeFailure(error) }, 'link-review-step-failed'),
+      );
+  }, 60_000).unref();
+}
 const worker = new MaintenanceWorker({
   engine: composed.engine,
   log,
@@ -300,7 +362,22 @@ const worker = new MaintenanceWorker({
   // B643-3: размещения компаний; откат — OPENQAREER_COMPANY_PLACEMENT_OFF=1.
   ...(process.env.OPENQAREER_COMPANY_PLACEMENT_OFF === '1'
     ? {}
-    : { placements: new PlacementBackfillTicker(new PlacementBackfill(semanticDatabase)) }),
+    : {
+        placements:
+          process.env.OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF === '1'
+            ? new PlacementBackfillTicker(new PlacementBackfill(semanticDatabase))
+            : // B817: the admin company summary shares this tick; off — OPENQAREER_COMPANY_ADMIN_SUMMARY_OFF=1.
+              new PlacementWithSummaryTicker(
+                new PlacementBackfill(semanticDatabase),
+                new CompanySummaryTicker(new CompanySummaryBuilder(semanticDatabase)),
+                {
+                  onPass: (report) => log.info({ ...report }, 'company-admin-summary-pass'),
+                  onError: (error) =>
+                    log.error({ reason: describeFailure(error) }, 'company-admin-summary-failed'),
+                },
+                curationJobs,
+              ),
+      }),
   // B643-8: компания для строк агрегаторов по точному имени; откат — OPENQAREER_AGGREGATOR_COMPANY_OFF=1.
   ...(process.env.OPENQAREER_COMPANY_PLACEMENT_OFF === '1' ||
   process.env.OPENQAREER_AGGREGATOR_COMPANY_OFF === '1'
@@ -408,6 +485,8 @@ try {
       );
     }, CLUSTER_SPLIT_START_DELAY_MS);
   }
+  // B843: IP входа живёт не дольше сессии.
+  stopJobs.push(scheduleSessionPurge(semanticDatabase, log));
   // B535: landing numbers are counted here, never on the web server's event loop.
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));
   // CPO 27.10: курсы ЦБ для фильтра «Зарплата», раз в сутки, наружу ходит только этот процесс.
@@ -444,6 +523,10 @@ try {
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
   // B725: покрывающий индекс подбора — один раз, вне старта веб-процесса.
   stopJobs.push(scheduleSemanticCoverIndex(semanticDatabase, log));
+  // B702: узкая таблица фактов подбора — переносится порциями, один раз.
+  stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
+  // B840: счётчики пула по источникам: триггеры, порционное заполнение и ночная сверка.
+  stopJobs.push(schedulePoolCounts(semanticDatabase, log));
   // B627 / B643-9: домен, карьеры и ATS без модели (решение владельца 11.11), ≤480 компаний в сутки.
   if (process.env.OPENQAREER_SITE_DISCOVERY_OFF !== '1')
     stopJobs.push(scheduleSiteDiscovery(semanticDatabase, log));
