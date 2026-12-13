@@ -10,3 +10,29 @@
     }
   }
 }
+
+/* B795: замер «Дневника» против v2 (1440 и 390). */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    /* Итог недели: заголовок ниже на 32, подписи блоков 600. */
+    div.b640.b640 .page.two[data-b640-node='d00d'] {
+      margin-block-start: var(--career-space-8);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] h3 {
+      font-weight: 600;
+    }
+    /* Фильтр «Все» и типы — пилюли. */
+    div.b640.b640 .dn-page .dn-kinds .chip {
+      border-radius: var(--career-radius-pill);
+    }
+  }
+  /* «Надиктовать» и «Убрать из итога»: радиус 12, у «Убрать» цель 44. */
+  div.b640.b640 .dn-page .dn-quick .mic-btn {
+    border-radius: var(--career-radius-ctl);
+  }
+  div.b640.b640 .page[data-b640-node='d00d'] li.check > .icon-btn {
+    inline-size: var(--career-target-min);
+    block-size: var(--career-target-min);
+    border-radius: var(--career-radius-ctl);
+  }
+}
