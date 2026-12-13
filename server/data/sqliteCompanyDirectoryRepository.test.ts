@@ -187,7 +187,8 @@ describe('SqliteCompanyDirectoryRepository', () => {
     });
 
     const count = repo.countCompanies();
-    expect(count).toBeGreaterThan(1000);
+    // В репозитории лежит образец; полный каталог — в openqareer/data.
+    expect(count).toBeGreaterThanOrEqual(30);
 
     const sample = repo.getCompany('uzum');
     expect(sample?.companyName).toBe('uzum');
@@ -214,7 +215,7 @@ describe('SqliteCompanyDirectoryRepository', () => {
     });
 
     const all = repo.listCompanies();
-    expect(all.length).toBeGreaterThan(1000);
+    expect(all.length).toBeGreaterThanOrEqual(30);
     const required = ['websiteUrl', 'careersUrl', 'linkedinUrl', 'geo', 'industry', 'domainGroup', 'linkedinOrgId'] as const;
     const unexplained = all.flatMap((c) =>
       required
