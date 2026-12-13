@@ -96,6 +96,26 @@ export interface LandingWriteSummary {
   readonly sources: PortionReport;
   readonly salaryStats: PortionReport;
   readonly chips: Record<string, number>;
+  /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
+  readonly phasesMs: Record<'counts' | 'stats' | 'salary' | 'chips' | 'write', number>;
+}
+
+type Phase = 'counts' | 'stats' | 'salary' | 'chips' | 'write';
+
+/** Время фаз запуска для журнала: `write` копит и запись таблиц, и фишки. */
+function phaseTimer() {
+  const spent: Record<Phase, number> = { counts: 0, stats: 0, salary: 0, chips: 0, write: 0 };
+  return {
+    time<T>(phase: Phase, work: () => T): T {
+      const started = Date.now();
+      try {
+        return work();
+      } finally {
+        spent[phase] += Date.now() - started;
+      }
+    },
+    ms: (): Record<Phase, number> => ({ ...spent }),
+  };
 }
 
 /**
@@ -110,35 +130,43 @@ export function computeAndWriteLanding(
   read: WindowedReadOptions = {},
 ): LandingWriteSummary {
   const now = new Date(nowMs);
-  const pool = readPoolCounts(reader, read);
-  const landing = computeLandingStats(reader, now, { ...read, pool });
+  const phases = phaseTimer();
+  const pool = phases.time('counts', () => readPoolCounts(reader, read));
+  const landing = phases.time('stats', () => computeLandingStats(reader, now, { ...read, pool }));
   const sources = catalogSourcesOf(pool);
-  const salary = computeCatalogSalaryStats(reader, read);
-  const chips = computeCatalogChips(reader, nowMs, read);
+  const salary = phases.time('salary', () => computeCatalogSalaryStats(reader, read));
+  const chips = phases.time('chips', () => computeCatalogChips(reader, nowMs, read));
   closeReader();
   const writer = openWriter();
   const computedAt = now.toISOString();
   writeLandingStats(writer, landing, now);
   writer.exec(SOURCES_TABLE_SQL);
   writer.exec(SALARY_TABLE_SQL);
-  const sourcesReport = replaceKeyedRowsInPortions(
-    writer,
-    { table: 'catalog_sources', keyColumn: 'source_id', valueColumn: 'vacancy_count' },
-    sources.map((row) => [row.sourceId, row.count] as const),
-    computedAt,
+  const sourcesTable: KeyedTable = {
+    table: 'catalog_sources',
+    keyColumn: 'source_id',
+    valueColumn: 'vacancy_count',
+  };
+  const salaryTable: KeyedTable = {
+    table: 'catalog_salary_stats',
+    keyColumn: 'list_key',
+    valueColumn: 'payload',
+  };
+  const sourceRows = sources.map((row) => [row.sourceId, row.count] as const);
+  const salaryRows = [...salary].map(([key, value]) => [key, JSON.stringify(value)] as const);
+  const sourcesReport = phases.time('write', () =>
+    replaceKeyedRowsInPortions(writer, sourcesTable, sourceRows, computedAt),
   );
-  const salaryReport = replaceKeyedRowsInPortions(
-    writer,
-    { table: 'catalog_salary_stats', keyColumn: 'list_key', valueColumn: 'payload' },
-    [...salary].map(([key, value]) => [key, JSON.stringify(value)] as const),
-    computedAt,
+  const salaryReport = phases.time('write', () =>
+    replaceKeyedRowsInPortions(writer, salaryTable, salaryRows, computedAt),
   );
-  const chipsReport = writeCatalogChips(writer, chips, now);
+  const chipsReport = phases.time('write', () => writeCatalogChips(writer, chips, now));
   return {
     active: landing.activeCount,
     rows: landing.vacancies.length,
     sources: sourcesReport,
     salaryStats: salaryReport,
     chips: { ...chipsReport },
+    phasesMs: phases.ms(),
   };
 }
