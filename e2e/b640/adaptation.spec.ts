@@ -49,7 +49,7 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(plan.locator('#pl-title')).toHaveText(
       narrow
         ? 'День 34 из 90. Цель: первый заметный результат'
-        : 'День 34 из 90: цель — первый заметный результат',
+        : 'День 34 из 90. Цель: первый заметный результат',
     );
     await expect(plan.getByText('13 человек · 2 без встречи')).toBeVisible();
     // Отступы макетов d01, d01a, d01c (B645): плотные на 390 там, где `data-mtight`.
@@ -145,6 +145,11 @@ test.describe('B663: «Дневник» — адаптация', () => {
     test.skip(phone, 'раскладка колонок только на широком экране');
     await openNode(page, '/app/diary/adaptation/day-30', 'd01e');
     const cols = page.locator('[data-b640-node="d01e"] > .col');
+    // Колонки появляются после загрузки проверки: boundingBox() сам не ждёт,
+    // под нагрузкой CI он возвращал null для левой колонки.
+    await expect(cols).toHaveCount(2);
+    await expect(cols.nth(0)).toBeVisible();
+    await expect(cols.nth(1)).toBeVisible();
     const left = await cols.nth(0).boundingBox();
     const right = await cols.nth(1).boundingBox();
     expect(Math.round(right?.x ?? 0)).toBeGreaterThanOrEqual(

@@ -7,12 +7,12 @@ import { ABOUT_PATH, AUTHOR_PAGE_PATH } from '../../../shared/author';
 import { legalPath } from '../../../shared/legalRegistry';
 import { CALC_COUNTRIES } from '../../../shared/salaryCalculator';
 
-export const ABOUT_TITLE = 'О проекте openqareer: сервис выбора работы и автор';
+export const ABOUT_TITLE = 'О проекте OpenQareer: сервис выбора работы и автор';
 export const ABOUT_DESCRIPTION =
-  'openqareer помогает выбрать роль по резюме: должности, зарплаты и вакансии с процентом совпадения. Кто делает сервис, откуда данные и как мы считаем.';
+  'OpenQareer помогает выбрать роль по резюме: должности, зарплаты и вакансии с процентом совпадения. Кто делает сервис, откуда данные и как мы считаем.';
 export const ABOUT_LABEL = 'Не ищите работу. Выбирайте';
 export const ABOUT_LEAD =
-  'openqareer — сервис, который по резюме показывает, кем вам можно работать, сколько там платят и какие вакансии подходят, и готовит резюме и письмо под вакансию. Отправляете отклик вы сами.';
+  'OpenQareer — сервис, который по резюме показывает, кем вам можно работать, сколько там платят и какие вакансии подходят, и готовит резюме и письмо под вакансию. Отправляете отклик вы сами.';
 export const ABOUT_METHOD_LABEL = 'Как мы считаем';
 export const ABOUT_METHOD_HREF = '/reports#method';
 
@@ -118,7 +118,7 @@ export const ABOUT_TRUST = {
   ] as readonly AboutLink[],
 } as const;
 
-export const ABOUT_FOUNDER_TITLE = 'Кто стоит за openqareer';
+export const ABOUT_FOUNDER_TITLE = 'Кто стоит за OpenQareer';
 export const ABOUT_ARTICLES = {
   lead: 'Статьи автора о том, кем работать и как сменить профессию:',
   links: [
@@ -176,13 +176,13 @@ export interface AboutFaqItem {
 export const ABOUT_FAQ_TITLE = 'Частые вопросы о сервисе';
 export const ABOUT_FAQ_ITEMS: readonly AboutFaqItem[] = [
   {
-    question: 'Что такое openqareer?',
+    question: 'Что такое OpenQareer?',
     answer: [
       'Сервис, который по резюме показывает, кем можно работать, сколько там платят и какие вакансии подходят, и готовит резюме и письмо под вакансию. Это не кадровое агентство и не работодатель: решение о найме принимает компания.',
     ],
   },
   {
-    question: 'Кто делает openqareer?',
+    question: 'Кто делает OpenQareer?',
     answer: [
       'Основатель Алексей Денисов, пятнадцать лет отвечавший за технологии и ИТ-операции. Его страница и все статьи открыты: ',
       { label: 'Алексей Денисов', href: AUTHOR_PAGE_PATH },
@@ -214,7 +214,7 @@ export const ABOUT_FAQ_ITEMS: readonly AboutFaqItem[] = [
     ],
   },
   {
-    question: 'Отправляет ли openqareer отклики за меня?',
+    question: 'Отправляет ли OpenQareer отклики за меня?',
     answer: [
       'Нет. Резюме и письмо готовим мы, проверяете и отправляете вы. Автоотклики появятся на тарифе Max.',
     ],
@@ -226,10 +226,10 @@ export const ABOUT_END = {
   text: 'Загрузите резюме или расскажите о себе. Первый результат бесплатно.',
 } as const;
 
-export const AUTHOR_TITLE = 'Алексей Денисов, основатель openqareer: материалы автора';
+export const AUTHOR_TITLE = 'Алексей Денисов, основатель OpenQareer: материалы автора';
 export const AUTHOR_DESCRIPTION =
-  'Алексей Денисов, основатель openqareer: пятнадцать лет руководил технологиями и ИТ-операциями. Все статьи блога и материалы для кандидата одним списком.';
-export const AUTHOR_PHOTO_ALT = 'Алексей Денисов, основатель openqareer';
+  'Алексей Денисов, основатель OpenQareer: пятнадцать лет руководил технологиями и ИТ-операциями. Все статьи блога и материалы для кандидата одним списком.';
+export const AUTHOR_PHOTO_ALT = 'Алексей Денисов, основатель OpenQareer';
 export const LINKEDIN_LABEL = 'LinkedIn';
 export const AUTHOR_MATERIALS_LABEL = 'Все материалы автора';
 

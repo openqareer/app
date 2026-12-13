@@ -182,8 +182,8 @@ function salaryCard(page: CatalogPage, names: Names, stats?: SalaryStats): strin
 function alertCard(page: CatalogPage, names: Names): string {
   const role = page.listing?.role;
   const lead = names.roleGen
-    ? `openqareer соберёт свежие вакансии ${names.roleGen} и подготовит резюме под каждую.`
-    : 'openqareer соберёт свежие вакансии и подготовит резюме под каждую.';
+    ? `OpenQareer соберёт свежие вакансии ${names.roleGen} и подготовит резюме под каждую.`
+    : 'OpenQareer соберёт свежие вакансии и подготовит резюме под каждую.';
   return (
     '<div class="lv-card lv-dark lv-hm"><b>Новые вакансии каждый день</b>' +
     `<p>${escapeHtml(lead)}</p><a class="ps-btn" href="/signup?from=catalog&amp;alert=${role ? encodeURIComponent(role) : '1'}">Получать новые вакансии</a></div>`

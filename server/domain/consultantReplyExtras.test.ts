@@ -85,6 +85,27 @@ describe('replyExtrasOf (B688)', () => {
     expect(extras.memoryIds).toEqual(['m0', 'm1', 'm2']);
   });
 
+  it('письмо даёт «letter» с вакансией кабинета, найденной по ссылке hh.ru', () => {
+    const extras = replyExtrasOf(
+      result({ actionProposals: [proposal('cover_letter.draft', ['market:hh:123'])] }),
+      memory,
+      (id) => (id === '123' ? 'cluster-src-hh-search:123' : undefined),
+    );
+    expect(extras).toEqual({
+      actions: ['letter'],
+      memoryIds: [],
+      vacancyId: 'cluster-src-hh-search:123',
+    });
+  });
+
+  it('без вакансии кабинета «letter» не выдаётся', () => {
+    const extras = replyExtrasOf(
+      result({ actionProposals: [proposal('application.prepare', ['market:hh:999'])] }),
+      memory,
+    );
+    expect(extras).toEqual({ actions: [], memoryIds: [] });
+  });
+
   it('gives nothing for a plain answer', () => {
     expect(replyExtrasOf(result({}), memory)).toEqual({ actions: [], memoryIds: [] });
   });

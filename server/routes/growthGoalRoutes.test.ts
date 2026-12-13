@@ -1,11 +1,13 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app';
 import { config as baseConfig, noSessions } from '../appTestHarness';
 import type { SessionAuth } from '../auth/authService';
 import type { AuthPrincipal } from '../auth/authTypes';
+import { SqliteGrowthGoalRepository } from '../candidate/sqliteGrowthGoalRepository';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
@@ -132,6 +134,7 @@ describe('цель роста с флагом B640', () => {
     expect(chosen.json().data.goal).toEqual({
       kind: 'promotion',
       chosenAt: '2026-01-12T09:00:00.000Z',
+      targetRole: null,
     });
     const ready = (await call(app, 'GET', PATH, flagged)).json().data;
     expect(ready.state).toBe('ready');
@@ -146,6 +149,59 @@ describe('цель роста с флагом B640', () => {
     vi.setSystemTime(new Date('2026-02-01T09:00:00.000Z'));
     await call(app, 'PUT', GOAL, flagged, { goal: 'raise' });
     const changed = (await call(app, 'GET', PATH, flagged)).json().data;
-    expect(changed.goal).toEqual({ kind: 'raise', chosenAt: '2026-02-01T09:00:00.000Z' });
+    expect(changed.goal).toEqual({
+      kind: 'raise',
+      chosenAt: '2026-02-01T09:00:00.000Z',
+      targetRole: null,
+    });
+  });
+});
+
+describe('целевая роль цели роста', () => {
+  it('сохраняется с целью, пустая и слишком длинная отклоняются', async () => {
+    const { app, candidateStore, id } = await setup();
+    candidateStore.careerDiaryRepo.createWorkplace(id, {
+      company: 'Норд Строй',
+      title: 'Руководитель проектного офиса',
+      startDate: '2025-09-01',
+    });
+    for (const targetRole of ['   ', 'я'.repeat(121)]) {
+      const rejected = await call(app, 'PUT', GOAL, flagged, { goal: 'promotion', targetRole });
+      expect(rejected.statusCode).toBe(400);
+    }
+    const saved = await call(app, 'PUT', GOAL, flagged, {
+      goal: 'promotion',
+      targetRole: '  Операционный директор ',
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().data.goal.targetRole).toBe('Операционный директор');
+    const ready = (await call(app, 'GET', PATH, flagged)).json().data;
+    expect(ready.goal.targetRole).toBe('Операционный директор');
+    // Смена цели без роли роль не наследует: цель — новая строка.
+    await call(app, 'PUT', GOAL, flagged, { goal: 'raise' });
+    expect((await call(app, 'GET', PATH, flagged)).json().data.goal.targetRole).toBeNull();
+  });
+
+  it('цели, выбранные до появления роли, читаются с пустой ролью', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'oq-growth-legacy-'));
+    cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
+    const database = new DatabaseSync(join(directory, 'legacy.sqlite'));
+    database.exec(`CREATE TABLE candidate_growth_goals (
+      id TEXT PRIMARY KEY,
+      candidate_id TEXT NOT NULL,
+      workplace_id TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('promotion', 'raise', 'other_role', 'stay')),
+      chosen_at TEXT NOT NULL
+    ) STRICT;
+    INSERT INTO candidate_growth_goals VALUES ('g1', 'c1', 'w1', 'raise', '2026-01-12T09:00:00.000Z');`);
+    const repository = new SqliteGrowthGoalRepository(database);
+    expect(repository.current('c1', 'w1')).toEqual({
+      kind: 'raise',
+      chosenAt: '2026-01-12T09:00:00.000Z',
+      targetRole: null,
+    });
+    // Повторное открытие не падает на уже добавленном столбце.
+    expect(() => new SqliteGrowthGoalRepository(database)).not.toThrow();
+    database.close();
   });
 });

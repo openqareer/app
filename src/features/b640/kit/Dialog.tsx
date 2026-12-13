@@ -9,6 +9,8 @@ export interface DialogProps {
   readonly title: string;
   /** Значок рядом с заголовком («ⓘ»). */
   readonly titleExtra?: ReactNode;
+  /** Значок внутри заголовка, как в макете g08s: имя окна включает его подпись. */
+  readonly extraInTitle?: boolean;
   /** Строка под заголовком в шапке (g08s). */
   readonly subtitle?: ReactNode;
   readonly children: ReactNode;
@@ -23,21 +25,26 @@ interface HeadProps {
   readonly title: string;
   readonly titleExtra: ReactNode;
   readonly subtitle: ReactNode;
+  readonly extraInTitle: boolean;
   readonly onClose: () => void;
 }
 
-function DialogHead({ id, title, titleExtra, subtitle, onClose }: HeadProps) {
+function DialogHead({ id, title, titleExtra, subtitle, extraInTitle, onClose }: HeadProps) {
+  const inside = extraInTitle ? titleExtra : null;
   return (
     <div className="pf-dh">
       {subtitle ? (
         <div className="pf-dt">
-          <h2 id={id}>{title}</h2>
+          <h2 id={id}>
+            {title}
+            {inside}
+          </h2>
           <p className="pf-dsub">{subtitle}</p>
         </div>
       ) : (
         <h2 id={id}>{title}</h2>
       )}
-      {titleExtra}
+      {extraInTitle ? null : titleExtra}
       <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
         <Icon name="close" />
       </button>
@@ -51,6 +58,7 @@ function DialogHead({ id, title, titleExtra, subtitle, onClose }: HeadProps) {
  */
 export function Dialog(props: DialogProps) {
   const { open, onClose, title, titleExtra, subtitle, children, footer, className } = props;
+  const extraInTitle = props.extraInTitle ?? false;
   const titleId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -85,6 +93,7 @@ export function Dialog(props: DialogProps) {
                   title={title}
                   titleExtra={titleExtra}
                   subtitle={subtitle}
+                  extraInTitle={extraInTitle}
                   onClose={onClose}
                 />
                 <div className="pf-db">{children}</div>

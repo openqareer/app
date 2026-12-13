@@ -1,4 +1,3 @@
-import { Icon } from '../kit';
 import { FieldError } from './ExperienceFields';
 import {
   RESULT_MAX_LENGTH,
@@ -13,6 +12,7 @@ interface TextsProps {
 }
 
 const DESCRIPTION_ROWS = 3;
+const RESULTS_ROWS = 2;
 
 /** «Что делали»: описание места работы. */
 export function DescriptionField({
@@ -37,51 +37,37 @@ export function DescriptionField({
   );
 }
 
-/** «Результаты»: поле на строку, «Убрать» и «Добавить результат». */
+/** Строки поля → результаты: строка i сохраняет ключ и память прежней строки i, лишние убираются. */
+export function resultsFromText(
+  text: string,
+  current: readonly ResultRow[],
+  removed: readonly string[],
+): Pick<ExperienceForm, 'results' | 'removed'> {
+  const lines = text.split('\n').map((line) => line.slice(0, RESULT_MAX_LENGTH));
+  const results = lines.map((line, index) => {
+    const row = current[index];
+    return row ? { ...row, text: line } : { key: crypto.randomUUID(), memoryId: null, text: line };
+  });
+  const dropped = current
+    .slice(lines.length)
+    .flatMap((row) => (row.memoryId ? [row.memoryId] : []));
+  return { results, removed: dropped.length > 0 ? [...removed, ...dropped] : removed };
+}
+
+/** «Результаты»: одно поле, строка — результат (макет g09); хранится по-прежнему списком. */
 export function ResultsField({ form, onChange }: TextsProps) {
-  const change = (key: string, text: string) =>
-    onChange({ results: form.results.map((row) => (row.key === key ? { ...row, text } : row)) });
-  const remove = ({ key, memoryId }: ResultRow) =>
-    onChange({
-      results: form.results.filter((row) => row.key !== key),
-      removed: memoryId ? [...form.removed, memoryId] : form.removed,
-    });
-  const add = () =>
-    onChange({
-      results: [...form.results, { key: crypto.randomUUID(), memoryId: null, text: '' }],
-    });
   return (
-    <fieldset className="pf-f pf-res">
-      <legend className="pf-lbl">Результаты</legend>
-      <ul className="pf-res-list">
-        {form.results.map((row, index) => (
-          <li className="pf-res-row" key={row.key}>
-            <label className="vh" htmlFor={`r${index + 1}`}>
-              Результат {index + 1}
-            </label>
-            <input
-              id={`r${index + 1}`}
-              type="text"
-              value={row.text}
-              maxLength={RESULT_MAX_LENGTH}
-              placeholder="Например: план продаж 112 %"
-              onChange={(event) => change(row.key, event.target.value)}
-            />
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label={`Убрать результат ${index + 1}`}
-              onClick={() => remove(row)}
-            >
-              <Icon name="trash" />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button className="btn pf-res-add" type="button" onClick={add}>
-        <Icon name="plus" />
-        Добавить результат
-      </button>
-    </fieldset>
+    <div className="pf-f pf-res">
+      <label htmlFor="rs">Результаты</label>
+      <textarea
+        id="rs"
+        rows={RESULTS_ROWS}
+        value={form.results.map((row) => row.text).join('\n')}
+        placeholder="Например: план продаж 112 %"
+        onChange={(event) =>
+          onChange(resultsFromText(event.target.value, form.results, form.removed))
+        }
+      />
+    </div>
   );
 }

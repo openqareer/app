@@ -16,6 +16,10 @@ interface Probe {
 const probeSource = (width: number): string => `((W) => { ${SHOWN_JS}
   const maxGap = W <= 430 ? 24 : 32;
   const out = [];
+  // Зазоры крупнее общего предела, утверждённые макетом: [верхний блок, нижний блок, px].
+  // today.html w1–w4 (g07) на 390: «Пропустить» в 32 px под полем (главная кнопка закреплена).
+  const byMockup = [['.td-field', '.td-acts', 32]];
+  const limitFor = (a, b) => byMockup.find(([top, bottom]) => a.matches(top) && b.matches(bottom))?.[2] ?? maxGap;
   const nm = (e) => ((e.id ? '#' + e.id : '') || ('.' + (e.className || e.tagName).toString().split(' ')[0])) + ':' + (e.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 18);
   const pinnedEl = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const skip = (e) => e.matches('nav, .rail, .bottomnav, .bottom-nav, .topbar, script, style, .toast, [role=tooltip], .tip-bubble, dialog') || e.closest('.rail, .bottomnav, .bottom-nav, .topbar');
@@ -33,7 +37,8 @@ const probeSource = (width: number): string => `((W) => { ${SHOWN_JS}
       if (!sameCol || b.top < a.bottom - 1) continue;
       pairs++;
       const gap = Math.round(b.top - a.bottom);
-      if (gap > maxGap) out.push('зазор ' + gap + ' > ' + maxGap + ': ' + nm(kids[i - 1]) + ' → ' + nm(kids[i]));
+      const limit = limitFor(kids[i - 1], kids[i]);
+      if (gap > limit) out.push('зазор ' + gap + ' > ' + limit + ': ' + nm(kids[i - 1]) + ' → ' + nm(kids[i]));
     }
   }
   for (const l of document.querySelectorAll('label[for]')) {

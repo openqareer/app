@@ -86,12 +86,23 @@ function getOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyR
   return { data: ownVacancyDetail(deps, context.candidateId, record), meta: meta(request) };
 }
 
+/** Удалённая вакансия не остаётся в «Сохранённых»; отклик с другой стадией не трогаем (B843). */
+function archiveSavedMarks(deps: RouteDeps, candidateId: string, vacancyId: string): void {
+  const marks = deps.candidateStore
+    .listApplications(candidateId)
+    .filter((application) => application.clusterId === vacancyId && application.stage === 'saved');
+  for (const { id, version } of marks) {
+    deps.candidateStore.patchApplication(candidateId, id, { expectedVersion: version, stage: 'archived' });
+  }
+}
+
 function deleteOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const context = gate(deps, request, reply);
   if (!context) return reply;
   const record = recordOf(context, request);
   if (!record || !context.store.delete(context.candidateId, record.id)) return notFound(request, reply);
   forgetOwnVacancyComparison(deps, context.candidateId, record);
+  archiveSavedMarks(deps, context.candidateId, record.id);
   return reply.code(204).send();
 }
 

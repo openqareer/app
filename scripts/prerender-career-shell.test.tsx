@@ -109,7 +109,7 @@ describe('production career shell prerender', () => {
     expect(readFileSync(join(directory, 'faq.html'), 'utf8')).toContain(
       'Какую работу выбрать и как её найти',
     );
-    expect(readFileSync(join(directory, 'support.html'), 'utf8')).toContain('Поддержка openqareer');
+    expect(readFileSync(join(directory, 'support.html'), 'utf8')).toContain('Поддержка OpenQareer');
     expect(html).toContain('Тарифы');
     expect(html).toContain('Вопросы');
     expect(html).toContain('application/ld+json');

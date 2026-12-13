@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { OWN_VACANCY_ID_PREFIX } from '../../../../../shared/b640OwnVacancy';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { CoachApiError } from '../../../coach/apiClient';
@@ -23,7 +24,10 @@ export function savedMissingFromPool(
   byCluster: ReadonlyMap<string, ApplicationView>,
   poolIds: ReadonlySet<string>,
 ): Array<readonly [string, ApplicationView]> {
-  return [...byCluster].filter(([id, application]) => isSaved(application) && !poolIds.has(id));
+  // Своя вакансия в подборке не бывает: её строку даёт список своих (B843).
+  return [...byCluster].filter(
+    ([id, application]) => isSaved(application) && !poolIds.has(id) && !id.startsWith(OWN_VACANCY_ID_PREFIX),
+  );
 }
 
 function readOf(reason: unknown): BeyondPoolRead {

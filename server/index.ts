@@ -4,7 +4,10 @@ import { candidateFlagLookup, queueDueRaises } from './candidate/hhRaiseQueue';
 import { SqliteHhRaiseRepository } from './candidate/sqliteHhRaiseRepository';
 import { captureCpuProfileOnSignal } from './observability/cpuProfileOnSignal';
 import { readServerConfig } from './config';
-import { scheduleLandingStatsRefresh } from './landing/landingStatsSchedule';
+import {
+  scheduleLandingStatsRefresh,
+  scheduleSalaryMarketRefresh,
+} from './landing/landingStatsSchedule';
 import { scheduleCurrencyRatesRefresh } from './currency/cbrRatesSchedule';
 import { scheduleCatalogSitemapRefresh } from './seo/catalogSitemapSchedule';
 import { buildCoachProvider } from './providers/coachProviderFactory';
@@ -510,6 +513,7 @@ try {
       ),
     );
   scheduleLandingStatsRefresh(config.databasePath, scheduleLog);
+  scheduleSalaryMarketRefresh(config.databasePath, scheduleLog);
   scheduleCurrencyRatesRefresh(config.databasePath, scheduleLog);
   // Sitemap files written by the maintenance process; the HTTP path reads memory only.
   scheduleCatalogSitemapRefresh(config.databasePath, scheduleLog);

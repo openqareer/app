@@ -13,7 +13,14 @@ vi.mock('../vacancyLinks', () => ({
 }));
 const card = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('../b640Api', () => ({ getVacancyCard: card.read }));
-vi.mock('./TableBlock', () => ({ TableBlock: () => null }));
+const own = vi.hoisted(() => ({ items: [] as Array<{ id: string }>, loaded: true }));
+vi.mock('./useOwnVacancies', () => ({
+  useOwnVacancies: () => ({ items: own.items, loaded: own.loaded, remove: async () => undefined }),
+}));
+vi.mock('./TableBlock', () => ({ TableBlock: ({ own: rows }: { own?: React.ReactNode }) => <>{rows}</> }));
+vi.mock('./OwnRows', () => ({
+  OwnRows: ({ items }: { items: Array<{ id: string }> }) => <>{items.map((row) => <i key={row.id}>{`своя:${row.id}`}</i>)}</>,
+}));
 vi.mock('./sortModel', async (original) => ({
   ...(await original<object>()),
   sortItems: (items: unknown) => items,
@@ -32,6 +39,9 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount();
   saved.value = new Map();
+  own.items = [];
+  own.loaded = true;
+  card.read.mockClear();
 });
 
 function text(reading: boolean): string {
@@ -75,5 +85,19 @@ describe('v06s «Сохранённые» (Д3)', () => {
     expect(view?.container.textContent).toContain('IT Director');
     expect(view?.container.textContent).toContain('2 сохранённые вакансии');
     expect(view?.container.textContent).not.toContain('Сохранённых вакансий нет');
+  });
+  it('B843: сохранённая своя вакансия — строкой таблицы, карточку подборки для неё не читаем', () => {
+    saved.value = new Map([['own-1', { id: 'a1' }]]);
+    own.items = [{ id: 'own-1' }, { id: 'own-2' }];
+    const shown = text(false);
+    expect(shown).toContain('своя:own-1');
+    expect(shown).not.toContain('своя:own-2');
+    expect(shown).toContain('1 сохранённая вакансия');
+    expect(card.read).not.toHaveBeenCalled();
+  });
+  it('B843: свои вакансии ещё читаются — не «пусто»', () => {
+    saved.value = new Map([['own-1', { id: 'a1' }]]);
+    own.loaded = false;
+    expect(text(false)).not.toContain('Сохранённых вакансий нет');
   });
 });
