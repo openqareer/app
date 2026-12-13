@@ -57,7 +57,9 @@ for (const [name, consultation] of Object.entries(STATES)) {
       return;
     }
     const line = panel.locator('.cmp-line').first();
-    await expect(line).toHaveText(LINES[name as Exclude<keyof typeof STATES, 'left'>], { timeout: 20_000 });
+    await expect(line).toHaveText(LINES[name as Exclude<keyof typeof STATES, 'left'>], {
+      timeout: 20_000,
+    });
     // Текст строки стоит по краю поля ввода.
     const textLeft = await line.evaluate(
       (node) => node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft),
