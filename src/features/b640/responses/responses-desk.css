@@ -96,6 +96,10 @@
       margin-inline-end: -12px;
     }
     .b640 .ot-wrap .ot-own .row-act {
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-1);
+      margin-inline-start: -12px;
+      padding-inline: 12px;
       border-radius: 12px;
     }
     /* Кнопки строки макета — только текст. */
