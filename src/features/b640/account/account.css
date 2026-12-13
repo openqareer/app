@@ -336,3 +336,28 @@
     overflow-wrap: anywhere;
   }
 }
+
+@layer b640.sections {
+  /* n02 на 1440 (account.html): строка Telegram под таблицей — текст слева, «Отвязать» у правого края. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n02'] .set-group > p.set-res {
+      justify-content: space-between;
+      padding-block: var(--career-space-3) var(--career-space-4);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+      min-block-size: calc(var(--career-target-min) + var(--career-space-6));
+      box-sizing: border-box;
+    }
+    /* Таблица макета: строка 53 (поля 4 вокруг зоны 44), колонки каналов 112, шапка без высоты строки. */
+    .b640 .page[data-b640-node='n02'] .acc-main .set-list:has(> .set-mx) {
+      gap: 0;
+    }
+    .b640 .page[data-b640-node='n02'] .acc-main .set-row.set-mx {
+      grid-template-columns: minmax(0, 1fr) repeat(3, 7rem);
+      min-block-size: 0;
+      padding-block: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='n02'] .acc-main .set-row.set-mx.is-head {
+      padding-block: 0 var(--career-space-2);
+    }
+  }
+}
