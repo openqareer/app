@@ -1,0 +1,56 @@
+name: Main stop line
+
+# B851: a red run on main after a merge opens an issue labelled main-red and takes merge-ready
+# off every open PR; the batcher takes no group while the issue is open; a green run on main
+# closes it. Decision and tests: scripts/main-stopline.mjs.
+on:
+  workflow_run:
+    workflows: [Verify and deploy]
+    types: [completed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  stopline:
+    name: Stop line
+    if: github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: main-stopline
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          gh label create main-red --force --color B60205 --description "Red CI on main: merge-ready is off until green" >/dev/null
+          issue="$(gh issue list --label main-red --state open --json number --jq '.[0].number // empty')"
+          action="$(jq -n --arg event "$RUN_EVENT" --arg conclusion "$RUN_CONCLUSION" --arg issue "$issue" \
+            '{run: {event: $event, head_branch: "main", conclusion: $conclusion}, openIssue: (if $issue == "" then null else ($issue | tonumber) end)}' \
+            | node scripts/main-stopline.mjs)"
+          echo "action: $action"
+          case "$action" in
+            open)
+              gh issue create --label main-red \
+                --title "Красный main: ${RUN_SHA:0:9}" \
+                --body "Прогон main после слияния красный: ${RUN_URL}. Метка merge-ready снята со всех открытых PR, групповое слияние стоит, пока main не позеленеет (зелёный прогон main закроет эту задачу). Чинить: сначала main, затем ставить merge-ready заново."
+              for pr in $(gh pr list --state open --label merge-ready --json number --jq '.[].number'); do
+                gh pr edit "$pr" --remove-label merge-ready
+                gh pr comment "$pr" --body "Стоп-линия: main красный (${RUN_URL}). Метка merge-ready снята до зелёного main; после него поставьте её снова."
+              done
+              ;;
+            close)
+              gh issue close "$issue" --comment "Main зелёный: ${RUN_URL}. Стоп-линия снята, merge-ready можно ставить снова."
+              ;;
+          esac

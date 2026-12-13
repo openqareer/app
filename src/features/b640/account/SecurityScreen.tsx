@@ -10,13 +10,13 @@ import { Icon } from '../kit/Icon';
 import { ResultLine } from '../kit/ResultLine';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
-import { deviceLine, deviceName, devicesTitle, emailConfirmed, withIp, type AccountSession } from './model';
+import { deviceLine, deviceName, emailConfirmed, withIp, type AccountSession } from './model';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 import { PhoneBanner } from './states';
 import { EmailCodeForm, EmailForm, NameForm, PasswordForm } from './securityForms';
 import { PasskeyForm, PasskeyRow, usePasskeys, type PasskeyState } from './PasskeySection';
 import { getTwoFactorStatus } from './twoFactorApi';
-import { BackupCodesRow, TwoFactorPanel, TwoFactorRow, type TwoFactorState, type TwoFactorView } from './TwoFactorSection';
+import { TwoFactorPanel, TwoFactorRow, type TwoFactorState, type TwoFactorView } from './TwoFactorSection';
 
 interface Security {
   readonly account: AccountSnapshot;
@@ -175,7 +175,6 @@ function SignIn({ onChanged, twoFactor, passkeys, deviceLabel }: SignInProps) {
           />
           {form}
           <TwoFactorRow state={twoFactor} />
-          <BackupCodesRow state={twoFactor} />
           <PasskeyRow state={passkeys} currentLabel={deviceLabel} />
           <PasskeyForm state={passkeys} needsCode={needsCode} />
         </>
@@ -260,7 +259,7 @@ function Devices({ data, load }: SectionProps) {
   const isMobile = useIsMobile();
   const others = sessions.filter((session) => !session.current);
   return (
-    <Group title={isMobile ? <PhoneDevicesTitle count={sessions.length} /> : devicesTitle(sessions.length)}>
+    <Group title={<PhoneDevicesTitle count={sessions.length} />}>
       {sessions.map((session) => (
         <DeviceRow key={session.id} session={session} busy={busy !== null} onRevoke={() => revoke(session)} />
       ))}
@@ -269,11 +268,14 @@ function Devices({ data, load }: SectionProps) {
           <ErrorLine text="Сеанс не завершился" />
         </li>
       ) : null}
-      {others.length > 0 ? (
-        <li className="set-foot">
-          <button className="btn is-sm" type="button" disabled={busy !== null} onClick={revokeOthers}>
-            Выйти на других устройствах
-          </button>
+      {others.length > 0 || !isMobile ? (
+        <li className="set-foot scx-foot">
+          {others.length > 0 ? (
+            <button className="btn is-sm" type="button" disabled={busy !== null} onClick={revokeOthers}>
+              Выйти на других устройствах
+            </button>
+          ) : null}
+          {isMobile ? null : <SignOutButton />}
         </li>
       ) : null}
       {isMobile ? <SignOutRows rowClass="set-foot" icon /> : null}
@@ -301,15 +303,18 @@ function SignOutRows({ rowClass, icon = false }: { readonly rowClass: string; re
   );
 }
 
-/** На телефоне выход стоит в карточке «Устройства» (g36). */
-function SignOut() {
-  if (useIsMobile()) return null;
+/** На 1440 выход стоит в строке действий карточки «Устройства» (макет account.html). */
+function SignOutButton() {
+  const { signOut } = useShell();
+  const [failed, setFailed] = useState(false);
   return (
-    <section className="set-group" aria-label="Выход">
-      <ul className="set-list">
-        <SignOutRows rowClass="set-row" />
-      </ul>
-    </section>
+    <>
+      <button className="set-rowbtn" type="button" onClick={() => void signOut().catch(() => setFailed(true))}>
+        <Icon name="out" />
+        Выйти из аккаунта
+      </button>
+      {failed ? <ErrorLine text="Выйти не получилось" /> : null}
+    </>
   );
 }
 
@@ -338,7 +343,6 @@ export function SecurityScreen({ node }: { readonly node: B640Node }) {
           />
           <TwoFactorPanel state={twoFactor} />
           <Devices data={load.data} load={load} />
-          <SignOut />
         </>
       ) : null}
     </SettingsPage>

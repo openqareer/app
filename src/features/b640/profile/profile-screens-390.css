@@ -390,3 +390,48 @@
     }
   }
 }
+
+/* g09 на 390: формат — две кнопки в ряд и третья на всю ширину. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .pf-m-edit .seg-ctl {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--career-space-1);
+      padding: var(--career-space-1);
+    }
+    div.b640 .pf-m-edit .seg-ctl > label {
+      min-block-size: var(--career-target-min);
+    }
+    div.b640 .pf-m-edit .seg-ctl > label:nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* g09 на 390 (замер): подпись над полем через 4, поля через 16, подписи 13 px. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .pf-m-edit .pf-f {
+      gap: var(--career-space-1);
+    }
+    div.b640 .pf-m-edit .pf-form .pf-lbl {
+      font-size: var(--career-text-xs);
+    }
+    div.b640 .pf-m-edit .pf-form,
+    div.b640 .pf-m-edit .pf-per,
+    div.b640 .pf-m-edit .pf-two,
+    div.b640 .pf-m-edit .pf-three {
+      row-gap: var(--career-space-4);
+    }
+    div.b640 .pf-m-edit .pf-per > .pf-sw {
+      margin-block: -8px -4px;
+    }
+    div.b640 .pf-m-edit.pf-m-edit {
+      margin-block-start: -3px;
+    }
+    div.b640 .pf-m-eh {
+      padding-block-end: var(--career-space-2);
+    }
+  }
+}

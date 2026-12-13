@@ -14129,7 +14129,7 @@ async function fetchPagedJsonApi(
   const plan = pagingPlanFor(source.id);
   if (!plan) throw new Error(`vacancy_source_paging_missing: ${source.id}`);
   const vacancies: UnifiedVacancy[] = [];
-  let request: PagedRequest | null = plan.first(source.targetUrl, now());
+  let request: PagedRequest | null = plan.first(source.targetUrl, now(), source.id);
   let pagesRead = 0;
   while (request && pagesRead < plan.pagesPerSync) {
     // Джиттер паузы: ровный такт выглядит роботом; ±25 % ломает регулярность,
