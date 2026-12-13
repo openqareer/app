@@ -549,7 +549,32 @@ async function mergeGroup(members, run) {
   return { merged, removed };
 }
 
+/** B851: while main is red (issue label main-red is open) no group is taken. */
+function mainIsRed() {
+  try {
+    return (
+      ghText(
+        'issue',
+        'list',
+        '--label',
+        'main-red',
+        '--state',
+        'open',
+        '--json',
+        'number',
+        '--jq',
+        'length',
+      ) !== '0'
+    );
+  } catch (err) {
+    log(`main-red check failed (${err.message.split('\n')[0]}); continuing`);
+    return false;
+  }
+}
+
 async function main() {
+  if (!DRY && mainIsRed())
+    return log('main is red (issue main-red is open): no batch until it is green');
   sh('git', ['worktree', 'add', '-q', '--detach', WT]);
   const startedAt = Date.now();
   try {

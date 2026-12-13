@@ -93,7 +93,9 @@
       display: none;
     }
     div.b640[data-template='settings'] .page.set-page[data-b640-node],
-    div.b640[data-tabs][data-template='settings'] .page.set-page[data-b640-node] {
+    div.b640[data-tabs][data-template='settings'] .page.set-page[data-b640-node],
+    /* n00 «Аккаунт» на 1440 — те же две колонки: шаблон узла «list» нужен телефону (список разделов). */
+    div.b640[data-template='list'] .page.set-page[data-b640-node='n00'] {
       grid-template-columns: 18.75rem minmax(0, 1fr);
       align-items: start;
       column-gap: var(--career-space-6);
@@ -106,6 +108,39 @@
       display: grid;
       gap: var(--career-space-6);
       min-inline-size: 0;
+    }
+    /* «Обновления» и «Работа приложения» лежат в обёртке: она не создаёт блок, карточки стоят в одном ряду со всеми. */
+    /* n00 на 1440 — «Подключения» с боковой карточкой, без пути «Назад»: в макете account.html его нет. */
+    .b640:has(.page.set-page[data-b640-node='n00']) .crumbs {
+      display: none;
+    }
+    /* «Язык»: «Русский» текстом в строке высотой переключателя макета (44 + поля), английского интерфейса нет. */
+    .b640 .page[data-b640-node='n06'] .set-row.apx-lang .set-v {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+    }
+    /* «Вход и безопасность»: действия строки справа в ряд, ряд кнопок «Устройств» слева (account.html). */
+    .b640 .page[data-b640-node='n04'] .scx-acts {
+      display: flex;
+      gap: var(--career-space-2);
+      align-items: center;
+    }
+    /* Действия строки: «Новые коды» в рамке, «Отключить» красным текстом без рамки (гейт row_actions: одна рамка на строку). */
+    .b640 .page[data-b640-node='n04'] .scx-acts .btn.is-danger {
+      border-color: transparent;
+      background: transparent;
+      color: var(--career-danger);
+    }
+    .b640 .page[data-b640-node='n04'] .scx-foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      align-items: center;
+    }
+    .b640 .acc-main > .only-desk,
+    .b640 .acc-main > .apx-device {
+      display: contents;
     }
     .b640 .acc-main > .set-group {
       padding: var(--career-space-6);
@@ -177,6 +212,13 @@
     }
     .b640 .acc-main .set-r > .btn.is-sm:not(.is-quiet, .is-danger, .cn-off) {
       padding-inline: var(--career-space-5);
+    }
+  }
+
+  /* n05 на 1440: ячейка переключателя 40, как метка макета; высота нажатия 44 остаётся. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n05'] .set-r > .sw-cell {
+      min-inline-size: 0;
     }
   }
 

@@ -99,7 +99,16 @@ jobs:
               --jq '[.[].filename | select(startswith(".github/workflows/"))] | length' | paste -sd+ - | bc)"
             if [ "$workflows" = "0" ]; then mode=light; fi
           fi
-          if [ "$EVENT" = "push" ] || [ "$DEPLOY_VERIFIED" = "true" ]; then
+          # Merge queue (B852): main advances to the exact merge-group commit
+          # whose full run posted "Full verify"; that commit ships without gates.
+          own_verified=none
+          if [ "$EVENT" = "push" ]; then
+            own_verified="$(gh api "repos/$REPO/commits/$GITHUB_SHA/status" \
+              --jq '[.statuses[] | select(.context == "Full verify")][0].state // "none"')"
+            printf 'own full_verify=%s\n' "$own_verified"
+            if [ "$own_verified" = "success" ]; then mode=deploy; fi
+          fi
+          if [ "$own_verified" != "success" ] && { [ "$EVENT" = "push" ] || [ "$DEPLOY_VERIFIED" = "true" ]; }; then
             pr=""
             for attempt in 1 2 3 4 5 6; do
               pr="$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" \
@@ -597,10 +606,12 @@ jobs:
 
       # The ruleset on main requires this status; only a full run can set it.
       - name: Publish Full verify status
-        if: always() && github.event_name == 'pull_request' && needs.plan.outputs.mode == 'full'
+        if: >-
+          always() && needs.plan.outputs.mode == 'full'
+          && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
