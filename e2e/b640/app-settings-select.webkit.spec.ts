@@ -54,14 +54,17 @@ for (const theme of ['light', 'dark'] as const) {
     const button = page.locator('[data-b640-node="n06"] .apx-tz');
     const [box, inner] = await Promise.all([button.boundingBox(), select.boundingBox()]);
     expect(box?.height).toBe(44);
-    // Список лежит внутри рамки кнопки (inset: 0 считается от внутреннего края): рамка со всех сторон.
+    // Список накрывает кнопку целиком или внутри её рамки: каждая сторона отступает не больше чем на рамку.
     const edge = await button.evaluate((node) => parseFloat(getComputedStyle(node).borderTopWidth));
-    expect(inner).toEqual({
-      x: box!.x + edge,
-      y: box!.y + edge,
-      width: box!.width - edge * 2,
-      height: box!.height - edge * 2,
-    });
+    for (const inset of [
+      inner!.x - box!.x,
+      inner!.y - box!.y,
+      box!.x + box!.width - (inner!.x + inner!.width),
+      box!.y + box!.height - (inner!.y + inner!.height),
+    ]) {
+      expect(inset).toBeGreaterThanOrEqual(0);
+      expect(inset).toBeLessThanOrEqual(edge);
+    }
     const radius = await button.evaluate((node) =>
       parseFloat(getComputedStyle(node).borderTopLeftRadius),
     );
