@@ -24,7 +24,7 @@ async function stand() {
 const actionTexts = (entries: Array<{ entry?: string; text?: string }>) =>
   entries.filter((item) => item.entry === 'action').map((item) => item.text);
 
-describe('история профиля: что сделал openqareer', { timeout: 90_000 }, () => {
+describe('история профиля: что сделал OpenQareer', { timeout: 90_000 }, () => {
   it('одобренное письмо попадает в ленту один раз и не меняет прежний ответ', async () => {
     const { approve, read } = await stand();
     expect((await approve()).statusCode).toBe(200);
@@ -44,7 +44,7 @@ describe('история профиля: что сделал openqareer', { time
     expect(edits.counts.actions).toBe(data.total);
   });
 
-  it('отметка кандидата «отправлен» не выдаётся за дело openqareer', async () => {
+  it('отметка кандидата «отправлен» не выдаётся за дело OpenQareer', async () => {
     const { app, approve, read, candidates } = await stand();
     const { applicationId } = (await approve()).json().data as { applicationId: string };
     const { cookie } = await login(app);

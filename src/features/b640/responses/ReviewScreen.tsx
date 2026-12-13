@@ -20,7 +20,7 @@ import { useShell } from '../shell/ShellContext';
 import { getRejectionReview, saveReviewFeedback } from './data/rejectionReviewApi';
 import { useAsync } from './data/useAsync';
 import { longDate, pluralRu } from './model/responseRow';
-import { checksBasis } from './model/reviewChecks';
+import { checksBasis, sinceLabel } from './model/reviewChecks';
 import {
   guessLine,
   recommendationText,
@@ -39,7 +39,13 @@ export function meterStep(value: number, total: number): number {
 
 const FORMS = ['отклик', 'отклика', 'откликов'] as const;
 
-function DataMeter({ review, tip }: { readonly review: RejectionReview; readonly tip?: ReactNode }) {
+function DataMeter({
+  review,
+  tip,
+}: {
+  readonly review: RejectionReview;
+  readonly tip?: ReactNode;
+}) {
   const { sentCount: count, threshold } = review;
   return (
     <div className="md-meter">
@@ -62,14 +68,18 @@ interface RejectedListProps {
   readonly total: number;
 }
 
+function markPath(item: RejectionReviewItem): string {
+  return `${buildNodePath('o01c', { responseId: item.applicationId })}?from=review`;
+}
+
 function RejectedList({ items, total }: RejectedListProps) {
   const mobile = useIsMobile();
   if (items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="rj-title">
-      <h3 className="mod-title" id="rj-title">
+      <h2 className="mod-title" id="rj-title">
         {rejectionsTitle(items, total)}
-      </h3>
+      </h2>
       <ul className="rows">
         {items.map((item) => (
           <li className="row" key={item.applicationId}>
@@ -81,21 +91,22 @@ function RejectedList({ items, total }: RejectedListProps) {
               {item.guess ? <div className="row-sub">{guessLine(item.guess)}</div> : null}
             </div>
             {mobile ? (
-              <Link
-                className="rv-mark"
-                to={`${buildNodePath('o01c', { responseId: item.applicationId })}?from=review`}
-              >
+              <Link className="rv-mark btn is-quiet" to={markPath(item)}>
                 Отметить, чего не хватило
-                <Icon name="right" />
               </Link>
             ) : (
-              <Link
-                className="icon-btn"
-                to={buildNodePath('o01c', { responseId: item.applicationId })}
-                aria-label={`Открыть отклик: ${item.company ?? item.title}`}
-              >
-                <Icon name="right" />
-              </Link>
+              <div className="rv-act">
+                <Link className="btn is-quiet" to={markPath(item)}>
+                  Отметить, чего не хватило
+                </Link>
+                <Link
+                  className="icon-btn"
+                  to={buildNodePath('o01c', { responseId: item.applicationId })}
+                  aria-label={`Открыть отклик: ${item.company ?? item.title}`}
+                >
+                  <Icon name="right" />
+                </Link>
+              </div>
             )}
           </li>
         ))}
@@ -268,10 +279,13 @@ function LeadAction({ review, onMark }: LeadProps) {
 function ReviewLead({ review, onMark }: LeadProps) {
   const step = review.firstStep;
   const low = review.state === 'low_data';
-  const mobile = useIsMobile();
   const tip = (
     <InfoTip
-      label="Откуда числа"
+      label={
+        low && review.checks
+          ? `Считаем отправленные отклики ${sinceLabel(review.checks.since)}: сейчас ${review.sentCount}, для выводов нужно ${review.threshold}`
+          : 'Откуда числа'
+      }
       text={
         low && review.checks
           ? checksBasis(review.checks, review.threshold)
@@ -285,15 +299,19 @@ function ReviewLead({ review, onMark }: LeadProps) {
         <h2 className="lead-title is-long" id="fn-title">
           {reviewTitle(review)}
         </h2>
-        {mobile && low ? null : tip}
+        {low ? null : tip}
       </div>
-      {mobile && low && review.checks ? (
-        <p className="rv-since">{`Отклики с ${longDate(review.checks.since)}. Выводы делаем от ${review.threshold} откликов.`}</p>
+      {low && review.checks ? (
+        <p className="rv-since">{`Отклики ${sinceLabel(review.checks.since)}. Выводы делаем от ${review.threshold} откликов.`}</p>
       ) : null}
-      {low ? <DataMeter review={review} tip={mobile ? tip : null} /> : null}
+      {low ? <DataMeter review={review} tip={tip} /> : null}
       {step && !low ? <p className="lead-text">{recommendationText(step).why}</p> : null}
       {/* B645: при малых данных главное действие — в первой из трёх проверок, как в O7c. */}
-      {low && review.checks ? <ReviewChecks checks={review.checks} /> : <LeadAction review={review} onMark={onMark} />}
+      {low && review.checks ? (
+        <ReviewChecks checks={review.checks} />
+      ) : (
+        <LeadAction review={review} onMark={onMark} />
+      )}
     </section>
   );
 }
@@ -302,14 +320,20 @@ function Review({ review: loaded }: { readonly review: RejectionReview }) {
   const { shown: review, mark } = useStepMarks(loaded);
   const ready = review.state === 'ready';
   return (
-    <div className="page two" data-b640-node="o07" data-b640-section="responses">
+    <div
+      className={ready ? 'page two' : 'page two rv-low'}
+      data-b640-node="o07"
+      data-b640-section="responses"
+    >
       <div className="col">
         <ReviewLead review={review} onMark={mark} />
         <RejectedList items={review.rejections} total={review.rejectedCount} />
       </div>
       <div className="col">
         {!ready && review.checks ? <ReviewThreshold threshold={review.threshold} /> : null}
-        {ready ? <OtherSteps steps={review.recommendations} rejections={review.rejections} onMark={mark} /> : null}
+        {ready ? (
+          <OtherSteps steps={review.recommendations} rejections={review.rejections} onMark={mark} />
+        ) : null}
         {ready && review.firstStep ? <Helped initial={review.helped} /> : null}
       </div>
     </div>

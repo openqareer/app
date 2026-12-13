@@ -58,11 +58,11 @@ describe('B788: рыночная зарплата', () => {
     });
   });
 
-  it('затем та же «Оценка openqareer», что на карточке: середина вилки и дата', () => {
+  it('затем та же «Оценка OpenQareer», что на карточке: середина вилки и дата', () => {
     expect(run(ask('Monthly salary expectation'))).toEqual({
       questionId: 'q',
       text: '12 000 USD per month',
-      source: 'Оценка openqareer, 25.11',
+      source: 'Оценка OpenQareer, 25.11',
       live: true,
     });
     expect(run(ask('Salary expectations'))?.text).toBe('12 000 USD per month');

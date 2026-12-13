@@ -205,7 +205,11 @@ const probe = (): Probe => {
     ...document.querySelectorAll('dialog[open]:modal, [role="dialog"][aria-modal="true"]'),
   ].find(shown);
   const prim = [...(modal ?? document).querySelectorAll('.btn.is-primary')].filter(
-    (e) => shown(e) && !e.closest('dialog:not([open])'),
+    (e) =>
+      shown(e) &&
+      !e.closest('dialog:not([open])') &&
+      // Макет consultant#limit: у закрытого ввода панели своя главная кнопка тарифа, рядом со страницей.
+      !e.matches('.panel-col .compose.is-off .cmp-line-a'),
   );
   if (prim.length > 1)
     out.b.push(`на экране ${prim.length} primary: ${prim.map(label).join(' | ')}`);

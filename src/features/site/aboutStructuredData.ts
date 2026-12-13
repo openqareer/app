@@ -66,7 +66,7 @@ export function aboutStructuredData(): Node {
         '@type': 'AboutPage',
         '@id': `${SITE_ORIGIN}${ABOUT_PATH}#webpage`,
         url: `${SITE_ORIGIN}${ABOUT_PATH}`,
-        name: 'О проекте openqareer',
+        name: 'О проекте OpenQareer',
         description: ABOUT_DESCRIPTION,
         inLanguage: 'ru-RU',
         isPartOf: { '@id': WEBSITE_ID },

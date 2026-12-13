@@ -79,7 +79,7 @@ export function WeekSection({
       <div className="dn-week-top">
         <h3 className="dn-week-h" id={headingId}>
           {number ? `Неделя ${number} ` : 'Неделя '}
-          <small>{`· ${weekRange(group.weekStart)}`}</small>
+          <small>{weekRange(group.weekStart)}</small>
         </h3>
       </div>
       <WeekSummary group={group} current={current} link={link} />

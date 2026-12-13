@@ -170,14 +170,12 @@ test.describe('B658: «Офферы» нового кабинета', () => {
 
   test('письмо с оффером: разбор подставляет поля в рамке, правка снимает рамку, дата выхода сохраняется (B646)', async ({
     page,
-  }, testInfo) => {
+  }) => {
     await page.clock.setFixedTime(new Date('2026-11-10T09:00:00Z'));
     const mock = await open(page, '/app/responses/offers/o-green', 'o06a');
-    // 390 (B844): вместо списков — сегменты, значение показывает выбранная кнопка.
-    const expectChoice = (label: string, value: string, option: string) =>
-      testInfo.project.name === 'mobile-390'
-        ? expect(page.getByRole('group', { name: label }).getByLabel(option)).toBeChecked()
-        : expect(page.getByLabel(label)).toHaveValue(value);
+    // 390 (B844) и от 1100 (B849): вместо списков — сегменты, значение показывает выбранная кнопка.
+    const expectChoice = (label: string, option: string) =>
+      expect(page.getByRole('group', { name: label }).getByLabel(option)).toBeChecked();
     await page.getByRole('button', { name: 'Разобрать текст' }).click();
     await expect(page.getByRole('alert')).toHaveText('Вставьте текст письма с оффером.');
     await page.getByLabel('Вставить текст письма с оффером').fill(LETTER);
@@ -186,11 +184,11 @@ test.describe('B658: «Офферы» нового кабинета', () => {
       page.getByRole('status').filter({ hasText: 'Подставили из письма' }),
     ).toBeVisible();
     await expect(page.getByLabel('Оклад', { exact: true })).toHaveValue('520 000');
-    await expectChoice('Валюта', 'RUB', 'RUB (₽)');
+    await expectChoice('Валюта', 'RUB (₽)');
     await expect(page.getByLabel('Налог, %')).toHaveValue('0');
     // «до 2 окладов» — потолок, а не бонус (B645, o06a): поле остаётся прежним, без пометки источника.
     await expect(page.getByLabel('Годовой бонус / премия')).toHaveValue('0');
-    await expectChoice('Формат работы', 'hybrid', 'Гибрид');
+    await expectChoice('Формат работы', 'Гибрид');
     await expect(page.getByLabel('Срок ответа')).toHaveValue('14.11.2026');
     await expect(page.getByLabel('Бенефиты (через запятую)')).toHaveValue(
       'ДМС со стоматологией, оплата спорта',

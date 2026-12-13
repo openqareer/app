@@ -73,7 +73,7 @@ interface Candidate {
   readonly enough?: boolean;
 }
 
-const CATALOG_NAME = 'openqareer';
+const CATALOG_NAME = 'OpenQareer';
 const STATISTICS_NAME = 'open statistics';
 /** Обзоры агентств по России выше объявлений в 2–3 раза: от этой выборки верим объявлениям. */
 const ENOUGH_ADVERTS = 30;

@@ -24,7 +24,7 @@ export function AuthCardHeader({
           e.preventDefault();
           if (!isDesktop) onNavigate('/');
         }}
-        aria-label="openqareer"
+        aria-label="OpenQareer"
       >
         <BrandMark variant="lockup" size={32} />
       </a>

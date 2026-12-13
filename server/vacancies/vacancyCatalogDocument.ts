@@ -75,7 +75,7 @@ export { CATALOG_STYLE };
 
 /** og/twitter title without the site suffix: og:site_name already names it. */
 function shareTitle(title: string): string {
-  return title.replace(/\s+[·|]\s+openqareer$/u, '');
+  return title.replace(/\s+[·|]\s+OpenQareer$/u, '');
 }
 
 function canonicalLink(path: string): string {
@@ -129,7 +129,7 @@ function head(options: {
     `<meta name="twitter:title" content="${escapeHtml(shareTitle(options.title))}">`,
     `<meta name="twitter:description" content="${escapeHtml(options.description)}">`,
     `<meta name="twitter:image" content="${ogImageUrl('vacancies')}">`,
-    '<meta property="og:site_name" content="openqareer">',
+    '<meta property="og:site_name" content="OpenQareer">',
     `<meta property="og:title" content="${escapeHtml(shareTitle(options.title))}">`,
     `<meta property="og:description" content="${escapeHtml(options.description)}">`,
     `<meta property="og:url" content="${SITE_ORIGIN}${escapeHtml(options.canonicalPath)}">`,
@@ -157,8 +157,8 @@ function siteFooter(): string {
 
 const CTA_BOX =
   '<div class="cat-box"><h2>В кабинете вакансий больше</h2>' +
-  '<p>Здесь открыта часть пула. После регистрации — все вакансии openqareer, включая те, ' +
-  'которых нет в открытом каталоге, с процентом совпадения с вашим резюме. openqareer ' +
+  '<p>Здесь открыта часть пула. После регистрации — все вакансии OpenQareer, включая те, ' +
+  'которых нет в открытом каталоге, с процентом совпадения с вашим резюме. OpenQareer ' +
   'проверит резюме на ATS и подготовит отклик, который вы одобрите.</p>' +
   '<a class="ps-btn is-primary" href="/signup">Загрузить резюме бесплатно</a></div>';
 
@@ -183,7 +183,7 @@ function descriptionBlock(
 
 function crumbs(trail: readonly { readonly label: string; readonly path: string }[]): string {
   if (trail.length === 0) return '';
-  const links = [{ label: 'openqareer', path: '/' }, ...trail]
+  const links = [{ label: 'OpenQareer', path: '/' }, ...trail]
     .map((item) => `<a href="${escapeHtml(item.path)}">${escapeHtml(item.label)}</a>`)
     .join(' / ');
   return `<nav class="ps-crumbs" aria-label="Навигационная цепочка">${links}</nav>`;
@@ -233,7 +233,7 @@ const GONE_COPY = {
     lead:
       'Площадка сняла вакансию, а карточку без подтверждения источником мы не показываем. ' +
       'Откройте актуальные вакансии из каталога ниже или загрузите резюме: подберём похожие.',
-    title: 'Вакансия снята · openqareer',
+    title: 'Вакансия снята · OpenQareer',
     description:
       'Эту вакансию сняли с площадки, и в каталоге её больше нет. ' +
       'Откройте актуальные вакансии и откликайтесь на сайте работодателя.',
@@ -243,7 +243,7 @@ const GONE_COPY = {
     lead:
       'Вакансии по этому городу или роли закрылись или ещё не появились. ' +
       'Откройте вакансии из каталога ниже или загрузите резюме: подберём похожие.',
-    title: 'Раздел каталога пуст · openqareer',
+    title: 'Раздел каталога пуст · OpenQareer',
     description:
       'Вакансий по этому городу или роли сейчас нет. ' +
       'Откройте актуальные вакансии каталога и откликайтесь на сайте работодателя.',
@@ -358,7 +358,7 @@ function vacancyText(detail: VacancyDetail, structured: boolean): string {
 }
 
 const VACANCY_PREP_LINKS =
-  '<p class="cat-note">openqareer не кадровое агентство: вакансия из открытого источника, ' +
+  '<p class="cat-note">OpenQareer не кадровое агентство: вакансия из открытого источника, ' +
   'отклик у работодателя. <a href="/tools/resume">Проверить резюме на ATS</a>, ' +
   '<a href="/tools/interview-questions">вопросы интервью</a>, ' +
   '<a href="/salaries">зарплаты</a>.</p>';
@@ -373,7 +373,7 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
     '@graph': detail.jsonLd['@graph'].filter((node) => node['@type'] !== 'JobPosting'),
   };
   const employer = employerLabel(publicEmployerName(entry.company));
-  const title = `${entry.title} — ${employer} · openqareer`;
+  const title = `${entry.title} — ${employer} · OpenQareer`;
   // 03.11: our Russian summary is the snippet; the employer's text only when there is none.
   const description = detail.ruSummary
     ? plainSummary(detail.ruSummary.text, 160)
@@ -500,7 +500,7 @@ export function renderArchivedVacancyDocument(view: ArchivedVacancyView): string
 
   return shell(
     head({
-      title: `${entry.title} — ${employer}, вакансия в архиве · openqareer`,
+      title: `${entry.title} — ${employer}, вакансия в архиве · OpenQareer`,
       description: plainSummary(
         `Вакансия в архиве: ${entry.title}, ${employer}, ${placeLabel(entry)}. ` +
           'Откликнуться уже нельзя, рядом открытые вакансии той же роли.',

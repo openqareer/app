@@ -1,6 +1,7 @@
 import { chromium, type Browser, type BrowserContext } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
+import { requireFullSeedPath } from '../server/data/companyDirectorySeedLoader';
 
 interface CompanyRecord {
   companyKey: string;
@@ -11,7 +12,7 @@ interface CompanyRecord {
   [key: string]: unknown;
 }
 
-const SEED_PATH = path.resolve(process.cwd(), 'server/data/companyDirectorySeed.json');
+const SEED_PATH = requireFullSeedPath();
 
 function extractSlug(url: string): string | null {
   const match = url.match(/linkedin\.com\/company\/([a-zA-Z0-9._%-]+)/i);

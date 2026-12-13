@@ -11,7 +11,7 @@ describe('password reset email delivery', () => {
     };
     const notify = buildPasswordResetNotifier({
       apiKey: 're_test_key_that_is_long_enough',
-      from: 'openqareer <account@openqareer.com>',
+      from: 'OpenQareer <account@openqareer.com>',
       publicBaseUrl: 'https://openqareer.com',
       fetchImpl,
     });
@@ -33,9 +33,9 @@ describe('password reset email delivery', () => {
     expect(init?.headers).toHaveProperty('Idempotency-Key');
     const body = JSON.parse(String(init?.body));
     expect(body).toMatchObject({
-      from: 'openqareer <account@openqareer.com>',
+      from: 'OpenQareer <account@openqareer.com>',
       to: ['owner@example.com'],
-      subject: 'Сброс пароля — openqareer',
+      subject: 'Сброс пароля — OpenQareer',
     });
     expect(body.html).toContain('&lt;Мария &amp; команда&gt;');
     const link = /href="([^"]+)"/u.exec(body.html);
