@@ -627,6 +627,8 @@ const MOCK_VACANCIES = [
   ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
   ['Руководитель проектного офиса', 'Карго Тех', 250, 290, 'Москва', '2026-11-21', 4, 8],
   ['Операционный директор', 'Агро Холдинг', 300, 360, 'Краснодар', '2026-11-20', 3, 8],
+  ['Руководитель проектов', 'Медиа Ферма', 200, 240, 'Москва', '2026-11-19', 1, 2],
+  ['Директор проектного офиса', 'Т-Девелопмент', 300, 350, 'Москва', '2026-11-19', 5, 8],
 ] as const satisfies readonly MockRow[];
 
 type MockRow = readonly [string, string, number, number, string, string, number, number, string?];
@@ -1000,7 +1002,10 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       // g05: «Вакансии по роли» открываются из «Карьеры» с ролью в адресе.
-      await vacanciesV2(p, '/app/vacancies?role=Руководитель+проектного+офиса&role=Операционный+директор');
+      await vacanciesV2(
+        p,
+        '/app/vacancies?role=Руководитель+проектного+офиса&role=Операционный+директор',
+      );
       await pickMockFilters(p);
       await p
         .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
