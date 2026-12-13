@@ -216,7 +216,7 @@
       align-items: center;
       column-gap: var(--career-space-4);
       margin-block-end: var(--career-space-2);
-      padding: var(--career-space-2) var(--career-space-4);
+      padding: calc(var(--career-space-2) + 1px) var(--career-space-4);
       border-radius: var(--career-radius-md);
       background: var(--career-bg-elevated);
       color: var(--career-text);
