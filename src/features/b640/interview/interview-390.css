@@ -482,7 +482,21 @@
       padding-block-start: var(--career-space-5);
     }
     div.b640 #career-main .page[data-b640-node='i02'] .mi-lead > .mod-title {
-      max-inline-size: calc(var(--career-target-min) * 7 - var(--career-space-4) + var(--career-border-width));
+      max-inline-size: none;
+      inline-size: 293px;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback {
+      position: relative;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback > p + .actions {
+      position: absolute;
+      inset-block-start: var(--career-space-1);
+      inset-inline-end: var(--career-space-2);
+      margin: 0;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .ir-fact .actions > .row-act {
+      border-radius: var(--career-radius-ctl);
+      padding-inline: calc(var(--career-space-2) + var(--career-border-width));
     }
   }
 }

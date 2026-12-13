@@ -641,5 +641,18 @@
     div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
       margin-block-start: var(--career-space-1);
     }
+    /* Макет: карточка отзыва без ряда кнопок — «Изменить» в строке заголовка. */
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback {
+      position: relative;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback > p + .actions {
+      position: absolute;
+      inset-block-start: var(--career-space-4);
+      inset-inline-end: var(--career-space-3);
+      margin: 0;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .ir-fact .actions > .row-act {
+      padding-inline: calc(var(--career-space-3) + var(--career-border-width));
+    }
   }
 }
