@@ -615,5 +615,17 @@
     div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
       padding-inline: var(--career-space-3);
     }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
+      margin-block-start: calc(-2 * var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn.is-primary {
+      padding-inline: var(--career-space-2);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
+      margin-block-start: calc(-2 * var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn.is-primary {
+      padding-inline: var(--career-space-2);
+    }
   }
 }
