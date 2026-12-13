@@ -63,9 +63,9 @@ export function resultTitle(evaluation: Pick<RoleSkillEvaluation, 'criteria'>): 
 
 /** Заголовок результата на 1440: засчитанный ответ называется засчитанным. */
 export function acceptedTitle(evaluation: Pick<RoleSkillEvaluation, 'criteria' | 'grade'>): string {
-  if (evaluation.grade === 'not_confirmed') return resultTitle(evaluation);
   const done = evaluation.criteria.filter((item) => item.grade === 'confirmed').length;
-  return `Ответ засчитан: ${done} ${points(done)} из ${evaluation.criteria.length}`;
+  const verdict = evaluation.grade === 'not_confirmed' ? 'не засчитан' : 'засчитан';
+  return `Ответ ${verdict}: ${done} ${points(done)} из ${evaluation.criteria.length}`;
 }
 
 /** «Подтверждено 4 навыка из 6». */

@@ -1215,3 +1215,11 @@
     display: none;
   }
 }
+
+/* Идущая запись: кнопка остановки не растягивается на всю карточку. */
+@layer b640.sections {
+  .b640 .sk-stop {
+    justify-self: start;
+    align-self: flex-start;
+  }
+}

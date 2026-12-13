@@ -249,3 +249,11 @@
     }
   }
 }
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .li2 .b6-erow .btn {
+      padding-inline: var(--career-space-4);
+    }
+  }
+}

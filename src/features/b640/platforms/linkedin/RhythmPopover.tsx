@@ -9,6 +9,7 @@ import {
 import { Button, Icon } from '../../kit';
 import { saveRhythm } from './linkedinQueueApi';
 import { DAY_LABELS, orderedDays, windowError } from './rhythmModel';
+import { DeskError } from './desk/DeskPage';
 
 const PER_DAY = Array.from({ length: LINKEDIN_COMMENTS_PER_DAY_MAX }, (_, index) => index + 1);
 
@@ -119,6 +120,7 @@ function useRhythmForm({ rhythm, onSaved }: Pick<FormProps, 'rhythm' | 'onSaved'
   const [draft, setDraft] = useState<LinkedinCommentRhythm>(rhythm.comments);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const toggle = (day: LinkedinRhythmDay) => {
     const days = draft.days.includes(day)
       ? draft.days.filter((item) => item !== day)
@@ -130,14 +132,15 @@ function useRhythmForm({ rhythm, onSaved }: Pick<FormProps, 'rhythm' | 'onSaved'
       ? windowError(draft.from, draft.to)
       : 'Выберите хотя бы один день';
     setError(problem);
+    setFailed(false);
     if (problem) return;
     setBusy(true);
     saveRhythm({ ...rhythm, comments: draft })
       .then(onSaved)
-      .catch(() => setError('Ритм не сохранился. Попробуйте ещё раз'))
+      .catch(() => setFailed(true))
       .finally(() => setBusy(false));
   };
-  return { draft, setDraft, toggle, save, error, busy };
+  return { draft, setDraft, toggle, save, error, failed, busy };
 }
 
 function RhythmForm({
@@ -166,6 +169,9 @@ function RhythmForm({
         <p className="row-sub" role="alert">
           {form.error}
         </p>
+      ) : null}
+      {form.failed ? (
+        <DeskError text="Ритм не сохранился. Попробуйте ещё раз" onRetry={form.save} />
       ) : null}
       <div className="va-pop-foot">
         <Button variant="primary" busy={form.busy} onClick={form.save}>

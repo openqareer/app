@@ -1,0 +1,46 @@
+{
+  "career-skills#sostoyaniya": {
+    "zapis": "запись · 0:42",
+    "net-mikrofona": "нет доступа к микрофону.",
+    "ocenivaem": "оцениваем ответ",
+    "ocenka-ne-poluchilas": "оценка не получилась.",
+    "ne-zaschitan": "ответ не засчитан",
+    "rol-ne-vybrana": "сначала выберите роль поиска",
+    "malo-vakansij": "для этой роли проверки пока нет",
+    "trebovaniya": "требования роли"
+  },
+  "career-conditions#sostoyaniya": {
+    "sohraneno": {
+      "role": "btn",
+      "text": "вернуть прежнее",
+      "n": 0
+    },
+    "summa-ne-ciframi": "деньги от, ₽ в месяц на руки введите",
+    "summa-slishkom-bolshaya": "деньги от, ₽ в месяц на руки слишком",
+    "ne-sohranilos": "не сохранилось.",
+    "spravochnik": "список городов и стран",
+    "zagruzka": "загружаем условия поиска",
+    "ne-zagruzilis": "не удалось загрузить условия"
+  },
+  "linkedin#sostoyaniya": {
+    "posty-ne-zagruzilis": {
+      "role": "btn",
+      "text": "повторить",
+      "n": 0
+    },
+    "kommentarii-ne-zagruzilis": {
+      "role": "btn",
+      "text": "повторить",
+      "n": 1
+    },
+    "ritm-ne-sohranilsya": {
+      "role": "btn",
+      "text": "повторить",
+      "n": 2
+    },
+    "chernovik": null,
+    "kommentarij": null,
+    "v-plane": null,
+    "posty-pusto": null
+  }
+}

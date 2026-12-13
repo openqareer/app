@@ -153,7 +153,7 @@ const CONDITIONS_PROFILE = {
   hasFamily: false,
 };
 
-async function openConditions(page: Page): Promise<void> {
+export async function openConditions(page: Page): Promise<void> {
   await openCareer(page, '/app/career?view=conditions');
   await page.route(
     (url) => url.pathname.endsWith('/candidate/condition-place-counts'),

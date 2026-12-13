@@ -106,7 +106,7 @@ export function SkillQuestionDesk(props: DeskQuestionProps) {
             text={EVAL_ERROR}
             action={
               <span className="st-act">
-                <Button size="sm" icon="repeat" busy={busy} onClick={props.onRetry}>
+                <Button busy={busy} onClick={props.onRetry}>
                   Повторить
                 </Button>
               </span>
@@ -152,6 +152,25 @@ function ResultMain(props: DeskResultProps & { readonly ask: boolean; readonly s
   );
 }
 
+/** career-skills.html «Ответ не засчитан»: сначала пройти ещё раз, дальше — тихой кнопкой. */
+function MissActions(props: DeskResultProps) {
+  return (
+    <div className="cr-form-act sk-res sk-miss">
+      <button className="btn is-line" type="button" onClick={props.onAgain}>
+        Пройти ещё раз
+      </button>
+      <div className="sk-acts">
+        <button className="btn is-quiet" type="button" disabled={props.busy} onClick={props.onNext}>
+          Следующий вопрос
+        </button>
+        <button className="btn is-quiet" type="button" onClick={props.onFinish}>
+          Завершить и посмотреть итог
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ResultActions(
   props: DeskResultProps & {
     readonly ask: boolean;
@@ -160,6 +179,7 @@ function ResultActions(
   },
 ) {
   const { ask, busy } = props;
+  if (props.record.evaluation.grade === 'not_confirmed') return <MissActions {...props} />;
   return (
     <div className="cr-form-act sk-res">
       {props.dock ? null : <ResultMain {...props} />}
@@ -260,7 +280,7 @@ export function SkillResultDesk(props: DeskResultProps) {
         />
       ) : null}
       {/* 390 (макет): главная кнопка закреплена внизу. */}
-      {narrow ? (
+      {narrow && record.evaluation.grade !== 'not_confirmed' ? (
         <ActionDock kind="commit" primary={<ResultMain {...props} ask={ask} skill={skill} />} />
       ) : null}
     </div>

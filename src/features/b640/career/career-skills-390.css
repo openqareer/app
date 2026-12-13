@@ -224,3 +224,23 @@
     }
   }
 }
+
+/* «Состояния» career-skills на 390: кнопки строк по макету уже — 16 px по бокам. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .sk-m-form .re-line .btn,
+    .b640 .sk-card .re-line .btn,
+    .b640 .sk-stop,
+    .b640 .sk-miss > .btn,
+    .b640 .lead .actions .btn.sk-pick {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .lead .actions .btn.sk-pick {
+      flex: none;
+      inline-size: auto;
+      align-self: flex-start;
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+    }
+  }
+}

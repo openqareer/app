@@ -481,3 +481,16 @@
     }
   }
 }
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .cc-state .btn {
+      padding-inline: var(--career-space-4);
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .cc-toast .btn {
+      padding-inline: var(--career-space-4);
+    }
+  }
+}

@@ -53,6 +53,7 @@ const TEXT_SIZED = new Set(['btn', 'chip']);
 
 /** 'exact' — в допуске 1 px, 'slack' — только с запасом на шрифт, null — расхождение. */
 function geometryMatches(key, mock, built) {
+  if (mock[key] === undefined) return 'exact';
   if (!(Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE)) return 'exact';
   if (!TEXT_SIZED.has(mock.r) || mock.t === '' || (key !== 'w' && key !== 'x')) return null;
   const slack = GEOMETRY_TOLERANCE + Math.ceil(mock.w * FONT_SLACK);
@@ -124,6 +125,56 @@ export function compareState(allMock, builtItems, appOnly = []) {
     slack,
     onlyApp: onlyApp.map((item) => `${item.r} «${item.t}»`),
   };
+}
+
+/** Положение карточки в витрине состояний макета к сборке не относится: у части сверяются стили и размер. */
+const PART_IGNORED = ['x', 'y'];
+
+/**
+ * Страница-витрина макета (несколько состояний карточками) делится по parts.json: каждое состояние —
+ * своя запись `раздел#состояние-часть` с элементами внутри одной карточки; целой страницы в таблице нет.
+ */
+export function expandParts(mockups, parts) {
+  const out = { ...mockups };
+  for (const [parent, cards] of Object.entries(parts)) {
+    for (const entry of Object.keys(mockups).filter((name) => name.split('@')[0] === parent)) {
+      const width = entry.split('@')[1];
+      for (const [name, text] of Object.entries(cards)) {
+        out[`${parent}-${name}@${width}`] = cardItems(mockups[entry], text, `${entry} → ${name}`);
+      }
+      delete out[entry];
+    }
+  }
+  return out;
+}
+
+function cardItems(items, part, label) {
+  if (part === null) return [];
+  if (typeof part !== 'string') return [withoutPosition(oneItem(items, part, label))];
+  const text = part;
+  // Текст на 390 скрипт макета местами укорачивает: сначала точное совпадение, затем начало.
+  const cards = items.filter((item) => item.r === 'card');
+  const card =
+    cards.find((item) => item.t === text) ?? cards.find((item) => item.t.startsWith(text));
+  if (!card) throw new Error(`parts.json: нет карточки «${text}» (${label})`);
+  const inside = (item) =>
+    item !== card &&
+    item.x >= card.x &&
+    item.y >= card.y &&
+    item.x + item.w <= card.x + card.w &&
+    item.y + item.h <= card.y + card.h;
+  return items.filter(inside).map(withoutPosition);
+}
+
+function withoutPosition(item) {
+  return Object.fromEntries(Object.entries(item).filter(([key]) => !PART_IGNORED.includes(key)));
+}
+
+/** Часть вне карточек: `{role, text, n}` — n-й такой элемент; `null` — проверяется только текстом. */
+function oneItem(items, { role, text, n = 0 }, label) {
+  const found = items.filter((item) => item.r === role && item.t === text)[n];
+  if (!found) throw new Error(`parts.json: нет элемента ${role} «${text}» №${n} (${label})`);
+  return found;
 }
 
 function row(key, width, result) {
@@ -216,7 +267,11 @@ export function buildReport(mockups, dir, reasons = {}, appOnly = {}) {
 
 function main() {
   const root = process.cwd();
-  const mockups = JSON.parse(readFileSync(join(root, 'e2e/b640/parity/mockups.json'), 'utf8'));
+  const partsPath = join(root, 'e2e/b640/parity/parts.json');
+  const mockups = expandParts(
+    JSON.parse(readFileSync(join(root, 'e2e/b640/parity/mockups.json'), 'utf8')),
+    existsSync(partsPath) ? JSON.parse(readFileSync(partsPath, 'utf8')) : {},
+  );
   const dir = join(root, 'parity-out');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const reasonsPath = join(root, 'e2e/b640/parity/reasons.json');

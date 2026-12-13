@@ -20,6 +20,7 @@ import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
 import { openAccount } from '../accountFixture';
@@ -940,6 +941,7 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...CONSULTANT_PARITY_STATES,
   ...CAREER_V2_STATES,
   ...LINKEDIN_PARITY_STATES,
+  ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,

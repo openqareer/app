@@ -31,6 +31,14 @@ function useDictation(value: string, onChange: (value: string) => void) {
   };
 }
 
+function StopRecording({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button className="btn is-line sk-stop" type="button" onClick={onClick}>
+      {label}
+    </button>
+  );
+}
+
 function MobileField({ value, onChange, disabled }: SkillAnswerFieldProps) {
   const id = useId();
   const mic = useDictation(value, onChange);
@@ -47,9 +55,9 @@ function MobileField({ value, onChange, disabled }: SkillAnswerFieldProps) {
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
-      {mic.supported ? (
+      {mic.supported && !mic.recording ? (
         <button
-          className={mic.recording ? 'icon-btn sk-m-mic is-rec' : 'icon-btn sk-m-mic'}
+          className="icon-btn sk-m-mic"
           type="button"
           aria-label={mic.label}
           onClick={mic.toggle}
@@ -57,6 +65,7 @@ function MobileField({ value, onChange, disabled }: SkillAnswerFieldProps) {
           <Icon name="mic" />
         </button>
       ) : null}
+      {mic.recording ? <StopRecording onClick={mic.toggle} label={mic.label} /> : null}
     </div>
   );
 }
@@ -92,12 +101,13 @@ export function SkillAnswerField(props: SkillAnswerFieldProps) {
           </button>
         ) : null}
       </div>
-      {mic.supported && desk ? (
+      {mic.supported && desk && !mic.recording ? (
         <button className="btn is-quiet sk-mic" type="button" onClick={mic.toggle}>
           <Icon name="mic" />
           {mic.label}
         </button>
       ) : null}
+      {desk && mic.recording ? <StopRecording onClick={mic.toggle} label={mic.label} /> : null}
     </div>
   );
 }

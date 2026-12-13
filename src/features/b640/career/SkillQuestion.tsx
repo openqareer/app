@@ -63,7 +63,7 @@ export function SkillQuestion(props: SkillQuestionProps & { readonly position: Q
   const { title, answer, busy, failed, position } = props;
   const retry = (
     <span className="st-act">
-      <Button size="sm" icon="repeat" busy={busy} onClick={props.onRetry}>
+      <Button busy={busy} onClick={props.onRetry}>
         Повторить
       </Button>
     </span>
