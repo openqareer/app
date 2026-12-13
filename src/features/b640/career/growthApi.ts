@@ -23,6 +23,8 @@ export interface GrowthArgument {
 export interface GrowthGoal {
   readonly kind: GrowthGoalKind;
   readonly chosenAt: string;
+  /** Кем хочет стать; пусто — как у цели без роли. */
+  readonly targetRole: string | null;
 }
 
 export type GrowthData =
@@ -42,11 +44,14 @@ export async function loadGrowth(signal: AbortSignal): Promise<GrowthData> {
   return readData<GrowthData>(await apiFetch(GROWTH_API, { signal }));
 }
 
-export async function saveGrowthGoal(goal: GrowthGoalKind): Promise<GrowthGoal> {
+export async function saveGrowthGoal(
+  goal: GrowthGoalKind,
+  targetRole: string | null = null,
+): Promise<GrowthGoal> {
   const response = await apiFetch(`${GROWTH_API}/goal`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ goal }),
+    body: JSON.stringify(targetRole ? { goal, targetRole } : { goal }),
   });
   return (await readData<{ goal: GrowthGoal }>(response)).goal;
 }

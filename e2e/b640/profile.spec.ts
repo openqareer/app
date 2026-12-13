@@ -67,7 +67,7 @@ function preview(body: { status: string; targetProfession?: string }) {
             // B779: как на сервере — подборка раз в неделю, отметка по тому, включена ли она.
             {
               key: 'weeklySelection',
-              label: 'Подборку в своей роли — раз в неделю',
+              label: 'Присылать подборку в своей роли раз в неделю',
               checked: false,
             },
           ]
@@ -251,7 +251,9 @@ test.describe('B651: «Статус» (s02)', () => {
     await expectGates(page);
 
     await screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }).uncheck();
-    await screen.getByRole('checkbox', { name: 'Подборку в своей роли — раз в неделю' }).check();
+    await screen
+      .getByRole('checkbox', { name: 'Присылать подборку в своей роли раз в неделю' })
+      .check();
     await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(page).toHaveURL(/\/app\/today$/u);
     expect(calls.statusPuts).toEqual([
@@ -441,7 +443,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     await screen.getByLabel('Компания').fill('Озон Технологии');
     await screen.getByLabel('Город').fill('Мос');
     await screen.getByRole('option', { name: 'Москва' }).click();
-    await screen.getByLabel(/Команда, человек/u).fill('12');
+    await screen.getByLabel(/Команда/u).fill('12');
     await savePlace(page).click();
     await expect(page).toHaveURL(/\/app\/profile$/u);
     await expect(

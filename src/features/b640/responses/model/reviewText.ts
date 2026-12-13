@@ -103,7 +103,7 @@ export function resumePathOf(
 /** Заголовок экрана по состоянию разбора. */
 export function reviewTitle(review: RejectionReview): string {
   if (review.state === 'low_data') {
-    return `Мало данных для вывода: ${review.sentCount} ${pluralRu(review.sentCount, RESPONSES)}`;
+    return 'Мало данных для вывода';
   }
   if (review.firstStep) return recommendationText(review.firstStep).title;
   return `${review.rejectedCount} ${pluralRu(review.rejectedCount, REJECTIONS)} на ${review.sentCount} ${pluralRu(review.sentCount, RESPONSES)}`;

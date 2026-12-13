@@ -250,7 +250,7 @@ export interface ListingSummary {
 
 function breadcrumbs(extra?: { name: string; path: string }): StructuredNode {
   const items = [
-    { '@type': 'ListItem', position: 1, name: 'openqareer', item: `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: `${SITE_ORIGIN}/` },
     { '@type': 'ListItem', position: 2, name: 'Вакансии', item: `${SITE_ORIGIN}${CATALOG_ROOT}` },
     ...(extra
       ? [
@@ -294,11 +294,11 @@ export function buildCatalogPageFromEntries(
     heading: 'Свежие вакансии',
     documentTitle:
       page > 1
-        ? `Вакансии — страница ${page} · openqareer`
-        : 'Свежие вакансии и удалённая работа · openqareer',
+        ? `Вакансии — страница ${page} · OpenQareer`
+        : 'Свежие вакансии и удалённая работа · OpenQareer',
     description:
       total === 0
-        ? 'Каталог вакансий openqareer: сейчас в нём нет ни одной записи с публичным адресом.'
+        ? 'Каталог вакансий OpenQareer: сейчас в нём нет ни одной записи с публичным адресом.'
         : `Свежие вакансии и удалённая работа. ${countLabel(total)} с сайтов ` +
           'работодателей и открытых площадок, у каждой источник, дата и ссылка на отклик.',
     page,
@@ -313,7 +313,7 @@ export function buildCatalogPageFromEntries(
       '@graph': [
         {
           '@type': 'ItemList',
-          name: 'Вакансии в openqareer',
+          name: 'Вакансии в OpenQareer',
           numberOfItems: entries.length,
           itemListElement: entries.map((entry, index) => ({
             '@type': 'ListItem',
@@ -454,7 +454,7 @@ function jobPosting(
       renderDescriptionHtml(description) || renderDescriptionHtml(entry.summary) || entry.title,
     datePosted: isoDate(entry.publishedAt),
     ...(validThrough ? { validThrough } : {}),
-    identifier: { '@type': 'PropertyValue', name: 'openqareer', value: entry.key },
+    identifier: { '@type': 'PropertyValue', name: 'OpenQareer', value: entry.key },
     url: `${SITE_ORIGIN}${entry.path}`,
     // Язык — по буквам самого текста работодателя, а не по интерфейсу: прежде
     // разметка объявляла `ru-RU` над английским описанием. Смешанный текст
@@ -574,10 +574,10 @@ function listingDescription(summary: ListingSummary, heading: string, total: num
 
 /** Число вакансий в title первой страницы — сниппет отвечает «сколько» до клика. */
 function listingTitle(heading: string, page: number, total: number): string {
-  if (page > 1) return `${heading} — страница ${page} · openqareer`;
-  const withCount = `${heading}: ${countLabel(total)} · openqareer`;
+  if (page > 1) return `${heading} — страница ${page} · OpenQareer`;
+  const withCount = `${heading}: ${countLabel(total)} · OpenQareer`;
   // Title до 60 знаков: длинный заголовок отдаёт число, а не обрезается в сниппете.
-  return withCount.length <= 60 ? withCount : `${heading} · openqareer`;
+  return withCount.length <= 60 ? withCount : `${heading} · OpenQareer`;
 }
 
 /** Страница списка по месту и роли (B209, срез 2b). */

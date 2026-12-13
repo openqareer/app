@@ -1,6 +1,7 @@
 import '../interview/deals-390.css';
 import '../interview/deals-390-controls.css';
 import './offers-390.css';
+import './offers-wide.css';
 import '../interview/deals-390-measure.css';
 import '../interview/deals-1440-parity.css';
 import '../interview/deals-390-final.css';

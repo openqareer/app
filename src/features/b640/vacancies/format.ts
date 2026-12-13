@@ -32,7 +32,7 @@ export interface MoneyView {
   readonly unit?: string;
   /** Подсказка с исходной суммой и курсом — только у пересчитанных денег. */
   readonly title?: string;
-  /** B803: вакансия без зарплаты, показана оценка openqareer. */
+  /** B803: вакансия без зарплаты, показана оценка OpenQareer. */
   readonly estimate?: boolean;
 }
 
