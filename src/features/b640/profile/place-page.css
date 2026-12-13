@@ -6,6 +6,14 @@
     padding: var(--career-space-5) 0;
     border-bottom: var(--career-border-width) solid var(--career-line);
   }
+  .b640 :is(.mx, .pf-m) .exp:last-child {
+    padding-block-end: 0;
+    border-bottom: 0;
+  }
+  .b640 :is(.mx, .pf-m) .exp > .add-l {
+    justify-self: start;
+    align-self: start;
+  }
   .b640 :is(.mx, .pf-m) .exp-h {
     display: flex;
     gap: var(--career-space-3);
@@ -58,5 +66,14 @@
   }
   .b640 :is(.mx, .pf-m) .row-line b {
     font-weight: 600;
+  }
+}
+
+/* g09 на 390: тихие кнопки строк уже (8 px по бокам). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .pf-m :is(.exp-h, .row-line) .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
   }
 }
