@@ -407,15 +407,9 @@ async function profile(
 /** g09: в макете у третьего места строки под формой без результатов. */
 const MESTO_DIARY: typeof OLEG_PROFILE = {
   ...OLEG_PROFILE,
-  profileExperiences: OLEG_PROFILE.profileExperiences.map((job) =>
+  profileExperiences: OLEG_PROFILE.profileExperiences?.map((job) =>
     job.id === 'exp-3' ? { ...job, bulletMemoryIds: [] } : job,
   ),
-  profileDraft: {
-    ...OLEG_PROFILE.profileDraft,
-    experience: OLEG_PROFILE.profileDraft.experience.map((job) =>
-      job.id === 'exp-3' ? { ...job, bulletMemoryIds: [] } : job,
-    ),
-  },
 };
 
 /** g08p2: выбран файл, открыт кадр. */
