@@ -188,7 +188,9 @@ function debriefView(ready: boolean, upload = false) {
     analysis: ready
       ? { status: 'ready', findings: FINDINGS, answeredBy: 'openrouter z-ai/glm' }
       : { status: 'none' },
-    notes: null,
+    notes: ready
+      ? 'Спросили про размер команды складов и бюджет на год. Договорились о встрече с директором по операциям.'
+      : null,
     employerFeedback: ready
       ? '«Сильный опыт с запуском учётных систем, мало про управление командами складов»'
       : null,
