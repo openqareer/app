@@ -31,7 +31,13 @@ export function roleVacanciesPath(role: string): string {
 
 /** Роль из адреса «Подборки»; нет или пустая — `null`. */
 export function linkedRole(search: string): string | null {
-  return new URLSearchParams(search).get(ROLE_PARAM)?.trim() || null;
+  return linkedRoles(search)[0] ?? null;
+}
+
+/** Все роли из адреса: g05 называет обе, когда их две. */
+export function linkedRoles(search: string): readonly string[] {
+  const roles = new URLSearchParams(search).getAll(ROLE_PARAM);
+  return roles.map((role) => role.trim()).filter(Boolean);
 }
 
 /** «Дата» из адреса «Подборки» — только период фильтра «Дата»; иначе `null`. */

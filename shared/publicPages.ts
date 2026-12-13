@@ -101,7 +101,7 @@ export function publicPages(): PublicPage[] {
   return [
     {
       path: '/',
-      title: 'openqareer — поиск работы с ИИ',
+      title: 'OpenQareer — поиск работы с ИИ',
       description:
         'Загрузите резюме и узнайте, какую работу выбрать и кем можно работать: должности по опыту, зарплаты и вакансии с процентом совпадения.',
       updatedAt: '2026-12-03',
@@ -111,7 +111,7 @@ export function publicPages(): PublicPage[] {
       path: '/faq',
       title: 'Вопросы и ответы',
       description:
-        'Как найти работу, кем можно работать, как составить резюме и пройти собеседование, и как устроен openqareer.',
+        'Как найти работу, кем можно работать, как составить резюме и пройти собеседование, и как устроен OpenQareer.',
       updatedAt: PUBLIC_PAGES_UPDATED_AT,
       group: 'Продукт',
     },
@@ -119,22 +119,22 @@ export function publicPages(): PublicPage[] {
       path: '/support',
       title: 'Поддержка',
       description:
-        'Как связаться с поддержкой openqareer: почта, Telegram, возврат денег по письму и что приложить к обращению.',
+        'Как связаться с поддержкой OpenQareer: почта, Telegram, возврат денег по письму и что приложить к обращению.',
       updatedAt: PUBLIC_PAGES_UPDATED_AT,
       group: 'Продукт',
     },
     {
       path: ABOUT_PATH,
-      title: 'О проекте openqareer',
+      title: 'О проекте OpenQareer',
       description:
-        'openqareer помогает выбрать роль по резюме: должности, зарплаты и вакансии с процентом совпадения. Кто делает сервис, откуда данные и как мы считаем.',
+        'OpenQareer помогает выбрать роль по резюме: должности, зарплаты и вакансии с процентом совпадения. Кто делает сервис, откуда данные и как мы считаем.',
       updatedAt: PUBLIC_PAGES_UPDATED_AT,
       group: 'Продукт',
     },
     {
       path: AUTHOR_PAGE_PATH,
-      title: 'Алексей Денисов, основатель openqareer',
-      description: 'Основатель openqareer: биография и все статьи блога и материалы для кандидата.',
+      title: 'Алексей Денисов, основатель OpenQareer',
+      description: 'Основатель OpenQareer: биография и все статьи блога и материалы для кандидата.',
       updatedAt: newest([...BLOG_POSTS, ...GUIDES].map((entry) => entry.updatedAt)),
       group: 'Продукт',
     },
@@ -172,7 +172,7 @@ export function publicPages(): PublicPage[] {
     })),
     {
       path: BLOG_ROOT,
-      title: 'Блог openqareer',
+      title: 'Блог OpenQareer',
       description:
         'Статьи о том, как найти работу, пройти собеседование, оценить оффер и пройти испытательный срок.',
       updatedAt: newest(BLOG_POSTS.map((post) => post.updatedAt)),

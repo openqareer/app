@@ -1,0 +1,128 @@
+/* g09, g10: месяц и год — кнопка во всю ширину поля, значок календаря справа. */
+@layer b640.sections {
+  .b640 .pf-f > button.pf-pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--career-space-2);
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--career-target-min);
+    padding-inline: var(--career-space-4);
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-ctl);
+    background: var(--career-bg);
+    color: var(--career-text);
+    font: inherit;
+    font-size: var(--career-text-md);
+    text-align: start;
+    cursor: pointer;
+  }
+  .b640 .pf-f > button.pf-pick > span {
+    text-transform: lowercase;
+  }
+  .b640 .pf-f > button.pf-pick:disabled {
+    color: var(--career-text-dim);
+    cursor: default;
+  }
+  .b640 .pf-f > button.pf-pick[data-invalid] {
+    border-color: var(--career-danger);
+  }
+  .b640 .pf-f > button.pf-pick:focus-visible {
+    outline: 2px solid var(--career-accent);
+    outline-offset: var(--career-focus-offset);
+  }
+  .b640 .pf-f > button.pf-pick .pf-pick-i {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--career-text-dim);
+  }
+}
+
+/* g09, g10: чипы систем и инструментов — 28 px, крестик 32×28 без обводки. */
+@layer b640.sections {
+  .b640 .pf-form .pf-chips .pf-chip {
+    gap: 0;
+    min-block-size: 28px;
+    padding-inline: var(--career-space-3) 0;
+    border: 0;
+    background: var(--career-surface);
+  }
+  .b640 .pf-form .pf-chips .pf-chip button {
+    inline-size: 32px;
+    block-size: 28px;
+    margin-inline-end: 0;
+    border-radius: var(--career-radius-pill);
+  }
+}
+
+/* g09, g10: высота многострочных полей и отступы вокруг чипов и поля добавления. */
+@layer b640.sections {
+  .b640 .pf-form .pf-chips {
+    margin-block-start: var(--career-space-2);
+  }
+  .b640 .pf-form .pf-f:has(.pf-skill-add) {
+    padding-block-end: var(--career-space-3);
+  }
+  .b640 .pf-form .pf-f:has(.pf-skill-add) > :is(input, .pf-skill-add) {
+    margin-block-start: var(--career-space-3);
+  }
+  @media (min-width: 768px) {
+    .b640 .pf-form.mx-place .pf-f textarea {
+      min-block-size: 120px;
+    }
+  }
+}
+
+/* g09 на 390: формат переносится по строкам, «Результаты» 84, крестик чипа 44 px. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .pf-form .pf-fmt .seg-ctl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: var(--career-target-min);
+      gap: var(--career-space-1);
+    }
+    .b640 .pf-form .pf-fmt .seg-ctl > label:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    .b640 .pf-form textarea#rs {
+      min-block-size: 84px;
+    }
+    .b640 .pf-form .pf-chips {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .pf-form .pf-f:has(.pf-skill-add) > .pf-skill-add {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .pf-form .pf-chips .pf-chip button {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      margin-block: -8px;
+      margin-inline: -6px -10px;
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-f:has(.pf-skill-add) {
+      column-gap: var(--career-space-2);
+    }
+    .b640 .mx .mx-place .pf-del {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      margin-block-start: var(--career-space-2);
+    }
+  }
+}
+
+/* g09 на 390: «Отменить» стоит в потоке формы, «Сохранить» — в закреплённой полосе. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .pf-form .btn.pf-cancel.pf-mob {
+      display: inline-flex;
+      justify-self: start;
+      padding-inline: var(--career-space-2);
+    }
+    .b640 .pf-form .pf-del .btn.is-quiet {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+    }
+  }
+}

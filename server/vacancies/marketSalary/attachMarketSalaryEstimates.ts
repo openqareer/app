@@ -1,4 +1,4 @@
-/** B546, B803: оценка openqareer у строк страницы без зарплаты. */
+/** B546, B803: оценка OpenQareer у строк страницы без зарплаты. */
 import type { MarketSalaryEstimateView } from '../../../shared/marketSalaryEstimate';
 import type { MatchedVacancyItem } from '../multiSourceVacancyEngine';
 import type { ReadTitle, SalaryEstimateReader } from '../openqareerSalary/salaryEstimateReader';

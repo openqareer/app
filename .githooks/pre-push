@@ -1,8 +1,11 @@
 #!/bin/sh
-# Лёгкая проверка перед push: lint и prettier с кэшем, инкрементальные типы и
-# затронутые unit-тесты по диффу с origin/main. E2E здесь не гоняются (их
-# запускает `npm run check:changed` вручную и CI). Пропустить: SKIP_PRE_PUSH=1 git push.
+# Два уровня проверки перед push.
+# Быстрый (≤60 с, НЕ отключается): tsgo по изменённому + инвариантные тесты дерева
+# (cssContract, cssTokenContract, productVocabulary, dataRetention, accountPurgeCoverage):
+# за 4 недели они дали 15 % красных PR. Нет node_modules — пропуск (свежий клон).
+# Медленный: lint, prettier, затронутые unit-тесты. Пропустить только его: SKIP_PRE_PUSH=1 git push.
 # Подключение один раз на клон (действует для всех worktree): npm run hooks:install
-[ "${SKIP_PRE_PUSH:-0}" = "1" ] && exit 0
 [ -x node_modules/.bin/vitest ] || { echo "pre-push: нет node_modules, проверка пропущена" >&2; exit 0; }
+node scripts/check-changed.mjs --fast || exit $?
+[ "${SKIP_PRE_PUSH:-0}" = "1" ] && exit 0
 exec node scripts/check-changed.mjs --no-e2e

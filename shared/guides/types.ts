@@ -14,7 +14,7 @@ export interface GuideSource {
   readonly date: string;
 }
 
-/** Ссылка на механику openqareer или публичный инструмент. */
+/** Ссылка на механику OpenQareer или публичный инструмент. */
 export interface GuideAction {
   readonly label: string;
   /** Путь сайта (`/signup`, `/tools/resume`, `/tariffs`). */
@@ -70,7 +70,7 @@ export interface GuideSection {
   /** Короткое описание симптома: «как понять, что причина в этом». */
   readonly symptom?: string;
   readonly blocks: readonly GuideBlock[];
-  /** Механика openqareer, которая решает эту причину. */
+  /** Механика OpenQareer, которая решает эту причину. */
   readonly action?: GuideAction;
 }
 

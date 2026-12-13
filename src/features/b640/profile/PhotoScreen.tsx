@@ -121,6 +121,7 @@ function PhotoActions(props: ActionsProps) {
       {hideUpload ? null : (
         <Button
           icon="upload"
+          variant={draft.pending?.kind === 'file' ? 'quiet' : undefined}
           busy={draft.work.step === 'reading'}
           disabled={busy}
           onClick={onUpload}
@@ -140,6 +141,19 @@ function PhotoActions(props: ActionsProps) {
 interface EditorProps {
   readonly profile: PhotoProfile;
   readonly draft: PhotoDraft;
+}
+
+/** g08p2: при кадрировании переключателя в макете нет. */
+function InResume({ draft, busy }: { readonly draft: PhotoDraft; readonly busy: boolean }) {
+  if (draft.pending?.kind === 'file') return null;
+  return (
+    <PhotoInResumeSwitch
+      id="ph-cv"
+      checked={draft.inResume}
+      disabled={busy}
+      onChange={draft.setInResume}
+    />
+  );
 }
 
 function PhotoEditor({ profile, draft }: EditorProps) {
@@ -184,12 +198,7 @@ function PhotoEditor({ profile, draft }: EditorProps) {
         uploadLabel="Загрузить другое"
         hideUpload={!shown}
       />
-      <PhotoInResumeSwitch
-        id="ph-cv"
-        checked={draft.inResume}
-        disabled={busy}
-        onChange={draft.setInResume}
-      />
+      <InResume draft={draft} busy={busy} />
     </>
   );
 }

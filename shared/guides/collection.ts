@@ -22,7 +22,7 @@ export const GUIDES_COLLECTION: GuideCollection = {
 
 export const BLOG_COLLECTION: GuideCollection = {
   root: '/blog',
-  hubName: 'Блог openqareer: разборы для кандидатов',
+  hubName: 'Блог OpenQareer: разборы для кандидатов',
   crumb: 'Блог',
   kind: 'Статья',
 };

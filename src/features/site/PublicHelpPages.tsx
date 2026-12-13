@@ -5,9 +5,9 @@ import { PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { SUPPORT_EMAIL, TELEGRAM_BOT_URL, TELEGRAM_COMMUNITY_URL } from './publicSiteContent';
 import { supportStructuredData } from './publicSiteStructuredData';
 
-export const SUPPORT_TITLE = 'Поддержка openqareer: почта, Telegram-бот и сообщество';
+export const SUPPORT_TITLE = 'Поддержка OpenQareer: почта, Telegram-бот и сообщество';
 export const SUPPORT_DESCRIPTION =
-  'Поддержка openqareer: support@openqareer.com, Telegram-бот @openqareer_bot. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.';
+  'Поддержка OpenQareer: support@openqareer.com, Telegram-бот @openqareer_bot. Отвечаем в течение рабочего дня на вопросы о резюме, вакансиях и тарифах.';
 
 interface HelpPageProps {
   readonly onNavigate: (path: string) => void;
@@ -64,7 +64,7 @@ function Crumbs({ current, onNavigate }: { current: string; onNavigate: (p: stri
   return (
     <nav className="ps-crumbs" aria-label="Навигационная цепочка">
       <SiteLink to="/" onNavigate={onNavigate}>
-        openqareer
+        OpenQareer
       </SiteLink>{' '}
       / <span aria-current="page">{current}</span>
     </nav>
@@ -97,7 +97,7 @@ function SupportChannels() {
         </div>
         <div className="ps-channel">
           <h3>Сообщество</h3>
-          <p>Группа пользователей openqareer: новости продукта, идеи и обсуждения.</p>
+          <p>Группа пользователей OpenQareer: новости продукта, идеи и обсуждения.</p>
           <a className="ps-btn" href={TELEGRAM_COMMUNITY_URL} rel="noopener">
             Вступить в группу
           </a>
@@ -181,7 +181,7 @@ export function SupportPage({ onNavigate, signedIn, isAdmin }: HelpPageProps) {
       structuredData={supportStructuredData()}
     >
       <Crumbs current="Поддержка" onNavigate={onNavigate} />
-      <h1>Поддержка openqareer</h1>
+      <h1>Поддержка OpenQareer</h1>
       <p className="ps-intro">
         Вопрос по аккаунту, оплате или работе кабинета: выберите удобный канал. Поддержка отвечает в
         течение рабочего дня. Частые ответы собраны в разделе{' '}
@@ -197,7 +197,7 @@ export function SupportPage({ onNavigate, signedIn, isAdmin }: HelpPageProps) {
   );
 }
 
-export const NOT_FOUND_TITLE = 'Страница не найдена | openqareer';
+export const NOT_FOUND_TITLE = 'Страница не найдена | OpenQareer';
 
 /** B535: unknown addresses answer 404 with a way back instead of the landing. */
 export function NotFoundPage({ onNavigate, signedIn, isAdmin }: HelpPageProps) {
