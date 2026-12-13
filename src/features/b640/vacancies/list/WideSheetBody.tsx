@@ -1,3 +1,4 @@
+import './sheet.css';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { conditionsPath } from '../../career/careerPaths';
 import { Icon, Link, type IconName } from '../../kit';
