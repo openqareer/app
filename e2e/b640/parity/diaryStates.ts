@@ -3,15 +3,63 @@ import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { mockAdaptationMockup } from '../adaptationMockupFixture';
 import { mockDiary } from '../diaryFixture';
-import { DIARY_MOCKUP_NOW } from '../diaryMockupData';
+import { DIARY_MOCKUP_NOW, MOCKUP_CARDS, MOCKUP_WEEK } from '../diaryMockupData';
 import type { ParityState } from './states';
 
 const SETTLE_MS = 1000;
 
-async function openNode(page: Page, path: string, node: string, plan = false): Promise<void> {
+/** Макет g26d: замеры этой недели ещё не внесены («было …»), «Что мешает» заполнено, без «Недель подряд». */
+const WEEK_PREVIOUS: Readonly<Record<string, number>> = {
+  'i-turn': 36,
+  'i-hire': 0,
+  'i-idle': 6,
+  'i-load': 82,
+};
+
+async function mockWeekState(page: Page): Promise<void> {
+  const items = MOCKUP_CARDS.map((card) => ({
+    ...card,
+    indicators: card.indicators
+      .filter((item) => item.id !== 'i-norm')
+      .map((item) =>
+        item.latestMeasurement && item.id in WEEK_PREVIOUS
+          ? {
+              ...item,
+              latestMeasurement: {
+                ...item.latestMeasurement,
+                value: WEEK_PREVIOUS[item.id]!,
+                measuredAt: '2027-02-07',
+              },
+            }
+          : item,
+      ),
+  }));
+  await page.route('**/api/v1/candidate/career-diary/goal-cards', (route) =>
+    route.fulfill({ json: { data: { items, archived: [] } } }),
+  );
+  await page.route('**/api/v1/candidate/career-diary/weeks/*', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          ...MOCKUP_WEEK,
+          blockers: 'Запчасти для кранов привозят с общего склада: ждали 4 дня.',
+        },
+      },
+    }),
+  );
+}
+
+async function openNode(
+  page: Page,
+  path: string,
+  node: string,
+  plan = false,
+  week = false,
+): Promise<void> {
   await mockSignedInCabinet(page, { cabinetB640: true });
   if (plan) await mockAdaptationMockup(page);
   else await mockDiary(page, { mockup: true });
+  if (week) await mockWeekState(page);
   await page.clock.setFixedTime(DIARY_MOCKUP_NOW);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await page
@@ -30,7 +78,7 @@ export const DIARY_PARITY_STATES: readonly ParityState[] = [
   {
     id: 'diary#itog-nedeli',
     root: 'main',
-    open: (p) => openNode(p, '/app/diary/week?week=2027-02-08', 'd00d'),
+    open: (p) => openNode(p, '/app/diary/week?week=2027-02-08', 'd00d', false, true),
   },
   {
     id: 'diary-goals#celi',
