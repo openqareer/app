@@ -217,9 +217,15 @@
       min-block-size: 28px;
       padding-inline: var(--career-space-3);
     }
-    /* Заголовок карточки с подсказкой: его рамка 44 начинается на 20 от края карточки. */
-    div.b640 .page[data-b640-node='i04'] .lead-head:has(.tip) {
-      margin-block-start: calc(var(--career-space-1) * -1 - 1px);
+    /* Макет b42-lead: заголовок 36, меры через 16, вопросы через 8, расшифровка через 16. */
+    div.b640 #career-main .page[data-b640-node='i04'] .lead:has(> .iv-stats) {
+      gap: 0;
+    }
+    div.b640 .page[data-b640-node='i04'] .lead > .exp-rows {
+      margin-block-start: var(--career-space-2);
+    }
+    div.b640 .page[data-b640-node='i04'] .lead > .ir-tr {
+      margin-block-start: var(--career-space-4);
     }
     .b640 .page[data-b640-section='interview'] .ir-act {
       display: flex;
@@ -412,6 +418,15 @@
     .b640 .page[data-b640-node='i04'] .lead-title .tip .icon-btn {
       font-size: var(--career-text-xs);
       font-weight: 400;
+    }
+    .b640 .page[data-b640-node='i04'] .lead-title .tip {
+      margin-block: calc(var(--career-space-1) * -1);
+    }
+    /* g24x: в приложении три способа разбора в один ряд. */
+    .b640 .page[data-b640-section='interview'] .debrief-ways:not(:has(> p)) {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-columns: none;
     }
     .b640 .page[data-b640-node='i04'] .lead-title:has(.tip) {
       display: flex;

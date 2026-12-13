@@ -162,7 +162,7 @@
       color: var(--career-accent);
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways p {
-      margin: 0;
+      margin: var(--career-space-3) 0 0;
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways .btn.is-quiet {
       padding-inline: 0;
