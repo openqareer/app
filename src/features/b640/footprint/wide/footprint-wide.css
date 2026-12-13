@@ -264,6 +264,22 @@
     gap: var(--career-space-1);
     padding-block: var(--career-space-3);
   }
+  /* «Вернуть» стоит справа от даты и не увеличивает строку макета. */
+  .b640 .fp-w-entries li {
+    position: relative;
+  }
+  .b640 .fp-wide .fp-w-restore {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    min-block-size: var(--career-target-min);
+    min-inline-size: var(--career-target-min);
+    margin: 0;
+    color: var(--career-accent);
+    font-size: var(--career-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
   .b640 .fp-w-entry {
     display: flex;
     align-items: center;

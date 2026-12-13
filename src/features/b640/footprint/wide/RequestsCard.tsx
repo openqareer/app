@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { FootprintHiddenItem } from '../../../../../shared/footprintRisk';
 import { Button, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
+import { reviewCandidateFootprintFinding } from '../footprintApi';
 import { dayMonth, findingsWord } from '../footprintModel';
+import { reportFailure } from '../reportFailure';
 import { checksStatus } from '../removalModel';
 import { useRevokeConsent } from '../SummaryView';
-import type { FootprintData } from '../useFootprint';
+import { announceFootprintChanged, type FootprintData } from '../useFootprint';
 import { repeatIds, useStartSearch } from '../useStartSearch';
 import { searchedBy } from './requestsModel';
 
@@ -13,11 +16,13 @@ function Entry({
   sub,
   tag,
   tone = '',
+  children,
 }: {
   readonly title: string;
   readonly sub: string | null;
   readonly tag: string | null;
   readonly tone?: string;
+  readonly children?: ReactNode;
 }) {
   return (
     <li>
@@ -26,7 +31,42 @@ function Entry({
         {tag ? <span className={`tag ${tone}`}>{tag}</span> : null}
       </div>
       {sub ? <span className="s">{sub}</span> : null}
+      {children}
     </li>
+  );
+}
+
+/** g08b: скрытая находка — свёрнутой строкой с возвратом в сводку. */
+function HiddenEntry({ item }: { readonly item: FootprintHiddenItem }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function restore() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await reviewCandidateFootprintFinding(item.findingId, 'unreviewed');
+      announceFootprintChanged();
+    } catch (reason) {
+      reportFailure('скрытая находка не вернулась', reason);
+      setFailed(true);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Entry title={item.title} sub={dayMonth(item.hiddenAt)} tag="скрыт" tone="ok">
+      <button
+        className="row-act fp-w-restore"
+        type="button"
+        disabled={busy}
+        aria-label={`Вернуть ${item.title}`}
+        onClick={() => void restore()}
+      >
+        Вернуть
+      </button>
+      {failed ? <StatusLine state="err" text="Не удалось вернуть. Повторите." /> : null}
+    </Entry>
   );
 }
 
@@ -58,6 +98,9 @@ function Entries({ data }: { readonly data: FootprintData }) {
             tone="ok"
           />
         ))}
+      {(data.summary.hidden ?? []).map((item) => (
+        <HiddenEntry key={item.findingId} item={item} />
+      ))}
       {checked ? (
         <Entry
           title="Прошлая проверка"

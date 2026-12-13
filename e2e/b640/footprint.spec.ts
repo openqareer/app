@@ -1,7 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectGates } from './gates';
-import { fid, finishSearch, NICK_URL, openFootprint, type FootprintCase } from './footprintFixture';
+import {
+  caseSummary,
+  fid,
+  finishSearch,
+  NICK_URL,
+  openFootprint,
+  type FootprintCase,
+} from './footprintFixture';
 
 const SHOTS = process.env.B640_SHOTS;
 /** Узел адреса без варианта или вариант экрана (f01 до поиска, f04 «ничего рискового»). */
@@ -92,6 +99,19 @@ test.describe('B652: «Цифровой след»', () => {
         { id: fid(1), review: 'hidden' },
         { id: fid(1), review: 'unreviewed' },
       ]);
+  });
+
+  test('g08b: скрытая находка стоит строкой «скрыт», «Вернуть» снимает отметку', async ({
+    page,
+  }) => {
+    const calls = await openFootprint(page, '/app/profile', 'ready');
+    const hidden = { findingId: fid(9), title: 'Старый профиль на Мой Круг', hiddenAt: null };
+    await page.route('**/api/v1/candidate/footprint/risks', (route) =>
+      route.fulfill({ json: { data: { ...caseSummary('ready'), hidden: [hidden] } } }),
+    );
+    await page.goto('/app/profile/footprint', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: `Вернуть ${hidden.title}` }).click();
+    await expect.poll(() => calls.reviews).toEqual([{ id: fid(9), review: 'unreviewed' }]);
   });
 
   test('B727: страница по нику — «Нужно проверить», «Проверить» ведёт на f03b, «Это не моё» убирает', async ({

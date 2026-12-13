@@ -19,6 +19,8 @@ export interface CandidateFootprintFinding extends FootprintFinding {
   readonly receipts: readonly FootprintFinding['receipt'][];
   readonly automatedMatch: 'likely_self' | 'unknown';
   readonly review: FootprintReview;
+  /** Когда кандидат отметил находку; у неразобранной и у старых отметок нет. */
+  readonly reviewedAt?: string;
   /** B544: the candidate's follow-up mark for the sanitation checklist, kept on the server. */
   readonly checklistMark?: FootprintChecklistMark;
   /** B544: the adapter saw an old or duplicate account. */

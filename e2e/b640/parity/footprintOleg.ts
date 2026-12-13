@@ -119,6 +119,13 @@ const SUMMARY = {
     where: '',
   })),
   items: ITEMS,
+  hidden: [
+    {
+      findingId: fid(6),
+      title: 'Старый профиль на Мой Круг',
+      hiddenAt: '2026-11-25T09:00:00.000Z',
+    },
+  ],
   networks: NETWORKS,
 };
 
