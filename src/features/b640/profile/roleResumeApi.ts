@@ -1,4 +1,5 @@
 import { apiFetch } from '../../coach/apiClient';
+import type { RoleResumeLanguagesView } from '../../../../shared/b640RoleResumeLanguages';
 import type { BuilderResume } from '../../../../shared/resumeBuilder/model';
 
 const FAILED = 'Не удалось собрать файл. Попробуйте ещё раз.';
@@ -28,4 +29,30 @@ export async function roleResumePages(resume: BuilderResume): Promise<number> {
   const pages = (body as { data?: { pages?: unknown } }).data?.pages;
   if (typeof pages !== 'number' || !Number.isInteger(pages) || pages < 1) throw new Error(FAILED);
   return pages;
+}
+
+const LANGUAGES_URL = '/api/v1/candidate/b640/role-resume-languages';
+
+async function languagesReply(response: Response): Promise<RoleResumeLanguagesView> {
+  if (!response.ok) throw new Error(FAILED);
+  const body = (await response.json()) as { data?: Partial<RoleResumeLanguagesView> };
+  if (!Array.isArray(body.data?.items)) throw new Error(FAILED);
+  return { items: body.data.items };
+}
+
+export async function loadRoleLanguages(signal?: AbortSignal): Promise<RoleResumeLanguagesView> {
+  return languagesReply(await apiFetch(LANGUAGES_URL, { signal }));
+}
+
+export async function saveRoleLanguages(
+  title: string,
+  languages: readonly string[] | null,
+): Promise<RoleResumeLanguagesView> {
+  return languagesReply(
+    await apiFetch(LANGUAGES_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, languages }),
+    }),
+  );
 }

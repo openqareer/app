@@ -38,6 +38,8 @@ export interface CareerSectionsExport {
   readonly relocationPlaces: SavedRelocationPlaces | null;
   /** «Фото в резюме»; `null` — кандидат не менял (фото включено). */
   readonly resumePhotoInResume: boolean | null;
+  /** Свои списки языков резюме под роль; `languages` — JSON-список названий. */
+  readonly roleResumeLanguages: readonly Row[];
   readonly subscriptionVacancies: readonly Row[];
 }
 
@@ -110,6 +112,12 @@ export function exportCareerSections(sources: ContactsCareerSources, candidateId
     ),
     relocationPlaces: placesStored ? new SqliteRelocationPlacesRepository(database).read(candidateId) : null,
     resumePhotoInResume: resumePhotoSetting(database, candidateId),
+    roleResumeLanguages: rows(
+      database,
+      'candidate_role_resume_languages',
+      'SELECT title, languages FROM candidate_role_resume_languages WHERE candidate_id = ? ORDER BY title',
+      candidateId,
+    ),
     subscriptionVacancies: rows(
       database,
       'vacancy_subscription_items',
