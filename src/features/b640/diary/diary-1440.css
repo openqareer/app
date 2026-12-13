@@ -171,7 +171,7 @@
       background: var(--career-bg-elevated);
     }
     div.b640.b640 .dn-page .dn-side .btn {
-      margin-block-start: var(--career-space-2);
+      margin-block-start: calc(var(--career-space-2) - 2px);
       padding-inline: var(--career-space-5);
     }
     /* «Показать ещё» у левого края ленты, шаг 12, без значка (как в макете). */
