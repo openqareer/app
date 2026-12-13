@@ -36,3 +36,79 @@
     border-radius: var(--career-radius-ctl);
   }
 }
+
+/* B795: «Итог недели» по diary.html v2 (g26d). */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-flow {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-flow > .dn-fs {
+      row-gap: var(--career-space-2);
+      padding-block: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      margin-block-start: 0;
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs:has(> .dn-kpi-in) {
+      row-gap: var(--career-space-4);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-kpi-in {
+      gap: var(--career-space-2);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] :is(.dn-kpi-in input, #wk-bad, .check > input[type='text']) {
+      font-size: var(--career-text-md);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] #wk-bad {
+      min-block-size: 7.5rem;
+    }
+    /* Строка: галочка сверху, под текстом — дата или цель, крестик в начале строки. */
+    div.b640.b640 .page[data-b640-node='d00d'] .checks {
+      gap: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .checks > .check {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-2);
+      min-block-size: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check > input[type='checkbox'] {
+      flex: none;
+      margin-block-start: 2px;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check > label:not(.vh) {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check .when {
+      display: block;
+      font-size: var(--career-text-xs);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check .when .only-desk {
+      display: none;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs > .actions {
+      margin-block-start: 0;
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 .icon-btn {
+      inline-size: var(--career-space-8);
+      block-size: var(--career-space-8);
+      min-block-size: 0;
+      min-inline-size: 0;
+    }
+  }
+  div.b640.b640 .page[data-b640-node='d00d'] li.check > .icon-btn {
+    flex: none;
+    align-self: flex-start;
+  }
+  div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 {
+    gap: var(--career-space-1);
+  }
+}
