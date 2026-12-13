@@ -192,10 +192,10 @@ function actionHref(action: GuideAction): string {
 
 function ActionCard({ action }: { action: GuideAction }) {
   return (
-    <aside className="oq-guide-action" aria-label="Что делает openqareer">
+    <aside className="oq-guide-action" aria-label="Что делает OpenQareer">
       <div>
         <p className="oq-guide-action-label">
-          Что делает openqareer
+          Что делает OpenQareer
           {action.signedIn ? (
             <>
               {' '}
@@ -500,7 +500,7 @@ export function GuidesHubPage({
   guides,
   title,
   collection = GUIDES_COLLECTION,
-  lead = 'Разборы частых трудностей поиска работы: что проверить, как исправить и чем поможет openqareer.',
+  lead = 'Разборы частых трудностей поиска работы: что проверить, как исправить и чем поможет OpenQareer.',
   cross,
 }: {
   readonly guides: readonly Guide[];

@@ -157,7 +157,12 @@ function TelegramLine({ link }: { readonly link: TelegramLink }) {
   return (
     <p className="set-res" role="status">
       <span>{state.username ? `Telegram · ${state.username}` : 'Telegram подключён'}</span>
-      <button className="btn is-sm" type="button" disabled={link.busy} onClick={link.unlink}>
+      <button
+        className={isMobile ? 'btn is-sm' : 'btn is-sm is-quiet is-danger'}
+        type="button"
+        disabled={link.busy}
+        onClick={link.unlink}
+      >
         Отвязать
       </button>
     </p>
@@ -251,8 +256,8 @@ function SettingsTable({ settings, load }: { settings: Settings; load: ReturnTyp
   const { channels } = settings;
   const link = useTelegramLink(channels.telegram.connected, load.retry);
   const { saving, failed, toggle } = useToggle(settings, load.update);
-  // На телефоне подключённый Telegram («Отвязать») стоит под таблицей: сверху — сразу события (g35).
-  const below = useIsMobile() && link.state.step === 'connected' && !link.failed;
+  // Подключённый Telegram («Отвязать») стоит под таблицей: сверху — сразу события (g35, account.html).
+  const below = link.state.step === 'connected' && !link.failed;
   const telegramLine = channels.telegram.available ? <TelegramLine link={link} /> : null;
   const columns: NotificationChannel[] = [
     'app',
@@ -302,7 +307,7 @@ export function NotificationSettingsScreen({ node }: { readonly node: B640Node }
     <SettingsPage node={node} heading="Настройки уведомлений" busy={load.state === 'loading'}>
       {load.state === 'error' ? <SectionError text="Настройки не загрузились" onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <SettingsTable settings={load.data} load={load} /> : null}
-      {load.state === 'ready' ? <DeliverySettingsGroup telegram={load.data.channels.telegram.available} /> : null}
+      {load.state === 'ready' ? <DeliverySettingsGroup /> : null}
     </SettingsPage>
   );
 }

@@ -208,7 +208,9 @@ export interface SessionAuth {
     candidateStore: CandidateStore,
     profile?: RegistrationProfile,
     clientDeviceId?: string,
-    onEmailVerificationFailure?: (failure: import('./emailVerification').EmailVerificationDeliveryFailure) => void,
+    onEmailVerificationFailure?: (
+      failure: import('./emailVerification').EmailVerificationDeliveryFailure,
+    ) => void,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string }>;
   login(
     identifierInput: string,
@@ -223,12 +225,26 @@ export interface SessionAuth {
   /** B810: закрыть все сессии кандидата. */
   revokeCandidateSessions?(candidateId: string): number;
   /** B401: сессия после второго фактора. */
-  issueSessionForUser?(userId: string, clientDeviceId?: string): { principal: AuthPrincipal; sessionToken: string } | null;
+  issueSessionForUser?(
+    userId: string,
+    clientDeviceId?: string,
+  ): { principal: AuthPrincipal; sessionToken: string } | null;
   /** B401: пароль вместо кода при отключении защиты и выдаче новых кодов. */
   passwordMatches?(userId: string, password: string): Promise<boolean>;
-  verifyEmail?(sessionToken: string, code: string): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
-  resendEmailVerification?(sessionToken: string, clientIp: string): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null>;
-  changeUnverifiedEmail?(sessionToken: string, email: string, currentPassword: string, clientIp: string): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null>;
+  verifyEmail?(
+    sessionToken: string,
+    code: string,
+  ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
+  resendEmailVerification?(
+    sessionToken: string,
+    clientIp: string,
+  ): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null>;
+  changeUnverifiedEmail?(
+    sessionToken: string,
+    email: string,
+    currentPassword: string,
+    clientIp: string,
+  ): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null>;
   requestAccountEmailChange?(
     sessionToken: string,
     email: string,
@@ -254,8 +270,11 @@ export interface SessionAuth {
   recordSessionIp?(sessionToken: string, ip: string): void;
   /** B755: письмо владельцу о новом ключе входа; без почты или без отправителя — ничего. */
   notifyPasskeyAdded?(userId: string, passkeyId: string, deviceLabel: string | null): Promise<void>;
-  /** B755: сессия приложения по коду из системного листа — с названием «Приложение openqareer · Mac». */
-  issueAppSession?(userId: string, clientDeviceId?: string): { principal: AuthPrincipal; sessionToken: string } | null;
+  /** B755: сессия приложения по коду из системного листа — с названием «Приложение OpenQareer · Mac». */
+  issueAppSession?(
+    userId: string,
+    clientDeviceId?: string,
+  ): { principal: AuthPrincipal; sessionToken: string } | null;
   /** B755: письмо о входе в приложение; без почты или без отправителя — ничего. */
   notifyAppSignIn?(userId: string, at: Date): Promise<void>;
   revokeAccountSession?(
@@ -333,15 +352,9 @@ export interface SessionAuth {
     targetUserId: string,
     actorPrincipal?: AuthPrincipal,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string }>;
-  deleteUserByAdmin?(
-    targetUserId: string,
-    actorPrincipal?: AuthPrincipal,
-  ): void;
+  deleteUserByAdmin?(targetUserId: string, actorPrincipal?: AuthPrincipal): void;
   listAudit?(query?: AdminAuditQuery): AdminAuditPage;
-  updateAccount?(
-    sessionToken: string,
-    input: AccountProfileUpdate,
-  ): AccountSnapshot | null;
+  updateAccount?(sessionToken: string, input: AccountProfileUpdate): AccountSnapshot | null;
   changePassword?(
     sessionToken: string,
     currentPassword: string,

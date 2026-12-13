@@ -115,7 +115,7 @@ test.describe('C3, B842: «История» на 390 и от 1100 px (g08h)', ()
     if ((page.viewportSize()?.width ?? 0) < 768) await expect(count).toBeHidden();
     else await expect(count).toHaveText('3 правки · 1 действие');
     await expect(rows(page)).toHaveCount(4);
-    await expect(rows(page).nth(0)).toContainText('openqareer');
+    await expect(rows(page).nth(0)).toContainText('OpenQareer');
     await expect(rows(page).nth(1).locator('.ch')).toHaveText('новый навык Переговоры');
     await expect(rows(page).nth(2).locator('.ch')).toHaveText('Москва → Санкт-Петербург');
     await expect(rows(page).nth(3).locator('.ch')).toHaveText('не указано → 240 000 ₽ в месяц');
@@ -130,7 +130,7 @@ test.describe('C3, B842: «История» на 390 и от 1100 px (g08h)', ()
     }
 
     const filter = screen(page).getByRole('radiogroup', { name: 'Что показать' });
-    await filter.getByRole('radio', { name: 'Что сделал openqareer' }).check();
+    await filter.getByRole('radio', { name: 'Что сделал OpenQareer' }).check();
     await expect(rows(page)).toHaveCount(1);
     await filter.getByRole('radio', { name: 'Правки профиля' }).check();
     await expect(rows(page)).toHaveCount(3);
@@ -167,7 +167,7 @@ test.describe('C3, B842: «История» на 390 и от 1100 px (g08h)', ()
     await openHistory(page, { more: 20 });
     await screen(page).getByRole('button', { name: 'Показать ещё 4' }).click();
     await expect(rows(page)).toHaveCount(24);
-    await screen(page).getByRole('radio', { name: 'Что сделал openqareer' }).check();
+    await screen(page).getByRole('radio', { name: 'Что сделал OpenQareer' }).check();
     await expect(rows(page)).toHaveCount(1);
     await expect(screen(page).getByRole('button', { name: /Показать ещё/u })).toHaveCount(0);
   });

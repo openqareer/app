@@ -51,7 +51,7 @@ function MarketEstimate({ estimate }: { readonly estimate: MarketSalary }) {
   );
 }
 
-/** «Деньги» (B546, B803): the stated salary or the openqareer estimate with its date. */
+/** «Деньги» (B546, B803): the stated salary or the OpenQareer estimate with its date. */
 function MoneyContent({
   item,
   sourceLine,

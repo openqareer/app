@@ -26,6 +26,7 @@ import {
 import { ExperienceDelete } from './ExperienceDelete';
 import { totalYears } from './profileMobileModel';
 import { ProfileTabsInline } from './ProfileMobileTop';
+import { EducationCard, OtherPlaces } from './PlaceAside';
 import './profile-390.css';
 import { IncomeField, useCurrentIncome } from './CurrentIncome';
 import {
@@ -163,10 +164,10 @@ export function FormActions({
 }) {
   return (
     <>
+      <Link className="btn is-quiet pf-mob pf-cancel" to={PROFILE_PATH}>
+        Отменить
+      </Link>
       <div className="actions m-commit pf-mob pf-mbar">
-        <Link className="row-act" to={PROFILE_PATH}>
-          Отмена
-        </Link>
         <Button type="submit" variant="primary" icon="check" busy={busy}>
           {mobileLabel}
         </Button>
@@ -177,7 +178,7 @@ export function FormActions({
         </Button>
         <Link className="btn is-quiet" to={PROFILE_PATH}>
           <Icon name="close" />
-          Отмена
+          Отменить
         </Link>
       </div>
     </>
@@ -258,7 +259,7 @@ function Editor({ current, ...props }: EditorProps & { readonly current: boolean
       </div>
       <DescriptionField {...fields} />
       <ResultsField form={form} onChange={change} />
-      <SkillsField form={form} onChange={change} />
+      <SkillsField form={form} onChange={change} addButton />
       <IncomeField income={income} />
       {income.error ? <StatusLine state="err" text={income.error} /> : null}
       {error ? <StatusLine state="err" text={error} /> : null}
@@ -334,7 +335,17 @@ function MobileEditPage({ node, draft, entry }: MobileEditProps) {
             />
           ) : null}
           {draft.state === 'ready' && !entry ? <Missing /> : null}
+          {draft.state === 'ready' && entry && draft.data.draft ? (
+            <OtherPlaces
+              draft={draft.data.draft}
+              statements={draft.data.statements}
+              editId={entry.id}
+            />
+          ) : null}
         </section>
+        {draft.state === 'ready' && entry && draft.data.draft ? (
+          <EducationCard draft={draft.data.draft} />
+        ) : null}
       </div>
     </div>
   );

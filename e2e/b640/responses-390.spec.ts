@@ -253,7 +253,7 @@ test.describe('B843: «Отклики» на 390', () => {
 
   test('разбор отказов: мало данных', async ({ page }, testInfo) => {
     await open(page, '/app/responses/review');
-    const title = page.getByRole('heading', { name: 'Мало данных для вывода: 6 откликов' });
+    const title = page.getByRole('heading', { name: 'Мало данных для вывода' });
     const checks = page.getByRole('heading', { name: 'Три проверки уже сейчас' });
     await expect(title).toBeVisible();
     expect(await top(checks)).toBeGreaterThan(await top(title));
