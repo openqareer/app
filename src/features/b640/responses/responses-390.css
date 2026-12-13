@@ -549,10 +549,20 @@
       margin: 0;
       color: var(--career-text-soft);
     }
+    /* Макет e04 390: над пустым разделом вкладок нет. */
+    .b640 .sec-tabs:has(~ .kept-slot .page.ot-empty) {
+      display: none;
+    }
+    .b640 .page.ot-empty > .ot-m-card {
+      margin-block-start: calc(-1 * var(--career-space-2));
+    }
     .b640 .ot-empty .ot-m-card > .row-act {
       justify-self: center;
+      margin-block-start: var(--career-space-6);
+      padding-inline: var(--career-space-2);
+      border-radius: 12px;
+      font-size: var(--career-text-sm);
       min-block-size: var(--career-target-min);
-      margin-block-start: var(--career-space-4);
       font-weight: 600;
       color: var(--career-accent);
     }

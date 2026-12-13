@@ -97,8 +97,8 @@
       justify-items: start;
       align-items: center;
       gap: var(--career-space-4) var(--career-space-3);
-      inline-size: 100%;
-      max-inline-size: 560px;
+      inline-size: 560px;
+      max-inline-size: 100%;
       margin: 0;
       padding: var(--career-space-6);
       text-align: start;
@@ -112,7 +112,7 @@
       margin: 0;
     }
     /* responses.html «Откликов нет»: вкладок разделов над пустым экраном нет. */
-    .b640 .sec-tabs:has(+ .page .ot-none) {
+    .b640 .sec-tabs:has(~ .kept-slot .vl-empty-wrap > .ot-none) {
       display: none;
     }
     .b640 .ot-none > h2 {
@@ -120,12 +120,23 @@
       font-size: var(--career-text-lg);
       font-weight: 700;
     }
+    .b640 .page > .vl-empty-wrap > .vl-empty.ot-none {
+      margin-block-start: 20px;
+    }
+    .b640 .page .ot-none > .actions {
+      margin-block-start: var(--career-space-6);
+    }
+    .b640 .page .ot-none .row-act {
+      margin-block-start: var(--career-space-6);
+      margin-inline-start: var(--career-space-2);
+      border-radius: 12px;
+    }
     .b640 .ot-none > p {
       color: var(--career-text-soft);
       font-size: var(--career-text-md);
     }
-    .b640 .ot-none > .actions {
-      margin-block-start: var(--career-space-4);
+    .b640 .page .ot-none > .actions {
+      margin-block-start: var(--career-space-6);
     }
     .b640 .ot-none .btn.is-primary {
       min-block-size: 52px;
