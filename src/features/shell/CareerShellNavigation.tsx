@@ -226,7 +226,7 @@ function RailBrandButton({ onNavigate }: Pick<NavigationStateProps, 'onNavigate'
       className="career-brand-mark"
       type="button"
       onClick={() => onNavigate('today')}
-      aria-label="openqareer, главная"
+      aria-label="OpenQareer, главная"
     >
       <BrandMark variant="mark" size={30} />
     </button>

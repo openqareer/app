@@ -15,7 +15,11 @@ import {
   updatedLine,
 } from './model';
 
-const base = { available: true, capabilities: [] as CandidateConnection['capabilities'], importsCareerHistory: false };
+const base = {
+  available: true,
+  capabilities: [] as CandidateConnection['capabilities'],
+  importsCareerHistory: false,
+};
 const hh: CandidateConnection = {
   ...base,
   platform: 'hh',
@@ -38,9 +42,7 @@ describe('модель «Аккаунта»', () => {
 
   it('подпись раздела «Подключения» называет подключённые площадки', () => {
     expect(connectionsSummary([hh, linkedin])).toBe('hh.ru подключён');
-    expect(connectionsSummary([hh, linkedinOn])).toBe(
-      'hh.ru и LinkedIn подключены',
-    );
+    expect(connectionsSummary([hh, linkedinOn])).toBe('hh.ru и LinkedIn подключены');
     expect(connectionsSummary([linkedin])).toBe('Площадки не подключены');
     expect(connectionsSummary([])).toBe('Площадки не подключены');
   });
@@ -52,13 +54,15 @@ describe('модель «Аккаунта»', () => {
       'Марина Соколова · подключено',
     );
     expect(connectionLine(linkedin)).toBe('не подключено');
-    expect(connectionLine({ ...base, platform: 'hh', status: 'imported', importedAt: '2026-11-01' })).toBe(
-      'данные загружены, вход не выполнен',
-    );
+    expect(
+      connectionLine({ ...base, platform: 'hh', status: 'imported', importedAt: '2026-11-01' }),
+    ).toBe('данные загружены, вход не выполнен');
   });
 
   it('счёт подключений: почта, две площадки и Telegram', () => {
-    expect(connectedCount({ emailVerified: true, connections: [hh, linkedin], telegram: false })).toEqual({
+    expect(
+      connectedCount({ emailVerified: true, connections: [hh, linkedin], telegram: false }),
+    ).toEqual({
       connected: 2,
       total: 4,
     });
@@ -70,8 +74,12 @@ describe('модель «Аккаунта»', () => {
 
   it('«Обновлено»: сегодня и вчера со временем, раньше — день и месяц', () => {
     const now = new Date(2026, 10, 17, 12, 0);
-    expect(updatedLine(new Date(2026, 10, 17, 9, 12).toISOString(), now)).toBe('Обновлено сегодня, 09:12');
-    expect(updatedLine(new Date(2026, 10, 16, 22, 40).toISOString(), now)).toBe('Обновлено вчера, 22:40');
+    expect(updatedLine(new Date(2026, 10, 17, 9, 12).toISOString(), now)).toBe(
+      'Обновлено сегодня, 09:12',
+    );
+    expect(updatedLine(new Date(2026, 10, 16, 22, 40).toISOString(), now)).toBe(
+      'Обновлено вчера, 22:40',
+    );
     expect(updatedLine(new Date(2026, 10, 3, 8, 0).toISOString(), now)).toBe('Обновлено 3 ноября');
     expect(updatedLine('нет', now)).toBeNull();
   });
@@ -86,9 +94,12 @@ describe('модель «Аккаунта»', () => {
       expiresAt: '2026-12-17T10:00:00.000Z',
     };
     expect(deviceLine(session, now)).toBe('сейчас · эта сессия');
-    expect(deviceLine({ ...session, current: false, lastSeenAt: new Date(2026, 10, 16, 21, 40).toISOString() }, now)).toBe(
-      'вчера, 21:40',
-    );
+    expect(
+      deviceLine(
+        { ...session, current: false, lastSeenAt: new Date(2026, 10, 16, 21, 40).toISOString() },
+        now,
+      ),
+    ).toBe('вчера, 21:40');
   });
 
   it('B843: адрес стоит перед временем; без адреса строка прежняя', () => {
@@ -104,10 +115,12 @@ describe('модель «Аккаунта»', () => {
 
   it('B754: название устройства из сессии, без него — «Это устройство» и «Другое устройство»', () => {
     const session = { id: 'a', current: true, createdAt: '', lastSeenAt: '', expiresAt: '' };
-    expect(deviceName({ ...session, deviceLabel: 'MacBook · приложение openqareer' })).toBe(
-      'MacBook · приложение openqareer',
+    expect(deviceName({ ...session, deviceLabel: 'MacBook · приложение OpenQareer' })).toBe(
+      'MacBook · приложение OpenQareer',
     );
-    expect(deviceName({ ...session, current: false, deviceLabel: 'iPhone · Safari' })).toBe('iPhone · Safari');
+    expect(deviceName({ ...session, current: false, deviceLabel: 'iPhone · Safari' })).toBe(
+      'iPhone · Safari',
+    );
     expect(deviceName({ ...session, deviceLabel: null })).toBe('Это устройство');
     expect(deviceName({ ...session, current: false })).toBe('Другое устройство');
   });
@@ -124,13 +137,22 @@ describe('модель «Аккаунта»', () => {
       'В приложении и в Telegram',
     );
     expect(notificationsSummary([row(false, false, false)])).toBe('Выключены');
-    expect(notificationsSummary([row(true, true, true)])).toBe('В приложении, на почту и в Telegram');
+    expect(notificationsSummary([row(true, true, true)])).toBe(
+      'В приложении, на почту и в Telegram',
+    );
   });
 
   it('B690: Telegram не привязан — в подписи раздела его нет, хотя галочка сохранена', () => {
-    const row = (telegram: boolean) => ({ key: 'ev-reply' as const, app: true, email: true, telegram });
+    const row = (telegram: boolean) => ({
+      key: 'ev-reply' as const,
+      app: true,
+      email: true,
+      telegram,
+    });
     expect(notificationsSummary([row(true)], false)).toBe('В приложении и на почту');
-    expect(notificationsSummary([{ ...row(true), app: false, email: false }], false)).toBe('Выключены');
+    expect(notificationsSummary([{ ...row(true), app: false, email: false }], false)).toBe(
+      'Выключены',
+    );
   });
 
   it('строки настроек: все события сервера, подписи простым языком', () => {

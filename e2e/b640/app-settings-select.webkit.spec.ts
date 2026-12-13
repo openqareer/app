@@ -55,6 +55,8 @@ for (const theme of ['light', 'dark'] as const) {
   test(`o06a offer selects keep the control shape in WebKit, ${theme}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1440', 'one viewport is enough for the engine check');
     await page.addInitScript((value) => localStorage.setItem('oq_b640_theme', value), theme);
+    // От 1100 px и на телефоне варианты — сегментами (макет g25), списки остаются между ними.
+    await page.setViewportSize({ width: 1024, height: 900 });
     await mockOffers(page);
     await page.goto('/app/responses/offers/o-vector', { waitUntil: 'domcontentloaded' });
     const selects = page.locator('[data-b640-node="o06a"] .of-grid select');

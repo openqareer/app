@@ -204,7 +204,7 @@ export function reportPages(reports: readonly MarketReport[]): PublicPage[] {
     {
       path: MARKET_REPORTS_ROOT,
       title: marketReportTitle(latest.year),
-      description: `Сколько вакансий сейчас в каталоге openqareer, доля удалённых, медианы зарплатных вилок и роли с наибольшим спросом в ${latest.year} году.`,
+      description: `Сколько вакансий сейчас в каталоге OpenQareer, доля удалённых, медианы зарплатных вилок и роли с наибольшим спросом в ${latest.year} году.`,
       updatedAt: latest.generatedAt,
       group: 'Отчёты о рынке',
     },

@@ -37,13 +37,13 @@ function jsonLd(html: string): { '@graph': Array<Record<string, unknown>> } {
 
 describe('/about', () => {
   it('has the lead, the ten blocks in order and the exact bio', () => {
-    expect(about).toContain('<h1>О проекте openqareer</h1>');
+    expect(about).toContain('<h1>О проекте OpenQareer</h1>');
     expect(about).toContain(ABOUT_LEAD);
     const headings = [
       'Кто и для чего этот сервис?',
       'Что вы получите',
       'Откуда у нас цифры и можно ли им верить?',
-      'Кто стоит за openqareer',
+      'Кто стоит за OpenQareer',
       'Что вы контролируете сами',
       'Попробуйте без регистрации',
       'Частые вопросы о сервисе',
@@ -145,7 +145,7 @@ describe('/about', () => {
   });
 
   it('the author photo has alt, size and lazy loading; links point to LinkedIn and the author page', () => {
-    expect(about).toMatch(/<img[^>]*alt="Алексей Денисов, основатель openqareer"/u);
+    expect(about).toMatch(/<img[^>]*alt="Алексей Денисов, основатель OpenQareer"/u);
     expect(about).toMatch(/<img[^>]*width="144"[^>]*height="144"/u);
     expect(about).toContain('loading="lazy"');
     expect(about).toContain('href="https://www.linkedin.com/in/alexeydenisov/"');
