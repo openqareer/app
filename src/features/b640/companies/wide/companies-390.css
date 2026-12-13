@@ -113,6 +113,10 @@
       gap: var(--career-space-3) var(--career-space-4);
       padding: var(--career-space-4);
     }
+    /* Макет g19: список вакансий в 12 под заголовком. */
+    .b640 .cow .cow-vacs {
+      gap: calc(var(--career-space-3) + 2px);
+    }
     /* Макет g19: «Вакансии по вашим ролям» в 12 под шапкой и с полем 4. */
     .b640 .cow #co-vac {
       margin-block-start: calc(var(--career-space-3) * -1);
@@ -121,6 +125,7 @@
     .b640 .cow-head-acts {
       grid-column: 1 / -1;
       display: flex;
+      margin-block-start: 2px;
     }
     .b640 .cow-head-acts .chip {
       min-block-size: var(--career-target-min);
@@ -183,6 +188,10 @@
     }
     .b640 .cow :is(.cow-vacs > h2, .cow-ppl-h h2) {
       font-size: var(--career-text-md);
+    }
+    /* Витрина состояний макета: «Повторить» 14 px, по ширине как у макета. */
+    .b640 .cow .btn.is-line {
+      padding-inline: var(--career-space-4);
     }
   }
 }

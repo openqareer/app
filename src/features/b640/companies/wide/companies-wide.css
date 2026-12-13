@@ -385,12 +385,21 @@
       gap: var(--career-space-4);
       margin-block-end: var(--career-space-2);
     }
+    /* Кнопка-пояснение не растит строку заголовка: по макету она 32. */
+    .b640 .cow-ppl-h > span button {
+      margin-block-end: -12px;
+      border-radius: 50%;
+    }
     .b640 .cow-ppl-h > span {
       display: inline-flex;
       align-items: center;
       gap: var(--career-space-1);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+    }
+    /* Макет g19: строки людей через 4. */
+    .b640 .cow-person + .cow-person {
+      margin-block-start: var(--career-space-1);
     }
     .b640 .cow-person {
       display: grid;

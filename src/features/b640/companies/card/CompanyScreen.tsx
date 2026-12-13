@@ -17,18 +17,19 @@ import { usePeople } from './usePeople';
 import './card-m.css';
 
 function Notice({ card }: { readonly card: CompanyCard }) {
-  if (card.load === 'loading') return <StatusLine state="wait" text="Загружаем компанию…" />;
+  if (card.load === 'loading') return <StatusLine state="wait" text="Загружаем компанию" />;
   if (card.load === 'missing') {
     return (
       <div className="vl-empty" role="status">
-        <p className="vl-empty-t">Этой компании нет в вашей подборке</p>
+        <p className="vl-empty-t">Подходящих вакансий в этой компании нет</p>
+        <p className="row-sub">У неё нет вакансий по вашим ролям и условиям.</p>
         <Link className="btn" to={buildNodePath('v10')}>
           К списку компаний
         </Link>
       </div>
     );
   }
-  return <RetryLine text="Не удалось загрузить компанию" onRetry={card.retry} />;
+  return <RetryLine text="Компания не загрузилась." onRetry={card.retry} line />;
 }
 
 type LoadedCard = CompanyCard & { readonly details: NonNullable<CompanyCard['details']> };

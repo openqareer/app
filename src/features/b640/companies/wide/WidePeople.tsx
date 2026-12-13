@@ -114,11 +114,12 @@ interface WidePeopleProps {
 function Body({ state, next, draft }: WidePeopleProps) {
   if (state.load === 'loading') return <StatusLine state="wait" text="Ищем знакомых в компании" />;
   if (state.load === 'error')
-    return <RetryLine text="Люди не загрузились." onRetry={state.retry} />;
+    return <RetryLine text="Люди не загрузились." onRetry={state.retry} line />;
   if (state.people.length === 0) {
     return (
       <div className="cow-none">
         <b role="status">Знакомых в компании не нашли</b>
+        {next.kind === 'recruiter' ? null : <p>Можно откликнуться напрямую.</p>}
         <NextStep next={next} />
       </div>
     );

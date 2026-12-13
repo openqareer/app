@@ -1,0 +1,15 @@
+{
+  "company#sostoyaniya": {
+    "bez-vakansij": "подходящих вакансий сейчас нет",
+    "net-znakomyh": "знакомых в компании не нашли",
+    "ishchem": "ищем знакомых в компании",
+    "lyudi-ne-zagruzilis": "люди не загрузились",
+    "zagruzka": "загружаем компанию",
+    "ne-zagruzilas": "компания не загрузилась",
+    "net-v-podborke": "подходящих вакансий в этой компании нет",
+    "pismo-otpravleno": {
+      "role": "btn",
+      "text": "отменить"
+    }
+  }
+}
