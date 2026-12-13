@@ -820,10 +820,6 @@ async function mockOlegAccount(page: Page): Promise<void> {
     route.fulfill(json([linked('hh', 12), linked('linkedin', 8)])),
   );
   await page.route('**/api/v1/candidate/account/deletion', (route) => route.fulfill(json(null)));
-  // Макет n02 (account.html): Telegram привязан — кнопка «Отвязать» и «Как присылать».
-  await page.route('**/api/v1/candidate/notifications/telegram/state', (route) =>
-    route.fulfill(json({ state: 'connected', expiresAt: null, username: 'olegsmirnov' })),
-  );
 }
 
 /** Строки hh.ru с «Обновить сейчас» и «Сменить резюме» есть только в окне приложения (макет account.html). */
@@ -831,7 +827,9 @@ const APP_ACCOUNT_PATHS: readonly string[] = ['/app/account', '/app/account/conn
 
 async function account(page: Page, path: string): Promise<void> {
   if (APP_ACCOUNT_PATHS.includes(path)) await installHhApp(page);
-  await openAccount(page, path, { before: mockOlegAccount, plan: 'free' });
+  // Макет n02 (account.html): Telegram привязан — «Отвязать» и «Как присылать»; в n03 (g34) он не подключён.
+  const telegram = path === '/app/account/notifications' ? 'on' : undefined;
+  await openAccount(page, path, { before: mockOlegAccount, plan: 'free', telegram });
   await settle(page, '.b640 .page.set-page');
 }
 
