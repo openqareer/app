@@ -20,29 +20,29 @@
     .b640 .dn-page .dn-q-row.dn-q-grid {
       display: block;
     }
+    /* Рамка на самом поле (макет: input во всю ширину), микрофон лежит поверх справа. */
     .b640 .dn-page .dn-quick .fld-mic {
-      display: flex;
-      align-items: center;
-      gap: var(--career-space-1);
-      padding-inline-end: var(--career-space-1);
+      position: relative;
+      display: grid;
+    }
+    .b640 .dn-page .dn-quick input {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-block-size: 48px;
+      padding-inline: var(--career-space-4)
+        calc(var(--career-target-min) + var(--career-space-1));
       border: var(--career-border-width) solid
         color-mix(in srgb, var(--career-text-dim) 70%, var(--career-bg-elevated));
       border-radius: var(--career-radius-md);
       background: var(--career-bg-elevated);
-    }
-    .b640 .dn-page .dn-quick input {
-      flex: 1 1 auto;
-      min-block-size: 48px;
-      padding-inline: var(--career-space-4);
-      border: 0;
-      background: transparent;
       font-size: var(--career-text-md);
     }
     /* Общий слой прячет микрофон на телефоне, в макете дневника он внутри капсулы. */
     .b640 .dn-page .dn-quick .mic-btn {
+      position: absolute;
+      inset-inline-end: var(--career-space-1);
+      inset-block-start: 0;
       display: inline-flex;
-      position: static;
-      flex: none;
       justify-content: center;
       align-items: center;
     }

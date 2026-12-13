@@ -98,11 +98,11 @@ function NextSide({ goal }: { readonly goal: NextGoal | null }) {
   if (!goal) return null;
   return (
     <section className="dn-side only-desk" aria-labelledby="dn-next">
-      <h3 className="dn-side-h" id="dn-next">
+      <h2 className="dn-side-h" id="dn-next">
         Ближайшее
-      </h3>
+      </h2>
       <p className="dn-side-t">{nextText(goal)}</p>
-      <Link className="btn is-sm" to={buildNodePath('d02')}>
+      <Link className="btn" to={buildNodePath('d02')}>
         Подготовить цели
       </Link>
     </section>

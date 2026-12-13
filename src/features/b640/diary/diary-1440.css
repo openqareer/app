@@ -116,3 +116,35 @@
     gap: var(--career-space-1);
   }
 }
+
+/* B795: «Записи» на 1440 по diary.html v2 (g26): шаг колонки 12, чипы, метки и действия записи. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    div.b640.b640 .page.dn-page > .col:first-child {
+      row-gap: var(--career-space-3);
+    }
+    div.b640.b640 .dn-page .dn-quick .btn.is-primary {
+      min-inline-size: 8.375rem;
+    }
+    div.b640.b640 .dn-page .dn-kinds .chip {
+      padding-inline: var(--career-space-4);
+    }
+    div.b640.b640 .dn-page .dn-week {
+      row-gap: var(--career-space-2);
+    }
+    div.b640.b640 .dn-page .dn-week-act .btn {
+      margin-inline-end: calc(var(--career-space-3) * -1);
+    }
+    div.b640.b640 .dn-page .dn-e .tag {
+      min-block-size: 1.75rem;
+      padding-inline: var(--career-space-3);
+    }
+    div.b640.b640 .dn-page .dn-acts .row-act {
+      padding-inline: var(--career-space-5);
+    }
+    div.b640.b640 .dn-page .dn-side .btn {
+      padding-inline: var(--career-space-5);
+    }
+  }
+}
+
