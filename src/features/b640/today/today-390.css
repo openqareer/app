@@ -366,7 +366,7 @@
     }
     .b640 [data-b640-start] .st-card.st-open.is-done {
       gap: var(--career-space-2);
-      padding: var(--career-space-2) 0 0;
+      padding: var(--career-space-4) 0 0;
     }
     .b640 [data-b640-start] .st-open.is-done h2 {
       padding-inline: var(--career-space-4);
