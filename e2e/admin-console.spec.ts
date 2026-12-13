@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 
 /**
  * B089 — the administrator surface. The owner asked for an admin account for
@@ -58,12 +59,22 @@ const DIRECTORY = {
 };
 
 async function stubSession(page: Page, session: unknown): Promise<void> {
+  await stubAdminExtras(page);
   await page.route('**/api/v1/auth/me', async (route) => {
     await route.fulfill({ json: { data: session } });
   });
   await page.route('**/api/v1/candidate/workspace', async (route) => {
     await route.fulfill({ json: { data: null } });
   });
+}
+
+/** Блоки, о которых эти проверки не спрашивают: расходы на модели и права в карточке аккаунта. */
+async function stubAdminExtras(page: Page): Promise<void> {
+  for (const path of ['**/api/admin/llm-spend', '**/api/v1/admin/users/*/permissions']) {
+    await page.route(path, (route) =>
+      route.fulfill({ status: 404, json: { error: { code: 'not_found' } } }),
+    );
+  }
 }
 
 async function waitForLiveApp(page: Page): Promise<void> {
@@ -99,6 +110,8 @@ test.describe('B089 administrator console', () => {
   test('a signed-in candidate is redirected out of admin without loading admin data', async ({
     page,
   }) => {
+    // Кандидата уводит в кабинет — ему нужен кабинет целиком; сессия ниже перекрывает его вход.
+    await mockSignedInCabinet(page);
     await stubSession(page, CANDIDATE);
     let directoryCalls = 0;
     await page.route('**/api/v1/admin/users*', async (route) => {

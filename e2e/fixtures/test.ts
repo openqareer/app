@@ -7,10 +7,12 @@ export * from '@playwright/test';
 
 type Browser = BrowserContext extends { browser(): infer B } ? NonNullable<B> : never;
 
-// Публичные запросы, которые делает любая страница без входа: ответ тот же, что у сервера гостю.
-const GUEST_ANSWERS: Readonly<Record<string, unknown>> = {
-  '/api/v1/auth/me': { data: null },
-  '/api/v1/desktop/release': { data: { available: false } },
+// Запросы, которые делает любая страница без входа. Ключ доступа страница входа предлагает сама;
+// отказ она молча пропускает.
+const GUEST_ANSWERS: Readonly<Record<string, { status?: number; json: unknown }>> = {
+  'GET /api/v1/auth/me': { json: { data: null } },
+  'GET /api/v1/desktop/release': { json: { data: { available: false } } },
+  'POST /api/v1/auth/passkey/options': { status: 404, json: { error: { code: 'not_found' } } },
 };
 
 /**
@@ -27,8 +29,8 @@ async function guardApi(
     async (route) => {
       const request = route.request();
       const { pathname, search } = new URL(request.url());
-      const guest = request.method() === 'GET' ? GUEST_ANSWERS[pathname] : undefined;
-      if (guest !== undefined) return route.fulfill({ json: guest });
+      const guest = GUEST_ANSWERS[`${request.method()} ${pathname}`];
+      if (guest) return route.fulfill(guest);
       unmocked.push(`${request.method()} ${pathname}${search}`);
       await route.fulfill({
         status: 404,
