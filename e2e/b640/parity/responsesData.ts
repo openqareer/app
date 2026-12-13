@@ -234,3 +234,43 @@ export const REVIEW_LOW_DATA = {
     },
   ],
 };
+
+/** g22r: выводы есть: первый шаг, ещё две рекомендации, три отказа. */
+export function reviewReadyData() {
+  return {
+    state: 'ready',
+    threshold: 20,
+    sentCount: 22,
+    rejectedCount: 3,
+    helped: null,
+    firstStep: {
+      kind: 'show_in_resume',
+      requirement: 'команда от 50 человек',
+      profileFact: 'команда 40 человек',
+      resumeFactId: 'm1',
+      count: 2,
+      total: 3,
+    },
+    recommendations: [
+      {
+        kind: 'match_vacancies',
+        requirement: 'опыт в агробизнесе',
+        profileFact: null,
+        count: 1,
+        total: 3,
+      },
+      { kind: 'update_statuses', requirement: null, profileFact: null, count: 5, total: 22 },
+    ],
+    rejections: [
+      ...REVIEW_LOW_DATA.rejections,
+      {
+        applicationId: 'w-stroy',
+        title: 'Руководитель проектного офиса',
+        company: 'Строй Групп',
+        rejectedAt: dec(9),
+        guess: REVIEW_GUESS('команда от 50 человек', 'команда 40 человек'),
+        candidateReason: null,
+      },
+    ],
+  };
+}

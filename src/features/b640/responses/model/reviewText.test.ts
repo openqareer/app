@@ -45,11 +45,11 @@ describe('B679: тексты разбора отказов', () => {
     expect(
       recommendationText({ kind: 'show_in_resume', requirement: 'Команда от 20', profileFact: 'команда 9', resumeFactId: 'm1', count: 2, total: 3 }).action,
     ).toBe('Поправить резюме');
-    expect(resume.why).toBe('2 из 3 отказов: в вакансии — Команда от 20, в профиле: команда 9.');
+    expect(resume.why).toBe('2 из 3 отказов: в вакансии Команда от 20, в профиле: команда 9.');
     expect(recommendationText({ kind: 'match_vacancies', requirement: 'Брокеры', profileFact: null, count: 1, total: 3 }).node).toBe('s07');
     expect(recommendationText({ kind: 'update_statuses', requirement: null, profileFact: null, count: 3, total: 6 })).toMatchObject({
       title: 'Обновить статусы откликов',
-      why: 'Без ответа — 3 из 6.',
+      why: '3 из 6 откликов без ответа.',
       node: 'o01',
     });
   });

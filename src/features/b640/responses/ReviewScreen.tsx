@@ -5,78 +5,19 @@ import type {
   RejectionReviewItem,
 } from '../../../../shared/rejectionReview';
 import { apiErrorMessage } from '../../coach/apiClient';
-import {
-  ActionDock,
-  Button,
-  Icon,
-  InfoTip,
-  Link,
-  ResultLine,
-  StatusLine,
-  useIsMobile,
-} from '../kit';
+import { ActionDock, Button, InfoTip, Link, ResultLine, StatusLine, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { getRejectionReview, saveReviewFeedback } from './data/rejectionReviewApi';
 import { useAsync } from './data/useAsync';
-import { longDate } from './model/responseRow';
-import {
-  guessLine,
-  recommendationText,
-  rejectionsTitle,
-  resumePathOf,
-  reviewTitle,
-} from './model/reviewText';
+import { pluralRu } from './model/responseRow';
+import { recommendationText, resumePathOf, reviewTitle } from './model/reviewText';
 import { ReviewLow } from './ReviewLow';
+import { ReviewRejections } from './ReviewRejections';
 import { MarkButtons, useStepMarks, type MarkStep } from './StepMarks';
 
-interface RejectedListProps {
-  readonly items: readonly RejectionReviewItem[];
-  /** Всего отказов: список показывает не больше 20. */
-  readonly total: number;
-}
-
-function RejectedList({ items, total }: RejectedListProps) {
-  const mobile = useIsMobile();
-  if (items.length === 0) return null;
-  return (
-    <section className="mod" aria-labelledby="rj-title">
-      <h3 className="mod-title" id="rj-title">
-        {rejectionsTitle(items, total)}
-      </h3>
-      <ul className="rows">
-        {items.map((item) => (
-          <li className="row" key={item.applicationId}>
-            <div>
-              <div className="row-title">{item.title || 'Без названия'}</div>
-              <div className="row-sub">
-                {[item.company, longDate(item.rejectedAt)].filter(Boolean).join(' · ')}
-              </div>
-              {item.guess ? <div className="row-sub">{guessLine(item.guess)}</div> : null}
-            </div>
-            {mobile ? (
-              <Link
-                className="rv-mark"
-                to={`${buildNodePath('o01c', { responseId: item.applicationId })}?from=review`}
-              >
-                Отметить, чего не хватило
-                <Icon name="right" />
-              </Link>
-            ) : (
-              <Link
-                className="icon-btn"
-                to={buildNodePath('o01c', { responseId: item.applicationId })}
-                aria-label={`Открыть отклик: ${item.company ?? item.title}`}
-              >
-                <Icon name="right" />
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+const RESPONSE_FORMS = ['отклик', 'отклика', 'откликов'] as const;
+const REJECTION_FORMS = ['отказ', 'отказа', 'отказов'] as const;
 
 interface StepActionProps {
   readonly step: RejectionRecommendation;
@@ -93,7 +34,6 @@ function StepButton({ step, rejections, primary }: StepActionProps) {
     return (
       <Button
         variant={primary ? 'primary' : undefined}
-        icon={text.icon}
         onClick={() => {
           const path = resumePathOf(step, rejections);
           openConsultant({ kind: 'dialog', resumeFactId, resumeReason: text.why });
@@ -106,7 +46,6 @@ function StepButton({ step, rejections, primary }: StepActionProps) {
   }
   return (
     <Link className={primary ? 'btn is-primary' : 'btn'} to={buildNodePath(text.node)}>
-      <Icon name={text.icon} />
       {text.action}
     </Link>
   );
@@ -121,22 +60,22 @@ interface OtherStepsProps {
 function OtherSteps({ steps, rejections, onMark }: OtherStepsProps) {
   if (steps.length === 0) return null;
   return (
-    <section className="mod" aria-labelledby="fn-alt">
-      <h3 className="mod-title" id="fn-alt">
+    <section className="rv-card" aria-labelledby="fn-alt">
+      <h2 className="rv-card-h" id="fn-alt">
         Другие рекомендации
-      </h3>
-      <ol className="rec-list" start={2}>
+      </h2>
+      <ol className="rv-recs" start={2}>
         {steps.map((step, index) => {
           const text = recommendationText(step);
           return (
-            <li className="rec-card" key={`${step.kind}-${step.requirement}`}>
-              <span className="rec-n num" aria-hidden="true">
+            <li key={`${step.kind}-${step.requirement}`}>
+              <span className="rv-n num" aria-hidden="true">
                 {index + 2}
               </span>
-              <div className="rec-body">
-                <h4 className="rec-t">{text.title}</h4>
-                <p className="rec-why">{text.why}</p>
-                <div className="actions">
+              <div className="rv-t">
+                <b>{text.title}</b>
+                <span>{text.why}</span>
+                <div className="rv-marks">
                   <StepButton step={step} rejections={rejections} primary={false} />
                   <MarkButtons step={step} onMark={onMark} />
                 </div>
@@ -174,25 +113,15 @@ function Helped({ initial }: { readonly initial: boolean | null }) {
   }
 
   return (
-    <section className="mod" aria-labelledby="fn-use">
-      <h3 className="mod-title" id="fn-use">
+    <section className="rv-card" aria-labelledby="fn-use">
+      <h2 className="rv-card-h" id="fn-use">
         Разбор помог?
-      </h3>
-      <div className="actions">
-        <Button
-          icon="check"
-          aria-pressed={helped === true}
-          busy={busy}
-          onClick={() => answer(true)}
-        >
+      </h2>
+      <div className="rv-vote">
+        <Button aria-pressed={helped === true} busy={busy} onClick={() => answer(true)}>
           Да
         </Button>
-        <Button
-          icon="close"
-          aria-pressed={helped === false}
-          busy={busy}
-          onClick={() => answer(false)}
-        >
+        <Button aria-pressed={helped === false} busy={busy} onClick={() => answer(false)}>
           Нет
         </Button>
       </div>
@@ -218,14 +147,13 @@ function LeadAction({ review, onMark }: LeadProps) {
     <StepButton step={step} rejections={review.rejections} primary />
   ) : (
     <Link className="btn is-primary" to={buildNodePath('s07')}>
-      <Icon name="vacancies" />
       Посмотреть вакансии
     </Link>
   );
   const marks = step ? <MarkButtons step={step} onMark={onMark} /> : null;
   if (!mobile) {
     return (
-      <div className="actions">
+      <div className="rv-marks">
         {link}
         {marks}
       </div>
@@ -233,7 +161,7 @@ function LeadAction({ review, onMark }: LeadProps) {
   }
   return (
     <>
-      {marks}
+      {marks ? <div className="rv-marks">{marks}</div> : null}
       <ActionDock kind="auto" primary={link} />
     </>
   );
@@ -241,21 +169,20 @@ function LeadAction({ review, onMark }: LeadProps) {
 
 function ReviewLead({ review, onMark }: LeadProps) {
   const step = review.firstStep;
-  const tip = (
-    <InfoTip
-      label="Откуда числа"
-      text={`Ваши отправленные отклики: ${review.sentCount}, отказов: ${review.rejectedCount}. Требования — из текста вакансий, факты — из вашего профиля. Порог для выводов — ${review.threshold} откликов.`}
-    />
-  );
+  const counts = `${review.sentCount} ${pluralRu(review.sentCount, RESPONSE_FORMS)}, ${review.rejectedCount} ${pluralRu(review.rejectedCount, REJECTION_FORMS)}.`;
+  const basis = `Считаем отклики: ${review.sentCount} отправлено, ${review.rejectedCount} с отказом`;
   return (
-    <section className="lead rec-lead" aria-labelledby="fn-title">
-      <div className="lead-head">
-        <h2 className="lead-title is-long" id="fn-title">
-          {reviewTitle(review)}
-        </h2>
-        {tip}
-      </div>
-      {step ? <p className="lead-text">{recommendationText(step).why}</p> : null}
+    <section className="rv-card rv-lead" aria-labelledby="fn-title">
+      <h2 className="rv-title" id="fn-title">
+        {reviewTitle(review)}
+      </h2>
+      {step ? (
+        <p className="rv-basis">
+          {counts}
+          <InfoTip label={basis} text={basis} />
+          {` ${recommendationText(step).why}`}
+        </p>
+      ) : null}
       <LeadAction review={review} onMark={onMark} />
     </section>
   );
@@ -265,12 +192,12 @@ function Review({ review: loaded }: { readonly review: RejectionReview }) {
   const { shown: review, mark } = useStepMarks(loaded);
   if (review.state === 'low_data') return <ReviewLow review={review} />;
   return (
-    <div className="page two" data-b640-node="o07" data-b640-section="responses">
-      <div className="col">
+    <div className="page rv-two is-ready" data-b640-node="o07" data-b640-section="responses">
+      <div className="rv-stack">
         <ReviewLead review={review} onMark={mark} />
-        <RejectedList items={review.rejections} total={review.rejectedCount} />
+        <ReviewRejections items={review.rejections} total={review.rejectedCount} />
       </div>
-      <div className="col">
+      <div className="rv-stack">
         <OtherSteps steps={review.recommendations} rejections={review.rejections} onMark={mark} />
         {review.firstStep ? <Helped initial={review.helped} /> : null}
       </div>

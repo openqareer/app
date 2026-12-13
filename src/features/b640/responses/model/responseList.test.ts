@@ -80,7 +80,7 @@ describe('B656: список откликов', () => {
 
   it('по умолчанию сверху то, что ждёт кандидата', () => {
     const ids = sortRows(ITEMS, { key: 'next', direction: 'asc' }).map((item) => item.row.id);
-    expect(ids.slice(0, 2)).toEqual(['draft', 'offer']);
+    expect(ids.slice(0, 2)).toEqual(['offer', 'draft']);
     expect(ids.slice(-2)).toEqual(['no', 'old']);
   });
 

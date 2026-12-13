@@ -43,7 +43,7 @@ import {
 } from '../responsesFixture';
 import {
   RESPONSES_NOW,
-  REVIEW_LOW_DATA,
+  REVIEW_LOW_DATA, reviewReadyData,
   SPISOK_APPLICATIONS,
   SPISOK_APPROVED,
   SPISOK_FORMS,
@@ -1195,6 +1195,19 @@ export const PARITY_STATES: readonly ParityState[] = [
       await p.goto('/app/responses/w-tdev?from=review', { waitUntil: 'domcontentloaded' });
       await settle(p, '[data-b640-section]');
       await p.getByRole('button', { name: 'Опыт' }).click();
+    },
+  },
+  {
+    id: 'responses#rekomendacii',
+    root: 'main',
+    open: async (p) => {
+      await p.clock.setFixedTime(RESPONSES_NOW);
+      await mockResponses(p, { applications: THREE_WEEKS_APPLICATIONS });
+      await p.route('**/api/v1/candidate/applications/rejection-review', (route) =>
+        route.fulfill({ json: { data: reviewReadyData() } }),
+      );
+      await p.goto('/app/responses/review', { waitUntil: 'domcontentloaded' });
+      await settle(p, '[data-b640-section]');
     },
   },
   { id: 'apply#hh', root: 'main', open: (p) => openApply(p, false) },

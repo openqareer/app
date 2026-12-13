@@ -328,7 +328,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(
       page.getByText(/В 2 из 6 вакансий верх вилки ниже ваших 500 000 ₽\./u),
     ).toBeVisible();
-    await expect(page.getByText('4 из 6 откликов — позже 10 дней после публикации.')).toBeVisible();
+    await expect(page.getByText('4 из 6 откликов ушли позже, чем через 10 дней после публикации.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Что будет при 20 откликах' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Посмотреть вакансии' })).toHaveAttribute(
       'href',
@@ -344,12 +344,12 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(
       page.getByRole('heading', { name: 'Показать в резюме: Команда от 20 человек' }),
     ).toBeVisible();
-    await expect(page.locator('.lead-text')).toContainText(
+    await expect(page.locator('.rv-basis')).toContainText(
       'в профиле: руководил командой из 9 человек',
     );
     await expect(page.getByRole('link', { name: 'Открыть профиль' })).toHaveClass(/is-primary/u);
-    await expect(page.locator('.rec-card')).toHaveCount(1);
-    await expect(page.locator('.rec-card')).toContainText('подтверждения в профиле не нашли');
+    await expect(page.locator('.rv-recs > li')).toHaveCount(1);
+    await expect(page.locator('.rv-recs > li')).toContainText('подтверждения в профиле не нашли');
     await expectGates(page);
     await page.getByRole('button', { name: 'Да', exact: true }).click();
     await expect(page.getByText('Спасибо, ответ записан')).toBeVisible();

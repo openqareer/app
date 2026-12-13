@@ -454,7 +454,6 @@ export interface ResponsesScreenProps {
 /** «Отклики»: список (O1) и тот же список с раскрытым откликом (O1c). */
 export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
   const { navigate, search } = useShell();
-  const mobile = useIsMobile();
   const list = useResponsesList();
   const automation = useAutomationLoad();
   const opened = openId ? (list.all.find((item) => item.row.id === openId) ?? null) : null;

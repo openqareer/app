@@ -1,9 +1,10 @@
-import type { RejectionReview, RejectionReviewItem } from '../../../../shared/rejectionReview';
-import { Icon, InfoTip, Link } from '../kit';
+import type { RejectionReview } from '../../../../shared/rejectionReview';
+import { InfoTip, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { longDate, pluralRu } from './model/responseRow';
 import { checkCards } from './model/reviewChecks';
-import { guessLine, rejectionsTitle, reviewTitle } from './model/reviewText';
+import { reviewTitle } from './model/reviewText';
+import { ReviewRejections } from './ReviewRejections';
 import { meterStep } from './model/reviewMeter';
 
 const FORMS = ['отклик', 'отклика', 'откликов'] as const;
@@ -64,56 +65,13 @@ function LowLead({ review }: { readonly review: RejectionReview }) {
   );
 }
 
-function LowRejections({
-  items,
-  total,
-}: {
-  readonly items: readonly RejectionReviewItem[];
-  readonly total: number;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <section className="rv-card" aria-labelledby="rj-title">
-      <h2 className="rv-card-h" id="rj-title">
-        {rejectionsTitle(items, total)}
-      </h2>
-      <ul className="rv-list">
-        {items.map((item) => {
-          const to = `${buildNodePath('o01c', { responseId: item.applicationId })}?from=review`;
-          return (
-            <li key={item.applicationId}>
-              <div className="rv-t">
-                <b>{item.title || 'Без названия'}</b>
-                <span>{[item.company, longDate(item.rejectedAt)].filter(Boolean).join(' · ')}</span>
-                {item.guess ? <span>{guessLine(item.guess)}</span> : null}
-              </div>
-              <div className="rv-act">
-                <Link className="btn is-quiet" to={to}>
-                  Отметить, чего не хватило
-                </Link>
-                <Link
-                  className="icon-btn ib"
-                  to={buildNodePath('o01c', { responseId: item.applicationId })}
-                  aria-label={`Открыть отклик: ${item.company ?? item.title}`}
-                >
-                  <Icon name="right" />
-                </Link>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 /** Разбор при малых данных (макет g22): две колонки карточками, главное действие в первой проверке. */
 export function ReviewLow({ review }: { readonly review: RejectionReview }) {
   return (
     <div className="page rv-two" data-b640-node="o07" data-b640-section="responses">
       <div className="rv-stack">
         <LowLead review={review} />
-        <LowRejections items={review.rejections} total={review.rejectedCount} />
+        <ReviewRejections items={review.rejections} total={review.rejectedCount} />
       </div>
       <section className="rv-card" aria-labelledby="md-next">
         <h2 className="rv-card-q" id="md-next">{`Что будет при ${review.threshold} откликах`}</h2>

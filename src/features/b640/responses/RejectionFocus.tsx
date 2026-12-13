@@ -3,6 +3,7 @@ import { buildNodePath } from '../routes';
 import type { ListedResponse } from './model/responseList';
 import { longDate } from './model/responseRow';
 import { RejectionReasonForm } from './RejectionReasonForm';
+import { ResponsesTabs } from './ResponsesTabs';
 
 interface RejectionFocusProps {
   readonly nodeCode: string;
@@ -15,6 +16,7 @@ export function RejectionFocus({ nodeCode, item }: RejectionFocusProps) {
   const mobile = useIsMobile();
   return (
     <div className="page rv-focus" data-b640-node={nodeCode} data-b640-section="responses">
+      {mobile ? <ResponsesTabs /> : null}
       <section className={mobile ? 'ot-m-card' : 'rv-card rv-one'} aria-labelledby="ok-title">
         <Link className={mobile ? 'row-act' : 'btn is-quiet rv-back'} to={buildNodePath('o07')}>
           <Icon name="left" />К разбору
