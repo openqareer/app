@@ -107,10 +107,9 @@ function DeliveryRows({
 /** n02: «Как часто» и «Не показывать название компании» под таблицей событий. */
 export function DeliverySettingsGroup() {
   const load = useLoad(getDeliverySettings);
-  const isMobile = useIsMobile();
   return (
     <section className="set-group ntx-how" aria-label="Как присылать">
-      {isMobile ? <h2 className="set-h">Как присылать</h2> : null}
+      <h2 className="set-h">Как присылать</h2>
       {load.state === 'error' ? (
         <ErrorLine text="Настройки не загрузились" onRetry={load.retry} />
       ) : null}

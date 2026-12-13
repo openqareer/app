@@ -308,3 +308,14 @@
     overflow-wrap: anywhere;
   }
 }
+
+@layer b640.sections {
+  /* n02 на 1440 (account.html): строка Telegram под таблицей — текст слева, «Отвязать» у правого края. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n02'] .set-group > p.set-res {
+      justify-content: space-between;
+      padding-block-start: var(--career-space-3);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+  }
+}
