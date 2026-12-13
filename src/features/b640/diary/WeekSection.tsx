@@ -73,14 +73,17 @@ export function WeekSection({
 }: WeekSectionProps) {
   const mobile = useIsMobile();
   const headingId = `dw-${group.weekStart}`;
+  const Heading = mobile ? 'h2' : 'h3';
   const link = `${buildNodePath('d00d')}?week=${group.weekStart}`;
   return (
     <section className="dn-week" aria-labelledby={headingId}>
       <div className="dn-week-top">
-        <h3 className="dn-week-h" id={headingId}>
+        <Heading className="dn-week-h" id={headingId}>
           {number ? `Неделя ${number} ` : 'Неделя '}
+          {/* Макет 390: «Неделя 4 · 1–7 фев», заголовок группы. */}
+          {mobile ? '· ' : null}
           <small>{weekRange(group.weekStart)}</small>
-        </h3>
+        </Heading>
       </div>
       <WeekSummary group={group} current={current} link={link} />
       {group.entries.length > 0 ? (

@@ -141,9 +141,22 @@
       min-block-size: 1.75rem;
       padding-inline: var(--career-space-3);
     }
+    div.b640.b640 .dn-page .dn-acts {
+      gap: var(--career-space-1);
+      margin-inline-end: var(--career-space-2);
+    }
     div.b640.b640 .dn-page .dn-acts .row-act {
+      justify-content: center;
+      margin-inline: 0;
       padding-inline: var(--career-space-3);
       border-radius: var(--career-radius-ctl);
+      min-inline-size: 5.0625rem;
+    }
+    div.b640.b640 .dn-page .dn-acts .row-act:first-child {
+      min-inline-size: 5.8125rem;
+    }
+    div.b640.b640 .dn-page .dn-e[open] > .dn-more {
+      padding-block-end: var(--career-space-1);
     }
     div.b640.b640 .dn-page .dn-e > summary {
       align-items: start;
