@@ -72,6 +72,9 @@
 /* g09 на 390: тихие кнопки строк уже (8 px по бокам). */
 @layer b640.sections {
   @media (max-width: 767px) {
+    .b640 .pf-m-edit .pf-del {
+      margin-block-start: var(--career-space-2);
+    }
     .b640 .pf-m :is(.exp-h, .row-line) .btn.is-quiet {
       padding-inline: var(--career-space-2);
     }
