@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ResumeDraft, ResumeExperienceInput } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -6,7 +7,7 @@ import { jobRow, recordRows, type JobRow } from './profileModel';
 import './place-page.css';
 
 /** Другое место работы коротко: название, компания и годы, результаты. */
-function OtherPlace({ job }: { readonly job: JobRow }) {
+function OtherPlace({ job, footer }: { readonly job: JobRow; readonly footer?: ReactNode }) {
   return (
     <div className="exp">
       <div className="exp-h">
@@ -28,6 +29,7 @@ function OtherPlace({ job }: { readonly job: JobRow }) {
           </div>
         </dl>
       ) : null}
+      {footer}
     </div>
   );
 }
@@ -68,15 +70,22 @@ export function OtherPlaces({
   readonly editId: string;
 }) {
   const others = draft.experience.filter((entry: ResumeExperienceInput) => entry.id !== editId);
+  const add = (
+    <Link className="btn is-quiet add-l" to={buildNodePath('p07', { entryId: NEW_ENTRY_ID })}>
+      <Icon name="plus" />
+      Добавить место работы
+    </Link>
+  );
+  if (others.length === 0) return add;
   return (
     <>
-      {others.map((entry) => (
-        <OtherPlace key={entry.id} job={jobRow(entry, statements)} />
+      {others.map((entry, index) => (
+        <OtherPlace
+          key={entry.id}
+          job={jobRow(entry, statements)}
+          footer={index === others.length - 1 ? add : null}
+        />
       ))}
-      <Link className="btn is-quiet add-l" to={buildNodePath('p07', { entryId: NEW_ENTRY_ID })}>
-        <Icon name="plus" />
-        Добавить место работы
-      </Link>
     </>
   );
 }
