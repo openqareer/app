@@ -1,0 +1,44 @@
+/* «Скрытые вами · N» под списком (g14): одно и то же на 1440 и на 390. */
+@layer b640.sections {
+  /* Линия на 48 px ниже подвала, как в макете: часть отступа внутри блока. */
+  .b640 .vw-hidden {
+    padding-block-start: var(--career-space-6);
+  }
+  .b640 .vw-hidden summary {
+    border-block-start: var(--career-border-width) solid var(--career-line);
+    min-block-size: var(--career-target-min);
+    align-content: center;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-sm);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .b640 .vw-hidden summary::-webkit-details-marker {
+    display: none;
+  }
+  .b640 .vw-hidden ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .vw-hid-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--career-space-2) var(--career-space-3);
+    padding: var(--career-space-3) var(--career-space-4);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .vw-hid-t {
+    flex: 1 1 240px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .b640 .vw-note {
+    margin: 0;
+    padding: var(--career-space-3) var(--career-space-4);
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
+}

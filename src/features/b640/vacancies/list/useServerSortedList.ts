@@ -186,7 +186,7 @@ export function useServerSortedList(
 ): ServerSortedList {
   const [reload, setReload] = useState(0);
   const moneyKey = money ? `${money.from}${money.currency}` : '';
-  const placesKey = places ? `${places.places.join('|')}${places.remote ? '+r' : ''}` : '';
+  const placesKey = places ? `${places.places.join('|')}${places.remote ? '+r' : ''}/${(places.where ?? []).join('|')}/${places.remoteFrom ?? ''}` : '';
   const key = `${sort.key}:${sort.dir}:${roles.join('\n')}:${days ?? ''}:${moneyKey}:${placesKey}:${reload}`;
   const [state, setState] = useState<State | null>(null);
   const seq = useRef(0);
