@@ -29,13 +29,17 @@
       box-sizing: border-box;
       inline-size: 100%;
       min-block-size: 48px;
-      padding-inline: var(--career-space-4)
-        calc(var(--career-target-min) + var(--career-space-1));
+      padding-inline: var(--career-space-4) calc(var(--career-target-min) + var(--career-space-1));
       border: var(--career-border-width) solid
         color-mix(in srgb, var(--career-text-dim) 70%, var(--career-bg-elevated));
-      border-radius: var(--career-radius-md);
+      border-radius: var(--career-radius-ctl);
       background: var(--career-bg-elevated);
       font-size: var(--career-text-md);
+    }
+    /* Макет 390: поле 352 со сдвигом на 1 px от края колонки. */
+    .b640 .dn-page .dn-quick .fld-mic {
+      max-inline-size: 22rem;
+      margin: 1px 0 1px 1px;
     }
     /* Общий слой прячет микрофон на телефоне, в макете дневника он внутри капсулы. */
     .b640 .dn-page .dn-quick .mic-btn {

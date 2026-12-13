@@ -55,7 +55,7 @@ function WeekSummary({
   if (!current || group.entries.length === 0) return null;
   return (
     <div className="actions dn-week-act">
-      <Link className="btn is-sm" to={link}>
+      <Link className={mobile ? 'btn is-sm' : 'btn is-sm is-quiet'} to={link}>
         Подвести итог
       </Link>
     </div>
