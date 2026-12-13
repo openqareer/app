@@ -189,5 +189,9 @@
     .b640 .rv-low .rv-act .btn {
       min-block-size: var(--career-target-min);
     }
+    .b640 .rv-low .rv-act .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
   }
 }
