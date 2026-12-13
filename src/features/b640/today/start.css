@@ -35,7 +35,8 @@
     padding: 0 var(--career-space-1);
     border: 0;
     border-radius: var(--career-radius-ctl);
-    background: transparent;
+    background-color: transparent;
+    appearance: auto;
     color: var(--career-accent);
     font-family: inherit;
     font-size: var(--career-text-xs);
@@ -246,6 +247,7 @@
     }
     .b640 .st-foot {
       justify-content: space-between;
+      margin-block-start: var(--career-space-4);
     }
     /* Тихие кнопки выровнены по тексту: выступают на своё поле. */
     .b640 .st-foot > .btn.is-quiet {

@@ -41,9 +41,11 @@ function Tags({ shown, total }: { readonly shown: readonly string[]; readonly to
   return (
     <ul className="st-tags">
       {shown.map((tag) => (
-        <li key={tag}>{tag}</li>
+        <li className="tag" key={tag}>
+          {tag}
+        </li>
       ))}
-      {left > 0 ? <li>ещё {left}</li> : null}
+      {left > 0 ? <li className="tag">ещё {left}</li> : null}
     </ul>
   );
 }
