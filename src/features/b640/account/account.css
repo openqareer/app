@@ -149,6 +149,7 @@
       align-items: center;
       gap: var(--career-space-2);
       padding-inline: var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
       color: var(--career-text);
     }
     /* «Устройства» и число у правого края карточки, как .sec-h макета. */
