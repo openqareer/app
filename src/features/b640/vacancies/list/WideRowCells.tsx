@@ -104,7 +104,7 @@ export function WideActions(props: VacancyRowProps) {
   const name = `${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`;
   const saved = isSaved(application);
   const menuId = `va-m-${cluster.id}`;
-  const saveName = `${saved ? 'Сохранено' : 'Сохранить'}: ${name}`;
+  const saveName = `${saved ? 'Убрать из сохранённых' : 'Сохранить'}: ${name}`;
   return (
     <div className={`va vw-acts${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>
       <button
