@@ -60,11 +60,12 @@ function Entries({ data }: { readonly data: FootprintData }) {
         ))}
       {checked ? (
         <Entry
-          title="Последняя проверка"
+          title="Прошлая проверка"
           sub={[`${findingsWord(items.length)}, разобрано ${resolved}`, lastCheck]
             .filter(Boolean)
             .join(' · ')}
           tag={checked}
+          tone="miss"
         />
       ) : null}
       <Entry
@@ -118,7 +119,7 @@ export function RequestsCard({
   const [asking, setAsking] = useState<boolean | null>(null);
   return (
     <section className="fp-card" aria-labelledby="fp-w-req">
-      <div className="fp-w-h is-line">
+      <div className="fp-w-h">
         <h2 id="fp-w-req">Проверки и запросы</h2>
       </div>
       <Entries data={data} />
@@ -126,7 +127,7 @@ export function RequestsCard({
       {asking ? (
         <RevokeAsk consent={consent} onKeep={() => setAsking(false)} />
       ) : (
-        <div className="fp-w-acts">
+        <div className="fp-w-acts is-row">
           <Button busy={repeat.busy} onClick={() => void repeat.start(repeatIds(data))}>
             Проверить снова
           </Button>

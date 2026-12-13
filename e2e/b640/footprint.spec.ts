@@ -23,7 +23,7 @@ const requests = (page: Page) =>
   page.locator('section', { has: page.locator(wide(page) ? '#fp-w-req' : '#fp-sum') });
 const lastCheck = (page: Page) =>
   wide(page)
-    ? requests(page).locator('li', { hasText: 'Последняя проверка' })
+    ? requests(page).locator('li', { hasText: 'Прошлая проверка' })
     : requests(page).locator('dd').first();
 
 test.describe('B652: «Цифровой след»', () => {
@@ -156,12 +156,8 @@ test.describe('B652: «Цифровой след»', () => {
     await expect(
       finding.getByRole('heading', { name: 'Почта на двух старых сервисах' }),
     ).toBeVisible();
-    // B842: на 390 подпись без категории (profile-finding).
-    const position =
-      (page.viewportSize()?.width ?? 0) < 768
-        ? 'Находка 1 из 4'
-        : 'Находка 1 из 4 · личные данные открыты';
-    await expect(finding.getByText(position)).toBeVisible();
+    // Макет profile-finding: номер среди всех находок сводки, без категории.
+    await expect(finding.getByText('Находка 1 из 6')).toBeVisible();
     await expect(finding.locator('.fp-letter')).toContainText('Прошу удалить');
     await expect(finding.getByRole('link', { name: /Google/u })).toHaveAttribute(
       'target',
@@ -178,7 +174,7 @@ test.describe('B652: «Цифровой след»', () => {
     await expect(node(page, 'f03')).toBeVisible();
   });
 
-  test('расхождение с резюме: письмо просит исправить; «Это не проблема» без «Это не я»', async ({
+  test('расхождение с резюме: письмо просит исправить; «Это не проблема» без «Это не моё»', async ({
     page,
   }) => {
     const calls = await openFootprint(
@@ -188,7 +184,7 @@ test.describe('B652: «Цифровой след»', () => {
     );
     const finding = node(page, 'f03b');
     await expect(finding.locator('.fp-letter')).toContainText('«руководитель группы разработки»');
-    await expect(finding.getByRole('button', { name: 'Это не я' })).toHaveCount(0);
+    await expect(finding.getByRole('button', { name: 'Это не моё' })).toHaveCount(0);
     await finding.getByRole('button', { name: 'Это не проблема' }).click();
     await expect.poll(() => calls.mismatches).toEqual([{ id: 'mismatch:m1', review: 'hidden' }]);
   });

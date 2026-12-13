@@ -4,7 +4,7 @@ import { Icon, Link, StatusLine, useIsMobile, useToast } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { FindingDock, RemovalDoneLine } from './FindingDock';
-import { MobileFinding } from './MobileFinding';
+import { FindingCards } from './FindingCards';
 import { removalDock } from './removalModel';
 import { reviewTarget, useReview } from './FindingRow';
 import { FootprintLoad, StartPage, hasSummary } from './FootprintScreen';
@@ -68,7 +68,17 @@ function QuietRow({
   if (!target) return null;
   return (
     <>
-      <div className="actions fp-quiet-row">
+      <div className="fp-quiet-row">
+        {/* Расхождение — данные о самом кандидате: «Это не моё» к нему не относится. */}
+        {target.kind === 'finding' ? (
+          <button
+            className="row-act"
+            type="button"
+            onClick={() => void review.mark(target, 'not_self', 'Отмечено: это не ваша страница')}
+          >
+            Это не моё
+          </button>
+        ) : null}
         <button
           className="row-act"
           type="button"
@@ -76,16 +86,6 @@ function QuietRow({
         >
           Это не проблема
         </button>
-        {/* Расхождение — данные о самом кандидате: «Это не я» к нему не относится. */}
-        {target.kind === 'finding' ? (
-          <button
-            className="row-act"
-            type="button"
-            onClick={() => void review.mark(target, 'not_self', 'Отмечено: это не вы')}
-          >
-            Это не я
-          </button>
-        ) : null}
       </div>
       {review.error ? <StatusLine state="err" text={review.error} /> : null}
     </>
@@ -105,31 +105,9 @@ function useCopyLetter(text: string): () => Promise<void> {
   };
 }
 
-function Letter({ item }: { readonly item: FootprintRiskItem }) {
-  const text = letterText(item);
-  const copy = useCopyLetter(text);
-
-  return (
-    <div className="fp-letter-w">
-      <blockquote className="fp-letter" id="fp-letter">
-        <p className="fp-clamp">{text}</p>
-      </blockquote>
-      <button
-        className="icon-btn li-copy fp-copy"
-        type="button"
-        aria-label="Скопировать письмо"
-        aria-controls="fp-letter"
-        onClick={() => void copy()}
-      >
-        <Icon name="copy" />
-      </button>
-    </div>
-  );
-}
-
 function ExternalRow({ item }: { readonly item: FootprintRiskItem }) {
   return (
-    <div className="actions fp-ext-row">
+    <div className="fp-ext-row">
       <a className="btn fp-ext" href={mailtoHref(item)} aria-label="Письмо сайту">
         <Icon name="mail" />
         Письмо сайту
@@ -141,7 +119,7 @@ function ExternalRow({ item }: { readonly item: FootprintRiskItem }) {
         target="_blank"
         aria-label="Google: «Результаты с вашими данными», откроется в новой вкладке"
       >
-        Google
+        Форма Google
         <Icon name="out" />
       </a>
       <a
@@ -151,7 +129,7 @@ function ExternalRow({ item }: { readonly item: FootprintRiskItem }) {
         target="_blank"
         aria-label="Яндекс: удаление по запросам с именем, откроется в новой вкладке"
       >
-        Яндекс
+        Форма Яндекса
         <Icon name="out" />
       </a>
     </div>
@@ -227,21 +205,24 @@ function Refused({ data, item, reload }: ViewProps) {
   );
 }
 
-function MobileView({ data, item, reload, onDone }: ViewProps & { readonly onDone: () => void }) {
+function CardsView({ data, item, reload, onDone }: ViewProps & { readonly onDone: () => void }) {
+  const mobile = useIsMobile();
   const copy = useCopyLetter(letterText(item));
-  const risks = openRisks(data.summary);
-  const index = risks.findIndex((entry) => entry.id === item.id);
+  const { items } = data.summary;
+  const index = items.findIndex((entry) => entry.id === item.id);
+  const next = openRisks(data.summary).find((entry) => items.indexOf(entry) > index);
   return (
-    <MobileFinding
+    <FindingCards
       item={item}
-      position={index >= 0 ? `Находка ${index + 1} из ${risks.length}` : ''}
+      mobile={mobile}
+      position={index >= 0 ? `Находка ${index + 1} из ${items.length}` : ''}
       facts={<Facts item={item} />}
       quiet={<QuietRow item={item} onDone={onDone} />}
       letter={letterText(item)}
       external={<ExternalRow item={item} />}
       dock={<FindingDock data={data} item={item} reload={reload} secondary />}
-      next={index >= 0 ? risks[index + 1] : undefined}
-      nextPosition={`${index + 2} из ${risks.length}`}
+      next={next}
+      nextPosition={next ? `${items.indexOf(next) + 1} из ${items.length}` : ''}
       onCopy={() => void copy()}
     />
   );
@@ -249,19 +230,18 @@ function MobileView({ data, item, reload, onDone }: ViewProps & { readonly onDon
 
 function Finding({ data, item, reload }: ViewProps) {
   const { navigate } = useShell();
-  const mobile = useIsMobile();
   useScreenChrome({ crumb: item.title });
   if (removalDock(item) === 'refused') return <Refused data={data} item={item} reload={reload} />;
-  const risks = openRisks(data.summary);
-  const index = risks.findIndex((entry) => entry.id === item.id);
-  const position = index >= 0 ? `Находка ${index + 1} из ${risks.length} · ` : '';
   const toSummary = () => {
     reload();
     navigate(buildNodePath('f03'));
   };
-  if (mobile && !confirmsOwner(item)) {
-    return <MobileView data={data} item={item} reload={reload} onDone={toSummary} />;
+  if (!confirmsOwner(item)) {
+    return <CardsView data={data} item={item} reload={reload} onDone={toSummary} />;
   }
+  const risks = openRisks(data.summary);
+  const index = risks.findIndex((entry) => entry.id === item.id);
+  const position = index >= 0 ? `Находка ${index + 1} из ${risks.length} · ` : '';
   return (
     <section className="lead" aria-labelledby="pf-t">
       <h2 className="lead-title is-long" id="pf-t">
@@ -272,16 +252,7 @@ function Finding({ data, item, reload }: ViewProps) {
         {FOOTPRINT_CATEGORY_TITLES[item.category].toLowerCase()}
       </p>
       <Facts item={item} />
-      {confirmsOwner(item) ? (
-        <OwnerRow item={item} onDone={toSummary} />
-      ) : (
-        <>
-          <QuietRow item={item} onDone={toSummary} />
-          <Letter item={item} />
-          <ExternalRow item={item} />
-          <FindingDock data={data} item={item} reload={reload} />
-        </>
-      )}
+      <OwnerRow item={item} onDone={toSummary} />
     </section>
   );
 }
