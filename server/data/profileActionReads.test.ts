@@ -22,7 +22,7 @@ function stand() {
   return { reader, attempt };
 }
 
-describe('отправки openqareer', () => {
+describe('отправки OpenQareer', () => {
   it('отдаёт только свои успешные, без досланных кандидатом вручную', () => {
     const { reader, attempt } = stand();
     attempt('ok', 'me', 'sent', null);

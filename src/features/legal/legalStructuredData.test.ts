@@ -14,7 +14,7 @@ describe('микроразметка правовой страницы (B209)', 
     });
     expect(crumbs).toMatchObject({
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'openqareer', item: 'https://openqareer.com/' },
+        { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: 'https://openqareer.com/' },
         {
           '@type': 'ListItem',
           position: 2,

@@ -5,11 +5,13 @@ import { DesktopAside } from './DesktopAside';
 import { DesktopEmpty } from './DesktopEmpty';
 import { DesktopExperience } from './DesktopExperience';
 import { DesktopHead, DesktopNudge } from './DesktopHead';
+import { DesktopPlacePage } from './DesktopPlacePage';
 import { PlaceNew } from './DesktopPlaceForm';
 import { DesktopRest } from './DesktopRest';
 import { NEW_ENTRY_ID } from './newExperience';
 import type { ProfileTerms } from './profileAsideApi';
 import type { ProfileIncome } from './profileExtrasApi';
+import { statementsOf } from './profileModel';
 import './my-experience.css';
 
 interface Props {
@@ -38,6 +40,10 @@ export function ProfileDesktop(props: Props) {
     ) : (
       <DesktopEmpty />
     );
+  }
+  // g09: правка места — только карточки «Опыт» и учёбы, без шапки и колонки справа.
+  if (editId !== undefined && draft.experience.some((entry) => entry.id === editId)) {
+    return <DesktopPlacePage draft={draft} statements={statementsOf(view)} editId={editId} />;
   }
   return (
     <>

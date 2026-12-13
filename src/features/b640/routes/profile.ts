@@ -20,7 +20,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/status',
     'Статус',
     'focus',
-    { parent: 's01', crumb: 'Статус поиска' },
+    { parent: 's01', crumb: 'Статус поиска', tabs: 'profile', tabOf: 's01' },
   ],
   [
     'p04',
@@ -50,7 +50,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/experience/:entryId',
     'Профиль',
     'focus',
-    { parent: 'p06', crumb: 'Место работы' },
+    { parent: 'p06', crumb: 'Место работы', tabs: 'profile', tabOf: 's01' },
   ],
   [
     'p07c',
@@ -70,7 +70,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/photo',
     'Профиль',
     'focus',
-    { parent: 's01', crumb: 'Фото' },
+    { parent: 's01', crumb: 'Фото', tabs: 'profile', tabOf: 's01' },
   ],
   [
     'p09',

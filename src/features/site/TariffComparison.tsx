@@ -53,7 +53,7 @@ function CompareTable({ rows, tab }: Readonly<{ rows: readonly CompareRow[]; tab
       <table className="pg-cmp" id="cmp">
         <thead>
           <tr>
-            <th>Что умеет openqareer</th>
+            <th>Что умеет OpenQareer</th>
             {PLAN_CARDS.map((card, index) => (
               <th key={card.id} className={cellClass(index + 1, tab)}>
                 {card.name}

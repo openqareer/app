@@ -64,7 +64,7 @@ const CODES = [
 const SETUP = {
   secret: 'JBSWY3DPEHPK3PXPK4ZQ7XWM',
   otpauthUrl:
-    'otpauth://totp/openqareer:m%40mail.test?secret=JBSWY3DPEHPK3PXPK4ZQ7XWM&issuer=openqareer',
+    'otpauth://totp/openqareer:m%40mail.test?secret=JBSWY3DPEHPK3PXPK4ZQ7XWM&issuer=OpenQareer',
 };
 const session = {
   username: 'f.test',

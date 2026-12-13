@@ -951,17 +951,18 @@ test.describe('B843: окно отклика на 390 по макету g06', ()
       'true',
     );
     await expectGates(page);
-    const send = page.locator('.ap-send .btn');
+    const send = page.locator('.ap-send .btn.is-primary');
     await expect(send).toHaveText('Откликнуться');
     await expect(send).toHaveAttribute('href', item.url);
-    const box = (await send.boundingBox())!;
+    // Над меню стоит вся панель: под кнопкой — отметка отправки (g06s).
+    const box = (await page.locator('.ap-send .btn').last().boundingBox())!;
     const nav = (await page.locator('.bottomnav').boundingBox())!;
     expect(nav.y - (box.y + box.height)).toBeGreaterThanOrEqual(8);
     expect(nav.y - (box.y + box.height)).toBeLessThanOrEqual(12);
     const popup = page.waitForEvent('popup');
     await send.click();
     await (await popup).close();
-    await expect(applySheet(page, 'Отправка')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Отметить отправленным' })).toBeVisible();
   });
 });
 
@@ -999,28 +1000,16 @@ test.describe('Отклик, который кандидат отправляе�
       await row.getByRole('link', { name: 'Отправить' }).click();
     }
 
-    await expect(page.locator('#w-title')).toHaveText('Нужен аккаунт на acme.myworkdayjobs.com');
-    const list = page.getByRole('list', { name: 'Резюме, письмо и ответы' });
-    await expect(list).toContainText('За пять лет я вырастила группу');
-    await expect(list).toContainText('от 500 000 ₽');
-    await expect(page.getByRole('link', { name: 'Открыть вакансию' })).toHaveAttribute(
+    // Одна страница по g06s на обеих ширинах: «Откликнуться» ведёт на сайт, причина и отметка рядом.
+    await expect(page.getByText('Нужен аккаунт на acme.myworkdayjobs.com')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Откликнуться' })).toHaveAttribute(
       'href',
       item.url,
     );
-    // Обязательный вопрос без ответа: сначала ответить.
-    await page.getByRole('button', { name: 'Ответить · 1 вопрос' }).click();
-    await page.getByLabel('Ваш ответ: Сколько человек было в вашей команде?').fill('9 человек');
-    await goApplyStep(page, 'Отправка');
-    await expect(list).toContainText('9 человек');
-    const box = await list
-      .locator('.cb-item')
-      .first()
-      .evaluate((node) => {
-        const style = getComputedStyle(node);
-        return [style.display, style.padding, style.gap, style.borderTopWidth];
-      });
-    // Макет o04d: отступ и промежуток 12 px, край 1 px.
-    expect(box).toEqual(['flex', '12px', '12px', '1px']);
+    await expect(page.locator('#w-title')).toHaveCount(0);
+    const answer = page.getByLabel('Ваш ответ: Сколько человек было в вашей команде?');
+    await answer.fill('9 человек');
+    await expect(answer).toHaveValue('9 человек');
     await expectGates(page);
     if (SHOTS) {
       mkdirSync(SHOTS, { recursive: true });
@@ -1029,7 +1018,7 @@ test.describe('Отклик, который кандидат отправляе�
         fullPage: true,
       });
     }
-    await page.getByRole('button', { name: 'Отправил' }).click();
+    await page.getByRole('button', { name: 'Отметить отправленным' }).click();
     await expect(page.getByText('Отклик отмечен как отправленный')).toBeVisible();
     expect(closed).toEqual(['sent']);
   });

@@ -173,7 +173,8 @@
       font-weight: 600;
     }
     /* career#smena 390: название роли 20 px, «Сменить роль» по центру (замер макета свежей загрузкой). */
-    .b640 .cr-m-hero .cr-h-xl {
+    .b640 .cr-page .cr-h-xl,
+    .b640 .cr-page #empty-title {
       font-size: var(--career-text-lg);
       line-height: 1.3;
     }

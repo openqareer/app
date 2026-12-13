@@ -356,7 +356,7 @@ function Hero({ onNavigate }: Readonly<{ onNavigate: Navigate }>) {
       <div className="ps-wrap ab-hero-grid">
         <div>
           <span className="pg-eyebrow">{ABOUT_LABEL}</span>
-          <h1>О проекте openqareer</h1>
+          <h1>О проекте OpenQareer</h1>
           <p className="pg-lead">{ABOUT_LEAD}</p>
           <div className="pg-actions">
             <SessionCta onNavigate={onNavigate} to={SIGNUP_ABOUT} label="Найти роль" large />
