@@ -113,13 +113,9 @@ function peopleNext(card: LoadedCard): PeopleNext {
   return { kind: 'recruiter', company: card.details.company.name };
 }
 
-/**
- * Какой черновик открыт и кому уже отметили «Отправил» в этом визите. Пока человек ничего не
- * выбирал, открыт `initialId` — в g19 письмо знакомому уже в его строке.
- */
-function usePeopleDraft(initialId: string | null) {
-  const [chosen, setOpenId] = useState<string | null | undefined>(undefined);
-  const openId = chosen === undefined ? initialId : chosen;
+/** Какой черновик открыт и кому уже отметили «Отправил» в этом визите. */
+function usePeopleDraft() {
+  const [openId, setOpenId] = useState<string | null>(null);
   const [sent, setSent] = useState<ReadonlyMap<string, string>>(new Map());
   const draft = {
     openId,
@@ -128,7 +124,8 @@ function usePeopleDraft(initialId: string | null) {
       setSent((now) => new Map(now).set(personId, sentAt));
       setOpenId(null);
     },
-    onToggle: (personId: string) => setOpenId(openId === personId ? null : personId),
+    onToggle: (personId: string) =>
+      setOpenId((current) => (current === personId ? null : personId)),
   };
   const onWrite = (person: B640CompanyPerson) => {
     setOpenId(person.id);
@@ -142,8 +139,8 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
   const want = useCompanyWant(card.markWant);
   const people = usePeople(companyId, true);
   const wide = useMockupLayout();
+  const { draft, onWrite } = usePeopleDraft();
   const known = people.people.find((person) => person.circle === 1 && person.name && person.message);
-  const { draft, onWrite } = usePeopleDraft(wide ? (known?.id ?? null) : null);
   if (wide) {
     return (
       <WideCompanyCard
