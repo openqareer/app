@@ -13,6 +13,8 @@ export async function openCabinet(
     readonly hidden?: readonly unknown[];
     readonly total?: number;
     readonly own?: readonly unknown[];
+    /** Отклики по подборке: номер строки → дата отклика (ГГГГ-ММ-ДД). */
+    readonly applied?: Readonly<Record<number, string>>;
     readonly campaignRoles?: readonly string[];
     readonly titlesRu?: Readonly<Record<string, string>>;
     readonly skillGap?: number;
@@ -39,6 +41,30 @@ export async function openCabinet(
       sources: [],
     } as never,
   });
+  const applied = Object.entries(options.applied ?? {});
+  if (applied.length > 0) {
+    await page.route('**/api/v1/candidate/applications', (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      return route.fulfill({
+        json: {
+          data: applied.map(([index, day]) => ({
+            id: `applied-fixture-${index}`,
+            candidateId: 'candidate-fixture',
+            clusterId: `cluster-${index}`,
+            stage: 'applied',
+            starred: false,
+            archivePreviousStage: null,
+            version: 1,
+            appliedAt: `${day}T09:00:00.000Z`,
+            vacancy: { title: 'Отклик', company: 'Компания', url: '', source: 'fixture' },
+            stageChangedAt: `${day}T09:00:00.000Z`,
+            createdAt: `${day}T09:00:00.000Z`,
+            updatedAt: `${day}T09:00:00.000Z`,
+          })),
+        },
+      });
+    });
+  }
   const hidden = options.hidden ?? [];
   await page.route('**/api/v1/candidate/b640/hidden-vacancies**', (route) =>
     route.fulfill({

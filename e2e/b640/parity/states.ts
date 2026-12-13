@@ -689,6 +689,21 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
       salaryCurrency: 'RUB',
     },
     itemsMap: mockItemsMap(MOCK_VACANCIES, roles),
+    applied: { 2: '2026-11-28' },
+    own: [
+      {
+        id: 'own-1',
+        title: 'Руководитель PMO',
+        company: 'Север Инвест',
+        location: 'Москва',
+        workFormat: 'hybrid',
+        salary: { from: 270000, to: 320000, currency: 'RUB' },
+        url: null,
+        createdAt: '2026-11-24T09:00:00.000Z',
+        coverage: { matched: 6, total: 8 },
+        comparing: false,
+      },
+    ],
   });
   // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
   await page
