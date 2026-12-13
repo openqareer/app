@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { useWideList } from './useWideList';
 import type { MatchedPool, MatchedPoolOptions } from '../../../vacancies/useMatchedPool';
 import { useMatchedPool } from '../../../vacancies/useMatchedPool';
@@ -317,9 +318,11 @@ function useFirstPortion(pool: MatchedPool): FirstPortion | undefined {
 /** Уже 1100 у «Где работать» и «Без откликов» нет чипа: выбор снимается, а не фильтрует молча. */
 function useDropWideChoice(filters: ListFilters, setFilters: (next: ListFilters) => void): void {
   const wide = useWideList();
+  const phone = useNarrowScreen();
   useEffect(() => {
-    if (!wide && hasWideChoice(filters)) setFilters({ ...filters, where: [], remoteFrom: undefined, hideApplied: false });
-  }, [wide, filters, setFilters]);
+    // На телефоне лист фильтров тот же, что на широком (g15): выбор «Где работать» остаётся.
+    if (!wide && !phone && hasWideChoice(filters)) setFilters({ ...filters, where: [], remoteFrom: undefined, hideApplied: false });
+  }, [wide, phone, filters, setFilters]);
 }
 
 function useAppliedIds(links: VacancyLinks): ReadonlySet<string> {

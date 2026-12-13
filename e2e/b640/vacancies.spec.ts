@@ -404,6 +404,13 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await expect(sheet).toBeVisible();
     await expect(sheet).toHaveAttribute('aria-modal', 'true');
     await expect(sheet.getByRole('button', { name: /^Показать \d+ ваканс/u })).toBeVisible();
+    // «Где работать» на телефоне не сбрасывается сам.
+    const remote = sheet.getByRole('button', { name: /^Удалённо/u }).first();
+    if (await remote.isVisible()) {
+      await remote.click();
+      await expect(remote).toHaveAttribute('aria-pressed', 'true');
+      await remote.click();
+    }
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
   });
