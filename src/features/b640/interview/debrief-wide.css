@@ -229,7 +229,7 @@
       gap: 0;
     }
     div.b640 .page[data-b640-node='i04'] .lead > .exp-rows {
-      margin-block-start: var(--career-space-2);
+      margin-block-start: var(--career-space-3);
     }
     div.b640 .page[data-b640-node='i04'] .lead > .ir-tr {
       margin-block-start: var(--career-space-4);
@@ -438,7 +438,7 @@
     .b640 .page[data-b640-node='i04'] .lead-title:has(.tip) {
       display: flex;
       align-items: center;
-      gap: var(--career-space-1);
+      gap: var(--career-border-width);
     }
     /* Способы разбора на всю ширину над колонками: левая колонка растворяется в сетку страницы. */
     .b640 .page.two[data-b640-node='i04'] > .col:has(> .debrief-ways) {
