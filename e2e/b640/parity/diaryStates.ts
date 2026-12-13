@@ -54,7 +54,7 @@ async function mockEntriesFeed(page: Page): Promise<void> {
   const summary = {
     weekStart: '2027-02-01',
     achievedEntryIds: [],
-    achievedNotes: ['оборот 36 часов (было 38)'],
+    achievedNotes: ['оборот 36 часов (было 38)', 'убрали ручную сверку документов.'],
     blockers: 'Запчасти для кранов привозят с общего склада.',
     plan: [],
     createdAt: '2027-02-07T18:00:00.000Z',
