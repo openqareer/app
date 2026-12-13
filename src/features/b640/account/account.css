@@ -145,8 +145,23 @@
     .b640 .page[data-b640-node='n04'] .scx-foot > .set-rowbtn {
       flex: none;
       inline-size: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-2);
       padding-inline: var(--career-space-3);
       color: var(--career-text);
+    }
+    /* «Устройства» и число у правого края карточки, как .sec-h макета. */
+    .b640 .page[data-b640-node='n04'] .acc-main > .set-group > .set-h {
+      display: flex;
+      align-items: baseline;
+      gap: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='n04'] .acc-main .scx-n {
+      margin-inline-start: auto;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
     }
     .b640 .acc-main > .only-desk,
     .b640 .acc-main > .apx-device {
