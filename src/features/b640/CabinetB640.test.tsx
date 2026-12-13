@@ -67,9 +67,12 @@ describe('CabinetB640 (корень нового кабинета, B649)', () =>
   });
 
   it('у вложенного экрана есть путь, у раздела с вкладками — вкладки', () => {
-    const nested = render('/app/profile/experience/e1');
+    const nested = render('/app/profile/sources');
     expect(nested).toContain('class="crumbs only-desk"');
-    expect(nested).toContain('aria-label="Назад: Проверка записей"');
+    // g09: правка места стоит под вкладками профиля, «Назад» на телефоне остаётся.
+    const editing = render('/app/profile/experience/e1');
+    expect(editing).toContain('aria-label="Разделы профиля"');
+    expect(editing).toContain('aria-label="Назад: Проверка записей"');
     const tabbed = render('/app/profile/footprint/start');
     expect(tabbed).toContain('aria-label="Разделы профиля"');
     expect(tabbed).toMatch(

@@ -119,6 +119,10 @@
     .b640 .pf-form .btn.pf-cancel.pf-mob {
       display: inline-flex;
       justify-self: start;
+      padding-inline: var(--career-space-3);
+    }
+    .b640 .pf-form .pf-del .btn.is-quiet {
+      margin-inline-start: calc(-1 * var(--career-space-3));
     }
   }
 }

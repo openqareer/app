@@ -632,7 +632,7 @@ describe('n04 «Вход и безопасность»', () => {
     click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Выйти на других устройствах')!);
     await settle();
     expect(api.revokeOtherSessions).toHaveBeenCalled();
-    click(root.querySelector('button.set-rowbtn'));
+    click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Выйти из аккаунта') ?? null);
     await settle();
     expect(signOut).toHaveBeenCalled();
   });
