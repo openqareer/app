@@ -51,6 +51,7 @@ import {
   THREE_WEEKS_AUTO,
   THREE_WEEKS_FORMS,
 } from './responsesData';
+import { reviewStateParts } from './reviewStates';
 
 export interface ParityState {
   /** Ключ эталона: файл макета и состояние. */
@@ -1210,6 +1211,7 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-section]');
     },
   },
+  ...reviewStateParts(settle),
   { id: 'apply#hh', root: 'main', open: (p) => openApply(p, false) },
   { id: 'apply#sajt', root: 'main', open: (p) => openApply(p, true) },
   {

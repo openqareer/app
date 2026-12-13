@@ -492,4 +492,9 @@
       padding-block-start: 0;
     }
   }
+  @media (max-width: 767px) {
+    .b640 [data-b640-section='responses'] .re-line .btn {
+      padding-inline: var(--career-space-4);
+    }
+  }
 }

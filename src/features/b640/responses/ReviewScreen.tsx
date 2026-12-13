@@ -95,9 +95,11 @@ type Vote =
 function Helped({ initial }: { readonly initial: boolean | null }) {
   const [helped, setHelped] = useState(initial);
   const [vote, setVote] = useState<Vote>({ kind: 'idle' });
+  const [last, setLast] = useState(true);
   const busy = vote.kind === 'busy';
 
   function answer(value: boolean) {
+    setLast(value);
     setVote({ kind: 'busy' });
     saveReviewFeedback(value)
       .then(() => {
@@ -126,7 +128,13 @@ function Helped({ initial }: { readonly initial: boolean | null }) {
         </Button>
       </div>
       {vote.kind === 'done' ? <ResultLine text="Спасибо, ответ записан" /> : null}
-      {vote.kind === 'error' ? <StatusLine state="err" text={vote.text} /> : null}
+      {vote.kind === 'error' ? (
+        <StatusLine
+          state="err"
+          text={vote.text}
+          action={<Button onClick={() => answer(last)}>Повторить</Button>}
+        />
+      ) : null}
     </section>
   );
 }
@@ -143,14 +151,16 @@ interface LeadProps {
 function LeadAction({ review, onMark }: LeadProps) {
   const step = review.firstStep;
   const mobile = useIsMobile();
-  const link = step ? (
-    <StepButton step={step} rejections={review.rejections} primary />
-  ) : (
-    <Link className="btn is-primary" to={buildNodePath('s07')}>
-      Посмотреть вакансии
-    </Link>
-  );
-  const marks = step ? <MarkButtons step={step} onMark={onMark} /> : null;
+  // g22z «Отказов нет»: выводить нечего, спокойная кнопка в карточке, без закреплённой полосы.
+  if (!step) {
+    return (
+      <Link className="btn rv-none-go" to={buildNodePath('s07')}>
+        Посмотреть вакансии
+      </Link>
+    );
+  }
+  const link = <StepButton step={step} rejections={review.rejections} primary />;
+  const marks = <MarkButtons step={step} onMark={onMark} />;
   if (!mobile) {
     return (
       <div className="rv-marks">
@@ -161,7 +171,7 @@ function LeadAction({ review, onMark }: LeadProps) {
   }
   return (
     <>
-      {marks ? <div className="rv-marks">{marks}</div> : null}
+      <div className="rv-marks">{marks}</div>
       <ActionDock kind="auto" primary={link} />
     </>
   );
@@ -173,7 +183,7 @@ function ReviewLead({ review, onMark }: LeadProps) {
   const basis = `Считаем отклики: ${review.sentCount} отправлено, ${review.rejectedCount} с отказом`;
   return (
     <section className="rv-card rv-lead" aria-labelledby="fn-title">
-      <h2 className="rv-title" id="fn-title">
+      <h2 className={step ? 'rv-title' : 'rv-card-h'} id="fn-title">
         {reviewTitle(review)}
       </h2>
       {step ? (
@@ -217,7 +227,7 @@ export function ReviewScreen() {
           state="err"
           text={state.error}
           action={
-            <Button size="sm" onClick={reload}>
+            <Button onClick={reload}>
               Повторить
             </Button>
           }

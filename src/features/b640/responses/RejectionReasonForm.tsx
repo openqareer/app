@@ -147,7 +147,13 @@ function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps
       />
       <SaveButton focus={focus} busy={saving.kind === 'busy'} onSave={save} />
       {saving.kind === 'done' ? <ResultLine text="Отмечено" /> : null}
-      {saving.kind === 'error' ? <StatusLine state="err" text={saving.text} /> : null}
+      {saving.kind === 'error' ? (
+        <StatusLine
+          state="err"
+          text={saving.text}
+          action={reason ? <Button onClick={save}>Повторить</Button> : undefined}
+        />
+      ) : null}
       {focus && !mobile ? null : <ReviewLink focus={false} />}
     </>
   );

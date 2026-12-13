@@ -31,7 +31,7 @@ function salaryCard(salaryBelow: RejectionReviewChecks['salaryBelow']): CheckCar
   if (!salaryBelow) {
     return {
       ...base,
-      why: 'Сколько хотите получать? Зарплата от — не указана.',
+      why: 'Сколько хотите получать? Зарплата от не указана.',
       action: 'Указать',
       to: conditionsPath(),
     };
