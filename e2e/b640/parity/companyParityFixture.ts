@@ -98,7 +98,7 @@ const PEOPLE = [
   person('p3', 2, {
     name: null,
     roleTitle: null,
-    evidence: 'Имя скрыто · знакомый Дениса Лаврова',
+    evidence: 'знакомый Дениса Лаврова',
     platformMember: true,
     nextStep: 'ask_for_introduction',
   }),
