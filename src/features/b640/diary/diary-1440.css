@@ -97,6 +97,9 @@
       margin-block-start: 0;
       margin-inline-start: calc(var(--career-space-3) * -1);
     }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-flow ~ .actions {
+      margin-block-start: var(--career-space-1);
+    }
     div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 .icon-btn {
       inline-size: var(--career-space-8);
       block-size: var(--career-space-8);
@@ -107,6 +110,7 @@
   div.b640.b640 .page[data-b640-node='d00d'] li.check > .icon-btn {
     flex: none;
     align-self: flex-start;
+    margin-block-start: calc(var(--career-space-2) * -1);
   }
   div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 {
     gap: var(--career-space-1);
