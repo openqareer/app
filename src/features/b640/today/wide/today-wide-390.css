@@ -110,6 +110,15 @@
     }
     .b640 .td-page .td-vacancies > .td-sec-h {
       padding-inline-start: var(--career-space-1);
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--career-space-3);
+    }
+    /* Тихая ссылка выровнена по краю и по первой строке заголовка. */
+    .b640 .td-page .td-vacancies > .td-sec-h > .btn {
+      flex: none;
+      margin-block-start: calc(-1 * var(--career-space-1));
+      margin-inline-end: calc(-1 * var(--career-space-2));
     }
   }
 }
