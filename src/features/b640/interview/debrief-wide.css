@@ -228,8 +228,8 @@
     div.b640 #career-main .page[data-b640-node='i04'] .lead:has(> .iv-stats) {
       gap: 0;
     }
-    div.b640 .page[data-b640-node='i04'] .lead > .exp-rows {
-      margin-block-start: var(--career-space-6);
+    div.b640 .page[data-b640-node='i04'] > .col > .lead > .exp-rows {
+      margin-block-start: calc(var(--career-space-3) + 2 * var(--career-border-width));
     }
     div.b640 .page[data-b640-node='i04'] .lead > .ir-tr {
       margin-block-start: var(--career-space-4);
