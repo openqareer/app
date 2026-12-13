@@ -254,7 +254,7 @@ describe('B807: анкета из чата hh.ru в строке отклика'
     expect(view.event).toBe('анкета в чате hh.ru 12.11');
     expect(view.action).toEqual({
       kind: 'letter',
-      label: 'Заполнить',
+      label: 'Заполнить анкету',
       short: 'Заполнить',
       icon: 'edit',
       step: 'chat',

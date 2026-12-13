@@ -12,7 +12,7 @@ export interface VacancyKeywords {
   readonly vacancy?: { readonly title: string; readonly company: string };
 }
 
-/** A link is looked up in the openqareer pool; pasted text is read as is. */
+/** A link is looked up in the OpenQareer pool; pasted text is read as is. */
 export async function fetchVacancyKeywords(input: string): Promise<VacancyKeywords> {
   const value = input.trim();
   const body = /^https?:\/\/\S+$/iu.test(value) ? { link: value } : { text: value };

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseOfferLetter, type ParsedOfferLetter } from '../../../../shared/offerLetterParse';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Button, InfoTip, StatusLine } from '../kit';
 
@@ -21,7 +22,8 @@ function Outcome({ outcome }: { readonly outcome: Outcome }) {
 
 /** «Вставить текст письма с оффером» (O6a): разбор на устройстве, текст никуда не уходит. */
 export function OfferLetterPaste({ onParsed }: OfferLetterPasteProps) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
+  const phone = useNarrowScreen();
   const [text, setText] = useState('');
   const [outcome, setOutcome] = useState<Outcome>(null);
   function parse() {
@@ -56,7 +58,9 @@ export function OfferLetterPaste({ onParsed }: OfferLetterPasteProps) {
         )}
       </div>
       {narrow ? (
-        <p className="of-hint">Проверьте каждое поле.</p>
+        <p className="of-hint">
+          {phone ? 'Проверьте каждое поле.' : 'Найденное в письме подставим в поля ниже. Проверьте каждое.'}
+        </p>
       ) : null}
       <Outcome outcome={outcome} />
     </>

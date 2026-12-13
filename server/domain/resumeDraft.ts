@@ -109,7 +109,7 @@ export interface ResumeProjectInput {
 }
 
 export type ResumeAchievementKind =
-  'honor' | 'publication' | 'patent' | 'organization' | 'volunteering';
+  'honor' | 'publication' | 'patent' | 'organization' | 'volunteering' | 'license';
 
 export interface ResumeAchievementInput {
   readonly id: string;
@@ -642,7 +642,14 @@ export const resumeDraftSchema = z
           .object({
             id: entryIdSchema,
             evidenceMemoryId: memoryIdSchema.optional(),
-            kind: z.enum(['honor', 'publication', 'patent', 'organization', 'volunteering']),
+            kind: z.enum([
+              'honor',
+              'publication',
+              'patent',
+              'organization',
+              'volunteering',
+              'license',
+            ]),
             title: labelSchema,
             issuer: labelSchema.optional(),
             role: labelSchema.optional(),

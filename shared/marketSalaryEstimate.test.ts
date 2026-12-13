@@ -82,7 +82,7 @@ describe('formatting', () => {
   });
 
   it('names the estimate and its date, never the sources', () => {
-    expect(marketSalaryLabel('2026-10-05T03:00:00.000Z')).toBe('Оценка openqareer, 05.10');
-    expect(marketSalaryLabel('')).toBe('Оценка openqareer');
+    expect(marketSalaryLabel('2026-10-05T03:00:00.000Z')).toBe('Оценка OpenQareer, 05.10');
+    expect(marketSalaryLabel('')).toBe('Оценка OpenQareer');
   });
 });

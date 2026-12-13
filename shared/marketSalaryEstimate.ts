@@ -183,8 +183,8 @@ function cutDate(iso: string): string | undefined {
   }).format(date);
 }
 
-/** «Оценка openqareer, 05.10»: источники не показываем, дата расчёта есть всегда. */
+/** «Оценка OpenQareer, 05.10»: источники не показываем, дата расчёта есть всегда. */
 export function marketSalaryLabel(computedAt: string): string {
   const date = cutDate(computedAt);
-  return date ? `Оценка openqareer, ${date}` : 'Оценка openqareer';
+  return date ? `Оценка OpenQareer, ${date}` : 'Оценка OpenQareer';
 }

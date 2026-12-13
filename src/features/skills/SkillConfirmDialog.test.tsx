@@ -106,7 +106,7 @@ describe('SkillConfirmDialog', () => {
         totalQuestions: 1,
         passed: true,
         status: 'подтверждён',
-        source: 'openqareer',
+        source: 'OpenQareer',
         verifiedAt: '2026-10-29',
         review: [
           {

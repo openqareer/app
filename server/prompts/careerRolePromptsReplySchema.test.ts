@@ -4,7 +4,7 @@ import { careerInstructionsForRole, careerPromptRevision } from './careerRolePro
 
 /** sha256 `careerInstructionsForRole('career_consultant')` в main на 03.12.2026 (до B-H2). */
 const MAIN_CONSULTANT_PROMPT_SHA256 =
-  '15827d6555b378bde8dbd8b3ebe9c542331f590ca6295cf24713a4697a390d6d';
+  '3fa834b420b39fb9ec1ba093f1c5a06797869541a453ea3a9202007c2e6122ae';
 const OLD_RULE = 'Верни careerTrack = null и actionProposals = []';
 const OLD_FULL =
   '- Верни careerTrack = null и actionProposals = []; итоговый трек оркестратор\n  берёт только из валидированного вклада стратега.';

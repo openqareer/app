@@ -39,7 +39,9 @@ describe('server configuration', () => {
   });
 
   it('uses the configured archive inactivity threshold', () => {
-    expect(readServerConfig(validEnvironment, import.meta.url).applicationArchiveStaleDays).toBe(30);
+    expect(readServerConfig(validEnvironment, import.meta.url).applicationArchiveStaleDays).toBe(
+      30,
+    );
     expect(
       readServerConfig(
         { ...validEnvironment, OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS: '45' },
@@ -117,10 +119,7 @@ describe('server configuration', () => {
       matchMode: 'legacy',
     });
     expect(
-      readServerConfig(
-        { ...validEnvironment, OPENQAREER_MATCH_MODE: 'semantic' },
-        import.meta.url,
-      ),
+      readServerConfig({ ...validEnvironment, OPENQAREER_MATCH_MODE: 'semantic' }, import.meta.url),
     ).toMatchObject({ matchMode: 'semantic' });
     expect(() =>
       readServerConfig({ ...validEnvironment, OPENQAREER_MATCH_MODE: 'other' }, import.meta.url),
@@ -210,7 +209,7 @@ describe('server configuration', () => {
           OPENQAREER_PERSONAL_AI_MODEL: 'gemini-9.9-flash',
           OPENQAREER_GEMINI_API_KEY: 'test-gemini-key-that-is-long-enough',
           OPENQAREER_CF_AI_GATEWAY_ACCOUNT_ID: 'a'.repeat(32),
-          OPENQAREER_CF_AI_GATEWAY_ID: 'openqareer',
+          OPENQAREER_CF_AI_GATEWAY_ID: 'OpenQareer',
         },
         import.meta.url,
       ),
@@ -225,7 +224,7 @@ describe('server configuration', () => {
           OPENQAREER_PERSONAL_AI_MODEL: 'gemini-3.8-flash',
           OPENQAREER_GEMINI_API_KEY: 'test-gemini-key-that-is-long-enough',
           OPENQAREER_CF_AI_GATEWAY_ACCOUNT_ID: 'a'.repeat(32),
-          OPENQAREER_CF_AI_GATEWAY_ID: 'openqareer',
+          OPENQAREER_CF_AI_GATEWAY_ID: 'OpenQareer',
         },
         import.meta.url,
       ),
@@ -238,14 +237,14 @@ describe('server configuration', () => {
         {
           ...validEnvironment,
           OPENQAREER_RESEND_API_KEY: 're_openqareer_key_that_is_long_enough',
-          OPENQAREER_ACCOUNT_EMAIL_FROM: 'openqareer <noreply@openqareer.com>',
+          OPENQAREER_ACCOUNT_EMAIL_FROM: 'OpenQareer <noreply@openqareer.com>',
           OPENQAREER_PUBLIC_URL: 'https://openqareer.com',
         },
         import.meta.url,
       ).accountEmail,
     ).toEqual({
       apiKey: 're_openqareer_key_that_is_long_enough',
-      from: 'openqareer <noreply@openqareer.com>',
+      from: 'OpenQareer <noreply@openqareer.com>',
       publicBaseUrl: 'https://openqareer.com',
     });
 
@@ -261,10 +260,13 @@ describe('server configuration', () => {
   });
 
   it('allows public URL for Telegram without enabling account email delivery', () => {
-    const parsed = readServerConfig({
-      ...validEnvironment,
-      OPENQAREER_PUBLIC_URL: 'https://openqareer.com',
-    }, import.meta.url);
+    const parsed = readServerConfig(
+      {
+        ...validEnvironment,
+        OPENQAREER_PUBLIC_URL: 'https://openqareer.com',
+      },
+      import.meta.url,
+    );
     expect(parsed.publicBaseUrl).toBe('https://openqareer.com');
     expect(parsed.accountEmail).toBeUndefined();
   });
@@ -275,7 +277,7 @@ describe('server configuration', () => {
         {
           ...validEnvironment,
           RESEND_API_KEY: 're_other_product_key_that_is_long_enough',
-          OPENQAREER_ACCOUNT_EMAIL_FROM: 'openqareer <noreply@openqareer.com>',
+          OPENQAREER_ACCOUNT_EMAIL_FROM: 'OpenQareer <noreply@openqareer.com>',
           OPENQAREER_PUBLIC_URL: 'https://openqareer.com',
         },
         import.meta.url,
@@ -368,9 +370,7 @@ describe('очередь моделей (B183)', () => {
   });
 
   it('без строки запасных ступеней их нет вовсе', () => {
-    expect(readServerConfig(validEnvironment, import.meta.url).syntheticFallbacks).toEqual(
-      [],
-    );
+    expect(readServerConfig(validEnvironment, import.meta.url).syntheticFallbacks).toEqual([]);
   });
 
   it('опечатка в имени провайдера останавливает запуск, а не молча теряет маршрут', () => {
@@ -386,7 +386,11 @@ describe('очередь моделей (B183)', () => {
 describe('owner Telegram alerts config (B266)', () => {
   it('treats empty placeholders as not configured', () => {
     const config = readServerConfig(
-      { ...validEnvironment, OPENQAREER_TELEGRAM_BOT_TOKEN: '', OPENQAREER_TELEGRAM_OWNER_CHAT_ID: '' },
+      {
+        ...validEnvironment,
+        OPENQAREER_TELEGRAM_BOT_TOKEN: '',
+        OPENQAREER_TELEGRAM_OWNER_CHAT_ID: '',
+      },
       import.meta.url,
     );
     expect(config.telegramBotToken).toBeUndefined();
@@ -438,12 +442,17 @@ describe('cabinet B640 flag configuration', () => {
   it('потолок длины диалога консультанта: 60 по умолчанию, из окружения, неверное значение — ошибка при старте', () => {
     expect(readServerConfig(validEnvironment, import.meta.url).coachDialogTurnCeiling).toBe(60);
     expect(
-      readServerConfig({ ...validEnvironment, OPENQAREER_COACH_DIALOG_TURN_CEILING: '40' }, import.meta.url)
-        .coachDialogTurnCeiling,
+      readServerConfig(
+        { ...validEnvironment, OPENQAREER_COACH_DIALOG_TURN_CEILING: '40' },
+        import.meta.url,
+      ).coachDialogTurnCeiling,
     ).toBe(40);
     for (const bad of ['0', 'abc', '5000']) {
       expect(() =>
-        readServerConfig({ ...validEnvironment, OPENQAREER_COACH_DIALOG_TURN_CEILING: bad }, import.meta.url),
+        readServerConfig(
+          { ...validEnvironment, OPENQAREER_COACH_DIALOG_TURN_CEILING: bad },
+          import.meta.url,
+        ),
       ).toThrow();
     }
   });

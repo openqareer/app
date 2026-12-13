@@ -19,7 +19,7 @@ test.use({ timezoneId: 'Europe/Moscow' });
 test.describe('B659: «Подготовка к интервью» (I1)', () => {
   test('вкладка «Подготовка» находит ближайшее интервью: вопросы, готовность, «Спросите сами»', async ({
     page,
-  }, testInfo) => {
+  }) => {
     await open(page, '/app/responses/next/interview', 'i01');
     await expect(headline(page)).toHaveText(/^Готов ответ на 1 вопрос из \d+$/u);
     const rows = page.locator('ul.exp-rows > li.row');
@@ -38,13 +38,10 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
       '/app/responses/r-arka/interview/practice',
     );
     await expect(page.getByRole('heading', { name: 'Спросите сами' })).toBeVisible();
-    // 390 (B844): вместо строки шагов — вкладки раздела, как в макете.
-    const current =
-      testInfo.project.name === 'mobile-390'
-        ? page
-            .getByRole('navigation', { name: 'Разделы откликов' })
-            .getByRole('link', { name: 'Интервью' })
-        : page.getByRole('navigation', { name: 'Шаги' }).getByRole('link', { name: 'Подготовка' });
+    // 390 (B844) и от 1100 (B849): вместо строки шагов — вкладки раздела, как в макете.
+    const current = page
+      .getByRole('navigation', { name: 'Разделы откликов' })
+      .getByRole('link', { name: 'Интервью' });
     await expect(current).toHaveAttribute('aria-current', 'page');
     await expectGates(page);
   });

@@ -14,7 +14,7 @@ import {
   type InterviewQuestionKind,
 } from '../../../shared/interviewQuestions';
 
-export const INTERVIEW_HUB_TITLE = 'Вопросы на собеседовании и ответы по профессиям · openqareer';
+export const INTERVIEW_HUB_TITLE = 'Вопросы на собеседовании и ответы по профессиям · OpenQareer';
 export const INTERVIEW_HUB_DESCRIPTION =
   'Какие вопросы задают на собеседовании по вашей профессии и как на них отвечать. Разбор сильного ответа, тест без регистрации. Темы сверены с вакансиями.';
 
@@ -56,7 +56,7 @@ const DESCRIPTION_LIMIT = 155;
 /** The longest variant that fits the title limit; long professions drop the tail first. */
 export function interviewProfessionTitle(profession: InterviewProfession): string {
   const base = `Вопросы на собеседовании ${profession.genitive}`;
-  const variants = [`${base} с ответами · openqareer`, `${base} · openqareer`, base];
+  const variants = [`${base} с ответами · OpenQareer`, `${base} · OpenQareer`, base];
   return variants.find((row) => row.length <= TITLE_LIMIT) ?? base;
 }
 
@@ -120,7 +120,7 @@ export const INTERVIEW_HUB_FAQ: readonly { question: string; answer: string }[] 
   },
   {
     question: 'Откуда эти вопросы?',
-    answer: `Вопросы составила редакция openqareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за ${INTERVIEW_EVIDENCE.windowDays} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера.`,
+    answer: `Вопросы составила редакция OpenQareer по темам, которые чаще всего встречаются в требованиях вакансий каталога за ${INTERVIEW_EVIDENCE.windowDays} дней: что работодатели просят, то и проверяют на собеседовании. У каждого вопроса указано, в скольких вакансиях встречается тема, у страницы — выборка и дата замера.`,
   },
   {
     question: 'Нужна ли регистрация?',
