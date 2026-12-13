@@ -107,6 +107,7 @@ const PEOPLE = [
     roleTitle: 'Рекрутер вакансии руководителя проектного офиса',
     evidence: null,
     nextStep: 'cold_application',
+    message: { kind: 'recruiter', target: { recruiterId: 'r-olga', vacancyId: 'cluster-0' } },
   }),
 ];
 
@@ -144,6 +145,22 @@ export async function mockCompanyCard(page: Page): Promise<void> {
         },
       },
     }),
+  );
+  await page.route('**/api/v1/candidate/b640/contact-messages', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          id: 'm-denis',
+          kind: 'known_contact',
+          text: 'Денис, привет! Вижу у вас в «Ладога Логистик» вакансию руководителя проектного офиса. Восемь лет веду проектный офис в «Норд Строй». Расскажешь, кто нанимает и что для них важно?',
+          recipient: { name: 'Денис Лавров', linkedinUrl: null },
+          createdAt: '2026-11-28T09:00:00.000Z',
+        },
+      },
+    }),
+  );
+  await page.route('**/api/v1/candidate/text-variants?*', (route) =>
+    route.fulfill({ json: { data: { variants: [], remaining: 3 } } }),
   );
   await page.route('**/api/v1/candidate/companies/*/want', (route) =>
     route.fulfill({ json: { data: { ok: true } } }),
