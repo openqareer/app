@@ -163,7 +163,7 @@
     .b640 .vm-sort {
       min-inline-size: 0;
       /* g14: строка порядка на 12 px ближе к чипам, список остаётся на месте. */
-      margin-block: calc(-1 * var(--career-space-3)) var(--career-space-3);
+      margin-block: calc(-1 * var(--career-space-3)) var(--career-space-2);
     }
     .b640 .vm-sort label:first-child {
       flex: 0 1 auto;
