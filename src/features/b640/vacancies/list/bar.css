@@ -100,6 +100,14 @@
     .b640 .vw-fbar .vl-countbar .vl-sm {
       display: none;
     }
+    /* Крестик чипа на 390 в g14 — 44 px с заходом на подпись: чип той же ширины, что в макете. */
+    .b640 .vw-fbar .vw-chip.is-x > .vw-cx {
+      inline-size: var(--career-target-min);
+      margin-inline: calc(-1 * var(--career-space-2));
+    }
+    .b640 .vw-fbar .vw-chip.is-x > .vw-cx::before {
+      content: none;
+    }
     .b640 .vw-fbar .vm-tail,
     .b640 .vw-fbar .vm-tail .vl-countbar,
     .b640 .vw-fbar .vm-tail .vl-acts,

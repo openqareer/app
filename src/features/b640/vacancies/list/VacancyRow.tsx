@@ -139,7 +139,7 @@ function Actions(props: VacancyRowProps) {
   const toggle = (view: MenuView, current: boolean) => (current ? props.onCloseMenu() : props.onMenu(view));
   return (
     <div className={`va${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`}>
-      <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favLabel} aria-label={`${saved ? 'Убрать из сохранённых' : 'Сохранить'}: ${name}`} aria-pressed={saved} onClick={props.onToggleSaved}>
+      <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favLabel} aria-label={`${saved ? 'Сохранено' : 'Сохранить'}: ${name}`} aria-pressed={saved} onClick={props.onToggleSaved}>
         <Icon name={phone ? 'bookmark' : saved ? 'starf' : 'star'} />
       </button>
       <button

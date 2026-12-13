@@ -403,6 +403,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
     const sheet = page.getByRole('dialog', { name: 'Фильтры' });
     await expect(sheet).toBeVisible();
     await expect(sheet).toHaveAttribute('aria-modal', 'true');
+    await expect(sheet.getByRole('button', { name: /^Показать \d+ ваканс/u })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
   });
@@ -536,7 +537,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
       page
         .locator(ROWS)
         .first()
-        .getByRole('button', { name: /^Убрать из сохранённых/u }),
+        .getByRole('button', { name: /^Сохранено:/u }),
     ).toHaveAttribute('aria-pressed', 'true');
     await page.goto('/app/vacancies/saved', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-b640-node="v06s"]')).toBeVisible();
@@ -545,7 +546,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await page
       .locator(ROWS)
       .first()
-      .getByRole('button', { name: /^Убрать из сохранённых/u })
+      .getByRole('button', { name: /^Сохранено:/u })
       .click();
     await expect(page.getByText('Убрано из сохранённых')).toBeVisible();
     await page.getByRole('button', { name: 'Отменить', exact: true }).click();

@@ -129,8 +129,13 @@
   }
 
   @media (max-width: 767px) {
+    /* g15 на 390: «Показать N вакансий» внизу листа, в шапке только «Закрыть». */
     .b640 .vt-sheet .vt-sheet-go {
       display: none;
+    }
+    .b640 .vt-sheet .vt-sheet-show {
+      display: inline-flex;
+      justify-content: center;
     }
     .b640 .vw-tiles {
       grid-template-columns: minmax(0, 1fr);
