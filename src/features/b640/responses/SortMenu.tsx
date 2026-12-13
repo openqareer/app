@@ -1,4 +1,9 @@
-import { useId, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  useId,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { Icon } from '../kit';
 import { DEFAULT_SORT, type SortState } from './model/responseList';
 
@@ -11,29 +16,42 @@ const SORT_MENU: readonly { readonly label: string; readonly sort: SortState }[]
 interface SortMenuProps {
   readonly sort: SortState;
   readonly onPick: (sort: SortState) => void;
+  /** Первые дни на 390: кнопка стоит в заголовке списка (макет g20). */
+  readonly heading?: ReactNode;
 }
 
 /** Сортировка для 390: на компьютере сортируют заголовки столбцов. */
-export function SortMenu({ sort, onPick }: SortMenuProps) {
+export function SortMenu({ sort, onPick, heading }: SortMenuProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const closeOnEscape = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') setOpen(false);
   };
+  const button = (
+    <button
+      className="icon-btn ot-sortbtn"
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls={id}
+      onClick={() => setOpen((value) => !value)}
+      aria-label={heading ? 'Сортировка' : undefined}
+      onKeyDown={closeOnEscape}
+    >
+      <Icon name="sortasc" />
+      {heading ? null : <span className="ot-sortbtn-t">Сортировка</span>}
+    </button>
+  );
   return (
-    <div className="ot-sortm">
-      <button
-        className="icon-btn ot-sortbtn"
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
-        onKeyDown={closeOnEscape}
-      >
-        <Icon name="sortasc" />
-        <span className="ot-sortbtn-t">Сортировка</span>
-      </button>
+    <div className={heading ? 'ot-sortm ot-sortm-h' : 'ot-sortm'}>
+      {heading ? (
+        <h2>
+          {heading}
+          {button}
+        </h2>
+      ) : (
+        button
+      )}
       <ul
         className="ot-sort-menu"
         id={id}

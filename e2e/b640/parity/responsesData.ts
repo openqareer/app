@@ -19,6 +19,11 @@ export const SPISOK_APPLICATIONS: Stub[] = [
     appliedAt: dec(1),
     stageChangedAt: dec(1),
     notes: 'Через Дениса Лаврова узнать, кто руководит складами',
+    // Макет без переписки: у вакансии hh нет номера, «Вакансия на hh.ru» называет площадку.
+    vacancy: vac('Руководитель проектного офиса', 'Ладога Логистик', {
+      source: 'hh',
+      url: 'https://hh.ru/employer/1',
+    }),
     deliveryReceipt: { kind: 'auto_reply', value: 'ok' },
     deliveryReceiptRecordedAt: dec(1),
   }),
@@ -51,7 +56,7 @@ export const SPISOK_APPLICATIONS: Stub[] = [
 
 export const SPISOK_APPROVED = ['r-alfa'] as const;
 export const SPISOK_FORMS = [
-  { applicationId: 'r-tdev', answered: 0, total: 3, receivedAt: dec(1), submittedAt: null },
+  { applicationId: 'r-tdev', answered: 0, total: 3, receivedAt: null, submittedAt: null },
 ];
 
 function applied(

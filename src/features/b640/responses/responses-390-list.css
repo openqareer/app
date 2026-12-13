@@ -85,7 +85,7 @@
 
     /* g20, первые дни: значок сортировки справа от «N откликов». */
     .b640 .page[data-b640-section='responses'].ot-early {
-      padding-block-start: var(--career-space-6);
+      padding-block-start: 28px;
     }
     .b640 .ot-early .ot-wrap > .list-head.ot-head {
       row-gap: var(--career-space-5);
@@ -157,6 +157,89 @@
         var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
           var(--career-target-min) + var(--career-space-6)
       );
+    }
+
+    /* Заголовок первых дней: «N откликов» и значок сортировки одной строкой (макет g20). */
+    .b640 .ot-early .ot-wrap > .list-head.ot-head {
+      row-gap: var(--career-space-3);
+    }
+    .b640 .ot-early .ot-wrap > .ot-head .ot-sortm.ot-sortm-h {
+      flex-basis: 100%;
+      margin: -6px 0 -8px;
+    }
+    .b640 .ot-early .ot-sortm-h > h2 {
+      min-block-size: var(--career-target-min);
+      padding-block: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0;
+      padding-inline: var(--career-space-4) var(--career-space-2);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-early .ot-sortm-h .ot-sortbtn {
+      font-weight: 400;
+    }
+
+    /* Ячейка отклика макета: название и компания слева, стадия справа, всё — одна кнопка. */
+    .b640 .ot-wrap .ot-row {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0;
+    }
+    .b640 .ot-wrap .ot-row > .ot-c-st {
+      display: none;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle.ot-m-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      inline-size: 100%;
+      min-block-size: 62px;
+      padding: 10px var(--career-space-4);
+      font-size: var(--career-text-sm);
+      font-weight: 400;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle .ot-m-t {
+      display: grid;
+      min-inline-size: 0;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle .ot-m-t > :is(b, small) {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle .ot-m-t > b {
+      font-size: var(--career-text-md);
+      line-height: 20px;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle .ot-m-t > small {
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+      font-weight: 400;
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle > .tag {
+      display: inline-block;
+      flex: none;
+      padding: 2px 10px;
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle > .tag.part {
+      background: var(--career-warning-soft);
+      color: var(--career-warning);
+    }
+    .b640 .ot-wrap .ot-row .ot-new-m {
+      padding: 0 var(--career-space-4) var(--career-space-2);
     }
   }
 }

@@ -1,6 +1,6 @@
 import { pressSend } from '../apply/applyIntent';
 import { Fragment, type ReactNode } from 'react';
-import { Icon, Link } from '../kit';
+import { Icon, Link, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import type { ListedResponse, SortKey, SortState } from './model/responseList';
 import type { ResponseRow } from './model/responseRow';
@@ -111,6 +111,47 @@ function RowActionCell({ row, primary }: { readonly row: ResponseRow; readonly p
   );
 }
 
+/** Название отклика: на 390 ячейка макета — одна кнопка с компанией, датой и стадией. */
+function ToggleLabel({ row, mobile }: { readonly row: ResponseRow; readonly mobile: boolean }) {
+  if (!mobile) {
+    return (
+      <>
+        <span title={row.role}>{row.role}</span>
+        <Icon name="down" className="vt-chev" />
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="ot-m-t">
+        <b>{row.role}</b>
+        {/* Только дата: «черновик» уже говорит плашка; у анкеты из чата макет даты не ставит. */}
+        <small>
+          {row.date && row.action?.step !== 'chat' ? `${row.company} · ${row.date}` : row.company}
+        </small>
+      </span>
+      <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
+    </>
+  );
+}
+
+/** Раскрытая строка на широком экране сворачивается и кнопкой в столбце действий (макет O1). */
+function CollapseCell({ row, onToggle }: Pick<RowProps, 'row' | 'onToggle'>) {
+  const mobile = useIsMobile();
+  if (mobile) return null;
+  return (
+    <button
+      className="icon-btn ot-collapse"
+      type="button"
+      aria-expanded="true"
+      aria-label={`Свернуть: ${row.role}, ${row.company}`}
+      onClick={() => onToggle(row.id)}
+    >
+      <Icon name="down" className="ot-up" />
+    </button>
+  );
+}
+
 interface RowProps {
   readonly row: ResponseRow;
   readonly open: boolean;
@@ -120,6 +161,7 @@ interface RowProps {
 }
 
 function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
+  const mobile = useIsMobile();
   const className = ['vt-row ot-row', open ? 'is-open' : '', next ? 'is-next' : '']
     .filter(Boolean)
     .join(' ');
@@ -127,25 +169,14 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
     <tr className={className} data-response-id={row.id}>
       <td className="vt-c ot-c ot-c-role">
         <button
-          className="vt-toggle"
+          className={mobile ? 'vt-toggle ot-m-main' : 'vt-toggle'}
           type="button"
           aria-expanded={open}
           aria-controls={open ? detailId : undefined}
           onClick={() => onToggle(row.id)}
         >
-          <span title={row.role}>{row.role}</span>
-          <Icon name="down" className="vt-chev" />
+          <ToggleLabel row={row} mobile={mobile} />
         </button>
-        <span className="ot-sub">
-          {row.company}
-          {/* На 390 в строке только дата: «черновик» и «не отправлен» уже говорит плашка. */}
-          {row.date ? (
-            <>
-              {' · '}
-              <span className="num">{row.date}</span>
-            </>
-          ) : null}
-        </span>
         {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
       </td>
       <td className="vt-c ot-c ot-c-co">{row.company}</td>
@@ -158,7 +189,11 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
       </td>
       <td className="vt-c ot-c ot-c-sent is-num num">{row.sent}</td>
       <td className="vt-c ot-c ot-c-act">
-        {open ? null : <RowActionCell row={row} primary={next} />}
+        {open ? (
+          <CollapseCell row={row} onToggle={onToggle} />
+        ) : (
+          <RowActionCell row={row} primary={next} />
+        )}
       </td>
     </tr>
   );

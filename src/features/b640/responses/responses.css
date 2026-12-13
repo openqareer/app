@@ -1,5 +1,28 @@
 /* «Отклики»: только то, чего нет в стилях макета. */
 @layer b640.sections {
+  /* «Кто нанимает · N» раскрытого отклика (.vfold макета). */
+  .b640 .ot-hiring {
+    max-inline-size: 640px;
+    padding-inline: var(--career-space-4);
+    border: var(--career-border-width) solid var(--career-line);
+    border-radius: var(--career-radius-md);
+  }
+  .b640 .ot-hiring > summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--career-target-min);
+    cursor: pointer;
+    font-size: var(--career-text-sm);
+    font-weight: 600;
+  }
+  .b640 .ot-hiring > ul {
+    display: grid;
+    gap: var(--career-space-2);
+    margin: 0;
+    padding: 0 0 var(--career-space-3);
+    list-style: none;
+    font-size: var(--career-text-sm);
+  }
   /* Полоса «6 из 20»: ширина шагами по 5 %, атрибут style в кабинете запрещён. */
   .b640 .meter > .rs-w-0 { inline-size: 0%; }
   .b640 .meter > .rs-w-5 { inline-size: 5%; }

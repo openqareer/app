@@ -158,9 +158,13 @@ function ListHead(props: HeadProps) {
   const shownChips = STAGE_CHIPS.filter(
     (chip) => !onlyFilled || chip.id === 'auto' || counts[chip.id] > 0 || chips.includes(chip.id),
   );
+  const mobile = useIsMobile();
+  const title = `${total} ${pluralRu(total, ['отклик', 'отклика', 'откликов'])}`;
+  // Первые дни на 390: заголовок стоит под стадиями, в одной строке с сортировкой.
+  const inSort = mobile && onlyFilled;
   return (
     <div className="list-head ot-head">
-      <h2 id={titleId}>{`${total} ${pluralRu(total, ['отклик', 'отклика', 'откликов'])}`}</h2>
+      {inSort ? null : <h2 id={titleId}>{title}</h2>}
       <div className="chips" role="group" aria-label="Стадии">
         {shownChips.map((chip) => {
           const pressed = chips.includes(chip.id);
@@ -177,7 +181,11 @@ function ListHead(props: HeadProps) {
           );
         })}
       </div>
-      <SortMenu sort={sort} onPick={onSort} />
+      <SortMenu
+        sort={sort}
+        onPick={onSort}
+        heading={inSort ? <span id={titleId}>{title}</span> : undefined}
+      />
     </div>
   );
 }
@@ -190,6 +198,11 @@ interface View {
   readonly nextId: string | null;
 }
 
+function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse[] {
+  const waiting = items.filter((item) => !item.row.yours);
+  return [...waiting, ...items.filter((item) => item.row.yours)];
+}
+
 /** Что показать: отфильтрованные строки порцией; раскрытый отклик виден всегда. */
 function buildView(
   all: readonly ListedResponse[],
@@ -198,7 +211,9 @@ function buildView(
   sort: SortState,
   shown: number,
 ): View {
-  const sorted = sortRows(filterRows(all, chips), sort);
+  const ranked = sortRows(filterRows(all, chips), sort);
+  // Первые дни (макет g20): отправленный и ждущий компанию стоит первым, за ним ваши шаги.
+  const sorted = sort === DEFAULT_SORT && isEarly(all) ? waitingFirst(ranked) : ranked;
   const openIndex = opened ? sorted.findIndex((item) => item.row.id === opened.row.id) : -1;
   const pinned = opened && openIndex < 0 ? [opened] : [];
   const limit = Math.max(shown, openIndex + 1);
