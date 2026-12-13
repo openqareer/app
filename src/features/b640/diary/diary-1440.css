@@ -143,7 +143,6 @@
     }
     div.b640.b640 .dn-page .dn-acts {
       gap: var(--career-space-1);
-      margin-inline-end: var(--career-space-2);
     }
     div.b640.b640 .dn-page .dn-acts .row-act {
       justify-content: center;
@@ -156,7 +155,7 @@
       min-inline-size: 5.8125rem;
     }
     div.b640.b640 .dn-page .dn-e[open] > .dn-more {
-      padding-block-end: var(--career-space-1);
+      padding-block-end: var(--career-space-4);
     }
     div.b640.b640 .dn-page .dn-e > summary {
       align-items: start;
