@@ -172,7 +172,7 @@ export function salaryProfessionView(snapshot: SalaryMarketSnapshot): SalaryProf
   const answer = [
     `Медиана вилок в вакансиях ${labelGenitive} в городе ${lead.city} — ${lead.median} в месяц ${BASIS_TEXT[basis]}`,
     leadNet ? `, на руки ${leadNet}` : '',
-    ` (${vacancies(lead.sampleSize)} с вилкой, открытый каталог openqareer, ${date}).`,
+    ` (${vacancies(lead.sampleSize)} с вилкой, открытый каталог OpenQareer, ${date}).`,
     others.length ? ` ${others.map((city) => `${city.city} — ${city.median}`).join(', ')}.` : '',
     ` Половина вакансий укладывается в вилку ${lead.range}.`,
   ].join('');
@@ -193,7 +193,7 @@ export function salaryProfessionView(snapshot: SalaryMarketSnapshot): SalaryProf
       ? [
           {
             question: `Сколько ${label.toLowerCase()} получает на руки?`,
-            answer: `С медианы ${lead.median} до налогов на руки остаётся ${leadNet} в месяц по расчёту калькулятора openqareer по ставкам НДФЛ 2026 года.`,
+            answer: `С медианы ${lead.median} до налогов на руки остаётся ${leadNet} в месяц по расчёту калькулятора OpenQareer по ставкам НДФЛ 2026 года.`,
           },
         ]
       : []),
@@ -347,7 +347,7 @@ export function poolPayView(
   const range = `${poolMoney(pay.low, pay.sign)} — ${poolMoney(pay.high, pay.sign)}`;
   const date = formatDate(pay.readAt);
   const boards = pay.sources.length ? pay.sources.join(', ') : 'открытые доски вакансий';
-  const source = `открытый каталог вакансий openqareer (${boards})`;
+  const source = `открытый каталог вакансий OpenQareer (${boards})`;
   return {
     median,
     range,
@@ -441,7 +441,7 @@ export function salaryCountryView(
   );
   const reference = netRow(country.code, country.currency, country.reference);
   const shares = rows.map((row) => Number.parseFloat(row.share.replace(',', '.')));
-  const answer = `С ${reference.gross} до налогов ${country.in} остаётся ${reference.net} на руки в месяц (расчёт openqareer по ставкам ${sample.taxYear} года). При зарплате от ${rows[0]!.gross} до ${rows[rows.length - 1]!.gross} в месяц на руки остаётся ${Math.round(Math.min(...shares))}–${Math.round(Math.max(...shares))} %.`;
+  const answer = `С ${reference.gross} до налогов ${country.in} остаётся ${reference.net} на руки в месяц (расчёт OpenQareer по ставкам ${sample.taxYear} года). При зарплате от ${rows[0]!.gross} до ${rows[rows.length - 1]!.gross} в месяц на руки остаётся ${Math.round(Math.min(...shares))}–${Math.round(Math.max(...shares))} %.`;
   const others = (Object.keys(SALARY_COUNTRIES) as SalaryCountrySlug[]).map((other) => {
     const item = SALARY_COUNTRIES[other];
     return { slug: other, name: item.name, ...netRow(item.code, item.currency, item.reference) };
@@ -540,8 +540,8 @@ export function salaryPoolCountryView(
             ? `${cities
                 .slice(0, 3)
                 .map((city) => `${city.label} — ${vacancies(city.count)}`)
-                .join(', ')} в открытом каталоге openqareer на ${pay.date}.`
-            : `В открытом каталоге openqareer на ${pay.date}.`,
+                .join(', ')} в открытом каталоге OpenQareer на ${pay.date}.`
+            : `В открытом каталоге OpenQareer на ${pay.date}.`,
         },
       ]
     : [];
@@ -569,7 +569,7 @@ export function poolPayDataset(
     name,
     description: pay.answer,
     url,
-    creator: { '@type': 'Organization', name: 'openqareer', url: 'https://openqareer.com/' },
+    creator: { '@type': 'Organization', name: 'OpenQareer', url: 'https://openqareer.com/' },
     isAccessibleForFree: true,
     license: 'https://openqareer.com/legal/terms',
     dateModified: pay.date.split('.').reverse().join('-'),

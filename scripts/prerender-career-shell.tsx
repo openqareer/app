@@ -140,7 +140,7 @@ export function pageHead(
     )
     .replace(
       /(<meta (?:property|name)="(?:og|twitter):title" content=")[^"]*/gu,
-      `$1${title.replace(/\s+(?:·|\||&amp;#124;)\s+openqareer$/u, '')}`,
+      `$1${title.replace(/\s+(?:·|\||&amp;#124;)\s+OpenQareer$/u, '')}`,
     )
     .replace(
       /(<meta (?:property|name)="(?:og|twitter):description" content=")[^"]*/gu,
@@ -246,7 +246,7 @@ function toolStructuredData(options: {
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'openqareer', item: `${SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: `${SITE_ORIGIN}/` },
         { '@type': 'ListItem', position: 2, name: options.name, item: url },
       ],
     },
@@ -505,16 +505,16 @@ export const AUTH_PAGES = [
   {
     path: '/login',
     file: 'login.html',
-    title: 'Вход в кабинет | openqareer',
+    title: 'Вход в кабинет | OpenQareer',
     description:
-      'Войдите в кабинет openqareer: профиль, подобранные вакансии, отклики и консультант.',
+      'Войдите в кабинет OpenQareer: профиль, подобранные вакансии, отклики и консультант.',
   },
   {
     path: '/signup',
     file: 'signup.html',
-    title: 'Регистрация в openqareer: старт бесплатно',
+    title: 'Регистрация в OpenQareer: старт бесплатно',
     description:
-      'Создайте аккаунт openqareer бесплатно: загрузите резюме, проверьте его на ATS и получите вакансии с процентом совпадения.',
+      'Создайте аккаунт OpenQareer бесплатно: загрузите резюме, проверьте его на ATS и получите вакансии с процентом совпадения.',
   },
 ] as const;
 
@@ -700,7 +700,7 @@ async function writeNotFoundPage(html: string, distDirectory: string): Promise<v
       pageHead(html, {
         path: '/',
         title: NOT_FOUND_TITLE,
-        description: 'Страница не найдена. Перейдите на главную openqareer или в каталог вакансий.',
+        description: 'Страница не найдена. Перейдите на главную OpenQareer или в каталог вакансий.',
       }),
     )
       .replace(/<link rel="canonical"[^>]*>/u, '<meta name="robots" content="noindex">')

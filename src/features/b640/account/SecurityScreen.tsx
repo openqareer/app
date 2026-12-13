@@ -216,8 +216,11 @@ function useRevoke(load: Load<Security>) {
 function PhoneDevicesTitle({ count }: { readonly count: number }) {
   return (
     <>
-      Устройства<span className="vh"> · </span>
-      <span className="scx-n">{count}</span>
+      Устройства
+      <span className="scx-n">
+        <span className="vh"> · </span>
+        {count}
+      </span>
     </>
   );
 }

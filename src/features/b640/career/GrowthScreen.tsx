@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Icon, Link, StatusLine } from '../kit';
 import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
 import { getIncome } from '../profile/profileExtrasApi';
@@ -8,7 +8,7 @@ import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { loadGrowth, saveGrowthGoal, type GrowthData, type GrowthGoalKind } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
-import { goalCopy, stepTag } from './growthModel';
+import { goalCopy, hasTargetRole, stepTag } from './growthModel';
 import { formatFork } from './professionPathModel';
 
 type Ready = Extract<GrowthData, { state: 'ready' }>;
@@ -93,12 +93,16 @@ const SEG_LABELS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
 ];
 
 /** «Чего хотите через год»: смена цели одним нажатием, как в макете g10r. */
-function GoalSeg(props: { readonly current: GrowthGoalKind; readonly onSaved: () => void }) {
+function GoalSeg(props: {
+  readonly current: GrowthGoalKind;
+  readonly targetRole: string | null;
+  readonly onSaved: () => void;
+}) {
   const [failed, setFailed] = useState(false);
   const choose = async (kind: GrowthGoalKind) => {
     setFailed(false);
     try {
-      await saveGrowthGoal(kind);
+      await saveGrowthGoal(kind, hasTargetRole(kind) ? props.targetRole : null);
       props.onSaved();
     } catch {
       setFailed(true);
@@ -155,6 +159,51 @@ function WageBlock({ data }: { readonly data: Ready }) {
   );
 }
 
+/** «Кем хотите стать»: необязательная роль цели; с ней заголовок и деньги говорят о ней. */
+function TargetRole(props: {
+  readonly kind: GrowthGoalKind;
+  readonly value: string | null;
+  readonly onSaved: () => void;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState(props.value ?? '');
+  const [failed, setFailed] = useState(false);
+  const trimmed = draft.trim();
+  const save = async () => {
+    setFailed(false);
+    try {
+      await saveGrowthGoal(props.kind, trimmed || null);
+      props.onSaved();
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <div className="field">
+      <label htmlFor={id}>Кем хотите стать</label>
+      <div className="cr-inline">
+        <input
+          id={id}
+          className="input"
+          value={draft}
+          maxLength={120}
+          placeholder="Например, Операционный директор"
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button
+          className="btn is-line"
+          type="button"
+          disabled={trimmed === (props.value ?? '')}
+          onClick={() => void save()}
+        >
+          Сохранить
+        </button>
+      </div>
+      {failed ? <StatusLine state="err" text="Роль не сохранилась. Попробуйте ещё раз." /> : null}
+    </div>
+  );
+}
+
 /** S12: цель, деньги роли, смена цели и подготовка разговора (макет g10r). */
 function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () => void }) {
   const { openConsultant } = useShell();
@@ -164,11 +213,19 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
       <p className="cr-kicker">Цель</p>
       <div className="cr-sec-h">
         <h2 className="cr-h-xl" id="grow-title">
-          {data.title} в «{data.company}»
+          {data.goal.targetRole ?? data.title} в «{data.company}»
         </h2>
       </div>
       <WageBlock data={data} />
-      <GoalSeg current={data.goal.kind} onSaved={reload} />
+      <GoalSeg current={data.goal.kind} targetRole={data.goal.targetRole} onSaved={reload} />
+      {hasTargetRole(data.goal.kind) ? (
+        <TargetRole
+          key={`${data.goal.kind}-${data.goal.chosenAt}`}
+          kind={data.goal.kind}
+          value={data.goal.targetRole}
+          onSaved={reload}
+        />
+      ) : null}
       <div className="cr-form-act">
         <Link className="btn is-primary is-lg" to={B640_HOME_PATH}>
           Открыть план

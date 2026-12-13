@@ -14,7 +14,7 @@ export const OPEN_STATISTICS_SOURCES = [
     table: 'occupation_earnings',
     name: 'ILOSTAT, International Labour Organization',
     license: 'CC BY 4.0',
-    attribution: `Source: International Labour Organization, ILOSTAT, ${INDICATOR}; filtered by openqareer`,
+    attribution: `Source: International Labour Organization, ILOSTAT, ${INDICATOR}; filtered by OpenQareer`,
     url: ILOSTAT_URL,
   },
   {
@@ -22,7 +22,7 @@ export const OPEN_STATISTICS_SOURCES = [
     name: 'World Development Indicators, World Bank',
     license: 'CC BY 4.0',
     attribution:
-      'Source: World Bank, World Development Indicators, NY.GNP.PCAP.CD; filtered by openqareer',
+      'Source: World Bank, World Development Indicators, NY.GNP.PCAP.CD; filtered by OpenQareer',
     url: WDI_URL,
   },
 ] as const;

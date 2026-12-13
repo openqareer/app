@@ -9,6 +9,7 @@ import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
 import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
+import { setPublicSalaryCache, type PublicSnapshot } from '../salaryMarket/publicSalaryCache';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 
 interface StatsLog {
@@ -98,6 +99,43 @@ export function scheduleLandingStatsRefresh(
   };
   const refresh = labelledTimer('web:landing-refresh', read, (error) =>
     log.error({ errorName: errorName(error) }, 'landing-stats-refresh-failed'),
+  );
+  refresh();
+  const every = setInterval(refresh, REFRESH_INTERVAL_MS);
+  every.unref();
+  return () => clearInterval(every);
+}
+
+/** Web server: срезы зарплат для страницы `/salaries/:role` — в память раз в 5 минут, чтение в потоке. */
+export function scheduleSalaryMarketRefresh(
+  databasePath: string,
+  log: StatsLog,
+  options: RunWebRefreshOptions = {},
+): () => void {
+  let running = false;
+  const read = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const snapshots = new Map<string, PublicSnapshot>();
+      let index: Parameters<typeof setPublicSalaryCache>[1] = [];
+      await runWebRefresh(
+        { path: databasePath, job: 'salary', sitemapSeen: null },
+        (part) => {
+          if (part.kind === 'salary-index') index = part.index;
+          else if (part.kind === 'salary-snapshot') snapshots.set(part.role, part.snapshot);
+        },
+        options,
+      );
+      setPublicSalaryCache(snapshots, index);
+    } catch (error: unknown) {
+      log.error({ errorName: errorName(error) }, 'salary-market-refresh-failed');
+    } finally {
+      running = false;
+    }
+  };
+  const refresh = labelledTimer('web:salary-refresh', read, (error) =>
+    log.error({ errorName: errorName(error) }, 'salary-market-refresh-failed'),
   );
   refresh();
   const every = setInterval(refresh, REFRESH_INTERVAL_MS);

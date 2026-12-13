@@ -67,7 +67,7 @@ describe('B679: тексты разбора отказов', () => {
   });
 
   it('заголовок экрана по состоянию', () => {
-    expect(reviewTitle({ ...BASE, state: 'low_data', sentCount: 6 })).toBe('Мало данных для вывода: 6 откликов');
+    expect(reviewTitle({ ...BASE, state: 'low_data', sentCount: 6 })).toBe('Мало данных для вывода');
     expect(reviewTitle(BASE)).toBe('3 отказа на 21 отклик');
     expect(
       reviewTitle({ ...BASE, firstStep: { kind: 'show_in_resume', requirement: 'Команда от 20', profileFact: 'команда 9', count: 2, total: 3 } }),

@@ -42,7 +42,7 @@ test('B546: rows without salary show the openqareer estimate', async ({ page }, 
     await expect(estimate.first().locator('.vacancy-screen-money-short')).toHaveText('оценка');
     return;
   }
-  await expect(estimate.first()).toContainText('Оценка openqareer, 05.10');
+  await expect(estimate.first()).toContainText('Оценка OpenQareer, 05.10');
 });
 
 test('B546: salary toggles change the number of shown vacancies', async ({ page }, testInfo) => {
