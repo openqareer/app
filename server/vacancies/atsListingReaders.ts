@@ -22,7 +22,7 @@ import {
 } from './jsonVacancyRecord';
 
 export const PAYLOCITY_BASE = 'https://recruiting.paylocity.com';
-export const JOIN_PAGE_SIZE = 5;
+export const JOIN_PAGE_SIZE = 100;
 export const PAYCOM_PORTAL_BASE = 'https://www.paycomonline.net/v4/ats/web.php/portal';
 
 /** IndeedRemoteType = 1 страница Paylocity подписывает «Hybrid Remote» (freehire, 2026-10-23). */
@@ -125,7 +125,11 @@ export function readJoin(
   sourceId: string,
   board: string,
 ): UnifiedVacancy[] {
-  return listOf(payload, (value) => asArray(record(value).items)).map((item) => {
+  return listOf(payload, (value) => {
+    const root = record(value);
+    const publicJobs = record(record(root.data).publicJobs);
+    return asArray(publicJobs.items) ?? asArray(root.items);
+  }).map((item) => {
     const job = record(item);
     const city = record(job.city);
     const location = joinParts([text(city.cityName), text(city.countryName)], ', ');

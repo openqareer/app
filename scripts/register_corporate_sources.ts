@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { requireFullSeedPath } from '../server/data/companyDirectorySeedLoader';
 
 interface MeasuredPortal {
   companyKey: string;
@@ -11,7 +12,7 @@ interface MeasuredPortal {
 }
 
 const MEASURED_PATH = path.resolve(process.cwd(), 'scripts/corporate_portals_measured.json');
-const SEED_PATH = path.resolve(process.cwd(), 'server/data/companyDirectorySeed.json');
+const SEED_PATH = requireFullSeedPath();
 const CORPORATE_SOURCES_PATH = path.resolve(process.cwd(), 'server/vacancies/defaultCorporateSources.ts');
 const MEASUREMENTS_PATH = path.resolve(process.cwd(), 'server/vacancies/vacancySourceMeasurementData.ts');
 
