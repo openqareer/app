@@ -118,7 +118,7 @@
     .b640 .page[data-b640-node='n06'] .set-row.apx-lang .set-v {
       display: flex;
       align-items: center;
-      min-block-size: var(--career-target-min);
+      min-block-size: calc(var(--career-target-min) + var(--career-space-1));
     }
     /* «Вход и безопасность»: действия строки справа в ряд, ряд кнопок «Устройств» слева (account.html). */
     .b640 .page[data-b640-node='n04'] .scx-acts {
@@ -137,6 +137,31 @@
       flex-wrap: wrap;
       gap: var(--career-space-2);
       align-items: center;
+    }
+    /* Ряд кнопок «Устройств» по макету: «Выйти на других» с полями 20, «Выйти из аккаунта» по ширине подписи. */
+    .b640 .page[data-b640-node='n04'] .scx-foot > .btn.is-sm {
+      padding-inline: var(--career-space-5);
+    }
+    .b640 .page[data-b640-node='n04'] .scx-foot > .set-rowbtn {
+      flex: none;
+      inline-size: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      padding-inline: var(--career-space-3);
+      color: var(--career-text);
+    }
+    /* «Устройства» и число у правого края карточки, как .sec-h макета. */
+    .b640 .page[data-b640-node='n04'] .acc-main > .set-group > .set-h {
+      display: flex;
+      align-items: baseline;
+      gap: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='n04'] .acc-main .scx-n {
+      margin-inline-start: auto;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
     }
     .b640 .acc-main > .only-desk,
     .b640 .acc-main > .apx-device {
@@ -168,6 +193,8 @@
       color: var(--career-text-dim);
       font-size: var(--career-text-sm);
       font-weight: 400;
+      line-height: 1.5;
+      margin-block-end: 0;
     }
   }
 }

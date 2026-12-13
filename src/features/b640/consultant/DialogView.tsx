@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { CandidateMemory, CoachTurnStage, CoachTurnSubject } from '../../coach/coachApi';
-import { consultationLine, type TariffConsultation } from '../../tariffs/tariffQuotaApi';
 import { useTariffQuotas } from '../../tariffs/useTariffQuotas';
 import { Composer } from '../kit/Composer';
 import { Icon } from '../kit/Icon';
@@ -222,16 +221,6 @@ function Ask({ onSubmit, busy, limit, tariffsPath, onStartNew }: AskProps) {
   );
 }
 
-/** «Диалоги с консультантом: осталось N из M в этом месяце»; на Max — «без ограничений». */
-function ConsultationLine({ consultation }: { readonly consultation?: TariffConsultation | null }) {
-  if (!consultation) return null;
-  return (
-    <p className="cmp-line">
-      <span className="cmp-line-t">{consultationLine(consultation)}</span>
-    </p>
-  );
-}
-
 /** Разговор по теме раздела (макеты K1, K1b, K3, K7 и состояния K2, K3b, K4). */
 export function DialogView({
   stage,
@@ -274,7 +263,6 @@ export function DialogView({
         resumeFactId={resumeFactId}
         resumeReason={resumeReason}
       />
-      {limit ? null : <ConsultationLine consultation={quotas?.consultation} />}
       <Ask
         onSubmit={dialog.send}
         busy={dialog.reply !== null || dialog.sendFailed}

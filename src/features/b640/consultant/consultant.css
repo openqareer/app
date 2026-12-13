@@ -76,13 +76,6 @@
     }
   }
 }
-/* B834, B841: подпись о диалогах стоит по краю поля ввода. */
-@layer b640.sections {
-  .b640 .panel-col > .cmp-line {
-    padding-inline: var(--career-space-3);
-  }
-}
-
 /* B840 (К5c, К7): записи на проверку и прошлый разговор на 1440 — название стоит второй строкой шапки, как в макете. */
 @layer b640.sections {
   @media (min-width: 768px) {
@@ -146,6 +139,25 @@
       border: 0;
       font-size: var(--career-text-sm);
       color: var(--career-accent);
+      gap: var(--career-space-1);
+    }
+    .b640 .panel-col .hist-open .ico {
+      display: block;
+      inline-size: 16px;
+      block-size: 16px;
+    }
+    /* Карточка «Записать в профиль»: поля 16, кнопки 44 с полями 20 и просветом 8, фон как у карточек панели. */
+    .b640 .panel-col .chat .ec {
+      padding: var(--career-space-4);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .panel-col .chat .ec .msg-acts.act-row {
+      padding-block: 0;
+      margin-block-start: 0;
+      gap: var(--career-space-2);
+    }
+    .b640 .panel-col .chat .ec .msg-acts.act-row > .btn.btn {
+      padding-inline: var(--career-space-5);
     }
   }
 }

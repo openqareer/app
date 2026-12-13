@@ -67,7 +67,11 @@ async function createVerificationApp(
     emailVerificationHashKey: Buffer.alloc(32, 23),
     emailVerificationFixedCode: '123456',
     emailMxCheckBypassDomains: ['example.com'],
-    onEmailVerification: options.onEmailVerification ?? (async ({ code }) => { deliveries.push({ code }); }),
+    onEmailVerification:
+      options.onEmailVerification ??
+      (async ({ code }) => {
+        deliveries.push({ code });
+      }),
   });
   const config: ServerConfig = {
     host: '127.0.0.1',
@@ -87,7 +91,7 @@ async function createVerificationApp(
     seedAccounts: [],
     accountEmail: {
       apiKey: 'test-resend-key',
-      from: 'openqareer <noreply@openqareer.test>',
+      from: 'OpenQareer <noreply@openqareer.test>',
       publicBaseUrl: 'http://localhost:3000',
     },
   };

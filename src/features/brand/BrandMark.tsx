@@ -114,7 +114,7 @@ function BrandSign({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : 'openqareer'}
+      aria-label={decorative ? undefined : 'OpenQareer'}
       aria-hidden={decorative ? true : undefined}
       focusable="false"
     >
@@ -138,7 +138,6 @@ function BrandSign({
       />
     </svg>
   );
-
 }
 
 function BrandSignDefs({

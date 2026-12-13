@@ -481,7 +481,12 @@ jobs:
   e2e-webkit:
     name: Browser tests (WebKit)
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    # Cabinet PRs run it in their own check too: the queue builds groups on top of
+    # each other, so one PR that breaks a WebKit spec failed every group behind it
+    # (13.12: 17 of 18 queue runs red on three .webkit specs no PR check had run).
+    if: >-
+      needs.plan.outputs.mode == 'full'
+      || (needs.plan.outputs.mode == 'light' && needs.plan.outputs.b640 == 'true')
     runs-on: ubuntu-latest
     # The image ships WebKit's system libraries: no apt, no mirror to stall. Not
     # macOS: hosted macOS runners ran out on busy evenings, the job waited 15 min
@@ -599,7 +604,7 @@ jobs:
             deploy) want='["plan"]' ;;
             *) exit 1 ;;
           esac
-          if [ "$MODE" = "light" ] && [ "$B640" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["cabinet"]')"; fi
+          if [ "$MODE" = "light" ] && [ "$B640" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["cabinet","e2e-webkit"]')"; fi
           if [ "$DEPLOYS" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["release"]')"; fi
           printf '%s' "$NEEDS" | jq -e --argjson want "$want" \
             '. as $n | $want | all(. as $k | $n[$k].result == "success")'

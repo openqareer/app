@@ -1,6 +1,6 @@
 import { pressSend } from '../apply/applyIntent';
 import { Fragment, type ReactNode } from 'react';
-import { Icon, Link } from '../kit';
+import { Icon, Link, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import type { ListedResponse, SortKey, SortState } from './model/responseList';
 import type { ResponseRow } from './model/responseRow';
@@ -119,46 +119,107 @@ interface RowProps {
   readonly onToggle: (id: string) => void;
 }
 
+function SentDate({ row }: { readonly row: ResponseRow }) {
+  // На 390 в строке только дата: «черновик» и «не отправлен» уже говорит плашка.
+  return row.date ? (
+    <>
+      {' · '}
+      <span className="num">{row.date}</span>
+    </>
+  ) : null;
+}
+
+/** 390 (макет m-cell-main): вся строка — одна кнопка: должность, компания · дата и плашка стадии. */
+function MobileRoleCell({ row, open, detailId, onToggle }: Omit<RowProps, 'next'>) {
+  return (
+    <td className="vt-c ot-c ot-c-role">
+      <button
+        className="ot-m-main"
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? detailId : undefined}
+        onClick={() => onToggle(row.id)}
+      >
+        <span className="ot-m-t">
+          <b title={row.role}>{row.role}</b>
+          <span className="ot-sub">
+            {row.company}
+            <SentDate row={row} />
+          </span>
+        </span>
+        <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
+      </button>
+      {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
+    </td>
+  );
+}
+
+function DeskRoleCell({ row, open, detailId, onToggle }: Omit<RowProps, 'next'>) {
+  return (
+    <td className="vt-c ot-c ot-c-role">
+      <button
+        className="vt-toggle"
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? detailId : undefined}
+        onClick={() => onToggle(row.id)}
+      >
+        <span title={row.role}>{row.role}</span>
+        <Icon name="down" className="vt-chev" />
+      </button>
+      <span className="ot-sub">
+        {row.company}
+        <SentDate row={row} />
+      </span>
+      {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
+    </td>
+  );
+}
+
+/** Раскрытая строка (макет g20): вместо действия шеврон, который сворачивает отклик. */
+function FoldCell({ row, detailId, onToggle }: Omit<RowProps, 'next' | 'open'>) {
+  return (
+    <button
+      className="icon-btn ot-fold"
+      type="button"
+      aria-expanded="true"
+      aria-controls={detailId}
+      aria-label={`Свернуть: ${row.role}, ${row.company}`}
+      onClick={() => onToggle(row.id)}
+    >
+      <Icon name="down" className="ot-fold-ico" />
+    </button>
+  );
+}
+
 function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
+  const mobile = useIsMobile();
   const className = ['vt-row ot-row', open ? 'is-open' : '', next ? 'is-next' : '']
     .filter(Boolean)
     .join(' ');
+  const cell = { row, open, detailId, onToggle };
   return (
     <tr className={className} data-response-id={row.id}>
-      <td className="vt-c ot-c ot-c-role">
-        <button
-          className="vt-toggle"
-          type="button"
-          aria-expanded={open}
-          aria-controls={open ? detailId : undefined}
-          onClick={() => onToggle(row.id)}
-        >
-          <span title={row.role}>{row.role}</span>
-          <Icon name="down" className="vt-chev" />
-        </button>
-        <span className="ot-sub">
-          {row.company}
-          {/* На 390 в строке только дата: «черновик» и «не отправлен» уже говорит плашка. */}
-          {row.date ? (
-            <>
-              {' · '}
-              <span className="num">{row.date}</span>
-            </>
-          ) : null}
-        </span>
-        {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
-      </td>
+      {mobile ? <MobileRoleCell {...cell} /> : <DeskRoleCell {...cell} />}
       <td className="vt-c ot-c ot-c-co">{row.company}</td>
-      <td className="vt-c ot-c ot-c-st">
-        <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
-      </td>
+      {mobile ? null : (
+        <td className="vt-c ot-c ot-c-st">
+          <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
+        </td>
+      )}
       <td className="vt-c ot-c ot-c-nxt">
         {row.newMessage === null ? row.next : <span className="ot-new">Новое сообщение</span>}
         <small className="ot-ev num">{row.newMessage ?? row.event}</small>
       </td>
       <td className="vt-c ot-c ot-c-sent is-num num">{row.sent}</td>
       <td className="vt-c ot-c ot-c-act">
-        {open ? null : <RowActionCell row={row} primary={next} />}
+        {open ? (
+          mobile ? null : (
+            <FoldCell row={row} detailId={detailId} onToggle={onToggle} />
+          )
+        ) : (
+          <RowActionCell row={row} primary={next} />
+        )}
       </td>
     </tr>
   );

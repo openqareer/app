@@ -57,7 +57,7 @@ describe('B779: «Подборку в своей роли — раз в неде
       );
     expect(option()).toEqual({
       key: 'weeklySelection',
-      label: 'Подборку в своей роли — раз в неделю',
+      label: 'Присылать подборку в своей роли раз в неделю',
       checked: false,
     });
     repository.setWeeklySelection('alice', true, now);

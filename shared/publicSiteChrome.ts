@@ -29,7 +29,7 @@ export const PUBLIC_NAV: readonly (ChromeLink & { readonly id: PublicSection })[
 
 export const MENU_LABEL = 'Меню разделов';
 export const MENU_ID = 'ps-menu';
-export const BRAND_LABEL = 'openqareer — на главную';
+export const BRAND_LABEL = 'OpenQareer — на главную';
 
 /**
  * B574: «Инструменты» opens this list; without JS the item stays a link to
@@ -182,7 +182,7 @@ export function renderChromeFooterHtml(brand: string, year: number): string {
   return (
     '<footer class="ps-footer"><div class="ps-wrap ps-footer-grid">' +
     `<div>${brand}<p class="ps-footer-about">${FOOTER_ABOUT}</p></div>${columns}` +
-    `<div class="ps-footer-legal"><span>© ${year} openqareer</span>` +
+    `<div class="ps-footer-legal"><span>© ${year} OpenQareer</span>` +
     `<span>${SUPPORT_CONTACT}</span>` +
     '<button type="button" class="ps-footer-cookie" data-oq-consent-open="">Настройки cookie</button></div>' +
     '</div></footer>'

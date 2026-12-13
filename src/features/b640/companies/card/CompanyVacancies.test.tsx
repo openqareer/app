@@ -52,12 +52,12 @@ describe('CompanyVacancies: деньги как в подборке (B803)', () 
         onMore={() => undefined}
       />,
     );
-    const money = [...view.container.querySelectorAll<HTMLElement>('[title*="Оценка openqareer"]')];
+    const money = [...view.container.querySelectorAll<HTMLElement>('[title*="Оценка OpenQareer"]')];
     expect(money).toHaveLength(2);
     for (const node of money) {
       expect(node.textContent).toMatch(/^≈ 450–540 тыс\. ₽/u);
-      expect(node.title).toContain('Оценка openqareer, 20.11');
-      expect(node.querySelector('.vh')?.textContent).toContain('Оценка openqareer, 20.11');
+      expect(node.title).toContain('Оценка OpenQareer, 20.11');
+      expect(node.querySelector('.vh')?.textContent).toContain('Оценка OpenQareer, 20.11');
     }
     expect(view.container.textContent).not.toContain('В вакансии');
   });
