@@ -19,6 +19,9 @@ import { CAREER_V2_STATES } from './careerV2States';
 import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
+import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
+import { TODAY_START_PARITY_STATES } from './todayStartStates';
 import { openAccount } from '../accountFixture';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
@@ -613,7 +616,76 @@ const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
-] as const;
+  ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
+  ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
+  ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
+  ['Руководитель проектного офиса', 'Карго Тех', 250, 290, 'Москва', '2026-11-21', 4, 8],
+  ['Операционный директор', 'Агро Холдинг', 300, 360, 'Краснодар', '2026-11-20', 3, 8],
+  ['Руководитель проектов', 'Медиа Ферма', 200, 240, 'Москва', '2026-11-19', 1, 2],
+  ['Директор проектного офиса', 'Т-Девелопмент', 300, 350, 'Москва', '2026-11-19', 5, 8],
+] as const satisfies readonly MockRow[];
+
+type MockRow = readonly [string, string, number, number, string, string, number, number, string?];
+
+/** Строки пула из макета: первые по порядку, остальные — «роль · N» с типовой зарплатой. */
+function mockItemsMap(
+  rows: readonly MockRow[],
+  roles: readonly string[],
+): NonNullable<Parameters<typeof openVacancies>[2]>['itemsMap'] {
+  return (items) =>
+    items.map((item, index) => {
+      const row = rows[index];
+      const [title, company, from, to, city, day, matched, total, currency] = row ?? [
+        roles[index % roles.length]!,
+        item.cluster.canonicalCompany,
+        300,
+        380,
+        'Москва',
+        '2026-11-20',
+        5,
+        8,
+      ];
+      const at = `${day}T09:00:00.000Z`;
+      return {
+        ...item,
+        cluster: {
+          ...item.cluster,
+          // Отклики фикстуры привязаны к `cluster-N`.
+          id: `cluster-${index}`,
+          canonicalTitle: row ? title : `${title} · ${index + 1}`,
+          canonicalCompany: company,
+          canonicalLocation: city,
+          isRemote: true,
+          salary: { from: from * 1000, to: to * 1000, currency: currency ?? '₽' },
+          firstObservedAt: at,
+          lastSeenAt: at,
+        },
+        explanation: {
+          ...item.explanation,
+          clusterId: `cluster-${index}`,
+          requirements: { matched, total },
+          matchingCount: matched,
+          fitView: {
+            state: 'ready',
+            result: {
+              status: 'assessed',
+              dataState: 'known',
+              coveragePercent: Math.round((matched / total) * 100),
+              coverage: { total },
+              requirements: [],
+              assessments: [],
+            },
+          },
+        },
+      };
+    });
+}
+
+const SAVED_VACANCIES = [
+  ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
+  ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
+  ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
+] as const satisfies readonly MockRow[];
 
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
 async function vacanciesV2(page: Page, path: string): Promise<void> {
@@ -631,40 +703,37 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
       salaryMinimum: 250_000,
       salaryCurrency: 'RUB',
     },
-    itemsMap: (items) =>
-      items.map((item, index) => {
-        const row = MOCK_VACANCIES[index];
-        const [title, company, from, to, city, day, matched, total] = row ?? [
-          roles[index % roles.length]!,
-          item.cluster.canonicalCompany,
-          300,
-          380,
-          'Москва',
-          '2026-11-20',
-          5,
-          8,
-        ];
-        const at = `${day}T09:00:00.000Z`;
-        return {
-          ...item,
-          cluster: {
-            ...item.cluster,
-            canonicalTitle: row ? title : `${title} · ${index + 1}`,
-            canonicalCompany: company,
-            canonicalLocation: city,
-            isRemote: true,
-            salary: { from: from * 1000, to: to * 1000, currency: '₽' },
-            firstObservedAt: at,
-            lastSeenAt: at,
-          },
-          explanation: {
-            ...item.explanation,
-            requirements: { matched, total },
-            matchingCount: matched,
-          },
-        };
-      }),
+    itemsMap: mockItemsMap(MOCK_VACANCIES, roles),
+    applied: { 2: '2026-11-28' },
+    places: {
+      items: [
+        ['Москва', 208],
+        ['Санкт-Петербург', 22],
+        ['Казань', 9],
+      ],
+      remote: 64,
+    },
+    own: [
+      {
+        id: 'own-1',
+        title: 'Руководитель PMO',
+        company: 'Север Инвест',
+        location: 'Москва',
+        workFormat: 'hybrid',
+        salary: { from: 270000, to: 320000, currency: 'RUB' },
+        url: null,
+        createdAt: '2026-11-24T09:00:00.000Z',
+        coverage: { matched: 6, total: 8 },
+        comparing: false,
+      },
+    ],
   });
+  // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
+  await page
+    .locator('#list-title')
+    .first()
+    .waitFor({ state: 'visible', timeout: 15_000 })
+    .catch(() => undefined);
   await settle(page, '[data-b640-node]');
 }
 
@@ -680,7 +749,7 @@ async function pickMockFilters(page: Page): Promise<void> {
     sheet
       .getByRole('button', { name })
       .first()
-      .click({ timeout: 4000 })
+      .evaluate((el) => (el as HTMLElement).click(), undefined, { timeout: 4000 })
       .catch(() => undefined);
   await press(/^Москва/u);
   await press(/^Удалённо/u);
@@ -691,6 +760,14 @@ async function pickMockFilters(page: Page): Promise<void> {
     .fill('250000', { timeout: 4000 })
     .catch(() => undefined);
   await page.waitForTimeout(400);
+  // В макете лист открыт с начала: после ввода суммы возвращаем прокрутку тела наверх.
+  await sheet
+    .locator('.vt-sheet-body')
+    .evaluate((el) => {
+      el.scrollTop = 0;
+    })
+    .catch(() => undefined);
+  await page.waitForTimeout(200);
 }
 
 const json = (data: unknown) => ({ json: { data } });
@@ -773,7 +850,11 @@ const APP_ACCOUNT_PATHS: readonly string[] = ['/app/account', '/app/account/conn
 
 async function account(page: Page, path: string): Promise<void> {
   if (APP_ACCOUNT_PATHS.includes(path)) await installHhApp(page);
-  await openAccount(page, path, { before: mockOlegAccount, plan: 'free' });
+  // Макет n02 (account.html): Telegram привязан — «Отвязать» и «Как присылать»; в n03 (g34) он не подключён.
+  // Телефонный макет (g35) строки Telegram не показывает.
+  const wide = (page.viewportSize()?.width ?? 0) >= 768;
+  const telegram = path === '/app/account/notifications' && wide ? 'on' : undefined;
+  await openAccount(page, path, { before: mockOlegAccount, plan: 'free', telegram });
   await settle(page, '.b640 .page.set-page');
 }
 
@@ -858,7 +939,10 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...CAREER_V2_STATES,
-  ...CAREER_VAC_PARITY_STATES.filter((state) => state.id.startsWith('career-skills#')),
+  ...LINKEDIN_PARITY_STATES,
+  ...CHAT_COMPANY_PARITY_STATES,
+  ...TODAY_START_PARITY_STATES,
+  ...CAREER_VAC_PARITY_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
@@ -879,7 +963,10 @@ export const PARITY_STATES: readonly ParityState[] = [
     open: async (p) => {
       await vacanciesV2(p, '/app/vacancies');
       await pickMockFilters(p);
-      await p.getByRole('button', { name: 'Закрыть фильтры' }).click();
+      await p
+        .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
+        .click({ timeout: 4000 })
+        .catch(() => p.keyboard.press('Escape'));
       await p.waitForTimeout(500);
     },
   },
@@ -896,11 +983,21 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#po-roli',
     root: 'main',
     open: async (p) => {
-      await vacanciesV2(p, '/app/vacancies');
+      // g05: «Вакансии по роли» открываются из «Карьеры» с ролью в адресе.
+      await vacanciesV2(
+        p,
+        '/app/vacancies?role=Руководитель+проектного+офиса&role=Операционный+директор',
+      );
+      await pickMockFilters(p);
+      await p
+        .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
+        .click({ timeout: 4000 })
+        .catch(() => p.keyboard.press('Escape'));
       await p
         .getByRole('button', { name: /^Раскрыть:/u })
         .first()
-        .click();
+        .click({ timeout: 4000 })
+        .catch(() => undefined);
       await p.waitForTimeout(600);
     },
   },
@@ -910,13 +1007,10 @@ export const PARITY_STATES: readonly ParityState[] = [
     open: async (p) => {
       await openVacancies(p, '/app/vacancies/saved', {
         total: 260,
-        savedNames: [
-          { title: 'Операционный директор', company: 'Северный Терминал' },
-          { title: 'Руководитель проектов внедрения', company: 'Сфера Ритейл' },
-          { title: 'Head of PMO', company: 'Медитерра Шиппинг' },
-        ],
+        savedNames: SAVED_VACANCIES.map(([title, company]) => ({ title, company })),
+        itemsMap: mockItemsMap(SAVED_VACANCIES, []),
       });
-      await settle(p, '[data-b640-node]');
+      await settle(p, '.vt-wrap .vr, .vt-wrap tbody tr, .vt-wrap li');
     },
   },
   {

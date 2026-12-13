@@ -66,6 +66,10 @@ for (const state of PARITY_STATES) {
           mq: matchMedia('(min-width: 768px)').matches,
         };
       });
+      if (state.id.startsWith('vacancies'))
+        await page
+          .screenshot({ path: fileName(state.id, width).replace('.json', '.png'), fullPage: true })
+          .catch(() => undefined);
       const text = await page
         .locator('[data-b640-node]')
         .first()
