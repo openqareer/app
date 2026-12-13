@@ -22,7 +22,11 @@
     .b640 .vt-wrap .vl-count {
       font-size: var(--career-text-lg);
       font-weight: 700;
-      line-height: 1.5;
+      line-height: 1.25;
+    }
+    /* g05 «по роли»: вместо вкладок раздела — название ролей и «Сменить роли». */
+    .b640:has(.page[data-b640-node='s07'] > .vw-sec-h) .sec-tabs {
+      display: none;
     }
     .b640 .vw-roles {
       min-inline-size: 0;

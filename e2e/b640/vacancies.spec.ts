@@ -309,7 +309,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
     expect(rows.every((roles) => roles !== '')).toBe(true);
     await page
       .getByRole('button', {
-        name: mobile ? 'Убрать: Роли' : 'Все вакансии',
+        name: mobile ? 'Убрать: Роли' : /^Все( \d+)? ваканс/u,
       })
       .click();
     await expect.poll(() => rows.includes('')).toBe(true);

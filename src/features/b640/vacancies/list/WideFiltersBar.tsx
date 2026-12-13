@@ -100,18 +100,23 @@ export function WideFiltersBar(props: WideBarProps) {
   return (
     <div className="vw-fbar" role="group" aria-label="Фильтры вакансий">
       {linked ? null : all}
-      {chosenChips(filters, props.currency).map((chip) => (
-        <span className={`vw-chip is-x${linked ? ' is-plain' : ''}`} key={chip.key}>
-          <button type="button" aria-haspopup="dialog" onClick={props.onOpenSheet}>
+      {chosenChips(filters, props.currency).map((chip) =>
+        linked ? (
+          // g05: у подборки по роли чипы без крестика — выбор меняют в листе.
+          <button className="vw-chip" type="button" key={chip.key} aria-pressed="true" aria-haspopup="dialog" onClick={props.onOpenSheet}>
             {chip.label}
           </button>
-          {linked ? null : (
+        ) : (
+          <span className="vw-chip is-x" key={chip.key}>
+            <button type="button" aria-haspopup="dialog" onClick={props.onOpenSheet}>
+              {chip.label}
+            </button>
             <button className="vw-cx" type="button" aria-label={`Убрать: ${chip.drop}`} onClick={() => onChange(chip.without)}>
               <Icon name="close" />
             </button>
-          )}
-        </span>
-      ))}
+          </span>
+        ),
+      )}
       {props.onDropRelocationHelp ? <RelocationHelpChip onDrop={props.onDropRelocationHelp} /> : null}
       <button className="vw-chip" type="button" aria-pressed={week} onClick={() => onChange({ ...filters, date: week ? 'any' : WEEK })}>
         За неделю

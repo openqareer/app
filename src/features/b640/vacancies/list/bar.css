@@ -70,9 +70,6 @@
     inset-block: 0;
     inset-inline: calc(-1 * var(--career-space-2)) 0;
   }
-  .b640 .vw-chip.is-x.is-plain {
-    padding-inline: var(--career-space-4);
-  }
   .b640 .vw-chips {
     display: flex;
     flex-wrap: wrap;
@@ -107,6 +104,9 @@
     }
     .b640 .vw-fbar .vw-chip.is-x > .vw-cx::before {
       content: none;
+    }
+    .b640 .vw-fbar > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
     }
     .b640 .vw-fbar .vm-tail,
     .b640 .vw-fbar .vm-tail .vl-countbar,

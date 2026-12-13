@@ -147,6 +147,7 @@ function ToAll({ list }: { list: VacancyList }) {
   const { navigate } = useShell();
   return (
     <AllVacancies
+      total={list.pool.total > 0 ? list.pool.total : null}
       onClick={() => {
         list.resetFilters();
         navigate(buildNodePath('s07'));

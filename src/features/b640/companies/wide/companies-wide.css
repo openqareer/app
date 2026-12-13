@@ -226,6 +226,9 @@
       border: var(--career-border-width) solid var(--career-line);
       border-radius: var(--career-radius-lg);
     }
+    .b640 .cow-wants .lead.is-empty {
+      max-inline-size: 560px;
+    }
     .b640 .cow-wants .lead-title {
       font-size: var(--career-text-lg);
       font-weight: 700;

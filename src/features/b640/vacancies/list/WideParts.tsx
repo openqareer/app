@@ -1,7 +1,7 @@
 import { Icon, InfoTip, Link, useToast } from '../../kit';
 import { buildNodePath } from '../../routes';
 import type { HiddenRow } from '../b640Api';
-import { rowGeo, rowMoneyView } from '../format';
+import { rowGeo, rowMoneyView, vacanciesWord } from '../format';
 import { hiddenNote } from './hiddenModel';
 import { PAGE_SIZE } from './sortModel';
 import type { HiddenVacancies } from './useHiddenVacancies';
@@ -132,11 +132,11 @@ export function RolesHead({ title }: { title: string }) {
   );
 }
 
-export function AllVacancies({ onClick }: { onClick: () => void }) {
+export function AllVacancies({ total, onClick }: { total: number | null; onClick: () => void }) {
   return (
     <div className="vw-all">
       <button className="btn is-quiet" type="button" onClick={onClick}>
-        Все вакансии
+        {total === null ? 'Все вакансии' : `Все ${total} ${vacanciesWord(total)}`}
       </button>
     </div>
   );

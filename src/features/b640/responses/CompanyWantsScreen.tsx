@@ -134,6 +134,9 @@ export function companyWantFace(
   return { tag: faceTag(company), brief, ...faceAction(company, pending, draftId) };
 }
 
+const freshNote = (): string =>
+  `Вакансии на ${longDate(new Date().toISOString())}. Новые появились за последние 7 дней`;
+
 function headline(page: CandidateCompanyWantPage): string {
   const all = page.counts.all;
   const base = `${all} ${pluralRu(all, ['компания', 'компании', 'компаний'])}`;
@@ -391,7 +394,7 @@ function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
     <WantsPage>
       <CompanySeg current="o08" />
       <div className="col col-wide">
-        <section className="lead" aria-labelledby="cw-title">
+        <section className="lead is-empty" aria-labelledby="cw-title">
           <h2 className="lead-title is-long" id="cw-title">
             Компаний пока нет
           </h2>
@@ -467,10 +470,7 @@ export function CompanyWantsScreen() {
             <h2 className="lead-title is-long" id="cw-title">
               {headline(page)}
             </h2>
-            <InfoTip
-              label="Пояснение"
-              text={`Вакансии на ${longDate(new Date().toISOString())}. Новые — появились за последние 7 дней.`}
-            />
+            <InfoTip label={freshNote()} text={freshNote()} />
           </div>
           <div className="chips" role="group" aria-label="Статус">
             {CHIPS.map((chip) => (
