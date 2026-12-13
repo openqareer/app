@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { listApplicationsPool, type ApplicationView } from '../../applications/applicationsApi';
 import { Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
 import { useOnReveal } from '../kit/screenActive';
@@ -384,6 +384,52 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
   useScrollToOpened(openId, mobile);
   const toggle = (id: string) =>
     navigate(id === openId ? buildNodePath('o01') : buildNodePath('o01c', { responseId: id }));
+  return (
+    <ListFrame
+      nodeCode={nodeCode}
+      titleId={titleId}
+      opened={opened}
+      early={early}
+      list={list}
+      automation={automation}
+    >
+      <ListHead
+        titleId={titleId}
+        total={list.all.length}
+        counts={chipCounts(list.all)}
+        chips={chips}
+        onChips={pickChips}
+        sort={sort}
+        onSort={setSort}
+        onlyFilled={early}
+      />
+      {list.state.status === 'error' ? (
+        <RetryLine text={list.state.error} onRetry={list.reload} />
+      ) : null}
+      <ListRows
+        view={view}
+        sort={sort}
+        onSort={setSort}
+        opened={opened}
+        onToggle={toggle}
+        onChanged={list.onChanged}
+        chats={list.chats}
+        onShowAll={() => pickChips([])}
+      />
+      <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={showMore} />
+    </ListFrame>
+  );
+}
+
+type FrameProps = Pick<BodyProps, 'nodeCode' | 'opened' | 'list' | 'automation'> & {
+  readonly titleId: string;
+  readonly early: boolean;
+  readonly children: ReactNode;
+};
+
+/** Рамка списка: шапка телефона, блок над и под списком и обзор первых дней. */
+function ListFrame({ nodeCode, titleId, opened, early, list, automation, children }: FrameProps) {
+  const mobile = useIsMobile();
   const listTop = (where: 'above' | 'below') => (
     <ListTop
       items={list.all}
@@ -402,30 +448,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
       <MobileHead opened={opened} />
       <section className="col-wide ot-wrap" aria-labelledby={titleId}>
         {listTop('above')}
-        <ListHead
-          titleId={titleId}
-          total={list.all.length}
-          counts={chipCounts(list.all)}
-          chips={chips}
-          onChips={pickChips}
-          sort={sort}
-          onSort={setSort}
-          onlyFilled={early}
-        />
-        {list.state.status === 'error' ? (
-          <RetryLine text={list.state.error} onRetry={list.reload} />
-        ) : null}
-        <ListRows
-          view={view}
-          sort={sort}
-          onSort={setSort}
-          opened={opened}
-          onToggle={toggle}
-          onChanged={list.onChanged}
-          chats={list.chats}
-          onShowAll={() => pickChips([])}
-        />
-        <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={showMore} />
+        {children}
         {listTop('below')}
         {early ? <OverviewCard items={list.all} automation={automation} /> : null}
       </section>
