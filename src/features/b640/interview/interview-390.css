@@ -329,21 +329,23 @@
   @media (max-width: 767px) {
     div.b640
       .page[data-b640-section='interview']:is([data-b640-node='i01d'], [data-b640-node='i04b'])
-      > details.ctx-head.ctx-one {
+      > .iv-ctx {
       margin-block-start: calc(-1 * var(--career-space-1));
     }
-    div.b640 .page[data-b640-section='interview'] .ctx-head .ctx-title {
-      max-inline-size: calc(100% - var(--career-target-min) - var(--career-space-4));
+    div.b640 .page[data-b640-section='interview'] .iv-sw-t > h2 {
+      max-inline-size: calc(var(--career-target-min) * 6);
     }
-    div.b640 .page[data-b640-node='i01d'] .iw-lead > .iw-f + .iw-f {
-      margin-block-start: calc(-1 * var(--career-space-1));
+    div.b640 .page[data-b640-node='i01d'] .iw-lead > .actions {
+      margin-block-start: var(--career-space-1);
     }
     .b640 .page[data-b640-node='i01'] .lead > .lead-head {
       margin-block: calc(-1 * var(--career-space-1) - var(--career-border-width))
         calc(-1 * var(--career-space-1));
     }
+    /* Макет: «Памятка» в одной строке с «Пробным интервью» (x 193). */
     div.b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .ib-link {
-      margin-inline-start: calc(-1 * var(--career-space-4));
+      margin-block-start: calc(-1 * var(--career-target-min) - 3 * var(--career-border-width));
+      margin-inline-start: 161px;
       border-radius: var(--career-radius-ctl);
     }
     .b640 .page[data-b640-node='i02'] .mi-lead > .mi-crit {
@@ -354,18 +356,48 @@
       margin-block-start: calc(2 * var(--career-border-width));
     }
     .b640 .page[data-b640-node='i03'] .lead .lead-title {
-      max-inline-size: calc(100% - var(--career-target-min) - var(--career-space-4));
+      max-inline-size: none;
+      inline-size: calc(var(--career-target-min) * 6);
       margin-block-start: calc(-1 * var(--career-space-1));
     }
     div.b640 .page[data-b640-node='i03'] .lead > .actions {
       margin-block-start: calc(-1 * var(--career-space-1));
     }
     .b640 .page[data-b640-node='i04'] .lead-title .tip .icon-btn {
+      border-radius: 50%;
       font-size: var(--career-text-xs);
       font-weight: 400;
     }
+    /* Макет b42-row на 390: время строкой, вопрос и метка под ним. */
+    div.b640 .page[data-b640-node='i04'] .ir-q {
+      row-gap: var(--career-space-1);
+      padding-block: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts {
+      position: relative;
+      justify-self: start;
+      min-block-size: 0;
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts::before {
+      content: '';
+      position: absolute;
+      inset: calc(var(--career-space-3) * -1) calc(var(--career-space-2) * -1);
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > div:first-child {
+      display: grid;
+      gap: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body .tag {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+    }
     div.b640 .page[data-b640-section='interview'] .debrief-ways > p {
-      margin-block-start: calc(var(--career-space-3) + 2 * var(--career-border-width));
+      margin-block-start: var(--career-space-3);
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways:not(:has(> p)) {
       margin-block-end: calc(-1 * var(--career-space-1) - 2 * var(--career-border-width));
@@ -374,7 +406,7 @@
       margin-block-end: var(--career-space-2);
     }
     .b640 .page[data-b640-node='i04c'] .ir-yn {
-      margin-block-start: calc(-1 * var(--career-space-1));
+      margin-block: calc(-1 * var(--career-space-1)) var(--career-space-1);
     }
     div.b640 .page[data-b640-node='i04c'] .ir-yn .chip + .chip {
       min-inline-size: var(--career-target-min);

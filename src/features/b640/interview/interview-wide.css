@@ -185,7 +185,7 @@
       border: var(--career-border-width) solid var(--career-line);
       border-radius: var(--career-radius-lg);
     }
-    .b640 .page[data-b640-section='interview'] > .iv-none .lead-title {
+    div.b640 #career-main .page[data-b640-section='interview'] > .iv-none .lead-title {
       max-inline-size: none;
       inline-size: 100%;
       font-size: var(--career-text-xl);
@@ -208,8 +208,11 @@
     .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > :is(.mi-ans, .mi-crit) {
       margin-block-start: var(--career-space-4);
     }
+    .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > .mi-ans {
+      margin-block-start: calc(var(--career-space-4) - 2 * var(--career-border-width));
+    }
     .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > .actions {
-      margin-block-start: var(--career-space-7);
+      margin-block-start: calc(var(--career-space-6) + var(--career-space-1));
       padding-inline: 0;
     }
     .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {
