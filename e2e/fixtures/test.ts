@@ -7,6 +7,12 @@ export * from '@playwright/test';
 
 type Browser = BrowserContext extends { browser(): infer B } ? NonNullable<B> : never;
 
+// Публичные запросы, которые делает любая страница без входа: ответ тот же, что у сервера гостю.
+const GUEST_ANSWERS: Readonly<Record<string, unknown>> = {
+  '/api/v1/auth/me': { data: null },
+  '/api/v1/desktop/release': { data: { available: false } },
+};
+
 /**
  * Ловит запросы к API, не разобранные моками. Маршрут вешается на контекст: `page.route` и
  * `route.fallback()` спека имеют приоритет над ним, так что моки он не перехватывает.
@@ -21,6 +27,8 @@ async function guardApi(
     async (route) => {
       const request = route.request();
       const { pathname, search } = new URL(request.url());
+      const guest = request.method() === 'GET' ? GUEST_ANSWERS[pathname] : undefined;
+      if (guest !== undefined) return route.fulfill({ json: guest });
       unmocked.push(`${request.method()} ${pathname}${search}`);
       await route.fulfill({
         status: 404,
