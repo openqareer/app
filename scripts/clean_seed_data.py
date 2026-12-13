@@ -1,6 +1,9 @@
 import json
+import os
 
-with open('server/data/companyDirectorySeed.json') as f:
+SEED = os.path.join(os.environ['OPENQAREER_DATA_DIR'], 'company-directory', 'companyDirectorySeed.json')
+
+with open(SEED) as f:
     data = json.load(f)
 
 print(f"Original length: {len(data)}")
@@ -117,7 +120,7 @@ for c in filtered:
         c.update(brand_fixes[k])
         print(f"Applied verified fix for: {k} -> {c['websiteUrl']}")
 
-with open('server/data/companyDirectorySeed.json', 'w', encoding='utf-8') as f:
+with open(SEED, 'w', encoding='utf-8') as f:
     json.dump(filtered, f, indent=2, ensure_ascii=False)
     f.write('\n')
 

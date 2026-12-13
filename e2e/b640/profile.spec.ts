@@ -441,7 +441,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     await screen.getByLabel('Компания').fill('Озон Технологии');
     await screen.getByLabel('Город').fill('Мос');
     await screen.getByRole('option', { name: 'Москва' }).click();
-    await screen.getByLabel(/Команда, человек/u).fill('12');
+    await screen.getByLabel(/Команда/u).fill('12');
     await savePlace(page).click();
     await expect(page).toHaveURL(/\/app\/profile$/u);
     await expect(
@@ -491,6 +491,15 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     await page.getByRole('button', { name: 'Отменить' }).click();
     await expect.poll(() => calls.resumePuts.length).toBe(2);
     expect(calls.resumePuts[1].experience.some((entry) => entry.id === 'exp-2')).toBe(true);
+  });
+
+  test('390 (g09): вкладки профиля и карточка «Опыт» с формой', async ({ page }) => {
+    test.skip(!isNarrow(page), 'на 390 форма внутри карточки — макет g09');
+    await openCabinet(page, '/app/profile/experience/exp-2');
+    const screen = node(page, 'p07');
+    await expect(screen.getByRole('navigation', { name: 'Разделы профиля' })).toBeVisible();
+    await expect(screen.getByRole('heading', { name: 'Опыт' })).toBeVisible();
+    await expect(screen.getByRole('form', { name: 'Правка места работы' })).toBeVisible();
   });
 
   test('записи нет: одна строка и путь в профиль', async ({ page }) => {

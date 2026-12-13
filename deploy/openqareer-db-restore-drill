@@ -1,31 +1,54 @@
 #!/usr/bin/env bash
-# B777: учебное восстановление последней копии из S3. Закрытый ключ age приходит на stdin
-# (с Mac владельца: OPENQAREER_BACKUP_AGE_KEY) и живёт только в памяти этого процесса.
+# B777: учебное восстановление последней копии из S3 и проверка целостности. Закрытый ключ age
+# приходит на stdin (с Mac владельца: OPENQAREER_BACKUP_AGE_KEY) и живёт только в памяти процесса.
+#
+#  users (по умолчанию, ~150 МБ) — на прод-хосте:
 #   grep '^OPENQAREER_BACKUP_AGE_KEY=' ~/.openqareer/openqareer.env | cut -d= -f2- |
-#     ssh openqareer-de-1 'bash /usr/local/sbin/openqareer-db-restore-drill [users|full]'
-# Скачивает последний архив во временную папку, сверяет sha256 с манифестом, расшифровывает,
-# распаковывает, PRAGMA integrity_check, печатает итог и всё удаляет. Живую базу не трогает.
+#     ssh openqareer-de-1 'bash /usr/local/sbin/openqareer-db-restore-drill users'
+#  full (вся база, ~50 ГБ) — только там, где есть место: свободно не меньше размера базы + 10 ГБ
+#  (WAL при накатке). На прод-хосте места нет (проверка ниже откажет), нужен временный сервер
+#  с диском от 100 ГБ, лучше в том же облаке, что и S3 (быстрее скачивание), с age, rclone, zstd,
+#  tar и Node ≥ 22.5:
+#   OPENQAREER_DRILL_DIR=/mnt/drill OPENQAREER_BACKUP_ENV=/root/backup.env \
+#     bash openqareer-db-restore-drill full  < ключ-на-stdin
+#  Архив не сохраняется: rclone cat | sha256 | age -d | zstd -d | tar -x прямо в папку проверки.
+#
+# Сверяет sha256 с манифестом, разворачивает, накатывает WAL, PRAGMA integrity_check (users)
+# или quick_check (full), печатает итог и всё удаляет. Живую базу не трогает.
+# Восстановление «по-настоящему» (одна команда, ключ age у владельца):
+#   rclone cat oqs3:<bucket>/<key> | age -d -i <ключ> | zstd -d | tar -x -C <папка>   (full)
+#   rclone cat oqs3:<bucket>/<key> | age -d -i <ключ> | zstd -d -o openqareer.db      (users)
+# для full в папке появятся openqareer.db и openqareer.db-wal — sqlite накатит WAL при открытии.
 set -Eeuo pipefail
 umask 077
 
 readonly BUCKET="${OPENQAREER_BACKUP_BUCKET:-openqareer-data}"
-readonly NODE=/opt/openqareer/node-v24.14.1-linux-x64/bin/node
+readonly NODE="${OPENQAREER_NODE:-$([[ -x /opt/openqareer/node-v24.14.1-linux-x64/bin/node ]] && printf /opt/openqareer/node-v24.14.1-linux-x64/bin/node || command -v node)}"
 readonly ROOT="${OPENQAREER_DRILL_DIR:-/var/lib/openqareer-backup}"
+readonly BACKUP_ENV="${OPENQAREER_BACKUP_ENV:-/etc/openqareer/backup.env}"
+readonly LIB="${OPENQAREER_LIB:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")}"
+readonly GIB=$((1024 * 1024 * 1024))
 # Уровень: users (по умолчанию) или full — первый аргумент.
 readonly TIER="${1:-users}"
 [[ "$TIER" == users || "$TIER" == full ]] || { printf 'tier: users or full\n' >&2; exit 1; }
 # Полная база: quick_check (integrity_check по 33 ГБ — около 50 мин).
 readonly PRAGMA="$([[ "$TIER" == full ]] && printf quick_check || printf integrity_check)"
 
-[[ "${EUID}" -eq 0 ]] || { printf 'run as root\n' >&2; exit 1; }
+if [[ "$ROOT" == /var/lib/openqareer-backup ]]; then
+  [[ "${EUID}" -eq 0 ]] || { printf 'run as root\n' >&2; exit 1; }
+fi
+[[ -d "$ROOT" ]] || { printf 'no drill dir %s\n' "$ROOT" >&2; exit 1; }
+STREAM="$LIB/dbBackupStream.mjs"
+[[ -f "$STREAM" ]] || STREAM=/usr/local/lib/openqareer/dbBackupStream.mjs
+[[ -f "$STREAM" ]] || { printf 'dbBackupStream.mjs not found (set OPENQAREER_LIB)\n' >&2; exit 1; }
 IFS= read -r identity
 [[ "$identity" == AGE-SECRET-KEY-* ]] || { printf 'no age identity on stdin\n' >&2; exit 1; }
 
 : > "$ROOT/.rclone.conf"
 export RCLONE_CONFIG="$ROOT/.rclone.conf"
 set -a
-# shellcheck disable=SC1091
-. /etc/openqareer/backup.env
+# shellcheck disable=SC1090
+. "$BACKUP_ENV"
 set +a
 export RCLONE_CONFIG_OQS3_TYPE=s3 RCLONE_CONFIG_OQS3_PROVIDER=Other \
   RCLONE_CONFIG_OQS3_ENDPOINT=https://s3.cloud.ru RCLONE_CONFIG_OQS3_REGION=ru-central-1 \
@@ -35,27 +58,55 @@ export RCLONE_CONFIG_OQS3_TYPE=s3 RCLONE_CONFIG_OQS3_PROVIDER=Other \
 drill="$(mktemp -d "$ROOT/drill.XXXXXX")"
 trap 'rm -rf -- "$drill"' EXIT
 
+json_field() { "$NODE" -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? "")' "$1" "$2"; }
+
 key="$(rclone lsf -R --files-only "oqs3:$BUCKET/db/$TIER" | grep '\.db\.zst\.age$' | sort | tail -1)"
 [[ -n "$key" ]] || { printf 'no %s archives in the bucket\n' "$TIER" >&2; exit 1; }
 key="db/$TIER/$key"
 started="$(date +%s)"
-rclone copyto "oqs3:$BUCKET/$key" "$drill/archive"
 rclone copyto "oqs3:$BUCKET/${key%.db.zst.age}.json" "$drill/manifest.json"
-downloaded="$(date +%s)"
-expected="$("$NODE" -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).sha256)' "$drill/manifest.json")"
-actual="$(sha256sum "$drill/archive" | cut -d' ' -f1)"
-[[ "$expected" == "$actual" ]] || { printf 'sha256 mismatch\n' >&2; exit 1; }
-age -d -i <(printf '%s\n' "$identity") "$drill/archive" | nice -n 19 zstd -d -q -o "$drill/restored.db"
+expected="$(json_field "$drill/manifest.json" sha256)"
+format="$(json_field "$drill/manifest.json" format)"
+if [[ "$TIER" == full ]]; then
+  [[ "$format" == tar ]] || { printf 'full manifest format is "%s", expected tar\n' "$format" >&2; exit 1; }
+  source_bytes="$(json_field "$drill/manifest.json" sourceBytes)"
+  need=$(( source_bytes + 10 * GIB ))
+  avail="$(df --output=avail -B1 "$ROOT" | tail -1)"
+  (( avail >= need )) || { printf 'not enough space in %s: free %s B, need %s B (db + 10 GiB). Run on a larger disk.\n' "$ROOT" "$avail" "$need" >&2; exit 1; }
+  mkdir "$drill/restored"
+  # Одним конвейером: скачивание → sha256 → расшифровка → распаковка → tar. Архива на диске нет.
+  rclone cat "oqs3:$BUCKET/$key" |
+    "$NODE" "$STREAM" tee "$drill/sum.json" |
+    age -d -i <(printf '%s\n' "$identity") |
+    zstd -d -q |
+    tar -x -C "$drill/restored"
+  database="$drill/restored/openqareer.db"
+  actual="$(json_field "$drill/sum.json" sha256)"
+  downloaded="$(date +%s)"
+  restored="$downloaded"
+else
+  rclone copyto "oqs3:$BUCKET/$key" "$drill/archive"
+  downloaded="$(date +%s)"
+  actual="$(sha256sum "$drill/archive" | cut -d' ' -f1)"
+  [[ "$expected" == "$actual" ]] || { printf 'sha256 mismatch\n' >&2; exit 1; }
+  database="$drill/restored.db"
+  age -d -i <(printf '%s\n' "$identity") "$drill/archive" | nice -n 19 zstd -d -q -o "$database"
+  rm -f -- "$drill/archive"
+  restored="$(date +%s)"
+fi
 unset identity
-rm -f -- "$drill/archive"
-restored="$(date +%s)"
+[[ "$expected" == "$actual" ]] || { printf 'sha256 mismatch\n' >&2; exit 1; }
 result="$(nice -n 19 ionice -c3 "$NODE" -e '
   const { DatabaseSync } = require("node:sqlite");
+  // Копия своя: накатить WAL (full) и свернуть его, затем проверять только на чтение.
+  const writable = new DatabaseSync(process.argv[1]);
+  writable.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  writable.close();
   const db = new DatabaseSync(process.argv[1], { readOnly: true });
   const check = db.prepare(`PRAGMA ${process.argv[2]}`).all().map((row) => Object.values(row)[0]).join("; ").slice(0, 300);
   const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
-  console.log(JSON.stringify({ check, users: count("users"), candidates: count("candidates"), applications: count("applications"), clusters: count("vacancy_clusters") }));' "$drill/restored.db" "$PRAGMA")"
+  console.log(JSON.stringify({ check, users: count("users"), candidates: count("candidates"), applications: count("applications"), clusters: count("vacancy_clusters") }));' "$database" "$PRAGMA")"
 checked="$(date +%s)"
 printf '{"key":"%s","sha256":"ok","bytes":%s,"downloadSec":%s,"decryptSec":%s,"checkSec":%s,"result":%s}\n' \
-  "$key" "$(stat -c %s "$drill/restored.db")" $((downloaded - started)) $((restored - downloaded)) \
+  "$key" "$(stat -c %s "$database" 2>/dev/null || stat -f %z "$database")" $((downloaded - started)) $((restored - downloaded)) \
   $((checked - restored)) "$result"
