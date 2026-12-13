@@ -228,6 +228,7 @@
     }
     .b640 .cow-wants .lead-title {
       font-size: var(--career-text-lg);
+      font-weight: 700;
       line-height: 1.2;
     }
     .b640 .cow-wants .lead-head {
@@ -307,6 +308,7 @@
     .b640 .cow-wants .cw-add input {
       border: var(--career-border-width) solid var(--cow-field-line);
       background: var(--career-bg);
+      font-size: var(--career-text-md);
     }
 
     /* Карточка компании (g19). */
