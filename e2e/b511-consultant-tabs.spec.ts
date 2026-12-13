@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from './fixtures/test';
 import { createMockInterviewSimulatorFixture } from './fixtures/mockInterviewSimulator';
 
 /**

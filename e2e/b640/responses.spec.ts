@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import {
   mockResponses,

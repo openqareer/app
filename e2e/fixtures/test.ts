@@ -1,0 +1,66 @@
+// B853: общий `test` всех спеков. Превью проксирует `/api` на 127.0.0.1:3210, где в CI никого нет:
+// запрос без мока заканчивался ECONNREFUSED и редким падением в чужом месте. Здесь такой запрос
+// получает предсказуемый 404, а тест падает с именем запроса и спека.
+import { test as base, expect, type BrowserContext } from '@playwright/test';
+
+export * from '@playwright/test';
+
+type Browser = BrowserContext extends { browser(): infer B } ? NonNullable<B> : never;
+
+/**
+ * Ловит запросы к API, не разобранные моками. Маршрут вешается на контекст: `page.route` и
+ * `route.fallback()` спека имеют приоритет над ним, так что моки он не перехватывает.
+ */
+async function guardApi(
+  context: BrowserContext,
+  origin: string,
+  unmocked: string[],
+): Promise<void> {
+  await context.route(
+    (url) => url.origin === origin && /^\/(?:api|health)(?:\/|$)/u.test(url.pathname),
+    async (route) => {
+      const request = route.request();
+      const { pathname, search } = new URL(request.url());
+      unmocked.push(`${request.method()} ${pathname}${search}`);
+      await route.fulfill({
+        status: 404,
+        json: { error: { code: 'e2e_unmocked', message: `немоканный запрос ${pathname}` } },
+      });
+    },
+  );
+}
+
+/** Контексты, которые спек открывает сам (`browser.newContext()`), проверяются так же. */
+function guardNewContexts(browser: Browser, origin: string, unmocked: string[]): () => void {
+  const open = browser.newContext;
+  browser.newContext = async (...options) => {
+    const context = await open.apply(browser, options);
+    await guardApi(context, origin, unmocked);
+    return context;
+  };
+  return () => {
+    browser.newContext = open;
+  };
+}
+
+export const test = base.extend<{ apiGuard: void }>({
+  apiGuard: [
+    async ({ browser, context, baseURL }, use, testInfo) => {
+      const origin = new URL(baseURL ?? 'http://127.0.0.1:4173').origin;
+      const unmocked: string[] = [];
+      await guardApi(context, origin, unmocked);
+      const restore = guardNewContexts(browser, origin, unmocked);
+      try {
+        await use();
+      } finally {
+        restore();
+      }
+      const list = [...new Set(unmocked)].join('\n');
+      expect(
+        unmocked,
+        `немоканный запрос в спеке ${testInfo.titlePath[0]}: добавьте page.route\n${list}`,
+      ).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
