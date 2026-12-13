@@ -415,16 +415,24 @@ const MESTO_DIARY: typeof OLEG_PROFILE = {
 /** g08p2: выбран файл, открыт кадр. */
 async function photoCrop(page: Page): Promise<void> {
   await profile(page, '/app/profile/photo', mockPhoto);
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 400;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = '#9ab';
+      context.fillRect(0, 0, 400, 400);
+    }
+    return canvas.toDataURL('image/png').split(',')[1] ?? '';
+  });
   await page
     .locator('input[type="file"]')
     .first()
     .setInputFiles({
       name: 'photo.png',
       mimeType: 'image/png',
-      buffer: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+5NPQAIhwNEwKUTBQAAAABJRU5ErkJggg==',
-        'base64',
-      ),
+      buffer: Buffer.from(data, 'base64'),
     });
   await page.getByRole('button', { name: 'Сохранить фото' }).waitFor();
 }
