@@ -6,6 +6,7 @@ import {
 } from '../../../../shared/careerDiaryEntries';
 import { Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { StatusLine } from '../kit/ResultLine';
 import { useToast } from '../kit/Toast';
 import { buildNodePath, type B640Node } from '../routes';
@@ -131,6 +132,7 @@ function FeedView({
   origin,
   onDelete,
 }: FeedViewProps) {
+  const mobile = useIsMobile();
   const day = today();
   const currentWeek = diaryWeekStart(day) ?? day;
   const start = origin ?? oldestDate(feed.items);
@@ -151,7 +153,7 @@ function FeedView({
       {feed.items.length === 0 ? <p className="vl-empty">Записей такого типа пока нет.</p> : null}
       {feed.nextCursor ? (
         <div className="vl-foot ct-foot">
-          <Button icon="down" busy={loadingMore} onClick={api.loadMore}>
+          <Button icon={mobile ? 'down' : undefined} busy={loadingMore} onClick={api.loadMore}>
             <span>Показать ещё</span>
           </Button>
         </div>

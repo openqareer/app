@@ -171,6 +171,16 @@
       background: var(--career-bg-elevated);
     }
     div.b640.b640 .dn-page .dn-side .btn {
+      margin-block-start: var(--career-space-2);
+      padding-inline: var(--career-space-5);
+    }
+    /* «Показать ещё» у левого края ленты, шаг 12, без значка (как в макете). */
+    div.b640.b640 .dn-page .vl-foot {
+      justify-content: flex-start;
+      margin: 0;
+      padding: 0;
+    }
+    div.b640.b640 .dn-page .vl-foot .btn {
       padding-inline: var(--career-space-5);
     }
   }
