@@ -314,7 +314,7 @@
   @media (min-width: 768px) {
     .b640 .page[data-b640-node='n02'] .set-group > p.set-res {
       justify-content: space-between;
-      padding-block: var(--career-space-2) var(--career-space-4);
+      padding-block: var(--career-space-3) var(--career-space-4);
       border-block-start: var(--career-border-width) solid var(--career-line);
       min-block-size: calc(var(--career-target-min) + var(--career-space-6));
       box-sizing: border-box;
