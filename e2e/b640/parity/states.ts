@@ -797,6 +797,8 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
         ['Ереван, Армения', 7],
       ],
       remote: 64,
+      relocation: 18,
+      remoteFrom: { ru: 52, any: 12 },
     },
   });
   await mockFirstRowDetail(page);
