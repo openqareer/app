@@ -104,7 +104,6 @@ async function expectTodayUnderPanel(page: Page) {
   }
 }
 
-
 /** Итог записи: на 390 по макету — с самой записью и переходом в профиль. */
 const savedLine = () => /^Записано в профиль: .+Открыть в профиле$/u;
 
