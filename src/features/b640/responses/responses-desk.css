@@ -2,14 +2,18 @@
    вкладок, заголовок списка 20/700. */
 @layer b640.sections {
   @media (min-width: 768px) {
+    .b640 .page[data-b640-section='responses'] {
+      padding-block-start: var(--career-space-3);
+    }
     .b640 .page[data-b640-section='responses'] .ot-wrap {
       position: relative;
+      gap: var(--career-space-3);
     }
     /* Строка вкладок стоит над страницей: плашка поднята к ней на высоту вкладки и отступа. */
     .b640 .page[data-b640-section='responses'] .ot-wrap > .ot-auto {
       position: absolute;
       inset-block-start: calc(
-        -1 * (var(--career-space-4) + var(--career-target-min) + var(--career-border-width))
+        -1 * (var(--career-space-3) + var(--career-target-min) + var(--career-border-width))
       );
       inset-inline-end: 0;
       flex-wrap: nowrap;
