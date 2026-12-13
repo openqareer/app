@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { B640Connection } from '../../../../shared/b640Connections';
 import { pluralRu } from '../../../../shared/pluralRu';
 import { initialsFor } from '../../shell/accountIdentity';
-import { Link } from '../kit';
+import { Link, useIsMobile } from '../kit';
 import { MessageDraft } from '../messages/MessageDraft';
 import { statusTag } from '../platforms/contacts/contactsFilters';
 import { buildNodePath } from '../routes';
@@ -69,6 +69,8 @@ function RowAction({ person, draft }: RowProps) {
 
 function Row(props: RowProps) {
   const { person, lead, draft } = props;
+  // Макет g08c на 1440: письмо копируется и открывает LinkedIn, «Отметить отправленным» пишет в историю.
+  const mobile = useIsMobile();
   return (
     <>
       <li className={lead ? 'row ln-row is-next' : 'row ln-row'}>
@@ -88,6 +90,8 @@ function Row(props: RowProps) {
             recipientName={person.via ?? person.fullName}
             onSent={(at) => draft.onSent(person.id, at)}
             onClose={() => draft.onToggle(person.id)}
+            card={mobile ? undefined : { sentLabel: 'Отметить отправленным' }}
+            resumeVacancyId={person.vacancyId ?? undefined}
           />
         </li>
       ) : null}

@@ -12,6 +12,7 @@ import { CONNECTIONS_STEP, useConnections } from './useConnections';
 import './profile.css';
 import './wide/links-wide.css';
 
+const CIRCLES_LABEL = '1 круг: вы знакомы. 2 круг: вас может представить общий знакомый';
 const CIRCLES_TIP =
   'Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.';
 
@@ -118,7 +119,7 @@ function MobileHead({ id, list }: HeadProps) {
       <h2 className="lead-title" id={id}>
         Мои связи
       </h2>
-      <InfoTip label="Круги" text={CIRCLES_TIP} />
+      <InfoTip label={CIRCLES_LABEL} text={CIRCLES_TIP} />
       {list ? (
         <p className="ln-sum num">
           {connectionsSummary(list.connections, list.selectionCompanies)}

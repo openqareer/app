@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { VariantButton, VariantSwitch } from '../apply/VariantControls';
 import { Button, StatusLine } from '../kit';
 import type { B640ContactMessageKind, B640MessageTarget } from './contactMessageApi';
+import { ResumePdfButton } from './ResumePdfButton';
 import { useContactMessage } from './useContactMessage';
 
 export interface MessageDraftProps {
@@ -15,6 +16,8 @@ export interface MessageDraftProps {
   readonly onClose: () => void;
   /** Карточка компании на широком экране (g19): поле без подписи и свои названия кнопок. */
   readonly card?: { readonly sentLabel: string };
+  /** Вакансия, под роль которой отдаётся резюме PDF (связи: g08c). */
+  readonly resumeVacancyId?: string;
 }
 
 type DraftState = ReturnType<typeof useContactMessage>;
@@ -44,7 +47,12 @@ function Notes({ state }: { readonly state: DraftState }) {
   );
 }
 
-function Actions({ state }: { readonly state: DraftState }) {
+interface ActionsProps {
+  readonly state: DraftState;
+  readonly resumeVacancyId?: string;
+}
+
+function Actions({ state, resumeVacancyId }: ActionsProps) {
   const { message, pending } = state;
   const approved = state.step === 'approved';
   return (
@@ -68,18 +76,20 @@ function Actions({ state }: { readonly state: DraftState }) {
       <Button variant="quiet" onClick={state.discard}>
         Не отправлять
       </Button>
+      {resumeVacancyId ? <ResumePdfButton vacancyId={resumeVacancyId} /> : null}
     </div>
   );
 }
 
 interface CardActionsProps {
   readonly state: DraftState;
+  readonly resumeVacancyId?: string;
   readonly sentLabel: string;
   /** Свернуть, не убирая черновик: он продолжится по той же кнопке. */
   readonly onCollapse: () => void;
 }
 
-function CardActions({ state, sentLabel, onCollapse }: CardActionsProps) {
+function CardActions({ state, sentLabel, onCollapse, resumeVacancyId }: CardActionsProps) {
   const { message, pending } = state;
   const ready = Boolean(message && state.text.trim() && !state.variants.busy);
   return (
@@ -90,6 +100,7 @@ function CardActions({ state, sentLabel, onCollapse }: CardActionsProps) {
       <Button variant="quiet" disabled={!ready || pending} onClick={state.markWritten}>
         {sentLabel}
       </Button>
+      {resumeVacancyId ? <ResumePdfButton vacancyId={resumeVacancyId} /> : null}
       <span className="msg-extra">
         {message && state.step === 'draft' ? (
           <>
@@ -121,7 +132,15 @@ export function MessageDraft(props: MessageDraftProps) {
   return <Draft key={JSON.stringify(props.target)} {...props} />;
 }
 
-function Draft({ target, kind, recipientName, onSent, onClose, card }: MessageDraftProps) {
+function Draft({
+  target,
+  kind,
+  recipientName,
+  onSent,
+  onClose,
+  card,
+  resumeVacancyId,
+}: MessageDraftProps) {
   const fieldId = useId();
   const state = useContactMessage({ target, kind, recipientName, onSent, onClose });
   return (
@@ -146,9 +165,14 @@ function Draft({ target, kind, recipientName, onSent, onClose, card }: MessageDr
       ) : null}
       <Notes state={state} />
       {card ? (
-        <CardActions state={state} sentLabel={card.sentLabel} onCollapse={onClose} />
+        <CardActions
+          state={state}
+          sentLabel={card.sentLabel}
+          onCollapse={onClose}
+          resumeVacancyId={resumeVacancyId}
+        />
       ) : (
-        <Actions state={state} />
+        <Actions state={state} resumeVacancyId={resumeVacancyId} />
       )}
     </div>
   );
