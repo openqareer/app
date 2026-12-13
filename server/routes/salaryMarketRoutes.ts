@@ -48,6 +48,10 @@ import {
   type SalaryFaq,
 } from '../../shared/salaryPublicPages';
 import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
+import {
+  cachedPublicSalaryIndex,
+  cachedPublicSalarySnapshot,
+} from '../salaryMarket/publicSalaryCache';
 import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
 import { withOgImage } from '../../shared/seoHead';
 import { normalizeSalarySearchQuery } from '../../shared/salaryDirectorySearch';
@@ -263,7 +267,11 @@ export function loadPublicSalarySnapshot(
   databasePath: string,
   role: string,
 ): SalaryMarketSnapshot | null {
-  if (!salaryRolePath(role) || !existsSync(databasePath)) return null;
+  if (!salaryRolePath(role)) return null;
+  // Прод 10.12: готовый срез из памяти — страница не открывает соединение с базой в 52 ГБ.
+  const cached = cachedPublicSalarySnapshot(role);
+  if (cached) return cached;
+  if (!existsSync(databasePath)) return null;
   const database = new DatabaseSync(databasePath, { readOnly: true });
   try {
     const snapshot = readSalaryMarketSnapshot(database, role);
@@ -276,6 +284,8 @@ export function loadPublicSalarySnapshot(
   }
 }
 export function loadPublicSalaryIndex(databasePath: string): readonly SalaryMarketIndexEntry[] {
+  const cached = cachedPublicSalaryIndex();
+  if (cached) return cached;
   if (!existsSync(databasePath)) return [];
   const database = new DatabaseSync(databasePath, { readOnly: true });
   try {
