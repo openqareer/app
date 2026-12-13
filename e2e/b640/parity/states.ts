@@ -384,10 +384,11 @@ async function profile(
   page: Page,
   path = '/app/profile',
   prepare?: (page: Page) => Promise<void>,
+  diary: typeof OLEG_PROFILE = OLEG_PROFILE,
 ): Promise<void> {
   await mockSignedInCabinet(page, {
     cabinetB640: true,
-    careerDiary: OLEG_PROFILE,
+    careerDiary: diary,
     vacancyTotal: 260,
     accountConnections: OLEG_CONNECTIONS as never,
   });
@@ -403,8 +404,45 @@ async function profile(
     }),
   );
   await prepare?.(page);
+  // Листы прижаты к низу окна: высота та же, с какой снят макет (record-mockups.mjs).
+  const viewport = page.viewportSize();
+  if (viewport && /\/(status|photo)$/u.test(path))
+    await page.setViewportSize({ width: viewport.width, height: 844 });
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-testid="cabinet-b640"] h1');
+}
+
+/** g09: в макете у третьего места строки под формой без результатов. */
+const MESTO_DIARY: typeof OLEG_PROFILE = {
+  ...OLEG_PROFILE,
+  profileExperiences: OLEG_PROFILE.profileExperiences?.map((job) =>
+    job.id === 'exp-3' ? { ...job, bulletMemoryIds: [] } : job,
+  ),
+};
+
+/** g08p2: выбран файл, открыт кадр. */
+async function photoCrop(page: Page): Promise<void> {
+  await profile(page, '/app/profile/photo', mockPhoto);
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 400;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = '#9ab';
+      context.fillRect(0, 0, 400, 400);
+    }
+    return canvas.toDataURL('image/png').split(',')[1] ?? '';
+  });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(data, 'base64'),
+    });
+  await page.getByRole('button', { name: 'Сохранить фото' }).waitFor();
 }
 
 /** «Профиль», «Опыта нет» (e01): резюме без мест работы, учёбы и навыков. */
@@ -1063,7 +1101,12 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   },
   { id: 'profile#foto', root: 'main', open: (p) => profile(p, '/app/profile/photo', mockPhoto) },
-  { id: 'profile#mesto', root: 'main', open: (p) => profile(p, '/app/profile/experience/exp-1') },
+  {
+    id: 'profile#mesto',
+    root: 'main',
+    open: (p) => profile(p, '/app/profile/experience/exp-1', undefined, MESTO_DIARY),
+  },
+  { id: 'profile#foto-kadr', root: 'main', open: photoCrop },
   {
     id: 'profile-history#istoriya',
     root: 'main',
