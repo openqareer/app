@@ -64,14 +64,11 @@ function RecordTitle({ error }: { readonly error: string | null }) {
 }
 
 function AfterCall({ responseId }: { readonly responseId: string }) {
-  // Макет g24b (1440): заголовок карточки h2, кнопка под ним.
-  const phone = useNarrowScreen();
-  const Title = phone ? 'h3' : 'h2';
   return (
     <section className="mod" aria-labelledby="ia-after">
-      <Title className="mod-title" id="ia-after">
+      <h2 className="mod-title" id="ia-after">
         После звонка
-      </Title>
+      </h2>
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('i04', { responseId })}>
           Что будет в разборе

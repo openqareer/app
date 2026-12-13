@@ -206,7 +206,11 @@
       overflow: hidden;
       clip-path: inset(50%);
     }
-    .b640 .page[data-b640-section='interview'] .iv-notes > .actions.m-commit > .btn:not(.is-primary) {
+    .b640
+      .page[data-b640-section='interview']
+      .iv-notes
+      > .actions.m-commit
+      > .btn:not(.is-primary) {
       border-color: transparent;
       background: none;
       padding-inline: 0;
@@ -276,11 +280,7 @@
       font-size: var(--career-text-xs);
       font-weight: 400;
     }
-    .b640
-      .page[data-b640-section='interview']
-      .lead
-      > .actions
-      > .btn:not(.is-primary, .is-quiet) {
+    .b640 .page[data-b640-section='interview'] .lead > .actions > .btn:not(.is-primary, .is-quiet) {
       border-color: var(--career-line-strong);
     }
     .b640 .page[data-b640-section='interview'][data-b640-node='i01'] .row > .btn.is-quiet {
@@ -320,6 +320,32 @@
     .b640 .iv-open {
       margin-inline-start: calc(-1 * var(--career-space-3));
       border-radius: var(--career-radius-ctl);
+    }
+  }
+}
+
+/* Сверка с макетами v2 на 390: вертикаль шапки, действий и критериев. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page:is([data-b640-node='i01d'], [data-b640-node='i04b']) > .ctx-head {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    .b640 .page[data-b640-node='i01'] .lead > .lead-head {
+      margin-block: calc(-1 * var(--career-space-1) - var(--career-border-width))
+        calc(-1 * var(--career-space-1));
+    }
+    .b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .ib-link {
+      margin-inline-start: calc(-1 * var(--career-space-1));
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .mi-crit {
+      margin-block-end: calc(var(--career-space-5) + 2 * var(--career-border-width));
+    }
+    .b640 .page[data-b640-node='i02'] .mi-ans .mic-btn {
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .page[data-b640-node='i04b'] .ir-consent .ir-phrase {
+      margin-block-end: var(--career-space-2);
     }
   }
 }

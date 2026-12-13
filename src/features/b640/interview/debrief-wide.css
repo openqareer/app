@@ -65,7 +65,14 @@
       grid-column: 3;
     }
     div.b640 .page[data-b640-node='i04'] .iv-stats .meter {
-      margin-block-start: var(--career-space-1);
+      margin-block-start: var(--career-space-2);
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > b {
+      line-height: 1.5;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > div:first-child {
+      display: grid;
+      gap: var(--career-space-1);
     }
     .b640 .page[data-b640-section='interview'] .iv-stats-l,
     .b640 .page[data-b640-section='interview'] .iv-stats dt {
