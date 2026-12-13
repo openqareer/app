@@ -82,6 +82,60 @@
       background: none;
       color: var(--career-accent);
     }
+    /* Полоса над списком стоит выше и доходит до края (макет g20w 390: кнопка x 342). */
+    .b640 .ot-wrap > .ot-auto {
+      margin-block-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 .ot-wrap > .ot-auto > .ot-auto-b {
+      margin-inline-end: calc(-1 * var(--career-space-3));
+      border-radius: 12px;
+      font-size: var(--career-text-sm);
+    }
+    /* «Что не входит в числа» стоит в строке «По площадкам», не занимая своей. */
+    .b640 .ot-wrap > .rw-fn {
+      position: relative;
+    }
+    .b640 .ot-wrap > .rw-fn > .tip {
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-start: 112px;
+      inline-size: var(--career-target-min);
+    }
+    .b640 .ot-wrap .rw-fn-r,
+    .b640 .ot-wrap > .rw-rj .btn {
+      padding-inline: var(--career-space-3);
+      border-radius: 12px;
+    }
+    .b640 .ot-wrap .rw-fn-a {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle .ot-m-t > small:has(> .ot-autotag) {
+      display: flex;
+      align-items: center;
+      overflow: visible;
+    }
+    .b640 .ot .ot-m-t .ot-autotag {
+      display: inline;
+      block-size: auto;
+      min-block-size: 0;
+      line-height: inherit;
+      margin-inline-start: var(--career-space-1);
+      padding: 0 var(--career-space-2);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .ot-head > .chips {
+      gap: var(--career-space-2);
+    }
+    .b640 .ot-wrap .ot-head > .ot-sortm > .ot-sortbtn {
+      gap: var(--career-space-1);
+      padding-inline: 10px;
+    }
+    .b640 .page:not(.ot-early) .ot-wrap .ot-head > .chips {
+      margin-block-end: -6px;
+    }
+    .b640 .ot-wrap .ot-head > h2 {
+      position: absolute;
+    }
     .b640 .ot-wrap .ot-auto-bt {
       position: absolute;
       inline-size: 1px;
@@ -115,7 +169,7 @@
       color: var(--career-accent);
     }
     .b640 .ot-wrap .rw-fn-r {
-      border-radius: var(--career-radius-md);
+      border-radius: 12px;
       background: var(--career-bg-elevated);
     }
     .b640 .ot-wrap .rw-fn-pop {
@@ -337,6 +391,12 @@
       font-size: var(--career-text-sm);
       font-weight: 600;
       color: var(--career-accent);
+    }
+    .b640 .page:not(.ot-early) .ot-wrap .ot-own .row-act {
+      inline-size: max-content;
+      margin: var(--career-space-4) 0 0 -12px;
+      padding-inline: var(--career-space-2);
+      border-radius: 12px;
     }
     .b640 .ot-early .ot-wrap .ot-own .row-act {
       inline-size: 100%;

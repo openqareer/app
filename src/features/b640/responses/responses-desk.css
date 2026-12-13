@@ -102,6 +102,27 @@
       padding-inline: 12px;
       border-radius: 12px;
     }
+    .b640 .ot .ot-autotag {
+      position: relative;
+      inset-block-start: 2px;
+    }
+    .b640 .ot-wrap .ot .od .btn.is-primary > .ico {
+      display: none;
+    }
+    .b640 .ot-wrap .ot .od .more-n:not([open]) > summary {
+      position: relative;
+      inset-block-start: 21px;
+      inline-size: fit-content;
+      margin-inline-start: -12px;
+    }
+    .b640 .ot-wrap .ot .od .more-n {
+      margin-block-end: -10px;
+    }
+    .b640 .ot-wrap .ot .ot-c-act > .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: 12px;
+    }
     /* Кнопки строки макета — только текст. */
     .b640 .ot-wrap .ot .ot-c-act .btn.ev-act .ico {
       display: none;

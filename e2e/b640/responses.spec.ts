@@ -37,7 +37,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
       ).toHaveClass(/is-primary/u);
     }
     await expect(row(page, 'a-failed').locator('.tag')).toHaveText('не доставлен');
-    await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дней');
+    await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дн.');
     await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-draft');
 
     await page.getByRole('button', { name: 'Архив · 2' }).click();

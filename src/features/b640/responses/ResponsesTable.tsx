@@ -81,18 +81,25 @@ export function actionPath(row: ResponseRow): string {
   return row.action?.step ? `${path}?step=${row.action.step}` : path;
 }
 
-function RowActionCell({ row, primary }: { readonly row: ResponseRow; readonly primary: boolean }) {
-  if (!row.action) {
-    return (
-      <Link
-        className="icon-btn"
-        to={buildNodePath('o01c', { responseId: row.id })}
-        aria-label={`Открыть отклик: ${row.company}`}
-      >
-        <Icon name="right" />
-      </Link>
-    );
-  }
+type ActionProps = Pick<RowProps, 'row' | 'onToggle'> & { readonly primary: boolean };
+
+/** Строка без своего действия: «Напомнить» или шеврон, оба раскрывают отклик. */
+function OpenCell({ row, onToggle }: Pick<RowProps, 'row' | 'onToggle'>) {
+  return (
+    <button
+      className={row.remind ? 'btn ev-act is-quiet' : 'icon-btn'}
+      type="button"
+      aria-expanded="false"
+      aria-label={`${row.remind ? 'Напомнить' : 'Открыть отклик'}: ${row.company}`}
+      onClick={() => onToggle(row.id)}
+    >
+      {row.remind ? 'Напомнить' : <Icon name="right" />}
+    </button>
+  );
+}
+
+function RowActionCell({ row, primary, onToggle }: ActionProps) {
+  if (!row.action) return <OpenCell row={row} onToggle={onToggle} />;
   return (
     <Link
       className={primary ? 'btn ev-act is-primary' : 'btn ev-act is-quiet'}
@@ -111,12 +118,17 @@ function RowActionCell({ row, primary }: { readonly row: ResponseRow; readonly p
   );
 }
 
+function AutoTag({ row }: { readonly row: ResponseRow }) {
+  return row.auto ? <span className="tag ot-autotag">авто</span> : null;
+}
+
 /** Название отклика: на 390 ячейка макета — одна кнопка с компанией, датой и стадией. */
 function ToggleLabel({ row, mobile }: { readonly row: ResponseRow; readonly mobile: boolean }) {
   if (!mobile) {
     return (
       <>
         <span title={row.role}>{row.role}</span>
+        <AutoTag row={row} />
         <Icon name="down" className="vt-chev" />
       </>
     );
@@ -128,6 +140,7 @@ function ToggleLabel({ row, mobile }: { readonly row: ResponseRow; readonly mobi
         {/* Только дата: «черновик» уже говорит плашка; у анкеты из чата макет даты не ставит. */}
         <small>
           {row.date && row.action?.step !== 'chat' ? `${row.company} · ${row.date}` : row.company}
+          <AutoTag row={row} />
         </small>
       </span>
       <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
@@ -192,7 +205,7 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
         {open ? (
           <CollapseCell row={row} onToggle={onToggle} />
         ) : (
-          <RowActionCell row={row} primary={next} />
+          <RowActionCell row={row} primary={next} onToggle={onToggle} />
         )}
       </td>
     </tr>

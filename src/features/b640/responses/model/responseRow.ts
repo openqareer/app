@@ -53,6 +53,8 @@ export interface ResponseRow {
   readonly newMessage: string | null;
   /** Порядок «по сроку действия»: меньше — выше. */
   readonly urgency: number;
+  /** Отклик ушёл автооткликом: метка «авто» у должности. */
+  readonly auto?: boolean;
   readonly sentAt: number;
 }
 
@@ -192,7 +194,7 @@ function appliedFace(application: ApplicationView, failure: string | null): Face
   if (urgency === 'due' || urgency === 'overdue' || urgency === 'stale') {
     const days = application.followUp?.daysSinceContact ?? 0;
     return {
-      tag: { tone: '', label: `молчат ${days} ${pluralRu(days, ['день', 'дня', 'дней'])}` },
+      tag: { tone: '', label: `молчат ${days} дн.` },
       next: 'Письмо-напоминание готово',
       event: sentEvent,
       action: null,
@@ -218,7 +220,7 @@ function interviewFace(application: ApplicationView, now: Date): Face {
   if (upcoming?.scheduledAt && (parse(upcoming.scheduledAt)?.getTime() ?? 0) > now.getTime()) {
     const ready = upcoming.prepStatus === 'ready';
     return {
-      tag: { tone: '', label: withDate('интервью', longDate(upcoming.scheduledAt)) },
+      tag: { tone: '', label: withDate('интервью', shortDate(upcoming.scheduledAt)) },
       next: ready ? 'Подготовка готова' : 'Подготовьтесь к интервью',
       event: invited,
       action: null,
@@ -277,6 +279,7 @@ function closedFace(application: ApplicationView): Face {
   }
   return {
     ...base,
+    urgency: closed ? 9.1 : 9.2,
     tag: { tone: '', label: closed ? 'вакансия закрыта' : 'в архиве' },
     next: closedOutcome(application),
     event: withDate(closed ? 'закрыта' : 'в архиве', dotDate(application.stageChangedAt)),
@@ -394,7 +397,7 @@ function face(
         action: null,
         yours: mine,
         remind: false,
-        urgency: mine ? 2 : 5,
+        urgency: mine ? 3.5 : 5,
       };
     }
     case 'interview':
@@ -408,7 +411,7 @@ function face(
         action: OFFER_ACTION,
         yours: true,
         remind: false,
-        urgency: 1,
+        urgency: -1,
       };
     }
     default:

@@ -96,7 +96,7 @@ function History({ application }: { readonly application: ApplicationView }) {
       <Events events={events.slice(0, shown)} />
       {rest.length > 0 ? (
         <details className="more-n">
-          <summary>
+          <summary className="btn is-quiet">
             <Icon name="down" />
             {`Ещё ${rest.length} ${pluralRu(rest.length, ['событие', 'события', 'событий'])}`}
           </summary>

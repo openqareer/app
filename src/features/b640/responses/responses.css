@@ -151,3 +151,26 @@
     }
   }
 }
+
+@layer b640.sections {
+  /* Метка автоотклика у должности (макет: .pill.is-off), своей строкой. */
+  .b640 .ot .ot-autotag {
+    justify-self: start;
+    block-size: 28px;
+    padding-block: 0;
+    padding-inline: var(--career-space-3);
+    border-radius: var(--career-radius-pill);
+    color: var(--career-text-dim);
+  }
+  .b640 .ot .ot-row:has(.vt-toggle > .ot-autotag) > .ot-c {
+    block-size: 69px;
+  }
+  .b640 .ot .vt-toggle:has(> .ot-autotag) {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 0;
+  }
+  .b640 .ot .vt-toggle:has(> .ot-autotag) > span:first-child {
+    flex-basis: 100%;
+  }
+}
