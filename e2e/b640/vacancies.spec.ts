@@ -104,13 +104,6 @@ const HIDDEN_ROW = {
   hidden: { reasonId: 'comp-below', at: '2026-11-11T09:00:00Z' },
 };
 
-async function showHidden(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
-  await page.getByRole('button', { name: 'Показать скрытые' }).click();
-  // На 390 лист фильтров закрывает кнопка «Показать N» в его шапке.
-  await page.locator('.vt-sheet-go').click();
-}
-
 interface TriageBody {
   readonly clusterIds?: readonly string[];
   /** Разбор всей подборки: строка фильтров списка вместо списка id. */
@@ -576,12 +569,11 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await expect(open).toHaveCount(0);
   });
 
-  test('скрытые: строка с меткой, «Вернуть в подборку» убирает её', async ({ page }, testInfo) => {
-    const mobile = isMobile(testInfo.project.name);
+  test('скрытые: строка с меткой, «Вернуть в подборку» убирает её', async ({ page }) => {
     await openCabinet(page, '/app/vacancies', { hidden: [HIDDEN_ROW] });
-    if (mobile) await showHidden(page);
-    else await page.locator('.vw-hidden summary').click();
-    const hidden = page.locator(mobile ? 'tbody.vt-hid tr.vt-row.is-hid' : '.vw-hid-row');
+    // «Скрытые вами · N» под списком — одинаково на 1440 и 390 (g14).
+    await page.locator('.vw-hidden summary').click();
+    const hidden = page.locator('.vw-hid-row');
     await expect(hidden).toHaveCount(1);
     await expect(hidden).toContainText('скрыто');
     await expect(hidden.locator('[role="tooltip"]')).toHaveText(
@@ -590,13 +582,8 @@ test.describe('B654: раздел «Вакансии», подборка и со
     // Курсор остался на кнопке «Показать» в поповере и теперь лежит над ссылкой компании.
     await page.mouse.move(0, 0);
     await expectGates(page);
-    if (mobile) {
-      await hidden.getByRole('button', { name: 'Ещё действия' }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Вернуть в подборку' }).click();
-    } else {
-      await hidden.getByRole('button', { name: 'Вернуть в подборку' }).click();
-    }
-    await expect(page.getByText('Скрытых вакансий нет')).toBeVisible();
+    await hidden.getByRole('button', { name: 'Вернуть в подборку' }).click();
+    await expect(hidden).toHaveCount(0);
   });
 
   test('снимки подборки и сохранённых для сверки с макетом', async ({ page }, testInfo) => {

@@ -7,6 +7,7 @@ import { PAGE_SIZE } from './sortModel';
 import type { HiddenVacancies } from './useHiddenVacancies';
 import type { RowEnv } from './VacancyRow';
 import { RelocationHelpChip } from './relocationCondition';
+import './hidden.css';
 
 /** «Показано 10 из 260 и ваша вакансия» и «Показать ещё 20». */
 export function WideFoot(props: { total: number | null; shown: number; own: number; onMore: () => void }) {

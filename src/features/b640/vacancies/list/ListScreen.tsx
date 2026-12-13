@@ -303,6 +303,7 @@ export function ListScreen() {
     list.server.restart?.();
   });
   const wide = useWideList();
+  const phone = useNarrowScreen();
   const { search } = useShell();
   const [hiddenMuted, setHiddenMuted] = useState(false);
   const linked = wide && linkedRole(search) !== null;
@@ -325,7 +326,7 @@ export function ListScreen() {
         {!unread && list.all.length === 0 && !searching ? <EmptyList list={list} onDropCondition={dropCondition} /> : null}
         <ListTable list={list} rows={rows} section={section} env={env} links={links} triage={triage} own={own} />
         {linked && !unread ? <ToAll list={list} /> : null}
-        {wide && !linked && !noExperience && !hiddenMuted ? <WideHidden hidden={section.hidden} env={env} onUnhide={section.unhide} /> : null}
+        {(wide || phone) && !linked && !noExperience && !hiddenMuted ? <WideHidden hidden={section.hidden} env={env} onUnhide={section.unhide} /> : null}
       </section>
       <ListSheet list={list} section={section} shown={shownCount} hiddenMuted={hiddenMuted} onMuteHidden={setHiddenMuted} />
     </div>
