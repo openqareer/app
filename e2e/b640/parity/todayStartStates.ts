@@ -131,7 +131,7 @@ export const TODAY_START_PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await upload(p, false);
-      await shown(p, '.st-done .st-tags');
+      await shown(p, '.st-done .st-tags, .st-done .st-tiles');
     },
   },
 ];
