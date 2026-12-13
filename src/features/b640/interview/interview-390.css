@@ -342,6 +342,13 @@
       margin-block: calc(-1 * var(--career-space-1) - var(--career-border-width))
         calc(-1 * var(--career-space-1));
     }
+    /* Пустая часть ряда кнопок лежит под «Памяткой» и не должна забирать нажатие. */
+    div.b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .actions {
+      pointer-events: none;
+    }
+    div.b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .actions > * {
+      pointer-events: auto;
+    }
     /* Макет: «Памятка» в одной строке с «Пробным интервью» (x 193). */
     div.b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .ib-link {
       margin-block-start: calc(-1 * var(--career-target-min) - var(--career-space-3));
