@@ -100,6 +100,8 @@ test.describe('B819: поле ввода консультанта', () => {
       const form = await openConsultant(page);
       const field = form.locator('.cmp-field');
       const area = form.getByLabel('Ваш вопрос ИИ-консультанту');
+      // Обводка с клавиатуры уже на поле: сравниваем рост, а не смену состояния фокуса.
+      await area.focus();
       const before = await box(field);
       await area.fill(lines(count));
       const after = await box(field);
