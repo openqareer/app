@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import type {
   RejectionRecommendation,
   RejectionReview,
@@ -19,8 +19,7 @@ import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { getRejectionReview, saveReviewFeedback } from './data/rejectionReviewApi';
 import { useAsync } from './data/useAsync';
-import { longDate, pluralRu } from './model/responseRow';
-import { checksBasis } from './model/reviewChecks';
+import { longDate } from './model/responseRow';
 import {
   guessLine,
   recommendationText,
@@ -28,33 +27,8 @@ import {
   resumePathOf,
   reviewTitle,
 } from './model/reviewText';
-import { ReviewChecks, ReviewThreshold } from './ReviewChecks';
+import { ReviewLow } from './ReviewLow';
 import { MarkButtons, useStepMarks, type MarkStep } from './StepMarks';
-
-/** Ширина полосы шагами по 5 %: атрибут `style` в кабинете запрещён. */
-export function meterStep(value: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.min(100, Math.max(0, Math.round((value / total) * 20) * 5));
-}
-
-const FORMS = ['отклик', 'отклика', 'откликов'] as const;
-
-function DataMeter({ review, tip }: { readonly review: RejectionReview; readonly tip?: ReactNode }) {
-  const { sentCount: count, threshold } = review;
-  return (
-    <div className="md-meter">
-      <span className="num">{`${count} из ${threshold}`}</span>
-      {tip}
-      <span
-        className="meter"
-        role="img"
-        aria-label={`${count} ${pluralRu(count, FORMS)} из ${threshold} нужных`}
-      >
-        <i className={`rs-w-${meterStep(count, threshold)}`} />
-      </span>
-    </div>
-  );
-}
 
 interface RejectedListProps {
   readonly items: readonly RejectionReviewItem[];
@@ -267,40 +241,29 @@ function LeadAction({ review, onMark }: LeadProps) {
 
 function ReviewLead({ review, onMark }: LeadProps) {
   const step = review.firstStep;
-  const low = review.state === 'low_data';
-  const mobile = useIsMobile();
   const tip = (
     <InfoTip
       label="Откуда числа"
-      text={
-        low && review.checks
-          ? checksBasis(review.checks, review.threshold)
-          : `Ваши отправленные отклики: ${review.sentCount}, отказов: ${review.rejectedCount}. Требования — из текста вакансий, факты — из вашего профиля. Порог для выводов — ${review.threshold} откликов.`
-      }
+      text={`Ваши отправленные отклики: ${review.sentCount}, отказов: ${review.rejectedCount}. Требования — из текста вакансий, факты — из вашего профиля. Порог для выводов — ${review.threshold} откликов.`}
     />
   );
   return (
-    <section className={low ? 'lead' : 'lead rec-lead'} aria-labelledby="fn-title">
+    <section className="lead rec-lead" aria-labelledby="fn-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="fn-title">
           {reviewTitle(review)}
         </h2>
-        {mobile && low ? null : tip}
+        {tip}
       </div>
-      {mobile && low && review.checks ? (
-        <p className="rv-since">{`Отклики с ${longDate(review.checks.since)}. Выводы делаем от ${review.threshold} откликов.`}</p>
-      ) : null}
-      {low ? <DataMeter review={review} tip={mobile ? tip : null} /> : null}
-      {step && !low ? <p className="lead-text">{recommendationText(step).why}</p> : null}
-      {/* B645: при малых данных главное действие — в первой из трёх проверок, как в O7c. */}
-      {low && review.checks ? <ReviewChecks checks={review.checks} /> : <LeadAction review={review} onMark={onMark} />}
+      {step ? <p className="lead-text">{recommendationText(step).why}</p> : null}
+      <LeadAction review={review} onMark={onMark} />
     </section>
   );
 }
 
 function Review({ review: loaded }: { readonly review: RejectionReview }) {
   const { shown: review, mark } = useStepMarks(loaded);
-  const ready = review.state === 'ready';
+  if (review.state === 'low_data') return <ReviewLow review={review} />;
   return (
     <div className="page two" data-b640-node="o07" data-b640-section="responses">
       <div className="col">
@@ -308,9 +271,8 @@ function Review({ review: loaded }: { readonly review: RejectionReview }) {
         <RejectedList items={review.rejections} total={review.rejectedCount} />
       </div>
       <div className="col">
-        {!ready && review.checks ? <ReviewThreshold threshold={review.threshold} /> : null}
-        {ready ? <OtherSteps steps={review.recommendations} rejections={review.rejections} onMark={mark} /> : null}
-        {ready && review.firstStep ? <Helped initial={review.helped} /> : null}
+        <OtherSteps steps={review.recommendations} rejections={review.rejections} onMark={mark} />
+        {review.firstStep ? <Helped initial={review.helped} /> : null}
       </div>
     </div>
   );

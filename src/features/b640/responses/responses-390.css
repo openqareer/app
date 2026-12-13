@@ -650,24 +650,6 @@
       font-size: var(--career-text-xs);
       color: var(--career-text-dim);
     }
-    .b640 .page[data-b640-node='o07'] .rv-since {
-      margin: 0;
-      font-size: var(--career-text-xs);
-      color: var(--career-text-dim);
-    }
-    .b640 .page[data-b640-node='o07'] .md-meter {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--career-space-2);
-    }
-    .b640 .page[data-b640-node='o07'] .md-meter > .num {
-      font-size: var(--career-text-lg);
-      font-weight: 700;
-    }
-    .b640 .page[data-b640-node='o07'] .md-meter > .meter {
-      flex-basis: 100%;
-    }
     .b640 .page[data-b640-node='o07'] .rec-n {
       display: grid;
     }

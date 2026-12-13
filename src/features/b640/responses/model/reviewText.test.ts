@@ -16,10 +16,10 @@ const BASE: RejectionReview = {
 describe('B679: тексты разбора отказов', () => {
   it('догадка называет требование вакансии и факт профиля', () => {
     expect(guessLine({ requirement: 'Команда от 20 человек', quote: 'q', profileFact: 'команда 9' })).toBe(
-      'Вероятно, не хватило: Команда от 20 человек — так в вакансии; в профиле: команда 9',
+      'Вероятно, не хватило: Команда от 20 человек (так в вакансии); в профиле: команда 9',
     );
     expect(guessLine({ requirement: 'Брокерские системы', quote: 'q', profileFact: null })).toBe(
-      'Вероятно, не хватило: Брокерские системы — так в вакансии; подтверждения в профиле не нашли',
+      'Вероятно, не хватило: Брокерские системы (так в вакансии); подтверждения в профиле не нашли',
     );
   });
 
@@ -67,7 +67,7 @@ describe('B679: тексты разбора отказов', () => {
   });
 
   it('заголовок экрана по состоянию', () => {
-    expect(reviewTitle({ ...BASE, state: 'low_data', sentCount: 6 })).toBe('Мало данных для вывода: 6 откликов');
+    expect(reviewTitle({ ...BASE, state: 'low_data', sentCount: 6 })).toBe('Мало данных для вывода');
     expect(reviewTitle(BASE)).toBe('3 отказа на 21 отклик');
     expect(
       reviewTitle({ ...BASE, firstStep: { kind: 'show_in_resume', requirement: 'Команда от 20', profileFact: 'команда 9', count: 2, total: 3 } }),

@@ -4,7 +4,7 @@ import { validateAutomationDraft, type AutomationDraft } from './AutomationSheet
 import { companyDraftId, companyWantFace, pendingRefreshDelay } from './CompanyWantsScreen';
 import { buildNodePath } from '../routes';
 import { companyNodePath } from '../vacancies/companyPath';
-import { meterStep } from './ReviewScreen';
+import { meterStep } from './model/reviewMeter';
 import { marksFor } from './useResponseActions';
 
 function company(overrides: Partial<CandidateCompanyOpportunity>): CandidateCompanyOpportunity {

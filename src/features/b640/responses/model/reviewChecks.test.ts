@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RejectionReviewChecks } from '../../../../../shared/rejectionReview';
-import { checkCards, checksBasis } from './reviewChecks';
+import { checkCards } from './reviewChecks';
 
 const CHECKS: RejectionReviewChecks = {
   since: '2026-10-02T10:00:00.000Z',
@@ -18,9 +18,9 @@ describe('B645: три проверки «Мало данных»', () => {
       'Откликаться на свежие вакансии',
     ]);
     expect(cards.map((card) => card.why)).toEqual([
-      'Незавершённых откликов — 3 из 6.',
+      '3 из 6 откликов не завершены.',
       'В 2 из 6 вакансий верх вилки ниже ваших 500 000 ₽.',
-      '4 из 6 откликов — позже 10 дней после публикации.',
+      '4 из 6 откликов ушли позже, чем через 10 дней после публикации.',
     ]);
     expect(cards.map((card) => card.action)).toEqual([
       'Обновить статусы',
@@ -40,14 +40,5 @@ describe('B645: три проверки «Мало данных»', () => {
       to: '/app/career?view=conditions',
     });
     expect(checkCards(CHECKS)[1]?.to).toBe('/app/vacancies');
-  });
-
-  it('основание: с какого дня отклики и порог', () => {
-    expect(checksBasis(CHECKS, 20)).toBe(
-      'Отклики со 2 октября. Порог — 20 откликов, как в сводке воронки.',
-    );
-    expect(checksBasis({ ...CHECKS, since: null }, 20)).toBe(
-      'Порог — 20 откликов, как в сводке воронки.',
-    );
   });
 });

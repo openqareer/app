@@ -46,7 +46,7 @@ export function guessLine(guess: RejectionGuess): string {
   const profile = guess.profileFact
     ? `в профиле: ${guess.profileFact}`
     : 'подтверждения в профиле не нашли';
-  return `Вероятно, не хватило: ${guess.requirement} — так в вакансии; ${profile}`;
+  return `Вероятно, не хватило: ${guess.requirement} (так в вакансии); ${profile}`;
 }
 
 export interface RecommendationText {
@@ -102,9 +102,7 @@ export function resumePathOf(
 
 /** Заголовок экрана по состоянию разбора. */
 export function reviewTitle(review: RejectionReview): string {
-  if (review.state === 'low_data') {
-    return `Мало данных для вывода: ${review.sentCount} ${pluralRu(review.sentCount, RESPONSES)}`;
-  }
+  if (review.state === 'low_data') return 'Мало данных для вывода';
   if (review.firstStep) return recommendationText(review.firstStep).title;
   return `${review.rejectedCount} ${pluralRu(review.rejectedCount, REJECTIONS)} на ${review.sentCount} ${pluralRu(review.sentCount, RESPONSES)}`;
 }

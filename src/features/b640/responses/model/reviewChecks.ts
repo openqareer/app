@@ -2,7 +2,7 @@ import type { RejectionReviewChecks } from '../../../../../shared/rejectionRevie
 import type { IconName } from '../../kit';
 import { conditionsPath } from '../../career/careerPaths';
 import { buildNodePath } from '../../routes';
-import { longDate, pluralRu } from './responseRow';
+import { pluralRu } from './responseRow';
 
 /** Проверка экрана «Мало данных» (O7c): что сделать и почему. */
 export interface CheckCard {
@@ -51,7 +51,7 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
     {
       key: 'unfinished',
       title: 'Обновить статусы откликов',
-      why: `Незавершённых откликов — ${unfinished.count} из ${unfinished.total}.`,
+      why: `${unfinished.count} из ${unfinished.total} откликов не завершены.`,
       action: 'Обновить статусы',
       icon: 'refresh',
       to: buildNodePath('o01'),
@@ -60,18 +60,10 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
     {
       key: 'late',
       title: 'Откликаться на свежие вакансии',
-      why: `${late.count} из ${late.total} ${pluralRu(late.total, ['отклика', 'откликов', 'откликов'])} — позже 10 дней после публикации.`,
+      why: `${late.count} из ${late.total} откликов ушли позже, чем через 10 дней после публикации.`,
       action: 'Показать свежие',
       icon: 'clock',
       to: buildNodePath('s07'),
     },
   ];
-}
-
-/** Основание чисел: «Отклики со 2 октября. Порог — 20 откликов, как в сводке воронки.» */
-export function checksBasis(checks: RejectionReviewChecks, threshold: number): string {
-  const date = longDate(checks.since);
-  const preposition = date?.startsWith('2 ') ? 'со' : 'с';
-  const since = date ? `Отклики ${preposition} ${date}. ` : '';
-  return `${since}Порог — ${threshold} ${pluralRu(threshold, ['отклик', 'отклика', 'откликов'])}, как в сводке воронки.`;
 }
