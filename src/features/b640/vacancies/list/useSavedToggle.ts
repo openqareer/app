@@ -1,16 +1,28 @@
 import { useCallback, useEffect, useRef } from 'react';
+import type { OwnVacancy } from '../../../../../shared/b640OwnVacancy';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { useToast } from '../../kit';
 import { isSaved, type VacancyLinks } from '../vacancyLinks';
 
 const FAILED = 'Не удалось изменить сохранённые. Попробуйте ещё раз.';
 
+type OwnLinks = Pick<VacancyLinks, 'byCluster' | 'toggleOwnSaved'>;
+
+const NO_LINKS: OwnLinks = {
+  byCluster: new Map(),
+  toggleOwnSaved: () => Promise.reject(new Error(FAILED)),
+};
+
 function reasonText(reason: unknown): string {
   return reason instanceof Error && reason.message ? reason.message : FAILED;
 }
 
-/** ☆ в строке; убранную из сохранённых вакансию возвращает «Отменить» в тосте (g17z). */
-export function useSavedToggle(links: VacancyLinks): (item: MatchedVacancyItem) => void {
+/** Переключить отметку; убранную из сохранённых вакансию возвращает «Отменить» в тосте (g17z). */
+function useToggleWithUndo<L extends Pick<VacancyLinks, 'byCluster'>, T>(
+  links: L,
+  idOf: (item: T) => string,
+  toggle: (links: L, item: T) => Promise<unknown>,
+): (item: T) => void {
   const toast = useToast();
   const latest = useRef(links);
   useEffect(() => {
@@ -18,10 +30,9 @@ export function useSavedToggle(links: VacancyLinks): (item: MatchedVacancyItem) 
   }, [links]);
   return useCallback(
     (item) => {
-      const wasSaved = isSaved(links.byCluster.get(item.cluster.id));
+      const wasSaved = isSaved(links.byCluster.get(idOf(item)));
       const fail = (reason: unknown) => toast.show({ text: reasonText(reason) });
-      links
-        .toggleSaved(item.cluster)
+      toggle(links, item)
         .then(() => {
           if (!wasSaved) return;
           // Вторая отметка возвращает вакансию из архива, как первый щелчок по ☆.
@@ -29,12 +40,28 @@ export function useSavedToggle(links: VacancyLinks): (item: MatchedVacancyItem) 
             text: 'Убрано из сохранённых',
             undo: {
               label: 'Отменить',
-              onUndo: () => void latest.current.toggleSaved(item.cluster).catch(fail),
+              onUndo: () => void toggle(latest.current, item).catch(fail),
             },
           });
         })
         .catch(fail);
     },
-    [links, toast],
+    [links, toast, idOf, toggle],
   );
+}
+
+const clusterIdOf = (item: MatchedVacancyItem) => item.cluster.id;
+const toggleCluster = (links: VacancyLinks, item: MatchedVacancyItem) => links.toggleSaved(item.cluster);
+
+/** ☆ в строке подборки. */
+export function useSavedToggle(links: VacancyLinks): (item: MatchedVacancyItem) => void {
+  return useToggleWithUndo(links, clusterIdOf, toggleCluster);
+}
+
+const ownIdOf = (item: OwnVacancy) => item.id;
+const toggleOwn = (links: OwnLinks, item: OwnVacancy) => links.toggleOwnSaved(item);
+
+/** ☆ у своей вакансии (B843). */
+export function useOwnSavedToggle(links: OwnLinks | undefined): (item: OwnVacancy) => void {
+  return useToggleWithUndo(links ?? NO_LINKS, ownIdOf, toggleOwn);
 }

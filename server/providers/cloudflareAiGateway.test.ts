@@ -16,25 +16,27 @@ describe('Cloudflare AI Gateway', () => {
     expect(
       readCloudflareGatewayConfig({
         OPENQAREER_CF_AI_GATEWAY_ACCOUNT_ID: 'a'.repeat(32),
-        OPENQAREER_CF_AI_GATEWAY_ID: 'openqareer',
+        OPENQAREER_CF_AI_GATEWAY_ID: 'OpenQareer',
         OPENQAREER_CF_AI_GATEWAY_TOKEN: 'secret-token',
       }),
     ).toEqual({
       accountId: 'a'.repeat(32),
-      gatewayId: 'openqareer',
+      gatewayId: 'OpenQareer',
       token: 'secret-token',
     });
   });
 
   it('без обоих идентификаторов тоннеля нет — и Gemini остаётся ненастроенным', () => {
-    expect(readCloudflareGatewayConfig({ OPENQAREER_CF_AI_GATEWAY_ID: 'openqareer' })).toBeUndefined();
+    expect(
+      readCloudflareGatewayConfig({ OPENQAREER_CF_AI_GATEWAY_ID: 'OpenQareer' }),
+    ).toBeUndefined();
     expect(readCloudflareGatewayConfig({})).toBeUndefined();
   });
 
   it('строит адрес Google AI Studio через шлюз', () => {
-    expect(
-      geminiGatewayBaseUrl({ accountId: 'acc', gatewayId: 'gw' }),
-    ).toBe('https://gateway.ai.cloudflare.com/v1/acc/gw/google-ai-studio/v1beta');
+    expect(geminiGatewayBaseUrl({ accountId: 'acc', gatewayId: 'gw' })).toBe(
+      'https://gateway.ai.cloudflare.com/v1/acc/gw/google-ai-studio/v1beta',
+    );
   });
 
   it('прикладывает авторизацию шлюза только когда токен задан', () => {

@@ -409,14 +409,14 @@ export function ConditionsMarketLine({
   );
 }
 
-/** Площадки, которые строка источника называет; остальные входят в «каталог openqareer». */
+/** Площадки, которые строка источника называет; остальные входят в «каталог OpenQareer». */
 const NAMED_PLATFORMS = ['hh.ru', 'LinkedIn'] as const;
 
 function namedSources(sources: readonly string[]): string {
   const platforms = NAMED_PLATFORMS.filter((platform) =>
     sources.some((source) => source.startsWith(platform)),
   );
-  const names = ['каталог openqareer', ...platforms];
+  const names = ['каталог OpenQareer', ...platforms];
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} и ${names.at(-1)}` : names[0];
 }
 

@@ -49,7 +49,7 @@ export function webPage(path: string, name: string): Node {
 export const ORGANIZATION: Node = {
   '@type': 'Organization',
   '@id': ORG_ID,
-  name: 'openqareer',
+  name: 'OpenQareer',
   url: `${SITE_ORIGIN}/`,
   logo: `${SITE_ORIGIN}/logo.png`,
   email: SUPPORT_EMAIL,
@@ -61,7 +61,7 @@ const WEBSITE: Node = {
   '@type': 'WebSite',
   '@id': WEBSITE_ID,
   url: `${SITE_ORIGIN}/`,
-  name: 'openqareer',
+  name: 'OpenQareer',
   inLanguage: 'ru-RU',
   publisher: { '@id': ORG_ID },
 };
@@ -96,7 +96,7 @@ export function landingStructuredData(): Node {
       ORGANIZATION,
       {
         '@type': 'SoftwareApplication',
-        name: 'openqareer',
+        name: 'OpenQareer',
         url: `${SITE_ORIGIN}/`,
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web, macOS, Windows',
@@ -117,7 +117,7 @@ export function breadcrumb(name: string, path: string): Node {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'openqareer', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: `${SITE_ORIGIN}/` },
       { '@type': 'ListItem', position: 2, name, item: `${SITE_ORIGIN}${path}` },
     ],
   };
@@ -148,7 +148,7 @@ export function tariffsStructuredData(): Node {
     '@graph': [
       {
         '@type': 'SoftwareApplication',
-        name: 'openqareer',
+        name: 'OpenQareer',
         url: `${SITE_ORIGIN}/tariffs`,
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web, macOS, Windows',
@@ -170,7 +170,7 @@ export function supportStructuredData(): Node {
         '@id': `${SITE_ORIGIN}/support#contact`,
         isPartOf: { '@id': WEBSITE_ID },
         inLanguage: 'ru-RU',
-        name: 'Поддержка openqareer',
+        name: 'Поддержка OpenQareer',
         url: `${SITE_ORIGIN}/support`,
         about: { '@id': ORG_ID },
         publisher: { '@id': ORG_ID },

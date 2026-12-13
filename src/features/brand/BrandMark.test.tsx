@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { BrandMark } from './BrandMark';
 
 describe('BrandMark', () => {
-  it('draws the openqareer sign as vector art with an accessible name', () => {
+  it('draws the OpenQareer sign as vector art with an accessible name', () => {
     const html = renderToStaticMarkup(<BrandMark />);
 
     expect(html).toContain('<svg');
     expect(html).toContain('role="img"');
-    expect(html).toContain('openqareer');
+    expect(html).toContain('OpenQareer');
     expect(html).not.toContain('<image');
     expect(html).not.toContain('.png');
   });
@@ -74,10 +74,7 @@ describe('BrandMark', () => {
 describe('favicon.svg', () => {
   // The favicon is a static file, so nothing forces it to follow the
   // component. This pins the two to the same measured geometry.
-  const favicon = readFileSync(
-    new URL('../../../public/favicon.svg', import.meta.url),
-    'utf8',
-  );
+  const favicon = readFileSync(new URL('../../../public/favicon.svg', import.meta.url), 'utf8');
   const component = renderToStaticMarkup(<BrandMark idPrefix="x" />);
 
   it.each(['31.87', '25.2', '11.59', '37.34', '41.9', '57.3', '60.45', '10.33', '17.5'])(
@@ -118,12 +115,8 @@ describe('favicon.svg', () => {
       expect(width, `${name} viewBox is square`).toBeCloseTo(height, 3);
       expect(bounds.minX, `${name} clips the mark on the left`).toBeGreaterThanOrEqual(x);
       expect(bounds.minY, `${name} clips the mark on the top`).toBeGreaterThanOrEqual(y);
-      expect(bounds.maxX, `${name} clips the mark on the right`).toBeLessThanOrEqual(
-        x + width,
-      );
-      expect(bounds.maxY, `${name} clips the mark on the bottom`).toBeLessThanOrEqual(
-        y + height,
-      );
+      expect(bounds.maxX, `${name} clips the mark on the right`).toBeLessThanOrEqual(x + width);
+      expect(bounds.maxY, `${name} clips the mark on the bottom`).toBeLessThanOrEqual(y + height);
 
       // Even air: the mark must sit in the middle of its frame, not merely
       // inside it. Off-centre by a unit is what reads as a crooked icon.

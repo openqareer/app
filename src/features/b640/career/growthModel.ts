@@ -7,18 +7,11 @@ export const GOAL_OPTIONS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
   ['stay', 'Пока остаюсь как есть'],
 ];
 
-/** Короткие названия вариантов (макет career#rost). */
-export const GOAL_SHORT_OPTIONS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
-  ['promotion', 'Повышение'],
-  ['raise', 'Прибавка'],
-  ['other_role', 'Другая роль'],
-  ['stay', 'Остаюсь'],
-];
-
 export interface GoalCopy {
   readonly title: string;
   /** Кнопка подготовки разговора; у «остаюсь» разговора нет. */
   readonly action: string | null;
+  readonly side: string;
 }
 
 const TALK: Record<Exclude<GrowthGoalKind, 'stay'>, readonly [string, string]> = {
@@ -27,17 +20,21 @@ const TALK: Record<Exclude<GrowthGoalKind, 'stay'>, readonly [string, string]> =
   other_role: ['Другая роль', 'о переходе'],
 };
 
-/** Заголовок и действие по цели. */
+/** Роль, у которой цель смотрит вперёд: у «повышения» и «другой роли» её можно назвать. */
+export const hasTargetRole = (kind: GrowthGoalKind): boolean =>
+  kind === 'promotion' || kind === 'other_role';
+
+/** Заголовок, действие и подпись доводов по цели. */
 export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
   const where = `в компании «${company}»`;
-  if (kind === 'stay') return { title: `Остаюсь ${where}`, action: null };
+  if (kind === 'stay')
+    return { title: `Остаюсь ${where}`, action: null, side: 'Ваши результаты за год' };
   const [head, about] = TALK[kind];
-  return { title: `${head} ${where}`, action: `Подготовить разговор ${about}` };
-}
-
-/** «1 декабря» из даты или ISO-времени. */
-export function dayMonth(value: string): string {
-  return new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return {
+    title: `${head} ${where}`,
+    action: 'Подготовить разговор',
+    side: `Аргументы к разговору ${about}`,
+  };
 }
 
 /** Записи за последние 12 месяцев; день ровно год назад входит. */
@@ -52,14 +49,8 @@ export function lastYear<T extends { readonly date: string }>(
 }
 
 export function goalChosenTip(chosenAt: string): string {
-  return `Цель выбрана ${dayMonth(chosenAt)}.`;
-}
-
-/** «Сейчас 240 000 ₽ · цель выбрана 1 декабря»; без дохода в профиле — только дата. */
-export function goalLine(chosenAt: string, income: number | null): string {
-  const chosen = `цель выбрана ${dayMonth(chosenAt)}`;
-  if (income === null) return `Ц${chosen.slice(1)}`;
-  return `Сейчас ${income.toLocaleString('ru-RU')} ₽ · ${chosen}`;
+  const day = new Date(chosenAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return `Цель выбрана ${day}.`;
 }
 
 function vacanciesWord(count: number): string {

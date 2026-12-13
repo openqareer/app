@@ -44,7 +44,7 @@ export function deviceLabelOf(
   if (!userAgent || userAgent.length > MAX_USER_AGENT) return null;
   const platform = firstMatch(userAgent, PLATFORMS);
   if (!platform) return null;
-  if (origin && APP_ORIGINS.has(origin)) return `${platform} · приложение openqareer`;
+  if (origin && APP_ORIGINS.has(origin)) return `${platform} · приложение OpenQareer`;
   const browser = firstMatch(userAgent, BROWSERS);
   return browser ? `${platform} · ${browser}` : platform;
 }

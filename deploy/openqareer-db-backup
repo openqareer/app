@@ -35,6 +35,8 @@ step=start
 tier=users
 uploading=''
 key=''
+readback=''
+source_check=''
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 free_bytes() { df --output=avail -B1 "$WORK" | tail -1; }
 gb() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1073741824 }' | tr . ,; }
@@ -204,10 +206,35 @@ manifest() {
   step='манифест'
   local -r commit="$(basename "$(readlink -f /srv/openqareer/current)")"
   local -r format="$([[ "$tier" == full ]] && printf tar || printf db)"
-  printf '{"key":"%s","tier":"%s","format":"%s","bytes":%s,"sha256":"%s","check":"%s","result":"%s","sourceBytes":%s,"copySec":%s,"checkSec":%s,"packSec":%s,"uploadSec":%s,"commit":"%s","createdAt":"%s"}\n' \
-    "$key" "$tier" "$format" "$size" "$sha" "$1" "$integrity" "$(stat -c %s "$DB")" "${@:2:4}" \
+  printf '{"key":"%s","tier":"%s","format":"%s","readback":"%s","sourceCheck":"%s","bytes":%s,"sha256":"%s","check":"%s","result":"%s","sourceBytes":%s,"copySec":%s,"checkSec":%s,"packSec":%s,"uploadSec":%s,"commit":"%s","createdAt":"%s"}\n' \
+    "$key" "$tier" "$format" "$readback" "$source_check" "$size" "$sha" "$1" "$integrity" "$(stat -c %s "$DB")" "${@:2:4}" \
     "$commit" "$(date -u +%FT%TZ)" > "$WORK/manifest.json"
   rclone copyto "$WORK/manifest.json" "oqs3:$BUCKET/${key%.db.zst.age}.json"
+}
+
+# Читаемость объекта в S3 без ключа age (его на хосте нет): поток обратно, sha256 против записанного
+# при загрузке. Расшифровку и zstd -t делает `openqareer-db-restore-drill full verify` с ключом на stdin.
+readback_full() {
+  step='сверка объекта в S3'
+  local actual
+  actual="$(rclone cat "oqs3:$BUCKET/$key" | nice -n 19 ionice -c3 sha256sum | cut -d' ' -f1)"
+  [[ "$actual" == "$sha" ]] || on_error "sha256 объекта в бакете $actual не равен записанному $sha"
+  readback=ok
+}
+
+# Целостность источника: quick_check живой базы только на чтение, ionice idle. Читатель держит
+# чекпойнт, поэтому тот же сторож WAL и задержек; остановка сторожем не удаляет уже загруженный архив.
+check_source() {
+  step='quick_check живой базы'
+  nice -n 19 ionice -c3 "$NODE" -e '
+    const { DatabaseSync } = require("node:sqlite");
+    const db = new DatabaseSync(process.argv[1], { readOnly: true });
+    const rows = db.prepare("PRAGMA quick_check").all();
+    const text = rows.map((row) => Object.values(row)[0]).join("; ").slice(0, 300);
+    require("fs").writeFileSync(process.argv[2], text);' "$DB" "$WORK/full.source-check.txt" &
+  guard $! "$WAL_MAX_FULL"
+  source_check="$(cat "$WORK/full.source-check.txt")"
+  rm -f -- "$WORK/full.source-check.txt"
 }
 
 # Уровень users: копия → проверка → архив → загрузка → манифест → сообщение.
@@ -245,14 +272,21 @@ run_full() {
   local t0 t1
   t0="$(date +%s)"; stream_full
   t1="$(date +%s)"
-  integrity='при пробном восстановлении'
+  readback_full
+  integrity='объект читается, sha256 сошёлся; расшифровка — drill full verify'
   manifest restore-drill 0 0 0 $((t1 - t0))
+  # Архив уже в S3 и описан манифестом; целостность источника дописывается вторым проходом.
+  local t2
+  check_source
+  t2="$(date +%s)"
+  manifest restore-drill 0 $((t2 - t1)) 0 $((t1 - t0))
+  [[ "$source_check" == ok ]] || telegram "Бэкап базы: quick_check живой базы — не ok: $source_check"
   step='ссылка'
   local link
   link="$(rclone link --expire 7d "oqs3:$BUCKET/$key")"
   log "done full: key=$key bytes=$size stream=$((t1 - t0))s sizes=$(cat "$WORK/full.sizes.json" 2>/dev/null || echo '?')"
   rm -f -- "$WORK/full.sum.json" "$WORK/full.sizes.json"
-  telegram "Бэкап базы $(TZ=Europe/Moscow date +'%d.%m %H:%M'), $(tier_word) — готово. $(human "$size"), поток в S3 без локальной копии, $(minutes $((t1 - t0))) мин; целостность проверит пробное восстановление. Скачать (ссылка 7 дней): $link"
+  telegram "Бэкап базы $(TZ=Europe/Moscow date +'%d.%m %H:%M'), $(tier_word) — готово. $(human "$size"), поток в S3 без локальной копии, $(minutes $((t1 - t0))) мин; объект из S3 прочитан обратно, sha256 сошёлся; quick_check живой базы: $source_check. Скачать (ссылка 7 дней): $link"
 }
 
 rotate() {

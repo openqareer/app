@@ -4,8 +4,15 @@ import type { FactCorrectionProposal } from './factCorrection';
  * B688: что ответ консультанта несёт кроме текста. Действия — только из закрытого
  * списка разделов кабинета; ссылка — только на запись профиля самого кандидата
  * (сервер оставляет записи, которые нашёл в его памяти, клиент — в своём снимке).
+ * `letter` — «Открыть письмо»: черновик письма или готовый отклик, который консультант предложил.
  */
-export const CONSULTANT_REPLY_ACTIONS = ['profile', 'career', 'vacancies', 'responses'] as const;
+export const CONSULTANT_REPLY_ACTIONS = [
+  'profile',
+  'career',
+  'vacancies',
+  'responses',
+  'letter',
+] as const;
 
 export type ConsultantReplyAction = (typeof CONSULTANT_REPLY_ACTIONS)[number];
 
@@ -19,6 +26,8 @@ export interface ConsultantReplyExtras {
   readonly actions: readonly ConsultantReplyAction[];
   /** Записи профиля, на которые опирается ответ. */
   readonly memoryIds: readonly string[];
+  /** Вакансия письма: есть, только когда среди действий `letter`; по ней открывается окно отклика. */
+  readonly vacancyId?: string;
   /** B796: правки, которые кандидат назвал в своём вопросе; есть только под последней репликой. */
   readonly corrections?: readonly FactCorrectionProposal[];
   /** B786: кандидат попросил поправить резюме — факт беседы для готовой правки K6; только под последней репликой. */

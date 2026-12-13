@@ -51,7 +51,7 @@ export function buildEmailVerificationNotifier({
       body: JSON.stringify({
         from,
         to: [input.email],
-        subject: 'Код подтверждения email — openqareer',
+        subject: 'Код подтверждения email — OpenQareer',
         text: emailVerificationEmailText(input.code),
       }),
     });

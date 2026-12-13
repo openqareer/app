@@ -98,7 +98,8 @@ function tabsOf(
 function mobileBackOf(match: B640Match, trail: readonly Crumb[]) {
   const { node } = match;
   const hub = node.tabs ? B640_TAB_SETS[node.tabs].mobileHub : undefined;
-  if (node.tabs && !hub) return null;
+  // Листы и правка записи под вкладками профиля сохраняют «Назад» к родителю.
+  if (node.tabs && !hub && !(node.parent && node.template === 'focus')) return null;
   const target = hub ? nodeByCode(hub) : undefined;
   if (target && target.code !== node.code) {
     return { path: buildNodePath(target.code), label: backLabel(crumbLabel(target)) };

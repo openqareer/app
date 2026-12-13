@@ -7,6 +7,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import type { OwnVacancy } from '../../../../shared/b640OwnVacancy';
 import type { VacancyApplicationSnapshot } from '../../../../shared/vacancyApplication';
 import {
   createApplication,
@@ -14,6 +15,7 @@ import {
   patchApplication,
   restoreApplicationFromArchive,
   type ApplicationView,
+  type ManualVacancyInput,
 } from '../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { useOnReveal } from '../kit/screenActive';
@@ -74,12 +76,26 @@ export interface VacancyLinks {
   readonly refresh: () => void;
   /** Сохранить или убрать из сохранённых; при сбое бросает ошибку. */
   readonly toggleSaved: (cluster: Cluster) => Promise<ApplicationView>;
+  /** То же для своей вакансии (B843): в подборке её нет, карточка хранит снимок. */
+  readonly toggleOwnSaved: (vacancy: OwnVacancy) => Promise<ApplicationView>;
   /** Отметить «уже откликнулись» с датой отклика; при сбое бросает ошибку. */
   readonly markApplied: (cluster: Cluster, occurredAt: string) => Promise<ApplicationView>;
 }
 
+type SavedSnapshot = VacancyApplicationSnapshot | ManualVacancyInput;
+
+function ownSnapshot(vacancy: OwnVacancy): ManualVacancyInput {
+  return {
+    title: vacancy.title,
+    company: vacancy.company ?? '',
+    source: 'other',
+    ...(vacancy.url ? { url: vacancy.url } : {}),
+  };
+}
+
 async function persistSaved(
-  cluster: Cluster,
+  clusterId: string,
+  snapshot: SavedSnapshot,
   existing: ApplicationView | undefined,
 ): Promise<ApplicationView> {
   if (existing?.stage === 'saved') {
@@ -97,11 +113,7 @@ async function persistSaved(
     return patchApplication(restored.id, { expectedVersion: restored.version, starred: true });
   }
   if (existing) throw new Error('По этой вакансии уже есть отклик');
-  return createApplication({
-    clusterId: cluster.id,
-    manualVacancy: vacancySnapshot(cluster),
-    stage: 'saved',
-  });
+  return createApplication({ clusterId, manualVacancy: snapshot, stage: 'saved' });
 }
 
 async function persistApplied(
@@ -195,7 +207,13 @@ export function useVacancyLinks(): VacancyLinks {
   );
 
   const toggleSaved = useCallback(
-    (cluster: Cluster) => write(cluster.id, () => persistSaved(cluster, byCluster.get(cluster.id))),
+    (cluster: Cluster) =>
+      write(cluster.id, () => persistSaved(cluster.id, vacancySnapshot(cluster), byCluster.get(cluster.id))),
+    [byCluster, write],
+  );
+  const toggleOwnSaved = useCallback(
+    (vacancy: OwnVacancy) =>
+      write(vacancy.id, () => persistSaved(vacancy.id, ownSnapshot(vacancy), byCluster.get(vacancy.id))),
     [byCluster, write],
   );
 
@@ -205,5 +223,5 @@ export function useVacancyLinks(): VacancyLinks {
     [byCluster, write],
   );
 
-  return { applications, byCluster, loading, failed, reload, refresh, toggleSaved, markApplied };
+  return { applications, byCluster, loading, failed, reload, refresh, toggleSaved, toggleOwnSaved, markApplied };
 }

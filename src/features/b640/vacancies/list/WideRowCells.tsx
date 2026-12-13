@@ -97,6 +97,21 @@ export function WideDateCell({ item }: { item: MatchedVacancyItem }) {
   return <>{wideDate(item)}</>;
 }
 
+export function SaveButton({ saved, name, onToggle }: { saved: boolean; name: string; onToggle: () => void }) {
+  return (
+    <button
+      className="vw-ib vw-save"
+      type="button"
+      aria-pressed={saved}
+      aria-label={`${saved ? 'Сохранено' : 'Сохранить'}: ${name}`}
+      title={saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
+      onClick={onToggle}
+    >
+      <BookmarkSimple className="ico" weight={saved ? 'fill' : 'regular'} aria-hidden="true" />
+    </button>
+  );
+}
+
 /** «Сохранить», «Ещё», «Раскрыть» (g14); «Не подходит» живёт в раскрытой строке. */
 export function WideActions(props: VacancyRowProps) {
   const { item, application, menuView, open } = props;
@@ -104,19 +119,9 @@ export function WideActions(props: VacancyRowProps) {
   const name = `${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`;
   const saved = isSaved(application);
   const menuId = `va-m-${cluster.id}`;
-  const saveName = `${saved ? 'Убрать из сохранённых' : 'Сохранить'}: ${name}`;
   return (
     <div className={`va vw-acts${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>
-      <button
-        className="vw-ib vw-save"
-        type="button"
-        aria-pressed={saved}
-        aria-label={saveName}
-        title={saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
-        onClick={props.onToggleSaved}
-      >
-        <BookmarkSimple className="ico" weight={saved ? 'fill' : 'regular'} aria-hidden="true" />
-      </button>
+      <SaveButton saved={saved} name={name} onToggle={props.onToggleSaved} />
       <button
         className="vw-ib va-more"
         type="button"
