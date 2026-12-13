@@ -663,5 +663,11 @@
     div.b640 #career-main .page[data-b640-node='i04'] :is(.iv-feedback, [aria-labelledby='db-next']) > * {
       margin-block: 0;
     }
+    div.b640 #career-main .page[data-b640-node='i04'] section[aria-labelledby='db-next'] {
+      margin-block-start: calc(var(--career-space-1) - var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] [aria-labelledby='db-next'] > .actions {
+      margin-block-start: calc(2 * var(--career-border-width));
+    }
   }
 }
