@@ -185,5 +185,9 @@
       align-items: center;
       gap: var(--career-space-2);
     }
+    /* Текстовая кнопка той же высоты, что «Открыть отклик»: верх в строке действий один. */
+    .b640 .rv-low .rv-act .btn {
+      min-block-size: var(--career-target-min);
+    }
   }
 }
