@@ -137,7 +137,9 @@ export function companyWantFace(
 const freshNote = (): string =>
   `Вакансии на ${longDate(new Date().toISOString())}. Новые появились за последние 7 дней`;
 
-function headline(page: CandidateCompanyWantPage): string {
+/** На 390 число компаний видно в чипе «Все», заголовок начинается с новых вакансий (g23). */
+function headline(page: CandidateCompanyWantPage, short: boolean): string {
+  if (short && page.counts.new > 0) return `В ${page.counts.new} есть новые вакансии`;
   const all = page.counts.all;
   const base = `${all} ${pluralRu(all, ['компания', 'компании', 'компаний'])}`;
   const fresh = page.counts.new;
@@ -468,7 +470,7 @@ export function CompanyWantsScreen() {
         <section className="lead" aria-labelledby="cw-title">
           <div className="lead-head">
             <h2 className="lead-title is-long" id="cw-title">
-              {headline(page)}
+              {headline(page, !wide)}
             </h2>
             <InfoTip label={freshNote()} text={freshNote()} />
           </div>

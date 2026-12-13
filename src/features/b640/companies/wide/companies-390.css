@@ -4,29 +4,6 @@
     .b640 .page.cow {
       --career-dock-h: 50px;
     }
-    /* g23 на 390: подсказка в строке заголовка, чипы статуса — пилюли в ленте. */
-    .b640 .cow-wants .lead-head {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: flex-start;
-      gap: var(--career-space-2);
-    }
-    .b640 .cow-wants .lead-head .lead-title {
-      min-inline-size: 0;
-      margin: 0;
-      font-size: var(--career-text-md);
-    }
-    .b640 .cow-wants .chips {
-      display: flex;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .b640 .cow-wants .chips .chip {
-      flex: none;
-      border-radius: var(--career-radius-pill);
-      font-weight: 600;
-    }
     .b640 .cow-crumb {
       display: none;
     }

@@ -70,6 +70,10 @@
     inset-block: 0;
     inset-inline: calc(-1 * var(--career-space-2)) 0;
   }
+  /* g05: чип выбранного у подборки по роли — без галочки. */
+  .b640 .vw-fbar .vw-chip[aria-haspopup='dialog'][aria-pressed='true']::before {
+    content: none;
+  }
   .b640 .vw-chips {
     display: flex;
     flex-wrap: wrap;
