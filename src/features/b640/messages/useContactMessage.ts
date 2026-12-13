@@ -33,7 +33,7 @@ export interface UseContactMessageInput {
   readonly kind: B640ContactMessageKind;
   /** Имя получателя — для текста ошибки. */
   readonly recipientName: string;
-  readonly onSent: (sentAt: string) => void;
+  readonly onSent: (sentAt: string, messageId: string) => void;
   readonly onClose: () => void;
 }
 
@@ -99,7 +99,7 @@ interface ActionsInput {
   readonly text: string;
   readonly runner: Runner;
   readonly replace: (message: B640ContactMessage) => void;
-  readonly onSent: (sentAt: string) => void;
+  readonly onSent: (sentAt: string, messageId: string) => void;
 }
 
 /** «Одобрить и отправить» и «Отправил»: платформа сама ничего не шлёт. */
@@ -129,7 +129,7 @@ function useMessageActions({ message, text, runner, replace, onSent }: ActionsIn
     if (!message) return;
     void run(async () => {
       const sent = await markB640ContactMessageSent(message.id);
-      if (alive.current) onSent(sent.sentAt);
+      if (alive.current) onSent(sent.sentAt, message.id);
     });
   };
   /** «Я написал» без «Скопировать»: кандидат отправил сам — одобряем и отмечаем одним шагом. */
@@ -141,7 +141,7 @@ function useMessageActions({ message, text, runner, replace, onSent }: ActionsIn
       if (draft !== message.text) await editB640ContactMessage(message.id, draft);
       await approveB640ContactMessage(message.id);
       const sent = await markB640ContactMessageSent(message.id);
-      if (alive.current) onSent(sent.sentAt);
+      if (alive.current) onSent(sent.sentAt, message.id);
     });
   };
   return { step, notice, approve, markSent, markWritten };

@@ -10,7 +10,7 @@ export interface MessageDraftProps {
   readonly kind: B640ContactMessageKind;
   readonly recipientName: string;
   /** Отмечено «Отправил»: время отправки с сервера; строка контакта берёт его для метки «писали». */
-  readonly onSent: (sentAt: string) => void;
+  readonly onSent: (sentAt: string, messageId: string) => void;
   /** «Не отправлять»: черновик убран, родитель убирает панель. */
   readonly onClose: () => void;
   /** Карточка компании на широком экране (g19): поле без подписи и свои названия кнопок. */

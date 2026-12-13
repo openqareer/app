@@ -131,6 +131,13 @@
       min-block-size: var(--career-target-min);
       border-radius: var(--career-radius-pill);
     }
+    /* Тост встаёт над закреплённой кнопкой, а не на неё. */
+    div.b640:has(.cow .cow-head-acts .btn.is-primary) .va-snack {
+      inset-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-target-min) + var(--career-space-8)
+      );
+    }
     .b640 .cow .cow-head-acts .btn.is-primary {
       position: fixed;
       z-index: 11;

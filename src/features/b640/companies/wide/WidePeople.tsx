@@ -96,7 +96,7 @@ function Person({
             kind={person.message.kind}
             recipientName={person.name}
             card={{ sentLabel: writtenLabel(person.name) }}
-            onSent={(sentAt) => draft.onSent(person.id, sentAt)}
+            onSent={(sentAt, id) => draft.onSent(person.id, sentAt, { id, name: person.name ?? '' })}
             onClose={() => draft.onToggle(person.id)}
           />
         </div>

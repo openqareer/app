@@ -95,7 +95,7 @@
     .b640 .va-m-row { grid-template-columns: 5rem minmax(0, 1fr); }
     .b640 .va-m-foot { padding-inline: 0; }
   }
-  .b640 .va-snack { position: fixed; z-index: 16; inset-block-end: var(--career-space-6); inset-inline-start: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: var(--career-space-3);
+  .b640 .va-snack { position: fixed; z-index: 16; inset-block-end: var(--career-space-6); inset-inline-start: 50%; transform: translateX(-50%); inline-size: max-content; max-inline-size: calc(100% - var(--career-space-6)); box-sizing: border-box; display: flex; align-items: center; gap: var(--career-space-3);
     min-block-size: var(--career-target-min); padding-inline: var(--career-space-4) var(--career-space-2); border-radius: var(--career-radius-ctl); background: var(--career-text); color: var(--career-bg); font-size: var(--career-text-sm); }
   .b640 .va-snack .row-act { margin: 0; color: var(--career-bg); }
   @media (max-width: 767px) {

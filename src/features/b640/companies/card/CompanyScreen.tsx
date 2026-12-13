@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { ActionDock, Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -10,7 +9,8 @@ import { WantButton } from '../list/CompanyRow';
 import { RetryLine } from '../RetryLine';
 import { writeToLabel } from '../writeTo';
 import { useCompanyWant, type CompanyWant } from '../useCompanyWant';
-import { CompanyPeople, personRowId, type PeopleNext } from './CompanyPeople';
+import { CompanyPeople, type PeopleNext } from './CompanyPeople';
+import { usePeopleDraft } from './usePeopleDraft';
 import { CompanyVacancies } from './CompanyVacancies';
 import { useCompany, type CompanyCard } from './useCompany';
 import { usePeople } from './usePeople';
@@ -114,26 +114,6 @@ function peopleNext(card: LoadedCard): PeopleNext {
   return { kind: 'recruiter', company: card.details.company.name };
 }
 
-/** Какой черновик открыт и кому уже отметили «Отправил» в этом визите. */
-function usePeopleDraft() {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [sent, setSent] = useState<ReadonlyMap<string, string>>(new Map());
-  const draft = {
-    openId,
-    sent,
-    onSent: (personId: string, sentAt: string) => {
-      setSent((now) => new Map(now).set(personId, sentAt));
-      setOpenId(null);
-    },
-    onToggle: (personId: string) =>
-      setOpenId((current) => (current === personId ? null : personId)),
-  };
-  const onWrite = (person: B640CompanyPerson) => {
-    setOpenId(person.id);
-    document.getElementById(personRowId(person.id))?.scrollIntoView({ block: 'center' });
-  };
-  return { draft, onWrite };
-}
 
 function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly companyId: string }) {
   const { company } = card.details;
