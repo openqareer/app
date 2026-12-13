@@ -8,9 +8,7 @@
 #  4. openqareer-db-backup.service + .timer (02:30 МСК), timer enable --now.
 # Секреты S3 кладутся отдельно в /etc/openqareer/backup.env (0600 root): CLOUDRU_PROJECT_ID,
 # CLOUDRU_S3_KEY_ID, CLOUDRU_S3_KEY_SECRET. Без файла таймер не включается.
-#  5. openqareer-host-sync.service + .timer: раз в 15 минут ставит этот же набор из main
-#     репозитория, если deploy/ изменился. Первый запуск этого скрипта — вручную от root.
-# Откат: systemctl disable --now openqareer-host-sync.timer openqareer-db-backup.timer; rm юниты, скрипт, daemon-reload.
+# Откат: systemctl disable --now openqareer-db-backup.timer; rm юниты, скрипт, daemon-reload.
 set -Eeuo pipefail
 
 [[ "${EUID}" -eq 0 ]] || { printf 'run as root\n' >&2; exit 1; }
@@ -59,12 +57,4 @@ systemd-analyze verify "$UNIT_DIR/openqareer-db-backup.service" "$UNIT_DIR/openq
 systemctl daemon-reload
 systemctl enable --now openqareer-db-backup.timer
 systemctl list-timers openqareer-db-backup.timer --no-pager
-# Синхронизация — последней: если что-то выше не прошло, на хосте остаётся прежняя, рабочая.
-install_if_changed "$SCRIPT_DIR/openqareer-host-sync" /usr/local/sbin/openqareer-host-sync 0755 || true
-for unit in openqareer-host-sync.service openqareer-host-sync.timer; do
-  install_if_changed "$SCRIPT_DIR/$unit" "$UNIT_DIR/$unit" 0644 && changed=1
-done
-systemd-analyze verify "$UNIT_DIR/openqareer-host-sync.service" "$UNIT_DIR/openqareer-host-sync.timer"
-systemctl daemon-reload
-systemctl enable --now openqareer-host-sync.timer
 printf 'units_changed=%s\n' "$changed"
