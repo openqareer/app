@@ -805,6 +805,10 @@ async function mockOlegAccount(page: Page): Promise<void> {
     route.fulfill(json([linked('hh', 12), linked('linkedin', 8)])),
   );
   await page.route('**/api/v1/candidate/account/deletion', (route) => route.fulfill(json(null)));
+  // Макет n02 (account.html): Telegram привязан — кнопка «Отвязать» и «Как присылать».
+  await page.route('**/api/v1/candidate/notifications/telegram/state', (route) =>
+    route.fulfill(json({ state: 'connected', expiresAt: null, username: 'olegsmirnov' })),
+  );
 }
 
 /** Строки hh.ru с «Обновить сейчас» и «Сменить резюме» есть только в окне приложения (макет account.html). */
