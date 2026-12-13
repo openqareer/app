@@ -143,6 +143,19 @@ interface EditorProps {
   readonly draft: PhotoDraft;
 }
 
+/** g08p2: при кадрировании переключателя в макете нет. */
+function InResume({ draft, busy }: { readonly draft: PhotoDraft; readonly busy: boolean }) {
+  if (draft.pending?.kind === 'file') return null;
+  return (
+    <PhotoInResumeSwitch
+      id="ph-cv"
+      checked={draft.inResume}
+      disabled={busy}
+      onChange={draft.setInResume}
+    />
+  );
+}
+
 function PhotoEditor({ profile, draft }: EditorProps) {
   const input = useRef<HTMLInputElement>(null);
   const saved = useCandidateMediaSrc(profile.photoMediaId ?? undefined);
@@ -185,15 +198,7 @@ function PhotoEditor({ profile, draft }: EditorProps) {
         uploadLabel="Загрузить другое"
         hideUpload={!shown}
       />
-      {/* g08p2: при кадрировании переключателя в макете нет. */}
-      {pending?.kind === 'file' ? null : (
-        <PhotoInResumeSwitch
-          id="ph-cv"
-          checked={draft.inResume}
-          disabled={busy}
-          onChange={draft.setInResume}
-        />
-      )}
+      <InResume draft={draft} busy={busy} />
     </>
   );
 }
