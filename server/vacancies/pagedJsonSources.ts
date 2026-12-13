@@ -54,7 +54,7 @@ export interface PagingPlan {
   readonly pagesPerSync: number;
   /** Пауза между страницами: площадка не должна видеть очередь. */
   readonly delayMs: number;
-  first(targetUrl: string, nowMs: number): PagedRequest;
+  first(targetUrl: string, nowMs: number, sourceId?: string): PagedRequest;
   /** Следующая страница или `null`, когда площадка отдала всё. */
   next(previous: PagedRequest, payload: unknown): PagedRequest | null;
   /**
@@ -718,25 +718,83 @@ const smartrecruiters: PagingPlan = {
 };
 
 /**
- * B646-5: Join отдаёт по 5 записей (больше — 422) и считает частоту: freehire
- * (MIT, NOTICE; sources/pacer.go) мерил колено между 2 и 3 запросами в секунду
- * и держит 1,5. Пауза 1 с даже с джиттером −25 % остаётся под этим темпом.
- * Конец — `pagination.pageCount`; без него последней считается неполная
- * страница. Потолок страниц оставляет запрос, и чтение остаётся частичным.
+ * JOIN's public REST list was retired; its company page now uses a public
+ * GraphQL query. Keep the 1 s pacing (the provider was measured at ~1.5 req/s)
+ * and fail closed on GraphQL errors or inconsistent pagination so an upstream
+ * response change cannot look like an empty board.
  */
 const JOIN_SOURCE_PREFIX = 'ats-join-';
+
+function joinPageRequest(
+  targetUrl: string,
+  companyId: string,
+  page: number,
+  rowCount?: number,
+): PagedRequest {
+  const query = `{
+    publicJobs(input: {
+      companyId: ${companyId},
+      paginationPage: { page: ${page}, pageSize: ${JOIN_PAGE_SIZE} }
+    }) {
+      items {
+        id title category { name } city { cityName countryName }
+        idParam employmentType { name } workplaceType createdAt
+      }
+      pageInfo { page pageCount rowCount pageSize }
+    }
+  }`;
+  return {
+    url: targetUrl,
+    method: 'POST',
+    body: { query },
+    state: { companyId, page, ...(rowCount === undefined ? {} : { rowCount }) },
+  };
+}
 
 const join: PagingPlan = {
   pagesPerSync: 40,
   delayMs: 1_000,
-  first: (targetUrl) => ({ url: targetUrl, state: { page: pageOf(targetUrl, 'page') || 1 } }),
+  first: (targetUrl, _nowMs, sourceId) => {
+    const companyId = /^ats-join-(\d+)$/u.exec(sourceId ?? '')?.[1];
+    if (!companyId || !Number.isSafeInteger(Number(companyId))) {
+      throw new Error('vacancy_source_slug_unreadable');
+    }
+    return joinPageRequest(targetUrl, companyId, 1);
+  },
   next: (previous, payload) => {
-    const page = numeric(record(previous.state).page) ?? 1;
-    const pageCount = numeric(record(record(payload).pagination).pageCount);
-    const items = asArray(record(payload).items) ?? [];
-    const more = pageCount === undefined ? items.length >= JOIN_PAGE_SIZE : page < pageCount;
-    if (!more) return null;
-    return { url: withParam(previous.url, 'page', String(page + 1)), state: { page: page + 1 } };
+    const root = record(payload);
+    const errors = asArray(root.errors);
+    if (errors && errors.length > 0) throw new Error('vacancy_source_payload_unreadable');
+
+    const publicJobs = record(record(root.data).publicJobs);
+    const pageInfo = record(publicJobs.pageInfo);
+    const items = asArray(publicJobs.items);
+    const state = record(previous.state);
+    const page = numeric(state.page);
+    const pageCount = numeric(pageInfo.pageCount);
+    const rowCount = numeric(pageInfo.rowCount);
+    const responsePage = numeric(pageInfo.page);
+    const companyId = text(state.companyId);
+    if (
+      !items ||
+      page === undefined ||
+      pageCount === undefined ||
+      rowCount === undefined ||
+      responsePage !== page ||
+      !/^\d+$/u.test(companyId)
+    ) {
+      throw new Error('vacancy_source_payload_unreadable');
+    }
+    const previousRowCount = numeric(state.rowCount);
+    if (previousRowCount !== undefined && previousRowCount !== rowCount) {
+      throw new Error('vacancy_source_paging_changed');
+    }
+    if (rowCount === 0 && items.length === 0) return null;
+    if (rowCount === 0 || pageCount === 0 || items.length === 0 || pageCount < page) {
+      throw new Error('vacancy_source_paging_inconsistent');
+    }
+    if (page >= pageCount) return null;
+    return joinPageRequest(previous.url, companyId, page + 1, rowCount);
   },
 };
 

@@ -11,8 +11,18 @@ import type { CareerDiaryDay30Check } from '../../../../shared/careerDiaryCheckp
 import type { CareerDiaryPeopleMap } from '../../../../shared/careerDiaryPeople';
 
 const MONTHS = [
-  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
 ] as const;
 const DAY_MS = 86_400_000;
 
@@ -42,7 +52,9 @@ export function rangeLabel(from: string, to: string): string {
 }
 
 /** Дни шагов от дня выхода: до выхода — 17 дней перед ним, первые две недели — дни 1–13. */
-export const STEP_SPAN: Readonly<Partial<Record<CareerDiaryAdaptationStepId, readonly [number, number]>>> = {
+export const STEP_SPAN: Readonly<
+  Partial<Record<CareerDiaryAdaptationStepId, readonly [number, number]>>
+> = {
   before_start: [-17, -1],
   first_two_weeks: [0, 12],
 };
@@ -107,14 +119,19 @@ export function stageSub(stage: CareerDiaryAdaptationStageView): string {
 }
 
 /** Заголовок экрана d01: день на новом месте и цель текущего этапа. */
-export function dayHeading(dayNumber: number, stages: readonly CareerDiaryAdaptationStageView[]): string {
+export function dayHeading(
+  dayNumber: number,
+  stages: readonly CareerDiaryAdaptationStageView[],
+): string {
   if (dayNumber <= 0) return dayNumber === 0 ? 'Выход завтра' : `До выхода ${-dayNumber} дн.`;
   const day = Math.min(dayNumber, 90);
   const current = stages.find((stage) => stage.status === 'active' && stage.stage !== 'prep');
-  return current?.title ? `День ${day} из 90: цель — ${current.title}` : `День ${day} из 90`;
+  return current?.title ? `День ${day} из 90. Цель: ${current.title}` : `День ${day} из 90`;
 }
 
-export function probationLine(details: Pick<CareerDiaryAdaptationDetails, 'probation'>): string | null {
+export function probationLine(
+  details: Pick<CareerDiaryAdaptationDetails, 'probation'>,
+): string | null {
   const { endsOn, reviewer } = details.probation;
   if (!endsOn) return null;
   const who = reviewer ? `; оценивает ${reviewer}` : '';
@@ -147,7 +164,9 @@ export function stepSub(
 
 /** Строка задачи: срок и отметка о выполнении. */
 export function taskWhen(task: CareerDiaryAdaptationTask): string {
-  return task.completed ? ` · до ${dayLabel(task.dueDate)} · готово` : ` · до ${dayLabel(task.dueDate)}`;
+  return task.completed
+    ? ` · до ${dayLabel(task.dueDate)} · готово`
+    : ` · до ${dayLabel(task.dueDate)}`;
 }
 
 /** Этап плана по дате задачи, как у сервера. */

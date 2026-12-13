@@ -1,0 +1,1685 @@
+[
+ {
+  "companyKey": "1010-trading",
+  "companyName": "1010 trading",
+  "websiteUrl": "https://1010.trading/",
+  "careersUrl": "https://www.linkedin.com/company/1010-trading/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/1010-trading/jobs/",
+  "linkedinOrgId": "112516680",
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Remote",
+  "industry": "Fintech",
+  "domainGroup": "Fintech, Payments, Banking, Trading",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://1010.trading/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 0 <urlopen error timed out>",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/1010-trading/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/1010-trading/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": "112516680",
+    "how": "kept: guest feed HTTP 200, no open jobs to confirm"
+   },
+   "domainGroup": {
+    "value": "Fintech, Payments, Banking, Trading",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Fintech",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Remote",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "ag",
+  "companyName": "Airbus Group",
+  "websiteUrl": "https://airbus.com/",
+  "careersUrl": "https://www.airbus.com/en/careers",
+  "linkedinUrl": "https://www.linkedin.com/company/airbusgroup/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "France; Germany; Spain; Global",
+  "industry": "Aerospace & Defence Technologies",
+  "domainGroup": "Hardware & DeepTech",
+  "notes": "Imported from HireHi Tier 1 (50+ active vacancies)",
+  "createdAt": "2026-11-05T18:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://airbus.com/",
+    "how": "existing row, checked by page; unconfirmed: page on airbus.com does not name the company (thin/JS page)",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.airbus.com/en/careers",
+    "how": "careers page on airbus.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/airbusgroup/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "France; Germany; Spain; Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Aerospace & Defence Technologies",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Hardware & DeepTech",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "anomali",
+  "companyName": "Anomali",
+  "websiteUrl": "https://www.anomali.com/",
+  "careersUrl": "https://jobs.lever.co/anomali",
+  "linkedinUrl": "https://www.linkedin.com/company/anomali/jobs/",
+  "linkedinOrgId": "10505212",
+  "sourceType": "ats_direct",
+  "atsProvider": "lever",
+  "atsSlug": "anomali",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (lever)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.anomali.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": "lever:anomali",
+    "how": "linked from anomali.com; API ok, 6 jobs"
+   },
+   "careersUrl": {
+    "value": "https://jobs.lever.co/anomali",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/anomali/jobs/",
+    "how": "linked from anomali.com"
+   },
+   "linkedinOrgId": {
+    "value": "10505212",
+    "how": "guest feed f_C=10505212 lists anomali"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "azur-games",
+  "companyName": "Azur Games",
+  "websiteUrl": null,
+  "careersUrl": "https://www.linkedin.com/company/azur-games/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/azur-games/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology / Software",
+  "domainGroup": "Software & IT",
+  "notes": "Мобильный гейминг (издатель), нанимает: EU, Remote",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": null,
+    "how": "not found: https://www.linkedin.com: aggregator host linkedin.com"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/azur-games/jobs/",
+    "how": "source idagent.pro"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/azur-games/jobs/",
+    "how": "source idagent.pro"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology / Software",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "bonrepublic",
+  "companyName": "Bonrepublic",
+  "websiteUrl": null,
+  "careersUrl": "https://www.linkedin.com/company/bonrepublic/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/bonrepublic/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Serbia; Austria; Remote",
+  "industry": "HRTech, Recruitment",
+  "domainGroup": "HR, Recruitment, Operations",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": null,
+    "how": "not found: https://bonrepublic.at: HTTP 404"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/bonrepublic/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/bonrepublic/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "HR, Recruitment, Operations",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "HRTech, Recruitment",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Serbia; Austria; Remote",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "caremessage",
+  "companyName": "CareMessage",
+  "websiteUrl": "https://www.caremessage.org/",
+  "careersUrl": "https://jobs.ashbyhq.com/caremessage",
+  "linkedinUrl": "https://www.linkedin.com/company/caremessage/jobs/",
+  "linkedinOrgId": "2995329",
+  "sourceType": "ats_direct",
+  "atsProvider": "ashby",
+  "atsSlug": "caremessage",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (ashby)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.caremessage.org/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": "ashby:caremessage",
+    "how": "linked from caremessage.org; API ok, 5 jobs"
+   },
+   "careersUrl": {
+    "value": "https://jobs.ashbyhq.com/caremessage",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/caremessage/jobs/",
+    "how": "linked from caremessage.org"
+   },
+   "linkedinOrgId": {
+    "value": "2995329",
+    "how": "guest feed f_C=2995329 lists caremessage"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "cognigy",
+  "companyName": "Cognigy",
+  "websiteUrl": "https://www.cognigy.com/",
+  "careersUrl": "https://www.cognigy.com/careers",
+  "linkedinUrl": "https://www.linkedin.com/company/cognigy/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Germany; USA; Remote",
+  "industry": "AI, Data",
+  "domainGroup": "SaaS, Software, DevTools, IT",
+  "notes": "Cognigy, теперь NiCE Cognigy, — платформа голосовых и чат-агентов для корпоративных контакт-центров, компания сообщает о более чем 1 250 брендах-клиентах.",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.cognigy.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.cognigy.com/careers",
+    "how": "careers page on cognigy.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/cognigy/jobs/",
+    "how": "linked from cognigy.com"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "SaaS, Software, DevTools, IT",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "AI, Data",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Germany; USA; Remote",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "customer-io",
+  "companyName": "Customer.io",
+  "websiteUrl": null,
+  "careersUrl": "https://job-boards.greenhouse.io/customerio",
+  "linkedinUrl": "https://www.linkedin.com/company/customer-io/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "ats_direct",
+  "atsProvider": "greenhouse",
+  "atsSlug": "customerio",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (greenhouse)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": null,
+    "how": "not found: https://customer.io.com: HTTP 0 <urlopen error [Errno 8] nodename nor servname provided, or not known>"
+   },
+   "ats": {
+    "value": "greenhouse:customerio",
+    "confirmed": false,
+    "how": "unconfirmed: board API ok (23 jobs, name=Customer.io), not linked from the site"
+   },
+   "careersUrl": {
+    "value": "https://job-boards.greenhouse.io/customerio",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/customer-io/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "digital-brain-ti",
+  "companyName": "Digital Brain TI",
+  "websiteUrl": "https://digital.careers/",
+  "careersUrl": "https://www.linkedin.com/company/digital-brain-ti/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/digital-brain-ti/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "USA",
+  "industry": "AI, Data",
+  "domainGroup": "SaaS, Software, DevTools, IT",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://digital.careers/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 0 The read operation timed out",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/digital-brain-ti/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/digital-brain-ti/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "SaaS, Software, DevTools, IT",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "AI, Data",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "USA",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "elektronnaia-moskva",
+  "companyName": "Электронная Москва",
+  "websiteUrl": "https://elmos.ru/",
+  "careersUrl": "https://www.linkedin.com/company/electronic-moscow/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/electronic-moscow/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Russia (Moscow)",
+  "industry": "Municipal Data Infrastructure & Telecommunications",
+  "domainGroup": "Telecom",
+  "notes": "Imported from HireHi Tier 1 (50+ active vacancies)",
+  "createdAt": "2026-11-05T18:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://elmos.ru/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 0 <urlopen error timed out>",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/electronic-moscow/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/electronic-moscow/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Russia (Moscow)",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Municipal Data Infrastructure & Telecommunications",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Telecom",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "faceapp",
+  "companyName": "FaceApp",
+  "websiteUrl": "https://www.faceapp.com/",
+  "careersUrl": "https://www.faceapp.com/careers/",
+  "linkedinUrl": "https://www.linkedin.com/company/faceapp/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Armenia; Cyprus",
+  "industry": "AI, Data",
+  "domainGroup": "Media, Creator, Consumer",
+  "notes": "FaceApp — мобильный фоторедактор с нейросетевыми эффектами для изменения внешности и обработки портретов.",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.faceapp.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.faceapp.com/careers/",
+    "how": "careers page on faceapp.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/faceapp/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "Media, Creator, Consumer",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "AI, Data",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Armenia; Cyprus",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "freshworks-saas-customer-engagement",
+  "companyName": "Freshworks",
+  "websiteUrl": "https://www.freshworks.com/",
+  "careersUrl": "https://www.freshworks.com/company/careers/",
+  "linkedinUrl": "https://www.linkedin.com/company/freshworks-saas-customer-engagement/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology / Software",
+  "domainGroup": "Software & IT",
+  "notes": "SaaS / Customer engagement",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.freshworks.com/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 403",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.freshworks.com/company/careers/",
+    "how": "careers page on freshworks.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/freshworks-saas-customer-engagement/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology / Software",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "gpu-audio",
+  "companyName": "GPU AUDIO",
+  "websiteUrl": "https://gpu.ai/",
+  "careersUrl": "https://gpu.ai/careers",
+  "linkedinUrl": "https://www.linkedin.com/company/gpu-audio/jobs/",
+  "linkedinOrgId": "2648368",
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "USA; Armenia",
+  "industry": "Other",
+  "domainGroup": "SaaS, Software, DevTools, IT",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://gpu.ai/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://gpu.ai/careers",
+    "how": "careers page on gpu.ai"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/gpu-audio/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": "2648368",
+    "how": "kept: guest feed HTTP 200, no open jobs to confirm"
+   },
+   "domainGroup": {
+    "value": "SaaS, Software, DevTools, IT",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Other",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "USA; Armenia",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "hugging-face",
+  "companyName": "Hugging Face",
+  "websiteUrl": "https://huggingface.co/",
+  "careersUrl": "https://apply.workable.com/huggingface/",
+  "linkedinUrl": "https://www.linkedin.com/company/huggingface/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "ats_direct",
+  "atsProvider": "workable",
+  "atsSlug": "huggingface",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (workable)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://huggingface.co/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": "workable:huggingface",
+    "how": "linked from huggingface.co; API ok, 6 jobs"
+   },
+   "careersUrl": {
+    "value": "https://apply.workable.com/huggingface/",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/huggingface/jobs/",
+    "how": "linked from huggingface.co"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "intercom",
+  "companyName": "Intercom",
+  "websiteUrl": "https://www.intercom.com/",
+  "careersUrl": "https://job-boards.greenhouse.io/intercom",
+  "linkedinUrl": "https://www.linkedin.com/company/intercom/jobs/",
+  "linkedinOrgId": "2491343",
+  "sourceType": "ats_direct",
+  "atsProvider": "greenhouse",
+  "atsSlug": "intercom",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (greenhouse)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.intercom.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": "greenhouse:intercom",
+    "confirmed": false,
+    "how": "unconfirmed: board API ok (109 jobs, name=Fin), not linked from the site"
+   },
+   "careersUrl": {
+    "value": "https://job-boards.greenhouse.io/intercom",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/intercom/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": "2491343",
+    "how": "kept: guest feed HTTP 200, no open jobs to confirm"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "krisp-ai",
+  "companyName": "Krisp",
+  "websiteUrl": "https://krisp.ai/",
+  "careersUrl": "https://krisp.ai/careers/",
+  "linkedinUrl": "https://www.linkedin.com/company/krisphq/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Armenia; USA",
+  "industry": "Other",
+  "domainGroup": "SaaS, Software, DevTools, IT",
+  "notes": "AI-шумоподавление для звонков, нанимает: US, Armenia, Remote",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://krisp.ai/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://krisp.ai/careers/",
+    "how": "careers page on krisp.ai"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/krisphq/jobs/",
+    "how": "linked from krisp.ai"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "SaaS, Software, DevTools, IT",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Other",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Armenia; USA",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "logrocket",
+  "companyName": "LogRocket",
+  "websiteUrl": "https://logrocket.com/",
+  "careersUrl": "https://jobs.lever.co/logrocket",
+  "linkedinUrl": "https://www.linkedin.com/company/logrocket/jobs/",
+  "linkedinOrgId": "10821405",
+  "sourceType": "ats_direct",
+  "atsProvider": "lever",
+  "atsSlug": "logrocket",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (lever)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://logrocket.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": "lever:logrocket",
+    "how": "linked from logrocket.com; API ok, 8 jobs"
+   },
+   "careersUrl": {
+    "value": "https://jobs.lever.co/logrocket",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/logrocket/jobs/",
+    "how": "linked from logrocket.com"
+   },
+   "linkedinOrgId": {
+    "value": "10821405",
+    "how": "guest feed f_C=10821405 lists logrocket"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "mirantis-cloud-kubernetes-openstack",
+  "companyName": "Mirantis",
+  "websiteUrl": "https://www.mirantis.com/",
+  "careersUrl": "https://www.mirantis.com/careers/",
+  "linkedinUrl": "https://www.linkedin.com/company/mirantis/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Global",
+  "industry": "Other",
+  "domainGroup": "SaaS, Software, DevTools, IT",
+  "notes": "Cloud / Kubernetes / OpenStack, нанимает: US, EU, Remote",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.mirantis.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.mirantis.com/careers/",
+    "how": "careers page on mirantis.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/mirantis/jobs/",
+    "how": "linked from mirantis.com"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "SaaS, Software, DevTools, IT",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Other",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "netcracker-telecom-oss-bss-nec",
+  "companyName": "Netcracker",
+  "websiteUrl": "https://www.netcracker.com/",
+  "careersUrl": "https://www.netcracker.com/careers",
+  "linkedinUrl": "https://www.linkedin.com/company/netcrackertech/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology / Software",
+  "domainGroup": "Software & IT",
+  "notes": "Telecom OSS/BSS (NEC), нанимает: US, EU, Remote",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.netcracker.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.netcracker.com/careers",
+    "how": "careers page on netcracker.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/netcrackertech/jobs/",
+    "how": "linked from netcracker.com"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology / Software",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "openvino",
+  "companyName": "OpenVino",
+  "websiteUrl": "https://openvino.ai/",
+  "careersUrl": "https://www.linkedin.com/company/openvino/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/openvino/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "USA; Remote WW",
+  "industry": "Crypto, Web3",
+  "domainGroup": "FoodTech, AgriTech",
+  "notes": "OpenVino — open-source инструменты токенизации вина и цифрового подтверждения характеристик производства для виноделен.",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://openvino.ai/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 403",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/openvino/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/openvino/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "FoodTech, AgriTech",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Crypto, Web3",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "USA; Remote WW",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "pepsico",
+  "companyName": "PepsiCo",
+  "websiteUrl": "https://www.pepsico.com/",
+  "careersUrl": "https://www.pepsico.com/en/careers",
+  "linkedinUrl": "https://www.linkedin.com/company/pepsico/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "USA; Global",
+  "industry": "Global Consumer Food & Beverage Technologies",
+  "domainGroup": "E-commerce",
+  "notes": "Imported from HireHi Tier 1 (50+ active vacancies)",
+  "createdAt": "2026-11-05T18:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.pepsico.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.pepsico.com/en/careers",
+    "how": "careers page on pepsico.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/pepsico/jobs/",
+    "how": "linked from pepsico.com"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "USA; Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Global Consumer Food & Beverage Technologies",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "E-commerce",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "prequel",
+  "companyName": "Prequel",
+  "websiteUrl": null,
+  "careersUrl": "https://www.linkedin.com/company/prequel/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/prequel/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "USA",
+  "industry": "Photo & Video",
+  "domainGroup": "Media, Creator, Consumer",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": null,
+    "how": "not found: https://prequel.com: page on heavylifting.com does not name the company"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/prequel/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/prequel/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "Media, Creator, Consumer",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Photo & Video",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "USA",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "realix",
+  "companyName": "Realix",
+  "websiteUrl": "https://realix.com/",
+  "careersUrl": "https://www.linkedin.com/company/realix/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/realix/jobs/",
+  "linkedinOrgId": "49607216",
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Cyprus; Serbia; UAE",
+  "industry": "Fintech",
+  "domainGroup": "SaaS, Software, DevTools, IT",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://realix.com/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 0 <urlopen error [Errno 61] Connection refused>",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/realix/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/realix/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": "49607216",
+    "how": "kept: guest feed HTTP 200, no open jobs to confirm"
+   },
+   "domainGroup": {
+    "value": "SaaS, Software, DevTools, IT",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Fintech",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Cyprus; Serbia; UAE",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "ruby-labs",
+  "companyName": "Ruby Labs",
+  "websiteUrl": "https://rubylabs.com/",
+  "careersUrl": "https://rubylabs.com/careers/",
+  "linkedinUrl": "https://www.linkedin.com/company/ruby-labs/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "USA",
+  "industry": "Other",
+  "domainGroup": "Media, Creator, Consumer",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://rubylabs.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://rubylabs.com/careers/",
+    "how": "careers page on rubylabs.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/ruby-labs/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "Media, Creator, Consumer",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Other",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "USA",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "sigma",
+  "companyName": "Sigma",
+  "websiteUrl": "https://sigma.com/",
+  "careersUrl": "https://job-boards.greenhouse.io/sigmacomputing",
+  "linkedinUrl": "https://www.linkedin.com/company/sigma/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "ats_direct",
+  "atsProvider": "greenhouse",
+  "atsSlug": "sigmacomputing",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (greenhouse)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://sigma.com/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 0 The read operation timed out",
+    "confirmed": false
+   },
+   "ats": {
+    "value": "greenhouse:sigmacomputing",
+    "confirmed": false,
+    "how": "unconfirmed: board API ok (79 jobs, name=Sigma Computing), not linked from the site"
+   },
+   "careersUrl": {
+    "value": "https://job-boards.greenhouse.io/sigmacomputing",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/sigma/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "sperasoft-keywords",
+  "companyName": "Sperasoft",
+  "websiteUrl": null,
+  "careersUrl": "https://www.linkedin.com/company/sperasoft/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/sperasoft/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology / Software",
+  "domainGroup": "Software & IT",
+  "notes": "Геймдев-услуги (Keywords), нанимает: US, EU, Remote",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": null,
+    "how": "not found: https://www.linkedin.com: aggregator host linkedin.com"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/sperasoft/jobs/",
+    "how": "source idagent.pro"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/sperasoft/jobs/",
+    "how": "source idagent.pro"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology / Software",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "t-bank",
+  "companyName": "Т-Банк",
+  "websiteUrl": "https://tbank.ru/",
+  "careersUrl": "https://www.linkedin.com/company/t-bank-official/jobs/",
+  "linkedinUrl": "https://www.linkedin.com/company/t-bank-official/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "linkedin_guest",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Russia; CIS; Remote",
+  "industry": "AI-driven Neobank & Lifestyle FinTech",
+  "domainGroup": "Fintech",
+  "notes": "Imported from HireHi Tier 1 (50+ active vacancies)",
+  "createdAt": "2026-11-05T18:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://tbank.ru/",
+    "how": "existing row, checked by page; unconfirmed: HTTP 0 ssl",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.linkedin.com/company/t-bank-official/jobs/",
+    "how": "fallback to LinkedIn jobs page: not found: no careers page on the official domain"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/t-bank-official/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Russia; CIS; Remote",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "AI-driven Neobank & Lifestyle FinTech",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Fintech",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ },
+ {
+  "companyKey": "traceair",
+  "companyName": "Traceair",
+  "websiteUrl": "https://www.traceair.net/",
+  "careersUrl": "https://www.traceair.net/company/careers?hsLang=en",
+  "linkedinUrl": "https://www.linkedin.com/company/traceair/jobs/",
+  "linkedinOrgId": "10375165",
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Remote; Spain; USA; Serbia; Portugal; Mexico; Georgia; Bulgaria; Armenia",
+  "industry": "AI, Data",
+  "domainGroup": "IndustrialTech, Manufacturing, Construction",
+  "notes": "TraceAir — программная платформа контроля строительных площадок: превращает съёмку с дронов в 3D-модели, расчёты объёмов и инструменты совместной работы.",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.traceair.net/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.traceair.net/company/careers?hsLang=en",
+    "how": "careers page on traceair.net"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/traceair/jobs/",
+    "how": "linked from traceair.net"
+   },
+   "linkedinOrgId": {
+    "value": "10375165",
+    "how": "guest feed f_C=10375165 lists traceair"
+   },
+   "domainGroup": {
+    "value": "IndustrialTech, Manufacturing, Construction",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "AI, Data",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Remote; Spain; USA; Serbia; Portugal; Mexico; Georgia; Bulgaria; Armenia",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "uzum",
+  "companyName": "uzum",
+  "websiteUrl": "https://uzum.com/",
+  "careersUrl": "https://people.uzum.com/career/ru/vacancies/3688",
+  "linkedinUrl": "https://www.linkedin.com/company/uzum-uz/jobs/",
+  "linkedinOrgId": "88164715",
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Uzbekistan; Remote WW",
+  "industry": "Travel, Mobility",
+  "domainGroup": "E-commerce, Marketplaces, D2C",
+  "notes": "Imported from HireHi Tier 1 (50+ active vacancies)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://uzum.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://people.uzum.com/career/ru/vacancies/3688",
+    "how": "careers page on uzum.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/uzum-uz/jobs/",
+    "how": "linked from uzum.com"
+   },
+   "linkedinOrgId": {
+    "value": "88164715",
+    "how": "kept: guest feed HTTP 200, no open jobs to confirm"
+   },
+   "domainGroup": {
+    "value": "E-commerce, Marketplaces, D2C",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Travel, Mobility",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Uzbekistan; Remote WW",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "veriff",
+  "companyName": "Veriff",
+  "websiteUrl": "https://www.veriff.com/",
+  "careersUrl": "https://job-boards.greenhouse.io/veriff",
+  "linkedinUrl": "https://www.linkedin.com/company/veriff/jobs/",
+  "linkedinOrgId": "10414399",
+  "sourceType": "ats_direct",
+  "atsProvider": "greenhouse",
+  "atsSlug": "veriff",
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology",
+  "domainGroup": "Software & IT",
+  "notes": "Measured ATS Board (greenhouse)",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.veriff.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": "greenhouse:veriff",
+    "how": "board job links point to veriff.com"
+   },
+   "careersUrl": {
+    "value": "https://job-boards.greenhouse.io/veriff",
+    "how": "ATS board"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/veriff/jobs/",
+    "how": "linked from veriff.com"
+   },
+   "linkedinOrgId": {
+    "value": "10414399",
+    "how": "guest feed f_C=10414399 lists veriff"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "mergedFrom": {
+    "value": [
+     "veriff-identity-verification"
+    ],
+    "how": "same official domain and name"
+   }
+  }
+ },
+ {
+  "companyKey": "wert-io",
+  "companyName": "Wert.io",
+  "websiteUrl": "https://wertio.com/",
+  "careersUrl": "https://wertio.com/careers",
+  "linkedinUrl": "https://www.linkedin.com/company/wert-io/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Estonia",
+  "industry": "Fintech",
+  "domainGroup": "Crypto, Web3",
+  "notes": null,
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://wertio.com/",
+    "how": "existing row, checked by page; unconfirmed: page on wertio.com does not name the company (thin/JS page)",
+    "confirmed": false
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://wertio.com/careers",
+    "how": "careers page on wertio.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/wert-io/jobs/",
+    "how": "existing row; not linked from the official site (unconfirmed)"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "domainGroup": {
+    "value": "Crypto, Web3",
+    "how": "Veselova sheet"
+   },
+   "industry": {
+    "value": "Fintech",
+    "how": "Veselova sheet"
+   },
+   "geo": {
+    "value": "Estonia",
+    "how": "Veselova sheet"
+   }
+  }
+ },
+ {
+  "companyKey": "zabbix-open-source",
+  "companyName": "Zabbix",
+  "websiteUrl": "https://www.zabbix.com/",
+  "careersUrl": "https://www.zabbix.com/career",
+  "linkedinUrl": "https://www.linkedin.com/company/zabbix/jobs/",
+  "linkedinOrgId": null,
+  "sourceType": "corporate_portal",
+  "atsProvider": null,
+  "atsSlug": null,
+  "status": "active",
+  "geo": "Global",
+  "industry": "Technology / Software",
+  "domainGroup": "Software & IT",
+  "notes": "Мониторинг инфраструктуры (open source), нанимает: EU, Remote",
+  "createdAt": "2026-11-05T10:00:00Z",
+  "updatedAt": "2026-11-09T00:00:00Z",
+  "evidence": {
+   "websiteUrl": {
+    "value": "https://www.zabbix.com/",
+    "how": "existing row, checked by page"
+   },
+   "ats": {
+    "value": null,
+    "how": "no ATS board linked from the official site"
+   },
+   "careersUrl": {
+    "value": "https://www.zabbix.com/career",
+    "how": "careers page on zabbix.com"
+   },
+   "linkedinUrl": {
+    "value": "https://www.linkedin.com/company/zabbix/jobs/",
+    "how": "linked from zabbix.com"
+   },
+   "linkedinOrgId": {
+    "value": null,
+    "how": "not resolved yet (B621 resolver)"
+   },
+   "geo": {
+    "value": "Global",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "industry": {
+    "value": "Technology / Software",
+    "how": "existing row (agent import), not re-checked"
+   },
+   "domainGroup": {
+    "value": "Software & IT",
+    "how": "existing row (agent import), not re-checked"
+   }
+  }
+ }
+]

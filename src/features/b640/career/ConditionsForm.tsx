@@ -162,7 +162,7 @@ export function ConditionsForm(props: FormProps) {
   const draft = useConditionsDraft(props);
   const facets = useConditionFacets();
   return (
-    <div className="cr-mob cc-m">
+    <div className="cc-m">
       <form
         aria-labelledby="ccf-title"
         onSubmit={(event) => {
@@ -183,20 +183,22 @@ export function ConditionsForm(props: FormProps) {
             onWithout={draft.setWithoutSalary}
           />
           <FormatField format={draft.format} onChange={draft.setFormat} />
-          <Link className="btn is-quiet cc-cancel" to={buildNodePath('s09')}>
-            Отменить
-          </Link>
+          <div className="cc-act">
+            <button
+              className="btn is-primary cc-save"
+              type="submit"
+              disabled={props.busy}
+              aria-busy={props.busy || undefined}
+            >
+              Сохранить условия
+            </button>
+            <Link className="btn is-quiet cc-cancel" to={buildNodePath('s09')}>
+              Отменить
+            </Link>
+          </div>
         </div>
         <ConditionsStop stop={draft.stop} />
         <Failure {...props} onResubmit={draft.submit} />
-        <button
-          className="btn is-primary cc-save"
-          type="submit"
-          disabled={props.busy}
-          aria-busy={props.busy || undefined}
-        >
-          Сохранить условия
-        </button>
       </form>
       {props.saved ? <ConditionsToast onUndo={props.onUndo} /> : null}
     </div>
