@@ -16,9 +16,9 @@ vi.mock('../kit', async (original) => ({
 let view: Mounted | null = null;
 afterEach(() => view?.unmount());
 
-it('B801: форма нового места — «Что делали», «Результаты» и «Добавить результат»', () => {
+it('B801: форма нового места — «Что делали» и «Результаты» одним полем', () => {
   view = mount(<ExperienceNewScreen node={{ code: 'p07', section: 'profile' } as B640Node} />);
   expect(view.container.querySelector('textarea#wk')).not.toBeNull();
   expect(view.container.textContent).toContain('Результаты');
-  expect(view.container.textContent).toContain('Добавить результат');
+  expect(view.container.querySelector('textarea#rs')).not.toBeNull();
 });
