@@ -836,7 +836,9 @@ const APP_ACCOUNT_PATHS: readonly string[] = ['/app/account', '/app/account/conn
 async function account(page: Page, path: string): Promise<void> {
   if (APP_ACCOUNT_PATHS.includes(path)) await installHhApp(page);
   // Макет n02 (account.html): Telegram привязан — «Отвязать» и «Как присылать»; в n03 (g34) он не подключён.
-  const telegram = path === '/app/account/notifications' ? 'on' : undefined;
+  // Телефонный макет (g35) строки Telegram не показывает.
+  const wide = (page.viewportSize()?.width ?? 0) >= 768;
+  const telegram = path === '/app/account/notifications' && wide ? 'on' : undefined;
   await openAccount(page, path, { before: mockOlegAccount, plan: 'free', telegram });
   await settle(page, '.b640 .page.set-page');
 }
