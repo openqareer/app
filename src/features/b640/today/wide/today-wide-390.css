@@ -44,8 +44,7 @@
       flex-wrap: wrap;
       gap: var(--career-space-1) var(--career-space-2);
       align-items: center;
-      /* Макет даёт 32 px под полем, гейт зазоров на 390 — не больше 24: держим 24. */
-      margin-block-start: var(--career-space-3);
+      margin-block-start: var(--career-space-5);
     }
     .b640 .td-page .td-form .td-acts > .btn.is-quiet {
       padding-inline: var(--career-space-2);
