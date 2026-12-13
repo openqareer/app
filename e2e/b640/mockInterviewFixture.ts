@@ -13,11 +13,42 @@ export interface MockInterviewOptions {
    * `same` — текущая теперь другая по этому же отклику, `gone` — текущей нет.
    */
   readonly replaced?: 'same' | 'gone';
+  /** Данные макета v2 (g24m): «Северный Терминал», вопросы про бюджет портфеля. */
+  readonly mockup?: boolean;
 }
 
 export interface MockInterviewState {
   readonly calls: string[];
 }
+
+const MOCKUP_QUESTIONS = [
+  { id: 'q-team', prompt: 'Как вы работали с командой складов?' },
+  { id: 'q-budget', prompt: 'Как вы вели проекты, когда урезали бюджет?' },
+  { id: 'q-risk', prompt: 'Как вы управляли рисками запуска?' },
+  { id: 'q-vendor', prompt: 'Как вы договаривались с подрядчиками?' },
+  { id: 'q-people', prompt: 'Как вы развивали руководителей площадок?' },
+  { id: 'q-fail', prompt: 'Расскажите о проекте, который не удался' },
+];
+
+/** Макет g24m: второй вопрос из шести, ответ дан, разбор по пяти критериям. */
+const MOCKUP_ANSWER =
+  'В 2024 году бюджет портфеля из 14 проектов урезали на 15 %. Я собрал проекты по срочности, договорился с подрядчиками о переносе этапов, учётную систему запустили в срок.';
+
+const MOCKUP_EVALUATION = {
+  rubric: 'star',
+  points: 6,
+  maxPoints: 10,
+  criteria: {
+    situation: { points: 2, reason: 'Понятно, что решали вы, а не команда' },
+    task: { points: 2, reason: 'Назван срез бюджета на 15 %' },
+    'Цифры сходятся с профилем': {
+      points: 2,
+      reason: 'Портфель из 14 проектов и 2024 год есть в профиле',
+    },
+    action: { points: 0, reason: 'Какие проекты перенесли, не сказали' },
+    result: { points: 0, reason: 'Не сказали, что получилось. Добавьте одной фразой' },
+  },
+};
 
 const QUESTIONS = [
   { id: 'q-release', prompt: 'Расскажите о самом тяжёлом релизе' },
@@ -44,10 +75,11 @@ interface Session {
   vacancyTitle: string;
   index: number;
   answers: Record<string, string>;
+  mockup?: boolean;
 }
 
 function view(session: Session): Json {
-  const questions = QUESTIONS.map((question) => ({
+  const questions = (session.mockup ? MOCKUP_QUESTIONS : QUESTIONS).map((question) => ({
     id: question.id,
     type: 'behavioral',
     topic: 'Опыт',
@@ -61,7 +93,7 @@ function view(session: Session): Json {
           answer: {
             text: session.answers[question.id],
             elapsedSeconds: 30,
-            evaluation: EVALUATION,
+            evaluation: session.mockup ? MOCKUP_EVALUATION : EVALUATION,
           },
         }
       : {}),
@@ -116,9 +148,10 @@ async function handle(
       version: 1,
       status: 'active',
       applicationId: 'r-arka',
-      vacancyTitle: 'Руководитель платформы',
+      vacancyTitle: options.mockup ? 'Операционный директор' : 'Руководитель платформы',
       index: 0,
       answers: {},
+      mockup: options.mockup,
     };
     return route.fulfill({ status: 201, json: { data: { session: view(state.session) } } });
   }
@@ -165,21 +198,32 @@ export async function mockInterview(
   options: MockInterviewOptions = {},
 ): Promise<MockInterviewState> {
   const calls: string[] = [];
-  await mockPrep(page);
+  await mockPrep(page, options.mockup ? { mockup: 'north' } : {});
   const state: { session: Session | null; starts: number; replacedDone: boolean } = {
     starts: 0,
     replacedDone: false,
-    session: options.otherSession
+    session: options.mockup
       ? {
-          id: 's-old',
-          version: 3,
+          id: 's-1',
+          version: 2,
           status: 'active',
-          applicationId: 'r-other',
-          vacancyTitle: 'Head of Platform',
-          index: 0,
-          answers: {},
+          applicationId: 'r-arka',
+          vacancyTitle: 'Операционный директор',
+          index: 1,
+          answers: { 'q-budget': MOCKUP_ANSWER },
+          mockup: true,
         }
-      : null,
+      : options.otherSession
+        ? {
+            id: 's-old',
+            version: 3,
+            status: 'active',
+            applicationId: 'r-other',
+            vacancyTitle: 'Head of Platform',
+            index: 0,
+            answers: {},
+          }
+        : null,
   };
   await page.route('**/api/v1/candidate/interview-sessions**', (route) =>
     handle(route, state, options, calls),
