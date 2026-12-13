@@ -114,6 +114,13 @@ fi
 [[ "$(tr -d '\r\n' < "$release_dir/health")" == "$release_sha" ]] ||
   fail "existing release health marker does not match"
 
+# Полные данные каталога компаний — из закрытого репозитория openqareer/data (deploy key, только
+# чтение). Ошибка не останавливает выкатку: остаётся прежняя копия, а пустая база засеется образцом.
+fetch_data="${OPENQAREER_FETCH_DATA:-/usr/local/bin/openqareer-fetch-data}"
+if [[ -x "$fetch_data" ]]; then
+  "$fetch_data" || printf 'openqareer-activate: warning: data fetch failed, keeping the previous copy\n' >&2
+fi
+
 cd "$RELEASE_ROOT"
 stop_reserve_watch
 old_target="$(readlink current 2>/dev/null || true)"
