@@ -690,6 +690,14 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
     },
     itemsMap: mockItemsMap(MOCK_VACANCIES, roles),
     applied: { 2: '2026-11-28' },
+    places: {
+      items: [
+        ['Москва', 208],
+        ['Санкт-Петербург', 22],
+        ['Казань', 9],
+      ],
+      remote: 64,
+    },
     own: [
       {
         id: 'own-1',
@@ -951,7 +959,7 @@ export const PARITY_STATES: readonly ParityState[] = [
       await vacanciesV2(p, '/app/vacancies');
       await pickMockFilters(p);
       await p
-        .getByRole('button', { name: 'Закрыть фильтры' })
+        .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
         .click({ timeout: 4000 })
         .catch(() => p.keyboard.press('Escape'));
       await p.waitForTimeout(500);
@@ -970,10 +978,11 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#po-roli',
     root: 'main',
     open: async (p) => {
-      await vacanciesV2(p, '/app/vacancies');
+      // g05: «Вакансии по роли» открываются из «Карьеры» с ролью в адресе.
+      await vacanciesV2(p, '/app/vacancies?role=Руководитель+проектного+офиса');
       await pickMockFilters(p);
       await p
-        .getByRole('button', { name: 'Закрыть фильтры' })
+        .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
         .click({ timeout: 4000 })
         .catch(() => p.keyboard.press('Escape'));
       await p

@@ -18,6 +18,11 @@ export async function openCabinet(
     readonly campaignRoles?: readonly string[];
     readonly titlesRu?: Readonly<Record<string, string>>;
     readonly skillGap?: number;
+    /** Числа мест по всей выдаче: пока подборка читается, лист берёт их с сервера. */
+    readonly places?: {
+      readonly items: ReadonlyArray<readonly [string, number]>;
+      readonly remote: number;
+    };
     readonly initialFilters?: VacanciesScreenState;
     readonly itemsMap?: MockSignedInCabinetOptions['vacancyItemsMap'];
     readonly savedNames?: MockSignedInCabinetOptions['savedVacancyNames'];
@@ -39,6 +44,16 @@ export async function openCabinet(
       levels: [],
       roles: [{ role: 'Руководитель продукта', count: 12 }],
       sources: [],
+      ...(options.places
+        ? {
+            filtered: {
+              places: options.places.items.map(([location, count]) => ({ location, count })),
+              remote: options.places.remote,
+              formats: [],
+              dates: [],
+            },
+          }
+        : {}),
     } as never,
   });
   const applied = Object.entries(options.applied ?? {});
