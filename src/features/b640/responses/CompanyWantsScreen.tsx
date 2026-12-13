@@ -146,6 +146,20 @@ function headline(page: CandidateCompanyWantPage, short: boolean): string {
   return fresh > 0 ? `${base}, в ${fresh} есть новые вакансии` : base;
 }
 
+/** g23: пояснение стоит сразу за последним словом заголовка и не переносится от него. */
+function WantsTitle({ text }: { readonly text: string }) {
+  const cut = text.lastIndexOf(' ') + 1;
+  return (
+    <h2 className="lead-title is-long">
+      {text.slice(0, cut)}
+      <span className="cw-nw">
+        {`${text.slice(cut)} `}
+        <InfoTip label={freshNote()} text={freshNote()} />
+      </span>
+    </h2>
+  );
+}
+
 interface AddFormProps {
   readonly primary: boolean;
   readonly onAdded: (name: string) => void;
@@ -467,12 +481,9 @@ export function CompanyWantsScreen() {
     <WantsPage>
       <CompanySeg current="o08" all={all} want={wide ? page.counts.all : undefined} />
       <div className="col col-wide">
-        <section className="lead" aria-labelledby="cw-title">
+        <section className="lead" aria-label={headline(page, !wide)}>
           <div className="lead-head">
-            <h2 className="lead-title is-long" id="cw-title">
-              {headline(page, !wide)}
-            </h2>
-            <InfoTip label={freshNote()} text={freshNote()} />
+            <WantsTitle text={headline(page, !wide)} />
           </div>
           <div className="chips" role="group" aria-label="Статус">
             {CHIPS.map((chip) => (

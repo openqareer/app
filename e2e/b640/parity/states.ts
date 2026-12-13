@@ -699,6 +699,11 @@ function mockItemsMap(
           ...item.cluster,
           // Отклики фикстуры привязаны к `cluster-N`.
           id: `cluster-${index}`,
+          // «С переездом · 18» (g15): видимая строка одна (Head of PMO), остальные глубоко в списке.
+          companyFeatures:
+            rows === MOCK_VACANCIES && (index === 5 || (index >= 30 && index < 47))
+              ? { ...item.cluster.companyFeatures, relocation: true }
+              : item.cluster.companyFeatures,
           canonicalTitle: row ? title : `${title} · ${index + 1}`,
           canonicalCompany: company,
           canonicalLocation: city,
@@ -785,8 +790,15 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
         ['Москва', 208],
         ['Санкт-Петербург', 22],
         ['Казань', 9],
+        // За рубежом 31 (g15): каждый город меньше Казани, чтобы чипы городов остались как в макете.
+        ['Берлин, Германия', 8],
+        ['Дубай, ОАЭ', 8],
+        ['Белград, Сербия', 8],
+        ['Ереван, Армения', 7],
       ],
       remote: 64,
+      relocation: 18,
+      remoteFrom: { ru: 52, any: 12 },
     },
   });
   await mockFirstRowDetail(page);
@@ -933,9 +945,21 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
 
 /** Три новые вакансии макета today.html и «Все 260 вакансий»: подбор отдаёт общую фикстуру с этими названиями. */
 const TODAY_VACANCIES = [
-  ['Операционный директор', 'Гранд Ритейл'],
-  ['Руководитель проектов внедрения', 'Карго Софт'],
-  ['Head of PMO', 'Медитерра Шиппинг'],
+  [
+    'Операционный директор',
+    'Гранд Ритейл',
+    { canonicalLocation: 'Санкт-Петербург', isRemote: false, workFormat: 'office' },
+  ],
+  [
+    'Руководитель проектов внедрения',
+    'Карго Софт',
+    { canonicalLocation: undefined, isRemote: true, workFormat: 'remote' },
+  ],
+  [
+    'Head of PMO',
+    'Медитерра Шиппинг',
+    { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
+  ],
 ] as const;
 
 const TODAY_CABINET_VACANCIES = {
@@ -946,7 +970,12 @@ const TODAY_CABINET_VACANCIES = {
       return named
         ? {
             ...item,
-            cluster: { ...item.cluster, canonicalTitle: named[0], canonicalCompany: named[1] },
+            cluster: {
+              ...item.cluster,
+              ...named[2],
+              canonicalTitle: named[0],
+              canonicalCompany: named[1],
+            },
           }
         : item;
     }),

@@ -20,7 +20,11 @@ const TOPBAR_TITLE = `(() => {
   const h = document.querySelector('.m-large') || document.querySelector('header.topbar h1');
   const m = document.querySelector('main');
   if (!h || !m) return null;
-  const r = h.getBoundingClientRect();
+  // Как у заголовков макета: прямоугольник текста, а не блока во всю ширину.
+  const range = document.createRange();
+  range.selectNodeContents(h);
+  const text = range.getBoundingClientRect();
+  const r = text.width > 0 && text.height > 0 ? text : h.getBoundingClientRect();
   const o = m.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return null;
   const c = getComputedStyle(h);

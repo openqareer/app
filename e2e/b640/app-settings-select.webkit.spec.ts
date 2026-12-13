@@ -40,14 +40,35 @@ async function expectControlShape(selects: Locator, theme: string, info: TestInf
 test.use({ browserName: 'webkit', viewport: { width: 1440, height: 900 } });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`n06 selects keep the control shape in WebKit, ${theme}`, async ({ page }, info) => {
+  test(`n06 time zone button keeps the control shape in WebKit, ${theme}`, async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== 'desktop-1440', 'one viewport is enough for the engine check');
     await page.addInitScript((value) => localStorage.setItem('oq_b640_theme', value), theme);
     await mockSignedInCabinet(page, { cabinetB640: true });
     await page.goto('/app/account/app', { waitUntil: 'domcontentloaded' });
-    const selects = page.locator('[data-b640-node="n06"] .sec-sel');
-    await expect(selects).toHaveCount(1, { timeout: 15_000 });
-    await expectControlShape(selects, theme, info);
+    // Макет account.html: значение текстом и кнопка «Другой часовой пояс»; сам список лежит под ней
+    // невидимым, поэтому форму 44 и скругление 12 держит кнопка, а список занимает её целиком.
+    const select = page.locator('[data-b640-node="n06"] .apx-tz > .sec-sel');
+    await expect(select).toHaveCount(1, { timeout: 15_000 });
+    const button = page.locator('[data-b640-node="n06"] .apx-tz');
+    const [box, inner] = await Promise.all([button.boundingBox(), select.boundingBox()]);
+    expect(box?.height).toBe(44);
+    // Список накрывает кнопку целиком или внутри её рамки: каждая сторона отступает не больше чем на рамку.
+    const edge = await button.evaluate((node) => parseFloat(getComputedStyle(node).borderTopWidth));
+    for (const inset of [
+      inner!.x - box!.x,
+      inner!.y - box!.y,
+      box!.x + box!.width - (inner!.x + inner!.width),
+      box!.y + box!.height - (inner!.y + inner!.height),
+    ]) {
+      expect(inset).toBeGreaterThanOrEqual(0);
+      expect(inset).toBeLessThanOrEqual(edge);
+    }
+    const radius = await button.evaluate((node) =>
+      parseFloat(getComputedStyle(node).borderTopLeftRadius),
+    );
+    expect(radius).toBeGreaterThanOrEqual(12);
   });
 }
 
