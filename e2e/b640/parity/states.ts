@@ -400,6 +400,10 @@ async function profile(
     }),
   );
   await prepare?.(page);
+  // Листы прижаты к низу окна: высота та же, с какой снят макет (record-mockups.mjs).
+  const viewport = page.viewportSize();
+  if (viewport && /\/(status|photo)$/u.test(path))
+    await page.setViewportSize({ width: viewport.width, height: 844 });
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-testid="cabinet-b640"] h1');
 }
