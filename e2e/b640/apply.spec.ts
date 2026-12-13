@@ -1408,10 +1408,11 @@ test.describe('B843: окно отклика на 390 по макету g06', ()
       'true',
     );
     await expectGates(page);
-    const send = page.locator('.ap-send .btn');
+    const send = page.locator('.ap-send .btn.is-primary');
     await expect(send).toHaveText('Откликнуться');
     await expect(send).toHaveAttribute('href', item.url);
-    const box = (await send.boundingBox())!;
+    // Над меню стоит вся панель: под кнопкой — отметка отправки (g06s).
+    const box = (await page.locator('.ap-send .btn').last().boundingBox())!;
     const nav = (await page.locator('.bottomnav').boundingBox())!;
     expect(nav.y - (box.y + box.height)).toBeGreaterThanOrEqual(8);
     expect(nav.y - (box.y + box.height)).toBeLessThanOrEqual(12);
