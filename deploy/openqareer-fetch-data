@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Полные данные каталога компаний из закрытого репозитория openqareer/data на сервер.
+# Запускает openqareer-activate при каждой выкатке (сбой не останавливает выкатку) и можно вручную
+# от openqareer-deploy. Deploy key — только чтение, путь /etc/openqareer/data-deploy-key
+# (владелец openqareer-deploy, режим 0400). Клон: /var/lib/openqareer/data-repo, без истории
+# (--depth 1); сервер читает company-directory/companyDirectorySeed.json при засеве пустой базы
+# (server/data/companyDirectorySeedLoader.ts), без файла — образец из релиза.
+set -Eeuo pipefail
+umask 077
+
+readonly KEY="${OPENQAREER_DATA_KEY:-/etc/openqareer/data-deploy-key}"
+readonly DEST="${OPENQAREER_DATA_DIR:-/var/lib/openqareer/data-repo}"
+readonly REPO="${OPENQAREER_DATA_REPO:-git@github.com:openqareer/data.git}"
+readonly BRANCH="${OPENQAREER_DATA_BRANCH:-main}"
+readonly SEED="$DEST/company-directory/companyDirectorySeed.json"
+# Отпечаток ssh-ed25519 github.com SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU
+readonly GITHUB_HOST_KEY='github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
+
+log() { printf 'openqareer-fetch-data: %s\n' "$*"; }
+
+[[ -r "$KEY" ]] || { log "no deploy key at $KEY; skipped"; exit 3; }
+mkdir -p "$(dirname "$DEST")"
+exec 8>"$DEST.lock"
+flock -n 8 || {
+  status=$?
+  [[ "$status" -eq 1 ]] && { log 'another fetch is running; skipped'; exit 0; }
+  exit "$status"
+}
+
+known_hosts="$(mktemp)"
+trap 'rm -f -- "$known_hosts"' EXIT
+printf '%s\n' "$GITHUB_HOST_KEY" > "$known_hosts"
+export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts -o ConnectTimeout=20"
+export GIT_TERMINAL_PROMPT=0
+
+# Новая копия готовится рядом и подменяет старую одним переименованием: читатель не видит половину.
+staging="$DEST.new.$$"
+rm -rf -- "$staging"
+trap 'rm -rf -- "$staging" "$known_hosts"' EXIT
+timeout 300 git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$staging"
+[[ -s "$staging/company-directory/companyDirectorySeed.json" ]] || { log 'seed file missing in the fetched copy; kept the previous one'; exit 4; }
+if [[ -d "$DEST" ]]; then mv -T -- "$DEST" "$DEST.old.$$"; fi
+mv -T -- "$staging" "$DEST"
+rm -rf -- "$DEST.old.$$"
+log "ok commit=$(git -C "$DEST" rev-parse --short HEAD) companies=$(grep -c '"companyKey"' "$SEED") shards=$(find "$DEST/company-directory/hirehi" -name '*.ndjson' | wc -l)"

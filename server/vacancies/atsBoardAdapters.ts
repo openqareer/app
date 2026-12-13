@@ -17,7 +17,6 @@ import {
   type JsonRecord,
 } from './jsonVacancyRecord';
 import {
-  JOIN_PAGE_SIZE,
   PAYCOM_PORTAL_BASE,
   PAYLOCITY_BASE,
   readJoin,
@@ -1072,14 +1071,13 @@ const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
   {
     provider: 'join',
     name: 'JOIN',
-    // Доска — числовой id компании; pageSize больше 5 Join отвергает 422.
-    endpoint: (board) =>
-      `https://join.com/api/public/companies/${board}/jobs?page=1&pageSize=${JOIN_PAGE_SIZE}`,
+    // The old REST route now 404s; the public company page uses this GraphQL endpoint.
+    endpoint: () => 'https://join.com/candidate-api/graphql',
     boardUrl: (board) => `https://join.com/companies/${board}`,
     crawlPermission: 'allowed',
     robotsNote:
-      'Disallow только /*/lp/ — /api/public/ разрешён; Just Hiring (167291) — 2 вакансии, текста в списке нет; лимит частоты ~2 запроса/с (freehire) (замер 2026-11-11, B646-5)',
-    measuredAt: '2026-11-11',
+      'Live company page uses /candidate-api/graphql; robots disallows only /*/lp/. A numeric company alias redirects to its canonical vanity board (checked 2026-12-10).',
+    measuredAt: '2026-12-10',
   },
   {
     provider: 'bullhorn',

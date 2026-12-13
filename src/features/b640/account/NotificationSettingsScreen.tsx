@@ -302,7 +302,7 @@ export function NotificationSettingsScreen({ node }: { readonly node: B640Node }
     <SettingsPage node={node} heading="Настройки уведомлений" busy={load.state === 'loading'}>
       {load.state === 'error' ? <SectionError text="Настройки не загрузились" onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <SettingsTable settings={load.data} load={load} /> : null}
-      {load.state === 'ready' ? <DeliverySettingsGroup telegram={load.data.channels.telegram.available} /> : null}
+      {load.state === 'ready' ? <DeliverySettingsGroup /> : null}
     </SettingsPage>
   );
 }
