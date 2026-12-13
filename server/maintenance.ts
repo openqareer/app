@@ -83,6 +83,7 @@ import { scheduleMarketSalaryEstimateJob } from './vacancies/marketSalary/market
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
 import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
+import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
 import { scheduleOpenStatisticsJob } from './vacancies/occupationEarnings/occupationEarningSchedule';
 import { pauseClusterWrite } from './vacancies/clusterWritePause';
 import { createLinkedinGuestBudget } from './vacancies/linkedinGuestBudget';
@@ -524,6 +525,8 @@ try {
   stopJobs.push(scheduleSemanticCoverIndex(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
+  // B840: счётчики пула по источникам: триггеры, порционное заполнение и ночная сверка.
+  stopJobs.push(schedulePoolCounts(semanticDatabase, log));
   // B627 / B643-9: домен, карьеры и ATS без модели (решение владельца 11.11), ≤480 компаний в сутки.
   if (process.env.OPENQAREER_SITE_DISCOVERY_OFF !== '1')
     stopJobs.push(scheduleSiteDiscovery(semanticDatabase, log));
