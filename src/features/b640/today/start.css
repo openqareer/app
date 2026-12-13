@@ -25,6 +25,7 @@
     border-radius: var(--career-radius-pill);
     background: var(--career-surface);
     font-size: var(--career-text-xs);
+    font-weight: 400;
   }
   /* o02: цель выбирается текстом-ссылкой с нативной стрелкой, без рамки. */
   .b640 [data-b640-start] .st-goal {

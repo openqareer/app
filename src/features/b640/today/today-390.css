@@ -218,9 +218,13 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      flex-wrap: nowrap;
       justify-content: space-between;
       gap: var(--career-space-1) var(--career-space-2);
       margin-block-start: var(--career-space-4);
+    }
+    .b640 [data-b640-start] .st-foot > .btn.is-quiet {
+      margin-inline-end: calc(-1 * var(--career-space-3));
     }
     .b640 [data-b640-start] .st-goal {
       display: inline-flex;
@@ -295,6 +299,9 @@
       align-items: center;
       gap: var(--career-space-4);
     }
+    .b640 [data-b640-start] .st-done .st-head h2 {
+      line-height: 1.2;
+    }
     .b640 [data-b640-start] .st-done .st-head p {
       margin: var(--career-space-1) 0 0;
       font-size: var(--career-text-sm);
@@ -324,7 +331,7 @@
       display: grid;
       align-content: space-between;
       gap: var(--career-space-1);
-      min-block-size: 76px;
+      min-block-size: 88px;
       padding: var(--career-space-3);
       border-radius: var(--career-radius-md);
       background: color-mix(in oklab, var(--career-bg-elevated) 70%, transparent);

@@ -126,6 +126,29 @@ function ReadTiles({
   );
 }
 
+function Head({ found }: { readonly found: string }) {
+  return (
+    <>
+      <h2 id="st-next-t">Ваш опыт из резюме</h2>
+      <p>{found}</p>
+    </>
+  );
+}
+
+/** g03 на 390: значок слева от заголовка и пояснения. */
+function PhoneHead({ found }: { readonly found: string }) {
+  return (
+    <div className="st-head">
+      <span className="st-head-i">
+        <Icon name="file" />
+      </span>
+      <div>
+        <Head found={found} />
+      </div>
+    </div>
+  );
+}
+
 export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
   const narrow = useNarrowScreen();
   const draft = useLoad(readDraft);
@@ -141,17 +164,7 @@ export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
   const read = draft.state === 'ready' ? draft.data : null;
   return (
     <section className="st-card st-next st-done" aria-labelledby="st-next-t" aria-live="polite">
-      <div className="st-head">
-        {narrow ? (
-          <span className="st-head-i">
-            <Icon name="file" />
-          </span>
-        ) : null}
-        <div>
-          <h2 id="st-next-t">Ваш опыт из резюме</h2>
-          <p>{found}</p>
-        </div>
-      </div>
+      {narrow ? <PhoneHead found={found} /> : <Head found={found} />}
       {read && narrow ? (
         <ReadTiles draft={read} searchLocations={searchLocations} onFinish={onFinish} />
       ) : null}
