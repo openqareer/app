@@ -226,11 +226,7 @@ export function ReviewScreen() {
         <StatusLine
           state="err"
           text={state.error}
-          action={
-            <Button onClick={reload}>
-              Повторить
-            </Button>
-          }
+          action={<Button onClick={reload}>Повторить</Button>}
         />
       ) : (
         <p className="ls-state" role="status">

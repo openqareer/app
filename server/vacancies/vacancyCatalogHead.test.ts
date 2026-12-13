@@ -18,7 +18,7 @@ const entry: CatalogEntry = {
 
 const page: CatalogPage = {
   heading: 'Бухгалтер — вакансии, Москва',
-  documentTitle: 'Бухгалтер · openqareer',
+  documentTitle: 'Бухгалтер · OpenQareer',
   description: 'Описание',
   page: 1,
   pageCount: 1,

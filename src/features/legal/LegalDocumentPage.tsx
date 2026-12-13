@@ -20,7 +20,7 @@ export function legalDocumentTitle(slug: LegalDocSlug): string {
       : slug === 'disclaimer'
         ? 'Дисклеймер: возможности и ограничения сервиса'
         : legalDocMeta(slug).title;
-  return `${title} · openqareer`;
+  return `${title} · OpenQareer`;
 }
 
 /** A published legal document: indexable, canonical and dated (B173). */

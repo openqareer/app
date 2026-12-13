@@ -31,7 +31,7 @@ import type {
   SalaryMarketSnapshot,
 } from '../../../shared/salaryMarketSnapshot';
 
-export const SALARY_MARKET_TITLE = 'Сколько зарабатывают по профессиям | openqareer';
+export const SALARY_MARKET_TITLE = 'Сколько зарабатывают по профессиям | OpenQareer';
 export const SALARY_MARKET_DESCRIPTION =
   'Сколько зарабатывают по профессиям по вакансиям каталога. Медиана вилок по валютам и периодам оплаты, навыки за 90 дней, выборка и дата.';
 export const SALARY_MARKET_TEMPLATE = 'salary-market.html';
@@ -50,7 +50,7 @@ const RANKS = ['p25', 'p50', 'p75', 'p90'] as const;
 
 export function salaryPageTitle(snapshot: SalaryMarketSnapshot | null): string {
   return snapshot
-    ? `Зарплаты и навыки ${salaryRoleLabel(snapshot)} | openqareer`
+    ? `Зарплаты и навыки ${salaryRoleLabel(snapshot)} | OpenQareer`
     : SALARY_MARKET_TITLE;
 }
 export function salaryGroupLabel(group: SalaryGroup): string {

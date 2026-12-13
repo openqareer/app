@@ -5,6 +5,7 @@ import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { PlainState } from '../interview/PlainState';
 import { MobileSectionTabs } from '../interview/MobileSectionTabs';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
@@ -29,7 +30,7 @@ import { LoadingState } from '../interview/LoadingState';
 function ContextHead({ card }: { readonly card: OfferCard }) {
   const pay = payText(card, 'ORIG', null);
   const due = formatDay(card.respondBy);
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const meta = [
     pay.needsTax ? pay.text : `${pay.text} на руки`,
     ...(due ? [`ответ до ${due}`] : []),
@@ -62,7 +63,7 @@ function ContextHead({ card }: { readonly card: OfferCard }) {
 
 export function AcceptBlock({ card }: { readonly card: OfferCard }) {
   const { navigate } = useShell();
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   async function accept() {
     setState('busy');
@@ -102,6 +103,7 @@ export function AcceptBlock({ card }: { readonly card: OfferCard }) {
 }
 
 function SaveActions(props: { readonly state: SaveState; readonly onRetry: () => void }) {
+  const phone = useNarrowScreen();
   return (
     <>
       {props.state === 'error' ? (
@@ -116,7 +118,11 @@ function SaveActions(props: { readonly state: SaveState; readonly onRetry: () =>
         />
       ) : null}
       <div className="actions of-save">
-        <Button type="submit" disabled={props.state === 'saving'}>
+        <Button
+          type="submit"
+          variant={phone ? 'default' : 'primary'}
+          disabled={props.state === 'saving'}
+        >
           <Icon name="check" />
           Сохранить условия
         </Button>

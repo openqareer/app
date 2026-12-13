@@ -55,7 +55,7 @@ describe('B569: public chrome has one link list', () => {
     const react = renderToStaticMarkup(React.createElement(PublicHeader, props));
     for (const html of [react, catalogChromeHeader()]) {
       expect(html).toMatch(/class="ps-tooldrop-trigger" href="\/#tools"/u);
-      expect(html).toContain('aria-label="openqareer — на главную"');
+      expect(html).toContain('aria-label="OpenQareer — на главную"');
       expect(html).toMatch(/class="ps-btn is-cta ps-guest"[^>]*>Войти/u);
       expect(html).toMatch(/class="ps-btn is-cta ps-member"[^>]*>Открыть кабинет/u);
     }

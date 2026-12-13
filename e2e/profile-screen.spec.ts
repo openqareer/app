@@ -825,7 +825,7 @@ test.describe('B441 Profile screen from mockup 2', () => {
     await confirmButton.click();
     const confirmDialog = page.getByRole('dialog', { name: 'Подтвердить навык' });
     await expect(confirmDialog).toBeVisible();
-    await expect(confirmDialog).toContainText('Проверка openqareer, не сертификат');
+    await expect(confirmDialog).toContainText('Проверка OpenQareer, не сертификат');
     await confirmDialog.getByRole('button', { name: 'Закрыть' }).click();
     await expect(confirmDialog).toHaveCount(0);
     if (!isMobile) {

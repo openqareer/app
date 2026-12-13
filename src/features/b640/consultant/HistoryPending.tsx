@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { getCandidate } from '../../coach/candidateSnapshotApi';
-import { useIsMobile } from '../kit/useMediaQuery';
 import { PendingBanner } from './DialogView';
 import { proposedFacts } from './model';
 import type { PanelView } from './panelRoute';
@@ -31,9 +30,8 @@ function Banner({ to, onOpen }: Props) {
   return count > 0 ? <PendingBanner count={count} to={to} onOpen={onOpen} /> : null;
 }
 
-/** Макет 390: над списком разговоров та же плашка записей на проверку, что в разговоре. */
+/** Макет K5: над списком разговоров та же плашка записей на проверку, что в разговоре (1440 и 390). */
 export function HistoryPending({ view, pathOf, onView }: HistoryPendingProps) {
-  const mobile = useIsMobile();
-  if (!mobile || view.kind !== 'history') return null;
+  if (view.kind !== 'history') return null;
   return <Banner to={pathOf({ kind: 'review' })} onOpen={() => onView({ kind: 'review' })} />;
 }

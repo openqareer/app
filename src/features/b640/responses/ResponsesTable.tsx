@@ -193,9 +193,11 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
         {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
       </td>
       <td className="vt-c ot-c ot-c-co">{row.company}</td>
-      <td className="vt-c ot-c ot-c-st">
-        <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
-      </td>
+      {mobile ? null : (
+        <td className="vt-c ot-c ot-c-st">
+          <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
+        </td>
+      )}
       <td className="vt-c ot-c ot-c-nxt">
         {row.newMessage === null ? row.next : <span className="ot-new">Новое сообщение</span>}
         <small className="ot-ev num">{row.newMessage ?? row.event}</small>

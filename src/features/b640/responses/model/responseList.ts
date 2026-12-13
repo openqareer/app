@@ -120,9 +120,7 @@ function compare(a: ListedResponse, b: ListedResponse, key: SortKey): number {
     case 'sent':
       return a.row.sentAt - b.row.sentAt;
     default:
-      return (
-        a.row.urgency - b.row.urgency || closedOrder(a, b) || b.row.sentAt - a.row.sentAt
-      );
+      return a.row.urgency - b.row.urgency || closedOrder(a, b) || b.row.sentAt - a.row.sentAt;
   }
 }
 
@@ -265,7 +263,12 @@ const consentEvents = (consents: readonly ApplyConsentEntry[]): TimelineEvent[] 
   consents.flatMap((consent) => {
     const last = consent.results.at(-1);
     const note = [consent.host, ...(last ? [CONSENT_RESULT[last.result]] : [])].join(' · ');
-    return event('checkc', 'Подтверждено согласие на обработку данных', consent.occurredAt, note).map((item) => ({
+    return event(
+      'checkc',
+      'Подтверждено согласие на обработку данных',
+      consent.occurredAt,
+      note,
+    ).map((item) => ({
       ...item,
       consent,
     }));

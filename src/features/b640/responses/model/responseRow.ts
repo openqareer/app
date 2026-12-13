@@ -330,7 +330,13 @@ function manualFace(item: ManualApplyItem): Face {
     urgency: 0,
   };
   if (item.state === 'preparing') {
-    return { ...base, tag: { tone: '', label: 'готовим' }, next: reason, action: null, yours: false };
+    return {
+      ...base,
+      tag: { tone: '', label: 'готовим' },
+      next: reason,
+      action: null,
+      yours: false,
+    };
   }
   if (item.state === 'needs_answer') {
     const noun = pluralRu(item.missingAnswers, ['вопрос', 'вопроса', 'вопросов']);
@@ -338,7 +344,13 @@ function manualFace(item: ManualApplyItem): Face {
       ...base,
       tag: { tone: 'part', label: 'нужен ответ' },
       next: `${item.missingAnswers} ${noun} без ответа`,
-      action: { kind: 'letter', label: 'Заполнить', short: 'Заполнить', icon: 'edit', step: 'form' },
+      action: {
+        kind: 'letter',
+        label: 'Заполнить',
+        short: 'Заполнить',
+        icon: 'edit',
+        step: 'form',
+      },
     };
   }
   return {
@@ -431,7 +443,13 @@ function chatFormFace(mark: HhChatQuestionnaireMark): Face | null {
     tag: { tone: 'part', label: 'нужна анкета' },
     next: missing > 0 ? `${missing} ${noun} без ответа` : 'Отправьте анкету',
     event: withDate('анкета в чате hh.ru', dotDate(mark.receivedAt)),
-    action: { kind: 'letter', label: 'Заполнить анкету', short: 'Заполнить', icon: 'edit', step: 'chat' },
+    action: {
+      kind: 'letter',
+      label: 'Заполнить анкету',
+      short: 'Заполнить',
+      icon: 'edit',
+      step: 'chat',
+    },
     yours: true,
     remind: false,
     urgency: 1,

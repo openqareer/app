@@ -50,7 +50,13 @@ describe('B656: «Хочу в компанию»', () => {
 
   it('у каждой компании следующий шаг ведёт в карточку этой компании (B801 О5)', () => {
     expect(
-      companyWantFace(company({ wantStage: 'waiting', contactsCount: 1, nextStep: { text: 'написать Igor Siusiukov', dueAt: null } })),
+      companyWantFace(
+        company({
+          wantStage: 'waiting',
+          contactsCount: 1,
+          nextStep: { text: 'написать Igor Siusiukov', dueAt: null },
+        }),
+      ),
     ).toMatchObject({ actionLabel: 'Написать знакомому', actionPath: CARD });
     expect(companyWantFace(company({ hasNewVacancies: true, vacancyCount: 2 }))).toMatchObject({
       actionLabel: 'Смотреть вакансии',
@@ -101,7 +107,9 @@ describe('B656: «Хочу в компанию»', () => {
     const delays = [0, 1, 2, 3, 4, 5].map(pendingRefreshDelay);
     expect(delays.slice(0, 5)).toEqual([2_000, 4_000, 8_000, 16_000, 30_000]);
     expect(delays[5]).toBeNull();
-    expect(delays.slice(0, 5).reduce<number>((sum, ms) => sum + (ms ?? 0), 0)).toBeLessThanOrEqual(60_000);
+    expect(delays.slice(0, 5).reduce<number>((sum, ms) => sum + (ms ?? 0), 0)).toBeLessThanOrEqual(
+      60_000,
+    );
   });
 
   it('без списка знакомых число знакомых не выдумывается', () => {

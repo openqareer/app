@@ -102,7 +102,7 @@ test.describe('B843: «Отклики» на 390', () => {
     await expect(page.locator('.chip')).toHaveText(['В работе · 2', 'Авто']);
     await expect(page.locator('tr.ot-row .ot-c-act').first()).toBeHidden();
     await expectSegments(page, 2);
-    await expect(page.locator('tr.ot-row .ot-sub')).toHaveText([DATED, DATED]);
+    await expect(page.locator('tr.ot-row .ot-m-t > small')).toHaveText([DATED, DATED]);
 
     // Значок сортировки справа от «2 отклика», над списком.
     const heading = (await page.getByRole('heading', { name: '2 отклика' }).boundingBox())!;
@@ -150,7 +150,7 @@ test.describe('B843: «Отклики» на 390', () => {
     expect(sort.y).toBeGreaterThanOrEqual(chip.y + chip.height);
     expect(Math.abs(sort.x - chip.x)).toBeLessThanOrEqual(1);
     expect(sort.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator('tr[data-response-id="a-draft"] .ot-sub')).toHaveText(DATED);
+    await expect(page.locator('tr[data-response-id="a-draft"] .ot-m-t > small')).toHaveText(DATED);
     await noSideScroll(page);
     await shot(page, testInfo, 'g20w-tri-nedeli');
     await expectGates(page, { only: GATES_WITHOUT_FIRST_SCREEN });

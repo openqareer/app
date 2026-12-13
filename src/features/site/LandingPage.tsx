@@ -219,7 +219,7 @@ function Tools() {
             <span className="label">Инструменты</span>
             <h2 id="tools-heading">Попробуйте без регистрации</h2>
           </div>
-          <p>Открыты всем. С профилем в openqareer они считают уже под вас.</p>
+          <p>Открыты всем. С профилем в OpenQareer они считают уже под вас.</p>
         </div>
         <div className="tools">
           {HOME_TOOLS.map((tool) => {

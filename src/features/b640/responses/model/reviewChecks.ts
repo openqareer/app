@@ -2,7 +2,7 @@ import type { RejectionReviewChecks } from '../../../../../shared/rejectionRevie
 import type { IconName } from '../../kit';
 import { conditionsPath } from '../../career/careerPaths';
 import { buildNodePath } from '../../routes';
-import { pluralRu } from './responseRow';
+import { longDate, pluralRu } from './responseRow';
 
 /** Проверка экрана «Мало данных» (O7c): что сделать и почему. */
 export interface CheckCard {
@@ -66,4 +66,11 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
       to: buildNodePath('s07'),
     },
   ];
+}
+
+/** «с 1 декабря», «со 2 октября»: начало счёта откликов; пусто, если даты нет. */
+export function sinceLabel(since: string | null): string {
+  const date = longDate(since);
+  if (!date) return '';
+  return `${date.startsWith('2 ') ? 'со' : 'с'} ${date}`;
 }

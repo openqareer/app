@@ -98,7 +98,7 @@ describe('C5: деньги карточки', () => {
 
   it('без зарплаты — оценка; без зарплаты и оценки блока нет', () => {
     const input = { rates: undefined, currency: 'RUB' as const };
-    expect(moneyModel({ ...input, item: item(), market })?.sub).toBe('Оценка openqareer');
+    expect(moneyModel({ ...input, item: item(), market })?.sub).toBe('Оценка OpenQareer');
     expect(moneyModel({ ...input, item: item(), market: undefined })).toBeNull();
   });
 });

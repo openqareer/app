@@ -1,8 +1,8 @@
 import type { RejectionReview } from '../../../../shared/rejectionReview';
 import { InfoTip, Link } from '../kit';
 import { buildNodePath } from '../routes';
-import { longDate, pluralRu } from './model/responseRow';
-import { checkCards } from './model/reviewChecks';
+import { pluralRu } from './model/responseRow';
+import { checkCards, sinceLabel } from './model/reviewChecks';
 import { reviewTitle } from './model/reviewText';
 import { ReviewRejections } from './ReviewRejections';
 import { meterStep } from './model/reviewMeter';
@@ -11,8 +11,8 @@ const FORMS = ['отклик', 'отклика', 'откликов'] as const;
 
 function Meter({ review }: { readonly review: RejectionReview }) {
   const { sentCount: count, threshold } = review;
-  const since = longDate(review.checks?.since);
-  const basis = `Считаем отправленные отклики с ${since}: сейчас ${count}, для выводов нужно ${threshold}`;
+  const since = sinceLabel(review.checks?.since ?? null);
+  const basis = `Считаем отправленные отклики ${since}: сейчас ${count}, для выводов нужно ${threshold}`;
   return (
     <div className="rv-meter">
       <b className="num">
@@ -37,7 +37,7 @@ function LowLead({ review }: { readonly review: RejectionReview }) {
         {reviewTitle(review)}
       </h2>
       {review.checks ? (
-        <p className="rv-sub">{`Отклики с ${longDate(review.checks.since)}. Выводы делаем от ${review.threshold} откликов.`}</p>
+        <p className="rv-sub">{`Отклики ${sinceLabel(review.checks.since)}. Выводы делаем от ${review.threshold} откликов.`}</p>
       ) : null}
       <Meter review={review} />
       {review.checks ? (

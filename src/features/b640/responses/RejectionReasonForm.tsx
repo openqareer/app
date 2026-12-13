@@ -14,8 +14,7 @@ import { useAsync } from './data/useAsync';
 import { guessLine } from './model/reviewText';
 
 type Saving =
-  | { readonly kind: 'idle' | 'busy' | 'done' }
-  | { readonly kind: 'error'; readonly text: string };
+  { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
 
 interface ChipsProps {
   readonly labelId: string;
@@ -107,10 +106,11 @@ function SaveButton({ focus, busy, onSave }: SaveButtonProps) {
   );
 }
 
-function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps) {
-  const id = useId();
-  const mobile = useIsMobile();
-  const [reason, setReason] = useState<RejectionReason | null>(item?.candidateReason?.reason ?? null);
+/** Выбор причины, пояснение и сохранение отметки. */
+function useReasonDraft(applicationId: string, item: FormProps['item']) {
+  const [reason, setReason] = useState<RejectionReason | null>(
+    item?.candidateReason?.reason ?? null,
+  );
   const [note, setNote] = useState(item?.candidateReason?.note ?? '');
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
 
@@ -123,28 +123,33 @@ function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps
     saveRejectionReason(applicationId, reason, note.trim() || null)
       .then(() => setSaving({ kind: 'done' }))
       .catch((error: unknown) =>
-        setSaving({ kind: 'error', text: apiErrorMessage(error, 'Не получилось сохранить. Повторите.') }),
+        setSaving({
+          kind: 'error',
+          text: apiErrorMessage(error, 'Не получилось сохранить. Повторите.'),
+        }),
       );
   }
 
+  const pick = (value: RejectionReason) => {
+    setReason(value);
+    setSaving({ kind: 'idle' });
+  };
+  const write = (value: string) => {
+    setNote(value);
+    setSaving({ kind: 'idle' });
+  };
+  return { reason, note, saving, save, pick, write };
+}
+
+function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps) {
+  const id = useId();
+  const mobile = useIsMobile();
+  const { reason, note, saving, save, pick, write } = useReasonDraft(applicationId, item);
+
   return (
     <>
-      <ReasonChips
-        labelId={labelId}
-        reason={reason}
-        onPick={(value) => {
-          setReason(value);
-          setSaving({ kind: 'idle' });
-        }}
-      />
-      <NoteField
-        id={`${id}-note`}
-        note={note}
-        onChange={(value) => {
-          setNote(value);
-          setSaving({ kind: 'idle' });
-        }}
-      />
+      <ReasonChips labelId={labelId} reason={reason} onPick={pick} />
+      <NoteField id={`${id}-note`} note={note} onChange={write} />
       <SaveButton focus={focus} busy={saving.kind === 'busy'} onSave={save} />
       {saving.kind === 'done' ? <ResultLine text="Отмечено" /> : null}
       {saving.kind === 'error' ? (
@@ -180,7 +185,8 @@ export function RejectionReasonForm({
       </p>
     );
   }
-  const item = state.data?.rejections.find((entry) => entry.applicationId === applicationId) ?? null;
+  const item =
+    state.data?.rejections.find((entry) => entry.applicationId === applicationId) ?? null;
   return (
     <div className="od-was">
       {focus ? (

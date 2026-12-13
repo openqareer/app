@@ -119,7 +119,7 @@ describe('desktopNotificationService in the browser', () => {
     });
     expect(mocks.invoke).toHaveBeenCalledWith('show_desktop_notification', {
       title: 'OpenQareer',
-      body: 'Уведомления openqareer включены',
+      body: 'Уведомления OpenQareer включены',
       target: 'notifications',
     });
 

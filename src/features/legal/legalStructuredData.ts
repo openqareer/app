@@ -39,12 +39,12 @@ export function legalStructuredData(slug: LegalDocSlug): StructuredDataGraph {
         datePublished: LEGAL_PACK_PUBLISHED_AT,
         dateModified: LEGAL_PACK_PUBLISHED_AT,
         version: LEGAL_PACK_VERSION,
-        isPartOf: { '@type': 'WebSite', name: 'openqareer', url: `${SITE_ORIGIN}/` },
+        isPartOf: { '@type': 'WebSite', name: 'OpenQareer', url: `${SITE_ORIGIN}/` },
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'openqareer', item: `${SITE_ORIGIN}/` },
+          { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: `${SITE_ORIGIN}/` },
           { '@type': 'ListItem', position: 2, name: meta.title, item: url },
         ],
       },

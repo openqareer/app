@@ -33,7 +33,7 @@ if (isTauriEnvironment()) {
 captureEmbeddedLandingStats();
 
 const root = document.getElementById('root');
-if (!root) throw new Error('openqareer root mount point is missing');
+if (!root) throw new Error('OpenQareer root mount point is missing');
 
 function mountApp() {
   ReactDOM.createRoot(root!).render(

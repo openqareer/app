@@ -26,6 +26,7 @@ import { openCareer, type CareerOptions } from '../careerFixture';
 import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
+import { ADVICE_FIT } from '../../../src/features/b640/vacancies/card/desktop/testFit';
 import { openWideToday, type WideMocks } from '../todayWideFixture';
 import {
   OLEG_CONNECTIONS,
@@ -422,10 +423,11 @@ async function profile(
   page: Page,
   path = '/app/profile',
   prepare?: (page: Page) => Promise<void>,
+  diary: typeof OLEG_PROFILE = OLEG_PROFILE,
 ): Promise<void> {
   await mockSignedInCabinet(page, {
     cabinetB640: true,
-    careerDiary: OLEG_PROFILE,
+    careerDiary: diary,
     vacancyTotal: 260,
     accountConnections: OLEG_CONNECTIONS as never,
   });
@@ -441,8 +443,45 @@ async function profile(
     }),
   );
   await prepare?.(page);
+  // Листы прижаты к низу окна: высота та же, с какой снят макет (record-mockups.mjs).
+  const viewport = page.viewportSize();
+  if (viewport && /\/(status|photo)$/u.test(path))
+    await page.setViewportSize({ width: viewport.width, height: 844 });
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-testid="cabinet-b640"] h1');
+}
+
+/** g09: в макете у третьего места строки под формой без результатов. */
+const MESTO_DIARY: typeof OLEG_PROFILE = {
+  ...OLEG_PROFILE,
+  profileExperiences: OLEG_PROFILE.profileExperiences?.map((job) =>
+    job.id === 'exp-3' ? { ...job, bulletMemoryIds: [] } : job,
+  ),
+};
+
+/** g08p2: выбран файл, открыт кадр. */
+async function photoCrop(page: Page): Promise<void> {
+  await profile(page, '/app/profile/photo', mockPhoto);
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 400;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.fillStyle = '#9ab';
+      context.fillRect(0, 0, 400, 400);
+    }
+    return canvas.toDataURL('image/png').split(',')[1] ?? '';
+  });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(data, 'base64'),
+    });
+  await page.getByRole('button', { name: 'Сохранить фото' }).waitFor();
 }
 
 /** «Профиль», «Опыта нет» (e01): резюме без мест работы, учёбы и навыков. */
@@ -660,6 +699,8 @@ const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
+  // g14: своя вакансия стоит четвёртой строкой; здесь она обычная — своя встала бы первой.
+  ['Руководитель PMO', 'Север Инвест', 270, 320, 'Москва', '2026-11-24', 6, 8],
   ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
   ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
   ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
@@ -696,6 +737,11 @@ function mockItemsMap(
           ...item.cluster,
           // Отклики фикстуры привязаны к `cluster-N`.
           id: `cluster-${index}`,
+          // «С переездом · 18» (g15): видимая строка одна (Head of PMO), остальные глубоко в списке.
+          companyFeatures:
+            rows === MOCK_VACANCIES && (index === 5 || (index >= 30 && index < 47))
+              ? { ...item.cluster.companyFeatures, relocation: true }
+              : item.cluster.companyFeatures,
           canonicalTitle: row ? title : `${title} · ${index + 1}`,
           canonicalCompany: company,
           canonicalLocation: city,
@@ -731,6 +777,34 @@ const SAVED_VACANCIES = [
   ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
 ] as const satisfies readonly MockRow[];
 
+/** Раскрытая первая вакансия g14: задачи и требования, одного из которых нет в опыте. */
+async function mockFirstRowDetail(page: Page): Promise<void> {
+  const json = (data: unknown) => ({ json: { data, meta: { requestId: 'row' } } });
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/fit', (route) =>
+    route.fulfill(json(ADVICE_FIT)),
+  );
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/detail', (route) =>
+    route.fulfill(
+      json({
+        id: 'cluster-0',
+        description: 'Склады и маршруты доставки.',
+        truncated: false,
+        skills: [],
+        responsibilities: [],
+        brief: {
+          opening: '',
+          duties: [
+            'портфель из 25 проектов по запуску складов',
+            'отчётность для совета директоров',
+          ],
+          requirements: ['проектный офис от 5 лет', 'логистика или склады'],
+          conditions: [],
+        },
+      }),
+    ),
+  );
+}
+
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
 async function vacanciesV2(page: Page, path: string): Promise<void> {
   const roles = ['Руководитель проектного офиса', 'Операционный директор'];
@@ -754,24 +828,18 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
         ['Москва', 208],
         ['Санкт-Петербург', 22],
         ['Казань', 9],
+        // За рубежом 31 (g15): каждый город меньше Казани, чтобы чипы городов остались как в макете.
+        ['Берлин, Германия', 8],
+        ['Дубай, ОАЭ', 8],
+        ['Белград, Сербия', 8],
+        ['Ереван, Армения', 7],
       ],
       remote: 64,
+      relocation: 18,
+      remoteFrom: { ru: 52, any: 12 },
     },
-    own: [
-      {
-        id: 'own-1',
-        title: 'Руководитель PMO',
-        company: 'Север Инвест',
-        location: 'Москва',
-        workFormat: 'hybrid',
-        salary: { from: 270000, to: 320000, currency: 'RUB' },
-        url: null,
-        createdAt: '2026-11-24T09:00:00.000Z',
-        coverage: { matched: 6, total: 8 },
-        comparing: false,
-      },
-    ],
   });
+  await mockFirstRowDetail(page);
   // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
   await page
     .locator('#list-title')
@@ -915,9 +983,21 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
 
 /** Три новые вакансии макета today.html и «Все 260 вакансий»: подбор отдаёт общую фикстуру с этими названиями. */
 const TODAY_VACANCIES = [
-  ['Операционный директор', 'Гранд Ритейл'],
-  ['Руководитель проектов внедрения', 'Карго Софт'],
-  ['Head of PMO', 'Медитерра Шиппинг'],
+  [
+    'Операционный директор',
+    'Гранд Ритейл',
+    { canonicalLocation: 'Санкт-Петербург', isRemote: false, workFormat: 'office' },
+  ],
+  [
+    'Руководитель проектов внедрения',
+    'Карго Софт',
+    { canonicalLocation: undefined, isRemote: true, workFormat: 'remote' },
+  ],
+  [
+    'Head of PMO',
+    'Медитерра Шиппинг',
+    { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
+  ],
 ] as const;
 
 const TODAY_CABINET_VACANCIES = {
@@ -928,7 +1008,12 @@ const TODAY_CABINET_VACANCIES = {
       return named
         ? {
             ...item,
-            cluster: { ...item.cluster, canonicalTitle: named[0], canonicalCompany: named[1] },
+            cluster: {
+              ...item.cluster,
+              ...named[2],
+              canonicalTitle: named[0],
+              canonicalCompany: named[1],
+            },
           }
         : item;
     }),
@@ -1101,7 +1186,12 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   },
   { id: 'profile#foto', root: 'main', open: (p) => profile(p, '/app/profile/photo', mockPhoto) },
-  { id: 'profile#mesto', root: 'main', open: (p) => profile(p, '/app/profile/experience/exp-1') },
+  {
+    id: 'profile#mesto',
+    root: 'main',
+    open: (p) => profile(p, '/app/profile/experience/exp-1', undefined, MESTO_DIARY),
+  },
+  { id: 'profile#foto-kadr', root: 'main', open: photoCrop },
   {
     id: 'profile-history#istoriya',
     root: 'main',

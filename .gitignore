@@ -74,3 +74,5 @@ reports/
 
 parity-out/
 parity-report/
+# Собранные данные каталога компаний живут в закрытом репозитории openqareer/data.
+/data/company-directory/

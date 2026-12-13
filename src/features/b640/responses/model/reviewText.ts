@@ -12,7 +12,17 @@ const REJECTIONS = ['отказ', 'отказа', 'отказов'] as const;
 const RESPONSES = ['отклик', 'отклика', 'откликов'] as const;
 
 const COUNT_WORDS = [
-  'Ноль', 'Один', 'Два', 'Три', 'Четыре', 'Пять', 'Шесть', 'Семь', 'Восемь', 'Девять', 'Десять',
+  'Ноль',
+  'Один',
+  'Два',
+  'Три',
+  'Четыре',
+  'Пять',
+  'Шесть',
+  'Семь',
+  'Восемь',
+  'Девять',
+  'Десять',
 ] as const;
 
 /** Начало «за месяц»: то же число прошлого месяца; у короткого месяца — его последний день. */
@@ -101,7 +111,9 @@ export function resumePathOf(
   const [latest] = rejections
     .filter((item) => item.guess?.requirement === step.requirement)
     .sort((a, b) => b.rejectedAt.localeCompare(a.rejectedAt));
-  return latest ? `${buildNodePath('o02', { responseId: latest.applicationId })}?step=resume` : null;
+  return latest
+    ? `${buildNodePath('o02', { responseId: latest.applicationId })}?step=resume`
+    : null;
 }
 
 /** Заголовок экрана по состоянию разбора. */

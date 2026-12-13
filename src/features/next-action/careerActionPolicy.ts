@@ -135,7 +135,7 @@ export function buildReasonedCareerAction(input: {
     marketIds: roleMarketMap?.markets.map((market) => market.id) ?? [],
     alternatives,
     approvalBoundary:
-      'openqareer подготовит действие, но отправка во внешний сервис требует отдельного согласия кандидата.',
+      'OpenQareer подготовит действие, но отправка во внешний сервис требует отдельного согласия кандидата.',
   });
 }
 

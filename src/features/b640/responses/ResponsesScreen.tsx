@@ -106,7 +106,8 @@ function useResponsesList(): ListState {
   useEffect(() => {
     for (const { application, row } of all) {
       const vacancyId = application.clusterId;
-      if (vacancyId) rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
+      if (vacancyId)
+        rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
     }
   }, [all]);
   return { state, reload, all, onChanged, chats };
@@ -119,7 +120,8 @@ function useEscapeToList(active: boolean, navigate: (path: string) => void): voi
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('.pf-dialog, [aria-haspopup][aria-expanded="true"], details[open]')) return;
+      if (target?.closest('.pf-dialog, [aria-haspopup][aria-expanded="true"], details[open]'))
+        return;
       navigate(buildNodePath('o01'));
     }
     document.addEventListener('keydown', onKey);
@@ -174,7 +176,9 @@ function ListHead(props: HeadProps) {
               type="button"
               key={chip.id}
               aria-pressed={pressed}
-              onClick={() => onChips(pressed ? chips.filter((id) => id !== chip.id) : [...chips, chip.id])}
+              onClick={() =>
+                onChips(pressed ? chips.filter((id) => id !== chip.id) : [...chips, chip.id])
+              }
             >
               {chip.id === 'auto' ? chip.label : `${chip.label} · ${counts[chip.id]}`}
             </button>
@@ -357,27 +361,47 @@ function pageClass(opened: boolean, early: boolean): string {
   return ['page two', opened ? 'ot-open' : '', early ? 'ot-early' : ''].filter(Boolean).join(' ');
 }
 
-function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
-  const { navigate } = useShell();
-  const mobile = useIsMobile();
-  const titleId = useId();
+/** Фильтры, сортировка и сколько строк показано. */
+function useListView(all: BodyProps['list']['all'], opened: BodyProps['opened']) {
   const [chips, setChips] = useState<readonly StageChip[]>([]);
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
   const [shown, setShown] = useState(PAGE_SIZE);
-  const view = buildView(list.all, opened, chips, sort, shown);
-  const early = mobile && isEarly(list.all);
-  useScrollToOpened(openId, mobile);
-  const toggle = (id: string) =>
-    navigate(id === openId ? buildNodePath('o01') : buildNodePath('o01c', { responseId: id }));
+  const view = buildView(all, opened, chips, sort, shown);
   const pickChips = (next: readonly StageChip[]) => {
     setShown(PAGE_SIZE);
     setChips(next);
   };
+  const showMore = () => setShown(view.limit + PAGE_SIZE);
+  return { view, sort, setSort, chips, pickChips, showMore };
+}
+
+function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
+  const { navigate } = useShell();
+  const mobile = useIsMobile();
+  const titleId = useId();
+  const { view, sort, setSort, chips, pickChips, showMore } = useListView(list.all, opened);
+  const early = mobile && isEarly(list.all);
+  useScrollToOpened(openId, mobile);
+  const toggle = (id: string) =>
+    navigate(id === openId ? buildNodePath('o01') : buildNodePath('o01c', { responseId: id }));
+  const listTop = (where: 'above' | 'below') => (
+    <ListTop
+      items={list.all}
+      automation={automation}
+      mobile={mobile}
+      opened={Boolean(opened)}
+      where={where}
+    />
+  );
   return (
-    <div className={pageClass(Boolean(opened), early)} data-b640-node={nodeCode} data-b640-section="responses">
+    <div
+      className={pageClass(Boolean(opened), early)}
+      data-b640-node={nodeCode}
+      data-b640-section="responses"
+    >
       <MobileHead opened={opened} />
       <section className="col-wide ot-wrap" aria-labelledby={titleId}>
-        <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} where="above" />
+        {listTop('above')}
         <ListHead
           titleId={titleId}
           total={list.all.length}
@@ -397,11 +421,12 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
           onSort={setSort}
           opened={opened}
           onToggle={toggle}
-          onChanged={list.onChanged} chats={list.chats}
+          onChanged={list.onChanged}
+          chats={list.chats}
           onShowAll={() => pickChips([])}
         />
-        <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={() => setShown(view.limit + PAGE_SIZE)} />
-        <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} where="below" />
+        <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={showMore} />
+        {listTop('below')}
         {early ? <OverviewCard items={list.all} automation={automation} /> : null}
       </section>
     </div>
@@ -482,5 +507,13 @@ export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
   if (fromReview && opened?.application.stage === 'rejected') {
     return <RejectionFocus nodeCode={nodeCode} item={opened} />;
   }
-  return <ListBody nodeCode={nodeCode} openId={openId} list={list} opened={opened} automation={automation} />;
+  return (
+    <ListBody
+      nodeCode={nodeCode}
+      openId={openId}
+      list={list}
+      opened={opened}
+      automation={automation}
+    />
+  );
 }
