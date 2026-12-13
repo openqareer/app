@@ -1000,7 +1000,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       // g05: «Вакансии по роли» открываются из «Карьеры» с ролью в адресе.
-      await vacanciesV2(p, '/app/vacancies?role=Руководитель+проектного+офиса');
+      await vacanciesV2(p, '/app/vacancies?role=Руководитель+проектного+офиса&role=Операционный+директор');
       await pickMockFilters(p);
       await p
         .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
