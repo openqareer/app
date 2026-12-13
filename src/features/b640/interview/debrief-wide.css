@@ -195,7 +195,7 @@
       /* Строка 20 px, цель 24 (WCAG 2.5.8) — вынос уходит в отступы. */
       min-block-size: 24px;
       min-inline-size: 0;
-      margin-block: calc(-2 * var(--career-border-width));
+      margin-block: calc((19.5px - 24px) / 2);
       padding: 0;
     }
     div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts::before {
@@ -616,12 +616,6 @@
     }
     div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
       padding-inline: var(--career-space-3);
-    }
-    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
-      margin-block-start: calc(-2 * var(--career-border-width));
-    }
-    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn.is-primary {
-      padding-inline: var(--career-space-2);
     }
     div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
       margin-block-start: calc(-2 * var(--career-border-width));

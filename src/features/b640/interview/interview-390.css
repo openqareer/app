@@ -346,6 +346,9 @@
     div.b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .ib-link {
       margin-block-start: calc(-1 * var(--career-target-min) - var(--career-space-3));
       margin-inline-start: 161px;
+      /* Ссылка заезжает в ряд кнопок — поверх его пустой части, иначе клик перехватывает ряд. */
+      position: relative;
+      z-index: 1;
       block-size: var(--career-target-min);
       min-block-size: var(--career-target-min);
       border-radius: var(--career-radius-ctl);
@@ -382,7 +385,7 @@
       justify-self: start;
       min-block-size: 24px;
       min-inline-size: 0;
-      margin: calc(-2 * var(--career-border-width)) 0;
+      margin: calc((19.5px - 24px) / 2) 0;
       padding: 0;
     }
     div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts::before {
@@ -458,15 +461,10 @@
       min-inline-size: 182px;
     }
     div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
-      margin-block-start: var(--career-space-3);
+      margin-block-start: 0;
     }
-    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
-      margin-block-start: var(--career-space-1);
-    }
-    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes {
-      margin-block-end: var(--career-space-3);
-    }
-    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
+    /* Подпись на 390 стоит ниже: зазор до поля остаётся в пределах 8 px. */
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes label {
       margin-block-start: var(--career-space-3);
     }
     div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
@@ -500,7 +498,11 @@
       padding-inline: calc(var(--career-space-2) + var(--career-border-width));
     }
     div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback {
-      margin-block-start: var(--career-space-4);
+      margin-block-start: var(--career-space-3);
+    }
+    /* Зазор между карточками 24 px: недостающие 4 px макета — в нижнем поле договорённостей. */
+    div.b640 #career-main .page[data-b640-node='i04'] section[aria-labelledby='db-facts'] {
+      padding-block-end: calc(var(--career-space-4) + var(--career-space-1));
     }
     div.b640 #career-main .page[data-b640-node='i04'] section[aria-labelledby='db-next'] {
       margin-block-start: var(--career-space-3);
