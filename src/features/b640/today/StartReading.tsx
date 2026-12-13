@@ -39,7 +39,10 @@ export function ReadingStep({
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t" aria-live="polite">
       <h2 id="st-next-t">Читаем ваше резюме</h2>
-      <p>Можно уйти в любой раздел. Итог появится здесь и в уведомлениях.</p>
+      <p>
+        <span className="st-wide">Можно уйти в любой раздел. </span>Итог появится здесь и в
+        уведомлениях.
+      </p>
       <ol className="st-steps">
         {readingRows(draft).map((row) => (
           <li className={row.tone} key={row.title}>

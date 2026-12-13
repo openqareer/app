@@ -34,6 +34,10 @@
       font-weight: 700;
       line-height: 1.3;
     }
+    .b640 [data-b640-start] .st-next > .st-lede,
+    .b640 [data-b640-start] .st-wide {
+      display: none;
+    }
     .b640 [data-b640-node='s03'] .lead-sub,
     .b640 [data-b640-node='s03'] .lead-text,
     .b640 [data-b640-node='s03'] .mod-text,
@@ -93,8 +97,7 @@
     /* Главная кнопка: «таблетка» 366×50 с зазором 10 px над меню, не перекрывает его. */
     .b640 [data-b640-node='s03'] .lead > .actions:has(> .btn.is-primary),
     .b640 [data-b640-node='s03'] .td-acts:has(> .btn.is-primary),
-    .b640 [data-b640-start] .st-act,
-    .b640 [data-b640-start] .st-drop {
+    .b640 [data-b640-start] .st-act:not(.st-foot) {
       display: contents;
     }
     .b640 [data-b640-node='s03'] .lead > .actions > .btn.is-primary,
@@ -120,12 +123,15 @@
       justify-self: start;
       min-block-size: var(--career-target-min);
     }
+    .b640 [data-b640-start] .st-act:not(.st-foot) > .btn:not(.is-primary) {
+      margin-block-start: var(--career-space-6);
+    }
 
     /* Стартовый экран: варианты цели. */
     .b640 [data-b640-start] .st-choice {
       display: grid;
       gap: var(--career-space-3);
-      margin: var(--career-space-2) 0 0;
+      margin: var(--career-space-4) 0 0;
       padding: 0;
       border: 0;
     }
@@ -174,12 +180,13 @@
       outline-offset: 2px;
     }
 
-    /* «Расскажите о своём опыте»: подсказка о файле, три способа строками, цель и «Пропустить». */
+    /* Зона файла: пунктир с подписью, сама кнопка закреплена над меню. */
     .b640 [data-b640-start] .st-drop {
       display: grid;
       justify-items: center;
-      margin-block-start: var(--career-space-2);
-      padding: var(--career-space-6);
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-4);
+      padding: var(--career-space-6) var(--career-space-4);
       border: 2px dashed var(--career-line-strong);
       border-radius: var(--career-radius-lg);
       text-align: center;
@@ -192,7 +199,7 @@
     .b640 [data-b640-start] .st-alts {
       display: grid;
       gap: var(--career-space-3);
-      margin-block-start: var(--career-space-2);
+      margin-block-start: var(--career-space-4);
     }
     .b640 [data-b640-start] .st-alt {
       display: flex;
@@ -213,10 +220,7 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--career-space-1) var(--career-space-2);
-    }
-    .b640 [data-b640-start] .st-act:not(.st-foot) {
-      display: grid;
-      justify-items: start;
+      margin-block-start: var(--career-space-4);
     }
     .b640 [data-b640-start] .st-goal {
       display: inline-flex;
@@ -268,23 +272,123 @@
       color: var(--career-text-dim);
     }
 
-    /* «Можно уже сейчас»: заголовок на подложке, под ним две белые строки действий. */
+    /* «Можно уже сейчас»: на подложке, тихие действия столбиком. */
     .b640 [data-b640-start] .st-card.st-open {
-      padding: var(--career-space-2) 0 0;
       background: transparent;
     }
     .b640 [data-b640-start] .st-open-list {
-      display: grid;
-      gap: var(--career-space-3);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      margin-inline-start: calc(-1 * var(--career-space-3));
     }
     .b640 [data-b640-start] .st-open-list > .btn {
+      min-block-size: var(--career-target-min);
+      padding-inline: 0 var(--career-space-2);
+    }
+
+    /* g03: итог разбора шапкой со значком, числа плитками, действия карточками. */
+    .b640 [data-b640-start] .st-done .st-head {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-4);
+    }
+    .b640 [data-b640-start] .st-done .st-head p {
+      margin: var(--career-space-1) 0 0;
+      font-size: var(--career-text-sm);
+      color: var(--career-text-soft);
+    }
+    .b640 [data-b640-start] .st-head-i {
+      display: grid;
+      flex: none;
+      place-items: center;
+      inline-size: 56px;
+      block-size: 56px;
+      border-radius: 50%;
+      background: var(--career-bg-elevated);
+      color: var(--career-accent);
+    }
+    .b640 [data-b640-start] .st-head-i .ico {
+      inline-size: 28px;
+      block-size: 28px;
+    }
+    .b640 [data-b640-start] .st-tiles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 [data-b640-start] .st-tile {
+      display: grid;
+      align-content: space-between;
+      gap: var(--career-space-1);
+      min-block-size: 76px;
+      padding: var(--career-space-3);
+      border-radius: var(--career-radius-md);
+      background: color-mix(in oklab, var(--career-bg-elevated) 70%, transparent);
+      color: var(--career-text);
+      text-decoration: none;
+    }
+    .b640 [data-b640-start] .st-tile b {
+      font-size: var(--career-text-lg);
+      line-height: 1.15;
+    }
+    .b640 [data-b640-start] .st-tile span {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-soft);
+    }
+    .b640 [data-b640-start] .st-where {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin: var(--career-space-2) 0 0;
+      font-size: var(--career-text-sm);
+      color: var(--career-text-soft);
+    }
+    .b640 [data-b640-start] .st-where .ico {
+      flex: none;
+      inline-size: 18px;
+      block-size: 18px;
+      color: var(--career-accent);
+    }
+    .b640 [data-b640-start] .st-done .st-act > .btn:not(.is-primary) {
+      margin-block-start: 0;
+      margin-inline-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 [data-b640-start] .st-card.st-open.is-done {
+      gap: var(--career-space-2);
+      padding: var(--career-space-2) 0 0;
+    }
+    .b640 [data-b640-start] .st-open.is-done h2 {
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+    .b640 [data-b640-start] .st-open.is-done .st-open-list {
+      align-items: stretch;
+      gap: var(--career-space-2);
+      margin-inline-start: 0;
+    }
+    .b640 [data-b640-start] .st-open.is-done .st-open-list > .btn {
       justify-content: flex-start;
-      min-block-size: 56px;
+      gap: var(--career-space-4);
+      min-block-size: 64px;
       padding-inline: var(--career-space-4);
       border-radius: var(--career-radius-md);
       background: var(--career-bg-elevated);
       color: var(--career-text);
       font-weight: 600;
+    }
+    .b640 [data-b640-start] .st-open.is-done .btn > .ico:first-child {
+      inline-size: 28px;
+      block-size: 28px;
+      color: var(--career-accent);
+    }
+    .b640 [data-b640-start] .st-open.is-done .btn > .ico:last-child {
+      margin-inline-start: auto;
+      color: var(--career-text-dim);
     }
     @keyframes st-spin {
       to {
