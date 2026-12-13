@@ -59,27 +59,21 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
   test('цель, шаги с источником, доводы из дневника и вилка роли; гейты', async ({ page }) => {
     await openCareer(page, '/app/career', WORKING);
     const screen = node(page, 's12');
-    await expect(
-      screen.getByRole('heading', { name: 'Повышение в компании «Вектор Банк»' }),
-    ).toBeVisible();
+    await expect(screen.getByRole('heading', { name: /в «Вектор Банк»/u })).toBeVisible();
     const phone = (page.viewportSize()?.width ?? 0) < 768;
     await expect(screen).toHaveCSS('padding-top', phone ? '12px' : '32px');
     const steps = screen.locator('.steps > li');
     await expect(steps).toHaveCount(3);
-    await expect(steps.nth(0).locator('.tag')).toHaveText('есть');
+    await expect(steps.nth(0).locator('.tag')).toHaveText('сделано');
     await expect(steps.nth(1).locator('.tag')).toHaveText('в работе');
-    await expect(steps.nth(2).locator('.tag')).toHaveText('дальше');
-    await expect(
-      screen.getByRole('heading', { name: 'Аргументы к разговору о повышении' }),
-    ).toBeVisible();
+    await expect(steps.nth(2).locator('.tag')).toHaveText('не начато');
+    await expect(screen.getByRole('heading', { name: 'Ваши результаты за год' })).toBeVisible();
     await expect(screen.getByRole('link', { name: 'Открыть запись' }).first()).toHaveAttribute(
       'href',
       '/app/diary/week?week=2025-12-29',
     );
     await expect(screen.getByText('600–750 тыс. ₽')).toBeVisible();
-    await expect(
-      screen.getByRole('button', { name: 'Подготовить разговор о повышении' }),
-    ).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Подготовить разговор' })).toBeVisible();
     await expectGates(page);
   });
 
@@ -106,14 +100,23 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
     expect(calls.growthGoals).toEqual([{ goal: 'promotion' }]);
   });
 
-  test('S12 по макету: одна кнопка «Подготовить разговор о повышении», смены цели нет', async ({
-    page,
-  }) => {
+  test('цель с названной ролью: заголовок и деньги называют её', async ({ page }) => {
+    const calls = await openCareer(page, '/app/career/growth', WORKING);
+    const screen = node(page, 's12');
+    await screen.getByLabel('Кем хотите стать').fill('Операционный директор');
+    await screen.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(
+      screen.getByRole('heading', { name: 'Операционный директор в «Вектор Банк»' }),
+    ).toBeVisible();
+    expect(calls.growthGoals).toEqual([{ goal: 'promotion', targetRole: 'Операционный директор' }]);
+  });
+
+  test('S12 по макету: одна кнопка «Подготовить разговор», смены цели нет', async ({ page }) => {
     await openCareer(page, '/app/career/growth', WORKING);
     // v2: прежний адрес открывает ту же страницу «Карьера» и заменяется на /app/career.
     await expect(page).toHaveURL(/\/app\/career$/u);
     const actions = node(page, 's12').locator('.cr-next .cr-form-act');
-    await expect(actions.locator('.btn')).toHaveText(['Подготовить разговор о повышении']);
+    await expect(actions.locator('.btn')).toHaveText(['Открыть план', 'Подготовить разговор']);
     await expect(node(page, 's12').getByRole('button', { name: 'Сменить цель' })).toHaveCount(0);
   });
 
@@ -123,7 +126,7 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
       growth: { ...READY, wage: { state: 'thin', sampleSize: 3 } },
     });
     const screen = node(page, 's12');
-    await expect(screen.getByText(/мало данных, вакансий с зарплатой 3/u)).toBeVisible();
+    await expect(screen.getByText(/Мало данных, вакансий с зарплатой 3/u)).toBeVisible();
     await expect(screen.getByText(/тыс\. ₽/u)).toHaveCount(0);
   });
 

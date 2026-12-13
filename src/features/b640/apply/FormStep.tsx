@@ -112,6 +112,26 @@ function formTakers(
   };
 }
 
+/** Черновик ответов: анкета перечитывается и во время набора (очередь дособрала ответы) — набранное не стираем. */
+function useTypedDraft(vacancyId: string, form: Parameters<typeof draftOf>[0] | null) {
+  const [draft, setDraft] = useState<AnswerDraft>({});
+  const typed = useRef<{ readonly vacancyId: string; readonly answers: AnswerDraft }>({
+    vacancyId,
+    answers: {},
+  });
+  if (typed.current.vacancyId !== vacancyId) typed.current = { vacancyId, answers: {} };
+
+  useEffect(() => {
+    if (form) setDraft({ ...draftOf(form), ...typed.current.answers });
+  }, [form]);
+
+  const setAnswer = (questionId: string, text: string) => {
+    typed.current = { vacancyId, answers: { ...typed.current.answers, [questionId]: text } };
+    setDraft((current) => ({ ...current, [questionId]: text }));
+  };
+  return { draft, setAnswer };
+}
+
 /** Анкета работодателя по вакансии: загрузка, черновик ответов и их сохранение. */
 export function useQuestionnaire(vacancyId: string): QuestionnaireState {
   const load = useCallback(
@@ -121,15 +141,11 @@ export function useQuestionnaire(vacancyId: string): QuestionnaireState {
   const { state, reload, replaceData } = useAsync(load, '');
   const data = state.data;
   const form = data?.state === 'ready' ? data : null;
-  const [draft, setDraft] = useState<AnswerDraft>({});
+  const { draft, setAnswer } = useTypedDraft(vacancyId, form);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Mark>({ kind: 'idle' });
   // Сохранения идут по одному: поздний ответ сервера не затирает более свежий набор.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-
-  useEffect(() => {
-    if (form) setDraft(draftOf(form));
-  }, [form]);
 
   const title = data?.vacancyTitle;
   return {
@@ -140,7 +156,7 @@ export function useQuestionnaire(vacancyId: string): QuestionnaireState {
     reload,
     saveError,
     submitted: form?.submittedAt && submitted.kind === 'idle' ? { kind: 'done' } : submitted,
-    setAnswer: (questionId, text) => setDraft((current) => ({ ...current, [questionId]: text })),
+    setAnswer,
     save: (next = draft) => {
       queue.current = queue.current
         .then(() => saveQuestionnaireAnswers(vacancyId, answersOf(next)))

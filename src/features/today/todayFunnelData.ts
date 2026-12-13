@@ -115,7 +115,7 @@ export function todayFunnelHint(
   const applied = stageValue(stages, 'applied');
   return [
     date ? `Ваши данные на ${date};` : 'Ваши данные;',
-    '«найдено» — каталог openqareer на ту же дату.',
+    '«найдено» — каталог OpenQareer на ту же дату.',
     applied !== 'unknown' && applied < LOW_SAMPLE
       ? `Откликов меньше ${LOW_SAMPLE}: на выводы о конверсии это не годится.`
       : undefined,

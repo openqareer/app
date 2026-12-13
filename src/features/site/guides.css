@@ -374,7 +374,7 @@ details.oq-guide-toc {
   color: var(--ps-ok);
 }
 
-/* ---------- «Что делает openqareer» ---------- */
+/* ---------- «Что делает OpenQareer» ---------- */
 .oq-guide-action {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

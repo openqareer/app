@@ -3,7 +3,7 @@ import { CALC_COUNTRIES } from '../../../shared/salaryCalculator';
 /** The number of countries comes from the calculator data, never typed by hand. */
 export const CALC_COUNTRY_COUNT = CALC_COUNTRIES.length;
 export const CALC_H1 = 'Калькулятор зарплаты на руки после вычета налогов';
-export const CALC_TITLE = 'Калькулятор зарплаты на руки и НДФЛ 2026 | openqareer';
+export const CALC_TITLE = 'Калькулятор зарплаты на руки и НДФЛ 2026 | OpenQareer';
 export const CALC_DESCRIPTION = `Расчёт зарплаты на руки после вычета налогов. НДФЛ 2026 по месяцам и ещё ${CALC_COUNTRY_COUNT - 1} стран. Личный бюджет расходов и сравнение двух стран.`;
 
 export const CALC_SCALE: readonly { readonly rate: string; readonly range: string }[] = [
@@ -37,7 +37,7 @@ export const CALC_NEXT: readonly {
   {
     href: '/signup?from=calc',
     title: 'Вакансии от нужной суммы',
-    text: 'Задайте зарплату на руки, и openqareer покажет вакансии, где столько платят.',
+    text: 'Задайте зарплату на руки, и OpenQareer покажет вакансии, где столько платят.',
   },
 ];
 

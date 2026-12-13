@@ -10,11 +10,11 @@ function Probe({ section }: { readonly section: string }) {
 
 describe('useB640Title', () => {
   it('вкладка называет раздел и меняется вместе с ним', () => {
-    expect(b640Title('Аккаунт')).toBe('Аккаунт · openqareer');
+    expect(b640Title('Аккаунт')).toBe('Аккаунт · OpenQareer');
     const view = mount(<Probe section="Аккаунт" />);
-    expect(document.title).toBe('Аккаунт · openqareer');
+    expect(document.title).toBe('Аккаунт · OpenQareer');
     view.unmount();
     mount(<Probe section="Тарифы" />).unmount();
-    expect(document.title).toBe('Тарифы · openqareer');
+    expect(document.title).toBe('Тарифы · OpenQareer');
   });
 });

@@ -10,76 +10,6 @@
       gap: var(--career-space-6);
     }
 
-    /* Строка фильтров и чипы */
-    .b640 .vw-fbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--career-space-2);
-    }
-    .b640 .vw-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--career-space-1);
-      min-block-size: var(--career-target-min);
-      padding: 0 var(--career-space-4);
-      border: var(--career-border-width) solid var(--career-line-strong);
-      border-radius: var(--career-radius-pill);
-      background: var(--career-bg-elevated);
-      color: var(--career-text);
-      font: inherit;
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-      line-height: 1;
-      cursor: pointer;
-    }
-    .b640 .vw-chip:hover {
-      border-color: var(--career-text-dim);
-    }
-    .b640 .vw-chip[aria-pressed='true'] {
-      border-color: var(--career-accent);
-      box-shadow: inset 0 0 0 1px var(--career-accent);
-    }
-    .b640 .vw-chip[aria-pressed='true']::before {
-      content: '✓';
-      content: '✓' / '';
-    }
-    .b640 .vw-chip.is-add {
-      color: var(--vw-accent-text, var(--career-accent));
-    }
-    .b640 .vw-chip.is-x {
-      gap: 0;
-      padding: 0 0 0 var(--career-space-4);
-      border-color: var(--career-accent);
-      background: var(--career-accent-soft);
-      cursor: auto;
-    }
-    .b640 .vw-chip.is-x > button {
-      min-block-size: var(--career-target-min);
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    .b640 .vw-chip.is-x > .vw-cx {
-      display: grid;
-      place-items: center;
-      min-inline-size: var(--career-target-min);
-      margin-inline-end: calc(-1 * var(--career-space-2));
-      color: var(--career-text-dim);
-    }
-    .b640 .vw-chip.is-x.is-plain {
-      padding-inline: var(--career-space-4);
-    }
-    .b640 .vw-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--career-space-2);
-    }
-
     /* Строка счёта */
     .b640 .vl-countbar {
       display: flex;
@@ -92,7 +22,11 @@
     .b640 .vt-wrap .vl-count {
       font-size: var(--career-text-lg);
       font-weight: 700;
-      line-height: 1.5;
+      line-height: 1.25;
+    }
+    /* g05 «по роли»: вместо вкладок раздела — название ролей и «Сменить роли». */
+    .b640:has(.page[data-b640-node='s07'] > .vw-sec-h) .sec-tabs {
+      display: none;
     }
     .b640 .vw-roles {
       min-inline-size: 0;
@@ -178,6 +112,13 @@
       min-block-size: var(--career-target-min);
       white-space: nowrap;
     }
+    /* Заголовок столбца — кнопка во всю ширину столбца (g2: .vt-h button — элемент сетки). «Деньги» делит ячейку с валютой. */
+    .b640 .vt-wrap .vt-th:not(.vt-money) .vt-thin {
+      display: grid;
+    }
+    .b640 .vt-wrap .vt-th:not(.vt-money) .vt-sort {
+      justify-content: flex-start;
+    }
     .b640 .vt-wrap .vt-sort.is-on {
       color: var(--career-text);
     }
@@ -188,13 +129,13 @@
     }
     .b640 .vw-cur select {
       min-block-size: var(--career-target-min);
-      min-inline-size: var(--career-target-min);
+      min-inline-size: 0;
       max-inline-size: 52px;
-      margin-inline-end: calc(-1 * var(--career-space-4));
       field-sizing: content;
-      appearance: none;
-      padding: 0 2px;
+      appearance: auto;
+      padding: 0 var(--career-space-1);
       border: 0;
+      border-radius: var(--career-radius-ctl);
       background: none;
       color: inherit;
       font: inherit;
@@ -551,48 +492,6 @@
       display: flex;
       justify-content: center;
     }
-    /* Линия на 48 px ниже подвала, как в макете: часть отступа внутри блока. */
-    .b640 .vw-hidden {
-      padding-block-start: var(--career-space-6);
-    }
-    .b640 .vw-hidden summary {
-      border-block-start: var(--career-border-width) solid var(--career-line);
-      min-block-size: var(--career-target-min);
-      align-content: center;
-      color: var(--career-text-soft);
-      font-size: var(--career-text-sm);
-      font-weight: 600;
-      list-style: none;
-      cursor: pointer;
-    }
-    .b640 .vw-hidden summary::-webkit-details-marker {
-      display: none;
-    }
-    .b640 .vw-hidden ul {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .b640 .vw-hid-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--career-space-2) var(--career-space-3);
-      padding: var(--career-space-3) var(--career-space-4);
-      font-size: var(--career-text-xs);
-    }
-    .b640 .vw-hid-t {
-      flex: 1 1 240px;
-      min-inline-size: 0;
-      overflow-wrap: anywhere;
-    }
-    .b640 .vw-note {
-      margin: 0;
-      padding: var(--career-space-3) var(--career-space-4);
-      color: var(--career-text-dim);
-      font-size: var(--career-text-xs);
-    }
-
     /* Окна строки и состояния списка — карточками g14z */
     .b640 .vt-wrap .va-pop.va-m {
       block-size: auto;
@@ -800,133 +699,6 @@
     }
     .b640 .vt-sheet-show {
       display: inline-flex;
-    }
-    .b640 .vw-sheet-b {
-      display: grid;
-      gap: var(--career-space-6);
-    }
-    .b640 .vw-grp {
-      display: grid;
-      gap: var(--career-space-2);
-      min-inline-size: 0;
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
-    .b640 .vw-grp > :is(legend, label:first-child) {
-      margin: 0;
-      padding: 0;
-      color: var(--career-text-dim);
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-    }
-    .b640 .vw-tiles + .vw-sub {
-      margin-block-start: var(--career-space-6);
-    }
-    .b640 .vw-sub {
-      margin: var(--career-space-4) 0 0;
-      color: var(--career-text-soft);
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-    }
-    .b640 .vw-cn {
-      margin-inline-start: var(--career-space-1);
-      color: var(--career-text-dim);
-      font-weight: 400;
-    }
-    .b640 .vw-tiles {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--career-space-2);
-    }
-    .b640 .vw-tile {
-      position: relative;
-      display: grid;
-      align-content: center;
-      gap: var(--career-space-1);
-      min-block-size: 88px;
-      padding: var(--career-space-3) var(--career-space-4);
-      border: var(--career-border-width) solid var(--career-line-strong);
-      border-radius: var(--career-radius-ctl);
-      background: var(--career-bg-elevated);
-      color: var(--career-text);
-      font: inherit;
-      text-align: start;
-      cursor: pointer;
-    }
-    .b640 .vw-tile-t {
-      font-size: var(--career-text-sm);
-      font-weight: 600;
-    }
-    .b640 .vw-tile-n {
-      color: var(--career-text-dim);
-      font-size: var(--career-text-xs);
-    }
-    .b640 .vw-tile-c {
-      position: absolute;
-      inset-block-start: var(--career-space-2);
-      inset-inline-end: var(--career-space-2);
-      visibility: hidden;
-      color: var(--vw-accent-text);
-    }
-    .b640 .vw-tile[aria-pressed='true'] {
-      border-color: var(--career-accent);
-      box-shadow: inset 0 0 0 1px var(--career-accent);
-    }
-    .b640 .vw-tile[aria-pressed='true'] .vw-tile-c {
-      visibility: visible;
-    }
-    .b640 .vt-sheet .vw-chip.is-add {
-      border-style: dashed;
-    }
-    .b640 .vt-sheet input.vw-input {
-      background: var(--career-bg);
-      font-size: var(--career-text-md);
-    }
-    .b640 .vw-input {
-      min-block-size: var(--career-target-min);
-      min-inline-size: 0;
-      padding: 0 var(--career-space-4);
-      border: var(--career-border-width) solid var(--career-line-strong);
-      border-radius: var(--career-radius-ctl);
-      background: var(--career-bg-elevated);
-      color: var(--career-text);
-      font: inherit;
-      font-size: var(--career-text-sm);
-    }
-    .b640 .vw-pay {
-      display: flex;
-      gap: var(--career-space-2);
-    }
-    .b640 .vw-pay input {
-      inline-size: 180px;
-    }
-    .b640 .vw-pay select {
-      inline-size: 88px;
-    }
-    .b640 .vw-cond {
-      justify-self: start;
-    }
-    .b640 .vw-check {
-      display: flex;
-      align-items: center;
-      gap: var(--career-space-3);
-      min-block-size: var(--career-target-min);
-      font-size: var(--career-text-sm);
-      cursor: pointer;
-    }
-    .b640 .vt-sheet label.vw-check {
-      color: var(--career-text-dim);
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-    }
-    .b640 .vt-sheet-show {
-      line-height: 1.2;
-    }
-    .b640 .vw-check input {
-      inline-size: 20px;
-      block-size: 20px;
-      accent-color: var(--career-accent);
     }
 
     /* Окно .app (1176) и открытая панель консультанта: колонки уже, название не сжимается. */

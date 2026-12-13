@@ -14,6 +14,7 @@ import { getResumePhoto } from './profileExtrasApi';
 import { ProfileScreen } from './ProfileScreen';
 import { usePhotoDraft, type PhotoStep } from './usePhotoDraft';
 import './my-experience-sheets.css';
+import './status-sheet.css';
 
 interface PhotoProfile {
   readonly hasProfile: boolean;
@@ -120,6 +121,7 @@ function PhotoActions(props: ActionsProps) {
       {hideUpload ? null : (
         <Button
           icon="upload"
+          variant={draft.pending?.kind === 'file' ? 'quiet' : undefined}
           busy={draft.work.step === 'reading'}
           disabled={busy}
           onClick={onUpload}
@@ -128,13 +130,7 @@ function PhotoActions(props: ActionsProps) {
         </Button>
       )}
       {hasPhoto ? (
-        <button
-          className="btn is-quiet is-danger"
-          type="button"
-          disabled={busy}
-          onClick={draft.remove}
-        >
-          <Icon name="trash" />
+        <button className="btn is-quiet" type="button" disabled={busy} onClick={draft.remove}>
           Убрать фото
         </button>
       ) : null}
@@ -145,6 +141,19 @@ function PhotoActions(props: ActionsProps) {
 interface EditorProps {
   readonly profile: PhotoProfile;
   readonly draft: PhotoDraft;
+}
+
+/** g08p2: при кадрировании переключателя в макете нет. */
+function InResume({ draft, busy }: { readonly draft: PhotoDraft; readonly busy: boolean }) {
+  if (draft.pending?.kind === 'file') return null;
+  return (
+    <PhotoInResumeSwitch
+      id="ph-cv"
+      checked={draft.inResume}
+      disabled={busy}
+      onChange={draft.setInResume}
+    />
+  );
 }
 
 function PhotoEditor({ profile, draft }: EditorProps) {
@@ -189,12 +198,7 @@ function PhotoEditor({ profile, draft }: EditorProps) {
         uploadLabel="Загрузить другое"
         hideUpload={!shown}
       />
-      <PhotoInResumeSwitch
-        id="ph-cv"
-        checked={draft.inResume}
-        disabled={busy}
-        onChange={draft.setInResume}
-      />
+      <InResume draft={draft} busy={busy} />
     </>
   );
 }
@@ -218,14 +222,13 @@ function Footer({ draft, onClose }: { readonly draft: PhotoDraft; readonly onClo
     <>
       <Button
         variant="primary"
-        icon="check"
         busy={draft.work.step === 'saving'}
         disabled={!draft.changed}
         onClick={draft.save}
       >
         {draft.pending?.kind === 'file' ? 'Сохранить фото' : 'Сохранить'}
       </Button>
-      <Button variant="quiet" icon="close" onClick={onClose}>
+      <Button variant="quiet" onClick={onClose}>
         Отмена
       </Button>
     </>
@@ -248,6 +251,9 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
       open
       title="Фото профиля"
       className="mx-sheet is-photo"
+      subtitle={
+        draft.pending?.kind === 'file' ? 'Передвиньте фото, чтобы лицо было в круге' : undefined
+      }
       onClose={onClose}
       footer={ready && !bare ? <Footer draft={draft} onClose={onClose} /> : undefined}
     >

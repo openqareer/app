@@ -18,9 +18,9 @@ const LINUX_YANDEX =
 
 describe('B754: название устройства из user agent', () => {
   it('приложение, iPhone и обычные браузеры — как в макете n04', () => {
-    expect(deviceLabelOf(MAC_APP, 'tauri://localhost')).toBe('MacBook · приложение openqareer');
+    expect(deviceLabelOf(MAC_APP, 'tauri://localhost')).toBe('MacBook · приложение OpenQareer');
     expect(deviceLabelOf(MAC_APP, 'http://tauri.localhost')).toBe(
-      'MacBook · приложение openqareer',
+      'MacBook · приложение OpenQareer',
     );
     expect(deviceLabelOf(IPHONE, undefined)).toBe('iPhone · Safari');
     expect(deviceLabelOf(MAC_SAFARI, 'https://openqareer.com')).toBe('MacBook · Safari');

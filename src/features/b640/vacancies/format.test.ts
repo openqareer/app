@@ -174,7 +174,7 @@ describe('rowMoneyView: оценка в строке без зарплаты (B8
     expect(view.estimate).toBe(true);
     expect(view.text.startsWith('≈')).toBe(true);
     expect(view.text).toContain('545');
-    expect(view.title).toContain('Оценка openqareer, 20.11');
+    expect(view.title).toContain('Оценка OpenQareer, 20.11');
   });
 
   it('с зарплатой вакансии оценку не подставляет', () => {

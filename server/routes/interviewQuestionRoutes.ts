@@ -150,7 +150,7 @@ export function renderInterviewDocument(
   return withOgImage(
     template,
     'interview-questions',
-    'openqareer: вопросы на собеседовании с разбором ответов',
+    'OpenQareer: вопросы на собеседовании с разбором ответов',
   )
     .replace(/<title>[^<]*<\/title>/u, () => `<title>${title}</title>`)
     .replace(

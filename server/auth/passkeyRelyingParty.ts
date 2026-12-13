@@ -8,12 +8,12 @@ export interface PasskeyRelyingParty {
 }
 
 const PROD: PasskeyRelyingParty = {
-  name: 'openqareer',
+  name: 'OpenQareer',
   id: 'openqareer.com',
   origins: ['https://openqareer.com'],
 };
 const DEV: PasskeyRelyingParty = {
-  name: 'openqareer',
+  name: 'OpenQareer',
   id: 'localhost',
   origins: ['http://localhost:3000'],
 };

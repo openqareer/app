@@ -88,7 +88,7 @@ describe('B227: аудит разметки Google for Jobs (Schema.org JobPosti
     // 7. Identifier: PropertyValue с пространством имен продукта
     expect(posting!.identifier).toMatchObject({
       '@type': 'PropertyValue',
-      name: 'openqareer',
+      name: 'OpenQareer',
     });
   });
 

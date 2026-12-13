@@ -5,7 +5,6 @@ import { statusTag } from '../../platforms/contacts/contactsFilters';
 import { buildNodePath } from '../../routes';
 import {
   ACTION_LABELS,
-  CIRCLES_TIP,
   NextStep,
   personRowId,
   type PeopleDraft,
@@ -17,6 +16,9 @@ import { RetryLine } from '../RetryLine';
 import { writtenLabel, writeToLabel } from '../writeTo';
 import { initials } from './initials';
 
+const CIRCLES =
+  '1 круг — вы знакомы; 2 круг — знакомый вашего знакомого; 3 круг — знакомый через двоих';
+
 /** Рекрутера зовут по имени, остальных — по шагу: «Написать знакомому», «Попросить представить». */
 function actionLabel(person: B640CompanyPerson): string {
   if (person.nextStep === 'cold_application' && person.message && person.name) {
@@ -26,7 +28,13 @@ function actionLabel(person: B640CompanyPerson): string {
   return ACTION_LABELS[person.nextStep];
 }
 
-function Action({ person, draft }: { readonly person: B640CompanyPerson; readonly draft: PeopleDraft }) {
+function Action({
+  person,
+  draft,
+}: {
+  readonly person: B640CompanyPerson;
+  readonly draft: PeopleDraft;
+}) {
   const sentAt = draft.sent.get(person.id);
   if (sentAt) {
     const tag = statusTag({ state: 'written', at: sentAt });
@@ -36,7 +44,12 @@ function Action({ person, draft }: { readonly person: B640CompanyPerson; readonl
     // Открытый черновик сам несёт кнопки: в строке повторять нечего (g19).
     if (draft.openId === person.id) return null;
     return (
-      <button className="btn is-quiet" type="button" aria-expanded={false} onClick={() => draft.onToggle(person.id)}>
+      <button
+        className="btn is-quiet"
+        type="button"
+        aria-expanded={false}
+        onClick={() => draft.onToggle(person.id)}
+      >
         {actionLabel(person)}
       </button>
     );
@@ -49,8 +62,14 @@ function Action({ person, draft }: { readonly person: B640CompanyPerson; readonl
   );
 }
 
-function Person({ person, draft }: { readonly person: B640CompanyPerson; readonly draft: PeopleDraft }) {
-  const name = person.platformMember ? 'Участник openqareer' : (person.name ?? 'Без имени');
+function Person({
+  person,
+  draft,
+}: {
+  readonly person: B640CompanyPerson;
+  readonly draft: PeopleDraft;
+}) {
+  const name = person.platformMember ? 'Участник OpenQareer' : (person.name ?? 'Без имени');
   const sub = person.platformMember
     ? ['Имя скрыто', person.roleTitle, person.evidence].filter(Boolean).join(' · ')
     : [person.roleTitle, person.evidence].filter(Boolean).join(', ');
@@ -63,7 +82,9 @@ function Person({ person, draft }: { readonly person: B640CompanyPerson; readonl
       <div className="cow-who-t">
         <b>
           {name}
-          <span className={person.circle === 1 ? 'cow-circle is-1' : 'cow-circle'}>{`${person.circle} круг`}</span>
+          <span
+            className={person.circle === 1 ? 'cow-circle is-1' : 'cow-circle'}
+          >{`${person.circle} круг`}</span>
         </b>
         {sub ? <span>{sub}</span> : null}
       </div>
@@ -92,7 +113,8 @@ interface WidePeopleProps {
 
 function Body({ state, next, draft }: WidePeopleProps) {
   if (state.load === 'loading') return <StatusLine state="wait" text="Ищем знакомых в компании" />;
-  if (state.load === 'error') return <RetryLine text="Люди не загрузились." onRetry={state.retry} />;
+  if (state.load === 'error')
+    return <RetryLine text="Люди не загрузились." onRetry={state.retry} />;
   if (state.people.length === 0) {
     return (
       <div className="cow-none">
@@ -118,11 +140,16 @@ export function WidePeople(props: WidePeopleProps) {
       <div className="cow-ppl-h">
         <h2 id="co-ppl">
           Мои связи в компании
-          {total === null ? null : <> · <span className="num">{formatCount(total)}</span></>}
+          {total === null ? null : (
+            <>
+              {' '}
+              · <span className="num">{formatCount(total)}</span>
+            </>
+          )}
         </h2>
         <span>
           круги знакомства
-          <InfoTip label="Что значат круги" text={CIRCLES_TIP} />
+          <InfoTip label={`Что значат круги: ${CIRCLES}`} text={CIRCLES} />
         </span>
       </div>
       <Body {...props} />

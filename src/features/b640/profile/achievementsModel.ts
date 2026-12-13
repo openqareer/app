@@ -25,10 +25,15 @@ const LABEL: Readonly<Record<ResumeAchievementKind, string>> = {
   patent: 'Патенты',
   organization: 'Организации',
   volunteering: 'Волонтёрство',
+  license: 'Водительские права',
 };
 
-const AWARD_KINDS: readonly ResumeAchievementKind[] = ['honor', 'publication', 'patent'];
+const AWARD_KINDS: readonly ResumeAchievementKind[] = ['honor', 'publication', 'patent', 'license'];
 const ORG_KINDS: readonly ResumeAchievementKind[] = ['organization', 'volunteering'];
+const OFFERED_LABEL: Partial<Readonly<Record<ResumeAchievementKind, string>>> = {
+  publication: 'Публикации',
+};
+
 /** Виды, которые макет предлагает строкой «Ещё можно добавить». */
 const OFFERED_KINDS: readonly ResumeAchievementKind[] = ['patent', 'volunteering'];
 
@@ -57,7 +62,8 @@ function rowsOf(draft: ResumeDraft, kind: ResumeAchievementKind): readonly Recor
 function groups(draft: ResumeDraft, kinds: readonly ResumeAchievementKind[]): AchievementGroup[] {
   const all = kinds.map((kind) => ({ kind, sub: LABEL[kind], rows: rowsOf(draft, kind) }));
   const filled = all.filter((group) => group.rows.length > 0);
-  const shown = filled.length > 0 ? filled : all.filter((g) => !OFFERED_KINDS.includes(g.kind));
+  const hidden = [...OFFERED_KINDS, 'license'];
+  const shown = filled.length > 0 ? filled : all.filter((g) => !hidden.includes(g.kind));
   return shown.map(({ sub, rows }) => ({ sub, rows }));
 }
 
@@ -75,8 +81,8 @@ export function missingAchievementKinds(draft: ResumeDraft): readonly string[] {
 
 /** «Добавить:» на 1440 (макет g08): патенты и публикации, которых в профиле нет. */
 export function offeredAchievements(draft: ResumeDraft): readonly string[] {
-  const kinds: readonly ResumeAchievementKind[] = ['patent', 'publication'];
+  const kinds: readonly ResumeAchievementKind[] = ['patent', 'publication', 'license'];
   return kinds
     .filter((kind) => rowsOf(draft, kind).length === 0)
-    .map((kind) => (kind === 'patent' ? 'Патенты' : 'Публикации'));
+    .map((kind) => OFFERED_LABEL[kind] ?? LABEL[kind]);
 }

@@ -20,6 +20,10 @@ const TALK: Record<Exclude<GrowthGoalKind, 'stay'>, readonly [string, string]> =
   other_role: ['Другая роль', 'о переходе'],
 };
 
+/** Роль, у которой цель смотрит вперёд: у «повышения» и «другой роли» её можно назвать. */
+export const hasTargetRole = (kind: GrowthGoalKind): boolean =>
+  kind === 'promotion' || kind === 'other_role';
+
 /** Заголовок, действие и подпись доводов по цели. */
 export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
   const where = `в компании «${company}»`;
@@ -28,7 +32,7 @@ export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
   const [head, about] = TALK[kind];
   return {
     title: `${head} ${where}`,
-    action: `Подготовить разговор ${about}`,
+    action: 'Подготовить разговор',
     side: `Аргументы к разговору ${about}`,
   };
 }
@@ -51,7 +55,7 @@ export function wageTip(sampleSize: number): string {
 }
 
 export function stepTag(state: GrowthStep['state']) {
-  if (state === 'done') return { cls: 'step done', tag: 'ok', text: 'есть' } as const;
+  if (state === 'done') return { cls: 'step done', tag: 'ok', text: 'сделано' } as const;
   if (state === 'now') return { cls: 'step now', tag: 'part', text: 'в работе' } as const;
-  return { cls: 'step', tag: 'miss', text: 'дальше' } as const;
+  return { cls: 'step', tag: 'miss', text: 'не начато' } as const;
 }

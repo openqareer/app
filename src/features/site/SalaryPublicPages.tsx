@@ -222,7 +222,7 @@ function ProfessionHero({ view }: { readonly view: SalaryProfessionView }) {
             Выборка: {vacancies(view.sampleSize)} с вилкой в {view.placesShown} местах из{' '}
             {groupDigits(view.totalVacancies)} за 90 дней
           </span>
-          <span>Источник: открытый каталог openqareer</span>
+          <span>Источник: открытый каталог OpenQareer</span>
           <span>Дата: {view.date}</span>
         </div>
       </section>
@@ -462,7 +462,7 @@ function CountryNet({ view }: { readonly view: SalaryCountryView }) {
             </details>
           ) : null}
           <div className="sp-card-f sp-small">
-            Расчёт openqareer по ставкам {view.taxYear} года. Не заменяет консультацию налогового
+            Расчёт OpenQareer по ставкам {view.taxYear} года. Не заменяет консультацию налогового
             консультанта.
           </div>
         </div>
@@ -495,7 +495,7 @@ function CountryCities({ view }: { readonly view: SalaryCountryView }) {
         </p>
       )}
       {view.catalogDate ? (
-        <p className="sp-small">Открытый каталог openqareer, {view.catalogDate}.</p>
+        <p className="sp-small">Открытый каталог OpenQareer, {view.catalogDate}.</p>
       ) : null}
     </section>
   );
@@ -538,7 +538,7 @@ function PoolCities({ view }: { readonly view: SalaryPoolCountryView }) {
         ))}
       </ul>
       {view.catalogDate ? (
-        <p className="sp-small">Открытый каталог openqareer, {view.catalogDate}.</p>
+        <p className="sp-small">Открытый каталог OpenQareer, {view.catalogDate}.</p>
       ) : null}
     </section>
   );

@@ -148,6 +148,11 @@ function body(doc: Doc, resume: BuilderResume, style: TemplateStyle): void {
   for (const item of tailSections(resume)) paragraph(doc, item.title, item.lines, style);
 }
 
+/** Pages in a PDF made by renderResumePdf: page objects, not the page tree. */
+export function countPdfPages(pdf: Buffer): number {
+  return (pdf.toString('latin1').match(/\/Type \/Page\b/gu) ?? []).length;
+}
+
 /** A real PDF with embedded Cyrillic fonts, A4, text selectable for ATS. */
 export function renderResumePdf(
   input: BuilderResume,
@@ -168,7 +173,7 @@ export function renderResumePdf(
       Title: resume.fullName
         ? `${resumeHeadings(resume).file} — ${resume.fullName}`
         : resumeHeadings(resume).file,
-      Creator: 'openqareer',
+      Creator: 'OpenQareer',
     },
   });
   doc.registerFont('regular', fonts.regular);

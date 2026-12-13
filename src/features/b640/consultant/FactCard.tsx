@@ -1,7 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { CandidateMemory } from '../../coach/coachApi';
 import { Icon } from '../kit/Icon';
-import { ResultLine } from '../kit/ResultLine';
 import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
@@ -26,7 +25,7 @@ function Ask({ statement, busy, onDecide, onStep }: StepProps) {
       <p className="ec-title">Записать в профиль: {statement}</p>
       <div className="msg-acts act-row">
         <button
-          className="btn is-sm is-write"
+          className="btn is-write"
           type="button"
           disabled={busy}
           onClick={() => onDecide({ action: 'confirm' })}
@@ -34,7 +33,7 @@ function Ask({ statement, busy, onDecide, onStep }: StepProps) {
           Верно
         </button>
         <button
-          className="btn is-sm is-line"
+          className="btn is-line"
           type="button"
           disabled={busy}
           onClick={() => onStep('edit')}
@@ -42,7 +41,7 @@ function Ask({ statement, busy, onDecide, onStep }: StepProps) {
           Исправить
         </button>
         <button
-          className="btn is-sm is-line"
+          className="btn is-line"
           type="button"
           disabled={busy}
           onClick={() => onDecide({ action: 'delete' })}
@@ -72,15 +71,10 @@ function Edit({ statement, busy, onDecide, onStep }: StepProps) {
         onChange={(event) => setDraft(event.target.value)}
       />
       <div className="msg-acts act-row">
-        <button className="btn is-sm is-write" type="submit" disabled={busy || !draft.trim()}>
+        <button className="btn is-write" type="submit" disabled={busy || !draft.trim()}>
           Сохранить
         </button>
-        <button
-          className="btn is-sm is-line"
-          type="button"
-          disabled={busy}
-          onClick={() => onStep('ask')}
-        >
+        <button className="btn is-line" type="button" disabled={busy} onClick={() => onStep('ask')}>
           Отмена
         </button>
       </div>
@@ -90,13 +84,11 @@ function Edit({ statement, busy, onDecide, onStep }: StepProps) {
 
 /** Решённая запись: на 390 с самой записью и переходом в профиль. */
 function Saved({ statement }: { readonly statement: string }) {
-  const mobile = useIsMobile();
-  if (!mobile) return <ResultLine text="Записано в профиль" />;
   return (
     <p className="res-row fc-saved" role="status">
       <Icon name="checkc" />
       <span className="res-t">Записано в профиль: {statement}</span>
-      <Link className="res-act" to={buildNodePath('s01')}>
+      <Link className="btn is-quiet res-act" to={buildNodePath('s01')}>
         Открыть в профиле
       </Link>
     </p>

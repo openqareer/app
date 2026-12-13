@@ -93,7 +93,9 @@
       display: none;
     }
     div.b640[data-template='settings'] .page.set-page[data-b640-node],
-    div.b640[data-tabs][data-template='settings'] .page.set-page[data-b640-node] {
+    div.b640[data-tabs][data-template='settings'] .page.set-page[data-b640-node],
+    /* n00 «Аккаунт» на 1440 — те же две колонки: шаблон узла «list» нужен телефону (список разделов). */
+    div.b640[data-template='list'] .page.set-page[data-b640-node='n00'] {
       grid-template-columns: 18.75rem minmax(0, 1fr);
       align-items: start;
       column-gap: var(--career-space-6);
@@ -106,6 +108,65 @@
       display: grid;
       gap: var(--career-space-6);
       min-inline-size: 0;
+    }
+    /* «Обновления» и «Работа приложения» лежат в обёртке: она не создаёт блок, карточки стоят в одном ряду со всеми. */
+    /* n00 на 1440 — «Подключения» с боковой карточкой, без пути «Назад»: в макете account.html его нет. */
+    .b640:has(.page.set-page[data-b640-node='n00']) .crumbs {
+      display: none;
+    }
+    /* «Язык»: «Русский» текстом в строке высотой переключателя макета (44 + поля), английского интерфейса нет. */
+    .b640 .page[data-b640-node='n06'] .set-row.apx-lang .set-v {
+      display: flex;
+      align-items: center;
+      min-block-size: calc(var(--career-target-min) + var(--career-space-1));
+    }
+    /* «Вход и безопасность»: действия строки справа в ряд, ряд кнопок «Устройств» слева (account.html). */
+    .b640 .page[data-b640-node='n04'] .scx-acts {
+      display: flex;
+      gap: var(--career-space-2);
+      align-items: center;
+    }
+    /* Действия строки: «Новые коды» в рамке, «Отключить» красным текстом без рамки (гейт row_actions: одна рамка на строку). */
+    .b640 .page[data-b640-node='n04'] .scx-acts .btn.is-danger {
+      border-color: transparent;
+      background: transparent;
+      color: var(--career-danger);
+    }
+    .b640 .page[data-b640-node='n04'] .scx-foot {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      align-items: center;
+    }
+    /* Ряд кнопок «Устройств» по макету: «Выйти на других» с полями 20, «Выйти из аккаунта» по ширине подписи. */
+    .b640 .page[data-b640-node='n04'] .scx-foot > .btn.is-sm {
+      padding-inline: var(--career-space-5);
+    }
+    .b640 .page[data-b640-node='n04'] .scx-foot > .set-rowbtn {
+      flex: none;
+      inline-size: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      padding-inline: var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
+      color: var(--career-text);
+    }
+    /* «Устройства» и число у правого края карточки, как .sec-h макета. */
+    .b640 .page[data-b640-node='n04'] .acc-main > .set-group > .set-h {
+      display: flex;
+      align-items: baseline;
+      gap: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='n04'] .acc-main .scx-n {
+      margin-inline-start: auto;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .acc-main > .only-desk,
+    .b640 .acc-main > .apx-device {
+      display: contents;
     }
     .b640 .acc-main > .set-group {
       padding: var(--career-space-6);
@@ -133,6 +194,8 @@
       color: var(--career-text-dim);
       font-size: var(--career-text-sm);
       font-weight: 400;
+      line-height: 1.5;
+      margin-block-end: 0;
     }
   }
 }
@@ -156,6 +219,68 @@
   .b640 .set-doc:focus-visible {
     outline: 2px solid var(--career-accent);
     outline-offset: 2px;
+  }
+
+  /* n06 «Приложение» на 1440 (account.html): значение текстом и кнопка «Другой часовой пояс»; список лежит под ней. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n06'] .apx-tz {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='n06'] .apx-tz > select {
+      position: absolute;
+      inset: 0;
+      appearance: none;
+      inline-size: 100%;
+      block-size: 100%;
+      /* Общий стиль списка задаёт высоту 44: внутри рамки кнопки он выступал бы на 1 px в WebKit. */
+      min-block-size: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .b640 .page[data-b640-node='n06'] .apx-tz:focus-within {
+      outline: calc(var(--career-border-width) * 2) solid var(--career-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Строки всех разделов «Аккаунта» на 1440 по account.html v2: поля 12, строка из двух текстов через 4,
+     список через 8, кнопка строки с полями 20 (замер B843: «Изменить» 112 вместо 96, карточка 238 вместо 209). */
+  @media (min-width: 768px) {
+    .b640 .acc-main .set-row {
+      min-block-size: 0;
+      padding-block: var(--career-space-3);
+    }
+    .b640 .acc-main .set-l {
+      gap: var(--career-space-1);
+    }
+    .b640 .acc-main > .set-group > .set-h {
+      margin-block-end: var(--career-space-1);
+    }
+    .b640 .acc-main .set-list {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .acc-main .set-r > .btn.is-sm:not(.is-quiet, .is-danger, .cn-off) {
+      padding-inline: var(--career-space-5);
+    }
+  }
+
+  /* n05 на 1440: ячейка переключателя 40, как метка макета; высота нажатия 44 остаётся. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n05'] .set-r > .sw-cell {
+      min-inline-size: 0;
+    }
   }
 
   /* n05 «Согласия и данные» по account.html. */
@@ -242,5 +367,30 @@
   /* B843: адрес IPv6 без пробелов не должен распирать строку сессии. */
   .b640 .set-v.is-session {
     overflow-wrap: anywhere;
+  }
+}
+
+@layer b640.sections {
+  /* n02 на 1440 (account.html): строка Telegram под таблицей — текст слева, «Отвязать» у правого края. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n02'] .set-group > p.set-res {
+      justify-content: space-between;
+      padding-block: var(--career-space-3) var(--career-space-4);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+      min-block-size: calc(var(--career-target-min) + var(--career-space-6));
+      box-sizing: border-box;
+    }
+    /* Таблица макета: строка 53 (поля 4 вокруг зоны 44), колонки каналов 112, шапка без высоты строки. */
+    .b640 .page[data-b640-node='n02'] .acc-main .set-list:has(> .set-mx) {
+      gap: 0;
+    }
+    .b640 .page[data-b640-node='n02'] .acc-main .set-row.set-mx {
+      grid-template-columns: minmax(0, 1fr) repeat(3, 7rem);
+      min-block-size: 0;
+      padding-block: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='n02'] .acc-main .set-row.set-mx.is-head {
+      padding-block: 0 var(--career-space-2);
+    }
   }
 }
