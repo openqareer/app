@@ -450,10 +450,11 @@ test('company directory can retry a failed list request', async ({ page }, testI
   // Only the list itself: the same prefix also covers «Хочу» (/companies/wants…) and the card,
   // and their requests in parallel used to take the only 503 (a race under CI load).
   const isList = (url: URL) => url.pathname === '/api/v1/candidate/companies';
-  let attempts = 0;
+  // Сбой держится до «Повторить»: экран шлёт список не один раз, и единственный 503
+  // доставался запросу, чей ответ уже не нужен, — ошибка не появлялась.
+  let broken = true;
   await page.route(isList, async (route) => {
-    attempts += 1;
-    if (attempts === 1) {
+    if (broken) {
       await route.fulfill({
         status: 503,
         json: { error: { code: 'temporary', message: 'Каталог компаний временно недоступен.' } },
@@ -473,6 +474,7 @@ test('company directory can retry a failed list request', async ({ page }, testI
   const retried = page.waitForResponse(
     (response) => isList(new URL(response.url())) && response.ok(),
   );
+  broken = false;
   await page.getByRole('button', { name: 'Повторить' }).click();
   await retried;
   await expect(page.getByText('400 компаний в подборке')).toBeVisible();
