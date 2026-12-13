@@ -1,0 +1,13 @@
+[Unit]
+Description=OpenQareer B777: install backup scripts from main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/openqareer-host-sync
+TimeoutStartSec=10min
+Nice=10
+ProtectHome=true
+PrivateTmp=true

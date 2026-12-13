@@ -24,11 +24,15 @@ readonly BACKUP_ENV=/etc/openqareer/backup.env
 readonly APP_ENV=/etc/openqareer/openqareer.env
 readonly RECIPIENT=/etc/openqareer/backup-age.pub
 readonly LIB=/usr/local/lib/openqareer
-readonly NODE=/opt/openqareer/node-v24.14.1-linux-x64/bin/node
+readonly NODE="${OPENQAREER_NODE:-/opt/openqareer/node-v24.14.1-linux-x64/bin/node}"
 readonly BUCKET="${OPENQAREER_BACKUP_BUCKET:-openqareer-data}"
 readonly WAL_MAX=$((2 * 1024 * 1024 * 1024))
 readonly WAL_MAX_FULL="${OPENQAREER_BACKUP_WAL_MAX_FULL:-$((8 * 1024 * 1024 * 1024))}"
 readonly STALL_MAX_MS=5000
+# quick_check живой базы: полоса чтения (МБ/с), страничный кэш и предел по времени.
+readonly CHECK_MBPS="${OPENQAREER_BACKUP_CHECK_MBPS:-40}"
+readonly CHECK_MEMORY="${OPENQAREER_BACKUP_CHECK_MEMORY:-512M}"
+readonly CHECK_TIMEOUT="${OPENQAREER_BACKUP_CHECK_TIMEOUT:-3h}"
 readonly GIB=$((1024 * 1024 * 1024))
 
 step=start
@@ -37,6 +41,7 @@ uploading=''
 key=''
 readback=''
 source_check=''
+guard_reason=''
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 free_bytes() { df --output=avail -B1 "$WORK" | tail -1; }
 gb() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1073741824 }' | tr . ,; }
@@ -106,10 +111,12 @@ web_stall_since() {
 # Стоп задачи $1: группой (поток full — отдельная группа, set -m), иначе одним процессом.
 stop_job() { kill -- "-$1" 2>/dev/null || kill "$1" 2>/dev/null || true; }
 
-# Ждёт процесс $1, каждые 5 с сверяя WAL (предел $2, по умолчанию WAL_MAX) и задержки; при превышении — стоп.
-guard() {
+# Ждёт процесс $1, каждые 5 с сверяя WAL (предел $2, по умолчанию WAL_MAX) и задержки. При
+# превышении останавливает задачу, пишет причину в guard_reason и возвращает 75.
+watch_job() {
   local -r pid="$1" wal_max="${2:-$WAL_MAX}"
   local since wal stall now
+  guard_reason=''
   since="$(date +%s)"
   while kill -0 "$pid" 2>/dev/null; do
     sleep 5
@@ -117,10 +124,18 @@ guard() {
     wal="$(stat -c %s "$DB-wal" 2>/dev/null || echo 0)"
     stall="$(web_stall_since "$since")"
     since="$now"
-    if (( wal > wal_max )); then stop_job "$pid"; wait "$pid" || true; on_error "WAL базы больше $(gb "$wal_max") ГБ ($(gb "$wal") ГБ)"; fi
-    if (( ${stall:-0} > STALL_MAX_MS )); then stop_job "$pid"; wait "$pid" || true; on_error "задержка сайта ${stall} мс"; fi
+    if (( wal > wal_max )); then guard_reason="WAL базы больше $(gb "$wal_max") ГБ ($(gb "$wal") ГБ)"; fi
+    if (( ${stall:-0} > STALL_MAX_MS )); then guard_reason="задержка сайта ${stall} мс"; fi
+    if [[ -n "$guard_reason" ]]; then stop_job "$pid"; wait "$pid" || true; return 75; fi
   done
   wait "$pid"
+}
+
+# Сторож задачи, без которой копии нет: остановка или сбой — неудача всего бэкапа.
+guard() {
+  local code=0
+  watch_job "$@" || code=$?
+  (( code == 0 )) || on_error "${guard_reason:-задача завершилась с кодом $code}"
 }
 
 # Незаменимые данные: секунды в одной читающей транзакции, 15 МБ на 23.11.
@@ -222,19 +237,46 @@ readback_full() {
   readback=ok
 }
 
-# Целостность источника: quick_check живой базы только на чтение, ionice idle. Читатель держит
-# чекпойнт, поэтому тот же сторож WAL и задержек; остановка сторожем не удаляет уже загруженный архив.
+# Целостность источника: quick_check живой базы только на чтение. Без ограничений он вытеснял
+# страничный кэш сайта (13.12: задержка 12,9 с), поэтому идёт в своей cgroup: полоса чтения и
+# память под кэш ограничены. Проверка не обязательна для копии: архив уже в S3 и сверен, и при
+# задержке сайта, росте WAL или превышении времени она пропускается (sourceCheck «skipped: …»).
+# Ошибка самой базы — не пропуск: её текст попадает в манифест и в сообщение владельцу.
 check_source() {
   step='quick_check живой базы'
-  nice -n 19 ionice -c3 "$NODE" -e '
-    const { DatabaseSync } = require("node:sqlite");
-    const db = new DatabaseSync(process.argv[1], { readOnly: true });
-    const rows = db.prepare("PRAGMA quick_check").all();
-    const text = rows.map((row) => Object.values(row)[0]).join("; ").slice(0, 300);
-    require("fs").writeFileSync(process.argv[2], text);' "$DB" "$WORK/full.source-check.txt" &
-  guard $! "$WAL_MAX_FULL"
-  source_check="$(cat "$WORK/full.source-check.txt")"
-  rm -f -- "$WORK/full.source-check.txt"
+  local -r out="$WORK/full.source-check.txt"
+  local code=0
+  rm -f -- "$out"
+  set -m
+  systemd-run --scope --quiet --collect \
+    -p "IOReadBandwidthMax=$DB ${CHECK_MBPS}M" -p "MemoryHigh=$CHECK_MEMORY" -- \
+    timeout "$CHECK_TIMEOUT" nice -n 19 ionice -c3 "$NODE" -e '
+      const { DatabaseSync } = require("node:sqlite");
+      let text;
+      try {
+        const db = new DatabaseSync(process.argv[1], { readOnly: true });
+        const rows = db.prepare("PRAGMA quick_check").all();
+        text = rows.map((row) => Object.values(row)[0]).join("; ");
+      } catch (error) {
+        text = error.message;
+      }
+      require("fs").writeFileSync(process.argv[2], text.replace(/["\\\x00-\x1f]/g, " ").slice(0, 300));' "$DB" "$out" &
+  local -r pid=$!
+  set +m
+  # Scope живёт вне cgroup сервиса: остановку и таймаут сервиса передаём проверке сами.
+  trap "kill -- -$pid 2>/dev/null; exit 143" TERM INT
+  watch_job "$pid" "$WAL_MAX_FULL" || code=$?
+  trap - TERM INT
+  if (( code == 0 )); then
+    source_check="$(cat "$out")"
+  elif [[ -n "$guard_reason" ]]; then
+    source_check="skipped: $guard_reason"
+  elif (( code == 124 )); then
+    source_check="skipped: дольше $CHECK_TIMEOUT"
+  else
+    source_check="skipped: проверка завершилась с кодом $code"
+  fi
+  rm -f -- "$out"
 }
 
 # Уровень users: копия → проверка → архив → загрузка → манифест → сообщение.
@@ -280,7 +322,9 @@ run_full() {
   check_source
   t2="$(date +%s)"
   manifest restore-drill 0 $((t2 - t1)) 0 $((t1 - t0))
-  [[ "$source_check" == ok ]] || telegram "Бэкап базы: quick_check живой базы — не ok: $source_check"
+  if [[ "$source_check" != ok && "$source_check" != skipped:* ]]; then
+    telegram "Бэкап базы: quick_check живой базы — не ok: $source_check"
+  fi
   step='ссылка'
   local link
   link="$(rclone link --expire 7d "oqs3:$BUCKET/$key")"
@@ -312,4 +356,5 @@ main() {
   rotate
 }
 
-main "$@"
+# При `source` (тесты) только функции.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi
