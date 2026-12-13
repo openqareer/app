@@ -58,7 +58,7 @@ export async function openCabinet(
   });
   const applied = Object.entries(options.applied ?? {});
   if (applied.length > 0) {
-    await page.route('**/api/v1/candidate/applications', (route) => {
+    await page.route(/\/api\/v1\/candidate\/applications(\?.*)?$/u, (route) => {
       if (route.request().method() !== 'GET') return route.fallback();
       return route.fulfill({
         json: {

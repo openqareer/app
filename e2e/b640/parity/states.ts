@@ -622,7 +622,12 @@ const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
-] as const;
+  ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
+  ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
+  ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
+  ['Руководитель проектного офиса', 'Карго Тех', 250, 290, 'Москва', '2026-11-21', 4, 8],
+  ['Операционный директор', 'Агро Холдинг', 300, 360, 'Краснодар', '2026-11-20', 3, 8],
+] as const satisfies readonly MockRow[];
 
 type MockRow = readonly [string, string, number, number, string, string, number, number, string?];
 
@@ -649,6 +654,8 @@ function mockItemsMap(
         ...item,
         cluster: {
           ...item.cluster,
+          // Отклики фикстуры привязаны к `cluster-N`.
+          id: `cluster-${index}`,
           canonicalTitle: row ? title : `${title} · ${index + 1}`,
           canonicalCompany: company,
           canonicalLocation: city,
@@ -659,8 +666,20 @@ function mockItemsMap(
         },
         explanation: {
           ...item.explanation,
+          clusterId: `cluster-${index}`,
           requirements: { matched, total },
           matchingCount: matched,
+          fitView: {
+            state: 'ready',
+            result: {
+              status: 'assessed',
+              dataState: 'known',
+              coveragePercent: Math.round((matched / total) * 100),
+              coverage: { total },
+              requirements: [],
+              assessments: [],
+            },
+          },
         },
       };
     });
