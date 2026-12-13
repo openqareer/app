@@ -196,8 +196,9 @@ export function WideApply({
   readonly sent: SiteSent | null;
 }) {
   const root = useScrollToBlock(props.step);
-  // Сайт работодателя — одна страница (g06s): очередь не открывает отдельную отправку.
-  const sending = useOpened(props.step === 'send' && props.kind !== 'site');
+  // Отправляет сам кандидат (g06s) — одна страница. Отправка приложением (ATS) открывает свой шаг:
+  // в ней пункта очереди нет, и `sent` пуст.
+  const sending = useOpened(props.step === 'send' && sent === null);
   return (
     <InlineApply.Provider value>
       <WideApplyView.Provider value={props.kind}>
