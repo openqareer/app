@@ -96,6 +96,31 @@ function LeadByPhase(props: {
   );
 }
 
+/** «Во время звонка»: на 390 заголовок с надстрочником, на широком — с пояснением под ним. */
+function DuringCall({ recording }: { readonly recording: AppRecording }) {
+  const phone = useNarrowScreen();
+  return (
+    <section className="mod" aria-labelledby="ia-live">
+      {phone ? (
+        <>
+          <div className="eyebrow">Во время звонка</div>
+          <h3 className="mod-title" id="ia-live">
+            Окно звонка остаётся у вас на экране
+          </h3>
+        </>
+      ) : (
+        <>
+          <h2 className="mod-title" id="ia-live">
+            Во время звонка
+          </h2>
+          <p className="ir-why">Окно звонка остаётся у вас на экране</p>
+        </>
+      )}
+      <LiveLine recording={recording} />
+    </section>
+  );
+}
+
 function RecordBody({ data }: { readonly data: DebriefData }) {
   const responseId = data.response.id;
   const recording = useAppRecording(responseId, data.debrief?.interviewId ?? null);
@@ -130,26 +155,7 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
         <LeadByPhase responseId={responseId} recording={recording} idle={idle} />
       </div>
       <div className="col">
-        {phone && idle ? null : (
-          <section className="mod" aria-labelledby="ia-live">
-            {phone ? (
-              <>
-                <div className="eyebrow">Во время звонка</div>
-                <h3 className="mod-title" id="ia-live">
-                  Окно звонка остаётся у вас на экране
-                </h3>
-              </>
-            ) : (
-              <>
-                <h2 className="mod-title" id="ia-live">
-                  Во время звонка
-                </h2>
-                <p className="ir-why">Окно звонка остаётся у вас на экране</p>
-              </>
-            )}
-            <LiveLine recording={recording} />
-          </section>
-        )}
+        {phone && idle ? null : <DuringCall recording={recording} />}
         <AfterCall responseId={responseId} />
       </div>
     </>

@@ -192,8 +192,10 @@
       position: relative;
       grid-column: 1;
       justify-self: start;
-      min-block-size: 0;
+      /* Строка 20 px, цель 24 (WCAG 2.5.8) — вынос уходит в отступы. */
+      min-block-size: 24px;
       min-inline-size: 0;
+      margin-block: calc(-2 * var(--career-border-width));
       padding: 0;
     }
     div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts::before {
