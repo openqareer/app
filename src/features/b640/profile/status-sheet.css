@@ -199,7 +199,7 @@
       align-items: flex-start;
     }
     .b640 .pf-dialog.mx-status .pf-dt h2 .icon-btn.info {
-      font-size: 13.3333px;
+      font-size: var(--career-text-xs);
       font-weight: 400;
       border-radius: 50%;
       min-inline-size: 32px;
@@ -243,7 +243,7 @@
       block-size: var(--career-target-min);
     }
     .b640 .pf-dialog.mx-status .pf-dt h2 .icon-btn.info {
-      font-size: 13.3333px;
+      font-size: var(--career-text-xs);
       font-weight: 400;
       border-radius: 50%;
     }
