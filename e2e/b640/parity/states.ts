@@ -380,10 +380,11 @@ async function profile(
   page: Page,
   path = '/app/profile',
   prepare?: (page: Page) => Promise<void>,
+  diary: typeof OLEG_PROFILE = OLEG_PROFILE,
 ): Promise<void> {
   await mockSignedInCabinet(page, {
     cabinetB640: true,
-    careerDiary: OLEG_PROFILE,
+    careerDiary: diary,
     vacancyTotal: 260,
     accountConnections: OLEG_CONNECTIONS as never,
   });
@@ -401,6 +402,37 @@ async function profile(
   await prepare?.(page);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-testid="cabinet-b640"] h1');
+}
+
+/** g09: в макете у третьего места строки под формой без результатов. */
+const MESTO_DIARY: typeof OLEG_PROFILE = {
+  ...OLEG_PROFILE,
+  profileExperiences: OLEG_PROFILE.profileExperiences.map((job) =>
+    job.id === 'exp-3' ? { ...job, bulletMemoryIds: [] } : job,
+  ),
+  profileDraft: {
+    ...OLEG_PROFILE.profileDraft,
+    experience: OLEG_PROFILE.profileDraft.experience.map((job) =>
+      job.id === 'exp-3' ? { ...job, bulletMemoryIds: [] } : job,
+    ),
+  },
+};
+
+/** g08p2: выбран файл, открыт кадр. */
+async function photoCrop(page: Page): Promise<void> {
+  await profile(page, '/app/profile/photo', mockPhoto);
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN89+5NPQAIhwNEwKUTBQAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    });
+  await page.getByRole('button', { name: 'Сохранить фото' }).waitFor();
 }
 
 /** «Профиль», «Опыта нет» (e01): резюме без мест работы, учёбы и навыков. */
@@ -967,7 +999,12 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   },
   { id: 'profile#foto', root: 'main', open: (p) => profile(p, '/app/profile/photo', mockPhoto) },
-  { id: 'profile#mesto', root: 'main', open: (p) => profile(p, '/app/profile/experience/exp-1') },
+  {
+    id: 'profile#mesto',
+    root: 'main',
+    open: (p) => profile(p, '/app/profile/experience/exp-1', undefined, MESTO_DIARY),
+  },
+  { id: 'profile#foto-kadr', root: 'main', open: photoCrop },
   {
     id: 'profile-history#istoriya',
     root: 'main',
