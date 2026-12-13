@@ -699,6 +699,11 @@ function mockItemsMap(
           ...item.cluster,
           // Отклики фикстуры привязаны к `cluster-N`.
           id: `cluster-${index}`,
+          // «С переездом · 18» (g15): видимая строка одна (Head of PMO), остальные глубоко в списке.
+          companyFeatures:
+            rows === MOCK_VACANCIES && (index === 5 || (index >= 30 && index < 47))
+              ? { ...item.cluster.companyFeatures, relocation: true }
+              : item.cluster.companyFeatures,
           canonicalTitle: row ? title : `${title} · ${index + 1}`,
           canonicalCompany: company,
           canonicalLocation: city,
@@ -785,6 +790,11 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
         ['Москва', 208],
         ['Санкт-Петербург', 22],
         ['Казань', 9],
+        // За рубежом 31 (g15): каждый город меньше Казани, чтобы чипы городов остались как в макете.
+        ['Кипр, Лимасол', 8],
+        ['Дубай, ОАЭ', 8],
+        ['Белград, Сербия', 8],
+        ['Ереван, Армения', 7],
       ],
       remote: 64,
     },
