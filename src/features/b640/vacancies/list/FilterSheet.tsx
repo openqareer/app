@@ -1,3 +1,4 @@
+import type { MatchedFilteredFacets } from '../../../../../shared/listFilterFacets';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -23,7 +24,12 @@ export interface FilterSheetProps extends PaneProps, HiddenChipProps {
   readonly onReset: () => void;
   /** Поля широкого листа (g15). */
   readonly onSetSort: (sort: SortState) => void;
-  readonly loaded: { readonly items: readonly MatchedVacancyItem[]; readonly complete: boolean };
+  readonly loaded: {
+    readonly items: readonly MatchedVacancyItem[];
+    readonly complete: boolean;
+    /** Числа сервера по всей выдаче: пока подборка не дочитана (B843). */
+    readonly server?: MatchedFilteredFacets | undefined;
+  };
   readonly hiddenMuted: boolean;
   readonly onMuteHidden: (muted: boolean) => void;
 }
