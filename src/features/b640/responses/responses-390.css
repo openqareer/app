@@ -316,7 +316,7 @@
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    :is(.b640 .ot-wrap .ot-c-st, .b640 .ot-wrap .ot-m-main) .tag {
+    .b640 .ot-wrap :is(.ot-c-st, .ot-m-main) .tag {
       padding: 2px 10px;
       border: 0;
       border-radius: var(--career-radius-md);
@@ -326,7 +326,7 @@
       font-weight: 600;
       white-space: nowrap;
     }
-    :is(.b640 .ot-wrap .ot-c-st, .b640 .ot-wrap .ot-m-main) .tag.part {
+    .b640 .ot-wrap :is(.ot-c-st, .ot-m-main) .tag.part {
       background: var(--career-warning-soft);
       color: var(--career-warning);
     }
