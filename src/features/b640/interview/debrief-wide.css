@@ -593,7 +593,7 @@
       font-size: var(--career-text-md);
     }
     div.b640 .page[data-b640-section='interview'] form.iw-lead > .iw-f + .iw-f {
-      margin-block-start: 0;
+      margin-block-start: calc(-2 * var(--career-border-width));
     }
     .b640 .page[data-b640-section='interview'] form.iw-lead .actions .btn > .ico {
       display: none;

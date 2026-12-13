@@ -296,10 +296,10 @@
       margin-block-start: var(--career-space-3);
     }
     .b640 .page[data-b640-node='i03'] .lead > .decide {
-      margin: var(--career-space-4) 0 0;
+      margin: var(--career-space-2) 0 0;
     }
-    .b640 .page[data-b640-node='i03'] .lead > .actions {
-      margin-block-start: var(--career-space-4);
+    .b640 .page[data-b640-node='i03'] > .col > .lead > .actions {
+      margin-block-start: var(--career-space-5);
       padding-inline: 0;
     }
     .b640 .page[data-b640-node='i03'] .lead > .actions > .act-q {
