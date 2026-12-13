@@ -229,7 +229,7 @@
       gap: 0;
     }
     div.b640 .page[data-b640-node='i04'] .lead > .exp-rows {
-      margin-block-start: calc(var(--career-space-4) + 2 * var(--career-border-width));
+      margin-block-start: var(--career-space-6);
     }
     div.b640 .page[data-b640-node='i04'] .lead > .ir-tr {
       margin-block-start: var(--career-space-4);

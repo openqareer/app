@@ -344,8 +344,10 @@
     }
     /* Макет: «Памятка» в одной строке с «Пробным интервью» (x 193). */
     div.b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .ib-link {
-      margin-block-start: calc(-1 * var(--career-target-min) - 3 * var(--career-border-width));
+      margin-block-start: calc(-1 * var(--career-target-min) - var(--career-space-3));
       margin-inline-start: 161px;
+      block-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
       border-radius: var(--career-radius-ctl);
     }
     .b640 .page[data-b640-node='i02'] .mi-lead > .mi-crit {
@@ -356,8 +358,10 @@
       margin-block-start: calc(2 * var(--career-border-width));
     }
     .b640 .page[data-b640-node='i03'] .lead .lead-title {
+      display: block;
       max-inline-size: none;
       inline-size: calc(var(--career-target-min) * 6);
+      text-wrap: wrap;
       margin-block-start: calc(-1 * var(--career-space-1));
     }
     div.b640 .page[data-b640-node='i03'] .lead > .actions {
@@ -397,7 +401,21 @@
       padding-inline: var(--career-space-3);
     }
     div.b640 .page[data-b640-section='interview'] .debrief-ways > p {
+      margin-block-start: calc(var(--career-space-3) + 2 * var(--career-border-width));
+    }
+    div.b640 .page[data-b640-node='i04'] .lead > .exp-rows {
+      margin-block-start: calc(-1 * var(--career-space-1) - 2 * var(--career-border-width));
+    }
+    div.b640 .page[data-b640-node='i01d'] .iw-lead > .iw-f + .iw-f {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    div.b640 .page[data-b640-node='i04b'] [aria-labelledby='ia-after'] > h2 {
       margin-block-start: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-node='i04b'] [aria-labelledby='ia-after'] .btn {
+      justify-self: start;
+      inline-size: auto;
+      margin-block-start: calc(-1 * var(--career-space-1));
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways:not(:has(> p)) {
       margin-block-end: calc(-1 * var(--career-space-1) - 2 * var(--career-border-width));
