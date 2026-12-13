@@ -108,12 +108,43 @@ async function mockCompanies(page: Page, wants: readonly unknown[]): Promise<voi
   );
 }
 
+async function mockLetterDraft(page: Page): Promise<void> {
+  await page.route(/\/api\/v1\/candidate\/applications(\?.*)?$/u, (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    return route.fulfill({
+      json: {
+        data: [
+          {
+            id: 'draft-fixture',
+            candidateId: 'candidate-fixture',
+            clusterId: 'draft-cluster',
+            stage: 'saved',
+            starred: false,
+            archivePreviousStage: null,
+            materials: {},
+            version: 1,
+            vacancy: { title: 'Отклик', company: 'Карго Тех', url: '', source: 'fixture' },
+            stageChangedAt: AT,
+            createdAt: AT,
+            updatedAt: AT,
+          },
+        ],
+      },
+    });
+  });
+}
+
 async function openCompanies(
   page: Page,
   wants: readonly unknown[],
   tab: 'all' | 'wants',
 ): Promise<void> {
   await mockCompanies(page, wants);
+  if (tab === 'wants') {
+    // g23: дата в пояснении к заголовку и черновик письма по первой компании.
+    await page.clock.setFixedTime(new Date('2026-12-22T09:00:00.000Z'));
+    await mockLetterDraft(page);
+  }
   await page.goto('/app/vacancies/companies', { waitUntil: 'domcontentloaded' });
   if (tab === 'all') {
     await settle(page, '.cow-row');
