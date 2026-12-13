@@ -135,9 +135,7 @@ function MarkMenu({ marks, disabled, onMark }: MarksProps) {
   if (marks.length === 0) return null;
   return (
     <details className="ways" ref={ref}>
-      <summary className="btn is-quiet">
-        Отметить ответ
-      </summary>
+      <summary className="btn is-quiet">Отметить ответ</summary>
       <ul className="ways-list">
         {marks.map((target) => (
           <li key={target.stage}>

@@ -1,9 +1,4 @@
-import {
-  useId,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useId, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../kit';
 import { DEFAULT_SORT, type SortState } from './model/responseList';
 
@@ -18,6 +13,41 @@ interface SortMenuProps {
   readonly onPick: (sort: SortState) => void;
   /** Первые дни на 390: кнопка стоит в заголовке списка (макет g20). */
   readonly heading?: ReactNode;
+}
+
+interface SortListProps {
+  readonly id: string;
+  readonly sort: SortState;
+  readonly hidden: boolean;
+  readonly onPick: (sort: SortState) => void;
+  readonly onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void;
+}
+
+function SortList({ id, sort, hidden, onPick, onKeyDown }: SortListProps) {
+  return (
+    <ul
+      className="ot-sort-menu"
+      id={id}
+      role="menu"
+      aria-label="Сортировка"
+      hidden={hidden}
+      onKeyDown={onKeyDown}
+    >
+      {SORT_MENU.map((item) => (
+        <li role="none" key={item.label}>
+          <button
+            className="ot-sort-i"
+            type="button"
+            role="menuitemradio"
+            aria-checked={item.sort.key === sort.key && item.sort.direction === sort.direction}
+            onClick={() => onPick(item.sort)}
+          >
+            {item.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Сортировка для 390: на компьютере сортируют заголовки столбцов. */
@@ -52,31 +82,16 @@ export function SortMenu({ sort, onPick, heading }: SortMenuProps) {
       ) : (
         button
       )}
-      <ul
-        className="ot-sort-menu"
+      <SortList
         id={id}
-        role="menu"
-        aria-label="Сортировка"
+        sort={sort}
         hidden={!open}
         onKeyDown={closeOnEscape}
-      >
-        {SORT_MENU.map((item) => (
-          <li role="none" key={item.label}>
-            <button
-              className="ot-sort-i"
-              type="button"
-              role="menuitemradio"
-              aria-checked={item.sort.key === sort.key && item.sort.direction === sort.direction}
-              onClick={() => {
-                onPick(item.sort);
-                setOpen(false);
-              }}
-            >
-              {item.label}
-            </button>
-          </li>
-        ))}
-      </ul>
+        onPick={(next) => {
+          onPick(next);
+          setOpen(false);
+        }}
+      />
     </div>
   );
 }
