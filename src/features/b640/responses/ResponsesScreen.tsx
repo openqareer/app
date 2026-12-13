@@ -478,9 +478,9 @@ export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
     );
   }
   if (list.all.length === 0) return <EmptyResponses nodeCode={nodeCode} />;
-  // g22o: отказ, открытый из «Разбора отказов», на 390 — отдельный экран с одним вопросом.
+  // g22o: отказ, открытый из «Разбора отказов», — отдельный экран с одним вопросом.
   const fromReview = new URLSearchParams(search).get('from') === 'review';
-  if (mobile && fromReview && opened?.application.stage === 'rejected') {
+  if (fromReview && opened?.application.stage === 'rejected') {
     return <RejectionFocus nodeCode={nodeCode} item={opened} />;
   }
   return <ListBody nodeCode={nodeCode} openId={openId} list={list} opened={opened} automation={automation} />;

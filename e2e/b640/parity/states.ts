@@ -1183,6 +1183,20 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-section]');
     },
   },
+  {
+    id: 'responses#otkaz',
+    root: 'main',
+    open: async (p) => {
+      await p.clock.setFixedTime(RESPONSES_NOW);
+      await mockResponses(p, { applications: THREE_WEEKS_APPLICATIONS });
+      await p.route('**/api/v1/candidate/applications/rejection-review', (route) =>
+        route.fulfill({ json: { data: REVIEW_LOW_DATA } }),
+      );
+      await p.goto('/app/responses/w-tdev?from=review', { waitUntil: 'domcontentloaded' });
+      await settle(p, '[data-b640-section]');
+      await p.getByRole('button', { name: 'Опыт' }).click();
+    },
+  },
   { id: 'apply#hh', root: 'main', open: (p) => openApply(p, false) },
   { id: 'apply#sajt', root: 'main', open: (p) => openApply(p, true) },
   {

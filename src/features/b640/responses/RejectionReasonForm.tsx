@@ -7,7 +7,7 @@ import {
   type RejectionReviewItem,
 } from '../../../../shared/rejectionReview';
 import { apiErrorMessage } from '../../coach/apiClient';
-import { ActionDock, Button, Link, ResultLine, StatusLine } from '../kit';
+import { ActionDock, Button, Link, ResultLine, StatusLine, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import { getRejectionReview, saveRejectionReason } from './data/rejectionReviewApi';
 import { useAsync } from './data/useAsync';
@@ -77,7 +77,17 @@ interface SaveButtonProps {
   readonly onSave: () => void;
 }
 
+/** «Что исправить» ведёт в разбор; на 1440 отдельного экрана (g22o) стоит в строке с кнопкой. */
+function ReviewLink({ focus }: { readonly focus: boolean }) {
+  return (
+    <Link className={focus ? 'btn is-quiet rv-fix' : 'row-act'} to={buildNodePath('o07')}>
+      Что исправить
+    </Link>
+  );
+}
+
 function SaveButton({ focus, busy, onSave }: SaveButtonProps) {
+  const mobile = useIsMobile();
   const button = (
     <Button
       variant={focus ? 'primary' : undefined}
@@ -88,12 +98,18 @@ function SaveButton({ focus, busy, onSave }: SaveButtonProps) {
       Отметить, чего не хватило
     </Button>
   );
-  if (focus) return <ActionDock kind="auto" primary={button} />;
-  return <div className="actions">{button}</div>;
+  if (focus && mobile) return <ActionDock kind="auto" primary={button} />;
+  return (
+    <div className="actions">
+      {button}
+      {focus ? <ReviewLink focus /> : null}
+    </div>
+  );
 }
 
 function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps) {
   const id = useId();
+  const mobile = useIsMobile();
   const [reason, setReason] = useState<RejectionReason | null>(item?.candidateReason?.reason ?? null);
   const [note, setNote] = useState(item?.candidateReason?.note ?? '');
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
@@ -132,9 +148,7 @@ function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps
       <SaveButton focus={focus} busy={saving.kind === 'busy'} onSave={save} />
       {saving.kind === 'done' ? <ResultLine text="Отмечено" /> : null}
       {saving.kind === 'error' ? <StatusLine state="err" text={saving.text} /> : null}
-      <Link className="row-act" to={buildNodePath('o07')}>
-        Что исправить
-      </Link>
+      {focus && !mobile ? null : <ReviewLink focus={false} />}
     </>
   );
 }
@@ -163,7 +177,13 @@ export function RejectionReasonForm({
   const item = state.data?.rejections.find((entry) => entry.applicationId === applicationId) ?? null;
   return (
     <div className="od-was">
-      <h4 id={labelId}>Как думаете, чего не хватило?</h4>
+      {focus ? (
+        <h3 className="rv-ask" id={labelId}>
+          Как думаете, чего не хватило?
+        </h3>
+      ) : (
+        <h4 id={labelId}>Как думаете, чего не хватило?</h4>
+      )}
       {item?.guess ? <p>{guessLine(item.guess)}</p> : null}
       <ReasonFields labelId={labelId} applicationId={applicationId} item={item} focus={focus} />
     </div>
