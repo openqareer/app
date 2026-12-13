@@ -225,12 +225,14 @@ export function useOpened(open: boolean): boolean {
 
 /** Окно отклика на 390 (g06): одна страница, письмо, резюме, анкета и отправка — листами. */
 export function MobileApply(props: MobileApplyProps) {
-  const { shown, show, close: leave } = useSheet(props.step, props.setStep);
+  const { shown: asked, show, close: leave } = useSheet(props.step, props.setStep);
+  // g06s: отметка уже под кнопкой — листа отправки нет и по адресу `?step=send`: пустой лист
+  // закрывал бы страницу и анкету под ним.
+  const shown = props.markSent && asked === 'send' ? null : asked;
   // Esc при открытом «Что поменять» закрывает его, а не лист письма.
   const close = props.variants.wishOpen ? () => {} : leave;
   const note = pending(props);
   const sendOpened = useOpened(shown === 'send');
-  // g06s: отметка уже под кнопкой, отдельный лист отправки не нужен.
   const apply = () => (props.onApply(), props.markSent ? undefined : show('send'));
   const sheet = (step: ApplyStep, body: ReactNode) => (
     <MobileSheet open={shown === step} title={SHEET_TITLES[step]} onClose={close}>
@@ -270,7 +272,7 @@ export function MobileApply(props: MobileApplyProps) {
           {sheet('form', shown === 'form' ? props.formBody : null)}
         </>
       )}
-      {sheet('send', sendOpened && !props.markSent ? props.sendBody : null)}
+      {sheet('send', sendOpened ? props.sendBody : null)}
     </>
   );
 }
