@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { mockAdaptationMockup } from '../adaptationMockupFixture';
 import { mockDiary } from '../diaryFixture';
-import { DIARY_MOCKUP_NOW, MOCKUP_CARDS, MOCKUP_WEEK } from '../diaryMockupData';
+import { DIARY_MOCKUP_NOW, MOCKUP_CARDS, MOCKUP_ENTRIES, MOCKUP_WEEK } from '../diaryMockupData';
 import type { ParityState } from './states';
 
 const SETTLE_MS = 1000;
@@ -49,6 +49,26 @@ async function mockWeekState(page: Page): Promise<void> {
   );
 }
 
+/** Макет g26: у прошлой недели подведён итог и лента длиннее одной страницы. */
+async function mockEntriesFeed(page: Page): Promise<void> {
+  const summary = {
+    weekStart: '2027-02-01',
+    achievedEntryIds: [],
+    achievedNotes: ['оборот 36 часов (было 38)'],
+    blockers: 'Запчасти для кранов привозят с общего склада.',
+    plan: [],
+    createdAt: '2027-02-07T18:00:00.000Z',
+    updatedAt: '2027-02-07T18:00:00.000Z',
+  };
+  await page.route(/\/api\/v1\/candidate\/career-diary\/entries(\?.*)?$/u, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: { data: { items: MOCKUP_ENTRIES, nextCursor: 'more', summaries: [summary] } },
+        })
+      : route.fallback(),
+  );
+}
+
 async function openNode(
   page: Page,
   path: string,
@@ -60,6 +80,7 @@ async function openNode(
   if (plan) await mockAdaptationMockup(page);
   else await mockDiary(page, { mockup: true });
   if (week) await mockWeekState(page);
+  if (path === '/app/diary') await mockEntriesFeed(page);
   await page.clock.setFixedTime(DIARY_MOCKUP_NOW);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await page
