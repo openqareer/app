@@ -62,7 +62,7 @@
     }
     /* Строка макета .rsp-m — не ниже 64. */
     .b640 .ot-wrap .ot .ot-row > .ot-c {
-      block-size: 64px;
+      block-size: 65px;
     }
     /* Раскрытый отклик макета .rsp-d: подзаголовок 13, текст 14 в 640, зазор 12. */
     .b640 .ot-wrap .ot .od.od-one {
@@ -89,7 +89,18 @@
       padding-block-end: 0;
     }
     .b640 .ot-wrap .ot .od.od-one {
-      padding-block-end: 15px;
+      padding-block-end: 19px;
+    }
+    /* Тихая кнопка строки заходит в поле на свой отступ (макет .r-act > .btn.is-quiet). */
+    .b640 .ot-wrap .ot .ot-c-act .btn.ev-act.is-quiet {
+      margin-inline-end: -12px;
+    }
+    .b640 .ot-wrap .ot-own .row-act {
+      border-radius: 12px;
+    }
+    /* Кнопки строки макета — только текст. */
+    .b640 .ot-wrap .ot .ot-c-act .btn.ev-act .ico {
+      display: none;
     }
     .b640 .ot-wrap .ot .od > .field textarea {
       min-block-size: 120px;

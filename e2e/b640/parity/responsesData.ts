@@ -31,6 +31,7 @@ export const SPISOK_APPLICATIONS: Stub[] = [
     stage: 'saved',
     appliedAt: null,
     whoseTurn: 'candidate',
+    createdAt: dec(1),
     updatedAt: dec(1),
     stageChangedAt: dec(1),
     materials: { coverLetter: false, resume: false },
@@ -39,6 +40,7 @@ export const SPISOK_APPLICATIONS: Stub[] = [
     stage: 'saved',
     appliedAt: null,
     whoseTurn: 'candidate',
+    createdAt: dec(1),
     updatedAt: dec(1),
     stageChangedAt: dec(1),
     vacancy: vac('Руководитель PMO', 'Альфа Девелопмент', {

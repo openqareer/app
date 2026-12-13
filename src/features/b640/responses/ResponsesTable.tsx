@@ -95,7 +95,7 @@ function RowActionCell({ row, primary }: { readonly row: ResponseRow; readonly p
   }
   return (
     <Link
-      className={primary ? 'btn ev-act is-primary' : 'btn ev-act'}
+      className={primary ? 'btn ev-act is-primary' : 'btn ev-act is-quiet'}
       to={actionPath(row)}
       onClick={() => row.action && pressSend(row.action, actionPath(row))}
       aria-label={row.action.label}

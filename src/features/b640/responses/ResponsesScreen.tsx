@@ -203,6 +203,12 @@ function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse
   return [...waiting, ...items.filter((item) => item.row.yours)];
 }
 
+/** У раскрытого отклика своя главная кнопка: тогда в таблице главных нет. */
+function leadsItself(item: ListedResponse): boolean {
+  const { row, application } = item;
+  return Boolean(row.action) || row.remind || application.stage === 'interview';
+}
+
 /** Что показать: отфильтрованные строки порцией; раскрытый отклик виден всегда. */
 function buildView(
   all: readonly ListedResponse[],
@@ -222,9 +228,10 @@ function buildView(
     total: sorted.length,
     left: sorted.length - Math.min(limit, sorted.length),
     limit,
-    nextId: opened
-      ? null
-      : (sorted.find((item) => item.row.action && item.row.yours)?.row.id ?? null),
+    nextId:
+      opened && leadsItself(opened)
+        ? null
+        : (sorted.find((item) => item.row.action && item.row.yours)?.row.id ?? null),
   };
 }
 
