@@ -137,8 +137,6 @@
     margin-block-start: 2px;
   }
   .b640 .mx-status .mx-opt .now {
-    position: relative;
-    inset-block-start: -2px;
     display: inline-flex;
     align-items: center;
     min-block-size: 22px;
@@ -197,6 +195,13 @@
     block-size: 44px;
   }
   @media (min-width: 768px) {
+    .b640 .mx-status .mx-opt .now {
+      position: relative;
+      inset-block-start: -2px;
+    }
+    .b640 .mx-status .mx-chg {
+      margin-block-start: -2px;
+    }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh {
       align-items: flex-start;
     }
