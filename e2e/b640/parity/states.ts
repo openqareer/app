@@ -795,12 +795,14 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
         ['Санкт-Петербург', 22],
         ['Казань', 9],
         // За рубежом 31 (g15): каждый город меньше Казани, чтобы чипы городов остались как в макете.
-        ['Кипр, Лимасол', 8],
+        ['Берлин, Германия', 8],
         ['Дубай, ОАЭ', 8],
         ['Белград, Сербия', 8],
         ['Ереван, Армения', 7],
       ],
       remote: 64,
+      relocation: 18,
+      remoteFrom: { ru: 52, any: 12 },
     },
   });
   await mockFirstRowDetail(page);
@@ -947,9 +949,21 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
 
 /** Три новые вакансии макета today.html и «Все 260 вакансий»: подбор отдаёт общую фикстуру с этими названиями. */
 const TODAY_VACANCIES = [
-  ['Операционный директор', 'Гранд Ритейл'],
-  ['Руководитель проектов внедрения', 'Карго Софт'],
-  ['Head of PMO', 'Медитерра Шиппинг'],
+  [
+    'Операционный директор',
+    'Гранд Ритейл',
+    { canonicalLocation: 'Санкт-Петербург', isRemote: false, workFormat: 'office' },
+  ],
+  [
+    'Руководитель проектов внедрения',
+    'Карго Софт',
+    { canonicalLocation: undefined, isRemote: true, workFormat: 'remote' },
+  ],
+  [
+    'Head of PMO',
+    'Медитерра Шиппинг',
+    { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
+  ],
 ] as const;
 
 const TODAY_CABINET_VACANCIES = {
@@ -960,7 +974,12 @@ const TODAY_CABINET_VACANCIES = {
       return named
         ? {
             ...item,
-            cluster: { ...item.cluster, canonicalTitle: named[0], canonicalCompany: named[1] },
+            cluster: {
+              ...item.cluster,
+              ...named[2],
+              canonicalTitle: named[0],
+              canonicalCompany: named[1],
+            },
           }
         : item;
     }),
