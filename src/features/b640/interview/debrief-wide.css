@@ -627,5 +627,19 @@
     div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn.is-primary {
       padding-inline: var(--career-space-2);
     }
+    /* Макет b42-row договорённостей и «Поправить» 92 с радиусом контрола. */
+    div.b640 #career-main .page[data-b640-node='i04'] ul.rows > .ir-fact:first-child {
+      margin-block-start: calc(-1 * var(--career-space-3) - var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] ul.rows > .ir-fact + .ir-fact {
+      padding-block-start: var(--career-space-5);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .ir-fact .actions > .row-act {
+      border-radius: var(--career-radius-ctl);
+      padding-inline: calc(var(--career-space-2) + var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
+      margin-block-start: var(--career-space-1);
+    }
   }
 }
