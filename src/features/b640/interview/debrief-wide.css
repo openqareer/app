@@ -654,5 +654,14 @@
     div.b640 #career-main .page[data-b640-node='i04'] .ir-fact .actions > .row-act {
       padding-inline: calc(var(--career-space-3) + var(--career-border-width));
     }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] :is(.iv-feedback, [aria-labelledby='db-next']) {
+      gap: var(--career-space-2);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] :is(.iv-feedback, [aria-labelledby='db-next']) > * {
+      margin-block: 0;
+    }
   }
 }
