@@ -408,7 +408,7 @@ describe('n02 «Уведомления»', () => {
       'Не показывать название компании',
     );
     expect(group.querySelector('.tip-bubble')?.textContent).toBe(
-      'На заблокированном экране, в письме и в Telegram будет «Ответ работодателя».',
+      'На заблокированном экране и в письме будет «Ответ работодателя».',
     );
 
     click(radios[1]!);
@@ -632,7 +632,7 @@ describe('n04 «Вход и безопасность»', () => {
     click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Выйти на других устройствах')!);
     await settle();
     expect(api.revokeOtherSessions).toHaveBeenCalled();
-    click(root.querySelector('button.set-rowbtn'));
+    click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Выйти из аккаунта') ?? null);
     await settle();
     expect(signOut).toHaveBeenCalled();
   });

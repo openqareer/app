@@ -46,6 +46,9 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
           sourcesTransactions: summary.sources.transactions,
           salaryRows: summary.salaryStats.written,
           salaryTransactions: summary.salaryStats.transactions,
+          ...Object.fromEntries(
+            Object.entries(summary.phasesMs).map(([phase, ms]) => [`${phase}Ms`, ms]),
+          ),
         },
         'landing-stats-written',
       );

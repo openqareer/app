@@ -443,7 +443,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     await screen.getByLabel('Компания').fill('Озон Технологии');
     await screen.getByLabel('Город').fill('Мос');
     await screen.getByRole('option', { name: 'Москва' }).click();
-    await screen.getByLabel(/Команда, человек/u).fill('12');
+    await screen.getByLabel(/Команда/u).fill('12');
     await savePlace(page).click();
     await expect(page).toHaveURL(/\/app\/profile$/u);
     await expect(

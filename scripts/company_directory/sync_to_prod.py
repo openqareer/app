@@ -9,7 +9,7 @@ and discoveries live on prod); --prune deletes only those without evidence.
 Rows stream as NDJSON over ssh stdin into node:sqlite on the host, in one
 transaction. `--dry-run` prints the counts the change would produce and rolls back.
 
-Usage: sync_to_prod.py [--host openqareer-de-1] [--dry-run] [--prune]
+Usage: OPENQAREER_DATA_DIR=<клон openqareer/data> sync_to_prod.py [--host openqareer-de-1] [--dry-run] [--prune]
 """
 from __future__ import annotations
 
@@ -21,8 +21,12 @@ import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SEED = os.path.join(ROOT, "server", "data", "companyDirectorySeed.json")
-SHARDS = os.path.join(ROOT, "data", "company-directory", "hirehi")
+# Данные лежат в закрытом репозитории openqareer/data: OPENQAREER_DATA_DIR — его клон.
+DATA = os.environ.get("OPENQAREER_DATA_DIR")
+if not DATA:
+    raise SystemExit("set OPENQAREER_DATA_DIR to a checkout of openqareer/data")
+SEED = os.path.join(DATA, "company-directory", "companyDirectorySeed.json")
+SHARDS = os.path.join(DATA, "company-directory", "hirehi")
 DB = "/var/lib/openqareer/openqareer.db"
 
 REMOTE = open(os.path.join(os.path.dirname(__file__), "sync_remote.cjs"), encoding="utf-8").read()
