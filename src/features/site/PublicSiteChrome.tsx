@@ -218,7 +218,7 @@ export function PublicFooter({
             </div>
           ))}
           <div className="ps-footer-legal">
-            <span>© {new Date().getFullYear()} openqareer</span>
+            <span>© {new Date().getFullYear()} OpenQareer</span>
             <span>{SUPPORT_CONTACT}</span>
             {/* Opens the cookie notice from public/assets/oq-analytics-3.js. */}
             <button type="button" className="ps-footer-cookie" data-oq-consent-open="">

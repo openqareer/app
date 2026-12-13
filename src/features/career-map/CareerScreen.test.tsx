@@ -39,7 +39,7 @@ describe('CareerScreen (B445)', () => {
 
   it('под ролями строка источника: площадки, число и дата из данных (макет 3)', () => {
     const html = renderToStaticMarkup(<CareerScreen {...full} />);
-    expect(html.indexOf('Источник: каталог openqareer')).toBeGreaterThan(
+    expect(html.indexOf('Источник: каталог OpenQareer')).toBeGreaterThan(
       html.indexOf('Мои роли на рынке'),
     );
     const summary = {
@@ -49,17 +49,17 @@ describe('CareerScreen (B445)', () => {
       conditionsCount: { withinConditions: 1067, byRoles: 1804, asOf: '04.11 04:14' },
     };
     expect(renderToStaticMarkup(<MarketSourceStamp summary={summary} />)).toContain(
-      'Источник: каталог openqareer, hh.ru и LinkedIn · 1\u00a0804 вакансии · 04.11',
+      'Источник: каталог OpenQareer, hh.ru и LinkedIn · 1\u00a0804 вакансии · 04.11',
     );
     expect(renderToStaticMarkup(<MarketSourceStamp summary={summary} isMobile />)).toContain(
-      'Источник: каталог openqareer, hh.ru и LinkedIn, 1\u00a0804 вакансии, 04.11.',
+      'Источник: каталог OpenQareer, hh.ru и LinkedIn, 1\u00a0804 вакансии, 04.11.',
     );
   });
 
   it('строка источника не называет площадку, которой нет в данных, и молчит без вакансий', () => {
     const summary = { vacancyTotal: 12, asOf: null, sources: ['hh.ru'] };
     expect(renderToStaticMarkup(<MarketSourceStamp summary={summary} />)).toContain(
-      'Источник: каталог openqareer и hh.ru · 12 вакансий',
+      'Источник: каталог OpenQareer и hh.ru · 12 вакансий',
     );
     expect(
       renderToStaticMarkup(
@@ -168,7 +168,7 @@ describe('CareerScreen (B445)', () => {
       expect(html).toContain(action);
     }
     expect(html).toContain('сейчас подборка идёт только по России');
-    expect(html.indexOf('Источник: каталог openqareer')).toBeGreaterThan(
+    expect(html.indexOf('Источник: каталог OpenQareer')).toBeGreaterThan(
       html.indexOf('Страны и релокация'),
     );
   });

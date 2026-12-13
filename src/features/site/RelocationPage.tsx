@@ -24,7 +24,7 @@ import { COUNTRY_CODES } from './countryFitScenario';
 import { RELOCATION_PATH, parseRelocationQuery, relocationQuery } from './relocationQuery';
 import { ToolCrumbs } from './ToolCrumbs';
 
-export const RELOCATION_TITLE = 'Работа за границей и релокация, пути по странам | openqareer';
+export const RELOCATION_TITLE = 'Работа за границей и релокация, пути по странам | OpenQareer';
 export const RELOCATION_DESCRIPTION =
   'Шесть вопросов о работе за границей. По каждой стране лучший путь релокации, требования с официальным источником и зарплата до налогов.';
 

@@ -41,7 +41,7 @@ export function ruSummaryBlock(summary: CatalogRuSummary, card: RuSummaryCard): 
     requirements +
     fact('Кому подойдёт', facts.audience) +
     '</dl>' +
-    '<p class="cat-ru-note">Пересказ openqareer по тексту работодателя. Ниже — оригинал объявления.</p>' +
+    '<p class="cat-ru-note">Пересказ OpenQareer по тексту работодателя. Ниже — оригинал объявления.</p>' +
     '</section>'
   );
 }
