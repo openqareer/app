@@ -6,6 +6,7 @@ import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useInterviewRecording } from '../voice/recordingFeature';
@@ -53,7 +54,7 @@ function questionsSource(fromDescription: number): string {
 
 function Row({ row }: { readonly row: PrepRow }) {
   // 390 (макет g24): у вопроса без ответа только вопрос и метка.
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   return (
     <li className="row">
       <div>
@@ -88,7 +89,7 @@ function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: st
 /** Тренировка по роли и вакансии отклика (I3). */
 function PracticeRow({ response }: { readonly response: PrepData['response'] }) {
   const { vacancy } = response;
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const label =
     TRAINING_CASE_LABEL[
       trainingCase({ vacancyTitle: vacancy?.title ?? '', description: vacancy?.description })

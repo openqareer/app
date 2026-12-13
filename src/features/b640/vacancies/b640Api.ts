@@ -82,6 +82,9 @@ export interface ServerMoney {
 export interface ServerPlaces {
   readonly places: readonly string[];
   readonly remote: boolean;
+  /** Плитки «Где работать» и «Удалённо, откуда работаете» листа фильтров. */
+  readonly where?: readonly string[];
+  readonly remoteFrom?: string;
 }
 
 export function matchedPageQuery(
@@ -105,6 +108,8 @@ export function matchedPageQuery(
   }
   for (const place of places?.places ?? []) query.append('place', place);
   if (places?.remote) query.set('placeRemote', '1');
+  for (const where of places?.where ?? []) query.append('where', where);
+  if (places?.remoteFrom) query.set('remoteFrom', places.remoteFrom);
   return query.toString();
 }
 

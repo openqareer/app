@@ -5,6 +5,9 @@ import { Icon, Link, useIsMobile } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { isoRowDate, safeHttpUrl, salaryMoneyView, type MoneyOptions } from '../format';
 import { getOwnVacancy } from '../ownVacancyApi';
+import { isSaved, type VacancyLinks } from '../vacancyLinks';
+import { useOwnSavedToggle } from './useSavedToggle';
+import { SaveButton } from './WideRowCells';
 import { OwnRequirements, OwnText } from './OwnDetailParts';
 import { OwnMenu } from './OwnMenu';
 import { useWideList } from './useWideList';
@@ -107,6 +110,8 @@ interface OwnRowProps {
   readonly open: boolean;
   readonly onToggle: () => void;
   readonly onRemove: () => void;
+  /** Нет, когда экран не знает о сохранённых. */
+  readonly save: { readonly saved: boolean; readonly onToggle: () => void } | null;
   /** Окно «…» на 390 (B676): одно на список, как у строк подборки. */
   readonly menuOpen: boolean;
   readonly onMenu: (open: boolean) => void;
@@ -133,9 +138,10 @@ function WideOwnRole({ item }: { item: OwnVacancy }) {
   );
 }
 
-function WideOwnActions({ item, open, onToggle, onRemove, menuOpen, onMenu }: Omit<OwnRowProps, 'money'>) {
+function WideOwnActions({ item, open, onToggle, onRemove, save, menuOpen, onMenu }: Omit<OwnRowProps, 'money'>) {
   return (
     <div className={`va vw-acts${menuOpen ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.title}`}>
+      {save ? <SaveButton saved={save.saved} name={ownName(item)} onToggle={save.onToggle} /> : null}
       <button
         className="vw-ib va-more"
         type="button"
@@ -163,7 +169,7 @@ function WideOwnActions({ item, open, onToggle, onRemove, menuOpen, onMenu }: Om
 }
 
 /** Своя вакансия на широком экране (g14): метка «Вы добавили», действия в «…». */
-function WideOwnRow({ item, money, open, onToggle, onRemove, menuOpen, onMenu }: OwnRowProps) {
+function WideOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, onMenu }: OwnRowProps) {
   const place = item.location ?? (item.workFormat === 'remote' ? 'Удалённо' : 'Не указана');
   const format = item.workFormat ? (workFormatLabel(item.workFormat) ?? '').toLowerCase() : '';
   const today = isoRowDate(item.createdAt) === isoRowDate(new Date().toISOString());
@@ -186,7 +192,7 @@ function WideOwnRow({ item, money, open, onToggle, onRemove, menuOpen, onMenu }:
       <td className="vt-c vt-format">{format}</td>
       <td className="vt-c vt-date num">{today ? 'сегодня' : isoRowDate(item.createdAt)}</td>
       <td className="vt-c vt-acts">
-        <WideOwnActions item={item} open={open} onToggle={onToggle} onRemove={onRemove} menuOpen={menuOpen} onMenu={onMenu} />
+        <WideOwnActions item={item} open={open} onToggle={onToggle} onRemove={onRemove} save={save} menuOpen={menuOpen} onMenu={onMenu} />
       </td>
     </tr>
   );
@@ -222,13 +228,29 @@ function OwnFit({ item }: { item: OwnVacancy }) {
 
 const OWN_FIT_MIN = 3;
 
-function NarrowOwnActions({ item, onRemove, menuOpen, onMenu }: Pick<OwnRowProps, 'item' | 'onRemove' | 'menuOpen' | 'onMenu'>) {
+const ownName = (item: OwnVacancy) => (item.company ? `${item.title}, ${item.company}` : item.title);
+
+function NarrowOwnActions({ item, onRemove, save, menuOpen, onMenu }: Pick<OwnRowProps, 'item' | 'onRemove' | 'save' | 'menuOpen' | 'onMenu'>) {
   const mobile = useIsMobile();
   return (
     <div className={`va${menuOpen ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.title}`}>
-      <button className="va-b va-no" type="button" title="Удалить" aria-label={`Удалить: ${item.title}`} onClick={onRemove}>
-        <Icon name="trash" />
-      </button>
+      {save ? (
+        <button
+          className={`va-b va-fav${save.saved ? ' is-on' : ''}`}
+          type="button"
+          title={save.saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
+          aria-label={`${save.saved ? 'Сохранено' : 'Сохранить'}: ${ownName(item)}`}
+          aria-pressed={save.saved}
+          onClick={save.onToggle}
+        >
+          <Icon name={mobile ? 'bookmark' : save.saved ? 'starf' : 'star'} />
+        </button>
+      ) : null}
+      {mobile && save ? null : (
+        <button className="va-b va-no" type="button" title="Удалить" aria-label={`Удалить: ${item.title}`} onClick={onRemove}>
+          <Icon name="trash" />
+        </button>
+      )}
       {mobile ? (
         <button
           className="va-b va-more"
@@ -247,7 +269,7 @@ function NarrowOwnActions({ item, onRemove, menuOpen, onMenu }: Pick<OwnRowProps
   );
 }
 
-function NarrowOwnRow({ item, money, open, onToggle, onRemove, menuOpen, onMenu }: OwnRowProps) {
+function NarrowOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, onMenu }: OwnRowProps) {
   const place = item.location ?? (item.workFormat === 'remote' ? 'Удалённо' : 'Не указана');
   return (
     <tr className={`vt-row${open ? ' is-open' : ''}${item.comparing ? ' is-counting' : ''}`}>
@@ -277,7 +299,7 @@ function NarrowOwnRow({ item, money, open, onToggle, onRemove, menuOpen, onMenu 
       <td className="vt-c vt-format">{item.workFormat ? (workFormatLabel(item.workFormat) ?? '') : ''}</td>
       <td className="vt-c vt-date num">{isoRowDate(item.createdAt)}</td>
       <td className="vt-c vt-acts">
-        <NarrowOwnActions item={item} onRemove={onRemove} menuOpen={menuOpen} onMenu={onMenu} />
+        <NarrowOwnActions item={item} onRemove={onRemove} save={save} menuOpen={menuOpen} onMenu={onMenu} />
       </td>
     </tr>
   );
@@ -288,10 +310,13 @@ export interface OwnRowsProps {
   /** Валюта и курс списка: деньги своей вакансии показываются как у строк подборки. */
   readonly money: MoneyOptions;
   readonly onRemove: (id: string) => void;
+  /** Карточки откликов: по ним строка знает «сохранена» (B843). */
+  readonly links?: Pick<VacancyLinks, 'byCluster' | 'toggleOwnSaved'>;
 }
 
 /** Свои вакансии кандидата первыми строками таблицы с меткой «ваша» (макет v06c). */
-export function OwnRows({ items, money, onRemove }: OwnRowsProps) {
+export function OwnRows({ items, money, onRemove, links }: OwnRowsProps) {
+  const toggleSaved = useOwnSavedToggle(links);
   const [openId, setOpenId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
   if (items.length === 0) return null;
@@ -299,6 +324,7 @@ export function OwnRows({ items, money, onRemove }: OwnRowsProps) {
     <tbody className="vt-own">
       {items.flatMap((item) => {
         const open = openId === item.id;
+        const saved = isSaved(links?.byCluster.get(item.id));
         const row = (
           <OwnRow
             key={item.id}
@@ -306,7 +332,12 @@ export function OwnRows({ items, money, onRemove }: OwnRowsProps) {
             money={money}
             open={open}
             onToggle={() => setOpenId(open ? null : item.id)}
-            onRemove={() => onRemove(item.id)}
+            onRemove={() => {
+              // Удалённая вакансия не остаётся в «Сохранённых»; архив карточки делает и сервер.
+              if (saved) void links?.toggleOwnSaved(item).catch(() => undefined);
+              onRemove(item.id);
+            }}
+            save={links ? { saved, onToggle: () => toggleSaved(item) } : null}
             menuOpen={menuId === item.id}
             onMenu={(next) => setMenuId(next ? item.id : null)}
           />

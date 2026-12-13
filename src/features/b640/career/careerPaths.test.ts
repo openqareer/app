@@ -4,6 +4,7 @@ import {
   isConditionsView,
   linkedDate,
   linkedRole,
+  linkedRoles,
   roleVacanciesPath,
 } from './careerPaths';
 
@@ -23,6 +24,7 @@ describe('B726: «Вакансии по роли» несут роль в «По
     expect(linkedRole(path.slice(path.indexOf('?')))).toBe('Head of IT Service Management');
     expect(linkedRole('?role=%20%20')).toBeNull();
     expect(linkedRole('')).toBeNull();
+    expect(linkedRoles('?role=CTO&role=CIO&role=')).toEqual(['CTO', 'CIO']);
   });
 });
 
