@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=oneshot
 User=root
 ExecStart=/usr/local/sbin/openqareer-db-backup
-# Копия 33 ГБ, проверка, сжатие и загрузка: до 4 ч, дальше это авария, а не медленная ночь.
+# Поток полной копии (~50 ГБ с ограничением чтения) или копия данных: до 4 ч, дальше авария.
 TimeoutStartSec=4h
 Nice=19
 IOSchedulingClass=idle
