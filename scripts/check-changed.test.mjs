@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localWorkerLimit, planChecks } from './check-changed.mjs';
+import { FAST_INVARIANTS, localWorkerLimit, planChecks, planFast } from './check-changed.mjs';
 
 const impact = (over = {}) => ({
   unitFiles: [],
@@ -56,5 +56,23 @@ describe('localWorkerLimit (19.11: хук без лимита грузил Mac �
   it('в CI лимит не ставит', () => {
     expect(localWorkerLimit('vitest', { CI: 'true' })).toEqual([]);
     expect(localWorkerLimit('playwright', { CI: 'true' })).toEqual([]);
+  });
+});
+
+describe('planFast (B851)', () => {
+  it('правка кода: типы и все инварианты дерева', () => {
+    const plan = planFast(['src/App.tsx']);
+    expect(plan.typecheck).toBe(true);
+    expect(plan.invariants).toEqual(FAST_INVARIANTS);
+  });
+
+  it('CSS без типов: инварианты есть, tsgo не нужен', () => {
+    const plan = planFast(['src/features/b640/x.css']);
+    expect(plan.typecheck).toBe(false);
+    expect(plan.invariants.length).toBeGreaterThan(0);
+  });
+
+  it('только документы и скрипты — быстрый уровень пуст', () => {
+    expect(planFast(['docs/a.md', 'scripts/x.mjs'])).toEqual({ typecheck: false, invariants: [] });
   });
 });
