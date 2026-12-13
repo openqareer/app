@@ -605,5 +605,15 @@
     .b640 .page[data-b640-section='interview'] form.iw-lead .actions .btn > .ico {
       display: none;
     }
+    /* Макет: заметки разбора 16px, поле 120, «Внести оффер» 125. */
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
+      min-block-size: 120px;
+      padding: var(--career-space-3) var(--career-space-4);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
+      padding-inline: var(--career-space-3);
+    }
   }
 }

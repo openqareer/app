@@ -441,5 +441,21 @@
       padding-inline: var(--career-space-3);
       margin-inline-start: calc(-1 * var(--career-space-3));
     }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
+      block-size: 98px;
+      min-block-size: 98px;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
+      padding-inline: var(--career-space-2);
+      min-inline-size: 117px;
+    }
+    div.b640 #career-main .page[data-b640-node='i04b'] [aria-labelledby='ia-after'] .actions > .btn {
+      flex: none;
+      justify-self: start;
+      inline-size: fit-content;
+    }
+    div.b640 #career-main .page[data-b640-node='i04b'] .ir-consent .row-act {
+      min-inline-size: 182px;
+    }
   }
 }
