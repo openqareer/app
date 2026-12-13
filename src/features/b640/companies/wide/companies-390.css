@@ -7,6 +7,10 @@
     .b640 .cow-crumb {
       display: none;
     }
+    /* g19 на 390: шапка компании сразу под верхней полосой. */
+    .b640 .page.cow-card {
+      padding-block-start: var(--career-space-2);
+    }
     .b640 .cow .co-seg a {
       flex: 1 1 0;
       min-inline-size: 0;
