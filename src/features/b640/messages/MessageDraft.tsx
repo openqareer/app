@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { VariantButton, VariantSwitch } from '../apply/VariantControls';
 import { Button, StatusLine } from '../kit';
 import type { B640ContactMessageKind, B640MessageTarget } from './contactMessageApi';
+import { ConnectionDraftHead, ConnectionSend, type ConnectionContext } from './ConnectionSend';
 import { ResumePdfButton } from './ResumePdfButton';
 import { useContactMessage } from './useContactMessage';
 
@@ -15,7 +16,11 @@ export interface MessageDraftProps {
   /** «Не отправлять»: черновик убран, родитель убирает панель. */
   readonly onClose: () => void;
   /** Карточка компании на широком экране (g19): поле без подписи и свои названия кнопок. */
-  readonly card?: { readonly sentLabel: string };
+  readonly card?: {
+    readonly sentLabel: string;
+    /** «Мои связи» (g08c): шапка «о чём письмо» и своя раскладка отправки. */
+    readonly connection?: ConnectionContext;
+  };
   /** Вакансия, под роль которой отдаётся резюме PDF (связи: g08c). */
   readonly resumeVacancyId?: string;
 }
@@ -119,6 +124,29 @@ function CardActions({ state, sentLabel, onCollapse, resumeVacancyId }: CardActi
   );
 }
 
+/** Кнопки под письмом: связи (g08c), карточка компании (g19) или обычный черновик. */
+function Footer({
+  state,
+  card,
+  onClose,
+  resumeVacancyId,
+}: ActionsProps & Pick<MessageDraftProps, 'card' | 'onClose'>) {
+  if (card?.connection) {
+    return (
+      <ConnectionSend state={state} sentLabel={card.sentLabel} resumeVacancyId={resumeVacancyId} />
+    );
+  }
+  if (!card) return <Actions state={state} resumeVacancyId={resumeVacancyId} />;
+  return (
+    <CardActions
+      state={state}
+      sentLabel={card.sentLabel}
+      onCollapse={onClose}
+      resumeVacancyId={resumeVacancyId}
+    />
+  );
+}
+
 /**
  * Панель черновика сообщения (a02d): текст правит и одобряет кандидат, платформа ничего не отправляет.
  * «Одобрить и отправить» копирует текст и открывает профиль получателя, «Отправил» отмечает отправку.
@@ -144,7 +172,18 @@ function Draft({
   const fieldId = useId();
   const state = useContactMessage({ target, kind, recipientName, onSent, onClose });
   return (
-    <div className="lk-inline" role="group" aria-labelledby={`${fieldId}-l`}>
+    <div
+      className={card?.connection ? 'lk-inline ln-draft' : 'lk-inline'}
+      role="group"
+      aria-labelledby={`${fieldId}-l`}
+    >
+      {card?.connection ? (
+        <ConnectionDraftHead
+          context={card.connection}
+          intro={kind === 'ask_introduction'}
+          onClose={onClose}
+        />
+      ) : null}
       <div className={card ? 'vh' : 'lk-dr-top'}>
         <label className="lk-lbl" id={`${fieldId}-l`} htmlFor={fieldId}>
           {card ? `Письмо: ${recipientName}` : 'Черновик'}
@@ -164,16 +203,7 @@ function Draft({
         />
       ) : null}
       <Notes state={state} />
-      {card ? (
-        <CardActions
-          state={state}
-          sentLabel={card.sentLabel}
-          onCollapse={onClose}
-          resumeVacancyId={resumeVacancyId}
-        />
-      ) : (
-        <Actions state={state} resumeVacancyId={resumeVacancyId} />
-      )}
+      <Footer state={state} card={card} onClose={onClose} resumeVacancyId={resumeVacancyId} />
     </div>
   );
 }

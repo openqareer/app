@@ -90,7 +90,14 @@ function Row(props: RowProps) {
             recipientName={person.via ?? person.fullName}
             onSent={(at) => draft.onSent(person.id, at)}
             onClose={() => draft.onToggle(person.id)}
-            card={mobile ? undefined : { sentLabel: 'Отметить отправленным' }}
+            card={
+              mobile
+                ? undefined
+                : {
+                    sentLabel: 'Отметить отправленным',
+                    connection: { company: person.companyName },
+                  }
+            }
             resumeVacancyId={person.vacancyId ?? undefined}
           />
         </li>
@@ -105,7 +112,10 @@ function CompanyHead({ group }: { readonly group: ConnectionGroup }) {
     <div className="ln-co-h">
       <h3 className="ln-co-t">{group.company}</h3>
       {group.page ? (
-        <Link className="ln-co-v num" to={buildNodePath('v10b', { companyId: group.page.key })}>
+        <Link
+          className="btn is-quiet ln-co-v num"
+          to={buildNodePath('v10b', { companyId: group.page.key })}
+        >
           {pluralRu(group.page.vacancies, ['вакансия', 'вакансии', 'вакансий'])}
         </Link>
       ) : null}
