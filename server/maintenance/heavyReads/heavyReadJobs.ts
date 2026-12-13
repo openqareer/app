@@ -11,6 +11,7 @@ import { computeCatalogChips } from '../../vacancies/catalogChipStore';
 import { computeSalaryMarketSnapshots } from '../../salaryMarket/salaryMarketSnapshot';
 import { computeAndWriteSitemaps } from '../../seo/catalogSitemapWrite';
 import { chooseCardRolloutCandidates } from '../../seo/catalogCardRollout';
+import { reconcilePoolCounts } from '../../vacancies/poolCounts';
 import { computeAndWriteLanding } from '../../landing/landingResultWrite';
 import { applySqliteBusyTimeout, SQLITE_HTTP_BUSY_TIMEOUT_MS } from '../../data/sqliteBusyTimeout';
 
@@ -34,6 +35,8 @@ const JOBS = {
     computeSalaryMarketSnapshots(database, new Date(nowMs)),
   cardRolloutCandidates: (database: DatabaseSync, { nowMs, quota }: HeavyReadArgs) =>
     chooseCardRolloutCandidates(database, new Date(nowMs), quota ?? 0),
+  // B840: ночная сверка счётчиков пула с полным пересчётом.
+  poolCountsReconcile: (database: DatabaseSync) => reconcilePoolCounts(database),
   // B649-5: в процессе (тесты, dev) читатель и писатель — одно соединение.
   landingWrite: (database: DatabaseSync, { nowMs }: HeavyReadArgs) =>
     computeAndWriteLanding(database, () => database, nowMs),

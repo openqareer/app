@@ -169,6 +169,11 @@
     .b640 .panel-col .ph2 .head-acts {
       gap: var(--career-space-2);
     }
+    /* B851: «Свернуть» в панели консультанта — кегль 14 и скругление кнопок панели, как в макете. */
+    .b640 .panel-col .ph2 .head-acts > .icon-btn {
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+    }
     .b640 .panel-col .ph2 .ph-back {
       padding-inline: 0;
     }
