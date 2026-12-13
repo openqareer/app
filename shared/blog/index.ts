@@ -10,6 +10,7 @@ import { CREATE_A_RESUME_ONLINE } from './posts/createAResumeOnline';
 import { WHERE_TO_FIND_A_JOB } from './posts/whereToFindAJob';
 import { RESUME_TEMPLATE } from './posts/resumeTemplate';
 import { REASON_FOR_LEAVING } from './posts/reasonForLeaving';
+import { RECOMMENDATION_LETTER } from './posts/recommendationLetter';
 import { WORKING_ABROAD } from './posts/workingAbroad';
 import { CAREER_GAP_IN_RESUME } from './posts/careerGapInResume';
 import { CHANGE_PROFESSION } from './posts/changeProfession';
@@ -30,6 +31,7 @@ import { NOTICE_PERIOD_HANDOVER } from './posts/noticePeriodHandover';
 import { ONLINE_INTERVIEW } from './posts/onlineInterview';
 import { QUIT_BY_AGREEMENT } from './posts/quitByAgreement';
 import { QUIT_WITHOUT_TWO_WEEKS } from './posts/quitWithoutTwoWeeks';
+import { RELOCATION_JOBS } from './posts/relocationJobs';
 import { RESIGNATION_LETTER } from './posts/resignationLetter';
 import { RESUME_ACCOUNTANT } from './posts/resumeAccountant';
 import { RESUME_FOR_ATS } from './posts/resumeForAts';
@@ -41,6 +43,7 @@ import { SALARY_EXPECTATIONS } from './posts/salaryExpectations';
 import { SHORT_COVER_LETTER } from './posts/shortCoverLetter';
 import { STRENGTHS_AND_WEAKNESSES } from './posts/strengthsAndWeaknesses';
 import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
+import { ABOUT_ME_IN_A_RESUME } from './posts/aboutMeInResume';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
 
 /**
@@ -51,6 +54,7 @@ import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
 export const BLOG_ROOT = BLOG_COLLECTION.root;
 
 export const BLOG_POSTS: readonly Guide[] = [
+  ABOUT_ME_IN_A_RESUME,
   INTERVIEW_QUESTIONS_AND_ANSWERS,
   QUESTIONS_TO_ASK_AN_EMPLOYER,
   REASON_FOR_LEAVING,
@@ -81,6 +85,7 @@ export const BLOG_POSTS: readonly Guide[] = [
   ONLINE_INTERVIEW,
   QUIT_BY_AGREEMENT,
   QUIT_WITHOUT_TWO_WEEKS,
+  RELOCATION_JOBS,
   RESIGNATION_LETTER,
   RESUME_ACCOUNTANT,
   RESUME_FOR_ATS,
@@ -92,6 +97,7 @@ export const BLOG_POSTS: readonly Guide[] = [
   SHORT_COVER_LETTER,
   STRENGTHS_AND_WEAKNESSES,
   TELL_ABOUT_YOURSELF,
+  RECOMMENDATION_LETTER,
   HH_RU_JOB_SEARCH,
 ];
 

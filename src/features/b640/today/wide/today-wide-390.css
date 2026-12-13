@@ -14,6 +14,16 @@
     .b640 .td-page .td-next {
       gap: var(--career-space-2);
     }
+    /* Макет: карточка под большим заголовком на 12 px, внутри поля формы ближе к вопросу. */
+    .b640 [data-b640-node='s03'].td-page {
+      padding-block-start: var(--career-space-3);
+    }
+    .b640 .td-page .td-next .td-form {
+      gap: var(--career-space-3);
+    }
+    .b640 .td-page .td-next .td-field {
+      margin-block-start: var(--career-space-3);
+    }
     .b640 .td-page .td-next h2 {
       line-height: 1.3;
     }
