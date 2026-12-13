@@ -288,9 +288,9 @@ function AskThem({ questions }: { readonly questions: readonly string[] }) {
   if (questions.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="ask-title">
-      <h3 className="mod-title" id="ask-title">
+      <h2 className="mod-title" id="ask-title">
         Спросите сами
-      </h3>
+      </h2>
       <ul className="change">
         {questions.map((question) => (
           <li key={question}>

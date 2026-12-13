@@ -17,9 +17,19 @@ export interface MockAnswerFieldProps {
   readonly empty: boolean;
   readonly dictation: VoiceInput;
   readonly onChange: (text: string) => void;
+  /** Ответ уже разобран (поле только для чтения): микрофон начинает ответ заново. */
+  readonly onRedo?: () => void;
 }
 
-function MicButton({ text, dictation }: { readonly text: string; readonly dictation: VoiceInput }) {
+function MicButton({
+  text,
+  dictation,
+  onRedo,
+}: {
+  readonly text: string;
+  readonly dictation: VoiceInput;
+  readonly onRedo?: () => void;
+}) {
   if (dictation.failure === 'mic') {
     return (
       <>
@@ -44,7 +54,14 @@ function MicButton({ text, dictation }: { readonly text: string; readonly dictat
       className={recording ? 'icon-btn mic-btn is-rec' : 'icon-btn mic-btn'}
       type="button"
       aria-label={recording ? 'Остановить запись' : 'Надиктовать'}
-      onClick={() => (recording ? dictation.stop() : dictation.start(text))}
+      onClick={() => {
+        if (recording) {
+          dictation.stop();
+          return;
+        }
+        onRedo?.();
+        dictation.start(text);
+      }}
     >
       <Icon name="mic" />
     </button>
@@ -90,7 +107,7 @@ function VoiceFailureLine(props: {
 /** Поле ответа I2: текстом или голосом — сказанное дописывается к написанному. */
 export function MockAnswerField(props: MockAnswerFieldProps) {
   const { dictation } = props;
-  const voice = dictation.supported && !props.readOnly;
+  const voice = dictation.supported && (!props.readOnly || Boolean(props.onRedo));
   return (
     <div className="field mi-ans">
       <label htmlFor="mi-ans">Ваш ответ</label>
@@ -104,7 +121,13 @@ export function MockAnswerField(props: MockAnswerFieldProps) {
           aria-describedby={props.empty ? 'mi-ans-err' : undefined}
           onChange={(event) => props.onChange(event.currentTarget.value)}
         />
-        {voice ? <MicButton text={props.text} dictation={dictation} /> : null}
+        {voice ? (
+          <MicButton
+            text={props.text}
+            dictation={dictation}
+            onRedo={props.readOnly ? props.onRedo : undefined}
+          />
+        ) : null}
       </div>
       {voice && dictation.failure ? (
         <VoiceFailureLine failure={dictation.failure} onRetry={() => dictation.start(props.text)} />

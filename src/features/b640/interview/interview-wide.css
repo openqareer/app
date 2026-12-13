@@ -164,6 +164,16 @@
     .b640 .page[data-b640-section='interview'] > .col > .lead .lead-title {
       font-weight: 700;
     }
+    /* g24v: заголовок подготовки — 36, кнопки через 14 под ним; «Памятка» без отступа row-act. */
+    .b640 .page[data-b640-node='i01'] > .col > .lead > .lead-head {
+      margin-block-end: calc(var(--career-space-1) / 2);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead > .lead-head .tip {
+      margin-block: calc(var(--career-space-1) * -1);
+    }
+    .b640 .page[data-b640-section='interview'][data-b640-node='i01'] > .col > .lead > .ib-link {
+      margin-inline: 0;
+    }
     /* g24n «Интервью нет»: карточка 560 с заголовком 28/700 и главной кнопкой. */
     .b640 .page[data-b640-section='interview'] > .iv-none {
       display: block;
@@ -193,10 +203,10 @@
     .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {
       margin-block-end: var(--career-space-2);
     }
-    .b640 .page[data-b640-node='i02'] .mi-lead > :is(.mi-ans, .mi-crit) {
+    .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > :is(.mi-ans, .mi-crit) {
       margin-block-start: var(--career-space-4);
     }
-    .b640 .page[data-b640-node='i02'] .mi-lead > .actions {
+    .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > .actions {
       margin-block-start: var(--career-space-6);
       padding-inline: 0;
     }
