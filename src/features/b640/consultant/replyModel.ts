@@ -26,10 +26,18 @@ const ACTION_LINK: Readonly<Record<ConsultantReplyAction, ReplyActionLink>> = {
   career: { label: 'Открыть «Карьеру»', icon: 'career', to: buildNodePath('s09') },
   vacancies: { label: 'Открыть вакансии', icon: 'search', to: buildNodePath('s07') },
   responses: { label: 'Открыть отклики', icon: 'send', to: buildNodePath('o01') },
+  letter: { label: 'Открыть письмо', icon: 'mail', to: buildNodePath('o01') },
 };
 
-export function actionLink(action: ConsultantReplyAction): ReplyActionLink {
-  return ACTION_LINK[action];
+/** «Открыть письмо» ведёт в окно отклика на вакансию из реплики; без вакансии кнопки нет. */
+export function actionLink(
+  action: ConsultantReplyAction,
+  vacancyId?: string,
+): ReplyActionLink | null {
+  if (action !== 'letter') return ACTION_LINK[action];
+  return vacancyId
+    ? { ...ACTION_LINK.letter, to: buildNodePath('o02', { responseId: vacancyId }) }
+    : null;
 }
 
 function strings(value: unknown, max: number): string[] {
@@ -53,18 +61,31 @@ export function readReplies(value: unknown): ConsultantReplyExtras[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item): ConsultantReplyExtras[] => {
     if (!item || typeof item !== 'object') return [];
-    const { messageId, actions, memoryIds, corrections, resumeFactId, resumeRewordPlace } =
-      item as Record<string, unknown>;
+    const {
+      messageId,
+      actions,
+      memoryIds,
+      vacancyId,
+      corrections,
+      resumeFactId,
+      resumeRewordPlace,
+    } = item as Record<string, unknown>;
     if (typeof messageId !== 'string' || !messageId) return [];
-    const known = Array.isArray(actions) ? actions.filter(isConsultantReplyAction) : [];
+    const vacancy = typeof vacancyId === 'string' && vacancyId ? vacancyId : undefined;
+    const known = (Array.isArray(actions) ? actions.filter(isConsultantReplyAction) : []).filter(
+      (action) => action !== 'letter' || vacancy !== undefined,
+    );
     return [
       {
         messageId,
         actions: [...new Set(known)].slice(0, CONSULTANT_REPLY_MAX_ACTIONS),
         memoryIds: strings(memoryIds, CONSULTANT_REPLY_MAX_LINKS),
+        ...(vacancy && known.includes('letter') ? { vacancyId: vacancy } : {}),
         corrections: readProposals(corrections),
         ...(typeof resumeFactId === 'string' && resumeFactId ? { resumeFactId } : {}),
-        ...(typeof resumeRewordPlace === 'string' && resumeRewordPlace ? { resumeRewordPlace } : {}),
+        ...(typeof resumeRewordPlace === 'string' && resumeRewordPlace
+          ? { resumeRewordPlace }
+          : {}),
       },
     ];
   });

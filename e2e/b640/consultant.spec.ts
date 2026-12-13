@@ -104,11 +104,8 @@ async function expectTodayUnderPanel(page: Page) {
   }
 }
 
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
-
 /** Итог записи: на 390 по макету — с самой записью и переходом в профиль. */
-const savedLine = (page: Page) =>
-  isPhone(page) ? /^Записано в профиль: .+Открыть в профиле$/u : 'Записано в профиль';
+const savedLine = () => /^Записано в профиль: .+Открыть в профиле$/u;
 
 /** Открыть панель кнопкой над экраном: на 390 — ссылкой в шапке, на 1440 — кнопкой панели. */
 async function openPanelOver(page: Page, mobile: boolean) {
@@ -329,7 +326,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     );
     await expectGates(page);
     await card.getByRole('button', { name: 'Верно' }).click();
-    await expect(panel.locator('.chat .res-row')).toHaveText(savedLine(page));
+    await expect(panel.locator('.chat .res-row')).toHaveText(savedLine());
     expect(consultant.confirmed).toEqual([FACT.id]);
     await expect(panel.locator('.ptop')).toHaveCount(0);
     await expect(panel).not.toContainText(/пока недоступно|gemini|gpt|openrouter|vertex/iu);
@@ -435,7 +432,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     await expect(card).toHaveCount(1);
     await expectGates(page);
     await card.getByRole('button', { name: 'Верно' }).click();
-    await expect(panel.locator('.rv-list .res-row')).toHaveText(savedLine(page));
+    await expect(panel.locator('.rv-list .res-row')).toHaveText(savedLine());
     expect(consultant.confirmed).toEqual([FACT.id]);
     await panel.getByRole('link', { name: 'К разговору' }).click();
     await expect(page).toHaveURL(/\/app\/consultant$/u);
