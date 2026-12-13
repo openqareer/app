@@ -9,6 +9,7 @@ import type { CandidateIdentity } from '../data/candidateStore';
 import type { RouteDeps } from './deps';
 import { cabinetB640Enabled } from './cabinetB640Flag';
 import { authenticateSession, sendError, withDeps } from './helpers';
+import { registerRoleSkillCaseAppealWithdrawRoute } from './roleSkillCaseAppealWithdrawRoute';
 import { registerRoleSkillCaseDecisionRoute } from './roleSkillCaseDecisionRoute';
 import { extractCaseFacts, registerRoleSkillCaseFactsRoute } from './roleSkillCaseFacts';
 import {
@@ -70,6 +71,7 @@ export function registerRoleSkillAssessmentCaseRoutes(app: FastifyInstance, deps
     withDeps(deps, handleRetry),
   );
   registerRoleSkillCaseDecisionRoute(app, deps);
+  registerRoleSkillCaseAppealWithdrawRoute(app, deps);
   registerRoleSkillCaseFactsRoute(app, deps);
 }
 

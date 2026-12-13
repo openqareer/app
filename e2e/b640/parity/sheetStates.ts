@@ -130,13 +130,29 @@ function skillStates(): ParityState[] {
       await answer(p);
       await shows(p, 'Пройти ещё раз');
     }),
+    state('na-peresmotr', async (p) => {
+      const run = pmoRun();
+      const caseId = run.cases[1]!.assessmentCase.id;
+      const evaluation = pmoEvaluation(ANSWER, ['confirmed', 'confirmed', 'partial']);
+      const cases = run.cases.map((record, index) =>
+        index === 1 ? { ...record, status: 'answered', answer: ANSWER, evaluation } : record,
+      );
+      const modelError = { action: 'appeal', code: 'provider_pending', caseId };
+      await openSkillCheck(p, SKILLS, { searchRoles: [PMO_ROLE] });
+      await p.route(
+        '**/role-skill-assessments/current*',
+        json({ state: 'run', run: { ...run, status: 'model_error', modelError, cases } }),
+      );
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await shows(p, 'Ответ отправлен на пересмотр. Итог придёт сюда');
+    }),
     state('rol-ne-vybrana', async (p) => {
       await openBlocked(p, { state: 'role_not_selected' });
       await shows(p, 'Сначала выберите роль поиска');
     }),
     state('malo-vakansij', async (p) => {
       await openBlocked(p, { ...BLOCKED, state: 'too_few_vacancies', threshold: 10 });
-      await shows(p, /мало вакансий/u);
+      await shows(p, 'Для этой роли проверки пока нет');
     }),
     state('trebovaniya', async (p) => {
       await openBlocked(p, { ...BLOCKED, state: 'insufficient_requirements', collecting: true });

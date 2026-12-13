@@ -1,6 +1,7 @@
 import { useEffect, useId } from 'react';
 import { useVoiceInput } from '../voice/useVoiceInput';
 import { Icon, InfoTip, useToast } from '../kit';
+import { RecordingNote } from './RecordingNote';
 
 const TIP = 'Ответ остаётся у вас — в профиль попадёт только итог.';
 
@@ -31,14 +32,6 @@ function useDictation(value: string, onChange: (value: string) => void) {
   };
 }
 
-function StopRecording({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button className="btn is-line sk-stop" type="button" onClick={onClick}>
-      {label}
-    </button>
-  );
-}
-
 function MobileField({ value, onChange, disabled }: SkillAnswerFieldProps) {
   const id = useId();
   const mic = useDictation(value, onChange);
@@ -65,7 +58,7 @@ function MobileField({ value, onChange, disabled }: SkillAnswerFieldProps) {
           <Icon name="mic" />
         </button>
       ) : null}
-      {mic.recording ? <StopRecording onClick={mic.toggle} label={mic.label} /> : null}
+      {mic.recording ? <RecordingNote onStop={mic.toggle} /> : null}
     </div>
   );
 }
@@ -107,7 +100,7 @@ export function SkillAnswerField(props: SkillAnswerFieldProps) {
           {mic.label}
         </button>
       ) : null}
-      {desk && mic.recording ? <StopRecording onClick={mic.toggle} label={mic.label} /> : null}
+      {desk && mic.recording ? <RecordingNote onStop={mic.toggle} /> : null}
     </div>
   );
 }

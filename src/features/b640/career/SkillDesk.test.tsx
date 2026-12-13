@@ -134,4 +134,32 @@ describe('проверка навыков на 1440 (career-skills.html)', () =>
     expect(confirmedTitle(4, 6)).toBe('Подтверждено 4 навыка из 6');
     expect(confirmedTitle(1, 6)).toBe('Подтверждено 1 навык из 6');
   });
+
+  it('пересмотр отправлен: строка с «Отозвать», повторно оценку не оспорить', () => {
+    const onWithdraw = vi.fn();
+    const record = {
+      assessmentCase: { skillName: 'Kubernetes' },
+      evaluation: { grade: 'partial', criteria: [] },
+      decision: 'pending',
+    } as unknown as SkillResultProps['record'];
+    view = mount(
+      <SkillResultDesk
+        position={position}
+        record={record}
+        busy
+        failed={false}
+        appealPending
+        onWithdraw={onWithdraw}
+        onNext={() => undefined}
+        onAgain={() => undefined}
+        onAppeal={async () => true}
+        onSkip={() => undefined}
+        onFinish={() => undefined}
+      />,
+    );
+    expect(view.container.textContent).toContain('Ответ отправлен на пересмотр. Итог придёт сюда');
+    expect(view.container.textContent).not.toContain('Не согласны с оценкой?');
+    click(button('Отозвать'));
+    expect(onWithdraw).toHaveBeenCalledOnce();
+  });
 });

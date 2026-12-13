@@ -1216,10 +1216,35 @@
   }
 }
 
-/* Идущая запись: кнопка остановки не растягивается на всю карточку. */
+/* Идущая запись: время, подсказка и остановка под полем ответа. */
 @layer b640.sections {
+  .b640 .sk-rec {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--career-space-2);
+    margin-block-start: var(--career-space-3);
+  }
+  .b640 .sk-rec p {
+    margin: 0;
+  }
+  .b640 .sk-rec-time {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-2);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .sk-rec-dot {
+    inline-size: var(--career-space-2);
+    block-size: var(--career-space-2);
+    border-radius: 50%;
+    background: var(--career-danger);
+  }
+  .b640 .sk-rec-hint {
+    color: var(--career-text-soft);
+    font-size: var(--career-text-sm);
+  }
   .b640 .sk-stop {
-    justify-self: start;
-    align-self: flex-start;
+    margin-block-start: var(--career-space-2);
   }
 }

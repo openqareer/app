@@ -22,11 +22,10 @@ export function blockedLine(
   label: (title: string) => string = (title) => title,
 ): string | null {
   if (current.state === 'role_not_selected') return 'Сначала выберите роль поиска.';
-  if (current.state === 'too_few_vacancies')
-    return `По роли «${label(current.roleTitle)}» мало вакансий для проверки: ${current.sampleSize} из ${current.threshold}.`;
+  if (current.state === 'too_few_vacancies') return 'Для этой роли проверки пока нет';
   if (current.state === 'insufficient_requirements')
     return current.collecting
-      ? `Требования роли «${label(current.roleTitle)}» ещё собираются из вакансий.`
+      ? 'Требования роли ещё собираются'
       : `По роли «${label(current.roleTitle)}» в вакансиях мало требований для проверки.`;
   return null;
 }

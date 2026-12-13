@@ -7,7 +7,12 @@
     "ne-zaschitan": "ответ не засчитан",
     "rol-ne-vybrana": "сначала выберите роль поиска",
     "malo-vakansij": "для этой роли проверки пока нет",
-    "trebovaniya": "требования роли"
+    "trebovaniya": "требования роли",
+    "na-peresmotr": {
+      "role": "btn",
+      "text": "отозвать",
+      "n": 0
+    }
   },
   "career-conditions#sostoyaniya": {
     "sohraneno": {

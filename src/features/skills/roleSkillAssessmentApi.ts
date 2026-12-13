@@ -182,6 +182,17 @@ export async function appealRoleAssessmentCase(input: {
   return post(`${base(runId)}/cases/${encodeURIComponent(caseId)}/appeal`, body);
 }
 
+/** B851: «Отозвать» пересмотр, пока итог не пришёл. */
+export async function withdrawRoleAssessmentAppeal(input: {
+  runId: string;
+  caseId: string;
+  requestId: string;
+  appealRequestId: string;
+}): Promise<RoleSkillAssessmentMutationResult> {
+  const { runId, caseId, ...body } = input;
+  return post(`${base(runId)}/cases/${encodeURIComponent(caseId)}/appeal/withdraw`, body);
+}
+
 /** B734: «Верно» или «Пропустить» на итоге кейса. */
 export async function decideRoleAssessmentCase(input: {
   runId: string;

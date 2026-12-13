@@ -119,6 +119,8 @@ function ResultStep({
     onNext: () => void check.nextAfterResult(true),
     onAgain: check.answerAgain,
     onAppeal: (reason: string) => actions.appealCase(reason, resultCase.assessmentCase.id),
+    appealPending: check.appealPending,
+    onWithdraw: () => void check.withdrawAppeal(),
   };
   return (
     <SkillResultDesk

@@ -140,6 +140,9 @@ type DeskResultProps = SkillResultProps & {
   /** Дальше без подтверждения: навык не добавляется. */
   readonly onSkip: () => void;
   readonly onFinish: () => void;
+  /** B851: пересмотр отправлен и ещё без итога. */
+  readonly appealPending?: boolean;
+  readonly onWithdraw?: () => void;
   /** B851: факты из ответа; без обработчика карточки нет. */
   readonly onFacts?: (factIds: readonly string[]) => void;
 };
@@ -249,6 +252,18 @@ function Dispute({ busy, onAppeal }: Pick<DeskResultProps, 'busy' | 'onAppeal'>)
   );
 }
 
+/** career-skills.html «Отправлено на пересмотр»: строка с «Отозвать», пока итога нет. */
+function AppealSent({ onWithdraw }: { readonly onWithdraw?: () => void }) {
+  return (
+    <div className="sk-toast">
+      <span role="status">Ответ отправлен на пересмотр. Итог придёт сюда</span>
+      <button className="btn is-quiet" type="button" onClick={onWithdraw}>
+        Отозвать
+      </button>
+    </div>
+  );
+}
+
 /** career-skills.html «Результат ответа»: главное действие подтверждает навык по имени. */
 export function SkillResultDesk(props: DeskResultProps) {
   const { record, position, busy } = props;
@@ -259,6 +274,7 @@ export function SkillResultDesk(props: DeskResultProps) {
     record.decision !== 'accepted' && Boolean(profileLine(skill, record.evaluation.grade));
   return (
     <div className="sk-narrow">
+      {props.appealPending ? <AppealSent onWithdraw={props.onWithdraw} /> : null}
       <section className="cr-card sk-card" aria-labelledby="q-title">
         <Head position={position} />
         <h2 className="sk-q" id="q-title">
@@ -269,7 +285,7 @@ export function SkillResultDesk(props: DeskResultProps) {
           <StatusLine state="err" text="Не отправилось. Попробуйте ещё раз." />
         ) : null}
         <ResultActions {...props} ask={ask} skill={skill} dock={narrow} />
-        <Dispute busy={busy} onAppeal={props.onAppeal} />
+        {props.appealPending ? null : <Dispute busy={busy} onAppeal={props.onAppeal} />}
       </section>
       {record.profileFacts?.status === 'pending' && props.onFacts ? (
         <SkillCaseFacts
