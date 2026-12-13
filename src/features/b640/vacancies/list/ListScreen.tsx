@@ -187,8 +187,8 @@ function CountBar({ list, hideCount, triage, own }: { list: VacancyList; hideCou
         {phone ? (
           // Каждое действие в своём пункте: в одном пункте ленты — одна кнопка (гейт макетов).
           <ul className="va-lact vl-acts">
-            <li>{add}</li>
             {review ? <li>{review}</li> : null}
+            <li>{add}</li>
           </ul>
         ) : (
           <div className="va-lact vl-acts">

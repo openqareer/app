@@ -4,7 +4,7 @@ import { useWideList } from './useWideList';
 import type { MatchedPool, MatchedPoolOptions } from '../../../vacancies/useMatchedPool';
 import { useMatchedPool } from '../../../vacancies/useMatchedPool';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
-import { linkedDate, linkedRole } from '../../career/careerPaths';
+import { linkedDate, linkedRole, linkedRoles } from '../../career/careerPaths';
 import { useShell } from '../../shell/ShellContext';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -89,7 +89,7 @@ function useServerRoles(
     if (linked) {
       seeded.current = true;
       setSettled(true);
-      seed([linked], linkedPeriod ?? undefined);
+      seed(linkedRoles(search), linkedPeriod ?? undefined);
       return;
     }
     // Из кэша роли не ставим: их могли сменить после прошлого чтения (B792).
@@ -294,13 +294,13 @@ function linkedStart(search: string): {
   readonly pool: MatchedPoolOptions;
   readonly roles: string;
 } {
-  const role = linkedRole(search);
-  if (!role) return { filters: EMPTY_FILTERS, pool: S07_POOL, roles: '' };
+  const roles = linkedRoles(search);
+  if (roles.length === 0) return { filters: EMPTY_FILTERS, pool: S07_POOL, roles: '' };
   const date = linkedDate(search);
   return {
-    filters: { ...EMPTY_FILTERS, roles: [role], ...(date ? { date } : {}) },
-    pool: { ...S07_POOL, initialFilters: { roles: [role], regions: [], remoteOnly: false } },
-    roles: role,
+    filters: { ...EMPTY_FILTERS, roles, ...(date ? { date } : {}) },
+    pool: { ...S07_POOL, initialFilters: { roles: [...roles], regions: [], remoteOnly: false } },
+    roles: roles.join('\n'),
   };
 }
 
