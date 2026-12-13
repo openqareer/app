@@ -116,7 +116,7 @@ function SheetHead({ titleId, shown, onClose }: { titleId: string; shown: number
       <button className="btn is-primary vt-sheet-go" type="button" onClick={onClose}>
         {shown === null ? 'Показать' : `Показать ${shown}`}
       </button>
-      <button className="icon-btn" type="button" aria-label="Закрыть фильтры" onClick={onClose}>
+      <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
         <Icon name="close" />
       </button>
     </div>
