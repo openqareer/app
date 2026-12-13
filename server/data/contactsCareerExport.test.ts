@@ -80,7 +80,9 @@ describe('B738 · 5–6: контакты, переписка и карьерн�
     const career = exported.careerSections;
     expect(career.companyWants).toEqual([expect.objectContaining({ companyKey: 'company-свой', companyName: 'Компания свой' })]);
     expect(career.dismissedCompanyProposals).toEqual(['other-свой']);
-    expect(career.growthGoals).toEqual([{ workplaceId: 'work-свой', kind: 'promotion', chosenAt: AT }]);
+    expect(career.growthGoals).toEqual([
+      { workplaceId: 'work-свой', kind: 'promotion', chosenAt: AT, targetRole: null },
+    ]);
     expect(career.income).toEqual({ current: 300000, expected: 400000 });
     expect(career.resumePhotoInResume).toBe(false);
     expect(career.professionPath).toEqual([{ targetKey: 'target-свой', lowerIncome: 'yes', updatedAt: AT }]);

@@ -14,7 +14,7 @@ describe('growthModel', () => {
   it('builds title, action and side heading by goal', () => {
     expect(goalCopy('promotion', 'Вектор Банк')).toEqual({
       title: 'Повышение в компании «Вектор Банк»',
-      action: 'Подготовить разговор о повышении',
+      action: 'Подготовить разговор',
       side: 'Аргументы к разговору о повышении',
     });
     expect(goalCopy('stay', 'Вектор Банк')).toEqual({
