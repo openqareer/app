@@ -158,6 +158,19 @@ describe('B777: сценарий openqareer-db-backup для полной коп
     expect(SCRIPT).toMatch(/STALL_MAX_MS/u);
   });
 
+  it('после загрузки: сверка sha256 из S3 и quick_check живой базы только на чтение под ionice idle, оба результата в манифесте', () => {
+    expect(SCRIPT).toMatch(/readback_full\(\)[\s\S]*rclone cat[\s\S]*sha256sum/u);
+    expect(SCRIPT).toMatch(
+      /nice -n 19 ionice -c3 "\$NODE" -e '[\s\S]*readOnly: true[\s\S]*PRAGMA quick_check/u,
+    );
+    expect(SCRIPT).toMatch(/"readback":"%s","sourceCheck":"%s"/u);
+  });
+
+  it('drill full verify: расшифровка и zstd -t потоком без диска', () => {
+    expect(DRILL).toMatch(/MODE" == verify/u);
+    expect(DRILL).toMatch(/age -d[\s\S]*zstd -d -q \|\s*\n\s*tar -t/u);
+  });
+
   it('проверка целостности полной копии — в сценарии восстановления, quick_check', () => {
     expect(DRILL).toMatch(/tar -x/u);
     expect(DRILL).toMatch(/quick_check/u);
