@@ -59,7 +59,7 @@ describe('строка таблицы по макету s07', () => {
     expect(out).toContain('va-b va-fav');
     expect(out).toContain('va-b va-no');
     expect(out).toContain('va-b va-more');
-    expect(out).toContain('aria-label="Сохранить вакансию"');
+    expect(out).toContain('title="Сохранить вакансию"');
     expect(out).toContain('/app/vacancies/companies/');
   });
 
@@ -120,7 +120,7 @@ describe('строка таблицы по макету s07', () => {
 describe('B843: имена кнопок строки на 1440 называют вакансию, как в макете', () => {
   const item = makeItem({ id: 'v1', title: 'Операционный директор', company: 'Гранд Ритейл' });
 
-  it('«Сохранить», «Ещё» и «Убрать из сохранённых» с названием и компанией', () => {
+  it('«Сохранить», «Ещё» и «Сохранено» с названием и компанией', () => {
     wideScreen.on = true;
     const plain = html({ item });
     expect(plain).toContain('aria-label="Сохранить: Операционный директор, Гранд Ритейл"');
@@ -129,7 +129,7 @@ describe('B843: имена кнопок строки на 1440 называют 
     );
     const saved = html({ item, application: { stage: 'saved', starred: true } as never });
     expect(saved).toContain(
-      'aria-label="Убрать из сохранённых: Операционный директор, Гранд Ритейл"',
+      'aria-label="Сохранено: Операционный директор, Гранд Ритейл"',
     );
     wideScreen.on = false;
   });

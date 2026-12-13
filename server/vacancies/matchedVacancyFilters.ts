@@ -3,6 +3,7 @@ import { VACANCY_SORT_DIRECTIONS, VACANCY_SORT_KEYS } from '../../shared/vacancy
 import { CANDIDATE_REGIONS } from '../../src/features/workspace/candidateRegions';
 import { MATCHED_VACANCY_FACET_LEVELS } from '../../shared/matchedVacancyFacets';
 import { matchesLocationSelection } from '../../shared/locationTree';
+import { matchesRemoteFrom, matchesWhere, REMOTE_FROM_IDS, WHERE_IDS } from '../../shared/whereFilter';
 import { vacancyInCareerRole } from './techDirectorSignal';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 import {
@@ -29,6 +30,9 @@ export const matchedVacanciesQuerySchema = z.object({
   /** B446-r: ключи дерева «Локаций» — фильтр на сервере, чтобы число выдачи было одно. */
   place: repeated(z.string().min(1).max(200)),
   placeRemote: z.literal('1').optional(),
+  /** Плитки «Где работать» и «Удалённо, откуда работаете»: число выдачи считает сервер. */
+  where: repeated(z.enum(WHERE_IDS)),
+  remoteFrom: z.enum(REMOTE_FROM_IDS).optional(),
   /** B839: экран с чипом «помогают с переездом» просит применить это условие профиля. */
   relocationHelp: z.literal('1').optional(),
   /** Owner 29.10: «Деньги» or «Совпадение» headers; an old client's «freshness» falls back to the saved sort. */
@@ -93,6 +97,8 @@ export function* matchedVacancyFilterSteps(
       (!filters.level.length || filters.level.includes(matchedVacancyLevel(item, readLevel))) &&
       (!filters.remote || item.cluster.isRemote) &&
       matchesPlaceFilter(item, filters) &&
+      matchesWhere(item, filters.where ?? []) &&
+      matchesRemoteFrom(item, filters.remoteFrom) &&
       (!filters.source.length ||
         item.cluster.sources.some((source) => sourceFilterMatches(filters.source, source.sourceId))) &&
       (!filters.role.length ||

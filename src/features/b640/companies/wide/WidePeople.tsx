@@ -5,7 +5,6 @@ import { statusTag } from '../../platforms/contacts/contactsFilters';
 import { buildNodePath } from '../../routes';
 import {
   ACTION_LABELS,
-  CIRCLES_TIP,
   NextStep,
   personRowId,
   type PeopleDraft,
@@ -16,6 +15,9 @@ import { formatCount } from '../format';
 import { RetryLine } from '../RetryLine';
 import { writtenLabel, writeToLabel } from '../writeTo';
 import { initials } from './initials';
+
+const CIRCLES =
+  '1 круг — вы знакомы; 2 круг — знакомый вашего знакомого; 3 круг — знакомый через двоих';
 
 /** Рекрутера зовут по имени, остальных — по шагу: «Написать знакомому», «Попросить представить». */
 function actionLabel(person: B640CompanyPerson): string {
@@ -147,7 +149,7 @@ export function WidePeople(props: WidePeopleProps) {
         </h2>
         <span>
           круги знакомства
-          <InfoTip label="Что значат круги" text={CIRCLES_TIP} />
+          <InfoTip label={`Что значат круги: ${CIRCLES}`} text={CIRCLES} />
         </span>
       </div>
       <Body {...props} />
