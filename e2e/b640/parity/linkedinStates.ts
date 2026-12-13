@@ -33,7 +33,7 @@ export async function mockLinkedin(page: Page, options: MockOptions = {}): Promi
   await reply('/b640/linkedin/profile', M.profile(Boolean(options.applied)));
   await reply('/b640/linkedin/rhythm', M.RHYTHM);
   await reply('/b640/linkedin/queue?*', { ...pageOf(M.queue()), paused: false });
-  await reply('/b640/linkedin/feed-posts?*', pageOf(options.feed ?? M.FEED));
+  await reply('/b640/linkedin/feed-posts?*', pageOf(options.feed ?? []));
   await reply('/b640/linkedin/journal*', M.JOURNAL);
   await reply('/linkedin/strategy', {
     ...M.STRATEGY,
@@ -85,8 +85,8 @@ export const LINKEDIN_PARITY_STATES: readonly ParityState[] = [
   state('tema', (p) => openAt(p, `${POSTS}?view=new`, { topics: 3 })),
   state('posty', (p) => openAt(p, `${POSTS}?post=d1`)),
   state('posty-limit', openLimit),
-  state('lenta', (p) => openAt(p, FEED)),
-  state('net-postov', (p) => openAt(p, FEED, { feed: [] })),
-  state('ochered', (p) => openAt(p, `${FEED}?stage=queue`)),
-  state('zhurnal', (p) => openAt(p, `${FEED}?stage=sent`)),
+  state('lenta', (p) => openAt(p, FEED, { feed: M.FEED })),
+  state('net-postov', (p) => openAt(p, FEED)),
+  state('ochered', (p) => openAt(p, `${FEED}?stage=queue`, { feed: M.FEED })),
+  state('zhurnal', (p) => openAt(p, `${FEED}?stage=sent`, { feed: M.FEED })),
 ];
