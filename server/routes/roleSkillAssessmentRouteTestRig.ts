@@ -164,10 +164,43 @@ function providerResult(
 interface FakeProviderOptions {
   readonly failFirstCall?: boolean;
   readonly suggestionJson?: string;
+  /** Facts the model finds in a case answer (B851). */
+  readonly factsJson?: string;
   /** Facts a coach model files as memory candidates instead of the requested JSON (B564). */
   readonly suggestionMemory?: (
     answerIds: readonly string[],
   ) => CoachProviderResult['result']['memoryCandidates'];
+}
+
+function evaluationResult(sourceRefId: string): CoachProviderResult {
+  return providerResult(
+    JSON.stringify({
+      grade: 'partial',
+      criteria: [
+        {
+          criterionId: 'context',
+          grade: 'confirmed',
+          explanation: 'Ответ называет контекст решения.',
+          candidateExcerpt: CASE_ANSWER,
+          sourceRefIds: [sourceRefId],
+        },
+        {
+          criterionId: 'actions',
+          grade: 'confirmed',
+          explanation: 'Ответ описывает сравнение двух показателей.',
+          candidateExcerpt: CASE_ANSWER,
+          sourceRefIds: [sourceRefId],
+        },
+        {
+          criterionId: 'verification',
+          grade: 'partial',
+          explanation: 'Не указан численный результат проверки.',
+          candidateExcerpt: CASE_ANSWER,
+          sourceRefIds: [sourceRefId],
+        },
+      ],
+    }),
+  );
 }
 
 function createFakeProvider(options: FakeProviderOptions = {}) {
@@ -184,40 +217,15 @@ function createFakeProvider(options: FakeProviderOptions = {}) {
     }
 
     const stageContextText = input.stageContext ?? '';
+    if (stageContextText.includes('profile facts from one candidate answer'))
+      return providerResult(options.factsJson ?? '{"facts":[]}');
     if (stageContextText.includes('Explain the case condition')) {
       return providerResult('Кейс проверяет, как вы обосновываете решение данными.');
     }
     const stageContext = JSON.parse(stageContextText) as unknown;
     const sourceRefId = firstSourceRefId(stageContext);
     if (!sourceRefId) throw new Error('evaluation prompt omitted case source refs');
-    return providerResult(
-      JSON.stringify({
-        grade: 'partial',
-        criteria: [
-          {
-            criterionId: 'context',
-            grade: 'confirmed',
-            explanation: 'Ответ называет контекст решения.',
-            candidateExcerpt: CASE_ANSWER,
-            sourceRefIds: [sourceRefId],
-          },
-          {
-            criterionId: 'actions',
-            grade: 'confirmed',
-            explanation: 'Ответ описывает сравнение двух показателей.',
-            candidateExcerpt: CASE_ANSWER,
-            sourceRefIds: [sourceRefId],
-          },
-          {
-            criterionId: 'verification',
-            grade: 'partial',
-            explanation: 'Не указан численный результат проверки.',
-            candidateExcerpt: CASE_ANSWER,
-            sourceRefIds: [sourceRefId],
-          },
-        ],
-      }),
-    );
+    return evaluationResult(sourceRefId);
   });
   return { createTurn };
 }
@@ -227,6 +235,7 @@ interface RigOptions {
   readonly extraDeps?: Partial<RouteDeps>;
   readonly engine?: Record<string, unknown>;
   readonly suggestionJson?: string;
+  readonly factsJson?: string;
   readonly suggestionMemory?: FakeProviderOptions['suggestionMemory'];
 }
 
@@ -266,6 +275,7 @@ export async function createRig(
   const provider = createFakeProvider({
     failFirstCall: failFirstProviderCall,
     suggestionJson: options.suggestionJson,
+    factsJson: options.factsJson,
     suggestionMemory: options.suggestionMemory,
   });
   const cookieToken = `test-cookie-session-${candidate.id}`;

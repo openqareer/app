@@ -70,7 +70,7 @@ function CountHead({ list }: { readonly list: CompanyList }) {
   return (
     <div className="cow-count">
       <h2 id="co-title">
-        <span className="num">{formatCount(list.total)}</span> {companyWord(list.total)}
+        {formatCount(list.total)} {companyWord(list.total)}
       </h2>
       <span>с вакансиями по вашим ролям</span>
       <label className="cow-sort">
@@ -129,12 +129,21 @@ function Foot({ list }: { readonly list: CompanyList }) {
   return (
     <div className="cow-foot">
       <span className="num">{`Показано ${formatCount(list.items.length)} из ${formatCount(list.total)}`}</span>
-      <Button busy={list.moreBusy} onClick={() => void list.loadMore()}>
-        {`Показать ещё ${Math.min(PAGE, left)}`}
-      </Button>
       {list.moreFailed ? (
-        <StatusLine state="err" text={`Не удалось загрузить следующие ${Math.min(PAGE, left)}.`} />
-      ) : null}
+        <StatusLine
+          state="err"
+          text={`Не удалось загрузить следующие ${Math.min(PAGE, left)}.`}
+          action={
+            <Button busy={list.moreBusy} onClick={() => void list.loadMore()}>
+              {`Загрузить ещё ${Math.min(PAGE, left)}`}
+            </Button>
+          }
+        />
+      ) : (
+        <Button busy={list.moreBusy} onClick={() => void list.loadMore()}>
+          {`Показать ещё ${Math.min(PAGE, left)}`}
+        </Button>
+      )}
     </div>
   );
 }
@@ -197,7 +206,7 @@ function Body({ list }: { readonly list: CompanyList }) {
   if (list.load === 'loading' && !list.items.length) {
     return <StatusLine state="wait" text="Загружаем компании" />;
   }
-  if (list.load === 'error') return <RetryLine text="Не удалось загрузить компании." onRetry={list.retry} />;
+  if (list.load === 'error') return <RetryLine text="Не удалось загрузить компании." onRetry={list.retry} line />;
   if (!list.items.length) return <Empty list={list} />;
   return (
     <>

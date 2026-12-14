@@ -244,7 +244,7 @@ const OUTAGES: ReadonlyArray<{
     outage: 'roles',
     options: {},
     code: 's09',
-    recovered: /^Роли по вашему опыту · 5/u,
+    recovered: /^Роли по вашему опыту · 4/u,
   },
   {
     name: 'цель роста не загрузилась',

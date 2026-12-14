@@ -187,6 +187,24 @@ const roleSkillRunSkillSchema = z
   })
   .strict();
 
+/** Факты, которые модель нашла в ответе на кейс; кандидат сам решает, что записать в профиль. */
+const roleSkillCaseFactSchema = z
+  .object({
+    id: z.string().uuid(),
+    domain: roleSkillMemoryDomainSchema,
+    statement: z.string().trim().min(1).max(1_000),
+    sourceExcerpt: z.string().trim().min(1).max(500),
+  })
+  .strict();
+
+const roleSkillCaseFactsSchema = z
+  .object({
+    items: z.array(roleSkillCaseFactSchema).min(1).max(5),
+    status: z.enum(['pending', 'added', 'skipped']),
+    memoryIds: z.array(z.string().min(1).max(200)).max(5),
+  })
+  .strict();
+
 const roleSkillRunCaseSchema = z
   .object({
     assessmentCase: roleSkillCaseSchema,
@@ -196,6 +214,8 @@ const roleSkillRunCaseSchema = z
     evaluationHistory: z.array(roleSkillEvaluationSchema).max(5),
     /** B734: решение кандидата по итогу; без поля оценка записана в навык сразу. */
     decision: z.enum(['pending', 'accepted', 'declined']).optional(),
+    /** Факты из ответа на кейс (карточка «Что добавить в профиль»); без поля фактов нет. */
+    profileFacts: roleSkillCaseFactsSchema.optional(),
     appealReason: z.string().max(2_000).nullable(),
     pendingDiscussionQuestion: z.string().max(2_000).nullable(),
     discussion: z

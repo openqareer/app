@@ -221,6 +221,37 @@
     outline-offset: 2px;
   }
 
+  /* n02 на 1440: макет рисует в таблице флажки 20; переключатель с ролью switch остаётся для чтения с экрана. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n02'] .set-mx :is(input.sw, .sw-gate .sw) {
+      box-sizing: border-box;
+      inline-size: var(--career-space-5);
+      block-size: var(--career-space-5);
+      border-radius: 4px;
+      background: var(--career-surface-raised);
+    }
+    .b640 .page[data-b640-node='n02'] .set-mx :is(input.sw, .sw-gate .sw)::after {
+      inset-block-start: 3px;
+      inset-inline-start: 6px;
+      box-sizing: border-box;
+      inline-size: 6px;
+      block-size: 10px;
+      border: solid var(--career-accent-ink);
+      border-width: 0 2px 2px 0;
+      border-radius: 0;
+      background: none;
+      opacity: 0;
+      transform: rotate(45deg);
+    }
+    .b640 .page[data-b640-node='n02'] .set-mx input.sw:checked {
+      background: var(--career-accent);
+    }
+    .b640 .page[data-b640-node='n02'] .set-mx input.sw:checked::after {
+      opacity: 1;
+      transform: rotate(45deg);
+    }
+  }
+
   /* t03 «Подписка и оплата» на 1440 по account.html v2 (замер B843): «Платежей нет» простой строкой с кнопкой ниже,
      «Чек» тихой кнопкой, «Живой консультант» — заголовок слева, цена и «Оставить заявку» справа. */
   @media (min-width: 768px) {

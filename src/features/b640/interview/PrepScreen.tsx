@@ -105,7 +105,6 @@ function PracticeRow({ response }: { readonly response: PrepData['response'] }) 
         </div>
       </div>
       <Link className="btn is-quiet" to={buildNodePath('i03', { responseId: response.id })}>
-        <Icon name="compass" />
         Тренировка
       </Link>
     </li>
@@ -194,12 +193,10 @@ function PrepActions(props: {
     <div className="actions">
       {next ? (
         <Button variant="primary" onClick={() => props.onPrepare(next)}>
-          <Icon name="plus" />
           Подготовить ответ
         </Button>
       ) : null}
       <Link className="btn" to={buildNodePath('i02', { responseId: props.responseId })}>
-        <Icon name="play" />
         Пробное интервью
       </Link>
     </div>

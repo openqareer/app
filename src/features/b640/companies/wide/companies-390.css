@@ -37,6 +37,20 @@
       border-radius: var(--career-radius-pill);
       white-space: nowrap;
     }
+    /* Макет g18: поиск → чипы → порядок → список через 12. */
+    /* g18z: «Снять все фильтры» — по тексту. */
+    .b640 .cow .cow-empty .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    .b640 .pf-dialog:has(.cow-set) .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    .b640 .cow .cow-chips {
+      margin-block-start: 0;
+    }
+    .b640 .cow .cow-count {
+      margin-block-start: 0;
+    }
     /* Число компаний уже стоит в переключателе: над списком только порядок. */
     .b640 .cow-count :is(h2, h2 + span),
     .b640 .cow-sort > span {
@@ -68,6 +82,10 @@
       grid-area: name;
     }
     /* Макет g18: название — ссылка высотой 44, подпись сразу под ней, «N вакансий» ниже на 4. */
+    /* Название по ширине слова, как в макете. */
+    .b640 .cow-row .cow-name h3 {
+      inline-size: fit-content;
+    }
     .b640 .cow-row .cow-name h3 a {
       display: flex;
       align-items: center;
