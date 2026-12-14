@@ -20,6 +20,7 @@ export interface PoolRow {
   readonly observedAt?: string;
   readonly firstObservedAt?: string;
   readonly salaryFrom?: number;
+  readonly relocation?: boolean;
 }
 
 export function poolItem(row: PoolRow): MatchedVacancyItem {
@@ -40,6 +41,7 @@ export function poolItem(row: PoolRow): MatchedVacancyItem {
       lastSeenAt: '2026-09-02T00:00:00.000Z',
       status: 'active',
       vacanciesCount: 1,
+      ...(row.relocation === undefined ? {} : { companyFeatures: { relocation: row.relocation } }),
       ...(row.salaryFrom
         ? { salary: { from: row.salaryFrom, to: row.salaryFrom, currency: 'RUR', period: 'month' } }
         : {}),

@@ -248,6 +248,11 @@ const STAGE_EVENTS: Partial<Record<ApplicationView['stage'], { icon: IconName; t
   archived: { icon: 'down', title: 'В архиве' },
 };
 
+/** Подпись события «Что было» о самой стадии. */
+export function stageEventTitle(stage: ApplicationView['stage']): string | undefined {
+  return STAGE_EVENTS[stage]?.title;
+}
+
 function event(
   icon: IconName,
   title: string,

@@ -221,15 +221,16 @@ export function serverMoney(filters: ListFilters, currency: MoneyCurrency): Serv
   return { from: filters.moneyFrom * 1000, currency: currency === 'ORIG' ? 'RUB' : currency };
 }
 
-/** «Где» для сервера (B850): города без «Удалённо» и отдельно признак удалёнки; без мест — `null`. */
+/** «Где» для сервера (B850): города без «Удалённо», признаки удалёнки и переезда; без них — `null`. */
 export function serverPlaces(filters: ListFilters): ServerPlaces | null {
   const where = filters.where ?? [];
-  if (filters.locations.length === 0 && where.length === 0 && !filters.remoteFrom) return null;
+  if (filters.locations.length === 0 && where.length === 0 && !filters.remoteFrom && !filters.reloc) return null;
   return {
     places: filters.locations.filter((place) => place !== REMOTE_LOCATION),
     remote: filters.locations.includes(REMOTE_LOCATION),
     ...(where.length > 0 ? { where } : {}),
     ...(filters.remoteFrom ? { remoteFrom: filters.remoteFrom } : {}),
+    ...(filters.reloc ? { relocation: true } : {}),
   };
 }
 
@@ -243,7 +244,7 @@ export function applyFilters(
     readonly now: Date;
     /** Вакансии с отправленным откликом — для «Скрыть: где уже откликнулись». */
     readonly appliedIds?: ReadonlySet<string>;
-    /** Города уже срезал сервер (B850): число строк и число сервера не расходятся. */
+    /** «Где» уже срезал сервер (B850): число строк и число сервера не расходятся. */
     readonly serverCut?: boolean;
   },
 ): MatchedVacancyItem[] {
@@ -252,7 +253,7 @@ export function applyFilters(
     (item) =>
       (context.serverCut === true || matchesLocations(item, filters.locations)) &&
       (filters.formats.length === 0 || filters.formats.includes(vacancyFormat(item))) &&
-      (!filters.reloc || item.cluster.companyFeatures?.relocation === true) &&
+      (context.serverCut === true || !filters.reloc || item.cluster.companyFeatures?.relocation === true) &&
       (context.serverCut === true || (matchesWhere(item, filters.where ?? []) && matchesRemoteFrom(item, filters.remoteFrom))) &&
       !(filters.hideApplied && context.appliedIds?.has(item.cluster.id)) &&
       matchesDate(item, filters.date, context.now),
@@ -319,7 +320,7 @@ export function blockersOf(
   },
 ): readonly Blocker[] {
   const active = activeKinds(filters, context.currency, context.titlesRu);
-  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates' || kind === 'locations' || kind === 'where'));
+  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates' || kind === 'locations' || kind === 'where' || kind === 'reloc'));
   const freeing = active.filter((entry) => unseen(entry.kind) || applyFilters(items, withoutKind(filters, entry.kind), context).length > 0);
   return freeing.length > 0 ? freeing : active;
 }
