@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { watchSlowStatements, type SlowStatement } from './sqliteSlowStatements';
+import { watchWriteHolds, type WriteHold } from './sqliteWriteHolds';
 
 const cleanups: Array<() => void> = [];
 
@@ -54,7 +55,7 @@ describe('watchSlowStatements (B761: стоянки по 13–15 минут бе
 
   it('значения из текста запроса не пишет, пути JSON оставляет, длинный текст обрезает', () => {
     const { database, slow } = setup();
-    const long = `-- ${'x'.repeat(400)}`;
+    const long = `AND ${'id > 0 AND '.repeat(40)}1`;
 
     database
       .prepare(`SELECT json_extract(body, '$.status') FROM notes WHERE body = 'it''s me' ${long}`)
@@ -64,6 +65,38 @@ describe('watchSlowStatements (B761: стоянки по 13–15 минут бе
     expect(slow[0]?.sql).toContain("body = '?'");
     expect(slow[0]?.sql).not.toContain('me');
     expect(slow[0]?.sql.length).toBeLessThanOrEqual(200);
+  });
+
+  it('апостроф в комментарии не открывает следующее значение', () => {
+    const { database, slow } = setup();
+
+    database
+      .prepare("SELECT id FROM notes -- don't\n WHERE body = 'secret' /* it's */ AND id > 0")
+      .all();
+
+    expect(slow[0]?.sql).toBe("SELECT id FROM notes WHERE body = '?' AND id > 0");
+  });
+
+  it('обёртка не вытесняет вызывающего из кадров удержания записи', () => {
+    const holds: WriteHold[] = [];
+    cleanups.push(watchWriteHolds((hold) => holds.push(hold), 0));
+    const { database } = setup();
+    const insert = database.prepare('INSERT INTO notes (body) VALUES (?)');
+    const innerCommit = () => {
+      database.exec('BEGIN IMMEDIATE');
+      insert.run('a');
+      database.exec('COMMIT');
+    };
+    const middleCaller = () => innerCommit();
+    function outerCaller(): void {
+      middleCaller();
+    }
+
+    outerCaller();
+
+    const frames = holds.at(-1)?.frames.join('\n');
+    expect(frames).toContain('middleCaller');
+    expect(frames).toContain('outerCaller');
   });
 
   it('быстрые запросы не пишет, после остановки молчит', () => {

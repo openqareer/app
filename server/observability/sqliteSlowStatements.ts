@@ -4,6 +4,8 @@ import { callerFrames } from './sqliteWriteHolds';
 /** Стоянку от секунды пишет проба цикла — тот же порог. */
 export const SLOW_STATEMENT_MS = 1_000;
 const SQL_HEAD_CHARS = 200;
+/** Комментарии разбираются вместе с литералами: апостроф в комментарии сдвигал бы пары кавычек. */
+const SQL_TOKEN = /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'/gu;
 
 export interface SlowStatement {
   readonly ms: number;
@@ -19,7 +21,10 @@ type Call = (this: unknown, ...args: unknown[]) => unknown;
 /** Литерал может быть чужими данными; путь JSON (`'$.status'`) нужен, чтобы узнать запрос. */
 function sqlHead(sql: string): string {
   return sql
-    .replace(/'(?:[^']|'')*'/gu, (literal) => (literal.startsWith("'$.") ? literal : "'?'"))
+    .replace(SQL_TOKEN, (token) => {
+      if (!token.startsWith("'")) return ' ';
+      return token.startsWith("'$.") ? token : "'?'";
+    })
     .replace(/\s+/gu, ' ')
     .trim()
     .slice(0, SQL_HEAD_CHARS);
