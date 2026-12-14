@@ -538,17 +538,13 @@ jobs:
         run: npm ci
 
       # WebKit needs system libraries from apt. A stalled mirror is cut and retried
-      # (22.10 apt stalls sent this job to macOS and then into an image).
+      # against the next one (scripts/ci-webkit-deps.sh).
       - name: Install Playwright WebKit
-        timeout-minutes: 14
+        timeout-minutes: 18
         run: |
           set -euo pipefail
           npx playwright install webkit
-          for attempt in 1 2; do
-            sudo timeout -k 15s 6m "$(command -v node)" node_modules/@playwright/test/cli.js install-deps webkit && exit 0
-            printf 'apt attempt %s failed\n' "$attempt"
-          done
-          exit 1
+          bash scripts/ci-webkit-deps.sh
 
       - name: Build production artifact
         run: npm run build
