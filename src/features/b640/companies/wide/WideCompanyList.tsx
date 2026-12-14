@@ -206,7 +206,7 @@ function Body({ list }: { readonly list: CompanyList }) {
   if (list.load === 'loading' && !list.items.length) {
     return <StatusLine state="wait" text="Загружаем компании" />;
   }
-  if (list.load === 'error') return <RetryLine text="Не удалось загрузить компании." onRetry={list.retry} />;
+  if (list.load === 'error') return <RetryLine text="Не удалось загрузить компании." onRetry={list.retry} line />;
   if (!list.items.length) return <Empty list={list} />;
   return (
     <>

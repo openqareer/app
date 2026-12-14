@@ -2,7 +2,7 @@
 // карточки макета — в parts.json.
 import type { Page, Route } from '@playwright/test';
 import { COMPANIES, company, mockCompanies, WANTS } from './careerVacanciesStates';
-import { COMPANY_KEY, mockCompanyCard } from './companyParityFixture';
+import { CARD, COMPANY_KEY, mockCompanyCard } from './companyParityFixture';
 import type { ParityState } from './states';
 
 type Reply = (route: Route) => Promise<unknown> | void;
@@ -13,11 +13,14 @@ const ADD = '**/api/v1/candidate/company-wants';
 const MARK = '**/api/v1/candidate/companies/*/want';
 const AT = '2026-12-22T09:00:00.000Z';
 
-const fail: Reply = (route) =>
-  route.fulfill({
-    status: 500,
-    json: { error: { code: 'internal', message: 'x', retryable: false } },
-  });
+const failWith =
+  (message: string): Reply =>
+  (route) =>
+    route.fulfill({
+      status: 500,
+      json: { error: { code: 'internal', message, retryable: false } },
+    });
+const fail: Reply = failWith('x');
 /** Ответ не приходит: на экране остаётся ожидание. */
 const never: Reply = () => undefined;
 
@@ -133,19 +136,27 @@ async function filtersSheet(page: Page): Promise<void> {
   await settle(page, 'Показать 12 компаний');
 }
 
-/** Отметка «Хочу» с карточки компании: тост или строка ошибки. */
-async function markOnCard(page: Page, reply: Reply, text: string): Promise<void> {
+/** Отметка «Хочу» с карточки компании: тост или строка ошибки. `want` — отмечена ли компания. */
+async function markOnCard(page: Page, reply: Reply, want: boolean): Promise<void> {
   await mockCompanyCard(page);
+  await page.route(`**/api/v1/candidate/b640/companies/${COMPANY_KEY}?*`, (route) =>
+    route.fulfill({ json: { data: { ...CARD, company: { ...CARD.company, want } } } }),
+  );
   await page.route(MARK, reply);
   await page.goto(`/app/vacancies/companies/${COMPANY_KEY}`, { waitUntil: 'domcontentloaded' });
   await page
     .getByRole('button', { name: /^Хочу в компанию/u })
     .first()
     .click();
-  await settle(page, text);
 }
 
 const ok: Reply = (route) => route.fulfill({ json: { data: { ok: true } } });
+
+const toast = async (page: Page, want: boolean, text: string): Promise<void> => {
+  await markOnCard(page, ok, want);
+  await page.locator('.va-snack').filter({ hasText: text }).waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(800);
+};
 
 async function addCompany(page: Page, name: string, text: string): Promise<void> {
   await page.getByLabel('Добавить компанию').fill(name);
@@ -158,9 +169,12 @@ export const COMPANY_GALLERY_STATES: readonly ParityState[] = [
   {
     id: 'vacancies-companies#sostoyaniya-otmecheno',
     root: '.va-snack',
-    open: (p) => markOnCard(p, ok, 'в списке'),
+    open: (p) => toast(p, false, 'в списке'),
   },
-  listState('otmetka-ne-sohranilas', (p) => markOnCard(p, fail, 'Не удалось сохранить отметку')),
+  listState('otmetka-ne-sohranilas', async (p) => {
+    await markOnCard(p, fail, false);
+    await settle(p, 'Не удалось сохранить отметку');
+  }),
   listState('dochityvanie', async (p) => {
     await openList(p, {
       [LIST]: (route) =>
@@ -243,25 +257,18 @@ export const COMPANY_GALLERY_STATES: readonly ParityState[] = [
     await addCompany(p, '', 'Введите название компании');
   }),
   wantState('ne-dobavilos', async (p) => {
-    await openWants(p, { [ADD]: fail });
+    await openWants(p, { [ADD]: failWith('Не получилось добавить. Повторите.') });
     await settle(p, 'Карго Тех');
     await addCompany(p, 'Волна Маркет', 'Не получилось добавить');
   }),
-  wantState('otmetka-s-kartochki', (p) => markOnCard(p, ok, 'в списке')),
-  wantState('ubrana', async (p) => {
-    await markOnCard(p, ok, 'в списке');
-    await p
-      .getByRole('button', { name: /в списке/u })
-      .first()
-      .click();
-    await settle(p, 'убрана');
-  }),
+  wantState('otmetka-s-kartochki', (p) => toast(p, false, 'в списке')),
+  wantState('ubrana', (p) => toast(p, true, 'убрана')),
   wantState('zagruzka', async (p) => {
     await openWants(p, { [WANT_PAGE]: never });
     await settle(p, 'Загружаем компании');
   }),
   wantState('ne-zagruzilis', async (p) => {
-    await openWants(p, { [WANT_PAGE]: fail });
+    await openWants(p, { [WANT_PAGE]: failWith('Компании не загрузились.') });
     await settle(p, 'Компании не загрузились');
   }),
 ];

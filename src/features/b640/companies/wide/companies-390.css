@@ -38,6 +38,10 @@
       white-space: nowrap;
     }
     /* Макет g18: поиск → чипы → порядок → список через 12. */
+    /* g18z: «Снять все фильтры» — по тексту. */
+    .b640 .cow .cow-empty .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
     .b640 .cow .cow-chips {
       margin-block-start: 0;
     }

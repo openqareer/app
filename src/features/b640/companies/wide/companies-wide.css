@@ -227,6 +227,16 @@
       color: var(--career-text-dim);
     }
 
+    /* Заголовок и крестик окна «Фильтры» (g18z). */
+    .b640 .pf-dialog:has(.cow-set) .pf-dh h2 {
+      font-weight: 700;
+    }
+    .b640 .pf-dialog:has(.cow-set) .pf-dh .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: var(--career-radius-ctl);
+    }
+
     /* «Хочу в компанию» (g23). */
     .b640 .cow-wants > .co-seg {
       justify-self: start;
