@@ -1043,7 +1043,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'tariffs#tarify',
     root: 'main',
     open: async (p) => {
-      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'basic' } });
+      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'free' } });
       await p.goto('/app/tariffs', { waitUntil: 'domcontentloaded' });
       await settle(p, '.b640 [data-b640-node="t01"]');
     },
