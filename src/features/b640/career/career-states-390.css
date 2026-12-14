@@ -7,10 +7,17 @@
     }
 
     /* Главная: правки сверки B645. */
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) > .cr-sec-h {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .cr-card:not(.cr-next):not(.cr-m-view .cr-card)
+      > .cr-sec-h {
       padding-inline: 0;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) > .cr-sec-h :is(h2, .cr-sec-r) {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .cr-card:not(.cr-next):not(.cr-m-view .cr-card)
+      > .cr-sec-h
+      :is(h2, .cr-sec-r) {
       padding-inline: var(--career-space-4);
     }
     /* Крестика в макете 390 нет, но действие больше нигде: стоит левее «по желанию». */
@@ -18,7 +25,9 @@
       order: -1;
       margin-inline-end: 0;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) :is(.c9-name, .cr-cell, .c9-near > .cr-form-act > .btn) {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      :is(.c9-name, .cr-cell, .c9-near > .cr-form-act > .btn) {
       font-weight: 500;
     }
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cell-t small {
@@ -80,7 +89,8 @@
       gap: var(--career-space-3);
       min-inline-size: 0;
       min-block-size: 56px;
-      padding: var(--career-space-2) var(--career-space-1) var(--career-space-2) var(--career-space-4);
+      padding: var(--career-space-2) var(--career-space-1) var(--career-space-2)
+        var(--career-space-4);
       cursor: pointer;
     }
     .b640 .cm-pick input {
@@ -202,17 +212,13 @@
     }
 
     /* career#rost: выбор на год сегментом, разговор ссылкой по центру. */
-    /* career#pusto: короткая страница по центру свободной области. */
-    .b640 .cr-page:has(> .cr-empty) {
-      align-content: center;
-      min-block-size: calc(100dvh - 180px - var(--career-mobile-nav-height));
-    }
     .b640 .cr-empty .cr-form-act {
+      margin-block-start: var(--career-space-6);
       justify-content: center;
     }
 
     /* career#smena: строка-кнопка в списке и доход построчно. */
-    .b640 .cr-m-cells button {
+    .b640 .cr-m-cells button:not(.cr-m-ib) {
       display: flex;
       align-items: center;
       gap: var(--career-space-3);

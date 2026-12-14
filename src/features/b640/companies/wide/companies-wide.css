@@ -223,10 +223,44 @@
       font-weight: 600;
     }
     .b640 .cow-set .cn {
-      margin-inline-start: var(--career-space-2);
+      margin-inline-start: var(--career-space-1);
       color: var(--career-text-dim);
     }
 
+    /* Заголовок и крестик окна «Фильтры» (g18z). */
+    .b640 .pf-dialog:has(.cow-set) .pf-dh h2 {
+      font-weight: 700;
+    }
+    .b640 .pf-dialog:has(.cow-set) .pf-dh .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: var(--career-radius-ctl);
+    }
+
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip {
+      block-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip {
+      gap: var(--career-space-1);
+    }
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip svg {
+      inline-size: 14px;
+      block-size: 14px;
+      color: var(--career-accent);
+    }
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-bg-elevated);
+      box-shadow: inset 0 0 0 1px var(--career-accent);
+    }
+    .b640 .pf-dialog:has(.cow-set) .btn {
+      flex: 0 0 auto;
+      inline-size: auto;
+    }
     /* «Хочу в компанию» (g23). */
     .b640 .cow-wants > .co-seg {
       justify-self: start;

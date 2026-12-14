@@ -34,7 +34,7 @@ function DeskTable({ rows, picked, onToggle }: PickProps) {
           <span className={index === 0 ? 'cr-badge' : 'cr-badge is-plain'}>
             {BADGES[index] ?? 'Роль по опыту'}
           </span>
-          <h3 id={`role-${row.id}`}>{row.label}</h3>
+          <h2 id={`role-${row.id}`}>{row.label}</h2>
           <b className="cr-money num">{row.wage ?? 'нет данных о зарплатах'}</b>
           <dl className="cr-dl">
             <div>

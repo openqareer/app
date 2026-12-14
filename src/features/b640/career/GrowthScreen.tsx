@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Icon, Link, StatusLine } from '../kit';
 import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
 import { getIncome } from '../profile/profileExtrasApi';
@@ -106,6 +106,8 @@ const SEG_LABELS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
 function GoalSeg(props: {
   readonly current: GrowthGoalKind;
   readonly targetRole: string | null;
+  /** Рядом с подписью (в той же строке): вход к целевой роли. */
+  readonly aside?: ReactNode;
   readonly onSaved: () => void;
 }) {
   const [failed, setFailed] = useState(false);
@@ -120,9 +122,12 @@ function GoalSeg(props: {
   };
   return (
     <div className="field">
-      <span className="lab" id="goal-seg-lab">
-        Чего хотите через год
-      </span>
+      <div className="cr-lab-row">
+        <span className="lab" id="goal-seg-lab">
+          Чего хотите через год
+        </span>
+        {props.aside}
+      </div>
       <div className="cr-seg" role="radiogroup" aria-labelledby="goal-seg-lab">
         {SEG_LABELS.map(([kind, label]) => (
           <label key={kind}>
@@ -227,7 +232,18 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
         {data.goal.targetRole ?? data.title} в «{data.company}»
       </h2>
       <WageBlock data={data} />
-      <GoalSeg current={data.goal.kind} targetRole={data.goal.targetRole} onSaved={reload} />
+      <GoalSeg
+        current={data.goal.kind}
+        targetRole={data.goal.targetRole}
+        onSaved={reload}
+        aside={
+          canName && !naming ? (
+            <button className="btn is-quiet" type="button" onClick={() => setNaming(true)}>
+              {data.goal.targetRole ? 'Изменить роль' : 'Назвать роль'}
+            </button>
+          ) : null
+        }
+      />
       {canName && naming ? (
         <TargetRole
           key={`${data.goal.kind}-${data.goal.chosenAt}`}
@@ -247,11 +263,6 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
           <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
             <Icon name="chat" />
             {copy.action}
-          </button>
-        ) : null}
-        {canName && !naming ? (
-          <button className="btn is-quiet" type="button" onClick={() => setNaming(true)}>
-            {data.goal.targetRole ? 'Изменить роль' : 'Назвать роль'}
           </button>
         ) : null}
       </div>
@@ -276,8 +287,9 @@ function Arguments({ data }: { readonly data: Ready }) {
                 <b>{item.text}</b>
                 <span className="cr-s">{item.source}</span>
               </div>
-              <Link className="btn is-quiet" to={entryPath(item.weekStart)}>
-                Открыть запись
+              <Link className="btn is-quiet cr-ib" to={entryPath(item.weekStart)}>
+                <span className="cr-ib-t">Открыть запись</span>
+                <Icon name="right" />
               </Link>
             </li>
           ))}

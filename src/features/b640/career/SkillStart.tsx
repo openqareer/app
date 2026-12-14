@@ -24,8 +24,7 @@ export function blockedLine(
   label: (title: string) => string = (title) => title,
 ): string | null {
   if (current.state === 'role_not_selected') return 'Сначала выберите роль поиска.';
-  if (current.state === 'too_few_vacancies')
-    return `По роли «${label(current.roleTitle)}» мало вакансий для проверки: ${current.sampleSize} из ${current.threshold}.`;
+  if (current.state === 'too_few_vacancies') return 'Для этой роли проверки пока нет';
   if (current.state === 'insufficient_requirements')
     return current.collecting
       ? `Требования роли «${label(current.roleTitle)}» ещё собираются из вакансий.`
@@ -43,13 +42,13 @@ function PhoneBlocked({ current }: { readonly current: RoleSkillAssessmentCurren
 }
 
 /** Выбор роли на месте: другие роли поиска, иначе — выбор роли поиска в «Карьере». */
-function RoleChoice({ roles }: { readonly roles: readonly string[] }) {
+function RoleChoice({ roles, pick }: { readonly roles: readonly string[]; readonly pick: string }) {
   const label = useRoleLabel();
   if (roles.length === 0)
     return (
       <div className="actions">
-        <Link className="btn is-primary" to={`${buildNodePath('s09')}?pick=1`}>
-          Выбрать роль
+        <Link className="btn sk-pick" to={`${buildNodePath('s09')}?pick=1`}>
+          {pick}
         </Link>
       </div>
     );
@@ -122,7 +121,10 @@ export function SkillStart({
     return (
       <section className="lead" aria-label="Проверка навыков">
         <StatusLine state="wait" text={blocked} />
-        <RoleChoice roles={otherRoles} />
+        <RoleChoice
+          roles={otherRoles}
+          pick={current.state === 'role_not_selected' ? 'Выбрать роль' : 'Выбрать другую роль'}
+        />
       </section>
     );
   if (current.state === 'ready') return <AutoStart busy={busy} failed={failed} onStart={onStart} />;

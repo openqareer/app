@@ -64,7 +64,7 @@ function Head({ card, want, known, onWrite }: WideCompanyCardProps) {
           Хочу в компанию
         </button>
       </div>
-      {want.failed ? <RetryLine text="Не удалось сохранить отметку «Хочу»." onRetry={want.retry} /> : null}
+      {want.failed ? <RetryLine text="Не удалось сохранить отметку «Хочу»." onRetry={want.retry} line /> : null}
     </section>
   );
 }
