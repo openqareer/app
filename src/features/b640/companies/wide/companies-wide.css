@@ -122,11 +122,11 @@
       margin-inline-start: auto;
     }
     .b640 .cow-sort select {
-      appearance: auto;
+      --chev-end: var(--career-space-2);
       inline-size: auto;
       block-size: var(--career-target-min);
-      padding-inline: var(--career-space-3);
-      background: var(--career-bg-elevated);
+      padding-inline: var(--career-space-3) var(--career-space-8);
+      background-color: var(--career-bg-elevated);
       border: var(--career-border-width) solid var(--career-line-strong);
       border-radius: var(--career-radius-ctl);
       font-size: var(--career-text-xs);
