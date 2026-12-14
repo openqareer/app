@@ -19,7 +19,8 @@ export function expireClusterSources(
   const gone = cluster.sources.length - remaining.length;
   if (gone === 0 && !byId) return cluster;
   const count = cluster.vacanciesCount - Math.max(1, gone);
-  return count <= 0
+  // Без источников кластер не живёт, даже если счётчик был завышен (B752).
+  return count <= 0 || remaining.length === 0
     ? { ...cluster, status: 'archived' }
     : { ...cluster, vacanciesCount: count, sources: remaining };
 }
