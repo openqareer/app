@@ -13,7 +13,16 @@ import { useStateCopy } from './wide/useStateCopy';
 /** То, что нужно кнопке и листанию: у письма и у поста (B694) одно и то же. */
 export type VariantControlsState = Pick<
   LetterVariantsState,
-  'total' | 'index' | 'locked' | 'select' | 'remaining' | 'wishOpen' | 'setWishOpen' | 'busy' | 'error' | 'create'
+  | 'total'
+  | 'index'
+  | 'locked'
+  | 'select'
+  | 'remaining'
+  | 'wishOpen'
+  | 'setWishOpen'
+  | 'busy'
+  | 'error'
+  | 'create'
 >;
 
 /** Листание вариантов «‹ 2 из 3 ›»; у единственного текста листать нечего. */
@@ -115,6 +124,43 @@ function usePopFocus(onClose: () => void) {
   return ref;
 }
 
+/** Своё пожелание; счётчик под полем — только у LinkedIn (g31n). */
+function OwnWish({
+  id,
+  value,
+  placeholder,
+  counter,
+  onChange,
+}: {
+  readonly id: string;
+  readonly value: string;
+  readonly placeholder: string;
+  readonly counter?: boolean;
+  readonly onChange: (next: string) => void;
+}) {
+  return (
+    <div className="va-pop-f">
+      <label className="va-pop-l" htmlFor={id}>
+        Своё пожелание
+      </label>
+      <textarea
+        className="alt-wish"
+        id={id}
+        rows={2}
+        maxLength={VARIANT_WISH_MAX_LENGTH}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+      {counter ? (
+        <span className="s num">
+          {value.length} из {VARIANT_WISH_MAX_LENGTH}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 /** «Что поменять»: чипы и своё пожелание к другому варианту. */
 export function WishPop({ popId, variants, phoneWish, counter }: WishProps) {
   const phone = useStateCopy() && phoneWish === true;
@@ -124,30 +170,28 @@ export function WishPop({ popId, variants, phoneWish, counter }: WishProps) {
   const toggle = (chip: VariantWishChip) =>
     setChips(chips.includes(chip) ? chips.filter((item) => item !== chip) : [...chips, chip]);
   return (
-    <div className={phone ? 'va-pop ap-wish' : 'va-pop'} id={popId} ref={ref} role="dialog" aria-labelledby={`${popId}-t`} tabIndex={-1}>
+    <div
+      // Счётчик бывает только у LinkedIn: по своему классу его лист на 390 находит свои правила.
+      className={['va-pop', phone ? 'ap-wish' : '', counter ? 'li2-wish' : '']
+        .filter(Boolean)
+        .join(' ')}
+      id={popId}
+      ref={ref}
+      role="dialog"
+      aria-labelledby={`${popId}-t`}
+      tabIndex={-1}
+    >
       <h3 className="va-pop-t" id={`${popId}-t`}>
         Что поменять
       </h3>
       <WishChips labelledBy={`${popId}-t`} chips={chips} onToggle={toggle} />
-      <div className="va-pop-f">
-        <label className="va-pop-l" htmlFor={`${popId}-w`}>
-          Своё пожелание
-        </label>
-        <textarea
-          className="alt-wish"
-          id={`${popId}-w`}
-          rows={2}
-          maxLength={VARIANT_WISH_MAX_LENGTH}
-          placeholder={phone ? 'Например, упомянуть 1С:ERP' : 'Например, начать с результата'}
-          value={text}
-          onChange={(event) => setText(event.currentTarget.value)}
-        />
-        {counter ? (
-          <span className="s num">
-            {text.length} из {VARIANT_WISH_MAX_LENGTH}
-          </span>
-        ) : null}
-      </div>
+      <OwnWish
+        id={`${popId}-w`}
+        value={text}
+        placeholder={phone ? 'Например, упомянуть 1С:ERP' : 'Например, начать с результата'}
+        counter={counter}
+        onChange={setText}
+      />
       {variants.error ? <StatusLine state="err" text={variants.error} /> : null}
       <div className="va-pop-foot">
         <Button
