@@ -46,6 +46,7 @@ import { useShownResume, type ShownResume } from './useShownResume';
 import { useLetterVariants, type LetterVariantsState } from './useLetterVariants';
 import { openExistingFirst, useSentElsewhere } from './existingResponse';
 import { useApplyCluster } from './useApplyCluster';
+import { useClosedTarget, VacancyClosed } from './VacancyClosed';
 import { Pending, useOpenedName } from './ApplyPending';
 import { VacancyColumn, VacancyText } from './VacancyColumn';
 import { AtsSendStep } from './ats/AtsSendStep';
@@ -763,6 +764,9 @@ function WithManual({
 function FromPool({ target }: { readonly target: ApplyTarget }) {
   const early = useEarlyManualApply(target);
   const { state, retry } = useApplyCluster(target.vacancyId);
+  if (state.status === 'gone') {
+    return <VacancyClosed title={target.application?.vacancy?.title} closedAt={state.closedAt} />;
+  }
   if (state.status === 'ready') {
     return <WithManual target={target} cluster={state.cluster} early={early} />;
   }
@@ -808,6 +812,10 @@ export function ApplyScreen({ responseId }: { readonly responseId: string }) {
 }
 
 function ApplyTargetScreen({ state, target, onRetry }: ApplyTargetProps) {
+  const closed = useClosedTarget(target);
+  if (closed) {
+    return <VacancyClosed title={target?.application?.vacancy?.title} closedAt={closed.closedAt} />;
+  }
   if (!state.data) {
     return (
       <Pending loading={state.status !== 'error'}>

@@ -5,6 +5,7 @@ import { useTodayDay, type TodayDay } from './useTodayDay';
 import type { B640Node } from '../routes';
 import { BlockError, BlockSkeleton, LeadQuietContext } from './parts';
 import { useManualQueue } from '../responses/data/manualQueue';
+import { useClosedUnsent } from '../responses/data/closedVacancies';
 import { responseEvents } from './responseEventsModel';
 import { ResponseEventsBlock } from './ResponseEventsBlock';
 import { NextMeetingModule, OnboardingPlanModule, RecordResultModule } from './workingModules';
@@ -89,10 +90,11 @@ function useApplicationsToday() {
   const applications = useLoad(loadApplications);
   const items = applications.state === 'ready' ? applications.data : null;
   const manual = useManualQueue();
+  const closed = useClosedUnsent(items);
   const now = new Date();
   return {
     items,
-    events: items ? responseEvents(items, now, manual) : [],
+    events: items ? responseEvents(items, now, manual, closed) : [],
     debrief: items ? afterInterview(items, now, (item) => buildResponseRow(item, now)) : null,
   };
 }

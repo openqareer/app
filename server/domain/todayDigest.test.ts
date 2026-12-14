@@ -830,3 +830,25 @@ describe('B542: reminder names the person and the changes strip comes from event
     expect(snapshot.queue[0].company).toBeNull();
   });
 });
+
+describe('Д1: снятая вакансия не порождает дел', () => {
+  it('черновик и одобренное письмо по снятой вакансии в очередь не идут, остальные остаются', () => {
+    const snapshot = buildTodaySnapshot({
+      ...BASE_INPUT,
+      newVacancies: [],
+      applications: [
+        application({ id: 'gone-draft', stage: 'saved', clusterId: 'cluster-1' }),
+        application({
+          id: 'gone-letter',
+          stage: 'saved',
+          clusterId: 'cluster-2',
+          materials: { coverLetter: true, resume: false },
+        }),
+        application({ id: 'open-draft', stage: 'saved', clusterId: 'cluster-3' }),
+      ],
+      closedApplicationIds: new Set(['gone-draft', 'gone-letter']),
+    });
+    expect(snapshot.queue.map((item) => item.applicationId)).toEqual(['open-draft']);
+    expect(snapshot.queue).toHaveLength(1);
+  });
+});
