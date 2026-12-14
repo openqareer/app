@@ -191,6 +191,7 @@
       padding-inline: var(--career-space-4);
     }
     .b640 [data-b640-node='o08'] .cw-add .field p .btn,
+    .b640 [data-b640-node='o08'] > p .btn,
     .b640 [data-b640-node='o08'] .lead > p .btn {
       padding-inline: var(--career-space-4);
     }
