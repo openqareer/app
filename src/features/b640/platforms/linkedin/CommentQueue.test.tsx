@@ -109,4 +109,21 @@ describe('a05b/a05e: очередь комментариев и ритм', () =>
     expect(view.container.querySelector('.va-pop')).toBeNull();
     view.unmount();
   });
+
+  it('ритм не сохранился: строка с «Повторить», повтор отправляет ещё раз', async () => {
+    vi.mocked(api.saveRhythm)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(RHYTHM as never);
+    const view = mount(queueView(vi.fn(), vi.fn()));
+    click(button(view.container, 'Настроить'));
+    const pop = view.container.querySelector<HTMLElement>('.va-pop[role="dialog"]')!;
+    click(button(pop, 'Сохранить'));
+    await flush();
+    expect(pop.querySelector('[role="alert"]')!.textContent).toContain('Ритм не сохранился');
+    click(button(pop, 'Повторить'));
+    await flush();
+    expect(api.saveRhythm).toHaveBeenCalledTimes(2);
+    expect(view.container.querySelector('.va-pop')).toBeNull();
+    view.unmount();
+  });
 });
