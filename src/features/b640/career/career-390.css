@@ -369,17 +369,11 @@
     .b640 .cr-m-view .cr-inc .cr-row-line {
       padding-block: var(--career-space-3);
     }
-    .b640 .cr-m-view .cr-inc .cr-lines {
-      margin-block-start: var(--career-space-1);
-    }
     .b640 .cr-m-view .cr-inc .cr-row-line:first-child {
-      min-block-size: 56px;
+      min-block-size: 52px;
     }
     .b640 .cr-m-view .cr-inc .s11-ask {
       margin-block: var(--career-space-4) -6px;
-    }
-    .b640 .cr-m-view .s11-ask .chips {
-      margin-block-start: 3px;
     }
     .b640 .cr-m-view .cr-card[aria-labelledby='resp-title'] {
       margin-block-start: var(--career-space-3);
