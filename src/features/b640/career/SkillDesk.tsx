@@ -103,10 +103,30 @@ export function SkillQuestionDesk(props: SkillQuestionProps) {
   );
 }
 
+/** career-skills.html «Ответ не засчитан»: сначала пройти ещё раз, дальше — тихой кнопкой. */
+function MissActions(props: SkillResultProps) {
+  return (
+    <div className="cr-form-act sk-res sk-miss">
+      <button className="btn is-line" type="button" onClick={props.onAgain}>
+        Пройти ещё раз
+      </button>
+      <div className="sk-acts">
+        <button className="btn is-quiet" type="button" disabled={props.busy} onClick={props.onNext}>
+          Следующий вопрос
+        </button>
+        <button className="btn is-quiet" type="button" onClick={props.onFinish}>
+          Завершить и посмотреть итог
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ResultActions(
   props: SkillResultProps & { readonly ask: boolean; readonly skill: string },
 ) {
   const { ask, busy } = props;
+  if (props.record.evaluation.grade === 'not_confirmed') return <MissActions {...props} />;
   return (
     <div className="cr-form-act sk-res">
       <Button variant="primary" icon="check" busy={busy} onClick={props.onNext}>
