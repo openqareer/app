@@ -1,7 +1,11 @@
 // Сверка: b795-chat-v2 и company (макет v2). Фикстуры берутся из e2e этого экрана.
 import type { Page } from '@playwright/test';
 import { mockResponses, type ChatMock } from '../responsesFixture';
-import { CHAT_PARITY_APPLICATIONS, CHAT_PARITY_DIALOG } from './chatParityData';
+import {
+  CHAT_PARITY_APPLICATIONS,
+  CHAT_PARITY_DIALOG,
+  CHAT_PARITY_SUMMARY,
+} from './chatParityData';
 import { COMPANY_KEY, mockCompanyCard } from './companyParityFixture';
 import { COMPANY_SHEET_STATES } from './companySheetStates';
 import type { ParityState } from './states';
@@ -18,8 +22,16 @@ const view = (chat: object | null, connected = true, asked: object = {}) => ({
   ...asked,
 });
 
-async function openChat(page: Page, chat: ChatMock, fill?: string): Promise<void> {
+async function mockChatList(page: Page, chat: ChatMock): Promise<void> {
+  await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
   await mockResponses(page, { ...CHAT_MOCK, chat });
+  await page.route('**/api/v1/candidate/b640/responses/summary', (route) =>
+    route.fulfill({ json: { data: CHAT_PARITY_SUMMARY } }),
+  );
+}
+
+async function openChat(page: Page, chat: ChatMock, fill?: string): Promise<void> {
+  await mockChatList(page, chat);
   await page.goto('/app/responses/a-interview', { waitUntil: 'domcontentloaded' });
   const block = page.locator('#otklik-a-interview .ch');
   await block.getByRole('heading', { name: 'Переписка' }).waitFor({ timeout: 20_000 });
@@ -36,7 +48,7 @@ async function openList(page: Page): Promise<void> {
     listArchived: false,
     syncedAt: '2026-12-08T13:20:00Z',
   };
-  await mockResponses(page, { ...CHAT_MOCK, chat: { marks: [mark] } });
+  await mockChatList(page, { marks: [mark] });
   await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
   await page.locator('tr[data-response-id="a-interview"]').first().waitFor({ timeout: 20_000 });
   await page.waitForTimeout(SETTLE_MS);

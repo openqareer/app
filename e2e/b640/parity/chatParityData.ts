@@ -65,3 +65,25 @@ export const CHAT_PARITY_DIALOG = [
     sentAt: '2026-12-08T13:12:00Z',
   },
 ];
+
+const stageCounts = (entries: Record<string, number>) => ({
+  saved: 0,
+  applied: 0,
+  responded: 0,
+  interview: 0,
+  offer: 0,
+  rejected: 0,
+  archived: 0,
+  ...entries,
+});
+
+/** Сводка сервера: по ней кабинет пишет число у вкладки «Отклики 5». */
+export const CHAT_PARITY_SUMMARY = {
+  counts: {
+    all: stageCounts({ saved: 1, applied: 1, responded: 1, interview: 1, archived: 1 }),
+    auto: stageCounts({}),
+    manual: stageCounts({}),
+  },
+  autoApplicationIds: [],
+  approvedLetterIds: ['a-pmo'],
+};
