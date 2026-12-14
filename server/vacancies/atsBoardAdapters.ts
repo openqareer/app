@@ -290,11 +290,6 @@ export interface AtsProviderContract {
   readonly minRequestIntervalMs?: number;
 }
 
-export const MOKAHR_ROBOTS_DISALLOWED_BOARDS: ReadonlySet<string> = new Set([
-  'lingjuninvest/46355',
-  'shopee/74378',
-  'tec-do/46639',
-]);
 const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
   {
     provider: 'ashbygraphql',
@@ -1784,9 +1779,9 @@ const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
     // Доска — 32-значный ключ клиента; страница портала несёт JWT для API.
     endpoint: (board) => `${PAYCOM_PORTAL_BASE}/${board}/jobs/1`,
     boardUrl: (board) => `${PAYCOM_PORTAL_BASE}/${board}/career-page`,
-    crawlPermission: 'robots_forbidden',
+    crawlPermission: 'allowed',
     robotsNote:
-      'robots.txt хоста API разрешает только /api/ats/job-postings/ и /api/ats/company-name; список /api/ats/job-posting-previews/search под Disallow: / (CHOC — 11 вакансий, замер 2026-11-11, B646-5)',
+      'Владелец разрешил сбор Paycom (B805). Для справки: robots.txt хоста API держит список /api/ats/job-posting-previews/search под Disallow: / (CHOC — 11 вакансий, замер 2026-11-11, B646-5)',
     measuredAt: '2026-11-11',
   },
   {

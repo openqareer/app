@@ -12,10 +12,9 @@
  * оставляют чтение частичным (freehire 2026-10-29). JWT — пропуск портала, не
  * секрет владельца, но в журналы и ошибки он всё равно не попадает.
  *
- * ВНИМАНИЕ: robots.txt хоста API (2026-11-11) разрешает только
- * `/api/ats/job-postings/` и `/api/ats/company-name`; поиск превью запрещён,
- * поэтому контракт Paycom — `robots_forbidden`, и движок этот путь не
- * опрашивает, пока владелец не решит иначе.
+ * robots.txt хоста API (2026-11-11) разрешает только
+ * `/api/ats/job-postings/` и `/api/ats/company-name`, поиск превью запрещён.
+ * Владелец решил опрашивать его всё равно (B805).
  */
 import { publicFetch } from '../connectors/publicFetch';
 import { PAYCOM_PORTAL_BASE } from './atsListingReaders';

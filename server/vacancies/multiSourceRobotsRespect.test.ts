@@ -20,29 +20,30 @@ function source(id: string, targetUrl: string): VacancySourceConfig {
   };
 }
 
-describe('движок уважает robots.txt площадки', () => {
-  it('запрет словами останавливает опрос, и площадка об этом сказана', async () => {
+describe('robots.txt не останавливает сбор (директива владельца, B805)', () => {
+  it('Disallow не блокирует опрос, а Crawl-delay по-прежнему соблюдается', async () => {
     let fetched = 0;
+    const id = 'ats-smartrecruiters-x';
     const engine = new MultiSourceVacancyEngine({
-      sources: [
-        source('ats-smartrecruiters-x', 'https://api.smartrecruiters.com/v1/companies/X/postings'),
-      ],
+      sources: [source(id, 'https://api.smartrecruiters.com/v1/companies/X/postings')],
       fetcher: async () => {
         fetched += 1;
         return [];
       },
       robots: new RobotsPolicyLoader({
-        fetchRobots: async () => ({ status: 200, body: 'User-agent: *\nDisallow: /\n' }),
+        fetchRobots: async () => ({
+          status: 200,
+          body: 'User-agent: *\nDisallow: /\nCrawl-delay: 4\n',
+        }),
       }),
     });
 
-    const outcome = await engine.syncSource('ats-smartrecruiters-x');
+    const outcome = await engine.syncSource(id);
 
-    expect(fetched).toBe(0);
-    // Запрет площадки — не поломка продукта: он назван словами, а не красным
-    // отказом, который читается как «сломалось у нас».
-    expect(outcome.status).toBe('disabled');
-    expect(outcome.message).toContain('robots');
+    expect(fetched).toBe(1);
+    expect(outcome.status).toBe('healthy');
+    expect(engine.getSource(id)?.enabled).toBe(true);
+    expect(engine.getScheduler().getScheduleInfo(id).crawlDelaySeconds).toBe(4);
   });
 
   it('разрешение словами опрос не трогает', async () => {
@@ -82,14 +83,8 @@ describe('движок уважает robots.txt площадки', () => {
   });
 });
 
-/**
- * B217 — владелец разрешил Remotive вопреки `Disallow: /api/*`: API площадки
- * задокументирован для того же использования. Исключение живёт в реестре
- * явным полем с датой и основанием, а не в памяти агента; без него запрет
- * robots действует как прежде.
- */
-describe('явное разрешение владельца поверх robots.txt (B217)', () => {
-  it('источник с robotsOverride опрашивается, без него — нет', async () => {
+describe('источники с robotsOverride и без него (B217, B805)', () => {
+  it('опрашиваются оба', async () => {
     const calls: string[] = [];
     const robots = new RobotsPolicyLoader({
       fetchRobots: async () => ({ status: 200, body: 'User-agent: *\nDisallow: /api/\n' }),
@@ -117,6 +112,6 @@ describe('явное разрешение владельца поверх robots
     await engine.syncSource('remotive');
     await engine.syncSource('other');
 
-    expect(calls).toEqual(['remotive']);
+    expect(calls).toEqual(['remotive', 'other']);
   });
 });
