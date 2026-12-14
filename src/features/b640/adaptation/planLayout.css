@@ -278,6 +278,9 @@
       align-items: center;
       justify-content: space-between;
     }
+    div.b640.b640 .pl-top .lead-title {
+      max-inline-size: none;
+    }
     div.b640.b640 .pl-top > .lead-head > .tip {
       margin: calc(-1 * var(--career-space-1)) 0 0;
     }

@@ -593,7 +593,10 @@
       inline-size: var(--career-target-min);
       min-inline-size: var(--career-target-min);
       block-size: var(--career-target-min);
+      margin-block-start: calc(-1 * var(--career-space-2));
       border: 0;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
       color: var(--career-text);
     }
 
