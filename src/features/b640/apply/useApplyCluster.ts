@@ -11,9 +11,9 @@ type Cluster = MatchedVacancyItem['cluster'] & { readonly applyTarget?: ApplyTar
 
 export type ApplyClusterState =
   | { readonly status: 'loading' | 'failed' }
+  | { readonly status: 'gone'; readonly closedAt?: string }
   | { readonly status: 'ready'; readonly cluster: Cluster | null };
 
-const GONE_CODES: ReadonlySet<string> = new Set(['vacancy_not_found', 'vacancy_gone']);
 const LOADING: ApplyClusterState = { status: 'loading' };
 
 function cachedCluster(vacancyId: string): Cluster | null {
@@ -54,8 +54,14 @@ async function readCluster(vacancyId: string): Promise<ApplyClusterState> {
       cluster: applyTarget ? { ...item.cluster, applyTarget } : item.cluster,
     };
   } catch (reason) {
-    const gone = reason instanceof CoachApiError && GONE_CODES.has(reason.code);
-    return gone ? { status: 'ready', cluster: cachedCluster(vacancyId) } : { status: 'failed' };
+    const code = reason instanceof CoachApiError ? reason.code : null;
+    if (reason instanceof CoachApiError && code === 'vacancy_gone') {
+      const { closedAt } = reason.details;
+      return { status: 'gone', closedAt: typeof closedAt === 'string' ? closedAt : undefined };
+    }
+    return code === 'vacancy_not_found'
+      ? { status: 'ready', cluster: cachedCluster(vacancyId) }
+      : { status: 'failed' };
   }
 }
 

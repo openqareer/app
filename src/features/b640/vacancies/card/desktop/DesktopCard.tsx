@@ -16,7 +16,7 @@ import { HeadCard, Ways } from './HeadCard';
 import { MoneyCard, useCardMoney } from './MoneyCard';
 import { Quota, useQuotaView } from './Quota';
 import { scopeRiskText } from './scopeRisk';
-import { ErrorRow, Notice, Skeleton } from './parts';
+import { ClosedNotice, ErrorRow, Notice, Skeleton } from './parts';
 import { TextCard } from './TextCard';
 import { deskWays } from './waysView';
 import './desktop.css';
@@ -132,12 +132,6 @@ export function DesktopCard({
   );
 }
 
-function closedText(closedAt: string | undefined, phone: boolean): string {
-  const day = closedAt ? isoRowDate(closedAt) : '';
-  const gone = `Работодатель снял её${day ? ` ${day}` : ''}.`;
-  return phone ? gone : `${gone} Похожие есть в подборке.`;
-}
-
 /** Вакансии на экране ещё нет: загрузка, сбой, снята или не найдена. */
 export function DesktopNotice({ data }: { readonly data: CardData }) {
   const phone = useNarrowScreen();
@@ -158,9 +152,7 @@ export function DesktopNotice({ data }: { readonly data: CardData }) {
               <ErrorRow text="Не удалось загрузить вакансию." onRetry={data.reload} />
             </section>
           ) : data.load === 'closed' ? (
-            <Notice title="Вакансия закрыта" text={closedText(data.closedAt, phone)}>
-              {back}
-            </Notice>
+            <ClosedNotice closedAt={data.closedAt} phone={phone} />
           ) : (
             <Notice title="Вакансия не найдена" text="Похожие есть в подборке.">
               {back}

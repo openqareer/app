@@ -94,8 +94,11 @@ export function responseEvents(
   applications: readonly ApplicationView[],
   now: Date = new Date(),
   manual: ReadonlyMap<string, ManualApplyItem> = new Map(),
+  /** Неотправленные отклики по снятой вакансии: ни отвечать, ни отправлять по ним нечего. */
+  closed: ReadonlySet<string> = new Set(),
 ): readonly ResponseEvent[] {
-  return [...failedEvents(applications, now), ...manualEvents(applications, now, manual)];
+  const open = applications.filter((application) => !closed.has(application.id));
+  return [...failedEvents(open, now), ...manualEvents(open, now, manual)];
 }
 
 function failedEvents(

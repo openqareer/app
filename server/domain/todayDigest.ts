@@ -232,6 +232,8 @@ export interface BuildTodaySnapshotInput {
   readonly shortlist?: readonly TodayNewVacancy[];
   /** Отклики с одобренным, но ещё не привязанным письмом: их черновик проверять не нужно. */
   readonly approvedLetterIds?: ReadonlySet<string>;
+  /** Неотправленные отклики по снятой вакансии: делать по ним нечего. */
+  readonly closedApplicationIds?: ReadonlySet<string>;
   /** Черновики постов LinkedIn со статусом «черновик»: публикует только кандидат. */
   readonly pendingLinkedinPosts?: readonly TodayPendingPost[];
   /** Контакты откликов: id отклика → «Имя Фамилия» (B542). */
@@ -498,7 +500,10 @@ export function buildTodaySnapshot(input: BuildTodaySnapshotInput): TodaySnapsho
   );
   // Очередь — только то, что ждёт ответа или имеет срок: избранная вакансия без материалов
   // идёт письмом на проверку (`letterDrafts`), а сохранённая с одобренным письмом идёт как «отправить отклик» (B717).
-  const queueApplications = input.applications.filter((application) =>
+  const actionable = input.applications.filter(
+    (application) => !input.closedApplicationIds?.has(application.id),
+  );
+  const queueApplications = actionable.filter((application) =>
     application.stage === 'saved'
       ? application.materials.coverLetter
       : application.whoseTurn === 'candidate',
@@ -526,7 +531,7 @@ export function buildTodaySnapshot(input: BuildTodaySnapshotInput): TodaySnapsho
     },
     queue: buildQueue(
       queueApplications,
-      input.applications
+      actionable
         .filter((item) => isLetterDraft(item, input.approvedLetterIds ?? new Set()))
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
       input.contacts ?? new Map(),

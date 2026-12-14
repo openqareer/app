@@ -79,6 +79,11 @@ describe('useApplyCluster: порядок состояний площадки (B
 
   it('вакансия снята — площадки подбора нет', async () => {
     api.getVacancyCard.mockRejectedValue(new CoachApiError('Снята', 'vacancy_gone', false));
+    expect((await mount()).seen).toEqual(['loading', 'gone']);
+  });
+
+  it('неизвестная вакансия — не «снята»: остаётся отклик без площадки подбора', async () => {
+    api.getVacancyCard.mockRejectedValue(new CoachApiError('Нет', 'vacancy_not_found', false));
     expect((await mount()).seen).toEqual(['loading', null]);
   });
 

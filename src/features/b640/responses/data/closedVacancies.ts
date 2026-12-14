@@ -38,6 +38,7 @@ export function useClosedUnsent(
         setClosed(
           new Set(
             (applications ?? [])
+              .filter((application) => application.stage === 'saved')
               .filter((application) => application.clusterId && gone.has(application.clusterId))
               .map((application) => application.id),
           ),
