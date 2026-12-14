@@ -10,6 +10,8 @@ import { reminderDraft } from './model/reminderDraft';
 import { pluralRu } from './model/responseRow';
 import { RejectionReasonForm } from './RejectionReasonForm';
 import { ResponseHiring } from './ResponseHiring';
+import { ResponseNotes } from './ResponseNotes';
+import type { ApplicationNotes } from './data/notesApi';
 import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
@@ -19,12 +21,10 @@ import { useRecordingLine } from './useRecordingLine';
 import {
   marksFor,
   useResponseActions,
-  useResponseNote,
   useResponseWriter,
   type Mark,
   type Outcome,
   type ResponseActions,
-  type ResponseWriter,
 } from './useResponseActions';
 import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
 
@@ -286,29 +286,6 @@ function NextLine({ item }: { readonly item: ListedResponse }) {
   );
 }
 
-interface NoteProps {
-  readonly fieldId: string;
-  readonly application: ApplicationView;
-  readonly writer: ResponseWriter;
-}
-
-function NoteField({ fieldId, application, writer }: NoteProps) {
-  const state = useResponseNote(application, writer);
-  return (
-    <div className="field">
-      <label htmlFor={fieldId}>Ваша заметка</label>
-      <textarea
-        id={fieldId}
-        value={state.note}
-        maxLength={20000}
-        onChange={(event) => state.setNote(event.currentTarget.value)}
-        onBlur={state.save}
-      />
-      <OutcomeLine outcome={state.outcome} />
-    </div>
-  );
-}
-
 function VacancyLink({ application }: { readonly application: ApplicationView }) {
   const url = application.vacancy?.url;
   if (!url || !/^https?:\/\//u.test(url)) return null;
@@ -331,6 +308,7 @@ export interface ResponseDetailProps {
   /** Меняется, когда приложение прочитало чат отклика заново. */
   readonly chatStamp?: string;
   readonly onChatSeen?: (applicationId: string) => void;
+  readonly notes: ApplicationNotes;
 }
 
 const noSeen = (): void => undefined;
@@ -371,7 +349,7 @@ export function ResponseDetail(props: ResponseDetailProps) {
         />
       ) : null}
       <History application={application} />
-      <NoteField fieldId={`${titleId}-note`} application={application} writer={writer} />
+      <ResponseNotes applicationId={application.id} notes={props.notes} />
       <VacancyLink application={application} />
       {application.vacancy?.company ? (
         <ResponseHiring company={application.vacancy.company} />

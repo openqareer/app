@@ -1,0 +1,115 @@
+/* B851: заметки к отклику (макет g20n). */
+@layer b640.sections {
+  .b640 .ot .rw-note {
+    display: block;
+    overflow: hidden;
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+    font-weight: 400;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .b640 .ot .rw-note .ico {
+    display: inline-block;
+    inline-size: 14px;
+    block-size: 14px;
+    margin-inline-end: var(--career-space-1);
+    vertical-align: -2px;
+  }
+  .b640 .ot .od > .rw-notes-block {
+    display: grid;
+    justify-items: start;
+    gap: var(--career-space-2);
+    margin-block-start: var(--career-space-6);
+  }
+  .b640 .ot .rw-notes-block > .od-head {
+    margin: 0;
+    font-size: var(--career-text-xs);
+    line-height: 19.5px;
+    color: var(--career-text-dim);
+  }
+  .b640 .ot .rw-notes {
+    display: grid;
+    gap: var(--career-space-3);
+    inline-size: 100%;
+    max-inline-size: 640px;
+    margin: var(--career-space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .ot .rw-notes > li {
+    display: grid;
+    gap: var(--career-space-1);
+    padding: var(--career-space-3) var(--career-space-4);
+    border: 1px solid var(--career-line);
+    border-radius: 12px;
+  }
+  .b640 .ot .rw-rd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--career-space-1) var(--career-space-3);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .ot .rw-rd > b {
+    font-weight: 600;
+  }
+  .b640 .ot .rw-rd > span {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
+  /* Вся карточка заметки — кнопка правки: текст стоит как в макете. */
+  .b640 .ot .rw-notes > li {
+    position: relative;
+  }
+  .b640 .ot .rw-nt-text::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+  .b640 .ot .rw-nt-text {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--career-text-xs);
+    line-height: 1.5;
+    text-align: start;
+    vertical-align: top;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .b640 .ot .rw-nt-edit {
+    display: grid;
+    gap: var(--career-space-2);
+    inline-size: 100%;
+    max-inline-size: 640px;
+  }
+  .b640 .ot .rw-nt-edit textarea {
+    min-block-size: 96px;
+    font-size: var(--career-text-md);
+  }
+  .b640 .ot .rw-nt-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-2);
+  }
+  .b640 .ot .rw-nt-acts > .row-act,
+  .b640 .ot .rw-nt-add {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--career-space-2);
+    min-block-size: var(--career-target-min);
+    padding-inline: var(--career-space-3);
+    border: 0;
+    background: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .b640 .ot .rw-nt-add {
+    margin-block-start: var(--career-space-2);
+    margin-inline-start: calc(-1 * var(--career-space-3));
+  }
+}

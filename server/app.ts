@@ -73,6 +73,7 @@ import { registerB640LinkedinJournalRoutes } from './routes/b640LinkedinJournalR
 import { registerB640LinkedinQueueRoutes } from './routes/b640LinkedinQueueRoutes';
 import { registerB640LinkedinProfileRoutes } from './routes/b640LinkedinProfileRoutes';
 import { registerB640FeedPostRoutes } from './routes/b640FeedPostRoutes';
+import { registerApplicationNoteRoutes } from './routes/applicationNoteRoutes';
 import { registerB640LinkedinDraftVariantRoutes } from './routes/b640LinkedinDraftVariantRoutes';
 import { SqliteCandidateDraftRepository } from './candidate/sqliteCandidateDraftRepository';
 import {
@@ -377,6 +378,7 @@ async function registerApiRoutes(
   registerB640LinkedinProfileRoutes(app, deps);
   registerB640LinkedinJournalRoutes(app, deps);
   registerB640FeedPostRoutes(app, deps);
+  registerApplicationNoteRoutes(app, deps);
   registerB640LinkedinDraftVariantRoutes(app, deps);
   registerBillingRoutes(app, deps);
   registerQuotaRoutes(app, deps);
