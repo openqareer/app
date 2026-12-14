@@ -131,7 +131,7 @@ describe('находки', () => {
         'телефон в объявлении. Прошу удалить их и ответить на это письмо.',
     );
     const mismatch = {
-      ...item,
+      ...page,
       url: null,
       mismatch: { field: 'Должность', profileValue: 'руководитель группы', foundValue: 'тимлид' },
     };
