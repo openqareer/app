@@ -105,7 +105,8 @@
       align-self: flex-start;
       justify-self: start;
       inline-size: fit-content;
-      margin-inline-start: var(--career-space-2);
+      margin-inline-start: 0;
+      padding-inline: var(--career-space-4);
     }
     .b640 .ch > .btn,
     .b640 .ch-send > .btn {
