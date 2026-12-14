@@ -62,6 +62,7 @@ function interviewContexts(
     const interview = deps.candidateStore.getInterviewSubject(candidateId, id);
     if (!interview) continue;
     contexts.set(id, {
+      applicationId: interview.applicationId,
       stage: interview.stage,
       company: interview.vacancyCompany ?? null,
       role: interview.vacancyTitle ?? null,

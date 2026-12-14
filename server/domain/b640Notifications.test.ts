@@ -76,6 +76,19 @@ describe('классификация уведомлений кабинета B64
     expect(all.find((item) => item.id === 'old')?.kind).toBe('employer_reply');
   });
 
+  it('уведомление интервью называет отклик: по нему открывается свой разбор', () => {
+    const row = source({
+      id: 'd',
+      kind: 'interview_debrief',
+      sourceType: 'interview',
+      sourceId: 'iv-1',
+    });
+    const result = feed([row], {
+      'iv-1': application({ stage: 'interview', applicationId: 'app-1' }),
+    });
+    expect(result.pinned[0]).toMatchObject({ sourceId: 'iv-1', applicationId: 'app-1' });
+  });
+
   it('стадия offer даёт оффер', () => {
     const result = feed([source({ id: 'o' })], { 'app-1': application({ stage: 'offer' }) });
     expect(result.pinned[0]).toMatchObject({
