@@ -501,7 +501,11 @@
       gap: var(--career-space-2);
     }
     .b640 .ap-wide .ap-peek:has(.cv-bar) .cv-stage {
-      max-block-size: 489px;
+      max-block-size: 480px;
+    }
+    /* Превью не выше 480 px (o03); пара кнопок остаётся на месте макета. */
+    .b640 .ap-wide .ap-peek:has(.cv-bar) ~ .actions {
+      margin-block-start: calc(var(--career-space-2) * 2.125);
     }
     .b640 .ap-wide .ap-peek:not(:has(.cv-stage)) {
       /* Лист hh.ru занимает ту же высоту, что и подложка превью: короткое резюме её не сжимает. */
