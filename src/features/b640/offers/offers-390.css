@@ -399,7 +399,7 @@
     }
     /* Макет g25u: «Отмена» и блоки ниже. */
     div.b640 .page[data-b640-node='o06a'] .of-save.of-save {
-      margin-block-start: 13px;
+      margin-block-start: var(--career-space-3);
     }
     div.b640 .page[data-b640-node='o06a'] .mod.is-quiet .mod-title.mod-title {
       padding-block-end: 4px;
