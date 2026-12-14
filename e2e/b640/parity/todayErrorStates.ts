@@ -26,6 +26,7 @@ const interview = {
 const undelivered = {
   ...UNDELIVERED,
   vacancy: { ...UNDELIVERED.vacancy, company: 'Сфера Софт' },
+  deliveryReceipt: { kind: 'failure_note', value: 'Не доставлено: сайт не ответил' },
 };
 
 const queueOf = (count: number) =>
@@ -179,6 +180,17 @@ const OPYTA_STATES: readonly ParityState[] = [
   }),
   todayState('opyta-ploshchadka', async (p) => {
     await openStart(p);
+    const read = { status: 'connected', lastImportedAt: '2026-11-30T10:00:00Z' };
+    await p.route(`${API}/connections`, (route) =>
+      route.fulfill({
+        json: {
+          data: [
+            { platform: 'linkedin', ...read },
+            { platform: 'hh', ...read },
+          ],
+        },
+      }),
+    );
     await p.goto('/app/profile/sources', { waitUntil: 'domcontentloaded' });
     await shown(p, '[data-b640-node="p04"]');
   }),
@@ -187,6 +199,8 @@ const OPYTA_STATES: readonly ParityState[] = [
 const RAZBOR_STATES: readonly ParityState[] = [
   todayState('razbora-itog', async (p) => {
     await upload(p, false);
+    await p.locator('.st-done').waitFor({ timeout: 20_000 });
+    await p.locator('a[href="/app/vacancies"]:visible').first().click();
     await shown(p, '.rimp');
   }),
   todayState('razbora-skryt', async (p) => {
@@ -202,8 +216,11 @@ const RAZBOR_STATES: readonly ParityState[] = [
     await shown(p, '.st-done');
   }),
   todayState('razbora-dolgo', async (p) => {
+    await p.clock.install();
     await upload(p, true);
-    await shown(p, 'text=Где вы ищете работу?');
+    await p.locator('.st-steps').waitFor({ timeout: 20_000 });
+    await p.clock.fastForward(61_000);
+    await shown(p, 'text=/дольше обычного/');
   }),
 ];
 
@@ -246,10 +263,10 @@ const ROLE_STATES: readonly ParityState[] = [
     await p.route(`${API}/campaign`, (route) =>
       route.request().method() === 'GET' ? route.fallback() : fail(route),
     );
-    await p.getByRole('dialog').getByRole('checkbox').first().click();
+    await p.locator('.rs-dlg .vt-opt').nth(1).click();
     await p
       .getByRole('dialog')
-      .getByRole('button', { name: /Сохранить|Выбрать/ })
+      .getByRole('button', { name: /Искать/ })
       .click();
     await shown(p, 'text=/не сохранились/');
   }),

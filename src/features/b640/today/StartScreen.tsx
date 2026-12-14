@@ -122,7 +122,17 @@ function ResumeDrop({
         Загрузить резюме
       </Button>
       <p>PDF или DOCX, до 10 МБ</p>
-      {fileError ? <StatusLine state="err" text={fileError} /> : null}
+      {fileError ? (
+        <StatusLine
+          state="err"
+          text={fileError}
+          action={
+            <Button size="sm" onClick={() => input.current?.click()}>
+              Выбрать другой файл
+            </Button>
+          }
+        />
+      ) : null}
     </div>
   );
 }
@@ -254,14 +264,15 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   const resume = useResumeImport();
   const narrow = useNarrowScreen();
   let body;
-  if (resume.step === 'reading') body = <ReadingStep draft={resume.draft} onFinish={onFinish} />;
-  else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
+  const startOver = () => {
+    state.upload.cancel();
+    resetResumeImport();
+  };
+  if (resume.step === 'reading') {
+    body = <ReadingStep draft={resume.draft} onFinish={onFinish} onRestart={startOver} />;
+  } else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
   else if (resume.step === 'error') {
-    const retry = () => {
-      state.upload.cancel();
-      resetResumeImport();
-    };
-    body = <ImportError message={resume.message} onRetry={retry} />;
+    body = <ImportError message={resume.message} onRetry={startOver} />;
   } else if (state.step === 'goal') {
     body = (
       <GoalStep
