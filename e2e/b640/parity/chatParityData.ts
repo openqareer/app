@@ -49,6 +49,8 @@ export const CHAT_PARITY_APPLICATIONS = [
     stageChangedAt: at('2026-12-02'),
     reachedStages: ['applied', 'rejected'],
     whoseTurn: null,
+    deliveryReceipt: { kind: 'auto_reply', value: 'ok' },
+    deliveryReceiptRecordedAt: at('2026-11-28'),
   }),
 ];
 

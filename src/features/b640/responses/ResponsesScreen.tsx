@@ -204,14 +204,17 @@ interface View {
   readonly nextId: string | null;
 }
 
+/** Спокойный список: новое, ответы компаний, ожидание, ваши шаги, архив (макет B795). */
+function calmRank({ row, application }: ListedResponse): number {
+  if (row.newMessage !== null) return 0;
+  if (application.stage === 'responded') return 1;
+  if (application.stage === 'interview' || application.stage === 'offer') return 2;
+  if (application.stage === 'archived') return 5;
+  return row.yours ? 4 : 3;
+}
+
 function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse[] {
-  const replies = items.filter((item) => item.row.newMessage !== null);
-  const rest = items.filter((item) => item.row.newMessage === null);
-  const waiting = rest.filter((item) => !item.row.yours);
-  const yours = rest.filter((item) => item.row.yours);
-  const closed = waiting.filter((item) => item.application.stage === 'archived');
-  const open = waiting.filter((item) => item.application.stage !== 'archived');
-  return [...replies, ...open, ...yours, ...closed];
+  return [...items].sort((a, b) => calmRank(a) - calmRank(b));
 }
 
 /** У раскрытого отклика своя главная кнопка: тогда в таблице главных нет. */
