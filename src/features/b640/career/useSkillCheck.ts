@@ -26,6 +26,9 @@ export interface SkillCheck {
   /** «Верно» / «Пропустить» записываются, затем следующий кейс; без вопроса — сразу дальше. */
   readonly nextAfterResult: (accepted: boolean) => Promise<void>;
   readonly answerAgain: () => void;
+  /** Пересмотр отправлен, итога ещё нет: его можно отозвать. */
+  readonly appealPending: boolean;
+  readonly withdrawAppeal: () => Promise<void>;
   /** Открыть вопрос кейса из «Итога»: свой ответ остаётся в поле. */
   readonly openCase: (caseId: string) => void;
 }
@@ -40,6 +43,72 @@ function lastEvaluated(run: RoleSkillAssessmentRun | undefined): RunCase | undef
 function awaitingDecision(run: RoleSkillAssessmentRun | undefined): string | undefined {
   if (!run || !['cases', 'complete'].includes(run.status)) return undefined;
   return run.cases.find((record) => record.decision === 'pending')?.assessmentCase.id;
+}
+
+/** Кейс, чей пересмотр записан на сервере и ещё без итога (страницу открыли заново). */
+function appealedCaseId(run: RoleSkillAssessmentRun | undefined): string | undefined {
+  if (run?.status !== 'model_error' || run.modelError?.action !== 'appeal') return undefined;
+  return run.modelError.code === 'provider_pending'
+    ? (run.modelError.caseId ?? undefined)
+    : undefined;
+}
+
+/** Итог какого кейса на экране: открытый явно, иначе при входе — последний оценённый. */
+function pickResultCase(
+  run: RoleSkillAssessmentRun | undefined,
+  openId: string | undefined,
+  reopened: boolean,
+): RunCase | undefined {
+  const shown = openId
+    ? run?.cases.find((record) => record.assessmentCase.id === openId)
+    : reopened
+      ? undefined
+      : lastEvaluated(run);
+  return shown?.evaluation ? shown : undefined;
+}
+
+/** Ответ на кейс открывает его итог; «дальше» записывает решение и открывает следующий вопрос. */
+function resultFlow(to: {
+  readonly actions: RoleSkillAssessmentActions;
+  readonly activeCase: RunCase | undefined;
+  readonly resultCase: RunCase | undefined;
+  readonly setResultId: (caseId: string | null) => void;
+  readonly setReopened: (reopened: boolean) => void;
+}) {
+  const { actions, activeCase, resultCase, setResultId, setReopened } = to;
+  const answerCase = async () => {
+    const record = activeCase;
+    if (!record) return;
+    const sent = await actions.submitCase();
+    if (sent) setResultId(record.assessmentCase.id);
+  };
+
+  const nextAfterResult = async (accepted: boolean) => {
+    const record = resultCase;
+    const open = record?.decision === 'pending' || (record?.decision === 'declined' && accepted);
+    if (record && open && !(await actions.decideCase(record.assessmentCase.id, accepted))) return;
+    setResultId(null);
+    setReopened(true);
+    actions.focusCase();
+  };
+
+  return { answerCase, nextAfterResult };
+}
+
+/** «Отозвать»: после отзыва на экране остаётся итог того же кейса. */
+function appealControls(
+  appealPending: boolean,
+  to: {
+    readonly caseId: string | undefined;
+    readonly actions: RoleSkillAssessmentActions;
+    readonly openResult: (caseId: string) => void;
+  },
+) {
+  const withdrawAppeal = async () => {
+    const { caseId, actions, openResult } = to;
+    if (caseId && (await actions.withdrawAppeal(caseId))) openResult(caseId);
+  };
+  return { appealPending, withdrawAppeal };
 }
 
 /** Фактов из разговора нет — шаг «Что добавить в профиль» показывать не с чем (B734). */
@@ -73,7 +142,10 @@ function useOnEntry(
 /** Состояние C04: проверка роли через действия прежнего экрана навыков, без своей логики сервера. */
 export function useSkillCheck(roleTitle: string | undefined): SkillCheck {
   const [state, dispatch] = useReducer(roleSkillAssessmentReducer, initialRoleSkillAssessmentState);
-  const requestRef = useRef<{ key: string; id: string }>();
+  const requestRef: ConstructorParameters<typeof RoleSkillAssessmentActions>[2] = useRef<{
+    key: string;
+    id: string;
+  }>();
   const busyRef = useRef(false);
   const [resultId, setResultId] = useState<string | null>(null);
   const [reopened, setReopened] = useState(false);
@@ -87,28 +159,23 @@ export function useSkillCheck(roleTitle: string | undefined): SkillCheck {
 
   useOnEntry(run, actions, dispatch, setResultId);
 
-  const shown = resultId
-    ? run?.cases.find((record) => record.assessmentCase.id === resultId)
-    : reopened
-      ? undefined
-      : lastEvaluated(run);
-  const resultCase = shown?.evaluation && !state.caseEditing ? shown : undefined;
-
-  const answerCase = async () => {
-    const record = activeCase;
-    if (!record) return;
-    const sent = await actions.submitCase();
-    if (sent) setResultId(record.assessmentCase.id);
-  };
-
-  const nextAfterResult = async (accepted: boolean) => {
-    const record = resultCase;
-    const open = record?.decision === 'pending' || (record?.decision === 'declined' && accepted);
-    if (record && open && !(await actions.decideCase(record.assessmentCase.id, accepted))) return;
-    setResultId(null);
-    setReopened(true);
-    actions.focusCase();
-  };
+  const appealedId = appealedCaseId(run);
+  const resultCase = state.caseEditing
+    ? undefined
+    : pickResultCase(run, resultId ?? appealedId, reopened);
+  const { answerCase, nextAfterResult } = resultFlow({
+    actions,
+    activeCase,
+    resultCase,
+    setResultId,
+    setReopened,
+  });
+  const sending = state.busy && Boolean(requestRef.current?.key.startsWith('appeal:'));
+  const appeal = appealControls(sending || appealedId !== undefined, {
+    caseId: resultCase?.assessmentCase.id,
+    actions,
+    openResult: setResultId,
+  });
 
   const openCase = (caseId: string) => {
     const record = run?.cases.find((item) => item.assessmentCase.id === caseId);
@@ -123,6 +190,6 @@ export function useSkillCheck(roleTitle: string | undefined): SkillCheck {
     if (resultCase) openCase(resultCase.assessmentCase.id);
   };
 
-  const act = { answerCase, nextAfterResult, answerAgain, openCase };
+  const act = { answerCase, nextAfterResult, answerAgain, openCase, ...appeal };
   return { state, run, activeCase, actions, resultCase, ...act };
 }
