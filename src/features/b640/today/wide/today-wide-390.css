@@ -121,5 +121,14 @@
       margin-block-start: -2px;
       margin-inline-end: calc(-1 * var(--career-space-2));
     }
+    /* Витрина ошибок g07z: кнопки в карточках — поля 16; в тосте и в столбце тихая — 8. */
+    .b640 .td-page .td-card .btn:not(.is-quiet) {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .td-page .td-toast .btn,
+    .b640 .td-page .td-entry > .btn.is-quiet,
+    .b640 .td-page .td-card .td-calm-acts > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
   }
 }

@@ -196,6 +196,114 @@ async function mockGoalsScreen(page: Page): Promise<void> {
   );
 }
 
+/** Макет g28a: цель «найм» — 4 замера, три задачи с подсказкой, две записи, три показателя рядом. */
+async function mockGoalCard(page: Page): Promise<void> {
+  const [turn, hire, idle] = MOCKUP_CARDS as readonly [MockupCard, MockupCard, MockupCard];
+  const near = (from: MockupCard, id: string, title: string) => ({
+    ...from.indicators.find((item) => item.id === id)!,
+    title,
+  });
+  const card = {
+    ...hire,
+    risk: { ...hire.risk, explanation: 'До срока 7 недель, вакансии не закрыты.' },
+    indicators: [
+      // Без «старта»: в макете замеров четыре.
+      { ...hire.indicators[0]!, baselineValue: null },
+      near(hire, 'i-time', 'Срок найма: до оффера и до выхода'),
+      near(idle, 'i-fast', 'Доля срочных простоев'),
+      near(turn, 'i-safe', 'Закрытые замечания охраны труда'),
+    ],
+  };
+  const measured = [
+    ['2027-02-14', '1 финал перенесён на 18 февраля'],
+    ['2027-02-07', '2 финала'],
+    ['2027-01-26', '12 откликов, 3 интервью'],
+    ['2027-01-12', 'открыты 2 вакансии'],
+  ].map(([date, note]) => ({
+    ...hire.indicators[0]!.latestMeasurement!,
+    id: `m-${date}`,
+    measuredAt: date!,
+    note: note!,
+  }));
+  const tasks = [
+    ['t1', 'Финальное интервью, решение за 2 дня', '2027-02-20'],
+    ['t2', 'Созвон с отделом найма о воронке', '2027-02-17'],
+    ['t3', 'Попросить отдел найма о второй площадке', '2027-02-25'],
+  ].map(([id, title, dueDate]) => ({
+    id: id!,
+    title: title!,
+    description: '',
+    stage: 'days_31_60',
+    category: 'delivery',
+    dueDate: dueDate!,
+    completed: false,
+    source: 'candidate',
+  }));
+  const data = (value: unknown) => ({ json: { data: value } });
+  await page.route('**/api/v1/candidate/career-diary/goal-cards', (route) =>
+    route.fulfill(data({ items: [card], archived: [] })),
+  );
+  await page.route('**/api/v1/candidate/career-diary/goal-cards/*/task-suggestion', (route) =>
+    route.fulfill(
+      data({
+        id: 's1',
+        text: 'Описание второй вакансии в повестку 18 февраля',
+        dueDate: '2027-02-18',
+      }),
+    ),
+  );
+  await page.route('**/api/v1/candidate/career-diary/goals/*/measurements**', (route) =>
+    route.fulfill(data({ items: measured, nextCursor: null })),
+  );
+  await page.route(/\/api\/v1\/candidate\/career-diary\/entries(\?.*)?$/u, (route) =>
+    route.fulfill(
+      data({
+        items: [
+          MOCKUP_ENTRIES.find((item) => item.id === 'e3'),
+          {
+            ...MOCKUP_ENTRIES[2]!,
+            id: 'e-note',
+            date: '2027-01-26',
+            weekStart: '2027-01-25',
+            kind: 'note',
+            text: 'Отдел найма: 12 откликов, 3 интервью за две недели.',
+          },
+        ],
+        nextCursor: null,
+        summaries: [],
+      }),
+    ),
+  );
+  await page.route(/\/api\/v1\/candidate\/career-diary\/?$/u, (route) =>
+    route.fulfill(data({ primaryWorkplace: { id: 'w-mockup' }, summary: {} })),
+  );
+  await page.route('**/api/v1/candidate/career-diary/workplaces/w-mockup', (route) =>
+    route.fulfill(
+      data({
+        id: 'w-mockup',
+        company: 'Терминал',
+        title: 'Директор',
+        startDate: '2027-01-11',
+        planning: { adaptationPlan: { id: 'p1', workplaceId: 'w-mockup', tasks } },
+      }),
+    ),
+  );
+  await page.route('**/api/v1/candidate/career-diary/workplaces/w-mockup/adaptation', (route) =>
+    route.fulfill(
+      data({
+        workplaceId: 'w-mockup',
+        startDate: '2027-01-11',
+        stages: [
+          {
+            stage: 'days_31_60',
+            tasks: tasks.map((item) => ({ ...item, step: null, group: null, goalId: 'g-hire' })),
+          },
+        ],
+      }),
+    ),
+  );
+}
+
 export const DIARY_PARITY_STATES: readonly ParityState[] = [
   {
     id: 'diary#zapisi',
@@ -211,6 +319,11 @@ export const DIARY_PARITY_STATES: readonly ParityState[] = [
     id: 'diary-goals#celi',
     root: 'main',
     open: (p) => openNode(p, '/app/diary/goals', 'd02', false, false, mockGoalsScreen),
+  },
+  {
+    id: 'diary-goals#kartochka',
+    root: 'main',
+    open: (p) => openNode(p, '/app/diary/goals/g-hire', 'd02a', false, false, mockGoalCard),
   },
   {
     id: 'diary-plan#plan',

@@ -278,6 +278,18 @@
     div.b640 .page.gt-page {
       padding-block-start: var(--career-space-2);
     }
+    /* «Ещё» у заголовка: 44 × 44, на уровне верхнего поля карточки. */
+    div.b640 .page.gt-page .gt-title .lk-menu {
+      margin-block-start: calc(-1 * var(--career-space-3) - 2px);
+    }
+    div.b640 .page.gt-page .gt-sugg-a > .row-act {
+      border-radius: 0.75rem;
+    }
+    div.b640 .page.gt-page .gt-title .lk-menu > .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: 0.75rem;
+    }
     .b640 .gt-page .gt-h {
       letter-spacing: -0.01em;
       font-weight: 700;
@@ -360,6 +372,10 @@
     .b640 .gt-page #ga-p {
       position: relative;
       inset-block-start: -1px;
+    }
+    .b640 .gt-page #ga-k {
+      position: relative;
+      inset-block-start: -2px;
     }
     .b640 .gt-page .gt-sec[aria-labelledby='ga-e'] {
       position: relative;
@@ -458,7 +474,7 @@
       grid-template-areas: 'date tag .' 'text text text';
       align-items: center;
       gap: 14px var(--career-space-3);
-      padding-block: 11px;
+      padding-block: 13px 9px;
     }
     .b640 .gt-page .dn-e .dn-date {
       grid-area: date;
@@ -609,7 +625,7 @@
       background: var(--career-bg-elevated);
     }
     .b640 .page.kd-page[data-b640-node='d02k'] {
-      margin-block-start: max(var(--career-space-2), calc((100dvh - 600px) / 2));
+      margin-block-start: var(--career-space-2);
     }
     .b640 .page.kd-page[data-b640-node='d02l'] {
       margin-block-start: var(--career-space-2);

@@ -72,6 +72,18 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
     await expectGates(page);
   });
 
+  test('у выбора цели одна стрелка: своя и системная не накладываются', async ({ page }) => {
+    await openToday(page, false);
+    await page.getByRole('button', { name: 'Выбрать цель' }).click();
+    const select = page.getByRole('combobox', { name: 'Цель поиска' });
+    await expect(select).toBeVisible();
+    const arrows = await select.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return Number(style.appearance !== 'none') + Number(style.backgroundImage !== 'none');
+    });
+    expect(arrows).toBe(1);
+  });
+
   test('«Пропустить» на опыте открывает обычное «Сегодня» и больше не возвращается', async ({
     page,
   }) => {
@@ -128,7 +140,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
     await expectGates(page);
   });
 
-  test('разбор не удался: «Повторить» возвращает к загрузке резюме', async ({ page }) => {
+  test('разбор не удался: «Загрузить снова» возвращает к загрузке резюме', async ({ page }) => {
     await openToday(page, false);
     await emptyProfile(page);
     await page.route(`${API}/resume/import`, (route) =>
@@ -143,7 +155,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
       mimeType: 'application/pdf',
       buffer: readFileSync('src/features/workspace/fixtures/linkedin-owner-profile.pdf'),
     });
-    await page.getByRole('button', { name: 'Повторить' }).click();
+    await page.getByRole('button', { name: 'Загрузить снова' }).click();
     await expect(page.getByRole('button', { name: 'Загрузить резюме' })).toBeVisible();
   });
 

@@ -210,7 +210,7 @@ const NETWORKS = (
   checkedAt: state === 'not_checked' ? null : CHECKED,
 }));
 
-function caseSummary(kind: FootprintCase) {
+export function caseSummary(kind: FootprintCase) {
   if (kind === 'ready') return summary('ready', [...RISKY, ...USEFUL], '6 находок, 4 стоит убрать');
   if (kind === 'networks')
     return {

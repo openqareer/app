@@ -1,6 +1,9 @@
 /* B838 (макет B821, today-start oshibki-razbora): ход и итог разбора резюме карточкой. Только до 768 px. */
 @layer b640.sections {
   @media (max-width: 767px) {
+    .b640 .rimp .btn {
+      padding-inline: var(--career-space-1);
+    }
     .b640 .rimp {
       padding: var(--career-space-3) var(--career-space-4) 0;
     }

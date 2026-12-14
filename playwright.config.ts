@@ -81,6 +81,8 @@ export default defineConfig({
   webServer: {
     command: `npm run preview -- --host 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}`,
+    // B853: API в e2e нет, /api из превью никуда не проксируется.
+    env: { E2E_NO_API: '1' },
     reuseExistingServer: false,
     timeout: 30_000,
   },

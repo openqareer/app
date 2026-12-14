@@ -328,3 +328,92 @@
     }
   }
 }
+
+/* B801: «Карьера» на 390 по замеру макета career.html (rost, smena, pusto, rol-ne-vybrana). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .cr-m-view .btn.is-quiet {
+      color: var(--career-accent);
+    }
+    .b640 .cm-x {
+      border-radius: 50%;
+    }
+    /* Значок «›» строки результата: кегль кнопки 0, размер задаётся явно. */
+    .b640 .cr-ib > .ico {
+      inline-size: var(--career-space-5);
+      block-size: var(--career-space-5);
+    }
+    .b640 .cr-ib {
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+    .b640 [data-b640-state='s12'] [aria-labelledby='arg-title'] .cr-form-act > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+      color: var(--career-accent);
+    }
+    /* smena: строки «Чего не хватает», доход и ответ «Да / Нет / Зависит». */
+    .b640 .cr-m-view .cr-m-group:not([aria-labelledby='open-title']) > .cr-m-cells {
+      margin-block-start: calc(var(--career-space-2) * -1);
+    }
+    .b640 .cr-m-view .cr-m-group:not([aria-labelledby='open-title']) > .cr-m-cells > li {
+      padding-block: var(--career-space-3);
+    }
+    .b640 .cr-m-view .cr-m-hero .cr-h-xl {
+      letter-spacing: normal;
+    }
+    .b640 .cr-m-view .cr-m-bridge.cr-m-bridge {
+      background: var(--career-surface);
+    }
+    .b640 .cr-m-view .cr-inc {
+      gap: 0;
+    }
+    .b640 .cr-m-view .cr-inc .cr-row-line {
+      padding-block: var(--career-space-3);
+    }
+    .b640 .cr-m-view .cr-inc .cr-row-line:first-child {
+      min-block-size: 52px;
+    }
+    /* Высота карточки дохода — по замеру макета. */
+    .b640 .cr-m-view .cr-inc .s11-ask .chips {
+      margin-block: 1px -2px;
+    }
+    .b640 .cr-m-view .cr-inc .s11-ask {
+      margin-block: var(--career-space-4) -6px;
+    }
+    .b640 .cr-m-view .cr-card[aria-labelledby='resp-title'] {
+      margin-block-start: var(--career-space-3);
+    }
+    .b640 .cr-m-view .s11-ask legend {
+      margin-block-end: var(--career-space-1);
+      font-size: var(--career-text-sm);
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .b640 .cr-m-view .s11-ask .chips {
+      gap: var(--career-space-2);
+    }
+    .b640 .cr-m-view .s11-ask .chips .chip {
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+    }
+    .b640 .cr-m-view .s11-ask .chips .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+    }
+    .b640 .cr-m-view [aria-labelledby='resp-title'] .cr-form-act {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .cr-m-view .cr-form-act > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    /* pusto: заголовок без внутреннего отступа, строки разделов по 68 px. */
+    .b640 .cr-empty [aria-labelledby='empty-title'] .cr-sec-h {
+      padding-inline: 0;
+    }
+    .b640 .cr-empty [aria-labelledby='open-title'].cr-card {
+      gap: 0;
+    }
+    .b640 .cr-empty [aria-labelledby='open-title'] .cr-m-cells li {
+      min-block-size: calc(var(--career-target-min) + var(--career-space-6));
+    }
+  }
+}

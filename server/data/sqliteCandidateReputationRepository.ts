@@ -322,13 +322,16 @@ export class SqliteCandidateReputationRepository {
   ): CandidateFootprintAudit | null {
     const audit = this.getLatestFootprintAudit(candidateId);
     if (!audit || !audit.findings.some((finding) => finding.id === findingId)) return null;
-    const findings: readonly CandidateFootprintFinding[] = audit.findings.map((finding) =>
+    const reviewedAt = review === 'unreviewed' ? {} : { reviewedAt: new Date().toISOString() };
+    const findings: readonly CandidateFootprintFinding[] = audit.findings.map(
+      ({ reviewedAt: previous, ...finding }) =>
       finding.id === findingId ? {
         ...finding,
+        ...reviewedAt,
         review,
         match: review === 'confirmed_self' ? 'confirmed_self'
           : review === 'not_self' ? 'not_self' : finding.automatedMatch,
-      } : finding,
+      } : { ...finding, ...(previous ? { reviewedAt: previous } : {}) },
     );
     const updated = { ...audit, findings };
     this.saveFootprintAudit(updated);

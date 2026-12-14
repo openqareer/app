@@ -49,8 +49,12 @@ function DeskField(props: SkillAnswerFieldProps) {
         />
       </div>
       {voice.supported ? (
-        <button className="btn is-quiet sk-mic" type="button" onClick={voice.toggle}>
-          <Icon name="mic" />
+        <button
+          className={`btn ${voice.recording ? 'is-line is-rec' : 'is-quiet'} sk-mic`}
+          type="button"
+          onClick={voice.toggle}
+        >
+          {voice.recording ? null : <Icon name="mic" />}
           {voice.recording ? 'Остановить запись' : 'Надиктовать'}
         </button>
       ) : null}

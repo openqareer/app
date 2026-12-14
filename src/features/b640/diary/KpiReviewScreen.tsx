@@ -105,8 +105,8 @@ function ReviewForm({ draft }: { readonly draft: CareerDiaryKpiImport }) {
               {`Принять ${chosen}`}
             </Button>
             {mobile ? null : (
-              <Link className="btn" to={buildNodePath('d02k')}>
-                <Icon name="repeat" />
+              <Link className="btn is-quiet" to={buildNodePath('d02k')}>
+                <Icon name="undo" />
                 Загрузить заново
               </Link>
             )}

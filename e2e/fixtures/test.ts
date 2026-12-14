@@ -1,6 +1,6 @@
-// B853: общий `test` всех спеков. Превью проксирует `/api` на 127.0.0.1:3210, где в CI никого нет:
-// запрос без мока заканчивался ECONNREFUSED и редким падением в чужом месте. Здесь такой запрос
-// получает предсказуемый 404, а тест падает с именем запроса и спека.
+// B853: общий `test` всех спеков. API в e2e нет: запрос без мока получает предсказуемый 404, а
+// тест падает с именем запроса и спека. То, что браузер отпускает в сеть уже после проверки
+// (задержанный мок закрытой страницы), отвечает само превью — scripts/vite/e2eNoApi.ts.
 import { test as base, expect, type BrowserContext } from '@playwright/test';
 
 export * from '@playwright/test';
@@ -34,7 +34,7 @@ async function guardApi(
       unmocked.push(`${request.method()} ${pathname}${search}`);
       await route.fulfill({
         status: 404,
-        json: { error: { code: 'e2e_unmocked', message: `немоканный запрос ${pathname}` } },
+        json: { error: { code: 'e2e_unmocked', message: `нет мока для ${pathname}` } },
       });
     },
   );

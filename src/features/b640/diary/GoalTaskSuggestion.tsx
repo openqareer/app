@@ -63,7 +63,7 @@ export function GoalTaskSuggestion({ goalId, suggestion, onAdd, onDone }: RowPro
     <li className="gt-row gt-sugg">
       <span className="gt-sugg-t">{suggestion.text}</span>
       <span className="gt-sugg-a">
-        <button className="btn is-sm" type="button" disabled={busy} onClick={() => void add()}>
+        <button className="btn is-quiet" type="button" disabled={busy} onClick={() => void add()}>
           Добавить
         </button>
         <button className="row-act" type="button" disabled={busy} onClick={skip}>

@@ -233,6 +233,16 @@ describe('GET b640/matched-vacancies: «Где» на сервере (B850)', ()
     expect([...ids(response)].sort()).toEqual(['cluster-1']);
     expect(response.json().meta.total).toBe(1);
   });
+
+  it('relocation=1 — только с переездом, число подборки по ним; иное значение — 400', async () => {
+    const { get } = await setup(
+      ROWS.map((row) => ({ ...row, relocation: row.id === 'cluster-2' || row.id === 'cluster-3' })),
+    );
+    const response = await get(`${NEW}?sort=date&direction=desc&relocation=1`, 'flagged.test');
+    expect([...ids(response)].sort()).toEqual(['cluster-2', 'cluster-3']);
+    expect(response.json().meta.total).toBe(2);
+    expect((await get(`${NEW}?relocation=yes`, 'flagged.test')).statusCode).toBe(400);
+  });
 });
 
 describe('GET b640/matched-vacancies: «Зарплата от» на сервере (B765, B645 s07)', () => {

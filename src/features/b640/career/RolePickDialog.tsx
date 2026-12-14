@@ -90,7 +90,13 @@ export function RolePickDialog({ open, onClose, rows, campaign }: RolePickDialog
   return (
     <Dialog open={open} onClose={onClose} title="Роли поиска" footer={footer} className="rs-dlg">
       <RoleOptions rows={rows} pick={pick} />
-      {pick.state === 'error' ? <StatusLine state="err" text={PICK_ERROR} /> : null}
+      {pick.state === 'error' ? (
+        <StatusLine
+          state="err"
+          text={PICK_ERROR}
+          action={<Button onClick={() => void pick.search()}>Повторить</Button>}
+        />
+      ) : null}
       <Link className="row-act" to={buildNodePath('s10')}>
         <Icon name="scales" />
         Сравнить роли

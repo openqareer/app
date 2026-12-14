@@ -237,4 +237,12 @@ describe('B850: «Где» режет и считает сервер', () => {
     expect(applyFilters(rows, filters, { ...context, serverCut: true })).toHaveLength(rows.length);
     expect(applyFilters(rows, filters, context)).toHaveLength(1);
   });
+
+  it('«С переездом» — часть «Где»: уходит серверу, и клиент второй раз не режет', () => {
+    const filters = { ...EMPTY_FILTERS, reloc: true };
+    expect(serverPlaces(filters)).toEqual({ places: [], remote: false, relocation: true });
+    const rows = [makeItem({ id: 'a' })];
+    expect(applyFilters(rows, filters, { ...context, serverCut: true })).toHaveLength(1);
+    expect(applyFilters(rows, filters, context)).toHaveLength(0);
+  });
 });

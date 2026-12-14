@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { ResumeDraft } from '../../resume/resumeTypes';
-import { Button, Icon } from '../kit';
+import { Button, Icon, StatusLine } from '../kit';
 import { CityQuestion } from './StartCity';
 
 interface ReadingRow {
@@ -28,12 +29,37 @@ function readingRows(draft: ResumeDraft | undefined): readonly ReadingRow[] {
 }
 
 /** Макет o03 «Читаем ваше резюме». */
+/** Дольше этого разбор считается долгим: кандидату предлагают загрузить файл снова. */
+const SLOW_MS = 60_000;
+
+function SlowNote({ onRestart }: { readonly onRestart: () => void }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!slow) return null;
+  return (
+    <StatusLine
+      state="wait"
+      text="Разбор идёт дольше обычного. Можно подождать или загрузить файл снова."
+      action={
+        <Button size="sm" onClick={onRestart}>
+          Загрузить снова
+        </Button>
+      }
+    />
+  );
+}
+
 export function ReadingStep({
   draft,
   onFinish,
+  onRestart,
 }: {
   readonly draft?: ResumeDraft;
   readonly onFinish: () => void;
+  readonly onRestart: () => void;
 }) {
   const noCity = draft && !draft.candidate.contact?.location?.trim();
   return (
@@ -56,6 +82,7 @@ export function ReadingStep({
         ))}
       </ol>
       {noCity ? <CityQuestion /> : null}
+      <SlowNote onRestart={onRestart} />
       <div className="st-act">
         <Button variant="primary" disabled>
           Показать роли

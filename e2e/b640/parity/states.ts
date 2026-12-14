@@ -1,7 +1,6 @@
 // Сверка с макетами: как открыть в сборке состояние, снятое в макетах v2 (эталон: mockups.json).
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
-import { openFootprint } from '../footprintFixture';
 import {
   HISTORY_NOW,
   mockConnections,
@@ -14,6 +13,7 @@ import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
+import { GOALS_FORM_PARITY_STATES } from './goalsFormStates';
 import { DIARY_PARITY_STATES } from './diaryStates';
 import { CAREER_V2_STATES } from './careerV2States';
 import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
@@ -22,9 +22,11 @@ import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
 import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
+import { TODAY_ERROR_PARITY_STATES } from './todayErrorStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
 import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
 import { openAccount } from '../accountFixture';
+import { OLEG_FINDING_ID, openOlegFootprint } from './footprintOleg';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { ADVICE_FIT } from '../../../src/features/b640/vacancies/card/desktop/testFit';
@@ -79,6 +81,7 @@ interface ListSetup {
   readonly automation: boolean;
   /** Раскрытый отклик: на 1440 макет показывает первую строку раскрытой. */
   readonly open?: string;
+  readonly notes?: ResponsesMockOptions['notes'];
 }
 
 /** Список «Отклики» с отметками строк: авто, одобренное письмо, анкета в чате hh.ru. */
@@ -113,7 +116,11 @@ const LADOGA_PEOPLE = {
 
 async function openList(page: Page, setup: ListSetup): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
-  await mockResponses(page, { applications: setup.applications, automation: setup.automation });
+  await mockResponses(page, {
+    applications: setup.applications,
+    automation: setup.automation,
+    notes: setup.notes,
+  });
   await page.route('**/api/v1/candidate/b640/responses/summary', (route) =>
     route.fulfill({
       json: { data: { autoApplicationIds: setup.auto, approvedLetterIds: setup.approved } },
@@ -404,8 +411,29 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   }
 }
 
-function openThreeWeeks(page: Page): Promise<void> {
+/** g20n: заметки к трём откликам, новые сверху. */
+const note = (applicationId: string, day: number, body: string, afterInterview = false) => ({
+  id: `n-${applicationId}-${day}`,
+  applicationId,
+  body,
+  afterInterview,
+  notedAt: `2026-12-${day}T09:00:00.000Z`,
+});
+const G20N_NOTES = [
+  note(
+    'w-ladoga',
+    19,
+    'Спросили про размер команды складов и бюджет на год. Договорились о встрече с директором по операциям.',
+    true,
+  ),
+  note('w-ladoga', 18, 'Спросить про размер команды складов и бюджет на год'),
+  note('w-sever', 18, 'Узнать у Ирины Кольцовой, кто будет на встрече'),
+  note('w-alfa', 17, 'Написать Денису Лаврову до напоминания'),
+];
+
+function openThreeWeeks(page: Page, notes?: ResponsesMockOptions['notes']): Promise<void> {
   return openList(page, {
+    notes,
     applications: THREE_WEEKS_APPLICATIONS,
     auto: THREE_WEEKS_AUTO,
     approved: [],
@@ -1427,12 +1455,14 @@ async function fillRole(page: Page): Promise<void> {
 
 export const PARITY_STATES: readonly ParityState[] = [
   ...DIARY_PARITY_STATES,
+  ...GOALS_FORM_PARITY_STATES,
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...LINKEDIN_PARITY_STATES,
   ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
+  ...TODAY_ERROR_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
   ...COMPANY_GALLERY_STATES,
   ...CAREER_V2_STATES,
@@ -1579,7 +1609,15 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'profile-web#obzor',
     root: 'main',
     open: async (p) => {
-      await openFootprint(p, '/app/profile/footprint', 'ready');
+      await openOlegFootprint(p, '/app/profile/footprint');
+      await settle(p, '[data-b640-node]');
+    },
+  },
+  {
+    id: 'profile-finding#nahodka',
+    root: 'main',
+    open: async (p) => {
+      await openOlegFootprint(p, `/app/profile/footprint/findings/${OLEG_FINDING_ID}`);
       await settle(p, '[data-b640-node]');
     },
   },
@@ -1609,6 +1647,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => openThreeWeeks(p),
   },
+  { id: 'responses#zametki', root: 'main', open: (p) => openThreeWeeks(p, G20N_NOTES) },
   {
     id: 'responses#po-ploshchadkam',
     root: 'main',
