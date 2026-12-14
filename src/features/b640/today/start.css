@@ -334,6 +334,9 @@
 }
 @layer b640.sections {
   @media (max-width: 767px) {
+    .b640 [data-b640-start] .re-line .btn {
+      padding-inline: var(--career-space-4);
+    }
     .b640 [data-b640-start] .st-ask p {
       font-size: var(--career-text-sm);
     }

@@ -203,10 +203,16 @@ const RAZBOR_STATES: readonly ParityState[] = [
     await p.locator('a[href="/app/vacancies"]:visible').first().click();
     await shown(p, '.rimp');
   }),
-  todayState('razbora-skryt', async (p) => {
-    await upload(p, false);
-    await shown(p, '.st-done');
-  }),
+  {
+    ...todayState('razbora-skryt', async (p) => {
+      await upload(p, false);
+      await p.locator('.st-done').waitFor({ timeout: 20_000 });
+      await p.locator('a[href="/app/vacancies"]:visible').first().click();
+      await p.locator('.rimp').getByRole('button', { name: 'Скрыть' }).click();
+      await shown(p, '.va-snack');
+    }),
+    root: '.va-snack',
+  },
   todayState('razbora-ne-prochitalos', async (p) => {
     await importAnswer(p, (route) => fail(route));
     await shown(p, 'role=alert');
@@ -252,11 +258,14 @@ const ROLE_STATES: readonly ParityState[] = [
     await ownRole(p, 'Д');
     await shown(p, '.cc-edit');
   }),
-  todayState('rolej-dobavlena', async (p) => {
-    await ownRole(p, 'Директор по развитию складской сети');
-    await click(p, 'Добавить роль');
-    await shown(p, '.va-snack');
-  }),
+  {
+    ...todayState('rolej-dobavlena', async (p) => {
+      await ownRole(p, 'Директор по развитию складской сети');
+      await click(p, 'Добавить роль');
+      await shown(p, '.va-snack');
+    }),
+    root: '.va-snack',
+  },
   todayState('rolej-ne-sohranilis', async (p) => {
     await openCareer(p, '/app/career', {});
     await click(p, 'Сменить роли');

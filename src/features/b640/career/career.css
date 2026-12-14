@@ -425,6 +425,9 @@
       flex-basis: 100%;
     }
   }
+  .b640 .cc-edit .field input {
+    font-size: var(--career-text-md);
+  }
   /* C10: ошибка поля «Зарплата от» — как у полей профиля (`.pf-f small.is-err`). */
   .b640 .cc-edit .field small.is-err {
     display: flex;

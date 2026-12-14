@@ -94,11 +94,7 @@ export function RolePickDialog({ open, onClose, rows, campaign }: RolePickDialog
         <StatusLine
           state="err"
           text={PICK_ERROR}
-          action={
-            <Button size="sm" icon="repeat" onClick={() => void pick.search()}>
-              Повторить
-            </Button>
-          }
+          action={<Button onClick={() => void pick.search()}>Повторить</Button>}
         />
       ) : null}
       <Link className="row-act" to={buildNodePath('s10')}>

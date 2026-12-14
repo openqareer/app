@@ -50,6 +50,11 @@ export function resetResumeImport(): void {
   publish(IDLE);
 }
 
+/** «Показать» в тосте: скрытый итог разбора возвращается в шапку. */
+export function restoreResumeImport(): void {
+  publish({ step: 'done' });
+}
+
 function failureText(reason: unknown): string {
   // Эти тексты написаны для кандидата; остальные ошибки могут быть техническими.
   if (reason instanceof CoachApiError || reason instanceof PdfResumeImportError) {

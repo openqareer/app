@@ -207,11 +207,7 @@ function ImportError({ message, onRetry }: { message: string; onRetry: () => voi
       <StatusLine
         state="err"
         text={message}
-        action={
-          <Button size="sm" icon="repeat" onClick={onRetry}>
-            Повторить
-          </Button>
-        }
+        action={<Button onClick={onRetry}>Загрузить снова</Button>}
       />
     </section>
   );

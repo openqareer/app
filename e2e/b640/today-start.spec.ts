@@ -128,7 +128,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
     await expectGates(page);
   });
 
-  test('разбор не удался: «Повторить» возвращает к загрузке резюме', async ({ page }) => {
+  test('разбор не удался: «Загрузить снова» возвращает к загрузке резюме', async ({ page }) => {
     await openToday(page, false);
     await emptyProfile(page);
     await page.route(`${API}/resume/import`, (route) =>
@@ -143,7 +143,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
       mimeType: 'application/pdf',
       buffer: readFileSync('src/features/workspace/fixtures/linkedin-owner-profile.pdf'),
     });
-    await page.getByRole('button', { name: 'Повторить' }).click();
+    await page.getByRole('button', { name: 'Загрузить снова' }).click();
     await expect(page.getByRole('button', { name: 'Загрузить резюме' })).toBeVisible();
   });
 
