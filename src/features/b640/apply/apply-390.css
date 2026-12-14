@@ -278,6 +278,13 @@
       font-size: var(--career-text-md);
       box-shadow: var(--career-shadow-pop);
     }
+    /* g06s: вторые действия под «Откликнуться» — обычные тихие кнопки, не пилюли. */
+    .b640 .ap-send .btn.is-quiet {
+      min-block-size: var(--career-target-min);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+      box-shadow: none;
+    }
     .b640 .ap-send .btn.is-primary:disabled {
       border-color: var(--career-accent);
       background: var(--career-accent);
@@ -672,6 +679,20 @@
       color: var(--career-accent);
     }
     .b640 .ap-inline .ap-peek,
+    /* g06s: в карточке резюме заголовок, поле шаблона и пара кнопок — как в макете. */
+    .b640 .ap-inline .cv-lead .lead-title {
+      margin-inline-start: var(--career-space-1);
+    }
+    .b640 .page[data-b640-section='apply'] .ap-inline .cv-lead .actions {
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='apply'] .ap-inline .lead.cv-lead > .actions > .btn {
+      flex: 0 0 auto;
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .page[data-b640-section='apply'] .ap-inline .lead.cv-lead > .actions > .btn.is-quiet {
+      padding-inline: var(--career-space-3);
+    }
     .b640 .ap-inline .ap-peek .cv-stage {
       max-block-size: 480px;
       overflow: hidden;

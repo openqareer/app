@@ -271,7 +271,7 @@ function WebSendStep(props: SendStepProps) {
   return (
     <section className="lead" aria-labelledby="w-title">
       <h2 className="lead-title is-long" id="w-title">
-        {mobile && copied ? 'Письмо скопировано' : title}
+        {mobile && copied ? copiedTitle(head, title) : title}
       </h2>
       {head.url ? (
         <div className="actions cb-top">
@@ -297,6 +297,12 @@ function WebSendStep(props: SendStepProps) {
       {sent.kind === 'error' ? <StatusLine state="err" text={sent.text} /> : null}
     </section>
   );
+}
+
+/** g06z «Веб: отправка вручную»: что сделано и что осталось — одной фразой. */
+function copiedTitle(head: ApplyHead, title: string): string {
+  const next = head.platform?.site ? 'Отправьте отклик на сайте' : title;
+  return `Письмо скопировано. ${next} и отметьте здесь`;
 }
 
 function FromAppLink() {
