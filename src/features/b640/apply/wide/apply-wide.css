@@ -121,6 +121,7 @@
       font-size: var(--career-text-lg);
       font-weight: 700;
       line-height: 1.35;
+      letter-spacing: normal;
     }
     .b640 .ap-wide .ap-gh {
       display: flex;
@@ -186,13 +187,19 @@
       border-radius: var(--career-radius-ctl);
       background: var(--career-surface);
     }
-    .b640 .ap-wide .ap-gh + .ap-list,
-    .b640 .ap-wide .ap-sec-h + .ap-qs {
+    .b640 .ap-wide .ap-gh + .ap-list {
       margin-block-start: var(--career-space-3);
     }
     .b640 .ap-wide .ap-sec-h > span {
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+    }
+    /* Макет: заголовок письма ниже середины строки с вариантами, вопросы — в 12 px под своим. */
+    .b640 .ap-wide [data-block='letter'] .ap-sec-h h2 {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .ap-wide .ap-sec-h + .ap-qs {
+      margin-block-start: calc(-1 * var(--career-space-2));
     }
     .b640 .ap-wide .ap-qs > li {
       display: grid;
@@ -303,7 +310,7 @@
     .b640 .ap-wide .var-sw {
       display: inline-flex;
       align-items: center;
-      gap: var(--career-space-1);
+      gap: calc(var(--career-space-1) * 1.5);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
     }
@@ -316,9 +323,12 @@
       inline-size: fit-content;
       max-inline-size: 100%;
       gap: var(--career-space-1);
-      padding: var(--career-space-1);
+      padding: calc(var(--career-space-1) / 2) var(--career-space-1);
       border-radius: var(--career-radius-ctl);
       background: var(--career-surface);
+    }
+    .b640 .ap-wide [data-block='letter'] .ap-seg ~ .ap-lopts {
+      margin-block-start: 0;
     }
     .b640 .ap-wide .ap-seg label {
       position: relative;
@@ -361,7 +371,7 @@
     .b640 .ap-wide :is(.ls-f, .cv-tpl) {
       display: inline-flex;
       align-items: center;
-      gap: var(--career-space-1);
+      gap: calc(var(--career-space-1) / 2);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
     }
@@ -381,7 +391,8 @@
     .b640 .ap-wide [data-block='letter'] textarea.ap-letter {
       box-sizing: border-box;
       inline-size: 100%;
-      min-block-size: 0;
+      /* Высота блока письма в макете: короткое письмо не сжимает карточку. */
+      min-block-size: 132px;
       field-sizing: content;
       margin-block-start: var(--career-space-1);
       padding: var(--career-space-4);
@@ -482,11 +493,37 @@
       max-block-size: 480px;
       overflow: hidden;
     }
+    /* g06s: панель шаблона прижата к заголовку, превью ниже на строку, как в макете. */
+    .b640 .ap-wide .ap-peek:has(.cv-bar) {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    .b640 .ap-wide .ap-peek .cv-bar .cv-tpl {
+      gap: var(--career-space-2);
+    }
+    .b640 .ap-wide .ap-peek:has(.cv-bar) .cv-stage {
+      max-block-size: 489px;
+    }
     .b640 .ap-wide .ap-peek:not(:has(.cv-stage)) {
+      /* Лист hh.ru занимает ту же высоту, что и подложка превью: короткое резюме её не сжимает. */
+      box-sizing: border-box;
+      min-block-size: 482px;
       padding: var(--career-space-6);
       border: var(--career-border-width) solid var(--career-line);
       border-radius: var(--career-space-1);
       font-size: var(--career-text-xs);
+    }
+    /* g06s: «Отметить отправленным» по центру под «Откликнуться». */
+    .b640 .ap-wide .ap-w-send .ap-w-acts {
+      justify-content: center;
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    .b640 .ap-wide .ap-w-skip {
+      display: flex;
+      justify-content: center;
+    }
+    /* g06s: «Скопировать письмо» вторым рядом, без двойного зазора. */
+    .b640 .ap-wide .ap-acts + .ap-acts {
+      margin-block-start: 0;
     }
     .b640 .ap-wide .ap-check {
       display: flex;
