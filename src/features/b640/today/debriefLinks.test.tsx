@@ -60,7 +60,7 @@ afterEach(() => {
   api.requested.length = 0;
 });
 
-describe('«Разобрать» ведёт на разбор своего интервью', () => {
+describe('уведомление об интервью ведёт на своё интервью', () => {
   it('лента и строка «Важно» несут id отклика этого интервью', () => {
     expect(feedAction(debrief()).path).toBe('/app/responses/app-intouch/debrief');
     expect(pinnedAction(debrief()).path).toBe('/app/responses/app-intouch/debrief');
@@ -76,6 +76,22 @@ describe('«Разобрать» ведёт на разбор своего ин�
     await act(async () => {});
     expect(view.container.querySelector('a.btn')?.getAttribute('href')).toBe(
       '/app/responses/app-intouch/debrief',
+    );
+  });
+
+  it('«Подготовиться» из ленты и строки «Важно» — подготовка своего интервью', () => {
+    const reminder = debrief({ kind: 'interview_reminder' });
+    expect(feedAction(reminder).path).toBe('/app/responses/app-intouch/interview');
+    expect(pinnedAction(reminder).path).toBe('/app/responses/app-intouch/interview');
+    expect(feedAction({ ...reminder, applicationId: null }).path).toBe('/app/responses');
+  });
+
+  it('«Подготовиться» в тосте на «Сегодня» несёт тот же адрес', async () => {
+    notice.items = [debrief({ kind: 'interview_reminder' })];
+    view = mount(<InterviewToast />);
+    await act(async () => {});
+    expect(view.container.querySelector('a.btn')?.getAttribute('href')).toBe(
+      '/app/responses/app-intouch/interview',
     );
   });
 

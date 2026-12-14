@@ -63,7 +63,7 @@ describe('b640 уведомления: действие события', () => {
     expect(paths).toEqual([
       ['email_approval', '/app/responses', 'Проверить письмо'],
       ['post_approval', '/app/profile/linkedin/posts', 'Открыть пост'],
-      ['interview_reminder', '/app/responses/next/interview', 'Подготовиться'],
+      ['interview_reminder', '/app/responses', 'Подготовиться'],
       ['new_vacancies_by_role', '/app/vacancies', 'Смотреть вакансии'],
       ['employer_opened_letter', '/app/responses', 'Открыть отклик'],
       ['consultant_edits', '/app/profile/review', 'Посмотреть правки'],
