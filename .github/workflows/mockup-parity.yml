@@ -41,6 +41,9 @@ jobs:
 
       - name: Build production artifact
         continue-on-error: true
+        env:
+          # Вопросы «Подготовки» берутся из макета (scripts/vite/parityPrepEngine.ts).
+          OQ_PARITY_BUILD: '1'
         run: npm run build
 
       - name: Measure cabinet states

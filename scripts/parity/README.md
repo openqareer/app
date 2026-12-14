@@ -7,7 +7,7 @@
 - `e2e/b640/parity/parity.measure.ts` — замер сборки, пишет `parity-out/*.json`.
 - `scripts/parity/compare.mjs` — сравнение: подписи по тексту, у совпавших кегль, вес, радиус, размер кнопок и полей.
 
-Локально: `npm run build`, затем `npx playwright test -c playwright.parity.config.ts` и `node scripts/parity/compare.mjs`.
+Локально: `OQ_PARITY_BUILD=1 npm run build` (без переменной «Подготовка» мерится с вопросами продукта, а не макета), затем `npx playwright test -c playwright.parity.config.ts` и `node scripts/parity/compare.mjs`.
 
 ## Как переснять эталоны
 

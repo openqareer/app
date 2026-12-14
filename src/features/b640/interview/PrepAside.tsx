@@ -9,9 +9,9 @@ export function CompanyAbout({ facts }: { readonly facts: CompanyFacts }) {
   return (
     <section className="mod" aria-labelledby="co-title">
       <div className="lead-head">
-        <h3 className="mod-title" id="co-title">
+        <h2 className="mod-title" id="co-title">
           Что известно о компании
-        </h3>
+        </h2>
       </div>
       {facts.rows.length > 0 ? (
         <dl className="kv">

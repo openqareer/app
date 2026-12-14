@@ -11,7 +11,6 @@ import {
 import { installDesktopApiTestBridge } from '../../../scripts/desktop-api-test-bridge.mjs';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
-import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { GOALS_FORM_PARITY_STATES } from './goalsFormStates';
 import { DIARY_PARITY_STATES } from './diaryStates';
@@ -57,6 +56,7 @@ import {
   THREE_WEEKS_FORMS,
 } from './responsesData';
 import { reviewStateParts } from './reviewStates';
+import { openPrepMockup } from './prepMockup';
 
 export interface ParityState {
   /** Ключ эталона: файл макета и состояние. */
@@ -1705,9 +1705,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'interview#podgotovka',
     root: 'main',
     open: async (p) => {
-      await p.clock.setFixedTime(new Date(PREP_NOW));
-      await mockPrep(p, { mockup: 'north' });
-      await p.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
+      await openPrepMockup(p);
       await settle(p, '[data-b640-node="i01"]');
     },
   },
