@@ -64,6 +64,7 @@ import {
 import { createBulkLlmRuntime } from './providers/bulkLlmRuntime';
 import { logPoolWrites } from './maintenance/poolWriteLog';
 import { watchWriteHolds } from './observability/sqliteWriteHolds';
+import { watchSlowStatements } from './observability/sqliteSlowStatements';
 import { composeVacancyEngine } from './vacancies/composeVacancyEngine';
 import { DEFAULT_KEYED_BATCH_SIZE } from './vacancies/multiSourceVacancyEngine';
 import { createHhFetchSummary } from './vacancies/hhFetchSummary';
@@ -111,6 +112,7 @@ const log = createJsonLineLog();
 watchWriteHolds((hold) =>
   log.warn({ ...hold, heldMs: Math.round(hold.heldMs) }, 'write-lock-held-long'),
 );
+watchSlowStatements((statement) => log.warn({ ...statement }, 'sqlite-slow-statement'));
 const linkedinExecutorConfig = readExecutorConfigOrDisable();
 // Один бюджет гостевого LinkedIn на процесс: каналы компаний, общий поиск и
 // резолвер org_id (B621) делят его по долям, 429 — пауза всем (B622).

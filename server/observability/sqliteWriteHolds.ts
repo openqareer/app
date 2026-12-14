@@ -25,7 +25,7 @@ function writeLabel(sql: string): string | null {
 }
 
 /** Сборка минифицирована, поэтому верх стека не отсеять по имени: кадры обёртки остаются в строке. */
-function callerFrames(): string[] {
+export function callerFrames(): string[] {
   return (new Error().stack ?? '')
     .split('\n')
     .map((line) => line.trim())

@@ -45,11 +45,16 @@ export function startEventLoopDelayLog(
   }, options.summaryMs ?? SUMMARY_INTERVAL_MS);
   summary.unref();
   let expectedAt = Date.now() + probeMs;
+  let cpuAt = process.threadCpuUsage();
   const probe = setInterval(() => {
     const lateMs = Date.now() - expectedAt;
     expectedAt = Date.now() + probeMs;
+    const cpu = process.threadCpuUsage(cpuAt);
+    cpuAt = process.threadCpuUsage();
     if (lateMs >= stallMs) {
-      log.info({ stallMs: lateMs }, 'event-loop-stall');
+      // B761: процессор потока за стоянку. Мало при долгой стоянке — ждали диск или чужую запись.
+      const cpuMs = Math.round((cpu.user + cpu.system) / 1_000);
+      log.info({ stallMs: lateMs, cpuMs }, 'event-loop-stall');
       options.onStall?.(lateMs);
     }
   }, probeMs);
