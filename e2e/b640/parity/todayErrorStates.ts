@@ -187,7 +187,7 @@ const OPYTA_STATES: readonly ParityState[] = [
 const RAZBOR_STATES: readonly ParityState[] = [
   todayState('razbora-itog', async (p) => {
     await upload(p, false);
-    await shown(p, 'text=/Резюме прочитано/');
+    await shown(p, '.rimp');
   }),
   todayState('razbora-skryt', async (p) => {
     await upload(p, false);
@@ -217,6 +217,15 @@ async function ownRole(page: Page, value: string): Promise<void> {
   await page.getByRole('textbox').first().fill(value);
 }
 
+/** Окно выбора ролей: свежая кампания читается уже после отрисованной полосы ролей. */
+async function rolePick(page: Page, campaign: (route: Route) => unknown, ready: string) {
+  await openCareer(page, '/app/career', {});
+  await page.getByRole('button', { name: 'Сменить роли' }).waitFor({ timeout: 20_000 });
+  await page.route(`${API}/campaign`, (route) => campaign(route) as Promise<void>);
+  await click(page, 'Сменить роли');
+  await shown(page, ready);
+}
+
 const ROLE_STATES: readonly ParityState[] = [
   todayState('rolej-svoya', async (p) => {
     await ownRole(p, 'Директор по развитию складской сети');
@@ -229,10 +238,11 @@ const ROLE_STATES: readonly ParityState[] = [
   todayState('rolej-dobavlena', async (p) => {
     await ownRole(p, 'Директор по развитию складской сети');
     await click(p, 'Добавить роль');
-    await shown(p, 'text=/добавлена в поиск/');
+    await shown(p, '.va-snack');
   }),
   todayState('rolej-ne-sohranilis', async (p) => {
-    await openCareer(p, '/app/career?pick=1', {});
+    await openCareer(p, '/app/career', {});
+    await click(p, 'Сменить роли');
     await p.route(`${API}/campaign`, (route) =>
       route.request().method() === 'GET' ? route.fallback() : fail(route),
     );
@@ -243,18 +253,8 @@ const ROLE_STATES: readonly ParityState[] = [
       .click();
     await shown(p, 'text=/не сохранились/');
   }),
-  todayState('rolej-podbor', async (p) => {
-    await openCareer(p, '/app/career', {});
-    await p.route(`${API}/campaign`, never);
-    await p.goto('/app/career?pick=1', { waitUntil: 'domcontentloaded' });
-    await shown(p, '.rs-dlg');
-  }),
-  todayState('rolej-ne-zagruzilis', async (p) => {
-    await openCareer(p, '/app/career', {});
-    await p.route(`${API}/campaign`, fail);
-    await p.goto('/app/career?pick=1', { waitUntil: 'domcontentloaded' });
-    await shown(p, 'text=/Не удалось загрузить роли/');
-  }),
+  todayState('rolej-podbor', (p) => rolePick(p, never, '.rs-dlg')),
+  todayState('rolej-ne-zagruzilis', (p) => rolePick(p, fail, 'text=/Не удалось загрузить роли/')),
 ];
 
 export const TODAY_ERROR_PARITY_STATES: readonly ParityState[] = [
