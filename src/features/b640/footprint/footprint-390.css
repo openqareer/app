@@ -104,6 +104,7 @@
     .b640 [data-b640-section='footprint'] [data-b640-node='f03b'] .lead-title,
     .b640 [data-b640-node='f03b'][data-b640-section='footprint'] .lead-title {
       font-size: var(--career-text-md);
+      letter-spacing: normal;
     }
     .b640 [data-b640-section='footprint'] .tag {
       min-block-size: 28px;

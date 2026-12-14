@@ -97,6 +97,7 @@
       font-size: var(--career-text-lg);
       font-weight: 700;
       line-height: 1.35;
+      letter-spacing: normal;
     }
     .b640 [data-b640-node='f03b'] .fp-m-top {
       display: flex;
