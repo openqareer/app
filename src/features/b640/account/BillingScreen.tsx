@@ -237,7 +237,7 @@ function Receipts({ billing, load }: PartProps) {
           <ReceiptRow key={receipt.invoiceId} receipt={receipt} />
         ))}
         {billing.receipts.length === 0 ? (
-          <li className="set-row blx-none">
+          <li className="set-row blx-none is-next">
             <div className="set-l">
               <span className="set-t">Платежей нет</span>
             </div>
