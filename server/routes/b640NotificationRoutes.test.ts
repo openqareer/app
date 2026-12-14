@@ -136,6 +136,27 @@ describe('лента уведомлений с флагом B640', () => {
     });
   });
 
+  it('«Как прошло интервью?» называет отклик этого интервью', async () => {
+    const fixture = await setup();
+    applicationWithReply(fixture, 'Q-Tech');
+    const applicationId = applicationWithReply(fixture, 'Intouch Group');
+    const interview = fixture.candidateStore.createApplicationInterview(fixture.id, applicationId, {
+      round: 1,
+      scheduledAt: '2026-11-01T12:00:00.000Z',
+    });
+    fixture.notifications.recordEvent(fixture.id, {
+      kind: 'interview_debrief',
+      sourceType: 'interview',
+      sourceId: interview.id,
+      idempotencyKey: `interview-debrief:${interview.id}`,
+    });
+    const data = (await call(fixture.app, 'GET', PATH, flagged)).json().data;
+    const notice = [...data.pinned, ...data.items].find(
+      (item) => item.kind === 'interview_debrief',
+    );
+    expect(notice).toMatchObject({ company: 'Intouch Group', applicationId });
+  });
+
   it('фильтр категорий действует на items и pinned', async () => {
     const fixture = await setup();
     applicationWithReply(fixture, 'Вектор Банк');

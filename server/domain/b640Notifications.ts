@@ -29,6 +29,8 @@ export interface B640Notification {
   readonly readAt: string | null;
   readonly sourceType: string;
   readonly sourceId: string;
+  /** Отклик интервью: сам `sourceId` — id интервью, а разбор открывается по отклику. */
+  readonly applicationId?: string;
   /** Непрочитанные повторы того же дня, свёрнутые в эту строку. */
   readonly mergedUnreadIds?: readonly string[];
 }
@@ -44,6 +46,8 @@ export interface B640NotificationSource {
 
 /** Срез отклика, нужный ленте: компания, роль, стадия, дата интервью и причина сбоя. */
 export interface B640ApplicationContext {
+  /** Только у контекста интервью. */
+  readonly applicationId?: string;
   readonly stage: string;
   readonly company: string | null;
   readonly role: string | null;
@@ -246,6 +250,7 @@ export function classifyB640Notification(
     readAt: row.readAt,
     sourceType: row.sourceType,
     sourceId: row.sourceId,
+    ...(application?.applicationId ? { applicationId: application.applicationId } : {}),
   };
 }
 
