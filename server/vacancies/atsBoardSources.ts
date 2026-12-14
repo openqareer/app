@@ -1,5 +1,4 @@
-import { atsBoardContract, atsBoardSourceId, MOKAHR_ROBOTS_DISALLOWED_BOARDS, type AtsProvider } from './atsBoardAdapters';
-import { mokahrBoardParts } from './atsBoardExternalProviders';
+import { atsBoardContract, atsBoardSourceId, type AtsProvider } from './atsBoardAdapters';
 import { MEASURED_ATS_BOARDS } from './atsBoardMeasurements';
 import type { RegisteredVacancySource, VacancySourceMeasurement } from './defaultVacancySources';
 
@@ -50,11 +49,9 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
     !parsed.password &&
     !parsed.port;
   const publicUrl = explicitValid && !explicitIsApiOnly ? explicitPublicUrl : boardUrl;
-  const mokahrParts = measured.provider === 'mokahr' ? mokahrBoardParts(measured.board) : null;
-  const mokahrForbidden =
-    mokahrParts !== null && MOKAHR_ROBOTS_DISALLOWED_BOARDS.has(mokahrParts.join('/').toLowerCase());
   const boardBlockReason = contract.blockedBoards?.[measured.board.toLowerCase()];
-  const forbidden = contract.crawlPermission === 'robots_forbidden' || mokahrForbidden;
+  // `robots_forbidden` is kept on the contract as a record of what robots.txt
+  // says; it no longer switches a board off (owner directive, B805).
   const permissionUnknown = contract.crawlPermission === 'unknown';
   const readinessPending = contract.adapterReadiness === 'pending' || !publicUrl || !endpointUrl;
   const isOriginalOverride =
@@ -80,17 +77,13 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
   const robotsOverride = smartRecruitersOverride ?? freehireProviderOverride;
   const disabledReason = boardBlockReason
     ? `${contract.name}: ${boardBlockReason}`
-    : mokahrForbidden
-      ? `robots.txt запрещает доску ${measured.board} для MokaHR; API-адаптер подготовлен, источник ждёт разрешения.`
-      : forbidden
-        ? `${contract.name} запретил обход словами: ${contract.robotsNote}. Адаптер написан и ждёт права, а не догадки.`
-        : permissionUnknown
-          ? `${contract.name}: правила robots.txt конкретного работодателя не подтверждены.`
-          : !publicUrl
-            ? `${contract.name}: публичная страница работодателя не подтверждена, источник ждёт точную ссылку.`
-            : readinessPending
-              ? `${contract.name}: источник ждёт локальной проверки точного endpoint перед включением.`
-              : undefined;
+    : permissionUnknown
+      ? `${contract.name}: правила robots.txt конкретного работодателя не подтверждены.`
+      : !publicUrl
+        ? `${contract.name}: публичная страница работодателя не подтверждена, источник ждёт точную ссылку.`
+        : readinessPending
+          ? `${contract.name}: источник ждёт локальной проверки точного endpoint перед включением.`
+          : undefined;
   return {
     id: atsBoardSourceId(measured.provider, measured.board),
     name: measured.company,
@@ -99,8 +92,8 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
     market: `Своя доска работодателя (${contract.name})`,
     ...(publicUrl ? { publicUrl } : {}),
     addressStatus:
-      forbidden ? 'robots_forbidden' : boardBlockReason || readinessPending || permissionUnknown ? 'route_limited' : 'live',
-    enabled: !forbidden && !boardBlockReason && !permissionUnknown && !readinessPending,
+      boardBlockReason || readinessPending || permissionUnknown ? 'route_limited' : 'live',
+    enabled: !boardBlockReason && !permissionUnknown && !readinessPending,
     ...(disabledReason ? { disabledReason } : {}),
     targetUrl: contract.endpoint(measured.board),
     refreshIntervalMinutes: contract.refreshIntervalMinutes ?? ATS_REFRESH_INTERVAL_MINUTES,

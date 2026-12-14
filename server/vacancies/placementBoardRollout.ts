@@ -23,8 +23,9 @@ const FREEHIRE_FAMILY_PROVIDERS: ReadonlySet<string> = new Set(FREEHIRE_FAMILY_P
 /**
  * B646-5: exact placements enter bounded daily batches. FreeHire family readers
  * may be canaried while readiness is pending because ownership is exact and the
- * reader checks robots at the tenant endpoint. Provider-level disallow remains
- * excluded; Paycom is excluded by its contract and ADP MyJobs remains unregistered.
+ * reader targets the exact tenant endpoint. Contracts marked `robots_forbidden`
+ * stay out of rollout (Paycom is allowed by the owner, B805); ADP MyJobs remains
+ * unregistered.
  */
 export const PLACEMENT_ROLLOUT_PROVIDERS = ATS_PROVIDERS.filter(
   (provider) =>

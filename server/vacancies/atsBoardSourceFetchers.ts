@@ -38,12 +38,13 @@ const ATS_ROBOTS = new RobotsPolicyLoader({
   },
 });
 
-async function assertAtsRobotsAllowed(url: string): Promise<RobotsPolicy> {
+/**
+ * Public-host guard plus the board's robots rule, read only for its
+ * `Crawl-delay`: a Disallow does not stop collection (owner directive, B805).
+ */
+async function prepareAtsRequest(url: string): Promise<RobotsPolicy> {
   await assertAtsUrlPublic(url);
   const policy = await ATS_ROBOTS.policyFor(url, Date.now(), 'openqareer');
-  if (policy.verdict !== 'allowed') {
-    throw new Error(`vacancy_source_robots_${policy.verdict}: ${url}`);
-  }
   // Resolve again after awaiting robots so a DNS change cannot redirect the data request.
   await assertAtsUrlPublic(url);
   return policy;
@@ -85,9 +86,9 @@ async function fetchAtsJson(
   options: AtsJsonRequest = {},
 ): Promise<{ payload: unknown; observedAt: string }> {
   const method = options.method ?? 'GET';
-  const policy = await assertAtsRobotsAllowed(url);
+  const policy = await prepareAtsRequest(url);
   const request = async () => {
-    await assertAtsRobotsAllowed(url);
+    await prepareAtsRequest(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
       await assertAtsUrlPublic(url);
       const response = await fetch(url, {
@@ -120,9 +121,9 @@ async function fetchAtsText(
   provider: AtsProvider,
   url: string,
 ): Promise<{ body: string; observedAt: string }> {
-  const policy = await assertAtsRobotsAllowed(url);
+  const policy = await prepareAtsRequest(url);
   const request = async () => {
-    await assertAtsRobotsAllowed(url);
+    await prepareAtsRequest(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
       await assertAtsUrlPublic(url);
       const response = await fetch(url, {
@@ -303,7 +304,7 @@ async function fetchMokaPage(
 ): Promise<{ payload: unknown; observedAt: string }> {
   const url = atsBoardContract('mokahr').endpoint(`${orgId}/${siteId}`);
   const payload = await withAtsRequest('mokahr', async () => {
-    await assertAtsRobotsAllowed(url);
+    await prepareAtsRequest(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
       await assertAtsUrlPublic(url);
       const response = await fetch(url, {

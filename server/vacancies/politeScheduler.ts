@@ -5,7 +5,8 @@
  * 1. Exponential backoff with ceiling on errors.
  * 2. Strict respect for Retry-After headers (delta-seconds or HTTP-date).
  * 3. Hourly request budget limiting per domain/source.
- * 4. Robots.txt crawl-delay and RFC 9309 directive respect.
+ * 4. Robots.txt crawl-delay. A Disallow is recorded but does not stop polling
+ *    (owner directive, B805).
  * 5. Dynamic interval adaptation based on feed update activity.
  */
 
@@ -223,10 +224,6 @@ export class PoliteScheduler {
     nowMs: number = Date.now(),
   ): SourceDueVerdict {
     const state = this.getState(sourceId);
-
-    if (state.robotsVerdict === 'disallowed') {
-      return { due: false, reason: 'robots_disallowed' };
-    }
 
     const retryCheck = this.checkRetryAfter(state, nowMs);
     if (!retryCheck.due) return retryCheck;

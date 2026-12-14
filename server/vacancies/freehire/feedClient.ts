@@ -104,14 +104,6 @@ export class FeedHttpError extends Error {
   }
 }
 
-class FeedRobotsError extends Error {
-  constructor(url: string, verdict: string) {
-    const target = new URL(url);
-    super(`vacancy_source_robots_${verdict}: ${target.host}${target.pathname}`);
-    this.name = 'FeedRobotsError';
-  }
-}
-
 function retryAfterMs(headers: Headers | undefined, now: number): number | undefined {
   const raw = headers?.get('retry-after')?.trim();
   if (!raw) return undefined;
@@ -122,7 +114,6 @@ function retryAfterMs(headers: Headers | undefined, now: number): number | undef
 }
 
 function isRetryable(err: unknown): boolean {
-  if (err instanceof FeedRobotsError) return false;
   if (err instanceof FeedHttpError) return err.statusCode >= 500 || err.statusCode === 429;
   return err instanceof Error; // таймаут, обрыв соединения, TLS
 }
@@ -253,8 +244,8 @@ async function fetchOnce(
   const host = new URL(url).host.toLowerCase();
   let releaseHost: (() => void) | undefined;
   if (config.robots) {
+    // Only Crawl-delay is taken from robots.txt; Disallow does not stop collection (B805).
     const policy = await config.robots.policyFor(url, config.now(), 'openqareer');
-    if (policy.verdict !== 'allowed') throw new FeedRobotsError(url, policy.verdict);
     releaseHost = await acquireHostRequest(config, host, (policy.crawlDelaySeconds ?? 0) * 1000);
   } else {
     await waitForHost(config, host);

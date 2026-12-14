@@ -596,12 +596,7 @@ export class MultiSourceVacancyEngine {
   }
 
   private configureSourcePoliteness(source: VacancySourceConfig): void {
-    const addressStatus = (source as { addressStatus?: string }).addressStatus;
-    if (addressStatus === 'robots_forbidden') {
-      this.scheduler.setRobotsPolicy(source.id, { verdict: 'disallowed' });
-    } else {
-      this.scheduler.setRobotsPolicy(source.id, { verdict: 'allowed' });
-    }
+    this.scheduler.setRobotsPolicy(source.id, { verdict: 'allowed' });
     if (source.lastSyncAt) {
       const parsed = Date.parse(source.lastSyncAt);
       if (!Number.isNaN(parsed)) {
@@ -1998,13 +1993,8 @@ export class MultiSourceVacancyEngine {
       if (!this.fetcher) {
         throw new Error('vacancy_source_transport_unavailable');
       }
-      const permission = await untilStopped(this.robotsPermission(source, nowMs), this.signal, 0);
+      await untilStopped(this.applyRobotsManners(source, nowMs), this.signal, 0);
       if (this.signal?.aborted) return { sourceId, status: 'stopped', fetched: 0, kept: 0 };
-      if (permission.disallowed) {
-        // Запрет словами — не поломка: площадка сказала «не ходи», и продукт
-        // не ходит. Красным отказом это выглядеть не должно (B204).
-        return { sourceId, status: 'disabled', fetched: 0, kept: 0, message: permission.reason };
-      }
       return await this.readSource(source, query, nowMs);
     } catch (err) {
       if (err instanceof ReadingStopped)
@@ -2542,29 +2532,17 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
-   * Спрашивает у площадки её собственное правило и подчиняется ему. Запрет
-   * словами — не отговорка расписания, а отказ от запроса: продукт не ходит
-   * туда, куда ему сказали не ходить (B204).
+   * Читает правило площадки ради вежливости: `Crawl-delay` ложится в
+   * расписание. `Disallow` сбор не останавливает — директива владельца (B805).
    */
-  private async robotsPermission(
-    source: VacancySourceConfig,
-    nowMs: number,
-  ): Promise<{ disallowed: boolean; reason?: string }> {
-    if (!this.robots) return { disallowed: false };
-    // Разрешение владельца поверх robots — только явное, с основанием в
-    // реестре (B217). Молчаливого исключения здесь нет.
-    if (source.robotsOverride) return { disallowed: false };
+  private async applyRobotsManners(source: VacancySourceConfig, nowMs: number): Promise<void> {
+    if (!this.robots || source.robotsOverride) return;
     const policy = await this.robots.policyFor(source.targetUrl, nowMs);
-    if (policy.verdict === 'unconfirmed') return { disallowed: false };
+    if (policy.verdict === 'unconfirmed') return;
     this.scheduler.setRobotsPolicy(source.id, policy);
-    return policy.verdict === 'disallowed'
-      ? { disallowed: true, reason: 'robots_txt_disallows_this_address' }
-      : { disallowed: false };
   }
 
   private isDue(source: VacancySourceConfig, nowMs: number): boolean {
-    const addressStatus = (source as { addressStatus?: string }).addressStatus;
-    if (addressStatus === 'robots_forbidden') return false;
     const interval = source.refreshIntervalMinutes * TIER_INTERVAL_FACTOR[tierOf(source)];
     const status = this.scheduler.isSourceDue(source.id, interval, nowMs);
     return status.due;

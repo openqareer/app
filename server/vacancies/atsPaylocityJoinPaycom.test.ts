@@ -8,6 +8,7 @@ import {
   normalizeAtsBoard,
   parseAtsBoardSourceId,
 } from './atsBoardAdapters';
+import { atsBoardSource } from './atsBoardSources';
 import { extractPaylocityJobs } from './atsListingReaders';
 import { fetchPaycomBoard } from './paycomBoardFetch';
 import { pagingPlanFor } from './pagedJsonSources';
@@ -63,10 +64,18 @@ describe('B646-5 контракты Paylocity, Join, Paycom', () => {
     });
   });
 
-  it('Paycom запрещает в robots.txt поиск вакансий — контракт честно запрещён', () => {
+  it('Paycom разрешён к сбору: запрет robots снят директивой владельца (B805)', () => {
     const paycom = ATS_PROVIDERS.find((p) => p.provider === 'paycom');
-    expect(paycom?.crawlPermission).toBe('robots_forbidden');
-    expect(paycom?.robotsNote).toContain('job-posting-previews');
+    expect(paycom?.crawlPermission).toBe('allowed');
+    const board = atsBoardSource({
+      provider: 'paycom',
+      board: PAYCOM_KEY,
+      company: 'CHOC',
+      jobs: 11,
+      lists: [],
+      observedAt: '2026-11-11T00:00:00.000Z',
+    });
+    expect(board).toMatchObject({ enabled: true, addressStatus: 'live' });
     expect(atsBoardContract('paylocity').crawlPermission).toBe('allowed');
     expect(atsBoardContract('join').crawlPermission).toBe('allowed');
   });
