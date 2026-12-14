@@ -146,7 +146,7 @@ function WideOwnActions({ item, open, onToggle, onRemove, save, menuOpen, onMenu
       <button
         className="vw-ib va-more"
         type="button"
-        aria-label="Ещё действия"
+        aria-label={`Ещё действия: ${ownName(item)}`}
         title="Ещё действия"
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? `va-m-${item.id}` : undefined}
@@ -159,7 +159,7 @@ function WideOwnActions({ item, open, onToggle, onRemove, save, menuOpen, onMenu
         type="button"
         aria-expanded={open}
         aria-controls={open ? `vacancy-details-${item.id}` : undefined}
-        aria-label={`${open ? 'Свернуть' : 'Раскрыть'}: ${item.title}`}
+        aria-label={`${open ? 'Свернуть' : 'Раскрыть'}: ${ownName(item)}`}
         onClick={onToggle}
       >
         <Icon name="down" />
@@ -256,7 +256,7 @@ function NarrowOwnActions({ item, onRemove, save, menuOpen, onMenu }: Pick<OwnRo
           className="va-b va-more"
           type="button"
           title="Ещё действия"
-          aria-label="Ещё действия"
+          aria-label={`Ещё действия: ${ownName(item)}`}
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? `va-m-${item.id}` : undefined}
           onClick={() => onMenu(!menuOpen)}

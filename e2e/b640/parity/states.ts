@@ -724,7 +724,16 @@ const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
-  ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
+  [
+    'Руководитель проектов внедрения',
+    'Сфера Софт',
+    220,
+    260,
+    'Удалённо, из России',
+    '2026-11-24',
+    5,
+    7,
+  ],
   ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
   ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
   ['Руководитель проектного офиса', 'Карго Тех', 250, 290, 'Москва', '2026-11-21', 4, 8],
@@ -920,7 +929,7 @@ const MOCK_OWN = {
 async function vacanciesV2(
   page: Page,
   path: string,
-  { rows = MOCK_VACANCIES as readonly MockRow[], marks = true, row = true } = {},
+  { rows = MOCK_VACANCIES as readonly MockRow[], marks = true, row = true, shown = 0 } = {},
 ): Promise<void> {
   const roles = ['Руководитель проектного офиса', 'Операционный директор'];
   await openVacancies(page, path, {
@@ -941,7 +950,7 @@ async function vacanciesV2(
     own: rows === MOCK_VACANCIES ? [MOCK_OWN] : [],
     itemsMap:
       rows === MOCK_VACANCIES
-        ? mockItemsMap(rows, roles)
+        ? (items) => mockItemsMap(rows, roles)!(shown ? items.slice(0, shown) : items)
         : (items) => mockItemsMap(rows, roles)!(items.slice(0, rows.length)),
     places: {
       items: [
@@ -1431,7 +1440,8 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#podborka',
     root: 'main',
     open: async (p) => {
-      await vacanciesV2(p, '/app/vacancies');
+      // g14 показывает десять строк пула и свою.
+      await vacanciesV2(p, '/app/vacancies', { shown: MOCK_VACANCIES.length });
       await pickMockFilters(p);
       await p
         .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
