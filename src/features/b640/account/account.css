@@ -227,7 +227,7 @@
       box-sizing: border-box;
       inline-size: var(--career-space-5);
       block-size: var(--career-space-5);
-      border-radius: var(--career-radius-xs, 4px);
+      border-radius: 4px;
       background: var(--career-surface-raised);
     }
     .b640 .page[data-b640-node='n02'] .set-mx :is(input.sw, .sw-gate .sw)::after {
