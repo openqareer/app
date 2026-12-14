@@ -8,6 +8,14 @@
     }
   }
 
+  @media (max-width: 767px) {
+    /* Карточка компании держит прежний отступ вкладок; у списка на телефоне он общий. */
+    .b640 .sec-tabs:has(+ .kept-slot .page.cow-card),
+    .b640 .sec-tabs:has(+ .page.cow-card) {
+      padding-block-start: var(--career-space-8);
+    }
+  }
+
   @media (min-width: 1100px), (max-width: 767px) {
     .b640 .page.cow {
       --cow-field-line: color-mix(in oklch, var(--career-text-dim) 70%, var(--career-bg));
