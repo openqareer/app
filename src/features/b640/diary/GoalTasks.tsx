@@ -14,7 +14,6 @@ import {
 } from '../adaptation/adaptationApi';
 import { Icon } from '../kit/Icon';
 import { StatusLine } from '../kit/ResultLine';
-import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { GoalTaskSuggestion, useGoalTaskSuggestion } from './GoalTaskSuggestion';
@@ -68,15 +67,10 @@ interface TaskRowsProps {
   readonly suggestion: ReactNode;
 }
 
-/** Срок задачи: на 390 по макету месяц полностью — «до 20 февраля». */
+/** Срок задачи: по макету g28a месяц полностью — «до 20 февраля». */
 function TaskDue({ task }: { readonly task: Parameters<typeof taskWhen>[0] }) {
-  const mobile = useIsMobile();
-  const short = taskWhen(task);
-  return (
-    <span className="gt-when num">
-      {mobile ? short.replace(shortDate(task.dueDate), longDate(task.dueDate)) : short}
-    </span>
-  );
+  const due = taskWhen(task).replace(shortDate(task.dueDate), longDate(task.dueDate));
+  return <span className="gt-when num">{due}</span>;
 }
 
 function TaskRows({ plan, goalId, onChanged, suggestion }: TaskRowsProps) {
@@ -153,7 +147,7 @@ function useOpenOnReturn(ready: boolean, open: () => void) {
 
 function AddButton({ onClick }: { readonly onClick: () => void }) {
   return (
-    <button className="btn is-quiet is-sm gt-add" type="button" onClick={onClick}>
+    <button className="btn is-quiet gt-add" type="button" onClick={onClick}>
       <Icon name="plus" />
       Задача
     </button>
@@ -185,9 +179,9 @@ export function GoalTasks({ goalId }: { readonly goalId: string }) {
   const toWorkplace = () => navigate(`${buildNodePath('d01')}?goal=${encodeURIComponent(goalId)}`);
   return (
     <section className="gt-sec" aria-labelledby="ga-k">
-      <h3 className="gt-sec-h" id="ga-k">
+      <h2 className="gt-sec-h" id="ga-k">
         Задачи
-      </h3>
+      </h2>
       {ready ? (
         <TaskRows
           plan={ready}
