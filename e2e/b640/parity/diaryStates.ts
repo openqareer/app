@@ -114,15 +114,20 @@ function goalsScreenCards() {
       latestMeasurement: { ...base.latestMeasurement!, id: `m-${id}`, goalId: id, value: latest },
     };
   };
+  // Названия и числа как в макете: без единицы у «недель подряд», вклад кварталов у годовой цели.
+  const weeks = turn.indicators.map((item) =>
+    item.id === 'i-norm' ? { ...item, unit: '' } : item,
+  );
+  const final = {
+    ...one(hire, 'i-final', 'Кандидатов в финале', 1, 0),
+    baselineValue: null,
+    targetValue: null,
+  };
+  const met = one(idle, 'i-1on1', 'Встреч проведено', 9, 9);
+  const quarterTargets = [85, 88, 92, 95].map((value, at) => ({ quarter: at + 1, value }));
   return [
-    turn,
-    {
-      ...hire,
-      indicators: [
-        ...hire.indicators,
-        { ...one(hire, 'i-final', 'Кандидатов в финале', 1, 0), targetValue: null },
-      ],
-    },
+    { ...turn, indicators: weeks },
+    { ...hire, indicators: [...hire.indicators, final] },
     idle,
     {
       ...idle,
@@ -131,9 +136,15 @@ function goalsScreenCards() {
       dueDate: '2027-01-31',
       risk: { ...idle.risk, status: 'achieved' },
       details: { ...idle.details, setBy: 'self' },
-      indicators: [one(idle, 'i-1on1', 'Встреч проведено', 9, 9)],
+      indicators: [
+        {
+          ...met,
+          baselineValue: null,
+          latestMeasurement: { ...met.latestMeasurement, measuredAt: '2027-01-20' },
+        },
+      ],
     },
-    { ...load, horizon: 'year' },
+    { ...load, horizon: 'year', details: { ...load.details, quarterTargets } },
     {
       ...load,
       id: 'g-lead',
@@ -141,7 +152,14 @@ function goalsScreenCards() {
       horizon: 'year',
       dueDate: '2027-12-01',
       details: { ...load.details, setBy: 'self' },
-      indicators: [one(load, 'i-lead', 'Сделано или нет', 0, 1)],
+      indicators: [
+        {
+          ...one(load, 'i-lead', 'Сделано или нет', 0, 1),
+          baselineValue: null,
+          targetValue: null,
+          latestMeasurement: { ...load.indicators[0]!.latestMeasurement!, value: false },
+        },
+      ],
     },
   ];
 }
