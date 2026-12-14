@@ -109,7 +109,7 @@ const MOCKUP_VIEW = {
   steps: VIEW.steps.map((step) =>
     step.id === 'day_30_check' ? { ...step, status: 'active' as const } : step,
   ),
-  probation: { endsOn: '2027-04-12', reviewer: 'Директор' },
+  probation: { endsOn: '2027-04-12', reviewer: 'Ирина Лаврова, генеральный директор' },
   firstMeeting: { ...VIEW.firstMeeting!, heldOn: '2027-01-13' },
 };
 

@@ -203,7 +203,7 @@ function Lead({
           <h2 className="lead-title is-long" id="pl-title">
             {heading}
           </h2>
-          {probation ? <InfoTip label="Испытательный срок" text={probation} /> : null}
+          {probation ? <InfoTip label={probation} text={probation} /> : null}
         </div>
         <p className="lead-sub">{`${workplace.company} · ${workplace.title} · с ${dayLabel(view.startDate)}`}</p>
         <LeadActions goalId={goalId} onAdd={() => setAdding(true)} />
