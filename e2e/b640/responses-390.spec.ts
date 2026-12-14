@@ -104,11 +104,12 @@ test.describe('B843: «Отклики» на 390', () => {
     await expectSegments(page, 2);
     await expect(page.locator('tr.ot-row .ot-m-t > small')).toHaveText([DATED, DATED]);
 
-    // Значок сортировки справа от «2 отклика», над списком.
+    // Значок сортировки у правого края строки «2 отклика», над списком (заголовок во всю строку).
     const heading = (await page.getByRole('heading', { name: '2 отклика' }).boundingBox())!;
     const sort = (await page.getByRole('button', { name: 'Сортировка' }).boundingBox())!;
     expect([sort.width, sort.height]).toEqual([44, 44]);
-    expect(sort.x).toBeGreaterThan(heading.x + heading.width);
+    expect(sort.x).toBeGreaterThan(heading.x + heading.width / 2);
+    expect(sort.x + sort.width).toBeLessThanOrEqual(heading.x + heading.width);
     expect(sort.y).toBeLessThan(box.y);
 
     const sources = page.locator('.ot-m-src summary');
