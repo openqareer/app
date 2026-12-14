@@ -32,21 +32,58 @@ function story(id: string, title: string) {
   };
 }
 
-const STORIES = [
+/** g24: подписи «Пример: …» на подготовке. */
+const PREP_STORIES = [
+  story('story-office', 'учётная система в трёх филиалах'),
+  story('story-conflict', 'спор складов и закупок'),
+];
+
+/** g24a: варианты ответа на вопрос о бюджете. */
+const ANSWER_STORIES = [
   story('story-office', 'Запуск учётной системы в трёх филиалах'),
   story('story-budget', 'Бюджет портфеля из 14 проектов строительства'),
 ];
 
+const COMPANY = {
+  company: {
+    key: 'north',
+    name: 'Северный Терминал',
+    location: '',
+    industry: 'Порт и терминалы в Санкт-Петербурге',
+    vacancyCount: 1,
+    contactsCount: null,
+    contactsImportedAt: null,
+    want: false,
+    nextStep: null,
+    hasRecruiter: false,
+    recruiterSearchStatus: 'not_started',
+    sources: [],
+    vacancies: [],
+    recruiters: [],
+    relocation: null,
+  },
+  roleVacancies: [],
+  roleTotal: 0,
+  roleNextOffset: null,
+  otherVacancies: [],
+  otherTotal: 0,
+  applications: {},
+};
+
 /** Первый и третий вопросы отвечены: «Готовы ответы на 3 из 5» вместе с зарплатой. */
 const PARAGRAPHS = [
-  ['parity-q1', STORIES[0]!],
-  ['parity-q3', STORIES[1]!],
+  ['parity-q1', PREP_STORIES[0]!],
+  ['parity-q3', PREP_STORIES[1]!],
 ].map(([questionId, item]) => {
-  const { fields, sourceFactIds } = item as (typeof STORIES)[number];
+  const { fields, sourceFactIds } = item as ReturnType<typeof story>;
   return { questionId, field: 'situation', text: fields.situation, sourceFactId: sourceFactIds[0] };
 });
 
-export async function openPrepMockup(page: Page): Promise<void> {
+export async function openPrepMockup(
+  page: Page,
+  state: 'podgotovka' | 'otvet' = 'podgotovka',
+): Promise<void> {
+  const stories = state === 'otvet' ? ANSWER_STORIES : PREP_STORIES;
   await page.clock.setFixedTime(new Date(PREP_NOW));
   await page.addInitScript((data) => Object.assign(window, { __OQ_PARITY_PREP__: data }), MOCKUP);
   await mockPrep(page, { mockup: 'north', interviewRecording: true });
@@ -54,7 +91,7 @@ export async function openPrepMockup(page: Page): Promise<void> {
     route.fulfill({ json: { data: { salaryFloor: 250_000, salaryCurrency: 'RUB' } } }),
   );
   await page.route('**/api/v1/candidate/star-stories', (route) =>
-    route.fulfill({ json: { data: { stories: STORIES, facts: [] } } }),
+    route.fulfill({ json: { data: { stories, facts: [] } } }),
   );
   await page.route('**/api/v1/candidate/applications/r-arka/star-prep', (route) =>
     route.fulfill({
@@ -67,6 +104,10 @@ export async function openPrepMockup(page: Page): Promise<void> {
         },
       },
     }),
+  );
+  // Макет: о компании одна строка «Чем занята».
+  await page.route('**/api/v1/candidate/b640/companies/*', (route) =>
+    route.fulfill({ json: { data: COMPANY } }),
   );
   await page.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
 }

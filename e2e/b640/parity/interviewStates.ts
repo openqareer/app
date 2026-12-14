@@ -221,7 +221,7 @@ export const INTERVIEW_PARITY_STATES: readonly InterviewParityState[] = [
     id: 'interview#otvet',
     root: 'main',
     open: async (p) => {
-      await openPrepMockup(p);
+      await openPrepMockup(p, 'otvet');
       await settle(p, 'i01');
       await p.getByRole('button', { name: 'Подготовить ответ' }).click();
       await p.waitForTimeout(SETTLE_MS);

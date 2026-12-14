@@ -186,7 +186,7 @@
       margin-block-start: 0;
     }
     /* g24: список на 8 под кнопками, подпись на 4 под вопросом, подсказка не растит строку. */
-    .b640 .page[data-b640-node='i01'] > .col > .lead > .rows:not(.iv-more) {
+    .b640 .page[data-b640-node='i01'] > .col > .lead:not(.iv-answer) > .rows:not(.iv-more) {
       margin-block-start: calc(var(--career-space-1) * -1.25);
     }
     .b640 .page[data-b640-node='i01'] > .col > .lead .row .row-sub {

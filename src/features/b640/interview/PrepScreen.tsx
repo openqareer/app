@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { StarStoryView } from '../../../../shared/starStories';
 import { TRAINING_CASE_LABEL, trainingCase } from '../../../../server/domain/trainingCase';
 import { SYSTEM_DESIGN_TIME_LIMIT_MINUTES } from '../../../../server/domain/systemDesignTask';
@@ -68,17 +68,32 @@ function Row({ row }: { readonly row: PrepRow }) {
   );
 }
 
+/** Подсказка держится за последние два слова (макет g24): одна на строку не переносится. */
+function WithTail({ text, children }: { readonly text: string; readonly children: ReactNode }) {
+  const words = text.split(' ');
+  return (
+    <>
+      {`${words.slice(0, -2).join(' ')} `}
+      <span className="iv-tail">
+        {words.slice(-2).join(' ')}
+        {children}
+      </span>
+    </>
+  );
+}
+
 function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: string | null }) {
   return (
     <li className="row">
       <div>
         <div className="row-title">Ожидания по зарплате</div>
         <div className="row-sub">
-          {salaryAnswer(floorText(props.floor), props.vacancyPay)}
-          <InfoTip
-            label="Откуда ответ"
-            text="Ожидания — из вашего профиля. Текущий доход в ответ не входит."
-          />
+          <WithTail text={salaryAnswer(floorText(props.floor), props.vacancyPay)}>
+            <InfoTip
+              label="Откуда ответ"
+              text="Ожидания — из вашего профиля. Текущий доход в ответ не входит."
+            />
+          </WithTail>
         </div>
       </div>
       <span className="tag ok">готово</span>
