@@ -168,7 +168,7 @@
     .b640 [data-b640-node='f03b'] .fp-letter {
       justify-self: stretch;
       max-inline-size: none;
-      margin: 54px var(--career-space-8) 29px;
+      margin: 54px var(--career-space-8) 31px;
       padding: var(--career-space-6);
       border: var(--career-border-width) solid var(--career-line);
       border-radius: var(--career-radius-ctl);
@@ -184,6 +184,9 @@
     }
     .b640 [data-b640-node='f03b'] .mod > .fp-m-open {
       margin-block-start: -3px;
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-ext-row {
+      margin-block-start: -2px;
     }
     .b640 [data-b640-node='f03b'] .fp-copy-row {
       margin-block-start: var(--career-space-4);
