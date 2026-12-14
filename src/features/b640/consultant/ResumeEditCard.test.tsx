@@ -302,7 +302,7 @@ describe('o07 → k06: правка резюме у консультанта', (
       }),
     );
     const root = await open();
-    await press(root, 'Другой вариант');
+    await press(root, 'Переписать с ИИ');
     expect(api.createFactRewriteVariant).toHaveBeenCalledWith('p1', 'e1#1', {
       chips: [],
       text: '',
@@ -311,7 +311,7 @@ describe('o07 → k06: правка резюме у консультанта', (
     expect(root.querySelector('.ec [role=status]')?.textContent).toContain(
       'Готовлю другой вариант',
     );
-    expect(button(root, 'Другой вариант').getAttribute('aria-busy')).toBe('true');
+    expect(button(root, 'Переписать с ИИ').getAttribute('aria-busy')).toBe('true');
     expect((button(root, 'Применить') as HTMLButtonElement).disabled).toBe(true);
     await act(async () => made({ variants: [variant(1)], remaining: 2 }));
     await settle();
@@ -330,7 +330,7 @@ describe('o07 → k06: правка резюме у консультанта', (
     const variants = [1, 2, 3].map(variant);
     api.listFactRewriteVariants.mockResolvedValue({ variants, remaining: 0 });
     const root = await open();
-    expect(root.querySelector('[aria-label="Другой вариант"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Переписать с ИИ"]')).toBeNull();
     expect(root.querySelector('.var-sw')?.textContent).toBe('1 из 4');
     expect(button(root, 'Применить')).toBeTruthy();
     expect(button(root, 'Отклонить')).toBeTruthy();
@@ -359,7 +359,7 @@ describe('o07 → k06: правка резюме у консультанта', (
       new CoachApiError('Факты или места работы изменились.', 'rewrite_stale', true),
     );
     const root = await open('m1', { kind: 'reword', experienceId: 'e1' });
-    await press(root, 'Другой вариант');
+    await press(root, 'Переписать с ИИ');
     await settle();
     expect(api.requestFactReword).toHaveBeenCalledTimes(2);
     expect(api.createFactRewriteVariant).toHaveBeenCalledTimes(1);
@@ -371,7 +371,7 @@ describe('o07 → k06: правка резюме у консультанта', (
     api.createFactRewriteVariant.mockRejectedValueOnce(new Error('503'));
     api.createFactRewriteVariant.mockResolvedValueOnce({ variants: [variant(1)], remaining: 2 });
     const root = await open();
-    await press(root, 'Другой вариант');
+    await press(root, 'Переписать с ИИ');
     expect(root.querySelector('.ec [role=alert]')?.textContent).toContain(
       'Другой вариант не собрался',
     );

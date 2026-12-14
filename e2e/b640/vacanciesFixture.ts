@@ -22,6 +22,8 @@ export async function openCabinet(
     readonly places?: {
       readonly items: ReadonlyArray<readonly [string, number]>;
       readonly remote: number;
+      readonly relocation?: number;
+      readonly remoteFrom?: { readonly ru: number; readonly any: number };
     };
     readonly initialFilters?: VacanciesScreenState;
     readonly itemsMap?: MockSignedInCabinetOptions['vacancyItemsMap'];
@@ -49,6 +51,8 @@ export async function openCabinet(
             filtered: {
               places: options.places.items.map(([location, count]) => ({ location, count })),
               remote: options.places.remote,
+              relocation: options.places.relocation,
+              remoteFrom: options.places.remoteFrom,
               formats: [],
               dates: [],
             },

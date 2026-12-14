@@ -47,7 +47,7 @@ export async function getProfileHistory(
   return data;
 }
 
-/** Дело openqareer в «Истории»: письмо, резюме под вакансию, отклик, чтение источника. */
+/** Дело OpenQareer в «Истории»: письмо, резюме под вакансию, отклик, чтение источника. */
 export interface ProfileActionItem {
   readonly id: string;
   readonly entry: 'action';

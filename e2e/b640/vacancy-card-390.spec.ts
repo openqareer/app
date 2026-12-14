@@ -41,6 +41,17 @@ test.describe('B821: карточка вакансии на 390', () => {
     expect(overflow).toBe(false);
   });
 
+  test('g16: «Сохранить» и «…» стоят в шапке, меню открывается целиком', async ({ page }) => {
+    await openV2Card(page);
+    const top = page.locator('.topbar');
+    await expect(top.getByRole('button', { name: 'Сохранить вакансию' })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(top.locator('.mob-coach')).toBeHidden();
+    await top.getByRole('button', { name: /^Ещё: не подходит/u }).click();
+    await expect(page.getByRole('menuitem', { name: 'Поделиться' })).toBeInViewport({ ratio: 1 });
+  });
+
   test('отклики кончились: закреплена кнопка знакомого', async ({ page }) => {
     await openV2Card(page, { quotaLeft: 0 });
     await expect(page.locator('.vc2-out')).toBeVisible({ timeout: 20_000 });

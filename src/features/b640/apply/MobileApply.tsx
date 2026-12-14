@@ -39,6 +39,8 @@ export interface MobileApplyProps {
   readonly resumeBody: ReactNode;
   readonly formBody: ReactNode;
   readonly sendBody: ReactNode;
+  /** Сайт компании из очереди: «Отметить отправленным» под кнопкой (g06s). */
+  readonly markSent?: ReactNode;
 }
 
 /**
@@ -223,15 +225,15 @@ export function useOpened(open: boolean): boolean {
 
 /** Окно отклика на 390 (g06): одна страница, письмо, резюме, анкета и отправка — листами. */
 export function MobileApply(props: MobileApplyProps) {
-  const { shown, show, close: leave } = useSheet(props.step, props.setStep);
+  const { shown: asked, show, close: leave } = useSheet(props.step, props.setStep);
+  // g06s: отметка уже под кнопкой — листа отправки нет и по адресу `?step=send`: пустой лист
+  // закрывал бы страницу и анкету под ним.
+  const shown = props.markSent && asked === 'send' ? null : asked;
   // Esc при открытом «Что поменять» закрывает его, а не лист письма.
   const close = props.variants.wishOpen ? () => {} : leave;
   const note = pending(props);
   const sendOpened = useOpened(shown === 'send');
-  const apply = () => {
-    props.onApply();
-    show('send');
-  };
+  const apply = () => (props.onApply(), props.markSent ? undefined : show('send'));
   const sheet = (step: ApplyStep, body: ReactNode) => (
     <MobileSheet open={shown === step} title={SHEET_TITLES[step]} onClose={close}>
       {body}
@@ -259,6 +261,7 @@ export function MobileApply(props: MobileApplyProps) {
               </p>
             ) : null}
             <SendButton props={props} onSend={apply} />
+            {props.markSent}
           </div>
         }
       />

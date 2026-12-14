@@ -69,7 +69,7 @@ function marketLines(item: MatchedVacancyItem, expectation?: Expectation): Money
   if (!market) return null;
   return {
     big: formatMarketSalaryRange(market),
-    small: 'Оценка openqareer',
+    small: 'Оценка OpenQareer',
     tip: moneyTip(item, expectation),
   };
 }

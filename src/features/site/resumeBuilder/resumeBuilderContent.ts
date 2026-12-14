@@ -1,7 +1,7 @@
 /** B567: copy of /tools/resume (mockup 03, owner decisions 27.10: three templates, no photo). */
 export const RESUME_BUILDER_PATH = '/tools/resume';
 export const RESUME_BUILDER_PUBLISHED_AT = '2026-10-27';
-export const RESUME_BUILDER_TITLE = 'Конструктор резюме онлайн и образец резюме · openqareer';
+export const RESUME_BUILDER_TITLE = 'Конструктор резюме онлайн и образец резюме · OpenQareer';
 export const RESUME_BUILDER_DESCRIPTION =
   'Составьте резюме онлайн бесплатно по образцу. Три шаблона, подсказки к полям, проверка на ATS. Составлять без регистрации, PDF и DOCX после неё.';
 

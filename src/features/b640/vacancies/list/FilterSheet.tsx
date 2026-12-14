@@ -1,3 +1,4 @@
+import type { MatchedFilteredFacets } from '../../../../../shared/listFilterFacets';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -9,6 +10,7 @@ import { FilterPane, type PaneProps } from './FilterPanes';
 import { HiddenChip, type HiddenChipProps } from './HiddenChip';
 import { dateLabel, labelOf, type FilterKind } from './filterModel';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { useWideList } from './useWideList';
 import { WideSheetBody } from './WideSheetBody';
 
@@ -22,7 +24,12 @@ export interface FilterSheetProps extends PaneProps, HiddenChipProps {
   readonly onReset: () => void;
   /** Поля широкого листа (g15). */
   readonly onSetSort: (sort: SortState) => void;
-  readonly loaded: { readonly items: readonly MatchedVacancyItem[]; readonly complete: boolean };
+  readonly loaded: {
+    readonly items: readonly MatchedVacancyItem[];
+    readonly complete: boolean;
+    /** Числа сервера по всей выдаче: пока подборка не дочитана (B843). */
+    readonly server?: MatchedFilteredFacets | undefined;
+  };
   readonly hiddenMuted: boolean;
   readonly onMuteHidden: (muted: boolean) => void;
 }
@@ -93,7 +100,9 @@ function SheetBody(props: FilterSheetProps) {
 }
 
 function SheetFoot(props: FilterSheetProps) {
-  const wide = useWideList();
+  const wideList = useWideList();
+  const phone = useNarrowScreen();
+  const wide = wideList || phone;
   return (
     <div className="vt-sheet-foot">
       <button className="btn is-primary vt-sheet-show" type="button" onClick={props.onClose}>
@@ -113,7 +122,7 @@ function SheetHead({ titleId, shown, onClose }: { titleId: string; shown: number
       <button className="btn is-primary vt-sheet-go" type="button" onClick={onClose}>
         {shown === null ? 'Показать' : `Показать ${shown}`}
       </button>
-      <button className="icon-btn" type="button" aria-label="Закрыть фильтры" onClick={onClose}>
+      <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
         <Icon name="close" />
       </button>
     </div>
@@ -123,7 +132,9 @@ function SheetHead({ titleId, shown, onClose }: { titleId: string; shown: number
 /** Нижний лист фильтров на 390: модальный, фокус внутри, Esc закрывает. */
 export function FilterSheet(props: FilterSheetProps) {
   const { open, onClose } = props;
-  const wide = useWideList();
+  const wideList = useWideList();
+  const phone = useNarrowScreen();
+  const wide = wideList || phone;
   const titleId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const dialog = useRef<HTMLDivElement>(null);

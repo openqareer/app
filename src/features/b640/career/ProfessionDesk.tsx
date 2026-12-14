@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
@@ -52,16 +53,31 @@ function Hero({ path, bridge }: { readonly path: Ready; readonly bridge: Bridge 
   );
 }
 
+const SHOWN_MISSING = 2;
+
 function Missing({ path, checkReady }: { readonly path: Ready; readonly checkReady: boolean }) {
   const { openConsultant } = useShell();
   const missing = path.requirements.filter((item) => !item.inProfile);
+  // Макет career#smena: два самых частых навыка, остальные — по «Все N».
+  const [all, setAll] = useState(false);
+  const shown = all ? missing : missing.slice(0, SHOWN_MISSING);
   return (
     <section className="card cr-card cr-desk" aria-labelledby="miss-title">
       <div className="cr-sec-h">
         <h2 id="miss-title">Чего не хватает</h2>
+        {missing.length > SHOWN_MISSING ? (
+          <button
+            className="btn is-quiet"
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+          >
+            {all ? 'Свернуть' : `Все ${missing.length}`}
+          </button>
+        ) : null}
       </div>
-      <div className="cr-lines">
-        {missing.map((item) => (
+      <div className="cr-lines cr-flush">
+        {shown.map((item) => (
           <div className="cr-row-line" key={item.name}>
             <div className="cr-grow">
               <b>{item.name}</b>

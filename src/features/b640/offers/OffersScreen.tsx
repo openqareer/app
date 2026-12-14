@@ -33,12 +33,12 @@ function PayCell(props: {
       {pay.text}
       {pay.needsTax ? (
         <>
-          {' · '}
+          <span className="of-dot">{' · '}</span>
           <Link
             className="row-act"
             to={buildNodePath('o06a', { offerId: props.card.applicationId })}
           >
-            Указать налог — пересчитаем на руки
+            Указать налог, пересчитаем на руки
           </Link>
         </>
       ) : null}
@@ -86,6 +86,8 @@ function CompareTable(props: { readonly data: OffersData; readonly choice: Curre
 }
 
 const EMPTY_HINT = 'Оффер из отклика появится, когда вы отметите ответ работодателя.';
+const EMPTY_HINT_WIDE =
+  'Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.';
 
 function OffersEmpty() {
   const narrow = useNarrowScreen();
@@ -102,7 +104,7 @@ function OffersEmpty() {
           />
         )}
       </div>
-      {narrow ? <p className="of-hint">{EMPTY_HINT}</p> : null}
+      <p className="of-hint">{narrow ? EMPTY_HINT : EMPTY_HINT_WIDE}</p>
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('o06a', { offerId: NEW_OFFER_ID })}>
           <Icon name="plus" />
@@ -116,34 +118,38 @@ function OffersEmpty() {
 function OffersLead({ data }: { readonly data: OffersData }) {
   const [choice, setChoice] = useState<CurrencyChoice>('RUB');
   return (
-    <section className="lead col-wide" aria-labelledby="of-title">
-      <h2 className="lead-title is-long" id="of-title">
-        {leadTitle(data.cards, data.floor, data.rates)}
-      </h2>
-      <div className="actions">
-        <Link className="btn is-primary" to={buildNodePath('k01')}>
-          <Icon name="chat" />
-          Подготовить встречное
-        </Link>
+    <>
+      <section className="lead col-wide of-lead" aria-labelledby="of-title">
+        <h2 className="lead-title is-long" id="of-title">
+          {leadTitle(data.cards, data.floor, data.rates)}
+        </h2>
+        <div className="actions">
+          <Link className="btn is-primary" to={buildNodePath('k01')}>
+            <Icon name="chat" />
+            Подготовить встречное
+          </Link>
+        </div>
+        <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
+        <details className="more-n m-fold cmp-fold">
+          <summary>
+            <Icon name="down" />
+            Все 6 условий рядом
+          </summary>
+          <CurrencySwitch value={choice} rates={data.rates} onChange={setChoice} />
+          <CompareTable data={data} choice={choice} />
+        </details>
+      </section>
+      <div className="col-wide of-decide">
+        <OfferDecisions cards={data.cards} />
       </div>
-      <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
-      <details className="more-n m-fold cmp-fold">
-        <summary>
-          <Icon name="down" />
-          Все 6 условий рядом
-        </summary>
-        <CurrencySwitch value={choice} rates={data.rates} onChange={setChoice} />
-        <CompareTable data={data} choice={choice} />
-      </details>
-      <OfferDecisions cards={data.cards} />
-      <div className="cons-line">
-        <span>
-          Разобрать торг с живым консультантом ·{' '}
-          <b className="num">{LIVE_CONSULTANT_PRICE.replace(/ /g, '\u00a0')}</b>
-        </span>
+      <div className="col-wide cons-line">
+        <div>
+          <b>Разобрать торг с живым консультантом</b>
+          <span className="s num">{LIVE_CONSULTANT_PRICE.replace(/ /g, '\u00a0')}</span>
+        </div>
         <LiveConsultantRequest />
       </div>
-    </section>
+    </>
   );
 }
 

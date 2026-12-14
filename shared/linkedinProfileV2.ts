@@ -221,6 +221,7 @@ export const achievementKindSchema = z.enum([
   'patent',
   'organization',
   'volunteering',
+  'license',
 ]);
 
 export const achievementSchema = z

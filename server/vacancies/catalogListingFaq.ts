@@ -33,7 +33,7 @@ function items(page: CatalogPage, names: Names, stats?: SalaryStats): Item[] {
           : 'Сколько вакансий сейчас в этом разделе?',
       answerHtml: escapeHtml(
         `${page.total.toLocaleString('ru-RU')} в открытом каталоге на ${dataDate(page)}: с открытых площадок и сайтов работодателей. ` +
-          'После регистрации видно больше — весь пул openqareer.',
+          'После регистрации видно больше — весь пул OpenQareer.',
       ),
     },
   ];
@@ -53,7 +53,7 @@ function items(page: CatalogPage, names: Names, stats?: SalaryStats): Item[] {
   list.push({
     question: 'Как откликнуться?',
     answerHtml: escapeHtml(
-      'Отклик подаётся на сайте работодателя по ссылке из вакансии. В openqareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.',
+      'Отклик подаётся на сайте работодателя по ссылке из вакансии. В OpenQareer вы один раз задаёте правила — какие вакансии, от какой зарплаты, сколько откликов в день, — и на тарифе Pro сервис откликается сам, показывая каждый отправленный отклик.',
     ),
   });
   const profession = role ? interviewProfession(role) : undefined;
