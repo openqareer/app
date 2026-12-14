@@ -5,7 +5,7 @@
     white-space: nowrap;
   }
   .b640 [data-b640-node='o08'] .lead-title .tip {
-    vertical-align: top;
+    vertical-align: middle;
   }
   .b640 [data-b640-node='o08'] .lead-title .tip .info {
     inline-size: var(--career-target-min);
