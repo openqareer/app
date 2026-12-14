@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { Icon } from '../../../kit';
+import { Icon, Link } from '../../../kit';
+import { buildNodePath } from '../../../routes';
+import { isoRowDate } from '../../format';
 
 /** Ошибка на месте: значок, что не вышло, «Повторить». */
 export function ErrorRow({
@@ -38,6 +40,25 @@ export function Notice({
       </p>
       {children}
     </section>
+  );
+}
+
+/** g16z «Вакансия закрыта»: вакансию сняли, дальше — только к другим. */
+export function ClosedNotice({
+  closedAt,
+  phone,
+}: {
+  readonly closedAt?: string;
+  readonly phone: boolean;
+}) {
+  const day = closedAt ? isoRowDate(closedAt) : '';
+  const gone = `Работодатель снял её${day ? ` ${day}` : ''}.`;
+  return (
+    <Notice title="Вакансия закрыта" text={phone ? gone : `${gone} Похожие есть в подборке.`}>
+      <Link className="btn vc2-line" to={buildNodePath('s07')}>
+        Смотреть вакансии
+      </Link>
+    </Notice>
   );
 }
 
