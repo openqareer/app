@@ -20,13 +20,23 @@
     font-weight: 600;
   }
   .b640 .vw-tiles + .vw-sub {
-    margin-block-start: var(--career-space-6);
+    margin-block-start: 27px;
   }
   .b640 .vw-sub {
     margin: var(--career-space-4) 0 0;
     color: var(--career-text-soft);
     font-size: var(--career-text-xs);
     font-weight: 600;
+  }
+  /* «Частые» под полем поиска роли. */
+  .b640 .vw-grp > p.vw-sub {
+    margin-block-start: 25px;
+  }
+  .b640 .vt-sheet .vw-chip[aria-pressed='true']::before {
+    min-inline-size: 14px;
+  }
+  .b640 .vt-sheet-head .icon-btn {
+    border-radius: var(--career-radius-ctl);
   }
   .b640 .vw-cn {
     margin-inline-start: var(--career-space-1);
@@ -43,13 +53,14 @@
     display: grid;
     align-content: center;
     gap: var(--career-space-1);
-    min-block-size: 88px;
+    min-block-size: 95px;
     padding: var(--career-space-3) var(--career-space-4);
     border: var(--career-border-width) solid var(--career-line-strong);
     border-radius: var(--career-radius-ctl);
     background: var(--career-bg-elevated);
     color: var(--career-text);
     font: inherit;
+    font-size: var(--career-text-sm);
     text-align: start;
     cursor: pointer;
   }
@@ -103,8 +114,14 @@
   .b640 .vw-pay select {
     inline-size: 88px;
   }
-  .b640 .vw-cond {
-    justify-self: start;
+  /* Макет: ссылка на условия занимает всю ширину листа, с выносом в поля. */
+  .b640 .vt-sheet .vw-cond {
+    justify-self: stretch;
+    justify-content: center;
+    margin-inline: calc(-1 * var(--career-space-3));
+  }
+  .b640 .vt-sheet select.vw-input {
+    font-size: var(--career-text-md);
   }
   .b640 .vw-check {
     display: flex;
@@ -128,6 +145,12 @@
     accent-color: var(--career-accent);
   }
 
+  @media (min-width: 768px) {
+    .b640 .vt-sheet .vw-cond {
+      margin-block-start: var(--career-space-4);
+    }
+  }
+
   @media (max-width: 767px) {
     /* g15 на 390: «Показать N вакансий» внизу листа, в шапке только «Закрыть». */
     .b640 .vt-sheet .vt-sheet-go {
@@ -137,11 +160,58 @@
       display: inline-flex;
       justify-content: center;
     }
+    /* g15 на 390: лист почти во весь экран, шапка и подвал как на 1440. */
+    .b640 .vt-sheet {
+      --vw-accent-text: color-mix(in oklch, var(--career-accent-hover), var(--career-accent) 33%);
+      inset-block: var(--career-space-6) 0;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      max-block-size: none;
+      background: var(--career-bg-elevated);
+    }
+    .b640 .vt-sheet .grab {
+      display: none;
+    }
+    .b640 .vt-sheet-head {
+      align-items: flex-start;
+      padding: var(--career-space-6) var(--career-space-4) var(--career-space-4);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .vt-sheet-head h2 {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .vt-sheet-head .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
+    .b640 .vt-sheet-body {
+      padding-block: var(--career-space-5);
+    }
+    .b640 .vt-sheet-foot {
+      display: grid;
+      gap: var(--career-space-3);
+    }
     .b640 .vw-tiles {
       grid-template-columns: minmax(0, 1fr);
     }
     .b640 .vw-tile {
+      grid-template-columns: auto minmax(0, 1fr) auto 20px;
+      align-items: center;
+      gap: var(--career-space-3);
       min-block-size: 56px;
+    }
+    .b640 .vw-tile-c {
+      position: static;
+    }
+    .b640 .vw-tiles + .vw-sub {
+      margin-block-start: var(--career-space-5);
+    }
+    .b640 .vw-grp > p.vw-sub {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .vt-sheet-head .icon-btn {
+      border-radius: var(--career-radius-ctl);
     }
     .b640 .vw-pay input {
       inline-size: 180px;

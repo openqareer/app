@@ -16,6 +16,7 @@ export async function openCabinet(
     /** Отклики по подборке: номер строки → дата отклика (ГГГГ-ММ-ДД). */
     readonly applied?: Readonly<Record<number, string>>;
     readonly campaignRoles?: readonly string[];
+    readonly roleFacets?: readonly { readonly role: string; readonly count: number }[];
     readonly titlesRu?: Readonly<Record<string, string>>;
     readonly skillGap?: number;
     /** Числа мест по всей выдаче: пока подборка читается, лист берёт их с сервера. */
@@ -44,7 +45,7 @@ export async function openCabinet(
       regions: [],
       remote: 0,
       levels: [],
-      roles: [{ role: 'Руководитель продукта', count: 12 }],
+      roles: options.roleFacets ?? [{ role: 'Руководитель продукта', count: 12 }],
       sources: [],
       ...(options.places
         ? {
