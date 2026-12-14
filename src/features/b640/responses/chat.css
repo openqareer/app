@@ -97,6 +97,17 @@
     .b640 .ch > .field textarea {
       min-block-size: 98px;
     }
+    /* Под перепиской: заметка в три строки, ссылка на вакансию своей ширины (макет B795). */
+    .b640 .ch ~ .field textarea {
+      min-block-size: 98px;
+    }
+    .b640 .ch ~ a.row-act {
+      align-self: flex-start;
+      justify-self: start;
+      inline-size: fit-content;
+      margin-inline-start: 0;
+      padding-inline: var(--career-space-4);
+    }
     .b640 .ch > .btn,
     .b640 .ch-send > .btn {
       inline-size: 100%;

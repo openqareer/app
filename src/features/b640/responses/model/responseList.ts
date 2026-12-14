@@ -98,6 +98,7 @@ export interface SortState {
 
 /** Срочность отказа; архив идёт следом. */
 const CLOSED_URGENCY = 9;
+const REPLY_URGENCY = -2;
 
 export const DEFAULT_SORT: SortState = { key: 'next', direction: 'asc' };
 
@@ -109,7 +110,20 @@ function closedOrder(a: ListedResponse, b: ListedResponse): number {
   return b.application.stageChangedAt.localeCompare(a.application.stageChangedAt);
 }
 
-function compare(a: ListedResponse, b: ListedResponse, key: SortKey): number {
+const NO_REPLIES: ReadonlySet<string> = new Set();
+
+/** Непрочитанный ответ компании — следующее действие кандидата: выше любых сроков. */
+function urgencyOf({ row }: ListedResponse, replied: ReadonlySet<string>): number {
+  const answered = row.newMessage !== null || replied.has(row.id);
+  return answered && row.urgency < CLOSED_URGENCY ? REPLY_URGENCY : row.urgency;
+}
+
+function compare(
+  a: ListedResponse,
+  b: ListedResponse,
+  key: SortKey,
+  replied: ReadonlySet<string>,
+): number {
   switch (key) {
     case 'role':
       return COLLATOR.compare(a.row.role, b.row.role);
@@ -120,16 +134,22 @@ function compare(a: ListedResponse, b: ListedResponse, key: SortKey): number {
     case 'sent':
       return a.row.sentAt - b.row.sentAt;
     default:
-      return a.row.urgency - b.row.urgency || closedOrder(a, b) || b.row.sentAt - a.row.sentAt;
+      return (
+        urgencyOf(a, replied) - urgencyOf(b, replied) ||
+        closedOrder(a, b) ||
+        b.row.sentAt - a.row.sentAt
+      );
   }
 }
 
 export function sortRows(
   items: readonly ListedResponse[],
   sort: SortState,
+  /** Отклики, ответ по которым пришёл в этот заход: прочтение не переставляет строку. */
+  replied: ReadonlySet<string> = NO_REPLIES,
 ): readonly ListedResponse[] {
   const sign = sort.direction === 'asc' ? 1 : -1;
-  return [...items].sort((a, b) => sign * compare(a, b, sort.key));
+  return [...items].sort((a, b) => sign * compare(a, b, sort.key, replied));
 }
 
 export interface FunnelSummary {

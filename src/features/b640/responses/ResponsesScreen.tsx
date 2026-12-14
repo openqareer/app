@@ -31,6 +31,8 @@ import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
 import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
 import { SortMenu } from './SortMenu';
+import { hasChatBlock } from './ChatBlock';
+import { useRepliedIds } from './useRepliedIds';
 import { ResponsesTabs } from './ResponsesTabs';
 import { RejectionFocus } from './RejectionFocus';
 
@@ -206,14 +208,18 @@ interface View {
 }
 
 function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse[] {
-  const waiting = items.filter((item) => !item.row.yours);
-  return [...waiting, ...items.filter((item) => item.row.yours)];
+  const replies = items.filter((item) => item.row.newMessage !== null);
+  const rest = items.filter((item) => item.row.newMessage === null);
+  const waiting = rest.filter((item) => !item.row.yours);
+  return [...replies, ...waiting, ...rest.filter((item) => item.row.yours)];
 }
 
 /** У раскрытого отклика своя главная кнопка: тогда в таблице главных нет. */
 function leadsItself(item: ListedResponse): boolean {
   const { row, application } = item;
-  return Boolean(row.action) || row.remind || application.stage === 'interview';
+  // Ответ компании в переписке: главная кнопка там, а не в соседней строке (макет B795).
+  const replying = application.stage === 'responded' && hasChatBlock(application);
+  return Boolean(row.action) || row.remind || application.stage === 'interview' || replying;
 }
 
 /** Что показать: отфильтрованные строки порцией; раскрытый отклик виден всегда. */
@@ -223,8 +229,9 @@ function buildView(
   chips: readonly StageChip[],
   sort: SortState,
   shown: number,
+  replied: ReadonlySet<string>,
 ): View {
-  const ranked = sortRows(filterRows(all, chips), sort);
+  const ranked = sortRows(filterRows(all, chips), sort, replied);
   // Первые дни (макет g20): отправленный и ждущий компанию стоит первым, за ним ваши шаги.
   const sorted = sort === DEFAULT_SORT && isEarly(all) ? waitingFirst(ranked) : ranked;
   const openIndex = opened ? sorted.findIndex((item) => item.row.id === opened.row.id) : -1;
@@ -372,7 +379,8 @@ function useListView(all: BodyProps['list']['all'], opened: BodyProps['opened'])
   const [chips, setChips] = useState<readonly StageChip[]>([]);
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
   const [shown, setShown] = useState(PAGE_SIZE);
-  const view = buildView(all, opened, chips, sort, shown);
+  const replied = useRepliedIds(all);
+  const view = buildView(all, opened, chips, sort, shown, replied);
   const pickChips = (next: readonly StageChip[]) => {
     setShown(PAGE_SIZE);
     setChips(next);
