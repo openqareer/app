@@ -1,0 +1,81 @@
+/* B844: напоминание об интервью «Сегодня» (макеты g24p, g24v). На 390 — в потоке, в начале экрана;
+   шире — всплывает справа под шапкой. */
+@layer b640.sections {
+  .b640 .iv-toast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: start;
+    gap: var(--career-space-2);
+    padding: var(--career-space-3) var(--career-space-3) var(--career-space-4)
+      calc(var(--career-space-4) + var(--career-space-1));
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-md);
+    background: var(--career-bg-elevated);
+    box-shadow: 0 8px 24px oklch(20% 0.02 var(--hue) / 0.18);
+  }
+  .b640 .iv-toast-t {
+    display: grid;
+    gap: var(--career-space-1);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .iv-toast-t b {
+    font-weight: 600;
+  }
+  .b640 .iv-toast > .btn {
+    padding-inline: var(--career-space-4);
+    border-color: var(--career-line-strong);
+    background: var(--career-bg-elevated);
+  }
+  .b640 .iv-toast-t span {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .iv-toast-x {
+    display: grid;
+    place-items: center;
+    inline-size: var(--career-target-min);
+    block-size: var(--career-target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--career-text);
+    cursor: pointer;
+  }
+  .b640 .iv-toast-t {
+    padding-block-start: var(--career-space-2);
+  }
+  .b640 .iv-toast > .btn {
+    line-height: 1.2;
+  }
+
+  @media (max-width: 767px) {
+    .b640 .iv-toast {
+      margin: var(--career-space-3) var(--career-space-4) 0;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .b640 .iv-toast {
+      position: fixed;
+      z-index: 30;
+      inset-block-start: calc(var(--career-topbar-height) + var(--career-space-2));
+      inset-inline-end: var(--career-space-6);
+      inline-size: min(400px, calc(100vw - 2 * var(--career-space-4)));
+      border-radius: var(--career-radius-lg);
+      box-shadow: 0 12px 28px -12px oklch(20% 0.02 var(--hue) / 0.35);
+    }
+  }
+}
+
+/* Макет g24p, g24v: напоминание стоит над крупным «Сегодня» (заголовок рисует оболочка). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .main:has(> .iv-toast) {
+      display: flex;
+      flex-direction: column;
+    }
+    .b640 .main > .iv-toast {
+      order: -1;
+    }
+  }
+}
