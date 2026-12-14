@@ -116,6 +116,10 @@ export interface CareerOptions {
   readonly noRoles?: boolean;
   /** B839: сбои чтения; пока ключ в наборе, ответ сбойный — тест снимает его перед «Повторить». */
   readonly outage?: ReadonlySet<CareerOutage>;
+  /** Сверка с макетами: роли по профилю вместо общего набора. */
+  readonly hypotheses?: readonly unknown[];
+  /** Сверка с макетами: свои ответы поверх общих, до открытия страницы. */
+  readonly override?: (page: Page) => Promise<void>;
 }
 
 export type CareerOutage = 'roles' | 'growth' | 'profession-sources';
@@ -187,7 +191,8 @@ export async function openCareer(
     (url) => url.pathname.endsWith('/candidate/role-hypotheses'),
     (route) => {
       if (options.outage?.has('roles')) return route.fulfill(FAILED);
-      const data = (options.noRoles ? [] : ROLES).map((role) =>
+      const source = options.noRoles ? [] : ((options.hypotheses ?? ROLES) as typeof ROLES);
+      const data = source.map((role) =>
         options.roleAliases?.[role.title]
           ? { ...role, aliases: options.roleAliases[role.title] }
           : role,
@@ -375,6 +380,7 @@ export async function openCareer(
   await page.route(`${API}/companies?**`, (route) =>
     route.fulfill({ json: { total: options.relocationCompanies ?? 0, items: [] } }),
   );
+  await options.override?.(page);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   return calls;
 }

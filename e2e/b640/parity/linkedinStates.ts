@@ -45,7 +45,7 @@ interface MockOptions {
   readonly draftLimit?: boolean;
 }
 
-async function mock(page: Page, options: MockOptions = {}): Promise<void> {
+export async function mockLinkedin(page: Page, options: MockOptions = {}): Promise<void> {
   await mockSignedInCabinet(page, { cabinetB640: true, billing: { initialPlan: 'max' } });
   const sections = [
     {
@@ -86,7 +86,7 @@ async function mock(page: Page, options: MockOptions = {}): Promise<void> {
 }
 
 async function openAt(page: Page, path: string, options: MockOptions = {}): Promise<void> {
-  await mock(page, options);
+  await mockLinkedin(page, options);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await page.locator('.page.li2').first().waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForTimeout(SETTLE_MS);

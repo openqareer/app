@@ -15,15 +15,15 @@ import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { DIARY_PARITY_STATES } from './diaryStates';
+import { CAREER_V2_STATES } from './careerV2States';
+import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
-import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { openAccount } from '../accountFixture';
-import { openCareer, type CareerOptions } from '../careerFixture';
-import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { ADVICE_FIT } from '../../../src/features/b640/vacancies/card/desktop/testFit';
@@ -695,11 +695,6 @@ export async function consultant(
   });
 }
 
-async function career(page: Page, options: CareerOptions): Promise<void> {
-  await openCareer(page, '/app/career', options);
-  await settle(page, '[data-b640-node]');
-}
-
 const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
@@ -975,7 +970,6 @@ async function account(page: Page, path: string): Promise<void> {
   await settle(page, '.b640 .page.set-page');
 }
 
-const ROLE = 'Руководитель разработки';
 const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['razdely', '/app/account'],
   ['podklyucheniya', '/app/account/connections'],
@@ -1111,9 +1105,11 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...LINKEDIN_PARITY_STATES,
+  ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
+  ...CAREER_V2_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
@@ -1127,18 +1123,6 @@ export const PARITY_STATES: readonly ParityState[] = [
       await p.goto('/app/tariffs', { waitUntil: 'domcontentloaded' });
       await settle(p, '.b640 [data-b640-node="t01"]');
     },
-  },
-  { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
-  { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
-  {
-    id: 'career#pusto',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [] }),
-  },
-  {
-    id: 'career#rol-vybrana',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
   },
   {
     id: 'vacancies#podborka',
@@ -1256,14 +1240,6 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await openFootprint(p, '/app/profile/footprint', 'ready');
-      await settle(p, '[data-b640-node]');
-    },
-  },
-  {
-    id: 'career#rol-ne-vybrana',
-    root: 'main',
-    open: async (p) => {
-      await openCareer(p, '/app/career');
       await settle(p, '[data-b640-node]');
     },
   },
