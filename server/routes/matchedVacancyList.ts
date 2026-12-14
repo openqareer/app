@@ -23,7 +23,7 @@ import {
   matchedVacancyFilterSteps,
   type MatchedVacancyFilters,
 } from '../vacancies/matchedVacancyFilters';
-import { matchedPagePlanSteps } from '../vacancies/matchedVacancyPage';
+import { matchedPagePlanSteps, offersRelocation } from '../vacancies/matchedVacancyPage';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { maskPrivateEmployers } from '../vacancies/privateEmployerMask';
 import type { SeniorityLevel } from '../vacancies/levelMatcher';
@@ -353,7 +353,7 @@ export function* matchedListSteps(read: MatchedListStepsInput, phase: PhaseTimer
   );
   const { observed, ...filteredCounts } = yield* phase.steps(
     'filteredFacets',
-    filteredFacetSteps(filtered),
+    filteredFacetSteps(filtered, offersRelocation),
   );
   const withFiltered = { ...facets, filtered: filteredCounts };
   return {

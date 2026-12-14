@@ -7,7 +7,9 @@
   .b640 [data-b640-node='o08'] .lead-title .tip .info {
     inline-size: var(--career-target-min);
     block-size: var(--career-target-min);
-    margin-block: calc((var(--career-space-8) - var(--career-target-min)) / 2);
+    margin: calc((var(--career-space-8) - var(--career-target-min)) / 2);
+    font-size: var(--career-text-xs);
+    font-weight: 400;
   }
 
   @media (max-width: 767px) {
