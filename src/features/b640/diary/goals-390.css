@@ -625,7 +625,7 @@
       background: var(--career-bg-elevated);
     }
     .b640 .page.kd-page[data-b640-node='d02k'] {
-      margin-block-start: max(var(--career-space-2), calc((100dvh - 600px) / 2));
+      margin-block-start: var(--career-space-2);
     }
     .b640 .page.kd-page[data-b640-node='d02l'] {
       margin-block-start: var(--career-space-2);

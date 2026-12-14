@@ -5,6 +5,7 @@ import { Dialog } from '../kit/Dialog';
 import { StatusLine } from '../kit/ResultLine';
 import { stageForDate } from './adaptationModel';
 import { Field } from './StartPlan';
+import './addTaskDialog.css';
 
 interface Props {
   readonly open: boolean;
@@ -13,8 +14,8 @@ interface Props {
   readonly onAdd: (task: CareerDiaryNewAdaptationTask) => Promise<void>;
 }
 
-/** «Добавить задачу» в план: этап задачи берётся из её срока. */
-export function AddTaskDialog({ open, startDate, onClose, onAdd }: Props) {
+/** Поля окна и отправка; этап задачи берётся из её срока. */
+function useTaskForm({ startDate, onClose, onAdd }: Omit<Props, 'open'>) {
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [errors, setErrors] = useState<{ title?: string; dueDate?: string }>({});
@@ -30,7 +31,12 @@ export function AddTaskDialog({ open, startDate, onClose, onAdd }: Props) {
     setBusy(true);
     setFailed(false);
     try {
-      await onAdd({ title: title.trim(), dueDate, stage: stageForDate(startDate, dueDate), category: 'delivery' });
+      await onAdd({
+        title: title.trim(),
+        dueDate,
+        stage: stageForDate(startDate, dueDate),
+        category: 'delivery',
+      });
       setTitle('');
       setDueDate('');
       onClose();
@@ -40,6 +46,13 @@ export function AddTaskDialog({ open, startDate, onClose, onAdd }: Props) {
       setBusy(false);
     }
   }
+  return { title, setTitle, dueDate, setDueDate, errors, busy, failed, add };
+}
+
+/** «Добавить задачу» в план. */
+export function AddTaskDialog({ open, startDate, onClose, onAdd }: Props) {
+  const form = useTaskForm({ startDate, onClose, onAdd });
+  const { title, setTitle, dueDate, setDueDate, errors, busy, failed, add } = form;
   const footer = (
     <>
       <Button variant="primary" icon="plus" busy={busy} onClick={() => void add()}>
@@ -49,9 +62,31 @@ export function AddTaskDialog({ open, startDate, onClose, onAdd }: Props) {
     </>
   );
   return (
-    <Dialog open={open} onClose={onClose} title="Новая задача" footer={footer}>
-      <Field id="at-title" label="Задача" value={title} placeholder="Например: встреча с командой эксплуатации" error={errors.title} onChange={setTitle} />
-      <Field id="at-due" label="Срок" type="date" value={dueDate} error={errors.dueDate} onChange={setDueDate} />
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Новая задача"
+      className="at-dialog"
+      footer={footer}
+    >
+      <Field
+        id="at-title"
+
+        label="Задача"
+        value={title}
+        placeholder="Например: встреча с командой эксплуатации"
+        error={errors.title}
+        onChange={setTitle}
+      />
+      <Field
+        id="at-due"
+
+        label="Срок"
+        type="date"
+        value={dueDate}
+        error={errors.dueDate}
+        onChange={setDueDate}
+      />
       {failed ? <StatusLine state="err" text="Задача не добавилась, попробуйте ещё раз" /> : null}
     </Dialog>
   );

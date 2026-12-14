@@ -1,0 +1,10 @@
+/* «Новая задача»: поля во всю ширину окна, как во «Внести замер». */
+@layer b640.sections {
+  .b640 .at-dialog .gb-f {
+    justify-items: stretch;
+  }
+  .b640 .at-dialog .gb-f input {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+}
