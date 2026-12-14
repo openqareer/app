@@ -276,9 +276,45 @@ async function mockHhResumes(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+  await page.route('**/api/v1/candidate/hh/resumes/edits?*', (route) =>
+    route.fulfill({ json: { data: { edits: [] } } }),
+  );
   await page.route('**/api/v1/candidate/hh/resumes/choice', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+}
+
+/** Зарплата из шапки макета; на сайте компании отклик уже в очереди «отправить самому» (g06s). */
+async function mockLadogaVacancy(page: Page, site: boolean): Promise<void> {
+  const cluster = {
+    id: 'cluster-a-draft',
+    canonicalTitle: 'Руководитель проектного офиса',
+    canonicalCompany: 'Ладога Логистик',
+    salary: { from: 260_000, to: 300_000, currency: '₽' },
+    sources: [],
+  };
+  await page.route('**/api/v1/candidate/b640/vacancies/*', (route) =>
+    route.fulfill({ json: { data: { cluster, explanation: {} } } }),
+  );
+  if (!site) return;
+  const item = {
+    vacancyId: 'cluster-a-draft',
+    applicationId: 'a-draft',
+    title: cluster.canonicalTitle,
+    company: cluster.canonicalCompany,
+    url: 'https://greencode.example/jobs/1',
+    reason: 'other',
+    host: 'greencode.example',
+    state: 'ready',
+    preparing: false,
+    missingAnswers: 0,
+    letter: LADOGA_LETTER,
+    createdAt: RESPONSES_NOW.toISOString(),
+  };
+  await page.route('**/api/v1/candidate/manual-applications**', (route) => {
+    const list = new URL(route.request().url()).pathname.endsWith('/manual-applications');
+    return route.fulfill({ json: { data: list ? [item] : item } });
+  });
 }
 
 async function openApply(page: Page, site: boolean): Promise<void> {
@@ -291,6 +327,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
   });
+  await mockLadogaVacancy(page, site);
   await page.route('**/api/v1/candidate/vacancies/*/pitch', (route) =>
     route.fulfill({
       json: {
@@ -360,6 +397,10 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   if (!site) await mockHhResumes(page);
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');
+  // Резюме hh.ru читается после открытия экрана: замер ждёт блок целиком.
+  if (!site && (page.viewportSize()?.width ?? 0) >= 768) {
+    await page.getByRole('button', { name: 'Выбрать другое' }).waitFor();
+  }
 }
 
 function openThreeWeeks(page: Page): Promise<void> {
