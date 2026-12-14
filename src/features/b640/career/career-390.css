@@ -10,7 +10,7 @@
   @media (max-width: 767px) {
     /* today-start: кнопки «Своей роли» по ширине макета. */
     .b640 .cc-acts > .btn {
-      padding-inline: var(--career-space-3);
+      padding-inline: var(--career-space-4);
     }
     .b640 .cc-acts > .btn.is-quiet {
       padding-inline: var(--career-space-2);
