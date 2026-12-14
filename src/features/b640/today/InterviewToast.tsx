@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { markNotificationRead } from '../../notifications/notificationsApi';
 import { Icon, Link } from '../kit';
-import { buildNodePath } from '../routes';
 import { listB640Notifications } from './b640NotificationsApi';
-import { debriefPath } from './feedModel';
+import { debriefPath, prepPath } from './feedModel';
 import { interviewToast, type InterviewToastView } from './interviewToastModel';
 
 /** Напоминание об интервью на «Сегодня» (макеты g24p, g24v). */
@@ -34,14 +33,7 @@ export function InterviewToast() {
       <button type="button" className="iv-toast-x" aria-label="Закрыть уведомление" onClick={close}>
         <Icon name="close" />
       </button>
-      <Link
-        className="btn"
-        to={
-          view.after
-            ? debriefPath(view.applicationId)
-            : buildNodePath('i01', { responseId: 'next' })
-        }
-      >
+      <Link className="btn" to={(view.after ? debriefPath : prepPath)(view.applicationId)}>
         {view.after ? 'Разобрать' : 'Подготовиться'}
       </Link>
     </aside>

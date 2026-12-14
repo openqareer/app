@@ -103,6 +103,7 @@ test('напоминание об интервью на «Сегодня» за�
               readAt: null,
               sourceType: 'interview',
               sourceId: 'iv-1',
+              applicationId: 'app-arka',
             },
           ],
         },
@@ -113,7 +114,7 @@ test('напоминание об интервью на «Сегодня» за�
   const toast = page.getByRole('status').filter({ hasText: 'Скоро интервью' });
   await expect(toast.getByRole('link', { name: 'Подготовиться' })).toHaveAttribute(
     'href',
-    '/app/responses/next/interview',
+    '/app/responses/app-arka/interview',
     // Первый показ экрана под нагрузкой дольше пяти секунд по умолчанию.
     { timeout: 15_000 },
   );
