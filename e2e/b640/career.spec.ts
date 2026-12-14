@@ -159,7 +159,7 @@ test.describe('B653: «Карьера» — роли и условия поис�
       .click();
     await screen.getByLabel('Своя роль').fill('Архитектор решений');
     await screen.getByRole('button', { name: 'Добавить роль' }).click();
-    await expect(screen.getByText('Роль добавлена в поиск')).toBeVisible();
+    await expect(page.getByText('Роль «Архитектор решений» добавлена в поиск')).toBeVisible();
     expect(calls.ownRoles).toEqual([{ action: 'add', title: 'Архитектор решений' }]);
   });
 

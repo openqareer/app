@@ -22,6 +22,7 @@ import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
 import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
+import { TODAY_ERROR_PARITY_STATES } from './todayErrorStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
 import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
 import { openAccount } from '../accountFixture';
@@ -1452,6 +1453,7 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
+  ...TODAY_ERROR_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
   ...COMPANY_GALLERY_STATES,
   ...CAREER_V2_STATES,

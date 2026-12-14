@@ -33,7 +33,7 @@ const READ_DRAFT = {
   languages: [],
 };
 
-async function openStart(page: Page): Promise<void> {
+export async function openStart(page: Page): Promise<void> {
   await mockSignedInCabinet(page, { cabinetB640: true });
   await page.route(`${API}/status/today`, (route) =>
     route.fulfill({
@@ -55,14 +55,14 @@ async function openStart(page: Page): Promise<void> {
   await page.locator('[data-b640-start] .st-next h2').waitFor({ timeout: 20_000 });
 }
 
-async function skipGoal(page: Page): Promise<void> {
+export async function skipGoal(page: Page): Promise<void> {
   await openStart(page);
   await page.getByRole('button', { name: 'Пропустить' }).click();
   await page.getByRole('button', { name: 'Загрузить резюме' }).waitFor({ timeout: 8000 });
 }
 
 /** Файл загружен: разбор либо ещё идёт (`pending`), либо уже готов. */
-async function upload(page: Page, pending: boolean): Promise<void> {
+export async function upload(page: Page, pending: boolean): Promise<void> {
   const draft = pending ? { experience: [{}, {}, {}], skills: [], candidate: {} } : READ_DRAFT;
   // Маршруты ставятся после общего мока: иначе он их перекрывает.
   await skipGoal(page);
@@ -96,7 +96,7 @@ async function upload(page: Page, pending: boolean): Promise<void> {
   });
 }
 
-async function shown(page: Page, ready: string): Promise<void> {
+export async function shown(page: Page, ready: string): Promise<void> {
   await page.locator(ready).first().waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForTimeout(SETTLE_MS);
 }

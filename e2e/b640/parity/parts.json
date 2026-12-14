@@ -100,5 +100,63 @@
     "ubrana": "волна маркет убрана",
     "zagruzka": "загружаем компании",
     "ne-zagruzilis": "компании не загрузились"
+  },
+  "today#oshibki": {
+    "signal": "ищете работу? сменим статус",
+    "otvet": {
+      "role": "btn",
+      "text": "отменить ответ",
+      "n": 0
+    },
+    "smenilsya": {
+      "role": "btn",
+      "text": "вернуть прежний",
+      "n": 0
+    },
+    "vozvrashchen": {
+      "role": "btn",
+      "text": "отменить",
+      "n": 0
+    },
+    "del-net": "на сегодня дел нет",
+    "mnogo-del": "показано 20 из 34",
+    "vakansij-net": "подходящих вакансий пока нет",
+    "ne-doshel": "отклик в «сфера софт»",
+    "posle-intervyu": "как прошло интервью",
+    "offer": "«ладога логистик» прислала",
+    "den-plana": "день 12 из 90",
+    "vstrecha": "встреча с советом",
+    "rezultat": "запишем результат",
+    "zagruzka": "загружаем «сегодня»",
+    "ne-zagruzilos": "«сегодня» не загрузилось"
+  },
+  "today#oshibki-opyta": {
+    "tip-fajla": "этот файл не прочитать",
+    "razmer": "файл больше 10",
+    "zamenit": "заменить профиль данными",
+    "ploshchadka": "hh.ru прочитано"
+  },
+  "today#oshibki-razbora": {
+    "itog": "резюме прочитано",
+    "skryt": {
+      "role": "btn",
+      "text": "показать",
+      "n": 0
+    },
+    "ne-prochitalos": "не удалось прочитать резюме",
+    "chastichno": "прочитали 2 места",
+    "dolgo": "разбор идет дольше"
+  },
+  "today#oshibki-rolej": {
+    "svoya": "своя роль от 2",
+    "korotko": "своя роль слишком коротко",
+    "dobavlena": {
+      "role": "btn",
+      "text": "отменить",
+      "n": 1
+    },
+    "ne-sohranilis": "роли не сохранились",
+    "podbor": "подбираем роли",
+    "ne-zagruzilis": "не удалось загрузить роли"
   }
 }
