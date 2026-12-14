@@ -13,6 +13,7 @@ import {
 } from './matchedVacancyFacets';
 import { filterInSteps, runSteps, type Steps } from './yieldingSteps';
 import { sourceFamilies, sourceFilterMatches } from './matchedVacancySourceFilter';
+import { offersRelocation } from './matchedVacancyPage';
 import '../../shared/geo/serverGeoDirectory';
 
 const repeated = <T extends z.ZodTypeAny>(schema: T) =>
@@ -33,6 +34,8 @@ export const matchedVacanciesQuerySchema = z.object({
   /** Плитки «Где работать» и «Удалённо, откуда работаете»: число выдачи считает сервер. */
   where: repeated(z.enum(WHERE_IDS)),
   remoteFrom: z.enum(REMOTE_FROM_IDS).optional(),
+  /** B850: чип «С переездом» из «Где»: тот же признак, что у числа на чипе. */
+  relocation: z.literal('1').optional(),
   /** B839: экран с чипом «помогают с переездом» просит применить это условие профиля. */
   relocationHelp: z.literal('1').optional(),
   /** Owner 29.10: «Деньги» or «Совпадение» headers; an old client's «freshness» falls back to the saved sort. */
@@ -99,6 +102,7 @@ export function* matchedVacancyFilterSteps(
       matchesPlaceFilter(item, filters) &&
       matchesWhere(item, filters.where ?? []) &&
       matchesRemoteFrom(item, filters.remoteFrom) &&
+      (!filters.relocation || offersRelocation(item)) &&
       (!filters.source.length ||
         item.cluster.sources.some((source) => sourceFilterMatches(filters.source, source.sourceId))) &&
       (!filters.role.length ||
