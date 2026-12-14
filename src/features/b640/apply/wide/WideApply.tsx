@@ -6,7 +6,8 @@ import { ApplyHero } from '../ApplyHero';
 import { InlineApply, WideApplyView, type WideApplyKind } from '../inlineApply';
 import { manualApplyReasonText, type ManualApplyReason } from '../../../../../shared/manualApply';
 import type { QuestionnaireState } from '../FormStep';
-import { SentResult, useClosing, useAnswers } from '../ManualSendStep';
+import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
+import type { ApplyTarget } from '../../../../../shared/applyTarget';
 import { pending, useOpened, type MobileApplyProps } from '../MobileApply';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
@@ -121,6 +122,7 @@ export function MarkSent({
           <span>{manualApplyReasonText(sent.reason, sent.host)}</span>
         </p>
       ) : null}
+      <ContactList destination={sent.destination} title={sent.title} />
       <div className="ap-w-acts">
         {easy.button}
         <Button
@@ -147,6 +149,9 @@ export interface SiteSent {
   readonly url: string | null;
   readonly reason: ManualApplyReason;
   readonly host: string;
+  readonly title: string;
+  /** Цель отклика: из неё берётся почта или контакт (B787-4). */
+  readonly destination: ApplyTarget | null;
 }
 
 /** Карточка отправки до нажатия: кнопка и чего не хватает. */

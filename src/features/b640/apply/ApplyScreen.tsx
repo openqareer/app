@@ -552,14 +552,14 @@ function FormBody({ body }: { readonly body: BodyProps }) {
 }
 
 /** g06s на 390: отметка отправки под кнопкой, когда отклик — из очереди. */
-function markSentOf(item: ManualApplyItem | undefined, questionnaire: QuestionnaireState) {
-  if (!item) return {};
-  return { markSent: <MarkSent sent={siteSent(item)} questionnaire={questionnaire} /> };
+function markSentOf(sent: SiteSent | null, questionnaire: QuestionnaireState) {
+  if (!sent) return {};
+  return { markSent: <MarkSent sent={sent} questionnaire={questionnaire} /> };
 }
 
-function siteSent(item: ManualApplyItem): SiteSent {
-  const { vacancyId, applicationId, url, reason, host } = item;
-  return { vacancyId, applicationId, url, reason, host };
+function siteSent(item: ManualApplyItem, destination: ApplyDestination | null): SiteSent {
+  const { vacancyId, applicationId, url, reason, host, title } = item;
+  return { vacancyId, applicationId, url, reason, host, title, destination };
 }
 
 /** 390, отклик через hh.ru: строке резюме нужно название резюме, на котором оно основано. */
@@ -623,17 +623,12 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     sendBody: <SendBody {...body} />,
   };
   const queued = !onHh && url ? body.manual?.item : undefined;
+  const sent = queued ? siteSent(queued, body.destination) : null;
   if (mobile) {
-    const phone = { ...props, ...markSentOf(queued, flow.questionnaire) };
+    const phone = { ...props, ...markSentOf(sent, flow.questionnaire) };
     return <PhonePage body={body} head={head} onHh={onHh} props={phone} />;
   }
-  const item = queued;
-  const page = (
-    <WideApply
-      props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }}
-      sent={item ? siteSent(item) : null}
-    />
-  );
+  const page = <WideApply props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }} sent={sent} />;
   return onHh ? <SharedHhResumes vacancyId={body.vacancyId}>{page}</SharedHhResumes> : page;
 }
 

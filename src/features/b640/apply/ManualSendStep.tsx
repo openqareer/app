@@ -132,6 +132,16 @@ export function ContactItem({
   return <CopyItem label={contact.label} text={contact.text} action={write} />;
 }
 
+/** Список из одной строки контакта; без почты и контакта не рисуется. */
+export function ContactList(props: Parameters<typeof ContactItem>[0]) {
+  if (!contactOf(props.destination, props.title)) return null;
+  return (
+    <ul className="cb-list" aria-label="Куда отправить">
+      <ContactItem {...props} />
+    </ul>
+  );
+}
+
 interface FooterProps {
   readonly closing: Closing;
   readonly missing: number;
