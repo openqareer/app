@@ -178,7 +178,8 @@ function registerVariant(app: FastifyInstance, deps: RouteDeps, repo: LinkedinSe
 
 /**
  * B692/B645 (a03): разделы профиля LinkedIn за флагом `cabinetB640`. «Сейчас» — из импорта LinkedIn;
- * на LinkedIn ничего не уходит: кандидат копирует предложение сам и отмечает «Выполнено».
+ * сервер в LinkedIn не пишет. Это делает только приложение по нажатию «Применить» (B802) либо сам
+ * кандидат.
  */
 export function registerB640LinkedinProfileRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const database = deps.candidateActionRepository?.getDatabase();
