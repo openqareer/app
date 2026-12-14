@@ -16,11 +16,14 @@ const STEP_RAN = new Set(['success', 'failure', 'cancelled']);
 /**
  * events — события, прогоны которых повторяем; maxReruns — сколько повторов на прогон;
  * noStepsOnly — отмену считаем сбоем раннера, только если у job не выполнился ни один шаг
- * (иначе человек мог отменить прогон на ходу); conclusions — итоги прогона, с которыми повторяем.
+ * (иначе человек мог отменить прогон на ходу); conclusions — итоги прогона, с которыми повторяем;
+ * latestOnly — не повторять, если у ветки есть прогон новее: сервер не проверяет номер версии, и
+ * повтор старого выпуска опубликовал бы старый код поверх нового.
+ * merge_group не повторяем: группу с упавшей проверкой очередь уже выбросила.
  */
 export const POLICIES = {
   'Verify and deploy': {
-    events: ['pull_request', 'merge_group'],
+    events: ['pull_request'],
     maxReruns: 1,
     noStepsOnly: false,
     conclusions: ['failure'],
@@ -30,13 +33,14 @@ export const POLICIES = {
     maxReruns: 2,
     noStepsOnly: true,
     conclusions: ['failure', 'cancelled'],
+    latestOnly: true,
   },
 };
 
 const stepsRan = (job) => (job.steps ?? []).some((step) => STEP_RAN.has(step.conclusion));
 
 /**
- * run: { event, conclusion, run_attempt }; jobs: [{ name, conclusion, steps? }].
+ * run: { event, conclusion, run_attempt, newer_runs? }; jobs: [{ name, conclusion, steps? }].
  * Перезапуск, если красный из-за отмен/таймаутов раннера, ни одна задача не упала по существу
  * (упавший тест — дело автора) и повторов ещё меньше лимита политики.
  */
@@ -46,6 +50,8 @@ export function decideRerun(run, jobs, policy = POLICIES['Verify and deploy']) {
     return { rerun: false, reason: `прогон ${run.conclusion}: зелёный или не наш случай` };
   if ((run.run_attempt ?? 1) - 1 >= policy.maxReruns)
     return { rerun: false, reason: 'повторы исчерпаны' };
+  if (policy.latestOnly && (run.newer_runs ?? 0) > 0)
+    return { rerun: false, reason: 'есть прогон новее' };
   const real = jobs.filter((job) => job.conclusion === 'failure' && !GATES.has(job.name));
   if (real.length > 0)
     return {

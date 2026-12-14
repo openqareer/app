@@ -7,6 +7,7 @@ import {
   type LinkedinRhythmDay,
 } from '../../../../../shared/b640LinkedinQueue';
 import { Button, Icon } from '../../kit';
+import { DeskError } from './desk/DeskPage';
 import { saveRhythm } from './linkedinQueueApi';
 import { DAY_LABELS, orderedDays, windowError } from './rhythmModel';
 
@@ -119,6 +120,8 @@ function useRhythmForm({ rhythm, onSaved }: Pick<FormProps, 'rhythm' | 'onSaved'
   const [draft, setDraft] = useState<LinkedinCommentRhythm>(rhythm.comments);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Сервер не принял: строка с «Повторить»; ошибка в самих полях — только текст. */
+  const [unsaved, setUnsaved] = useState(false);
   const toggle = (day: LinkedinRhythmDay) => {
     const days = draft.days.includes(day)
       ? draft.days.filter((item) => item !== day)
@@ -130,14 +133,15 @@ function useRhythmForm({ rhythm, onSaved }: Pick<FormProps, 'rhythm' | 'onSaved'
       ? windowError(draft.from, draft.to)
       : 'Выберите хотя бы один день';
     setError(problem);
+    setUnsaved(false);
     if (problem) return;
     setBusy(true);
     saveRhythm({ ...rhythm, comments: draft })
       .then(onSaved)
-      .catch(() => setError('Ритм не сохранился. Попробуйте ещё раз'))
+      .catch(() => setUnsaved(true))
       .finally(() => setBusy(false));
   };
-  return { draft, setDraft, toggle, save, error, busy };
+  return { draft, setDraft, toggle, save, error, unsaved, busy };
 }
 
 function RhythmForm({
@@ -162,6 +166,7 @@ function RhythmForm({
         to={form.draft.to}
         onChange={(window) => form.setDraft({ ...form.draft, ...window })}
       />
+      {form.unsaved ? <DeskError text="Ритм не сохранился" onRetry={form.save} /> : null}
       {form.error ? (
         <p className="row-sub" role="alert">
           {form.error}

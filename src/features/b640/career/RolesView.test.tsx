@@ -73,7 +73,7 @@ describe('B792: «Карьера» частями', () => {
     vi.mocked(api.loadRoles).mockRejectedValue(new Error('сбой'));
     const page = await render();
     expect(page.textContent).toContain('Архитектор');
-    expect(page.textContent).toContain('Не удалось загрузить роли.');
+    expect(page.textContent).toContain('Роли не загрузились.');
   });
 
   it('«Проверка навыков» видна с первого кадра, число вопросов дописывается после чтения', async () => {

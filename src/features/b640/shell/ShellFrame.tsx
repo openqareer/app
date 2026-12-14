@@ -213,6 +213,8 @@ function titleOf(own: string | undefined, isKit: boolean, node?: string) {
 /** 390 (макеты g24, g25): интервью и офферы подписаны разделом, вкладки называют экран. */
 function useDealTitle(code: string | undefined, title: string): string {
   const narrow = useNarrowScreen();
+  // Макеты offers.html: и на 1440 в шапке «Офферов» — название раздела.
+  if (code?.startsWith('o06')) return 'Отклики';
   return narrow && code && DEAL_CODES.has(code) ? 'Отклики' : title;
 }
 

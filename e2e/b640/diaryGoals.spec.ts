@@ -75,13 +75,14 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect(list).toHaveCSS('padding-top', phone ? '12px' : '32px');
     await expect(list.locator('.lead-title')).toHaveText('Отстаёт «Закрыть 2 вакансии в команду»');
     await expect(list.locator('.dn-goal')).toHaveCount(2);
+    await list.getByText('Архив · 1').click();
     await expect(list.getByText('Перевести сборку на общий конвейер')).toBeVisible();
     await expectGates(page);
 
     await list.locator('.lead').getByRole('link').first().click();
     const card = page.locator('[data-b640-node="d02a"]');
     await expect(card.locator('.gt-h')).toHaveText('Закрыть 2 вакансии в команду');
-    await expect(card).toHaveCSS('padding-top', '8px');
+    if ((page.viewportSize()?.width ?? 0) < 768) await expect(card).toHaveCSS('padding-top', '8px');
     await expectGates(page);
     await card.getByRole('button', { name: 'Внести замер' }).click();
     const dialog = page.getByRole('dialog');
@@ -130,6 +131,33 @@ test.describe('B662: «Дневник» — цели и показатели', (
     expect(Math.round((label?.x ?? 0) - (add?.x ?? 0))).toBe(12);
     await page.getByRole('link', { name: 'Цели и показатели' }).click();
     await expect(page).toHaveURL(/\/app\/diary\/goals$/u);
+  });
+
+  test('1440: «Цель» — две колонки 610 + 320, разделы карточками (макет g28a)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openGoals(page, '/app/diary/goals/goal-1', 'd02a');
+    const back = await page.locator('.crumbs.b5-back .crumb-back').boundingBox();
+    const lead = await page.locator('.gt-page > .col:first-child > .gt-lead').boundingBox();
+    const tasks = await page.locator('.gt-page > .col:first-child > .gt-sec').first().boundingBox();
+    expect(Math.round(back?.y ?? 0)).toBe(96);
+    expect(Math.round(lead?.y ?? 0)).toBe(164);
+    expect(Math.round(lead?.width ?? 0)).toBe(610);
+    expect(Math.round((tasks?.y ?? 0) - ((lead?.y ?? 0) + (lead?.height ?? 0)))).toBe(12);
+    const measure = page.getByRole('button', { name: 'Внести замер' });
+    const sub = await page.locator('.gt-sub').boundingBox();
+    const btn = await measure.boundingBox();
+    expect(Math.round(btn?.y ?? 0)).toBeGreaterThan(Math.round((sub?.y ?? 0) + 60));
+  });
+
+  test('1440: «Цели» — «Архив» свёрнут внутри карточки целей (макет g28)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openGoals(page, '/app/diary/goals', 'd02');
+    const arch = page.locator('.gl-body .gl-arch');
+    await expect(arch).toBeVisible();
+    await arch.locator('summary').click();
+    await expect(arch.locator('.gl-arch-i a').first()).toBeVisible();
   });
 
   test('d02b: ошибки на месте, затем новая цель открывается карточкой', async ({ page }) => {
@@ -259,9 +287,8 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect(section.locator('.gt-row label')).toHaveText([
       'Финальное интервью, решение за 2 дня',
     ]);
-    // На 390 по макету B821 месяц полностью.
-    const narrow14 = (page.viewportSize()?.width ?? 1440) < 768;
-    await expect(section.locator('.gt-when')).toHaveText([narrow14 ? 'до 14 января' : 'до 14 янв']);
+    // По макету g28a месяц полностью на обеих ширинах.
+    await expect(section.locator('.gt-when')).toHaveText(['до 14 января']);
     await expectGates(page);
     await section.getByLabel('Финальное интервью, решение за 2 дня').check();
     await expect.poll(() => saved.length).toBe(1);
@@ -348,8 +375,8 @@ test.describe('B662: «Дневник» — цели и показатели', (
     const section = page.locator('[data-b640-node="d02a"] section[aria-labelledby="ga-k"]');
     const row = section.locator('li.gt-sugg');
     await expect(row.locator('.gt-sugg-t')).toHaveText(SUGGESTED);
-    const add = row.locator('.btn.is-sm');
-    const skip = row.locator('.row-act');
+    const add = row.getByRole('button', { name: 'Добавить' });
+    const skip = row.getByRole('button', { name: 'Пропустить' });
     await expect(add).toHaveText('Добавить');
     await expect(skip).toHaveText('Пропустить');
     if (testInfo.project.name === 'mobile-390') {
@@ -368,9 +395,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await add.click();
     await expect(row).toHaveCount(0);
     await expect(section.locator('.gt-row label')).toHaveText([SUGGESTED]);
-    // На 390 по макету B821 месяц полностью.
-    const narrow12 = (page.viewportSize()?.width ?? 1440) < 768;
-    await expect(section.locator('.gt-when')).toHaveText([narrow12 ? 'до 12 января' : 'до 12 янв']);
+    await expect(section.locator('.gt-when')).toHaveText(['до 12 января']);
     await expect
       .poll(() => calls.suggestion)
       .toEqual([

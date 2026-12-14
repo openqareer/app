@@ -48,6 +48,8 @@
       margin: 0;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+      /* «мало требований» расширяет колонку действий — дата не режется, а заходит в свободное место. */
+      overflow: visible;
     }
     .b640 .vt-row > .vt-money {
       grid-area: pay;
@@ -142,6 +144,14 @@
     .b640 .vl > .vt-filters {
       align-items: center;
     }
+    /* g17: список сохранённых на 2 px ниже заголовка. */
+    .b640 .page[data-b640-node='v06s'] .vt-wrap .vt {
+      margin-block-start: 2px;
+    }
+    /* Отметка «Откликнулись» не делает строку компании выше. */
+    .b640 .vt-co-u .tag {
+      margin-block: calc(-1 * var(--career-space-1) - 1px);
+    }
     .b640 .vt-row .vt-cur {
       display: inline;
     }
@@ -155,14 +165,14 @@
     .b640 .vm-sort label {
       display: inline-flex;
       align-items: center;
-      gap: var(--career-space-1);
+      gap: var(--career-space-2);
       min-inline-size: 0;
     }
     /* Список вариантов не раздвигает экран: порядок сжимается, валюта — 76 px. */
     .b640 .vm-sort {
       min-inline-size: 0;
-      /* g14: строка порядка на 12 px ближе к чипам, список остаётся на месте. */
-      margin-block: calc(-1 * var(--career-space-3)) var(--career-space-2);
+      /* g14: строка порядка на 12 px ближе к чипам, список — сразу под ней. */
+      margin-block: calc(-1 * var(--career-space-3)) -2px;
     }
     .b640 .vm-sort label:first-child {
       flex: 0 1 auto;
@@ -171,9 +181,11 @@
       min-inline-size: 0;
       flex: 0 1 168px;
       inline-size: 168px;
-      padding-inline: var(--career-space-1) 18px;
+      /* Правого отступа нет: WebKit не ставит многоточие в select и резал бы слово. */
+      padding-inline: var(--career-space-1) 0;
     }
     .b640 .vm-sort label:last-child {
+      margin-inline-start: 3px;
       flex: none;
     }
     .b640 .vm-sort label:last-child select {
@@ -272,6 +284,13 @@
     .b640 .vt-fitc .fit.is-hi {
       color: var(--career-accent);
     }
+    /* Без процента («мало требований», «считаем») — тем же размером и жирностью. */
+    .b640 .vt-fitc > .num,
+    .b640 .vt-fitc .vt-counting {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      color: var(--career-text-soft);
+    }
     .b640 .vt-fitc .fit small {
       font-size: inherit;
       font-weight: inherit;
@@ -294,6 +313,98 @@
     }
     .b640 .vt-row .va-no {
       display: none;
+    }
+  }
+}
+
+/* e03 (vacancies#bez-opyta на 390): карточка «опыта нет», «Добавить опыт» над нижней панелью. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .vw-noexp {
+      display: grid;
+      gap: var(--career-space-4);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .vw-noexp :is(h2, h3, p) {
+      margin: 0;
+    }
+    .b640 .vw-noexp-h {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-inline: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vw-noexp-h h2 {
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+    }
+    .b640 .vw-noexp .vw-nudge {
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-surface);
+    }
+    .b640 .vw-nudge h3 {
+      font-size: var(--career-text-md);
+    }
+    .b640 .vw-nudge p {
+      margin-block-start: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vw-nudge-wide {
+      display: none;
+    }
+    /* e03: список начинается через 12 под карточкой, «Показать ещё» по ширине текста. */
+    .b640 .vw-noexp + .vt-wrap {
+      margin-block-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 .vw-noexp + .vt-wrap .vw-foot {
+      justify-content: center;
+    }
+    .b640 .vw-noexp + .vt-wrap .vw-foot .btn {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .vl-foot.vw-foot {
+      display: grid;
+      justify-items: center;
+      gap: var(--career-space-2);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vw-noexp .vw-chips {
+      margin-block-start: var(--career-space-2);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+    }
+    .b640 .vw-noexp .vw-chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: 999px;
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .vw-nudge > .btn.vw-lg {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+      justify-content: center;
+      min-block-size: 50px;
+      margin: 0;
+      border-radius: 25px;
+      font-size: var(--career-text-md);
+    }
+    div.b640:has(.vw-noexp) #career-main {
+      padding-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 66px
+      );
     }
   }
 }

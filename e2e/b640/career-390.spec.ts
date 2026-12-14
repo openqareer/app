@@ -20,7 +20,7 @@ test.describe('B839: «Карьера» на 390', () => {
     await expect(
       screen.locator('.cr-m-hero').getByRole('heading', { name: 'Продакт-менеджер' }),
     ).toBeVisible();
-    await expect(screen.locator('.cr-m-cells li')).toHaveCount(2);
+    await expect(screen.locator('.cr-m-cells li')).toHaveCount(3);
     await expect(
       screen.locator('.cr-m-cells').getByText('Есть в 70 из 118 вакансий'),
     ).toBeVisible();
@@ -68,23 +68,25 @@ test.describe('B839: главный экран «Карьера» на 390', () 
       screen.getByRole('heading', { name: /Роли по вашему опыту · /u }),
     ).toBeInViewport();
     await expect(tiles).toHaveCount(2);
-    await expect(screen.locator('.cr-kicker')).toHaveCSS('font-size', '16px');
+    await expect(screen.locator('.cr-m-h')).toHaveCSS('font-size', '16px');
+    await expect(screen.getByRole('link', { name: 'Смотреть вакансии' })).toBeInViewport();
     await expect(screen.getByRole('button', { name: 'Сменить роли' })).toBeVisible();
-    const first = screen.locator('.c9-acc summary').first();
-    await expect(first).toContainText('380–520 тыс. ₽');
+    const first = screen.locator('.c9-acc .c9-flat-row').first();
+    // Выбранная роль («380–520») живёт в «Ваших ролях»: в списке только остальные.
+    await expect(first).toContainText('600–750 тыс. ₽');
     await expect(screen.getByText('6 вопросов по роли.', { exact: false })).toBeVisible();
     expect(requests).toHaveLength(1);
     await screen.getByRole('button', { name: 'Ещё 13 ролей' }).click();
     await expect(tiles).toHaveCount(15);
   });
 
-  test('подсказка «Как посчитано» целиком в экране', async ({ page }) => {
+  test('значка «Как посчитано» нет, страница не шире экрана (макет career#rol-vybrana)', async ({
+    page,
+  }) => {
     await openCareer(page, '/app/career', { searchRoles: MANY });
     const screen = node(page, 's09');
-    await screen.getByRole('button', { name: 'Как посчитано' }).click();
-    const box = await screen.locator('.c9-near .tip-bubble').boundingBox();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    await expect(screen.getByRole('heading', { name: /Роли по вашему опыту · /u })).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Как посчитано' })).toHaveCount(0);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
@@ -110,18 +112,18 @@ test.describe('B839: главный экран «Карьера» на 390', () 
     await page.screenshot({ path: `${SHOTS_DIR}/b839-roles-390.png`, fullPage: true });
   });
 
-  test('экран проверки: один запрос статуса, другие роли — по нажатию', async ({ page }) => {
+  test('экран проверки: один запрос статуса, без списка кнопок по ролям', async ({ page }) => {
     const requests = countAssessments(page);
     // Тариф Pro: без него экран проверки закрыт гейтом.
     await openSkillCheck(page, '/app/career/skills', {
       searchRoles: MANY,
       insufficient: MANY.slice(0, 2),
     });
-    const others = node(page, 'c04').getByRole('link', { name: /^Проверить «/u });
-    await expect(others).toHaveCount(14);
+    const check = node(page, 'c04');
+    await expect(
+      check.getByRole('heading', { name: 'Для этой роли проверки пока нет' }),
+    ).toBeVisible();
+    await expect(check.getByRole('link', { name: /^Проверить «/u })).toHaveCount(0);
     expect(requests).toHaveLength(1);
-    await others.first().click();
-    await expect(others).toHaveCount(14);
-    await expect.poll(() => requests.length).toBe(2);
   });
 });

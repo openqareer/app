@@ -1,8 +1,8 @@
 name: Rerun runner failures
 
 # B851: a run that is red only because runner jobs ended "cancelled" or "timed_out" (no job failed
-# on its own) is rerun: «Verify and deploy» once (pull requests and the merge queue), «Desktop
-# release» up to twice (a macOS runner "not granted due to capacity" cancels the job before its
+# on its own) is rerun: «Verify and deploy» once (pull requests), «Desktop
+# release» up to twice, and only while no newer release run exists (a macOS runner "not granted due to capacity" cancels the job before its
 # first step and nothing is published). Policy and tests: scripts/rerun-cancelled.mjs.
 # A rerun made with GITHUB_TOKEN raises no new workflow_run, so the desktop loop below waits for
 # the rerun itself and decides again.
@@ -34,7 +34,9 @@ jobs:
       - name: Decide and rerun
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW: ${{ github.event.workflow_run.name }}
+          # Not workflow_run.name: with a run-name that is the run's title.
+          WORKFLOW: ${{ github.event.workflow.name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
@@ -45,9 +47,11 @@ jobs:
           for _ in 1 2; do
             jobs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${attempt}/jobs?per_page=100" \
               --jq '[.jobs[] | {name, conclusion, steps: [.steps[]? | {conclusion}]}]')"
-            verdict="$(jq -n --argjson jobs "$jobs" --arg workflow "$WORKFLOW" \
+            newer="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/desktop-release.yml/runs?per_page=30" \
+              --jq "[.workflow_runs[] | select(.id > ${RUN_ID} and .head_branch == env.HEAD_BRANCH)] | length")"
+            verdict="$(jq -n --argjson jobs "$jobs" --arg workflow "$WORKFLOW" --argjson newer "$newer" \
               --arg event "$RUN_EVENT" --arg conclusion "$conclusion" --argjson attempt "$attempt" \
-              '{workflow: $workflow, run: {event: $event, conclusion: $conclusion, run_attempt: $attempt}, jobs: $jobs}' \
+              '{workflow: $workflow, run: {event: $event, conclusion: $conclusion, run_attempt: $attempt, newer_runs: $newer}, jobs: $jobs}' \
               | node scripts/rerun-cancelled.mjs)"
             echo "attempt ${attempt}: ${verdict}"
             case "$verdict" in

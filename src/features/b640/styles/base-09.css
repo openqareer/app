@@ -95,10 +95,12 @@
     .b640 .va-m-row { grid-template-columns: 5rem minmax(0, 1fr); }
     .b640 .va-m-foot { padding-inline: 0; }
   }
-  .b640 .va-snack { position: fixed; z-index: 16; inset-block-end: var(--career-space-6); inset-inline-start: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: var(--career-space-3);
+  .b640 .va-snack { position: fixed; z-index: 16; inset-block-end: var(--career-space-6); inset-inline-start: 50%; transform: translateX(-50%); inline-size: max-content; max-inline-size: calc(100% - var(--career-space-6)); box-sizing: border-box; display: flex; align-items: center; gap: var(--career-space-3);
     min-block-size: var(--career-target-min); padding-inline: var(--career-space-4) var(--career-space-2); border-radius: var(--career-radius-ctl); background: var(--career-text); color: var(--career-bg); font-size: var(--career-text-sm); }
-  .b640 .va-snack .row-act { margin: 0; color: var(--career-bg); }
+  /* Макет v2 `.toast .btn.is-quiet`: подчёркнутый текст цветом фона, без значка. */
+  .b640 .va-snack .row-act { margin: 0; margin-inline-start: auto; padding-inline: var(--career-space-3); border: var(--career-border-width) solid transparent; border-radius: var(--career-radius-ctl); color: var(--career-bg); text-decoration: underline; }
   @media (max-width: 767px) {
+    .b640 .va-snack .row-act { padding-inline: var(--career-space-2); }
     .b640 .va-snack { inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + var(--career-space-3)); }
     div.b640:has(.act-dock, .vz-bar) .va-snack { inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + var(--career-target-min) + var(--career-space-8)); }
   }
@@ -339,10 +341,6 @@
     .b640 .fp-plat-pop { position: fixed; z-index: 15; inset: auto 0 0 0; inline-size: 100%; max-block-size: 86vh; border-radius: var(--career-radius-lg) var(--career-radius-lg) 0 0; padding: var(--career-space-4) var(--career-space-4) calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px)); }
     .b640 .fp-plat-h { font-size: var(--career-text-md); color: var(--career-text); padding-block-end: var(--career-space-3); }
   }
-  .b640 .fp-letter-w { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--career-space-2); max-inline-size: calc(var(--career-measure) + var(--career-target-min) + var(--career-space-2)); }
-  .b640 .fp-copy { inline-size: var(--career-target-min); block-size: var(--career-target-min); }
-  .b640 .fp-quiet-row { display: flex; flex-wrap: nowrap; gap: var(--career-space-4); margin: 0; }
-  .b640 .fp-quiet-row .row-act { min-block-size: var(--career-target-min); }
   .b640 .fp-ext-row { display: flex; flex-wrap: nowrap; gap: var(--career-space-2); }
   .b640 .fp-ext-row .btn { min-block-size: var(--career-target-min); white-space: nowrap; flex: 0 1 auto; }
   .b640 .fp-ext-row .btn .ico { inline-size: var(--career-icon-sm); block-size: var(--career-icon-sm); }

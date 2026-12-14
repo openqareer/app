@@ -282,7 +282,8 @@ export interface ChatBlockProps {
 }
 
 /** B795: переписка с работодателем внутри раскрытого отклика. */
-export function ChatBlock({ applicationId, titleId, stamp, onSeen, onLead }: ChatBlockProps) {
+export function ChatBlock(props: ChatBlockProps) {
+  const { applicationId, titleId, stamp, onSeen, onLead } = props;
   const { load, retry, apply } = useChat(applicationId, stamp);
   const shown = load.status === 'ready' ? load.view.chat : null;
   const unseen = shown && !shown.unread ? shown.messages.at(-1) : undefined;

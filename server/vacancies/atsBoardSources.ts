@@ -36,7 +36,10 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
   const contract = atsBoardContract(measured.provider);
   const endpointUrl = contract.endpoint(measured.board);
   const boardUrl = contract.boardUrl(measured.board);
-  const explicitPublicUrl = measured.publicUrl?.trim() ?? '';
+  const supplied = measured.publicUrl?.trim() ?? '';
+  // Previously generated placement URLs appended the vendor suffix to a full host.
+  const explicitPublicUrl = measured.provider === 'teamtailor' && measured.board.includes('.') &&
+    supplied === `https://${measured.board}.teamtailor.com/jobs` ? '' : supplied;
   const explicitIsApiOnly = explicitPublicUrl === endpointUrl && boardUrl !== endpointUrl;
   const parsed = explicitPublicUrl ? URL.parse(explicitPublicUrl) : null;
   const explicitValid =
@@ -53,7 +56,7 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
   const boardBlockReason = contract.blockedBoards?.[measured.board.toLowerCase()];
   const forbidden = contract.crawlPermission === 'robots_forbidden' || mokahrForbidden;
   const permissionUnknown = contract.crawlPermission === 'unknown';
-  const readinessPending = contract.adapterReadiness === 'pending' || !publicUrl;
+  const readinessPending = contract.adapterReadiness === 'pending' || !publicUrl || !endpointUrl;
   const isOriginalOverride =
     measured.board === 'BoschGroup' || measured.board === 'visa';
   const smartRecruitersOverride =

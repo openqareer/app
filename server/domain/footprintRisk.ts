@@ -10,6 +10,7 @@ import {
   FOOTPRINT_LEVEL_LABELS,
   FOOTPRINT_RISK_CATEGORIES,
   FOOTPRINT_RISK_LEVELS,
+  type FootprintHiddenItem,
   type FootprintRiskAction,
   type FootprintRiskCategory,
   type FootprintRiskCategoryId,
@@ -32,6 +33,8 @@ export interface Rule {
   readonly action: FootprintRiskAction;
   /** Почему такой уровень — вторая половина строки «Риск» (B645 f03b). */
   readonly reason: string;
+  /** Что видно на странице — только там, где это следует из вида находки. */
+  readonly seen?: string;
 }
 
 const CLOSE: FootprintRiskAction = { kind: 'close_account', label: 'Закрыть аккаунты' };
@@ -74,6 +77,7 @@ const SECRET: Rule = {
   ...NEEDS_CHECK,
   level: 'important',
   reason: 'в открытом коде виден ключ доступа',
+  seen: 'Ключ доступа в открытом коде',
 };
 /** B382: полезное, которое сервер в профиль не примет (профиль площадки), — только «Это не моё». */
 const USEFUL_ONLY: Rule = { ...USEFUL, action: NOT_MINE };
@@ -83,6 +87,7 @@ const BROKER: Rule = {
   level: 'important',
   action: HIDE,
   reason: 'база контактов показывает вашу почту или телефон',
+  seen: 'Почта или телефон',
 };
 
 /** B645 f03b: у базы контактов заголовок страницы длинный и чужой — называем, что там лежит. */
@@ -117,6 +122,7 @@ export function ruleFor(finding: CandidateFootprintFinding): Rule {
         level: 'high',
         action: CLOSE,
         reason: 'старые аккаунты на эту почту ещё открыты',
+        seen: 'Ваша почта',
       };
     case 'metadata':
       return {
@@ -124,6 +130,7 @@ export function ruleFor(finding: CandidateFootprintFinding): Rule {
         level: 'low',
         action: HIDE,
         reason: 'в файле остались служебные данные',
+        seen: 'Служебные данные файла',
       };
     case 'secret':
       return SECRET;
@@ -267,6 +274,7 @@ function findingItem(finding: CandidateFootprintFinding): FootprintRiskItem {
     level: rule.level,
     levelLabel: FOOTPRINT_LEVEL_LABELS[rule.level],
     levelReason: rule.reason,
+    ...(rule.seen ? { seen: rule.seen } : {}),
     title: rule === BROKER ? BROKER_TITLE : cleanTitle(finding.title) || 'Находка',
     // База контактов: «Где» — одна строка с адресом, текст страницы повторяет заголовок.
     detail:
@@ -388,17 +396,33 @@ const STATE: Record<CandidateFootprintAudit['state'], FootprintRiskState> = {
   failed: 'failed',
 };
 
+const isHidden = (finding: CandidateFootprintFinding): boolean =>
+  finding.review === 'not_self' || finding.review === 'hidden';
+
+/** Скрытые страницы для строки «скрыт»; страницу, которая осталась в находках, не повторяем. */
+function hiddenItems(
+  audit: CandidateFootprintAudit | null,
+  visible: readonly CandidateFootprintFinding[],
+): FootprintHiddenItem[] {
+  const shown = new Set(
+    visible.map((finding) => pageAddress(safeUrl(finding.url))).filter(Boolean),
+  );
+  return onePerPage((audit?.findings ?? []).filter(isHidden))
+    .filter((finding) => !shown.has(pageAddress(safeUrl(finding.url))))
+    .map((finding) => ({
+      findingId: finding.id,
+      title: findingItem(finding).title,
+      hiddenAt: finding.reviewedAt ?? null,
+    }));
+}
+
 /** Сводка следа: категории со счётчиками, находки по порядку риска и итог. */
 export function buildFootprintRiskSummary(
   audit: CandidateFootprintAudit | null,
   discrepancies: readonly ConsistencyDiscrepancy[],
   options: { readonly checkRunning?: boolean } = {},
 ): FootprintRiskSummary {
-  const findings = onePerPage(
-    (audit?.findings ?? []).filter(
-      (finding) => finding.review !== 'not_self' && finding.review !== 'hidden',
-    ),
-  );
+  const findings = onePerPage((audit?.findings ?? []).filter((finding) => !isHidden(finding)));
   const items = [
     ...findings.map(findingItem),
     ...(audit
@@ -421,6 +445,7 @@ export function buildFootprintRiskSummary(
     headline: state === 'ready' ? headlineOf(items.length, toRemove, unconfirmed) : null,
     categories: FOOTPRINT_RISK_CATEGORIES.map((id) => categoryOf(id, items)),
     items,
+    hidden: hiddenItems(audit, findings),
   };
 }
 

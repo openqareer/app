@@ -1,7 +1,6 @@
 // Сверка с макетами: как открыть в сборке состояние, снятое в макетах v2 (эталон: mockups.json).
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
-import { openFootprint } from '../footprintFixture';
 import {
   HISTORY_NOW,
   mockConnections,
@@ -14,16 +13,20 @@ import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
+import { GOALS_FORM_PARITY_STATES } from './goalsFormStates';
 import { DIARY_PARITY_STATES } from './diaryStates';
+import { CAREER_V2_STATES } from './careerV2States';
+import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
+import { TODAY_ERROR_PARITY_STATES } from './todayErrorStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
-import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
+import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
 import { openAccount } from '../accountFixture';
-import { openCareer, type CareerOptions } from '../careerFixture';
-import { CHANGING, WORKING } from '../careerStates';
+import { OLEG_FINDING_ID, openOlegFootprint } from './footprintOleg';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { ADVICE_FIT } from '../../../src/features/b640/vacancies/card/desktop/testFit';
@@ -78,6 +81,7 @@ interface ListSetup {
   readonly automation: boolean;
   /** Раскрытый отклик: на 1440 макет показывает первую строку раскрытой. */
   readonly open?: string;
+  readonly notes?: ResponsesMockOptions['notes'];
 }
 
 /** Список «Отклики» с отметками строк: авто, одобренное письмо, анкета в чате hh.ru. */
@@ -112,7 +116,11 @@ const LADOGA_PEOPLE = {
 
 async function openList(page: Page, setup: ListSetup): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
-  await mockResponses(page, { applications: setup.applications, automation: setup.automation });
+  await mockResponses(page, {
+    applications: setup.applications,
+    automation: setup.automation,
+    notes: setup.notes,
+  });
   await page.route('**/api/v1/candidate/b640/responses/summary', (route) =>
     route.fulfill({
       json: { data: { autoApplicationIds: setup.auto, approvedLetterIds: setup.approved } },
@@ -276,9 +284,45 @@ async function mockHhResumes(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+  await page.route('**/api/v1/candidate/hh/resumes/edits?*', (route) =>
+    route.fulfill({ json: { data: { edits: [] } } }),
+  );
   await page.route('**/api/v1/candidate/hh/resumes/choice', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+}
+
+/** Зарплата из шапки макета; на сайте компании отклик уже в очереди «отправить самому» (g06s). */
+async function mockLadogaVacancy(page: Page, site: boolean): Promise<void> {
+  const cluster = {
+    id: 'cluster-a-draft',
+    canonicalTitle: 'Руководитель проектного офиса',
+    canonicalCompany: 'Ладога Логистик',
+    salary: { from: 260_000, to: 300_000, currency: '₽' },
+    sources: [],
+  };
+  await page.route('**/api/v1/candidate/b640/vacancies/*', (route) =>
+    route.fulfill({ json: { data: { cluster, explanation: {} } } }),
+  );
+  if (!site) return;
+  const item = {
+    vacancyId: 'cluster-a-draft',
+    applicationId: 'a-draft',
+    title: cluster.canonicalTitle,
+    company: cluster.canonicalCompany,
+    url: 'https://greencode.example/jobs/1',
+    reason: 'other',
+    host: 'greencode.example',
+    state: 'ready',
+    preparing: false,
+    missingAnswers: 0,
+    letter: LADOGA_LETTER,
+    createdAt: RESPONSES_NOW.toISOString(),
+  };
+  await page.route('**/api/v1/candidate/manual-applications**', (route) => {
+    const list = new URL(route.request().url()).pathname.endsWith('/manual-applications');
+    return route.fulfill({ json: { data: list ? [item] : item } });
+  });
 }
 
 async function openApply(page: Page, site: boolean): Promise<void> {
@@ -291,6 +335,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
   });
+  await mockLadogaVacancy(page, site);
   await page.route('**/api/v1/candidate/vacancies/*/pitch', (route) =>
     route.fulfill({
       json: {
@@ -360,10 +405,35 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   if (!site) await mockHhResumes(page);
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');
+  // Резюме hh.ru читается после открытия экрана: замер ждёт блок целиком.
+  if (!site && (page.viewportSize()?.width ?? 0) >= 768) {
+    await page.getByRole('button', { name: 'Выбрать другое' }).waitFor();
+  }
 }
 
-function openThreeWeeks(page: Page): Promise<void> {
+/** g20n: заметки к трём откликам, новые сверху. */
+const note = (applicationId: string, day: number, body: string, afterInterview = false) => ({
+  id: `n-${applicationId}-${day}`,
+  applicationId,
+  body,
+  afterInterview,
+  notedAt: `2026-12-${day}T09:00:00.000Z`,
+});
+const G20N_NOTES = [
+  note(
+    'w-ladoga',
+    19,
+    'Спросили про размер команды складов и бюджет на год. Договорились о встрече с директором по операциям.',
+    true,
+  ),
+  note('w-ladoga', 18, 'Спросить про размер команды складов и бюджет на год'),
+  note('w-sever', 18, 'Узнать у Ирины Кольцовой, кто будет на встрече'),
+  note('w-alfa', 17, 'Написать Денису Лаврову до напоминания'),
+];
+
+function openThreeWeeks(page: Page, notes?: ResponsesMockOptions['notes']): Promise<void> {
   return openList(page, {
+    notes,
     applications: THREE_WEEKS_APPLICATIONS,
     auto: THREE_WEEKS_AUTO,
     approved: [],
@@ -599,32 +669,13 @@ async function mockConsultantFacts(
 }
 
 /** Макетный «лимит»: в ленте один вопрос, ответа нет, внизу «Лимит исчерпан» и «Перейти на Basic». */
+/** Лимит закрывает ввод, только когда открытого диалога нет: сервер отдаёт `current: null`. */
 async function mockConsultantLimitChat(page: Page): Promise<void> {
-  const messages = [
-    {
-      id: 'u1',
-      role: 'user',
-      content: 'Как это сформулировать?',
-      createdAt: '2026-12-01T16:10:00.000Z',
-    },
-  ];
   await page.route('**/api/v1/candidate/me/messages**', (route) =>
-    route.fulfill({ json: { data: messages, meta: { nextOffset: null } } }),
+    route.fulfill({ json: { data: [], meta: { nextOffset: null } } }),
   );
   await page.route('**/api/v1/candidate/consultant/current**', (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          id: 'current',
-          stage: 'today',
-          startedAt: '2026-12-01T16:00:00.000Z',
-          closedAt: null,
-          messages,
-          replies: [],
-          analysisPending: false,
-        },
-      },
-    }),
+    route.fulfill({ json: { data: null } }),
   );
 }
 
@@ -688,32 +739,52 @@ export async function consultant(
     }),
   );
   await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
-  await settle(page, '.b640 aside.panel-col .cmp-line');
+  // Строка под полем есть только у закрытого ввода (лимит); в обычном разговоре ждём само поле.
+  const ready = consultation['state'] === 'ok' ? '.cmp-in' : '.cmp-line';
+  await settle(page, `.b640 aside.panel-col ${ready}`);
   // Макет снят с лентой в начале; кабинет по ходу прокручивает её к последней реплике.
   await page.evaluate(() => {
     for (const chat of document.querySelectorAll('.b640 aside.panel-col .chat')) chat.scrollTop = 0;
   });
 }
 
-async function career(page: Page, options: CareerOptions): Promise<void> {
-  await openCareer(page, '/app/career', options);
-  await settle(page, '[data-b640-node]');
-}
-
 const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
-  // g14: своя вакансия стоит четвёртой строкой; здесь она обычная — своя встала бы первой.
-  ['Руководитель PMO', 'Север Инвест', 270, 320, 'Москва', '2026-11-24', 6, 8],
-  ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
+  [
+    'Руководитель проектов внедрения',
+    'Сфера Софт',
+    220,
+    260,
+    'Удалённо, из России',
+    '2026-11-24',
+    5,
+    7,
+  ],
   ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
   ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
   ['Руководитель проектного офиса', 'Карго Тех', 250, 290, 'Москва', '2026-11-21', 4, 8],
   ['Операционный директор', 'Агро Холдинг', 300, 360, 'Краснодар', '2026-11-20', 3, 8],
-  ['Руководитель проектов', 'Медиа Ферма', 200, 240, 'Москва', '2026-11-19', 1, 2],
+  // g14 пишет «200–240», но фильтр «от 250» такую строку убрал бы: верхняя граница 250.
+  ['Руководитель проектов', 'Медиа Ферма', 200, 250, 'Москва', '2026-11-19', 1, 2],
   ['Директор проектного офиса', 'Т-Девелопмент', 300, 350, 'Москва', '2026-11-19', 5, 8],
 ] as const satisfies readonly MockRow[];
+
+/** Формат работы из макета; остальные строки пула остаются удалёнными. */
+const MOCK_FORMATS: Readonly<Record<string, 'office' | 'hybrid' | 'remote'>> = {
+  'Ладога Логистик': 'hybrid',
+  'Северный Терминал': 'office',
+  'Альфа Девелопмент': 'office',
+  'Север Инвест': 'hybrid',
+  'Сфера Софт': 'remote',
+  'Медитерра Шиппинг': 'office',
+  'Гранд Ритейл': 'hybrid',
+  'Карго Тех': 'hybrid',
+  'Агро Холдинг': 'office',
+  'Медиа Ферма': 'hybrid',
+  'Т-Девелопмент': 'hybrid',
+};
 
 type MockRow = readonly [string, string, number, number, string, string, number, number, string?];
 
@@ -723,7 +794,9 @@ function mockItemsMap(
   roles: readonly string[],
 ): NonNullable<Parameters<typeof openVacancies>[2]>['itemsMap'] {
   return (items) =>
-    items.map((item, index) => {
+    items.map((item, position) => {
+      // Следующие порции несут свой номер: иначе подборка повторяла бы первые строки.
+      const index = Number(/^cluster-(\d+)$/u.exec(item.cluster.id)?.[1] ?? position);
       const row = rows[index];
       const [title, company, from, to, city, day, matched, total, currency] = row ?? [
         roles[index % roles.length]!,
@@ -744,36 +817,71 @@ function mockItemsMap(
           id: `cluster-${index}`,
           // «С переездом · 18» (g15): видимая строка одна (Head of PMO), остальные глубоко в списке.
           companyFeatures:
-            rows === MOCK_VACANCIES && (index === 5 || (index >= 30 && index < 47))
+            rows === MOCK_VACANCIES && (index === 4 || (index >= 30 && index < 47))
               ? { ...item.cluster.companyFeatures, relocation: true }
               : item.cluster.companyFeatures,
           canonicalTitle: row ? title : `${title} · ${index + 1}`,
           canonicalCompany: company,
           canonicalLocation: city,
-          isRemote: true,
+          isRemote: (MOCK_FORMATS[company] ?? 'remote') === 'remote',
+          workFormat: MOCK_FORMATS[company] ?? 'remote',
           salary: { from: from * 1000, to: to * 1000, currency: currency ?? '₽' },
           firstObservedAt: at,
           lastSeenAt: at,
+          sources: item.cluster.sources.map((source) => ({ ...source, observedAt: at })),
         },
         explanation: {
           ...item.explanation,
           clusterId: `cluster-${index}`,
           requirements: { matched, total },
           matchingCount: matched,
+          // g14: у «Т-Девелопмент» расчёт ещё идёт.
+          fitView:
+            company === 'Т-Девелопмент'
+              ? { state: 'processing' }
+              : {
+                  state: 'ready',
+                  result: {
+                    status: 'assessed',
+                    dataState: 'known',
+                    coveragePercent: Math.round((matched / total) * 100),
+                    coverage: { total },
+                    requirements: [],
+                    assessments: [],
+                  },
+                },
+        },
+      };
+    });
+}
+
+/** e03: опыта нет — процента ни у одной вакансии нет, в макете три строки из 214. */
+async function vacanciesNoExperience(page: Page): Promise<void> {
+  const rows = mockItemsMap(MOCK_VACANCIES, [])!;
+  await openVacancies(page, '/app/vacancies', {
+    total: 214,
+    campaignRoles: ['Операционный директор'],
+    itemsMap: (items) =>
+      rows(items.slice(0, 3)).map((item) => ({
+        ...item,
+        explanation: {
+          ...item.explanation,
           fitView: {
             state: 'ready',
             result: {
-              status: 'assessed',
+              status: 'insufficient_data',
+              reason: 'no_eligible_facts',
               dataState: 'known',
-              coveragePercent: Math.round((matched / total) * 100),
-              coverage: { total },
+              coveragePercent: null,
+              coverage: { total: 0 },
               requirements: [],
               assessments: [],
             },
           },
         },
-      };
-    });
+      })),
+  });
+  await settle(page, '.vw-noexp, .sk-strip');
 }
 
 const SAVED_VACANCIES = [
@@ -782,11 +890,32 @@ const SAVED_VACANCIES = [
   ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
 ] as const satisfies readonly MockRow[];
 
+/** Разбор первой строки g14: «логистика или склады» в опыте не нашлась. */
+const LIST_TEXTS: Readonly<Record<string, string>> = {
+  a: 'Проектный офис от 5 лет',
+  g: 'Логистика или склады',
+};
+const LIST_FIT = {
+  ...ADVICE_FIT,
+  // В строке g14 названы два требования: остальные считаются, но в разбор не выписаны.
+  requirements: ADVICE_FIT.requirements.map((item) => ({
+    ...item,
+    text: LIST_TEXTS[item.id] ?? item.text,
+    origin: LIST_TEXTS[item.id] ? item.origin : ('inferred' as const),
+  })),
+  result: {
+    ...ADVICE_FIT.result!,
+    assessments: ADVICE_FIT.result!.assessments.map((item) =>
+      item.requirementId === 'g' ? { ...item, status: 'unmatched' as const } : item,
+    ),
+  },
+};
+
 /** Раскрытая первая вакансия g14: задачи и требования, одного из которых нет в опыте. */
 async function mockFirstRowDetail(page: Page): Promise<void> {
   const json = (data: unknown) => ({ json: { data, meta: { requestId: 'row' } } });
   await page.route('**/api/v1/candidate/vacancies/cluster-0/fit', (route) =>
-    route.fulfill(json(ADVICE_FIT)),
+    route.fulfill(json(LIST_FIT)),
   );
   await page.route('**/api/v1/candidate/vacancies/cluster-0/detail', (route) =>
     route.fulfill(
@@ -810,13 +939,47 @@ async function mockFirstRowDetail(page: Page): Promise<void> {
   );
 }
 
+const MOCK_OWN = {
+  id: 'own-fixture',
+  title: 'Руководитель PMO',
+  company: 'Север Инвест',
+  location: 'Москва',
+  workFormat: 'hybrid',
+  salary: { from: 270_000, to: 320_000, currency: 'RUB' },
+  url: null,
+  // В макете дата своей — «сегодня».
+  createdAt: new Date().toISOString(),
+  coverage: { matched: 6, total: 8 },
+  comparing: false,
+};
+
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
-async function vacanciesV2(page: Page, path: string): Promise<void> {
+/** Роли листа фильтров в макете g15: три частые, две следующие и ещё четыре под «Показать ещё». */
+const MOCK_ROLE_FACETS = (
+  [
+    ['Руководитель проектного офиса', 140],
+    ['Операционный директор', 120],
+    ['Руководитель отдела закупок', 90],
+    ['Руководитель цепочки поставок', 96],
+    ['Директор по трансформации', 34],
+    ['Руководитель PMO', 20],
+    ['Директор по операциям', 18],
+    ['Директор проектного офиса', 12],
+    ['Руководитель проектов внедрения', 8],
+  ] as const
+).map(([role, count]) => ({ role, count }));
+
+async function vacanciesV2(
+  page: Page,
+  path: string,
+  { rows = MOCK_VACANCIES as readonly MockRow[], marks = true, row = true, shown = 0 } = {},
+): Promise<void> {
   const roles = ['Руководитель проектного офиса', 'Операционный директор'];
   await openVacancies(page, path, {
     total: 260,
     skillGap: 0,
     campaignRoles: roles,
+    roleFacets: MOCK_ROLE_FACETS,
     initialFilters: {
       roles,
       regions: [],
@@ -826,8 +989,13 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
       salaryMinimum: 250_000,
       salaryCurrency: 'RUB',
     },
-    itemsMap: mockItemsMap(MOCK_VACANCIES, roles),
-    applied: { 2: '2026-11-28' },
+    // g05 показывает три строки: сервер фикстуры отдаёт только их.
+    // g14: своя вакансия четвёртой строкой подборки (по проценту, 6 из 8).
+    own: rows === MOCK_VACANCIES ? [MOCK_OWN] : [],
+    itemsMap:
+      rows === MOCK_VACANCIES
+        ? (items) => mockItemsMap(rows, roles)!(shown ? items.slice(0, shown) : items)
+        : (items) => mockItemsMap(rows, roles)!(items.slice(0, rows.length)),
     places: {
       items: [
         ['Москва', 208],
@@ -845,12 +1013,139 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
     },
   });
   await mockFirstRowDetail(page);
+  // Лист фильтров (`row: false`) раскрытую строку не меряет.
+  if (marks) await mockRowMarks(page);
+  if (row) await mockRowSide(page);
+  // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
+  if (row || marks) await page.reload();
   // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
   await page
     .locator('#list-title')
     .first()
     .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => undefined);
+  await settle(page, '[data-b640-node]');
+}
+
+/** Отметки строк g14: отклик у «Альфа», закладка у «Сфера Софт», «Хочу в компанию» у «Гранд Ритейл». */
+async function mockRowMarks(page: Page): Promise<void> {
+  const record = (index: number, stage: 'applied' | 'saved', day: string) => ({
+    id: `${stage}-fixture-${index}`,
+    candidateId: 'candidate-fixture',
+    clusterId: `cluster-${index}`,
+    stage,
+    starred: stage === 'saved',
+    archivePreviousStage: null,
+    version: 1,
+    ...(stage === 'applied' ? { appliedAt: `${day}T09:00:00.000Z` } : {}),
+    vacancy: { title: 'Вакансия', company: 'Компания', url: '', source: 'fixture' },
+    stageChangedAt: `${day}T09:00:00.000Z`,
+    createdAt: `${day}T09:00:00.000Z`,
+    updatedAt: `${day}T09:00:00.000Z`,
+  });
+  await page.route(/\/api\/v1\/candidate\/applications(\?.*)?$/u, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: { data: [record(2, 'applied', '2026-11-28'), record(3, 'saved', '2026-11-24')] },
+        })
+      : route.fallback(),
+  );
+  await page.route('**/api/v1/candidate/applications/company-wants', (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            companyKey: 'mock:гранд ритейл',
+            companyName: 'Гранд Ритейл',
+            nextStep: null,
+            nextStepDueAt: null,
+            updatedAt: '2026-11-20T09:00:00.000Z',
+          },
+        ],
+      },
+    }),
+  );
+}
+
+/** Правая колонка раскрытой строки: чем занята компания и кто из «Мои связи» там работает. */
+async function mockRowSide(page: Page): Promise<void> {
+  const json = (data: unknown) => ({ json: { data, meta: { requestId: 'side' } } });
+  await page.route('**/api/v1/candidate/b640/companies/*?offset=0&limit=20', (route) =>
+    route.fulfill(json({ company: { industry: 'склады и доставка для маркетплейсов' } })),
+  );
+  // «вы просите от 250»: ожидание из профиля ограничений.
+  await page.route('**/api/v1/candidate/decision-profile', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill(
+          json({
+            citizenship: [],
+            languages: [],
+            workFormats: [],
+            salaryFloor: 250_000,
+            salaryCurrency: 'RUB',
+          }),
+        )
+      : route.fallback(),
+  );
+  const person = (fullName: string) => ({ source: 'own', recipient: { fullName } });
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/connection-circles', (route) =>
+    route.fulfill(
+      json({
+        circles: [
+          {
+            circle: 1,
+            state: 'available',
+            paths: [person('Денис Лавров'), person('Олеся Миронова')],
+          },
+        ],
+      }),
+    ),
+  );
+}
+
+/** g17: раскрытая первая сохранённая — разбор «9 из 11» и знакомая в компании. */
+async function mockSavedRowDetail(page: Page): Promise<void> {
+  const json = (data: unknown) => ({ json: { data, meta: { requestId: 'saved-row' } } });
+  const texts = ['Портовая логистика', 'Таможенное оформление'];
+  const requirements = Array.from({ length: 11 }, (_, index) => ({
+    ...ADVICE_FIT.requirements[0]!,
+    id: `s${index}`,
+    text: texts[index] ?? `Требование ${index + 1}`,
+  }));
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/fit', (route) =>
+    route.fulfill(
+      json({
+        state: 'ready',
+        requirements,
+        result: {
+          ...ADVICE_FIT.result!,
+          coveragePercent: 82,
+          coverage: { matched: 9, total: 11, unknown: 0 },
+          duties: [],
+          wishes: [],
+          assessments: requirements.map(({ id }, index) => ({
+            requirementId: id,
+            status: index < texts.length ? 'unmatched' : 'matched',
+            evidence: [],
+          })),
+        },
+      }),
+    ),
+  );
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/connection-circles', (route) =>
+    route.fulfill(
+      json({
+        circles: [
+          {
+            circle: 1,
+            state: 'available',
+            paths: [{ source: 'own', recipient: { fullName: 'Олеся Миронова' } }],
+          },
+        ],
+      }),
+    ),
+  );
+  await page.reload();
   await settle(page, '[data-b640-node]');
 }
 
@@ -975,7 +1270,6 @@ async function account(page: Page, path: string): Promise<void> {
   await settle(page, '.b640 .page.set-page');
 }
 
-const ROLE = 'Руководитель разработки';
 const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['razdely', '/app/account'],
   ['podklyucheniya', '/app/account/connections'],
@@ -1040,6 +1334,7 @@ const TODAY_CABINET_VACANCIES = {
           salary: row.salary,
           firstObservedAt: at,
           lastSeenAt: at,
+          sources: item.cluster.sources.map((source) => ({ ...source, observedAt: at })),
         },
         explanation: {
           ...item.explanation,
@@ -1060,6 +1355,58 @@ const TODAY_CABINET_VACANCIES = {
       };
     }),
 };
+
+interface InterviewNotice {
+  readonly kind: 'interview_reminder' | 'interview_debrief';
+  readonly role: string;
+  readonly company: string;
+  readonly eventAt: string;
+}
+
+/** «Завтра, 15:00» — относительно дня прогона. */
+function reminder(): InterviewNotice {
+  const at = new Date();
+  at.setDate(at.getDate() + 1);
+  at.setHours(15, 0, 0, 0);
+  return {
+    kind: 'interview_reminder',
+    role: 'Операционный директор',
+    company: 'Северный Терминал',
+    eventAt: at.toISOString(),
+  };
+}
+
+const debriefAsk = (): InterviewNotice => ({
+  kind: 'interview_debrief',
+  role: 'Руководитель проектного офиса',
+  company: 'Ладога Логистик',
+  eventAt: '2026-12-19T12:00:00.000Z',
+});
+
+async function openTodayNotice(page: Page, notice: InterviewNotice): Promise<void> {
+  const item = {
+    ...notice,
+    id: 'n-interview',
+    category: 'invitations',
+    important: true,
+    title: '',
+    createdAt: new Date().toISOString(),
+    readAt: null,
+    sourceType: 'interview',
+    sourceId: 'iv-1',
+  };
+  await openWideToday(page, {
+    cabinet: TODAY_CABINET_VACANCIES,
+    routes: async (target) => {
+      await target.route('**/api/v1/candidate/b640/notifications**', (route) =>
+        route.fulfill({
+          json: { data: { items: [], pinned: [item], unreadCount: 1, nextCursor: null } },
+        }),
+      );
+    },
+  });
+  await settle(page, '.iv-toast');
+}
 
 /** Места работы из макета w2: чипы «Проектный офис, «Норд Строй» · 8 лет». */
 const TODAY_EXPERIENCE = [
@@ -1108,12 +1455,17 @@ async function fillRole(page: Page): Promise<void> {
 
 export const PARITY_STATES: readonly ParityState[] = [
   ...DIARY_PARITY_STATES,
+  ...GOALS_FORM_PARITY_STATES,
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...LINKEDIN_PARITY_STATES,
+  ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
+  ...TODAY_ERROR_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
+  ...COMPANY_GALLERY_STATES,
+  ...CAREER_V2_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
@@ -1123,28 +1475,17 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'tariffs#tarify',
     root: 'main',
     open: async (p) => {
-      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'basic' } });
+      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'free' } });
       await p.goto('/app/tariffs', { waitUntil: 'domcontentloaded' });
       await settle(p, '.b640 [data-b640-node="t01"]');
     },
-  },
-  { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
-  { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
-  {
-    id: 'career#pusto',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [] }),
-  },
-  {
-    id: 'career#rol-vybrana',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
   },
   {
     id: 'vacancies#podborka',
     root: 'main',
     open: async (p) => {
-      await vacanciesV2(p, '/app/vacancies');
+      // g14 показывает десять строк пула и свою.
+      await vacanciesV2(p, '/app/vacancies', { shown: MOCK_VACANCIES.length });
       await pickMockFilters(p);
       await p
         .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
@@ -1157,11 +1498,21 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#filtry',
     root: 'main',
     open: async (p) => {
-      await vacanciesV2(p, '/app/vacancies');
+      // Макет g15 на широком экране снят при высоте 844: подвал листа стоит у нижнего края.
+      if ((p.viewportSize()?.width ?? 0) >= 768)
+        await p.setViewportSize({ width: 1440, height: 844 });
+      await vacanciesV2(p, '/app/vacancies', { row: false });
+      // За листом g15 все строки свёрнуты.
+      await p
+        .getByRole('button', { name: /^Свернуть: /u })
+        .first()
+        .click({ timeout: 4000 })
+        .catch(() => undefined);
       await pickMockFilters(p);
       await settle(p, '[role="dialog"] h2');
     },
   },
+  { id: 'vacancies#bez-opyta', root: 'main', open: vacanciesNoExperience },
   {
     id: 'vacancies#po-roli',
     root: 'main',
@@ -1170,17 +1521,16 @@ export const PARITY_STATES: readonly ParityState[] = [
       await vacanciesV2(
         p,
         '/app/vacancies?role=Руководитель+проектного+офиса&role=Операционный+директор',
+        // Отметок нет. 1440: три строки; 390: тот же список, что в g14.
+        (p.viewportSize()?.width ?? 0) < 768
+          ? { marks: false }
+          : { rows: [MOCK_VACANCIES[0], MOCK_VACANCIES[2], MOCK_VACANCIES[3]], marks: false },
       );
       await pickMockFilters(p);
       await p
         .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
         .click({ timeout: 4000 })
         .catch(() => p.keyboard.press('Escape'));
-      await p
-        .getByRole('button', { name: /^Раскрыть:/u })
-        .first()
-        .click({ timeout: 4000 })
-        .catch(() => undefined);
       await p.waitForTimeout(600);
     },
   },
@@ -1193,6 +1543,7 @@ export const PARITY_STATES: readonly ParityState[] = [
         savedNames: SAVED_VACANCIES.map(([title, company]) => ({ title, company })),
         itemsMap: mockItemsMap(SAVED_VACANCIES, []),
       });
+      await mockSavedRowDetail(p);
       await settle(p, '.vt-wrap .vr, .vt-wrap tbody tr, .vt-wrap li');
     },
   },
@@ -1204,6 +1555,9 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
+  // g24p, g24v: «Сегодня» после отклика и всплывающее напоминание об интервью.
+  { id: 'interview#napominanie', root: 'main', open: (p) => openTodayNotice(p, reminder()) },
+  { id: 'interview#posle', root: 'main', open: (p) => openTodayNotice(p, debriefAsk()) },
   ...TODAY_PROMPTS.map(([name, mocks]): ParityState => ({
     id: `today#${name}`,
     root: 'main',
@@ -1255,15 +1609,15 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'profile-web#obzor',
     root: 'main',
     open: async (p) => {
-      await openFootprint(p, '/app/profile/footprint', 'ready');
+      await openOlegFootprint(p, '/app/profile/footprint');
       await settle(p, '[data-b640-node]');
     },
   },
   {
-    id: 'career#rol-ne-vybrana',
+    id: 'profile-finding#nahodka',
     root: 'main',
     open: async (p) => {
-      await openCareer(p, '/app/career');
+      await openOlegFootprint(p, `/app/profile/footprint/findings/${OLEG_FINDING_ID}`);
       await settle(p, '[data-b640-node]');
     },
   },
@@ -1293,6 +1647,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => openThreeWeeks(p),
   },
+  { id: 'responses#zametki', root: 'main', open: (p) => openThreeWeeks(p, G20N_NOTES) },
   {
     id: 'responses#po-ploshchadkam',
     root: 'main',
@@ -1369,7 +1724,14 @@ export const PARITY_STATES: readonly ParityState[] = [
   {
     id: 'offers#usloviya',
     root: 'main',
-    open: (p) => offers(p, '/app/responses/offers/o-med', 'o06a', { mockup: 'one' }),
+    open: async (p) => {
+      await offers(p, '/app/responses/offers/o-med', 'o06a', { mockup: 'one', filledTerms: true });
+      await p
+        .getByLabel('Вставить текст письма с оффером')
+        .fill(
+          'Здравствуйте, Олег! Рады предложить вам должность Head of PMO. Оклад 4 500 € в месяц до налога. Первые 3 месяца испытательный срок, оклад на нём 4 000 €. Формат: офис. ДМС и помощь с релокацией. Выход 1 февраля. Просим ответить до 26 декабря.',
+        );
+    },
   },
   {
     id: 'offers#net',

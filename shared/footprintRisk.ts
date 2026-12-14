@@ -46,6 +46,8 @@ export interface FootprintRiskItem {
   readonly levelLabel: string;
   /** Почему такой уровень: «номер находят по имени» (B645 f03b); нет — старый ответ. */
   readonly levelReason?: string;
+  /** Что видно на странице: «Ваша почта»; нет — из вида находки это не следует. */
+  readonly seen?: string;
   readonly title: string;
   readonly detail: string;
   readonly url: string | null;
@@ -58,6 +60,13 @@ export interface FootprintRiskItem {
   readonly mismatch: FootprintRiskMismatch | null;
   /** B382: запрос на удаление и итог повторной проверки; нет — запроса не было. */
   readonly removal?: FootprintRemoval;
+}
+
+/** Находка, убранная из сводки «Это не моё» или «Это не проблема»: её можно вернуть. */
+export interface FootprintHiddenItem {
+  readonly findingId: string;
+  readonly title: string;
+  readonly hiddenAt: string | null;
 }
 
 export interface FootprintRiskCategory {
@@ -103,6 +112,8 @@ export interface FootprintRiskSummary {
   readonly items: readonly FootprintRiskItem[];
   /** B668: Instagram, TikTok, YouTube, Reddit; нет у старых ответов. */
   readonly networks?: readonly FootprintNetworkStatus[];
+  /** Скрытые кандидатом находки; в `items` и счётчиках их нет. */
+  readonly hidden?: readonly FootprintHiddenItem[];
 }
 
 export const FOOTPRINT_CATEGORY_TITLES: Record<FootprintRiskCategoryId, string> = {

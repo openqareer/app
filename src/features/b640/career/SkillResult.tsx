@@ -3,44 +3,70 @@ import type {
   RoleSkillAssessmentRun,
   RoleSkillEvaluation,
 } from '../../../../server/domain/roleSkillAssessment';
+import { criterionLabel } from '../../skills/roleSkillLabels';
 import { Button, Icon, StatusLine } from '../kit';
-import { gradeTag, profileLine, resultTitle } from './skillCheckModel';
+import { SkillCaseFacts } from './SkillCaseFacts';
+import {
+  acceptedTitle,
+  canConfirm,
+  missedLine,
+  notCountedTitle,
+  type QuestionPosition,
+} from './skillCheckModel';
 
 type RunCase = RoleSkillAssessmentRun['cases'][number];
 
 export interface SkillResultProps {
+  readonly position: QuestionPosition;
   readonly record: RunCase & { readonly evaluation: RoleSkillEvaluation };
   readonly busy: boolean;
   readonly failed: boolean;
   readonly onNext: () => void;
   readonly onAgain: () => void;
   readonly onAppeal: (reason: string) => Promise<boolean>;
+  /** Дальше без подтверждения: навык не добавляется. */
+  readonly onSkip: () => void;
+  readonly onFinish: () => void;
+  /** B851: пересмотр отправлен и ещё без итога. */
+  readonly appealPending?: boolean;
+  readonly onWithdraw?: () => void;
+  /** B851: факты из ответа; без обработчика карточки нет. */
+  readonly onFacts?: (factIds: readonly string[]) => void;
 }
 
-function Criteria({ evaluation }: { readonly evaluation: RoleSkillEvaluation }) {
+const SEND_ERROR = 'Не отправилось. Попробуйте ещё раз.';
+
+/** Верх карточки вопроса и результата: навык слева, номер вопроса справа. */
+export function Head({ position }: { readonly position: QuestionPosition }) {
   return (
-    <ul className="rows exp-rows" aria-label="Результат по критериям">
-      {evaluation.criteria.map((item) => {
-        const tag = gradeTag(item.grade);
-        return (
-          <li className="row" key={item.criterionId}>
-            <div>
-              <div className="row-title">{item.explanation}</div>
-              <div className="row-sub">{item.candidateExcerpt}</div>
-            </div>
-            <span className={`tag ${tag.tone}`}>{tag.text}</span>
-          </li>
-        );
-      })}
+    <div className="sk-head">
+      <span>{position.label}</span>
+      <span className="num">
+        Вопрос {position.number} из {position.total}
+      </span>
+    </div>
+  );
+}
+
+export function Marks({ evaluation }: { readonly evaluation: RoleSkillEvaluation }) {
+  return (
+    <ul className="sk-crit" aria-label="Результат по критериям">
+      {evaluation.criteria.map((item) => (
+        <li key={item.criterionId} data-grade={item.grade}>
+          <Icon name={item.grade === 'confirmed' ? 'checkc' : 'minus'} />
+          <div>
+            <b>{criterionLabel(item.criterionId)}</b>
+            <span>{item.explanation}</span>
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }
 
-export function AppealField(props: {
+function AppealField(props: {
   readonly busy: boolean;
   readonly onSend: (reason: string) => Promise<boolean>;
-  /** Без отмены поле живёт в раскрывающемся блоке (1440). */
-  readonly onCancel?: () => void;
 }) {
   const id = useId();
   const [reason, setReason] = useState('');
@@ -50,81 +76,158 @@ export function AppealField(props: {
       <textarea id={id} value={reason} onChange={(event) => setReason(event.target.value)} />
       <div className="actions">
         <Button
-          icon={props.onCancel ? 'send' : undefined}
           busy={props.busy}
           disabled={!reason.trim()}
           onClick={() => void props.onSend(reason)}
         >
           Отправить на пересмотр
         </Button>
-        {props.onCancel ? (
-          <Button variant="quiet" onClick={props.onCancel}>
-            Отмена
-          </Button>
-        ) : null}
       </div>
     </div>
   );
 }
 
-/** «В профиль попадёт… Верно?»: до ответа навык не меняется (B734). */
-function ProfileAsk(props: {
-  readonly line: string;
-  readonly busy: boolean;
-  readonly onYes: () => void;
-  readonly onAppeal: () => void;
-}) {
+/** career-skills.html «Отправлено на пересмотр»: строка с «Отозвать», пока итога нет. */
+export function AppealSent({ onWithdraw }: { readonly onWithdraw?: () => void }) {
   return (
-    <div className="lt-ask" role="group" aria-labelledby="c4-ask">
-      <p id="c4-ask">{props.line}</p>
-      <div className="lt-ask-a">
-        <Button icon="check" busy={props.busy} onClick={props.onYes}>
-          Верно
-        </Button>
-        <button className="row-act" type="button" onClick={props.onAppeal}>
-          <Icon name="edit" />
-          Исправить
-        </button>
-      </div>
+    <div className="sk-toast">
+      <span role="status">Ответ отправлен на пересмотр. Итог придёт сюда</span>
+      <button className="btn is-quiet" type="button" onClick={onWithdraw}>
+        Отозвать
+      </button>
     </div>
   );
 }
 
-/** C4b «Итог кейса»: пункты оценки, что попадёт в профиль, дальше или ещё раз. */
-export function SkillResult(props: SkillResultProps) {
-  const { record, busy, failed, onNext, onAgain, onAppeal } = props;
-  const [appealing, setAppealing] = useState(false);
-  const { evaluation } = record;
-  const { decision } = record;
-  // Принятый итог уже в профиле: спрашивать второй раз нечего.
-  const line =
-    decision === 'accepted' ? null : profileLine(record.assessmentCase.skillName, evaluation.grade);
+/** «Что добавить в профиль»: карточка под оценкой, пока факты не разобраны. */
+export function ResultFacts({ record, busy, failed, onFacts }: SkillResultProps) {
+  if (record.profileFacts?.status !== 'pending' || !onFacts) return null;
+  return (
+    <SkillCaseFacts facts={record.profileFacts} busy={busy} failed={failed} onSend={onFacts} />
+  );
+}
+
+/** «Не согласны с оценкой?»: «Верно» закрывает блок, «Исправить» открывает поле замечания. */
+export function Dispute({ busy, onAppeal }: Pick<SkillResultProps, 'busy' | 'onAppeal'>) {
+  const [open, setOpen] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const close = () => {
+    setOpen(false);
+    setFixing(false);
+  };
+  // Отправленное замечание не остаётся в поле: блок закрывается.
   const appeal = async (reason: string) => {
-    const sent = await onAppeal(reason);
-    if (sent) setAppealing(false);
-    return sent;
+    const done = await onAppeal(reason);
+    if (done) close();
+    return done;
   };
   return (
-    <section className="lead" aria-labelledby="q-title">
-      <h2 className="lead-title is-long" id="q-title">
-        {resultTitle(evaluation)}
-      </h2>
-      <Criteria evaluation={evaluation} />
-      {line && !appealing ? (
-        <ProfileAsk line={line} busy={busy} onYes={onNext} onAppeal={() => setAppealing(true)} />
+    <details className="sk-fold" open={open}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          if (open) close();
+          else setOpen(true);
+        }}
+      >
+        Не согласны с оценкой?
+        <Icon name="down" />
+      </summary>
+      {open ? (
+        <>
+          <div className="sk-fb">
+            <span>Оценка верна?</span>
+            <button className="chip" type="button" aria-pressed={false} onClick={close}>
+              Верно
+            </button>
+            <button
+              className="chip"
+              type="button"
+              aria-pressed={fixing}
+              onClick={() => setFixing(true)}
+            >
+              Исправить
+            </button>
+          </div>
+          {fixing ? <AppealField busy={busy} onSend={appeal} /> : null}
+        </>
       ) : null}
-      {appealing ? (
-        <AppealField busy={busy} onSend={appeal} onCancel={() => setAppealing(false)} />
-      ) : null}
-      {failed ? <StatusLine state="err" text="Не отправилось. Попробуйте ещё раз." /> : null}
-      <div className="actions">
-        <Button variant="primary" icon="checkc" busy={busy} onClick={onNext}>
-          {line ? 'Подтвердить навык' : 'Дальше'}
-        </Button>
-        <Button icon="repeat" onClick={onAgain}>
+    </details>
+  );
+}
+
+function NotCounted(props: SkillResultProps) {
+  const { evaluation } = props.record;
+  return (
+    <section className="skm-card skm-state" aria-labelledby="q-title">
+      <h2 id="q-title">{notCountedTitle(evaluation)}</h2>
+      <p>{missedLine(evaluation)}</p>
+      {props.failed ? <StatusLine state="err" text={SEND_ERROR} /> : null}
+      <div className="skm-two">
+        <button className="btn" type="button" onClick={props.onAgain}>
           Пройти ещё раз
-        </Button>
+        </button>
+        <button className="btn is-quiet" type="button" disabled={props.busy} onClick={props.onNext}>
+          Следующий вопрос
+        </button>
       </div>
     </section>
+  );
+}
+
+/** Действия под пунктами: столбиком, как в макете 390. */
+function Links(props: SkillResultProps & { readonly ask: boolean }) {
+  return (
+    <div className="skm-links">
+      {props.ask ? (
+        <button className="btn is-quiet" type="button" disabled={props.busy} onClick={props.onSkip}>
+          Следующий вопрос
+        </button>
+      ) : null}
+      <button className="btn is-quiet" type="button" onClick={props.onFinish}>
+        Завершить и посмотреть итог
+      </button>
+      <button className="btn is-quiet" type="button" onClick={props.onAgain}>
+        Пройти ещё раз
+      </button>
+    </div>
+  );
+}
+
+/** 390 «Результат ответа»: пункты оценки, действия и подтверждение навыка над меню. */
+export function SkillResult(props: SkillResultProps) {
+  const { record, position, busy } = props;
+  const [sending, setSending] = useState(false);
+  // Пересмотр идёт тем же запросом: пока он не вернулся, итог придёт сюда.
+  const appeal = async (reason: string) => {
+    setSending(true);
+    try {
+      return await props.onAppeal(reason);
+    } finally {
+      setSending(false);
+    }
+  };
+  if (record.evaluation.grade === 'not_confirmed') return <NotCounted {...props} />;
+  const ask = canConfirm(record);
+  return (
+    <>
+      {sending || props.appealPending ? <AppealSent onWithdraw={props.onWithdraw} /> : null}
+      <section className="skm-card sk-card" aria-labelledby="q-title">
+        <Head position={position} />
+        <h2 className="skm-res-t" id="q-title">
+          {acceptedTitle(record.evaluation)}
+        </h2>
+        <Marks evaluation={record.evaluation} />
+        {props.failed ? <StatusLine state="err" text={SEND_ERROR} /> : null}
+        <Links {...props} ask={ask} />
+        {props.appealPending ? null : <Dispute busy={busy} onAppeal={appeal} />}
+      </section>
+      <ResultFacts {...props} />
+      <div className="skm-dock">
+        <Button variant="primary" icon="check" busy={busy} onClick={props.onNext}>
+          {ask ? `Подтвердить «${record.assessmentCase.skillName}»` : 'Следующий вопрос'}
+        </Button>
+      </div>
+    </>
   );
 }

@@ -332,7 +332,8 @@ test.describe('B232 readability gate', () => {
             width: element.getBoundingClientRect().width,
             height: element.getBoundingClientRect().height,
           }))
-          .filter((target) => target.width < 44 || target.height < 44),
+          // Раскладка даёт доли пикселя (43,99997 вместо 44): сравниваем до сотых.
+          .filter((target) => Math.min(target.width, target.height) < 43.99),
       );
       expect(undersizedTargets, `Today touch targets at ${width}px`).toEqual([]);
     }

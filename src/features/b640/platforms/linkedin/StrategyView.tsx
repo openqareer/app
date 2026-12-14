@@ -121,6 +121,18 @@ function SampleForm({
   );
 }
 
+/** На телефоне макет оставляет только первую часть подсказки. */
+function VoiceHint() {
+  const narrow = useNarrowScreen();
+  return (
+    <p className="s">
+      {narrow
+        ? 'Добавьте три своих текста'
+        : 'Добавьте три своих текста, и посты будут звучать как вы'}
+    </p>
+  );
+}
+
 function VoiceSamples({
   strategy,
   onChange,
@@ -137,7 +149,7 @@ function VoiceSamples({
   return (
     <div className="rw-sec">
       <h3 id="st-v">Ваш голос</h3>
-      <p className="s">Добавьте три своих текста, и посты будут звучать как вы</p>
+      <VoiceHint />
       <ul className="rw-ex" aria-labelledby="st-v">
         {strategy.voiceSamples.map((sample, index) => (
           <li key={`${sample.title}-${index}`}>

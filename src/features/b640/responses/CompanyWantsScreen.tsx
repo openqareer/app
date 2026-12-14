@@ -165,17 +165,19 @@ interface AddFormProps {
   readonly onAdded: (name: string) => void;
 }
 
-function AddCompanyForm({ primary, onAdded }: AddFormProps) {
+function useAddCompany(onAdded: (name: string) => void) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const wide = useWideList();
+  /** Пустое название повторять нечем; отказ сервера — кнопкой рядом (g23z). */
+  const [canRetry, setCanRetry] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const value = name.trim();
     if (!value) {
       setError('Введите название компании.');
+      setCanRetry(false);
       return;
     }
     setBusy(true);
@@ -186,10 +188,17 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
       onAdded(added.name);
     } catch (reason: unknown) {
       setError(apiErrorMessage(reason, 'Не получилось добавить. Повторите.'));
+      setCanRetry(true);
     } finally {
       setBusy(false);
     }
   }
+
+  return { name, setName, busy, error, canRetry, submit };
+}
+
+function AddCompanyForm({ primary, onAdded }: AddFormProps) {
+  const { name, setName, busy, error, canRetry, submit } = useAddCompany(onAdded);
 
   return (
     <form className="cw-add" onSubmit={(event) => void submit(event)} noValidate>
@@ -204,14 +213,15 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
           aria-invalid={error ? true : undefined}
           onChange={(event) => setName(event.currentTarget.value)}
         />
-        {error ? <StatusLine state="err" text={error} /> : null}
+        {error ? (
+          <StatusLine
+            state="err"
+            text={error}
+            action={canRetry ? <Button type="submit">Повторить</Button> : undefined}
+          />
+        ) : null}
       </div>
-      <Button
-        type="submit"
-        variant={primary ? 'primary' : 'default'}
-        icon={wide ? undefined : 'plus'}
-        busy={busy}
-      >
+      <Button type="submit" variant={primary ? 'primary' : 'default'} busy={busy}>
         {primary ? 'Добавить компанию' : 'Добавить'}
       </Button>
     </form>
@@ -233,12 +243,7 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
     <li className={next ? 'cw-row is-next' : 'cw-row'}>
       <Link className="cw-co" to={companyPath(company)}>
         <b>{company.name}</b>
-        {company.industry ? (
-          <span className="cw-ind">
-            {wide ? '' : ' · '}
-            {company.industry}
-          </span>
-        ) : null}
+        {company.industry ? <span className="cw-ind">{company.industry}</span> : null}
       </Link>
       <span className="cw-st">
         <span className={`tag ${face.tag.tone}`}>{face.tag.label}</span>
@@ -251,7 +256,7 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
       </span>
       <span className="cw-act">
         <Link
-          className={next ? 'btn is-primary' : wide ? 'btn is-quiet' : 'btn cw-ib'}
+          className={next ? (wide ? 'btn is-primary' : 'btn') : wide ? 'btn is-quiet' : 'btn cw-ib'}
           to={face.actionPath}
           aria-label={`${face.actionLabel}: ${company.name}`}
         >
@@ -319,10 +324,8 @@ function useDrafts(): Pick<WantsState, 'applications' | 'approved'> {
 
 /** Число на вкладке «Все компании» (g23); не загрузилось — вкладка без числа. */
 function useAllCompaniesCount(): number | undefined {
-  const wide = useWideList();
   const [all, setAll] = useState<number>();
   useEffect(() => {
-    if (!wide) return undefined;
     let live = true;
     getB640CompanyPage()
       .then((page) => {
@@ -332,7 +335,7 @@ function useAllCompaniesCount(): number | undefined {
     return () => {
       live = false;
     };
-  }, [wide]);
+  }, []);
   return all;
 }
 
@@ -400,11 +403,7 @@ function WantsPending({ wants }: { readonly wants: WantsState }) {
         <StatusLine
           state="err"
           text={wants.state.error}
-          action={
-            <Button size="sm" onClick={wants.reload}>
-              Повторить
-            </Button>
-          }
+          action={<Button onClick={wants.reload}>Повторить</Button>}
         />
       ) : (
         <p className="ls-state" role="status">
@@ -460,20 +459,23 @@ function WantsList({ wants, page }: WantsListProps) {
           ))}
         </ul>
       )}
+      {page.vacanciesPending ? (
+        <p className="ls-state">Число вакансий появится, когда подборка догрузится.</p>
+      ) : null}
       {left > 0 ? (
         <div className="vl-foot">
           <span className="vl-shown num">{`${items.length} из ${page.total}`}</span>
-          <Button
-            icon="down"
-            busy={wants.moreState === 'busy'}
-            onClick={() => wants.showMore(items.length)}
-          >
+          <Button busy={wants.moreState === 'busy'} onClick={() => wants.showMore(items.length)}>
             {`Показать ещё ${Math.min(page.limit, left)}`}
           </Button>
         </div>
       ) : null}
       {wants.moreState === 'error' ? (
-        <StatusLine state="err" text="Не получилось загрузить ещё. Повторите." />
+        <StatusLine
+          state="err"
+          text="Не получилось загрузить ещё. Повторите."
+          action={<Button onClick={() => wants.showMore(items.length)}>Повторить</Button>}
+        />
       ) : null}
     </>
   );
@@ -489,7 +491,7 @@ export function CompanyWantsScreen() {
   if (page.counts.all === 0) return <WantsEmpty onAdded={wants.onAdded} />;
   return (
     <WantsPage>
-      <CompanySeg current="o08" all={all} want={wide ? page.counts.all : undefined} />
+      <CompanySeg current="o08" all={all} want={page.counts.all} />
       <div className="col col-wide">
         <section className="lead" aria-label={headline(page, !wide)}>
           <div className="lead-head">
@@ -517,7 +519,7 @@ export function CompanyWantsScreen() {
           </div>
           <WantsList wants={wants} page={page} />
           <AddCompanyForm primary={false} onAdded={wants.onAdded} />
-          {wants.added ? <ResultLine text={`${wants.added} — в списке`} /> : null}
+          {wants.added ? <ResultLine text={`${wants.added} добавлена в список`} /> : null}
         </section>
       </div>
     </WantsPage>

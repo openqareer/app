@@ -180,8 +180,13 @@ describe('SqliteCandidateReputationRepository', () => {
 
     expect(repo.updateFootprintFindingReview('cand-100', 'finding-1', 'confirmed_self')?.findings[0]?.review)
       .toBe('confirmed_self');
+    // g08b «скрыт · 25 ноября»: день отметки хранится с находкой и уходит вместе с отменой.
+    expect(
+      repo.updateFootprintFindingReview('cand-100', 'finding-1', 'hidden')?.findings[0]?.reviewedAt,
+    ).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
     const cleared = repo.updateFootprintFindingReview('cand-100', 'finding-1', 'unreviewed');
     expect(cleared?.findings[0]).toMatchObject({ review: 'unreviewed', match: 'likely_self' });
+    expect(cleared?.findings[0]?.reviewedAt).toBeUndefined();
     expect(repo.updateFootprintFindingReview('cand-other', 'finding-1', 'not_self')).toBeNull();
     expect(repo.deleteFootprintAuditsByCandidateId('cand-100')).toBe(1);
     expect(repo.getLatestFootprintAudit('cand-100')).toBeNull();

@@ -242,8 +242,5 @@
       background: var(--career-warning-soft);
       color: var(--career-warning);
     }
-    .b640 .ot-wrap .ot-row .ot-new-m {
-      padding: 0 var(--career-space-4) var(--career-space-2);
-    }
   }
 }

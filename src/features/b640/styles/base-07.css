@@ -68,6 +68,8 @@
   .b640 .sec-sel { inline-size: 15rem; max-inline-size: 100%; min-block-size: var(--career-target-min); padding-inline: var(--career-space-3); border-radius: var(--career-radius-ctl); border: var(--career-border-width) solid color-mix(in srgb, var(--career-text-dim) 70%, var(--career-bg-elevated)); background: var(--career-bg); color: var(--career-text); font: inherit; font-size: var(--career-text-sm); }
   /* n06 и o06a (B645, 22.11): WebKit в .app рисовал нативное меню macOS высотой 22–24 px; своя форма и стрелка из двух градиентов, цвет по теме. Форма — для всех select кабинета ((0,2,1), файл позже base-03, перекрывает `.of-f select`); высоту каждый берёт из своего правила, у `.of-f select` это min-block-size 44 px. */
   .b640 select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-inline-end: calc(var(--career-space-3) * 2 + var(--career-space-2)); background-image: linear-gradient(45deg, transparent 50%, var(--career-text-dim) 50%), linear-gradient(135deg, var(--career-text-dim) 50%, transparent 50%); background-position: calc(100% - var(--career-space-3) - var(--career-space-1)) 50%, calc(100% - var(--career-space-3)) 50%; background-size: var(--career-space-1) var(--career-space-1); background-repeat: no-repeat; cursor: pointer; }
+  /* Шеврон вместо системной стрелки: в .app (WebKit) она двойная и шире, обрезала «₽». */
+  .b640 .vw-cur select, .b640 .cow-sort select { background-image: linear-gradient(45deg, transparent 38%, currentColor 38% 62%, transparent 62%), linear-gradient(-45deg, transparent 38%, currentColor 38% 62%, transparent 62%); background-position: calc(100% - var(--chev-end) - var(--career-space-1)) 50%, calc(100% - var(--chev-end)) 50%; }
   .b640 .sec-sel { block-size: var(--career-target-min); min-block-size: var(--career-target-min); }
   .b640 .sec-sel:focus-visible { outline: 2px solid var(--career-accent); outline-offset: var(--career-focus-offset); }
   @media (max-width: 767px) {
@@ -605,12 +607,9 @@
   .b640 .fpf { position: relative; }
   .b640 .fpf .fpf-edit::after { content: ""; position: absolute; inset: 0; }
   .b640 .fpf-add { display: inline-flex; align-items: center; min-block-size: var(--career-target-min); }
-  .b640 .fp-clamp { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-  .b640 .fp-quiet-row { gap: var(--career-space-2); flex-wrap: wrap; }
   .b640 .fp-full > summary { display: inline-flex; align-items: center; min-block-size: var(--career-target-min); cursor: pointer; }
   .b640 .fp-zero { margin-block: var(--career-space-3); }
   @media (max-width: 767px) { .b640 .fpf { grid-template-columns: minmax(0, 1fr) auto; } .b640 .fpf-l { grid-column: 1 / -1; } }
-  @media (max-width: 767px) { .b640 .fp-quiet-row { flex-direction: row; } .b640 .fp-quiet-row .btn { flex: 1 1 0; } }
   .b640 .ir-fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--career-space-1) var(--career-space-3); grid-column: 1 / -1; }
   .b640 .ir-rec-steps { margin-block: var(--career-space-2); }
   .b640 .why-q .tip { flex: none; }

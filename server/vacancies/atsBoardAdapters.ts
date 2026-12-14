@@ -1,6 +1,7 @@
 import { leverSalaryPeriod, recruiteeSalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { htmlToFeedText } from '../connectors/feedText';
+import { isPublicHost } from '../connectors/publicHost';
 import {
   asArray,
   buildJsonVacancy,
@@ -52,6 +53,15 @@ function leverText(job: JsonRecord): string {
     .map((part) => part.trim())
     .filter(Boolean);
   return parts.length ? parts.join('\n\n') : text(job.text);
+}
+
+/** FreeHire also stores full regional and employer-owned Teamtailor hostnames. */
+function teamtailorUrl(board: string, path: string): string {
+  const host = board.includes('.') ? board.toLowerCase() : `${board.toLowerCase()}.teamtailor.com`;
+  if (host.length > 253 || host.split('.').some((label) =>
+    !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return '';
+  const url = URL.parse(`https://${host}/${path}`);
+  return url && url.hostname === host && isPublicHost(url) ? url.href : '';
 }
 
 /**
@@ -657,8 +667,8 @@ const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
   {
     provider: 'teamtailor',
     name: 'Teamtailor',
-    endpoint: (board) => `https://${board}.teamtailor.com/jobs.rss`,
-    boardUrl: (board) => `https://${board}.teamtailor.com/jobs`,
+    endpoint: (board) => teamtailorUrl(board, 'jobs.rss'),
+    boardUrl: (board) => teamtailorUrl(board, 'jobs'),
     crawlPermission: 'allowed',
     robotsNote:
       'Disallow только /app/, /messages/ и т.п. — /jobs.rss разрешён (замер 2026-11-09, B628)',
@@ -4840,6 +4850,8 @@ function readTeamtailor(
 ): UnifiedVacancy[] {
   const xml = typeof payload === 'string' ? payload : '';
   if (!xml.toLowerCase().includes('<rss')) throw new Error(UNREADABLE);
+  if (board.includes('.') && !board.endsWith('.teamtailor.com') &&
+      !/xmlns:tt\s*=|\bteamtailor\.com\//i.test(xml)) throw new Error(UNREADABLE);
   return [...xml.matchAll(/<item[^>]*>([\s\S]*?)<\/item>/gi)].map((match) => {
     const item = match[1] ?? '';
     const id = xmlTag(item, 'guid') || xmlTag(item, 'link');

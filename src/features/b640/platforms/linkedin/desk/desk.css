@@ -169,6 +169,8 @@
     border-color: var(--career-line-strong);
   }
   .b640 .li2 .b6-oa .li-done {
+    min-block-size: 0;
+    padding-block: 0;
     color: var(--career-accent);
     font-weight: 600;
   }
@@ -531,6 +533,15 @@
     background: var(--career-bg-elevated);
     color: var(--career-text-dim);
   }
+  /* Всплывашка отстоит от «Настроить» на 8; на телефоне это лист у низа экрана. */
+  @media (min-width: 768px) {
+    .b640 .li2 #va-pop-rh {
+      inset-block-start: calc(100% + var(--career-space-2));
+    }
+    .b640 .li2 #va-pop-rh .va-pop-f:has(.rh-time) {
+      gap: var(--career-space-3);
+    }
+  }
   .b640 .li2 #va-pop-rh .seg-i {
     flex: 1;
   }
@@ -538,6 +549,7 @@
     display: none;
   }
   .b640 .li2 #va-pop-rh .rh-time input {
+    border-radius: var(--career-radius-ctl);
     inline-size: 96px;
     min-block-size: var(--career-target-min);
     border: var(--career-border-width) solid var(--career-line-field);
@@ -580,8 +592,13 @@
     border-radius: var(--career-radius-md);
     background: var(--career-bg-elevated);
   }
+  /* В макете это h3 без своего веса: 700, в «Ритме» ещё и размер браузера 1.17em. */
   .b640 .li2 .va-pop-t {
     font-size: var(--career-text-md);
+    font-weight: 700;
+  }
+  .b640 .li2 #va-pop-rh .va-pop-t {
+    font-size: 1.17em;
   }
   .b640 .li2 .va-pop .chip {
     min-block-size: var(--career-target-min);
@@ -596,7 +613,7 @@
   }
   .b640 .li2 .va-pop textarea {
     block-size: auto;
-    min-block-size: calc(var(--career-space-6) * 3);
+    min-block-size: calc(var(--career-space-6) * 3 + var(--career-border-width) * 2);
     padding: var(--career-space-3) var(--career-space-4);
     border-color: var(--career-line-field);
     border-radius: var(--career-radius-ctl);
@@ -605,6 +622,7 @@
     line-height: 1.5;
   }
   .b640 .li2 .va-pop .va-pop-foot .btn:not(.is-primary) {
+    padding-inline: var(--career-space-3);
     border-color: transparent;
     background: transparent;
     color: var(--career-accent);

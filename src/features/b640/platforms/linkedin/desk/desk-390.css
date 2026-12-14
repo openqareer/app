@@ -3,7 +3,7 @@
   @media (max-width: 767px) {
     .b640 .page.li2 {
       gap: var(--career-space-3);
-      padding-block-start: var(--career-space-3);
+      padding-block-start: calc(var(--career-space-5) + 2px);
     }
     .b640 .li2 .b6-seg {
       border-radius: var(--career-radius-md);
@@ -24,11 +24,11 @@
     .b640 .li2 .li2-pin > .btn {
       padding-inline: var(--career-space-4);
     }
-    /* «Не подключён»: карточка посередине экрана, пояснения на телефоне нет. */
-    .b640 .li2 .b6-nc {
-      margin-block-start: 25dvh;
+    /* «Не подключён»: карточка сверху с полем 24, пояснения на телефоне нет. */
+    .b640 .li2 .li2-card.b6-nc[aria-labelledby='li-off-t'] {
+      padding: var(--career-space-6);
     }
-    .b640 .li2 .b6-nc .b6-now {
+    .b640 .li2 .b6-nc[aria-labelledby='li-off-t'] .b6-now {
       display: none;
     }
 
@@ -42,6 +42,10 @@
     .b640 .li2 .q-title {
       font-size: var(--career-text-md);
       line-height: 1.3;
+    }
+    /* «Темы для постов» по макету: поле карточки 24. */
+    .b640 .li2 .b6-nc[aria-labelledby='qt-t'] {
+      padding: var(--career-space-6);
     }
 
     /* Посты: список, черновик, темы. */
@@ -57,6 +61,17 @@
     .b640 .li2 :is(.rw-wr, .rw-strat) .chips {
       flex-wrap: wrap;
       overflow: visible;
+    }
+    .b640 .li2 .rw-wr .chips {
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .li2 .rw-wr fieldset {
+      gap: var(--career-space-1);
+    }
+    .b640 .li2 .rw-wr .field {
+      gap: var(--career-space-1);
     }
     .b640 .li2 ul.b6-rows.li2-card {
       padding: var(--career-space-4);
@@ -74,6 +89,17 @@
     }
     .b640 .li2 .b6-draft {
       gap: var(--career-space-4);
+    }
+    .b640 .li2 :is(.b6-draft, .b6-feed) .field {
+      gap: var(--career-space-1);
+    }
+    .b640 .li2 .b6-feed .field > textarea {
+      min-block-size: 0;
+    }
+    /* Пояснение рядом с заголовком не растит строку. */
+    .b640 .li2 .b6-draft .q-title button {
+      margin-block: calc(-1 * var(--career-space-4));
+      vertical-align: middle;
     }
     .b640 .li2 .rw-strat,
     .b640 .li2 .rw-wr {
@@ -95,6 +121,15 @@
     .b640 .li2 .b6-acts > .btn.is-quiet {
       margin-inline-start: calc(-1 * var(--career-space-3));
       padding-inline: var(--career-space-2);
+    }
+    /* Макет g31: «Не публиковать» во всю ширину колонки действий, под переключателем вариантов. */
+    .b640 .li2 .b6-draft .b6-acts {
+      justify-self: stretch;
+    }
+    .b640 .li2 .b6-draft .b6-acts > .btn.is-quiet:last-child {
+      justify-self: stretch;
+      justify-content: flex-start;
+      inline-size: 100%;
     }
     /* «Стратегия» и «Новый пост»: «Отмена» без выноса влево. */
     .b640 .li2 :is(.rw-wr, .rw-strat) .b6-acts > .btn.is-quiet {
@@ -150,8 +185,12 @@
       grid-template-columns: minmax(0, 1fr);
       gap: var(--career-space-4);
     }
-    .b640 .li2 .b6-feed h3 {
-      font-size: var(--career-text-md);
+    .b640 .li2 .b6-feed > .btn.is-quiet {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      padding-inline: var(--career-space-2);
+    }
+    .b640 .li2 .rw-st-r .btn.is-quiet {
+      padding-inline: var(--career-space-2);
     }
     .b640 .li2 .b6-row:has(> .btn) {
       flex-direction: column;
@@ -175,6 +214,64 @@
       white-space: nowrap;
     }
 
+    /* g31n «Что поменять»: лист макета. Он вынесен из `.li2` в корень кабинета. */
+    div.b640 > .va-pop.va-pop.li2-wish {
+      gap: var(--career-space-4);
+      padding: var(--career-space-5) var(--career-space-4)
+        calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px));
+      border-radius: var(--career-radius-lg) var(--career-radius-lg) 0 0;
+      background: var(--career-bg-elevated);
+    }
+    div.b640 > .li2-wish .va-pop-t {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    div.b640 > .li2-wish.li2-wish .va-pop-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+    }
+    div.b640 > .li2-wish .va-pop-f > .s {
+      line-height: 1.5;
+    }
+    div.b640 > .li2-wish.li2-wish .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      font-weight: 600;
+      border-radius: var(--career-radius-pill);
+    }
+    div.b640 > .li2-wish textarea {
+      min-block-size: calc(var(--career-space-6) * 3 + var(--career-border-width) * 2);
+      padding: var(--career-space-3) var(--career-space-4);
+      border-color: var(--career-line-field);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    div.b640 > .li2-wish.li2-wish .va-pop-foot {
+      display: grid;
+      justify-items: start;
+    }
+    div.b640 > .li2-wish.li2-wish .va-pop-foot > .btn.is-primary {
+      justify-self: stretch;
+      justify-content: center;
+    }
+    div.b640 > .li2-wish.li2-wish .va-pop-foot > .btn:not(.is-primary) {
+      justify-content: flex-start;
+      inline-size: 100%;
+      padding-inline: var(--career-space-2);
+      border-color: transparent;
+      background: transparent;
+      color: var(--career-accent);
+    }
+
+    .b640 .li2 .b6-erow > .btn {
+      padding-inline: var(--career-space-4);
+    }
+
     /* Ритм публикации: лист, внутри карточка макета. */
     .b640 .li2 #va-pop-rh.va-pop {
       inset-inline: var(--career-space-4);
@@ -190,10 +287,17 @@
     .b640 .li2 #va-pop-rh .va-pop-chips {
       display: flex;
       flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+    }
+    /* «В день» и «Дни» в листе: подпись от переключателя на 4. */
+    .b640 .li2 #va-pop-rh .va-pop-f:has(.rh-seg, .chips) {
+      gap: var(--career-space-1);
     }
     .b640 .li2 #va-pop-rh .va-pop-chips .chip {
       justify-content: center;
-      min-inline-size: 52px;
+      min-inline-size: var(--career-target-min);
     }
     .b640 .li2 #va-pop-rh .va-pop-foot {
       display: grid;

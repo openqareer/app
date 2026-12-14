@@ -10,6 +10,8 @@ export interface OffersMockOptions {
   readonly single?: boolean;
   /** Данные макета offers.html: один оффер (Медитерра Шиппинг) или два (с Северным Терминалом). */
   readonly mockup?: 'one' | 'two';
+  /** Макет g25u «Условия оффера»: поля, заполненные из письма рекрутера (только с mockup: 'one'). */
+  readonly filledTerms?: boolean;
   /** Сколько первых записей решения ответить ошибкой 500. */
   readonly failDecision?: number;
   /** Сколько первых сохранений условий ответить ошибкой 500. */
@@ -101,7 +103,14 @@ function seed(): Map<string, OfferState> {
 }
 
 /** Офферы макета offers.html: Медитерра Шиппинг (EUR, до налога) и Северный Терминал (₽, на руки). */
-function mockupSeed(): Map<string, OfferState> {
+const LETTER_TERMS: Json = {
+  probationSalary: 4_000,
+  benefits: ['ДМС', 'помощь с релокацией'],
+  risks: ['Выплата в евро', 'валютный контроль'],
+  sourceNote: 'Письмо рекрутера',
+};
+
+function mockupSeed(filledTerms = false): Map<string, OfferState> {
   return new Map([
     [
       'o-med',
@@ -114,9 +123,8 @@ function mockupSeed(): Map<string, OfferState> {
           format: 'Офис',
           startDate: '2027-02-01',
           probationPeriodMonths: 3,
-          risks: [
-            'Испытательный срок 3 месяца; выплата в евро и валютный контроль, уточните у работодателя',
-          ],
+          risks: ['выплата в евро и валютный контроль, уточните у работодателя'],
+          ...(filledTerms ? LETTER_TERMS : {}),
         },
         respondBy: '2026-12-26',
         taxPercent: null,
@@ -134,7 +142,6 @@ function mockupSeed(): Map<string, OfferState> {
           format: 'Гибрид, 2 дня в офисе',
           startDate: '2027-01-12',
           probationPeriodMonths: 3,
-          risks: ['Испытательный срок 3 месяца'],
         },
         respondBy: '2027-01-09',
         taxPercent: 0,
@@ -189,7 +196,9 @@ export async function mockOffers(page: Page, options: OffersMockOptions = {}): P
   const offers = options.empty
     ? new Map<string, OfferState>()
     : options.mockup
-      ? new Map([...mockupSeed()].slice(0, options.mockup === 'one' ? 1 : undefined))
+      ? new Map(
+          [...mockupSeed(options.filledTerms)].slice(0, options.mockup === 'one' ? 1 : undefined),
+        )
       : new Map([...seed()].slice(0, options.single ? 1 : undefined));
   const applications = options.empty
     ? []
@@ -262,7 +271,14 @@ export async function mockOffers(page: Page, options: OffersMockOptions = {}): P
   });
 
   await page.route('**/api/v1/candidate/currency-rates', (route) =>
-    route.fulfill({ json: { data: { date: '2026-11-10', rubPerUnit: { USD: 90.8, EUR: 98.4 } } } }),
+    route.fulfill({
+      json: {
+        data: {
+          date: options.mockup ? '2026-12-22' : '2026-11-10',
+          rubPerUnit: { USD: 90.8, EUR: 98.4 },
+        },
+      },
+    }),
   );
   await page.route('**/api/v1/candidate/decision-profile', (route) =>
     route.fulfill({

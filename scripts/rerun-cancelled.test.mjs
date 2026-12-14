@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { POLICIES, decideRerun } from './rerun-cancelled.mjs';
 
@@ -39,9 +40,10 @@ describe('rerun-cancelled', () => {
     expect(decideRerun(pr, [job('Verify', 'failure')]).rerun).toBe(false);
   });
 
-  it('merge_group тоже повторяется, push в Verify — нет', () => {
+  // Группу с упавшей проверкой очередь уже выбросила: повтор занял бы раннеры впустую.
+  it('merge_group и push в Verify не повторяются', () => {
     const ended = [job('Cabinet specs (shard 1/4)', 'cancelled')];
-    expect(decideRerun({ ...pr, event: 'merge_group' }, ended).rerun).toBe(true);
+    expect(decideRerun({ ...pr, event: 'merge_group' }, ended).rerun).toBe(false);
     expect(decideRerun({ ...pr, event: 'push' }, ended).rerun).toBe(false);
   });
 });
@@ -62,10 +64,29 @@ describe('rerun-cancelled: Desktop release', () => {
     );
   });
 
+  // Сервер не проверяет номер версии: повтор старого выпуска опубликовал бы старый код поверх нового.
+  it('есть запуск новее — старый выпуск не повторяется', () => {
+    expect(decideRerun({ ...desktop, newer_runs: 1 }, [noRunner], DESKTOP).rerun).toBe(false);
+    expect(decideRerun({ ...desktop, newer_runs: 0 }, [noRunner], DESKTOP).rerun).toBe(true);
+  });
+
   it('отмена посреди шагов (человек) и упавший шаг — без перезапуска', () => {
     const midway = { ...noRunner, steps: [{ conclusion: 'success' }, { conclusion: 'cancelled' }] };
     expect(decideRerun(desktop, [midway], DESKTOP).rerun).toBe(false);
     const failed = { name: 'Build Windows (x64)', conclusion: 'failure', steps: [] };
     expect(decideRerun(desktop, [noRunner, failed], DESKTOP).rerun).toBe(false);
+  });
+});
+
+describe('rerun-cancelled.yml', () => {
+  const workflow = readFileSync(
+    new URL('../.github/workflows/rerun-cancelled.yml', import.meta.url),
+    'utf8',
+  );
+
+  // У прогона с run-name `workflow_run.name` — это run-name, а не имя workflow из политики.
+  it('политика выбирается по имени workflow, а не по имени прогона', () => {
+    expect(workflow).toContain('WORKFLOW: ${{ github.event.workflow.name }}');
+    for (const name of Object.keys(POLICIES)) expect(workflow).toContain(name);
   });
 });

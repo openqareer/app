@@ -12,6 +12,7 @@ import { CONNECTIONS_STEP, useConnections } from './useConnections';
 import './profile.css';
 import './wide/links-wide.css';
 
+const CIRCLES_LABEL = '1 круг: вы знакомы. 2 круг: вас может представить общий знакомый';
 const CIRCLES_TIP =
   'Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.';
 
@@ -88,7 +89,7 @@ function Found({ list, feed }: FoundProps) {
       )}
       {left > 0 ? (
         <div className="vl-foot">
-          <Button icon="down" busy={feed.busy} onClick={() => void feed.more()}>
+          <Button busy={feed.busy} onClick={() => void feed.more()}>
             <span>
               {`Показать ещё ${Math.min(CONNECTIONS_STEP, left)} · осталось `}
               <span className="num">{left}</span>
@@ -115,10 +116,10 @@ interface HeadProps {
 function MobileHead({ id, list }: HeadProps) {
   return (
     <div className="lead-head ln-head-m">
-      <h2 className="lead-title" id={id}>
-        Мои связи
+      <h2 className="lead-title">
+        <span id={id}>Мои связи</span>
+        <InfoTip label={CIRCLES_LABEL} text={CIRCLES_TIP} />
       </h2>
-      <InfoTip label="Круги" text={CIRCLES_TIP} />
       {list ? (
         <p className="ln-sum num">
           {connectionsSummary(list.connections, list.selectionCompanies)}

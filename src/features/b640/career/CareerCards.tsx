@@ -7,13 +7,12 @@ import { SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { loadSkillStrip, loadSkillStripFirst, type SkillStripData } from './careerApi';
 import { loadConditions } from './conditionsApi';
 import { skillStripText } from './rolesModel';
-import { conditionRows } from './conditionsModel';
+import { summaryText } from './conditionsSummary';
 import { conditionsPath } from './careerPaths';
 import { skillCheckPath } from './skillCheckModel';
 import { useNarrowScreen } from './useNarrowScreen';
 
 const STORAGE_KEY = 'openqareer.b640.career.skill-strip-hidden';
-const SUMMARY_FIELDS = ['geo', 'salary', 'format'] as const;
 
 function readHidden(): boolean {
   try {
@@ -30,14 +29,6 @@ function writeHidden(hidden: boolean): void {
   } catch {
     // Хранилище закрыто: предложение скрыто до перезагрузки страницы.
   }
-}
-
-/** «Москва и удалённо · от 250 000 ₽ · гибрид»: заданные условия одной строкой. */
-function summaryText(conditions: Parameters<typeof conditionRows>[0]): string {
-  const parts = conditionRows(conditions)
-    .filter((row) => SUMMARY_FIELDS.some((field) => field === row.field) && row.value !== null)
-    .map((row) => row.value);
-  return parts.length > 0 ? parts.join(' · ') : 'Условия не заданы';
 }
 
 export function ConditionsSummary() {
@@ -132,7 +123,10 @@ function hideSuggestion(
     setHidden(hidden);
   };
   set(true);
-  toast.show({ text: 'Предложение скрыто', undo: { label: 'Отменить', onUndo: () => set(false) } });
+  toast.show({
+    text: 'Проверку навыков больше не предлагаем',
+    undo: { label: 'Отменить', onUndo: () => set(false) },
+  });
 }
 
 /** Пока роли читаются, число вопросов не спрашиваем (B792). */
@@ -145,12 +139,14 @@ function useSkillStrip(waiting: boolean, narrow: boolean): SkillStripData | null
   return strip.state === 'ready' ? strip.data : null;
 }
 
-function SkillsHead({ onHide }: { readonly onHide: () => void }) {
+function SkillsHead({ onHide, narrow }: { readonly onHide: () => void; readonly narrow: boolean }) {
+  // 390 (макет career#rol-vybrana): «по желанию» — внутри заголовка группы.
+  const optional = <span className={narrow ? 'm-ghv' : undefined}>по желанию</span>;
   return (
     <div className="cr-sec-h">
-      <h2 id="skill-title">Проверка навыков</h2>
+      <h2 id="skill-title">Проверка навыков{narrow ? optional : null}</h2>
       <span className="cr-sec-r">
-        <span>по желанию</span>
+        {narrow ? null : optional}
         <button
           className="icon-btn sk-x"
           type="button"
@@ -186,7 +182,7 @@ export function SkillsCard({
 
   return (
     <section className="card cr-card sk-strip" aria-labelledby="skill-title">
-      <SkillsHead onHide={() => hideSuggestion(setHidden, toast)} />
+      <SkillsHead narrow={narrow} onHide={() => hideSuggestion(setHidden, toast)} />
       {narrow ? (
         <ul className="cr-cells">
           <CellLink to={path} icon="checkc">

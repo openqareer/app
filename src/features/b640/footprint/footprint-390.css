@@ -104,6 +104,7 @@
     .b640 [data-b640-section='footprint'] [data-b640-node='f03b'] .lead-title,
     .b640 [data-b640-node='f03b'][data-b640-section='footprint'] .lead-title {
       font-size: var(--career-text-md);
+      letter-spacing: normal;
     }
     .b640 [data-b640-section='footprint'] .tag {
       min-block-size: 28px;
@@ -128,10 +129,42 @@
       font-size: var(--career-text-xs);
       color: var(--career-text-dim);
     }
+    /* g08f: письмо рамкой внутри карточки, подпись отдельным абзацем. */
+    .b640 [data-b640-node='f03b'] .fp-letter {
+      max-inline-size: none;
+      margin: 28px var(--career-space-4) 24px;
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg);
+      line-height: 1.6;
+    }
+    .b640 [data-b640-node='f03b'] .fp-letter p + p {
+      margin-block-start: var(--career-space-2);
+    }
     .b640 .fp-m-note {
       margin: 0;
       font-size: var(--career-text-sm);
       color: var(--career-text-dim);
+    }
+    /* g08f на 390: карточки через 20 px, факты с полем 16 px, подписи вплотную к названию. */
+    .b640 [data-b640-node='f03b'] .fp-vcard .mod {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 [data-b640-node='f03b'] .fp-kv {
+      margin-block: var(--career-space-1);
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-m-note {
+      margin-block-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-ext-row {
+      margin-block-end: var(--career-space-1);
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-m-more {
+      margin-block-end: calc(-1 * var(--career-space-2));
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-m-open {
+      margin-block-start: var(--career-space-1);
     }
     .b640 .fp-m-open {
       display: inline-flex;
@@ -146,16 +179,21 @@
       display: grid;
       gap: var(--career-space-2);
       margin: 0;
-      padding-inline-start: var(--career-space-4);
+      padding-inline-start: var(--career-space-5);
       font-size: var(--career-text-xs);
+      line-height: 1.5;
       list-style: decimal;
+    }
+    /* profile-finding на 390: третий шаг виден, только когда до него дошли. */
+    .b640 [data-b640-node='f03b'] .fp-m-steps li:nth-child(3):not([aria-current]) {
+      display: none;
     }
     .b640 .fp-m-steps li[aria-current='step'] {
       font-weight: 600;
     }
     .b640 [data-b640-node='f03b'] .mod .fp-dock {
       position: static;
-      margin: 0;
+      margin: var(--career-space-1) 0 0;
       padding: 0;
       border: 0;
       background: none;

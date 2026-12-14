@@ -4,12 +4,19 @@ import type { ApplicationView } from '../../applications/applicationsApi';
 import type { ApplyConsentEntry } from '../../../../shared/applyConsent';
 import { ConsentItems, ConsentTextLink } from '../account/consentParts';
 import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
-import { timeline, type ListedResponse, type TimelineEvent } from './model/responseList';
+import {
+  stageEventTitle,
+  timeline,
+  type ListedResponse,
+  type TimelineEvent,
+} from './model/responseList';
 import { onPlatform, responsePlatform } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
 import { pluralRu } from './model/responseRow';
 import { RejectionReasonForm } from './RejectionReasonForm';
 import { ResponseHiring } from './ResponseHiring';
+import { ResponseNotes } from './ResponseNotes';
+import type { ApplicationNotes } from './data/notesApi';
 import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
@@ -19,12 +26,10 @@ import { useRecordingLine } from './useRecordingLine';
 import {
   marksFor,
   useResponseActions,
-  useResponseNote,
   useResponseWriter,
   type Mark,
   type Outcome,
   type ResponseActions,
-  type ResponseWriter,
 } from './useResponseActions';
 import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
 
@@ -82,10 +87,18 @@ function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
   );
 }
 
-function History({ application }: { readonly application: ApplicationView }) {
+interface HistoryProps {
+  readonly application: ApplicationView;
+  /** Стадию уже называет строка списка: событие о ней в истории только повторяло бы её. */
+  readonly inRow: boolean;
+}
+
+function History({ application, inRow }: HistoryProps) {
   const messages = useSentMessages(application.clusterId);
   const consents = useApplyConsents(application.id);
-  const events = timeline(application, new Date(), messages, consents);
+  const events = timeline(application, new Date(), messages, consents).filter(
+    (event) => !inRow || event.title !== stageEventTitle(application.stage),
+  );
   if (events.length === 0) return null;
   // Макет: до трёх событий видны все, длинную историю сворачиваем после первого.
   const shown = events.length <= 3 ? events.length : 1;
@@ -286,29 +299,6 @@ function NextLine({ item }: { readonly item: ListedResponse }) {
   );
 }
 
-interface NoteProps {
-  readonly fieldId: string;
-  readonly application: ApplicationView;
-  readonly writer: ResponseWriter;
-}
-
-function NoteField({ fieldId, application, writer }: NoteProps) {
-  const state = useResponseNote(application, writer);
-  return (
-    <div className="field">
-      <label htmlFor={fieldId}>Ваша заметка</label>
-      <textarea
-        id={fieldId}
-        value={state.note}
-        maxLength={20000}
-        onChange={(event) => state.setNote(event.currentTarget.value)}
-        onBlur={state.save}
-      />
-      <OutcomeLine outcome={state.outcome} />
-    </div>
-  );
-}
-
 function VacancyLink({ application }: { readonly application: ApplicationView }) {
   const url = application.vacancy?.url;
   if (!url || !/^https?:\/\//u.test(url)) return null;
@@ -331,19 +321,54 @@ export interface ResponseDetailProps {
   /** Меняется, когда приложение прочитало чат отклика заново. */
   readonly chatStamp?: string;
   readonly onChatSeen?: (applicationId: string) => void;
+  readonly notes: ApplicationNotes;
 }
 
 const noSeen = (): void => undefined;
 
-/** Раскрытый отклик (O1c): что дальше, переписка, что было, заметка и ссылка на вакансию. */
-export function ResponseDetail(props: ResponseDetailProps) {
-  const { item, titleId, onChanged, chatStamp = '', onChatSeen = noSeen } = props;
+const BELOW_STAGES: ReadonlySet<ApplicationView['stage']> = new Set([
+  'applied',
+  'responded',
+  'archived',
+]);
+
+/**
+ * B795: при переписке hh смена стадии стоит под откликом, рядом со ссылкой на вакансию (макет).
+ * Своё действие строки, напоминание и сбой доставки остаются в «Что дальше».
+ */
+function stepsBelow({ application, row }: ListedResponse): boolean {
+  if (!hasChatBlock(application) || !BELOW_STAGES.has(application.stage)) return false;
+  return !row.action && !row.remind && !row.failure;
+}
+
+interface NextSectionProps {
+  readonly item: ListedResponse;
+  readonly titleId: string;
+  readonly actions: ResponseActions;
+  readonly chatLeads: boolean;
+  /** Кнопки стадии стоят под откликом. */
+  readonly below: boolean;
+}
+
+/** «Что дальше»: что случилось с откликом и главный шаг по нему. */
+function NextSection({ item, titleId, actions, chatLeads, below }: NextSectionProps) {
   const { application, row } = item;
-  const writer = useResponseWriter(application, onChanged);
-  const actions = useResponseActions(application, writer);
   const [draft, setDraft] = useState(() => reminderDraft(application));
-  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
-  const [chatLeads, setChatLeads] = useState(false);
+  // Ответ и отказ видны в переписке и в строке списка: остаётся имя отклика для скринридера.
+  if (below && application.stage !== 'applied') {
+    return (
+      <>
+        <h3 className="vh" id={titleId}>
+          {row.role}
+        </h3>
+        {/* На 390 строка таблицы не показывает «Что дальше»: одна строка под названием (макет). */}
+        <p className="ch-next only-mob">
+          <b>{row.next}</b>
+          {row.event ? ` · ${row.event}` : null}
+        </p>
+      </>
+    );
+  }
   return (
     <>
       <h3 className="od-head" id={titleId}>
@@ -354,10 +379,34 @@ export function ResponseDetail(props: ResponseDetailProps) {
       {row.remind ? (
         <ReminderDraft fieldId={`${titleId}-drt`} draft={draft} onChange={setDraft} />
       ) : null}
-      <PrimaryDemoted.Provider value={chatLeads}>
-        <NextActions item={item} actions={actions} draft={draft} />
-      </PrimaryDemoted.Provider>
-      <OutcomeLine outcome={actions.outcome} />
+      {below ? null : (
+        <PrimaryDemoted.Provider value={chatLeads}>
+          <NextActions item={item} actions={actions} draft={draft} />
+          <OutcomeLine outcome={actions.outcome} />
+        </PrimaryDemoted.Provider>
+      )}
+    </>
+  );
+}
+
+/** Раскрытый отклик (O1c): что дальше, переписка, что было, заметка и ссылка на вакансию. */
+export function ResponseDetail(props: ResponseDetailProps) {
+  const { item, titleId, onChanged, chatStamp = '', onChatSeen = noSeen } = props;
+  const { application } = item;
+  const writer = useResponseWriter(application, onChanged);
+  const actions = useResponseActions(application, writer);
+  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
+  const [chatLeads, setChatLeads] = useState(false);
+  const below = stepsBelow(item);
+  return (
+    <>
+      <NextSection
+        item={item}
+        titleId={titleId}
+        actions={actions}
+        chatLeads={chatLeads}
+        below={below}
+      />
       {application.stage === 'rejected' ? (
         <RejectionReasonForm key={application.id} applicationId={application.id} />
       ) : null}
@@ -370,9 +419,19 @@ export function ResponseDetail(props: ResponseDetailProps) {
           onLead={setChatLeads}
         />
       ) : null}
-      <History application={application} />
-      <NoteField fieldId={`${titleId}-note`} application={application} writer={writer} />
-      <VacancyLink application={application} />
+      <History application={application} inRow={below && application.stage !== 'applied'} />
+      <ResponseNotes applicationId={application.id} notes={props.notes} />
+      {below ? (
+        <>
+          <div className="ch-foot">
+            <VacancyLink application={application} />
+            <NextActions item={item} actions={actions} draft="" />
+          </div>
+          <OutcomeLine outcome={actions.outcome} />
+        </>
+      ) : (
+        <VacancyLink application={application} />
+      )}
       {application.vacancy?.company ? (
         <ResponseHiring company={application.vacancy.company} />
       ) : null}

@@ -111,7 +111,15 @@ export function DeskMore({ onAdded }: { readonly onAdded: () => void }) {
       <div>
         <b>Нет вашей роли?</b>
         <span>Назовите её, посчитаем так же</span>
-        <OwnRole onAdded={onAdded} />
+        <OwnRole
+          onAdded={onAdded}
+          trigger={
+            <>
+              <Icon name="edit" />
+              Назвать свою
+            </>
+          }
+        />
       </div>
     </div>
   );

@@ -304,6 +304,12 @@ export async function addOwnRole(title: string): Promise<void> {
   forgetRoles();
 }
 
+/** «Отменить» в тосте: только что названная роль уходит из поиска. */
+export async function removeOwnRole(title: string): Promise<void> {
+  await changeCareerRole('remove', title);
+  forgetRoles();
+}
+
 /** Статус кандидата для выбора экрана; не прочитался — экран как при «Ищу работу». */
 export async function loadStatusId(signal: AbortSignal): Promise<CandidateStatusId> {
   try {

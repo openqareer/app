@@ -27,17 +27,23 @@
     font-size: var(--career-text-xs);
     font-weight: 400;
   }
-  /* o02: цель выбирается текстом-ссылкой с нативной стрелкой, без рамки. */
+  /* o02: цель выбирается текстом-ссылкой с шевроном, без рамки. Стрелка своя: системная
+     в .app двойная (⇕), а поверх неё ещё рисовалась общая стрелка кабинета. */
   .b640 [data-b640-start] .st-goal {
     font-size: var(--career-text-xs);
   }
   .b640 [data-b640-start] .st-goal select {
     min-block-size: var(--career-target-min);
-    padding: 0 var(--career-space-1);
+    padding: 0 var(--career-space-6) 0 var(--career-space-1);
     border: 0;
     border-radius: var(--career-radius-ctl);
     background-color: transparent;
-    appearance: auto;
+    background-image:
+      linear-gradient(45deg, transparent 38%, currentColor 38% 62%, transparent 62%),
+      linear-gradient(-45deg, transparent 38%, currentColor 38% 62%, transparent 62%);
+    background-position:
+      calc(100% - var(--career-space-1) - var(--career-space-1)) 50%,
+      calc(100% - var(--career-space-1)) 50%;
     color: var(--career-accent);
     font-family: inherit;
     font-size: var(--career-text-xs);
@@ -334,6 +340,9 @@
 }
 @layer b640.sections {
   @media (max-width: 767px) {
+    .b640 [data-b640-start] .re-line .btn {
+      padding-inline: var(--career-space-4);
+    }
     .b640 [data-b640-start] .st-ask p {
       font-size: var(--career-text-sm);
     }

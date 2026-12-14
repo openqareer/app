@@ -71,7 +71,7 @@ export function WideSummary({ node, data, reload }: WideSummaryProps) {
         <div className="fp-w-col">
           {items.length > 0 ? (
             <section className="fp-card" aria-labelledby="fp-w-finds">
-              <div className="fp-w-h is-line">
+              <div className="fp-w-h">
                 <h2 id="fp-w-finds">Находки</h2>
                 <span className="num">{items.length}</span>
               </div>

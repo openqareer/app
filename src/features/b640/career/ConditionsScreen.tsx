@@ -75,18 +75,16 @@ function useConditionsEdit(initial: ConditionsData) {
 function ConditionsList({ initial }: { readonly initial: ConditionsData }) {
   const edit = useConditionsEdit(initial);
   return (
-    <>
-      <ConditionsForm
-        key={edit.reverted}
-        value={edit.data.conditions}
-        busy={edit.state === 'busy' || edit.undo === 'busy'}
-        failed={edit.state === 'error'}
-        undoFailed={edit.undo === 'error'}
-        saved={Boolean(edit.saved) && edit.undo === 'idle' && edit.state === 'idle'}
-        onSave={(next) => void edit.save(next, 'geo')}
-        onUndo={() => void edit.revert()}
-      />
-    </>
+    <ConditionsForm
+      key={edit.reverted}
+      value={edit.data.conditions}
+      busy={edit.state === 'busy' || edit.undo === 'busy'}
+      failed={edit.state === 'error'}
+      undoFailed={edit.undo === 'error'}
+      saved={Boolean(edit.saved) && edit.undo === 'idle' && edit.state === 'idle'}
+      onSave={(next) => void edit.save(next, 'geo')}
+      onUndo={() => void edit.revert()}
+    />
   );
 }
 

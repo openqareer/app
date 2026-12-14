@@ -5,6 +5,7 @@ import { nodeByCode } from '../routes';
 import { GrowthScreen } from './GrowthScreen';
 
 const openConsultant = vi.hoisted(() => vi.fn());
+const results = vi.hoisted(() => ({ items: [] as object[] }));
 vi.mock('../shell/ShellContext', () => ({
   useShell: () => ({ openConsultant }),
   useScreenChrome: () => undefined,
@@ -26,14 +27,18 @@ vi.mock('../today/useLoad', () => ({
           source: 'из плана 30-60-90',
         },
       ],
-      arguments: [],
+      arguments: results.items,
       wage: null,
     },
   }),
 }));
 
 let view: Mounted | null = null;
-afterEach(() => view?.unmount());
+afterEach(() => {
+  view?.unmount();
+  results.items = [];
+  vi.useRealTimers();
+});
 
 describe('S12 «Работаю»: действия цели по макету', () => {
   it('«Открыть план» и «Подготовить разговор», без «Сменить цель»; разговор ведёт к консультанту', () => {
@@ -43,8 +48,9 @@ describe('S12 «Работаю»: действия цели по макету', 
     expect(buttons.map((item) => item.textContent)).toEqual([
       'Открыть план',
       'Подготовить разговор',
-      'Назвать роль',
     ]);
+    // «Назвать роль» стоит в строке подписи поля цели, не среди действий.
+    expect(lead?.querySelector('.cr-lab-row .btn')?.textContent).toBe('Назвать роль');
     expect(buttons[0]?.className).toBe('btn is-primary is-lg');
     click(buttons[1] ?? null);
     expect(openConsultant).toHaveBeenCalledOnce();
@@ -62,5 +68,24 @@ describe('S12 «Работаю»: действия цели по макету', 
     expect(view.container.querySelector('#grow-title')?.textContent).toBe(
       'Руководитель разработки в «Вектор Банк»',
     );
+  });
+});
+
+describe('S12: «Ваши результаты за год»', () => {
+  const entry = (id: string, date: string) => ({ id, date, text: id, weekStart: date });
+
+  it('записи старше 12 месяцев не показываются', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-09T12:00:00.000Z') });
+    results.items = [entry('Свежий итог', '2026-09-12'), entry('Старый итог', '2024-06-03')];
+    view = mount(<GrowthScreen node={nodeByCode('s12')!} />);
+    expect(view.container.textContent).toContain('Свежий итог');
+    expect(view.container.textContent).not.toContain('Старый итог');
+  });
+
+  it('за год записей нет — то же, что при пустом списке', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-09T12:00:00.000Z') });
+    results.items = [entry('Старый итог', '2024-06-03')];
+    view = mount(<GrowthScreen node={nodeByCode('s12')!} />);
+    expect(view.container.textContent).toContain('В дневнике пока нет записанных результатов.');
   });
 });

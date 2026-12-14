@@ -9,7 +9,9 @@ import type { CandidateIdentity } from '../data/candidateStore';
 import type { RouteDeps } from './deps';
 import { cabinetB640Enabled } from './cabinetB640Flag';
 import { authenticateSession, sendError, withDeps } from './helpers';
+import { registerRoleSkillCaseAppealWithdrawRoute } from './roleSkillCaseAppealWithdrawRoute';
 import { registerRoleSkillCaseDecisionRoute } from './roleSkillCaseDecisionRoute';
+import { extractCaseFacts, registerRoleSkillCaseFactsRoute } from './roleSkillCaseFacts';
 import {
   CASE_CRITERIA,
   actionSchema,
@@ -69,6 +71,8 @@ export function registerRoleSkillAssessmentCaseRoutes(app: FastifyInstance, deps
     withDeps(deps, handleRetry),
   );
   registerRoleSkillCaseDecisionRoute(app, deps);
+  registerRoleSkillCaseAppealWithdrawRoute(app, deps);
+  registerRoleSkillCaseFactsRoute(app, deps);
 }
 
 /** B734: в новом кабинете оценка ждёт «Верно»; прежний кабинет записывает её сразу. */
@@ -525,7 +529,11 @@ async function evaluateAndSaveCase(
       evaluation,
       evaluation.grade !== 'not_confirmed' && awaitsDecision(deps, request),
     );
-    return saveRun(deps, candidate.id, updated, pendingRun.revision, reply, request);
+    const withFacts =
+      action === 'evaluation'
+        ? await attachCaseFacts(deps, candidate, originalRun, updated, caseIndex, answer, requestId)
+        : updated;
+    return saveRun(deps, candidate.id, withFacts, pendingRun.revision, reply, request);
   } catch (error) {
     return saveModelFailure(
       deps,
@@ -538,6 +546,32 @@ async function evaluateAndSaveCase(
       request,
     );
   }
+}
+
+/** Факты из ответа на кейс: сбой модели оценку не задерживает. */
+async function attachCaseFacts(
+  deps: RouteDeps,
+  candidate: CandidateIdentity,
+  original: RoleSkillAssessmentRun,
+  updated: RoleSkillAssessmentRun,
+  caseIndex: number,
+  answer: string,
+  requestId: string,
+): Promise<RoleSkillAssessmentRun> {
+  const facts = await extractCaseFacts(
+    deps,
+    candidate,
+    original,
+    original.cases[caseIndex],
+    answer,
+    requestId,
+  );
+  return {
+    ...updated,
+    cases: updated.cases.map((item, index) =>
+      index === caseIndex ? { ...item, profileFacts: facts } : item,
+    ),
+  };
 }
 
 async function requestCaseEvaluation(

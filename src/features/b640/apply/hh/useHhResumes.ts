@@ -178,6 +178,14 @@ function useSharedChoice(
   };
 }
 
+/** Название выбранного резюме из сохранённого в кабинете: hh.ru при этом не читается. */
+export function useSavedHhResumeTitle(vacancyId: string): string | undefined {
+  const load = useCallback((signal: AbortSignal) => getHhResumes(signal, vacancyId), [vacancyId]);
+  const { state, replaceData } = useAsync(load, '');
+  useSharedChoice(vacancyId, replaceData);
+  return state.data?.selected?.title;
+}
+
 /** Резюме hh.ru кандидата: список и содержимое — из его сессии hh.ru; сверка с вакансией — на сервере. */
 /** Чтение списка: идёт (в том числе повторное) или не удалось. */
 function loadStatus(status: string, refreshing: boolean): { readonly loading: boolean; readonly failed: boolean } {
