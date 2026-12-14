@@ -201,40 +201,9 @@
       padding-block: var(--career-space-2);
       border-block-start: var(--career-border-width) solid var(--career-line);
     }
-    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn {
-      position: relative;
-      inline-size: var(--career-space-5);
-      min-inline-size: var(--career-space-5);
-      block-size: var(--career-space-5);
-      min-block-size: var(--career-space-5);
-      margin-block-start: 2px;
-      border: var(--career-border-width) solid var(--career-text-dim);
-      border-radius: 4px;
+    .b640 .page[data-b640-node='d01'] .dn-task > .dn-check {
+      gap: var(--career-space-2);
       padding: 0;
-    }
-    /* Зона касания 44 px вокруг квадрата 20 px. */
-    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn::after {
-      content: '';
-      position: absolute;
-      inset: -12px;
-    }
-    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn .ico {
-      visibility: hidden;
-    }
-    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn[aria-pressed='true'] {
-      border-color: var(--career-accent);
-      background: var(--career-accent) no-repeat center;
-    }
-    .b640 .page[data-b640-node='d01'] .dn-task button.icon-btn[aria-pressed='true']::before {
-      content: '';
-      position: absolute;
-      inset-block-start: 3px;
-      inset-inline-start: 6px;
-      inline-size: 5px;
-      block-size: 9px;
-      border: solid var(--career-bg-elevated);
-      border-width: 0 2px 2px 0;
-      transform: rotate(45deg);
     }
     .b640 .page[data-b640-node='d01'] .dn-task .dn-text,
     .b640 .page[data-b640-node='d01'] .dn-task .row-sub {
@@ -615,7 +584,7 @@
     }
 
     /* Ссылка на запись по цели задачи — значок справа. */
-    .b640 .page[data-b640-node='d01'] .dn-task > span {
+    .b640 .page[data-b640-node='d01'] .dn-task > .dn-check {
       flex: 1 1 auto;
       min-inline-size: 0;
     }
@@ -624,7 +593,10 @@
       inline-size: var(--career-target-min);
       min-inline-size: var(--career-target-min);
       block-size: var(--career-target-min);
+      margin-block-start: calc(-1 * var(--career-space-2));
       border: 0;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
       color: var(--career-text);
     }
 
