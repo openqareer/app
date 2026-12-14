@@ -15,15 +15,16 @@ import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { DIARY_PARITY_STATES } from './diaryStates';
+import { CAREER_V2_STATES } from './careerV2States';
+import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
-import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
+import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
 import { openAccount } from '../accountFixture';
-import { openCareer, type CareerOptions } from '../careerFixture';
-import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { ADVICE_FIT } from '../../../src/features/b640/vacancies/card/desktop/testFit';
@@ -276,9 +277,45 @@ async function mockHhResumes(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+  await page.route('**/api/v1/candidate/hh/resumes/edits?*', (route) =>
+    route.fulfill({ json: { data: { edits: [] } } }),
+  );
   await page.route('**/api/v1/candidate/hh/resumes/choice', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+}
+
+/** Зарплата из шапки макета; на сайте компании отклик уже в очереди «отправить самому» (g06s). */
+async function mockLadogaVacancy(page: Page, site: boolean): Promise<void> {
+  const cluster = {
+    id: 'cluster-a-draft',
+    canonicalTitle: 'Руководитель проектного офиса',
+    canonicalCompany: 'Ладога Логистик',
+    salary: { from: 260_000, to: 300_000, currency: '₽' },
+    sources: [],
+  };
+  await page.route('**/api/v1/candidate/b640/vacancies/*', (route) =>
+    route.fulfill({ json: { data: { cluster, explanation: {} } } }),
+  );
+  if (!site) return;
+  const item = {
+    vacancyId: 'cluster-a-draft',
+    applicationId: 'a-draft',
+    title: cluster.canonicalTitle,
+    company: cluster.canonicalCompany,
+    url: 'https://greencode.example/jobs/1',
+    reason: 'other',
+    host: 'greencode.example',
+    state: 'ready',
+    preparing: false,
+    missingAnswers: 0,
+    letter: LADOGA_LETTER,
+    createdAt: RESPONSES_NOW.toISOString(),
+  };
+  await page.route('**/api/v1/candidate/manual-applications**', (route) => {
+    const list = new URL(route.request().url()).pathname.endsWith('/manual-applications');
+    return route.fulfill({ json: { data: list ? [item] : item } });
+  });
 }
 
 async function openApply(page: Page, site: boolean): Promise<void> {
@@ -291,6 +328,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
   });
+  await mockLadogaVacancy(page, site);
   await page.route('**/api/v1/candidate/vacancies/*/pitch', (route) =>
     route.fulfill({
       json: {
@@ -360,6 +398,10 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   if (!site) await mockHhResumes(page);
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');
+  // Резюме hh.ru читается после открытия экрана: замер ждёт блок целиком.
+  if (!site && (page.viewportSize()?.width ?? 0) >= 768) {
+    await page.getByRole('button', { name: 'Выбрать другое' }).waitFor();
+  }
 }
 
 function openThreeWeeks(page: Page): Promise<void> {
@@ -599,32 +641,13 @@ async function mockConsultantFacts(
 }
 
 /** Макетный «лимит»: в ленте один вопрос, ответа нет, внизу «Лимит исчерпан» и «Перейти на Basic». */
+/** Лимит закрывает ввод, только когда открытого диалога нет: сервер отдаёт `current: null`. */
 async function mockConsultantLimitChat(page: Page): Promise<void> {
-  const messages = [
-    {
-      id: 'u1',
-      role: 'user',
-      content: 'Как это сформулировать?',
-      createdAt: '2026-12-01T16:10:00.000Z',
-    },
-  ];
   await page.route('**/api/v1/candidate/me/messages**', (route) =>
-    route.fulfill({ json: { data: messages, meta: { nextOffset: null } } }),
+    route.fulfill({ json: { data: [], meta: { nextOffset: null } } }),
   );
   await page.route('**/api/v1/candidate/consultant/current**', (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          id: 'current',
-          stage: 'today',
-          startedAt: '2026-12-01T16:00:00.000Z',
-          closedAt: null,
-          messages,
-          replies: [],
-          analysisPending: false,
-        },
-      },
-    }),
+    route.fulfill({ json: { data: null } }),
   );
 }
 
@@ -688,16 +711,13 @@ export async function consultant(
     }),
   );
   await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
-  await settle(page, '.b640 aside.panel-col .cmp-line');
+  // Строка под полем есть только у закрытого ввода (лимит); в обычном разговоре ждём само поле.
+  const ready = consultation['state'] === 'ok' ? '.cmp-in' : '.cmp-line';
+  await settle(page, `.b640 aside.panel-col ${ready}`);
   // Макет снят с лентой в начале; кабинет по ходу прокручивает её к последней реплике.
   await page.evaluate(() => {
     for (const chat of document.querySelectorAll('.b640 aside.panel-col .chat')) chat.scrollTop = 0;
   });
-}
-
-async function career(page: Page, options: CareerOptions): Promise<void> {
-  await openCareer(page, '/app/career', options);
-  await settle(page, '[data-b640-node]');
 }
 
 const MOCK_VACANCIES = [
@@ -975,7 +995,6 @@ async function account(page: Page, path: string): Promise<void> {
   await settle(page, '.b640 .page.set-page');
 }
 
-const ROLE = 'Руководитель разработки';
 const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['razdely', '/app/account'],
   ['podklyucheniya', '/app/account/connections'],
@@ -1061,6 +1080,58 @@ const TODAY_CABINET_VACANCIES = {
     }),
 };
 
+interface InterviewNotice {
+  readonly kind: 'interview_reminder' | 'interview_debrief';
+  readonly role: string;
+  readonly company: string;
+  readonly eventAt: string;
+}
+
+/** «Завтра, 15:00» — относительно дня прогона. */
+function reminder(): InterviewNotice {
+  const at = new Date();
+  at.setDate(at.getDate() + 1);
+  at.setHours(15, 0, 0, 0);
+  return {
+    kind: 'interview_reminder',
+    role: 'Операционный директор',
+    company: 'Северный Терминал',
+    eventAt: at.toISOString(),
+  };
+}
+
+const debriefAsk = (): InterviewNotice => ({
+  kind: 'interview_debrief',
+  role: 'Руководитель проектного офиса',
+  company: 'Ладога Логистик',
+  eventAt: '2026-12-19T12:00:00.000Z',
+});
+
+async function openTodayNotice(page: Page, notice: InterviewNotice): Promise<void> {
+  const item = {
+    ...notice,
+    id: 'n-interview',
+    category: 'invitations',
+    important: true,
+    title: '',
+    createdAt: new Date().toISOString(),
+    readAt: null,
+    sourceType: 'interview',
+    sourceId: 'iv-1',
+  };
+  await openWideToday(page, {
+    cabinet: TODAY_CABINET_VACANCIES,
+    routes: async (target) => {
+      await target.route('**/api/v1/candidate/b640/notifications**', (route) =>
+        route.fulfill({
+          json: { data: { items: [], pinned: [item], unreadCount: 1, nextCursor: null } },
+        }),
+      );
+    },
+  });
+  await settle(page, '.iv-toast');
+}
+
 /** Места работы из макета w2: чипы «Проектный офис, «Норд Строй» · 8 лет». */
 const TODAY_EXPERIENCE = [
   {
@@ -1111,9 +1182,12 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...LINKEDIN_PARITY_STATES,
+  ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
+  ...COMPANY_GALLERY_STATES,
+  ...CAREER_V2_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
@@ -1123,22 +1197,10 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'tariffs#tarify',
     root: 'main',
     open: async (p) => {
-      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'basic' } });
+      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'free' } });
       await p.goto('/app/tariffs', { waitUntil: 'domcontentloaded' });
       await settle(p, '.b640 [data-b640-node="t01"]');
     },
-  },
-  { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
-  { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
-  {
-    id: 'career#pusto',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [] }),
-  },
-  {
-    id: 'career#rol-vybrana',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
   },
   {
     id: 'vacancies#podborka',
@@ -1204,6 +1266,9 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
+  // g24p, g24v: «Сегодня» после отклика и всплывающее напоминание об интервью.
+  { id: 'interview#napominanie', root: 'main', open: (p) => openTodayNotice(p, reminder()) },
+  { id: 'interview#posle', root: 'main', open: (p) => openTodayNotice(p, debriefAsk()) },
   ...TODAY_PROMPTS.map(([name, mocks]): ParityState => ({
     id: `today#${name}`,
     root: 'main',
@@ -1256,14 +1321,6 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await openFootprint(p, '/app/profile/footprint', 'ready');
-      await settle(p, '[data-b640-node]');
-    },
-  },
-  {
-    id: 'career#rol-ne-vybrana',
-    root: 'main',
-    open: async (p) => {
-      await openCareer(p, '/app/career');
       await settle(p, '[data-b640-node]');
     },
   },

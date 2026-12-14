@@ -197,6 +197,8 @@ const probe = (): Probe => {
     if (innerWidth < 768 && p.matches('.fp-wide .fp-acts, .fp-wide .fp-w-acts')) continue;
     // Тот же макет на 390: кнопка действия строкой, отметки под ней.
     if (innerWidth < 768 && p.matches('.rv-recs .rv-marks')) continue;
+    // Макет career-skills на 390: действия итога и результата стоят колонкой — так утверждено.
+    if (innerWidth < 768 && p.matches('.sk-acts')) continue;
     const tops = cs.map((c) => c.getBoundingClientRect().top);
     const d = Math.max(...tops) - Math.min(...tops);
     if (d > 2)

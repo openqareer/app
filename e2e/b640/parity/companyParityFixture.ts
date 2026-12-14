@@ -111,6 +111,30 @@ const PEOPLE = [
   }),
 ];
 
+export const CARD = {
+  company,
+  site: null,
+  roleVacancies: [
+    vacancy('cluster-0', 'Руководитель проектного офиса', [260000, 300000], {
+      percent: 86,
+      total: 7,
+      day: '2026-11-27',
+      hybrid: true,
+    }),
+    vacancy('cluster-1', 'Руководитель проектов запуска складов', [200000, 240000], {
+      percent: 75,
+      total: 8,
+      day: '2026-11-23',
+      hybrid: false,
+    }),
+  ],
+  roleTotal: 2,
+  roleNextOffset: null,
+  otherVacancies: [],
+  otherTotal: 0,
+  applications: {},
+};
+
 /** Вход в кабинет и заглушки API карточки компании (карточка + люди компании). */
 export async function mockCompanyCard(page: Page): Promise<void> {
   await mockSignedInCabinet(page, { cabinetB640: true });
@@ -120,29 +144,7 @@ export async function mockCompanyCard(page: Page): Promise<void> {
   await page.route(`**/api/v1/candidate/b640/companies/${COMPANY_KEY}?*`, (route) =>
     route.fulfill({
       json: {
-        data: {
-          company,
-          site: null,
-          roleVacancies: [
-            vacancy('cluster-0', 'Руководитель проектного офиса', [260000, 300000], {
-              percent: 86,
-              total: 7,
-              day: '2026-11-27',
-              hybrid: true,
-            }),
-            vacancy('cluster-1', 'Руководитель проектов запуска складов', [200000, 240000], {
-              percent: 75,
-              total: 8,
-              day: '2026-11-23',
-              hybrid: false,
-            }),
-          ],
-          roleTotal: 2,
-          roleNextOffset: null,
-          otherVacancies: [],
-          otherTotal: 0,
-          applications: {},
-        },
+        data: CARD,
       },
     }),
   );

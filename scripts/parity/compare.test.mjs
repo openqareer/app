@@ -94,6 +94,13 @@ describe('expandParts', () => {
     expect(compareState(out['a#b-oshibka@390'], built).verdict).toBe('совпадает');
   });
 
+  it('берёт один элемент вне карточек и состояние из одного текста', () => {
+    const parts = { 'a#b': { odin: { role: 'btn', text: 'указать' }, tekst: null } };
+    const out = expandParts(mockups, parts);
+    expect(out['a#b-odin@390'].map((entry) => entry.t)).toEqual(['указать']);
+    expect(out['a#b-tekst@390']).toEqual([]);
+  });
+
   it('падает, когда карточки в макете нет', () => {
     expect(() => expandParts(mockups, { 'a#b': { net: 'другое' } })).toThrow(/нет карточки/u);
   });

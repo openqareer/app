@@ -115,21 +115,21 @@ function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
         ))}
       </div>
       <section className="tf-all" aria-labelledby="b640-common-title">
-        <h3 id="b640-common-title">Входит в любой тариф</h3>
+        <h2 id="b640-common-title">Входит в любой тариф</h2>
         <ul className="tf-chips">
           {COMMON_FEATURES.map((label) => (
             <li key={label}>{label}</li>
           ))}
         </ul>
       </section>
-      <p className="tf-note">{TARIFF_NOTE}</p>
       <section className="cons-card cons-slim" aria-labelledby="b640-live-title">
-        <h3 id="b640-live-title">Живой консультант</h3>
+        <h2 id="b640-live-title">Живой консультант</h2>
         <div className="price num">
           {LIVE_RATE} <small>в {LIVE_UNIT}</small>
         </div>
         <LiveConsultantRequest />
       </section>
+      <p className="tf-note">{TARIFF_NOTE}</p>
     </section>
   );
 }
