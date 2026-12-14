@@ -2469,16 +2469,33 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }>;
   }
 
+  /** Обходы за текстом идут по одному: иначе куски K площадок встают в один оборот цикла. */
+  private textScans: Promise<unknown> = Promise.resolve();
+
   /**
    * Живые записи площадки без дочитанного текста, новые первыми (B535). B761: чтобы найти
    * их, читается текст каждой строки площадки — на медленном диске это секунды, поэтому
    * обход идёт кусками не дольше `TEXT_SCAN_SLICE_MS` и между ними отдаёт ход циклу.
    */
-  async loadVacanciesWithoutFullText(
+  loadVacanciesWithoutFullText(
     sourceId: string,
     limit: number,
     excludeIds: readonly string[],
     now: () => number = () => performance.now(),
+  ): Promise<UnifiedVacancy[]> {
+    const scan = this.textScans
+      .then(nextTurn)
+      .then(() => this.scanWithoutFullText(sourceId, limit, excludeIds, now));
+    // Отказ получает вызвавший; очередь следующих обходов он не обрывает.
+    this.textScans = scan.catch(() => undefined);
+    return scan;
+  }
+
+  private async scanWithoutFullText(
+    sourceId: string,
+    limit: number,
+    excludeIds: readonly string[],
+    now: () => number,
   ): Promise<UnifiedVacancy[]> {
     const boundedLimit = Math.max(1, Math.min(Math.trunc(limit), 100));
     const excluded = new Set(excludeIds);

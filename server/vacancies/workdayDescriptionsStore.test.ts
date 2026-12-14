@@ -174,3 +174,34 @@ it('B761: большая площадка читается кусками, ме�
   expect(found.map((v) => v.id)).toEqual([workday(2).id, workday(1).id]);
   expect(turns).toBeGreaterThanOrEqual(5);
 });
+
+it('B761: куски разных площадок не складываются в один оборот цикла', async () => {
+  const store = openSqlite();
+  store.mergeSourceSlice(SOURCE, [1, 2, 3].map(workday));
+  let turns = 0;
+  let running = true;
+  const count = () => {
+    turns += 1;
+    if (running) setImmediate(count);
+  };
+  setImmediate(count);
+  const database = (store as unknown as { database: DatabaseSync }).database;
+  const prepare = database.prepare.bind(database);
+  const sliceTurns: number[] = [];
+  vi.spyOn(database, 'prepare').mockImplementation((sql: string) => {
+    if (sql.startsWith('SELECT rowid AS position')) sliceTurns.push(turns);
+    return prepare(sql);
+  });
+  let clock = 0;
+  const slow = () => (clock += 30);
+
+  await Promise.all([
+    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
+    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
+    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
+  ]);
+  running = false;
+
+  expect(sliceTurns.length).toBeGreaterThan(3);
+  expect(new Set(sliceTurns).size).toBe(sliceTurns.length);
+});
