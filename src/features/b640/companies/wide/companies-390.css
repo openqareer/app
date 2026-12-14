@@ -37,6 +37,13 @@
       border-radius: var(--career-radius-pill);
       white-space: nowrap;
     }
+    /* Макет g18: поиск → чипы → порядок → список через 12. */
+    .b640 .cow .cow-chips {
+      margin-block-start: 0;
+    }
+    .b640 .cow .cow-count {
+      margin-block-start: 0;
+    }
     /* Число компаний уже стоит в переключателе: над списком только порядок. */
     .b640 .cow-count :is(h2, h2 + span),
     .b640 .cow-sort > span {
