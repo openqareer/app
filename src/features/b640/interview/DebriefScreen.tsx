@@ -134,13 +134,14 @@ function DebriefLead(props: {
       <div className="lead-head">
         <h2 className="lead-title is-long" id="db-title">
           Что спросили и как прошло
+          {ready && debrief.recording && debrief.metrics ? (
+            <InfoTip
+              generated
+              label={measuresTip(debrief.recording.startedAt, debrief.metrics, voiced)}
+              text={measuresTip(debrief.recording.startedAt, debrief.metrics, voiced)}
+            />
+          ) : null}
         </h2>
-        {ready && debrief.recording && debrief.metrics ? (
-          <InfoTip
-            label="Откуда меры"
-            text={measuresTip(debrief.recording.startedAt, debrief.metrics, voiced)}
-          />
-        ) : null}
       </div>
       <LeadSub data={props.data} debrief={debrief} />
       <DebriefSteps responseId={response.id} current="debrief" debrief={debrief} />
@@ -149,9 +150,7 @@ function DebriefLead(props: {
       {debrief.analysis.status === 'failed' ? (
         <AnalysisRetry busy={props.analysis.busy} onRetry={() => void props.analysis.run()} />
       ) : null}
-      {props.analysis.busy ? (
-        <LoadingState text="Разбираем вопросы…" />
-      ) : null}
+      {props.analysis.busy ? <LoadingState text="Разбираем вопросы…" /> : null}
       {ready && debrief.metrics ? (
         <DebriefQuestions
           responseId={response.id}

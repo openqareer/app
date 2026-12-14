@@ -3,7 +3,7 @@
   @media (max-width: 767px) {
     .b640 .tfm {
       display: grid;
-      gap: var(--career-space-3);
+      gap: var(--career-space-5);
       min-inline-size: 0;
     }
     .b640 .tfm > * {
@@ -14,11 +14,13 @@
       padding-inline: var(--career-space-1);
       font-size: var(--career-text-md);
       font-weight: 400;
+      line-height: 1.5;
       color: var(--career-text-soft);
     }
-    /* Подпись строки над цифрами: длинные значения («без ограничений») помещаются в столбец. */
+    /* Макет g40: подписи первым столбцом; ширину столбцов задаёт содержимое. */
     .b640 .tfm-cmp {
-      display: block;
+      inline-size: 100%;
+      border-collapse: collapse;
       overflow: hidden;
       border-radius: var(--career-radius-lg);
       background: var(--career-bg-elevated);
@@ -26,32 +28,26 @@
       text-align: center;
       font-variant-numeric: tabular-nums;
     }
-    .b640 .tfm-cmp > thead,
-    .b640 .tfm-cmp > tbody {
-      display: block;
-    }
-    .b640 .tfm-cmp tr {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
     .b640 .tfm-cmp tbody tr {
       border-block-start: var(--career-border-width) solid var(--career-line);
     }
-    .b640 .tfm-cmp thead td {
-      display: none;
-    }
     .b640 .tfm-cmp th,
     .b640 .tfm-cmp td {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 2px;
-      min-block-size: 40px;
+      block-size: 56px;
+      padding: 4px 2px;
       font-weight: 400;
+      vertical-align: middle;
+    }
+    .b640 .tfm-cmp tbody tr:nth-child(-n + 2) > * {
+      block-size: 48px;
     }
     .b640 .tfm-cmp thead th {
-      min-block-size: 56px;
+      block-size: 76px;
+    }
+    .b640 .tfm-cmp thead th b,
+    .b640 .tfm-cmp thead th small,
+    .b640 .tfm-cmp thead th em {
+      display: block;
     }
     .b640 .tfm-cmp thead th b {
       font-weight: 600;
@@ -67,16 +63,16 @@
       color: var(--career-accent);
     }
     .b640 .tfm-cmp tbody th {
-      grid-column: 1 / -1;
-      align-items: flex-start;
-      min-block-size: 0;
-      padding: 8px 10px 0;
+      inline-size: 90px;
+      padding-inline-start: 10px;
+      text-align: start;
       font-size: var(--career-text-xs);
       color: var(--career-text-soft);
     }
     .b640 .tfm-cmp td {
       font-size: var(--career-text-xs);
-      overflow-wrap: break-word;
+      /* «3 диалога в месяц» — три строки в ряду 56. */
+      line-height: 1.2;
     }
     .b640 .tfm-cmp .is-no {
       color: var(--career-text-dim);
@@ -100,11 +96,19 @@
     }
     .b640 .tfm-others a {
       display: grid;
-      gap: 2px;
-      min-block-size: 56px;
-      padding: 12px var(--career-space-4);
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 var(--career-space-3);
+      align-content: center;
+      min-block-size: 54px;
+      padding: 5px var(--career-space-4);
       color: inherit;
       text-decoration: none;
+    }
+    .b640 .tfm-others .ico {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+      color: var(--career-text-dim);
     }
     .b640 .tfm-others b {
       font-size: var(--career-text-md);
@@ -116,15 +120,16 @@
     }
     .b640 .tfm-all {
       display: grid;
-      gap: var(--career-space-3);
+      gap: 10px;
       padding: var(--career-space-4);
       border-radius: var(--career-radius-lg);
       background: var(--career-bg-elevated);
     }
     .b640 .tfm-all h2 {
       margin: 0;
+      padding-inline: var(--career-space-1);
       font-size: var(--career-text-md);
-      font-weight: 600;
+      font-weight: 700;
     }
     .b640 .tfm-all ul {
       display: flex;
@@ -151,25 +156,32 @@
       text-decoration: underline;
     }
     .b640 .tfm-live {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 1px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-4) 10px;
       align-items: center;
-      min-block-size: 56px;
-      padding: 12px var(--career-space-4);
-      border-radius: var(--career-radius-md);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-lg);
       background: var(--career-bg-elevated);
     }
     .b640 .tfm-live h2 {
+      flex: 1 0 100%;
       margin: 0;
-      font-size: var(--career-text-md);
-      font-weight: 400;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
     }
-    .b640 .tfm-live .req {
-      grid-column: 2;
-      grid-row: 1;
+    .b640 .tfm-rate {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b640 .tfm-rate small {
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+      color: var(--career-text-dim);
     }
     .b640 .tfm-live .req-btn {
+      padding-inline: var(--career-space-4);
       min-block-size: 44px;
     }
     .b640 .tfm-live .req-btn .ico {
@@ -196,11 +208,6 @@
       font-size: var(--career-text-md);
       font-weight: 600;
       box-shadow: 0 8px 24px color-mix(in oklch, var(--career-accent) 28%, transparent);
-    }
-    .b640 .tfm-rate {
-      grid-column: 1 / -1;
-      font-size: var(--career-text-xs);
-      color: var(--career-text-dim);
     }
   }
 }

@@ -32,6 +32,7 @@ import {
   landedMembers,
   nextBatch,
   retryMerge,
+  isConflictReason,
   shouldNoticeStuck,
   stuckMarker,
   creditDecision,
@@ -219,8 +220,9 @@ function approveWaitingRuns(pr) {
 
 /** One comment per head on a merge-ready PR the batcher has skipped for an hour. */
 function noticeStuck(pr, reason) {
-  if (!pr.headDate) return;
-  const ageMin = (Date.now() - Date.parse(pr.headDate)) / 60000;
+  const conflict = isConflictReason(reason);
+  if (!pr.headDate && !conflict) return;
+  const ageMin = pr.headDate ? (Date.now() - Date.parse(pr.headDate)) / 60000 : 0;
   const marker = stuckMarker(pr.headRefOid);
   const check = { reason, ageMin, alreadyNoticed: false };
   if (!shouldNoticeStuck(check)) return;
@@ -231,6 +233,15 @@ function noticeStuck(pr, reason) {
     `[.[].body | select(contains("${marker}"))] | length`,
   );
   if (!shouldNoticeStuck({ ...check, alreadyNoticed: seen !== '0' })) return;
+  if (conflict) {
+    // B851: a conflict needs its author: say so at once and free the queue slot.
+    comment(
+      pr,
+      `Групповое слияние: PR конфликтует с main. Влейте main в ветку и разрешите конфликты; метка ${READY_LABEL} снята, после исправления поставьте её снова.\n${marker}`,
+    );
+    setLabel(pr, READY_LABEL, false);
+    return;
+  }
   comment(
     pr,
     `Групповое слияние: PR с меткой merge-ready не берётся в группу больше ${Math.round(ageMin)} мин. Причина: ${reason}.\n${marker}`,

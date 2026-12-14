@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { B640_CONTACT_MESSAGE_UNDO_MS } from '../../shared/b640ContactMessage';
 import type { CoverLetterWriteInput, CoverLetterWriter } from '../providers/coverLetterWriter';
 import { SqliteContactMessageRepository } from '../data/sqliteContactMessageRepository';
 import { SqliteRecruiterContactsRepository } from '../data/sqliteRecruiterContactsRepository';
@@ -58,7 +60,7 @@ async function setup(modelBody: string | undefined = 'Анна, привет! Д
 describe('B698: без флага', () => {
   it('все маршруты отвечают 404, прежний маршрут контактов работает', async () => {
     const { send, seed } = await setup();
-    for (const [method, url] of [['POST', BASE], ['GET', `${BASE}?contactId=a`], ['GET', `${BASE}/sent?vacancyId=c1`], ['PUT', `${BASE}/x`], ['POST', `${BASE}/x/approve`], ['POST', `${BASE}/x/sent`]] as const) {
+    for (const [method, url] of [['POST', BASE], ['GET', `${BASE}?contactId=a`], ['GET', `${BASE}/sent?vacancyId=c1`], ['PUT', `${BASE}/x`], ['POST', `${BASE}/x/approve`], ['POST', `${BASE}/x/sent`], ['DELETE', `${BASE}/x/sent`]] as const) {
       expect((await send(method, url, 'plain.test', { contactId: 'a', kind: 'known_contact', text: 'x' })).statusCode).toBe(404);
       expect((await send(method, url, undefined, {})).statusCode).toBe(404);
     }
@@ -450,6 +452,53 @@ describe('B698: правка, одобрение, отправка', () => {
     expect(list.data.items.map((item: { id: string }) => item.id)).toEqual(['anna']);
     expect((await send('PUT', `${BASE}/${id}`, 'flagged.test', { text: 'позже' })).statusCode).toBe(409);
     expect((await send('POST', `${BASE}/${id}/sent`, 'other.test')).statusCode).toBe(404);
+  });
+
+  it('«Отменить»: сообщение снова одобрено, прежний статус контакта и отклик без записи о письме', async () => {
+    const { h, send, draft } = await setup();
+    const own = h.candidateIds['flagged.test'];
+    h.candidates.createApplication(own, { clusterId: 'c1', stage: 'applied' });
+    const followUps = () => {
+      const database = new DatabaseSync(h.databasePath);
+      const rows = database.prepare("SELECT id FROM application_events WHERE candidate_id = ? AND kind = 'follow_up_sent'").all(own);
+      database.close();
+      return rows;
+    };
+    const written = async () => (await send('GET', `${CONTACTS}?status=written`, 'flagged.test')).json().data.items;
+    const id = (await draft({ contactId: 'anna', vacancyId: 'c1', kind: 'known_contact' })).json().data.id as string;
+    await send('POST', `${BASE}/${id}/approve`, 'flagged.test');
+    await send('POST', `${BASE}/${id}/sent`, 'flagged.test');
+    expect(followUps()).toHaveLength(1);
+
+    expect((await send('DELETE', `${BASE}/${id}/sent`, 'other.test')).statusCode).toBe(404);
+    expect((await send('DELETE', `${BASE}/${id}/sent`, 'plain.test')).statusCode).toBe(404);
+    const undone = await send('DELETE', `${BASE}/${id}/sent`, 'flagged.test');
+    expect(undone.statusCode).toBe(200);
+    expect(undone.json().data).toMatchObject({ id, state: 'approved' });
+    expect(await written()).toEqual([]);
+    expect(followUps()).toEqual([]);
+    expect((await send('GET', `${BASE}/sent?vacancyId=c1`, 'flagged.test')).json().data.items).toEqual([]);
+    expect((await send('DELETE', `${BASE}/${id}/sent`, 'flagged.test')).statusCode).toBe(409);
+    expect((await send('POST', `${BASE}/${id}/sent`, 'flagged.test')).statusCode).toBe(200);
+  });
+
+  it('«Отменить»: статус «ответили», стоявший до отправки, возвращается; после окна — 409', async () => {
+    const { send, draft } = await setup();
+    const id = (await draft()).json().data.id as string;
+    await send('PUT', `${CONTACTS}/anna/status`, 'flagged.test', { state: 'replied' });
+    await send('POST', `${BASE}/${id}/approve`, 'flagged.test');
+    await send('POST', `${BASE}/${id}/sent`, 'flagged.test');
+    expect((await send('DELETE', `${BASE}/${id}/sent`, 'flagged.test')).statusCode).toBe(200);
+    const replied = (await send('GET', `${CONTACTS}?status=replied`, 'flagged.test')).json();
+    expect(replied.data.items.map((item: { id: string }) => item.id)).toEqual(['anna']);
+
+    await send('POST', `${BASE}/${id}/sent`, 'flagged.test');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + B640_CONTACT_MESSAGE_UNDO_MS + 1000);
+    const late = await send('DELETE', `${BASE}/${id}/sent`, 'flagged.test');
+    vi.useRealTimers();
+    expect(late.statusCode).toBe(409);
+    expect(late.json().error.code).toBe('undo_expired');
   });
 
   it('GET отдаёт последние сообщения контакту только кандидата сессии', async () => {
