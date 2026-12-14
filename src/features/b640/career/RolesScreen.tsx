@@ -155,11 +155,9 @@ function SearchRoleStrip({
       <div className="cr-form-act">
         {titles.length > 0 ? (
           <>
-            {narrow ? null : (
-              <Link className="btn is-primary is-lg" to={buildNodePath('s07')}>
-                Смотреть вакансии
-              </Link>
-            )}
+            <Link className="btn is-primary is-lg" to={buildNodePath('s07')}>
+              Смотреть вакансии
+            </Link>
             <button className="btn is-quiet" type="button" onClick={onEdit}>
               Сменить роли
             </button>

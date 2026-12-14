@@ -272,7 +272,11 @@
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) > .cr-card.cr-next .cr-role-lk {
       row-gap: var(--career-space-3);
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) > .cr-card.cr-next > .cr-form-act {
+    /* .cr-page.cr-page: выше правила для залитой кнопки в career.css, она здесь вне потока. */
+    .b640
+      .cr-page.cr-page[data-b640-node='s09']:not([data-b640-state])
+      > .cr-card.cr-next
+      > .cr-form-act {
       margin-block-start: calc(var(--career-space-2) * -1);
       justify-content: flex-start;
     }

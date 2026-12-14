@@ -72,6 +72,8 @@ describe('B839: главный экран «Карьера» на 390', () => {
     click(button(page, 'Ещё 13 ролей'));
     expect(page.querySelectorAll('.cr-role-l li')).toHaveLength(15);
     expect(button(page, 'Сменить роли')).not.toBeNull();
+    // Макет career#rol-vybrana: «Смотреть вакансии» закреплена над меню.
+    expect(page.querySelector('.cr-next a.btn.is-primary')?.textContent).toBe('Смотреть вакансии');
   });
 
   it('строка роли по опыту — ссылка: название и вилка, без числа вакансий; без вилки — пусто', async () => {
