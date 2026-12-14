@@ -40,8 +40,21 @@
     line-height: 1.5;
   }
   /* Значок «Как посчитано» 44 px не растит заголовок выше макетных 30 px. */
+  .b640 .cr-h-t {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--career-space-1);
+  }
+  .b640 .cr-h-t .tip,
   .b640 .cr-sec-h h2 .tip {
     margin-block: calc((30px - var(--career-target-min)) / 2);
+  }
+  .b640 .cr-next .cr-h-xl {
+    letter-spacing: normal;
+    line-height: 1.2;
+  }
+  .b640 .cr-card .icon-btn[aria-label='Скрыть предложение'] {
+    border-radius: var(--career-radius-ctl);
   }
   .b640 .cr-sec-r {
     display: inline-flex;
@@ -205,7 +218,7 @@
     border-color: var(--career-accent);
     box-shadow: inset 0 0 0 1px var(--career-accent);
   }
-  .b640 .cr-role h3 {
+  .b640 .cr-role h2 {
     margin: 0;
     font-size: var(--career-text-lg);
     line-height: 1.25;
@@ -852,8 +865,13 @@
     gap: var(--career-space-6);
   }
   .b640 .cr-d-bar {
-    justify-content: flex-start;
-    gap: var(--career-space-6);
+    justify-content: flex-end;
+    gap: var(--career-space-4);
+  }
+  .b640 .cr-pick-bar > .btn.is-primary.is-lg {
+    min-block-size: calc(var(--career-target-min) + var(--career-space-2));
+    padding-inline: var(--career-space-6);
+    font-size: var(--career-text-md);
   }
   .b640 .cr-row-line.cr-flat {
     padding-block: 0;
@@ -995,6 +1013,62 @@
       margin-block-start: var(--career-space-1);
       margin-inline-start: calc(var(--career-space-3) * -1);
       padding-inline: var(--career-space-2);
+    }
+  }
+}
+
+/* B851: карточка «next» макета на 1440 — заголовок 20/1.2, абзац 16/24 до 60 знаков. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .cr-card.cr-next .cr-h-xl {
+      line-height: 1.2;
+    }
+    .b640 .cr-card.cr-next .cr-sum {
+      max-inline-size: 60ch;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+  }
+}
+
+/* B851: заголовок и строки списка стоят вплотную (в макете у .card нет промежутка). */
+@layer b640.sections {
+  .b640
+    .cr-page:is(:has(> .cr-d-bar), [data-b640-node='s09']:not([data-b640-state]))
+    .cr-card:has(> .cr-sec-h + .cr-lines) {
+    gap: 0;
+  }
+}
+
+/* B851: «Кем вы можете работать» на 1440 — заголовок, подпись 16/24 до 56 знаков, роли через 32. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .lead-head:has(> #cmp-title) {
+      block-size: calc(var(--career-text-xl) * 1.2);
+    }
+    .b640 section[aria-labelledby='cmp-title'] > .cr-sum {
+      max-inline-size: 56ch;
+      margin-block-start: calc(var(--career-space-6) + var(--career-space-3));
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > .cr-roles.only-desk-t {
+      margin-block-start: var(--career-space-8);
+    }
+    .b640 .cr-d-bar {
+      margin-block-start: var(--career-space-6);
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > section.cr-card.cr-d-only[aria-labelledby] {
+      margin-block-start: var(--career-space-6);
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > section.cr-card.cr-d-only[aria-label='Условия поиска'] {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > .cr-more.cr-d-only {
+      margin-block-start: var(--career-space-8);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
     }
   }
 }

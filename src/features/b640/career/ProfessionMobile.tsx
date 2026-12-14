@@ -17,14 +17,32 @@ type Missing = Ready['requirements'][number];
 
 const SHOWN_MISSING = 2;
 
+/** Последняя строка списка: пример из опыта собирает консультант. */
+function ExampleCell() {
+  const { openConsultant } = useShell();
+  return (
+    <li>
+      <span className="cr-m-t">
+        <b>Пример из вашего опыта</b>
+        <small>Одна история для письма и интервью</small>
+      </span>
+      <button className="btn is-quiet cr-m-ib" type="button" onClick={() => openConsultant()}>
+        Рассказать
+        <Icon name="right" />
+      </button>
+    </li>
+  );
+}
+
 function MissingCells(props: {
   readonly missing: readonly Missing[];
   readonly target: string;
   readonly sample: number;
+  /** « продакт-менеджера», если название роли склоняется. */
+  readonly whose: string;
 }) {
-  const { openConsultant } = useShell();
   const [all, setAll] = useState(false);
-  if (props.missing.length === 0) return null;
+  const total = pluralRu(props.sample, 'вакансии', 'вакансий', 'вакансий');
   const shown = all ? props.missing : props.missing.slice(0, SHOWN_MISSING);
   return (
     <section className="card cr-card cr-m-group" aria-labelledby="pm-miss">
@@ -47,7 +65,8 @@ function MissingCells(props: {
             <span className="cr-m-t">
               <b>{item.name}</b>
               <small>
-                Есть в {item.vacancies} из {props.sample} вакансий
+                Есть в {item.vacancies} из {props.sample} {total}
+                {props.whose}
               </small>
             </span>
             <Link
@@ -60,16 +79,7 @@ function MissingCells(props: {
             </Link>
           </li>
         ))}
-        <li>
-          <span className="cr-m-t">
-            <b>Пример из вашего опыта</b>
-            <small>Одна история для письма и интервью</small>
-          </span>
-          <button className="btn is-quiet cr-m-ib" type="button" onClick={() => openConsultant()}>
-            Рассказать
-            <Icon name="right" />
-          </button>
-        </li>
+        <ExampleCell />
       </ul>
     </section>
   );
@@ -124,6 +134,7 @@ export function ProfessionMobile({
         missing={path.requirements.filter((item) => !item.inProfile)}
         target={path.target}
         sample={path.sampleSize}
+        whose={path.forms ? ` ${path.forms.genitive}` : ''}
       />
       <ProfessionIncomeMobile path={path} data={data} bridge={bridge} />
       {path.responses ? <ProfessionResponses {...path.responses} /> : null}

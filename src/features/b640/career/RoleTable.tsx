@@ -86,10 +86,10 @@ export function RoleTable({
   return (
     <section className="card cr-card c9-near" aria-labelledby="near-title">
       <div className="cr-sec-h">
-        <h2 id="near-title">
-          Роли по вашему опыту · {list.length}
+        <span className="cr-h-t">
+          <h2 id="near-title">Роли по вашему опыту · {list.length}</h2>
           {narrow ? null : <InfoTip label="Как посчитано" text={SOURCE} />}
-        </h2>
+        </span>
       </div>
       {rows.length === 0 ? (
         <p className="mod-text">Ролей пока нет — добавьте опыт в профиль</p>

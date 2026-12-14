@@ -68,7 +68,8 @@ test.describe('B839: главный экран «Карьера» на 390', () 
       screen.getByRole('heading', { name: /Роли по вашему опыту · /u }),
     ).toBeInViewport();
     await expect(tiles).toHaveCount(2);
-    await expect(screen.locator('.cr-kicker')).toHaveCSS('font-size', '16px');
+    await expect(screen.locator('.cr-m-h')).toHaveCSS('font-size', '16px');
+    await expect(screen.getByRole('link', { name: 'Смотреть вакансии' })).toBeInViewport();
     await expect(screen.getByRole('button', { name: 'Сменить роли' })).toBeVisible();
     const first = screen.locator('.c9-acc .c9-flat-row').first();
     // Выбранная роль («380–520») живёт в «Ваших ролях»: в списке только остальные.
@@ -77,6 +78,19 @@ test.describe('B839: главный экран «Карьера» на 390', () 
     expect(requests).toHaveLength(1);
     await screen.getByRole('button', { name: 'Ещё 13 ролей' }).click();
     await expect(tiles).toHaveCount(15);
+  });
+
+  test('значка «Как посчитано» нет, страница не шире экрана (макет career#rol-vybrana)', async ({
+    page,
+  }) => {
+    await openCareer(page, '/app/career', { searchRoles: MANY });
+    const screen = node(page, 's09');
+    await expect(screen.getByRole('heading', { name: /Роли по вашему опыту · /u })).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Как посчитано' })).toHaveCount(0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 
   test('условия и проверка навыков — строки-ссылки целиком', async ({ page }) => {

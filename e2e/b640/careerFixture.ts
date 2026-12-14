@@ -192,7 +192,9 @@ export async function openCareer(
     (url) => url.pathname.endsWith('/candidate/role-hypotheses'),
     (route) => {
       if (options.outage?.has('roles')) return route.fulfill(FAILED);
-      const source = options.noRoles ? [] : ((options.roleRows ?? options.hypotheses ?? ROLES) as typeof ROLES);
+      const source = options.noRoles
+        ? []
+        : ((options.roleRows ?? options.hypotheses ?? ROLES) as typeof ROLES);
       const data = source.map((role) =>
         options.roleAliases?.[role.title]
           ? { ...role, aliases: options.roleAliases[role.title] }

@@ -226,6 +226,11 @@
       padding-inline: 0;
       justify-content: center;
     }
+    /* Текст кнопки скрыт кеглем 0 — значку нужен свой размер. */
+    .b640 .cr-m-ib > .ico {
+      inline-size: var(--career-space-5);
+      block-size: var(--career-space-5);
+    }
     .b640 .cr-page[data-b640-state='s11'] .cr-m-group .cr-sec-h h2 {
       flex: 0 1 auto;
     }
