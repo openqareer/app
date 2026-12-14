@@ -74,7 +74,7 @@ const feed = [
   },
 ];
 
-function quotas(state: 'ok' | 'full' | 'dialog_full', used = 1) {
+function quotas(state: 'ok' | 'full' | 'dialog_full', used = 1, dialogsLimit = 3) {
   return {
     plan: 'free',
     unlimited: false,
@@ -83,7 +83,7 @@ function quotas(state: 'ok' | 'full' | 'dialog_full', used = 1) {
     fitPercentLimit: null,
     consultation: {
       dialogsUsed: used,
-      dialogsLimit: 3,
+      dialogsLimit,
       state,
       resetsAt: '2026-11-20T09:00:00.000Z',
       upgradePlan: 'basic',
@@ -491,10 +491,24 @@ describe('панель консультанта: разговор (K1)', () => {
     expect(opened.querySelector('form.compose.is-off')).toBeNull();
   });
 
-  it('при остатке больше нуля строки о квоте нет (макет K1)', async () => {
+  it('при обычном остатке строки о квоте нет (макет K1)', async () => {
+    api.fetchTariffQuotas.mockResolvedValue(quotas('ok', 30, 40));
     const root = await open({ kind: 'dialog' });
     expect(root.textContent).not.toContain('Диалоги с консультантом');
     expect(root.querySelector('.cmp-line')).toBeNull();
+  });
+
+  it('мало диалогов: строка под полем с датой сброса и ссылкой «Тарифы», ввод открыт', async () => {
+    api.fetchTariffQuotas.mockResolvedValue(quotas('ok', 38, 40));
+    const root = await open({ kind: 'dialog' });
+    const form = root.querySelector('form.compose') as HTMLFormElement;
+    expect(form.classList.contains('is-off')).toBe(false);
+    expect(form.querySelector('.cmp-row + .cmp-line .cmp-line-t')?.textContent).toBe(
+      'Осталось 2 диалога до 20 ноября',
+    );
+    const link = form.querySelector('a.cmp-line-a') as HTMLAnchorElement;
+    expect(link.textContent).toBe('Тарифы');
+    expect(link.getAttribute('href')).toBe('/app/tariffs');
   });
 
   it('диалог заполнен: «Начать новый» открывает новый разговор', async () => {

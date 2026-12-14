@@ -9,6 +9,7 @@ import {
   dayMarks,
   factsByMessage,
   limitOf,
+  lowDialogsLabel,
   pendingLabel,
   proposedFacts,
   type ConsultantLimit,
@@ -148,6 +149,28 @@ function Feed({ dialog, placed, onDecide, resumeFactId, resumeReason }: FeedProp
   );
 }
 
+/** Строка под открытым полем: диалогов осталось мало (B841). */
+function LowLine({ limit, tariffsPath }: { limit: ConsultantLimit; tariffsPath: string }) {
+  return (
+    <>
+      <span className="cmp-line-t">
+        {lowDialogsLabel(limit.left ?? 0)}
+        {limit.resetLabel ? (
+          <>
+            {' '}
+            <span className="cmp-line-d">
+              до <span className="num">{limit.resetLabel}</span>
+            </span>
+          </>
+        ) : null}
+      </span>
+      <Link className="cmp-line-a" to={tariffsPath}>
+        Тарифы
+      </Link>
+    </>
+  );
+}
+
 /** Строка закрытого ввода (K3): причина, дата новых сообщений и путь к тарифам. */
 function LimitLine({
   limit,
@@ -205,6 +228,7 @@ interface AskProps {
 function Ask({ onSubmit, busy, limit, tariffsPath, onStartNew }: AskProps) {
   const [text, setText] = useState('');
   const dictation = useVoiceInput(setText);
+  const low = limit?.kind === 'low';
   return (
     <Composer
       label="Ваш вопрос ИИ-консультанту"
@@ -215,8 +239,11 @@ function Ask({ onSubmit, busy, limit, tariffsPath, onStartNew }: AskProps) {
       onText={setText}
       dictation={dictation}
       closed={
-        limit ? <LimitLine limit={limit} tariffsPath={tariffsPath} onStartNew={onStartNew} /> : null
+        limit && !low ? (
+          <LimitLine limit={limit} tariffsPath={tariffsPath} onStartNew={onStartNew} />
+        ) : null
       }
+      note={limit && low ? <LowLine limit={limit} tariffsPath={tariffsPath} /> : null}
     />
   );
 }
