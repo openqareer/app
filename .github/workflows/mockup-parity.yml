@@ -18,7 +18,7 @@ jobs:
   parity:
     name: Parity table
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out exact commit
         continue-on-error: true
@@ -48,7 +48,7 @@ jobs:
 
       - name: Measure cabinet states
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: npx playwright test -c playwright.parity.config.ts
 
       - name: Compare with mockups

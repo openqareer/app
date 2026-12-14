@@ -120,7 +120,7 @@ function RecordingRow({ responseId }: { readonly responseId: string }) {
       <div>
         <div className="row-title">Запись интервью для разбора</div>
       </div>
-      <Link className="row-act" to={buildNodePath(node, { responseId })}>
+      <Link className="btn is-quiet" to={buildNodePath(node, { responseId })}>
         Как записать
       </Link>
     </li>
@@ -226,14 +226,19 @@ function answerDialog(
 function PrepList(props: { readonly data: PrepData; readonly rows: readonly PrepRow[] }) {
   const { data } = props;
   return (
-    <ul className="rows exp-rows">
-      {props.rows.map((row) => (
-        <Row key={row.id} row={row} />
-      ))}
-      {data.floor ? <SalaryRow floor={data.floor} vacancyPay={data.vacancyPay} /> : null}
-      <PracticeRow response={data.response} />
-      <RecordingRow responseId={data.response.id} />
-    </ul>
+    <>
+      <ul className="rows exp-rows">
+        {props.rows.map((row) => (
+          <Row key={row.id} row={row} />
+        ))}
+        {data.floor ? <SalaryRow floor={data.floor} vacancyPay={data.vacancyPay} /> : null}
+      </ul>
+      {/* Макет g24: пробное и запись — отдельным списком под чертой. */}
+      <ul className="rows exp-rows iv-more" aria-label="Ещё к интервью">
+        <PracticeRow response={data.response} />
+        <RecordingRow responseId={data.response.id} />
+      </ul>
+    </>
   );
 }
 
@@ -347,7 +352,9 @@ function NoInterview({ responseId }: { readonly responseId: string }) {
     return (
       <section className="lead iv-none" aria-labelledby="iv-none-title">
         <h2 className="lead-title is-long" id="iv-none-title">
-          {narrow ? 'Интервью пока не назначено' : 'Интервью пока не назначено ни по одному отклику'}
+          {narrow
+            ? 'Интервью пока не назначено'
+            : 'Интервью пока не назначено ни по одному отклику'}
         </h2>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('o01')}>

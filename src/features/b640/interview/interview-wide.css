@@ -185,6 +185,21 @@
     .b640 .page[data-b640-node='i01'] > .col > .iv-answer > .rows {
       margin-block-start: 0;
     }
+    /* g24: список на 8 под кнопками, подпись на 4 под вопросом, подсказка не растит строку. */
+    .b640 .page[data-b640-node='i01'] > .col > .lead > .rows:not(.iv-more) {
+      margin-block-start: calc(var(--career-space-1) * -1.25);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead .row .row-sub {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead .row .row-sub .tip {
+      margin-block: calc(var(--career-space-3) * -0.5);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead > .iv-more {
+      margin-block-start: var(--career-space-1);
+      padding-block-start: var(--career-space-2);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
     /* g24: тихая кнопка строки выровнена текстом по краю меток. */
     .b640 .page[data-b640-node='i01'] > .col > .lead .rows .row > :is(.btn.is-quiet, .row-act) {
       margin-inline-end: calc(var(--career-space-3) * -1);
