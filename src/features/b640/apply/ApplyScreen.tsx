@@ -39,6 +39,7 @@ import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeri
 import { ResumeDates } from './ResumeDates';
 import { ResumeStep } from './ResumeStep';
 import { HhResumeStep } from './hh/HhResumeStep';
+import { useSavedHhResumeTitle } from './hh/useHhResumes';
 import { SharedHhResumes } from './hh/sharedHhResumes';
 import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
 import { useShownResume, type ShownResume } from './useShownResume';
@@ -54,7 +55,7 @@ import { ManualSendStep } from './ManualSendStep';
 import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
-import { MobileApply } from './MobileApply';
+import { MobileApply, type MobileApplyProps } from './MobileApply';
 import type { ManualApplyItem } from '../../../../shared/manualApply';
 import { MarkSent, WideApply, WideHead, type SiteSent } from './wide/WideApply';
 import { WideApplyView } from './inlineApply';
@@ -556,6 +557,31 @@ function siteSent(item: ManualApplyItem): SiteSent {
   return { vacancyId, applicationId, url, reason, host };
 }
 
+/** 390, отклик через hh.ru: строке резюме нужно название резюме, на котором оно основано. */
+function HhPhoneApply(props: MobileApplyProps & { readonly vacancyId: string }) {
+  const title = useSavedHhResumeTitle(props.vacancyId);
+  return <MobileApply {...props} baseResume={title} />;
+}
+
+function PhonePage({
+  body,
+  head,
+  onHh,
+  props,
+}: {
+  readonly body: BodyProps;
+  readonly head: ApplyHead;
+  readonly onHh: boolean;
+  readonly props: MobileApplyProps;
+}) {
+  return (
+    <>
+      <VacancyColumn head={head} fallbacks={body.texts} />
+      {onHh ? <HhPhoneApply {...props} vacancyId={body.vacancyId} /> : <MobileApply {...props} />}
+    </>
+  );
+}
+
 /** Одна страница отклика: от 768 px — две колонки (v2), на 390 — листы (B843). */
 function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: boolean }) {
   const { body, head } = flow;
@@ -593,12 +619,8 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
   };
   const queued = !onHh && url ? body.manual?.item : undefined;
   if (mobile) {
-    return (
-      <>
-        <VacancyColumn head={head} fallbacks={body.texts} />
-        <MobileApply {...props} {...markSentOf(queued, flow.questionnaire)} />
-      </>
-    );
+    const phone = { ...props, ...markSentOf(queued, flow.questionnaire) };
+    return <PhonePage body={body} head={head} onHh={onHh} props={phone} />;
   }
   const item = queued;
   const page = (

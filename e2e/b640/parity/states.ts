@@ -15,16 +15,16 @@ import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { DIARY_PARITY_STATES } from './diaryStates';
+import { CAREER_V2_STATES } from './careerV2States';
+import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { CONSULTANT_PARITY_STATES, windowLikeMockup } from './consultantStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
 import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
-import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { openAccount } from '../accountFixture';
-import { openCareer, type CareerOptions } from '../careerFixture';
-import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { ADVICE_FIT } from '../../../src/features/b640/vacancies/card/desktop/testFit';
@@ -277,9 +277,45 @@ async function mockHhResumes(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+  await page.route('**/api/v1/candidate/hh/resumes/edits?*', (route) =>
+    route.fulfill({ json: { data: { edits: [] } } }),
+  );
   await page.route('**/api/v1/candidate/hh/resumes/choice', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+}
+
+/** Зарплата из шапки макета; на сайте компании отклик уже в очереди «отправить самому» (g06s). */
+async function mockLadogaVacancy(page: Page, site: boolean): Promise<void> {
+  const cluster = {
+    id: 'cluster-a-draft',
+    canonicalTitle: 'Руководитель проектного офиса',
+    canonicalCompany: 'Ладога Логистик',
+    salary: { from: 260_000, to: 300_000, currency: '₽' },
+    sources: [],
+  };
+  await page.route('**/api/v1/candidate/b640/vacancies/*', (route) =>
+    route.fulfill({ json: { data: { cluster, explanation: {} } } }),
+  );
+  if (!site) return;
+  const item = {
+    vacancyId: 'cluster-a-draft',
+    applicationId: 'a-draft',
+    title: cluster.canonicalTitle,
+    company: cluster.canonicalCompany,
+    url: 'https://greencode.example/jobs/1',
+    reason: 'other',
+    host: 'greencode.example',
+    state: 'ready',
+    preparing: false,
+    missingAnswers: 0,
+    letter: LADOGA_LETTER,
+    createdAt: RESPONSES_NOW.toISOString(),
+  };
+  await page.route('**/api/v1/candidate/manual-applications**', (route) => {
+    const list = new URL(route.request().url()).pathname.endsWith('/manual-applications');
+    return route.fulfill({ json: { data: list ? [item] : item } });
+  });
 }
 
 async function openApply(page: Page, site: boolean): Promise<void> {
@@ -292,6 +328,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
   });
+  await mockLadogaVacancy(page, site);
   await page.route('**/api/v1/candidate/vacancies/*/pitch', (route) =>
     route.fulfill({
       json: {
@@ -361,6 +398,10 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   if (!site) await mockHhResumes(page);
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');
+  // Резюме hh.ru читается после открытия экрана: замер ждёт блок целиком.
+  if (!site && (page.viewportSize()?.width ?? 0) >= 768) {
+    await page.getByRole('button', { name: 'Выбрать другое' }).waitFor();
+  }
 }
 
 function openThreeWeeks(page: Page): Promise<void> {
@@ -696,11 +737,6 @@ export async function consultant(
   });
 }
 
-async function career(page: Page, options: CareerOptions): Promise<void> {
-  await openCareer(page, '/app/career', options);
-  await settle(page, '[data-b640-node]');
-}
-
 const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
@@ -976,7 +1012,6 @@ async function account(page: Page, path: string): Promise<void> {
   await settle(page, '.b640 .page.set-page');
 }
 
-const ROLE = 'Руководитель разработки';
 const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['razdely', '/app/account'],
   ['podklyucheniya', '/app/account/connections'],
@@ -1164,10 +1199,12 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...LINKEDIN_PARITY_STATES,
+  ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
   ...COMPANY_GALLERY_STATES,
+  ...CAREER_V2_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
@@ -1181,18 +1218,6 @@ export const PARITY_STATES: readonly ParityState[] = [
       await p.goto('/app/tariffs', { waitUntil: 'domcontentloaded' });
       await settle(p, '.b640 [data-b640-node="t01"]');
     },
-  },
-  { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
-  { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
-  {
-    id: 'career#pusto',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [] }),
-  },
-  {
-    id: 'career#rol-vybrana',
-    root: 'main',
-    open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
   },
   {
     id: 'vacancies#podborka',
@@ -1313,14 +1338,6 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await openFootprint(p, '/app/profile/footprint', 'ready');
-      await settle(p, '[data-b640-node]');
-    },
-  },
-  {
-    id: 'career#rol-ne-vybrana',
-    root: 'main',
-    open: async (p) => {
-      await openCareer(p, '/app/career');
       await settle(p, '[data-b640-node]');
     },
   },

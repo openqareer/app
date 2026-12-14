@@ -29,7 +29,7 @@
     }
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-l li {
       display: grid;
-      gap: var(--career-space-2);
+      gap: var(--career-space-3);
       padding: var(--career-space-3) var(--career-space-4);
     }
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-l b {
@@ -120,8 +120,24 @@
       font-size: var(--career-text-sm);
       white-space: nowrap;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-acc details[open] .c9-chev {
-      transform: rotate(90deg);
+    /* g10: строка без раскрытия — название слева, вилка справа, тап ведёт к вакансиям. */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-flat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      min-block-size: calc(var(--career-target-min) + var(--career-space-2));
+      margin-inline: var(--career-space-4);
+      padding-block: var(--career-space-2);
+      color: inherit;
+      text-decoration: none;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-flat-row > .c9-name {
+      flex: 1;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-flat-row > .c9-chev {
+      flex: none;
+      color: var(--career-text-dim);
     }
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-form-act {
       display: grid;
@@ -214,6 +230,29 @@
     .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .sk-strip .sk-x {
       margin-block: calc((20px - var(--career-target-min)) / 2);
       margin-inline-end: calc(var(--career-space-3) * -1);
+    }
+  }
+}
+
+/* Макет career#rol-vybrana: «Ваши роли» — заголовок, «по желанию» внутри заголовка группы. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .cr-m-h {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--career-text);
+    }
+    .b640 .cr-sec-h:has(.m-ghv) h2 {
+      display: flex;
+      flex: 1;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+    }
+    .b640 .cr-sec-h h2 .m-ghv {
+      margin-inline-start: auto;
+      font-weight: 400;
     }
   }
 }

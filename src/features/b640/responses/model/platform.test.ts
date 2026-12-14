@@ -16,6 +16,7 @@ describe('название площадки для кандидата', () => {
       'json_api',
       'manual',
       'rss',
+      'company_site',
       '',
       null,
     ]) {
