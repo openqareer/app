@@ -162,6 +162,19 @@ fn smartrecruiters(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     Some(target("smartrecruiters", host, &path, confirmation))
 }
 
+/// `<company>.<two letters>.teamtailor.com`: the same vendor's regional host.
+fn regional_teamtailor(host: &str) -> bool {
+    host.strip_suffix(".teamtailor.com")
+        .and_then(|name| name.rsplit_once('.'))
+        .is_some_and(|(company, region)| {
+            is_token(company)
+                && !company.contains('.')
+                && company != "www"
+                && region.len() == 2
+                && region.bytes().all(|byte| byte.is_ascii_lowercase())
+        })
+}
+
 /// The address the window opens. SmartRecruiters answers 400 to its form page
 /// unless the address also names the company in `dcr_ci`, so the parameter is
 /// added here: the address that names the vacancy stays without it, and the
@@ -197,7 +210,7 @@ pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, Strin
         _ if company(".bamboohr.com") => bamboohr(host, &parts),
         _ if company(".pinpointhq.com") => pinpoint(host, &parts),
         _ if company(".recruitee.com") => recruitee(host, &parts),
-        _ if company(".teamtailor.com") => teamtailor(host, &parts),
+        _ if company(".teamtailor.com") || regional_teamtailor(host) => teamtailor(host, &parts),
         _ => return None,
     };
     Some(found.ok_or_else(|| "ats_address_invalid".to_string()))
@@ -350,7 +363,12 @@ mod tests {
                 "{url}"
             );
         }
+        let regional = resolve("https://acme.na.teamtailor.com/jobs/877-tech", None).unwrap();
+        assert_eq!(regional.hosts, ["acme.na.teamtailor.com"]);
         for url in [
+            "https://a.b.na.teamtailor.com/jobs/1",
+            "https://acme.evil.teamtailor.com/jobs/1",
+            "https://www.na.teamtailor.com/jobs/1",
             "https://a.b.recruitee.com/o/x",
             "https://www.teamtailor.com/jobs/1",
             "https://jobs.ashbyhq.com.evil.example/acme/1",
