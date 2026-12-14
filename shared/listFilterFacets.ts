@@ -1,3 +1,4 @@
+import { matchesRemoteFrom } from './whereFilter';
 import { detectVacancyWorkFormat, type VacancyWorkFormat } from './vacancyWorkFormat';
 
 /**
@@ -11,6 +12,8 @@ export interface FacetRow {
     readonly isRemote?: boolean;
     readonly workFormat?: VacancyWorkFormat;
     readonly descriptionSummary?: string;
+    readonly remoteScope?: string;
+    readonly companyFeatures?: { readonly relocation?: boolean };
     readonly firstObservedAt: string;
     readonly sources: readonly { readonly observedAt?: string }[];
   };
@@ -43,10 +46,20 @@ export interface ListPlaceCount {
   readonly count: number;
 }
 
+export interface RemoteFromCounts {
+  readonly ru: number;
+  readonly any: number;
+}
+
+const relocationOfRow = (row: FacetRow): boolean => row.cluster.companyFeatures?.relocation === true;
+
 export interface FilteredFacetCounts {
   readonly formats: readonly ListCount<VacancyWorkFormat>[];
   readonly places: readonly ListPlaceCount[];
   readonly remote: number;
+  readonly relocation: number;
+  /** Удалённые по стране работы: из России и из любой. */
+  readonly remoteFrom: RemoteFromCounts;
   /** Моменты появления строк (мс). Даты считаются на ответе: граница дня зависит от пояса. */
   readonly observed: readonly number[];
 }
@@ -56,6 +69,8 @@ export interface MatchedFilteredFacets {
   readonly formats: readonly ListCount<VacancyWorkFormat>[];
   readonly places: readonly ListPlaceCount[];
   readonly remote: number;
+  readonly relocation?: number;
+  readonly remoteFrom?: RemoteFromCounts;
   readonly dates?: readonly ListCount<ListDatePeriodId>[];
 }
 
@@ -89,19 +104,27 @@ function sortedPlaces(counts: ReadonlyMap<string, number>): readonly ListPlaceCo
 }
 
 /** Один проход по строкам кусками: сервер между ними отвечает на запросы (B702). */
-export function* filteredFacetSteps(
-  rows: readonly FacetRow[],
+export function* filteredFacetSteps<Row extends FacetRow>(
+  rows: readonly Row[],
+  relocates: (row: Row) => boolean = relocationOfRow,
 ): Generator<void, FilteredFacetCounts, void> {
   const formats = new Map<VacancyWorkFormat, number>();
   const places = new Map<string, number>();
   const observed: number[] = [];
   let remote = 0;
+  let relocation = 0;
+  const remoteFrom = { ru: 0, any: 0 };
   for (const [index, row] of rows.entries()) {
     const format = rowWorkFormat(row);
     formats.set(format, (formats.get(format) ?? 0) + 1);
     const place = rowPlace(row);
     if (place) places.set(place, (places.get(place) ?? 0) + 1);
-    if (row.cluster.isRemote) remote += 1;
+    if (row.cluster.isRemote) {
+      remote += 1;
+      if (matchesRemoteFrom(row, 'ru')) remoteFrom.ru += 1;
+      if (matchesRemoteFrom(row, 'any')) remoteFrom.any += 1;
+    }
+    if (relocates(row)) relocation += 1;
     const at = rowObservedAt(row);
     if (!Number.isNaN(at)) observed.push(at);
     if ((index + 1) % ROWS_PER_STEP === 0) yield;
@@ -110,12 +133,17 @@ export function* filteredFacetSteps(
     formats: LIST_WORK_FORMATS.map((id) => ({ id, count: formats.get(id) ?? 0 })),
     places: sortedPlaces(places),
     remote,
+    relocation,
+    remoteFrom,
     observed,
   };
 }
 
-export function filteredFacetsOf(rows: readonly FacetRow[]): FilteredFacetCounts {
-  const steps = filteredFacetSteps(rows);
+export function filteredFacetsOf<Row extends FacetRow>(
+  rows: readonly Row[],
+  relocates?: (row: Row) => boolean,
+): FilteredFacetCounts {
+  const steps = filteredFacetSteps(rows, relocates);
   let step = steps.next();
   while (!step.done) step = steps.next();
   return step.value;
