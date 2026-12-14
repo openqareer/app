@@ -54,6 +54,7 @@ import { AtsSendStep } from './ats/AtsSendStep';
 import { canSendAts, type AtsApplyControls } from './ats/useAtsApply';
 import { useAtsFlow, type AtsFlow } from './ats/useAtsFlow';
 import { ManualSendStep } from './ManualSendStep';
+import { contactOf } from './model/applyContact';
 import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
@@ -551,6 +552,17 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   );
 }
 
+/** Куда ведёт «Откликнуться» у отклика из очереди: письмо или контакт, иначе вакансия. */
+function siteLink(
+  { manual, destination }: BodyProps,
+  onHh: boolean,
+  url: string | null | undefined,
+) {
+  if (onHh || !manual) return { siteUrl: null };
+  const contact = contactOf(destination, manual.item.title);
+  return { siteUrl: contact?.href ?? url ?? null, byContact: Boolean(contact) };
+}
+
 /** g06s на 390: отметка отправки под кнопкой, когда отклик — из очереди. */
 function markSentOf(sent: SiteSent | null, questionnaire: QuestionnaireState) {
   if (!sent) return {};
@@ -608,7 +620,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     resumeSeen: body.resumeSeen,
     onSite: Boolean(body.manual ?? body.ats.apply),
     inline,
-    siteUrl: !onHh && body.manual ? (url ?? null) : null,
+    ...siteLink(body, onHh, url),
     onApply: body.onLetterSend,
     hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
     facts: (

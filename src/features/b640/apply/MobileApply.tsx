@@ -31,6 +31,8 @@ export interface MobileApplyProps {
   readonly inline: boolean;
   /** Форма на сайте: главная кнопка открывает её, отметка об отправке — в листе под ней. */
   readonly siteUrl: string | null;
+  /** Отклик уходит по почте или в Telegram: формы на сайте нет. */
+  readonly byContact?: boolean;
   /** Нажатие «Откликнуться»: по нему отклик встаёт в очередь. */
   readonly onApply: () => void;
   readonly hasForm: boolean;
@@ -177,7 +179,9 @@ function Questions({
 /** Чего не хватает до отправки: сервер принимает отклик только с одобренным письмом. */
 export function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
   if (props.inline) return null;
-  if (props.onSite) return { text: 'Резюме и письмо вставьте в форму на сайте' };
+  if (props.onSite) {
+    return props.byContact ? null : { text: 'Резюме и письмо вставьте в форму на сайте' };
+  }
   if (props.letter.approval.saved) {
     const { form, draft } = props.questionnaire;
     const missing = (form?.questions ?? []).filter(
