@@ -5,7 +5,7 @@ import type {
 } from '../../../../server/domain/roleSkillAssessment';
 import { criterionLabel } from '../../skills/roleSkillLabels';
 import { Button, Icon, StatusLine } from '../kit';
-import { SkillToast } from './SkillMobileParts';
+import { SkillCaseFacts } from './SkillCaseFacts';
 import {
   acceptedTitle,
   canConfirm,
@@ -27,6 +27,11 @@ export interface SkillResultProps {
   /** Дальше без подтверждения: навык не добавляется. */
   readonly onSkip: () => void;
   readonly onFinish: () => void;
+  /** B851: пересмотр отправлен и ещё без итога. */
+  readonly appealPending?: boolean;
+  readonly onWithdraw?: () => void;
+  /** B851: факты из ответа; без обработчика карточки нет. */
+  readonly onFacts?: (factIds: readonly string[]) => void;
 }
 
 const SEND_ERROR = 'Не отправилось. Попробуйте ещё раз.';
@@ -79,6 +84,26 @@ function AppealField(props: {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** career-skills.html «Отправлено на пересмотр»: строка с «Отозвать», пока итога нет. */
+export function AppealSent({ onWithdraw }: { readonly onWithdraw?: () => void }) {
+  return (
+    <div className="sk-toast">
+      <span role="status">Ответ отправлен на пересмотр. Итог придёт сюда</span>
+      <button className="btn is-quiet" type="button" onClick={onWithdraw}>
+        Отозвать
+      </button>
+    </div>
+  );
+}
+
+/** «Что добавить в профиль»: карточка под оценкой, пока факты не разобраны. */
+export function ResultFacts({ record, busy, failed, onFacts }: SkillResultProps) {
+  if (record.profileFacts?.status !== 'pending' || !onFacts) return null;
+  return (
+    <SkillCaseFacts facts={record.profileFacts} busy={busy} failed={failed} onSend={onFacts} />
   );
 }
 
@@ -186,7 +211,7 @@ export function SkillResult(props: SkillResultProps) {
   const ask = canConfirm(record);
   return (
     <>
-      {sending ? <SkillToast text="Ответ отправлен на пересмотр. Итог придёт сюда" /> : null}
+      {sending || props.appealPending ? <AppealSent onWithdraw={props.onWithdraw} /> : null}
       <section className="skm-card sk-card" aria-labelledby="q-title">
         <Head position={position} />
         <h2 className="skm-res-t" id="q-title">
@@ -195,8 +220,9 @@ export function SkillResult(props: SkillResultProps) {
         <Marks evaluation={record.evaluation} />
         {props.failed ? <StatusLine state="err" text={SEND_ERROR} /> : null}
         <Links {...props} ask={ask} />
-        <Dispute busy={busy} onAppeal={appeal} />
+        {props.appealPending ? null : <Dispute busy={busy} onAppeal={appeal} />}
       </section>
+      <ResultFacts {...props} />
       <div className="skm-dock">
         <Button variant="primary" icon="check" busy={busy} onClick={props.onNext}>
           {ask ? `Подтвердить «${record.assessmentCase.skillName}»` : 'Следующий вопрос'}

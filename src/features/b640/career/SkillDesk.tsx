@@ -3,7 +3,14 @@ import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { SkillAnswerField } from './SkillAnswerField';
 import { EVAL_ERROR, type SkillQuestionProps } from './SkillQuestion';
-import { Dispute, Head, Marks, type SkillResultProps } from './SkillResult';
+import {
+  AppealSent,
+  Dispute,
+  Head,
+  Marks,
+  ResultFacts,
+  type SkillResultProps,
+} from './SkillResult';
 import {
   acceptedTitle,
   canConfirm,
@@ -130,6 +137,7 @@ export function SkillResultDesk(props: SkillResultProps) {
   const ask = canConfirm(record);
   return (
     <div className="sk-narrow">
+      {props.appealPending ? <AppealSent onWithdraw={props.onWithdraw} /> : null}
       <section className="cr-card sk-card" aria-labelledby="q-title">
         <Head position={position} />
         <h2 className="sk-q" id="q-title">
@@ -140,8 +148,9 @@ export function SkillResultDesk(props: SkillResultProps) {
           <StatusLine state="err" text="Не отправилось. Попробуйте ещё раз." />
         ) : null}
         <ResultActions {...props} ask={ask} skill={skill} />
-        <Dispute busy={busy} onAppeal={props.onAppeal} />
+        {props.appealPending ? null : <Dispute busy={busy} onAppeal={props.onAppeal} />}
       </section>
+      <ResultFacts {...props} />
     </div>
   );
 }
@@ -164,7 +173,7 @@ function SkillRows({
             <b>{row.name}</b>
             <span>{row.sub}</span>
           </div>
-          {row.earned ? <span className="sk-pill">подтверждено</span> : null}
+          {row.earned ? <span className="pill sk-pill">подтверждено</span> : null}
           {row.checkCaseId ? (
             <button
               className="btn is-quiet"

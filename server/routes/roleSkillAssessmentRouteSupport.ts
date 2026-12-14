@@ -202,9 +202,17 @@ export function singleFlight<T>(
     if (existing.digest !== digest) return Promise.resolve(onConflict());
     return existing.promise as Promise<T>;
   }
-  const promise = Promise.resolve(operation()).finally(() => operations.delete(key));
+  const promise: Promise<T> = Promise.resolve(operation()).finally(() => {
+    // Отозванная операция не снимает занятость, взятую следующей.
+    if (operations.get(key)?.promise === promise) operations.delete(key);
+  });
   operations.set(key, { digest, promise });
   return promise;
+}
+
+/** Операцию отозвали: следующая не ждёт, пока прежняя дождётся ответа. */
+export function releaseFlight(deps: RouteDeps, key: string): void {
+  activeMutations.get(deps)?.delete(key);
 }
 
 export function providerKey(runId: string, requestId: string): string {

@@ -28,6 +28,16 @@ function ProfileAdded({ check }: { readonly check: SkillCheck }) {
   const text = `Добавлено в профиль · ${change.memoryIds.length}`;
   const undo = () => void check.actions.rollbackSuggestions();
   if (narrow) return <SkillToast text={text} action="Отменить" onAction={undo} />;
+  // Итог (макет career-skills): тёмная плашка с «Отменить» над карточкой.
+  if (status === 'complete')
+    return (
+      <div className="sk-toast" role="status">
+        <span>{text}</span>
+        <button className="btn is-quiet" type="button" onClick={undo}>
+          Отменить
+        </button>
+      </div>
+    );
   return <ResultLine text={text} onUndo={undo} />;
 }
 
@@ -114,6 +124,10 @@ function ResultStep({
     onAppeal: (reason: string) => actions.appealCase(reason, resultCase.assessmentCase.id),
     onSkip: () => void check.nextAfterResult(false),
     onFinish,
+    appealPending: check.appealPending,
+    onWithdraw: () => void check.withdrawAppeal(),
+    onFacts: (ids: readonly string[]) =>
+      void actions.addCaseFacts(resultCase.assessmentCase.id, ids),
   };
   return narrow ? <SkillResult {...props} /> : <SkillResultDesk {...props} />;
 }
