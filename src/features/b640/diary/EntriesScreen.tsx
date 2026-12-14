@@ -8,17 +8,16 @@ import { Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
 import { useIsMobile } from '../kit/useMediaQuery';
 import { StatusLine } from '../kit/ResultLine';
-import { useToast } from '../kit/Toast';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
 import { useShell } from '../shell/ShellContext';
-import { createEntry, deleteEntry } from './diaryApi';
 import { KINDS, groupByWeek, longDate, nearestDue, today, weekNumber, weekdayDate } from './model';
 import { LoadState, RetryButton } from './parts';
 import { DiarySideStart, DiaryStart, WRITE_PARAM } from './EntriesStart';
 import { QUICK_ENTRY_INPUT_ID, QuickEntry } from './QuickEntry';
 import { useDiaryContext } from './useDiaryContext';
 import { useEntries, type EntriesApi, type Feed } from './useEntries';
+import { useRemoveEntry } from './useRemoveEntry';
 import { WeekSection } from './WeekSection';
 import type { GoalOption } from './EntryEditor';
 import './diary.css';
@@ -28,22 +27,6 @@ function oldestDate(entries: readonly CareerDiaryEntry[]): string | null {
     (oldest, entry) => (oldest === null || entry.date < oldest ? entry.date : oldest),
     null,
   );
-}
-
-/** Удаление с тостом «Отменить»: отмена записывает запись заново. */
-function useRemoveEntry(feed: EntriesApi) {
-  const toast = useToast();
-  return async (entry: CareerDiaryEntry) => {
-    await deleteEntry(entry.id);
-    feed.remove(entry.id);
-    const restore = () => {
-      const { date, kind, text, goalId } = entry;
-      void createEntry({ date, kind, text, goalId }).then(feed.put, () =>
-        toast.show({ text: 'Запись не вернулась' }),
-      );
-    };
-    toast.show({ text: 'Запись удалена', undo: { label: 'Отменить', onUndo: restore } });
-  };
 }
 
 interface KindChipsProps {
