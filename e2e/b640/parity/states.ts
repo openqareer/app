@@ -949,7 +949,11 @@ const TODAY_VACANCIES = [
   {
     title: 'Операционный директор',
     company: 'Гранд Ритейл',
-    cluster: { canonicalLocation: 'Санкт-Петербург · офис, релокация', isRemote: false, workFormat: 'office' },
+    cluster: {
+      canonicalLocation: 'Санкт-Петербург · офис, релокация',
+      isRemote: false,
+      workFormat: 'office',
+    },
     salary: { from: 350_000, to: 420_000, currency: '₽' },
     seen: '2026-11-26',
     percent: 82,
