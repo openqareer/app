@@ -45,6 +45,10 @@ export interface MobileApplyProps {
   readonly baseResume?: string;
   /** Сайт компании из очереди: «Отметить отправленным» под кнопкой (g06s). */
   readonly markSent?: ReactNode;
+  /** Из очереди: почему отправляет сам и куда — блоком под письмом. */
+  readonly where?: ReactNode;
+  /** Из очереди: «Не откликаюсь» под блоками страницы. */
+  readonly skip?: ReactNode;
 }
 
 /**
@@ -217,8 +221,10 @@ function InlineBlocks({ props }: { readonly props: MobileApplyProps }) {
       <InlineApply.Provider value>
         <div className="ap-blocks" ref={root}>
           {block('letter', props.letterBody)}
+          {props.where ? <div className="ap-grp ap-where">{props.where}</div> : null}
           {props.hasForm ? block('form', props.formBody) : null}
           {block('resume', props.resumeBody)}
+          {props.skip}
         </div>
       </InlineApply.Provider>
     </PrimaryDemoted.Provider>

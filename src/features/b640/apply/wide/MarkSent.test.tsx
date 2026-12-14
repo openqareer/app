@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { QuestionnaireState } from '../FormStep';
-import { MarkSent, type SiteSent } from './WideApply';
+import { MarkSent, SiteWhere, type SiteSent } from './WideApply';
 
 vi.mock('../../shell/ShellContext', () => ({ useShell: () => ({ navigate: () => undefined }) }));
 
@@ -22,19 +22,23 @@ const sent: SiteSent = {
   },
 };
 
-/** B787-4: у отклика из очереди экрана отправки нет — адрес стоит рядом с отметкой (390 и 1440). */
-describe('отметка отправки у отклика из очереди', () => {
-  it('показывает, куда отправить', () => {
-    const html = renderToStaticMarkup(<MarkSent sent={sent} questionnaire={questionnaire} />);
+/** B787-4: у отклика из очереди экрана отправки нет — адрес стоит на странице, не в отметке. */
+describe('отклик из очереди: куда отправить и отметка', () => {
+  it('показывает причину, почту и «Написать»', () => {
+    const html = renderToStaticMarkup(<SiteWhere sent={sent} />);
+    expect(html).toContain('Отправить письмом');
     expect(html).toContain('hr@acme.example');
     expect(html).toContain('aria-label="Написать"');
-    expect(html).toContain('Отметить отправленным');
   });
 
   it('без почты и контакта пустого списка нет', () => {
-    const html = renderToStaticMarkup(
-      <MarkSent sent={{ ...sent, destination: null }} questionnaire={questionnaire} />,
-    );
+    const html = renderToStaticMarkup(<SiteWhere sent={{ ...sent, destination: null }} />);
     expect(html).not.toContain('cb-list');
+  });
+
+  it('в отметке только действия: на 390 она закреплена внизу', () => {
+    const html = renderToStaticMarkup(<MarkSent sent={sent} questionnaire={questionnaire} />);
+    expect(html).toContain('Отметить отправленным');
+    expect(html).not.toContain('hr@acme.example');
   });
 });

@@ -60,7 +60,8 @@ import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply, type MobileApplyProps } from './MobileApply';
 import type { ManualApplyItem } from '../../../../shared/manualApply';
-import { MarkSent, WideApply, WideHead, type SiteSent } from './wide/WideApply';
+import { WideApply, WideHead, type SiteSent } from './wide/WideApply';
+import { useSiteParts } from './siteParts';
 import { WideApplyView } from './inlineApply';
 import {
   useEarlyManualApply,
@@ -563,12 +564,6 @@ function siteLink(
   return { siteUrl: contact?.href ?? url ?? null, byContact: Boolean(contact) };
 }
 
-/** g06s на 390: отметка отправки под кнопкой, когда отклик — из очереди. */
-function markSentOf(sent: SiteSent | null, questionnaire: QuestionnaireState) {
-  if (!sent) return {};
-  return { markSent: <MarkSent sent={sent} questionnaire={questionnaire} /> };
-}
-
 function siteSent(item: ManualApplyItem, destination: ApplyDestination | null): SiteSent {
   const { vacancyId, applicationId, url, reason, host, title } = item;
   return { vacancyId, applicationId, url, reason, host, title, destination };
@@ -584,13 +579,16 @@ function PhonePage({
   body,
   head,
   onHh,
-  props,
+  props: base,
+  sent,
 }: {
   readonly body: BodyProps;
   readonly head: ApplyHead;
   readonly onHh: boolean;
   readonly props: MobileApplyProps;
+  readonly sent: SiteSent | null;
 }) {
+  const props = { ...base, ...useSiteParts(sent, body.questionnaire) };
   return (
     <>
       <VacancyColumn head={head} fallbacks={body.texts} />
@@ -637,8 +635,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
   const queued = !onHh && url ? body.manual?.item : undefined;
   const sent = queued ? siteSent(queued, body.destination) : null;
   if (mobile) {
-    const phone = { ...props, ...markSentOf(sent, flow.questionnaire) };
-    return <PhonePage body={body} head={head} onHh={onHh} props={phone} />;
+    return <PhonePage body={body} head={head} onHh={onHh} props={props} sent={sent} />;
   }
   const page = <WideApply props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }} sent={sent} />;
   return onHh ? <SharedHhResumes vacancyId={body.vacancyId}>{page}</SharedHhResumes> : page;

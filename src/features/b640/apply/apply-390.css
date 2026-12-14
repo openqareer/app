@@ -261,6 +261,37 @@
       background: var(--career-bg);
       border-radius: 25px;
     }
+    /* Отклик из очереди: кнопка и отметка в один ряд — блок с меню не выше пятой части экрана. */
+    .b640 .ap-send:has(> .ap-w-acts) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      padding-block-start: 0;
+    }
+    .b640 .ap-send:has(> .ap-w-acts) > :not(.btn, .ap-w-acts) {
+      grid-column: 1 / -1;
+    }
+    .b640 .ap-send .ap-w-acts {
+      display: grid;
+    }
+    .b640 .ap-send .ap-w-acts .btn.is-quiet {
+      min-block-size: 50px;
+      padding-inline: var(--career-space-2);
+    }
+    /* Причина и адрес — в странице под письмом, «Не откликаюсь» — под блоками (B787-4). */
+    .b640 .ap-where {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .ap-where .ap-w-note {
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-sm);
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-blocks .ap-w-skip {
+      display: grid;
+      justify-items: center;
+    }
     .b640 .ap-note {
       margin: 0;
       font-size: var(--career-text-xs);

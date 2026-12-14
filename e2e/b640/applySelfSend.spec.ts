@@ -116,6 +116,12 @@ async function shoot(page: Page, path: string) {
   await page.screenshot({ path });
 }
 
+/** Сколько занимают закреплённые блок действия и нижнее меню: от верха кнопки до низа окна. */
+async function pinnedHeight(page: Page) {
+  const button = await page.getByRole('link', { name: 'Откликнуться' }).boundingBox();
+  return (page.viewportSize()?.height ?? 0) - (button?.y ?? 0);
+}
+
 test.describe('B787: отклик письмом кандидат отправляет сам', () => {
   test('резюме файлом, письмо и адрес работодателя на одном экране', async ({ page }, testInfo) => {
     await mockEmailItem(page);
@@ -132,7 +138,15 @@ test.describe('B787: отклик письмом кандидат отправл
     await expect(page.getByText('в форму на сайте')).toHaveCount(0);
     await expectGates(page);
 
-    if (phone(page)) await expectLastActionReachable(page);
+    if (phone(page)) {
+      // Первый экран телефона: внизу только кнопка и отметка, почта — в странице под письмом.
+      expect(await pinnedHeight(page)).toBeLessThanOrEqual(844 * 0.2);
+      if (SHOTS) {
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: `${SHOTS}/self-send-fold.png` });
+      }
+      await expectLastActionReachable(page);
+    }
     if (SHOTS) await shoot(page, `${SHOTS}/self-send-${testInfo.project.name}.png`);
   });
 });
