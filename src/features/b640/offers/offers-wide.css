@@ -406,35 +406,24 @@
     .b640 .page[data-b640-node='o06a'] .of-grid {
       column-gap: var(--career-space-4);
     }
-    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-base, #of-bonus, #of-respondBy) input {
-      min-block-size: 48px;
-    }
     .b640 .page[data-b640-node='o06a'] .of-form .mod-title.mod-title {
       padding-block-end: 3px;
     }
-    /* Гейт ряда: сегменты и поля одной высоты (48), шаг макета держит отступ под полем. */
-    .b640 .page[data-b640-node='o06a'] fieldset.of-f.of-seg .seg-ctl {
-      box-sizing: border-box;
-      block-size: 48px;
-      min-block-size: 48px;
-    }
-    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-base, #of-bonus) {
+    /* Шаг рядов по макету; высоту поля рядом с сегментом держит гейт «ряд одной высоты». */
+    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-base) {
       margin-block-end: 4px;
+    }
+    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-bonus) {
+      margin-block-end: 3px;
     }
     div.b640 .page[data-b640-section='offers'] > .of-decide .decide.decide {
       padding-block-end: calc(var(--career-space-6) - 4px);
     }
-    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-probationMonths, #of-probationSalary) {
-      margin-block-start: -2px;
-    }
-    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-source) {
-      margin-block-start: -1px;
-    }
     .b640 .page[data-b640-node='o06a'] .of-save.of-save {
-      margin-block-start: var(--career-space-3);
+      margin-block-start: 11px;
     }
-    div.b640 .page[data-b640-node='o06a'] .of-calc.of-calc {
-      padding-block-end: calc(var(--career-space-6) - 3px);
+    div.b640 .page[data-b640-node='o06a'] > .col > .mod.is-quiet.is-quiet.is-quiet {
+      margin-block-start: -3px;
     }
   }
 }
