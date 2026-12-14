@@ -107,10 +107,7 @@
     @media (min-width: 1100px) {
       .b640 .cow-count {
         align-items: baseline;
-        margin-block: var(--career-border-width) calc(var(--career-border-width) * 3);
-      }
-      .b640 .cow-sort select {
-        inline-size: auto;
+        margin-block: var(--career-space-1) 0;
       }
     }
     .b640 .cow-count > span,
@@ -126,7 +123,7 @@
     }
     .b640 .cow-sort select {
       appearance: auto;
-      inline-size: 187px;
+      inline-size: auto;
       block-size: var(--career-target-min);
       padding-inline: var(--career-space-3);
       background: var(--career-bg-elevated);
@@ -316,6 +313,7 @@
       justify-self: end;
     }
     .b640 .cow-wants .cw-open {
+      border-radius: var(--career-radius-ctl);
       display: grid;
       place-items: center;
       inline-size: var(--career-target-min);

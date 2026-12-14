@@ -75,6 +75,10 @@
       grid-area: name;
     }
     /* Макет g18: название — ссылка высотой 44, подпись сразу под ней, «N вакансий» ниже на 4. */
+    /* Название по ширине слова, как в макете. */
+    .b640 .cow-row .cow-name h3 {
+      inline-size: fit-content;
+    }
     .b640 .cow-row .cow-name h3 a {
       display: flex;
       align-items: center;
