@@ -162,6 +162,20 @@ fn smartrecruiters(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     Some(target("smartrecruiters", host, &path, confirmation))
 }
 
+/// The address the window opens. SmartRecruiters answers 400 to its form page
+/// unless the address also names the company in `dcr_ci`, so the parameter is
+/// added here: the address that names the vacancy stays without it, and the
+/// board's own steps may drop it.
+pub fn window_url(target: &AtsTarget) -> Option<Url> {
+    let mut url = Url::parse(&target.entry_url).ok()?;
+    if target.adapter != "smartrecruiters" {
+        return Some(url);
+    }
+    let company = url.path_segments()?.nth(2)?.to_string();
+    url.query_pairs_mut().append_pair("dcr_ci", &company);
+    Some(url)
+}
+
 /// `None` when the host is not one of these boards.
 pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, String>> {
     let host = url.host_str()?;
@@ -299,6 +313,13 @@ mod tests {
         assert_eq!(smart.entry_url, form);
         assert!(on_target(&smart, &format!("{form}/screening")));
         assert!(is_confirmation(&smart, &format!("{form}/success")));
+        let opened = super::window_url(&smart).unwrap();
+        assert_eq!(opened.as_str(), format!("{form}?dcr_ci=Acme"));
+        assert!(on_target(&smart, opened.as_str()));
+        assert_eq!(
+            super::window_url(&bamboo).unwrap().as_str(),
+            bamboo.entry_url
+        );
         for url in [
             "https://jobs.smartrecruiters.com/Acme/744000163561569-engineer",
             "https://acme.breezy.hr/p/3b2baa070de8-engineer/apply/submitted",

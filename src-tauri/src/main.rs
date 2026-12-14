@@ -11,6 +11,7 @@ mod ats_model;
 mod ats_smartrecruiters;
 mod ats_steps;
 mod ats_target;
+mod ats_workable;
 mod automation_worker;
 mod connector_session;
 mod desktop_notify;
