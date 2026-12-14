@@ -22,6 +22,8 @@
     }
     .b640 .panel-col > .grab {
       flex: none;
+      inline-size: 40px;
+      block-size: 4px;
     }
     .b640 .panel-col .ph2 .ph-back {
       justify-content: flex-start;
@@ -295,14 +297,16 @@
       padding: 0;
       border: 0;
       color: var(--career-text-dim);
+      inline-size: var(--career-space-6);
+      justify-content: flex-end;
     }
     .b640 .panel-col .hist2 .hist-open-l {
       display: none;
     }
     .b640 .panel-col .hist2 .hist-open .ico {
       display: block;
-      inline-size: var(--career-icon-sm);
-      block-size: var(--career-icon-sm);
+      inline-size: 16px;
+      block-size: 16px;
     }
     .b640 .panel-col[data-b640-panel='history'] .vl-foot {
       padding: calc(var(--career-space-6) + var(--career-space-3)) var(--career-space-4) 0;
