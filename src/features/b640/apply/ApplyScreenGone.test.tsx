@@ -72,7 +72,7 @@ async function open() {
 
 function expectClosed(container: HTMLElement) {
   const text = container.textContent ?? '';
-  expect(text).toContain('Вакансия закрыта');
+  expect(container.querySelector('h2')?.textContent).toBe('Вакансия закрыта');
   expect(text).not.toContain('Письмо не собралось');
   expect(text).not.toContain('Повторить');
   expect(text).not.toMatch(/410|vacancy_gone/u);

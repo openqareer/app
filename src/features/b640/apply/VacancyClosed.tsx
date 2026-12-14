@@ -43,7 +43,7 @@ export function VacancyClosed({ title, closedAt }: Closed & { readonly title?: s
   const phone = useNarrowScreen();
   return (
     <div className="page vc2" data-b640-node="o02" data-b640-section="apply">
-      <ClosedNotice closedAt={closedAt} phone={phone} />
+      <ClosedNotice closedAt={closedAt} phone={phone} heading />
     </div>
   );
 }

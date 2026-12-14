@@ -26,16 +26,20 @@ export function ErrorRow({
 export function Notice({
   title,
   text,
+  heading = false,
   children,
 }: {
   readonly title: string;
   readonly text: string;
+  /** Заголовок всего экрана, когда кроме карточки на нём ничего нет. */
+  readonly heading?: boolean;
   readonly children?: ReactNode;
 }) {
   return (
     <section className="vc2-card vc2-notice" role="status">
+      {heading ? <h2>{title}</h2> : null}
       <p>
-        <b>{title}</b>
+        {heading ? null : <b>{title}</b>}
         {text}
       </p>
       {children}
@@ -47,14 +51,20 @@ export function Notice({
 export function ClosedNotice({
   closedAt,
   phone,
+  heading,
 }: {
   readonly closedAt?: string;
   readonly phone: boolean;
+  readonly heading?: boolean;
 }) {
   const day = closedAt ? isoRowDate(closedAt) : '';
   const gone = `Работодатель снял её${day ? ` ${day}` : ''}.`;
   return (
-    <Notice title="Вакансия закрыта" text={phone ? gone : `${gone} Похожие есть в подборке.`}>
+    <Notice
+      title="Вакансия закрыта"
+      text={phone ? gone : `${gone} Похожие есть в подборке.`}
+      heading={heading}
+    >
       <Link className="btn vc2-line" to={buildNodePath('s07')}>
         Смотреть вакансии
       </Link>
