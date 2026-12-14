@@ -116,7 +116,7 @@ describe('Условия поиска: чип про переезд', () => {
     const onSave = vi.fn();
     const root = await show(Response.json({ data: null }), onSave);
     const submit = () =>
-      act(async () => root.querySelector<HTMLButtonElement>('.cc-save')!.click());
+      act(async () => root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
 
     await act(async () => relocationChip(root).click());
     await submit();

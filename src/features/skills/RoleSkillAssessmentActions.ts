@@ -5,6 +5,7 @@ import {
   answerRoleAssessmentCase,
   answerRoleAssessmentDialogue,
   appealRoleAssessmentCase,
+  addRoleAssessmentCaseFacts,
   decideRoleAssessmentCase,
   decideRoleAssessmentSuggestions,
   discussRoleAssessmentCase,
@@ -14,6 +15,7 @@ import {
   saveRoleAssessmentDraft,
   skipRoleAssessmentCase,
   startRoleSkillAssessment,
+  withdrawRoleAssessmentAppeal,
   type RoleSkillAssessmentFocusRequest,
 } from './roleSkillAssessmentApi';
 import {
@@ -24,7 +26,8 @@ import {
 } from './roleSkillAssessmentState';
 
 type Dispatch = (action: RoleSkillAssessmentUiAction) => void;
-type RequestRef = { current?: { key: string; id: string } };
+/** `withdrawn` — отозванные запросы: их поздний ответ экран не меняет. */
+type RequestRef = { current?: { key: string; id: string }; withdrawn?: readonly string[] };
 
 export class RoleSkillAssessmentActions {
   constructor(
@@ -259,6 +262,36 @@ export class RoleSkillAssessmentActions {
     return sent;
   };
 
+  /** B851: «Отозвать» идущий пересмотр (после перезагрузки — тот, что записан в прогоне). */
+  withdrawAppeal = async (caseId: string): Promise<boolean> => {
+    const run = this.run;
+    const sent = this.requestRef.current;
+    const appealRequestId = sent?.key.startsWith('appeal:') ? sent.id : run?.lastRequest?.id;
+    if (!run || !appealRequestId) return false;
+    const before = this.requestRef.withdrawn ?? [];
+    // Отметка до запроса: отказ по отозванному пересмотру может прийти раньше ответа на отзыв.
+    this.requestRef.withdrawn = [...before, appealRequestId];
+    this.patch({ error: undefined });
+    try {
+      const requestId = crypto.randomUUID();
+      const result = await withdrawRoleAssessmentAppeal({
+        runId: run.id,
+        caseId,
+        requestId,
+        appealRequestId,
+      });
+      this.requestRef.current = undefined;
+      this.setBusy(false);
+      this.dispatch({ type: 'current', current: result });
+      return true;
+    } catch (reason) {
+      this.requestRef.withdrawn = before;
+      this.patch({ error: apiErrorMessage(reason, 'Не удалось отозвать. Попробуйте ещё раз.') });
+      void this.loadCurrent();
+      return false;
+    }
+  };
+
   /** B734: решение по итогу кейса — только после «Верно» оценка меняет навык. */
   decideCase = async (caseId: string, accepted: boolean): Promise<boolean> => {
     const run = this.run;
@@ -267,6 +300,17 @@ export class RoleSkillAssessmentActions {
     const requestId = this.requestId('decision', payload);
     return this.performMutation(() =>
       decideRoleAssessmentCase({ runId: run.id, ...payload, requestId }),
+    );
+  };
+
+  /** B851: факты из ответа на кейс — выбранные в профиль, пустой список — «Пропустить». */
+  addCaseFacts = async (caseId: string, factIds: readonly string[]): Promise<boolean> => {
+    const run = this.run;
+    if (!run) return false;
+    const payload = { expectedRevision: run.revision, caseId, factIds };
+    const requestId = this.requestId('facts', payload);
+    return this.performMutation(() =>
+      addRoleAssessmentCaseFacts({ runId: run.id, ...payload, requestId }),
     );
   };
 
@@ -292,15 +336,20 @@ export class RoleSkillAssessmentActions {
     mutate: () => Promise<RoleSkillAssessmentMutationResult>,
   ): Promise<boolean> {
     if (this.busyRef.current) return false;
+    const sentId = this.requestRef.current?.id;
+    const withdrawn = () =>
+      sentId !== undefined && Boolean(this.requestRef.withdrawn?.includes(sentId));
     this.setBusy(true);
     this.patch({ error: undefined });
     try {
       const result = await mutate();
+      if (withdrawn()) return false;
       this.requestRef.current = undefined;
       this.patch({ caseDraftDirty: false });
       this.dispatch({ type: 'current', current: result });
       return true;
     } catch (reason) {
+      if (withdrawn()) return false;
       this.patch({
         error: apiErrorMessage(reason, 'Не удалось сохранить ответ. Попробуйте ещё раз.'),
       });
@@ -309,7 +358,7 @@ export class RoleSkillAssessmentActions {
       }
       return false;
     } finally {
-      this.setBusy(false);
+      if (!withdrawn()) this.setBusy(false);
     }
   }
 

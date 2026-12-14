@@ -139,12 +139,14 @@ function useSkillStrip(waiting: boolean, narrow: boolean): SkillStripData | null
   return strip.state === 'ready' ? strip.data : null;
 }
 
-function SkillsHead({ onHide }: { readonly onHide: () => void }) {
+function SkillsHead({ onHide, narrow }: { readonly onHide: () => void; readonly narrow: boolean }) {
+  // 390 (макет career#rol-vybrana): «по желанию» — внутри заголовка группы.
+  const optional = <span className={narrow ? 'm-ghv' : undefined}>по желанию</span>;
   return (
     <div className="cr-sec-h">
-      <h2 id="skill-title">Проверка навыков</h2>
+      <h2 id="skill-title">Проверка навыков{narrow ? optional : null}</h2>
       <span className="cr-sec-r">
-        <span>по желанию</span>
+        {narrow ? null : optional}
         <button
           className="icon-btn sk-x"
           type="button"
@@ -180,7 +182,7 @@ export function SkillsCard({
 
   return (
     <section className="card cr-card sk-strip" aria-labelledby="skill-title">
-      <SkillsHead onHide={() => hideSuggestion(setHidden, toast)} />
+      <SkillsHead narrow={narrow} onHide={() => hideSuggestion(setHidden, toast)} />
       {narrow ? (
         <ul className="cr-cells">
           <CellLink to={path} icon="checkc">

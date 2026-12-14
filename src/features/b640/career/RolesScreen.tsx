@@ -106,6 +106,24 @@ function SearchRoleList({
   );
 }
 
+/** 390 (макет career#rol-vybrana): «Ваши роли» — заголовок карточки; на 1440 — надпись над ролью. */
+function StripHead({ narrow, title }: { readonly narrow: boolean; readonly title: string }) {
+  if (narrow)
+    return (
+      <h2 className="cr-m-h" id="role-title">
+        Ваши роли
+      </h2>
+    );
+  return (
+    <>
+      <p className="cr-kicker">Ваши роли</p>
+      <h2 className="vh" id="role-title">
+        {title}
+      </h2>
+    </>
+  );
+}
+
 function SearchRoleStrip({
   campaign,
   rows,
@@ -117,16 +135,14 @@ function SearchRoleStrip({
 }) {
   const titles = campaign.roles.value;
   const strip = searchStrip(titles, campaign.titlesRu);
+  const narrow = useNarrowScreen();
   useCareerMark('role');
   return (
     <section
       className={rows?.length === 0 ? 'card cr-card cr-next cr-desk' : 'card cr-card cr-next'}
       aria-labelledby="role-title"
     >
-      <p className="cr-kicker">Ваши роли</p>
-      <h2 className="vh" id="role-title">
-        {strip?.title ?? 'Роль не выбрана'}
-      </h2>
+      <StripHead narrow={narrow} title={strip?.title ?? 'Роль не выбрана'} />
       <SearchRoleList titles={titles} titlesRu={campaign.titlesRu} rows={rows} />
       <div className="cr-form-act">
         {titles.length > 0 ? (

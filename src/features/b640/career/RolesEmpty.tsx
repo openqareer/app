@@ -18,7 +18,7 @@ function RolesEmptyDesk({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => voi
           <Link className="btn is-primary is-lg" to={buildNodePath('p04')}>
             Добавить опыт
           </Link>
-          <OwnRole onAdded={onOwnRoleAdded} />
+          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" />
         </div>
       </section>
       <section className="card cr-card" aria-labelledby="open-d-title">
@@ -66,6 +66,21 @@ export function RolesEmpty({
   );
 }
 
+/** Макет career#pusto на 390: название и кнопка со стрелкой; нажимается вся строка. */
+function OpenRow(props: { readonly title: string; readonly to: string; readonly action: string }) {
+  return (
+    <li>
+      <span className="cr-m-t">
+        <b>{props.title}</b>
+      </span>
+      <Link className="btn is-quiet cr-m-ib" to={props.to}>
+        {props.action}
+        <Icon name="right" />
+      </Link>
+    </li>
+  );
+}
+
 function RolesEmptyMobile({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => void }) {
   return (
     <div className="cr-mob cr-m-view cr-m-only cr-empty">
@@ -82,22 +97,8 @@ function RolesEmptyMobile({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => v
           <h2 id="open-title">Уже открыто</h2>
         </div>
         <ul className="cr-m-cells">
-          <li>
-            <Link to={conditionsPath()}>
-              <span className="cr-m-t">
-                <b>Условия поиска</b>
-              </span>
-              <Icon name="right" />
-            </Link>
-          </li>
-          <li>
-            <Link to={buildNodePath('c06')}>
-              <span className="cr-m-t">
-                <b>Релокация</b>
-              </span>
-              <Icon name="right" />
-            </Link>
-          </li>
+          <OpenRow title="Условия поиска" to={conditionsPath()} action="Изменить" />
+          <OpenRow title="Релокация" to={buildNodePath('c06')} action="Открыть" />
         </ul>
       </section>
       <Link className="btn is-primary is-lg cr-pin" to={buildNodePath('p04')}>
