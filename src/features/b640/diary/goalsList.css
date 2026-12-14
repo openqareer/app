@@ -162,7 +162,7 @@
       align-items: center;
       min-block-size: 28px;
       padding-inline: var(--career-space-3);
-      font-size: var(--career-text-sm);
+      font-size: var(--career-text-xs);
     }
     div.b640.b640 .gl-body .dn-inds {
       margin-block-start: var(--career-space-1);
