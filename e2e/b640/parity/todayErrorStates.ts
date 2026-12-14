@@ -187,8 +187,7 @@ const OPYTA_STATES: readonly ParityState[] = [
 const RAZBOR_STATES: readonly ParityState[] = [
   todayState('razbora-itog', async (p) => {
     await upload(p, false);
-    await p.goto('/app/today', { waitUntil: 'domcontentloaded' });
-    await shown(p, 'text=/Резюме прочитано|Проверить факты/');
+    await shown(p, 'text=/Резюме прочитано/');
   }),
   todayState('razbora-skryt', async (p) => {
     await upload(p, false);
@@ -208,7 +207,7 @@ const RAZBOR_STATES: readonly ParityState[] = [
   }),
 ];
 
-async function rolesScreen(page: Page, path = '/app/career/roles'): Promise<void> {
+async function rolesScreen(page: Page, path = '/app/career'): Promise<void> {
   await openCareer(page, path, { noRoles: true, searchRoles: [] });
 }
 
@@ -233,7 +232,7 @@ const ROLE_STATES: readonly ParityState[] = [
     await shown(p, 'text=/добавлена в поиск/');
   }),
   todayState('rolej-ne-sohranilis', async (p) => {
-    await openCareer(p, '/app/career/roles?pick=1', {});
+    await openCareer(p, '/app/career?pick=1', {});
     await p.route(`${API}/campaign`, (route) =>
       route.request().method() === 'GET' ? route.fallback() : fail(route),
     );
@@ -245,15 +244,15 @@ const ROLE_STATES: readonly ParityState[] = [
     await shown(p, 'text=/не сохранились/');
   }),
   todayState('rolej-podbor', async (p) => {
-    await openCareer(p, '/app/career/roles', {});
+    await openCareer(p, '/app/career', {});
     await p.route(`${API}/campaign`, never);
-    await p.goto('/app/career/roles?pick=1', { waitUntil: 'domcontentloaded' });
+    await p.goto('/app/career?pick=1', { waitUntil: 'domcontentloaded' });
     await shown(p, '.rs-dlg');
   }),
   todayState('rolej-ne-zagruzilis', async (p) => {
-    await openCareer(p, '/app/career/roles', {});
+    await openCareer(p, '/app/career', {});
     await p.route(`${API}/campaign`, fail);
-    await p.goto('/app/career/roles?pick=1', { waitUntil: 'domcontentloaded' });
+    await p.goto('/app/career?pick=1', { waitUntil: 'domcontentloaded' });
     await shown(p, 'text=/Не удалось загрузить роли/');
   }),
 ];
