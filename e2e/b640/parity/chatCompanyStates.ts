@@ -30,25 +30,32 @@ async function mockChatList(page: Page, chat: ChatMock): Promise<void> {
   );
 }
 
-async function openChat(page: Page, chat: ChatMock, fill?: string): Promise<void> {
+/** Непрочитанный ответ компании: строка стоит первой, как раскрытая в макете. */
+const REPLY_MARK = {
+  applicationId: 'a-interview',
+  fresh: true,
+  newAt: '2026-12-08T13:12:00Z',
+  listCount: 3,
+  listArchived: false,
+  syncedAt: '2026-12-08T13:20:00Z',
+};
+
+async function openChat(
+  page: Page,
+  chat: ChatMock,
+  fill?: string,
+  id = 'a-interview',
+): Promise<void> {
   await mockChatList(page, chat);
-  await page.goto('/app/responses/a-interview', { waitUntil: 'domcontentloaded' });
-  const block = page.locator('#otklik-a-interview .ch');
+  await page.goto(`/app/responses/${id}`, { waitUntil: 'domcontentloaded' });
+  const block = page.locator(`#otklik-${id} .ch`);
   await block.getByRole('heading', { name: 'Переписка' }).waitFor({ timeout: 20_000 });
   if (fill) await block.getByLabel('Ваш ответ').fill(fill);
   await page.waitForTimeout(SETTLE_MS);
 }
 
 async function openList(page: Page): Promise<void> {
-  const mark = {
-    applicationId: 'a-interview',
-    fresh: true,
-    newAt: '2026-12-08T13:12:00Z',
-    listCount: 3,
-    listArchived: false,
-    syncedAt: '2026-12-08T13:20:00Z',
-  };
-  await mockChatList(page, { marks: [mark] });
+  await mockChatList(page, { marks: [REPLY_MARK] });
   await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
   await page.locator('tr[data-response-id="a-interview"]').first().waitFor({ timeout: 20_000 });
   await page.waitForTimeout(SETTLE_MS);
@@ -67,10 +74,11 @@ async function openCompany(page: Page): Promise<void> {
   await page.waitForTimeout(SETTLE_MS);
 }
 
-const chatState = (name: string, chat: ChatMock, fill?: string): ParityState => ({
+/** Состояния с ответом компании несут пометку; «нет переписки» и «закрыта» открывают свои строки. */
+const chatState = (name: string, chat: ChatMock, fill?: string, id?: string): ParityState => ({
   id: `b795-chat-v2#${name}`,
   root: 'main',
-  open: (page) => openChat(page, chat, fill),
+  open: (page) => openChat(page, id ? chat : { marks: [REPLY_MARK], ...chat }, fill, id),
 });
 
 export const CHAT_COMPANY_PARITY_STATES: readonly ParityState[] = [
@@ -81,8 +89,13 @@ export const CHAT_COMPANY_PARITY_STATES: readonly ParityState[] = [
     view: view({ messages: CHAT_PARITY_DIALOG }, true, { reply: { text: REPLY, state: 'failed' } }),
   }),
   chatState('neprochitano', { view: view({ unread: true }) }),
-  chatState('net', { view: view(null) }),
-  chatState('zakryta', { view: view({ closed: true, messages: CHAT_PARITY_DIALOG }) }),
+  chatState('net', { view: view(null) }, undefined, 'a-logistics'),
+  chatState(
+    'zakryta',
+    { view: view({ closed: true, messages: CHAT_PARITY_DIALOG }) },
+    undefined,
+    'a-terminal',
+  ),
   chatState('oshibka', { view: null }),
   chatState('ne-podklyuchena', { view: view(null, false) }),
   { id: 'company#kompaniya', root: 'main', open: openCompany },
