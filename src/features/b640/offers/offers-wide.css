@@ -416,6 +416,9 @@
     .b640 .page[data-b640-node='o06a'] .of-f:has(#of-bonus) {
       margin-block-end: 7px;
     }
+    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-source) {
+      margin-block-start: -2px;
+    }
     div.b640 .page[data-b640-section='offers'] > .of-decide .decide.decide {
       padding-block-end: calc(var(--career-space-6) - 4px);
     }
