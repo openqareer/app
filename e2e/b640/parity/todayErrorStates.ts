@@ -130,7 +130,15 @@ const TODAY_STATES: readonly ParityState[] = [
     await shown(p, '#td-result');
   }),
   todayState('zagruzka', (p) =>
-    wide(p, { routes: (target) => target.route(`${API}/status/today`, never) }, 'text=/Загружаем/'),
+    wide(
+      p,
+      {
+        routes: async (target) => {
+          await target.route(`${API}/status/today`, never);
+        },
+      },
+      'text=/Загружаем/',
+    ),
   ),
   todayState('ne-zagruzilos', (p) =>
     wide(p, { statusFailures: 9 }, 'text=«Сегодня» не загрузилось.'),
