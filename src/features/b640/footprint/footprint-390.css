@@ -132,7 +132,7 @@
     /* g08f: письмо рамкой внутри карточки, подпись отдельным абзацем. */
     .b640 [data-b640-node='f03b'] .fp-letter {
       max-inline-size: none;
-      margin: 36px var(--career-space-4) 32px;
+      margin: 28px var(--career-space-4) 24px;
       padding: var(--career-space-4);
       border: var(--career-border-width) solid var(--career-line);
       border-radius: var(--career-radius-ctl);
@@ -146,6 +146,22 @@
       margin: 0;
       font-size: var(--career-text-sm);
       color: var(--career-text-dim);
+    }
+    /* g08f на 390: карточки через 20 px, факты с полем 16 px, подписи вплотную к названию. */
+    .b640 [data-b640-node='f03b'] .fp-vcard .mod {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 [data-b640-node='f03b'] .fp-kv {
+      margin-block: var(--career-space-1);
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-m-note {
+      margin-block-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-m-more {
+      margin-block-end: calc(-1 * var(--career-space-2));
+    }
+    .b640 [data-b640-node='f03b'] .mod > .fp-m-open {
+      margin-block-start: var(--career-space-1);
     }
     .b640 .fp-m-open {
       display: inline-flex;
