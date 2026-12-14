@@ -117,7 +117,7 @@ interface MainFieldsProps {
   readonly change: (patch: Partial<GoalDraft>) => void;
 }
 
-/** Короткое название цели для сводки вкладки; пусто — берутся первые слова названия. */
+/** Только при правке цели: у новой (макет g28b) заголовок — первые слова названия. */
 function ShortTitleField({ draft, errors, change }: MainFieldsProps) {
   return (
     <div className="gb-f gb-short">
@@ -136,7 +136,12 @@ function ShortTitleField({ draft, errors, change }: MainFieldsProps) {
 }
 
 /** Название, горизонт, срок и кто поставил. */
-function MainFields({ draft, errors, change }: MainFieldsProps) {
+function MainFields({
+  editing,
+  draft,
+  errors,
+  change,
+}: MainFieldsProps & { readonly editing: boolean }) {
   return (
     <>
       <div className="gb-f gb-name">
@@ -151,7 +156,7 @@ function MainFields({ draft, errors, change }: MainFieldsProps) {
         />
         <FieldError text={errors.title} />
       </div>
-      <ShortTitleField draft={draft} errors={errors} change={change} />
+      {editing ? <ShortTitleField draft={draft} errors={errors} change={change} /> : null}
       <SegField
         label="Горизонт"
         name="gb-hz"
@@ -197,7 +202,7 @@ function GoalForm({
   const change = (patch: Partial<GoalDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
   return (
     <form className="gb-form" onSubmit={(event) => (event.preventDefault(), void save(draft))}>
-      <MainFields draft={draft} errors={errors} change={change} />
+      <MainFields editing={card !== null} draft={draft} errors={errors} change={change} />
       <IndicatorFields
         draft={draft}
         editing={card !== null}

@@ -167,7 +167,7 @@ function GoalExamples({
   const rows = examples.state === 'ready' ? examples.items : GOAL_EXAMPLES;
   return (
     <div className="ghost" aria-label={forRole ? 'Пример целей для роли' : 'Пример целей'}>
-      <p className="ghost-cap">{forRole ? `Пример для роли «${label}»` : 'Пример'}</p>
+      <h3 className="ghost-cap">{forRole ? `Пример для роли «${label}»` : 'Пример'}</h3>
       {examples.state === 'loading' ? (
         <StatusLine state="wait" text="Загружаем примеры" />
       ) : (
