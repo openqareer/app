@@ -94,6 +94,12 @@ export async function markB640ContactMessageSent(id: string): Promise<B640Contac
   return readData<B640ContactMessageSent>(response);
 }
 
+/** «Отменить» в тосте: сообщение снова одобрено, прежний статус контакта возвращён. */
+export async function unmarkB640ContactMessageSent(id: string): Promise<void> {
+  const response = await apiFetch(messageUrl(id, '/sent'), { method: 'DELETE' });
+  if (!response.ok) await throwApiError(response);
+}
+
 /** Отправленные по вакансии (без текста) — для «Что было» в отклике. */
 export async function listB640SentMessages(
   vacancyId: string,

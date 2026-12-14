@@ -22,7 +22,11 @@ export interface PeopleDraft {
   readonly onToggle: (personId: string) => void;
   /** Отмечено «Отправил» в этом визите: id человека → время отправки с сервера. */
   readonly sent: ReadonlyMap<string, string>;
-  readonly onSent: (personId: string, sentAt: string) => void;
+  readonly onSent: (
+    personId: string,
+    sentAt: string,
+    message: { readonly id: string; readonly name: string },
+  ) => void;
 }
 
 export const personRowId = (personId: string): string =>
@@ -95,7 +99,7 @@ function PersonRow({
             target={person.message.target}
             kind={person.message.kind}
             recipientName={person.name}
-            onSent={(sentAt) => draft.onSent(person.id, sentAt)}
+            onSent={(sentAt, id) => draft.onSent(person.id, sentAt, { id, name: person.name ?? '' })}
             onClose={() => draft.onToggle(person.id)}
           />
         </div>

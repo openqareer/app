@@ -148,7 +148,10 @@ export function expandParts(mockups, parts) {
   return out;
 }
 
-function cardItems(items, text, label) {
+function cardItems(items, part, label) {
+  if (part === null) return [];
+  if (typeof part !== 'string') return [withoutPosition(oneItem(items, part, label))];
+  const text = part;
   // Текст на 390 скрипт макета местами укорачивает: сначала точное совпадение, затем начало.
   const cards = items.filter((item) => item.r === 'card');
   const card =
@@ -160,11 +163,18 @@ function cardItems(items, text, label) {
     item.y >= card.y &&
     item.x + item.w <= card.x + card.w &&
     item.y + item.h <= card.y + card.h;
-  return items
-    .filter(inside)
-    .map((item) =>
-      Object.fromEntries(Object.entries(item).filter(([key]) => !PART_IGNORED.includes(key))),
-    );
+  return items.filter(inside).map(withoutPosition);
+}
+
+function withoutPosition(item) {
+  return Object.fromEntries(Object.entries(item).filter(([key]) => !PART_IGNORED.includes(key)));
+}
+
+/** Часть вне карточек: `{role, text, n}` — n-й такой элемент; `null` — проверяется только текстом. */
+function oneItem(items, { role, text, n = 0 }, label) {
+  const found = items.filter((item) => item.r === role && item.t === text)[n];
+  if (!found) throw new Error(`parts.json: нет элемента ${role} «${text}» №${n} (${label})`);
+  return found;
 }
 
 function row(key, width, result) {

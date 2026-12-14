@@ -183,6 +183,22 @@ export class SqliteContactMessageRepository {
       .run(now, candidateId, id).changes === 1;
   }
 
+  /** «Отменить»: снова одобрено, а запись о письме в отклике (то же время) убрана. */
+  unmarkSent(candidateId: string, id: string, sentAt: string): boolean {
+    const reverted = this.database
+      .prepare(
+        `UPDATE candidate_contact_messages SET state = 'approved', sent_at = NULL
+         WHERE candidate_id = ? AND id = ? AND state = 'sent' AND sent_at = ?`,
+      )
+      .run(candidateId, id, sentAt).changes === 1;
+    if (reverted) {
+      this.database
+        .prepare(`DELETE FROM application_events WHERE candidate_id = ? AND kind = 'follow_up_sent' AND occurred_at = ?`)
+        .run(candidateId, sentAt);
+    }
+    return reverted;
+  }
+
   /** «Не отправлять»: неотправленный черновик удаляется. */
   discard(candidateId: string, id: string): boolean {
     return this.database
