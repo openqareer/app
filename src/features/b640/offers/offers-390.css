@@ -391,8 +391,11 @@
     div.b640 .page[data-b640-node='o06a'] .of-f:not(.of-seg) {
       gap: var(--career-space-1);
     }
-    div.b640 .page[data-b640-node='o06a'] .of-form .mod-title {
-      margin-block-end: calc(var(--career-space-1) + 4px);
+    div.b640 .page[data-b640-node='o06a'] .of-form .mod-title.mod-title {
+      margin-block-end: calc(var(--career-space-1) - 1px);
+    }
+    div.b640 .page[data-b640-section='offers'] > .of-decide.of-decide {
+      margin-block-end: -3px;
     }
   }
 }

@@ -388,8 +388,8 @@
       font-weight: 400;
     }
     /* Замер g25/g25d/g25u на 1440: высота карточки сравнения и шаг карточки письма. */
-    .b640 .page[data-b640-section='offers'] .of-lead {
-      padding-block-end: calc(var(--career-space-6) + 10px);
+    div.b640 .page[data-b640-section='offers'] > .of-lead.of-lead.of-lead {
+      padding-block-end: calc(var(--career-space-6) + 5px);
     }
     .b640 .page[data-b640-section='offers'] .cmp-decide > * {
       padding-block-end: calc(var(--career-space-3) + 4px);
@@ -409,8 +409,12 @@
     .b640 .page[data-b640-node='o06a'] .of-f:has(#of-base, #of-bonus, #of-respondBy) input {
       min-block-size: 48px;
     }
-    .b640 .page[data-b640-node='o06a'] .of-form .mod-title {
+    .b640 .page[data-b640-node='o06a'] .of-form .mod-title.mod-title {
       margin-block-end: calc(var(--career-space-1) + 3px);
+    }
+    .b640 .page[data-b640-node='o06a'] .of-seg .seg-ctl {
+      box-sizing: border-box;
+      min-block-size: 52px;
     }
   }
 }
