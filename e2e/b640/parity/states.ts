@@ -893,7 +893,7 @@ async function mockFirstRowDetail(page: Page): Promise<void> {
 async function vacanciesV2(
   page: Page,
   path: string,
-  { rows = MOCK_VACANCIES as readonly MockRow[], marks = true } = {},
+  { rows = MOCK_VACANCIES as readonly MockRow[], marks = true, row = true } = {},
 ): Promise<void> {
   const roles = ['Руководитель проектного офиса', 'Операционный директор'];
   await openVacancies(page, path, {
@@ -931,10 +931,13 @@ async function vacanciesV2(
     },
   });
   await mockFirstRowDetail(page);
-  if (marks) await mockRowMarks(page);
-  await mockRowSide(page);
-  // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
-  await page.reload();
+  // Лист фильтров (`row: false`) раскрытую строку и отметки не меряет.
+  if (row) {
+    if (marks) await mockRowMarks(page);
+    await mockRowSide(page);
+    // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
+    await page.reload();
+  }
   // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
   await page
     .locator('#list-title')
@@ -1422,7 +1425,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#filtry',
     root: 'main',
     open: async (p) => {
-      await vacanciesV2(p, '/app/vacancies');
+      await vacanciesV2(p, '/app/vacancies', { row: false });
       await pickMockFilters(p);
       await settle(p, '[role="dialog"] h2');
     },
