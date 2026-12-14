@@ -917,6 +917,21 @@ const MOCK_OWN = {
 };
 
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
+/** Роли листа фильтров в макете g15: три частые, две следующие и ещё четыре под «Показать ещё». */
+const MOCK_ROLE_FACETS = (
+  [
+    ['Руководитель проектного офиса', 140],
+    ['Операционный директор', 120],
+    ['Руководитель отдела закупок', 90],
+    ['Руководитель цепочки поставок', 96],
+    ['Директор по трансформации', 34],
+    ['Руководитель PMO', 20],
+    ['Директор по операциям', 18],
+    ['Директор проектного офиса', 12],
+    ['Руководитель проектов внедрения', 8],
+  ] as const
+).map(([role, count]) => ({ role, count }));
+
 async function vacanciesV2(
   page: Page,
   path: string,
@@ -927,6 +942,7 @@ async function vacanciesV2(
     total: 260,
     skillGap: 0,
     campaignRoles: roles,
+    roleFacets: MOCK_ROLE_FACETS,
     initialFilters: {
       roles,
       regions: [],
@@ -960,13 +976,11 @@ async function vacanciesV2(
     },
   });
   await mockFirstRowDetail(page);
-  // Лист фильтров (`row: false`) раскрытую строку и отметки не меряет.
-  if (row) {
-    if (marks) await mockRowMarks(page);
-    await mockRowSide(page);
-    // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
-    await page.reload();
-  }
+  // Лист фильтров (`row: false`) раскрытую строку не меряет.
+  if (marks) await mockRowMarks(page);
+  if (row) await mockRowSide(page);
+  // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
+  if (row || marks) await page.reload();
   // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
   await page
     .locator('#list-title')
@@ -1444,7 +1458,16 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#filtry',
     root: 'main',
     open: async (p) => {
+      // Макет g15 на широком экране снят при высоте 844: подвал листа стоит у нижнего края.
+      if ((p.viewportSize()?.width ?? 0) >= 768)
+        await p.setViewportSize({ width: 1440, height: 844 });
       await vacanciesV2(p, '/app/vacancies', { row: false });
+      // За листом g15 все строки свёрнуты.
+      await p
+        .getByRole('button', { name: /^Свернуть: /u })
+        .first()
+        .click({ timeout: 4000 })
+        .catch(() => undefined);
       await pickMockFilters(p);
       await settle(p, '[role="dialog"] h2');
     },
