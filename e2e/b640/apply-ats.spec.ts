@@ -1,5 +1,5 @@
 // B787: отклик на сайте работодателя целиком внутри приложения; команды окна имитируются.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../src/features/legal/capabilityConsents';
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
 import { expectGates } from './gates';

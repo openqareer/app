@@ -206,7 +206,12 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
         />
         {error ? <StatusLine state="err" text={error} /> : null}
       </div>
-      <Button type="submit" variant={primary ? 'primary' : 'default'} icon={wide ? undefined : 'plus'} busy={busy}>
+      <Button
+        type="submit"
+        variant={primary ? 'primary' : 'default'}
+        icon={wide ? undefined : 'plus'}
+        busy={busy}
+      >
         {primary ? 'Добавить компанию' : 'Добавить'}
       </Button>
     </form>
@@ -228,7 +233,12 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
     <li className={next ? 'cw-row is-next' : 'cw-row'}>
       <Link className="cw-co" to={companyPath(company)}>
         <b>{company.name}</b>
-        {company.industry ? <span className="cw-ind">{wide ? '' : ' · '}{company.industry}</span> : null}
+        {company.industry ? (
+          <span className="cw-ind">
+            {wide ? '' : ' · '}
+            {company.industry}
+          </span>
+        ) : null}
       </Link>
       <span className="cw-st">
         <span className={`tag ${face.tag.tone}`}>{face.tag.label}</span>

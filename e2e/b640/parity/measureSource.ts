@@ -17,7 +17,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const norm = (s) => s.replace(/\\s+/g, ' ').trim().toLowerCase().replace(/ё/g, 'е');
   // Видимый заголовок окна отклика в сборке — h2 (h1 страницы один, в оболочке); в макете это h1.
   const role = (e) => e.matches('select') && e.closest('.apx-tz') ? 'btn'
-    : e.matches('.ap-hero > h2') ? 'h1'
+    : e.matches('.ap-hero > h2') || (innerWidth < 768 && e.matches('.vc2-head h2')) ? 'h1'
     : e.matches('h1,h2,h3') ? e.tagName.toLowerCase()
     : e.matches('input,textarea,select') ? 'field'
     : e.matches('.next>p,.td-next>p') ? 'txt'
