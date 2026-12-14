@@ -326,6 +326,7 @@ describe('buildSitemapFiles', () => {
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls).toContain('https://openqareer.com/about');
     expect(urls).toContain('https://openqareer.com/authors/alexey-denisov');
+    expect(urls).toContain('https://openqareer.com/blog/hh-ru-job-search');
   });
 
   it('splits 0, 1, 10,000, 10,001 and 25,000 URLs without truncation', () => {
