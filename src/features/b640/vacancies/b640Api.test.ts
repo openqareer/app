@@ -98,6 +98,14 @@ describe('подборка с серверной сортировкой', () => 
     expect(plain.has('placeRemote')).toBe(false);
   });
 
+  it('«С переездом» уходит серверу вместе с местами (B850)', () => {
+    const places = { places: [], remote: false, relocation: true };
+    const query = new URLSearchParams(
+      matchedPageQuery({ key: 'fit', dir: 'desc' }, [], 0, null, null, places),
+    );
+    expect(query.get('relocation')).toBe('1');
+  });
+
   it('читает строки, всего и следующее смещение', async () => {
     fetchMock.mockResolvedValue(
       json({ data: [row('a'), row('b')], meta: { total: 9, nextOffset: null } }),

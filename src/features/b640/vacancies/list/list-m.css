@@ -48,6 +48,8 @@
       margin: 0;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+      /* «мало требований» расширяет колонку действий — дата не режется, а заходит в свободное место. */
+      overflow: visible;
     }
     .b640 .vt-row > .vt-money {
       grid-area: pay;
@@ -179,7 +181,8 @@
       min-inline-size: 0;
       flex: 0 1 168px;
       inline-size: 168px;
-      padding-inline: var(--career-space-1) 18px;
+      /* Правого отступа нет: WebKit не ставит многоточие в select и резал бы слово. */
+      padding-inline: var(--career-space-1) 0;
     }
     .b640 .vm-sort label:last-child {
       margin-inline-start: 3px;

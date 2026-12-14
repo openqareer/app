@@ -35,7 +35,7 @@ function NoteRow({ index, form, onChange }: NoteRowProps) {
         id={`wk-note-${index}`}
         type="text"
         value={form.notes[index]}
-        placeholder="Например: договорились о тестовой среде"
+        placeholder="Например: убрали очередь"
         onChange={(event) =>
           onChange({
             notes: form.notes.map((item, at) => (at === index ? event.target.value : item)),

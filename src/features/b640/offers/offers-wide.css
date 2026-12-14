@@ -96,6 +96,17 @@
     .b640 .page[data-b640-section='offers'] .cmp thead th {
       border-block-end: var(--career-border-width) solid var(--career-line);
     }
+    /* Макет g25d: колонки офферов равные; по содержимому вторая сжималась, и решение вылезало. */
+    .b640 .page[data-b640-section='offers'] .cmp {
+      table-layout: fixed;
+      inline-size: 100%;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp thead th:first-child {
+      inline-size: 265px;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-decide .decide .seg-ctl {
+      flex-wrap: wrap;
+    }
     .b640 .page[data-b640-section='offers'] .decide legend {
       float: inline-start;
       inline-size: 100%;

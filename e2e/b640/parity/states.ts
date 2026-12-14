@@ -13,6 +13,7 @@ import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
+import { GOALS_FORM_PARITY_STATES } from './goalsFormStates';
 import { DIARY_PARITY_STATES } from './diaryStates';
 import { CAREER_V2_STATES } from './careerV2States';
 import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
@@ -21,6 +22,7 @@ import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { LINKEDIN_PARITY_STATES } from './linkedinStates';
 import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
+import { TODAY_ERROR_PARITY_STATES } from './todayErrorStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
 import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
 import { openAccount } from '../accountFixture';
@@ -1444,12 +1446,14 @@ async function fillRole(page: Page): Promise<void> {
 
 export const PARITY_STATES: readonly ParityState[] = [
   ...DIARY_PARITY_STATES,
+  ...GOALS_FORM_PARITY_STATES,
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...LINKEDIN_PARITY_STATES,
   ...SHEET_PARITY_STATES,
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
+  ...TODAY_ERROR_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
   ...COMPANY_GALLERY_STATES,
   ...CAREER_V2_STATES,

@@ -4,7 +4,12 @@ import type { ApplicationView } from '../../applications/applicationsApi';
 import type { ApplyConsentEntry } from '../../../../shared/applyConsent';
 import { ConsentItems, ConsentTextLink } from '../account/consentParts';
 import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
-import { timeline, type ListedResponse, type TimelineEvent } from './model/responseList';
+import {
+  stageEventTitle,
+  timeline,
+  type ListedResponse,
+  type TimelineEvent,
+} from './model/responseList';
 import { onPlatform, responsePlatform } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
 import { pluralRu } from './model/responseRow';
@@ -82,10 +87,18 @@ function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
   );
 }
 
-function History({ application }: { readonly application: ApplicationView }) {
+interface HistoryProps {
+  readonly application: ApplicationView;
+  /** Стадию уже называет строка списка: событие о ней в истории только повторяло бы её. */
+  readonly inRow: boolean;
+}
+
+function History({ application, inRow }: HistoryProps) {
   const messages = useSentMessages(application.clusterId);
   const consents = useApplyConsents(application.id);
-  const events = timeline(application, new Date(), messages, consents);
+  const events = timeline(application, new Date(), messages, consents).filter(
+    (event) => !inRow || event.title !== stageEventTitle(application.stage),
+  );
   if (events.length === 0) return null;
   // Макет: до трёх событий видны все, длинную историю сворачиваем после первого.
   const shown = events.length <= 3 ? events.length : 1;
@@ -313,13 +326,19 @@ export interface ResponseDetailProps {
 
 const noSeen = (): void => undefined;
 
+const BELOW_STAGES: ReadonlySet<ApplicationView['stage']> = new Set([
+  'applied',
+  'responded',
+  'archived',
+]);
+
 /**
- * B795: когда ответ компании виден в переписке, «Что дальше» только повторял бы его.
- * Остаётся, если в нём есть свой шаг: действие строки, напоминание, интервью, сбой доставки.
+ * B795: при переписке hh смена стадии стоит под откликом, рядом со ссылкой на вакансию (макет).
+ * Своё действие строки, напоминание и сбой доставки остаются в «Что дальше».
  */
-function saysNothingNew({ application, row }: ListedResponse): boolean {
-  const waiting = application.stage === 'applied' || application.stage === 'responded';
-  return waiting && !row.action && !row.remind && !row.failure;
+function stepsBelow({ application, row }: ListedResponse): boolean {
+  if (!hasChatBlock(application) || !BELOW_STAGES.has(application.stage)) return false;
+  return !row.action && !row.remind && !row.failure;
 }
 
 interface NextSectionProps {
@@ -327,19 +346,27 @@ interface NextSectionProps {
   readonly titleId: string;
   readonly actions: ResponseActions;
   readonly chatLeads: boolean;
-  /** Ответ компании уже виден в переписке: остаётся только имя отклика для скринридера. */
-  readonly answered: boolean;
+  /** Кнопки стадии стоят под откликом. */
+  readonly below: boolean;
 }
 
 /** «Что дальше»: что случилось с откликом и главный шаг по нему. */
-function NextSection({ item, titleId, actions, chatLeads, answered }: NextSectionProps) {
+function NextSection({ item, titleId, actions, chatLeads, below }: NextSectionProps) {
   const { application, row } = item;
   const [draft, setDraft] = useState(() => reminderDraft(application));
-  if (answered) {
+  // Ответ и отказ видны в переписке и в строке списка: остаётся имя отклика для скринридера.
+  if (below && application.stage !== 'applied') {
     return (
-      <h3 className="vh" id={titleId}>
-        {row.role}
-      </h3>
+      <>
+        <h3 className="vh" id={titleId}>
+          {row.role}
+        </h3>
+        {/* На 390 строка таблицы не показывает «Что дальше»: одна строка под названием (макет). */}
+        <p className="ch-next only-mob">
+          <b>{row.next}</b>
+          {row.event ? ` · ${row.event}` : null}
+        </p>
+      </>
     );
   }
   return (
@@ -352,32 +379,12 @@ function NextSection({ item, titleId, actions, chatLeads, answered }: NextSectio
       {row.remind ? (
         <ReminderDraft fieldId={`${titleId}-drt`} draft={draft} onChange={setDraft} />
       ) : null}
-      <PrimaryDemoted.Provider value={chatLeads}>
-        <NextActions item={item} actions={actions} draft={draft} />
-      </PrimaryDemoted.Provider>
-      <OutcomeLine outcome={actions.outcome} />
-    </>
-  );
-}
-
-/** Отметки ответа, когда «Что дальше» скрыт: стоят под откликом, чтобы стадию можно было сменить. */
-function LateMarks({
-  application,
-  actions,
-}: {
-  readonly application: ApplicationView;
-  readonly actions: ResponseActions;
-}) {
-  return (
-    <>
-      <div className="actions">
-        <MarkMenu
-          marks={marksFor(application.stage)}
-          disabled={actions.outcome.kind === 'busy'}
-          onMark={actions.mark}
-        />
-      </div>
-      <OutcomeLine outcome={actions.outcome} />
+      {below ? null : (
+        <PrimaryDemoted.Provider value={chatLeads}>
+          <NextActions item={item} actions={actions} draft={draft} />
+          <OutcomeLine outcome={actions.outcome} />
+        </PrimaryDemoted.Provider>
+      )}
     </>
   );
 }
@@ -390,8 +397,7 @@ export function ResponseDetail(props: ResponseDetailProps) {
   const actions = useResponseActions(application, writer);
   // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
   const [chatLeads, setChatLeads] = useState(false);
-  const [replyShown, setReplyShown] = useState(false);
-  const answered = replyShown && saysNothingNew(item);
+  const below = stepsBelow(item);
   return (
     <>
       <NextSection
@@ -399,7 +405,7 @@ export function ResponseDetail(props: ResponseDetailProps) {
         titleId={titleId}
         actions={actions}
         chatLeads={chatLeads}
-        answered={answered}
+        below={below}
       />
       {application.stage === 'rejected' ? (
         <RejectionReasonForm key={application.id} applicationId={application.id} />
@@ -411,13 +417,21 @@ export function ResponseDetail(props: ResponseDetailProps) {
           stamp={chatStamp}
           onSeen={onChatSeen}
           onLead={setChatLeads}
-          onReply={setReplyShown}
         />
       ) : null}
-      <History application={application} />
+      <History application={application} inRow={below && application.stage !== 'applied'} />
       <ResponseNotes applicationId={application.id} notes={props.notes} />
-      <VacancyLink application={application} />
-      {answered ? <LateMarks application={application} actions={actions} /> : null}
+      {below ? (
+        <>
+          <div className="ch-foot">
+            <VacancyLink application={application} />
+            <NextActions item={item} actions={actions} draft="" />
+          </div>
+          <OutcomeLine outcome={actions.outcome} />
+        </>
+      ) : (
+        <VacancyLink application={application} />
+      )}
       {application.vacancy?.company ? (
         <ResponseHiring company={application.vacancy.company} />
       ) : null}

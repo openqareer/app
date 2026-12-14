@@ -49,6 +49,8 @@ export const CHAT_PARITY_APPLICATIONS = [
     stageChangedAt: at('2026-12-02'),
     reachedStages: ['applied', 'rejected'],
     whoseTurn: null,
+    deliveryReceipt: { kind: 'auto_reply', value: 'ok' },
+    deliveryReceiptRecordedAt: at('2026-11-28'),
   }),
 ];
 
@@ -63,6 +65,15 @@ export const CHAT_PARITY_DIALOG = [
     from: 'employer',
     text: 'Когда вам удобно созвониться на этой неделе?',
     sentAt: '2026-12-08T13:12:00Z',
+  },
+];
+
+/** Закрытая переписка макета: одно письмо с отказом. */
+export const CHAT_PARITY_REFUSAL = [
+  {
+    from: 'employer',
+    text: 'Спасибо за отклик. Мы решили продолжить с другим кандидатом.',
+    sentAt: '2026-12-02T14:45:00Z',
   },
 ];
 

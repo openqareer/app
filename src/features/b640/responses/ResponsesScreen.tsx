@@ -207,19 +207,25 @@ interface View {
   readonly nextId: string | null;
 }
 
+/** Спокойный список: новое, ответы компаний, ожидание, ваши шаги, архив (макет B795). */
+function calmRank({ row, application }: ListedResponse): number {
+  if (row.newMessage !== null) return 0;
+  if (application.stage === 'responded') return 1;
+  if (application.stage === 'interview' || application.stage === 'offer') return 2;
+  if (application.stage === 'archived') return 5;
+  return row.yours ? 4 : 3;
+}
+
 function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse[] {
-  const replies = items.filter((item) => item.row.newMessage !== null);
-  const rest = items.filter((item) => item.row.newMessage === null);
-  const waiting = rest.filter((item) => !item.row.yours);
-  return [...replies, ...waiting, ...rest.filter((item) => item.row.yours)];
+  return [...items].sort((a, b) => calmRank(a) - calmRank(b));
 }
 
 /** У раскрытого отклика своя главная кнопка: тогда в таблице главных нет. */
 function leadsItself(item: ListedResponse): boolean {
   const { row, application } = item;
-  // Ответ компании в переписке: главная кнопка там, а не в соседней строке (макет B795).
-  const replying = application.stage === 'responded' && hasChatBlock(application);
-  return Boolean(row.action) || row.remind || application.stage === 'interview' || replying;
+  // Раскрытая переписка: главная кнопка там, а не в соседней строке (макет B795).
+  const chat = hasChatBlock(application);
+  return Boolean(row.action) || row.remind || application.stage === 'interview' || chat;
 }
 
 /** Что показать: отфильтрованные строки порцией; раскрытый отклик виден всегда. */
@@ -242,8 +248,9 @@ function buildView(
     total: sorted.length,
     left: sorted.length - Math.min(limit, sorted.length),
     limit,
+    // Пока в списке новое сообщение компании, дело — ответить: главной кнопки у строк нет.
     nextId:
-      opened && leadsItself(opened)
+      (opened && leadsItself(opened)) || sorted.some((item) => item.row.newMessage !== null)
         ? null
         : (sorted.find((item) => item.row.action && item.row.yours)?.row.id ?? null),
   };
@@ -330,13 +337,11 @@ interface BodyProps extends ResponsesScreenProps {
   readonly automation: ReturnType<typeof useAutomationLoad>;
 }
 
-/** Первые дни: ещё нет ни ответов, ни отказов, ни поводов напомнить. */
+/** Спокойный список (макеты responses и B795): разбирать нечего — ни отказов, ни напоминаний. */
 function isEarly(items: readonly ListedResponse[]): boolean {
   const summary = funnelSummary(items);
   return (
-    summary.responded === 0 &&
-    summary.remind.length === 0 &&
-    items.every((item) => item.application.stage !== 'rejected')
+    summary.remind.length === 0 && items.every((item) => item.application.stage !== 'rejected')
   );
 }
 

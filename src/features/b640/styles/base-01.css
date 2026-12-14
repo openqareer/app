@@ -465,7 +465,7 @@
   .b640 .decide legend { padding: 0; margin-block-end: var(--career-space-2); font-size: var(--career-text-xs); font-weight: 600; color: var(--career-text-dim); }
   .b640 .seg-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--career-space-1); padding: var(--career-space-1); border-radius: var(--career-radius-ctl); background: var(--career-surface); }
   .b640 .seg-ctl label { position: relative; padding-block: calc(var(--career-space-1) / 2); margin-block: calc(-1 * var(--career-space-1) / 2); }
-  .b640 .seg-ctl input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .b640 .seg-ctl input { position: absolute; opacity: 0; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; cursor: pointer; }
   .b640 .seg-ctl span { display: flex; align-items: center; justify-content: center; gap: var(--career-space-2); min-block-size: 40px; border-radius: var(--career-space-2); color: var(--career-text-soft); font-size: var(--career-text-xs); font-weight: 600; pointer-events: none; }
   .b640 .seg-ctl input:hover + span { color: var(--career-text); background: var(--career-bg-elevated); }
   .b640 .seg-ctl input:checked + span { color: var(--career-text); background: var(--career-bg-elevated); box-shadow: 0 1px 2px color-mix(in oklch, var(--career-text) 15%, transparent), inset 0 0 0 1px var(--career-line-strong); }
