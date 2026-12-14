@@ -126,7 +126,7 @@ function ListTable({ list, rows, section, env, links, triage, own }: ListTablePr
         rows={rows}
         rates={list.rates}
         hidden={hidden}
-        own={<OwnRows items={own.items} money={env} onRemove={own.removeWithToast} />}
+        own={<OwnRows items={own.items} money={env} links={links} onRemove={own.removeWithToast} />}
         pickFor={(item) => pickOf(triage, item)}
         collapsed={triage.active || profileIsEmpty(list)}
         currency={currency}
@@ -147,6 +147,7 @@ function ToAll({ list }: { list: VacancyList }) {
   const { navigate } = useShell();
   return (
     <AllVacancies
+      total={list.pool.total > 0 ? list.pool.total : null}
       onClick={() => {
         list.resetFilters();
         navigate(buildNodePath('s07'));
@@ -187,8 +188,8 @@ function CountBar({ list, hideCount, triage, own }: { list: VacancyList; hideCou
         {phone ? (
           // Каждое действие в своём пункте: в одном пункте ленты — одна кнопка (гейт макетов).
           <ul className="va-lact vl-acts">
-            <li>{add}</li>
             {review ? <li>{review}</li> : null}
+            <li>{add}</li>
           </ul>
         ) : (
           <div className="va-lact vl-acts">
@@ -239,7 +240,7 @@ function ListSheet({ list, section, shown, hiddenMuted, onMuteHidden }: ListShee
       shown={shown}
       sort={list.sort}
       onSetSort={list.setSort}
-      loaded={{ items: list.loaded, complete: list.pool.complete }}
+      loaded={{ items: list.loaded, complete: list.pool.complete, server: list.pool.facets?.filtered }}
       hiddenMuted={hiddenMuted}
       onMuteHidden={onMuteHidden}
       onSort={list.toggleSort}
@@ -303,6 +304,7 @@ export function ListScreen() {
     list.server.restart?.();
   });
   const wide = useWideList();
+  const phone = useNarrowScreen();
   const { search } = useShell();
   const [hiddenMuted, setHiddenMuted] = useState(false);
   const linked = wide && linkedRole(search) !== null;
@@ -325,7 +327,7 @@ export function ListScreen() {
         {!unread && list.all.length === 0 && !searching ? <EmptyList list={list} onDropCondition={dropCondition} /> : null}
         <ListTable list={list} rows={rows} section={section} env={env} links={links} triage={triage} own={own} />
         {linked && !unread ? <ToAll list={list} /> : null}
-        {wide && !linked && !noExperience && !hiddenMuted ? <WideHidden hidden={section.hidden} env={env} onUnhide={section.unhide} /> : null}
+        {(wide || phone) && !linked && !noExperience && !hiddenMuted ? <WideHidden hidden={section.hidden} env={env} onUnhide={section.unhide} /> : null}
       </section>
       <ListSheet list={list} section={section} shown={shownCount} hiddenMuted={hiddenMuted} onMuteHidden={setHiddenMuted} />
     </div>

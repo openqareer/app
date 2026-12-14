@@ -17,7 +17,7 @@ vi.mock('../today/useLoad', () => ({
       state: 'ready',
       company: 'Вектор Банк',
       title: 'Руководитель разработки',
-      goal: { kind: 'promotion', chosenAt: '2026-01-12T10:00:00.000Z' },
+      goal: { kind: 'promotion', chosenAt: '2026-01-12T10:00:00.000Z', targetRole: null },
       steps: [
         {
           title: 'План 90 дней закрыт',
@@ -43,6 +43,7 @@ describe('S12 «Работаю»: действия цели по макету', 
     expect(buttons.map((item) => item.textContent)).toEqual([
       'Открыть план',
       'Подготовить разговор',
+      'Назвать роль',
     ]);
     expect(buttons[0]?.className).toBe('btn is-primary is-lg');
     click(buttons[1] ?? null);
@@ -54,5 +55,12 @@ describe('S12 «Работаю»: действия цели по макету', 
     const steps = view.container.querySelector('ol.steps');
     expect(steps?.querySelector('button')).toBeNull();
     expect(steps?.textContent).not.toContain('30-60-90');
+  });
+
+  it('заголовок называет целевую роль, а без неё — нынешнюю должность', () => {
+    view = mount(<GrowthScreen node={nodeByCode('s12')!} />);
+    expect(view.container.querySelector('#grow-title')?.textContent).toBe(
+      'Руководитель разработки в «Вектор Банк»',
+    );
   });
 });

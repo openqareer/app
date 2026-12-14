@@ -13,11 +13,11 @@ import { SALARY_MARKET_TEMPLATE } from '../../src/features/site/SalaryMarketPage
 import { renderGuideDocument } from './guideRoutes';
 
 /** B617: блог рендерит сервер из шаблона /guides — те же head, JSON-LD и стили. */
-export const BLOG_HUB_TITLE = 'Блог openqareer: резюме, собеседования, поиск работы';
+export const BLOG_HUB_TITLE = 'Блог OpenQareer: резюме, собеседования, поиск работы';
 export const BLOG_HUB_DESCRIPTION =
   'Разборы для кандидатов от карьерного консультанта: резюме, собеседование, оффер, испытательный срок, увольнение и где искать работу.';
 const BLOG_HUB_LEAD =
-  'Разборы частых вопросов кандидатов: что ответить, что проверить и как openqareer помогает с этим шагом.';
+  'Разборы частых вопросов кандидатов: что ответить, что проверить и как OpenQareer помогает с этим шагом.';
 
 export function renderBlogPost(template: string, post: Guide): string {
   return renderGuideDocument(

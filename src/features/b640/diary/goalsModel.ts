@@ -143,7 +143,9 @@ export function indicatorsOf(card: CareerDiaryGoalCard): readonly CareerDiaryGoa
 
 /** Единица часто уже в названии («Срок релиза, дней») — второй раз её не дописываем. */
 export function labelWithUnit(label: string, unit: string): string {
-  if (!unit || label.trim().endsWith(`, ${unit}`)) return label;
+  const text = label.trim();
+  // «Закрыто вакансий» с единицей «вакансий» не повторяет слово.
+  if (!unit || text.endsWith(`, ${unit}`) || text.endsWith(` ${unit}`)) return label;
   return `${label}, ${unit}`;
 }
 

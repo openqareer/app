@@ -38,7 +38,7 @@ describe('author card and author page', () => {
     );
     expect(article.author).toMatchObject({
       name: 'Алексей Денисов',
-      jobTitle: 'CEO openqareer',
+      jobTitle: 'CEO OpenQareer',
       sameAs: ['https://www.linkedin.com/in/alexeydenisov/'],
       url: 'https://openqareer.com/',
     });

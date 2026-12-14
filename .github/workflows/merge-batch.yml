@@ -46,6 +46,7 @@ jobs:
       contents: write
       pull-requests: write
       statuses: write
+      issues: read
       actions: write
     steps:
       # Always main's batcher, never the labelled PR's copy of the script.

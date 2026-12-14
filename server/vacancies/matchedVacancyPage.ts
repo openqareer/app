@@ -143,6 +143,13 @@ function employmentKindOf(cluster: MatchedVacancyItem['cluster']) {
   return kind ? { employmentKind: kind } : {};
 }
 
+/** Тот же признак переезда, что уйдёт в строку списка, без остальных сведений о компании. */
+export function offersRelocation(item: { readonly cluster: MatchedVacancyItem['cluster'] }): boolean {
+  return item.cluster.companyFeatures
+    ? item.cluster.companyFeatures.relocation === true
+    : companyHasAttribute(findVacancyCompany(item.cluster), 'relocation');
+}
+
 export function trim(item: MatchedVacancyItem): MatchedVacancyItem {
   const companyFeatures = item.cluster.companyFeatures ?? resolveCompanyFeatures(item.cluster);
   return {

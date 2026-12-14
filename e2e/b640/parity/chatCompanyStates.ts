@@ -48,6 +48,12 @@ async function openCompany(page: Page): Promise<void> {
   await mockCompanyCard(page);
   await page.goto(`/app/vacancies/companies/${COMPANY_KEY}`, { waitUntil: 'domcontentloaded' });
   await page.locator('#co-name').waitFor({ state: 'visible', timeout: 20_000 });
+  // g19 рисует открытое письмо; в продукте его открывает кнопка (черновик списывает квоту).
+  await page
+    .getByRole('button', { name: 'Написать Денису' })
+    .first()
+    .click({ timeout: 8000 })
+    .catch(() => undefined);
   await page.waitForTimeout(SETTLE_MS);
 }
 

@@ -25,6 +25,7 @@ const ACHIEVEMENT_GROUP_LABEL: Record<ResumeAchievementInput['kind'], string> = 
   patent: 'Патенты',
   organization: 'Организации',
   volunteering: 'Волонтёрство',
+  license: 'Водительские права',
 };
 
 function AchievementEditForm({

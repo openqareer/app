@@ -99,7 +99,16 @@ jobs:
               --jq '[.[].filename | select(startswith(".github/workflows/"))] | length' | paste -sd+ - | bc)"
             if [ "$workflows" = "0" ]; then mode=light; fi
           fi
-          if [ "$EVENT" = "push" ] || [ "$DEPLOY_VERIFIED" = "true" ]; then
+          # Merge queue (B852): main advances to the exact merge-group commit
+          # whose full run posted "Full verify"; that commit ships without gates.
+          own_verified=none
+          if [ "$EVENT" = "push" ]; then
+            own_verified="$(gh api "repos/$REPO/commits/$GITHUB_SHA/status" \
+              --jq '[.statuses[] | select(.context == "Full verify")][0].state // "none"')"
+            printf 'own full_verify=%s\n' "$own_verified"
+            if [ "$own_verified" = "success" ]; then mode=deploy; fi
+          fi
+          if [ "$own_verified" != "success" ] && { [ "$EVENT" = "push" ] || [ "$DEPLOY_VERIFIED" = "true" ]; }; then
             pr=""
             for attempt in 1 2 3 4 5 6; do
               pr="$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" \
@@ -472,7 +481,12 @@ jobs:
   e2e-webkit:
     name: Browser tests (WebKit)
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    # Cabinet PRs run it in their own check too: the queue builds groups on top of
+    # each other, so one PR that breaks a WebKit spec failed every group behind it
+    # (13.12: 17 of 18 queue runs red on three .webkit specs no PR check had run).
+    if: >-
+      needs.plan.outputs.mode == 'full'
+      || (needs.plan.outputs.mode == 'light' && needs.plan.outputs.b640 == 'true')
     runs-on: ubuntu-latest
     # The image ships WebKit's system libraries: no apt, no mirror to stall. Not
     # macOS: hosted macOS runners ran out on busy evenings, the job waited 15 min
@@ -590,17 +604,19 @@ jobs:
             deploy) want='["plan"]' ;;
             *) exit 1 ;;
           esac
-          if [ "$MODE" = "light" ] && [ "$B640" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["cabinet"]')"; fi
+          if [ "$MODE" = "light" ] && [ "$B640" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["cabinet","e2e-webkit"]')"; fi
           if [ "$DEPLOYS" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["release"]')"; fi
           printf '%s' "$NEEDS" | jq -e --argjson want "$want" \
             '. as $n | $want | all(. as $k | $n[$k].result == "success")'
 
       # The ruleset on main requires this status; only a full run can set it.
       - name: Publish Full verify status
-        if: always() && github.event_name == 'pull_request' && needs.plan.outputs.mode == 'full'
+        if: >-
+          always() && needs.plan.outputs.mode == 'full'
+          && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

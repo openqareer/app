@@ -15,6 +15,8 @@ export type OwnAddStatus =
 
 export interface OwnVacancies {
   readonly items: readonly OwnVacancy[];
+  /** Список прочитан (или чтение не удалось): до этого «своих нет» говорить рано. */
+  readonly loaded: boolean;
   readonly status: OwnAddStatus;
   readonly add: (value: string) => Promise<boolean>;
   readonly remove: (id: string) => Promise<void>;
@@ -40,8 +42,15 @@ export function useOwnVacancies(): OwnVacancies {
   const { navigate } = useShell();
   const [items, setItems] = useState<readonly OwnVacancy[]>([]);
   const [status, setStatus] = useState<OwnAddStatus>({ kind: 'idle' });
+  const [loaded, setLoaded] = useState(false);
   const reload = useCallback(() => {
-    listOwnVacancies().then(setItems, () => undefined);
+    listOwnVacancies().then(
+      (list) => {
+        setItems(list);
+        setLoaded(true);
+      },
+      () => setLoaded(true),
+    );
   }, []);
   useEffect(reload, [reload]);
   usePollWhileComparing(items, reload);
@@ -71,5 +80,5 @@ export function useOwnVacancies(): OwnVacancies {
     setItems((current) => current.filter((item) => item.id !== id));
   }, []);
   const resetStatus = useCallback(() => setStatus({ kind: 'idle' }), []);
-  return { items, status, add, remove, resetStatus };
+  return { items, loaded, status, add, remove, resetStatus };
 }

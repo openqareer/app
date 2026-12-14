@@ -51,7 +51,7 @@ describe('public discovery metadata', () => {
     for (const match of [icon, touchIcon, share]) {
       expect(existsSync(`public${match![1]}`)).toBe(true);
     }
-    expect(readFileSync('public/favicon.svg', 'utf8')).toContain('openqareer');
+    expect(readFileSync('public/favicon.svg', 'utf8')).toContain('OpenQareer');
   });
 
   it('publishes explicit crawler and LLM discovery files', () => {
@@ -63,7 +63,7 @@ describe('public discovery metadata', () => {
     // B173: the published legal pack has to be discoverable, so robots names
     // the sitemap that lists it.
     expect(robots).toContain('Sitemap: https://openqareer.com/sitemap.xml');
-    expect(llms).toMatch(/^# openqareer\n/u);
+    expect(llms).toMatch(/^# OpenQareer\n/u);
     expect(llms).toContain('https://openqareer.com');
     expect(llms).not.toMatch(/гарантирует (работу|оффер|интервью)/iu);
   });

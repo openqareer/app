@@ -55,7 +55,7 @@ function WeekSummary({
   if (!current || group.entries.length === 0) return null;
   return (
     <div className="actions dn-week-act">
-      <Link className="btn is-sm" to={link}>
+      <Link className={mobile ? 'btn is-sm' : 'btn is-sm is-quiet'} to={link}>
         Подвести итог
       </Link>
     </div>
@@ -73,14 +73,17 @@ export function WeekSection({
 }: WeekSectionProps) {
   const mobile = useIsMobile();
   const headingId = `dw-${group.weekStart}`;
+  const Heading = mobile ? 'h2' : 'h3';
   const link = `${buildNodePath('d00d')}?week=${group.weekStart}`;
   return (
     <section className="dn-week" aria-labelledby={headingId}>
       <div className="dn-week-top">
-        <h3 className="dn-week-h" id={headingId}>
+        <Heading className="dn-week-h" id={headingId}>
           {number ? `Неделя ${number} ` : 'Неделя '}
-          <small>{`· ${weekRange(group.weekStart)}`}</small>
-        </h3>
+          {/* Макет 390: «Неделя 4 · 1–7 фев», заголовок группы. */}
+          {mobile ? '· ' : null}
+          <small>{weekRange(group.weekStart)}</small>
+        </Heading>
       </div>
       <WeekSummary group={group} current={current} link={link} />
       {group.entries.length > 0 ? (
