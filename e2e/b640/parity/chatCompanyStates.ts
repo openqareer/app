@@ -1,16 +1,13 @@
 // Сверка: b795-chat-v2 и company (макет v2). Фикстуры берутся из e2e этого экрана.
 import type { Page } from '@playwright/test';
 import { mockResponses, type ChatMock } from '../responsesFixture';
+import { CHAT_PARITY_APPLICATIONS, CHAT_PARITY_DIALOG } from './chatParityData';
 import { COMPANY_KEY, mockCompanyCard } from './companyParityFixture';
 import { COMPANY_SHEET_STATES } from './companySheetStates';
 import type { ParityState } from './states';
 
 const SETTLE_MS = 1000;
-const DIALOG = [
-  { from: 'employer', text: 'Хотим пригласить вас на интервью.', sentAt: '2026-12-05T07:30:00Z' },
-  { from: 'candidate', text: 'Добрый день! С удовольствием.', sentAt: '2026-12-05T07:40:00Z' },
-  { from: 'employer', text: 'Когда вам удобно созвониться?', sentAt: '2026-12-08T13:12:00Z' },
-];
+const CHAT_MOCK = { applications: CHAT_PARITY_APPLICATIONS, automation: false } as const;
 const REPLY = 'Удобно в четверг с 15:00 до 18:00 по Москве.';
 
 const view = (chat: object | null, connected = true, asked: object = {}) => ({
@@ -22,7 +19,7 @@ const view = (chat: object | null, connected = true, asked: object = {}) => ({
 });
 
 async function openChat(page: Page, chat: ChatMock, fill?: string): Promise<void> {
-  await mockResponses(page, { chat });
+  await mockResponses(page, { ...CHAT_MOCK, chat });
   await page.goto('/app/responses/a-interview', { waitUntil: 'domcontentloaded' });
   const block = page.locator('#otklik-a-interview .ch');
   await block.getByRole('heading', { name: 'Переписка' }).waitFor({ timeout: 20_000 });
@@ -39,7 +36,7 @@ async function openList(page: Page): Promise<void> {
     listArchived: false,
     syncedAt: '2026-12-08T13:20:00Z',
   };
-  await mockResponses(page, { chat: { marks: [mark] } });
+  await mockResponses(page, { ...CHAT_MOCK, chat: { marks: [mark] } });
   await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
   await page.locator('tr[data-response-id="a-interview"]').first().waitFor({ timeout: 20_000 });
   await page.waitForTimeout(SETTLE_MS);
@@ -66,14 +63,14 @@ const chatState = (name: string, chat: ChatMock, fill?: string): ParityState => 
 
 export const CHAT_COMPANY_PARITY_STATES: readonly ParityState[] = [
   { id: 'b795-chat-v2#spisok', root: 'main', open: openList },
-  chatState('dialog', { view: view({ messages: DIALOG }) }),
-  chatState('otvet', { view: view({ messages: DIALOG }) }, REPLY),
+  chatState('dialog', { view: view({ messages: CHAT_PARITY_DIALOG }) }),
+  chatState('otvet', { view: view({ messages: CHAT_PARITY_DIALOG }) }, REPLY),
   chatState('ne-otpravlen', {
-    view: view({ messages: DIALOG }, true, { reply: { text: REPLY, state: 'failed' } }),
+    view: view({ messages: CHAT_PARITY_DIALOG }, true, { reply: { text: REPLY, state: 'failed' } }),
   }),
   chatState('neprochitano', { view: view({ unread: true }) }),
   chatState('net', { view: view(null) }),
-  chatState('zakryta', { view: view({ closed: true, messages: DIALOG }) }),
+  chatState('zakryta', { view: view({ closed: true, messages: CHAT_PARITY_DIALOG }) }),
   chatState('oshibka', { view: null }),
   chatState('ne-podklyuchena', { view: view(null, false) }),
   { id: 'company#kompaniya', root: 'main', open: openCompany },
