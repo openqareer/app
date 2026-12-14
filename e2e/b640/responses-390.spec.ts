@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '../fixtures/test';
 import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import { expectLastActionReachable } from './lastActionReachable';
 import {

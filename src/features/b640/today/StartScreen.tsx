@@ -5,6 +5,7 @@ import { changeStatus } from '../profile/statusChoice';
 import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
 import { ReplaceDialog, useUpload } from '../profile/SourcesScreen';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { DEFAULT_GOAL, START_GOALS, START_GOAL_SHORT } from './startModel';
@@ -18,18 +19,24 @@ interface StartScreenProps {
   readonly onFinish: () => void;
 }
 
-function OpenNow() {
+/** `done`: после разбора на телефоне действия показаны карточками (макет g03, 390). */
+function OpenNow({ done }: { readonly done: boolean }) {
   return (
-    <section className="st-card st-open" aria-labelledby="st-open-t">
+    <section
+      className={done ? 'st-card st-open is-done' : 'st-card st-open'}
+      aria-labelledby="st-open-t"
+    >
       <h2 id="st-open-t">Можно уже сейчас</h2>
       <div className="st-open-list">
         <Link className="btn is-quiet" to={buildNodePath('s07')}>
           <Icon name="brief2" />
           Открыть вакансии
+          {done ? <Icon name="right" /> : null}
         </Link>
         <Link className="btn is-quiet" to={CONSULTANT_PATH}>
           <Icon name="chat" />
           Спросить ИИ-консультанта
+          {done ? <Icon name="right" /> : null}
         </Link>
       </div>
     </section>
@@ -54,7 +61,7 @@ function GoalStep({
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t">
       <h2 id="st-next-t">Что вы сейчас ищете?</h2>
-      <p>Начнём с того, что вам нужно сейчас. Поменять можно в любой момент.</p>
+      <p className="st-lede">Начнём с того, что вам нужно сейчас. Поменять можно в любой момент.</p>
       <fieldset className="st-choice">
         <legend className="vh">Что вы ищете</legend>
         {START_GOALS.map((option) => (
@@ -161,7 +168,7 @@ function ExperienceStep({
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t">
       <h2 id="st-next-t">Расскажите о своём опыте</h2>
-      <p>По нему покажем, кем вы можете работать и сколько за это платят.</p>
+      <p className="st-lede">По нему покажем, кем вы можете работать и сколько за это платят.</p>
       <ResumeDrop fileError={fileError} onFile={onFile} />
       <div className="st-alts">
         <Alt icon="brief2" to={buildNodePath('a11')}>
@@ -245,6 +252,7 @@ function StartReplace({ upload }: { readonly upload: ReturnType<typeof useUpload
 export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   const state = useStartState(onGoalSaved);
   const resume = useResumeImport();
+  const narrow = useNarrowScreen();
   let body;
   if (resume.step === 'reading') body = <ReadingStep draft={resume.draft} onFinish={onFinish} />;
   else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
@@ -279,7 +287,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   return (
     <div className="col" data-b640-start="">
       {body}
-      <OpenNow />
+      <OpenNow done={narrow && resume.step === 'done'} />
       <StartReplace upload={state.upload} />
     </div>
   );

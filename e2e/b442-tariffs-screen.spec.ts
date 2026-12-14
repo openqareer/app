@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { e2eEvidenceDirectory } from './fixtures/evidencePath';
 import { renderTariffsStaticHtml } from '../src/features/tariffs/renderTariffsHtml';
 import type { TariffSubscriptionInfo } from '../src/features/tariffs/tariffsData';

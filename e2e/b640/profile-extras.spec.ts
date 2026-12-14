@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { candidateSnapshot } from '../fixtures/readabilityWorkspace';
 import { expectGates } from './gates';
@@ -38,6 +38,7 @@ interface Mocks {
   readonly income?: { current: number | null; expected: number | null };
   /** Ответ сервера на загрузку фото вместо успеха. */
   readonly uploadError?: { status: number; code: string; message: string };
+  readonly languages?: readonly { id: string; name: string }[];
 }
 
 interface Calls {
@@ -74,7 +75,7 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
     return route.fulfill({
       json: {
         data: {
-          draft: { ...base, candidate },
+          draft: { ...base, candidate, ...(mocks.languages && { languages: mocks.languages }) },
           savedAt: null,
           projection: { evidenceSnapshot: [], excludedEvidenceIds: [] },
           evidenceFreshness: { valid: true, stale: [] },
@@ -326,6 +327,42 @@ test.describe('B666: «Готовые резюме» (s01)', () => {
     await page.reload();
     await expect(resume.getByRole('button', { name: /^Скачать резюме/u }).first()).toBeVisible();
     await expect(resume.getByText(/страниц/u)).toHaveCount(0);
+  });
+
+  test('B854: у резюме под роль свой список языков, он уходит в PDF', async ({ page }) => {
+    const languages = [
+      { id: 'ru', name: 'Русский' },
+      { id: 'en', name: 'Английский' },
+    ];
+    const calls = await openCabinet(page, '/app/profile', { languages });
+    let items: readonly { title: string; languages: readonly string[] | null }[] = [];
+    await page.route('**/api/v1/candidate/b640/role-resume-languages', (route) => {
+      if (route.request().method() === 'PUT') items = [route.request().postDataJSON()];
+      return route.fulfill({ json: { data: { items } } });
+    });
+    await page.reload();
+    const resume = page.locator(
+      'section[aria-labelledby="mx-rr"], section[aria-label="Готовые резюме"]',
+    );
+    await resume
+      .getByRole('button', { name: /изменить языки/u })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Языки в резюме' });
+    await dialog.getByRole('checkbox').nth(1).uncheck();
+    await dialog.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(dialog).toBeHidden();
+    expect(items[0]?.languages).toHaveLength(1);
+
+    const download = page.waitForEvent('download');
+    await resume
+      .getByRole('button', { name: /^Скачать резюме/u })
+      .first()
+      .click();
+    await download;
+    expect(
+      (calls.exports.at(-1) as { resume: { languages: string } }).resume.languages,
+    ).not.toContain(',');
   });
 
   test('«Скачать» отдаёт PDF резюме под роль, «Открыть» — тот же файл в новой вкладке', async ({

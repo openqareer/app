@@ -417,6 +417,10 @@ async function mockOlegExtras(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/resume-builder/pages', (route) =>
     route.fulfill(json({ pages: 2 })),
   );
+  // В макете у резюме операционного директора свой список языков — только русский.
+  await page.route('**/api/v1/candidate/b640/role-resume-languages', (route) =>
+    route.fulfill(json({ items: [{ title: 'Операционный директор', languages: ['Русский'] }] })),
+  );
 }
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
@@ -983,40 +987,77 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
 ];
 
 /** Три новые вакансии макета today.html и «Все 260 вакансий»: подбор отдаёт общую фикстуру с этими названиями. */
+/** Три строки таблицы g07: зарплата, совпадение, город и дата — как в макете. */
 const TODAY_VACANCIES = [
-  [
-    'Операционный директор',
-    'Гранд Ритейл',
-    { canonicalLocation: 'Санкт-Петербург', isRemote: false, workFormat: 'office' },
-  ],
-  [
-    'Руководитель проектов внедрения',
-    'Карго Софт',
-    { canonicalLocation: undefined, isRemote: true, workFormat: 'remote' },
-  ],
-  [
-    'Head of PMO',
-    'Медитерра Шиппинг',
-    { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
-  ],
+  {
+    title: 'Операционный директор',
+    company: 'Гранд Ритейл',
+    cluster: {
+      canonicalLocation: 'Санкт-Петербург · офис, релокация',
+      isRemote: false,
+      workFormat: 'office',
+    },
+    salary: { from: 350_000, to: 420_000, currency: '₽' },
+    seen: '2026-11-26',
+    percent: 82,
+    total: 11,
+  },
+  {
+    title: 'Руководитель проектов внедрения',
+    company: 'Карго Тех',
+    cluster: { canonicalLocation: 'Россия', isRemote: true, workFormat: 'remote' },
+    salary: { from: 220_000, to: 260_000, currency: '₽' },
+    seen: '2026-11-24',
+    percent: 71,
+    total: 7,
+  },
+  {
+    title: 'Head of PMO',
+    company: 'Медитерра Шиппинг',
+    cluster: { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
+    salary: { from: 4000, to: 5000, currency: '€' },
+    seen: '2026-11-23',
+    percent: 67,
+    total: 9,
+  },
 ] as const;
 
 const TODAY_CABINET_VACANCIES = {
   vacancyTotal: 260,
   vacancyItemsMap: (items: ReturnType<typeof matchedVacancyPage>['data']) =>
     items.map((item, index) => {
-      const named = TODAY_VACANCIES[index];
-      return named
-        ? {
-            ...item,
-            cluster: {
-              ...item.cluster,
-              ...named[2],
-              canonicalTitle: named[0],
-              canonicalCompany: named[1],
+      const row = TODAY_VACANCIES[index];
+      if (!row) return item;
+      const at = `${row.seen}T09:00:00.000Z`;
+      const matched = Math.round((row.percent / 100) * row.total);
+      return {
+        ...item,
+        cluster: {
+          ...item.cluster,
+          ...row.cluster,
+          canonicalTitle: row.title,
+          canonicalCompany: row.company,
+          salary: row.salary,
+          firstObservedAt: at,
+          lastSeenAt: at,
+        },
+        explanation: {
+          ...item.explanation,
+          requirements: { matched, total: row.total },
+          matchingCount: matched,
+          fitView: {
+            state: 'ready' as const,
+            result: {
+              status: 'assessed' as const,
+              dataState: 'known' as const,
+              coveragePercent: row.percent,
+              coverage: { total: row.total },
+              requirements: [],
+              assessments: [],
             },
-          }
-        : item;
+          },
+        },
+      };
     }),
 };
 

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { saveFirstRunGoal } from './helpers/firstRunGoal';
 
 test.beforeEach(async ({ page }) => {
