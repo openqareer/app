@@ -157,6 +157,9 @@
     .b640 [data-b640-node='f03b'] .mod > .fp-m-note {
       margin-block-start: calc(-1 * var(--career-space-3));
     }
+    .b640 [data-b640-node='f03b'] .mod > .fp-ext-row {
+      margin-block-end: var(--career-space-1);
+    }
     .b640 [data-b640-node='f03b'] .mod > .fp-m-more {
       margin-block-end: calc(-1 * var(--career-space-2));
     }

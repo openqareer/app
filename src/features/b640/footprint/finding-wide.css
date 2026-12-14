@@ -135,7 +135,7 @@
     }
     .b640 [data-b640-node='f03b'] .fp-head-acts {
       gap: var(--career-space-2);
-      margin-block-start: var(--career-space-4);
+      margin-block-start: calc(var(--career-space-4) - 3px);
       margin-inline-start: calc(-1 * var(--career-space-3));
     }
     .b640 [data-b640-node='f03b'] .fp-head-acts .fp-quiet-row {
@@ -181,9 +181,6 @@
     }
     .b640 [data-b640-node='f03b'] .fp-letter p + p {
       margin-block-start: var(--career-space-2);
-    }
-    .b640 [data-b640-node='f03b'] .mod > .fp-m-open {
-      margin-block-start: -3px;
     }
     .b640 [data-b640-node='f03b'] .mod > .fp-ext-row {
       margin-block-start: -2px;
