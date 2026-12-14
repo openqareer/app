@@ -122,6 +122,15 @@
       margin-inline-start: calc(-1 * var(--career-space-3));
       padding-inline: var(--career-space-2);
     }
+    /* Макет g31: «Не публиковать» во всю ширину колонки действий, под переключателем вариантов. */
+    .b640 .li2 .b6-draft .b6-acts {
+      justify-self: stretch;
+    }
+    .b640 .li2 .b6-draft .b6-acts > .btn.is-quiet:last-child {
+      justify-self: stretch;
+      justify-content: flex-start;
+      inline-size: 100%;
+    }
     /* «Стратегия» и «Новый пост»: «Отмена» без выноса влево. */
     .b640 .li2 :is(.rw-wr, .rw-strat) .b6-acts > .btn.is-quiet {
       margin-inline-start: 0;
