@@ -35,6 +35,7 @@ function Option(props: {
 }) {
   return (
     <button className="chip" type="button" aria-pressed={props.on} onClick={props.onToggle}>
+      {props.on ? <Icon name="check" /> : null}
       {props.label}
       <span className="cn num">{formatCount(props.count)}</span>
     </button>
