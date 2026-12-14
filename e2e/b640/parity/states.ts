@@ -949,20 +949,18 @@ const TODAY_VACANCIES = [
   {
     title: 'Операционный директор',
     company: 'Гранд Ритейл',
-    cluster: { canonicalLocation: 'Санкт-Петербург', isRemote: false, workFormat: 'office' },
+    cluster: { canonicalLocation: 'Санкт-Петербург · офис, релокация', isRemote: false, workFormat: 'office' },
     salary: { from: 350_000, to: 420_000, currency: '₽' },
     seen: '2026-11-26',
-    relocation: true,
     percent: 82,
     total: 11,
   },
   {
     title: 'Руководитель проектов внедрения',
     company: 'Карго Тех',
-    cluster: { canonicalLocation: undefined, isRemote: true, workFormat: 'remote' },
+    cluster: { canonicalLocation: 'Россия', isRemote: true, workFormat: 'remote' },
     salary: { from: 220_000, to: 260_000, currency: '₽' },
     seen: '2026-11-24',
-    relocation: false,
     percent: 71,
     total: 7,
   },
@@ -972,7 +970,6 @@ const TODAY_VACANCIES = [
     cluster: { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
     salary: { from: 4000, to: 5000, currency: '€' },
     seen: '2026-11-23',
-    relocation: false,
     percent: 67,
     total: 9,
   },
@@ -991,9 +988,6 @@ const TODAY_CABINET_VACANCIES = {
         cluster: {
           ...item.cluster,
           ...row.cluster,
-          companyFeatures: row.relocation
-            ? { ...item.cluster.companyFeatures, relocation: true }
-            : item.cluster.companyFeatures,
           canonicalTitle: row.title,
           canonicalCompany: row.company,
           salary: row.salary,
