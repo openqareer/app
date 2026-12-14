@@ -42,6 +42,9 @@
     .b640 .cow .cow-empty .btn.is-quiet {
       padding-inline: var(--career-space-2);
     }
+    .b640 .page.cow-card .co-head .re-line .btn {
+      padding-inline: var(--career-space-4);
+    }
     .b640 .cow .cow-chips {
       margin-block-start: 0;
     }

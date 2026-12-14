@@ -404,7 +404,7 @@ function WantsPending({ wants }: { readonly wants: WantsState }) {
           state="err"
           text={wants.state.error}
           action={
-            <Button size="sm" onClick={wants.reload}>
+            <Button onClick={wants.reload}>
               Повторить
             </Button>
           }

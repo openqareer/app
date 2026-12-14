@@ -237,6 +237,21 @@
       border-radius: var(--career-radius-ctl);
     }
 
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip {
+      block-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    /* g18z «Отметка не сохранилась»: «Повторить» в полный рост. */
+    .b640 .page.cow-card .co-head .re-line .btn {
+      min-block-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      font-size: var(--career-text-sm);
+    }
+
     /* «Хочу в компанию» (g23). */
     .b640 .cow-wants > .co-seg {
       justify-self: start;
