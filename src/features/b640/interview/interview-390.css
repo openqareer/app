@@ -570,7 +570,7 @@
     }
     /* g24 на 390: под строкой о компании 16, между карточками 24. */
     .b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {
-      margin-block-end: var(--career-space-4);
+      margin-block-end: calc(var(--career-space-4) + 3 * var(--career-border-width));
     }
     .b640 .page[data-b640-node='i01'] > .col + .col,
     .b640 .page[data-b640-node='i01'] > .col > .mod + .mod {
