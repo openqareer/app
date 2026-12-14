@@ -332,8 +332,7 @@ interface BodyProps extends ResponsesScreenProps {
 function isEarly(items: readonly ListedResponse[]): boolean {
   const summary = funnelSummary(items);
   return (
-    summary.remind.length === 0 &&
-    items.every((item) => item.application.stage !== 'rejected')
+    summary.remind.length === 0 && items.every((item) => item.application.stage !== 'rejected')
   );
 }
 
