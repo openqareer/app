@@ -5,6 +5,8 @@
 import { fileURLToPath } from 'node:url';
 
 export const INVARIANT_TESTS = [
+  // Reads the workflow file, which `--changed` cannot follow.
+  'scripts/ci-diff-base.test.mjs',
   'scripts/ci-plan.test.mjs',
   'scripts/vite/logicalVarToPhysical.test.ts',
   'server/data/candidateExportCoverage.test.ts',
