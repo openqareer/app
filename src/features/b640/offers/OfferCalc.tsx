@@ -27,9 +27,9 @@ export function OfferCalc({ terms }: { readonly terms: ApplicationOfferTerms }) 
           <InfoTip label="Как посчитано" text={FORMULA} />
         </div>
       )}
-      <h3 className="mod-title" id="oc-t">
+      <h2 className="mod-title" id="oc-t">
         Доход за год по формуле
-      </h3>
+      </h2>
       <p className="of-total" aria-live="polite">
         <b className="num">{formatFullMoney(result.totalAnnualCompensation, result.currency)}</b>
         <span className="num">{`в среднем ${formatFullMoney(result.monthlyAverage, result.currency)} в месяц`}</span>

@@ -65,7 +65,8 @@ function OutcomeLine(props: {
 /** «Решение по офферу»: принимаю, думаю, отказываюсь — записывается сразу, ошибка на месте. */
 export function OfferDecision({ card }: { readonly card: OfferCard }) {
   const name = useId();
-  const [choice, setChoice] = useState<Choice>(card.view.decision ?? 'thinking');
+  // Макет g25: пока решения нет, ни один сегмент не выбран.
+  const [choice, setChoice] = useState<Choice | null>(card.view.decision);
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
   const [busy, setBusy] = useState(false);
 
@@ -91,7 +92,9 @@ export function OfferDecision({ card }: { readonly card: OfferCard }) {
   return (
     <>
       <fieldset className="decide" disabled={busy} aria-busy={busy || undefined}>
-        <legend>{`Решение по офферу: ${card.company}`}</legend>
+        <legend>
+          <h2>{`Решение по офферу: ${card.company}`}</h2>
+        </legend>
         <div className="seg-ctl">
           {OPTIONS.map((option) => (
             <label key={option.value}>

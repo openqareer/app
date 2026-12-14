@@ -1622,7 +1622,14 @@ export const PARITY_STATES: readonly ParityState[] = [
   {
     id: 'offers#usloviya',
     root: 'main',
-    open: (p) => offers(p, '/app/responses/offers/o-med', 'o06a', { mockup: 'one' }),
+    open: async (p) => {
+      await offers(p, '/app/responses/offers/o-med', 'o06a', { mockup: 'one', filledTerms: true });
+      await p
+        .getByLabel('Вставить текст письма с оффером')
+        .fill(
+          'Здравствуйте, Олег! Рады предложить вам должность Head of PMO. Оклад 4 500 € в месяц до налога. Первые 3 месяца испытательный срок, оклад на нём 4 000 €. Формат: офис. ДМС и помощь с релокацией. Выход 1 февраля. Просим ответить до 26 декабря.',
+        );
+    },
   },
   {
     id: 'offers#net',
