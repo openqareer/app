@@ -165,7 +165,7 @@ interface AddFormProps {
   readonly onAdded: (name: string) => void;
 }
 
-function AddCompanyForm({ primary, onAdded }: AddFormProps) {
+function useAddCompany(onAdded: (name: string) => void) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -194,6 +194,12 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
     }
   }
 
+  return { name, setName, busy, error, canRetry, submit };
+}
+
+function AddCompanyForm({ primary, onAdded }: AddFormProps) {
+  const { name, setName, busy, error, canRetry, submit } = useAddCompany(onAdded);
+
   return (
     <form className="cw-add" onSubmit={(event) => void submit(event)} noValidate>
       <div className="field">
@@ -215,11 +221,7 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
           />
         ) : null}
       </div>
-      <Button
-        type="submit"
-        variant={primary ? 'primary' : 'default'}
-        busy={busy}
-      >
+      <Button type="submit" variant={primary ? 'primary' : 'default'} busy={busy}>
         {primary ? 'Добавить компанию' : 'Добавить'}
       </Button>
     </form>
@@ -241,9 +243,7 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
     <li className={next ? 'cw-row is-next' : 'cw-row'}>
       <Link className="cw-co" to={companyPath(company)}>
         <b>{company.name}</b>
-        {company.industry ? (
-  <span className="cw-ind">{company.industry}</span>
-        ) : null}
+        {company.industry ? <span className="cw-ind">{company.industry}</span> : null}
       </Link>
       <span className="cw-st">
         <span className={`tag ${face.tag.tone}`}>{face.tag.label}</span>
@@ -403,11 +403,7 @@ function WantsPending({ wants }: { readonly wants: WantsState }) {
         <StatusLine
           state="err"
           text={wants.state.error}
-          action={
-            <Button onClick={wants.reload}>
-              Повторить
-            </Button>
-          }
+          action={<Button onClick={wants.reload}>Повторить</Button>}
         />
       ) : (
         <p className="ls-state" role="status">
@@ -469,10 +465,7 @@ function WantsList({ wants, page }: WantsListProps) {
       {left > 0 ? (
         <div className="vl-foot">
           <span className="vl-shown num">{`${items.length} из ${page.total}`}</span>
-          <Button
-            busy={wants.moreState === 'busy'}
-            onClick={() => wants.showMore(items.length)}
-          >
+          <Button busy={wants.moreState === 'busy'} onClick={() => wants.showMore(items.length)}>
             {`Показать ещё ${Math.min(page.limit, left)}`}
           </Button>
         </div>
