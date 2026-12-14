@@ -424,6 +424,9 @@
     .b640 .rs-dlg .pf-df > .btn {
       flex-basis: 100%;
     }
+    .b640 .rs-dlg .re-line .btn {
+      padding-inline: var(--career-space-4);
+    }
   }
   .b640 .cc-edit .field input {
     font-size: var(--career-text-md);

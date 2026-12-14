@@ -126,6 +126,7 @@
       padding-inline: var(--career-space-4);
     }
     .b640 .td-page .td-toast .btn,
+    .b640 .td-page .td-entry > .btn.is-quiet,
     .b640 .td-page .td-card .td-calm-acts > .btn.is-quiet {
       padding-inline: var(--career-space-2);
     }

@@ -60,7 +60,7 @@ export function ResumeImportBanner({ node }: { readonly node: string | null }) {
           text="Резюме прочитано"
           action={
             <>
-              <Link className="row-act" to={buildNodePath(RESULT)}>
+              <Link className="btn is-quiet" to={buildNodePath(RESULT)}>
                 Проверить факты
               </Link>
               <HideResult />
