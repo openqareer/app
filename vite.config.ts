@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { e2eNoApi } from './scripts/vite/e2eNoApi.ts';
 import { logicalVarToPhysical } from './scripts/vite/logicalVarToPhysical.ts';
+import { parityPrepEngine } from './scripts/vite/parityPrepEngine.ts';
 
 export default defineConfig({
   define: {
@@ -12,7 +13,12 @@ export default defineConfig({
       process.env.OPENQAREER_BUILD_DATE ?? new Date().toISOString(),
     ),
   },
-  plugins: [react(), e2eNoApi(process.env.E2E_NO_API === '1')],
+  plugins: [
+    react(),
+    e2eNoApi(process.env.E2E_NO_API === '1'),
+    // Только сборка для сверки с макетами (mockup-parity.yml).
+    parityPrepEngine(process.env.OQ_PARITY_BUILD === '1'),
+  ],
   // B640 в окне .app: логические сокращения с var() → физические стороны (см. плагин).
   css: { postcss: { plugins: [logicalVarToPhysical()] } },
   build: { manifest: true },

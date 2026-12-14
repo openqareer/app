@@ -18,7 +18,7 @@ jobs:
   parity:
     name: Parity table
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out exact commit
         continue-on-error: true
@@ -41,11 +41,14 @@ jobs:
 
       - name: Build production artifact
         continue-on-error: true
+        env:
+          # Вопросы «Подготовки» берутся из макета (scripts/vite/parityPrepEngine.ts).
+          OQ_PARITY_BUILD: '1'
         run: npm run build
 
       - name: Measure cabinet states
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: npx playwright test -c playwright.parity.config.ts
 
       - name: Compare with mockups

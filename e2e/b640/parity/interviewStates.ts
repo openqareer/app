@@ -1,10 +1,11 @@
 // Сверка «Интервью» с макетом interview.html: шаги, до которых нужен путь по экранам или отдельный мок.
-// Названия, даты и цифры разбора — как в макете (mockup north/ladoga). Число вопросов «Подготовки» как у продукта:
-// движок даёт 10 вопросов и строку зарплаты вместо 5 макета, это известное расхождение, мок движка не делаем.
+// Названия, даты и цифры разбора — как в макете (mockup north/ladoga). Вопросы «Подготовки» —
+// из макета: сборка сверки подменяет движок (prepEngineMockup.ts), в проде вопросов десять.
 import type { Page } from '@playwright/test';
 import { mockInterview } from '../mockInterviewFixture';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockPractice } from '../practiceFixture';
+import { openPrepMockup } from './prepMockup';
 
 export interface InterviewParityState {
   readonly id: string;
@@ -220,9 +221,7 @@ export const INTERVIEW_PARITY_STATES: readonly InterviewParityState[] = [
     id: 'interview#otvet',
     root: 'main',
     open: async (p) => {
-      await p.clock.setFixedTime(new Date(PREP_NOW));
-      await mockPrep(p, { mockup: 'north' });
-      await p.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
+      await openPrepMockup(p, 'otvet');
       await settle(p, 'i01');
       await p.getByRole('button', { name: 'Подготовить ответ' }).click();
       await p.waitForTimeout(SETTLE_MS);

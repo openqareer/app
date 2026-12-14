@@ -116,7 +116,7 @@ export function buildPrepRows(
       id: question.id,
       title: question.question,
       ready: true,
-      sub: example ? `Ответ готов · пример: ${example}` : 'Ответ готов',
+      sub: example ? `Пример: ${example}` : 'Ответ готов',
     };
   });
 }
@@ -170,6 +170,6 @@ export function prepVacancy(response: {
  * `vacancyPay` — вилка словами («не указана», «450–600 тыс. ₽»); `null` — вакансию не прочитали.
  */
 export function salaryAnswer(floor: string, vacancyPay: string | null): string {
-  const base = `Ответ готов · ${floor} на руки`;
+  const base = `${floor.charAt(0).toUpperCase()}${floor.slice(1)} на руки`;
   return vacancyPay ? `${base}, вилка вакансии ${vacancyPay}` : base;
 }

@@ -459,7 +459,12 @@
       padding-inline: var(--career-space-2);
       min-inline-size: 117px;
     }
-    div.b640 #career-main .page[data-b640-node='i04b'] [aria-labelledby='ia-after'] .actions > .btn {
+    div.b640
+      #career-main
+      .page[data-b640-node='i04b']
+      [aria-labelledby='ia-after']
+      .actions
+      > .btn {
       flex: none;
       justify-self: start;
       inline-size: fit-content;
@@ -514,10 +519,17 @@
     div.b640 #career-main .page[data-b640-node='i04'] section[aria-labelledby='db-next'] {
       margin-block-start: var(--career-space-3);
     }
-    div.b640 #career-main .page[data-b640-node='i04'] :is(.iv-feedback, [aria-labelledby='db-next']) {
+    div.b640
+      #career-main
+      .page[data-b640-node='i04']
+      :is(.iv-feedback, [aria-labelledby='db-next']) {
       gap: var(--career-space-2);
     }
-    div.b640 #career-main .page[data-b640-node='i04'] :is(.iv-feedback, [aria-labelledby='db-next']) > * {
+    div.b640
+      #career-main
+      .page[data-b640-node='i04']
+      :is(.iv-feedback, [aria-labelledby='db-next'])
+      > * {
       margin-block: 0;
     }
     div.b640 #career-main .page[data-b640-node='i04'] [aria-labelledby='db-next'] .actions > .btn {
@@ -528,6 +540,51 @@
     }
     div.b640 #career-main .page[data-b640-node='i04'] .ir-fact .actions > .row-act {
       margin-inline-start: calc(-1 * var(--career-space-1));
+    }
+  }
+}
+
+/* B849: сверка с g24 и g24a. */
+@layer b640.sections {
+  .b640 .page[data-b640-section='interview'] .iv-tail {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 767px) {
+    div.b640 .page[data-b640-node='i01'] .lead:not(.iv-answer) > .rows:not(.iv-more) {
+      margin-block-start: calc(var(--career-space-4) * -1);
+    }
+    .b640
+      .page[data-b640-node='i01']
+      .lead:not(.iv-answer)
+      > .rows:not(.iv-more)
+      > .row:last-child {
+      border-block-end: 0;
+    }
+    .b640 .page[data-b640-node='i01'] .lead .row .row-sub {
+      margin-block-start: var(--career-space-1);
+    }
+    /* Подсказка не растит строку и не уходит на свою строку одна. */
+    .b640 .page[data-b640-node='i01'] .lead .row .row-sub .tip {
+      margin-block: calc(var(--career-space-3) * -0.5);
+    }
+    /* g24 на 390: под строкой о компании 16, между карточками 24. */
+    .b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {
+      margin-block-end: calc(var(--career-space-4) + 3 * var(--career-border-width));
+    }
+    .b640 .page[data-b640-node='i01'] > .col + .col,
+    .b640 .page[data-b640-node='i01'] > .col > .mod + .mod {
+      margin-block-start: var(--career-space-3);
+    }
+    /* Пробное и запись — отдельным списком под чертой. */
+    .b640 .page[data-b640-node='i01'] .lead > .iv-more {
+      margin-block-start: var(--career-space-1);
+      padding-block-start: var(--career-space-2);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    /* Вопрос переносится как в макете, без выравнивания строк. */
+    div.b640 .page[data-b640-node='i01'] .iv-answer > .lead-title {
+      text-wrap: wrap;
     }
   }
 }

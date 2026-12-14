@@ -51,7 +51,9 @@ test('подготовка: вкладки раздела, выбор интер
   await expectPinned(page, 'Подготовить ответ');
   await expect(page.locator('.mob-back')).toHaveCount(0);
   await page.getByLabel(/^Интервью: Руководитель платформы, Арка Холдинг/u).click();
-  await expect(page.getByRole('list', { name: 'Интервью' }).getByRole('link')).toHaveCount(1);
+  await expect(
+    page.getByRole('list', { name: 'Интервью', exact: true }).getByRole('link'),
+  ).toHaveCount(1);
 });
 
 test('«Когда интервью?»: те же вкладки раздела, без «Назад»', async ({ page }) => {

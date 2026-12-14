@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { StarStoryView } from '../../../../shared/starStories';
 import { TRAINING_CASE_LABEL, trainingCase } from '../../../../server/domain/trainingCase';
 import { SYSTEM_DESIGN_TIME_LIMIT_MINUTES } from '../../../../server/domain/systemDesignTask';
@@ -68,17 +68,32 @@ function Row({ row }: { readonly row: PrepRow }) {
   );
 }
 
+/** Подсказка держится за последние два слова (макет g24): одна на строку не переносится. */
+function WithTail({ text, children }: { readonly text: string; readonly children: ReactNode }) {
+  const words = text.split(' ');
+  return (
+    <>
+      {`${words.slice(0, -2).join(' ')} `}
+      <span className="iv-tail">
+        {words.slice(-2).join(' ')}
+        {children}
+      </span>
+    </>
+  );
+}
+
 function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: string | null }) {
   return (
     <li className="row">
       <div>
         <div className="row-title">Ожидания по зарплате</div>
         <div className="row-sub">
-          {salaryAnswer(floorText(props.floor), props.vacancyPay)}
-          <InfoTip
-            label="Откуда ответ"
-            text="Ожидания — из вашего профиля. Текущий доход в ответ не входит."
-          />
+          <WithTail text={salaryAnswer(floorText(props.floor), props.vacancyPay)}>
+            <InfoTip
+              label="Откуда ответ"
+              text="Ожидания — из вашего профиля. Текущий доход в ответ не входит."
+            />
+          </WithTail>
         </div>
       </div>
       <span className="tag ok">готово</span>
@@ -120,7 +135,7 @@ function RecordingRow({ responseId }: { readonly responseId: string }) {
       <div>
         <div className="row-title">Запись интервью для разбора</div>
       </div>
-      <Link className="row-act" to={buildNodePath(node, { responseId })}>
+      <Link className="btn is-quiet" to={buildNodePath(node, { responseId })}>
         Как записать
       </Link>
     </li>
@@ -226,14 +241,19 @@ function answerDialog(
 function PrepList(props: { readonly data: PrepData; readonly rows: readonly PrepRow[] }) {
   const { data } = props;
   return (
-    <ul className="rows exp-rows">
-      {props.rows.map((row) => (
-        <Row key={row.id} row={row} />
-      ))}
-      {data.floor ? <SalaryRow floor={data.floor} vacancyPay={data.vacancyPay} /> : null}
-      <PracticeRow response={data.response} />
-      <RecordingRow responseId={data.response.id} />
-    </ul>
+    <>
+      <ul className="rows exp-rows">
+        {props.rows.map((row) => (
+          <Row key={row.id} row={row} />
+        ))}
+        {data.floor ? <SalaryRow floor={data.floor} vacancyPay={data.vacancyPay} /> : null}
+      </ul>
+      {/* Макет g24: пробное и запись — отдельным списком под чертой. */}
+      <ul className="rows exp-rows iv-more" aria-label="Ещё к интервью">
+        <PracticeRow response={data.response} />
+        <RecordingRow responseId={data.response.id} />
+      </ul>
+    </>
   );
 }
 
@@ -347,7 +367,9 @@ function NoInterview({ responseId }: { readonly responseId: string }) {
     return (
       <section className="lead iv-none" aria-labelledby="iv-none-title">
         <h2 className="lead-title is-long" id="iv-none-title">
-          {narrow ? 'Интервью пока не назначено' : 'Интервью пока не назначено ни по одному отклику'}
+          {narrow
+            ? 'Интервью пока не назначено'
+            : 'Интервью пока не назначено ни по одному отклику'}
         </h2>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('o01')}>

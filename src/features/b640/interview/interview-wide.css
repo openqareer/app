@@ -174,6 +174,40 @@
     .b640 .page[data-b640-section='interview'][data-b640-node='i01'] > .col > .lead > .ib-link {
       margin-inline: 0;
     }
+    /* g24a «Ответ на вопрос»: одна карточка 720, соседних блоков нет; список под вопросом через 12. */
+    .b640 .page[data-b640-node='i01']:has(.iv-answer) > .col + .col {
+      display: none;
+    }
+    .b640 .page[data-b640-node='i01'] > .col:has(> .iv-answer) {
+      grid-column: 1 / -1;
+      max-inline-size: 720px;
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .iv-answer > .rows {
+      margin-block-start: 0;
+    }
+    /* g24: список на 8 под кнопками, подпись на 4 под вопросом, подсказка не растит строку. */
+    .b640 .page[data-b640-node='i01'] > .col > .lead:not(.iv-answer) > .rows:not(.iv-more) {
+      margin-block-start: calc(var(--career-space-1) * -1.25);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead .row .row-sub {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead .row .row-sub .tip {
+      margin-block: calc(var(--career-space-3) * -0.5);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead > .iv-more {
+      margin-block-start: var(--career-space-1);
+      padding-block-start: var(--career-space-2);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    /* g24: тихая кнопка строки выровнена текстом по краю меток. */
+    .b640 .page[data-b640-node='i01'] > .col > .lead .rows .row > :is(.btn.is-quiet, .row-act) {
+      margin-inline-end: calc(var(--career-space-3) * -1);
+    }
+    /* g24: карточка о компании на 4 ниже строки. */
+    div.b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {
+      margin-block-end: calc(var(--career-space-1) * -1);
+    }
     /* g24n «Интервью нет»: карточка 560 с заголовком 28/700 и главной кнопкой. */
     .b640 .page[data-b640-section='interview'] > .iv-none {
       display: block;
@@ -213,7 +247,9 @@
       margin-block-start: calc(var(--career-space-4) - 2 * var(--career-border-width));
     }
     .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > .actions {
-      margin-block-start: calc(var(--career-space-6) + var(--career-space-2) - var(--career-border-width));
+      margin-block-start: calc(
+        var(--career-space-6) + var(--career-space-2) - var(--career-border-width)
+      );
       padding-inline: 0;
     }
     .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {

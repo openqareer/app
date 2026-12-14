@@ -24,7 +24,7 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     await expect(headline(page)).toHaveText(/^Готов ответ на 1 вопрос из \d+$/u);
     const rows = page.locator('ul.exp-rows > li.row');
     await expect(rows.filter({ hasText: 'Ожидания по зарплате' })).toContainText(
-      'Ответ готов · от 500 000 ₽ на руки, вилка вакансии не указана',
+      'От 500 000 ₽ на руки, вилка вакансии не указана',
     );
     await expect(page.getByText('Пробные интервью: осталось 12 из 15')).toBeVisible();
     await expect(rows.filter({ hasText: 'Запись интервью для разбора' })).toHaveCount(0);
@@ -120,7 +120,7 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     await expect(dialog.getByRole('alert')).toHaveText('Ответ не сохранился. Попробуйте ещё раз.');
     await dialog.getByRole('button', { name: 'Взять пример' }).click();
     await expect(dialog).toBeHidden();
-    await expect(first).toContainText('Ответ готов · пример: переход на Kubernetes, 2024');
+    await expect(first).toContainText('Пример: переход на Kubernetes, 2024');
     await expect(first.locator('.tag')).toHaveText('готово');
     await expect(headline(page)).toHaveText(/^Готовы ответы на 2 вопроса из \d+$/u);
     expect(mock.calls).toEqual([
