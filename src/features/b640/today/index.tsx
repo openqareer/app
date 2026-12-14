@@ -1,6 +1,6 @@
 import './today.css';
 import './today-390.css';
-import './interviewToast-390.css';
+import './interviewToast.css';
 import { InterviewToast } from './InterviewToast';
 import { startEarlyRead } from '../../shell/earlyRead';
 import { getStatusToday } from './statusApi';

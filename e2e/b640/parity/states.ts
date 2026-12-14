@@ -1061,6 +1061,58 @@ const TODAY_CABINET_VACANCIES = {
     }),
 };
 
+interface InterviewNotice {
+  readonly kind: 'interview_reminder' | 'interview_debrief';
+  readonly role: string;
+  readonly company: string;
+  readonly eventAt: string;
+}
+
+/** «Завтра, 15:00» — относительно дня прогона. */
+function reminder(): InterviewNotice {
+  const at = new Date();
+  at.setDate(at.getDate() + 1);
+  at.setHours(15, 0, 0, 0);
+  return {
+    kind: 'interview_reminder',
+    role: 'Операционный директор',
+    company: 'Северный Терминал',
+    eventAt: at.toISOString(),
+  };
+}
+
+const debriefAsk = (): InterviewNotice => ({
+  kind: 'interview_debrief',
+  role: 'Руководитель проектного офиса',
+  company: 'Ладога Логистик',
+  eventAt: '2026-12-19T12:00:00.000Z',
+});
+
+async function openTodayNotice(page: Page, notice: InterviewNotice): Promise<void> {
+  const item = {
+    ...notice,
+    id: 'n-interview',
+    category: 'invitations',
+    important: true,
+    title: '',
+    createdAt: new Date().toISOString(),
+    readAt: null,
+    sourceType: 'interview',
+    sourceId: 'iv-1',
+  };
+  await openWideToday(page, {
+    cabinet: TODAY_CABINET_VACANCIES,
+    routes: async (target) => {
+      await target.route('**/api/v1/candidate/b640/notifications**', (route) =>
+        route.fulfill({
+          json: { data: { items: [], pinned: [item], unreadCount: 1, nextCursor: null } },
+        }),
+      );
+    },
+  });
+  await settle(page, '.iv-toast');
+}
+
 /** Места работы из макета w2: чипы «Проектный офис, «Норд Строй» · 8 лет». */
 const TODAY_EXPERIENCE = [
   {
@@ -1204,6 +1256,9 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
+  // g24p, g24v: «Сегодня» после отклика и всплывающее напоминание об интервью.
+  { id: 'interview#napominanie', root: 'main', open: (p) => openTodayNotice(p, reminder()) },
+  { id: 'interview#posle', root: 'main', open: (p) => openTodayNotice(p, debriefAsk()) },
   ...TODAY_PROMPTS.map(([name, mocks]): ParityState => ({
     id: `today#${name}`,
     root: 'main',
