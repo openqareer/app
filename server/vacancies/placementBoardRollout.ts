@@ -77,6 +77,12 @@ const NEW_PROVIDER_PLACEMENTS = `SELECT p.company_key, d.company_name, d.evidenc
   WHERE p.type = 'ats' AND p.slug IS NOT NULL AND p.slug != ''
     AND (d.status = 'active' OR (d.status = 'dormant' AND p.discovered_by = 'freehire'))
     AND length(trim(d.company_name)) > 1
+    -- A short tenant already owns this feed. Never reassign it through a full-host alias.
+    AND NOT (p.provider = 'teamtailor' AND p.slug LIKE '%.teamtailor.com' AND EXISTS (
+      SELECT 1 FROM company_placement canonical
+      WHERE canonical.placement_id = 'ats:teamtailor:' || substr(p.slug, 1, length(p.slug) - length('.teamtailor.com'))
+        AND canonical.type = 'ats'
+    ))
     AND p.provider IN (SELECT value FROM json_each(?))
     AND (
       (p.source_id = 'ats-' || p.provider || '-' || p.slug
