@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './fixtures/test';
 import { openAutomationMobile } from './helpers/open-automation-mobile';
 import { mkdir } from 'node:fs/promises';
 import { writeFile } from 'node:fs/promises';

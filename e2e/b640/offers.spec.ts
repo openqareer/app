@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { expectGates } from './gates';
 import { mockOffers, type OffersMockOptions } from './offersFixture';
 
