@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { listApplications, patchApplication } from '../../applications/applicationsApi';
 import { recordVacancyApplication } from '../../coach/coachApi';
 import { apiErrorMessage } from '../../coach/apiClient';
@@ -21,9 +21,11 @@ interface CopyItemProps {
   readonly label: string;
   readonly text: string;
   readonly onCopied?: () => void;
+  /** Действие рядом с «Скопировать». */
+  readonly action?: ReactNode;
 }
 
-export function CopyItem({ label, text, onCopied }: CopyItemProps) {
+export function CopyItem({ label, text, onCopied, action }: CopyItemProps) {
   const toast = useToast();
   const labelId = useId();
   const copy = () => {
@@ -48,6 +50,7 @@ export function CopyItem({ label, text, onCopied }: CopyItemProps) {
         </p>
         <p className="cb-t">{text}</p>
       </div>
+      {action}
       <button
         className="icon-btn cb-copy"
         type="button"

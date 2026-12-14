@@ -103,7 +103,7 @@
     font-size: var(--career-text-sm);
   }
   /* B645: абзацы письма в карточке «Сопроводительное письмо» — как в тексте. */
-  .b640 .cb-item .cb-t { white-space: pre-line; }
+  .b640 .cb-item .cb-t { white-space: pre-line; overflow-wrap: anywhere; }
   /* B645: длинный текст вакансии прокручивается внутри и не растягивает страницу. */
   @media (min-width: 768px) {
     .b640 .vac-col .vac-text {

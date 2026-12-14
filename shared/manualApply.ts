@@ -7,6 +7,8 @@ export const MANUAL_APPLY_REASONS = [
   'account_required',
   'sign_in_required',
   'captcha',
+  'email',
+  'telegram',
   'other',
 ] as const;
 export type ManualApplyReason = (typeof MANUAL_APPLY_REASONS)[number];
@@ -44,6 +46,10 @@ export function manualApplyReasonText(reason: ManualApplyReason, host: string): 
       return host === 'hh.ru' ? 'Нужен вход в hh.ru' : `Нужен вход на ${host}`;
     case 'captcha':
       return 'Проверка на сайте';
+    case 'email':
+      return 'Отправить письмом';
+    case 'telegram':
+      return 'Отправить в Telegram';
     default:
       return 'Отправить на сайте';
   }

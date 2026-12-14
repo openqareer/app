@@ -30,6 +30,7 @@ import {
   resolveTarget,
   stepOpening,
   UNKNOWN_VACANCY_TITLE,
+  type ApplyDestination,
   type ApplyHead,
   type ApplyStep,
   type ApplyTarget,
@@ -123,6 +124,7 @@ interface BodyProps {
   readonly onResumeOk: (versionId: string | null) => Promise<void>;
   readonly resume: ShownResume;
   readonly manual: ManualApplyFlow | null;
+  readonly destination: ApplyDestination | null;
   readonly ats: AtsFlow;
   readonly questionnaire: QuestionnaireState;
 }
@@ -179,6 +181,7 @@ function ManualSendBody({
       <div className="col">
         <ManualSendStep
           manual={manual}
+          destination={body.destination}
           letterText={body.letter.draft.text}
           letterStale={body.letter.approval.stale === true}
           letterLoading={body.letter.draft.loading}
@@ -516,6 +519,7 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
       ...applyForm(questionnaire, ask.visibility, setStep),
       // Форма сайта снова читается приложением: очередь показывается, только если она не подошла.
       manual: ats.apply ? null : manual,
+      destination: cluster?.applyTarget ?? null,
       ats: pressedAts(ats, press),
       onLetterSend: withPress(press)(() => setStep('send')),
       questionnaire,

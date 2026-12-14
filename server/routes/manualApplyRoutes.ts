@@ -118,8 +118,10 @@ async function prepareQuestions(
   item: StoredManualApply,
 ): Promise<void> {
   const { vacancyId } = item;
-  // Анкету hh.ru присылает приложение; прочитанную раньше не трогаем.
-  if (deps.forms.get(candidateId, vacancyId) || item.host === 'hh.ru') return;
+  // Анкету hh.ru присылает приложение; прочитанную раньше не трогаем. У письма и Telegram
+  // формы нет — спрашивать нечего.
+  const noForm = item.host === 'hh.ru' || item.reason === 'email' || item.reason === 'telegram';
+  if (deps.forms.get(candidateId, vacancyId) || noForm) return;
   const source = await poolReader(deps)(vacancyId);
   const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
   const skills = cluster?.skills ?? [];

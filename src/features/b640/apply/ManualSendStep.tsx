@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { ApplyTarget } from '../../../../shared/applyTarget';
 import { manualApplyReasonText, manualApplyUrl } from '../../../../shared/manualApply';
+import { contactOf } from './model/applyContact';
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterApi';
 import { loadLetterResumePreview } from '../../vacancies/vacancyLetterResumePreview';
@@ -32,6 +34,8 @@ export interface ManualSendStepProps {
   readonly letterLoading: boolean;
   readonly resume: ApprovedVacancyLetterResult['resume'] | null;
   readonly questionnaire: QuestionnaireState;
+  /** Цель отклика: из неё берётся почта или контакт. */
+  readonly destination?: ApplyTarget | null;
   readonly onStep: (step: ApplyStep) => void;
 }
 
@@ -102,6 +106,30 @@ export function LetterItem({
       )}
     </li>
   );
+}
+
+/** Куда отправлять, когда это не страница вакансии: почта или контакт в Telegram. */
+export function ContactItem({
+  destination,
+  title,
+}: {
+  readonly destination: ApplyTarget | null;
+  readonly title: string;
+}) {
+  const contact = contactOf(destination, title);
+  if (!contact) return null;
+  const write = (
+    <a
+      className="icon-btn cb-copy"
+      aria-label="Написать"
+      href={contact.href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <Icon name="out" />
+    </a>
+  );
+  return <CopyItem label={contact.label} text={contact.text} action={write} />;
 }
 
 interface FooterProps {
@@ -225,6 +253,7 @@ export function ManualSendStep({
   letterLoading,
   resume,
   questionnaire,
+  destination = null,
   onStep,
 }: ManualSendStepProps) {
   const { item, refresh } = manual;
@@ -240,6 +269,7 @@ export function ManualSendStep({
       </h2>
       <OpenVacancy url={item.url} />
       <ul className="cb-list" aria-label="Резюме, письмо и ответы">
+        <ContactItem destination={destination} title={item.title} />
         <ResumeItem vacancyId={item.vacancyId} resume={resume} />
         <LetterItem
           text={letterText || item.letter || ''}
