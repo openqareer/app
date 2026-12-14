@@ -1,0 +1,417 @@
+/* B839: проверка навыков на 390 по макету career-skills (g2-m). От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Макет: содержимое на 8 px ниже шапки; запас снизу даёт `main`. */
+    div.b640 .page:has(> .skm) {
+      padding-block: var(--career-space-2) 0;
+    }
+    .b640 .skm {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--career-space-5);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    .b640 .skm .skm-card,
+    .b640 .skm > :is(.lead, .re-line, .c12-skel) {
+      display: grid;
+      gap: var(--career-space-4);
+      min-inline-size: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .skm .skm-card :is(h2, p) {
+      margin: 0;
+    }
+    .b640 .skm .btn.is-quiet {
+      color: var(--career-accent);
+    }
+
+    /* Вопрос: прогресс, заголовок, пункты и поле на всю свободную высоту. */
+    .b640 .skm-q {
+      display: flex;
+      flex-direction: column;
+      gap: var(--career-space-3);
+      min-inline-size: 0;
+      min-block-size: calc(
+        100dvh - var(--career-mobile-topbar-height) - var(--career-mobile-nav-height) -
+          env(safe-area-inset-bottom, 0px) - var(--career-dock-h, 50px) - var(--career-space-8)
+      );
+    }
+    .b640 .skm-prog {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .skm-prog > span:last-child {
+      flex: none;
+    }
+    .b640 .skm-bar {
+      appearance: none;
+      flex: none;
+      inline-size: 100%;
+      block-size: var(--career-space-1);
+      overflow: hidden;
+      border: 0;
+      border-radius: 2px;
+      background: var(--career-surface-raised);
+    }
+    .b640 .skm-bar::-webkit-progress-bar {
+      background: var(--career-surface-raised);
+    }
+    .b640 .skm-bar::-webkit-progress-value {
+      border-radius: 2px;
+      background: var(--career-accent);
+    }
+    .b640 .skm-bar::-moz-progress-bar {
+      background: var(--career-accent);
+    }
+    .b640 .skm-ttl {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .b640 .skm-pts p {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .skm-pts ul {
+      margin: var(--career-space-2) 0 0;
+      padding-inline-start: var(--career-space-4);
+      list-style: disc;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    .b640 .skm-ans {
+      position: relative;
+      display: flex;
+      flex: 1 1 0;
+      min-block-size: 150px;
+    }
+    .b640 .skm-ans textarea {
+      flex: 1;
+      inline-size: 100%;
+      min-block-size: 150px;
+      resize: none;
+      padding: var(--career-space-3) var(--career-space-12) var(--career-space-3)
+        var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-field);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    /* Своя кнопка: общее правило прячет `.mic-btn` на 390. */
+    .b640 .skm-mic {
+      position: absolute;
+      inset-inline-end: var(--career-space-1);
+      inset-block-end: var(--career-space-1);
+      display: grid;
+      place-items: center;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: var(--career-accent);
+    }
+    .b640 .skm-mic .ico {
+      inline-size: var(--career-icon-nav);
+      block-size: var(--career-icon-nav);
+      margin: 0;
+    }
+
+    /* Главная кнопка закреплена над нижним меню на подложке цвета страницы. */
+    .b640 .skm .skm-dock {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+      display: grid;
+    }
+    .b640 .skm .skm-dock::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: calc(var(--career-space-1) * -1) calc(var(--career-space-3) * -1)
+        calc(var(--career-space-2) * -1);
+      background: var(--career-surface);
+    }
+    .b640 .skm .skm-dock > .btn.is-primary {
+      justify-content: center;
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: var(--career-dock-h, 50px);
+      margin: 0;
+      border-radius: 25px;
+      font-size: var(--career-text-md);
+      line-height: 1.2;
+      box-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.28),
+        0 8px 24px oklch(20% 0.05 172 / 0.28);
+    }
+    div.b640:has(.skm .skm-dock) #career-main {
+      padding-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-dock-h, 50px) + var(--career-space-4)
+      );
+    }
+
+    /* Шапка вопроса: одна кнопка «Ещё». */
+    .b640 .topbar:has(.skm-head-acts) .mob-acts:not(.skm-head-acts) {
+      display: none;
+    }
+    .b640 .skm-head-acts .icon-btn {
+      min-inline-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .skm-sheet-row {
+      justify-content: flex-start;
+      inline-size: 100%;
+      min-block-size: var(--career-target-min);
+    }
+
+    /* Состояния: запись, микрофон, оценка, сбой. */
+    .b640 .skm .skm-rec p {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .skm-rec p > span {
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 50%;
+      background: var(--career-danger);
+    }
+    .b640 .skm .skm-rec .btn,
+    .b640 .skm .skm-state > .btn {
+      justify-self: start;
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .skm .skm-err {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: var(--career-space-2);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .skm-err > .ico {
+      flex: none;
+      color: var(--career-danger);
+    }
+    .b640 .skm .skm-err > p {
+      flex: 1 1 calc(100% - var(--career-space-8));
+    }
+    .b640 .skm .skm-wait {
+      gap: var(--career-space-2);
+    }
+    .b640 .skm .skm-wait p {
+      margin-block-end: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .skm-wait > span {
+      block-size: var(--career-space-3);
+      border-radius: 6px;
+      background: var(--career-surface);
+    }
+    .b640 .skm-wait > span:nth-of-type(2) {
+      inline-size: 70%;
+    }
+    .b640 .skm-wait > span:nth-of-type(3) {
+      inline-size: 85%;
+    }
+    .b640 .skm .skm-state h2 {
+      font-size: var(--career-text-sm);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .b640 .skm .skm-state h2 + p {
+      margin-block-start: calc(var(--career-space-3) * -1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .skm-two {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .skm .skm-two > .btn {
+      min-block-size: var(--career-target-min);
+      margin: 0;
+    }
+    .b640 .skm-toast {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--career-space-3);
+      padding: var(--career-space-3) var(--career-space-4);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-text);
+      color: var(--career-bg);
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .skm .skm-toast .btn.is-quiet {
+      flex: none;
+      min-block-size: var(--career-target-min);
+      color: var(--career-bg);
+    }
+
+    /* Результат ответа. */
+    .b640 .skm .sk-head {
+      padding-inline: var(--career-space-1);
+      line-height: 1.5;
+    }
+    .b640 .skm .skm-card .skm-res-t {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .skm .sk-crit b {
+      display: block;
+      line-height: 1.5;
+    }
+    .b640 .skm .sk-crit span {
+      line-height: 1.5;
+    }
+    .b640 .skm-links {
+      display: grid;
+      justify-items: start;
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .skm .skm-links .btn.is-quiet {
+      min-block-size: var(--career-target-min);
+      margin: 0 0 0 calc(var(--career-space-3) * -1);
+      padding: 0 var(--career-space-2) 0 0;
+    }
+    .b640 .skm .sk-fold {
+      margin: var(--career-space-2) 0 0;
+      min-inline-size: 0;
+    }
+    .b640 .skm .sk-fb > span {
+      flex-basis: 100%;
+    }
+    .b640 .skm .sk-fb .chip {
+      font-size: var(--career-text-xs);
+    }
+    .b640 .skm .sk-fold .field {
+      gap: var(--career-space-1);
+    }
+    .b640 .skm .sk-card .sk-fold textarea {
+      inline-size: 100%;
+      block-size: 84px;
+      min-block-size: 84px;
+      padding: var(--career-space-3) var(--career-space-4);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg);
+      font-size: var(--career-text-md);
+    }
+    .b640 .skm .sk-fold .actions {
+      position: static;
+      margin: var(--career-space-3) 0 0;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    /* Что добавить в профиль. */
+    .b640 .skm .skm-add {
+      gap: var(--career-space-1);
+    }
+    .b640 .skm .skm-add h2 {
+      padding-inline: var(--career-space-1);
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .b640 .skm .skm-add .vt-opt {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: var(--career-space-2) 0;
+      border: 0;
+      background: none;
+      font-size: var(--career-text-xs);
+    }
+    .b640 .skm-add .vt-opt input {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      accent-color: var(--career-accent);
+    }
+    .b640 .skm .skm-add .skm-two {
+      margin-block-start: var(--career-space-3);
+    }
+
+    /* Итог. */
+    .b640 .skm .sk-narrow {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-5);
+    }
+    .b640 .skm .sk-narrow .cr-card {
+      gap: var(--career-space-2);
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      box-shadow: none;
+    }
+    .b640 .skm .sk-narrow .cr-next .cr-h-xl {
+      font-size: var(--career-text-lg);
+      line-height: 1.3;
+    }
+    .b640 .skm .sk-narrow .cr-next .cr-sum {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .skm .sk-narrow .cr-next .cr-form-act {
+      justify-content: center;
+    }
+    .b640 .skm .sk-narrow .cr-form-act > .btn.is-quiet {
+      min-block-size: var(--career-target-min);
+      margin: 0;
+    }
+    .b640 .skm .sk-narrow .cr-sec-h {
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .skm .sk-narrow .cr-sec-h h2 {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 .skm .sk-rows li {
+      padding-block: var(--career-space-3);
+    }
+    .b640 .skm .sk-rows b {
+      display: block;
+      line-height: 1.5;
+    }
+    .b640 .skm .sk-pill {
+      flex: none;
+    }
+    .b640 .skm .sk-rows .btn.is-quiet {
+      flex: none;
+      justify-content: center;
+      inline-size: var(--career-target-min);
+      min-inline-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+      margin: 0 0 0 calc(var(--career-space-3) * -1);
+      padding: 0;
+      color: var(--career-text-dim);
+    }
+    .b640 .skm .sk-rows .btn.is-quiet .ico {
+      margin: 0;
+    }
+  }
+}

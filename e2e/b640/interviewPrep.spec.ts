@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { expectGates } from './gates';
 import { mockPrep, PREP_NOW, type PrepMockOptions } from './interviewFixture';
 
@@ -19,7 +19,7 @@ test.use({ timezoneId: 'Europe/Moscow' });
 test.describe('B659: «Подготовка к интервью» (I1)', () => {
   test('вкладка «Подготовка» находит ближайшее интервью: вопросы, готовность, «Спросите сами»', async ({
     page,
-  }, testInfo) => {
+  }) => {
     await open(page, '/app/responses/next/interview', 'i01');
     await expect(headline(page)).toHaveText(/^Готов ответ на 1 вопрос из \d+$/u);
     const rows = page.locator('ul.exp-rows > li.row');
@@ -38,13 +38,10 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
       '/app/responses/r-arka/interview/practice',
     );
     await expect(page.getByRole('heading', { name: 'Спросите сами' })).toBeVisible();
-    // 390 (B844): вместо строки шагов — вкладки раздела, как в макете.
-    const current =
-      testInfo.project.name === 'mobile-390'
-        ? page
-            .getByRole('navigation', { name: 'Разделы откликов' })
-            .getByRole('link', { name: 'Интервью' })
-        : page.getByRole('navigation', { name: 'Шаги' }).getByRole('link', { name: 'Подготовка' });
+    // 390 (B844) и от 1100 (B849): вместо строки шагов — вкладки раздела, как в макете.
+    const current = page
+      .getByRole('navigation', { name: 'Разделы откликов' })
+      .getByRole('link', { name: 'Интервью' });
     await expect(current).toHaveAttribute('aria-current', 'page');
     await expectGates(page);
   });
@@ -91,15 +88,12 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
 
   test('B749: «Памятка к интервью» собрана из подготовки и копируется текстом', async ({
     page,
-  }, testInfo) => {
+  }) => {
     await open(page, '/app/responses/r-arka/interview', 'i01');
     const link = page.getByRole('button', { name: 'Памятка к интервью' });
     await link.click();
-    // 390 (B844): памятка — карточкой в потоке, на 1440 — окном.
-    const mobile = testInfo.project.name === 'mobile-390';
-    const memo = mobile
-      ? page.getByRole('region', { name: 'Памятка к интервью' })
-      : page.getByRole('dialog', { name: 'Руководитель платформы · Арка Холдинг' });
+    // 390 (B844) и 1440 (B849): памятка — карточкой в потоке, ссылка открывает и закрывает.
+    const memo = page.getByRole('region', { name: 'Памятка к интервью' });
     await expect(memo).toContainText('12 ноября, 15:00 · видеозвонок с техническим директором');
     await expect(memo.getByRole('heading', { level: 4 })).toHaveText([
       'Ответы',
@@ -108,20 +102,19 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     ]);
     await expect(memo).toContainText('от 500 000 ₽');
     await expectGates(page);
-    await (mobile ? link : memo.getByRole('button', { name: 'Закрыть' })).click();
+    await link.click();
     await expect(memo).toBeHidden();
   });
 
   test('«Подготовить ответ»: пример из истории становится ответом, сбой не закрывает окно', async ({
     page,
-  }, testInfo) => {
+  }) => {
     const mock = await open(page, '/app/responses/r-arka/interview', 'i01', { failPrep: 1 });
     const first = page.locator('ul.exp-rows > li.row').first();
     const question = (await first.locator('.row-title').textContent()) ?? '';
     await page.getByRole('button', { name: 'Подготовить ответ' }).click();
-    // 390 (B844): ответ — карточкой на месте подготовки (макет g24a), на 1440 — окном.
-    const role = testInfo.project.name === 'mobile-390' ? 'region' : 'dialog';
-    const dialog = page.getByRole(role, { name: question });
+    // 390 (B844) и 1440 (B849): ответ — карточкой на месте подготовки (макет g24a).
+    const dialog = page.getByRole('region', { name: question });
     await expect(dialog.getByRole('radio', { name: 'переход на Kubernetes, 2024' })).toBeChecked();
     await dialog.getByRole('button', { name: 'Взять пример' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('Ответ не сохранился. Попробуйте ещё раз.');

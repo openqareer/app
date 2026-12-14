@@ -11,6 +11,7 @@ import type { useSave } from '../useSave';
 import type { ComposeAction } from '../waysModel';
 import { ErrorRow } from './parts';
 import { MoreMenu } from './MoreMenu';
+import { TopbarSlot } from './TopbarSlot';
 import { Quota } from './Quota';
 import type { QuotaView } from './quotaView';
 import { isEuOnly } from './scopeRisk';
@@ -55,15 +56,21 @@ export function Ways(props: {
   readonly ways: readonly DeskWay[];
   readonly vacancyId: string;
   readonly onCompose: (action: ComposeAction) => void;
+  /** Телефон: заголовок группы второго уровня и значки строк, как в макете g16. */
+  readonly phone?: boolean;
 }) {
   const headId = useId();
   if (props.ways.length === 0) return null;
+  const Heading = props.phone ? 'h2' : 'h3';
   return (
     <section className="vc2-ways" aria-labelledby={headId}>
-      <h3 id={headId}>Как откликнуться</h3>
+      <Heading id={headId}>Как откликнуться</Heading>
       <ul>
         {props.ways.map((way) => (
           <li key={way.id} className={way.primary ? 'is-next' : undefined}>
+            {props.phone ? (
+              <Icon name={way.primary ? 'send' : 'users'} className="vc2-way-ico" />
+            ) : null}
             <div className="vc2-grow">
               <b>{way.title}</b>
               {way.sub ? <span className="vc2-s">{way.sub}</span> : null}
@@ -140,6 +147,7 @@ function Tools({ item, vacancyId, save }: Pick<HeadCardProps, 'item' | 'vacancyI
 export function HeadCard(props: HeadCardProps) {
   const { item, companyPath, save, applied, risk } = props;
   const company = item.cluster.canonicalCompany?.trim() || NO_COMPANY;
+  const tools = <Tools item={item} vacancyId={props.vacancyId} save={save} />;
   return (
     <section className="vc2-card vc2-head" aria-labelledby="vc-title">
       <div className="vc2-top">
@@ -151,7 +159,7 @@ export function HeadCard(props: HeadCardProps) {
             {placeLine(item, risk !== undefined)}
           </p>
         </div>
-        <Tools item={item} vacancyId={props.vacancyId} save={save} />
+        {props.phoneMoney === undefined ? tools : <TopbarSlot>{tools}</TopbarSlot>}
       </div>
       {props.phoneMoney ? (
         <p className="vc2-pay">

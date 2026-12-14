@@ -1,0 +1,381 @@
+/* «Подготовка к интервью» от 1100 px по макету v2 (interview.html: g24). Шаговых вкладок нет:
+   «Отклик» — кнопка в шапке, пробное и запись — в карточке, разбор — из строки записи. 390 не затронут. */
+@layer b640.sections {
+  @media (min-width: 1100px) {
+    .b640 .page[data-b640-section='interview'] {
+      max-inline-size: 1040px;
+      padding-inline: 0;
+      gap: var(--career-space-6);
+    }
+    .b640 .page[data-b640-section='interview'] > .iv-ctx {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-4);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw > summary {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--career-space-2);
+      list-style: none;
+      cursor: pointer;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw > summary::-webkit-details-marker {
+      display: none;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw-t {
+      display: grid;
+      min-inline-size: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw-t h2 {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw-t .ctx-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw[open] > summary > .ico {
+      transform: rotate(180deg);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw-list {
+      margin: var(--career-space-2) 0 0;
+      padding: 0 var(--career-space-4);
+      list-style: none;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw-list li + li {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw-list a {
+      display: grid;
+      padding-block: var(--career-space-3);
+      color: var(--career-text);
+      text-decoration: none;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-sw-list span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-open {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-3);
+      border: var(--career-border-width) solid transparent;
+      border-radius: var(--career-radius-ctl);
+      background: none;
+    }
+    .b640 .page.two[data-b640-section='interview'] {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      column-gap: var(--career-space-6);
+      row-gap: var(--career-space-6);
+      align-items: start;
+    }
+    .b640 .page[data-b640-section='interview'] > .iv-ctx {
+      grid-column: 1 / -1;
+    }
+    .b640 .page[data-b640-section='interview'] > .col {
+      display: grid;
+      gap: var(--career-space-6);
+      min-inline-size: 0;
+    }
+    .b640 .page[data-b640-section='interview'] > .col > :is(.lead, .mod) {
+      box-sizing: border-box;
+      margin: 0;
+      padding: var(--career-space-6);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .mod .mod-title {
+      margin: 0 0 var(--career-space-3);
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead > :is(.lead-head, .rows, .note) {
+      flex: 1 1 100%;
+      min-inline-size: 0;
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead > .lead-head {
+      margin-block-end: calc(var(--career-space-1) * -1);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead > .actions {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead :is(.actions, .row) .btn > .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-section='interview'] .ib-link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead > .lead-head {
+      display: flex;
+      align-items: center;
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead > .lead-head .icon-btn.info {
+      border-radius: 50%;
+    }
+    .b640 .page[data-b640-section='interview'] .ib-link > .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-open {
+      margin: 0;
+      margin-inline-end: calc(var(--career-space-3) * -1);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead > .rows {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead .rows .row {
+      min-block-size: 61px;
+      padding-block: var(--career-space-4);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead .row .tag {
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead .lead-title {
+      font-weight: 700;
+    }
+    /* g24v: заголовок подготовки — 36, кнопки через 14 под ним; «Памятка» без отступа row-act. */
+    .b640 .page[data-b640-node='i01'] > .col > .lead > .lead-head {
+      margin-block-end: calc(var(--career-space-1) / 2);
+    }
+    .b640 .page[data-b640-node='i01'] > .col > .lead > .lead-head .tip {
+      margin-block: calc(var(--career-space-1) * -1);
+    }
+    .b640 .page[data-b640-section='interview'][data-b640-node='i01'] > .col > .lead > .ib-link {
+      margin-inline: 0;
+    }
+    /* g24n «Интервью нет»: карточка 560 с заголовком 28/700 и главной кнопкой. */
+    .b640 .page[data-b640-section='interview'] > .iv-none {
+      display: block;
+      box-sizing: border-box;
+      max-inline-size: 560px;
+      margin: 0;
+      padding: var(--career-space-6);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+    }
+    div.b640 #career-main .page[data-b640-section='interview'] > .iv-none .lead-title {
+      max-inline-size: none;
+      inline-size: 100%;
+      text-wrap: wrap;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .b640 .page[data-b640-section='interview'] > .iv-none .actions {
+      margin-block-start: var(--career-space-4);
+    }
+    /* g24m «Пробное интервью»: один вопрос на всю ширину страницы. */
+    .b640 .page.two[data-b640-node='i02'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .page[data-b640-node='i02'] > .col > .lead {
+      display: block;
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {
+      margin-block-end: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > :is(.mi-ans, .mi-crit) {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > .mi-ans {
+      margin-block-start: calc(var(--career-space-4) - 2 * var(--career-border-width));
+    }
+    .b640 .page[data-b640-node='i02'] > .col > .lead.mi-lead > .actions {
+      margin-block-start: calc(var(--career-space-6) + var(--career-space-2) - var(--career-border-width));
+      padding-inline: 0;
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .eyebrow {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .mod-title {
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    /* g24m: микрофон в нижнем правом углу поля. */
+    .b640 .page[data-b640-node='i02'] .mi-ans .mic-btn {
+      inset-block: auto calc(-2 * var(--career-border-width));
+      inset-inline-end: var(--career-space-1);
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .page[data-b640-node='i02'] textarea {
+      min-block-size: 122px;
+      font-size: var(--career-text-md);
+    }
+    .b640 .page[data-b640-node='i02'] .mi-lead > .mod-title,
+    .b640 .page[data-b640-node='i03'] .lead .lead-title {
+      letter-spacing: -0.01em;
+    }
+    .b640 .page[data-b640-section='interview'] .mi-crit {
+      display: grid;
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='interview'] > .col > .lead .exp-rows.mi-crit .row {
+      grid-template-columns: var(--career-space-6) minmax(0, 1fr);
+      gap: var(--career-space-2);
+      min-block-size: 0;
+      padding-block: 0;
+      border: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .mi-crit .row > .ico {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      color: var(--career-warning);
+    }
+    .b640 .page[data-b640-section='interview'] .mi-crit .row.is-ok > .ico {
+      color: var(--career-success);
+    }
+    /* g24t «Тренировка»: шаги строкой, задача и ответ в одной карточке на всю ширину. */
+    .b640 .page.two[data-b640-node='i03'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .page[data-b640-node='i03'] > .iv-steps {
+      display: flex;
+      gap: var(--career-space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps li + li::before {
+      content: none;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps a {
+      min-block-size: 28px;
+      block-size: 28px;
+      padding-inline: 0;
+      background: none;
+      color: var(--career-text-dim);
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps li.is-now a {
+      color: var(--career-text);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-node='i03'] .iv-steps .num {
+      display: inline;
+      inline-size: auto;
+      block-size: auto;
+      margin-inline-end: var(--career-space-1);
+      border: 0;
+      background: none;
+    }
+    .b640 .page[data-b640-node='i03'] > .col > .lead {
+      display: block;
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .sd-time {
+      margin-block-end: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .sd-task {
+      margin-block-start: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .decide {
+      margin: var(--career-space-2) 0 0;
+    }
+    .b640 .page[data-b640-node='i03'] > .col > .lead > .actions {
+      margin-block-start: var(--career-space-4);
+      padding-inline: 0;
+    }
+    .b640 .page[data-b640-node='i03'] .lead > .actions > .act-q {
+      flex: 0 0 100%;
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i03'] .lead .lead-title {
+      max-inline-size: none;
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-time {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-time > .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task {
+      padding: 0;
+      background: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .mod-title {
+      margin: 0 0 var(--career-space-3);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .sd-reqs {
+      display: block;
+      padding-inline-start: var(--career-space-5);
+      list-style: disc;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .sd-reqs li {
+      display: list-item;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-task .sd-reqs li::before {
+      content: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-two {
+      inline-size: fit-content;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-two .ico,
+    .b640 .page[data-b640-node='i03'] .lead .actions .btn > .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-two label {
+      margin-block: 0;
+    }
+    .b640 .page[data-b640-node='i03'] .sd-two input + span {
+      padding-inline: var(--career-space-3);
+    }
+    /* В макете g24* над вкладками раздела пути нет. */
+    .b640:has(.page[data-b640-section='interview']) .crumbs {
+      display: block;
+      block-size: var(--career-space-8);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+  }
+}

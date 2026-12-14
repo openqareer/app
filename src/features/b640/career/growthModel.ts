@@ -37,6 +37,17 @@ export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
   };
 }
 
+/** Записи за последние 12 месяцев; день ровно год назад входит. */
+export function lastYear<T extends { readonly date: string }>(
+  items: readonly T[],
+  now: Date = new Date(),
+): readonly T[] {
+  const from = new Date(now);
+  from.setUTCFullYear(from.getUTCFullYear() - 1);
+  const since = from.toISOString().slice(0, 10);
+  return items.filter((item) => item.date.slice(0, 10) >= since);
+}
+
 export function goalChosenTip(chosenAt: string): string {
   const day = new Date(chosenAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
   return `Цель выбрана ${day}.`;

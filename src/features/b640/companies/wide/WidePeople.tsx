@@ -5,7 +5,6 @@ import { statusTag } from '../../platforms/contacts/contactsFilters';
 import { buildNodePath } from '../../routes';
 import {
   ACTION_LABELS,
-  CIRCLES_TIP,
   NextStep,
   personRowId,
   type PeopleDraft,
@@ -16,6 +15,9 @@ import { formatCount } from '../format';
 import { RetryLine } from '../RetryLine';
 import { writtenLabel, writeToLabel } from '../writeTo';
 import { initials } from './initials';
+
+const CIRCLES =
+  '1 круг — вы знакомы; 2 круг — знакомый вашего знакомого; 3 круг — знакомый через двоих';
 
 /** Рекрутера зовут по имени, остальных — по шагу: «Написать знакомому», «Попросить представить». */
 function actionLabel(person: B640CompanyPerson): string {
@@ -94,7 +96,7 @@ function Person({
             kind={person.message.kind}
             recipientName={person.name}
             card={{ sentLabel: writtenLabel(person.name) }}
-            onSent={(sentAt) => draft.onSent(person.id, sentAt)}
+            onSent={(sentAt, id) => draft.onSent(person.id, sentAt, { id, name: person.name ?? '' })}
             onClose={() => draft.onToggle(person.id)}
           />
         </div>
@@ -112,11 +114,12 @@ interface WidePeopleProps {
 function Body({ state, next, draft }: WidePeopleProps) {
   if (state.load === 'loading') return <StatusLine state="wait" text="Ищем знакомых в компании" />;
   if (state.load === 'error')
-    return <RetryLine text="Люди не загрузились." onRetry={state.retry} />;
+    return <RetryLine text="Люди не загрузились." onRetry={state.retry} line />;
   if (state.people.length === 0) {
     return (
       <div className="cow-none">
         <b role="status">Знакомых в компании не нашли</b>
+        {next.kind === 'recruiter' ? null : <p>Можно откликнуться напрямую.</p>}
         <NextStep next={next} />
       </div>
     );
@@ -147,7 +150,7 @@ export function WidePeople(props: WidePeopleProps) {
         </h2>
         <span>
           круги знакомства
-          <InfoTip label="Что значат круги" text={CIRCLES_TIP} />
+          <InfoTip label={`Что значат круги: ${CIRCLES}`} text={CIRCLES} />
         </span>
       </div>
       <Body {...props} />

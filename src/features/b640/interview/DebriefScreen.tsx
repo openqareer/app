@@ -5,7 +5,7 @@ import {
   type InterviewDebriefView,
 } from '../../../../server/domain/interviewDebriefView';
 import { InfoTip, Link, StatusLine } from '../kit';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
@@ -34,7 +34,7 @@ function DebriefHead({ data }: { readonly data: DebriefData }) {
     when ? `интервью ${when}` : null,
     debrief?.metrics ? `запись ${durationText(debrief.metrics.durationMs)}` : null,
   ].filter((item): item is string => item !== null);
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   if (narrow) {
     const line = meta.join(' · ');
     return <MobileInterviewHead response={response} meta={line ? [line] : []} />;
@@ -70,7 +70,7 @@ function LeadSub(props: { readonly data: DebriefData; readonly debrief: Intervie
 /** Модель зовётся один раз, когда расшифровка готова, а разбора ещё нет. */
 /** Путь к записи — в ряду способов ниже («Загрузить запись» / «Записать в приложении»). */
 function NoRecording({ responseId }: { readonly responseId: string }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const text = 'Записи этого интервью ещё нет.';
   if (!narrow) return <StatusLine state="wait" text={text} />;
   return (
@@ -84,7 +84,7 @@ function NoRecording({ responseId }: { readonly responseId: string }) {
 }
 
 function NoResponse() {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const text = 'Такого отклика нет.';
   return narrow ? <PlainState dim text={text} /> : <StatusLine state="wait" text={text} />;
 }
@@ -134,13 +134,14 @@ function DebriefLead(props: {
       <div className="lead-head">
         <h2 className="lead-title is-long" id="db-title">
           Что спросили и как прошло
+          {ready && debrief.recording && debrief.metrics ? (
+            <InfoTip
+              generated
+              label={measuresTip(debrief.recording.startedAt, debrief.metrics, voiced)}
+              text={measuresTip(debrief.recording.startedAt, debrief.metrics, voiced)}
+            />
+          ) : null}
         </h2>
-        {ready && debrief.recording && debrief.metrics ? (
-          <InfoTip
-            label="Откуда меры"
-            text={measuresTip(debrief.recording.startedAt, debrief.metrics, voiced)}
-          />
-        ) : null}
       </div>
       <LeadSub data={props.data} debrief={debrief} />
       <DebriefSteps responseId={response.id} current="debrief" debrief={debrief} />
@@ -149,9 +150,7 @@ function DebriefLead(props: {
       {debrief.analysis.status === 'failed' ? (
         <AnalysisRetry busy={props.analysis.busy} onRetry={() => void props.analysis.run()} />
       ) : null}
-      {props.analysis.busy ? (
-        <LoadingState text="Разбираем вопросы…" />
-      ) : null}
+      {props.analysis.busy ? <LoadingState text="Разбираем вопросы…" /> : null}
       {ready && debrief.metrics ? (
         <DebriefQuestions
           responseId={response.id}
@@ -178,7 +177,7 @@ function analyzeAction(debrief: InterviewDebriefView, analysis: ReturnType<typeo
 /** На 390 (макет g24) способы разбора стоят над карточкой, заметки — своей карточкой под ней. */
 function LeadColumn(props: Omit<Parameters<typeof DebriefLead>[0], 'children'>) {
   const { response } = props.data;
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const ways = (
     <DebriefWays
       responseId={response.id}

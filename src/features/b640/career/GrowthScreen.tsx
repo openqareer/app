@@ -8,8 +8,9 @@ import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { loadGrowth, saveGrowthGoal, type GrowthData, type GrowthGoalKind } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
-import { goalCopy, hasTargetRole, stepTag } from './growthModel';
+import { goalCopy, hasTargetRole, lastYear, stepTag } from './growthModel';
 import { formatFork } from './professionPathModel';
+import { skillCheckPath } from './skillCheckModel';
 
 type Ready = Extract<GrowthData, { state: 'ready' }>;
 
@@ -65,13 +66,22 @@ function Steps({ data }: { readonly data: Ready }) {
         <p className="cr-sum">Шагов к цели пока нет: их берём из плана 90 дней и целей дневника.</p>
       ) : (
         <ol className="steps cr-steps">
-          {data.steps.map((step) => {
+          {data.steps.map((step, index) => {
             const tag = stepTag(step.state);
+            const last = index === data.steps.length - 1 && step.state !== 'done';
             return (
               <li className={tag.cls} key={`${step.title}-${step.source}`}>
                 <div className="cr-grow">
                   <b className="step-title">{step.title}</b>
                   <span className="cr-s step-sub">{step.sub}</span>
+                  {last ? (
+                    <Link
+                      className="btn is-quiet step-a"
+                      to={skillCheckPath(data.goal.targetRole ?? data.title)}
+                    >
+                      Проверить навык
+                    </Link>
+                  ) : null}
                 </div>
                 <span className={`tag cr-pill ${tag.tag}`}>{tag.text}</span>
               </li>
@@ -208,22 +218,25 @@ function TargetRole(props: {
 function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () => void }) {
   const { openConsultant } = useShell();
   const copy = goalCopy(data.goal.kind, data.company);
+  const [naming, setNaming] = useState(false);
+  const canName = hasTargetRole(data.goal.kind);
   return (
     <section className="card cr-card cr-next" aria-labelledby="grow-title">
       <p className="cr-kicker">Цель</p>
-      <div className="cr-sec-h">
-        <h2 className="cr-h-xl" id="grow-title">
-          {data.goal.targetRole ?? data.title} в «{data.company}»
-        </h2>
-      </div>
+      <h2 className="cr-h-xl cr-grow-t" id="grow-title">
+        {data.goal.targetRole ?? data.title} в «{data.company}»
+      </h2>
       <WageBlock data={data} />
       <GoalSeg current={data.goal.kind} targetRole={data.goal.targetRole} onSaved={reload} />
-      {hasTargetRole(data.goal.kind) ? (
+      {canName && naming ? (
         <TargetRole
           key={`${data.goal.kind}-${data.goal.chosenAt}`}
           kind={data.goal.kind}
           value={data.goal.targetRole}
-          onSaved={reload}
+          onSaved={() => {
+            setNaming(false);
+            reload();
+          }}
         />
       ) : null}
       <div className="cr-form-act">
@@ -236,22 +249,28 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
             {copy.action}
           </button>
         ) : null}
+        {canName && !naming ? (
+          <button className="btn is-quiet" type="button" onClick={() => setNaming(true)}>
+            {data.goal.targetRole ? 'Изменить роль' : 'Назвать роль'}
+          </button>
+        ) : null}
       </div>
     </section>
   );
 }
 
 function Arguments({ data }: { readonly data: Ready }) {
+  const results = lastYear(data.arguments);
   return (
     <section className="card cr-card" aria-labelledby="arg-title">
       <div className="cr-sec-h">
         <h2 id="arg-title">Ваши результаты за год</h2>
       </div>
-      {data.arguments.length === 0 ? (
+      {results.length === 0 ? (
         <p className="cr-sum">В дневнике пока нет записанных результатов.</p>
       ) : (
-        <ul className="cr-lines">
-          {data.arguments.map((item) => (
+        <ul className="cr-lines cr-flush">
+          {results.map((item) => (
             <li className="cr-row-line" key={item.id}>
               <div className="cr-grow">
                 <b>{item.text}</b>
@@ -301,7 +320,7 @@ function GrowthBody({ data, reload }: { readonly data: GrowthData; readonly relo
   return (
     <>
       <GrowLead data={data} reload={reload} />
-      <div className="cr-two cr-top">
+      <div className="cr-two">
         <Steps data={data} />
         <Arguments data={data} />
       </div>

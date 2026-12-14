@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { captureCareerHarness } from './helpers/capture-career-harness';
 import { waitForCareerShell } from './helpers/waitForCareerShell';
 import { e2eEvidenceDirectory } from './fixtures/evidencePath';
@@ -2356,6 +2356,11 @@ test.describe('B265 Profile screen', () => {
       }
       return route.fulfill({ json: { data: turnResult } });
     });
+    // Помощник по требованию виден, только пока предложение готовится: держим ответ, пока не проверим.
+    let releaseCommand: () => void = () => undefined;
+    const commandHeld = new Promise<void>((resolve) => {
+      releaseCommand = resolve;
+    });
     await page.route('**/api/v1/candidate/career-commands**', async (route) => {
       const request = route.request();
       const pathname = new URL(request.url()).pathname;
@@ -2364,6 +2369,7 @@ test.describe('B265 Profile screen', () => {
       }
       if (pathname === '/api/v1/candidate/career-commands' && request.method() === 'POST') {
         preparedBody = request.postDataJSON() as Record<string, unknown>;
+        await commandHeld;
         const proposal = turnResult.actionProposals[0];
         preparedCommand = {
           schemaVersion: 'career-command-v1',
@@ -2427,6 +2433,7 @@ test.describe('B265 Profile screen', () => {
     } else {
       await expect(page.locator('#sec-experience')).toBeVisible();
     }
+    releaseCommand();
     await expect.poll(() => turnContent).toContain(requirement);
     const suggestionRow = page.locator(`[data-suggestion-id="${commandId}"]`);
     const suggestion = page

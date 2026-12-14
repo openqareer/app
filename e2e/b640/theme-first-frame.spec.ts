@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 
 /**
  * B593: первый кадр до бандла. Главный скрипт держится, пока идёт замер, — на экране

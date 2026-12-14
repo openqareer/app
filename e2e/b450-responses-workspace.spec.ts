@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from './fixtures/test';
 import { createMockInterviewSimulatorFixture } from './fixtures/mockInterviewSimulator';
 import { captureCareerHarness } from './helpers/capture-career-harness';
 
@@ -1050,7 +1050,13 @@ test.describe('B450 responses workspace', () => {
       testInfo.outputPath('b450-label-menu-harness.html'),
       '.career-responses-label-editor',
     );
+    // Метка сначала создаётся, потом вешается на отклик: перезагрузка раньше второго запроса её теряла.
+    const assigned = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PUT' && /\/labels\/[^/]+$/u.test(response.url()),
+    );
     await menu.getByRole('button', { name: 'Создать метку' }).click();
+    await assigned;
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await openResponses(page);

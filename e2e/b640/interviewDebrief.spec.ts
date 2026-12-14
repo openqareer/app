@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { expectGates } from './gates';
 import { mockPrep, PREP_NOW } from './interviewFixture';
 
@@ -147,9 +147,9 @@ test.describe('B751: «Загрузка записи» (I4c)', () => {
 
   test('до файла текущий шаг — «Запись или файл»; файл не прочитался — снова «Загрузите запись»', async ({
     page,
-  }, testInfo) => {
+  }) => {
     // 390 (B844): строки шагов нет, вместо неё вкладки раздела.
-    test.skip(testInfo.project.name === 'mobile-390', 'строка шагов есть только на 1440');
+    test.skip(true, 'строки шагов нет ни на 390, ни на 1440 (B849): вкладки раздела');
     await open(page, '/app/responses/r-arka/debrief/upload', 'i04c', 'none', 'none', false);
     const steps = page.getByRole('navigation', { name: 'Шаги' });
     await expect(steps.getByRole('link', { name: 'Запись или файл' })).toHaveAttribute(
@@ -208,10 +208,10 @@ async function openVoices(page: Page, split: 'none' | 'ready' = 'none') {
 test.describe('B642: «Чей голос» после расшифровки файла (I4c)', () => {
   test('голоса делятся один раз; «Нет» — кандидат второй голос, имя у первого; подтверждение ведёт к разбору', async ({
     page,
-  }, testInfo) => {
+  }) => {
     const calls = await openVoices(page);
     // 390 (B844, макет g24u): одна карточка, подписи через двоеточие, имя под списком.
-    const narrow = testInfo.project.name === 'mobile-390';
+    const narrow = true; // 390 и 1440 по макету g24u (B849)
     await expect(
       page.getByRole('heading', {
         name: narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит',
@@ -251,15 +251,14 @@ test.describe('B642: «Чей голос» после расшифровки ф�
 
   test('разбор до подтверждения голосов ведёт на «Чей голос» и модель не зовёт', async ({
     page,
-  }, testInfo) => {
+  }) => {
     const calls = await openVoices(page, 'ready');
     // 390 (B844): строки шагов нет — на разбор приходят по адресу.
-    if (testInfo.project.name === 'mobile-390') await page.goto('/app/responses/r-arka/debrief');
-    else await page.getByRole('link', { name: 'Разбор', exact: true }).click();
+    await page.goto('/app/responses/r-arka/debrief');
     await expect(page).toHaveURL(/\/debrief\/upload$/u);
     await expect(
       page.getByRole('heading', {
-        name: testInfo.project.name === 'mobile-390' ? 'Отметьте, кто говорит' : 'Чей голос',
+        name: 'Отметьте, кто говорит',
       }),
     ).toBeVisible();
     await expect.poll(() => calls.filter((call) => call === 'GET /').length).toBeGreaterThan(2);

@@ -75,7 +75,7 @@ export function RecordConsentLead(props: {
   readonly onConsent: (next: RecordConsent) => void;
 }) {
   const [asked, setAsked] = useState(false);
-  const narrow = useNarrowScreen();
+  const phone = useNarrowScreen();
   const { recording, consent } = props;
   const agreed = consent.record && consent.warned;
   function start() {
@@ -84,7 +84,7 @@ export function RecordConsentLead(props: {
   }
   return (
     <section className="lead ir-consent" aria-labelledby="ia-t">
-      <h2 className={narrow ? 'vh' : 'lead-title is-long'} id="ia-t">
+      <h2 className={phone ? 'vh' : 'lead-title is-long'} id="ia-t">
         Запись интервью для разбора
       </h2>
       <ConsentBoxes consent={consent} onConsent={props.onConsent} />

@@ -76,7 +76,7 @@ describe('debriefModel', () => {
 
   it('measures tip names the date, length and whether voices are split', () => {
     expect(measuresTip('2026-11-12T12:00:00Z', VOICED, true)).toBe(
-      'Считаем по расшифровке записи от 12 ноября, 58 минут, два голоса. Только слова, паузы и темп; настроение по голосу не оцениваем.',
+      'Считаем по расшифровке записи от 12 ноября: 58 минут, два голоса. Только слова, паузы и темп',
     );
     expect(measuresTip('2026-11-12T12:00:00Z', VOICED, false)).toContain('голоса не разделены');
   });

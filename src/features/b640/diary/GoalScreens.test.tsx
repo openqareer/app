@@ -200,7 +200,7 @@ describe('d02 «Цели и показатели»', () => {
     const page = await open(<GoalsScreen node={nodeByCode('d02')!} />);
     expect(people.getPeople).toHaveBeenCalledWith('w1');
     expect(page.querySelector('#kp-meet')?.textContent).toBe(
-      '14 января 2099 — цели года с директором',
+      '14 января 2099: цели года с директором',
     );
     const prepare = page.querySelector('#kp-meet + .actions a');
     expect(prepare?.textContent).toBe('Подготовить встречу');

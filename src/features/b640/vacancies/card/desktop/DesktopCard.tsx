@@ -52,7 +52,7 @@ function PhoneApply({
 }) {
   return (
     <div className="vc2-apply">
-      <Ways ways={ways} vacancyId={vacancyId} onCompose={onCompose} />
+      <Ways ways={ways} vacancyId={vacancyId} onCompose={onCompose} phone />
       <Quota view={quota} />
     </div>
   );

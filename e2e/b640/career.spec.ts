@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { openCareer, tipAloneLengths, type CareerOptions } from './careerFixture';
 import { expectGates } from './gates';
 
@@ -119,34 +119,36 @@ test.describe('B653: «Карьера» — роли и условия поис�
         .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
     }
-    // B645-2: «Как посчитано» на строке последнего слова заголовка, не отдельной строкой
-    // (на 1440 заголовок фикстуры в одну строку; на 390 значок переносится, только если не влезает).
-    const head = await screen
-      .locator('.lead-head')
-      .first()
-      .evaluate((el) => {
-        const title = el.querySelector('.lead-title')!.getClientRects();
-        const tip = el.querySelector('.tip')!.getBoundingClientRect();
-        const last = title[title.length - 1];
-        return { tipMid: tip.top + tip.height / 2, top: last.top, bottom: last.bottom };
-      });
+    // B645-2: «Как посчитано» на строке последнего слова заголовка (на 390 такого заголовка нет).
     if (desk(page)) {
+      const head = await screen
+        .locator('.lead-head')
+        .first()
+        .evaluate((el) => {
+          const title = el.querySelector('.lead-title')!.getClientRects();
+          const tip = el.querySelector('.tip')!.getBoundingClientRect();
+          const last = title[title.length - 1];
+          return { tipMid: tip.top + tip.height / 2, top: last.top, bottom: last.bottom };
+        });
       expect(head.tipMid).toBeGreaterThanOrEqual(head.top);
       expect(head.tipMid).toBeLessThanOrEqual(head.bottom);
     }
     await expectGates(page);
     // Гейты меняют размер окна: курсор мог остаться над ⓘ, и подсказка закрывает строки.
     await page.mouse.move(0, 0);
-    await screen.getByRole('button', { name: 'Назвать свою роль' }).click();
+    await screen
+      .getByRole('button', { name: desk(page) ? 'Назвать свою роль' : /Нет вашей роли/u })
+      .click();
     await screen.getByLabel('Своя роль').fill('Архитектор решений');
     await screen.getByRole('button', { name: 'Добавить роль' }).click();
     await expect(screen.getByText('Роль добавлена в поиск')).toBeVisible();
     expect(calls.ownRoles).toEqual([{ action: 'add', title: 'Архитектор решений' }]);
   });
 
-  test('B645-2: длинный заголовок S10 — «Как посчитано» на строке последнего слова, 1440 и 390', async ({
+  test('B645-2: длинный заголовок S10 — «Как посчитано» на строке последнего слова', async ({
     page,
   }) => {
+    test.skip(!desk(page), 'на 390 экран без этого заголовка');
     await openCareer(page, '/app/career', { status: 'choosing_role', searchRoles: [] });
     const head = node(page, 's10').locator('.lead-head').first();
     await expect(head.locator('.lead-title')).toBeVisible();
@@ -161,7 +163,13 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await openCareer(page, '/app/career/roles', {
       searchRoles: ['Технический продакт-менеджер', 'Директор по разработке'],
     });
-    const link = node(page, 's10').getByRole('link', { name: 'Проверить вторую роль' });
+    if (!desk(page)) {
+      // На 390 ссылка лежит в раскрытой карточке роли.
+      const toggles = node(page, 's10').getByRole('button', { name: /^Раскрыть:/u });
+      await expect(toggles.first()).toBeVisible();
+      for (const toggle of await toggles.all()) await toggle.click();
+    }
+    const link = node(page, 's10').getByRole('link', { name: 'Проверить вторую роль' }).first();
     await expect(link).toHaveAttribute('href', '/app/career/skills');
   });
 

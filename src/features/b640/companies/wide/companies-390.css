@@ -7,6 +7,10 @@
     .b640 .cow-crumb {
       display: none;
     }
+    /* g19 на 390: шапка компании сразу под верхней полосой. */
+    .b640 .page.cow-card {
+      padding-block-start: var(--career-space-2);
+    }
     .b640 .cow .co-seg a {
       flex: 1 1 0;
       min-inline-size: 0;
@@ -32,6 +36,13 @@
       min-block-size: var(--career-target-min);
       border-radius: var(--career-radius-pill);
       white-space: nowrap;
+    }
+    /* Макет g18: поиск → чипы → порядок → список через 12. */
+    .b640 .cow .cow-chips {
+      margin-block-start: 0;
+    }
+    .b640 .cow .cow-count {
+      margin-block-start: 0;
     }
     /* Число компаний уже стоит в переключателе: над списком только порядок. */
     .b640 .cow-count :is(h2, h2 + span),
@@ -64,6 +75,10 @@
       grid-area: name;
     }
     /* Макет g18: название — ссылка высотой 44, подпись сразу под ней, «N вакансий» ниже на 4. */
+    /* Название по ширине слова, как в макете. */
+    .b640 .cow-row .cow-name h3 {
+      inline-size: fit-content;
+    }
     .b640 .cow-row .cow-name h3 a {
       display: flex;
       align-items: center;
@@ -109,6 +124,10 @@
       gap: var(--career-space-3) var(--career-space-4);
       padding: var(--career-space-4);
     }
+    /* Макет g19: список вакансий в 12 под заголовком. */
+    .b640 .cow .cow-vacs {
+      gap: calc(var(--career-space-3) + 2px);
+    }
     /* Макет g19: «Вакансии по вашим ролям» в 12 под шапкой и с полем 4. */
     .b640 .cow #co-vac {
       margin-block-start: calc(var(--career-space-3) * -1);
@@ -117,10 +136,18 @@
     .b640 .cow-head-acts {
       grid-column: 1 / -1;
       display: flex;
+      margin-block-start: 2px;
     }
     .b640 .cow-head-acts .chip {
       min-block-size: var(--career-target-min);
       border-radius: var(--career-radius-pill);
+    }
+    /* Тост встаёт над закреплённой кнопкой, а не на неё. */
+    div.b640:has(.cow .cow-head-acts .btn.is-primary) .va-snack {
+      inset-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-target-min) + var(--career-space-8)
+      );
     }
     .b640 .cow .cow-head-acts .btn.is-primary {
       position: fixed;
@@ -179,6 +206,10 @@
     }
     .b640 .cow :is(.cow-vacs > h2, .cow-ppl-h h2) {
       font-size: var(--career-text-md);
+    }
+    /* Витрина состояний макета: «Повторить» 14 px, по ширине как у макета. */
+    .b640 .cow .btn.is-line {
+      padding-inline: var(--career-space-4);
     }
   }
 }

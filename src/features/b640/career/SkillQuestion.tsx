@@ -1,10 +1,12 @@
-import { ActionDock, Button, Icon, StatusLine } from '../kit';
+import { Button } from '../kit';
 import { SkillAnswerField } from './SkillAnswerField';
+import { EvaluatingCard, FailedCard, LaterMenu, ProgressHead } from './SkillMobileParts';
+import type { QuestionPosition } from './skillCheckModel';
 
 export const EVAL_ERROR = 'Оценка не получилась';
 
 export interface SkillQuestionProps {
-  readonly eyebrow: string;
+  readonly position: QuestionPosition;
   readonly title: string;
   /** По чему оценивается ответ кейса; у вопросов о роли пунктов нет. */
   readonly criteria?: readonly string[];
@@ -18,66 +20,39 @@ export interface SkillQuestionProps {
   readonly onLater: () => void;
 }
 
-/** «Оценим по трём пунктам»: по чему оценивается ответ кейса (макет C4). */
-function Criteria({ items }: { readonly items?: readonly string[] }) {
-  if (!items?.length) return null;
+/** По чему оценивается ответ кейса: строчными, как в макете. */
+function Points({ items }: { readonly items: readonly string[] }) {
   return (
-    <div className="change">
-      <h3>Оценим по {items.length === 3 ? 'трём пунктам' : 'пунктам'}</h3>
+    <div className="skm-pts">
+      <p>Оценим ответ по {items.length === 3 ? 'трём пунктам' : 'пунктам'}:</p>
       <ul>
         {items.map((item) => (
-          <li key={item}>
-            <Icon name="right" />
-            {item}
-          </li>
+          <li key={item}>{item.toLocaleLowerCase('ru')}</li>
         ))}
       </ul>
     </div>
   );
 }
 
-/** Вопрос проверки (C4): разговор о роли и кейсы выглядят одинаково. */
+/** Вопрос проверки на 390: разговор о роли и кейсы выглядят одинаково. */
 export function SkillQuestion(props: SkillQuestionProps) {
-  const { eyebrow, title, answer, busy, failed } = props;
-  const retry = (
-    <span className="st-act">
-      <Button size="sm" icon="repeat" busy={busy} onClick={props.onRetry}>
-        Повторить
-      </Button>
-    </span>
-  );
+  const { position, criteria, answer, busy } = props;
   return (
-    <section className="lead" aria-labelledby="q-title">
-      <div className="eyebrow">
-        <Icon name="checkc" />
-        {eyebrow}
-      </div>
-      <h2 className="mod-title" id="q-title">
-        {title}
+    <section className="skm-q" aria-labelledby="q-title">
+      <ProgressHead position={position} />
+      <h2 className="skm-ttl" id="q-title">
+        {props.title}
       </h2>
-      <Criteria items={props.criteria} />
+      {criteria?.length ? <Points items={criteria} /> : null}
       <SkillAnswerField value={answer} onChange={props.onChange} disabled={busy} />
-      <ActionDock
-        kind="commit"
-        primary={
-          <Button
-            variant="primary"
-            icon="send"
-            busy={busy}
-            disabled={!answer.trim()}
-            onClick={props.onSubmit}
-          >
-            Ответить
-          </Button>
-        }
-        secondary={
-          <button className="row-act" type="button" onClick={props.onLater}>
-            Пропустить · продолжу позже
-          </button>
-        }
-      />
-      {busy && props.criteria?.length ? <StatusLine state="wait" text="Оцениваем ответ" /> : null}
-      {failed ? <StatusLine state="err" text={EVAL_ERROR} action={retry} /> : null}
+      {busy && criteria?.length ? <EvaluatingCard /> : null}
+      {props.failed ? <FailedCard busy={busy} onRetry={props.onRetry} /> : null}
+      <div className="skm-dock">
+        <Button variant="primary" busy={busy} disabled={!answer.trim()} onClick={props.onSubmit}>
+          Проверить ответ
+        </Button>
+      </div>
+      <LaterMenu title={position.label} onLater={props.onLater} />
     </section>
   );
 }
