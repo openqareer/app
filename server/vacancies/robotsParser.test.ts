@@ -77,6 +77,14 @@ Disallow: /temp/*/cache/
     const on500 = evaluateRobotsPolicy({ httpStatus: 500, path: '/careers' });
     expect(on500.verdict).toBe('unconfirmed');
 
+    // 429 -> fail-closed: the error body is not a robots.txt
+    const on429 = evaluateRobotsPolicy({
+      httpStatus: 429,
+      robotsTxtContent: 'Too Many Requests',
+      path: '/careers',
+    });
+    expect(on429.verdict).toBe('unconfirmed');
+
     // 403 Forbidden on robots.txt -> disallowed
     const on403 = evaluateRobotsPolicy({ httpStatus: 403, path: '/careers' });
     expect(on403.verdict).toBe('disallowed');
