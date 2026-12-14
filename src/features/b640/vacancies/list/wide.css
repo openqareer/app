@@ -346,9 +346,11 @@
       display: block;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+      margin-block-start: 2px;
     }
     .b640 .vw-reloc {
       display: block;
+      margin-block-start: 2px;
       color: var(--vw-accent-text);
       font-weight: 600;
     }

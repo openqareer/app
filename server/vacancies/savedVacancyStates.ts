@@ -133,6 +133,29 @@ function goneState(source: SavedVacancyStateSource, clusterId: string): SavedVac
     : { closed: true, inCatalog: false };
 }
 
+/**
+ * Неотправленные отклики, чью вакансию площадка сняла: по ним не остаётся дел — ни анкеты, ни
+ * отправки. Правило снятия то же, что у «Сохранённых».
+ */
+export function closedSavedApplicationIds(
+  source: SavedVacancyStateSource,
+  applications: readonly {
+    readonly id: string;
+    readonly stage: string;
+    readonly clusterId?: string | null;
+    readonly vacancy?: { readonly url?: string } | null;
+  }[],
+): ReadonlySet<string> {
+  const closed = applications.filter((application) => {
+    if (application.stage !== 'saved' || !application.clusterId) return false;
+    const ref = { clusterId: application.clusterId, url: application.vacancy?.url };
+    const cluster = findCluster(source, ref);
+    if (!cluster) return source.isKnownVacancyGone(ref.clusterId);
+    return Boolean(cluster.deadLink || cluster.linkStatus === 'gone');
+  });
+  return new Set(closed.map((application) => application.id));
+}
+
 export function savedVacancyStates(
   source: SavedVacancyStateSource,
   refs: readonly SavedVacancyRef[],

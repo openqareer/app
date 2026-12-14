@@ -275,6 +275,11 @@
       font-size: var(--career-text-sm);
       color: var(--career-text);
     }
+    .b640 .vc2-notice h2 {
+      margin: 0;
+      font-size: var(--career-text-sm);
+      color: var(--career-text);
+    }
     .b640 .vc2-notice > .btn {
       margin-block-start: var(--career-space-4);
     }

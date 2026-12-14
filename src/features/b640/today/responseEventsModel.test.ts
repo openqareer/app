@@ -56,3 +56,36 @@ describe('B650 s05b: «События откликов» — отклики, к�
     expect(responseEvents([application()], NOW)).toEqual([]);
   });
 });
+
+describe('Д1: снятая вакансия не зовёт ни отвечать на анкету, ни отправлять', () => {
+  const manual = new Map([
+    [
+      'a',
+      {
+        vacancyId: 'cluster-a',
+        applicationId: 'a',
+        title: 'IT Director',
+        company: '',
+        url: 'https://example.com/job',
+        reason: 'other' as const,
+        host: 'example.com',
+        state: 'needs_answer' as const,
+        preparing: false,
+        missingAnswers: 6,
+        letter: null,
+        createdAt: '2026-11-20T10:00:00.000Z',
+      },
+    ],
+  ]);
+  const saved = application({ id: 'a', stage: 'saved', clusterId: 'cluster-a' });
+
+  it('открытая вакансия — дело есть, снятая — нет', () => {
+    expect(responseEvents([saved], NOW, manual)).toHaveLength(1);
+    expect(responseEvents([saved], NOW, manual, new Set(['a']))).toEqual([]);
+  });
+
+  it('недоставленный отклик по снятой вакансии тоже не зовёт отправить ещё раз', () => {
+    const undelivered = { ...failed('b', 'Не доставлено', '2026-11-20T10:00:00.000Z'), stage: 'saved' as const };
+    expect(responseEvents([undelivered], NOW, new Map(), new Set(['b']))).toEqual([]);
+  });
+});

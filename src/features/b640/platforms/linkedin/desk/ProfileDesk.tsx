@@ -17,6 +17,8 @@ import {
   type SectionOfferProps,
 } from '../SectionOffer';
 import { changeTitle, pendingKeys, SECTION_TITLES, sectionOffers } from '../profileSectionModel';
+import type { LinkedinApplyTarget } from '../linkedinApply';
+import { ApplyControl, ApplyNote, useApply, useLinkedinApplyTarget } from './ApplyControl';
 import { DeskError } from './DeskPage';
 import { ImportChoice } from './ImportChoice';
 
@@ -58,22 +60,58 @@ function OfferTools({
   );
 }
 
-/** Предложение раздела: текст, «Скопировать», «Переписать с ИИ», «Выполнено». */
-function Offer(props: SectionOfferProps) {
-  const { offer, label } = props;
+/** Приложение умеет внести раздел само: что и поверх какого текста. */
+interface ApplyInput {
+  readonly target: LinkedinApplyTarget;
+  readonly was: string;
+}
+
+/** «Выполнено» или, где приложение умеет, «Применить». Отметить вручную можно и после отказа. */
+function OfferFinish({
+  offer,
+  label,
+  textId,
+  apply,
+  text,
+  writer,
+  busy,
+  onDone,
+}: {
+  readonly offer: SectionOfferProps['offer'];
+  readonly label: string;
+  readonly textId: string;
+  readonly apply: ApplyInput | undefined;
+  readonly text: string;
+  readonly writer: ReturnType<typeof useApply>;
+  readonly busy: boolean;
+  readonly onDone: () => void;
+}) {
+  const canApply = apply !== undefined && (writer.state.kind === 'applied' || !offer.doneAt);
+  return (
+    <>
+      {canApply ? (
+        <ApplyControl
+          state={writer.state}
+          label={label}
+          textId={textId}
+          onApply={() => void writer.apply({ profile: apply.target.profile, was: apply.was, text })}
+        />
+      ) : null}
+      {!canApply || writer.state.kind === 'failed' ? (
+        <DoneControl offer={offer} label={label} textId={textId} busy={busy} onDone={onDone} />
+      ) : null}
+    </>
+  );
+}
+
+/** Предложение раздела: текст, «Скопировать», «Переписать с ИИ», «Выполнено» или «Применить». */
+function Offer(props: SectionOfferProps & { readonly apply?: ApplyInput }) {
+  const { offer, label, apply } = props;
   const { busy, failed, run } = useOfferActions(props);
   const shown = useShownVariant(offer);
   const left = Math.max(0, LINKEDIN_VARIANTS_MAX - offer.variants.length);
   const textId = `li-new-${offer.key.replace(/[^A-Za-z0-9_-]/gu, '-')}`;
-  const done = (
-    <DoneControl
-      offer={offer}
-      label={label}
-      textId={textId}
-      busy={busy === 'done'}
-      onDone={() => void run('done')}
-    />
-  );
+  const writer = useApply(() => void run('done'));
   return (
     <>
       <div className="b6-offer">
@@ -81,7 +119,7 @@ function Offer(props: SectionOfferProps) {
           {shown.text}
         </p>
         <div className="b6-oa">
-          {offer.doneAt ? null : (
+          {offer.doneAt || writer.state.kind === 'applied' ? null : (
             <OfferTools
               {...props}
               shown={shown}
@@ -90,9 +128,19 @@ function Offer(props: SectionOfferProps) {
               onRewrite={() => void run('variant')}
             />
           )}
-          {done}
+          <OfferFinish
+            offer={offer}
+            label={label}
+            textId={textId}
+            apply={apply}
+            text={shown.text}
+            writer={writer}
+            busy={busy === 'done'}
+            onDone={() => void run('done')}
+          />
         </div>
       </div>
+      {apply ? <ApplyNote state={writer.state} /> : null}
       {failed ? (
         <DeskError
           text={failed.text}
@@ -157,10 +205,14 @@ function Places({
 function Section({
   section,
   handlers,
+  target,
 }: {
   readonly section: LinkedinSectionView;
   readonly handlers: OfferHandlers;
+  readonly target: LinkedinApplyTarget | null;
 }) {
+  const apply =
+    section.id === 'about' && target ? { target, was: section.current ?? '' } : undefined;
   const title = SECTION_TITLES[section.id];
   const empty = !section.current && !section.offer && !section.places?.length;
   return (
@@ -172,7 +224,9 @@ function Section({
         <>
           {section.current ? <p className="b6-now">{section.current}</p> : null}
           {empty ? <p className="b6-now">В импорте LinkedIn этого раздела нет</p> : null}
-          {section.offer ? <Offer offer={section.offer} label={title} {...handlers} /> : null}
+          {section.offer ? (
+            <Offer offer={section.offer} label={title} apply={apply} {...handlers} />
+          ) : null}
         </>
       )}
     </section>
@@ -221,6 +275,7 @@ function Primary({
 /** linkedin.html «Профиль» и «Применено»: одна колонка разделов. */
 export function ProfileDesk({ initial }: { readonly initial: readonly LinkedinSectionView[] }) {
   const { sections, handlers, allBusy, allFailed, doneAll } = useProfile(initial);
+  const target = useLinkedinApplyTarget();
   const pending = pendingKeys(sections).length > 0;
   const offered = sections.some((section) => sectionOffers(section).length > 0);
   return (
@@ -236,7 +291,7 @@ export function ProfileDesk({ initial }: { readonly initial: readonly LinkedinSe
           <DeskError text="Не удалось сохранить отметки" onRetry={() => void doneAll()} />
         ) : null}
         {sections.map((section) => (
-          <Section key={section.id} section={section} handlers={handlers} />
+          <Section key={section.id} section={section} handlers={handlers} target={target} />
         ))}
       </div>
     </div>

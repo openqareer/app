@@ -1023,3 +1023,30 @@ test.describe('Отклик, который кандидат отправляе�
     expect(closed).toEqual(['sent']);
   });
 });
+
+test.describe('Д1: вакансия снята с площадки', () => {
+  test('вместо письма и анкеты — «Вакансия закрыта» и путь к другим', async ({ page }, info) => {
+    await mockApply(page);
+    await page.route('**/api/v1/candidate/saved-vacancy-states', (route) => {
+      const { items } = route.request().postDataJSON() as { items: { clusterId: string }[] };
+      const gone = { closed: true, inCatalog: false, closedAt: '2026-11-30T09:00:00.000Z' };
+      return route.fulfill({
+        json: { data: Object.fromEntries(items.map((item) => [item.clusterId, gone])) },
+      });
+    });
+    await page.goto('/app/responses/a-draft/letter?step=form', { waitUntil: 'domcontentloaded' });
+    const screen = page.locator('[data-b640-node="o02"]');
+    await expect(screen.getByText('Вакансия закрыта')).toBeVisible({ timeout: 15_000 });
+    await expect(screen).toContainText('Работодатель снял её 30.11.');
+    await expect(screen.getByRole('link', { name: 'Смотреть вакансии' })).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'Повторить' })).toHaveCount(0);
+    await expectGates(page);
+    if (SHOTS) {
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({
+        path: `${SHOTS}/d1-closed-${info.project.name}.png`,
+        fullPage: true,
+      });
+    }
+  });
+});

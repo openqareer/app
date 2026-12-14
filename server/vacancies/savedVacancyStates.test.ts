@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  closedSavedApplicationIds,
   savedVacancyStates,
   type SavedVacancyMatchContext,
   type SavedVacancyStateSource,
@@ -114,5 +115,18 @@ describe('B446-r: деньги сохранённой — как в подбор
       ...context,
       marketSalary: () => estimate as never,
     })['open-1']).not.toHaveProperty('marketSalary');
+  });
+});
+
+describe('Д1: closedSavedApplicationIds', () => {
+  it('только неотправленные отклики по снятой или мёртвой вакансии', () => {
+    const ids = closedSavedApplicationIds(source(), [
+      { id: 'gone', stage: 'saved', clusterId: 'cluster-gone-1' },
+      { id: 'dead', stage: 'saved', clusterId: 'dead-1' },
+      { id: 'open', stage: 'saved', clusterId: 'open-1' },
+      { id: 'sent', stage: 'applied', clusterId: 'cluster-gone-1' },
+      { id: 'own', stage: 'saved', clusterId: null },
+    ]);
+    expect([...ids]).toEqual(['gone', 'dead']);
   });
 });

@@ -37,6 +37,7 @@ import { readMatchProfile, readMatchedSnapshot } from '../vacancies/matchedPoolC
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readTargetLevel } from './vacancyRoleContext';
 import { buildTodaySnapshot, type TodayNewVacancy } from '../domain/todayDigest';
+import { closedSavedApplicationIds } from '../vacancies/savedVacancyStates';
 import {
   digestDay,
   mergeDigestMarks,
@@ -463,6 +464,7 @@ async function readTodaySnapshot(
     campaignRole: targetRoles[0] ?? null,
     shortlist: newVacancies,
     approvedLetterIds: new Set(approvedLetterApplicationIds(deps, candidateId)),
+    closedApplicationIds: closedSavedApplicationIds(deps.multiSourceEngine, applications),
     pendingLinkedinPosts: pendingLinkedinPosts(deps, candidateId),
     contacts: new Map(
       [...readApplicationContacts(deps, candidateId, applications)].map(([id, contact]) => [
