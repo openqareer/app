@@ -31,7 +31,7 @@ export function CurrencySwitch(props: {
   readonly onChange: (value: CurrencyChoice) => void;
 }) {
   const name = useId();
-  const tip = <InfoTip label="Как пересчитаны деньги" text={ratesTip(props.rates)} />;
+  const tip = <InfoTip label={ratesTip(props.rates)} text={ratesTip(props.rates)} />;
   return (
     <div className="cmp-ccy">
       <div className="of-ccy-l">

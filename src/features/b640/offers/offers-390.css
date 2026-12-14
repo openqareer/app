@@ -335,3 +335,21 @@
     }
   }
 }
+
+/* Макет offers.html на 390: заголовок решения — h2 внутри legend, поле письма и кнопка с шагом, «Оставить заявку» тихая. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .page[data-b640-section='offers'] .decide legend h2 {
+      margin: 0;
+      font: inherit;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-paste .actions {
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-cons .req .btn {
+      border-color: transparent;
+      background: none;
+      padding-inline: var(--career-space-2);
+    }
+  }
+}

@@ -76,9 +76,9 @@ export function AcceptBlock({ card }: { readonly card: OfferCard }) {
   }
   return (
     <section className="mod is-quiet" aria-labelledby="of-acc">
-      <h3 className="mod-title" id="of-acc">
+      <h2 className="mod-title" id="of-acc">
         Оффер принят?
-      </h3>
+      </h2>
       <div className="actions">
         <Button disabled={state === 'busy'} onClick={() => void accept()}>
           Принял оффер, перейти в «Работаю»
@@ -184,9 +184,9 @@ function TermsForm({ card }: { readonly card: OfferCard | null }) {
       </PasteLead>
       <div className="col">
         <form className="mod of-form" aria-labelledby="of-ft" noValidate onSubmit={submit}>
-          <h3 className="mod-title" id="of-ft">
+          <h2 className="mod-title" id="of-ft">
             Поля оффера
-          </h3>
+          </h2>
           <OfferFields
             form={form}
             errors={errors}
@@ -206,10 +206,9 @@ function TermsForm({ card }: { readonly card: OfferCard | null }) {
 }
 
 function StepTabs({ offerId }: { readonly offerId: string }) {
-  const narrow = useNarrowScreen();
   return (
     <>
-      {narrow ? <MobileSectionTabs current="o06" /> : null}
+      <MobileSectionTabs current="o06" />
       <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
         <div className="sec-tabs-in">
           <Link to={buildNodePath('o06a', { offerId })} aria-current="page">
@@ -248,9 +247,7 @@ function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRe
     );
   }
   if (props.state.status === 'ready') return <NoOffer />;
-  return (
-    <LoadingState card text="Загружаем оффер…" />
-  );
+  return <LoadingState card text="Загружаем оффер…" />;
 }
 
 /** «Условия оффера» (O6a): поля оффера, доход по формуле, «принял → Работаю». */
@@ -259,10 +256,8 @@ export function OfferTermsScreen({ offerId }: { readonly offerId: string }) {
   const load = useCallback((signal: AbortSignal) => loadOffers(signal), []);
   const { state, reload } = useAsync(load, 'Оффер не загрузился.');
   const card = state.data?.cards.find((item) => item.applicationId === offerId) ?? null;
-  useScreenChrome({
-    crumb: isNew ? 'Новый оффер' : card?.company,
-    rootData: { mtight: '1' },
-  });
+  // Макет g25u: над шагами вкладки раздела, пути «Отклики › Офферы › компания» нет.
+  useScreenChrome({ rootData: { mtight: '1' } });
   const ready = isNew || state.status === 'ready';
   return (
     <>

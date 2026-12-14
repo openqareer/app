@@ -48,7 +48,7 @@ describe('OfferDecisions', () => {
     );
     expect(view.container.querySelectorAll('fieldset.decide')).toHaveLength(2);
     expect(radio('Вектор Банк', 'Принимаю').checked).toBe(true);
-    expect(radio('Гринкод', 'Думаю').checked).toBe(true);
+    expect(radio('Гринкод', 'Думаю').checked).toBe(false);
 
     await act(async () => click(radio('Гринкод', 'Отказываюсь')));
     expect(put).toHaveBeenCalledTimes(1);

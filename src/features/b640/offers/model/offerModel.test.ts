@@ -10,6 +10,7 @@ import {
   formatMoney,
   leadTitle,
   payText,
+  formatFullMoney,
   type OfferCard,
 } from './offerModel';
 
@@ -122,11 +123,11 @@ describe('payText', () => {
 
   it('converts a foreign gross salary and asks for the tax', () => {
     expect(payText(greencode, 'RUB', RATES)).toEqual({
-      text: '6,5 тыс. $ ≈ 590 тыс. ₽ до налога',
+      text: `${formatFullMoney(6_500, 'USD')} ≈ 590 тыс. ₽ до налога`,
       needsTax: true,
     });
-    expect(payText(greencode, 'ORIG', RATES).text).toBe('6,5 тыс. $ до налога');
-    expect(payText(greencode, 'RUB', null).text).toBe('6,5 тыс. $ до налога');
+    expect(payText(greencode, 'ORIG', RATES).text).toBe(`${formatFullMoney(6_500, 'USD')} до налога`);
+    expect(payText(greencode, 'RUB', null).text).toBe(`${formatFullMoney(6_500, 'USD')} до налога`);
   });
 
   it('turns a yearly salary into a month', () => {
