@@ -256,8 +256,10 @@ export function OfferTermsScreen({ offerId }: { readonly offerId: string }) {
   const load = useCallback((signal: AbortSignal) => loadOffers(signal), []);
   const { state, reload } = useAsync(load, 'Оффер не загрузился.');
   const card = state.data?.cards.find((item) => item.applicationId === offerId) ?? null;
-  // Макет g25u: над шагами вкладки раздела, пути «Отклики › Офферы › компания» нет.
-  useScreenChrome({ rootData: { mtight: '1' } });
+  useScreenChrome({
+    crumb: isNew ? 'Новый оффер' : card?.company,
+    rootData: { mtight: '1' },
+  });
   const ready = isNew || state.status === 'ready';
   return (
     <>

@@ -351,5 +351,24 @@
       background: none;
       padding-inline: var(--career-space-2);
     }
+    /* Замер g25/g25d: строки условий по 22 px, блок оффера дышит как в макете. */
+    div.b640 .page[data-b640-section='offers'] .of-m dt {
+      padding-block-start: 2px;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m h3 {
+      margin-block-end: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card:has(.decide) .decide {
+      margin-block-end: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card:not(:has(.decide)) {
+      padding-block: var(--career-space-1) var(--career-space-8);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-empty {
+      padding-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='o06a'] .of-ctx {
+      padding-block-start: calc(var(--career-space-1) * 1.5);
+    }
   }
 }

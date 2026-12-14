@@ -271,7 +271,14 @@ export async function mockOffers(page: Page, options: OffersMockOptions = {}): P
   });
 
   await page.route('**/api/v1/candidate/currency-rates', (route) =>
-    route.fulfill({ json: { data: { date: '2026-11-10', rubPerUnit: { USD: 90.8, EUR: 98.4 } } } }),
+    route.fulfill({
+      json: {
+        data: {
+          date: options.mockup ? '2026-12-22' : '2026-11-10',
+          rubPerUnit: { USD: 90.8, EUR: 98.4 },
+        },
+      },
+    }),
   );
   await page.route('**/api/v1/candidate/decision-profile', (route) =>
     route.fulfill({

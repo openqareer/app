@@ -154,9 +154,6 @@ function OffersLead({ data }: { readonly data: OffersData }) {
             Подготовить встречное
           </Link>
         </div>
-        {single ? (
-          <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
-        ) : null}
         <details className="more-n m-fold cmp-fold">
           <summary>
             <Icon name="down" />

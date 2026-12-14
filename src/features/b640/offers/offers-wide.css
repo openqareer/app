@@ -1,5 +1,13 @@
 /* «Офферы» от 1100 px по макету v2 (offers.html: g25n «Офферов нет»). 390 не затронут. */
 @layer b640.sections {
+  .b640 .page[data-b640-section='offers'] .of-sum dd small {
+    display: inline;
+    color: inherit;
+    font-size: inherit;
+  }
+  .b640 .page[data-b640-section='offers'] .of-sum dd small::before {
+    content: ' · ';
+  }
   @media (min-width: 768px) and (max-width: 1099px) {
     .b640 .page[data-b640-section='offers'] .of-empty .of-hint {
       display: none;
@@ -112,7 +120,7 @@
       font-size: var(--career-text-xs);
     }
     .b640 .page[data-b640-section='offers'] .of-lead > .cmp-line {
-      margin: var(--career-space-1) 0 0;
+      margin: 0;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
     }
@@ -169,6 +177,16 @@
     }
     .b640 .page[data-b640-node='o06a'] :is(.of-f:has(#of-benefits), .of-f:has(#of-risks)) {
       grid-column: auto;
+    }
+    /* Макет: «Налог» один в строке, бенефиты и риски рядом. */
+    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-benefits) {
+      grid-column-start: 1;
+    }
+    .b640 .app:has(.page[data-b640-node='o06a']) .crumbs {
+      display: none;
+    }
+    .b640 .page[data-b640-node='o06a'] .of-paste textarea {
+      font-size: var(--career-text-md);
     }
     .b640 .page[data-b640-node='o06a'] {
       grid-template-columns: minmax(0, 1fr);
