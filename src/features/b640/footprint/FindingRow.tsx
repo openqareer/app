@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from 'react';
 import type { FootprintReview } from '../../../../shared/candidateFootprint';
 import type { FootprintRiskItem } from '../../../../shared/footprintRisk';
-import { Button, Link, ResultLine, StatusLine, useToast } from '../kit';
+import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
 import { buildNodePath } from '../routes';
 import {
   addFindingToProfile,
@@ -66,7 +66,8 @@ export function useReview(onChanged: () => void) {
       undo: {
         label: 'Отменить',
         // Экран мог смениться: перечитывает тот, что открыт сейчас.
-        onUndo: () => void send(target, 'unreviewed').then((done) => done && announceFootprintChanged()),
+        onUndo: () =>
+          void send(target, 'unreviewed').then((done) => done && announceFootprintChanged()),
       },
     });
   }
@@ -103,7 +104,10 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
       const { alreadyInProfile } = await addFindingToProfile(findingId);
       setState(alreadyInProfile ? 'already' : 'done');
       if (!alreadyInProfile) {
-        toast.show({ text: 'Добавлено в профиль', undo: { label: 'Отменить', onUndo: () => void undo() } });
+        toast.show({
+          text: 'Добавлено в профиль',
+          undo: { label: 'Отменить', onUndo: () => void undo() },
+        });
       }
     } catch (reason) {
       reportFailure('находка не добавилась в профиль', reason);
@@ -127,7 +131,13 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
 }
 
 /** «Это не моё» у находки: страница чужая — уходит из сводки, в тосте «Отменить». */
-function NotMine({ item, onChanged }: { readonly item: FootprintRiskItem; readonly onChanged: () => void }) {
+function NotMine({
+  item,
+  onChanged,
+}: {
+  readonly item: FootprintRiskItem;
+  readonly onChanged: () => void;
+}) {
   const review = useReview(onChanged);
   const wide = useContext(WideFindings);
   const { findingId } = item;
@@ -135,8 +145,12 @@ function NotMine({ item, onChanged }: { readonly item: FootprintRiskItem; readon
   const text = wide ? 'Находка убрана из сводки' : 'Отмечено: это не ваша страница';
   return (
     <>
-      <button className="row-act" type="button" disabled={review.busy}
-        onClick={() => void review.mark({ kind: 'finding', id: findingId }, 'not_self', text)}>
+      <button
+        className="row-act"
+        type="button"
+        disabled={review.busy}
+        onClick={() => void review.mark({ kind: 'finding', id: findingId }, 'not_self', text)}
+      >
         Это не моё
       </button>
       {review.error ? <StatusLine state="err" text={review.error} /> : null}
@@ -145,7 +159,13 @@ function NotMine({ item, onChanged }: { readonly item: FootprintRiskItem; readon
 }
 
 /** B727/B382: страница по нику — «Проверить» ведёт на f03b, сама страница открывается там. */
-function OwnerActions({ item, onChanged }: { readonly item: FootprintRiskItem; readonly onChanged: () => void }) {
+function OwnerActions({
+  item,
+  onChanged,
+}: {
+  readonly item: FootprintRiskItem;
+  readonly onChanged: () => void;
+}) {
   const { action } = item;
   if (!action) return null;
   return (
@@ -158,11 +178,51 @@ function OwnerActions({ item, onChanged }: { readonly item: FootprintRiskItem; r
   );
 }
 
-function RowActions({ item, onChanged }: { readonly item: FootprintRiskItem; readonly onChanged: () => void }) {
+/** g08b: письмо уже ушло — вместо повторного действия проверка на f03b. */
+function RequestedActions({
+  item,
+  onChanged,
+}: {
+  readonly item: FootprintRiskItem;
+  readonly onChanged: () => void;
+}) {
+  return (
+    <div className="fp-acts">
+      <Link className="row-act" to={buildNodePath('f03b', { findingId: item.id })}>
+        Проверить снова
+      </Link>
+      <NotMine item={item} onChanged={onChanged} />
+    </div>
+  );
+}
+
+/** g08b: полезное, уже перенесённое в опыт. */
+function InProfile() {
+  return (
+    <div className="fp-acts">
+      <span className="tag ok">
+        <Icon name="check" />
+        Уже в профиле
+      </span>
+    </div>
+  );
+}
+
+function RowActions({
+  item,
+  onChanged,
+}: {
+  readonly item: FootprintRiskItem;
+  readonly onChanged: () => void;
+}) {
   const review = useReview(onChanged);
   const wide = useContext(WideFindings);
   const { action, findingId } = item;
+  if (wide && item.resolved && item.level === 'useful') return <InProfile />;
   if (!action) return null;
+  if (wide && item.removal?.requestedAt) {
+    return <RequestedActions item={item} onChanged={onChanged} />;
+  }
   if (confirmsOwner(item)) return <OwnerActions item={item} onChanged={onChanged} />;
   if (action.kind === 'not_mine') {
     return (
@@ -174,15 +234,20 @@ function RowActions({ item, onChanged }: { readonly item: FootprintRiskItem; rea
   const target = reviewTarget(item);
   return (
     <div className="fp-acts">
-      {action.kind === 'add_to_profile' && findingId ? <AddToProfile findingId={findingId} /> : null}
+      {action.kind === 'add_to_profile' && findingId ? (
+        <AddToProfile findingId={findingId} />
+      ) : null}
       {opensRemovalPath(item) ? (
         <Link className="btn is-line" to={buildNodePath('f03b', { findingId: item.id })}>
           {action.label}
         </Link>
       ) : null}
       {target && opensRemovalPath(item) ? (
-        <button className="row-act" type="button"
-          onClick={() => void review.mark(target, 'hidden', 'Отмечено: не проблема')}>
+        <button
+          className="row-act"
+          type="button"
+          onClick={() => void review.mark(target, 'hidden', 'Отмечено: не проблема')}
+        >
           Это не проблема
         </button>
       ) : null}
@@ -215,6 +280,10 @@ function LevelTag({ item }: { readonly item: FootprintRiskItem }) {
   const wide = useContext(WideFindings);
   const asked = wide && !item.resolved ? shortDate(item.removal?.requestedAt ?? null) : null;
   if (asked) return <span className="tag wn">{`жалоба отправлена ${asked}`}</span>;
+  if (wide && item.mismatch && !item.resolved) {
+    return <span className="tag miss">не совпадает с резюме</span>;
+  }
+  if (wide && item.level === 'useful') return <span className="tag ok">в пользу вас</span>;
   return (
     <span className={item.resolved ? 'tag ok' : levelTag(item.level)}>
       {item.resolved ? 'разобрано' : item.levelLabel}
@@ -222,7 +291,12 @@ function LevelTag({ item }: { readonly item: FootprintRiskItem }) {
   );
 }
 
-export function FindingRow({ item, showLevel = false, profileOnly = false, onChanged }: FindingRowProps) {
+export function FindingRow({
+  item,
+  showLevel = false,
+  profileOnly = false,
+  onChanged,
+}: FindingRowProps) {
   return (
     <li className="row fp-find">
       <div>
@@ -233,7 +307,11 @@ export function FindingRow({ item, showLevel = false, profileOnly = false, onCha
             <LevelTag item={item} />
           </div>
         ) : null}
-        {profileOnly ? <ProfileOnlyActions item={item} /> : <RowActions item={item} onChanged={onChanged} />}
+        {profileOnly ? (
+          <ProfileOnlyActions item={item} />
+        ) : (
+          <RowActions item={item} onChanged={onChanged} />
+        )}
       </div>
     </li>
   );

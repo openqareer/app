@@ -605,12 +605,9 @@
   .b640 .fpf { position: relative; }
   .b640 .fpf .fpf-edit::after { content: ""; position: absolute; inset: 0; }
   .b640 .fpf-add { display: inline-flex; align-items: center; min-block-size: var(--career-target-min); }
-  .b640 .fp-clamp { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-  .b640 .fp-quiet-row { gap: var(--career-space-2); flex-wrap: wrap; }
   .b640 .fp-full > summary { display: inline-flex; align-items: center; min-block-size: var(--career-target-min); cursor: pointer; }
   .b640 .fp-zero { margin-block: var(--career-space-3); }
   @media (max-width: 767px) { .b640 .fpf { grid-template-columns: minmax(0, 1fr) auto; } .b640 .fpf-l { grid-column: 1 / -1; } }
-  @media (max-width: 767px) { .b640 .fp-quiet-row { flex-direction: row; } .b640 .fp-quiet-row .btn { flex: 1 1 0; } }
   .b640 .ir-fix { display: flex; flex-wrap: wrap; align-items: center; gap: var(--career-space-1) var(--career-space-3); grid-column: 1 / -1; }
   .b640 .ir-rec-steps { margin-block: var(--career-space-2); }
   .b640 .why-q .tip { flex: none; }

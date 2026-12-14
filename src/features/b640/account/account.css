@@ -481,3 +481,11 @@
     }
   }
 }
+
+@layer b640.sections {
+  /* «Приложение»: ошибка настроек устройства стоит по полям карточки, а не у её края. */
+  .b640 .page[data-b640-node='n06'] .set-group > p.set-res {
+    margin: 0;
+    padding: var(--career-space-3) var(--career-space-4);
+  }
+}
