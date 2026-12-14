@@ -130,18 +130,10 @@ export function uncheckedLine(count: number): string {
   return `${count} категорий не проверены`;
 }
 
-const SHORT_LEVEL: Record<FootprintRiskLevel, string> = {
-  high: 'высокий',
-  important: 'важно',
-  low: 'низкий',
-  useful: 'полезно',
-};
-
-/** Строка «Риск» находки, как в макете f03b: «высокий: номер находят по имени». */
-export function riskLine(
-  item: Pick<FootprintRiskItem, 'level' | 'levelLabel' | 'levelReason'>,
-): string {
-  return item.levelReason ? `${SHORT_LEVEL[item.level]}: ${item.levelReason}` : item.levelLabel;
+/** Строка «Риск» находки, как в макете g08f: причина с прописной; уровень уже в плашке сверху. */
+export function riskLine(item: Pick<FootprintRiskItem, 'levelLabel' | 'levelReason'>): string {
+  const reason = item.levelReason;
+  return reason ? `${reason[0]!.toUpperCase()}${reason.slice(1)}` : item.levelLabel;
 }
 
 const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });

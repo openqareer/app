@@ -1,4 +1,7 @@
 name: Verify and deploy
+# Без run-name запуски очереди слияния называются одинаково «Verify and deploy»;
+# так в списке видно, какой PR проверяется в очереди.
+run-name: "${{ github.event_name == 'merge_group' && format('Очередь: {0}', github.event.merge_group.head_commit.message) || github.event_name == 'pull_request' && github.event.pull_request.title || github.event_name == 'push' && github.event.head_commit.message || github.workflow }}"
 
 on:
   push:
@@ -6,7 +9,7 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
-  # Ready for a merge queue (needs an organization-owned repo); fires nowhere today.
+  # Native merge queue (ruleset 27562726).
   merge_group:
   workflow_dispatch:
     inputs:

@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { VariantButton, VariantSwitch } from '../apply/VariantControls';
 import { Button, StatusLine } from '../kit';
 import type { B640ContactMessageKind, B640MessageTarget } from './contactMessageApi';
+import { ConnectionDraftHead, ConnectionSend, type ConnectionContext } from './ConnectionSend';
+import { ResumePdfButton } from './ResumePdfButton';
 import { useContactMessage } from './useContactMessage';
 
 export interface MessageDraftProps {
@@ -14,7 +16,13 @@ export interface MessageDraftProps {
   /** «Не отправлять»: черновик убран, родитель убирает панель. */
   readonly onClose: () => void;
   /** Карточка компании на широком экране (g19): поле без подписи и свои названия кнопок. */
-  readonly card?: { readonly sentLabel: string };
+  readonly card?: {
+    readonly sentLabel: string;
+    /** «Мои связи» (g08c): шапка «о чём письмо» и своя раскладка отправки. */
+    readonly connection?: ConnectionContext;
+  };
+  /** Вакансия, под роль которой отдаётся резюме PDF (связи: g08c). */
+  readonly resumeVacancyId?: string;
 }
 
 type DraftState = ReturnType<typeof useContactMessage>;
@@ -44,7 +52,12 @@ function Notes({ state }: { readonly state: DraftState }) {
   );
 }
 
-function Actions({ state }: { readonly state: DraftState }) {
+interface ActionsProps {
+  readonly state: DraftState;
+  readonly resumeVacancyId?: string;
+}
+
+function Actions({ state, resumeVacancyId }: ActionsProps) {
   const { message, pending } = state;
   const approved = state.step === 'approved';
   return (
@@ -68,18 +81,20 @@ function Actions({ state }: { readonly state: DraftState }) {
       <Button variant="quiet" onClick={state.discard}>
         Не отправлять
       </Button>
+      {resumeVacancyId ? <ResumePdfButton vacancyId={resumeVacancyId} /> : null}
     </div>
   );
 }
 
 interface CardActionsProps {
   readonly state: DraftState;
+  readonly resumeVacancyId?: string;
   readonly sentLabel: string;
   /** Свернуть, не убирая черновик: он продолжится по той же кнопке. */
   readonly onCollapse: () => void;
 }
 
-function CardActions({ state, sentLabel, onCollapse }: CardActionsProps) {
+function CardActions({ state, sentLabel, onCollapse, resumeVacancyId }: CardActionsProps) {
   const { message, pending } = state;
   const ready = Boolean(message && state.text.trim() && !state.variants.busy);
   return (
@@ -90,6 +105,7 @@ function CardActions({ state, sentLabel, onCollapse }: CardActionsProps) {
       <Button variant="quiet" disabled={!ready || pending} onClick={state.markWritten}>
         {sentLabel}
       </Button>
+      {resumeVacancyId ? <ResumePdfButton vacancyId={resumeVacancyId} /> : null}
       <span className="msg-extra">
         {message && state.step === 'draft' ? (
           <>
@@ -108,6 +124,29 @@ function CardActions({ state, sentLabel, onCollapse }: CardActionsProps) {
   );
 }
 
+/** Кнопки под письмом: связи (g08c), карточка компании (g19) или обычный черновик. */
+function Footer({
+  state,
+  card,
+  onClose,
+  resumeVacancyId,
+}: ActionsProps & Pick<MessageDraftProps, 'card' | 'onClose'>) {
+  if (card?.connection) {
+    return (
+      <ConnectionSend state={state} sentLabel={card.sentLabel} resumeVacancyId={resumeVacancyId} />
+    );
+  }
+  if (!card) return <Actions state={state} resumeVacancyId={resumeVacancyId} />;
+  return (
+    <CardActions
+      state={state}
+      sentLabel={card.sentLabel}
+      onCollapse={onClose}
+      resumeVacancyId={resumeVacancyId}
+    />
+  );
+}
+
 /**
  * Панель черновика сообщения (a02d): текст правит и одобряет кандидат, платформа ничего не отправляет.
  * «Одобрить и отправить» копирует текст и открывает профиль получателя, «Отправил» отмечает отправку.
@@ -121,11 +160,30 @@ export function MessageDraft(props: MessageDraftProps) {
   return <Draft key={JSON.stringify(props.target)} {...props} />;
 }
 
-function Draft({ target, kind, recipientName, onSent, onClose, card }: MessageDraftProps) {
+function Draft({
+  target,
+  kind,
+  recipientName,
+  onSent,
+  onClose,
+  card,
+  resumeVacancyId,
+}: MessageDraftProps) {
   const fieldId = useId();
   const state = useContactMessage({ target, kind, recipientName, onSent, onClose });
   return (
-    <div className="lk-inline" role="group" aria-labelledby={`${fieldId}-l`}>
+    <div
+      className={card?.connection ? 'lk-inline ln-draft' : 'lk-inline'}
+      role="group"
+      aria-labelledby={`${fieldId}-l`}
+    >
+      {card?.connection ? (
+        <ConnectionDraftHead
+          context={card.connection}
+          intro={kind === 'ask_introduction'}
+          onClose={onClose}
+        />
+      ) : null}
       <div className={card ? 'vh' : 'lk-dr-top'}>
         <label className="lk-lbl" id={`${fieldId}-l`} htmlFor={fieldId}>
           {card ? `Письмо: ${recipientName}` : 'Черновик'}
@@ -145,11 +203,7 @@ function Draft({ target, kind, recipientName, onSent, onClose, card }: MessageDr
         />
       ) : null}
       <Notes state={state} />
-      {card ? (
-        <CardActions state={state} sentLabel={card.sentLabel} onCollapse={onClose} />
-      ) : (
-        <Actions state={state} />
-      )}
+      <Footer state={state} card={card} onClose={onClose} resumeVacancyId={resumeVacancyId} />
     </div>
   );
 }
