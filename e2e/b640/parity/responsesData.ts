@@ -19,6 +19,11 @@ export const SPISOK_APPLICATIONS: Stub[] = [
     appliedAt: dec(1),
     stageChangedAt: dec(1),
     notes: 'Через Дениса Лаврова узнать, кто руководит складами',
+    // Макет без переписки: у вакансии hh нет номера, «Вакансия на hh.ru» называет площадку.
+    vacancy: vac('Руководитель проектного офиса', 'Ладога Логистик', {
+      source: 'hh',
+      url: 'https://hh.ru/employer/1',
+    }),
     deliveryReceipt: { kind: 'auto_reply', value: 'ok' },
     deliveryReceiptRecordedAt: dec(1),
   }),
@@ -26,6 +31,7 @@ export const SPISOK_APPLICATIONS: Stub[] = [
     stage: 'saved',
     appliedAt: null,
     whoseTurn: 'candidate',
+    createdAt: dec(1),
     updatedAt: dec(1),
     stageChangedAt: dec(1),
     materials: { coverLetter: false, resume: false },
@@ -34,6 +40,7 @@ export const SPISOK_APPLICATIONS: Stub[] = [
     stage: 'saved',
     appliedAt: null,
     whoseTurn: 'candidate',
+    createdAt: dec(1),
     updatedAt: dec(1),
     stageChangedAt: dec(1),
     vacancy: vac('Руководитель PMO', 'Альфа Девелопмент', {
@@ -51,7 +58,7 @@ export const SPISOK_APPLICATIONS: Stub[] = [
 
 export const SPISOK_APPROVED = ['r-alfa'] as const;
 export const SPISOK_FORMS = [
-  { applicationId: 'r-tdev', answered: 0, total: 3, receivedAt: dec(1), submittedAt: null },
+  { applicationId: 'r-tdev', answered: 0, total: 3, receivedAt: null, submittedAt: null },
 ];
 
 function applied(
@@ -119,7 +126,15 @@ export const THREE_WEEKS_APPLICATIONS: Stub[] = [
     stage: 'interview',
     stageChangedAt: dec(19),
     reachedStages: ['applied', 'responded', 'interview'],
-    interviewScheduledAt: [dec(19)],
+    interviewScheduledAt: [dec(19), dec(10)],
+    deliveryReceipt: { kind: 'auto_reply', value: 'Отклик получен' },
+    deliveryReceiptRecordedAt: dec(2),
+    vacancy: {
+      title: 'Руководитель проектного офиса',
+      company: 'Ладога Логистик',
+      url: 'https://hh.ru/employer/1',
+      source: 'hh',
+    },
     whoseTurn: 'candidate',
     notes: 'Спросить про размер команды складов и бюджет на год',
   }),
@@ -219,3 +234,43 @@ export const REVIEW_LOW_DATA = {
     },
   ],
 };
+
+/** g22r: выводы есть: первый шаг, ещё две рекомендации, три отказа. */
+export function reviewReadyData() {
+  return {
+    state: 'ready',
+    threshold: 20,
+    sentCount: 22,
+    rejectedCount: 3,
+    helped: null,
+    firstStep: {
+      kind: 'show_in_resume',
+      requirement: 'команда от 50 человек',
+      profileFact: 'команда 40 человек',
+      resumeFactId: 'm1',
+      count: 2,
+      total: 3,
+    },
+    recommendations: [
+      {
+        kind: 'match_vacancies',
+        requirement: 'опыт в агробизнесе',
+        profileFact: null,
+        count: 1,
+        total: 3,
+      },
+      { kind: 'update_statuses', requirement: null, profileFact: null, count: 5, total: 22 },
+    ],
+    rejections: [
+      ...REVIEW_LOW_DATA.rejections,
+      {
+        applicationId: 'w-stroy',
+        title: 'Руководитель проектного офиса',
+        company: 'Строй Групп',
+        rejectedAt: dec(9),
+        guess: REVIEW_GUESS('команда от 50 человек', 'команда 40 человек'),
+        candidateReason: null,
+      },
+    ],
+  };
+}

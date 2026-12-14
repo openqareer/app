@@ -1,4 +1,17 @@
 {
+  "responses#razbor-sostoyaniya": {
+    "pusto": "0 отказов на 22 отклика посмотреть вакансии",
+    "vilka": "сколько хотите получать? зарплата от не указана.",
+    "ne-vybrali": "выберите, чего не хватило.",
+    "otmechena": "отмечено",
+    "otmetka-ne-sohranilas": "не получилось сохранить.",
+    "rekomendaciya-otmechena": "отмечено: готово",
+    "rekomendaciya-ne-sohranilas": "отметка не сохранилась. повторите.",
+    "razbor-pomog": "спасибо, ответ записан",
+    "otvet-ne-sohranilsya": "ответ не сохранился.",
+    "zagruzka": "загружаем разбор…",
+    "ne-zagruzilsya": "разбор не загрузился. повторить"
+  },
   "company#sostoyaniya": {
     "bez-vakansij": "подходящих вакансий сейчас нет",
     "net-znakomyh": "знакомых в компании не нашли",

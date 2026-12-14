@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { openCareer } from './careerFixture';
 import { GROWTH_NO_GOAL as NO_GOAL, GROWTH_READY as READY, WORKING } from './careerStates';
 import { expectGates } from './gates';
@@ -56,6 +56,7 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
   test('цель с названной ролью: заголовок и деньги называют её', async ({ page }) => {
     const calls = await openCareer(page, '/app/career/growth', WORKING);
     const screen = node(page, 's12');
+    await screen.getByRole('button', { name: 'Назвать роль' }).click();
     await screen.getByLabel('Кем хотите стать').fill('Операционный директор');
     await screen.getByRole('button', { name: 'Сохранить' }).click();
     await expect(
@@ -64,12 +65,19 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
     expect(calls.growthGoals).toEqual([{ goal: 'promotion', targetRole: 'Операционный директор' }]);
   });
 
-  test('S12 по макету: одна кнопка «Подготовить разговор», смены цели нет', async ({ page }) => {
+  test('S12 по макету: «Подготовить разговор» и «Назвать роль», смены цели нет', async ({
+    page,
+  }) => {
     await openCareer(page, '/app/career/growth', WORKING);
     // v2: прежний адрес открывает ту же страницу «Карьера» и заменяется на /app/career.
     await expect(page).toHaveURL(/\/app\/career$/u);
     const actions = node(page, 's12').locator('.cr-next .cr-form-act');
-    await expect(actions.locator('.btn')).toHaveText(['Открыть план', 'Подготовить разговор']);
+    // «Назвать роль» — вход к целевой роли цели; поле открывается только по нажатию.
+    await expect(actions.locator('.btn')).toHaveText([
+      'Открыть план',
+      'Подготовить разговор',
+      'Назвать роль',
+    ]);
     await expect(node(page, 's12').getByRole('button', { name: 'Сменить цель' })).toHaveCount(0);
   });
 

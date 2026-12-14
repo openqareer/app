@@ -110,7 +110,7 @@ describe('B656: строка отклика', () => {
         daysSinceContact: 8,
       },
     });
-    expect(view.tag).toEqual({ tone: '', label: 'молчат 8 дней' });
+    expect(view.tag).toEqual({ tone: '', label: 'молчат 8 дн.' });
     expect(view.next).toBe('Письмо-напоминание готово');
     expect(view.action).toBeNull();
     expect(view.remind).toBe(true);
@@ -135,7 +135,7 @@ describe('B656: строка отклика', () => {
         round: 1,
       },
     });
-    expect(view.tag).toEqual({ tone: '', label: 'интервью 14 ноября' });
+    expect(view.tag).toEqual({ tone: '', label: 'интервью 14 нояб.' });
     expect(view.next).toBe('Подготовка готова');
     expect(view.event).toBe('приглашение 10.11');
   });

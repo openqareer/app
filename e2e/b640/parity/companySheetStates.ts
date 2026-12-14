@@ -38,9 +38,25 @@ const state = (name: string, routes: Record<string, Reply>, text: string): Parit
 /** «Я написал Денису» из открытого черновика: внизу тост с «Отменить». */
 async function sent(page: Page): Promise<void> {
   await mockCompanyCard(page);
-  const message = { id: 'm-denis', kind: 'known_contact', text: 'Денис, привет!', recipient: { name: 'Денис Лавров', linkedinUrl: null }, createdAt: '2026-11-28T09:00:00.000Z' };
+  const message = {
+    id: 'm-denis',
+    kind: 'known_contact',
+    text: 'Денис, привет!',
+    recipient: { name: 'Денис Лавров', linkedinUrl: null },
+    createdAt: '2026-11-28T09:00:00.000Z',
+  };
   await page.route('**/api/v1/candidate/b640/contact-messages/m-denis**', (route) =>
-    route.fulfill({ json: { data: { ...message, state: 'sent', approvedAt: message.createdAt, sentAt: message.createdAt, openUrl: null } } }),
+    route.fulfill({
+      json: {
+        data: {
+          ...message,
+          state: 'sent',
+          approvedAt: message.createdAt,
+          sentAt: message.createdAt,
+          openUrl: null,
+        },
+      },
+    }),
   );
   await page.goto(`/app/vacancies/companies/${COMPANY_KEY}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Написать знакомому' }).first().click();
