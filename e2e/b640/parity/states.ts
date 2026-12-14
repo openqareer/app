@@ -23,6 +23,7 @@ import { LINKEDIN_PARITY_STATES } from './linkedinStates';
 import { SHEET_PARITY_STATES } from './sheetStates';
 import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
+import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
 import { openAccount } from '../accountFixture';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
@@ -1202,6 +1203,7 @@ export const PARITY_STATES: readonly ParityState[] = [
   ...CHAT_COMPANY_PARITY_STATES,
   ...TODAY_START_PARITY_STATES,
   ...CAREER_VAC_PARITY_STATES,
+  ...COMPANY_GALLERY_STATES,
   ...CAREER_V2_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,

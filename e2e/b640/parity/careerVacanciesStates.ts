@@ -17,7 +17,7 @@ async function settle(page: Page, selector: string): Promise<void> {
 
 // ---------- vacancies-companies ----------
 
-const company = (
+export const company = (
   name: string,
   industry: string,
   vacancyCount: number,
@@ -42,7 +42,7 @@ const company = (
   ...extra,
 });
 
-const COMPANIES = [
+export const COMPANIES = [
   company('Гранд Ритейл', 'Розничная сеть', 4, 0),
   company('Ладога Логистик', 'Склады и доставка', 3, 2),
   company('Северный Терминал', 'Порт и терминалы', 2, 1),
@@ -50,7 +50,7 @@ const COMPANIES = [
   company('Сфера Софт', 'Учётные системы', 1, 3),
 ];
 
-const WANTS = [
+export const WANTS = [
   company('Карго Тех', 'Логистика', 1, 2, { want: true, wantStage: 'want', hasNewVacancies: true }),
   company('Волна Маркет', 'Маркетплейсы', 2, 0, {
     want: true,
@@ -65,7 +65,7 @@ const WANTS = [
   company('Тракт Девелопмент', 'Строительство', 0, 0, { want: true, wantStage: 'path' }),
 ];
 
-async function mockCompanies(page: Page, wants: readonly unknown[]): Promise<void> {
+export async function mockCompanies(page: Page, wants: readonly unknown[]): Promise<void> {
   await mockSignedInCabinet(page, { cabinetB640: true });
   await page.route('**/api/v1/candidate/b640/companies?*', (route) => {
     const query = new URL(route.request().url()).searchParams;

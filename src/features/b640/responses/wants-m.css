@@ -180,6 +180,21 @@
     .b640 [data-b640-node='o08'] .cw-add .btn {
       padding-inline: var(--career-space-4);
     }
+    /* g23z: кнопки под списком и в ошибках — по тексту, поля 16. */
+    .b640 [data-b640-node='o08'] .vl-foot {
+      justify-items: start;
+      justify-content: start;
+      align-items: start;
+    }
+    .b640 [data-b640-node='o08'] .vl-foot .btn {
+      inline-size: auto;
+      padding-inline: var(--career-space-4);
+    }
+    .b640 [data-b640-node='o08'] .cw-add .field p .btn,
+    .b640 [data-b640-node='o08'] > p .btn,
+    .b640 [data-b640-node='o08'] .lead > p .btn {
+      padding-inline: var(--career-space-4);
+    }
     /* g23e: в пустом списке добавление — главная кнопка над меню. */
     .b640 [data-b640-node='o08'] .cw-add .btn.is-primary {
       position: fixed;

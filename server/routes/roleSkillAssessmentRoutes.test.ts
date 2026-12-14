@@ -189,7 +189,7 @@ describe('B461 role skill assessment routes', () => {
       'actions',
       'verification',
     ]);
-    expect(rig.provider.createTurn).toHaveBeenCalledTimes(2);
+    expect(rig.provider.createTurn).toHaveBeenCalledTimes(3);
 
     const discussed = await rig.app.inject({
       method: 'POST',
@@ -208,7 +208,7 @@ describe('B461 role skill assessment routes', () => {
       answer: 'Кейс проверяет, как вы обосновываете решение данными.',
     });
     expect(run.cases[0]?.evaluation?.candidateAnswer).toBe(CASE_ANSWER);
-    expect(rig.provider.createTurn).toHaveBeenCalledTimes(3);
+    expect(rig.provider.createTurn).toHaveBeenCalledTimes(4);
 
     const appealed = await rig.app.inject({
       method: 'POST',
@@ -225,7 +225,7 @@ describe('B461 role skill assessment routes', () => {
     expect(run.cases[0]?.answer).toBe(CASE_ANSWER);
     expect(run.cases[0]?.evaluationHistory).toHaveLength(1);
     expect(run.cases[0]?.evaluation?.candidateAnswer).toBe(CASE_ANSWER);
-    expect(rig.provider.createTurn).toHaveBeenCalledTimes(4);
+    expect(rig.provider.createTurn).toHaveBeenCalledTimes(5);
 
     const nextCase = run.cases[1]!;
     const skipped = await rig.app.inject({
@@ -242,7 +242,7 @@ describe('B461 role skill assessment routes', () => {
       'not_confirmed',
     );
     expect(rig.store.getSnapshot(rig.candidate.id).memory).toHaveLength(0);
-    expect(rig.provider.createTurn).toHaveBeenCalledTimes(4);
+    expect(rig.provider.createTurn).toHaveBeenCalledTimes(5);
   });
 
   it('restores an autosaved draft for the current case without another model call', async () => {

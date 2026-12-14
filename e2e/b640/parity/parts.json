@@ -73,5 +73,32 @@
       "role": "btn",
       "text": "отменить"
     }
+  },
+  "vacancies-companies#sostoyaniya": {
+    "filtry": "фильтры показывать",
+    "otmecheno": {
+      "role": "btn",
+      "text": "отменить"
+    },
+    "otmetka-ne-sohranilas": "не удалось сохранить отметку",
+    "dochityvanie": "показано 20 из 132",
+    "zagruzka": "загружаем компании",
+    "ne-zagruzilis": "не удалось загрузить компании",
+    "filtry-pusto": "таких компаний в подборке нет",
+    "net-kompanij": "в подборке пока нет компаний",
+    "relokaciya-pusto": "компаний, которые помогают с переездом"
+  },
+  "vacancies-companies#hochu-sostoyaniya": {
+    "net-s-takim-statusom": "с таким статусом",
+    "schitayutsya": "балтик порт",
+    "ne-vse": "4 из 12",
+    "ne-zagruzilos-eshche": "не получилось загрузить еще",
+    "dobavlena": "волна маркет добавлена",
+    "pustoe-nazvanie": "добавить компанию",
+    "ne-dobavilos": "не получилось добавить",
+    "otmetka-s-kartochki": "волна маркет: в списке",
+    "ubrana": "волна маркет убрана",
+    "zagruzka": "загружаем компании",
+    "ne-zagruzilis": "компании не загрузились"
   }
 }
