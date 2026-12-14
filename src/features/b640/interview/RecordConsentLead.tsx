@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import type { AppRecording } from './useAppRecording';
 
 export interface RecordConsent {
@@ -75,7 +75,7 @@ export function RecordConsentLead(props: {
   readonly onConsent: (next: RecordConsent) => void;
 }) {
   const [asked, setAsked] = useState(false);
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const { recording, consent } = props;
   const agreed = consent.record && consent.warned;
   function start() {

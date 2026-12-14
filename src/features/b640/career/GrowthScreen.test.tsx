@@ -43,6 +43,7 @@ describe('S12 «Работаю»: действия цели по макету', 
     expect(buttons.map((item) => item.textContent)).toEqual([
       'Открыть план',
       'Подготовить разговор',
+      'Назвать роль',
     ]);
     expect(buttons[0]?.className).toBe('btn is-primary is-lg');
     click(buttons[1] ?? null);
