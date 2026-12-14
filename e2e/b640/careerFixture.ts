@@ -184,7 +184,7 @@ export async function openCareer(
     (route) =>
       route.fulfill({
         json: {
-          data: (options.hypotheses ?? ROLES).map((role: any) =>
+          data: ((options.hypotheses ?? ROLES) as typeof ROLES).map((role) =>
             options.roleAliases?.[role.title]
               ? { ...role, aliases: options.roleAliases[role.title] }
               : role,
