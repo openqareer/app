@@ -20,7 +20,8 @@ test.describe('B839: «Карьера» на 390', () => {
     await expect(
       screen.locator('.cr-m-hero').getByRole('heading', { name: 'Продакт-менеджер' }),
     ).toBeVisible();
-    await expect(screen.locator('.cr-m-cells li')).toHaveCount(2);
+    // Два недостающих требования и «Пример из вашего опыта».
+    await expect(screen.locator('.cr-m-cells li')).toHaveCount(3);
     await expect(
       screen.locator('.cr-m-cells').getByText('Есть в 70 из 118 вакансий'),
     ).toBeVisible();
@@ -110,18 +111,18 @@ test.describe('B839: главный экран «Карьера» на 390', () 
     await page.screenshot({ path: `${SHOTS_DIR}/b839-roles-390.png`, fullPage: true });
   });
 
-  test('экран проверки: один запрос статуса, другие роли — по нажатию', async ({ page }) => {
+  test('экран проверки: один запрос статуса, без списка кнопок по ролям', async ({ page }) => {
     const requests = countAssessments(page);
     // Тариф Pro: без него экран проверки закрыт гейтом.
     await openSkillCheck(page, '/app/career/skills', {
       searchRoles: MANY,
       insufficient: MANY.slice(0, 2),
     });
-    const others = node(page, 'c04').getByRole('link', { name: /^Проверить «/u });
-    await expect(others).toHaveCount(14);
+    const check = node(page, 'c04');
+    await expect(
+      check.getByRole('heading', { name: 'Для этой роли проверки пока нет' }),
+    ).toBeVisible();
+    await expect(check.getByRole('link', { name: /^Проверить «/u })).toHaveCount(0);
     expect(requests).toHaveLength(1);
-    await others.first().click();
-    await expect(others).toHaveCount(14);
-    await expect.poll(() => requests.length).toBe(2);
   });
 });

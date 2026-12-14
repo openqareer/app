@@ -204,7 +204,7 @@ describe('v10b: карточка компании', () => {
     const view = mount(<CompanyScreen companyId="ladogabank" />);
     await flush();
     expect(api.getB640Company).toHaveBeenCalledWith('ladogabank');
-    expect(view.container.textContent).toContain('Этой компании нет в вашей подборке');
+    expect(view.container.textContent).toContain('Подходящих вакансий в этой компании нет');
     expect(view.container.querySelector('.vl-empty a')!.getAttribute('href')).toBe('/app/vacancies/companies');
     view.unmount();
   });

@@ -2,15 +2,18 @@ import { useState } from 'react';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
 import { Icon, useToast, type IconName } from '../kit';
+import { chosenLanguages, withRoleLanguages } from './roleLanguages';
 import { roleResumeFromProfile } from './roleResume';
-import { ROLE_RESUME_FAILED, roleResumePdf } from './roleResumeApi';
+import { loadRoleLanguages, ROLE_RESUME_FAILED, roleResumePdf } from './roleResumeApi';
 
 type Action = 'open' | 'download';
 
 /** Свежий профиль → PDF: «Открыть» и «Скачать» дают тот же файл, что увидит работодатель. */
 async function buildPdf(title: string): Promise<{ readonly blob: Blob; readonly name: string }> {
   forgetSharedRead('resume');
-  const resume = roleResumeFromProfile(await getResumeStudio(), title);
+  const [studio, { items }] = await Promise.all([getResumeStudio(), loadRoleLanguages()]);
+  const view = withRoleLanguages(studio, chosenLanguages(items, title));
+  const resume = roleResumeFromProfile(view, title);
   if (!resume) throw new Error(ROLE_RESUME_FAILED);
   const name = [resume.fullName, title].filter(Boolean).join(' — ') || 'Резюме';
   return { blob: await roleResumePdf(resume), name: `${name}.pdf` };

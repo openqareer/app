@@ -114,7 +114,7 @@ describe('MessageDraft', () => {
     expect(onSent).not.toHaveBeenCalled();
     click(button(view.container, 'Отправил'));
     await flush();
-    expect(onSent).toHaveBeenCalledWith('2026-11-12T12:05:00.000Z');
+    expect(onSent).toHaveBeenCalledWith('2026-11-12T12:05:00.000Z', 'm1');
   });
 
   it('B682: «Что поменять» даёт вариант, варианты листаются, одобряется выбранный', async () => {

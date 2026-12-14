@@ -276,9 +276,45 @@ async function mockHhResumes(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+  await page.route('**/api/v1/candidate/hh/resumes/edits?*', (route) =>
+    route.fulfill({ json: { data: { edits: [] } } }),
+  );
   await page.route('**/api/v1/candidate/hh/resumes/choice', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
+}
+
+/** Зарплата из шапки макета; на сайте компании отклик уже в очереди «отправить самому» (g06s). */
+async function mockLadogaVacancy(page: Page, site: boolean): Promise<void> {
+  const cluster = {
+    id: 'cluster-a-draft',
+    canonicalTitle: 'Руководитель проектного офиса',
+    canonicalCompany: 'Ладога Логистик',
+    salary: { from: 260_000, to: 300_000, currency: '₽' },
+    sources: [],
+  };
+  await page.route('**/api/v1/candidate/b640/vacancies/*', (route) =>
+    route.fulfill({ json: { data: { cluster, explanation: {} } } }),
+  );
+  if (!site) return;
+  const item = {
+    vacancyId: 'cluster-a-draft',
+    applicationId: 'a-draft',
+    title: cluster.canonicalTitle,
+    company: cluster.canonicalCompany,
+    url: 'https://greencode.example/jobs/1',
+    reason: 'other',
+    host: 'greencode.example',
+    state: 'ready',
+    preparing: false,
+    missingAnswers: 0,
+    letter: LADOGA_LETTER,
+    createdAt: RESPONSES_NOW.toISOString(),
+  };
+  await page.route('**/api/v1/candidate/manual-applications**', (route) => {
+    const list = new URL(route.request().url()).pathname.endsWith('/manual-applications');
+    return route.fulfill({ json: { data: list ? [item] : item } });
+  });
 }
 
 async function openApply(page: Page, site: boolean): Promise<void> {
@@ -291,6 +327,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
   });
+  await mockLadogaVacancy(page, site);
   await page.route('**/api/v1/candidate/vacancies/*/pitch', (route) =>
     route.fulfill({
       json: {
@@ -360,6 +397,10 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   if (!site) await mockHhResumes(page);
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');
+  // Резюме hh.ru читается после открытия экрана: замер ждёт блок целиком.
+  if (!site && (page.viewportSize()?.width ?? 0) >= 768) {
+    await page.getByRole('button', { name: 'Выбрать другое' }).waitFor();
+  }
 }
 
 function openThreeWeeks(page: Page): Promise<void> {
@@ -416,6 +457,10 @@ async function mockOlegExtras(page: Page): Promise<void> {
   // Число страниц PDF под роль приходит отдельным запросом и дописывает строку резюме.
   await page.route('**/api/v1/candidate/resume-builder/pages', (route) =>
     route.fulfill(json({ pages: 2 })),
+  );
+  // В макете у резюме операционного директора свой список языков — только русский.
+  await page.route('**/api/v1/candidate/b640/role-resume-languages', (route) =>
+    route.fulfill(json({ items: [{ title: 'Операционный директор', languages: ['Русский'] }] })),
   );
 }
 
@@ -983,42 +1028,131 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
 ];
 
 /** Три новые вакансии макета today.html и «Все 260 вакансий»: подбор отдаёт общую фикстуру с этими названиями. */
+/** Три строки таблицы g07: зарплата, совпадение, город и дата — как в макете. */
 const TODAY_VACANCIES = [
-  [
-    'Операционный директор',
-    'Гранд Ритейл',
-    { canonicalLocation: 'Санкт-Петербург', isRemote: false, workFormat: 'office' },
-  ],
-  [
-    'Руководитель проектов внедрения',
-    'Карго Софт',
-    { canonicalLocation: undefined, isRemote: true, workFormat: 'remote' },
-  ],
-  [
-    'Head of PMO',
-    'Медитерра Шиппинг',
-    { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
-  ],
+  {
+    title: 'Операционный директор',
+    company: 'Гранд Ритейл',
+    cluster: {
+      canonicalLocation: 'Санкт-Петербург · офис, релокация',
+      isRemote: false,
+      workFormat: 'office',
+    },
+    salary: { from: 350_000, to: 420_000, currency: '₽' },
+    seen: '2026-11-26',
+    percent: 82,
+    total: 11,
+  },
+  {
+    title: 'Руководитель проектов внедрения',
+    company: 'Карго Тех',
+    cluster: { canonicalLocation: 'Россия', isRemote: true, workFormat: 'remote' },
+    salary: { from: 220_000, to: 260_000, currency: '₽' },
+    seen: '2026-11-24',
+    percent: 71,
+    total: 7,
+  },
+  {
+    title: 'Head of PMO',
+    company: 'Медитерра Шиппинг',
+    cluster: { canonicalLocation: 'Кипр, Лимасол', isRemote: false, workFormat: 'office' },
+    salary: { from: 4000, to: 5000, currency: '€' },
+    seen: '2026-11-23',
+    percent: 67,
+    total: 9,
+  },
 ] as const;
 
 const TODAY_CABINET_VACANCIES = {
   vacancyTotal: 260,
   vacancyItemsMap: (items: ReturnType<typeof matchedVacancyPage>['data']) =>
     items.map((item, index) => {
-      const named = TODAY_VACANCIES[index];
-      return named
-        ? {
-            ...item,
-            cluster: {
-              ...item.cluster,
-              ...named[2],
-              canonicalTitle: named[0],
-              canonicalCompany: named[1],
+      const row = TODAY_VACANCIES[index];
+      if (!row) return item;
+      const at = `${row.seen}T09:00:00.000Z`;
+      const matched = Math.round((row.percent / 100) * row.total);
+      return {
+        ...item,
+        cluster: {
+          ...item.cluster,
+          ...row.cluster,
+          canonicalTitle: row.title,
+          canonicalCompany: row.company,
+          salary: row.salary,
+          firstObservedAt: at,
+          lastSeenAt: at,
+        },
+        explanation: {
+          ...item.explanation,
+          requirements: { matched, total: row.total },
+          matchingCount: matched,
+          fitView: {
+            state: 'ready' as const,
+            result: {
+              status: 'assessed' as const,
+              dataState: 'known' as const,
+              coveragePercent: row.percent,
+              coverage: { total: row.total },
+              requirements: [],
+              assessments: [],
             },
-          }
-        : item;
+          },
+        },
+      };
     }),
 };
+
+interface InterviewNotice {
+  readonly kind: 'interview_reminder' | 'interview_debrief';
+  readonly role: string;
+  readonly company: string;
+  readonly eventAt: string;
+}
+
+/** «Завтра, 15:00» — относительно дня прогона. */
+function reminder(): InterviewNotice {
+  const at = new Date();
+  at.setDate(at.getDate() + 1);
+  at.setHours(15, 0, 0, 0);
+  return {
+    kind: 'interview_reminder',
+    role: 'Операционный директор',
+    company: 'Северный Терминал',
+    eventAt: at.toISOString(),
+  };
+}
+
+const debriefAsk = (): InterviewNotice => ({
+  kind: 'interview_debrief',
+  role: 'Руководитель проектного офиса',
+  company: 'Ладога Логистик',
+  eventAt: '2026-12-19T12:00:00.000Z',
+});
+
+async function openTodayNotice(page: Page, notice: InterviewNotice): Promise<void> {
+  const item = {
+    ...notice,
+    id: 'n-interview',
+    category: 'invitations',
+    important: true,
+    title: '',
+    createdAt: new Date().toISOString(),
+    readAt: null,
+    sourceType: 'interview',
+    sourceId: 'iv-1',
+  };
+  await openWideToday(page, {
+    cabinet: TODAY_CABINET_VACANCIES,
+    routes: async (target) => {
+      await target.route('**/api/v1/candidate/b640/notifications**', (route) =>
+        route.fulfill({
+          json: { data: { items: [], pinned: [item], unreadCount: 1, nextCursor: null } },
+        }),
+      );
+    },
+  });
+  await settle(page, '.iv-toast');
+}
 
 /** Места работы из макета w2: чипы «Проектный офис, «Норд Строй» · 8 лет». */
 const TODAY_EXPERIENCE = [
@@ -1082,7 +1216,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'tariffs#tarify',
     root: 'main',
     open: async (p) => {
-      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'basic' } });
+      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'free' } });
       await p.goto('/app/tariffs', { waitUntil: 'domcontentloaded' });
       await settle(p, '.b640 [data-b640-node="t01"]');
     },
@@ -1163,6 +1297,9 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
+  // g24p, g24v: «Сегодня» после отклика и всплывающее напоминание об интервью.
+  { id: 'interview#napominanie', root: 'main', open: (p) => openTodayNotice(p, reminder()) },
+  { id: 'interview#posle', root: 'main', open: (p) => openTodayNotice(p, debriefAsk()) },
   ...TODAY_PROMPTS.map(([name, mocks]): ParityState => ({
     id: `today#${name}`,
     root: 'main',

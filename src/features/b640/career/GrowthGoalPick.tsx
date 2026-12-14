@@ -7,11 +7,13 @@ import { GOAL_OPTIONS } from './growthModel';
 export function GrowthGoalPick(props: {
   readonly current: GrowthGoalKind | null;
   readonly onSaved: () => void;
+  readonly options?: typeof GOAL_OPTIONS;
+  readonly label?: string;
 }) {
   const [busy, setBusy] = useState<GrowthGoalKind | null>(null);
   const [failed, setFailed] = useState(false);
   const choose = async (kind: GrowthGoalKind) => {
-    if (busy) return;
+    if (busy || kind === props.current) return;
     setBusy(kind);
     setFailed(false);
     try {
@@ -25,8 +27,12 @@ export function GrowthGoalPick(props: {
   };
   return (
     <>
-      <div className="chips goal-chips" role="group" aria-label="Цель на следующий шаг">
-        {GOAL_OPTIONS.map(([kind, label]) => (
+      <div
+        className="chips goal-chips"
+        role="group"
+        aria-label={props.label ?? 'Цель на следующий шаг'}
+      >
+        {(props.options ?? GOAL_OPTIONS).map(([kind, label]) => (
           <button
             className="chip"
             type="button"

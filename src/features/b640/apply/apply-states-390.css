@@ -148,6 +148,18 @@
     }
 
     /* Отправка вручную: пояснение вместо крупного заголовка. */
+    /* g06z «Веб: отправка вручную»: «Отправил» и «Не откликаюсь» стоят в один ряд. */
+    .b640 .ap-sheet .lead:has(.cb-list) > .actions.ap-state.ap-state {
+      flex-flow: row wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .ap-sheet .lead:has(.cb-list) > .actions.ap-state.ap-state > .btn.btn {
+      margin-block: 0;
+    }
+    .b640 .ap-sheet .lead:has(.cb-list) > .actions.ap-state.ap-state > .btn.btn:not(:first-child) {
+      margin-inline-start: 0;
+    }
     .b640 .ap-sheet .lead:has(.cb-list):has(> .ap-state) > .lead-title {
       max-inline-size: none;
       font-size: var(--career-text-xs);

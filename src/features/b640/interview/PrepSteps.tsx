@@ -78,7 +78,9 @@ export function interviewTitle(response: ApplicationView): string {
 export function interviewMeta(response: ApplicationView): readonly string[] {
   const when = formatInterviewWhen(response.nearestInterview?.scheduledAt ?? null);
   const format = response.nearestInterview?.format?.trim();
-  return [when, format].filter((item): item is string => Boolean(item));
+  const lines = [when, format].filter((item): item is string => Boolean(item));
+  // Макет g24k: без даты под ролью стоит «Дата не указана».
+  return lines.length > 0 ? lines : ['Дата не указана'];
 }
 
 /** Шапка контекста: над каким интервью идёт работа. */

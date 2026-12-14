@@ -81,8 +81,7 @@ export function AcceptBlock({ card }: { readonly card: OfferCard }) {
       </h3>
       <div className="actions">
         <Button disabled={state === 'busy'} onClick={() => void accept()}>
-          <Icon name="swap" />
-          {narrow ? 'Принял оффер, перейти в «Работаю»' : 'Принял оффер — перейти в «Работаю»'}
+          Принял оффер, перейти в «Работаю»
         </Button>
       </div>
       {state === 'error' ? (

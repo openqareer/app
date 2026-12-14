@@ -5,13 +5,14 @@ import {
   B640_CONTACT_MESSAGE_EDIT_MAX,
   B640_CONTACT_MESSAGE_KINDS,
   B640_CONTACT_MESSAGE_LIST_MAX,
+  B640_CONTACT_MESSAGE_UNDO_MS,
   type B640ContactMessage,
   type B640ContactMessageApproval,
   type B640ContactMessageSent,
   type B640SentContactMessage,
 } from '../../shared/b640ContactMessage';
 import { SqliteContactMessageRepository, type OpenDraftKey, type StoredContactMessage } from '../data/sqliteContactMessageRepository';
-import { SqliteContactStatusRepository } from '../data/sqliteContactStatusRepository';
+import { SqliteContactStatusRepository, type StoredContactStatus } from '../data/sqliteContactStatusRepository';
 import { linkedinOpenUrl } from '../domain/b640ContactMessage';
 import { sessionCandidate } from './b640VacancyContext';
 import { draftNamesOtherCompany, writeContactMessageText, type MessageRecipient } from './b640ContactMessageText';
@@ -54,6 +55,8 @@ const sentSchema = z.object({ vacancyId: vacancyIdSchema });
 interface Stores {
   readonly messages: SqliteContactMessageRepository;
   readonly statuses: SqliteContactStatusRepository;
+  /** Статус контакта до отметки — пока открыто окно «Отменить»; после перезапуска отмены нет. */
+  readonly undo: Map<string, { readonly sentAt: string; readonly before: StoredContactStatus | null }>;
 }
 
 const shown = (message: StoredContactMessage): B640ContactMessage => ({
@@ -204,13 +207,57 @@ function sentMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, r
   const current = id.success ? stores.messages.get(candidate.id, id.data) : null;
   if (!id.success || !current) return notFound(request, reply);
   const now = new Date().toISOString();
+  const before = current.contactId ? (stores.statuses.list(candidate.id).get(current.contactId) ?? null) : null;
   if (!stores.messages.markSent(candidate.id, current.id, now)) {
     return sendError(reply, request, 409, 'message_not_approved', 'Сначала одобрите сообщение.', false);
   }
+  rememberForUndo(stores, current.id, now, before);
   if (current.contactId) stores.statuses.set(candidate.id, current.contactId, 'written', now);
   recordApplicationNote(deps, request, candidate.id, current, now);
   const data: B640ContactMessageSent = { ...shown(current), state: 'sent', sentAt: now };
   return { data, meta: { requestId: request.id } };
+}
+
+function rememberForUndo(stores: Stores, id: string, sentAt: string, before: StoredContactStatus | null): void {
+  const oldest = Date.parse(sentAt) - B640_CONTACT_MESSAGE_UNDO_MS;
+  for (const [key, receipt] of stores.undo) {
+    if (Date.parse(receipt.sentAt) < oldest) stores.undo.delete(key);
+  }
+  stores.undo.set(id, { sentAt, before });
+}
+
+function unsentMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
+  const candidate = session(deps, request, reply);
+  if (!candidate) return reply;
+  const id = idSchema.safeParse((request.params as { id?: string }).id);
+  const current = id.success ? stores.messages.get(candidate.id, id.data) : null;
+  if (!id.success || !current) return notFound(request, reply);
+  const receipt = stores.undo.get(current.id);
+  const open = receipt && Date.now() - Date.parse(receipt.sentAt) <= B640_CONTACT_MESSAGE_UNDO_MS;
+  if (!receipt || !open || !stores.messages.unmarkSent(candidate.id, current.id, receipt.sentAt)) {
+    return sendError(reply, request, 409, 'undo_expired', 'Отметку уже нельзя отменить.', false);
+  }
+  stores.undo.delete(current.id);
+  restoreContactStatus(stores, candidate.id, current.contactId, receipt);
+  const data: B640ContactMessageApproval = {
+    ...shown(current),
+    state: 'approved',
+    approvedAt: current.approvedAt ?? receipt.sentAt,
+    openUrl: linkedinOpenUrl(current.recipientUrl),
+  };
+  return { data, meta: { requestId: request.id } };
+}
+
+/** Прежний статус возвращается, только если после отметки его никто не менял. */
+function restoreContactStatus(
+  stores: Stores,
+  candidateId: string,
+  contactId: string | null,
+  receipt: { readonly sentAt: string; readonly before: StoredContactStatus | null },
+): void {
+  if (!contactId || stores.statuses.list(candidateId).get(contactId)?.at !== receipt.sentAt) return;
+  const { before } = receipt;
+  stores.statuses.set(candidateId, contactId, before?.state ?? 'none', before?.at ?? receipt.sentAt);
 }
 
 /** Событие в отклике существующим методом трекера; сбой не отменяет отметку «Отправил». */
@@ -266,6 +313,7 @@ export function registerB640ContactMessageRoutes(app: FastifyInstance, deps: Rou
   const stores: Stores = {
     messages: new SqliteContactMessageRepository({ databasePath: deps.config.databasePath }),
     statuses: new SqliteContactStatusRepository({ databasePath: deps.config.databasePath }),
+    undo: new Map(),
   };
   app.addHook('onClose', async () => {
     stores.messages.close();
@@ -278,4 +326,5 @@ export function registerB640ContactMessageRoutes(app: FastifyInstance, deps: Rou
   app.put(`${BASE}/:id`, limit(600), withDeps(deps, (d, request, reply) => editMessage(d, stores, request, reply)));
   app.post(`${BASE}/:id/approve`, limit(600), withDeps(deps, (d, request, reply) => approveMessage(d, stores, request, reply)));
   app.post(`${BASE}/:id/sent`, limit(600), withDeps(deps, (d, request, reply) => sentMessage(d, stores, request, reply)));
+  app.delete(`${BASE}/:id/sent`, limit(600), withDeps(deps, (d, request, reply) => unsentMessage(d, stores, request, reply)));
 }

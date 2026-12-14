@@ -189,10 +189,9 @@ export function MockQuestion(props: QuestionProps) {
         empty={empty && !text.trim()}
         dictation={dictation}
         onChange={setText}
+        onRedo={answered ? () => setAgain(true) : undefined}
       />
-      {actions.busy === 'answer' ? (
-        <LoadingState text="Разбираем ответ…" />
-      ) : null}
+      {actions.busy === 'answer' ? <LoadingState text="Разбираем ответ…" /> : null}
       {answered ? <Criteria question={question} /> : null}
       {actions.error ? <StatusLine state="err" text={actions.error} /> : null}
       <Actions
