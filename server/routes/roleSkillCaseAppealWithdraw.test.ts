@@ -100,6 +100,22 @@ describe('B851: «Отозвать» пересмотр оценки', () => {
     await response;
   });
 
+  it('пока отозванный запрос к модели не вернулся, второй отзыв не плодит новые', async () => {
+    const { withdraw, appeal, stored, holdModel, release, requestId, response } =
+      await pendingAppeal();
+    await withdraw(requestId);
+    const releaseSecond = holdModel();
+    const secondId = randomUUID();
+    const second = appeal(stored(), secondId);
+    await vi.waitFor(() => expect(stored().modelError?.action).toBe('appeal'));
+    expect((await withdraw(secondId)).statusCode).toBe(409);
+    release();
+    await response;
+    expect((await withdraw(secondId)).statusCode).toBe(200);
+    releaseSecond();
+    await second;
+  });
+
   it('повтор отзыва отвечает тем же, отозвать готовый итог нельзя', async () => {
     const { run, appeal, withdraw } = await evaluatedRun();
     const requestId = randomUUID();

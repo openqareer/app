@@ -87,7 +87,7 @@ async function handleWithdraw(deps: RouteDeps, request: FastifyRequest, reply: F
   const replay = checkReplay(run, body.requestId, digest, request, reply);
   if (replay !== undefined) return replay;
   if (!isPending(run, caseId, body.appealRequestId)) return conflict(reply, request);
-  releaseFlight(deps, `${candidate.id}:${runId}`);
+  if (!releaseFlight(deps, `${candidate.id}:${runId}`)) return conflict(reply, request);
   const next = withdrawnRun(run, caseId, { id: body.requestId, digest });
   return saveRun(deps, candidate.id, next, run.revision, reply, request);
 }
