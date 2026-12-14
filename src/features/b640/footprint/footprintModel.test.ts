@@ -125,7 +125,8 @@ describe('находки', () => {
   });
 
   it('письмо сайту: удалить данные или исправить расхождение', () => {
-    expect(letterText(item)).toBe(
+    const page = { ...item, action: { kind: 'hide' as const, label: 'Скрыть' } };
+    expect(letterText(page)).toBe(
       'Здравствуйте. На странице https://board.example/1 опубликованы мои данные: ' +
         'телефон в объявлении. Прошу удалить их и ответить на это письмо.',
     );
@@ -144,6 +145,7 @@ describe('находки', () => {
       ...item,
       url: 'https://www.spark-interfax.ru/ooo-1',
       title: 'spark-interfax.ru',
+      action: { kind: 'hide' as const, label: 'Скрыть' },
     };
     expect(letterText(site)).toBe(
       'Здравствуйте. На странице https://www.spark-interfax.ru/ooo-1 опубликованы мои данные. ' +
@@ -243,5 +245,24 @@ describe('B668: формы слов в «Ищем по»', () => {
       '7 мест работы',
       '21 место работы',
     ]);
+  });
+});
+
+describe('письмо о старом аккаунте', () => {
+  const account = {
+    action: { kind: 'close_account', label: 'Закрыть аккаунты' },
+    url: 'https://example.org/1',
+    mismatch: null,
+  } as unknown as Parameters<typeof letterText>[0];
+
+  it('просит удалить учётную запись и подписано именем кандидата', () => {
+    const [body, signature] = letterText(account, 'Олег Смирнов').split('\n\n');
+    expect(body).toContain('учётную запись на странице https://example.org/1');
+    expect(body).toContain('отзываю согласие');
+    expect(signature).toBe('Олег Смирнов');
+  });
+
+  it('без имени подписи нет', () => {
+    expect(letterText(account)).not.toContain('\n');
   });
 });

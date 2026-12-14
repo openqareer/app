@@ -212,7 +212,9 @@ function Refused({ data, item, reload }: ViewProps) {
 
 function CardsView({ data, item, reload, onDone }: ViewProps & { readonly onDone: () => void }) {
   const mobile = useIsMobile();
-  const copy = useCopyLetter(letterText(item));
+  const { session } = useShell();
+  const letter = letterText(item, session.displayName?.trim());
+  const copy = useCopyLetter(letter);
   const { items } = data.summary;
   const index = items.findIndex((entry) => entry.id === item.id);
   const next = openRisks(data.summary).find((entry) => items.indexOf(entry) > index);
@@ -223,7 +225,7 @@ function CardsView({ data, item, reload, onDone }: ViewProps & { readonly onDone
       position={index >= 0 ? `Находка ${index + 1} из ${items.length}` : ''}
       facts={<Facts item={item} />}
       quiet={<QuietRow item={item} onDone={onDone} />}
-      letter={letterText(item)}
+      letter={letter}
       external={<ExternalRow item={item} />}
       dock={<FindingDock data={data} item={item} reload={reload} secondary />}
       next={next}

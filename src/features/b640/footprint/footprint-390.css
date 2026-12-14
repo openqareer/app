@@ -129,6 +129,19 @@
       font-size: var(--career-text-xs);
       color: var(--career-text-dim);
     }
+    /* g08f: письмо рамкой внутри карточки, подпись отдельным абзацем. */
+    .b640 [data-b640-node='f03b'] .fp-letter {
+      max-inline-size: none;
+      margin: 36px var(--career-space-4) 32px;
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg);
+      line-height: 1.6;
+    }
+    .b640 [data-b640-node='f03b'] .fp-letter p + p {
+      margin-block-start: var(--career-space-2);
+    }
     .b640 .fp-m-note {
       margin: 0;
       font-size: var(--career-text-sm);
