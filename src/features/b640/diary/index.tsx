@@ -13,6 +13,7 @@ import './diaryShell-390.css';
 import './diary-390.css';
 import './diary-1440.css';
 import './goals-390.css';
+import './goalForms-v2.css';
 
 /** Вход раздела «Дневник»: экран по коду узла (B662). */
 export default function Section({ node, params }: SectionProps) {

@@ -223,7 +223,7 @@ function UploadHead() {
   return (
     <div className="lead-head">
       <h2 className="lead-title" id="kd-title">
-        {mobile ? 'Загрузите KPI' : 'Загрузите KPI — разберём на цели'}
+        {mobile ? 'Загрузите KPI' : 'Загрузите KPI, разберём на цели'}
       </h2>
       <InfoTip label="Пояснение" text={ABOUT} />
     </div>
