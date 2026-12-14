@@ -1133,7 +1133,8 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       // Макет g15 на широком экране снят при высоте 844: подвал листа стоит у нижнего края.
-      if ((p.viewportSize()?.width ?? 0) >= 768) await p.setViewportSize({ width: 1440, height: 844 });
+      if ((p.viewportSize()?.width ?? 0) >= 768)
+        await p.setViewportSize({ width: 1440, height: 844 });
       await vacanciesV2(p, '/app/vacancies');
       // За листом g15 все строки свёрнуты.
       await p
