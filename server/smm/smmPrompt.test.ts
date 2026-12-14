@@ -10,7 +10,7 @@ const draft = (parts: unknown, link = 'https://openqareer.com/salaries') =>
   JSON.stringify({ cluster: 'руководители', hook: 'Хук', parts, link, check: '' });
 
 describe('parseDraft', () => {
-  it('keeps only openqareer links from the allowed list', () => {
+  it('keeps only OpenQareer links from the allowed list', () => {
     const parsed = parseDraft(
       draft(['Смотрите https://evil.example/x и https://openqareer.com/salaries']),
       'test',
@@ -191,10 +191,10 @@ describe('threads link and config', () => {
     expect(ownerBriefFrom(null)).toBe('');
     const brief = ownerBriefFrom({
       fullName: 'Алексей Денисов',
-      headline: 'CEO openqareer',
+      headline: 'CEO OpenQareer',
     });
     expect(brief).toContain('Алексей Денисов');
-    expect(brief).toContain('openqareer');
+    expect(brief).toContain('OpenQareer');
   });
 });
 

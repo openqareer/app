@@ -3,13 +3,13 @@ import { HH_SESSION_SCHEMA } from '../candidate/sqliteHhSessionRepository';
 import type { RecordedImportSource } from '../domain/factProvenance';
 import { ImportSourceStore } from './store/importSourceStore';
 
-/** Отклик, который отправил openqareer: карточка вакансии и время ответа площадки. */
+/** Отклик, который отправил OpenQareer: карточка вакансии и время ответа площадки. */
 export interface OwnSend {
   readonly clusterId: string;
   readonly sentAt: string;
 }
 
-/** История профиля: импорт и отправки openqareer. Только чтение по id кандидата. */
+/** История профиля: импорт и отправки OpenQareer. Только чтение по id кандидата. */
 export interface ProfileActionReader {
   listImportSources(candidateId: string): RecordedImportSource[];
   listOwnSends(candidateId: string): OwnSend[];

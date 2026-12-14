@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 
 const SHOTS = join(process.cwd(), 'test-results', 'evidence', 'AUD-9');

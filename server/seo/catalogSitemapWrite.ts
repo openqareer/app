@@ -21,6 +21,8 @@ export interface SitemapBuildSummary {
   readonly urlsJson: readonly string[];
   /** Null: the day's copy is already made. */
   readonly archive: ArchiveReport | null;
+  /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
+  readonly phasesMs: { readonly compute: number; readonly write: number; readonly archive: number };
 }
 
 /** 11.11: today's sitemap cards are copied for their archive pages; never stops the files. */
@@ -46,15 +48,20 @@ export function computeAndWriteSitemaps(
   now: Date,
   closeReader: () => void = () => undefined,
 ): SitemapBuildSummary {
+  const t0 = Date.now();
   const files = computeCatalogSitemaps(reader, now, writer, pauseClusterWrite);
   closeReader();
+  const t1 = Date.now();
   // Полный набор нужен Indexing API и архиву; в /sitemap.xml уходит только приоритетный.
   writeCatalogSitemaps(writer, priorityPublishedFiles(files), now, pauseClusterWrite);
+  const t2 = Date.now();
   const urls = files.flatMap((file) => file.urls ?? []);
+  const archive = archiveCards(writer, urls, now);
   return {
     files: files.map(({ name, urlCount }) => ({ name, urlCount })),
     urlsJson: files.map((file) => JSON.stringify(file.urls ?? [])),
-    archive: archiveCards(writer, urls, now),
+    archive,
+    phasesMs: { compute: t1 - t0, write: t2 - t1, archive: Date.now() - t2 },
   };
 }
 

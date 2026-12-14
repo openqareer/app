@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 
 const EVIDENCE = process.env.VACANCY_WIDTHS_EVIDENCE_DIR ?? 'output/playwright/vacancy-widths';

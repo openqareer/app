@@ -1,5 +1,5 @@
 import { mkdir } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { waitForCareerShell } from './helpers/waitForCareerShell';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 
@@ -133,7 +133,7 @@ test.describe('B376 skill confirmation: quiz built for a profile skill', () => {
 
       const dialog = page.getByRole('dialog', { name: 'Подтвердить навык' });
       await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText('Проверка openqareer, не сертификат');
+      await expect(dialog).toContainText('Проверка OpenQareer, не сертификат');
       await expect(dialog.getByRole('button', { name: 'Разобрать в беседе' })).toBeVisible();
 
       await dialog.getByRole('combobox').selectOption('Executive Leadership');

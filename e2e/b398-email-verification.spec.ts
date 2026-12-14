@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import type { Locator } from '@playwright/test';
 import { candidate } from './fixtures/readabilityWorkspace';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
@@ -92,7 +92,7 @@ test('keeps a new account outside the cabinet until the email code is confirmed'
   await expect(page.getByRole('heading', { name: 'Введите код из письма' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Код из письма' })).toBeVisible();
   // B574: the site header frames the page; its logo is the first stop.
-  const logoLink = page.locator('.ps-top').getByRole('link', { name: 'openqareer — на главную' });
+  const logoLink = page.locator('.ps-top').getByRole('link', { name: 'OpenQareer — на главную' });
   // The logo is reachable from the keyboard and shows its focus ring.
   for (let step = 0; step < 40; step += 1) {
     if (await logoLink.evaluate((element) => element === document.activeElement)) break;

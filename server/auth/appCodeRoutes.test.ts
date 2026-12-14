@@ -81,13 +81,13 @@ describe('B755: вход в приложение через системный �
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({
       email: 'candidate@example.test',
-      deviceLabel: 'Приложение openqareer · Mac',
+      deviceLabel: 'Приложение OpenQareer · Mac',
     });
 
     expect((await exchange(app, code)).statusCode).toBe(400);
   });
 
-  it('сессия приложения видна в списке устройств как «Приложение openqareer · Mac» и завершается', async () => {
+  it('сессия приложения видна в списке устройств как «Приложение OpenQareer · Mac» и завершается', async () => {
     const { app, cookie } = await setup();
     const code = (await issue(app, { origin: SITE, cookie })).json().data.code as string;
     const token = (await exchange(app, code)).json().data.sessionToken as string;
@@ -100,7 +100,7 @@ describe('B755: вход в приложение через системный �
       id: string;
       deviceLabel: string | null;
     }>;
-    const appSession = listed.find((item) => item.deviceLabel === 'Приложение openqareer · Mac');
+    const appSession = listed.find((item) => item.deviceLabel === 'Приложение OpenQareer · Mac');
     expect(appSession).toBeDefined();
     const ended = await app.inject({
       method: 'DELETE',

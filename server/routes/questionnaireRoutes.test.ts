@@ -372,7 +372,7 @@ describe('questionnaire routes with the B640 flag', () => {
     });
     const view = (await call(app, 'GET', url('v1'), flagged)).json().data;
     expect(view.answers).toEqual([{ questionId: 'q1', text: '14 000 USD per month' }]);
-    expect(view.suggestions[0].source).toBe('Оценка openqareer, 01.12');
+    expect(view.suggestions[0].source).toBe('Оценка OpenQareer, 01.12');
     expect(estimate).toHaveBeenCalledWith(cluster, expect.any(Function));
     // Вилка склейки из нескольких источников на карточке есть — оценка за неё не отвечает.
     Object.assign(cluster, { salary: { from: 20_000, to: 30_000, currency: 'USD' } });

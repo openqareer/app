@@ -183,8 +183,9 @@ export function FiltersBar(props: FiltersBarProps) {
     props.onOpenSheet();
     if (first && !window.matchMedia('(max-width: 767px)').matches) onOpenKind(first.kind);
   };
-  if (wide) {
-    return <WideFiltersBar {...props} sheetOpen={props.sheetOpen === true} />;
+  const phone = useNarrowScreen();
+  if (wide || phone) {
+    return <WideFiltersBar {...props} sheetOpen={props.sheetOpen === true} tail={phone ? props.tail : undefined} />;
   }
   return <DropBar props={props} root={root} more={more} />;
 }

@@ -217,7 +217,7 @@ export function AdminConsole({
   >(getInitialAdminTab);
 
   useEffect(() => {
-    document.title = isCareerPartner ? 'Кандидаты · openqareer' : 'Администрирование · openqareer';
+    document.title = isCareerPartner ? 'Кандидаты · OpenQareer' : 'Администрирование · OpenQareer';
   }, [isCareerPartner]);
 
   useEffect(() => {
@@ -730,7 +730,7 @@ function AdminFrame({ children }: { children: ReactNode }) {
   return (
     <div className="admin-console">
       <header className="admin-frame-header">
-        <a className="admin-brand" href="/" aria-label="openqareer">
+        <a className="admin-brand" href="/" aria-label="OpenQareer">
           <BrandMark variant="lockup" size={26} />
         </a>
         <span className="admin-frame-title">Панель управления</span>

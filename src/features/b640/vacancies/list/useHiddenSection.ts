@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { useHiddenVacancies, type HiddenVacancies } from './useHiddenVacancies';
 import type { RowInteractions } from './useRowInteractions';
 import { useWideList } from './useWideList';
@@ -15,10 +16,11 @@ export interface HiddenSection {
 /** «Показать скрытые»: чип, порции с сервера и возврат строки в подборку с перечитыванием подборки. */
 export function useHiddenSection(rows: RowInteractions, refresh: (() => void) | undefined): HiddenSection {
   const [show, setShow] = useState(false);
-  // g14: на широком экране «Скрытые вами · N» всегда под списком — число читается сразу.
+  // g14: «Скрытые вами · N» всегда под списком на 1440 и на 390 — число читается сразу.
   const wide = useWideList();
+  const phone = useNarrowScreen();
   const [menuId, setMenuId] = useState<string | null>(null);
-  const hidden = useHiddenVacancies(show || wide, rows.hiddenRows);
+  const hidden = useHiddenVacancies(show || wide || phone, rows.hiddenRows);
   const { remove } = hidden;
   const { unhide: unhideRow } = rows;
   const unhide = useCallback(

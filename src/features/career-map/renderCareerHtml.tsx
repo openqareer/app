@@ -31,7 +31,7 @@ export function renderCareerHtml(props: CareerScreenProps = {}): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Карьера · openqareer</title>
+  <title>Карьера · OpenQareer</title>
   <style>
     ${css}
     body {

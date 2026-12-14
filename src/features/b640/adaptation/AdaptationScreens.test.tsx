@@ -104,7 +104,7 @@ describe('d01 план адаптации', () => {
   it('день из 90, этап с задачей, шаги вместе с «Проверкой на 30-й день»; отметка задачи сохраняет план', async () => {
     api.savePlan.mockResolvedValue({ ...WORKPLACE, planning: { adaptationPlan: PLAN } });
     const page = await open(<PlanScreen node={nodeByCode('d01')!} />);
-    expect(page.querySelector('#pl-title')?.textContent).toBe('День 34 из 90: цель — познакомиться с командой');
+    expect(page.querySelector('#pl-title')?.textContent).toBe('День 34 из 90. Цель: познакомиться с командой');
     expect(page.textContent).toContain('2 человека · 1 без встречи');
     expect(page.textContent).toContain('Проверка на 30-й день');
     click(page.querySelector('[aria-label="Готово: Доступы к почте"]'));

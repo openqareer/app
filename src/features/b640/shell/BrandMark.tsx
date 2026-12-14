@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-/** Знак openqareer для рейла: геометрия общего знака, цвет — акцент темы. */
+/** Знак OpenQareer для рейла: геометрия общего знака, цвет — акцент темы. */
 export function BrandMark() {
   const maskId = `b640-mark-${useId().replace(/:/gu, '')}`;
   return (

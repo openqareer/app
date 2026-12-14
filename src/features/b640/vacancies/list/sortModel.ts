@@ -53,7 +53,7 @@ export function nextSort(current: SortState | null, key: SortKey): SortState {
   return { key, dir: DESC_FIRST.includes(key) ? 'desc' : 'asc' };
 }
 
-/** Деньги строки: зарплата вакансии, а без неё — оценка openqareer, как на сервере (B803). */
+/** Деньги строки: зарплата вакансии, а без неё — оценка OpenQareer, как на сервере (B803). */
 function rowSalary(item: MatchedVacancyItem): MatchedVacancyItem['cluster']['salary'] {
   const salary = item.cluster.salary;
   if (salary && (salary.from !== undefined || salary.to !== undefined)) return salary;
