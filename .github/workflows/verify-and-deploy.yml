@@ -199,7 +199,10 @@ jobs:
     runs-on: ubuntu-latest
     # Chromium and its system libraries ship in the image: no apt step.
     container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
-    timeout-minutes: 20
+    # Container jobs: the image pull counts against this limit and has taken 17 min
+    # on a busy evening (14.12: #1797, #1839, #1840 left the queue at minute 20), so
+    # every job with `container:` carries 15 min on top of its own working time.
+    timeout-minutes: 35
     steps:
       - name: Check out exact commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -257,7 +260,7 @@ jobs:
     # Chromium and its system libraries ship in the image: no apt step.
     container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     # The longest unsharded run so far was 13 min; 30 is the backstop, sharding is the fix.
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: true
       matrix:
@@ -317,7 +320,7 @@ jobs:
     if: needs.plan.outputs.mode == 'light' && needs.plan.outputs.b640 == 'true'
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: true
       matrix:
@@ -353,7 +356,7 @@ jobs:
     runs-on: ubuntu-latest
     # Chromium and its system libraries ship in the image: no apt step.
     container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: true
       matrix:
@@ -409,7 +412,7 @@ jobs:
     runs-on: ubuntu-latest
     # Chromium and its system libraries ship in the image: no apt step.
     container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
-    timeout-minutes: 20 # прогон с покрытием подошёл к 10 мин и снимался (23.10)
+    timeout-minutes: 35 # прогон с покрытием подошёл к 10 мин и снимался (23.10)
     steps:
       - name: Check out exact commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -445,7 +448,7 @@ jobs:
     runs-on: ubuntu-latest
     # Chromium and its system libraries ship in the image: no apt step.
     container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: true
       matrix:
@@ -503,7 +506,7 @@ jobs:
     # macOS: hosted macOS runners ran out on busy evenings, the job waited 15 min
     # for one, GitHub cancelled it unstarted and the deploy was skipped.
     container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Check out exact commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
