@@ -29,17 +29,35 @@ const plan: PlanItem[] = [
 
 function audit(state: CandidateFootprintAudit['state'], states: string[]): CandidateFootprintAudit {
   return {
-    id: 'x', candidateId: 'c', state, selectedQueryIds: [], findings: [],
-    ownershipConfirmedAt: '', startedAt: '',
-    adapterStatuses: states.map((s) => ({ adapterId: 'exa', state: s, sourcesChecked: 0, findingsCount: 0 })),
+    id: 'x',
+    candidateId: 'c',
+    state,
+    selectedQueryIds: [],
+    findings: [],
+    ownershipConfirmedAt: '',
+    startedAt: '',
+    adapterStatuses: states.map((s) => ({
+      adapterId: 'exa',
+      state: s,
+      sourcesChecked: 0,
+      findingsCount: 0,
+    })),
   } as CandidateFootprintAudit;
 }
 
 const item: FootprintRiskItem = {
-  id: 'f1', category: 'personal_data', level: 'high', levelLabel: 'высокий риск',
-  title: 'Телефон в объявлении', detail: 'Доска объявлений', url: 'https://board.example/1',
-  observedAt: null, resolved: false, action: { kind: 'close_account', label: 'Закрыть аккаунты' },
-  findingId: 'f1', mismatch: null,
+  id: 'f1',
+  category: 'personal_data',
+  level: 'high',
+  levelLabel: 'высокий риск',
+  title: 'Телефон в объявлении',
+  detail: 'Доска объявлений',
+  url: 'https://board.example/1',
+  observedAt: null,
+  resolved: false,
+  action: { kind: 'close_account', label: 'Закрыть аккаунты' },
+  findingId: 'f1',
+  mismatch: null,
 };
 
 describe('план поиска', () => {
@@ -61,7 +79,10 @@ describe('план поиска', () => {
 
 describe('ход поиска', () => {
   it('доля законченных проверок без незапущенных', () => {
-    expect(auditProgress(audit('pending', ['checked', 'pending', 'not_run']))).toEqual({ done: 1, total: 2 });
+    expect(auditProgress(audit('pending', ['checked', 'pending', 'not_run']))).toEqual({
+      done: 1,
+      total: 2,
+    });
     expect(auditProgress(null)).toEqual({ done: 0, total: 1 });
   });
 
@@ -76,15 +97,25 @@ describe('ход поиска', () => {
 describe('находки', () => {
   it('склоняет «находка»', () => {
     expect([1, 2, 5, 11, 21, 22, 112].map(findingsWord)).toEqual([
-      '1 находка', '2 находки', '5 находок', '11 находок', '21 находка', '22 находки', '112 находок',
+      '1 находка',
+      '2 находки',
+      '5 находок',
+      '11 находок',
+      '21 находка',
+      '22 находки',
+      '112 находок',
     ]);
   });
 
   it('путь удаления есть у рисковых, у полезных — нет', () => {
     expect(opensRemovalPath(item)).toBe(true);
-    expect(opensRemovalPath({ ...item, action: { kind: 'add_to_profile', label: 'В профиль' } })).toBe(false);
+    expect(
+      opensRemovalPath({ ...item, action: { kind: 'add_to_profile', label: 'В профиль' } }),
+    ).toBe(false);
     expect(opensRemovalPath({ ...item, action: null })).toBe(false);
-    expect(opensRemovalPath({ ...item, action: { kind: 'not_mine', label: 'Это не моё' } })).toBe(false);
+    expect(opensRemovalPath({ ...item, action: { kind: 'not_mine', label: 'Это не моё' } })).toBe(
+      false,
+    );
     // B382: страница по нику — «Проверить» ведёт на f03b, сама страница открывается там.
     const nick = { ...item, action: { kind: 'confirm_owner' as const, label: 'Проверить' } };
     expect(confirmsOwner(nick)).toBe(true);
@@ -99,7 +130,8 @@ describe('находки', () => {
         'телефон в объявлении. Прошу удалить их и ответить на это письмо.',
     );
     const mismatch = {
-      ...item, url: null,
+      ...item,
+      url: null,
       mismatch: { field: 'Должность', profileValue: 'руководитель группы', foundValue: 'тимлид' },
     };
     expect(letterText(mismatch)).toContain('На вашем сайте указано: Должность — «тимлид»');
@@ -108,7 +140,11 @@ describe('находки', () => {
   });
 
   it('заголовок — только адрес сайта: в письме нет «мои данные: spark-interfax.ru»', () => {
-    const site = { ...item, url: 'https://www.spark-interfax.ru/ooo-1', title: 'spark-interfax.ru' };
+    const site = {
+      ...item,
+      url: 'https://www.spark-interfax.ru/ooo-1',
+      title: 'spark-interfax.ru',
+    };
     expect(letterText(site)).toBe(
       'Здравствуйте. На странице https://www.spark-interfax.ru/ooo-1 опубликованы мои данные. ' +
         'Прошу удалить их и ответить на это письмо.',
@@ -123,25 +159,42 @@ describe('B668: ссылка YouTube в «Данных для поиска»', (
       { id: 'w', kind: 'profile_url', preview, selectedByDefault: true, available: true },
       { id: 'y', kind: 'profile_url', preview, selectedByDefault: true, available: true },
     ]);
-    expect(groups).toEqual([{ key: `profile_url\0${preview}`, kind: 'profile_url', label: preview, ids: ['w', 'y'] }]);
+    expect(groups).toEqual([
+      { key: `profile_url\0${preview}`, kind: 'profile_url', label: preview, ids: ['w', 'y'] },
+    ]);
   });
 });
 
 describe('B668: город — не место работы', () => {
   it('«2 места работы, город»', () => {
-    const groups = planGroups(['Искать имя и работодателя «А»', 'Искать имя и работодателя «Б»', 'Искать имя и город «Москва»'].map(
-      (preview, index) => ({ id: `${index}`, kind: 'work_context' as const, preview, selectedByDefault: true, available: true }),
-    ));
-    expect(searchByLine(groups, new Set(groups.map((group) => group.key)))).toBe('2 места работы, город');
+    const groups = planGroups(
+      [
+        'Искать имя и работодателя «А»',
+        'Искать имя и работодателя «Б»',
+        'Искать имя и город «Москва»',
+      ].map((preview, index) => ({
+        id: `${index}`,
+        kind: 'work_context' as const,
+        preview,
+        selectedByDefault: true,
+        available: true,
+      })),
+    );
+    expect(searchByLine(groups, new Set(groups.map((group) => group.key)))).toBe(
+      '2 места работы, город',
+    );
   });
 });
 
-describe('B645 f03b: строка «Риск» — уровень и почему', () => {
-  const base = { level: 'high', levelLabel: 'высокий риск' } as const;
-  it('уровень коротко и причина через двоеточие, как в макете', () => {
-    expect(riskLine({ ...base, levelReason: 'номер находят по имени' })).toBe('высокий: номер находят по имени');
-    expect(riskLine({ level: 'important', levelLabel: 'важно', levelReason: 'совпадение по имени не подтверждено' }))
-      .toBe('важно: совпадение по имени не подтверждено');
+describe('B645 f03b: строка «Риск» — почему', () => {
+  const base = { levelLabel: 'высокий риск' } as const;
+  it('причина с прописной, уровень — в плашке (макет g08f)', () => {
+    expect(riskLine({ ...base, levelReason: 'номер находят по имени' })).toBe(
+      'Номер находят по имени',
+    );
+    expect(
+      riskLine({ levelLabel: 'важно', levelReason: 'совпадение по имени не подтверждено' }),
+    ).toBe('Совпадение по имени не подтверждено');
   });
   it('без причины — прежняя подпись уровня', () => {
     expect(riskLine(base)).toBe('высокий риск');
@@ -149,8 +202,16 @@ describe('B645 f03b: строка «Риск» — уровень и почем�
 });
 
 describe('B645 f03: главная кнопка — первая находка, которую стоит убрать', () => {
-  const nick = { ...item, id: 'nick', action: { kind: 'confirm_owner' as const, label: 'Проверить' } };
-  const check = { ...item, id: 'check', action: { kind: 'check_now' as const, label: 'Проверить' } };
+  const nick = {
+    ...item,
+    id: 'nick',
+    action: { kind: 'confirm_owner' as const, label: 'Проверить' },
+  };
+  const check = {
+    ...item,
+    id: 'check',
+    action: { kind: 'check_now' as const, label: 'Проверить' },
+  };
   const hide = { ...item, id: 'hide', action: { kind: 'hide' as const, label: 'Скрыть' } };
   it('страницы «Проверить» пропускает', () => {
     expect(firstToRemove([nick, check, hide])?.id).toBe('hide');

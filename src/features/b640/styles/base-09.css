@@ -341,10 +341,6 @@
     .b640 .fp-plat-pop { position: fixed; z-index: 15; inset: auto 0 0 0; inline-size: 100%; max-block-size: 86vh; border-radius: var(--career-radius-lg) var(--career-radius-lg) 0 0; padding: var(--career-space-4) var(--career-space-4) calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px)); }
     .b640 .fp-plat-h { font-size: var(--career-text-md); color: var(--career-text); padding-block-end: var(--career-space-3); }
   }
-  .b640 .fp-letter-w { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--career-space-2); max-inline-size: calc(var(--career-measure) + var(--career-target-min) + var(--career-space-2)); }
-  .b640 .fp-copy { inline-size: var(--career-target-min); block-size: var(--career-target-min); }
-  .b640 .fp-quiet-row { display: flex; flex-wrap: nowrap; gap: var(--career-space-4); margin: 0; }
-  .b640 .fp-quiet-row .row-act { min-block-size: var(--career-target-min); }
   .b640 .fp-ext-row { display: flex; flex-wrap: nowrap; gap: var(--career-space-2); }
   .b640 .fp-ext-row .btn { min-block-size: var(--career-target-min); white-space: nowrap; flex: 0 1 auto; }
   .b640 .fp-ext-row .btn .ico { inline-size: var(--career-icon-sm); block-size: var(--career-icon-sm); }
