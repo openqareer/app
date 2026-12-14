@@ -38,12 +38,13 @@ describe('robots.txt не останавливает сбор (директив�
       }),
     });
 
-    const outcome = await engine.syncSource(id);
+    const outcome = await engine.syncSource(id, undefined, 10_000);
 
     expect(fetched).toBe(1);
     expect(outcome.status).toBe('healthy');
     expect(engine.getSource(id)?.enabled).toBe(true);
     expect(engine.getScheduler().getScheduleInfo(id).crawlDelaySeconds).toBe(4);
+    expect(engine.getScheduler().isSourceDue(id, 0, 11_000).reason).toContain('crawl_delay_active');
   });
 
   it('разрешение словами опрос не трогает', async () => {
