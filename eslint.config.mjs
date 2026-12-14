@@ -213,7 +213,8 @@ export default tseslint.config(
   {
     // B853: `test` берётся из общей фикстуры, иначе немоканный /api уходит в пустой прокси превью.
     files: ['e2e/**/*.ts'],
-    ignores: ['e2e/fixtures/test.ts'],
+    // Сверка с макетами (e2e/b640/parity) идёт своим конфигом и только отчитывается.
+    ignores: ['e2e/fixtures/test.ts', 'e2e/b640/parity/**'],
     rules: {
       'no-restricted-imports': [
         'error',
