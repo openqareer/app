@@ -379,13 +379,20 @@
       padding-block-end: var(--career-space-3);
     }
     div.b640 .page[data-b640-section='offers'] .of-m-card:not(:has(.decide)) {
-      padding-block-end: calc(var(--career-space-8) - 6px);
+      padding-block-end: calc(var(--career-space-8) - 3px);
     }
     div.b640 .page[data-b640-section='offers'] .of-seg legend {
-      margin-block-end: calc(var(--career-space-1) - 2px);
+      margin-block-end: var(--career-space-1);
     }
     div.b640 .page[data-b640-node='o06a'] .of-paste .of-hint {
       margin-block-start: -3px;
+    }
+    /* Макет g25u: поле с подписью — шаг 84 px (подпись, 4 px, поле). */
+    div.b640 .page[data-b640-node='o06a'] .of-f:not(.of-seg) {
+      gap: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-node='o06a'] .of-form .mod-title {
+      margin-block-end: calc(var(--career-space-1) + 4px);
     }
   }
 }
