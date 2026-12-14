@@ -70,7 +70,7 @@ function CountHead({ list }: { readonly list: CompanyList }) {
   return (
     <div className="cow-count">
       <h2 id="co-title">
-        <span className="num">{formatCount(list.total)}</span> {companyWord(list.total)}
+        {formatCount(list.total)} {companyWord(list.total)}
       </h2>
       <span>с вакансиями по вашим ролям</span>
       <label className="cow-sort">

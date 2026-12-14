@@ -169,7 +169,6 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const wide = useWideList();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -209,7 +208,6 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
       <Button
         type="submit"
         variant={primary ? 'primary' : 'default'}
-        icon={wide ? undefined : 'plus'}
         busy={busy}
       >
         {primary ? 'Добавить компанию' : 'Добавить'}
@@ -234,10 +232,7 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
       <Link className="cw-co" to={companyPath(company)}>
         <b>{company.name}</b>
         {company.industry ? (
-          <span className="cw-ind">
-            {wide ? '' : ' · '}
-            {company.industry}
-          </span>
+  <span className="cw-ind">{company.industry}</span>
         ) : null}
       </Link>
       <span className="cw-st">
@@ -251,7 +246,7 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
       </span>
       <span className="cw-act">
         <Link
-          className={next ? 'btn is-primary' : wide ? 'btn is-quiet' : 'btn cw-ib'}
+          className={next ? (wide ? 'btn is-primary' : 'btn') : wide ? 'btn is-quiet' : 'btn cw-ib'}
           to={face.actionPath}
           aria-label={`${face.actionLabel}: ${company.name}`}
         >
@@ -319,10 +314,8 @@ function useDrafts(): Pick<WantsState, 'applications' | 'approved'> {
 
 /** Число на вкладке «Все компании» (g23); не загрузилось — вкладка без числа. */
 function useAllCompaniesCount(): number | undefined {
-  const wide = useWideList();
   const [all, setAll] = useState<number>();
   useEffect(() => {
-    if (!wide) return undefined;
     let live = true;
     getB640CompanyPage()
       .then((page) => {
@@ -332,7 +325,7 @@ function useAllCompaniesCount(): number | undefined {
     return () => {
       live = false;
     };
-  }, [wide]);
+  }, []);
   return all;
 }
 
@@ -489,7 +482,7 @@ export function CompanyWantsScreen() {
   if (page.counts.all === 0) return <WantsEmpty onAdded={wants.onAdded} />;
   return (
     <WantsPage>
-      <CompanySeg current="o08" all={all} want={wide ? page.counts.all : undefined} />
+      <CompanySeg current="o08" all={all} want={page.counts.all} />
       <div className="col col-wide">
         <section className="lead" aria-label={headline(page, !wide)}>
           <div className="lead-head">
