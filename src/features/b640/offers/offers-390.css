@@ -335,3 +335,74 @@
     }
   }
 }
+
+/* Макет offers.html на 390: заголовок решения — h2 внутри legend, поле письма и кнопка с шагом, «Оставить заявку» тихая. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .page[data-b640-section='offers'] .decide legend h2 {
+      margin: 0;
+      font: inherit;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-paste .actions {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-cons .req .btn {
+      border-color: transparent;
+      background: none;
+      padding-inline: var(--career-space-2);
+    }
+    /* Замер g25/g25d: строки условий по 22 px, блок оффера дышит как в макете. */
+    div.b640 .page[data-b640-section='offers'] .of-m dt {
+      padding-block-start: 2px;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m h3 {
+      margin-block-end: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card:has(.decide) .decide {
+      margin-block-end: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-ccy-l button {
+      margin-inline-start: calc(-1 * var(--career-space-2));
+      border-radius: 50%;
+      font-weight: 400;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card:not(:has(.decide)) {
+      padding-block: var(--career-space-1) calc(var(--career-space-8) - 3px);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-empty .lead-head {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    div.b640 .page[data-b640-node='o06a'] .of-ctx {
+      padding-block-start: calc(var(--career-space-1) * 1.5);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card:has(.decide):last-child {
+      padding-block-end: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card:not(:has(.decide)) {
+      padding-block-end: calc(var(--career-space-8) - 3px);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-seg legend {
+      margin-block-end: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-node='o06a'] .of-paste .of-hint {
+      margin-block-start: -3px;
+    }
+    /* Макет g25u: поле с подписью — шаг 84 px (подпись, 4 px, поле). */
+    div.b640 .page[data-b640-node='o06a'] .of-f:not(.of-seg) {
+      gap: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-node='o06a'] .of-form .mod-title.mod-title {
+      margin-block-end: calc(var(--career-space-1) - 1px);
+    }
+    div.b640 .page[data-b640-section='offers'] > .of-decide.of-decide {
+      margin-block-end: -3px;
+    }
+    /* Макет g25u: «Отмена» и блоки ниже. */
+    div.b640 .page[data-b640-node='o06a'] .of-save.of-save {
+      margin-block-start: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-node='o06a'] .mod.is-quiet .mod-title.mod-title {
+      padding-block-end: 4px;
+    }
+  }
+}

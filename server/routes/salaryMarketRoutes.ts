@@ -48,6 +48,10 @@ import {
   type SalaryFaq,
 } from '../../shared/salaryPublicPages';
 import { SALARY_COUNTRY_CITIES, type CountryCatalog } from '../../shared/salaryCountryCities';
+import {
+  cachedPublicSalaryIndex,
+  cachedPublicSalarySnapshot,
+} from '../salaryMarket/publicSalaryCache';
 import { countryCatalogFrom } from '../salaryMarket/countryCatalog';
 import { withOgImage } from '../../shared/seoHead';
 import { normalizeSalarySearchQuery } from '../../shared/salaryDirectorySearch';
@@ -156,7 +160,7 @@ function readCatalog(code: string, options: SalaryRouteOptions): CountryCatalog 
   }
 }
 
-const TITLE_BRAND = ' | openqareer';
+const TITLE_BRAND = ' | OpenQareer';
 const TITLE_MAX = 60;
 /** First variant that fits 60 characters with the brand; the shortest one otherwise. */
 const DESCRIPTION_LIMIT = 155;
@@ -247,7 +251,7 @@ function professionPage(snapshot: SalaryMarketSnapshot | null): PublicSalaryPage
       name: `Зарплата ${view.labelGenitive} в вакансиях`,
       description: fitDescription(view.answer),
       url: `${SITE_ORIGIN}/salaries/${view.role}`,
-      creator: { '@type': 'Organization', name: 'openqareer', url: `${SITE_ORIGIN}/` },
+      creator: { '@type': 'Organization', name: 'OpenQareer', url: `${SITE_ORIGIN}/` },
       isAccessibleForFree: true,
       license: `${SITE_ORIGIN}/legal/terms`,
       dateModified: view.date.split('.').reverse().join('-'),
@@ -263,7 +267,11 @@ export function loadPublicSalarySnapshot(
   databasePath: string,
   role: string,
 ): SalaryMarketSnapshot | null {
-  if (!salaryRolePath(role) || !existsSync(databasePath)) return null;
+  if (!salaryRolePath(role)) return null;
+  // Прод 10.12: готовый срез из памяти — страница не открывает соединение с базой в 52 ГБ.
+  const cached = cachedPublicSalarySnapshot(role);
+  if (cached) return cached;
+  if (!existsSync(databasePath)) return null;
   const database = new DatabaseSync(databasePath, { readOnly: true });
   try {
     const snapshot = readSalaryMarketSnapshot(database, role);
@@ -276,6 +284,8 @@ export function loadPublicSalarySnapshot(
   }
 }
 export function loadPublicSalaryIndex(databasePath: string): readonly SalaryMarketIndexEntry[] {
+  const cached = cachedPublicSalaryIndex();
+  if (cached) return cached;
   if (!existsSync(databasePath)) return [];
   const database = new DatabaseSync(databasePath, { readOnly: true });
   try {
@@ -340,7 +350,7 @@ function salaryStructuredData(snapshot: SalaryMarketSnapshot | null, canonical: 
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'openqareer', item: `${SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 1, name: 'OpenQareer', item: `${SITE_ORIGIN}/` },
         {
           '@type': 'ListItem',
           position: 2,
@@ -373,7 +383,7 @@ function salaryDocumentHead(
     description = SALARY_MARKET_DESCRIPTION,
   }: { title: string; canonical: string; robots: string; structured: string; description?: string },
 ): string {
-  return withOgImage(template, 'salaries', 'openqareer: зарплаты и навыки по профессиям')
+  return withOgImage(template, 'salaries', 'OpenQareer: зарплаты и навыки по профессиям')
     .replace(/<title>[^<]*<\/title>/u, () => `<title>${title}</title>`)
     .replace(
       /<meta name="description" content="[^"]*">/u,

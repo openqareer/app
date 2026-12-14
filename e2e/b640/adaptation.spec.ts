@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { mockAdaptation, type AdaptationCalls } from './adaptationFixture';
 import { DUTIES, openStart, STEPS } from './adaptationStartFixture';
@@ -55,9 +55,9 @@ test.describe('B663: «Дневник» — адаптация', () => {
     // Отступы макетов d01, d01a, d01c (B645): плотные на 390 там, где `data-mtight`.
     const phone = (page.viewportSize()?.width ?? 0) < 768;
     await expect(plan).toHaveCSS('padding-top', phone ? '16px' : '32px');
-    await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '20px');
+    await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '24px');
     await expectGates(page);
-    await plan.getByRole('button', { name: 'Готово: Своя тестовая среда для команды' }).click();
+    await plan.getByRole('checkbox', { name: 'Готово: Своя тестовая среда для команды' }).click();
     await expect.poll(() => calls.plans.length).toBe(1);
 
     await plan.getByRole('link', { name: 'До выхода' }).click();

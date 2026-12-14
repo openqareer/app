@@ -9,10 +9,17 @@
     justify-items: start;
     gap: var(--career-space-3);
     inline-size: 100%;
-    max-inline-size: 44rem;
+    max-inline-size: 40rem;
   }
   .b640 .ch > * {
     margin: 0;
+  }
+  /* Подзаголовок «Переписка» — как .sub-h макета. */
+  .b640 .ch > h4 {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    line-height: 1.5;
   }
   .b640 .ch-list {
     display: flex;
@@ -66,11 +73,30 @@
   }
   .b640 .ch > .field textarea {
     min-block-size: 120px;
+    padding-inline: var(--career-space-4);
     font-size: var(--career-text-md);
     line-height: 1.5;
   }
   .b640 .ch-send {
     justify-self: end;
+  }
+  .b640 .ch-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--career-space-1);
+  }
+  .b640 .ch-foot > .actions {
+    margin: 0;
+  }
+  .b640 .ch ~ .ch-foot > a.row-act {
+    inline-size: fit-content;
+    margin-inline-start: 0;
+    padding-inline: var(--career-space-4);
+    border-radius: var(--career-radius-ctl);
+  }
+  .b640 .ch > .btn {
+    margin-block: 2px -2px;
   }
   .b640 .ch-erow {
     display: flex;
@@ -81,10 +107,46 @@
   .b640 .ot-new {
     font-weight: 700;
   }
-  .b640 .ot-new-m {
-    display: none;
-  }
   @media (max-width: 767px) {
+    /* Три строки поля, как в макете на 390. */
+    .b640 .ch > .field textarea {
+      min-block-size: 98px;
+    }
+    /* Под перепиской: заметка в три строки, ссылка на вакансию своей ширины (макет B795). */
+    /* .only-mob даёт сетку: имя шага и дата встали бы в две строки. */
+    .b640 .ch-next.only-mob {
+      display: block;
+      margin: 0 0 calc(-1 * var(--career-space-1));
+      font-size: var(--career-text-sm);
+    }
+    .b640 .ch > .field {
+      gap: var(--career-space-1);
+    }
+    .b640 .ch-next > b {
+      display: inline;
+    }
+    /* Раскрытый отклик спокойного списка: шапка та же, что у свёрнутого (макет B795). */
+    .b640 .ot-early.ot-open .ot-wrap > .list-head.ot-head {
+      display: flex;
+    }
+    .b640 .ot-early.ot-open .ot-wrap > .ot-head .ot-sortbtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      block-size: var(--career-target-min);
+    }
+    /* Вкладки и стадии стоят там же, где в свёрнутом списке: отклик раскрывается без прыжка. */
+    .b640 .page[data-b640-section='responses'].ot-early.ot-open {
+      padding-block-start: 0;
+    }
+    .b640 .page.ot-early.ot-open > .sec-tabs {
+      margin-block-end: var(--career-space-4);
+    }
+    .b640 .ch ~ .ch-foot > a.row-act {
+      align-self: flex-start;
+      justify-self: start;
+      font-size: var(--career-text-sm);
+    }
     .b640 .ch > .btn,
     .b640 .ch-send > .btn {
       inline-size: 100%;
@@ -93,10 +155,11 @@
     .b640 .ch-send {
       justify-self: stretch;
     }
-    .b640 .ot-row:not(.is-open) .ot-new-m {
-      display: block;
+    .b640 .ot-wrap .ot-c-role .vt-toggle .ot-m-t > small.ot-new-m {
+      margin-block-start: 2px;
       font-size: var(--career-text-sm);
       font-weight: 700;
+      color: var(--career-text);
     }
   }
 }

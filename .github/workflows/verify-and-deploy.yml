@@ -1,4 +1,7 @@
 name: Verify and deploy
+# Без run-name запуски очереди слияния называются одинаково «Verify and deploy»;
+# так в списке видно, какой PR проверяется в очереди.
+run-name: "${{ github.event_name == 'merge_group' && format('Очередь: {0}', github.event.merge_group.head_commit.message) || github.event_name == 'pull_request' && github.event.pull_request.title || github.event_name == 'push' && github.event.head_commit.message || github.workflow }}"
 
 on:
   push:
@@ -6,7 +9,7 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
-  # Ready for a merge queue (needs an organization-owned repo); fires nowhere today.
+  # Native merge queue (ruleset 27562726).
   merge_group:
   workflow_dispatch:
     inputs:
@@ -32,11 +35,12 @@ concurrency:
   group: >-
     ${{ inputs.batch && format('batch-{0}', github.ref)
     || (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'openqareer-production'
+    || github.event_name == 'merge_group' && format('queue-{0}', github.ref)
     || (github.event.action == 'labeled' && github.event.label.name != 'merge-ready') && format('noop-{0}', github.run_id)
     || (github.event.action == 'labeled' && vars.MERGE_BATCH_ENABLED == 'true') && format('verify-{0}-label', github.ref)
     || format('verify-{0}-{1}', github.ref, contains(github.event.pull_request.labels.*.name, 'merge-ready') && 'full' || 'light') }}
   # A relabel waits for the earlier label run instead of killing its verdict.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
+  cancel-in-progress: ${{ github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.event.action != 'labeled') }}
 
 jobs:
   # A push to main whose tree is byte-for-byte a PR head that already passed
@@ -171,13 +175,14 @@ jobs:
         id: affected
         if: steps.plan.outputs.mode == 'light'
         env:
-          BASE: origin/${{ github.base_ref }}
+          BASE_REF: ${{ github.base_ref }}
           E2E_WEBKIT: skip
           # Above this many tests the light job runs as the full run's 8 shards.
           SHARD_THRESHOLD: 250
         run: |
           set -euo pipefail
-          listing="$(npx playwright test --list --only-changed="$BASE" --pass-with-no-tests)"
+          base="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
+          listing="$(npx playwright test --list --only-changed="$base" --pass-with-no-tests)"
           total="$(printf '%s\n' "$listing" | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' | tail -1)"
           total="${total:-0}"
           if [ "$total" -gt "$SHARD_THRESHOLD" ]; then
@@ -190,14 +195,38 @@ jobs:
           printf 'browser tests=%s threshold=%s shards=%s\n' "$total" "$SHARD_THRESHOLD" "$count"
           printf 'count=%s\nshards=%s\n' "$count" "$shards" >> "$GITHUB_OUTPUT"
 
+  # The queue does not cancel the run of a group it rebuilt; do it here.
+  supersede:
+    name: Cancel superseded queue runs
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+
+      - name: Cancel older runs of this PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verify-and-deploy.yml/runs?event=merge_group&per_page=100" \
+            --jq '[.workflow_runs[] | {id, head_branch, status}]')"
+          for id in $(printf '%s' "$runs" | node scripts/ci-supersede.mjs); do
+            printf 'cancel %s\n' "$id"
+            gh run cancel "$id" -R "$GITHUB_REPOSITORY" || true
+          done
+
   # Independent gates run side by side; the slowest one sets the wall time.
   static:
     name: Lint, types, audit, built shell
     needs: plan
     if: needs.plan.outputs.mode == 'light' || needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-latest
-    # Chromium and its system libraries ship in the image: no apt step.
-    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     timeout-minutes: 20
     steps:
       - name: Check out exact commit
@@ -228,8 +257,9 @@ jobs:
       - name: Typecheck (tsgo)
         run: npx tsgo --noEmit
 
-      # No-op while the image matches the lockfile, downloads Chromium if it falls behind.
+      # No --with-deps: the runner ships Chrome's libraries, apt is not needed.
       - name: Install Playwright Chromium
+        timeout-minutes: 6
         run: npx playwright install chromium
 
       - name: Build production artifact
@@ -253,8 +283,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'light'
     runs-on: ubuntu-latest
-    # Chromium and its system libraries ship in the image: no apt step.
-    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     # The longest unsharded run so far was 13 min; 30 is the backstop, sharding is the fix.
     timeout-minutes: 30
     strategy:
@@ -276,15 +304,24 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      # No --with-deps: the runner ships Chrome's libraries, apt is not needed.
       - name: Install Playwright Chromium
+        timeout-minutes: 6
         run: npx playwright install chromium
 
-      - name: Mark checkout safe for git in the container
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      # Not the branch tip: main moves while the run waits for a runner.
+      - name: Find the commit the diff starts from
+        id: base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -eu
+          sha="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Unit tests reachable from the diff
         if: matrix.shard == 1
-        run: npx vitest run --changed "origin/${{ github.base_ref }}" --passWithNoTests
+        run: npx vitest run --changed "${{ steps.base.outputs.sha }}" --passWithNoTests
 
       - name: Tree-wide invariant tests
         if: matrix.shard == 1
@@ -297,7 +334,7 @@ jobs:
         env:
           E2E_WEBKIT: skip
         run: >-
-          npx playwright test --only-changed="origin/${{ github.base_ref }}" --pass-with-no-tests
+          npx playwright test --only-changed="${{ steps.base.outputs.sha }}" --pass-with-no-tests
           --shard=${{ matrix.shard }}/${{ needs.plan.outputs.affected_shard_count }}
 
   cabinet:
@@ -305,7 +342,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'light' && needs.plan.outputs.b640 == 'true'
     runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     timeout-minutes: 20
     strategy:
       fail-fast: true
@@ -324,7 +360,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      # No --with-deps: the runner ships Chrome's libraries, apt is not needed.
       - name: Install Playwright Chromium
+        timeout-minutes: 6
         run: npx playwright install chromium
 
       - name: Build production artifact
@@ -340,8 +378,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-latest
-    # Chromium and its system libraries ship in the image: no apt step.
-    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     timeout-minutes: 20
     strategy:
       fail-fast: true
@@ -360,8 +396,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      # No-op while the image matches the lockfile, downloads Chromium if it falls behind.
+      # No --with-deps: the runner ships Chrome's libraries, apt is not needed.
       - name: Install Playwright Chromium
+        timeout-minutes: 6
         run: npx playwright install chromium
 
       - name: Run unit test shard with coverage
@@ -396,8 +433,6 @@ jobs:
     needs: [plan, unit]
     if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-latest
-    # Chromium and its system libraries ship in the image: no apt step.
-    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     timeout-minutes: 20 # прогон с покрытием подошёл к 10 мин и снимался (23.10)
     steps:
       - name: Check out exact commit
@@ -412,8 +447,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      # No-op while the image matches the lockfile, downloads Chromium if it falls behind.
+      # No --with-deps: the runner ships Chrome's libraries, apt is not needed.
       - name: Install Playwright Chromium
+        timeout-minutes: 6
         run: npx playwright install chromium
 
       - name: Collect shard reports
@@ -432,8 +468,6 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-latest
-    # Chromium and its system libraries ship in the image: no apt step.
-    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
     timeout-minutes: 20
     strategy:
       fail-fast: true
@@ -452,8 +486,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      # No-op while the image matches the lockfile, downloads Chromium if it falls behind.
+      # No --with-deps: the runner ships Chrome's libraries, apt is not needed.
       - name: Install Playwright Chromium
+        timeout-minutes: 6
         run: npx playwright install chromium
 
       - name: Build production artifact
@@ -481,13 +516,14 @@ jobs:
   e2e-webkit:
     name: Browser tests (WebKit)
     needs: plan
-    if: needs.plan.outputs.mode == 'full'
+    # Cabinet PRs run it in their own check too: the queue builds groups on top of
+    # each other, so one PR that breaks a WebKit spec failed every group behind it
+    # (13.12: 17 of 18 queue runs red on three .webkit specs no PR check had run).
+    if: >-
+      needs.plan.outputs.mode == 'full'
+      || (needs.plan.outputs.mode == 'light' && needs.plan.outputs.b640 == 'true')
     runs-on: ubuntu-latest
-    # The image ships WebKit's system libraries: no apt, no mirror to stall. Not
-    # macOS: hosted macOS runners ran out on busy evenings, the job waited 15 min
-    # for one, GitHub cancelled it unstarted and the deploy was skipped.
-    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out exact commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -501,9 +537,14 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      # No-op while the image matches the lockfile, downloads WebKit if it falls behind.
+      # WebKit needs system libraries from apt. A stalled mirror is cut and retried
+      # against the next one (scripts/ci-webkit-deps.sh).
       - name: Install Playwright WebKit
-        run: npx playwright install webkit
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          npx playwright install webkit
+          bash scripts/ci-webkit-deps.sh
 
       - name: Build production artifact
         run: npm run build
@@ -599,7 +640,7 @@ jobs:
             deploy) want='["plan"]' ;;
             *) exit 1 ;;
           esac
-          if [ "$MODE" = "light" ] && [ "$B640" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["cabinet"]')"; fi
+          if [ "$MODE" = "light" ] && [ "$B640" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["cabinet","e2e-webkit"]')"; fi
           if [ "$DEPLOYS" = "true" ]; then want="$(printf '%s' "$want" | jq -c '. + ["release"]')"; fi
           printf '%s' "$NEEDS" | jq -e --argjson want "$want" \
             '. as $n | $want | all(. as $k | $n[$k].result == "success")'

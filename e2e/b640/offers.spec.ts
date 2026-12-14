@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { expectGates } from './gates';
 import { mockOffers, type OffersMockOptions } from './offersFixture';
 
@@ -33,7 +33,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
         'Вектор Банк 520 тыс. ₽ · Гринкод ≈ 590 тыс. ₽',
       );
       const green = page.getByRole('region', { name: 'Гринкод' });
-      await expect(green).toContainText('6,5 тыс. $ ≈ 590 тыс. ₽ до налога');
+      await expect(green).toContainText('6 500 $ ≈ 590 тыс. ₽ до налога');
       await expect(green.getByRole('link', { name: 'Указать налог' })).toHaveAttribute(
         'href',
         '/app/responses/offers/o-green',
@@ -49,7 +49,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
     }
     await expect(cell(page, 'Оклад на руки', 'Вектор Банк')).toHaveText('520 тыс. ₽');
     await expect(cell(page, 'Оклад на руки', 'Гринкод')).toContainText(
-      '6,5 тыс. $ ≈ 590 тыс. ₽ до налога',
+      '6 500 $ ≈ 590 тыс. ₽ до налога',
     );
     await expect(cell(page, 'Оклад на руки', 'Гринкод').getByRole('link')).toHaveAttribute(
       'href',
@@ -70,7 +70,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
   }) => {
     const mock = await open(page, '/app/responses/offers', 'o06');
     const decide = page.getByRole('group', { name: 'Решение по офферу: Вектор Банк' });
-    await expect(decide.getByRole('radio', { name: 'Думаю' })).toBeChecked();
+    await expect(decide.getByRole('radio', { checked: true })).toHaveCount(0);
     await decide.getByRole('radio', { name: 'Принимаю' }).check();
     await expect(page.getByRole('status').filter({ hasText: 'Решение записано' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Перейти в «Работаю»' })).toHaveAttribute(
@@ -108,12 +108,30 @@ test.describe('B658: «Офферы» нового кабинета', () => {
     await expectGates(page);
   });
 
+  test('два оффера: варианты решения не выходят за свою колонку', async ({ page }) => {
+    // Длинные риски первого оффера (макет g25d) забирали ширину у второй колонки.
+    await open(page, '/app/responses/offers', 'o06', { mockup: 'two' });
+    for (const company of ['Медитерра Шиппинг', 'Северный Терминал']) {
+      const group = page.getByRole('group', { name: `Решение по офферу: ${company}` });
+      const inside = await group.evaluate((node) => {
+        const cell = node.closest('td, .decide-col') ?? node.parentElement!;
+        const edge = cell.getBoundingClientRect().right;
+        return [...node.querySelectorAll('label')].every(
+          (label) =>
+            label.getBoundingClientRect().right <= edge + 0.5 &&
+            label.scrollWidth <= label.clientWidth,
+        );
+      });
+      expect(inside).toBe(true);
+    }
+  });
+
   test('ошибка решения показана на месте, «Повторить» записывает', async ({ page }) => {
     await open(page, '/app/responses/offers', 'o06', { failDecision: 1 });
     const decide = page.getByRole('group', { name: 'Решение по офферу: Вектор Банк' });
     await decide.getByRole('radio', { name: 'Отказываюсь' }).click();
     await expect(page.getByRole('alert')).toContainText('Решение не записалось');
-    await expect(decide.getByRole('radio', { name: 'Думаю' })).toBeChecked();
+    await expect(decide.getByRole('radio', { checked: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Повторить' }).click();
     await expect(page.getByText('Решение записано')).toBeVisible();
     await expect(decide.getByRole('radio', { name: 'Отказываюсь' })).toBeChecked();
@@ -170,14 +188,12 @@ test.describe('B658: «Офферы» нового кабинета', () => {
 
   test('письмо с оффером: разбор подставляет поля в рамке, правка снимает рамку, дата выхода сохраняется (B646)', async ({
     page,
-  }, testInfo) => {
+  }) => {
     await page.clock.setFixedTime(new Date('2026-11-10T09:00:00Z'));
     const mock = await open(page, '/app/responses/offers/o-green', 'o06a');
-    // 390 (B844): вместо списков — сегменты, значение показывает выбранная кнопка.
-    const expectChoice = (label: string, value: string, option: string) =>
-      testInfo.project.name === 'mobile-390'
-        ? expect(page.getByRole('group', { name: label }).getByLabel(option)).toBeChecked()
-        : expect(page.getByLabel(label)).toHaveValue(value);
+    // 390 (B844) и от 1100 (B849): вместо списков — сегменты, значение показывает выбранная кнопка.
+    const expectChoice = (label: string, option: string) =>
+      expect(page.getByRole('group', { name: label }).getByLabel(option)).toBeChecked();
     await page.getByRole('button', { name: 'Разобрать текст' }).click();
     await expect(page.getByRole('alert')).toHaveText('Вставьте текст письма с оффером.');
     await page.getByLabel('Вставить текст письма с оффером').fill(LETTER);
@@ -186,11 +202,11 @@ test.describe('B658: «Офферы» нового кабинета', () => {
       page.getByRole('status').filter({ hasText: 'Подставили из письма' }),
     ).toBeVisible();
     await expect(page.getByLabel('Оклад', { exact: true })).toHaveValue('520 000');
-    await expectChoice('Валюта', 'RUB', 'RUB (₽)');
+    await expectChoice('Валюта', 'RUB (₽)');
     await expect(page.getByLabel('Налог, %')).toHaveValue('0');
     // «до 2 окладов» — потолок, а не бонус (B645, o06a): поле остаётся прежним, без пометки источника.
     await expect(page.getByLabel('Годовой бонус / премия')).toHaveValue('0');
-    await expectChoice('Формат работы', 'hybrid', 'Гибрид');
+    await expectChoice('Формат работы', 'Гибрид');
     await expect(page.getByLabel('Срок ответа')).toHaveValue('14.11.2026');
     await expect(page.getByLabel('Бенефиты (через запятую)')).toHaveValue(
       'ДМС со стоматологией, оплата спорта',

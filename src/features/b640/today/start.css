@@ -25,6 +25,30 @@
     border-radius: var(--career-radius-pill);
     background: var(--career-surface);
     font-size: var(--career-text-xs);
+    font-weight: 400;
+  }
+  /* o02: цель выбирается текстом-ссылкой с шевроном, без рамки. Стрелка своя: системная
+     в .app двойная (⇕), а поверх неё ещё рисовалась общая стрелка кабинета. */
+  .b640 [data-b640-start] .st-goal {
+    font-size: var(--career-text-xs);
+  }
+  .b640 [data-b640-start] .st-goal select {
+    min-block-size: var(--career-target-min);
+    padding: 0 var(--career-space-6) 0 var(--career-space-1);
+    border: 0;
+    border-radius: var(--career-radius-ctl);
+    background-color: transparent;
+    background-image:
+      linear-gradient(45deg, transparent 38%, currentColor 38% 62%, transparent 62%),
+      linear-gradient(-45deg, transparent 38%, currentColor 38% 62%, transparent 62%);
+    background-position:
+      calc(100% - var(--career-space-1) - var(--career-space-1)) 50%,
+      calc(100% - var(--career-space-1)) 50%;
+    color: var(--career-accent);
+    font-family: inherit;
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    cursor: pointer;
   }
   /* o03: вопрос о городе, пока идёт разбор. */
   /* Ход разбора уже на месте: общая плашка оболочки его не повторяет. */
@@ -230,6 +254,11 @@
     }
     .b640 .st-foot {
       justify-content: space-between;
+      margin-block-start: var(--career-space-4);
+    }
+    /* Тихие кнопки выровнены по тексту: выступают на своё поле. */
+    .b640 .st-foot > .btn.is-quiet {
+      margin-inline-end: calc(-1 * var(--career-space-3));
     }
     .b640 .st-goal {
       display: inline-flex;
@@ -299,7 +328,8 @@
     .b640 .st-open-list {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--career-space-2);
+      gap: 0;
+      margin-inline-end: calc(-1 * var(--career-space-3));
     }
     @keyframes st-spin {
       to {
@@ -310,6 +340,9 @@
 }
 @layer b640.sections {
   @media (max-width: 767px) {
+    .b640 [data-b640-start] .re-line .btn {
+      padding-inline: var(--career-space-4);
+    }
     .b640 [data-b640-start] .st-ask p {
       font-size: var(--career-text-sm);
     }

@@ -1,5 +1,5 @@
 import type { CandidateBillingSummary } from '../../shell/candidateBillingApi';
-import { ActionDock, Link } from '../kit';
+import { ActionDock, Icon, Link } from '../kit';
 import { isPaidPlan, payUrl, planPrice } from './billingModel';
 import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
 import {
@@ -86,6 +86,7 @@ function OtherTiers({
           <Link to={payUrl(id)}>
             <b>Перейти на {tier.name}</b>
             <span>{price(summary, tier)} в месяц</span>
+            <Icon name="right" />
           </Link>
         </li>
       ))}
@@ -93,12 +94,16 @@ function OtherTiers({
   );
 }
 
+const [LIVE_RATE, LIVE_UNIT] = LIVE_CONSULTANT_PRICE.split(/\sв\s/u);
+
 function LiveCard() {
   return (
     <section className="tfm-live" aria-labelledby="tfm-live">
       <h2 id="tfm-live">Живой консультант</h2>
+      <span className="tfm-rate num">
+        {LIVE_RATE} <small>в {LIVE_UNIT}</small>
+      </span>
       <LiveConsultantRequest />
-      <span className="tfm-rate num">{LIVE_CONSULTANT_PRICE}</span>
     </section>
   );
 }
@@ -130,8 +135,8 @@ export function TariffsPhone({ summary }: { readonly summary: CandidateBillingSu
           ))}
         </ul>
       </section>
-      <p className="tfm-note">{TARIFF_NOTE}</p>
       <LiveCard />
+      <p className="tfm-note">{TARIFF_NOTE}</p>
       {nextId ? (
         <ActionDock
           primary={

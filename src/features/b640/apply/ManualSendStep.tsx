@@ -22,7 +22,7 @@ import { useStateCopy } from './wide/useStateCopy';
 
 type Closing =
   | { readonly kind: 'idle' | 'sending' | 'skipping' | 'sent' }
-  | { readonly kind: 'error'; readonly text: string };
+  | { readonly kind: 'error'; readonly how: 'sent' | 'skip'; readonly text: string };
 
 export interface ManualSendStepProps {
   readonly manual: ManualApplyFlow;
@@ -160,6 +160,7 @@ export function useClosing(vacancyId: string) {
       .catch((reason: unknown) =>
         setClosing({
           kind: 'error',
+          how,
           text: apiErrorMessage(reason, 'Отметка не сохранилась. Повторите.'),
         }),
       );
@@ -200,7 +201,11 @@ export function OpenVacancy({ url }: { readonly url: string | null }) {
 }
 
 /** Ответы анкеты, их готовность и «Ответить в LinkedIn» в .app (B641). */
-function useAnswers(url: string | null, questionnaire: QuestionnaireState, onSent: () => void) {
+export function useAnswers(
+  url: string | null,
+  questionnaire: QuestionnaireState,
+  onSent: () => void,
+) {
   const questions = questionnaire.form?.questions ?? [];
   const ready = readiness(questions, questionnaire.draft);
   const easy = useEasyApplyFill({

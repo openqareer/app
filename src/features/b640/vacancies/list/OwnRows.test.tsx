@@ -35,6 +35,21 @@ beforeEach(() => {
 const RUB = { currency: 'RUB' as const, rates: { date: '2026-11-23', rubPerUnit: { USD: 90, EUR: 98 } } };
 
 describe('свои вакансии в таблице', () => {
+  it('B843: «Сохранить» у своей вакансии; сохранённая нажата; удаление снимает отметку', () => {
+    const toggleOwnSaved = vi.fn(async () => ({}) as never);
+    const byCluster = new Map([['own-1', { stage: 'saved', starred: true } as never]]);
+    const onRemove = vi.fn();
+    const links = { byCluster, toggleOwnSaved };
+    const view = mount(table({ items: [item, { ...item, id: 'own-2' }], money: RUB, onRemove, links }));
+    const buttons = [...view.container.querySelectorAll<HTMLButtonElement>('.va-fav')];
+    expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    click(buttons[1]!);
+    expect(toggleOwnSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'own-2' }));
+    click(view.container.querySelector('.va-no'));
+    expect(toggleOwnSaved).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'own-1' }));
+    expect(onRemove).toHaveBeenCalledWith('own-1');
+    view.unmount();
+  });
   it('B676: деньги — по правилам списка: в месяц, в валюте списка; без суммы — «не указана»', () => {
     const yearly = { ...item, salary: { from: 114_000, to: 130_000, currency: 'USD', period: 'year' as const } };
     const rouble = { ...item, id: 'own-2', salary: { from: 450_000, currency: 'RUB' } };
@@ -51,6 +66,16 @@ describe('свои вакансии в таблице', () => {
     expect(row.querySelector('.va-mine')!.textContent).toContain('ваша');
     expect(row.querySelector('.vt-fitc')!.textContent).toContain('3 из 5');
     expect(row.querySelector('.vt-fitc')!.textContent).not.toContain('%');
+    view.unmount();
+  });
+  it('390: как строка подборки — «компания · город» и процент; «ваша» только для чтения с экрана', () => {
+    mobileScreen = true;
+    const view = mount(table({ items: [item], money: RUB, onRemove: vi.fn() }));
+    const row = view.container.querySelector('tr.vt-row')!;
+    expect(row.querySelector('.vt-co-u .vt-co')!.textContent).toBe('Ритм Ритейл');
+    expect(row.querySelector('.vt-geo-u')!.textContent).toBe('Москваофис');
+    expect(row.querySelector('.vt-fitc')!.textContent).toContain('60%');
+    expect(row.querySelector('.va-mine')!.className).toContain('vh');
     view.unmount();
   });
   it('пока сравнение идёт — «считаем»; удаление по кнопке', () => {
@@ -119,7 +144,9 @@ describe('свои вакансии в таблице', () => {
     const onRemove = vi.fn();
     const view = mount(table({ items: [item], money: RUB, onRemove: onRemove }));
     const more = view.container.querySelector<HTMLButtonElement>('.va-more');
-    expect(more?.getAttribute('aria-label')).toBe('Ещё действия');
+    expect(more?.getAttribute('aria-label')).toBe(
+      `Ещё действия: ${item.title}${item.company ? `, ${item.company}` : ''}`,
+    );
     click(more!);
     const dialog = view.container.querySelector('[role="dialog"]');
     expect(dialog?.getAttribute('aria-label')).toBe(`Действия: ${item.title}`);

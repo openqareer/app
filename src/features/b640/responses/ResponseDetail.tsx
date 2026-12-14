@@ -4,11 +4,19 @@ import type { ApplicationView } from '../../applications/applicationsApi';
 import type { ApplyConsentEntry } from '../../../../shared/applyConsent';
 import { ConsentItems, ConsentTextLink } from '../account/consentParts';
 import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
-import { timeline, type ListedResponse, type TimelineEvent } from './model/responseList';
+import {
+  stageEventTitle,
+  timeline,
+  type ListedResponse,
+  type TimelineEvent,
+} from './model/responseList';
 import { onPlatform, responsePlatform } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
 import { pluralRu } from './model/responseRow';
 import { RejectionReasonForm } from './RejectionReasonForm';
+import { ResponseHiring } from './ResponseHiring';
+import { ResponseNotes } from './ResponseNotes';
+import type { ApplicationNotes } from './data/notesApi';
 import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
@@ -18,12 +26,10 @@ import { useRecordingLine } from './useRecordingLine';
 import {
   marksFor,
   useResponseActions,
-  useResponseNote,
   useResponseWriter,
   type Mark,
   type Outcome,
   type ResponseActions,
-  type ResponseWriter,
 } from './useResponseActions';
 import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
 
@@ -58,11 +64,16 @@ function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
   );
 }
 
+/** Отправленное согласие на широком экране стоит одной строкой макета: название и ссылка на текст. */
+function rowClass(item: TimelineEvent): string {
+  return item.consent?.results.at(-1)?.result === 'sent' ? 'on od-consent' : 'on';
+}
+
 function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
   return (
     <ul className="tl">
       {events.map((item) => (
-        <li className="on" key={`${item.title}-${item.at}`}>
+        <li className={rowClass(item)} key={`${item.title}-${item.at}`}>
           <Icon name={item.icon} />
           <span className="od-ev">
             <b>{item.title}</b>
@@ -76,19 +87,29 @@ function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
   );
 }
 
-function History({ application }: { readonly application: ApplicationView }) {
+interface HistoryProps {
+  readonly application: ApplicationView;
+  /** Стадию уже называет строка списка: событие о ней в истории только повторяло бы её. */
+  readonly inRow: boolean;
+}
+
+function History({ application, inRow }: HistoryProps) {
   const messages = useSentMessages(application.clusterId);
   const consents = useApplyConsents(application.id);
-  const events = timeline(application, new Date(), messages, consents);
+  const events = timeline(application, new Date(), messages, consents).filter(
+    (event) => !inRow || event.title !== stageEventTitle(application.stage),
+  );
   if (events.length === 0) return null;
-  const rest = events.slice(1);
+  // Макет: до трёх событий видны все, длинную историю сворачиваем после первого.
+  const shown = events.length <= 3 ? events.length : 1;
+  const rest = events.slice(shown);
   return (
     <div className="od-was">
       <h4>Что было</h4>
-      <Events events={events.slice(0, 1)} />
+      <Events events={events.slice(0, shown)} />
       {rest.length > 0 ? (
         <details className="more-n">
-          <summary>
+          <summary className="btn is-quiet">
             <Icon name="down" />
             {`Ещё ${rest.length} ${pluralRu(rest.length, ['событие', 'события', 'событий'])}`}
           </summary>
@@ -127,10 +148,7 @@ function MarkMenu({ marks, disabled, onMark }: MarksProps) {
   if (marks.length === 0) return null;
   return (
     <details className="ways" ref={ref}>
-      <summary className="btn">
-        <Icon name="more" />
-        Отметить ответ
-      </summary>
+      <summary className="btn is-quiet">Отметить ответ</summary>
       <ul className="ways-list">
         {marks.map((target) => (
           <li key={target.stage}>
@@ -259,6 +277,13 @@ function pastInterview(item: ListedResponse): boolean {
 function NextLine({ item }: { readonly item: ListedResponse }) {
   const past = pastInterview(item);
   const recording = useRecordingLine(item.application.id, past);
+  if (!past && item.application.stage === 'applied' && !item.row.yours && !item.row.remind) {
+    return (
+      <p>
+        {`Ждём ответа «${item.row.company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.`}
+      </p>
+    );
+  }
   if (!past) {
     return (
       <p>
@@ -271,29 +296,6 @@ function NextLine({ item }: { readonly item: ListedResponse }) {
       <b>{`Как прошло интервью с ${item.row.company}?`}</b>
       {recording ? ` ${recording}` : null}
     </p>
-  );
-}
-
-interface NoteProps {
-  readonly fieldId: string;
-  readonly application: ApplicationView;
-  readonly writer: ResponseWriter;
-}
-
-function NoteField({ fieldId, application, writer }: NoteProps) {
-  const state = useResponseNote(application, writer);
-  return (
-    <div className="field">
-      <label htmlFor={fieldId}>Ваша заметка</label>
-      <textarea
-        id={fieldId}
-        value={state.note}
-        maxLength={20000}
-        onChange={(event) => state.setNote(event.currentTarget.value)}
-        onBlur={state.save}
-      />
-      <OutcomeLine outcome={state.outcome} />
-    </div>
   );
 }
 
@@ -319,19 +321,54 @@ export interface ResponseDetailProps {
   /** Меняется, когда приложение прочитало чат отклика заново. */
   readonly chatStamp?: string;
   readonly onChatSeen?: (applicationId: string) => void;
+  readonly notes: ApplicationNotes;
 }
 
 const noSeen = (): void => undefined;
 
-/** Раскрытый отклик (O1c): что дальше, переписка, что было, заметка и ссылка на вакансию. */
-export function ResponseDetail(props: ResponseDetailProps) {
-  const { item, titleId, onChanged, chatStamp = '', onChatSeen = noSeen } = props;
+const BELOW_STAGES: ReadonlySet<ApplicationView['stage']> = new Set([
+  'applied',
+  'responded',
+  'archived',
+]);
+
+/**
+ * B795: при переписке hh смена стадии стоит под откликом, рядом со ссылкой на вакансию (макет).
+ * Своё действие строки, напоминание и сбой доставки остаются в «Что дальше».
+ */
+function stepsBelow({ application, row }: ListedResponse): boolean {
+  if (!hasChatBlock(application) || !BELOW_STAGES.has(application.stage)) return false;
+  return !row.action && !row.remind && !row.failure;
+}
+
+interface NextSectionProps {
+  readonly item: ListedResponse;
+  readonly titleId: string;
+  readonly actions: ResponseActions;
+  readonly chatLeads: boolean;
+  /** Кнопки стадии стоят под откликом. */
+  readonly below: boolean;
+}
+
+/** «Что дальше»: что случилось с откликом и главный шаг по нему. */
+function NextSection({ item, titleId, actions, chatLeads, below }: NextSectionProps) {
   const { application, row } = item;
-  const writer = useResponseWriter(application, onChanged);
-  const actions = useResponseActions(application, writer);
   const [draft, setDraft] = useState(() => reminderDraft(application));
-  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
-  const [chatLeads, setChatLeads] = useState(false);
+  // Ответ и отказ видны в переписке и в строке списка: остаётся имя отклика для скринридера.
+  if (below && application.stage !== 'applied') {
+    return (
+      <>
+        <h3 className="vh" id={titleId}>
+          {row.role}
+        </h3>
+        {/* На 390 строка таблицы не показывает «Что дальше»: одна строка под названием (макет). */}
+        <p className="ch-next only-mob">
+          <b>{row.next}</b>
+          {row.event ? ` · ${row.event}` : null}
+        </p>
+      </>
+    );
+  }
   return (
     <>
       <h3 className="od-head" id={titleId}>
@@ -342,10 +379,34 @@ export function ResponseDetail(props: ResponseDetailProps) {
       {row.remind ? (
         <ReminderDraft fieldId={`${titleId}-drt`} draft={draft} onChange={setDraft} />
       ) : null}
-      <PrimaryDemoted.Provider value={chatLeads}>
-        <NextActions item={item} actions={actions} draft={draft} />
-      </PrimaryDemoted.Provider>
-      <OutcomeLine outcome={actions.outcome} />
+      {below ? null : (
+        <PrimaryDemoted.Provider value={chatLeads}>
+          <NextActions item={item} actions={actions} draft={draft} />
+          <OutcomeLine outcome={actions.outcome} />
+        </PrimaryDemoted.Provider>
+      )}
+    </>
+  );
+}
+
+/** Раскрытый отклик (O1c): что дальше, переписка, что было, заметка и ссылка на вакансию. */
+export function ResponseDetail(props: ResponseDetailProps) {
+  const { item, titleId, onChanged, chatStamp = '', onChatSeen = noSeen } = props;
+  const { application } = item;
+  const writer = useResponseWriter(application, onChanged);
+  const actions = useResponseActions(application, writer);
+  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
+  const [chatLeads, setChatLeads] = useState(false);
+  const below = stepsBelow(item);
+  return (
+    <>
+      <NextSection
+        item={item}
+        titleId={titleId}
+        actions={actions}
+        chatLeads={chatLeads}
+        below={below}
+      />
       {application.stage === 'rejected' ? (
         <RejectionReasonForm key={application.id} applicationId={application.id} />
       ) : null}
@@ -358,9 +419,22 @@ export function ResponseDetail(props: ResponseDetailProps) {
           onLead={setChatLeads}
         />
       ) : null}
-      <History application={application} />
-      <NoteField fieldId={`${titleId}-note`} application={application} writer={writer} />
-      <VacancyLink application={application} />
+      <History application={application} inRow={below && application.stage !== 'applied'} />
+      <ResponseNotes applicationId={application.id} notes={props.notes} />
+      {below ? (
+        <>
+          <div className="ch-foot">
+            <VacancyLink application={application} />
+            <NextActions item={item} actions={actions} draft="" />
+          </div>
+          <OutcomeLine outcome={actions.outcome} />
+        </>
+      ) : (
+        <VacancyLink application={application} />
+      )}
+      {application.vacancy?.company ? (
+        <ResponseHiring company={application.vacancy.company} />
+      ) : null}
     </>
   );
 }

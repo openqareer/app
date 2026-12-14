@@ -28,6 +28,8 @@ export interface B640Notification {
   readonly readAt: string | null;
   readonly sourceType: string;
   readonly sourceId: string;
+  /** Отклик интервью (`sourceType: 'interview'`); нет — интервью не нашлось. */
+  readonly applicationId?: string | null;
   /** Непрочитанные повторы того же дня, свёрнутые в эту строку: читаются вместе с ней. */
   readonly mergedUnreadIds?: readonly string[];
 }

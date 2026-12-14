@@ -168,6 +168,15 @@ describe('buildFootprintRiskSummary', () => {
     ).toBe(true);
   });
 
+  it('B801: «Что видно» называем только там, где это следует из вида находки', () => {
+    const seen = (overrides: Parameters<typeof finding>[0]) =>
+      buildFootprintRiskSummary(audit([finding(overrides)]), []).items[0]?.seen;
+    expect(seen({ kind: 'breach' })).toBe('Ваша почта');
+    expect(seen({ kind: 'secret' })).toBe('Ключ доступа в открытом коде');
+    expect(seen({ kind: 'metadata' })).toBe('Служебные данные файла');
+    expect(seen({ kind: 'archive' })).toBeUndefined();
+  });
+
   it('сводка считает находки по категориям, называет где найдено и сколько стоит убрать', () => {
     const summary = buildFootprintRiskSummary(
       audit([
@@ -595,5 +604,45 @@ describe('описание находки без разметки', () => {
       [],
     );
     expect(summary.items[0].detail).not.toMatch(/[#*]/u);
+  });
+});
+
+describe('g08b: скрытые находки', () => {
+  const page = 'https://moikrug.ru/sokolova';
+  const base = audit([]).findings;
+  const hidden = (review: CandidateFootprintFinding['review']) =>
+    ({
+      id: 'h1',
+      adapter: 'exa',
+      kind: 'profile',
+      url: page,
+      title: 'Старый профиль на Мой Круг',
+      detail: '',
+      match: 'likely_self',
+      observedAt: '2026-11-11T09:00:00.000Z',
+      receipt: { method: 'exa', source: 'exa', query: 'q' },
+      sources: ['exa'],
+      receipts: [],
+      automatedMatch: 'likely_self',
+      review,
+      reviewedAt: '2026-11-25T09:00:00.000Z',
+    }) as CandidateFootprintFinding;
+
+  it.each(['not_self', 'hidden'] as const)('%s — вне находок, но в списке скрытых', (review) => {
+    const summary = buildFootprintRiskSummary(audit([...base, hidden(review)]), []);
+    expect(summary.items).toEqual([]);
+    expect(summary.hidden).toEqual([
+      {
+        findingId: 'h1',
+        title: 'Старый профиль на Мой Круг',
+        hiddenAt: '2026-11-25T09:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('копия той же страницы среди видимых — скрытой строки нет', () => {
+    const visible = { ...hidden('unreviewed'), id: 'v1' };
+    const summary = buildFootprintRiskSummary(audit([visible, hidden('not_self')]), []);
+    expect(summary.hidden).toEqual([]);
   });
 });

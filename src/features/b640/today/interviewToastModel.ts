@@ -6,6 +6,7 @@ export interface InterviewToastView {
   readonly title: string;
   readonly role: string;
   readonly when: string;
+  readonly applicationId: string | null;
 }
 
 const KINDS: ReadonlySet<string> = new Set(['interview_reminder', 'interview_debrief']);
@@ -40,5 +41,6 @@ export function interviewToast(page: B640NotificationPage, now: Date): Interview
     title: after ? 'Как прошло интервью?' : 'Скоро интервью',
     role: [item.role, item.company].filter(Boolean).join(', '),
     when: whenText(item, after, now),
+    applicationId: item.applicationId ?? null,
   };
 }

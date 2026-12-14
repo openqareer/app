@@ -64,6 +64,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   applications: { export: 'tracker' },
   application_contacts: { export: 'tracker' },
   application_employer_reads: { export: 'tracker' },
+  application_notes: { export: 'tracker' },
   application_events: { export: 'tracker' },
   application_label_assignments: { export: 'tracker' },
   application_referral_track: { export: 'tracker' },
@@ -225,6 +226,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   candidate_profession_path: { export: 'careerSections' },
   candidate_relocation_places: { export: 'careerSections' },
   candidate_resume_photo: { export: 'careerSections' },
+  candidate_role_resume_languages: { export: 'careerSections' },
   // B594: служебная отметка «подсказка раздела показана», без содержимого кандидата.
   candidate_section_hints: { internal: 'отметка показа подсказки раздела' },
 };

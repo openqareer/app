@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { DebriefAgreement } from '../../../../server/domain/interviewDebrief';
 import { Button, Icon, Link, StatusLine } from '../kit';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { buildNodePath } from '../routes';
 import { acceptAgreement } from './data/debriefApi';
 import { clock } from './model/debriefModel';
@@ -14,7 +14,7 @@ function FactText(props: {
   readonly atMs: number;
   readonly onChange: (text: string) => void;
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const time = (
     <a className="ir-ts" href={`#t-${Math.floor(props.atMs / 1000)}`}>
       {clock(props.atMs)}
@@ -47,7 +47,7 @@ function FactText(props: {
 function Fact(props: { readonly responseId: string; readonly item: DebriefAgreement }) {
   const [text, setText] = useState(props.item.text);
   const [state, setState] = useState<FactState>('idle');
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   async function accept() {
     setState('saving');
     try {
@@ -92,14 +92,14 @@ export function Agreements(props: {
   readonly responseId: string;
   readonly items: readonly DebriefAgreement[];
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   if (props.items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="db-facts">
       {narrow ? null : <div className="eyebrow">Из записи</div>}
-      <h3 className="mod-title" id="db-facts">
+      <h2 className="mod-title" id="db-facts">
         {narrow ? 'О чём договорились' : 'Что договорились'}
-      </h3>
+      </h2>
       <ul className="rows">
         {props.items.map((item) => (
           <Fact key={`${item.atMs}-${item.text}`} responseId={props.responseId} item={item} />
@@ -114,15 +114,15 @@ export function NextPrep(props: {
   readonly responseId: string;
   readonly items: readonly string[];
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   if (props.items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="db-next">
       {narrow ? (
         <>
-          <h3 className="mod-title" id="db-next">
+          <h2 className="mod-title" id="db-next">
             К следующей встрече
-          </h3>
+          </h2>
           {props.items.map((item) => (
             <p key={item}>{item}</p>
           ))}

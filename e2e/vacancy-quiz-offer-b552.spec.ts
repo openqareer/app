@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import type { VacancyFitView } from '../shared/vacancyFit';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 

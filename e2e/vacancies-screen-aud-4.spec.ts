@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import type { MatchedVacancyFacets } from '../shared/matchedVacancyFacets';
 import { applyFilters, openFilterGroup } from './fixtures/vacancyFilters';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';

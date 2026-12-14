@@ -168,7 +168,7 @@ async function showEnableConfirmation(): Promise<boolean> {
   try {
     await invoke('show_desktop_notification', {
       title: 'OpenQareer',
-      body: 'Уведомления openqareer включены',
+      body: 'Уведомления OpenQareer включены',
       target: 'notifications',
     });
     return true;

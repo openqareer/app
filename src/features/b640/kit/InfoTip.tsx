@@ -5,6 +5,11 @@ export interface InfoTipProps {
   /** Подпись кнопки для экранного чтеца. */
   readonly label: string;
   readonly text: string;
+  /**
+   * Текст подсказки рисует CSS (`attr()`), а не разметка: внутри заголовка он не попадает
+   * в текст заголовка (макет v2: ⓘ стоит внутри h2, текст заголовка остаётся чистым).
+   */
+  readonly generated?: boolean;
 }
 
 /** Закреплённая подсказка снимается по Esc, нажатию мимо и уходу фокуса на другой элемент. */
@@ -33,7 +38,7 @@ function useUnpinOnOutside(pinned: boolean, root: RefObject<HTMLElement>, unpin:
  * ⓘ с подсказкой. Наведение и фокус показывает CSS макета; нажатие закрепляет
  * подсказку (на телефоне наведения нет), повторное нажатие, Esc и нажатие мимо снимают.
  */
-export function InfoTip({ label, text }: InfoTipProps) {
+export function InfoTip({ label, text, generated = false }: InfoTipProps) {
   const id = useId();
   const [pinned, setPinned] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -66,9 +71,13 @@ export function InfoTip({ label, text }: InfoTipProps) {
       >
         <Icon name="info" />
       </button>
-      <span className="tip-bubble" role="tooltip" id={id}>
-        {text}
-      </span>
+      {generated ? (
+        <span className="tip-bubble is-generated" role="tooltip" id={id} data-tip={text} />
+      ) : (
+        <span className="tip-bubble" role="tooltip" id={id}>
+          {text}
+        </span>
+      )}
     </span>
   );
 }

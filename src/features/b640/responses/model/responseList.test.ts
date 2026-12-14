@@ -80,8 +80,26 @@ describe('B656: список откликов', () => {
 
   it('по умолчанию сверху то, что ждёт кандидата', () => {
     const ids = sortRows(ITEMS, { key: 'next', direction: 'asc' }).map((item) => item.row.id);
-    expect(ids.slice(0, 2)).toEqual(['draft', 'offer']);
+    expect(ids.slice(0, 2)).toEqual(['offer', 'draft']);
     expect(ids.slice(-2)).toEqual(['no', 'old']);
+  });
+
+  it('непрочитанный ответ компании идёт первым, закрытый отклик остаётся внизу', () => {
+    const fresh = ITEMS.map((item) =>
+      item.row.id === 'wait' || item.row.id === 'no'
+        ? { ...item, row: { ...item.row, newMessage: '8 дек.' } }
+        : item,
+    );
+    const ids = sortRows(fresh, { key: 'next', direction: 'asc' }).map((item) => item.row.id);
+    expect(ids[0]).toBe('wait');
+    expect(ids.slice(-2)).toEqual(['no', 'old']);
+  });
+
+  it('прочитанный в этот заход ответ не теряет первое место', () => {
+    const ids = sortRows(ITEMS, { key: 'next', direction: 'asc' }, new Set(['wait'])).map(
+      (item) => item.row.id,
+    );
+    expect(ids[0]).toBe('wait');
   });
 
   it('сортирует по компании и по дате отклика', () => {
@@ -133,8 +151,15 @@ describe('B801: числа и площадки воронки', () => {
 
   it('доска работодателя — «Сайт компании», площадка вакансий — своим именем', () => {
     const labels = funnelSummary([
-      listed({ id: 'q', clusterId: 'cluster-ats-teamtailor-qtech:1', vacancy: { title: 'А', company: 'Q-Tech', url: '', source: 'Q-Tech' } }),
-      listed({ id: 'g', vacancy: { title: 'Б', company: 'getmatch', url: '', source: 'src-fh-getmatch' } }),
+      listed({
+        id: 'q',
+        clusterId: 'cluster-ats-teamtailor-qtech:1',
+        vacancy: { title: 'А', company: 'Q-Tech', url: '', source: 'Q-Tech' },
+      }),
+      listed({
+        id: 'g',
+        vacancy: { title: 'Б', company: 'getmatch', url: '', source: 'src-fh-getmatch' },
+      }),
       listed({ id: 's', vacancy: { title: 'В', company: 'В', url: '', source: 'superjob' } }),
     ]).sources.map((source) => source.sourceLabel);
     expect([...labels].sort()).toEqual(['Getmatch', 'Superjob', 'Сайт компании']);
@@ -167,9 +192,24 @@ describe('B656: что было', () => {
       application({ stage: 'applied', appliedAt: '2026-11-04T10:00:00.000Z' }),
       NOW,
       [
-        { id: 'm1', kind: 'known_contact', recipientName: 'Роман Ефимов', sentAt: '2026-11-06T09:00:00.000Z' },
-        { id: 'm2', kind: 'ask_introduction', recipientName: 'Игорь Шаталов', sentAt: '2026-11-05T09:00:00.000Z' },
-        { id: 'm3', kind: 'recruiter', recipientName: 'Мария Ли', sentAt: '2026-11-07T09:00:00.000Z' },
+        {
+          id: 'm1',
+          kind: 'known_contact',
+          recipientName: 'Роман Ефимов',
+          sentAt: '2026-11-06T09:00:00.000Z',
+        },
+        {
+          id: 'm2',
+          kind: 'ask_introduction',
+          recipientName: 'Игорь Шаталов',
+          sentAt: '2026-11-05T09:00:00.000Z',
+        },
+        {
+          id: 'm3',
+          kind: 'recruiter',
+          recipientName: 'Мария Ли',
+          sentAt: '2026-11-07T09:00:00.000Z',
+        },
       ],
     );
     expect(events.map((event) => [event.title, event.note])).toEqual([
@@ -186,9 +226,17 @@ describe('B656: что было', () => {
 
   it('B787: согласие, подтверждённое за кандидата, видно и до отметки отклика', () => {
     const consent = {
-      id: 'c1', applicationId: 'app-1', host: 'boards.greenhouse.io', employer: 'Ромашка', checkboxText: 'Согласен',
-      policyUrl: null, policySha256: null, checkboxLabel: null, command: 'Отправить отклик',
-      mandateVersion: 'actions_on_behalf-v1.1', occurredAt: '2026-11-10T10:00:00.000Z',
+      id: 'c1',
+      applicationId: 'app-1',
+      host: 'boards.greenhouse.io',
+      employer: 'Ромашка',
+      checkboxText: 'Согласен',
+      policyUrl: null,
+      policySha256: null,
+      checkboxLabel: null,
+      command: 'Отправить отклик',
+      mandateVersion: 'actions_on_behalf-v1.1',
+      occurredAt: '2026-11-10T10:00:00.000Z',
       results: [{ result: 'sent' as const, at: '2026-11-10T10:00:05.000Z' }],
     };
     const [shown] = timeline(application({ stage: 'saved', appliedAt: null }), NOW, [], [consent]);

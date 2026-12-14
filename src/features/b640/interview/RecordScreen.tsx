@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useShell } from '../shell/ShellContext';
 import { loadDebrief, type DebriefData } from './data/debriefApi';
@@ -65,9 +66,9 @@ function RecordTitle({ error }: { readonly error: string | null }) {
 function AfterCall({ responseId }: { readonly responseId: string }) {
   return (
     <section className="mod" aria-labelledby="ia-after">
-      <h3 className="mod-title" id="ia-after">
+      <h2 className="mod-title" id="ia-after">
         После звонка
-      </h3>
+      </h2>
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('i04', { responseId })}>
           Что будет в разборе
@@ -95,12 +96,38 @@ function LeadByPhase(props: {
   );
 }
 
+/** «Во время звонка»: на 390 заголовок с надстрочником, на широком — с пояснением под ним. */
+function DuringCall({ recording }: { readonly recording: AppRecording }) {
+  const phone = useNarrowScreen();
+  return (
+    <section className="mod" aria-labelledby="ia-live">
+      {phone ? (
+        <>
+          <div className="eyebrow">Во время звонка</div>
+          <h3 className="mod-title" id="ia-live">
+            Окно звонка остаётся у вас на экране
+          </h3>
+        </>
+      ) : (
+        <>
+          <h2 className="mod-title" id="ia-live">
+            Во время звонка
+          </h2>
+          <p className="ir-why">Окно звонка остаётся у вас на экране</p>
+        </>
+      )}
+      <LiveLine recording={recording} />
+    </section>
+  );
+}
+
 function RecordBody({ data }: { readonly data: DebriefData }) {
   const responseId = data.response.id;
   const recording = useAppRecording(responseId, data.debrief?.interviewId ?? null);
   const { navigate } = useShell();
   // 390 (макет g24b): до начала записи блока «Во время звонка» нет.
-  const narrow = useNarrowScreen();
+  const phone = useNarrowScreen();
+  const narrow = useMockupLayout();
   const idle = recording.phase === 'ready' || recording.phase === 'starting';
   useEffect(() => {
     if (recording.phase === 'done') navigate(buildNodePath('i04', { responseId }));
@@ -128,15 +155,7 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
         <LeadByPhase responseId={responseId} recording={recording} idle={idle} />
       </div>
       <div className="col">
-        {narrow && idle ? null : (
-          <section className="mod" aria-labelledby="ia-live">
-            <div className="eyebrow">Во время звонка</div>
-            <h3 className="mod-title" id="ia-live">
-              Окно звонка остаётся у вас на экране
-            </h3>
-            <LiveLine recording={recording} />
-          </section>
-        )}
+        {phone && idle ? null : <DuringCall recording={recording} />}
         <AfterCall responseId={responseId} />
       </div>
     </>

@@ -20,6 +20,10 @@ const TALK: Record<Exclude<GrowthGoalKind, 'stay'>, readonly [string, string]> =
   other_role: ['Другая роль', 'о переходе'],
 };
 
+/** Роль, у которой цель смотрит вперёд: у «повышения» и «другой роли» её можно назвать. */
+export const hasTargetRole = (kind: GrowthGoalKind): boolean =>
+  kind === 'promotion' || kind === 'other_role';
+
 /** Заголовок, действие и подпись доводов по цели. */
 export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
   const where = `в компании «${company}»`;
@@ -28,9 +32,20 @@ export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
   const [head, about] = TALK[kind];
   return {
     title: `${head} ${where}`,
-    action: `Подготовить разговор ${about}`,
+    action: 'Подготовить разговор',
     side: `Аргументы к разговору ${about}`,
   };
+}
+
+/** Записи за последние 12 месяцев; день ровно год назад входит. */
+export function lastYear<T extends { readonly date: string }>(
+  items: readonly T[],
+  now: Date = new Date(),
+): readonly T[] {
+  const from = new Date(now);
+  from.setUTCFullYear(from.getUTCFullYear() - 1);
+  const since = from.toISOString().slice(0, 10);
+  return items.filter((item) => item.date.slice(0, 10) >= since);
 }
 
 export function goalChosenTip(chosenAt: string): string {

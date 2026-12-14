@@ -39,6 +39,10 @@ export interface MobileApplyProps {
   readonly resumeBody: ReactNode;
   readonly formBody: ReactNode;
   readonly sendBody: ReactNode;
+  /** hh.ru: название резюме hh.ru, на основе которого уходит отклик (g06). */
+  readonly baseResume?: string;
+  /** Сайт компании из очереди: «Отметить отправленным» под кнопкой (g06s). */
+  readonly markSent?: ReactNode;
 }
 
 /**
@@ -59,7 +63,8 @@ function useSheet(step: ApplyStep, setStep: (step: ApplyStep) => void) {
     // Панель консультанта или уведомлений стоит над страницей: лист ждёт, пока её закроют (k06).
     shown: open && !panel ? step : null,
     show: (next: ApplyStep) => {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      opener.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setStep(next);
       setSeen(next);
       setOpen(true);
@@ -95,10 +100,17 @@ function Row({ icon, title, text, value, onOpen }: RowProps) {
   );
 }
 
-function Materials({ props, show }: { readonly props: MobileApplyProps; readonly show: (step: ApplyStep) => void }) {
+function Materials({
+  props,
+  show,
+}: {
+  readonly props: MobileApplyProps;
+  readonly show: (step: ApplyStep) => void;
+}) {
   const { letter, variants, resumeOk } = props;
   const text = letter.draft.text.trim();
   const approved = Boolean(letter.approval.saved);
+  const base = props.baseResume ? `На основе резюме: ${props.baseResume}` : undefined;
   return (
     <section className="ap-grp" aria-label="Письмо и резюме">
       <ul className="ap-list">
@@ -106,13 +118,17 @@ function Materials({ props, show }: { readonly props: MobileApplyProps; readonly
           icon="mail"
           title={approved ? 'Письмо одобрено' : 'Письмо'}
           text={text || (letter.draft.error ? 'Письмо не собралось' : 'Собираем письмо…')}
-          value={!approved && variants.total > 1 ? `${variants.index + 1} из ${variants.total}` : undefined}
+          value={
+            !approved && variants.total > 1
+              ? `${variants.index + 1} из ${variants.total}`
+              : undefined
+          }
           onOpen={() => show('letter')}
         />
         <Row
           icon="file"
           title="Резюме под эту вакансию"
-          text={resumeOk ? 'Одобрено' : undefined}
+          text={resumeOk ? 'Одобрено' : base}
           onOpen={() => show('resume')}
         />
       </ul>
@@ -120,7 +136,13 @@ function Materials({ props, show }: { readonly props: MobileApplyProps; readonly
   );
 }
 
-function Questions({ props, show }: { readonly props: MobileApplyProps; readonly show: (step: ApplyStep) => void }) {
+function Questions({
+  props,
+  show,
+}: {
+  readonly props: MobileApplyProps;
+  readonly show: (step: ApplyStep) => void;
+}) {
   const { form, draft } = props.questionnaire;
   if (!props.hasForm) return null;
   const questions = form?.questions ?? [];
@@ -164,7 +186,9 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
     if (!missing.length) return null;
     return { text: missingRequiredLine(missing.map((question) => question.text)), warn: true };
   }
-  return { text: props.resumeOk ? 'Осталось одобрить письмо' : 'Осталось одобрить письмо и резюме' };
+  return {
+    text: props.resumeOk ? 'Осталось одобрить письмо' : 'Осталось одобрить письмо и резюме',
+  };
 }
 
 /** g06s: блоки идут подряд, как в макете сайта компании. */
@@ -197,10 +221,22 @@ function InlineBlocks({ props }: { readonly props: MobileApplyProps }) {
   );
 }
 
-function SendButton({ props, onSend }: { readonly props: MobileApplyProps; readonly onSend: () => void }) {
+function SendButton({
+  props,
+  onSend,
+}: {
+  readonly props: MobileApplyProps;
+  readonly onSend: () => void;
+}) {
   if (props.siteUrl) {
     return (
-      <a className="btn is-primary" href={props.siteUrl} target="_blank" rel="noopener noreferrer" onClick={onSend}>
+      <a
+        className="btn is-primary"
+        href={props.siteUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onSend}
+      >
         <Icon name="out" />
         Откликнуться
       </a>
@@ -208,7 +244,12 @@ function SendButton({ props, onSend }: { readonly props: MobileApplyProps; reado
   }
   const blocked = !props.inline && !props.onSite && !props.letter.approval.saved;
   return (
-    <Button variant="primary" icon={props.inline ? 'out' : 'send'} disabled={blocked} onClick={onSend}>
+    <Button
+      variant="primary"
+      icon={props.inline ? 'out' : 'send'}
+      disabled={blocked}
+      onClick={onSend}
+    >
       Откликнуться
     </Button>
   );
@@ -223,15 +264,15 @@ export function useOpened(open: boolean): boolean {
 
 /** Окно отклика на 390 (g06): одна страница, письмо, резюме, анкета и отправка — листами. */
 export function MobileApply(props: MobileApplyProps) {
-  const { shown, show, close: leave } = useSheet(props.step, props.setStep);
+  const { shown: asked, show, close: leave } = useSheet(props.step, props.setStep);
+  // g06s: отметка уже под кнопкой — листа отправки нет и по адресу `?step=send`: пустой лист
+  // закрывал бы страницу и анкету под ним.
+  const shown = props.markSent && asked === 'send' ? null : asked;
   // Esc при открытом «Что поменять» закрывает его, а не лист письма.
   const close = props.variants.wishOpen ? () => {} : leave;
   const note = pending(props);
   const sendOpened = useOpened(shown === 'send');
-  const apply = () => {
-    props.onApply();
-    show('send');
-  };
+  const apply = () => (props.onApply(), props.markSent ? undefined : show('send'));
   const sheet = (step: ApplyStep, body: ReactNode) => (
     <MobileSheet open={shown === step} title={SHEET_TITLES[step]} onClose={close}>
       {body}
@@ -259,6 +300,7 @@ export function MobileApply(props: MobileApplyProps) {
               </p>
             ) : null}
             <SendButton props={props} onSend={apply} />
+            {props.markSent}
           </div>
         }
       />

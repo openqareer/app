@@ -64,7 +64,7 @@ function Head({ card, want, known, onWrite }: WideCompanyCardProps) {
           Хочу в компанию
         </button>
       </div>
-      {want.failed ? <RetryLine text="Не удалось сохранить отметку «Хочу»." onRetry={want.retry} /> : null}
+      {want.failed ? <RetryLine text="Не удалось сохранить отметку «Хочу»." onRetry={want.retry} line /> : null}
     </section>
   );
 }
@@ -110,6 +110,7 @@ function Vacancies({ card }: { readonly card: LoadedCard }) {
       {card.vacancies.length === 0 ? (
         <div className="cow-none">
           <b role="status">Подходящих вакансий сейчас нет</b>
+          <p>Новые вакансии по вашим ролям появятся здесь.</p>
         </div>
       ) : (
         <RoleTable card={card} />

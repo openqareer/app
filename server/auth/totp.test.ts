@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { base32Decode, base32Encode, generateTotpSecret, totpAt, matchTotp, otpauthUrl } from './totp';
+import {
+  base32Decode,
+  base32Encode,
+  generateTotpSecret,
+  totpAt,
+  matchTotp,
+  otpauthUrl,
+} from './totp';
 
 // RFC 6238, приложение B: ключ «12345678901234567890», SHA-1; шесть младших цифр.
 const RFC_SECRET = base32Encode(Buffer.from('12345678901234567890'));
@@ -34,8 +41,8 @@ describe('TOTP (RFC 6238)', () => {
     const url = new URL(otpauthUrl(secret, 'anna@example.test'));
     expect(url.protocol).toBe('otpauth:');
     expect(url.searchParams.get('secret')).toBe(secret);
-    expect(url.searchParams.get('issuer')).toBe('openqareer');
+    expect(url.searchParams.get('issuer')).toBe('OpenQareer');
     expect(url.host).toBe('totp');
-    expect(decodeURIComponent(url.pathname)).toBe('/openqareer:anna@example.test');
+    expect(decodeURIComponent(url.pathname)).toBe('/OpenQareer:anna@example.test');
   });
 });

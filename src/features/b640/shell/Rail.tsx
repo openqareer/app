@@ -4,7 +4,15 @@ import { BrandMark } from './BrandMark';
 import { Link } from './Link';
 import { RAIL_ACCOUNT, RAIL_ITEMS, type NavItem } from './navigation';
 
-function RailLink({ item, active, className }: { item: NavItem; active: boolean; className: string }) {
+function RailLink({
+  item,
+  active,
+  className,
+}: {
+  item: NavItem;
+  active: boolean;
+  className: string;
+}) {
   return (
     <Link
       className={className}
@@ -23,7 +31,7 @@ export function Rail({ active }: { readonly active: B640Nav | null }) {
   return (
     <nav className="rail" aria-label="Разделы">
       <div className="rail-top">
-        <Link className="brand" to={B640_HOME_PATH} aria-label="openqareer, Сегодня">
+        <Link className="brand" to={B640_HOME_PATH} aria-label="OpenQareer, Сегодня">
           <BrandMark />
         </Link>
         {RAIL_ITEMS.map((item) => (

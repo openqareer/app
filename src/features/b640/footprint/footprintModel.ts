@@ -130,18 +130,10 @@ export function uncheckedLine(count: number): string {
   return `${count} категорий не проверены`;
 }
 
-const SHORT_LEVEL: Record<FootprintRiskLevel, string> = {
-  high: 'высокий',
-  important: 'важно',
-  low: 'низкий',
-  useful: 'полезно',
-};
-
-/** Строка «Риск» находки, как в макете f03b: «высокий: номер находят по имени». */
-export function riskLine(
-  item: Pick<FootprintRiskItem, 'level' | 'levelLabel' | 'levelReason'>,
-): string {
-  return item.levelReason ? `${SHORT_LEVEL[item.level]}: ${item.levelReason}` : item.levelLabel;
+/** Строка «Риск» находки, как в макете g08f: причина с прописной; уровень уже в плашке сверху. */
+export function riskLine(item: Pick<FootprintRiskItem, 'levelLabel' | 'levelReason'>): string {
+  const reason = item.levelReason;
+  return reason ? `${reason[0]!.toUpperCase()}${reason.slice(1)}` : item.levelLabel;
 }
 
 const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
@@ -222,7 +214,8 @@ export function confirmsOwner(item: FootprintRiskItem): boolean {
 }
 
 /** Готовый текст письма владельцу сайта; отправляет сам кандидат. */
-export function letterText(item: FootprintRiskItem): string {
+export function letterText(item: FootprintRiskItem, signature = ''): string {
+  if (item.action?.kind === 'close_account') return accountLetter(item, signature);
   const where = item.url ? ` на странице ${item.url}` : '';
   if (item.mismatch) {
     return (
@@ -236,6 +229,15 @@ export function letterText(item: FootprintRiskItem): string {
     `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} опубликованы мои данные${what}. ` +
     'Прошу удалить их и ответить на это письмо.'
   );
+}
+
+/** Старый аккаунт просим удалить целиком, с отзывом согласия, и подписываем именем кандидата. */
+function accountLetter(item: FootprintRiskItem, signature: string): string {
+  const where = item.url ? ` на странице ${item.url}` : '';
+  const body =
+    `Здравствуйте! Прошу удалить мою учётную запись${where} и все связанные с ней данные. ` +
+    'Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных.';
+  return signature ? `${body}\n\n${signature}` : body;
 }
 
 /** Заголовок находки — просто адрес сайта: он ничего не говорит о данных. */
@@ -259,9 +261,9 @@ function capitalize(text: string): string {
 /** Почтовые программы обрезают длинные адреса mailto: текст письма ограничиваем. */
 const MAILTO_BODY_MAX = 1500;
 
-export function mailtoHref(item: FootprintRiskItem): string {
+export function mailtoHref(item: FootprintRiskItem, signature = ''): string {
   const subject = item.mismatch ? 'Прошу исправить данные' : 'Прошу удалить мои данные';
-  const body = letterText(item).slice(0, MAILTO_BODY_MAX);
+  const body = letterText(item, signature).slice(0, MAILTO_BODY_MAX);
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 

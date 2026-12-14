@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { markNotificationRead } from '../../notifications/notificationsApi';
-import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { listB640Notifications } from './b640NotificationsApi';
+import { debriefPath } from './feedModel';
 import { interviewToast, type InterviewToastView } from './interviewToastModel';
 
-function Toast() {
+/** Напоминание об интервью на «Сегодня» (макеты g24p, g24v). */
+export function InterviewToast() {
   const [view, setView] = useState<InterviewToastView | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -35,17 +36,14 @@ function Toast() {
       </button>
       <Link
         className="btn"
-        to={buildNodePath(view.after ? 'i04' : 'i01', {
-          responseId: view.after ? 'latest' : 'next',
-        })}
+        to={
+          view.after
+            ? debriefPath(view.applicationId)
+            : buildNodePath('i01', { responseId: 'next' })
+        }
       >
         {view.after ? 'Разобрать' : 'Подготовиться'}
       </Link>
     </aside>
   );
-}
-
-/** Напоминание об интервью в начале «Сегодня» на 390 (макеты g24p, g24v). */
-export function InterviewToast() {
-  return useNarrowScreen() ? <Toast /> : null;
 }

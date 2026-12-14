@@ -1,0 +1,42 @@
+/* B840: «Интервью» и «Офферы» на 1440 по макетам B821 (interview.html, offers.html): заголовки 700, «тихие» кнопки, форма условий одним столбцом. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .lead-title {
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-section='interview'] .row-act:is(.ib-link, .iv-open) {
+      padding-inline: var(--career-space-3);
+      border: var(--career-border-width) solid transparent;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page.two[data-b640-node='o06a'] {
+      max-inline-size: calc(61.875rem + var(--career-space-10) * 2);
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .page.two[data-b640-node='o06a'] > .col {
+      display: contents;
+    }
+    .b640 .page.two[data-b640-node='o06a'] .col > .of-calc {
+      order: 1;
+    }
+    .b640 .page.two[data-b640-node='o06a'] .col > .mod.is-quiet {
+      order: 2;
+    }
+    .b640 .page[data-b640-node='o06a'] .of-f :is(input, select) {
+      padding-inline-start: var(--career-space-4);
+      font-size: var(--career-text-md);
+    }
+    /* Справа у списка остаётся место под стрелку из общего стиля. */
+    .b640 .page[data-b640-node='o06a'] .of-f input {
+      padding-inline-end: var(--career-space-4);
+    }
+  }
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='interview'] .row-act:is(.ib-link, .iv-open),
+    .b640 .page[data-b640-section='offers'] .of-ctx .row-act {
+      border: var(--career-border-width) solid transparent;
+      border-radius: var(--career-radius-ctl);
+    }
+  }
+}

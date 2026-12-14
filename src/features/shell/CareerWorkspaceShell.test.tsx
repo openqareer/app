@@ -553,7 +553,7 @@ describe('CareerWorkspaceShell brand chrome', () => {
       <CareerWorkspaceShell session={candidateSession} workspace={workspace} />,
     );
 
-    it('keeps the openqareer mark and removes the contextless expert door', () => {
+    it('keeps the OpenQareer mark and removes the contextless expert door', () => {
       expect(html).toContain('career-brand-mark');
       expect(html).not.toContain('career-expert-trigger');
     });

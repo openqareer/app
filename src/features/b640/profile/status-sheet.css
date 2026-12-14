@@ -195,6 +195,25 @@
     block-size: 44px;
   }
   @media (min-width: 768px) {
+    .b640 .mx-status .mx-opt .now {
+      position: relative;
+      inset-block-start: -2px;
+    }
+    .b640 .mx-status .mx-chg {
+      margin-block-start: -2px;
+    }
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh {
+      align-items: flex-start;
+    }
+    .b640 .pf-dialog.mx-status .pf-dt h2 .icon-btn.info {
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+      border-radius: 50%;
+      min-inline-size: 32px;
+      min-block-size: 32px;
+      inline-size: 32px;
+      block-size: 32px;
+    }
     .b640 .mx-status .mx-cbx {
       align-items: flex-start;
       padding-block: var(--career-space-2);
@@ -220,13 +239,20 @@
     }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh {
       display: flex;
-      align-items: center;
-      gap: var(--career-space-2);
+      align-items: flex-start;
+      gap: var(--career-space-3);
       padding: var(--career-space-6) var(--career-space-4) var(--career-space-4);
       border-block-end: var(--career-border-width) solid var(--career-line);
     }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh .icon-btn[aria-label='Закрыть'] {
       margin-inline-start: auto;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
+    .b640 .pf-dialog.mx-status .pf-dt h2 .icon-btn.info {
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+      border-radius: 50%;
     }
     .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-db {
       align-content: start;
@@ -266,5 +292,12 @@
     .b640 .mx-status .pf-df .li-err .ico {
       display: inline;
     }
+  }
+}
+
+/* g08p2: первая тихая кнопка ряда выступает на 12 px, как в макете. */
+@layer b640.sections {
+  .b640 .pf-dialog.is-photo .ph-acts > .btn.is-quiet:first-child {
+    margin-inline-start: calc(-1 * var(--career-space-3));
   }
 }

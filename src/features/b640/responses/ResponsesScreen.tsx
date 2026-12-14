@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { listApplicationsPool, type ApplicationView } from '../../applications/applicationsApi';
 import { Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
 import { useOnReveal } from '../kit/screenActive';
@@ -10,6 +10,7 @@ import { useResponseMarks } from './data/responseSummaryApi';
 import { useManualQueue } from './data/manualQueue';
 import { useClosedUnsent } from './data/closedVacancies';
 import { useHhChats, type HhChats } from './data/chatForms';
+import { useApplicationNotes, type ApplicationNotes } from './data/notesApi';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
   DEFAULT_SORT,
@@ -30,6 +31,8 @@ import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
 import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
 import { SortMenu } from './SortMenu';
+import { hasChatBlock } from './ChatBlock';
+import { useRepliedIds } from './useRepliedIds';
 import { ResponsesTabs } from './ResponsesTabs';
 import { RejectionFocus } from './RejectionFocus';
 
@@ -74,6 +77,7 @@ interface ListState {
   readonly all: readonly ListedResponse[];
   readonly onChanged: (next: ApplicationView) => void;
   readonly chats: HhChats;
+  readonly notes: ApplicationNotes;
 }
 
 function useResponsesList(): ListState {
@@ -101,15 +105,17 @@ function useResponsesList(): ListState {
     }));
     return markAuto(rows, marks.auto);
   }, [state.data, marks, manual, closed, chats.forms, chats.marks]);
+  const notes = useApplicationNotes();
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {
     for (const { application, row } of all) {
       const vacancyId = application.clusterId;
-      if (vacancyId) rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
+      if (vacancyId)
+        rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
     }
   }, [all]);
-  return { state, reload, all, onChanged, chats };
+  return { state, reload, all, onChanged, chats, notes };
 }
 
 /** Esc сворачивает раскрытый отклик, если не открыто окно или меню. */
@@ -119,7 +125,8 @@ function useEscapeToList(active: boolean, navigate: (path: string) => void): voi
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('.pf-dialog, [aria-haspopup][aria-expanded="true"], details[open]')) return;
+      if (target?.closest('.pf-dialog, [aria-haspopup][aria-expanded="true"], details[open]'))
+        return;
       navigate(buildNodePath('o01'));
     }
     document.addEventListener('keydown', onKey);
@@ -158,9 +165,13 @@ function ListHead(props: HeadProps) {
   const shownChips = STAGE_CHIPS.filter(
     (chip) => !onlyFilled || chip.id === 'auto' || counts[chip.id] > 0 || chips.includes(chip.id),
   );
+  const mobile = useIsMobile();
+  const title = `${total} ${pluralRu(total, ['отклик', 'отклика', 'откликов'])}`;
+  // Первые дни на 390: заголовок стоит под стадиями, в одной строке с сортировкой.
+  const inSort = mobile && onlyFilled;
   return (
     <div className="list-head ot-head">
-      <h2 id={titleId}>{`${total} ${pluralRu(total, ['отклик', 'отклика', 'откликов'])}`}</h2>
+      {inSort ? null : <h2 id={titleId}>{title}</h2>}
       <div className="chips" role="group" aria-label="Стадии">
         {shownChips.map((chip) => {
           const pressed = chips.includes(chip.id);
@@ -170,14 +181,20 @@ function ListHead(props: HeadProps) {
               type="button"
               key={chip.id}
               aria-pressed={pressed}
-              onClick={() => onChips(pressed ? chips.filter((id) => id !== chip.id) : [...chips, chip.id])}
+              onClick={() =>
+                onChips(pressed ? chips.filter((id) => id !== chip.id) : [...chips, chip.id])
+              }
             >
               {chip.id === 'auto' ? chip.label : `${chip.label} · ${counts[chip.id]}`}
             </button>
           );
         })}
       </div>
-      <SortMenu sort={sort} onPick={onSort} />
+      <SortMenu
+        sort={sort}
+        onPick={onSort}
+        heading={inSort ? <span id={titleId}>{title}</span> : undefined}
+      />
     </div>
   );
 }
@@ -190,6 +207,27 @@ interface View {
   readonly nextId: string | null;
 }
 
+/** Спокойный список: новое, ответы компаний, ожидание, ваши шаги, архив (макет B795). */
+function calmRank({ row, application }: ListedResponse): number {
+  if (row.newMessage !== null) return 0;
+  if (application.stage === 'responded') return 1;
+  if (application.stage === 'interview' || application.stage === 'offer') return 2;
+  if (application.stage === 'archived') return 5;
+  return row.yours ? 4 : 3;
+}
+
+function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse[] {
+  return [...items].sort((a, b) => calmRank(a) - calmRank(b));
+}
+
+/** У раскрытого отклика своя главная кнопка: тогда в таблице главных нет. */
+function leadsItself(item: ListedResponse): boolean {
+  const { row, application } = item;
+  // Раскрытая переписка: главная кнопка там, а не в соседней строке (макет B795).
+  const chat = hasChatBlock(application);
+  return Boolean(row.action) || row.remind || application.stage === 'interview' || chat;
+}
+
 /** Что показать: отфильтрованные строки порцией; раскрытый отклик виден всегда. */
 function buildView(
   all: readonly ListedResponse[],
@@ -197,8 +235,11 @@ function buildView(
   chips: readonly StageChip[],
   sort: SortState,
   shown: number,
+  replied: ReadonlySet<string>,
 ): View {
-  const sorted = sortRows(filterRows(all, chips), sort);
+  const ranked = sortRows(filterRows(all, chips), sort, replied);
+  // Первые дни (макет g20): отправленный и ждущий компанию стоит первым, за ним ваши шаги.
+  const sorted = sort === DEFAULT_SORT && isEarly(all) ? waitingFirst(ranked) : ranked;
   const openIndex = opened ? sorted.findIndex((item) => item.row.id === opened.row.id) : -1;
   const pinned = opened && openIndex < 0 ? [opened] : [];
   const limit = Math.max(shown, openIndex + 1);
@@ -207,9 +248,11 @@ function buildView(
     total: sorted.length,
     left: sorted.length - Math.min(limit, sorted.length),
     limit,
-    nextId: opened
-      ? null
-      : (sorted.find((item) => item.row.action && item.row.yours)?.row.id ?? null),
+    // Пока в списке новое сообщение компании, дело — ответить: главной кнопки у строк нет.
+    nextId:
+      (opened && leadsItself(opened)) || sorted.some((item) => item.row.newMessage !== null)
+        ? null
+        : (sorted.find((item) => item.row.action && item.row.yours)?.row.id ?? null),
   };
 }
 
@@ -222,10 +265,11 @@ interface RowsProps {
   readonly onChanged: (next: ApplicationView) => void;
   readonly onShowAll: () => void;
   readonly chats: HhChats;
+  readonly notes: ApplicationNotes;
 }
 
 function ListRows(props: RowsProps) {
-  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats } = props;
+  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats, notes } = props;
   const mobile = useIsMobile();
   if (view.visible.length === 0) {
     return (
@@ -243,6 +287,7 @@ function ListRows(props: RowsProps) {
       sort={sort}
       onSort={(key) => onSort(nextSort(sort, key))}
       openId={opened ? opened.row.id : null}
+      notes={notes.latest}
       nextId={view.nextId}
       onToggle={onToggle}
       detail={
@@ -254,6 +299,7 @@ function ListRows(props: RowsProps) {
             onChanged={onChanged}
             chatStamp={chats.marks.get(opened.row.id)?.syncedAt ?? ''}
             onChatSeen={chats.onSeen}
+            notes={notes}
           />
         ) : null
       }
@@ -291,13 +337,11 @@ interface BodyProps extends ResponsesScreenProps {
   readonly automation: ReturnType<typeof useAutomationLoad>;
 }
 
-/** Первые дни: ещё нет ни ответов, ни отказов, ни поводов напомнить. */
+/** Спокойный список (макеты responses и B795): разбирать нечего — ни отказов, ни напоминаний. */
 function isEarly(items: readonly ListedResponse[]): boolean {
   const summary = funnelSummary(items);
   return (
-    summary.responded === 0 &&
-    summary.remind.length === 0 &&
-    items.every((item) => item.application.stage !== 'rejected')
+    summary.remind.length === 0 && items.every((item) => item.application.stage !== 'rejected')
   );
 }
 
@@ -335,51 +379,97 @@ function pageClass(opened: boolean, early: boolean): string {
   return ['page two', opened ? 'ot-open' : '', early ? 'ot-early' : ''].filter(Boolean).join(' ');
 }
 
-function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
-  const { navigate } = useShell();
-  const mobile = useIsMobile();
-  const titleId = useId();
+/** Фильтры, сортировка и сколько строк показано. */
+function useListView(all: BodyProps['list']['all'], opened: BodyProps['opened']) {
   const [chips, setChips] = useState<readonly StageChip[]>([]);
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
   const [shown, setShown] = useState(PAGE_SIZE);
-  const view = buildView(list.all, opened, chips, sort, shown);
-  const early = mobile && isEarly(list.all);
-  useScrollToOpened(openId, mobile);
-  const toggle = (id: string) =>
-    navigate(id === openId ? buildNodePath('o01') : buildNodePath('o01c', { responseId: id }));
+  const replied = useRepliedIds(all);
+  const view = buildView(all, opened, chips, sort, shown, replied);
   const pickChips = (next: readonly StageChip[]) => {
     setShown(PAGE_SIZE);
     setChips(next);
   };
+  const showMore = () => setShown(view.limit + PAGE_SIZE);
+  return { view, sort, setSort, chips, pickChips, showMore };
+}
+
+function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
+  const { navigate } = useShell();
+  const mobile = useIsMobile();
+  const titleId = useId();
+  const { view, sort, setSort, chips, pickChips, showMore } = useListView(list.all, opened);
+  const early = mobile && isEarly(list.all);
+  useScrollToOpened(openId, mobile);
+  const toggle = (id: string) =>
+    navigate(id === openId ? buildNodePath('o01') : buildNodePath('o01c', { responseId: id }));
   return (
-    <div className={pageClass(Boolean(opened), early)} data-b640-node={nodeCode} data-b640-section="responses">
+    <ListFrame
+      nodeCode={nodeCode}
+      titleId={titleId}
+      opened={opened}
+      early={early}
+      list={list}
+      automation={automation}
+    >
+      <ListHead
+        titleId={titleId}
+        total={list.all.length}
+        counts={chipCounts(list.all)}
+        chips={chips}
+        onChips={pickChips}
+        sort={sort}
+        onSort={setSort}
+        onlyFilled={early}
+      />
+      {list.state.status === 'error' ? (
+        <RetryLine text={list.state.error} onRetry={list.reload} />
+      ) : null}
+      <ListRows
+        view={view}
+        sort={sort}
+        onSort={setSort}
+        opened={opened}
+        onToggle={toggle}
+        onChanged={list.onChanged}
+        chats={list.chats}
+        notes={list.notes}
+        onShowAll={() => pickChips([])}
+      />
+      <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={showMore} />
+    </ListFrame>
+  );
+}
+
+type FrameProps = Pick<BodyProps, 'nodeCode' | 'opened' | 'list' | 'automation'> & {
+  readonly titleId: string;
+  readonly early: boolean;
+  readonly children: ReactNode;
+};
+
+/** Рамка списка: шапка телефона, блок над и под списком и обзор первых дней. */
+function ListFrame({ nodeCode, titleId, opened, early, list, automation, children }: FrameProps) {
+  const mobile = useIsMobile();
+  const listTop = (where: 'above' | 'below') => (
+    <ListTop
+      items={list.all}
+      automation={automation}
+      mobile={mobile}
+      opened={Boolean(opened)}
+      where={where}
+    />
+  );
+  return (
+    <div
+      className={pageClass(Boolean(opened), early)}
+      data-b640-node={nodeCode}
+      data-b640-section="responses"
+    >
       <MobileHead opened={opened} />
       <section className="col-wide ot-wrap" aria-labelledby={titleId}>
-        <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} where="above" />
-        <ListHead
-          titleId={titleId}
-          total={list.all.length}
-          counts={chipCounts(list.all)}
-          chips={chips}
-          onChips={pickChips}
-          sort={sort}
-          onSort={setSort}
-          onlyFilled={early}
-        />
-        {list.state.status === 'error' ? (
-          <RetryLine text={list.state.error} onRetry={list.reload} />
-        ) : null}
-        <ListRows
-          view={view}
-          sort={sort}
-          onSort={setSort}
-          opened={opened}
-          onToggle={toggle}
-          onChanged={list.onChanged} chats={list.chats}
-          onShowAll={() => pickChips([])}
-        />
-        <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={() => setShown(view.limit + PAGE_SIZE)} />
-        <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} where="below" />
+        {listTop('above')}
+        {children}
+        {listTop('below')}
         {early ? <OverviewCard items={list.all} automation={automation} /> : null}
       </section>
     </div>
@@ -432,7 +522,6 @@ export interface ResponsesScreenProps {
 /** «Отклики»: список (O1) и тот же список с раскрытым откликом (O1c). */
 export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
   const { navigate, search } = useShell();
-  const mobile = useIsMobile();
   const list = useResponsesList();
   const automation = useAutomationLoad();
   const opened = openId ? (list.all.find((item) => item.row.id === openId) ?? null) : null;
@@ -456,10 +545,18 @@ export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
     );
   }
   if (list.all.length === 0) return <EmptyResponses nodeCode={nodeCode} />;
-  // g22o: отказ, открытый из «Разбора отказов», на 390 — отдельный экран с одним вопросом.
+  // g22o: отказ, открытый из «Разбора отказов», — отдельный экран с одним вопросом.
   const fromReview = new URLSearchParams(search).get('from') === 'review';
-  if (mobile && fromReview && opened?.application.stage === 'rejected') {
+  if (fromReview && opened?.application.stage === 'rejected') {
     return <RejectionFocus nodeCode={nodeCode} item={opened} />;
   }
-  return <ListBody nodeCode={nodeCode} openId={openId} list={list} opened={opened} automation={automation} />;
+  return (
+    <ListBody
+      nodeCode={nodeCode}
+      openId={openId}
+      list={list}
+      opened={opened}
+      automation={automation}
+    />
+  );
 }

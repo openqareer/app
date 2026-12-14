@@ -16,10 +16,13 @@ set -Eeuo pipefail
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly UNIT_DIR=/etc/systemd/system
 
+# Вызывается с `|| true` и `&&`, где errexit выключен: сбой копирования завершает скрипт явно.
+# Через временный файл и mv: рабочий файл не остаётся обрезанным.
 install_if_changed() {
   local -r candidate="$1" target="$2" mode="$3"
   if ! cmp -s "$candidate" "$target" 2>/dev/null; then
-    install -o root -g root -m "$mode" "$candidate" "$target"
+    install -o root -g root -m "$mode" "$candidate" "$target.oqnew" || exit 1
+    mv -f -- "$target.oqnew" "$target" || exit 1
     return 0
   fi
   return 1
@@ -50,7 +53,8 @@ install_if_changed "$SCRIPT_DIR/openqareer-db-backup.service" "$UNIT_DIR/openqar
 install_if_changed "$SCRIPT_DIR/openqareer-db-backup.timer" "$UNIT_DIR/openqareer-db-backup.timer" 0644 && changed=1
 
 systemd-analyze verify "$UNIT_DIR/openqareer-db-backup.service" "$UNIT_DIR/openqareer-db-backup.timer"
-if (( changed )); then systemctl daemon-reload; fi
+# Безусловно: при повторе после сбоя юниты уже на месте (changed=0), а systemd их ещё не перечитал.
+systemctl daemon-reload
 systemctl enable --now openqareer-db-backup.timer
 systemctl list-timers openqareer-db-backup.timer --no-pager
 printf 'units_changed=%s\n' "$changed"

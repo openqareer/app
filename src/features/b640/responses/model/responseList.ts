@@ -38,7 +38,10 @@ export function markAuto(
   items: readonly ListedResponse[],
   autoIds: ReadonlySet<string>,
 ): readonly ListedResponse[] {
-  return items.map((item) => ({ ...item, auto: autoIds.has(item.application.id) }));
+  return items.map((item) => {
+    const auto = autoIds.has(item.application.id);
+    return { ...item, auto, row: { ...item.row, auto } };
+  });
 }
 
 function chipOf(application: ApplicationView): Exclude<StageChip, 'auto'> {
@@ -93,11 +96,34 @@ export interface SortState {
   readonly direction: 'asc' | 'desc';
 }
 
+/** Срочность отказа; архив идёт следом. */
+const CLOSED_URGENCY = 9;
+const REPLY_URGENCY = -2;
+
 export const DEFAULT_SORT: SortState = { key: 'next', direction: 'asc' };
 
 const COLLATOR = new Intl.Collator('ru');
 
-function compare(a: ListedResponse, b: ListedResponse, key: SortKey): number {
+/** Закрытые отклики (действий нет) идут по свежести исхода, а не отправки. */
+function closedOrder(a: ListedResponse, b: ListedResponse): number {
+  if (a.row.urgency < CLOSED_URGENCY) return 0;
+  return b.application.stageChangedAt.localeCompare(a.application.stageChangedAt);
+}
+
+const NO_REPLIES: ReadonlySet<string> = new Set();
+
+/** Непрочитанный ответ компании — следующее действие кандидата: выше любых сроков. */
+function urgencyOf({ row }: ListedResponse, replied: ReadonlySet<string>): number {
+  const answered = row.newMessage !== null || replied.has(row.id);
+  return answered && row.urgency < CLOSED_URGENCY ? REPLY_URGENCY : row.urgency;
+}
+
+function compare(
+  a: ListedResponse,
+  b: ListedResponse,
+  key: SortKey,
+  replied: ReadonlySet<string>,
+): number {
   switch (key) {
     case 'role':
       return COLLATOR.compare(a.row.role, b.row.role);
@@ -108,16 +134,22 @@ function compare(a: ListedResponse, b: ListedResponse, key: SortKey): number {
     case 'sent':
       return a.row.sentAt - b.row.sentAt;
     default:
-      return a.row.urgency - b.row.urgency || b.row.sentAt - a.row.sentAt;
+      return (
+        urgencyOf(a, replied) - urgencyOf(b, replied) ||
+        closedOrder(a, b) ||
+        b.row.sentAt - a.row.sentAt
+      );
   }
 }
 
 export function sortRows(
   items: readonly ListedResponse[],
   sort: SortState,
+  /** Отклики, ответ по которым пришёл в этот заход: прочтение не переставляет строку. */
+  replied: ReadonlySet<string> = NO_REPLIES,
 ): readonly ListedResponse[] {
   const sign = sort.direction === 'asc' ? 1 : -1;
-  return [...items].sort((a, b) => sign * compare(a, b, sort.key));
+  return [...items].sort((a, b) => sign * compare(a, b, sort.key, replied));
 }
 
 export interface FunnelSummary {
@@ -216,6 +248,11 @@ const STAGE_EVENTS: Partial<Record<ApplicationView['stage'], { icon: IconName; t
   archived: { icon: 'down', title: 'В архиве' },
 };
 
+/** Подпись события «Что было» о самой стадии. */
+export function stageEventTitle(stage: ApplicationView['stage']): string | undefined {
+  return STAGE_EVENTS[stage]?.title;
+}
+
 function event(
   icon: IconName,
   title: string,
@@ -251,7 +288,12 @@ const consentEvents = (consents: readonly ApplyConsentEntry[]): TimelineEvent[] 
   consents.flatMap((consent) => {
     const last = consent.results.at(-1);
     const note = [consent.host, ...(last ? [CONSENT_RESULT[last.result]] : [])].join(' · ');
-    return event('checkc', 'Подтверждено согласие на обработку данных', consent.occurredAt, note).map((item) => ({
+    return event(
+      'checkc',
+      'Подтверждено согласие на обработку данных',
+      consent.occurredAt,
+      note,
+    ).map((item) => ({
       ...item,
       consent,
     }));

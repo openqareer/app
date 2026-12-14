@@ -14,9 +14,7 @@ export function buildPasswordResetNotifier({
   from,
   publicBaseUrl,
   fetchImpl = fetch,
-}: PasswordResetNotifierOptions): (
-  input: PasswordResetDelivery,
-) => Promise<void> {
+}: PasswordResetNotifierOptions): (input: PasswordResetDelivery) => Promise<void> {
   return async (input) => {
     const resetUrl = new URL('/reset-password', publicBaseUrl);
     resetUrl.searchParams.set('token', input.token);
@@ -37,14 +35,12 @@ export function buildPasswordResetNotifier({
       body: JSON.stringify({
         from,
         to: [input.email],
-        subject: 'Сброс пароля — openqareer',
+        subject: 'Сброс пароля — OpenQareer',
         html: passwordResetHtml(greeting, resetUrl.toString()),
       }),
     });
     if (!response.ok) {
-      throw new Error(
-        `password reset email rejected with status ${response.status}`,
-      );
+      throw new Error(`password reset email rejected with status ${response.status}`);
     }
   };
 }
@@ -54,7 +50,7 @@ function passwordResetHtml(greeting: string, resetUrl: string): string {
 <html lang="ru">
   <body style="margin:0;background:#f4f7f6;color:#17352f;font-family:Arial,sans-serif">
     <main style="max-width:560px;margin:32px auto;padding:32px;background:#ffffff;border:1px solid #d8e5e1;border-radius:20px">
-      <p style="margin:0 0 16px;color:#2f6f62;font-weight:700">openqareer</p>
+      <p style="margin:0 0 16px;color:#2f6f62;font-weight:700">OpenQareer</p>
       <h1 style="margin:0 0 16px;font-size:26px">Сброс пароля</h1>
       <p style="margin:0 0 12px;line-height:1.6">${greeting}</p>
       <p style="margin:0 0 24px;line-height:1.6">Мы получили запрос на сброс пароля. Ссылка действует один час и сработает только один раз.</p>

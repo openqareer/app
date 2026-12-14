@@ -124,7 +124,12 @@ function Changes({ preview, ...rest }: { readonly preview: Preview } & Omit<NowP
   );
 }
 
-const whoSees = <InfoTip label="Кто видит статус" text="Ваш статус видите только вы" />;
+const whoSees = (
+  <InfoTip
+    label="Кто видит статус: ваш статус видите только вы"
+    text="Ваш статус видите только вы"
+  />
+);
 
 function History({ state }: { readonly state: CandidateStatusState }) {
   return (
@@ -189,6 +194,7 @@ function Ready({ state, onClose }: SheetProps) {
       open
       title="Статус поиска"
       titleExtra={whoSees}
+      extraInTitle
       subtitle="Подстроим «Сегодня» и «Карьеру» под вашу задачу"
       className="mx-sheet mx-status"
       onClose={onClose}

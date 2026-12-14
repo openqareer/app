@@ -117,7 +117,9 @@ const probe = (): Probe => {
     const rowName = label(r);
     const rowIsNext = !!r.closest('.is-next');
     // (а) раскрытая панель строки таблицы может нести два
-    const lim = r.matches('tr.vt-detail-row, tr.vt-form-row') ? 2 : 1;
+    let lim = r.matches('tr.vt-detail-row, tr.vt-form-row') ? 2 : 1;
+    // Макет responses.html g22r (.b42-act): действие и две тихие отметки в одной строке.
+    if (r.matches('.rv-recs > li')) lim = 3;
     const boxed = ctls.filter((c) => vis(c));
     if (boxed.length > lim)
       out.a.push(`${rowName} → ${boxed.length}: ${boxed.map(label).join(' | ')}`);
@@ -193,6 +195,10 @@ const probe = (): Probe => {
     if (p.matches('.td-form-acts')) continue;
     // Макет profile-web на 390: три действия не входят в строку и переносятся — так утверждено.
     if (innerWidth < 768 && p.matches('.fp-wide .fp-acts, .fp-wide .fp-w-acts')) continue;
+    // Тот же макет на 390: кнопка действия строкой, отметки под ней.
+    if (innerWidth < 768 && p.matches('.rv-recs .rv-marks')) continue;
+    // Макет career-skills на 390: действия итога и результата стоят колонкой — так утверждено.
+    if (innerWidth < 768 && p.matches('.sk-acts')) continue;
     const tops = cs.map((c) => c.getBoundingClientRect().top);
     const d = Math.max(...tops) - Math.min(...tops);
     if (d > 2)
@@ -205,7 +211,11 @@ const probe = (): Probe => {
     ...document.querySelectorAll('dialog[open]:modal, [role="dialog"][aria-modal="true"]'),
   ].find(shown);
   const prim = [...(modal ?? document).querySelectorAll('.btn.is-primary')].filter(
-    (e) => shown(e) && !e.closest('dialog:not([open])'),
+    (e) =>
+      shown(e) &&
+      !e.closest('dialog:not([open])') &&
+      // Макет consultant#limit: у закрытого ввода панели своя главная кнопка тарифа, рядом со страницей.
+      !e.matches('.panel-col .compose.is-off .cmp-line-a'),
   );
   if (prim.length > 1)
     out.b.push(`на экране ${prim.length} primary: ${prim.map(label).join(' | ')}`);

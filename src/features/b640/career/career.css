@@ -40,8 +40,21 @@
     line-height: 1.5;
   }
   /* Значок «Как посчитано» 44 px не растит заголовок выше макетных 30 px. */
+  .b640 .cr-h-t {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--career-space-1);
+  }
+  .b640 .cr-h-t .tip,
   .b640 .cr-sec-h h2 .tip {
     margin-block: calc((30px - var(--career-target-min)) / 2);
+  }
+  .b640 .cr-next .cr-h-xl {
+    letter-spacing: normal;
+    line-height: 1.2;
+  }
+  .b640 .cr-card .icon-btn[aria-label='Скрыть предложение'] {
+    border-radius: var(--career-radius-ctl);
   }
   .b640 .cr-sec-r {
     display: inline-flex;
@@ -205,7 +218,7 @@
     border-color: var(--career-accent);
     box-shadow: inset 0 0 0 1px var(--career-accent);
   }
-  .b640 .cr-role h3 {
+  .b640 .cr-role h2 {
     margin: 0;
     font-size: var(--career-text-lg);
     line-height: 1.25;
@@ -411,6 +424,12 @@
     .b640 .rs-dlg .pf-df > .btn {
       flex-basis: 100%;
     }
+    .b640 .rs-dlg .re-line .btn {
+      padding-inline: var(--career-space-4);
+    }
+  }
+  .b640 .cc-edit .field input {
+    font-size: var(--career-text-md);
   }
   /* C10: ошибка поля «Зарплата от» — как у полей профиля (`.pf-f small.is-err`). */
   .b640 .cc-edit .field small.is-err {
@@ -530,6 +549,9 @@
   .b640 .sk-mic {
     justify-self: start;
     margin-inline-start: calc(var(--career-space-3) * -1);
+  }
+  .b640 .sk-mic.is-rec {
+    margin-inline-start: 0;
   }
   .b640 .sk-note {
     display: flex;
@@ -784,7 +806,42 @@
   /* s11 на 1440 (макет career#smena): новая роль — 20/700, сумма, «Сначала», кнопки 52/44. */
   .b640 .cr-card.cr-next.cr-desk .cr-h-xl {
     font-size: var(--career-text-lg);
+    line-height: 1.2;
+  }
+  /* Блоки карточки — через 32 px (16 сетки + 16 своих); пояснение — 16/24 в 605 px. */
+  .b640 .cr-card.cr-next.cr-desk > :is(.cr-d-money, .cr-sum, .cr-d-step, .cr-form-act) {
+    margin-block-start: var(--career-space-4);
+  }
+  .b640 .cr-card.cr-next.cr-desk > .cr-sum {
+    max-inline-size: 605px;
+    font-size: var(--career-text-md);
     line-height: 1.5;
+  }
+  .b640 .cr-card.cr-next.cr-desk .cr-d-money {
+    gap: 0;
+  }
+  /* «Все N» в шапке карточки не растит заголовок выше макетных 30 px. */
+  .b640 .cr-card.cr-desk .cr-sec-h > .btn {
+    margin-block: calc((30px - var(--career-target-min)) / 2);
+  }
+  @media (min-width: 768px) {
+    .b640 .s11-ask .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    .b640 .s11-ask {
+      margin-block-start: 1px;
+    }
+    .b640 .s11-ask legend {
+      font-size: var(--career-text-sm);
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .b640 .cr-sec-h h2.s11-resp-t {
+      font-weight: 700;
+    }
   }
   .b640 .cr-d-money {
     display: grid;
@@ -817,8 +874,13 @@
     gap: var(--career-space-6);
   }
   .b640 .cr-d-bar {
-    justify-content: flex-start;
-    gap: var(--career-space-6);
+    justify-content: flex-end;
+    gap: var(--career-space-4);
+  }
+  .b640 .cr-pick-bar > .btn.is-primary.is-lg {
+    min-block-size: calc(var(--career-target-min) + var(--career-space-2));
+    padding-inline: var(--career-space-6);
+    font-size: var(--career-text-md);
   }
   .b640 .cr-row-line.cr-flat {
     padding-block: 0;
@@ -848,5 +910,248 @@
   }
   .b640 .cr-d-money {
     margin-block-start: 0;
+  }
+  /* Поле «Кем хотите стать»: ввод и «Сохранить» в строку. */
+  .b640 .cr-inline {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+  }
+  .b640 .cr-inline .input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  @media (min-width: 768px) {
+    /* s12 на 1440 (макет career#rost): заголовок цели на всю ширину, 20/700 в строку 24. */
+    .b640 .cr-next .cr-h-xl.cr-grow-t {
+      line-height: 1.2;
+    }
+    .b640 .cr-grow-t ~ .cr-d-money {
+      gap: 0;
+      margin-block: var(--career-space-4);
+    }
+    /* career#rost: список шагов начинается сразу под заголовком, «Проверить навык» — в последнем шаге. */
+    .b640 [data-b640-state='s12'] .cr-sec-h + .cr-steps,
+    .b640 .cr-sec-h + .cr-lines.cr-flush {
+      margin-block-start: calc(var(--career-space-4) * -1);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps .step-a {
+      justify-self: start;
+      margin-block-start: var(--career-space-1);
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li > .cr-pill {
+      align-self: flex-start;
+    }
+  }
+  /* Строка подписи поля: действие справа не растит строку выше подписи. */
+  .b640 .cr-lab-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--career-space-3);
+  }
+  .b640 .cr-lab-row .btn {
+    margin-block: calc((21px - var(--career-target-min)) / 2);
+  }
+  /* Кнопка-значок: на 390 — «›» 44×44 с подписью для скринридера, шире — текст. */
+  @media (min-width: 768px) {
+    .b640 .cr-ib .ico {
+      display: none;
+    }
+  }
+  @media (max-width: 767px) {
+    .b640 .cr-ib {
+      font-size: 0;
+      inline-size: var(--career-target-min);
+      padding-inline: 0;
+      justify-content: center;
+    }
+    .b640 .cr-ib-t {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* career#rost / #smena на 390: страница начинается в 8 px от шапки, как у прочих экранов «Карьеры». */
+    .b640 .page.cr-page:is([data-b640-state='s12'], [data-b640-state='s11']) {
+      padding-block-start: var(--career-space-2);
+    }
+    .b640 [data-b640-state='s12'] .cr-next .cr-h-xl.cr-grow-t {
+      line-height: 1.3;
+    }
+    .b640 [data-b640-state='s12'] .cr-grow-t ~ .cr-d-money {
+      gap: 0;
+      margin-block: var(--career-space-4) calc(var(--career-space-4) - 1px);
+    }
+    .b640 [data-b640-state='s12'] .cr-seg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--career-space-1);
+      padding: 1px;
+    }
+    .b640 [data-b640-state='s12'] .cr-seg label {
+      padding-block: 2px;
+    }
+    .b640 [data-b640-state='s12'] .cr-next .cr-form-act {
+      justify-content: center;
+      padding-block-start: 27px;
+    }
+    .b640 [data-b640-state='s12'] .cr-sec-h + .cr-steps {
+      margin-block-start: calc(var(--career-space-2) * -1);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      padding-block: var(--career-space-3);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li > .cr-pill {
+      align-self: flex-start;
+    }
+    .b640 .cr-page[data-b640-state='s12'] .cr-sec-h h2 {
+      flex: 0 1 auto;
+    }
+    .b640 [data-b640-state='s12'] .cr-steps .step-a {
+      justify-self: start;
+      margin-block-start: var(--career-space-1);
+      margin-inline-start: calc(var(--career-space-3) * -1);
+      padding-inline: var(--career-space-2);
+    }
+  }
+}
+
+/* B851: карточка «next» макета на 1440 — заголовок 20/1.2, абзац 16/24 до 60 знаков. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .cr-card.cr-next .cr-h-xl {
+      line-height: 1.2;
+    }
+    .b640 .cr-card.cr-next .cr-sum {
+      max-inline-size: 60ch;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+  }
+}
+
+/* B851: заголовок и строки списка стоят вплотную (в макете у .card нет промежутка). */
+@layer b640.sections {
+  .b640
+    .cr-page:is(:has(> .cr-d-bar), [data-b640-node='s09']:not([data-b640-state]))
+    .cr-card:has(> .cr-sec-h + .cr-lines) {
+    gap: 0;
+  }
+}
+
+/* B851: «Кем вы можете работать» на 1440 — заголовок, подпись 16/24 до 56 знаков, роли через 32. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .lead-head:has(> #cmp-title) {
+      block-size: calc(var(--career-text-xl) * 1.2);
+    }
+    .b640 section[aria-labelledby='cmp-title'] > .cr-sum {
+      max-inline-size: 56ch;
+      margin-block-start: calc(var(--career-space-6) + var(--career-space-3));
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > .cr-roles.only-desk-t {
+      margin-block-start: var(--career-space-8);
+    }
+    .b640 .cr-d-bar {
+      margin-block-start: var(--career-space-6);
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > section.cr-card.cr-d-only[aria-labelledby] {
+      margin-block-start: var(--career-space-6);
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > section.cr-card.cr-d-only[aria-label='Условия поиска'] {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .cr-page:has(> .cr-d-bar) > .cr-more.cr-d-only {
+      margin-block-start: var(--career-space-8);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+  }
+}
+
+/* B851: «Что добавить в профиль» и строка «Отправлено на пересмотр» (макет career-skills). */
+@layer b640.sections {
+  .b640 .sk-card.sk-facts {
+    gap: 0;
+  }
+  .b640 .sk-facts .cbx {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    padding-block: var(--career-space-2);
+    font-size: var(--career-text-xs);
+    color: var(--career-text);
+  }
+  .b640 .sk-facts .cbx input {
+    inline-size: var(--career-icon-md);
+    block-size: var(--career-icon-md);
+    margin: 0;
+    accent-color: var(--career-accent);
+  }
+  .b640 .sk-facts .sk-facts-act.cr-form-act {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-3);
+    margin-block-start: var(--career-space-4);
+  }
+}
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .sk-facts .sk-facts-act.cr-form-act {
+      column-gap: var(--career-space-1);
+    }
+    .b640 .sk-facts .sk-facts-act .is-line {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .sk-facts .sk-facts-act .is-quiet {
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+  }
+}
+
+@layer b640.sections {
+  .b640 .sk-toast {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+    max-inline-size: 760px;
+    margin-block-end: calc(var(--career-space-1) * -1);
+    padding: var(--career-space-3) var(--career-space-4);
+    border-radius: var(--career-radius-md);
+    background: var(--career-text);
+    color: var(--career-bg);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-toast .btn.is-quiet {
+    min-block-size: var(--career-target-min);
+    margin-inline-start: auto;
+    color: var(--career-bg);
+    font-size: var(--career-text-sm);
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+}
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .sk-toast .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
   }
 }

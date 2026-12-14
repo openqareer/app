@@ -39,6 +39,7 @@ import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeri
 import { ResumeDates } from './ResumeDates';
 import { ResumeStep } from './ResumeStep';
 import { HhResumeStep } from './hh/HhResumeStep';
+import { useSavedHhResumeTitle } from './hh/useHhResumes';
 import { SharedHhResumes } from './hh/sharedHhResumes';
 import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
 import { useShownResume, type ShownResume } from './useShownResume';
@@ -54,8 +55,9 @@ import { ManualSendStep } from './ManualSendStep';
 import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
-import { MobileApply } from './MobileApply';
-import { WideApply, WideHead } from './wide/WideApply';
+import { MobileApply, type MobileApplyProps } from './MobileApply';
+import type { ManualApplyItem } from '../../../../shared/manualApply';
+import { MarkSent, WideApply, WideHead, type SiteSent } from './wide/WideApply';
 import { WideApplyView } from './inlineApply';
 import {
   useEarlyManualApply,
@@ -544,6 +546,42 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   );
 }
 
+/** g06s на 390: отметка отправки под кнопкой, когда отклик — из очереди. */
+function markSentOf(item: ManualApplyItem | undefined, questionnaire: QuestionnaireState) {
+  if (!item) return {};
+  return { markSent: <MarkSent sent={siteSent(item)} questionnaire={questionnaire} /> };
+}
+
+function siteSent(item: ManualApplyItem): SiteSent {
+  const { vacancyId, applicationId, url, reason, host } = item;
+  return { vacancyId, applicationId, url, reason, host };
+}
+
+/** 390, отклик через hh.ru: строке резюме нужно название резюме, на котором оно основано. */
+function HhPhoneApply(props: MobileApplyProps & { readonly vacancyId: string }) {
+  const title = useSavedHhResumeTitle(props.vacancyId);
+  return <MobileApply {...props} baseResume={title} />;
+}
+
+function PhonePage({
+  body,
+  head,
+  onHh,
+  props,
+}: {
+  readonly body: BodyProps;
+  readonly head: ApplyHead;
+  readonly onHh: boolean;
+  readonly props: MobileApplyProps;
+}) {
+  return (
+    <>
+      <VacancyColumn head={head} fallbacks={body.texts} />
+      {onHh ? <HhPhoneApply {...props} vacancyId={body.vacancyId} /> : <MobileApply {...props} />}
+    </>
+  );
+}
+
 /** Одна страница отклика: от 768 px — две колонки (v2), на 390 — листы (B843). */
 function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: boolean }) {
   const { body, head } = flow;
@@ -579,19 +617,16 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     formBody: <FormBody body={body} />,
     sendBody: <SendBody {...body} />,
   };
+  const queued = !onHh && url ? body.manual?.item : undefined;
   if (mobile) {
-    return (
-      <>
-        <VacancyColumn head={head} fallbacks={body.texts} />
-        <MobileApply {...props} />
-      </>
-    );
+    const phone = { ...props, ...markSentOf(queued, flow.questionnaire) };
+    return <PhonePage body={body} head={head} onHh={onHh} props={phone} />;
   }
-  const item = !onHh && url ? body.manual?.item : undefined;
+  const item = queued;
   const page = (
     <WideApply
       props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }}
-      sent={item ? { vacancyId: item.vacancyId, applicationId: item.applicationId } : null}
+      sent={item ? siteSent(item) : null}
     />
   );
   return onHh ? <SharedHhResumes vacancyId={body.vacancyId}>{page}</SharedHhResumes> : page;

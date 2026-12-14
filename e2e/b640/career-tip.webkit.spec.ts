@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 import { openCareer, tipAloneLengths } from './careerFixture';
 
 /**
@@ -7,7 +7,8 @@ import { openCareer, tipAloneLengths } from './careerFixture';
  */
 test.use({ browserName: 'webkit' });
 
-for (const width of [1440, 390]) {
+// На 390 по макету свой экран сравнения без этого заголовка; 1176 — окно .app.
+for (const width of [1440, 1176]) {
   test(`S10 ${width}: «Как посчитано» на строке последнего слова заголовка`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openCareer(page, '/app/career', { status: 'choosing_role', searchRoles: [] });

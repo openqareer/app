@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { mockDiary, type DiaryCalls } from './diaryFixture';
 import { expectGates } from './gates';
@@ -108,10 +108,10 @@ test.describe('B686: «Дневник» — загрузка и проверка
         await page.setViewportSize({ width: 1176, height: 900 });
         expect(await cutValues(page)).toEqual([]);
         await page.setViewportSize({ width: 1440, height: 900 });
-        // B645 (5a4083db): «Важность» — поле 50 с «30 %» внутри; «Верно» — контурная кнопка с галочкой.
+        // B645 (5a4083db): «Важность» — поле с «30 %» внутри, 64 по макету v2 g28l; «Верно» — контурная кнопка с галочкой.
         const weight = (await review.locator('.kp-pct').first().boundingBox())!;
         // Шрифты Linux-раннера дают ширину на 2,3 px другую — допуск 3 px.
-        expect(Math.abs(weight.width - 50)).toBeLessThanOrEqual(3);
+        expect(Math.abs(weight.width - 64)).toBeLessThanOrEqual(3);
         await expect(review.locator('.kp-pct').first()).toHaveText('%');
         const ok = review.getByRole('button', { name: 'Верно' }).first();
         await expect(ok).toHaveAttribute('aria-pressed', 'true');

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '../fixtures/test';
 import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import { expectLastActionReachable } from './lastActionReachable';
 import {
@@ -102,13 +102,14 @@ test.describe('B843: «Отклики» на 390', () => {
     await expect(page.locator('.chip')).toHaveText(['В работе · 2', 'Авто']);
     await expect(page.locator('tr.ot-row .ot-c-act').first()).toBeHidden();
     await expectSegments(page, 2);
-    await expect(page.locator('tr.ot-row .ot-sub')).toHaveText([DATED, DATED]);
+    await expect(page.locator('tr.ot-row .ot-m-t > small')).toHaveText([DATED, DATED]);
 
-    // Значок сортировки справа от «2 отклика», над списком.
+    // Значок сортировки у правого края строки «2 отклика», над списком (заголовок во всю строку).
     const heading = (await page.getByRole('heading', { name: '2 отклика' }).boundingBox())!;
     const sort = (await page.getByRole('button', { name: 'Сортировка' }).boundingBox())!;
     expect([sort.width, sort.height]).toEqual([44, 44]);
-    expect(sort.x).toBeGreaterThan(heading.x + heading.width);
+    expect(sort.x).toBeGreaterThan(heading.x + heading.width / 2);
+    expect(sort.x + sort.width).toBeLessThanOrEqual(heading.x + heading.width);
     expect(sort.y).toBeLessThan(box.y);
 
     const sources = page.locator('.ot-m-src summary');
@@ -150,7 +151,7 @@ test.describe('B843: «Отклики» на 390', () => {
     expect(sort.y).toBeGreaterThanOrEqual(chip.y + chip.height);
     expect(Math.abs(sort.x - chip.x)).toBeLessThanOrEqual(1);
     expect(sort.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator('tr[data-response-id="a-draft"] .ot-sub')).toHaveText(DATED);
+    await expect(page.locator('tr[data-response-id="a-draft"] .ot-m-t > small')).toHaveText(DATED);
     await noSideScroll(page);
     await shot(page, testInfo, 'g20w-tri-nedeli');
     await expectGates(page, { only: GATES_WITHOUT_FIRST_SCREEN });
@@ -180,8 +181,8 @@ test.describe('B843: «Отклики» на 390', () => {
     await expect(detail.getByRole('heading', { name: 'Что дальше' })).toBeVisible();
     await expect(detail.getByRole('heading', { name: 'Что было' })).toBeVisible();
     await expect(detail.getByText('Отметить ответ')).toBeVisible();
-    const note = detail.getByLabel('Ваша заметка');
-    await expect(note).toHaveValue('Спросить про размер команды платформы.');
+    const note = detail.getByRole('button', { name: /^Изменить заметку:/u });
+    await expect(note).toHaveText('Спросить про размер команды платформы.');
     const cell = page.locator('tr[data-response-id="a-interview"]');
     expect(await top(detail)).toBeGreaterThan(await top(cell));
     expect(await top(note)).toBeGreaterThan(await top(detail));
@@ -253,7 +254,7 @@ test.describe('B843: «Отклики» на 390', () => {
 
   test('разбор отказов: мало данных', async ({ page }, testInfo) => {
     await open(page, '/app/responses/review');
-    const title = page.getByRole('heading', { name: 'Мало данных для вывода: 6 откликов' });
+    const title = page.getByRole('heading', { name: 'Мало данных для вывода' });
     const checks = page.getByRole('heading', { name: 'Три проверки уже сейчас' });
     await expect(title).toBeVisible();
     expect(await top(checks)).toBeGreaterThan(await top(title));

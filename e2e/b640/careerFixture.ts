@@ -4,7 +4,7 @@ import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 /** Свои данные «Карьеры» для B653: роли по профилю, кампания, условия поиска. */
 const API = '**/api/v1';
 
-function observed(
+export function observed(
   id: string,
   title: string,
   sampleSize: number,
@@ -110,9 +110,22 @@ export interface CareerOptions {
   /** B737: русские названия ролей поиска в ответе кампании. */
   readonly titlesRu?: Readonly<Record<string, string>>;
   /** B764: псевдонимы ролей по названию и ответ «checked-roles» вместо прежнего. */
+  readonly roleRows?: ReadonlyArray<ReturnType<typeof observed> | ReturnType<typeof notFound>>;
   readonly roleAliases?: Readonly<Record<string, readonly string[]>>;
   readonly checkedRoles?: readonly unknown[];
+  /** B839: профиль без опыта — ролей по профилю нет. */
+  readonly noRoles?: boolean;
+  /** B839: сбои чтения; пока ключ в наборе, ответ сбойный — тест снимает его перед «Повторить». */
+  readonly outage?: ReadonlySet<CareerOutage>;
+  /** Сверка с макетами: роли по профилю вместо общего набора. */
+  readonly hypotheses?: readonly unknown[];
+  /** Сверка с макетами: свои ответы поверх общих, до открытия страницы. */
+  readonly override?: (page: Page) => Promise<void>;
 }
+
+export type CareerOutage = 'roles' | 'growth' | 'profession-sources';
+
+const FAILED = { status: 500, json: { error: 'down' } };
 
 function campaign(roles: string[], titlesRu?: Readonly<Record<string, string>>) {
   return {
@@ -177,16 +190,18 @@ export async function openCareer(
   // «Карьера» шлёт пояс кандидата (`?tz=`, B726): ловим по пути, без запроса.
   await page.route(
     (url) => url.pathname.endsWith('/candidate/role-hypotheses'),
-    (route) =>
-      route.fulfill({
-        json: {
-          data: ROLES.map((role) =>
-            options.roleAliases?.[role.title]
-              ? { ...role, aliases: options.roleAliases[role.title] }
-              : role,
-          ),
-        },
-      }),
+    (route) => {
+      if (options.outage?.has('roles')) return route.fulfill(FAILED);
+      const source = options.noRoles
+        ? []
+        : ((options.roleRows ?? options.hypotheses ?? ROLES) as typeof ROLES);
+      const data = source.map((role) =>
+        options.roleAliases?.[role.title]
+          ? { ...role, aliases: options.roleAliases[role.title] }
+          : role,
+      );
+      return route.fulfill({ json: { data } });
+    },
   );
   await page.route(`${API}/candidate/campaign`, (route) => {
     if (route.request().method() === 'POST') {
@@ -269,9 +284,12 @@ export async function openCareer(
     }
     return route.fulfill({ json: { data: { stopCompanies: stop } } });
   });
-  await page.route(`${API}/candidate/career/profession-path`, (route) =>
-    route.fulfill({ json: { data: options.professionPath ?? { state: 'no_target' } } }),
-  );
+  await page.route(`${API}/candidate/career/profession-path`, (route) => {
+    const data = options.outage?.has('profession-sources')
+      ? { state: 'source_unavailable' }
+      : (options.professionPath ?? { state: 'no_target' });
+    return route.fulfill({ json: { data } });
+  });
   await page.route(`${API}/candidate/career/profession-path/lower-income`, (route) => {
     const body = route.request().postDataJSON() as { answer: string };
     calls.lowerIncome.push(body);
@@ -282,13 +300,20 @@ export async function openCareer(
   );
   let growth = options.growth ?? { state: 'no_workplace' };
   await page.route(`${API}/candidate/career/growth`, (route) =>
-    route.fulfill({ json: { data: growth } }),
+    route.fulfill(options.outage?.has('growth') ? FAILED : { json: { data: growth } }),
   );
   await page.route(`${API}/candidate/career/growth/goal`, (route) => {
-    const body = route.request().postDataJSON() as { goal: string };
+    const body = route.request().postDataJSON() as { goal: string; targetRole?: string };
     calls.growthGoals.push(body);
     if (options.growthAfter) growth = options.growthAfter;
-    const goal = { kind: body.goal, chosenAt: '2026-11-19T09:00:00.000Z' };
+    const goal = {
+      kind: body.goal,
+      chosenAt: '2026-11-19T09:00:00.000Z',
+      targetRole: body.targetRole ?? null,
+    };
+    // Роль цели сохраняется в ответе: экран перечитывает цель и показывает её в заголовке.
+    if (body.targetRole && typeof growth === 'object' && growth !== null)
+      growth = { ...growth, goal };
     return route.fulfill({ json: { data: { goal } } });
   });
   await page.route(`${API}/candidate/career/relocation/pay**`, (route) => {
@@ -358,6 +383,7 @@ export async function openCareer(
   await page.route(`${API}/companies?**`, (route) =>
     route.fulfill({ json: { total: options.relocationCompanies ?? 0, items: [] } }),
   );
+  await options.override?.(page);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   return calls;
 }

@@ -116,7 +116,7 @@ describe('B755: письмо о новом ключе', () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }));
     const send = buildPasskeyAddedNotifier({
       apiKey: 'test-key',
-      from: 'openqareer <no-reply@example.test>',
+      from: 'OpenQareer <no-reply@example.test>',
       publicBaseUrl: 'https://openqareer.com',
       fetchImpl,
     });

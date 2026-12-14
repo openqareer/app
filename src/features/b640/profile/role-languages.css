@@ -1,0 +1,32 @@
+@layer b640.sections {
+  /*
+   * Выглядит строкой макета; поле нажатия добирается отступом до 44 px, высота строки не
+   * растёт. Вниз только 2 px: на 1440 сразу под строкой стоят «Открыть» и «PDF».
+   */
+  .b640 .rr-langs {
+    --rr-langs-below: calc(var(--career-space-1) / 2);
+    --rr-langs-above: calc(var(--career-target-min) - 1lh - var(--rr-langs-below));
+
+    display: inline-block;
+    margin: calc(var(--rr-langs-above) * -1) 0 calc(var(--rr-langs-below) * -1);
+    padding: var(--rr-langs-above) 0 var(--rr-langs-below);
+    vertical-align: baseline;
+    border: 0;
+    background: none;
+    color: var(--career-accent);
+    font: inherit;
+    cursor: pointer;
+  }
+  .b640 .rr-lang-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .rr-lang-list label {
+    display: flex;
+    gap: var(--career-space-3);
+    align-items: center;
+    min-block-size: var(--career-target-min);
+  }
+}

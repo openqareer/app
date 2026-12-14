@@ -39,14 +39,20 @@
     }
     /* Макет w1–w4 на 390: «Помочь выбрать» и «Пропустить» в одну строку, зазор 4×8, поля кнопок 8
        (g2-m: .btn.is-quiet padding 0 8px, .form-act gap 4px 8px). Главная кнопка закреплена и места не занимает. */
-    .b640 [data-b640-node='s03'] .td-page .td-form .td-acts:has(> .btn.is-primary) {
+    .b640 [data-b640-node='s03'].td-page .td-form .td-acts:has(> .btn.is-primary) {
       display: flex;
       flex-wrap: wrap;
       gap: var(--career-space-1) var(--career-space-2);
       align-items: center;
-      margin-block-start: var(--career-space-4);
+      margin-block-start: var(--career-space-5);
     }
     .b640 .td-page .td-form .td-acts > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    /* «Не знаю, кем»: у карточки без поля «Пропустить» стоит в 32 px под тегами (главная кнопка закреплена). */
+    .b640 .td-page .td-next > .td-acts:has(> .btn.is-primary) > .btn.is-quiet {
+      justify-self: start;
+      margin-block-start: var(--career-space-6);
       padding-inline: var(--career-space-2);
     }
 
@@ -63,7 +69,15 @@
       flex: none;
       padding-inline: var(--career-space-1);
     }
+    /* Макет g07: кнопка «Все отклики» на 8 px от края карточки, заголовок на 8 px от верха кнопки. */
+    .b640 .td-page .td-todo {
+      padding-block-start: var(--career-space-2);
+    }
+    .b640 .td-page .td-todo .td-sec-h {
+      align-items: flex-start;
+    }
     .b640 .td-page .td-todo .td-sec-h h2 {
+      margin-block-start: var(--career-space-2);
       margin-inline-start: var(--career-space-1);
     }
     .b640 .td-page .td-todo .td-sec-h > .btn {
@@ -96,6 +110,25 @@
     }
     .b640 .td-page .td-vacancies > .td-sec-h {
       padding-inline-start: var(--career-space-1);
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: var(--career-space-3);
+      padding-block-end: 2px;
+    }
+    /* Тихая ссылка выровнена по краю и по первой строке заголовка. */
+    .b640 .td-page .td-vacancies > .td-sec-h > .btn {
+      flex: none;
+      margin-block-start: -2px;
+      margin-inline-end: calc(-1 * var(--career-space-2));
+    }
+    /* Витрина ошибок g07z: кнопки в карточках — поля 16; в тосте и в столбце тихая — 8. */
+    .b640 .td-page .td-card .btn:not(.is-quiet) {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .td-page .td-toast .btn,
+    .b640 .td-page .td-entry > .btn.is-quiet,
+    .b640 .td-page .td-card .td-calm-acts > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
     }
   }
 }

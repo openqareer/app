@@ -9,7 +9,17 @@ describe('название площадки для кандидата', () => {
   });
 
   it('внутренний код источника не показывается', () => {
-    for (const code of ['ats-ashby-snowflake', 'ATS-Ashby-Snowflake', 'ats.lever.acme', 'json_api', 'manual', 'rss', '', null]) {
+    for (const code of [
+      'ats-ashby-snowflake',
+      'ATS-Ashby-Snowflake',
+      'ats.lever.acme',
+      'json_api',
+      'manual',
+      'rss',
+      'company_site',
+      '',
+      null,
+    ]) {
       expect(platformOf(code)).toEqual({ label: 'сайт компании', site: true });
     }
   });

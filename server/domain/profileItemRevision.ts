@@ -21,7 +21,14 @@ export interface ProfileItemTarget {
 type ListItem = { readonly id: string } & Record<string, unknown>;
 
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-const ACHIEVEMENT_KINDS = ['honor', 'publication', 'patent', 'organization', 'volunteering'];
+const ACHIEVEMENT_KINDS = [
+  'honor',
+  'publication',
+  'patent',
+  'organization',
+  'volunteering',
+  'license',
+];
 const DATE_FIELDS = new Set(['startDate', 'endDate', 'issuedAt', 'expiresAt', 'date']);
 const DATE_PATTERN = /^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/u;
 const LABEL_MAX = 300;

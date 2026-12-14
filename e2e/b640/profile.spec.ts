@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { CANDIDATE_STATUS_OPTIONS } from '../../shared/candidateStatus';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
@@ -67,7 +67,7 @@ function preview(body: { status: string; targetProfession?: string }) {
             // B779: как на сервере — подборка раз в неделю, отметка по тому, включена ли она.
             {
               key: 'weeklySelection',
-              label: 'Подборку в своей роли — раз в неделю',
+              label: 'Присылать подборку в своей роли раз в неделю',
               checked: false,
             },
           ]
@@ -251,7 +251,9 @@ test.describe('B651: «Статус» (s02)', () => {
     await expectGates(page);
 
     await screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }).uncheck();
-    await screen.getByRole('checkbox', { name: 'Подборку в своей роли — раз в неделю' }).check();
+    await screen
+      .getByRole('checkbox', { name: 'Присылать подборку в своей роли раз в неделю' })
+      .check();
     await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(page).toHaveURL(/\/app\/today$/u);
     expect(calls.statusPuts).toEqual([
@@ -304,7 +306,7 @@ test.describe('B651: «Статус» (s02)', () => {
     await sheet.getByRole('radio', { name: /^Работаю(?!,)/u }).check();
     const box = (await sheet.boundingBox())!;
     expect([box.x, box.width, box.y + box.height].map(Math.round)).toEqual([0, 390, 844]);
-    await expect(sheet.getByRole('button', { name: 'Кто видит статус' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /Кто видит статус/u })).toBeVisible();
     await expect(sheet.getByRole('link', { name: /До выхода: план/u })).toHaveAttribute(
       'href',
       /before-start$/u,
@@ -428,7 +430,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     const calls = await openCabinet(page, '/app/profile/experience/exp-2');
     const screen = node(page, 'p07');
     await expect(screen.getByLabel('Компания')).toHaveValue('Ozon');
-    await expect(screen.getByLabel('Начало')).toHaveValue('Январь 2019');
+    await expect(screen.getByLabel('Начало')).toHaveText(/Январь 2019/u);
     await expectGates(page);
 
     await screen.getByLabel('Компания').fill('');

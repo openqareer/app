@@ -24,17 +24,24 @@ readonly BACKUP_ENV=/etc/openqareer/backup.env
 readonly APP_ENV=/etc/openqareer/openqareer.env
 readonly RECIPIENT=/etc/openqareer/backup-age.pub
 readonly LIB=/usr/local/lib/openqareer
-readonly NODE=/opt/openqareer/node-v24.14.1-linux-x64/bin/node
+readonly NODE="${OPENQAREER_NODE:-/opt/openqareer/node-v24.14.1-linux-x64/bin/node}"
 readonly BUCKET="${OPENQAREER_BACKUP_BUCKET:-openqareer-data}"
 readonly WAL_MAX=$((2 * 1024 * 1024 * 1024))
 readonly WAL_MAX_FULL="${OPENQAREER_BACKUP_WAL_MAX_FULL:-$((8 * 1024 * 1024 * 1024))}"
 readonly STALL_MAX_MS=5000
+# quick_check живой базы: полоса чтения (МБ/с), страничный кэш и предел по времени.
+readonly CHECK_MBPS="${OPENQAREER_BACKUP_CHECK_MBPS:-40}"
+readonly CHECK_MEMORY="${OPENQAREER_BACKUP_CHECK_MEMORY:-512M}"
+readonly CHECK_TIMEOUT="${OPENQAREER_BACKUP_CHECK_TIMEOUT:-3h}"
 readonly GIB=$((1024 * 1024 * 1024))
 
 step=start
 tier=users
 uploading=''
 key=''
+readback=''
+source_check=''
+guard_reason=''
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 free_bytes() { df --output=avail -B1 "$WORK" | tail -1; }
 gb() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1073741824 }' | tr . ,; }
@@ -104,10 +111,12 @@ web_stall_since() {
 # Стоп задачи $1: группой (поток full — отдельная группа, set -m), иначе одним процессом.
 stop_job() { kill -- "-$1" 2>/dev/null || kill "$1" 2>/dev/null || true; }
 
-# Ждёт процесс $1, каждые 5 с сверяя WAL (предел $2, по умолчанию WAL_MAX) и задержки; при превышении — стоп.
-guard() {
+# Ждёт процесс $1, каждые 5 с сверяя WAL (предел $2, по умолчанию WAL_MAX) и задержки. При
+# превышении останавливает задачу, пишет причину в guard_reason и возвращает 75.
+watch_job() {
   local -r pid="$1" wal_max="${2:-$WAL_MAX}"
   local since wal stall now
+  guard_reason=''
   since="$(date +%s)"
   while kill -0 "$pid" 2>/dev/null; do
     sleep 5
@@ -115,10 +124,18 @@ guard() {
     wal="$(stat -c %s "$DB-wal" 2>/dev/null || echo 0)"
     stall="$(web_stall_since "$since")"
     since="$now"
-    if (( wal > wal_max )); then stop_job "$pid"; wait "$pid" || true; on_error "WAL базы больше $(gb "$wal_max") ГБ ($(gb "$wal") ГБ)"; fi
-    if (( ${stall:-0} > STALL_MAX_MS )); then stop_job "$pid"; wait "$pid" || true; on_error "задержка сайта ${stall} мс"; fi
+    if (( wal > wal_max )); then guard_reason="WAL базы больше $(gb "$wal_max") ГБ ($(gb "$wal") ГБ)"; fi
+    if (( ${stall:-0} > STALL_MAX_MS )); then guard_reason="задержка сайта ${stall} мс"; fi
+    if [[ -n "$guard_reason" ]]; then stop_job "$pid"; wait "$pid" || true; return 75; fi
   done
   wait "$pid"
+}
+
+# Сторож задачи, без которой копии нет: остановка или сбой — неудача всего бэкапа.
+guard() {
+  local code=0
+  watch_job "$@" || code=$?
+  (( code == 0 )) || on_error "${guard_reason:-задача завершилась с кодом $code}"
 }
 
 # Незаменимые данные: секунды в одной читающей транзакции, 15 МБ на 23.11.
@@ -204,10 +221,62 @@ manifest() {
   step='манифест'
   local -r commit="$(basename "$(readlink -f /srv/openqareer/current)")"
   local -r format="$([[ "$tier" == full ]] && printf tar || printf db)"
-  printf '{"key":"%s","tier":"%s","format":"%s","bytes":%s,"sha256":"%s","check":"%s","result":"%s","sourceBytes":%s,"copySec":%s,"checkSec":%s,"packSec":%s,"uploadSec":%s,"commit":"%s","createdAt":"%s"}\n' \
-    "$key" "$tier" "$format" "$size" "$sha" "$1" "$integrity" "$(stat -c %s "$DB")" "${@:2:4}" \
+  printf '{"key":"%s","tier":"%s","format":"%s","readback":"%s","sourceCheck":"%s","bytes":%s,"sha256":"%s","check":"%s","result":"%s","sourceBytes":%s,"copySec":%s,"checkSec":%s,"packSec":%s,"uploadSec":%s,"commit":"%s","createdAt":"%s"}\n' \
+    "$key" "$tier" "$format" "$readback" "$source_check" "$size" "$sha" "$1" "$integrity" "$(stat -c %s "$DB")" "${@:2:4}" \
     "$commit" "$(date -u +%FT%TZ)" > "$WORK/manifest.json"
   rclone copyto "$WORK/manifest.json" "oqs3:$BUCKET/${key%.db.zst.age}.json"
+}
+
+# Читаемость объекта в S3 без ключа age (его на хосте нет): поток обратно, sha256 против записанного
+# при загрузке. Расшифровку и zstd -t делает `openqareer-db-restore-drill full verify` с ключом на stdin.
+readback_full() {
+  step='сверка объекта в S3'
+  local actual
+  actual="$(rclone cat "oqs3:$BUCKET/$key" | nice -n 19 ionice -c3 sha256sum | cut -d' ' -f1)"
+  [[ "$actual" == "$sha" ]] || on_error "sha256 объекта в бакете $actual не равен записанному $sha"
+  readback=ok
+}
+
+# Целостность источника: quick_check живой базы только на чтение. Без ограничений он вытеснял
+# страничный кэш сайта (13.12: задержка 12,9 с), поэтому идёт в своей cgroup: полоса чтения и
+# память под кэш ограничены. Проверка не обязательна для копии: архив уже в S3 и сверен, и при
+# задержке сайта, росте WAL или превышении времени она пропускается (sourceCheck «skipped: …»).
+# Ошибка самой базы — не пропуск: её текст попадает в манифест и в сообщение владельцу.
+check_source() {
+  step='quick_check живой базы'
+  local -r out="$WORK/full.source-check.txt"
+  local code=0
+  rm -f -- "$out"
+  set -m
+  systemd-run --scope --quiet --collect \
+    -p "IOReadBandwidthMax=$DB ${CHECK_MBPS}M" -p "MemoryHigh=$CHECK_MEMORY" -- \
+    timeout "$CHECK_TIMEOUT" nice -n 19 ionice -c3 "$NODE" -e '
+      const { DatabaseSync } = require("node:sqlite");
+      let text;
+      try {
+        const db = new DatabaseSync(process.argv[1], { readOnly: true });
+        const rows = db.prepare("PRAGMA quick_check").all();
+        text = rows.map((row) => Object.values(row)[0]).join("; ");
+      } catch (error) {
+        text = error.message;
+      }
+      require("fs").writeFileSync(process.argv[2], text.replace(/["\\\x00-\x1f]/g, " ").slice(0, 300));' "$DB" "$out" &
+  local -r pid=$!
+  set +m
+  # Scope живёт вне cgroup сервиса: остановку и таймаут сервиса передаём проверке сами.
+  trap "kill -- -$pid 2>/dev/null; wait $pid 2>/dev/null || true; exit 143" TERM INT
+  watch_job "$pid" "$WAL_MAX_FULL" || code=$?
+  trap - TERM INT
+  if (( code == 0 )); then
+    source_check="$(cat "$out")"
+  elif [[ -n "$guard_reason" ]]; then
+    source_check="skipped: $guard_reason"
+  elif (( code == 124 )); then
+    source_check="skipped: дольше $CHECK_TIMEOUT"
+  else
+    source_check="skipped: проверка завершилась с кодом $code"
+  fi
+  rm -f -- "$out"
 }
 
 # Уровень users: копия → проверка → архив → загрузка → манифест → сообщение.
@@ -245,14 +314,23 @@ run_full() {
   local t0 t1
   t0="$(date +%s)"; stream_full
   t1="$(date +%s)"
-  integrity='при пробном восстановлении'
+  readback_full
+  integrity='объект читается, sha256 сошёлся; расшифровка — drill full verify'
   manifest restore-drill 0 0 0 $((t1 - t0))
+  # Архив уже в S3 и описан манифестом; целостность источника дописывается вторым проходом.
+  local t2
+  check_source
+  t2="$(date +%s)"
+  manifest restore-drill 0 $((t2 - t1)) 0 $((t1 - t0))
+  if [[ "$source_check" != ok && "$source_check" != skipped:* ]]; then
+    telegram "Бэкап базы: quick_check живой базы — не ok: $source_check"
+  fi
   step='ссылка'
   local link
   link="$(rclone link --expire 7d "oqs3:$BUCKET/$key")"
   log "done full: key=$key bytes=$size stream=$((t1 - t0))s sizes=$(cat "$WORK/full.sizes.json" 2>/dev/null || echo '?')"
   rm -f -- "$WORK/full.sum.json" "$WORK/full.sizes.json"
-  telegram "Бэкап базы $(TZ=Europe/Moscow date +'%d.%m %H:%M'), $(tier_word) — готово. $(human "$size"), поток в S3 без локальной копии, $(minutes $((t1 - t0))) мин; целостность проверит пробное восстановление. Скачать (ссылка 7 дней): $link"
+  telegram "Бэкап базы $(TZ=Europe/Moscow date +'%d.%m %H:%M'), $(tier_word) — готово. $(human "$size"), поток в S3 без локальной копии, $(minutes $((t1 - t0))) мин; объект из S3 прочитан обратно, sha256 сошёлся; quick_check живой базы: $source_check. Скачать (ссылка 7 дней): $link"
 }
 
 rotate() {
@@ -278,4 +356,5 @@ main() {
   rotate
 }
 
-main "$@"
+# При `source` (тесты) только функции.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi

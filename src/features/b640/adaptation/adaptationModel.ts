@@ -1,3 +1,4 @@
+import { pluralRu } from '../responses/model/responseRow';
 import type {
   CareerDiaryAdaptationDetails,
   CareerDiaryAdaptationStageId,
@@ -129,13 +130,23 @@ export function dayHeading(
   return current?.title ? `День ${day} из 90. Цель: ${current.title}` : `День ${day} из 90`;
 }
 
+/** Срок в целых месяцах («3 месяца»); даты не на одном числе — не называем. */
+function probationMonths(startDate: string | undefined, endsOn: string): string {
+  if (!startDate || startDate.slice(8, 10) !== endsOn.slice(8, 10)) return '';
+  const index = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+  const months = index(endsOn) - index(startDate);
+  if (months <= 0) return '';
+  return ` (${months} ${pluralRu(months, ['месяц', 'месяца', 'месяцев'])})`;
+}
+
 export function probationLine(
-  details: Pick<CareerDiaryAdaptationDetails, 'probation'>,
+  details: Pick<CareerDiaryAdaptationDetails, 'probation'> & { readonly startDate?: string },
 ): string | null {
   const { endsOn, reviewer } = details.probation;
   if (!endsOn) return null;
   const who = reviewer ? `; оценивает ${reviewer}` : '';
-  return `Решение по испытательному сроку — ${dayLabel(endsOn)}${who}.`;
+  const term = probationMonths(details.startDate, endsOn);
+  return `Решение по испытательному сроку${term}: ${dayLabel(endsOn)}${who}.`;
 }
 
 /** Строка под шагом в списке «Адаптация по шагам». */

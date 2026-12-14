@@ -1,8 +1,7 @@
 import { useId } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
-import { useNarrowScreen } from '../career/useNarrowScreen';
 import { InfoTip } from '../kit';
-import { formatDay, type CurrencyChoice } from './model/offerModel';
+import type { CurrencyChoice } from './model/offerModel';
 
 const CURRENCIES: readonly {
   readonly value: CurrencyChoice;
@@ -23,7 +22,8 @@ function ratesTip(rates: CurrencyRates | null): string {
   const usd = rates?.rubPerUnit.USD;
   const eur = rates?.rubPerUnit.EUR;
   if (!rates || !usd || !eur) return 'Курса ЦБ пока нет — суммы показаны как в вакансии, без «≈».';
-  return `Пересчёт по курсу ЦБ на ${formatDay(rates.date) ?? rates.date}: 1 $ = ${rateNumber(usd)} ₽, 1 € = ${rateNumber(eur)} ₽. Нет курса — исходная сумма без «≈».`;
+  const [, month, day] = rates.date.slice(0, 10).split('-');
+  return `Курс ЦБ на ${day}.${month}: 1 $ = ${rateNumber(usd)} ₽, 1 € = ${rateNumber(eur)} ₽. Нет курса: исходная сумма без «≈»`;
 }
 
 export function CurrencySwitch(props: {
@@ -32,16 +32,13 @@ export function CurrencySwitch(props: {
   readonly onChange: (value: CurrencyChoice) => void;
 }) {
   const name = useId();
-  const narrow = useNarrowScreen();
-  const tip = <InfoTip label="Как пересчитаны деньги" text={ratesTip(props.rates)} />;
+  const tip = <InfoTip label={ratesTip(props.rates)} text={ratesTip(props.rates)} />;
   return (
     <div className="cmp-ccy">
-      {narrow ? (
-        <div className="of-ccy-l">
-          <span aria-hidden="true">Валюта денег</span>
-          {tip}
-        </div>
-      ) : null}
+      <div className="of-ccy-l">
+        <span aria-hidden="true">Валюта денег</span>
+        {tip}
+      </div>
       <fieldset className="ccy">
         <legend className="vh">Валюта денег</legend>
         <div className="ccy-seg">
@@ -59,7 +56,6 @@ export function CurrencySwitch(props: {
           ))}
         </div>
       </fieldset>
-      {narrow ? null : tip}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 @layer b640.sections {
   /* c10 на 390: макет B813 career-conditions (#usloviya, #sostoyaniya). */
-  @media screen {
+  @media (min-width: 0) {
     div.b640[data-mtight] .page[data-b640-state='c10'] {
       padding-block-start: var(--career-space-2);
     }
@@ -30,7 +30,7 @@
       padding: var(--career-space-4);
     }
     /* Заголовок уже в шапке; в карточке он только для скринридера. */
-    .b640 .cc-title {
+    .b640 .cc-m:not(.cc-d) .cc-title {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -170,6 +170,8 @@
       color: var(--career-text-soft);
     }
     .b640 .cc-cn {
+      flex: none;
+      white-space: nowrap;
       margin-inline-start: var(--career-space-1);
       font-weight: 400;
       color: var(--career-text-dim);
@@ -483,6 +485,117 @@
     .b640 .cc-toast {
       inset-inline: auto var(--career-space-6);
       inset-block-end: var(--career-space-6);
+    }
+  }
+}
+
+@layer b640.sections {
+  /* 1440 (макет career-conditions#usloviya): та же форма карточкой шириной 820 px. */
+  @media (min-width: 768px) {
+    .b640 .cc-d .cc-form {
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-surface);
+    }
+    .b640 .cc-d .cc-title {
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .b640 .cc-d .cc-n {
+      margin: calc(var(--career-space-2) * -1) 0 0;
+      color: var(--career-text-soft);
+    }
+    .b640 .cc-d .cc-act {
+      margin: 0;
+    }
+    .b640 .cc-d .cc-stop {
+      margin-block-start: var(--career-space-3);
+    }
+  }
+}
+
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .cc-d .cc-crumb {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-block-size: 44px;
+      margin-block-end: var(--career-space-6);
+      color: var(--career-text-soft);
+      text-decoration: none;
+    }
+    .b640 .cc-d .cc-wts {
+      margin-block-end: var(--career-space-3);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .b640 .cc-d .cc-wt {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      row-gap: var(--career-space-1);
+      padding: var(--career-space-3) var(--career-space-4);
+    }
+    .b640 .cc-d .cc-money {
+      gap: var(--career-space-2);
+    }
+    .b640 .cc-d .cc-sw {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .cc-d .cc-format legend {
+      margin-block-end: 0;
+    }
+    .b640 .cc-d .cc-wt-c {
+      position: absolute;
+      inset-block-start: var(--career-space-3);
+      inset-inline-end: var(--career-space-3);
+    }
+  }
+}
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .cc-state .btn {
+      padding-inline: var(--career-space-4);
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .cc-toast .btn {
+      padding-inline: var(--career-space-4);
+    }
+  }
+}
+
+/* B801: «Условия поиска» на 1440 по макету career-conditions: плитки столбиком, шаг блоков. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .cc-d .cc-wt {
+      grid-template-areas: 'i' 't' 'n';
+    }
+    .b640 .cc-d .cc-wts {
+      gap: var(--career-space-2);
+    }
+    .b640 .cc-d .cc-form {
+      background: var(--career-bg-elevated);
+    }
+    .b640 .cc-d .cc-where {
+      margin-block-start: calc(var(--career-space-2) * -1);
+    }
+    .b640 .cc-d .cc-money {
+      margin-block-start: -5px;
+    }
+    .b640 .cc-d .cc-format {
+      margin-block-start: -3px;
+    }
+    .b640 .cc-d .cc-act {
+      margin-block-start: calc(var(--career-space-1) * -1);
+    }
+    .b640 .cc-d .cc-act .btn.is-quiet {
+      color: var(--career-accent);
     }
   }
 }

@@ -11,7 +11,7 @@ const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const VIEWS = [
   { value: 'all', label: 'Всё' },
   { value: 'edits', label: 'Правки профиля' },
-  { value: 'actions', label: 'Что сделал openqareer' },
+  { value: 'actions', label: 'Что сделал OpenQareer' },
 ] as const;
 const EMPTY: Record<ProfileTimelineView, string> = {
   all: 'Правок пока нет',
@@ -87,7 +87,7 @@ function List({ data, feed }: ListProps) {
   );
 }
 
-/** g08h «История» от 1100 px и на 390: правки профиля и дела openqareer одной лентой по дням. */
+/** g08h «История» от 1100 px и на 390: правки профиля и дела OpenQareer одной лентой по дням. */
 export function WideHistory({ node }: { readonly node: B640Node }) {
   const feed = useTimeline();
   // Счёт переживает смену отбора; без него (старый сервер) переключателя нет.

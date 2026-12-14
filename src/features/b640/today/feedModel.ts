@@ -18,6 +18,11 @@ export const FEED_FILTERS: readonly {
   { value: 'vacancies', label: 'Вакансии' },
 ];
 
+/** Разбор своего интервью; отклика у события нет — «Отклики», чужой разбор не открываем. */
+export function debriefPath(applicationId: string | null | undefined): string {
+  return applicationId ? buildNodePath('i04', { responseId: applicationId }) : buildNodePath('o01');
+}
+
 /** Подпись и раздел по виду; `response` — открыть сам отклик. */
 const KIND_ACTION: Record<
   B640NotificationKind,
@@ -38,7 +43,7 @@ const KIND_ACTION: Record<
   employer_reply: { label: 'Открыть отклик', response: true },
   delivery_error: { label: 'Открыть отклик', response: true },
   post_reminder: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  interview_debrief: { label: 'Разобрать', path: buildNodePath('i04', { responseId: 'latest' }) },
+  interview_debrief: { label: 'Разобрать', path: buildNodePath('o01') },
 };
 
 const HH_LOGIN_ACTION: NotificationAction = { label: 'Подключить', path: buildNodePath('n03') };
@@ -53,6 +58,9 @@ export function feedAction(item: B640Notification): NotificationAction {
   // B704: вход в hh.ru истёк — вход заново в «Подключениях», отклика у события нет.
   if (isHhLogin(item)) return HH_LOGIN_ACTION;
   const action = KIND_ACTION[item.kind];
+  if (item.kind === 'interview_debrief' && 'path' in action) {
+    return { ...action, path: debriefPath(item.applicationId) };
+  }
   if (!('response' in action)) return action;
   return item.sourceType === 'application'
     ? { label: action.label, path: buildNodePath('o01c', { responseId: item.sourceId }) }

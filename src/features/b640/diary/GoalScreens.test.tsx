@@ -12,6 +12,7 @@ import { GoalsScreen } from './GoalsScreen';
 const api = vi.hoisted(() => ({
   listEntries: vi.fn(),
   deleteEntry: vi.fn(),
+  createEntry: vi.fn(),
   updateEntry: vi.fn(),
   listGoalCards: vi.fn(),
   listMeasurements: vi.fn(),
@@ -184,7 +185,7 @@ describe('d02 «Цели и показатели»', () => {
       [...page.querySelectorAll('.dn-ind > span:first-child')].map((item) => item.textContent),
     ).toEqual(['Закрыто вакансий', 'Кандидатов в финале']);
     expect(page.querySelectorAll('.dn-ind strong')[1]?.textContent).toBe('не внесено');
-    expect(page.querySelector('.eyebrow')?.textContent).toBe('Архив · 1');
+    expect(page.querySelector('.gl-arch summary')?.textContent).toBe('Архив · 1');
     expect(page.querySelector('#kp-arch .tip-bubble')?.textContent).toMatch(
       /^Убрана в архив \d+ [а-я]+( \d{4})?\. Причина: /u,
     );
@@ -200,7 +201,7 @@ describe('d02 «Цели и показатели»', () => {
     const page = await open(<GoalsScreen node={nodeByCode('d02')!} />);
     expect(people.getPeople).toHaveBeenCalledWith('w1');
     expect(page.querySelector('#kp-meet')?.textContent).toBe(
-      '14 января 2099 — цели года с директором',
+      '14 января 2099: цели года с директором',
     );
     const prepare = page.querySelector('#kp-meet + .actions a');
     expect(prepare?.textContent).toBe('Подготовить встречу');
@@ -381,6 +382,37 @@ describe('d02a «Цель»', () => {
     click([...dialog.querySelectorAll('button')].find((item) => item.textContent === 'В архив')!);
     await settle();
     expect(api.archiveGoal).toHaveBeenCalledWith('g1', 'Отменена директором');
+  });
+
+  it('запись по цели: «Удалить» — тост с «Отменить», запись возвращается', async () => {
+    const note = {
+      id: 'e1',
+      date: '2027-02-10',
+      kind: 'meeting' as const,
+      text: 'Финальное интервью перенесли',
+      goalId: 'g1',
+      createdAt: '2027-02-10T10:00:00.000Z',
+      updatedAt: '2027-02-10T10:00:00.000Z',
+    };
+    api.listEntries.mockResolvedValue({ items: [note], nextCursor: null, summaries: [] });
+    api.deleteEntry.mockResolvedValue(undefined);
+    api.createEntry.mockResolvedValue({ ...note, id: 'e2' });
+    const page = await open(<GoalCardScreen node={nodeByCode('d02a')!} goalId="g1" />);
+    click(page.querySelector('.dn-entry .row-act.is-danger'));
+    await settle();
+    expect(page.querySelectorAll('.dn-entry')).toHaveLength(0);
+    const shown = toast.show.mock.calls.at(-1)?.[0];
+    expect(shown.text).toBe('Запись удалена');
+    expect(shown.undo.label).toBe('Отменить');
+    act(() => shown.undo.onUndo());
+    await settle();
+    expect(api.createEntry).toHaveBeenCalledWith({
+      date: note.date,
+      kind: note.kind,
+      text: note.text,
+      goalId: 'g1',
+    });
+    expect(page.querySelectorAll('.dn-entry')).toHaveLength(1);
   });
 
   it('нет такой цели — строка на месте', async () => {

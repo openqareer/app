@@ -3,7 +3,7 @@ import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { MobileSectionTabs } from './MobileSectionTabs';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
@@ -32,7 +32,7 @@ function useCurrentStepInView(current: InterviewStep) {
  * галочкой: на подготовке только «Отклик», на разборе — три шага до него (макет i04).
  */
 export function PrepSteps(props: { readonly responseId: string; readonly current: InterviewStep }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const { match } = useShell();
   // 390: над I1 вкладки раздела рисует оболочка, на остальных экранах — мы; строки шагов нет.
   if (narrow) return match?.node.code === 'i01' ? null : <MobileSectionTabs current="i01" />;
@@ -78,13 +78,15 @@ export function interviewTitle(response: ApplicationView): string {
 export function interviewMeta(response: ApplicationView): readonly string[] {
   const when = formatInterviewWhen(response.nearestInterview?.scheduledAt ?? null);
   const format = response.nearestInterview?.format?.trim();
-  return [when, format].filter((item): item is string => Boolean(item));
+  const lines = [when, format].filter((item): item is string => Boolean(item));
+  // Макет g24k: без даты под ролью стоит «Дата не указана».
+  return lines.length > 0 ? lines : ['Дата не указана'];
 }
 
 /** Шапка контекста: над каким интервью идёт работа. */
 export function InterviewHead({ response }: { readonly response: ApplicationView }) {
   const meta = interviewMeta(response);
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   if (narrow) return <MobileHead response={response} meta={meta} />;
   return (
     <CtxHead

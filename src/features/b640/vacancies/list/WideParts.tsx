@@ -1,12 +1,13 @@
 import { Icon, InfoTip, Link, useToast } from '../../kit';
 import { buildNodePath } from '../../routes';
 import type { HiddenRow } from '../b640Api';
-import { rowGeo, rowMoneyView } from '../format';
+import { rowGeo, rowMoneyView, vacanciesWord } from '../format';
 import { hiddenNote } from './hiddenModel';
 import { PAGE_SIZE } from './sortModel';
 import type { HiddenVacancies } from './useHiddenVacancies';
 import type { RowEnv } from './VacancyRow';
 import { RelocationHelpChip } from './relocationCondition';
+import './hidden.css';
 
 /** «Показано 10 из 260 и ваша вакансия» и «Показать ещё 20». */
 export function WideFoot(props: { total: number | null; shown: number; own: number; onMore: () => void }) {
@@ -100,8 +101,12 @@ export function NoExperienceCard(props: { count: number | null; onFilter: () => 
       </div>
       <div className="vw-nudge">
         <div>
-          <b>Опыта в профиле нет</b>
-          <p>Добавьте опыт, и увидите, какие вакансии вам подходят. Искать по фильтрам можно уже сейчас.</p>
+          <h3>Опыта в профиле нет</h3>
+          {/* 390 по макету e03: первой фразы нет — «Добавить опыт» стоит внизу экрана. */}
+          <p>
+            <span className="vw-nudge-wide">Добавьте опыт, и увидите, какие вакансии вам подходят. </span>
+            Искать по фильтрам можно уже сейчас.
+          </p>
         </div>
         <Link className="btn is-primary vw-lg" to={buildNodePath('p04')}>
           Добавить опыт
@@ -131,11 +136,11 @@ export function RolesHead({ title }: { title: string }) {
   );
 }
 
-export function AllVacancies({ onClick }: { onClick: () => void }) {
+export function AllVacancies({ total, onClick }: { total: number | null; onClick: () => void }) {
   return (
     <div className="vw-all">
       <button className="btn is-quiet" type="button" onClick={onClick}>
-        Все вакансии
+        {total === null ? 'Все вакансии' : `Все ${total} ${vacanciesWord(total)}`}
       </button>
     </div>
   );

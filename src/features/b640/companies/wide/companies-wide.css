@@ -1,5 +1,21 @@
 /* «Компании» на 1440 по макетам B813 v2: vacancies-companies.html (g18, g23) и company.html (g19). */
 @layer b640.sections {
+  @media (min-width: 1100px) {
+    /* Вкладки раздела стоят на 32 px ниже верхней полосы, список — сразу под ними. */
+    .b640 .sec-tabs:has(+ .kept-slot .page.cow),
+    .b640 .sec-tabs:has(+ .page.cow) {
+      padding-block-start: var(--career-space-8);
+    }
+  }
+
+  @media (max-width: 767px) {
+    /* Карточка компании держит прежний отступ вкладок; у списка на телефоне он общий. */
+    .b640 .sec-tabs:has(+ .kept-slot .page.cow-card),
+    .b640 .sec-tabs:has(+ .page.cow-card) {
+      padding-block-start: var(--career-space-8);
+    }
+  }
+
   @media (min-width: 1100px), (max-width: 767px) {
     .b640 .page.cow {
       --cow-field-line: color-mix(in oklch, var(--career-text-dim) 70%, var(--career-bg));
@@ -12,11 +28,6 @@
       max-inline-size: calc(1040px + 2 * var(--career-space-10));
       font-size: var(--career-text-sm);
       line-height: 1.5;
-    }
-    /* Вкладки раздела стоят на 32 px ниже верхней полосы, список — сразу под ними. */
-    .b640 .sec-tabs:has(+ .kept-slot .page.cow),
-    .b640 .sec-tabs:has(+ .page.cow) {
-      padding-block-start: var(--career-space-8);
     }
     .b640 .cow > * {
       min-inline-size: 0;
@@ -95,7 +106,8 @@
     /* Макет g18 на 1440: строка «N компаний · порядок» стоит на 13 под чипами и на 16 над списком. */
     @media (min-width: 1100px) {
       .b640 .cow-count {
-        margin-block: var(--career-border-width) calc(var(--career-border-width) * 3);
+        align-items: baseline;
+        margin-block: var(--career-space-1) 0;
       }
     }
     .b640 .cow-count > span,
@@ -110,11 +122,11 @@
       margin-inline-start: auto;
     }
     .b640 .cow-sort select {
-      appearance: auto;
-      inline-size: 187px;
+      --chev-end: var(--career-space-2);
+      inline-size: auto;
       block-size: var(--career-target-min);
-      padding-inline: var(--career-space-3);
-      background: var(--career-bg-elevated);
+      padding-inline: var(--career-space-3) var(--career-space-8);
+      background-color: var(--career-bg-elevated);
       border: var(--career-border-width) solid var(--career-line-strong);
       border-radius: var(--career-radius-ctl);
       font-size: var(--career-text-xs);
@@ -211,10 +223,44 @@
       font-weight: 600;
     }
     .b640 .cow-set .cn {
-      margin-inline-start: var(--career-space-2);
+      margin-inline-start: var(--career-space-1);
       color: var(--career-text-dim);
     }
 
+    /* Заголовок и крестик окна «Фильтры» (g18z). */
+    .b640 .pf-dialog:has(.cow-set) .pf-dh h2 {
+      font-weight: 700;
+    }
+    .b640 .pf-dialog:has(.cow-set) .pf-dh .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: var(--career-radius-ctl);
+    }
+
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip {
+      block-size: var(--career-target-min);
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip {
+      gap: var(--career-space-1);
+    }
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip svg {
+      inline-size: 14px;
+      block-size: 14px;
+      color: var(--career-accent);
+    }
+    .b640 .pf-dialog:has(.cow-set) .cow-set .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-bg-elevated);
+      box-shadow: inset 0 0 0 1px var(--career-accent);
+    }
+    .b640 .pf-dialog:has(.cow-set) .btn {
+      flex: 0 0 auto;
+      inline-size: auto;
+    }
     /* «Хочу в компанию» (g23). */
     .b640 .cow-wants > .co-seg {
       justify-self: start;
@@ -226,13 +272,17 @@
       border: var(--career-border-width) solid var(--career-line);
       border-radius: var(--career-radius-lg);
     }
+    .b640 .cow-wants .lead.is-empty {
+      max-inline-size: 560px;
+    }
     .b640 .cow-wants .lead-title {
       font-size: var(--career-text-lg);
+      font-weight: 700;
       line-height: 1.2;
     }
     .b640 .cow-wants .lead-head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       block-size: calc(var(--career-space-5) + var(--career-space-3));
       margin: 0;
     }
@@ -270,6 +320,17 @@
       font-size: var(--career-text-xs);
       font-weight: 400;
     }
+    .b640 .cow-wants .lead-title .tip .info {
+      border-radius: 50%;
+    }
+    .b640 .cow-wants .tag {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: calc(var(--career-space-6) + var(--career-space-1));
+      padding: 0 var(--career-space-3);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
     .b640 .cow-wants .tag.ok {
       background: var(--career-accent-soft);
       color: var(--career-accent);
@@ -286,6 +347,7 @@
       justify-self: end;
     }
     .b640 .cow-wants .cw-open {
+      border-radius: var(--career-radius-ctl);
       display: grid;
       place-items: center;
       inline-size: var(--career-target-min);
@@ -307,6 +369,7 @@
     .b640 .cow-wants .cw-add input {
       border: var(--career-border-width) solid var(--cow-field-line);
       background: var(--career-bg);
+      font-size: var(--career-text-md);
     }
 
     /* Карточка компании (g19). */
@@ -380,12 +443,21 @@
       gap: var(--career-space-4);
       margin-block-end: var(--career-space-2);
     }
+    /* Кнопка-пояснение не растит строку заголовка: по макету она 32. */
+    .b640 .cow-ppl-h > span button {
+      margin-block-end: -12px;
+      border-radius: 50%;
+    }
     .b640 .cow-ppl-h > span {
       display: inline-flex;
       align-items: center;
       gap: var(--career-space-1);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+    }
+    /* Макет g19: строки людей через 4. */
+    .b640 .cow-person + .cow-person {
+      margin-block-start: var(--career-space-1);
     }
     .b640 .cow-person {
       display: grid;
@@ -462,6 +534,7 @@
     }
     .b640 .cow-draft .msg-extra {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--career-space-2);
       margin-inline-start: auto;

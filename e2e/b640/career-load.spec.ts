@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { openCareer } from './careerFixture';
 
 /**
@@ -68,6 +68,10 @@ export async function openSlowCareer(page: Page, delays: Delays = PROD_DELAYS): 
 
 const screen = (page: Page) => page.locator('[data-b640-node="s09"]');
 
+/** На 390 заголовок полосы — «Ваши роли», роли под ним плитками (макет career#rol-vybrana). */
+const roleTitle = (page: Page) =>
+  page.viewportSize()!.width < 768 ? 'Ваши роли' : 'Руководитель разработки и ещё 10';
+
 test.describe('B792: «Карьера» частями', () => {
   test.setTimeout(60_000);
 
@@ -76,9 +80,8 @@ test.describe('B792: «Карьера» частями', () => {
     await page.goto('/app/career');
     const s09 = screen(page);
     // Роль поиска — первым блоком, роли ещё считаются.
-    await expect(s09.locator('#role-title')).toHaveText('Руководитель разработки и ещё 10', {
-      timeout: 4_000,
-    });
+    await expect(s09.locator('#role-title')).toHaveText(roleTitle(page), { timeout: 4_000 });
+    await expect(s09.getByText('Руководитель разработки').first()).toBeAttached();
     await expect(s09.getByRole('status', { name: 'Подбираем роли' })).toBeVisible();
     await expect(s09.locator('.cr-rt, .c9-acc')).toHaveCount(0);
     // Роли пришли — скелетон ролей уходит.
@@ -94,9 +97,7 @@ test.describe('B792: «Карьера» частями', () => {
     const s09 = screen(page);
     await expect(s09.getByRole('status', { name: 'Ваши роли' })).toBeVisible({ timeout: 4_000 });
     await expect(s09.getByRole('status', { name: 'Подбираем роли' })).toBeVisible();
-    await expect(s09.locator('#role-title')).toHaveText('Руководитель разработки и ещё 10', {
-      timeout: 6_000,
-    });
+    await expect(s09.locator('#role-title')).toHaveText(roleTitle(page), { timeout: 6_000 });
     await expect(s09.getByRole('status', { name: 'Ваши роли' })).toHaveCount(0);
   });
 });

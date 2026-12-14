@@ -1,58 +1,213 @@
 /* B840 (g23 на 390): «Хочу в компанию» — одна карточка, у строки статус и действие внизу. */
 @layer b640.sections {
+  /* g23: значок пояснения — в строке заголовка, цель 44 px не раздвигает строку. */
+  .b640 [data-b640-node='o08'] .lead-title .cw-nw {
+    white-space: nowrap;
+  }
+  .b640 [data-b640-node='o08'] .lead-title .tip {
+    vertical-align: middle;
+  }
+  .b640 [data-b640-node='o08'] .lead-title .tip .info {
+    inline-size: var(--career-target-min);
+    block-size: var(--career-target-min);
+    margin: calc((var(--career-space-8) - var(--career-target-min)) / 2);
+    font-size: var(--career-text-xs);
+    font-weight: 400;
+  }
+
+  /* g23 на 390: значения — из `.rw17-hc` и `.b42-*` макета v2. */
   @media (max-width: 767px) {
+    .b640 .page[data-b640-node='o08'] {
+      gap: var(--career-space-3);
+      padding-block-start: var(--career-space-3);
+    }
+    .b640 [data-b640-node='o08'] .co-seg a {
+      flex: 1 1 0;
+      justify-content: center;
+      min-inline-size: 0;
+    }
+    .b640 [data-b640-node='o08'] .co-seg a span {
+      font-weight: 400;
+    }
     .b640 [data-b640-node='o08'] .lead {
+      display: block;
       padding: var(--career-space-4);
-      border: var(--career-border-width) solid var(--career-line);
-      border-radius: var(--career-radius-md);
+      border: 0;
+      border-radius: var(--career-radius-lg);
       background: var(--career-bg-elevated);
     }
     .b640 [data-b640-node='o08'] .lead-title {
+      margin: 0;
       font-size: var(--career-text-md);
       font-weight: 700;
-      line-height: 1.4;
+      line-height: 1.3;
     }
     .b640 [data-b640-node='o08'] .lead-head {
+      display: flex;
       flex-wrap: nowrap;
       align-items: flex-start;
+      gap: var(--career-space-2);
+      margin: 0;
     }
-    .b640 [data-b640-node='o08'] .cw-row {
+    .b640 [data-b640-node='o08'] .lead-head .lead-title {
+      min-inline-size: 0;
+    }
+    .b640 [data-b640-node='o08'] .lead-title .tip .info {
+      border-radius: 50%;
+    }
+    /* g23: статусы — пилюли в одну ленту во всю ширину карточки. */
+    .b640 [data-b640-node='o08'] .chips {
+      flex-wrap: nowrap;
+      gap: var(--career-space-2);
+      margin: var(--career-space-3) calc(-1 * var(--career-space-4)) 0;
+      padding: 0 var(--career-space-4);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .b640 [data-b640-node='o08'] .chips .chip {
+      flex: none;
+      min-block-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    .b640 [data-b640-node='o08'] .chips .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+    }
+    .b640 [data-b640-node='o08'] .cw-list {
+      margin: var(--career-space-2) 0 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 [data-b640-node='o08'] .cw-list > .cw-row {
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas: 'co co' 'brief brief' 'st act';
       align-items: center;
-      gap: var(--career-space-1) var(--career-space-3);
-      padding-block: var(--career-space-3);
+      gap: 0 var(--career-space-3);
+      max-block-size: none;
+      padding: var(--career-space-3) 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 [data-b640-node='o08'] .cw-list > .cw-row:last-child {
+      padding-block-end: 0;
+      border-block-end: 0;
     }
     .b640 [data-b640-node='o08'] .cw-co {
       grid-area: co;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 var(--career-space-2);
+      min-block-size: 0;
+      margin-block: calc(-1 * var(--career-space-3));
+      padding-block: var(--career-space-3);
+      line-height: 1.5;
     }
-    .b640 [data-b640-node='o08'] .cw-ind {
-      display: inline;
+    .b640 [data-b640-node='o08'] .cw-ind,
+    .b640 [data-b640-node='o08'] .cw-brief {
       color: var(--career-text-dim);
-      font-weight: 400;
       font-size: var(--career-text-xs);
+      font-weight: 400;
+      line-height: 1.5;
     }
     .b640 [data-b640-node='o08'] .cw-ind-m {
       display: none;
     }
     .b640 [data-b640-node='o08'] .cw-brief {
       grid-area: brief;
-      font-size: var(--career-text-xs);
+      margin-block-start: var(--career-space-1);
     }
     .b640 [data-b640-node='o08'] .cw-st {
       grid-area: st;
       justify-self: start;
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 [data-b640-node='o08'] .tag {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: calc(var(--career-space-6) + var(--career-space-1));
+      padding: 0 var(--career-space-3);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 [data-b640-node='o08'] .tag.ok {
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
     }
     .b640 [data-b640-node='o08'] .cw-act {
       grid-area: act;
       justify-self: end;
+      margin: var(--career-space-2) calc(-1 * var(--career-space-3)) 0 0;
+    }
+    .b640 [data-b640-node='o08'] .cw-act .btn {
+      padding-inline: var(--career-space-4);
     }
     .b640 [data-b640-node='o08'] .cw-act .btn.cw-ib {
-      padding-inline: var(--career-space-1);
+      padding-inline: var(--career-space-2);
       border-color: transparent;
       background: none;
       color: var(--career-accent);
+    }
+    .b640 [data-b640-node='o08'] .cw-add {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-5);
+      padding-block-start: var(--career-space-5);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 [data-b640-node='o08'] .cw-add .field {
+      display: grid;
+      justify-self: stretch;
+      gap: var(--career-space-1);
+      margin: 0;
+    }
+    .b640 [data-b640-node='o08'] .cw-add label {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .b640 [data-b640-node='o08'] .cw-add input {
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      background: var(--career-bg);
+      font-size: var(--career-text-md);
+    }
+    .b640 [data-b640-node='o08'] .cw-add .btn {
+      padding-inline: var(--career-space-4);
+    }
+    /* g23z: кнопки под списком и в ошибках — по тексту, поля 16. */
+    .b640 [data-b640-node='o08'] .vl-foot {
+      justify-items: start;
+      justify-content: start;
+      align-items: start;
+    }
+    .b640 [data-b640-node='o08'] .vl-foot .btn {
+      inline-size: auto;
+      padding-inline: var(--career-space-4);
+    }
+    .b640 [data-b640-node='o08'] .cw-add .field p .btn,
+    .b640 [data-b640-node='o08'] > p .btn,
+    .b640 [data-b640-node='o08'] .lead > p .btn {
+      padding-inline: var(--career-space-4);
+    }
+    /* g23e: в пустом списке добавление — главная кнопка над меню. */
+    .b640 [data-b640-node='o08'] .cw-add .btn.is-primary {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: var(--career-mobile-nav-height);
+      justify-content: center;
+      block-size: 50px;
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-md);
+    }
+    .b640 .main .page[data-b640-node='o08']:has(.cw-add .btn.is-primary) {
+      padding-block-end: calc(50px + var(--career-space-6));
     }
   }
 }
