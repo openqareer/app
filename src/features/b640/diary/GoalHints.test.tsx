@@ -185,6 +185,23 @@ describe('B744 · d02c: примеры целей под роль', () => {
   });
 });
 
+describe('B821 · d02b: короткий заголовок (макет g28b)', () => {
+  it('у новой цели поля нет: заголовок берётся из первых слов «Названия»', async () => {
+    api.createGoalCard.mockResolvedValue({ id: 'g1' });
+    const page = await open(<GoalFormScreen node={nodeByCode('d02b')!} />);
+    expect(page.querySelector('#gb-s')).toBeNull();
+    typeInto(page.querySelector('#gb-n'), 'Сократить оборот контейнера до 30 часов');
+    typeInto(page.querySelector('#gb-d'), '31.03.2027');
+    typeInto(page.querySelector('#gb-0-i'), 'Оборот, часов');
+    typeInto(page.querySelector('#gb-0-tg'), '30');
+    click(button(page, 'Сохранить цель'));
+    await settle();
+    expect(api.createGoalCard).toHaveBeenCalledWith(
+      expect.objectContaining({ shortTitle: 'сократить оборот контейнера' }),
+    );
+  });
+});
+
 const FOUND = { value: 18, quote: 'ревью ждут по полтора-два дня', entryDate: '2026-12-30' };
 
 describe('B744 · d02b: «Сейчас» из записей — своё значение не спрашиваем', () => {
