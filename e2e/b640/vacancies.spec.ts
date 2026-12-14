@@ -757,8 +757,7 @@ test.describe('B676: своя вакансия', () => {
     const first = page.locator(ROWS).first();
     if (isMobile(testInfo.project.name)) {
       await expect(first.locator('.va-mine')).toContainText('ваша');
-      await expect(first.locator('.vt-fitc')).toContainText('3 из 5');
-      await expect(first.locator('.vt-fitc')).not.toContainText('%');
+      await expect(first.locator('.vt-fitc')).toContainText(/60\s*%/u);
     } else {
       // Макет g14: у своей вакансии метка «Вы добавили» и процент, как у остальных.
       await expect(first).toContainText('Вы добавили');
@@ -880,7 +879,7 @@ test.describe('B676: своя вакансия', () => {
     mkdirSync('.s13-shots', { recursive: true });
     const width = isMobile(testInfo.project.name) ? 390 : 1440;
     await openCabinet(page, '/app/vacancies', { own: [OWN] });
-    await expect(page.locator(ROWS).first().locator('.va-mine')).toBeVisible();
+    await expect(page.locator(ROWS).first()).toContainText(OWN.title);
     await page.screenshot({ path: `.s13-shots/own-row-${width}.png` });
     await openOwnPanel(page);
     await page.screenshot({ path: `.s13-shots/own-panel-${width}.png` });

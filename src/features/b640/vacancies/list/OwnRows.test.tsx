@@ -68,6 +68,16 @@ describe('свои вакансии в таблице', () => {
     expect(row.querySelector('.vt-fitc')!.textContent).not.toContain('%');
     view.unmount();
   });
+  it('390: как строка подборки — «компания · город» и процент; «ваша» только для чтения с экрана', () => {
+    mobileScreen = true;
+    const view = mount(table({ items: [item], money: RUB, onRemove: vi.fn() }));
+    const row = view.container.querySelector('tr.vt-row')!;
+    expect(row.querySelector('.vt-co-u .vt-co')!.textContent).toBe('Ритм Ритейл');
+    expect(row.querySelector('.vt-geo-u')!.textContent).toBe('Москваофис');
+    expect(row.querySelector('.vt-fitc')!.textContent).toContain('60%');
+    expect(row.querySelector('.va-mine')!.className).toContain('vh');
+    view.unmount();
+  });
   it('пока сравнение идёт — «считаем»; удаление по кнопке', () => {
     const onRemove = vi.fn();
     const view = mount(table({ items: [{ ...item, coverage: null, comparing: true }], money: RUB, onRemove: onRemove }));
