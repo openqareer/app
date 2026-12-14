@@ -38,12 +38,15 @@ async function expectControlsReachable(page: Page): Promise<void> {
     expect(box, `control ${i} has a box`).not.toBeNull();
     expect(box!.x, `control ${i} left edge`).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width, `control ${i} right edge`).toBeLessThanOrEqual(viewport.width);
-    const covered = await control.evaluate((element) => {
+    // В середину окна: у края кнопка законно уезжает под шапку или нижнее меню.
+    const cover = await control.evaluate((element) => {
+      element.scrollIntoView({ block: 'center' });
       const rect = element.getBoundingClientRect();
       const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-      return top !== null && !element.contains(top) && !top.contains(element);
+      if (top === null || element.contains(top) || top.contains(element)) return null;
+      return `«${element.textContent?.trim()}» под ${top.tagName}.${top.className}`;
     });
-    expect(covered, `control ${i} is not covered`).toBe(false);
+    expect(cover, `control ${i} is not covered`).toBeNull();
   }
 }
 
