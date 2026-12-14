@@ -264,3 +264,18 @@
     }
   }
 }
+
+/* career#pusto: кнопка строки растянута на всю строку. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .cr-empty .cr-m-cells li {
+      position: relative;
+      min-block-size: calc(var(--career-target-min) + var(--career-space-5));
+    }
+    .b640 .cr-empty .cr-m-ib::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+}
