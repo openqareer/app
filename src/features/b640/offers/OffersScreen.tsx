@@ -9,7 +9,8 @@ import { useScreenChrome } from '../shell/ShellContext';
 import { loadOffers, type OffersData } from './data/offersApi';
 import { CurrencySwitch } from './CurrencySwitch';
 import { MobileOffersLead } from './MobileOffersLead';
-import { OfferDecisions } from './OfferDecision';
+import { OfferDecision, OfferDecisions } from './OfferDecision';
+import { useWideList } from '../vacancies/list/useWideList';
 import {
   compareLine,
   conditionRows,
@@ -46,7 +47,25 @@ function PayCell(props: {
   );
 }
 
-function CompareTable(props: { readonly data: OffersData; readonly choice: CurrencyChoice }) {
+function DecisionRow({ cards }: { readonly cards: readonly OfferCard[] }) {
+  return (
+    <tr className="cmp-decide">
+      <th scope="row">Решение</th>
+      {cards.map((card) => (
+        <td key={card.applicationId} data-col={card.company}>
+          <OfferDecision card={card} />
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+function CompareTable(props: {
+  readonly data: OffersData;
+  readonly choice: CurrencyChoice;
+  /** Макет g25d: при двух офферах решение — последняя строка сравнения. */
+  readonly withDecision: boolean;
+}) {
   const { cards, rates } = props.data;
   return (
     <table className={cards.length === 2 ? 'cmp two' : 'cmp'}>
@@ -80,6 +99,7 @@ function CompareTable(props: { readonly data: OffersData; readonly choice: Curre
             ))}
           </tr>
         ))}
+        {props.withDecision ? <DecisionRow cards={cards} /> : null}
       </tbody>
     </table>
   );
@@ -116,31 +136,38 @@ function OffersEmpty() {
 
 function OffersLead({ data }: { readonly data: OffersData }) {
   const [choice, setChoice] = useState<CurrencyChoice>('RUB');
+  const desktop = useWideList();
+  const single = data.cards.length === 1;
+  const inTable = desktop && data.cards.length === 2;
   return (
     <>
       <section className="lead col-wide of-lead" aria-labelledby="of-title">
         <h2 className="lead-title is-long" id="of-title">
           {leadTitle(data.cards, data.floor, data.rates)}
         </h2>
+        {single ? null : (
+          <p className="cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
+        )}
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('k01')}>
             <Icon name="chat" />
             Подготовить встречное
           </Link>
         </div>
-        <p className="only-mob cmp-line num">{compareLine(data.cards, choice, data.rates)}</p>
         <details className="more-n m-fold cmp-fold">
           <summary>
             <Icon name="down" />
             Все 6 условий рядом
           </summary>
           <CurrencySwitch value={choice} rates={data.rates} onChange={setChoice} />
-          <CompareTable data={data} choice={choice} />
+          <CompareTable data={data} choice={choice} withDecision={inTable} />
         </details>
       </section>
-      <div className="col-wide of-decide">
-        <OfferDecisions cards={data.cards} />
-      </div>
+      {inTable ? null : (
+        <div className="col-wide of-decide">
+          <OfferDecisions cards={data.cards} />
+        </div>
+      )}
       <div className="col-wide cons-line">
         <div>
           <b>Разобрать торг с живым консультантом</b>

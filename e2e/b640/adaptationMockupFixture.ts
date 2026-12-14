@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { mockAdaptation, PEOPLE, VIEW, type AdaptationCalls } from './adaptationFixture';
+import { CHECK, mockAdaptation, PEOPLE, VIEW, type AdaptationCalls } from './adaptationFixture';
 import { MOCKUP_CARDS } from './diaryMockupData';
 
 /** План 30-60-90 по макету diary-plan (B813 v2): «Северный Терминал», день 34 из 90, 14 февраля 2027. */
@@ -49,6 +49,16 @@ const TASKS: readonly Task[] = [
   task('t9', 'Итог 90 дней для директора', 'days_61_90', '2027-04-11', false),
 ];
 
+/** Дни записей по задачам макета: у каждой своя ссылка «Запись». */
+const RECORDED: Readonly<Record<string, string>> = {
+  t1: '2027-01-20',
+  t2: '2027-01-13',
+  t3: '2027-01-21',
+  t4: '2027-01-28',
+  t5: '2027-02-11',
+  t6: '2027-02-14',
+};
+
 function stage(id: string, title: string, status: string, goalId: string | null) {
   const tasks = TASKS.filter((item) => item.stage === id).map((item) => ({
     ...item,
@@ -56,7 +66,7 @@ function stage(id: string, title: string, status: string, goalId: string | null)
     source: 'template',
     step: null,
     group: null,
-    goalId: null,
+    goalId: RECORDED[item.id] ? `g-${item.id}` : null,
   }));
   return {
     stage: id,
@@ -96,7 +106,10 @@ const MOCKUP_VIEW = {
     stage('days_31_60', 'первый заметный результат', 'active', 'g-turn'),
     stage('days_61_90', 'цели команды на год', 'ahead', null),
   ],
-  probation: { endsOn: '2027-04-12', reviewer: 'Директор' },
+  steps: VIEW.steps.map((step) =>
+    step.id === 'day_30_check' ? { ...step, status: 'active' as const } : step,
+  ),
+  probation: { endsOn: '2027-04-12', reviewer: 'Ирина Лаврова, генеральный директор' },
   firstMeeting: { ...VIEW.firstMeeting!, heldOn: '2027-01-13' },
 };
 
@@ -122,6 +135,29 @@ export async function mockAdaptationMockup(page: Page): Promise<AdaptationCalls>
   );
   await page.route(`${diary}/goal-cards`, (route) =>
     route.fulfill({ json: { data: { items: MOCKUP_CARDS, archived: [] } } }),
+  );
+  await page.route(`${diary}/workplaces/w1/day-30`, (route) =>
+    route.fulfill({ json: { data: { ...CHECK, dueOn: '2027-02-10' } } }),
+  );
+  await page.route(`${diary}/entries**`, (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          items: Object.entries(RECORDED).map(([id, date]) => ({
+            id: `e-${id}`,
+            date,
+            weekStart: date,
+            kind: 'note',
+            text: '',
+            goalId: `g-${id}`,
+            createdAt: `${date}T10:00:00.000Z`,
+            updatedAt: `${date}T10:00:00.000Z`,
+          })),
+          nextCursor: null,
+          summaries: [],
+        },
+      },
+    }),
   );
   return calls;
 }
