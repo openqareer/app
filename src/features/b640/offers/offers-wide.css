@@ -410,11 +410,17 @@
       min-block-size: 48px;
     }
     .b640 .page[data-b640-node='o06a'] .of-form .mod-title.mod-title {
-      margin-block-end: calc(var(--career-space-1) + 3px);
+      padding-block-end: 3px;
+    }
+    .b640 .page[data-b640-node='o06a'] .of-seg:has([name='of-format']) .seg-ctl.seg-ctl {
+      min-block-size: 48px;
     }
     .b640 .page[data-b640-node='o06a'] .of-seg .seg-ctl {
       box-sizing: border-box;
       min-block-size: 52px;
+    }
+    div.b640 .page[data-b640-section='offers'] > .of-decide .decide.decide {
+      padding-block-end: calc(var(--career-space-6) - 4px);
     }
   }
 }

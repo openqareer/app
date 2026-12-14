@@ -397,5 +397,12 @@
     div.b640 .page[data-b640-section='offers'] > .of-decide.of-decide {
       margin-block-end: -3px;
     }
+    /* Макет g25u: «Отмена» и блоки ниже. */
+    div.b640 .page[data-b640-node='o06a'] .of-save.of-save {
+      margin-block-start: calc(var(--career-space-4) + 13px);
+    }
+    div.b640 .page[data-b640-node='o06a'] .mod.is-quiet .mod-title.mod-title {
+      padding-block-end: 4px;
+    }
   }
 }
