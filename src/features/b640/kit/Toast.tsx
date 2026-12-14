@@ -1,5 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Icon } from './Icon';
 import { hasOpenModal } from './useModalFocus';
 
 export interface ToastOptions {
@@ -103,7 +102,6 @@ export function ToastHost() {
                 toastApi.hide();
               }}
             >
-              <Icon name="undo" />
               {toast.undo.label}
             </button>
           ) : null}

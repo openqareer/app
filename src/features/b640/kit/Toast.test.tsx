@@ -41,6 +41,8 @@ describe('Toast', () => {
     act(() => show({ text: 'Скрыто', undo: { label: 'Отменить', onUndo } }));
     const button = snack()?.querySelector('button.row-act.va-undo');
     expect(button?.textContent).toBe('Отменить');
+    // Макет v2: «Отменить» в тосте — подчёркнутый текст без значка.
+    expect(button?.querySelector('svg')).toBeNull();
     click(button ?? null);
     expect(onUndo).toHaveBeenCalledTimes(1);
     expect(snack()).toBeNull();
