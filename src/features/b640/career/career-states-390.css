@@ -202,11 +202,6 @@
     }
 
     /* career#rost: выбор на год сегментом, разговор ссылкой по центру. */
-    /* career#pusto: короткая страница по центру свободной области. */
-    .b640 .cr-page:has(> .cr-empty) {
-      align-content: center;
-      min-block-size: calc(100dvh - 180px - var(--career-mobile-nav-height));
-    }
     .b640 .cr-empty .cr-form-act {
       justify-content: center;
     }
