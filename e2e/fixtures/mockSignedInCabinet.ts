@@ -1737,6 +1737,9 @@ export async function mockSignedInCabinet(
     if (path.endsWith('/candidate/workspace')) {
       return route.fulfill({ json: { data: workspace } });
     }
+    if (path === '/api/v1/candidate/b640/role-resume-languages') {
+      return route.fulfill({ json: { data: { items: [] } } });
+    }
     if (path === '/api/v1/candidate/billing/quotas' && route.request().method() === 'GET') {
       const plan = currentInvoice?.status === 'paid' ? currentInvoice.planId : billingCurrentPlan;
       return route.fulfill({ json: { data: tariffQuotaSummary(plan) } });

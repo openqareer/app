@@ -42,7 +42,7 @@ const GENERIC_QUESTIONS = 'Описания этой вакансии нет, п
 
 /** 390 (галерея g24): та же мысль короче. */
 function GenericNote() {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   return <p className="note">{narrow ? 'Вопросы общие, по должности.' : GENERIC_QUESTIONS}</p>;
 }
 
@@ -249,7 +249,7 @@ function PrepLead({
   const ready = rows.filter((row) => row.ready).length + (data.floor ? 1 : 0);
   const next = rows.find((row) => !row.ready) ?? null;
   const answer = useAnswer(data, onSaved);
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const dialog = answerDialog(answer, data.stories, narrow);
   const [memoOpen, setMemoOpen] = useState(false);
   if (narrow && dialog) return dialog;
@@ -285,9 +285,9 @@ function AskThem({ questions }: { readonly questions: readonly string[] }) {
   if (questions.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="ask-title">
-      <h3 className="mod-title" id="ask-title">
+      <h2 className="mod-title" id="ask-title">
         Спросите сами
-      </h3>
+      </h2>
       <ul className="change">
         {questions.map((question) => (
           <li key={question}>
@@ -339,14 +339,15 @@ function Waiting({
 
 function NoInterview({ responseId }: { readonly responseId: string }) {
   const narrow = useNarrowScreen();
+  const mockup = useMockupLayout();
   // Чужой адрес — не то же, что «next» без интервью.
   if (narrow && responseId !== 'next') return <PlainState dim text="Такого отклика нет." />;
   // 390 (макет g24n): карточка с заголовком и главной кнопкой над меню вместо строки состояния.
-  if (narrow) {
+  if (mockup) {
     return (
       <section className="lead iv-none" aria-labelledby="iv-none-title">
         <h2 className="lead-title is-long" id="iv-none-title">
-          Интервью пока не назначено
+          {narrow ? 'Интервью пока не назначено' : 'Интервью пока не назначено ни по одному отклику'}
         </h2>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('o01')}>

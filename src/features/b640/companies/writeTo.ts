@@ -20,6 +20,12 @@ export function writeToLabel(fullName: string): string {
   return form ? `Написать ${form}` : FALLBACK;
 }
 
+/** «письмо Денису»: имя в том же падеже; без уверенной формы — undefined. */
+export function recipientDative(fullName: string): string | undefined {
+  const label = writeToLabel(fullName);
+  return label === FALLBACK ? undefined : label.replace(/^Написать /u, '');
+}
+
 /** «Я написал Денису»: тот же падеж, что у «Написать …». */
 export function writtenLabel(fullName: string): string {
   const label = writeToLabel(fullName);

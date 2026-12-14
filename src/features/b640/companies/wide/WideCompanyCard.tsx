@@ -110,6 +110,7 @@ function Vacancies({ card }: { readonly card: LoadedCard }) {
       {card.vacancies.length === 0 ? (
         <div className="cow-none">
           <b role="status">Подходящих вакансий сейчас нет</b>
+          <p>Новые вакансии по вашим ролям появятся здесь.</p>
         </div>
       ) : (
         <RoleTable card={card} />

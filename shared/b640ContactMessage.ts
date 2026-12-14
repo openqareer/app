@@ -9,6 +9,8 @@ export type B640ContactMessageKind = (typeof B640_CONTACT_MESSAGE_KINDS)[number]
 export const B640_CONTACT_MESSAGE_DRAFT_MAX = 600;
 export const B640_CONTACT_MESSAGE_EDIT_MAX = 2000;
 export const B640_CONTACT_MESSAGE_LIST_MAX = 10;
+/** Сколько после «Я написал» сервер принимает «Отменить»: тост короче, запас — на сеть. */
+export const B640_CONTACT_MESSAGE_UNDO_MS = 30_000;
 export const B640_CONTACT_MESSAGE_STATES = ['draft', 'approved', 'sent'] as const;
 export type B640ContactMessageState = (typeof B640_CONTACT_MESSAGE_STATES)[number];
 

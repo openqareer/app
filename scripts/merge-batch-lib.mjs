@@ -296,7 +296,11 @@ export function inheritParentChecks(pr, commit, parentChecks) {
 export function shouldNoticeStuck({ reason, ageMin, alreadyNoticed }) {
   if (!reason || alreadyNoticed) return false;
   if (reason === 'no merge-ready label' || reason === 'already in a batch') return false;
+  // B851: a conflict never heals by waiting; the author hears about it at once.
+  if (isConflictReason(reason)) return true;
   return ageMin >= STUCK_AFTER_MIN;
 }
+
+export const isConflictReason = (reason) => reason === 'conflicts with main';
 
 export const stuckMarker = (sha) => `<!-- merge-batch-skip:${sha} -->`;

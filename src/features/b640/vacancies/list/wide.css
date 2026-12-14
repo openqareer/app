@@ -112,6 +112,10 @@
       min-block-size: var(--career-target-min);
       white-space: nowrap;
     }
+    .b640 .vt-wrap .vt-sort svg {
+      inline-size: 14px;
+      block-size: 14px;
+    }
     /* Заголовок столбца — кнопка во всю ширину столбца (g2: .vt-h button — элемент сетки). «Деньги» делит ячейку с валютой. */
     .b640 .vt-wrap .vt-th:not(.vt-money) .vt-thin {
       display: grid;
@@ -133,7 +137,7 @@
       max-inline-size: 52px;
       field-sizing: content;
       appearance: auto;
-      padding: 0 var(--career-space-1);
+      padding: 0 2px;
       border: 0;
       border-radius: var(--career-radius-ctl);
       background: none;

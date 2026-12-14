@@ -1,34 +1,17 @@
-import { useState } from 'react';
-import type {
-  RoleSkillAssessmentRun,
-  RoleSkillEvaluation,
-} from '../../../../server/domain/roleSkillAssessment';
-import { criterionLabel } from '../../skills/roleSkillLabels';
+import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { SkillAnswerField } from './SkillAnswerField';
 import { EVAL_ERROR, type SkillQuestionProps } from './SkillQuestion';
-import { AppealField, type SkillResultProps } from './SkillResult';
+import { Dispute, Head, Marks, type SkillResultProps } from './SkillResult';
 import {
   acceptedTitle,
+  canConfirm,
   confirmedTitle,
   doneSkillRows,
-  profileLine,
   type DoneSkillRow,
   type QuestionPosition,
 } from './skillCheckModel';
-
-/** Верх карточки вопроса и результата: навык слева, номер вопроса справа. */
-function Head({ position }: { readonly position: QuestionPosition }) {
-  return (
-    <div className="sk-head">
-      <span>{position.label}</span>
-      <span className="num">
-        Вопрос {position.number} из {position.total}
-      </span>
-    </div>
-  );
-}
 
 function Progress({ position }: { readonly position: QuestionPosition }) {
   return (
@@ -48,11 +31,7 @@ function Progress({ position }: { readonly position: QuestionPosition }) {
   );
 }
 
-type DeskQuestionProps = Omit<SkillQuestionProps, 'eyebrow'> & {
-  readonly position: QuestionPosition;
-};
-
-function QuestionActions(props: DeskQuestionProps) {
+function QuestionActions(props: SkillQuestionProps) {
   return (
     <div className="cr-form-act">
       <Button
@@ -71,7 +50,7 @@ function QuestionActions(props: DeskQuestionProps) {
 }
 
 /** career-skills.html «Вопрос» на 1440: одна карточка с прогрессом (390 — `SkillQuestion`). */
-export function SkillQuestionDesk(props: DeskQuestionProps) {
+export function SkillQuestionDesk(props: SkillQuestionProps) {
   const { position, criteria, busy } = props;
   return (
     <div className="sk-narrow">
@@ -117,30 +96,9 @@ export function SkillQuestionDesk(props: DeskQuestionProps) {
   );
 }
 
-function Marks({ evaluation }: { readonly evaluation: RoleSkillEvaluation }) {
-  return (
-    <ul className="sk-crit" aria-label="Результат по критериям">
-      {evaluation.criteria.map((item) => (
-        <li key={item.criterionId} data-grade={item.grade}>
-          <Icon name={item.grade === 'confirmed' ? 'checkc' : 'minus'} />
-          <div>
-            <b>{criterionLabel(item.criterionId)}</b>
-            <span>{item.explanation}</span>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-type DeskResultProps = SkillResultProps & {
-  readonly position: QuestionPosition;
-  /** Дальше без подтверждения: навык не добавляется. */
-  readonly onSkip: () => void;
-  readonly onFinish: () => void;
-};
-
-function ResultActions(props: DeskResultProps & { readonly ask: boolean; readonly skill: string }) {
+function ResultActions(
+  props: SkillResultProps & { readonly ask: boolean; readonly skill: string },
+) {
   const { ask, busy } = props;
   return (
     <div className="cr-form-act sk-res">
@@ -164,62 +122,12 @@ function ResultActions(props: DeskResultProps & { readonly ask: boolean; readonl
   );
 }
 
-/** «Не согласны с оценкой?»: «Верно» закрывает блок, «Исправить» открывает поле замечания. */
-function Dispute({ busy, onAppeal }: Pick<DeskResultProps, 'busy' | 'onAppeal'>) {
-  const [open, setOpen] = useState(false);
-  const [fixing, setFixing] = useState(false);
-  const close = () => {
-    setOpen(false);
-    setFixing(false);
-  };
-  // Отправленное замечание не остаётся в поле: блок закрывается.
-  const appeal = async (reason: string) => {
-    const done = await onAppeal(reason);
-    if (done) close();
-    return done;
-  };
-  return (
-    <details className="sk-fold" open={open}>
-      <summary
-        onClick={(event) => {
-          event.preventDefault();
-          if (open) close();
-          else setOpen(true);
-        }}
-      >
-        Не согласны с оценкой?
-        <Icon name="down" />
-      </summary>
-      {open ? (
-        <>
-          <div className="sk-fb">
-            <span>Оценка верна?</span>
-            <button className="chip" type="button" aria-pressed={false} onClick={close}>
-              Верно
-            </button>
-            <button
-              className="chip"
-              type="button"
-              aria-pressed={fixing}
-              onClick={() => setFixing(true)}
-            >
-              Исправить
-            </button>
-          </div>
-          {fixing ? <AppealField busy={busy} onSend={appeal} /> : null}
-        </>
-      ) : null}
-    </details>
-  );
-}
-
 /** career-skills.html «Результат ответа»: главное действие подтверждает навык по имени. */
-export function SkillResultDesk(props: DeskResultProps) {
+export function SkillResultDesk(props: SkillResultProps) {
   const { record, position, busy } = props;
   const skill = record.assessmentCase.skillName;
   // Принятый и неподтверждённый итог подтверждать нечего (B734).
-  const ask =
-    record.decision !== 'accepted' && Boolean(profileLine(skill, record.evaluation.grade));
+  const ask = canConfirm(record);
   return (
     <div className="sk-narrow">
       <section className="cr-card sk-card" aria-labelledby="q-title">
@@ -240,9 +148,12 @@ export function SkillResultDesk(props: DeskResultProps) {
 
 function SkillRows({
   rows,
+  compact,
   onCheck,
 }: {
   readonly rows: readonly DoneSkillRow[];
+  /** 390: «Проверить» стрелкой, название действия остаётся в подписи кнопки. */
+  readonly compact?: boolean;
   readonly onCheck: (caseId: string) => void;
 }) {
   return (
@@ -261,7 +172,7 @@ function SkillRows({
               aria-label={`Проверить «${row.name}»`}
               onClick={() => onCheck(row.checkCaseId!)}
             >
-              Проверить
+              {compact ? <Icon name="right" /> : 'Проверить'}
             </button>
           ) : null}
         </li>
@@ -270,12 +181,24 @@ function SkillRows({
   );
 }
 
-/** career-skills.html «Итог»: сколько подтверждено и навыки роли списком. */
+/** «К ролям»: на 390 кнопка закреплена над меню. */
+function BackToRoles({ docked }: { readonly docked?: boolean }) {
+  const link = (
+    <Link className="btn is-primary is-lg" to={buildNodePath('s09')}>
+      К ролям
+    </Link>
+  );
+  return docked ? <div className="skm-dock">{link}</div> : link;
+}
+
+/** career-skills.html «Итог» (обе ширины): сколько подтверждено и навыки роли списком. */
 export function SkillDoneDesk({
   run,
+  compact,
   onCheck,
 }: {
   readonly run: RoleSkillAssessmentRun;
+  readonly compact?: boolean;
   readonly onCheck: (caseId: string) => void;
 }) {
   const confirmed = run.readiness.confirmedCount;
@@ -289,9 +212,7 @@ export function SkillDoneDesk({
         </h2>
         {confirmed > 0 ? <p className="cr-sum">Навыки видны работодателям в резюме.</p> : null}
         <div className="cr-form-act">
-          <Link className="btn is-primary is-lg" to={buildNodePath('s09')}>
-            К ролям
-          </Link>
+          <BackToRoles docked={compact} />
           <Link className="btn is-quiet" to={buildNodePath('s07')}>
             Вакансии
           </Link>
@@ -301,7 +222,7 @@ export function SkillDoneDesk({
         <div className="cr-sec-h">
           <h2 id="sk-list">Навыки роли · {rows.length}</h2>
         </div>
-        <SkillRows rows={rows} onCheck={onCheck} />
+        <SkillRows rows={rows} compact={compact} onCheck={onCheck} />
       </section>
     </div>
   );
