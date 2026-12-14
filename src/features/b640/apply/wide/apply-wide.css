@@ -519,6 +519,8 @@
     }
     .b640 .ap-wide .ap-w-skip {
       display: flex;
+      flex-direction: column;
+      align-items: center;
       justify-content: center;
     }
     /* g06s: «Скопировать письмо» вторым рядом, без двойного зазора. */

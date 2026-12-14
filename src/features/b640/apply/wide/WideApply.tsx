@@ -134,7 +134,9 @@ export function MarkSent({
         {shared ? null : <SkipButton closing={own} />}
       </div>
       {easy.line}
-      {closing.kind === 'error' ? <StatusLine state="err" text={closing.text} /> : null}
+      {closing.kind === 'error' && !(shared && closing.how === 'skip') ? (
+        <StatusLine state="err" text={closing.text} />
+      ) : null}
     </>
   );
 }
@@ -234,6 +236,9 @@ export function WideApply({
             {sent && closing.closing.kind !== 'sent' ? (
               <div className="ap-w-skip">
                 <SkipButton closing={closing} />
+                {closing.closing.kind === 'error' && closing.closing.how === 'skip' ? (
+                  <StatusLine state="err" text={closing.closing.text} />
+                ) : null}
               </div>
             ) : null}
           </div>
