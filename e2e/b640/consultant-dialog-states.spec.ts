@@ -1,16 +1,19 @@
 import { expect, test } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 
-// B841: «лимит исчерпан», «диалог заполнен — начать новый» на 1440 и 390; при остатке строки о квоте нет (макет K1).
+// B841: «лимит исчерпан», «диалог заполнен — начать новый», «диалогов мало» на 1440 и 390;
+// при обычном остатке строки о квоте нет (макет K1).
 const STATES = {
   left: { state: 'ok', dialogsUsed: 3, dialogsLimit: 10, upgradePlan: 'pro' },
   exhausted: { state: 'full', dialogsUsed: 3, dialogsLimit: 3, upgradePlan: 'basic' },
   filled: { state: 'dialog_full', dialogsUsed: 2, dialogsLimit: 10, upgradePlan: 'pro' },
+  low: { state: 'ok', dialogsUsed: 38, dialogsLimit: 40, upgradePlan: 'max' },
 };
 
 const LINES = {
   exhausted: /Лимит диалогов исчерпан · обновится 3 января.*Перейти на Standard/u,
   filled: /Диалог заполнен.*Начать новый/u,
+  low: /Осталось 2 диалога до 3 января.*Тарифы/u,
 };
 
 for (const [name, consultation] of Object.entries(STATES)) {
@@ -75,6 +78,7 @@ for (const [name, consultation] of Object.entries(STATES)) {
             node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft),
         ));
     expect(Math.abs(textLeft - edge)).toBeLessThanOrEqual(1);
+    if (name === 'low') await expect(panel.locator('form.compose.is-off')).toHaveCount(0);
     if (name === 'filled') {
       await panel.getByRole('button', { name: 'Начать новый' }).click();
       await expect(panel.locator('form.compose.is-off')).toHaveCount(0);

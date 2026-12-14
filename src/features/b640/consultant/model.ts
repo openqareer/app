@@ -86,8 +86,13 @@ export function factsByMessage(
 }
 
 export interface ConsultantLimit {
-  /** `exhausted` — диалогов в месяце больше нет; `dialog_full` — текущий диалог заполнен. */
-  readonly kind: 'exhausted' | 'dialog_full';
+  /**
+   * `exhausted` — диалогов в месяце больше нет; `dialog_full` — текущий диалог заполнен;
+   * `low` — диалогов осталось мало, ввод открыт (B841, решение владельца 15.12).
+   */
+  readonly kind: 'exhausted' | 'dialog_full' | 'low';
+  /** Сколько диалогов осталось; только у `low`. */
+  readonly left?: number;
   /** «20 ноября»; `null` — дата неизвестна. */
   readonly resetLabel: string | null;
   /** Название тарифа, на который можно перейти; `null` — выше тарифа нет. */
@@ -104,7 +109,7 @@ function parseDate(iso: string): Date | null {
 
 /** Отказ сервера на отправку: что именно закончилось и тариф, который он назвал для перехода. */
 export interface TurnRefusal {
-  readonly kind: ConsultantLimit['kind'];
+  readonly kind: Exclude<ConsultantLimit['kind'], 'low'>;
   readonly upgradePlan: TariffQuotaPlanId | null;
 }
 
@@ -118,6 +123,23 @@ export function refusalOf(
   const plan = details.upgradePlan;
   const known = typeof plan === 'string' && PLAN_IDS.includes(plan);
   return { kind, upgradePlan: known ? (plan as TariffQuotaPlanId) : null };
+}
+
+/** «Мало диалогов» — остаток не больше трёх или десятой части месячного лимита, что больше. */
+const LOW_DIALOGS_FLOOR = 3;
+const LOW_DIALOGS_SHARE = 0.1;
+
+export function lowDialogsLabel(left: number): string {
+  const verb = plural(left, 'Остался', 'Осталось', 'Осталось');
+  return `${verb} ${left} ${plural(left, 'диалог', 'диалога', 'диалогов')}`;
+}
+
+/** Остаток, о котором пора предупредить; `null` — безлимит, диалогов нет или их ещё много. */
+function lowLeftOf(consultation: TariffQuotaSummary['consultation']): number | null {
+  if (!consultation || consultation.dialogsLimit === null) return null;
+  const left = consultation.dialogsLimit - consultation.dialogsUsed;
+  const threshold = Math.max(LOW_DIALOGS_FLOOR, consultation.dialogsLimit * LOW_DIALOGS_SHARE);
+  return left > 0 && left <= threshold ? left : null;
 }
 
 /**
@@ -136,13 +158,15 @@ export function limitOf(
   // следующий вопрос открыл бы новый диалог.
   const fromState =
     state === 'dialog_full' ? 'dialog_full' : state === 'full' && !openDialog ? 'exhausted' : null;
-  const kind = refused?.kind ?? fromState;
+  const left = state === 'ok' ? lowLeftOf(consultation) : null;
+  const kind = refused?.kind ?? fromState ?? (left === null ? null : 'low');
   if (!kind) return null;
   const upgrade = refused?.upgradePlan ?? consultation?.upgradePlan ?? null;
   const resetsAt = consultation?.resetsAt ?? summary?.period?.endsAt ?? null;
   const endsAt = resetsAt ? parseDate(resetsAt) : null;
   return {
     kind,
+    ...(kind === 'low' && left !== null ? { left } : {}),
     resetLabel: endsAt ? DAY_MONTH.format(endsAt) : null,
     upgradePlan: upgrade ? QUOTA_PLAN_NAMES[upgrade] : null,
   };
