@@ -10,6 +10,7 @@ import {
   FOOTPRINT_LEVEL_LABELS,
   FOOTPRINT_RISK_CATEGORIES,
   FOOTPRINT_RISK_LEVELS,
+  type FootprintHiddenItem,
   type FootprintRiskAction,
   type FootprintRiskCategory,
   type FootprintRiskCategoryId,
@@ -388,17 +389,31 @@ const STATE: Record<CandidateFootprintAudit['state'], FootprintRiskState> = {
   failed: 'failed',
 };
 
+const isHidden = (finding: CandidateFootprintFinding): boolean =>
+  finding.review === 'not_self' || finding.review === 'hidden';
+
+/** Скрытые страницы для строки «скрыт»; страницу, которая осталась в находках, не повторяем. */
+function hiddenItems(
+  audit: CandidateFootprintAudit | null,
+  visible: readonly CandidateFootprintFinding[],
+): FootprintHiddenItem[] {
+  const shown = new Set(visible.map((finding) => pageAddress(safeUrl(finding.url))).filter(Boolean));
+  return onePerPage((audit?.findings ?? []).filter(isHidden))
+    .filter((finding) => !shown.has(pageAddress(safeUrl(finding.url))))
+    .map((finding) => ({
+      findingId: finding.id,
+      title: findingItem(finding).title,
+      hiddenAt: finding.reviewedAt ?? null,
+    }));
+}
+
 /** Сводка следа: категории со счётчиками, находки по порядку риска и итог. */
 export function buildFootprintRiskSummary(
   audit: CandidateFootprintAudit | null,
   discrepancies: readonly ConsistencyDiscrepancy[],
   options: { readonly checkRunning?: boolean } = {},
 ): FootprintRiskSummary {
-  const findings = onePerPage(
-    (audit?.findings ?? []).filter(
-      (finding) => finding.review !== 'not_self' && finding.review !== 'hidden',
-    ),
-  );
+  const findings = onePerPage((audit?.findings ?? []).filter((finding) => !isHidden(finding)));
   const items = [
     ...findings.map(findingItem),
     ...(audit
@@ -421,6 +436,7 @@ export function buildFootprintRiskSummary(
     headline: state === 'ready' ? headlineOf(items.length, toRemove, unconfirmed) : null,
     categories: FOOTPRINT_RISK_CATEGORIES.map((id) => categoryOf(id, items)),
     items,
+    hidden: hiddenItems(audit, findings),
   };
 }
 
