@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { mockResponses, type ChatMock } from '../responsesFixture';
 import { COMPANY_KEY, mockCompanyCard } from './companyParityFixture';
+import { COMPANY_SHEET_STATES } from './companySheetStates';
 import type { ParityState } from './states';
 
 const SETTLE_MS = 1000;
@@ -76,4 +77,5 @@ export const CHAT_COMPANY_PARITY_STATES: readonly ParityState[] = [
   chatState('oshibka', { view: null }),
   chatState('ne-podklyuchena', { view: view(null, false) }),
   { id: 'company#kompaniya', root: 'main', open: openCompany },
+  ...COMPANY_SHEET_STATES,
 ];

@@ -156,6 +156,7 @@
     color: var(--career-text-soft); font-size: var(--career-text-xs); font-weight: 400; letter-spacing: 0;
     display: none;
   }
+  .b640 .tip-bubble.is-generated::before { content: attr(data-tip); }
   .b640 .tip:hover .tip-bubble,
   .b640 .tip:focus-within .tip-bubble { display: block; }
 

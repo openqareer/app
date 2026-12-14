@@ -47,15 +47,12 @@ afterEach(() => {
 });
 
 describe('B839: экран проверки навыков на 390', () => {
-  it('один запрос статуса при открытии; остальные роли — кнопками без статусов', async () => {
+  it('один запрос статуса при открытии; карточка макета без списка ролей', async () => {
     view = mount(<SkillCheckScreen node={nodeByCode('c04')!} />);
     await act(async () => undefined);
     await act(async () => undefined);
-    expect(view.container.textContent).toContain('ещё собираются');
-    const links = [...view.container.querySelectorAll('a')].filter((link) =>
-      link.textContent?.startsWith('Проверить «'),
-    );
-    expect(links).toHaveLength(14);
+    expect(view.container.querySelector('h2')?.textContent).toBe('Требования роли ещё собираются');
+    expect(view.container.querySelectorAll('a')).toHaveLength(0);
     expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(1);
     expect(api.getCurrentRoleSkillAssessment.mock.calls[0]?.[0]).toBe('Роль 1');
   });

@@ -66,9 +66,9 @@ export function EmployerFeedback(props: {
   const { text } = props;
   return (
     <section className="mod iv-feedback" aria-labelledby="db-feedback">
-      <h3 className="mod-title" id="db-feedback">
+      <h2 className="mod-title" id="db-feedback">
         Отзыв работодателя
-      </h3>
+      </h2>
       {editing ? (
         <FeedbackForm
           responseId={props.responseId}

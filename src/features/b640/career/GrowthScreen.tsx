@@ -8,7 +8,7 @@ import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { loadGrowth, saveGrowthGoal, type GrowthData, type GrowthGoalKind } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
-import { goalCopy, hasTargetRole, stepTag } from './growthModel';
+import { goalCopy, hasTargetRole, lastYear, stepTag } from './growthModel';
 import { formatFork } from './professionPathModel';
 import { skillCheckPath } from './skillCheckModel';
 
@@ -260,16 +260,17 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
 }
 
 function Arguments({ data }: { readonly data: Ready }) {
+  const results = lastYear(data.arguments);
   return (
     <section className="card cr-card" aria-labelledby="arg-title">
       <div className="cr-sec-h">
         <h2 id="arg-title">Ваши результаты за год</h2>
       </div>
-      {data.arguments.length === 0 ? (
+      {results.length === 0 ? (
         <p className="cr-sum">В дневнике пока нет записанных результатов.</p>
       ) : (
         <ul className="cr-lines cr-flush">
-          {data.arguments.map((item) => (
+          {results.map((item) => (
             <li className="cr-row-line" key={item.id}>
               <div className="cr-grow">
                 <b>{item.text}</b>

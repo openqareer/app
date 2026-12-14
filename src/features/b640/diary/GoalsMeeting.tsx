@@ -31,13 +31,13 @@ function useNextMeeting(): CareerDiaryPeopleMap | null {
   return map;
 }
 
-/** Заголовок блока: «14 января — Цели года» или «14 января — встреча: Анна». */
+/** Заголовок блока: «14 января: Цели года» или «14 января, встреча: Анна». */
 export function meetingTitle(map: CareerDiaryPeopleMap, now: string): string | null {
   const next = map.nextMeeting;
   if (!next) return null;
   const person = map.groups.flatMap((group) => group.people).find((p) => p.id === next.personId);
   const what = next.topic ?? (person ? `встреча: ${personName(person)}` : 'встреча');
-  return `${longDate(next.date, now)} — ${what}`;
+  return `${longDate(next.date, now)}${next.topic ? ':' : ','} ${what}`;
 }
 
 /** d02, правая колонка: ближайшая встреча и «Подготовить встречу» (B742). */
@@ -47,9 +47,9 @@ export function GoalsMeeting() {
   if (!title) return null;
   return (
     <section className="mod" aria-labelledby="kp-meet">
-      <h3 className="mod-title" id="kp-meet">
+      <h2 className="mod-title" id="kp-meet">
         {title}
-      </h3>
+      </h2>
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('d01c')}>
           <Icon name="calendar" />

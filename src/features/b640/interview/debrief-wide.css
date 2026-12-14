@@ -43,6 +43,37 @@
       font-size: var(--career-text-lg);
       font-weight: 600;
     }
+    /* Макет rw-stats: три колонки — доля речи, темп, паузы. */
+    div.b640 .page[data-b640-node='i04'] .iv-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--career-space-1) var(--career-space-6);
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > :not(dl) {
+      grid-column: 1;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl {
+      display: contents;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl > div {
+      grid-row: 1 / span 4;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl > div:nth-child(1) {
+      grid-column: 2;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > dl > div:nth-child(2) {
+      grid-column: 3;
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats .meter {
+      margin-block-start: var(--career-space-2);
+    }
+    div.b640 .page[data-b640-node='i04'] .iv-stats > b {
+      line-height: 1.5;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > div:first-child {
+      display: grid;
+      gap: var(--career-space-1);
+    }
     .b640 .page[data-b640-section='interview'] .iv-stats-l,
     .b640 .page[data-b640-section='interview'] .iv-stats dt {
       color: var(--career-text-dim);
@@ -148,6 +179,62 @@
       [aria-labelledby='ia-after']
       .btn {
       margin-inline: 0;
+    }
+    /* Макет b42-row: время, вопрос и итог в колонке слева, метка справа в первой строке. */
+    div.b640 .page[data-b640-node='i04'] .ir-q {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--career-space-4);
+      row-gap: var(--career-space-1);
+      padding-block: var(--career-space-4);
+      align-items: start;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts {
+      position: relative;
+      grid-column: 1;
+      justify-self: start;
+      /* Строка 20 px, цель 24 (WCAG 2.5.8) — вынос уходит в отступы. */
+      min-block-size: 24px;
+      min-inline-size: 0;
+      margin-block: calc((19.5px - 24px) / 2);
+      padding: 0;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q > .ir-ts::before {
+      content: '';
+      position: absolute;
+      inset: calc(var(--career-space-3) * -1) calc(var(--career-space-2) * -1);
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body {
+      display: contents;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > div:first-child {
+      grid-column: 1;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:not(:has(.btn)) {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+      justify-content: flex-end;
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body > .ir-act:has(.btn) {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-node='i04'] .ir-q-body .tag {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+    }
+    /* Макет b42-lead: заголовок 36, меры через 16, вопросы через 8, расшифровка через 16. */
+    div.b640 #career-main .page[data-b640-node='i04'] .lead:has(> .iv-stats) {
+      gap: 0;
+    }
+    div.b640 .page[data-b640-node='i04'] > .col > .lead > .exp-rows {
+      margin-block-start: calc(var(--career-space-3) + 2 * var(--career-border-width));
+    }
+    div.b640 .page[data-b640-node='i04'] .lead > .ir-tr {
+      margin-block-start: var(--career-space-4);
     }
     .b640 .page[data-b640-section='interview'] .ir-act {
       display: flex;
@@ -323,7 +410,7 @@
     .b640 .page[data-b640-section='interview'] .debrief-ways {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--career-space-3) var(--career-space-3);
+      gap: var(--career-space-2) var(--career-space-2);
       grid-column: 1 / -1;
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways .actions {
@@ -335,16 +422,161 @@
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways > p {
       grid-column: 1 / -1;
-      margin: 0;
+      margin: var(--career-space-6) 0 var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i04'] .lead-title .tip .icon-btn {
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-node='i04'] .lead-title .tip {
+      margin-block: calc(var(--career-space-1) * -1);
+    }
+    /* g24x: в приложении три способа разбора в один ряд. */
+    .b640 .page[data-b640-section='interview'] .debrief-ways:not(:has(> p)) {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-columns: none;
+    }
+    .b640 .page[data-b640-node='i04'] .lead-title:has(.tip) {
+      display: flex;
+      align-items: center;
+      gap: var(--career-border-width);
+    }
+    /* Способы разбора на всю ширину над колонками: левая колонка растворяется в сетку страницы. */
+    .b640 .page.two[data-b640-node='i04'] > .col:has(> .debrief-ways) {
+      display: contents;
+    }
+    .b640 .page.two[data-b640-node='i04'] > .col:not(:has(> .debrief-ways)) {
+      grid-column: 2;
+      grid-row: 3 / span 2;
+    }
+    .b640 .page.two[data-b640-node='i04'] > .col:has(> .debrief-ways) > :not(.debrief-ways) {
+      grid-column: 1;
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways > p .btn {
       inline-size: auto;
-      padding-inline: var(--career-space-1);
+      padding-inline: var(--career-space-3);
+      margin-inline-start: calc(var(--career-space-3) * -1);
     }
     /* g24w: загрузка записи — одна колонка на всю ширину. */
-    .b640 .page.two[data-b640-node='i04c'],
-    .b640 .page.two[data-b640-node='i04b'] {
+    .b640 .page.two[data-b640-node='i04c'] {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* g24u «Отметьте, кто говорит»: файл, голоса строками, имя и кнопки в одной карточке. */
+    .b640 .page[data-b640-node='i04c'] > .col > .lead {
+      display: block;
+    }
+    .b640 .page[data-b640-node='i04c'] .lead .ir-file,
+    .b640 .page[data-b640-node='i04c'] .lead > .actions:not(.m-commit) {
+      inline-size: 100%;
+      margin: var(--career-space-4) 0 0;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-prog {
+      inline-size: 480px;
+      max-inline-size: 100%;
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .rows {
+      margin: var(--career-space-2) 0 0;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-voice {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-yn {
+      display: flex;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-yn .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-5);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='i04c'] .ir-yn .chip + .chip {
+      padding-inline: var(--career-space-3);
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .field {
+      inline-size: 480px;
+      max-inline-size: 100%;
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .field input {
+      inline-size: 100%;
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .field label {
+      line-height: 20px;
+    }
+    .b640 .page[data-b640-node='i04c'] .lead > .actions.m-commit {
+      margin-block-start: var(--career-space-4);
+      padding-inline: 0;
+    }
+    /* g24b «Запись»: слева карточка согласий 610, справа «Во время звонка» и «После звонка». */
+    .b640 .page.two[data-b640-node='i04b'] {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: start;
+    }
+    .b640 .page[data-b640-node='i04b'] > .col > .lead.ir-consent {
+      display: block;
+    }
+    .b640 .page[data-b640-node='i04b'] .ir-consent .lead-title {
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='i04b'] .ir-consent .ir-optin,
+    .b640 .page[data-b640-node='i04b'] .ir-consent .ir-phrase {
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions:not(.m-commit) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions > .is-primary {
+      justify-self: auto;
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions > .btn.is-quiet {
+      margin: 0;
+      padding-inline: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-node='i04b'] .ir-consent .actions > .btn > .ico {
+      display: inline-block;
+    }
+    .b640 .page[data-b640-node='i04b'] .ir-why {
+      margin: var(--career-space-2) 0 0;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:last-of-type {
+      display: grid;
+      gap: var(--career-space-6);
+      align-content: start;
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:last-of-type > .mod {
+      box-sizing: border-box;
+      margin: 0;
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:last-of-type .mod-title {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:last-of-type .ir-live {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i04b'] > .col:last-of-type [aria-labelledby='ia-after'] .actions {
+      margin-block-start: var(--career-space-2);
+      margin-inline-start: calc(var(--career-space-3) * -1);
     }
     /* g24k «Когда интервью?»: карточка 560, поля на всю её ширину. */
     .b640 .page[data-b640-section='interview'] form.iw-lead {
@@ -369,8 +601,69 @@
     .b640 .page[data-b640-section='interview'] form.iw-lead input {
       font-size: var(--career-text-md);
     }
+    div.b640 .page[data-b640-section='interview'] form.iw-lead > .iw-f + .iw-f {
+      margin-block-start: calc(-2 * var(--career-border-width));
+    }
     .b640 .page[data-b640-section='interview'] form.iw-lead .actions .btn > .ico {
       display: none;
+    }
+    /* Макет: заметки разбора 16px, поле 120, «Внести оффер» 125. */
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
+      min-block-size: 120px;
+      padding: var(--career-space-3) var(--career-space-4);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
+      padding-inline: var(--career-space-3);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea {
+      margin-block-start: calc(-2 * var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn.is-primary {
+      padding-inline: var(--career-space-2);
+    }
+    /* Макет b42-row договорённостей и «Поправить» 92 с радиусом контрола. */
+    div.b640 #career-main .page[data-b640-node='i04'] ul.rows > .ir-fact:first-child {
+      margin-block-start: calc(-1 * var(--career-space-3) - var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] ul.rows > .ir-fact + .ir-fact {
+      padding-block-start: var(--career-space-5);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .ir-fact .actions > .row-act {
+      border-radius: var(--career-radius-ctl);
+      padding-inline: calc(var(--career-space-2) + var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes .btn {
+      margin-block-start: var(--career-space-1);
+    }
+    /* Макет: карточка отзыва без ряда кнопок — «Изменить» в строке заголовка. */
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback {
+      position: relative;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback > p + .actions {
+      position: absolute;
+      inset-block-start: var(--career-space-4);
+      inset-inline-end: var(--career-space-3);
+      margin: 0;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .ir-fact .actions > .row-act {
+      padding-inline: calc(var(--career-space-3) + var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-feedback {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] :is(.iv-feedback, [aria-labelledby='db-next']) {
+      gap: var(--career-space-2);
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] :is(.iv-feedback, [aria-labelledby='db-next']) > * {
+      margin-block: 0;
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] section[aria-labelledby='db-next'] {
+      margin-block-start: calc(var(--career-space-1) - var(--career-border-width));
+    }
+    div.b640 #career-main .page[data-b640-node='i04'] [aria-labelledby='db-next'] > .actions {
+      margin-block-start: calc(2 * var(--career-border-width));
     }
   }
 }

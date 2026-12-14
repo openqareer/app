@@ -37,7 +37,7 @@ export function GoalItem({ card, now, quarterView = false }: GoalItemProps) {
       <div className="row-sub">{goalByline(card, now, mobile)}</div>
       <IndicatorList card={card} now={now} quarterView={quarterView} />
       {quarters ? <p className="row-sub">{quarters}</p> : null}
-      <GoalFlags card={card} stale={stale} />
+      <GoalFlags card={card} stale={stale} mobile={mobile} />
     </li>
   );
 }
@@ -73,9 +73,11 @@ function IndicatorList({ card, now, quarterView = false }: GoalItemProps) {
 function GoalFlags({
   card,
   stale,
+  mobile,
 }: {
   readonly card: CareerDiaryGoalCard;
   readonly stale: string | null;
+  readonly mobile: boolean;
 }) {
   return (
     <>
@@ -91,7 +93,7 @@ function GoalFlags({
       {stale ? (
         <p className="dn-flag">
           <Icon name="warn" />
-          {`${stale} · `}
+          {mobile ? `${stale} · ` : stale}
           <Link className="row-act" to={buildNodePath('d00d')}>
             Внести
           </Link>
