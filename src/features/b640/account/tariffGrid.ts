@@ -100,7 +100,7 @@ export const TARIFF_GRID: readonly TariffGridTier[] = [
   },
 ];
 
-export const TARIFF_TITLE = 'Сколько откликов на подходящие роли openqareer берёт на себя';
+export const TARIFF_TITLE = 'Сколько откликов на подходящие роли OpenQareer берёт на себя';
 
 export const TARIFF_NOTE =
   'Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.';
