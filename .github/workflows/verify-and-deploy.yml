@@ -171,13 +171,14 @@ jobs:
         id: affected
         if: steps.plan.outputs.mode == 'light'
         env:
-          BASE: origin/${{ github.base_ref }}
+          BASE_REF: ${{ github.base_ref }}
           E2E_WEBKIT: skip
           # Above this many tests the light job runs as the full run's 8 shards.
           SHARD_THRESHOLD: 250
         run: |
           set -euo pipefail
-          listing="$(npx playwright test --list --only-changed="$BASE" --pass-with-no-tests)"
+          base="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
+          listing="$(npx playwright test --list --only-changed="$base" --pass-with-no-tests)"
           total="$(printf '%s\n' "$listing" | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' | tail -1)"
           total="${total:-0}"
           if [ "$total" -gt "$SHARD_THRESHOLD" ]; then
@@ -282,9 +283,19 @@ jobs:
       - name: Mark checkout safe for git in the container
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # Not the branch tip: main moves while the run waits for a runner.
+      - name: Find the commit the diff starts from
+        id: base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -eu
+          sha="$(node scripts/ci-diff-base.mjs "$BASE_REF")"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Unit tests reachable from the diff
         if: matrix.shard == 1
-        run: npx vitest run --changed "origin/${{ github.base_ref }}" --passWithNoTests
+        run: npx vitest run --changed "${{ steps.base.outputs.sha }}" --passWithNoTests
 
       - name: Tree-wide invariant tests
         if: matrix.shard == 1
@@ -297,7 +308,7 @@ jobs:
         env:
           E2E_WEBKIT: skip
         run: >-
-          npx playwright test --only-changed="origin/${{ github.base_ref }}" --pass-with-no-tests
+          npx playwright test --only-changed="${{ steps.base.outputs.sha }}" --pass-with-no-tests
           --shard=${{ matrix.shard }}/${{ needs.plan.outputs.affected_shard_count }}
 
   cabinet:
