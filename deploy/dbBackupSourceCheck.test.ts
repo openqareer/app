@@ -104,7 +104,13 @@ describe('B777: quick_check живой базы не роняет полную �
 
   it('остановка сервиса (TERM) останавливает и проверку в её отдельном scope', () => {
     const run = runCheck({
-      timeoutBody: 'echo $$ > "$OPENQAREER_BACKUP_DIR/check.pid"; exec sleep 20',
+      // Проверка гаснет не мгновенно: скрипт обязан дождаться её, а не только послать TERM.
+      timeoutBody: [
+        'exec >/dev/null 2>&1',
+        "trap 'command sleep 1; exit 0' TERM",
+        'echo $$ > "$OPENQAREER_BACKUP_DIR/check.pid"',
+        'sleep 20 & wait',
+      ].join('\n'),
       terminate: true,
     });
     expect(run.status).toBe(143);

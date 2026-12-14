@@ -264,7 +264,7 @@ check_source() {
   local -r pid=$!
   set +m
   # Scope живёт вне cgroup сервиса: остановку и таймаут сервиса передаём проверке сами.
-  trap "kill -- -$pid 2>/dev/null; exit 143" TERM INT
+  trap "kill -- -$pid 2>/dev/null; wait $pid 2>/dev/null || true; exit 143" TERM INT
   watch_job "$pid" "$WAL_MAX_FULL" || code=$?
   trap - TERM INT
   if (( code == 0 )); then
