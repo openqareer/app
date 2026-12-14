@@ -1,6 +1,6 @@
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
@@ -129,7 +129,7 @@ function UploadLead(props: {
   readonly voices?: ReactNode;
 }) {
   const { upload } = props;
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const sent = upload.phase.kind === 'sent' && !props.picking;
   const recording = props.data.debrief?.recording ?? null;
   return (
@@ -176,7 +176,7 @@ function UploadBody(props: {
 }) {
   const { data } = props;
   const upload = useUpload(data, props.onSent);
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   if (!data.debrief) {
     return <StatusLine state="wait" text="Интервью по этому отклику ещё не записано." />;
   }
