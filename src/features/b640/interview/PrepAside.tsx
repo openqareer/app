@@ -112,7 +112,6 @@ export function MemoLink(props: {
         aria-expanded={narrow ? open : undefined}
         onClick={() => props.onOpen(narrow ? !open : true)}
       >
-        <Icon name="file" />
         Памятка к интервью
       </button>
       {narrow ? null : (

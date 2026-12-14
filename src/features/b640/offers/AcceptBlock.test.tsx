@@ -27,11 +27,11 @@ describe('«Оффер принят?»', () => {
     );
   });
 
-  it('широкий экран: подпись прежняя', () => {
+  it('широкий экран: подпись и без иконки, как в макете', () => {
     narrow.value = false;
     view = mount(<AcceptBlock card={card} />);
     expect(view.container.querySelector('button')?.textContent).toBe(
-      'Принял оффер — перейти в «Работаю»',
+      'Принял оффер, перейти в «Работаю»',
     );
   });
 });
