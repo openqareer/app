@@ -29,7 +29,7 @@ const SITE: Platform = { label: 'сайт компании', site: true };
  * (`json_api`, `rss`, `html`), ручная карточка. Всё это для кандидата — «сайт компании».
  */
 const INTERNAL =
-  /^(?:ats[-._]|cluster[-._]|direct[-._]|site[-._]|json[-_]?api$|rss$|html$|manual$|other$|unknown$)/u;
+  /^(?:ats[-._]|cluster[-._]|direct[-._]|site[-._]|company[-._]site$|json[-_]?api$|rss$|html$|manual$|other$|unknown$)/u;
 
 export function platformOf(source: string | null | undefined): Platform {
   const raw = (source ?? '').trim();

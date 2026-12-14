@@ -291,6 +291,31 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
   });
+  // g06: «роль · 260–300 тыс. ₽» — вилка приходит из карточки вакансии.
+  await page.route('**/api/v1/candidate/b640/vacancies/*', (route) => {
+    const item = matchedVacancyPage().data[0]!;
+    return route.fulfill({
+      json: {
+        data: {
+          ...item,
+          cluster: {
+            ...item.cluster,
+            id: 'cluster-a-draft',
+            canonicalTitle: 'Руководитель проектного офиса',
+            canonicalCompany: 'Ладога Логистик',
+            salary: { from: 260_000, to: 300_000, currency: '₽' },
+          },
+        },
+      },
+    });
+  });
+  await page.route('**/api/v1/candidate/hh/resumes/edits**', (route) =>
+    route.fulfill({
+      json: {
+        data: { resumeId: 'abc1', vacancyId: 'cluster-a-draft', edits: [], pending: false },
+      },
+    }),
+  );
   await page.route('**/api/v1/candidate/vacancies/*/pitch', (route) =>
     route.fulfill({
       json: {
