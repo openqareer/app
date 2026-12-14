@@ -2,7 +2,7 @@
 @layer b640.sections {
   @media (max-width: 767px) {
     .b640 .rimp .btn {
-      padding-inline: var(--career-space-2);
+      padding-inline: var(--career-space-1);
     }
     .b640 .rimp {
       padding: var(--career-space-3) var(--career-space-4) 0;

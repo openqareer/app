@@ -372,6 +372,10 @@
     .b640 .cr-m-view .cr-inc .cr-row-line:first-child {
       min-block-size: 52px;
     }
+    /* Высота карточки дохода — по замеру макета. */
+    .b640 .cr-m-view .cr-inc .s11-ask .chips {
+      margin-block: 1px -2px;
+    }
     .b640 .cr-m-view .cr-inc .s11-ask {
       margin-block: var(--career-space-4) -6px;
     }
