@@ -343,8 +343,12 @@
       inline-size: var(--career-space-5);
       block-size: var(--career-space-5);
     }
-    .b640 .cr-m-view .cr-ib {
+    .b640 .cr-ib {
       margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+    .b640 [data-b640-state='s12'] [aria-labelledby='arg-title'] .cr-form-act > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+      color: var(--career-accent);
     }
     /* smena: строки «Чего не хватает», доход и ответ «Да / Нет / Зависит». */
     .b640 .cr-m-view .cr-m-group:not([aria-labelledby='open-title']) > .cr-m-cells {
@@ -365,8 +369,20 @@
     .b640 .cr-m-view .cr-inc .cr-row-line {
       padding-block: var(--career-space-3);
     }
+    .b640 .cr-m-view .cr-inc .cr-lines {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .cr-m-view .cr-inc .cr-row-line:first-child {
+      min-block-size: 56px;
+    }
     .b640 .cr-m-view .cr-inc .s11-ask {
-      margin-block-start: var(--career-space-4);
+      margin-block: var(--career-space-4) -6px;
+    }
+    .b640 .cr-m-view .s11-ask .chips {
+      margin-block-start: 3px;
+    }
+    .b640 .cr-m-view .cr-card[aria-labelledby='resp-title'] {
+      margin-block-start: var(--career-space-3);
     }
     .b640 .cr-m-view .s11-ask legend {
       margin-block-end: var(--career-space-1);
