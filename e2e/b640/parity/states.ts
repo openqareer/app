@@ -44,7 +44,8 @@ import {
 } from '../responsesFixture';
 import {
   RESPONSES_NOW,
-  REVIEW_LOW_DATA, reviewReadyData,
+  REVIEW_LOW_DATA,
+  reviewReadyData,
   SPISOK_APPLICATIONS,
   SPISOK_APPROVED,
   SPISOK_FORMS,

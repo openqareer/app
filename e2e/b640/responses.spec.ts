@@ -25,7 +25,7 @@ const row = (page: Page, id: string) => page.locator(`tr[data-response-id="${id}
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
 test.describe('B656: «Отклики» нового кабинета', () => {
-  test('список: строки, чипы стадий, главное действие у черновика', async ({ page }) => {
+  test('список: строки, чипы стадий, оффер первым с главным действием', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
     await expect(page.getByRole('heading', { name: '7 откликов' })).toBeAttached();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
@@ -33,12 +33,12 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     // B843: на 390 строка — ячейка, действие открывается в раскрытом отклике.
     if (!phone(page)) {
       await expect(
-        row(page, 'a-draft').getByRole('link', { name: 'Проверить письмо' }),
+        row(page, 'a-offer').getByRole('link', { name: 'Ответить на оффер' }),
       ).toHaveClass(/is-primary/u);
     }
     await expect(row(page, 'a-failed').locator('.tag')).toHaveText('не доставлен');
     await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дн.');
-    await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-draft');
+    await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-offer');
 
     await page.getByRole('button', { name: 'Архив · 2' }).click();
     await expect(page.locator('tr.ot-row')).toHaveCount(2);

@@ -45,7 +45,7 @@ function LowLead({ review }: { readonly review: RejectionReview }) {
           <h3 className="rv-h">Три проверки уже сейчас</h3>
           <ol className="rv-chk">
             {checkCards(review.checks).map((card, index) => (
-              <li key={card.key}>
+              <li className={index === 0 ? 'is-next' : undefined} key={card.key}>
                 <span className="rv-n num" aria-hidden="true">
                   {index + 1}
                 </span>
