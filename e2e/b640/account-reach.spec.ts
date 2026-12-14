@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { openAccount } from './accountFixture';
 
 /** Достижимость действий «Аккаунта» на 1440 и 390: видны, в окне по ширине, не закрыты чужим слоем. */

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type Route, type TestInfo } from './fixtures/test';
 import type {
   CareerDiaryAchievement,
   CareerDiaryAchievementInput,

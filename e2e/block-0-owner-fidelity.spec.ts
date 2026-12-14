@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { advanceFirstRunSource } from './helpers/advance-first-run-source.mjs';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 

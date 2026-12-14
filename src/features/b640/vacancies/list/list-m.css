@@ -19,7 +19,7 @@
       column-gap: var(--career-space-3);
       row-gap: 2px;
       align-items: center;
-      padding: var(--career-space-3) var(--career-space-3) var(--career-space-1)
+      padding: var(--career-space-3) var(--career-space-3) var(--career-space-3)
         var(--career-space-4);
       border-block-end: 0;
     }
@@ -59,7 +59,8 @@
     .b640 .vt-row > .vt-acts {
       grid-area: act;
       justify-self: end;
-      margin-inline-end: calc(var(--career-space-2) * -1);
+      padding-inline-end: 0;
+      margin-inline-end: calc(var(--career-space-3) * -1);
     }
     .b640 .vt-row > .vt-company,
     .b640 .vt-row > .vt-format {
@@ -161,25 +162,30 @@
     /* Список вариантов не раздвигает экран: порядок сжимается, валюта — 76 px. */
     .b640 .vm-sort {
       min-inline-size: 0;
+      /* g14: строка порядка на 12 px ближе к чипам, список остаётся на месте. */
+      margin-block: calc(-1 * var(--career-space-3)) var(--career-space-2);
     }
     .b640 .vm-sort label:first-child {
       flex: 0 1 auto;
     }
     .b640 .vm-sort label:first-child select {
       min-inline-size: 0;
-      flex: 0 1 176px;
-      inline-size: 176px;
+      flex: 0 1 168px;
+      inline-size: 168px;
+      padding-inline: var(--career-space-1) 18px;
     }
     .b640 .vm-sort label:last-child {
       flex: none;
     }
     .b640 .vm-sort label:last-child select {
-      inline-size: 76px;
+      inline-size: 60px;
+      padding-inline: var(--career-space-1);
     }
     .b640 .vm-sort select {
       min-block-size: var(--career-target-min);
       max-inline-size: 176px;
       border: 0;
+      border-radius: var(--career-radius-ctl);
       background: transparent;
       color: var(--career-accent);
       font: inherit;
@@ -189,6 +195,7 @@
 
     /* Название целиком, под ним «Компания · город · формат». */
     .b640 .vt-toggle span {
+      color: var(--career-text);
       font-size: var(--career-text-md);
       font-weight: 600;
       line-height: 1.25;

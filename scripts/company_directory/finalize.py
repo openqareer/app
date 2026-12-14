@@ -8,8 +8,8 @@
 - writes JSON (curated seed) or NDJSON shards (bulk HireHi)
 
 Usage:
-  finalize.py OUT.jsonl --seed server/data/companyDirectorySeed.json [--veselova ves.xlsx]
-  finalize.py OUT.jsonl --shards data/company-directory/hirehi --exclude-seed server/data/companyDirectorySeed.json
+  finalize.py OUT.jsonl --seed $OPENQAREER_DATA_DIR/company-directory/companyDirectorySeed.json [--veselova ves.xlsx]
+  finalize.py OUT.jsonl --shards $OPENQAREER_DATA_DIR/company-directory/hirehi --exclude-seed $OPENQAREER_DATA_DIR/company-directory/companyDirectorySeed.json
 """
 from __future__ import annotations
 

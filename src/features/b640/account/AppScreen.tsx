@@ -7,7 +7,6 @@ import {
 import { getAccount, updateAccountProfile } from '../../coach/coachApi';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { SegControl } from '../kit/SegControl';
-import { useIsMobile } from '../kit/useMediaQuery';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import type { B640Theme } from '../theme';
@@ -104,7 +103,6 @@ function TimezoneRow() {
   const labelId = useId();
   const load = useLoad(loadTimezone);
   const [failed, setFailed] = useState(false);
-  const mobile = useIsMobile();
   const current = load.state === 'ready' ? load.data : DEFAULT_ACCOUNT_TIMEZONE;
   const zones = COMMON_TIMEZONES.some((item) => item.timezone === current)
     ? COMMON_TIMEZONES
@@ -127,20 +125,16 @@ function TimezoneRow() {
         <span className="set-t" id={labelId}>
           Часовой пояс
         </span>
-        {mobile && load.state === 'ready' ? <span className="set-v">{zoneLabel(current)}</span> : null}
+        {load.state === 'ready' ? <span className="set-v">{zoneLabel(current)}</span> : null}
         {failed ? <ErrorLine text="Не сохранилось" /> : null}
         {load.state === 'error' ? <ErrorLine text="Не загрузилось" onRetry={load.retry} /> : null}
       </div>
       <div className="set-r">
-        {/* g39: на телефоне действие текстом, под ним тот же системный список. */}
-        {mobile ? (
-          <span className="apx-tz">
-            <span aria-hidden="true">Другой часовой пояс</span>
-            {select}
-          </span>
-        ) : (
-          select
-        )}
+        {/* g39 и account.html: значение текстом, «Другой часовой пояс» открывает тот же системный список. */}
+        <span className="apx-tz">
+          <span aria-hidden="true">Другой часовой пояс</span>
+          {select}
+        </span>
       </div>
     </li>
   );
@@ -182,7 +176,7 @@ export function AppScreen({ node }: { readonly node: B640Node }) {
   return (
     <SettingsPage node={node} heading="Приложение">
       <section className="set-group" aria-label="Интерфейс">
-        <h3 className="set-h">Интерфейс</h3>
+        <h2 className="set-h">Интерфейс</h2>
         <ul className="set-list">
           <ThemeRow />
           <LanguageRow />

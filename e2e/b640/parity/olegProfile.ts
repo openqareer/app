@@ -21,6 +21,11 @@ function memory(id: string, domain: string, statement: string): Record<string, u
 
 const MEMORIES = [
   memory('o-r1', 'responsibility', 'Руководитель проектного офиса «Норд Строй»'),
+  memory(
+    'o-d1',
+    'responsibility',
+    'Вёл проектный офис: портфель из 14 проектов строительства и запуска объектов, бюджет 1,2 млрд ₽',
+  ),
   memory('o-r2', 'responsibility', 'Закупки и логистика для 40 магазинов'),
   memory('o-r3', 'responsibility', 'Поставщики стройматериалов для сети'),
   memory('o-o1', 'outcome', 'Запустили учётную систему в трёх филиалах'),
@@ -57,8 +62,9 @@ const DRAFT = {
     {
       id: 'edu-1',
       evidenceMemoryId: 'o-r1',
-      institution: 'МГСУ',
+      institution: 'МГСУ, промышленное и гражданское строительство',
       qualification: 'Инженер',
+      startDate: '2003',
       endDate: '2008',
     },
     {
@@ -66,8 +72,33 @@ const DRAFT = {
       evidenceMemoryId: 'o-r1',
       institution: 'РАНХиГС',
       qualification: 'MBA',
+      startDate: '2016',
       endDate: '2018',
     },
+  ],
+  courses: [
+    { id: 'crs-1', name: 'PMP', provider: 'PMI', year: 2019 },
+    {
+      id: 'crs-2',
+      name: '1С:ERP. Управление предприятием',
+      provider: '1С-Учебный центр',
+      year: 2020,
+    },
+    { id: 'crs-3', name: 'Бережливое производство', provider: 'Сколково', year: 2021 },
+    { id: 'crs-4', name: 'Финансы для нефинансистов', provider: 'Нетология', year: 2022 },
+  ],
+  projects: [
+    { id: 'prj-1', name: 'ЖК «Северный парк»', employer: 'Норд Строй' },
+    { id: 'prj-2', name: 'Логистический центр в Подольске', employer: 'Норд Строй' },
+    { id: 'prj-3', name: 'Учётная система для трёх филиалов', employer: 'Норд Строй' },
+  ],
+  recommendations: [
+    { id: 'rec-1', recommender: 'Ирина Белова', organization: 'Норд Строй' },
+    { id: 'rec-2', recommender: 'Павел Крылов', organization: 'Сфера Ритейл' },
+  ],
+  achievements: [
+    { id: 'ach-1', kind: 'honor', title: 'Лучший проект года', issuer: 'Норд Строй', date: '2022' },
+    { id: 'ach-2', kind: 'organization', title: 'Ассоциация управления проектами СОВНЕТ' },
   ],
   languages: [
     { id: 'lang-1', evidenceMemoryId: 'o-r1', name: 'Русский', cefr: 'C2' },
@@ -81,8 +112,12 @@ const EXPERIENCE = [
     chronologyMemoryId: 'o-r1',
     title: 'Руководитель проектного офиса',
     employer: 'Норд Строй',
-    startDate: '2018-01',
+    location: 'Москва',
+    descriptionMemoryId: 'o-d1',
+    startDate: '2018-03',
     current: true,
+    teamSize: 40,
+    skills: ['1С:ERP', 'MS Project', 'Power BI'],
     bulletMemoryIds: ['o-o1', 'o-o2', 'o-o3'],
   },
   {
@@ -93,7 +128,8 @@ const EXPERIENCE = [
     startDate: '2011-01',
     endDate: '2018-01',
     current: false,
-    bulletMemoryIds: ['o-o4'],
+    skills: ['1С:Управление торговлей', 'Excel'],
+    bulletMemoryIds: ['o-r2', 'o-o4'],
   },
   {
     id: 'exp-3',
@@ -103,7 +139,7 @@ const EXPERIENCE = [
     startDate: '2008-01',
     endDate: '2011-01',
     current: false,
-    bulletMemoryIds: [],
+    bulletMemoryIds: ['o-r3'],
   },
 ];
 
@@ -115,6 +151,50 @@ export const OLEG_PROFILE: MockCareerDiaryFixture = {
   profileDraft: DRAFT,
   profileExperiences: EXPERIENCE,
   profileMemories: MEMORIES,
+  profileReader: { method: 'rules', model: null, promptRevision: null, readAt: AT },
 };
 
 export const OLEG_ROLES = ['Руководитель проектного офиса', 'Операционный директор'];
+
+const NOW = new Date().toISOString();
+
+/** Что экран Профиля читает отдельными запросами: статус, доход, резюме под вакансии, площадки. */
+export const OLEG_VERSIONS = {
+  items: [
+    {
+      id: 'ver-1',
+      title: 'Руководитель PMO, Альфа Девелопмент',
+      vacancyId: 'vac-1',
+      updatedAt: '2026-11-28T10:00:00.000Z',
+    },
+    {
+      id: 'ver-2',
+      title: 'Руководитель проектного офиса, Ладога Логистик',
+      vacancyId: 'vac-2',
+      updatedAt: NOW,
+    },
+  ],
+  nextCursor: 'next',
+  totalCount: 12,
+  currentMasterRevision: 'mock-master-1',
+};
+
+export const OLEG_INCOME = { current: 240000, expected: null };
+
+export const OLEG_CONNECTIONS = [
+  {
+    platform: 'hh',
+    available: true,
+    capabilities: ['resume_read'],
+    importsCareerHistory: true,
+    status: 'imported',
+    importedAt: NOW,
+  },
+  {
+    platform: 'linkedin',
+    available: true,
+    capabilities: ['lite_identity'],
+    importsCareerHistory: false,
+    status: 'disconnected',
+  },
+] as const;

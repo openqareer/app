@@ -256,6 +256,62 @@ function PhonePlatformActions({ connection, onDisconnected, hh }: ActionsProps) 
   );
 }
 
+/**
+ * Окно приложения на ПК (макет account.html, «Подключения»): «Обновить сейчас», «Сменить резюме»
+ * и «Отключить» кнопками в строке; время обновления стоит текстом строки, меню «⋯» нет.
+ */
+function InlinePlatformActions({ connection, onDisconnected, hh }: PlatformRowProps & { readonly hh: HhMenuItems }) {
+  const name = PLATFORM_NAME[connection.platform];
+  const [confirm, setConfirm] = useState(false);
+  const { busy, failed, disconnect } = useDisconnect(connection.platform, onDisconnected);
+  const ref = useDismiss(confirm, () => setConfirm(false));
+  // Как в меню раньше: «Обновить сейчас» и «Сменить резюме» остаются и при истёкшем входе.
+  const live = hh;
+  return (
+    <div className="set-r cn-end" ref={ref}>
+      {confirm ? null : (
+        <>
+          {hh.onConnect ? (
+            <button className="btn is-sm" type="button" aria-label={`Подключить ${name}`} onClick={hh.onConnect}>
+              Подключить
+            </button>
+          ) : null}
+          {live ? (
+            <button className="btn is-sm" type="button" onClick={live.onRefresh}>
+              <Icon name="refresh" />
+              Обновить сейчас
+            </button>
+          ) : null}
+          {live?.onChange ? (
+            <button className="btn is-sm" type="button" onClick={live.onChange}>
+              Сменить резюме
+            </button>
+          ) : null}
+          <button
+            className="btn is-sm is-quiet is-danger cn-off"
+            type="button"
+            aria-label={`Отключить ${name}`}
+            onClick={() => setConfirm(true)}
+          >
+            Отключить
+          </button>
+        </>
+      )}
+      {confirm ? (
+        <div className="lk-menu cn-menu">
+          <DisconnectConfirm
+            name={name}
+            busy={busy}
+            failed={failed}
+            onConfirm={() => void disconnect()}
+            onCancel={() => setConfirm(false)}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 type ActionsProps = PlatformRowProps & { readonly hh: HhMenuItems | null };
 
 /** Действия подключённой площадки: «Отключить», меню с временем обновления, подтверждение. */
@@ -306,14 +362,16 @@ interface PlatformTextProps {
   readonly expired?: boolean;
   /** Идёт выбор резюме: вход уже подтверждён, время обновления не нужно. */
   readonly choosing: boolean;
+  /** Действия кнопками в строке (телефон и окно приложения): время обновления стоит текстом строки. */
+  readonly inline?: boolean;
 }
 
 /** Название площадки и её состояние; на телефоне — ещё время обновления. */
-function PlatformText({ connection, expired, choosing }: PlatformTextProps) {
+function PlatformText({ connection, expired, choosing, inline }: PlatformTextProps) {
   const mobile = useIsMobile();
   const account = connection.status === 'connected' ? connection.account : undefined;
   const updated =
-    mobile && !choosing && !expired && connection.status === 'connected'
+    (mobile || inline) && !choosing && !expired && connection.status === 'connected'
       ? updatedLine(connection.lastImportedAt)
       : null;
   return (
@@ -347,11 +405,12 @@ function PlatformRow({ connection, onDisconnected, expired, onRefreshed, onConne
   const hh = onRefreshed ? { onRefresh: hhActions.refresh, onChange: change, onConnect } : null;
   const mobile = useIsMobile();
   const choosing = hhActions.state.kind === 'choose';
+  const inline = !mobile && hh !== null;
   const Actions = mobile ? PhonePlatformActions : PlatformActions;
   return (
     <li className="set-row cn-row">
       <div className="set-l">
-        <PlatformText connection={connection} expired={expired} choosing={choosing} />
+        <PlatformText connection={connection} expired={expired} choosing={choosing} inline={inline} />
         {connection.status === 'connected' && !choosing ? (
           <ConnectionImportToggle
             platform={connection.platform}
@@ -362,7 +421,11 @@ function PlatformRow({ connection, onDisconnected, expired, onRefreshed, onConne
         {hhEmpty ? <StatusLine state="err" text="На hh.ru у вас нет резюме" /> : null}
       </div>
       {connection.status === 'connected' && !(mobile && choosing) ? (
-        <Actions connection={connection} onDisconnected={onDisconnected} hh={hh} />
+        inline && hh ? (
+          <InlinePlatformActions connection={connection} onDisconnected={onDisconnected} hh={hh} />
+        ) : (
+          <Actions connection={connection} onDisconnected={onDisconnected} hh={hh} />
+        )
       ) : null}
       {canConnect ? (
         <HhConnectAction onConnected={onConnected} onEmpty={setHhEmpty} autoOpen={autoConnect} />
@@ -422,9 +485,9 @@ function ConnectionsCard(props: CardProps) {
   const titleId = useId();
   return (
     <section className="set-group" aria-labelledby={titleId}>
-      <h3 className="set-h" id={titleId}>
+      <h2 className="set-h" id={titleId}>
         {title}
-      </h3>
+      </h2>
       <ul className="set-list">
         <MailRow email={session.email} verified={emailConfirmed(session)} />
         {platforms.map((connection) => (

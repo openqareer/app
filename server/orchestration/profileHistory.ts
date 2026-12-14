@@ -80,7 +80,7 @@ export interface ProfileHistoryPage {
   readonly sources: Readonly<Record<'all' | ProfileHistorySource, number>>;
 }
 
-/** Какие строки показать в «Истории»: всё, только правки профиля или только дела openqareer. */
+/** Какие строки показать в «Истории»: всё, только правки профиля или только дела OpenQareer. */
 export const PROFILE_HISTORY_VIEWS = ['all', 'edits', 'actions'] as const;
 export type ProfileHistoryView = (typeof PROFILE_HISTORY_VIEWS)[number];
 
@@ -132,7 +132,7 @@ export function listProfileHistory(
   };
 }
 
-/** «История» v2: правки вперемешку с делами openqareer, новые первыми. */
+/** «История» v2: правки вперемешку с делами OpenQareer, новые первыми. */
 export function listProfileTimeline(
   store: CandidateStore,
   candidateId: string,

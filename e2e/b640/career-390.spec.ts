@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { openCareer } from './careerFixture';
 import { CHANGING } from './careerStates';
 import { openSkillCheck } from './skillCheckFixture';
@@ -21,7 +21,9 @@ test.describe('B839: «Карьера» на 390', () => {
       screen.locator('.cr-m-hero').getByRole('heading', { name: 'Продакт-менеджер' }),
     ).toBeVisible();
     await expect(screen.locator('.cr-m-cells li')).toHaveCount(2);
-    await expect(screen.getByText('Есть в 70 из 118 вакансий')).toBeVisible();
+    await expect(
+      screen.locator('.cr-m-cells').getByText('Есть в 70 из 118 вакансий'),
+    ).toBeVisible();
     const pin = screen.getByRole('link', { name: /вакансии/iu }).last();
     const box = await pin.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(48);

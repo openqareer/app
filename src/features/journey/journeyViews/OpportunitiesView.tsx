@@ -352,7 +352,7 @@ export function OpportunitiesView({
                         <h4>Отправка остаётся вашим действием</h4>
                         <p>
                           После отправки в официальном интерфейсе отметьте факт здесь. До этого
-                          openqareer не считает действие выполненным.
+                          OpenQareer не считает действие выполненным.
                         </p>
                         <button
                           className="career-primary-button"

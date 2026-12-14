@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { candidateSnapshot } from '../fixtures/readabilityWorkspace';
 import { expectGates } from './gates';
@@ -103,6 +103,9 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
     calls.exports.push(route.request().postDataJSON());
     return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' });
   });
+  await page.route(`${API}/resume-builder/pages`, (route) =>
+    route.fulfill({ json: { data: { pages: 2 } } }),
+  );
   await page.route(`${API}/profile/photo/linkedin`, (route) => {
     calls.linkedinTaken += 1;
     photoMediaId = 'photo-li';
@@ -308,6 +311,23 @@ test.describe('B666: «Фото» (p08)', () => {
 });
 
 test.describe('B666: «Готовые резюме» (s01)', () => {
+  test('под названием — число страниц PDF; не посчиталось — строки нет, файл всё равно скачивается', async ({
+    page,
+  }) => {
+    await openCabinet(page, '/app/profile');
+    const resume = page.locator(
+      'section[aria-labelledby="mx-rr"], section[aria-label="Готовые резюме"]',
+    );
+    await expect(resume.getByText(/2 страницы$/u).first()).toBeVisible();
+
+    await page.route('**/api/v1/candidate/resume-builder/pages', (route) =>
+      route.fulfill({ status: 500, json: { error: { code: 'resume_export_failed' } } }),
+    );
+    await page.reload();
+    await expect(resume.getByRole('button', { name: /^Скачать резюме/u }).first()).toBeVisible();
+    await expect(resume.getByText(/страниц/u)).toHaveCount(0);
+  });
+
   test('«Скачать» отдаёт PDF резюме под роль, «Открыть» — тот же файл в новой вкладке', async ({
     page,
   }) => {

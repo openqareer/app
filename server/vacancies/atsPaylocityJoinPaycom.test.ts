@@ -51,7 +51,7 @@ describe('B646-5 контракты Paylocity, Join, Paycom', () => {
       `https://recruiting.paylocity.com/Recruiting/Jobs/All/${PAYLOCITY_GUID}`,
     );
     expect(atsBoardEndpoint('join', '167291')).toBe(
-      'https://join.com/api/public/companies/167291/jobs?page=1&pageSize=5',
+      'https://join.com/candidate-api/graphql',
     );
     expect(atsBoardContract('join').boardUrl('167291')).toBe('https://join.com/companies/167291');
     expect(atsBoardEndpoint('paycom', PAYCOM_KEY)).toBe(
@@ -142,7 +142,14 @@ describe('B646-5 Join: публичный список компании', () => 
   it('читает запись списка; ссылка по id компании ведёт на доску (301 на домен)', () => {
     const [vacancy] = normalizeAtsBoard(
       'ats-join-167291',
-      { items: [joinItem], pagination: { rowCount: 1, pageCount: 1, page: 1, pageSize: 5 } },
+      {
+        data: {
+          publicJobs: {
+            items: [joinItem],
+            pageInfo: { rowCount: 1, pageCount: 1, page: 1, pageSize: 1 },
+          },
+        },
+      },
       { observedAt: OBSERVED_AT, sourceName: 'Just Hiring' },
     );
     expect(vacancy).toMatchObject({
@@ -157,24 +164,37 @@ describe('B646-5 Join: публичный список компании', () => 
     expect(vacancy?.description).toContain('CRM, Direct Marketing');
   });
 
-  it('листает по 5 до pageCount; потолок страниц оставляет запрос — чтение частичное', () => {
+  it('листается через GraphQL по pageCount и fail-closed при ошибочной странице', () => {
     const plan = pagingPlanFor('ats-join-167291')!;
     const base = atsBoardEndpoint('join', '167291');
-    const first = plan.first(base, 0);
-    expect(first.url).toBe(base);
-    const page = (pageCount: number) => ({
-      items: Array.from({ length: 5 }, () => joinItem),
-      pagination: { pageCount },
+    const first = plan.first(base, 0, 'ats-join-167291');
+    expect(first).toMatchObject({ url: base, method: 'POST' });
+    expect((first.body as { query: string }).query).toContain('companyId: 167291');
+    expect((first.body as { query: string }).query).toContain('pageSize: 100');
+    const page = (pageNo: number, pageCount: number, rowCount: number, items: unknown[]) => ({
+      data: {
+        publicJobs: {
+          items,
+          pageInfo: { page: pageNo, pageCount, rowCount, pageSize: items.length },
+        },
+      },
     });
-    const second = plan.next(first, page(3))!;
-    expect(new URL(second.url).searchParams.get('page')).toBe('2');
-    expect(new URL(second.url).searchParams.get('pageSize')).toBe('5');
-    const third = plan.next(second, page(3))!;
-    expect(plan.next(third, page(3))).toBeNull();
-    expect(plan.next(first, { items: [], pagination: { pageCount: 0 } })).toBeNull();
-    // Без pageCount полная страница не считается последней.
-    expect(plan.next(first, { items: page(1).items })).not.toBeNull();
-    expect(plan.next(first, { items: [joinItem] })).toBeNull();
+    const firstPayload = page(1, 3, 201, Array.from({ length: 100 }, () => joinItem));
+    const second = plan.next(first, firstPayload)!;
+    expect(second.method).toBe('POST');
+    expect((second.body as { query: string }).query).toContain('page: 2');
+    const third = plan.next(
+      second,
+      page(2, 3, 201, Array.from({ length: 100 }, () => joinItem)),
+    )!;
+    expect(plan.next(third, page(3, 3, 201, [joinItem]))).toBeNull();
+    expect(plan.next(first, page(1, 0, 0, []))).toBeNull();
+    expect(() => plan.next(first, { errors: [{ message: 'invalid query' }] })).toThrow(
+      'vacancy_source_payload_unreadable',
+    );
+    expect(() => plan.next(first, { data: { publicJobs: { items: [] } } })).toThrow(
+      'vacancy_source_payload_unreadable',
+    );
     // Join считает частоту: не больше 1,5 запроса в секунду даже с джиттером −25 %.
     expect(plan.delayMs * 0.75).toBeGreaterThanOrEqual(1000 / 1.5);
   });
@@ -318,39 +338,57 @@ describe('B646-5 сборщик: доски через multiSourceFetcher', () =
   });
   const fetcher = () =>
     buildMultiSourceFetcher(refuse, refuse, undefined, { sleep: async () => {}, now: () => 0 });
-  const joinPage = (n: number, pageCount: number) => ({
-    items: Array.from({ length: n }, (_, i) => ({
-      ...joinItem,
-      id: n * 1000 + i,
-      idParam: `j-${i}`,
-    })),
-    pagination: { pageCount },
+  const joinPage = (n: number, page: number, pageCount: number, rowCount: number) => ({
+    data: {
+      publicJobs: {
+        items: Array.from({ length: n }, (_, i) => ({
+          ...joinItem,
+          id: 100_000 + (page - 1) * 100 + i,
+          idParam: `j-${page}-${i}`,
+        })),
+        pageInfo: { page, pageCount, rowCount, pageSize: n },
+      },
+    },
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
   it('Join: дочитанная до pageCount доска — полное чтение', async () => {
-    const seen: string[] = [];
-    vi.stubGlobal('fetch', async (url: string) => {
-      seen.push(url);
-      const page = Number(new URL(url).searchParams.get('page'));
-      return Response.json(joinPage(page === 1 ? 5 : 2, 2));
+    const seen: { url: string; method: string | undefined; query: string }[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { query: string };
+      const page = Number(/page:\s*(\d+)/u.exec(body.query)?.[1]);
+      seen.push({ url: String(input), method: init?.method, query: body.query });
+      return Response.json(joinPage(page === 1 ? 100 : 2, page, 2, 102));
     });
     const reading = await fetcher()(source('ats-join-167291', atsBoardEndpoint('join', '167291')));
     expect(seen).toHaveLength(2);
+    expect(seen.every((request) => request.url === 'https://join.com/candidate-api/graphql')).toBe(
+      true,
+    );
+    expect(seen.every((request) => request.method === 'POST')).toBe(true);
+    expect(seen.map((request) => /page:\s*(\d+)/u.exec(request.query)?.[1])).toEqual(['1', '2']);
     expect(reading).toMatchObject({ partial: false });
-    expect('vacancies' in reading && reading.vacancies).toHaveLength(7);
+    expect('vacancies' in reading && reading.vacancies).toHaveLength(102);
   });
 
   it('Join: потолок страниц и сбой страницы после первой — частичное чтение', async () => {
-    vi.stubGlobal('fetch', async () => Response.json(joinPage(5, 1000)));
+    vi.stubGlobal('fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { query: string };
+      const page = Number(/page:\s*(\d+)/u.exec(body.query)?.[1]);
+      return Response.json(joinPage(100, page, 1000, 100_000));
+    });
     const capped = await fetcher()(source('ats-join-1', atsBoardEndpoint('join', '1')));
     expect(capped).toMatchObject({ partial: true });
 
     let calls = 0;
-    vi.stubGlobal('fetch', async () =>
-      calls++ === 0 ? Response.json(joinPage(5, 3)) : new Response('', { status: 429 }),
-    );
+    vi.stubGlobal('fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { query: string };
+      const page = Number(/page:\s*(\d+)/u.exec(body.query)?.[1]);
+      return calls++ === 0
+        ? Response.json(joinPage(100, page, 3, 300))
+        : new Response('', { status: 429 });
+    });
     const failed = await fetcher()(source('ats-join-1', atsBoardEndpoint('join', '1')));
     expect(failed).toMatchObject({ partial: true });
   });

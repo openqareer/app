@@ -38,6 +38,44 @@
       border: 0;
       background: none;
     }
+    /* Макет g16: «Текст вакансии» — строка-аккордеон 52: значок 22, подпись 16/500, шеврон 16. */
+    .b640 .vc2-text {
+      padding-block: 0;
+    }
+    .b640 .vc2-text > summary {
+      gap: var(--career-space-3);
+      min-block-size: calc(52px - 2 * var(--career-border-width));
+    }
+    .b640 .vc2-text > summary::after {
+      content: none;
+    }
+    .b640 .vc2-text > summary h2 {
+      flex: 1 1 auto;
+      font-size: var(--career-text-md);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .b640 .vc2-text .vc2-text-ico {
+      display: block;
+      flex: none;
+      inline-size: 22px;
+      block-size: 22px;
+      margin-inline-end: calc(var(--career-space-1) / 2);
+      color: var(--career-accent);
+    }
+    .b640 .vc2-text .vc2-text-chev {
+      display: block;
+      flex: none;
+      inline-size: var(--career-space-4);
+      block-size: var(--career-space-4);
+      color: var(--career-text-dim);
+    }
+    .b640 .vc2-text[open] .vc2-text-chev {
+      transform: rotate(180deg);
+    }
+    .b640 .vc2-text > div {
+      padding-block-end: var(--career-space-4);
+    }
     .b640 .vc2-pay {
       margin-block-start: var(--career-space-2);
       color: var(--career-text-dim);
@@ -49,6 +87,8 @@
     }
     .b640 .vc2-apply {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-inline-size: 0;
       gap: var(--career-space-2);
     }
     .b640 .vc2-apply .vc2-ways {
@@ -80,7 +120,7 @@
     .b640 .vc2 .vc2-pct h2 {
       font-size: var(--career-text-md);
     }
-    .b640 .vc2 .vc2-fit > h3 {
+    .b640 .vc2 .vc2-fit > h2 {
       margin: 0;
       padding-inline: var(--career-space-4);
       color: var(--career-text-dim);
@@ -89,16 +129,17 @@
     .b640 .vc2 .vc2-req.is-phone li {
       display: block;
       padding: 0;
-      border-block-end: var(--career-border-width) solid var(--career-line);
+      /* Линия поверх низа строки: как в макете, в высоту ряда не входит. */
+      box-shadow: inset 0 calc(-1 * var(--career-border-width)) 0 var(--career-line);
     }
     .b640 .vc2 .vc2-req.is-phone li:last-child {
-      border-block-end: 0;
+      box-shadow: none;
     }
     .b640 .vc2 .vc2-rq {
       display: flex;
       align-items: center;
       gap: var(--career-space-3);
-      min-block-size: 52px;
+      min-block-size: calc(52px - 2 * var(--career-border-width));
       padding-block: var(--career-space-2);
       color: var(--career-text);
       text-decoration: none;
@@ -117,7 +158,7 @@
     }
 
     /* «Как откликнуться»: главная кнопка закреплена над меню, остальные способы — строки. */
-    .b640 .vc2-apply h3 {
+    .b640 .vc2-apply h2 {
       padding-inline: var(--career-space-4);
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
@@ -131,7 +172,7 @@
     .b640 .vc2-apply .vc2-ways li {
       position: relative;
       flex-wrap: nowrap;
-      min-block-size: 52px;
+      min-block-size: calc(52px - 2 * var(--career-border-width));
     }
     .b640 .vc2-apply .vc2-ways li > .vc2-grow {
       flex: 1 1 0;
@@ -173,6 +214,208 @@
     }
     .b640 .main .page.vc2:has(.vc2-ways .btn.is-primary) {
       padding-block-end: calc(var(--career-dock-h) + var(--career-space-6));
+    }
+
+    /* ---- Макет g16: отступы между группами 20, карточки без рамки, строки 16/500. ---- */
+    .b640 .main .page.vc2,
+    .b640 .vc2 .vc2-grid,
+    .b640 .vc2 .vc2-col,
+    .b640 .vc2 .vc2-fit {
+      gap: var(--career-space-5);
+    }
+    .b640 .topbar .mob-acts:has(.vc2-tools) > :is(.bell, .mob-coach) {
+      display: none;
+    }
+    .b640 .topbar .mob-acts .vc2-tools {
+      margin: 0;
+      gap: 0;
+    }
+    .b640 .vc2 .vc2-head .vc2-co {
+      margin-block-start: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vc2 .vc2-head .vc2-co a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .b640 .vc2 .vc2-pay {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .vc2 .vc2-card:not(.vc2-head, .vc2-fit) {
+      border: 0;
+    }
+    .b640 .vc2 .vc2-fit > :is(.vc2-pct, .vc2-req),
+    .b640 .vc2 .vc2-apply .vc2-ways ul {
+      border: 0;
+    }
+    .b640 .vc2 .vc2-fit > .vc2-pct {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 0 var(--career-space-4);
+      padding: 0;
+    }
+    .b640 .vc2 .vc2-pct > .vc2-big {
+      grid-row: 1;
+      padding-inline-start: var(--career-space-4);
+      color: var(--career-accent);
+    }
+    .b640 .vc2 .vc2-pct > div:not(.vc2-big) {
+      display: contents;
+    }
+    .b640 .vc2 .vc2-pct h2 {
+      display: flex;
+      align-items: center;
+      /* 80 вместе с линией над «Как посчитано». */
+      min-block-size: calc(80px - var(--career-border-width));
+      margin: 0;
+      padding: var(--career-space-4) var(--career-space-4) var(--career-space-4) 0;
+      font-weight: 600;
+    }
+    .b640 .vc2 .vc2-pct .vc2-how {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .vc2 .vc2-pct .vc2-how summary {
+      display: flex;
+      justify-content: space-between;
+      min-block-size: 52px;
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      font-weight: 500;
+    }
+    .b640 .vc2 .vc2-how > p {
+      padding-block-end: var(--career-space-3);
+    }
+    .b640 .vc2 .vc2-fit > .vc2-req {
+      gap: 0;
+      padding-block: 0;
+    }
+    .b640 .vc2 .vc2-rq {
+      min-block-size: 52px;
+      padding-block: var(--career-space-2);
+      font-size: var(--career-text-md);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .b640 .vc2 .vc2-ask {
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .b640 .vc2 .vc2-ask > h2,
+    .b640 .vc2 .vc2-fit > h2,
+    .b640 .vc2 .vc2-apply h2 {
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .b640 .vc2 .vc2-fit > h2 + .vc2-req {
+      margin-block-start: calc(var(--career-space-2) - var(--career-space-5));
+    }
+    .b640 .vc2 .vc2-ask > :is(.vc2-foot, form) {
+      display: grid;
+      gap: 0;
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .vc2 .vc2-ask > form {
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+    }
+    .b640 .vc2 .vc2-ask > .vc2-foot .btn {
+      justify-content: flex-start;
+      gap: var(--career-space-3);
+      min-block-size: 52px;
+      padding-inline: var(--career-space-4);
+      border: 0;
+      border-radius: 0;
+      background: none;
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      font-weight: 400;
+    }
+    .b640 .vc2 .vc2-ask > .vc2-foot .btn .ico {
+      color: var(--career-accent);
+    }
+    .b640 .vc2 .vc2-ask > .vc2-foot .btn.is-quiet {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+      color: var(--career-accent);
+    }
+    .b640 .vc2 .vc2-apply .vc2-ways li {
+      gap: var(--career-space-3);
+      min-block-size: 55px;
+      padding-block: var(--career-space-2);
+    }
+    .b640 .vc2 .vc2-apply .vc2-ways li.is-next {
+      min-block-size: 72px;
+    }
+    .b640 .vc2 .vc2-way-ico {
+      flex: none;
+      inline-size: 22px;
+      block-size: 22px;
+      color: var(--career-accent);
+    }
+    .b640 .vc2 .vc2-ways b {
+      font-size: var(--career-text-md);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .b640 .vc2 .vc2-ways .vc2-s {
+      display: block;
+      font-size: var(--career-text-xs);
+      line-height: 1.3;
+    }
+    /* Макет g16: у знакомого одна строка пояснения; целиком оно стоит ниже, в «Моих связях». */
+    .b640 .vc2 .vc2-apply :is(.vc2-ways, ul, li) {
+      min-inline-size: 0;
+    }
+    .b640 .vc2 .vc2-apply .vc2-ways li:not(.is-next) > .vc2-grow {
+      min-inline-size: 0;
+    }
+    .b640 .vc2 .vc2-apply .vc2-ways li:not(.is-next) .vc2-s {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .b640 .vc2 .vc2-text > summary {
+      min-block-size: 52px;
+    }
+    .b640 .vc2 .vc2-money .vc2-sub {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .vc2 .vc2-scale {
+      margin-block-start: calc(var(--career-space-6) + var(--career-space-1));
+    }
+    .b640 .vc2 .vc2-leg {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .vc2 .vc2-key {
+      margin-block-start: var(--career-space-5);
+    }
+    .b640 .vc2 .vc2-ask-from {
+      margin-block-start: var(--career-space-5);
+    }
+    .b640 .vc2 .vc2-company .vc2-sub {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .vc2 .vc2-company h3 {
+      margin-block-start: calc(var(--career-space-6) + var(--career-space-1));
+    }
+    .b640 .vc2 .vc2-people {
+      margin-block-start: var(--career-space-5);
+    }
+    .b640 .vc2 .vc2-pct .vc2-how summary::after {
+      margin-inline-end: var(--career-space-1);
     }
   }
 }

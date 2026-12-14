@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
+import { CANDIDATE_STATUS_OPTIONS } from '../../shared/candidateStatus';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
 import { expectLastActionReachable } from './lastActionReachable';
@@ -26,8 +27,20 @@ function statusState(current = 'job_search') {
       since: null,
       chosen: true,
     },
-    statuses: STATUSES.map(([id, name]) => ({ id, label: name, caption: '' })),
-    history: [],
+    statuses: CANDIDATE_STATUS_OPTIONS.map(({ id, label: name, caption }) => ({
+      id,
+      label: name,
+      caption,
+    })),
+    history: [
+      { id: 'h2', status: 'job_search', title: 'Ищу работу', since: '2026-11-30T09:00:00.000Z' },
+      {
+        id: 'h1',
+        status: 'choosing_role',
+        title: 'Ищу, кем работать',
+        since: '2026-11-26T09:00:00.000Z',
+      },
+    ],
     revert: null,
   };
 }
@@ -40,9 +53,13 @@ function preview(body: { status: string; targetProfession?: string }) {
     to: body.status,
     title: body.targetProfession ? `${label}: ${body.targetProfession}` : label,
     unchanged,
-    appears: unchanged ? [] : ['План 30-60-90 и цели — на «Сегодня»', 'Рост в роли в «Карьере»'],
-    leaves: [],
-    stays: [],
+    appears: unchanged
+      ? []
+      : ['План на первые 90 дней', 'Ближайшая встреча', 'Запись результата в профиль'],
+    leaves: unchanged ? [] : ['Подборка новых вакансий по ролям', 'Следующий шаг по откликам'],
+    stays: unchanged
+      ? []
+      : ['Ваши отклики и сохранённые вакансии', 'Профиль, проверки навыков и история изменений'],
     options:
       body.status === 'working'
         ? [
@@ -50,7 +67,7 @@ function preview(body: { status: string; targetProfession?: string }) {
             // B779: как на сервере — подборка раз в неделю, отметка по тому, включена ли она.
             {
               key: 'weeklySelection',
-              label: 'Подборку в своей роли — раз в неделю',
+              label: 'Присылать подборку в своей роли раз в неделю',
               checked: false,
             },
           ]
@@ -226,7 +243,7 @@ test.describe('B651: «Статус» (s02)', () => {
     await expect(screen.getByRole('radio', { name: /Ищу работу/u })).toBeChecked();
     await expect(screen.getByRole('button', { name: 'Сменить статус' })).toHaveCount(0);
 
-    await screen.getByRole('radio', { name: 'Работаю' }).check();
+    await screen.getByRole('radio', { name: /^Работаю(?!,)/u }).check();
     await expect(screen.getByRole('heading', { name: 'Появится на «Сегодня»' })).toBeVisible();
     await expect(
       screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }),
@@ -234,7 +251,9 @@ test.describe('B651: «Статус» (s02)', () => {
     await expectGates(page);
 
     await screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }).uncheck();
-    await screen.getByRole('checkbox', { name: 'Подборку в своей роли — раз в неделю' }).check();
+    await screen
+      .getByRole('checkbox', { name: 'Присылать подборку в своей роли раз в неделю' })
+      .check();
     await page.getByRole('button', { name: /^Сменить статус/u }).click();
     await expect(page).toHaveURL(/\/app\/today$/u);
     expect(calls.statusPuts).toEqual([
@@ -265,7 +284,7 @@ test.describe('B651: «Статус» (s02)', () => {
     test.skip(testInfo.project.name !== 'desktop-1440', 'только 1440');
     await openCabinet(page, '/app/profile/status');
     const sheet = statusRoot(page);
-    await sheet.getByRole('radio', { name: 'Работаю' }).check();
+    await sheet.getByRole('radio', { name: /^Работаю(?!,)/u }).check();
     const box = (await sheet.boundingBox())!;
     expect([box.x, box.y, box.width].map(Math.round)).toEqual([856, 24, 560]);
     await expect(node(page, 's02').locator('.o13-me')).toBeVisible();
@@ -284,10 +303,10 @@ test.describe('B651: «Статус» (s02)', () => {
     test.skip(testInfo.project.name !== 'mobile-390', 'только 390');
     await openCabinet(page, '/app/profile/status');
     const sheet = statusRoot(page);
-    await sheet.getByRole('radio', { name: 'Работаю' }).check();
+    await sheet.getByRole('radio', { name: /^Работаю(?!,)/u }).check();
     const box = (await sheet.boundingBox())!;
     expect([box.x, box.width, box.y + box.height].map(Math.round)).toEqual([0, 390, 844]);
-    await expect(sheet.getByRole('button', { name: 'Кто видит статус' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /Кто видит статус/u })).toBeVisible();
     await expect(sheet.getByRole('link', { name: /До выхода: план/u })).toHaveAttribute(
       'href',
       /before-start$/u,
@@ -411,7 +430,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     const calls = await openCabinet(page, '/app/profile/experience/exp-2');
     const screen = node(page, 'p07');
     await expect(screen.getByLabel('Компания')).toHaveValue('Ozon');
-    await expect(screen.getByLabel('Начало')).toHaveValue('Январь 2019');
+    await expect(screen.getByLabel('Начало')).toHaveText(/Январь 2019/u);
     await expectGates(page);
 
     await screen.getByLabel('Компания').fill('');
@@ -424,7 +443,7 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     await screen.getByLabel('Компания').fill('Озон Технологии');
     await screen.getByLabel('Город').fill('Мос');
     await screen.getByRole('option', { name: 'Москва' }).click();
-    await screen.getByLabel(/Команда, человек/u).fill('12');
+    await screen.getByLabel(/Команда/u).fill('12');
     await savePlace(page).click();
     await expect(page).toHaveURL(/\/app\/profile$/u);
     await expect(
@@ -474,6 +493,15 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     await page.getByRole('button', { name: 'Отменить' }).click();
     await expect.poll(() => calls.resumePuts.length).toBe(2);
     expect(calls.resumePuts[1].experience.some((entry) => entry.id === 'exp-2')).toBe(true);
+  });
+
+  test('390 (g09): вкладки профиля и карточка «Опыт» с формой', async ({ page }) => {
+    test.skip(!isNarrow(page), 'на 390 форма внутри карточки — макет g09');
+    await openCabinet(page, '/app/profile/experience/exp-2');
+    const screen = node(page, 'p07');
+    await expect(screen.getByRole('navigation', { name: 'Разделы профиля' })).toBeVisible();
+    await expect(screen.getByRole('heading', { name: 'Опыт' })).toBeVisible();
+    await expect(screen.getByRole('form', { name: 'Правка места работы' })).toBeVisible();
   });
 
   test('записи нет: одна строка и путь в профиль', async ({ page }) => {

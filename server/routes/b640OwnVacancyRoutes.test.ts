@@ -238,3 +238,20 @@ describe('своя вакансия и подборка', () => {
     }
   });
 });
+
+describe('DELETE own-vacancies: отметка «Сохранить»', () => {
+  it('B843: удалённая вакансия уходит и из «Сохранённых»', async () => {
+    const h = await setup();
+    const id = (await createText(h)).json().data.vacancy.id as string;
+    const saved = await h.send('POST', '/api/v1/candidate/applications', 'flagged.test', {
+      clusterId: id,
+      manualVacancy: { title: 'Инженер данных', company: '', source: 'other' },
+      stage: 'saved',
+    });
+    expect(saved.statusCode).toBe(200);
+    expect((await h.send('DELETE', `${BASE}/${id}`, 'flagged.test')).statusCode).toBe(204);
+    const list = (await h.send('GET', '/api/v1/candidate/applications', 'flagged.test')).json().data;
+    const items = Array.isArray(list) ? list : list.items;
+    expect(items.filter((item: { clusterId: string; stage: string }) => item.clusterId === id && item.stage === 'saved')).toEqual([]);
+  });
+});

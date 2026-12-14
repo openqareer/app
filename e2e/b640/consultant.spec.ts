@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates, type GateName } from './gates';
 
@@ -104,11 +104,8 @@ async function expectTodayUnderPanel(page: Page) {
   }
 }
 
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
-
 /** Итог записи: на 390 по макету — с самой записью и переходом в профиль. */
-const savedLine = (page: Page) =>
-  isPhone(page) ? /^Записано в профиль: .+Открыть в профиле$/u : 'Записано в профиль';
+const savedLine = () => /^Записано в профиль: .+Открыть в профиле$/u;
 
 /** Открыть панель кнопкой над экраном: на 390 — ссылкой в шапке, на 1440 — кнопкой панели. */
 async function openPanelOver(page: Page, mobile: boolean) {
@@ -329,7 +326,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     );
     await expectGates(page);
     await card.getByRole('button', { name: 'Верно' }).click();
-    await expect(panel.locator('.chat .res-row')).toHaveText(savedLine(page));
+    await expect(panel.locator('.chat .res-row')).toHaveText(savedLine());
     expect(consultant.confirmed).toEqual([FACT.id]);
     await expect(panel.locator('.ptop')).toHaveCount(0);
     await expect(panel).not.toContainText(/пока недоступно|gemini|gpt|openrouter|vertex/iu);
@@ -390,8 +387,8 @@ test.describe('B660: «Консультант» нового кабинета', 
     await expect(rows.first().locator('.hist-tt')).toHaveText(TOPICS[0]);
     await expect(panel.locator('ul.hist')).not.toContainText(/Что выяснили|\*\*/u);
     const row = await rows.first().boundingBox();
-    // На 390 тема по макету переносится на вторую строку.
-    expect(row?.height).toBeLessThanOrEqual(isPhone(page) ? 70 : 56);
+    // По макету v2 тема переносится на вторую строку на обеих ширинах.
+    expect(row?.height).toBeLessThanOrEqual(70);
     await expectGates(page);
     await panel.getByRole('button', { name: 'Показать ещё' }).click();
     await expect(rows).toHaveCount(23);
@@ -435,7 +432,7 @@ test.describe('B660: «Консультант» нового кабинета', 
     await expect(card).toHaveCount(1);
     await expectGates(page);
     await card.getByRole('button', { name: 'Верно' }).click();
-    await expect(panel.locator('.rv-list .res-row')).toHaveText(savedLine(page));
+    await expect(panel.locator('.rv-list .res-row')).toHaveText(savedLine());
     expect(consultant.confirmed).toEqual([FACT.id]);
     await panel.getByRole('link', { name: 'К разговору' }).click();
     await expect(page).toHaveURL(/\/app\/consultant$/u);
@@ -483,10 +480,8 @@ test.describe('B660: «Консультант» нового кабинета', 
     await panel.getByRole('link', { name: 'Все разговоры' }).click();
     await panel.locator('ul.hist.hist2 > li').first().locator('a').click();
     await expect(page).toHaveURL(/\/app\/consultant\?conversation=c0$/u);
-    // «+» над прошлым разговором есть только в макете 390.
-    await expect(panel.getByRole('button', { name: 'Новый разговор' })).toHaveCount(
-      isPhone(page) ? 1 : 0,
-    );
+    // «Новый разговор» над прошлым разговором есть в макете K5c и на 1440, и на 390.
+    await expect(panel.getByRole('button', { name: 'Новый разговор' })).toHaveCount(1);
     await expectGates(page);
     await panel.getByRole('button', { name: 'Продолжить разговор' }).click();
     await expect(page).toHaveURL(/\/app\/consultant$/u);

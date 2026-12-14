@@ -10,14 +10,8 @@ import {
   type RoleMarketMap,
   type RoleMarketMapInput,
 } from '../career-map/roleMarketMap';
-import type {
-  PoolMarketGeography,
-  PoolMarketObservation,
-} from '../career-map/marketObservations';
-import {
-  candidateRegionLabel,
-  normalizeCandidateRegions,
-} from '../workspace/candidateRegions';
+import type { PoolMarketGeography, PoolMarketObservation } from '../career-map/marketObservations';
+import { candidateRegionLabel, normalizeCandidateRegions } from '../workspace/candidateRegions';
 import {
   buildReasonedCareerAction,
   type ReasonedCareerAction,
@@ -260,7 +254,7 @@ export function buildCareerJourney(
                 ? 'Решение откликнуться сохранено. Проверьте сообщение, факты и условия перед отправкой в официальном интерфейсе.'
                 : 'Решение сначала найти контакт сохранено. Проверьте адресата, сообщение и подтверждённые факты перед отправкой.',
             expectedChange:
-              'Подготовленное действие станет отправленным только после вашего явного шага на площадке; openqareer не отправляет его автоматически.',
+              'Подготовленное действие станет отправленным только после вашего явного шага на площадке; OpenQareer не отправляет его автоматически.',
             destination: 'opportunities',
           }
         : hasGroundedRole
@@ -550,7 +544,7 @@ function commercialBoundaryFor(routeGrounded: boolean): CareerCommercialBoundary
         eligiblePlan: 'free',
         headline: 'Сначала завершим бесплатную проверку маршрута',
         reason:
-          'До подтверждения роли и рынка openqareer не предлагает оплачивать настройку поиска.',
+          'До подтверждения роли и рынка OpenQareer не предлагает оплачивать настройку поиска.',
       };
 }
 

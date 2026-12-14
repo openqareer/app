@@ -1,0 +1,187 @@
+/* B821: «Записи» на 1440 по макету g26: поле 16/16 px и зазор до «Записать» 12. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .dn-page .dn-quick input {
+      padding-inline-start: var(--career-space-4);
+      font-size: var(--career-text-md);
+    }
+    .b640 .dn-page .dn-q-row.dn-q-grid {
+      column-gap: var(--career-space-3);
+    }
+  }
+}
+
+/* B795: замер «Дневника» против v2 (1440 и 390). */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    /* Итог недели: заголовок ниже на 32, подписи блоков 600. */
+    div.b640.b640 .page.two[data-b640-node='d00d'] {
+      margin-block-start: var(--career-space-8);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] h3 {
+      font-weight: 600;
+    }
+    /* Фильтр «Все» и типы — пилюли. */
+    div.b640.b640 .dn-page .dn-kinds .chip {
+      border-radius: var(--career-radius-pill);
+    }
+  }
+  /* «Надиктовать» и «Убрать из итога»: радиус 12, у «Убрать» цель 44. */
+  div.b640.b640 .dn-page .dn-quick .mic-btn {
+    border-radius: var(--career-radius-ctl);
+  }
+  div.b640.b640 .page[data-b640-node='d00d'] li.check > .icon-btn {
+    inline-size: var(--career-target-min);
+    block-size: var(--career-target-min);
+    border-radius: var(--career-radius-ctl);
+  }
+}
+
+/* B795: «Итог недели» по diary.html v2 (g26d). */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-flow {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-flow > .dn-fs {
+      row-gap: var(--career-space-2);
+      padding-block: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      margin-block-start: 0;
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs:has(> .dn-kpi-in) {
+      row-gap: var(--career-space-4);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-kpi-in {
+      gap: var(--career-space-2);
+    }
+    div.b640.b640
+      .page[data-b640-node='d00d']
+      :is(.dn-kpi-in input, #wk-bad, .check > input[type='text']) {
+      font-size: var(--career-text-md);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] #wk-bad {
+      min-block-size: 7.5rem;
+    }
+    /* Строка: галочка сверху, под текстом — дата или цель, крестик в начале строки. */
+    div.b640.b640 .page[data-b640-node='d00d'] .checks {
+      gap: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .checks > .check {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-2);
+      min-block-size: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check > input[type='checkbox'] {
+      flex: none;
+      margin-block-start: 2px;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check > label:not(.vh) {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check .when {
+      display: block;
+      font-size: var(--career-text-xs);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .check .when .only-desk {
+      display: none;
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs > .actions {
+      margin-block-start: 0;
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-flow ~ .actions {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 .icon-btn {
+      inline-size: var(--career-space-8);
+      block-size: var(--career-space-8);
+      min-block-size: 0;
+      min-inline-size: 0;
+    }
+  }
+  div.b640.b640 .page[data-b640-node='d00d'] li.check > .icon-btn {
+    flex: none;
+    align-self: flex-start;
+    margin-block-start: calc(var(--career-space-2) * -1);
+  }
+  div.b640.b640 .page[data-b640-node='d00d'] .dn-fs h3 {
+    gap: var(--career-space-1);
+  }
+}
+
+/* B795: «Записи» на 1440 по diary.html v2 (g26): шаг колонки 12, чипы, метки и действия записи. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    div.b640.b640 .page.dn-page > .col:first-child {
+      row-gap: var(--career-space-3);
+    }
+    div.b640.b640 .dn-page .dn-quick .btn.is-primary {
+      min-inline-size: 8.375rem;
+    }
+    div.b640.b640 .dn-page .dn-kinds .chip {
+      padding-inline: var(--career-space-4);
+    }
+    div.b640.b640 .dn-page .dn-week {
+      row-gap: var(--career-space-2);
+    }
+    div.b640.b640 .dn-page .dn-week-act .btn {
+      margin-inline-end: calc(var(--career-space-3) * -1);
+    }
+    div.b640.b640 .dn-page .dn-e .tag {
+      min-block-size: 1.75rem;
+      padding-inline: var(--career-space-3);
+    }
+    div.b640.b640 .dn-page .dn-acts {
+      gap: var(--career-space-1);
+    }
+    div.b640.b640 .dn-page .dn-acts .row-act {
+      justify-content: center;
+      margin-inline: 0;
+      padding-inline: var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
+      min-inline-size: 5.0625rem;
+    }
+    div.b640.b640 .dn-page .dn-acts .row-act:first-child {
+      min-inline-size: 5.8125rem;
+    }
+    div.b640.b640 .dn-page .dn-e[open] > .dn-more {
+      padding-block-end: var(--career-space-3);
+    }
+    div.b640.b640 .dn-page .dn-e > summary {
+      align-items: start;
+      padding-block: var(--career-space-4);
+    }
+    div.b640.b640 .dn-page .dn-e .dn-text {
+      white-space: normal;
+    }
+    div.b640.b640 .dn-page .dn-sum {
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+    }
+    div.b640.b640 .dn-page .dn-side .btn {
+      margin-block-start: calc(var(--career-space-2) - 2px);
+      padding-inline: var(--career-space-5);
+    }
+    /* «Показать ещё» у левого края ленты, шаг 12, без значка (как в макете). */
+    div.b640.b640 .dn-page .vl-foot {
+      justify-content: flex-start;
+      margin: 0;
+      padding: 0;
+    }
+    div.b640.b640 .dn-page .vl-foot .btn {
+      padding-inline: var(--career-space-5);
+    }
+  }
+}

@@ -130,7 +130,7 @@ function createTestConfig(
       ? {
           accountEmail: {
             apiKey: 'test-resend-key',
-            from: 'openqareer <noreply@openqareer.test>',
+            from: 'OpenQareer <noreply@openqareer.test>',
             publicBaseUrl: 'http://localhost:3000',
           },
         }

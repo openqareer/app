@@ -1,13 +1,16 @@
-import { InfoTip, Link } from '../kit';
-import { buildNodePath, type B640Node } from '../routes';
+import { useId, useState } from 'react';
+import { Icon, Link, StatusLine } from '../kit';
+import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
+import { getIncome } from '../profile/profileExtrasApi';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
-import { loadGrowth, type GrowthData } from './growthApi';
+import { loadGrowth, saveGrowthGoal, type GrowthData, type GrowthGoalKind } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
-import { goalChosenTip, goalCopy, stepTag, wageTip } from './growthModel';
+import { goalCopy, hasTargetRole, stepTag } from './growthModel';
 import { formatFork } from './professionPathModel';
+import { skillCheckPath } from './skillCheckModel';
 
 type Ready = Extract<GrowthData, { state: 'ready' }>;
 
@@ -63,13 +66,22 @@ function Steps({ data }: { readonly data: Ready }) {
         <p className="cr-sum">Шагов к цели пока нет: их берём из плана 90 дней и целей дневника.</p>
       ) : (
         <ol className="steps cr-steps">
-          {data.steps.map((step) => {
+          {data.steps.map((step, index) => {
             const tag = stepTag(step.state);
+            const last = index === data.steps.length - 1 && step.state !== 'done';
             return (
               <li className={tag.cls} key={`${step.title}-${step.source}`}>
                 <div className="cr-grow">
                   <b className="step-title">{step.title}</b>
                   <span className="cr-s step-sub">{step.sub}</span>
+                  {last ? (
+                    <Link
+                      className="btn is-quiet step-a"
+                      to={skillCheckPath(data.goal.targetRole ?? data.title)}
+                    >
+                      Проверить навык
+                    </Link>
+                  ) : null}
                 </div>
                 <span className={`tag cr-pill ${tag.tag}`}>{tag.text}</span>
               </li>
@@ -81,59 +93,182 @@ function Steps({ data }: { readonly data: Ready }) {
   );
 }
 
-/** S12: цель, деньги роли и одна кнопка подготовки разговора (макет g10r). */
-function GrowLead({ data }: { readonly data: Ready }) {
+const loadIncome = (signal: AbortSignal) => getIncome(signal).catch(() => null);
+
+const SEG_LABELS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
+  ['promotion', 'Повышение'],
+  ['raise', 'Прибавка'],
+  ['other_role', 'Другая роль'],
+  ['stay', 'Остаюсь'],
+];
+
+/** «Чего хотите через год»: смена цели одним нажатием, как в макете g10r. */
+function GoalSeg(props: {
+  readonly current: GrowthGoalKind;
+  readonly targetRole: string | null;
+  readonly onSaved: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  const choose = async (kind: GrowthGoalKind) => {
+    setFailed(false);
+    try {
+      await saveGrowthGoal(kind, hasTargetRole(kind) ? props.targetRole : null);
+      props.onSaved();
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <div className="field">
+      <span className="lab" id="goal-seg-lab">
+        Чего хотите через год
+      </span>
+      <div className="cr-seg" role="radiogroup" aria-labelledby="goal-seg-lab">
+        {SEG_LABELS.map(([kind, label]) => (
+          <label key={kind}>
+            <input
+              type="radio"
+              name="goal"
+              checked={props.current === kind}
+              onChange={() => void choose(kind)}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+      {failed ? <StatusLine state="err" text="Цель не сохранилась. Попробуйте ещё раз." /> : null}
+    </div>
+  );
+}
+
+function chosenOn(chosenAt: string): string {
+  const day = new Date(chosenAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return `цель выбрана ${day}`;
+}
+
+function WageBlock({ data }: { readonly data: Ready }) {
+  const income = useLoad(loadIncome);
+  const current = income.state === 'ready' ? income.data?.current : null;
+  const sub = [
+    current ? `Сейчас ${current.toLocaleString('ru-RU')} ₽` : null,
+    chosenOn(data.goal.chosenAt),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="cr-d-money">
+      {data.wage?.state === 'ready' ? (
+        <div className="cr-money num">{formatFork(data.wage.min, data.wage.max)}</div>
+      ) : data.wage ? (
+        <p className="cr-sum">
+          Мало данных, вакансий с зарплатой <span className="num">{data.wage.sampleSize}</span>
+        </p>
+      ) : null}
+      <span className="cr-s num">{sub}</span>
+    </div>
+  );
+}
+
+/** «Кем хотите стать»: необязательная роль цели; с ней заголовок и деньги говорят о ней. */
+function TargetRole(props: {
+  readonly kind: GrowthGoalKind;
+  readonly value: string | null;
+  readonly onSaved: () => void;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState(props.value ?? '');
+  const [failed, setFailed] = useState(false);
+  const trimmed = draft.trim();
+  const save = async () => {
+    setFailed(false);
+    try {
+      await saveGrowthGoal(props.kind, trimmed || null);
+      props.onSaved();
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <div className="field">
+      <label htmlFor={id}>Кем хотите стать</label>
+      <div className="cr-inline">
+        <input
+          id={id}
+          className="input"
+          value={draft}
+          maxLength={120}
+          placeholder="Например, Операционный директор"
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button
+          className="btn is-line"
+          type="button"
+          disabled={trimmed === (props.value ?? '')}
+          onClick={() => void save()}
+        >
+          Сохранить
+        </button>
+      </div>
+      {failed ? <StatusLine state="err" text="Роль не сохранилась. Попробуйте ещё раз." /> : null}
+    </div>
+  );
+}
+
+/** S12: цель, деньги роли, смена цели и подготовка разговора (макет g10r). */
+function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () => void }) {
   const { openConsultant } = useShell();
   const copy = goalCopy(data.goal.kind, data.company);
+  const [naming, setNaming] = useState(false);
+  const canName = hasTargetRole(data.goal.kind);
   return (
     <section className="card cr-card cr-next" aria-labelledby="grow-title">
       <p className="cr-kicker">Цель</p>
-      <div className="cr-sec-h">
-        <h2 className="cr-h-xl" id="grow-title">
-          {copy.title}
-        </h2>
-        <InfoTip label="Как посчитано" text={goalChosenTip(data.goal.chosenAt)} />
-      </div>
-      <WageLine data={data} />
-      {copy.action ? (
-        <div className="cr-form-act">
-          <button className="btn is-primary is-lg" type="button" onClick={() => openConsultant()}>
+      <h2 className="cr-h-xl cr-grow-t" id="grow-title">
+        {data.goal.targetRole ?? data.title} в «{data.company}»
+      </h2>
+      <WageBlock data={data} />
+      <GoalSeg current={data.goal.kind} targetRole={data.goal.targetRole} onSaved={reload} />
+      {canName && naming ? (
+        <TargetRole
+          key={`${data.goal.kind}-${data.goal.chosenAt}`}
+          kind={data.goal.kind}
+          value={data.goal.targetRole}
+          onSaved={() => {
+            setNaming(false);
+            reload();
+          }}
+        />
+      ) : null}
+      <div className="cr-form-act">
+        <Link className="btn is-primary is-lg" to={B640_HOME_PATH}>
+          Открыть план
+        </Link>
+        {copy.action ? (
+          <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
+            <Icon name="chat" />
             {copy.action}
           </button>
-        </div>
-      ) : null}
+        ) : null}
+        {canName && !naming ? (
+          <button className="btn is-quiet" type="button" onClick={() => setNaming(true)}>
+            {data.goal.targetRole ? 'Изменить роль' : 'Назвать роль'}
+          </button>
+        ) : null}
+      </div>
     </section>
   );
 }
 
-function WageLine({ data }: { readonly data: Ready }) {
-  if (!data.wage) return null;
-  if (data.wage.state === 'thin')
-    return (
-      <p className="cr-sum">
-        {data.title}: мало данных, вакансий с зарплатой{' '}
-        <span className="num">{data.wage.sampleSize}</span>
-      </p>
-    );
-  return (
-    <p className="cr-sum">
-      {data.title}: <b className="num">{formatFork(data.wage.min, data.wage.max)}</b>
-      <InfoTip label="Как посчитано" text={wageTip(data.wage.sampleSize)} />
-    </p>
-  );
-}
-
 function Arguments({ data }: { readonly data: Ready }) {
-  const copy = goalCopy(data.goal.kind, data.company);
   return (
     <section className="card cr-card" aria-labelledby="arg-title">
       <div className="cr-sec-h">
-        <h2 id="arg-title">{copy.side}</h2>
+        <h2 id="arg-title">Ваши результаты за год</h2>
       </div>
       {data.arguments.length === 0 ? (
         <p className="cr-sum">В дневнике пока нет записанных результатов.</p>
       ) : (
-        <ul className="cr-lines">
+        <ul className="cr-lines cr-flush">
           {data.arguments.map((item) => (
             <li className="cr-row-line" key={item.id}>
               <div className="cr-grow">
@@ -183,8 +318,8 @@ function GrowthBody({ data, reload }: { readonly data: GrowthData; readonly relo
     );
   return (
     <>
-      <GrowLead data={data} />
-      <div className="cr-two cr-top">
+      <GrowLead data={data} reload={reload} />
+      <div className="cr-two">
         <Steps data={data} />
         <Arguments data={data} />
       </div>

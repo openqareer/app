@@ -2,7 +2,7 @@ import type { B640CompanyPerson } from '../../../../../../shared/b640Companies';
 import { Icon, Link } from '../../../kit';
 import type { CardData } from '../useCardData';
 
-const PLATFORM_MEMBER = 'Участник openqareer';
+const PLATFORM_MEMBER = 'Участник OpenQareer';
 
 /** «Денис Лавров» → «ДЛ». */
 export function initials(name: string): string {

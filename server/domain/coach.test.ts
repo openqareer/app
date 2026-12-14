@@ -369,7 +369,7 @@ describe('nextSection в ответе консультанта (B745)', () => {
     expect(COACH_TURN_JSON_SCHEMA.required).toContain('nextSection');
     expect(COACH_TURN_JSON_SCHEMA.properties.nextSection).toEqual({
       anyOf: [
-        { type: 'string', enum: ['profile', 'career', 'vacancies', 'responses'] },
+        { type: 'string', enum: ['profile', 'career', 'vacancies', 'responses', 'letter'] },
         { type: 'null' },
       ],
     });

@@ -2,14 +2,18 @@
    вкладок, заголовок списка 20/700. */
 @layer b640.sections {
   @media (min-width: 768px) {
-    .b640 .page[data-b640-section='responses']:not(.ot-open) .ot-wrap {
+    .b640 .page[data-b640-section='responses'] {
+      padding-block-start: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='responses'] .ot-wrap {
       position: relative;
+      gap: var(--career-space-3);
     }
     /* Строка вкладок стоит над страницей: плашка поднята к ней на высоту вкладки и отступа. */
-    .b640 .page[data-b640-section='responses']:not(.ot-open) .ot-wrap > .ot-auto {
+    .b640 .page[data-b640-section='responses'] .ot-wrap > .ot-auto {
       position: absolute;
       inset-block-start: calc(
-        -1 * (var(--career-space-4) + var(--career-target-min) + var(--career-border-width))
+        -1 * (var(--career-space-3) + var(--career-target-min) + var(--career-border-width))
       );
       inset-inline-end: 0;
       flex-wrap: nowrap;
@@ -25,9 +29,201 @@
       border-color: transparent;
       background: transparent;
     }
-    .b640 .page:not(.ot-open) .ot-wrap > .list-head.ot-head > h2 {
+    .b640 .page .ot-wrap > .list-head.ot-head > h2 {
       font-size: var(--career-text-lg);
       font-weight: 700;
+      margin-inline-end: 0;
+    }
+    /* g20: стадии стоят сразу за заголовком, кнопки 44 и жирность 600, как .chip макета. */
+    .b640 .ot-wrap > .ot-head > .chips .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    /* Плашка стадии макета: 28 по высоте, поля 12 и 2. */
+    .b640 .ot .ot-c-st .tag {
+      min-block-size: 28px;
+      padding-block: 2px;
+      padding-inline: var(--career-space-3);
+    }
+    /* Кнопка действия строки: 44 по высоте, кегль 14, поля 16. */
+    .b640 .ot .ot-c-act .btn.ev-act {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-sm);
+    }
+    /* Раскрытая строка: кнопка «Свернуть» видна, шеврон смотрит вверх. */
+    .b640 .ot .ot-row.is-open .ot-c-act > .ot-collapse {
+      visibility: visible;
+    }
+    .b640 .ot .ot-c-act > .ot-collapse {
+      border-radius: 12px;
+    }
+    /* Строка макета .rsp-m — не ниже 64. */
+    .b640 .ot-wrap .ot .ot-row > .ot-c {
+      block-size: 65px;
+    }
+    /* Раскрытый отклик макета .rsp-d: подзаголовок 13, текст 14 в 640, зазор 12. */
+    .b640 .ot-wrap .ot .od.od-one {
+      gap: var(--career-space-3);
+    }
+    .b640 .ot-wrap .ot .od > .od-head {
+      margin: 0;
+      font-size: var(--career-text-xs);
+      line-height: 19.5px;
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-wrap .ot .od > p {
+      max-inline-size: 640px;
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+      color: var(--career-text-soft);
+    }
+    .b640 .ot-wrap .ot .od > .field {
+      max-inline-size: 640px;
+      margin-block-start: 19px;
+    }
+    /* Низ раскрытой строки и верх следующей как в макете. */
+    .b640 .ot-wrap .ot .vt-detail-row > td {
+      padding-block-end: 0;
+    }
+    .b640 .ot-wrap .ot .od.od-one {
+      padding-block-end: 19px;
+    }
+    /* Тихая кнопка строки заходит в поле на свой отступ (макет .r-act > .btn.is-quiet). */
+    .b640 .ot-wrap .ot .ot-c-act .btn.ev-act.is-quiet {
+      margin-inline-end: -12px;
+    }
+    .b640 .ot-wrap .ot-own .row-act {
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-1);
+      margin-inline-start: -12px;
+      padding-inline: 12px;
+      border-radius: 12px;
+    }
+    .b640 .ot .ot-autotag {
+      position: relative;
+      inset-block-start: 2px;
+    }
+    .b640 .ot-wrap .ot .od .btn.is-primary > .ico {
+      display: none;
+    }
+    .b640 .ot-wrap .ot .od .more-n:not([open]) > summary {
+      position: relative;
+      inset-block-start: 21px;
+      inline-size: fit-content;
+      margin-inline-start: -12px;
+    }
+    .b640 .ot-wrap .ot .od .more-n {
+      margin-block-end: -10px;
+    }
+    .b640 .ot-wrap .ot .ot-c-act > .icon-btn {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: 12px;
+    }
+    /* Кнопки строки макета — только текст. */
+    .b640 .ot-wrap .ot .ot-c-act .btn.ev-act .ico {
+      display: none;
+    }
+    .b640 .ot-wrap .ot .od > .field textarea {
+      min-block-size: 120px;
+      font-size: var(--career-text-md);
+    }
+    .b640 .ot-wrap .ot .od .tl > li {
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    .b640 .ot-wrap .ot .od .od-consent .od-ev {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--career-space-3);
+    }
+    /* Площадка и итог «отклик отправлен» остаются для чтения с экрана. */
+    .b640 .ot-wrap .ot .od .od-consent .od-ev > small {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .b640 .ot-wrap .ot .od .od-consent .od-ev .row-act {
+      margin-block: -12px;
+    }
+    .b640 .ot-wrap .ot .od > .field > label {
+      font-size: var(--career-text-xs);
+      line-height: 19.5px;
+    }
+    .b640 .ot-wrap .ot .od > .field textarea {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .ot-wrap .ot .od > a.row-act {
+      justify-self: start;
+      margin: 0;
+      padding-inline: var(--career-space-3);
+      border-radius: 12px;
+    }
+    /* «Отметить ответ» тихая и стоит по краю текста (макет .row-acts). */
+    .b640 .ot .od .actions > .ways > summary.btn {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-3);
+    }
+    .b640 .ot .od .actions > .ways:first-child > summary.btn {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 .ot .ot-collapse .ot-up {
+      transform: rotate(180deg);
+    }
+  }
+  /* Колонки строки макета (.rsp-m): 194 / 119 / 148 / 223 / 64 / 172, зазор 16, поля 20. */
+  @media (min-width: 1280px) {
+    .b640 .ot-wrap .ot-scroll > .ot {
+      inline-size: 100%;
+      margin-inline: 0;
+    }
+    .b640 .ot .ot-c-act > .ot-collapse {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
+    .b640 .ot-wrap .ot .ot-th.ot-c-role,
+    .b640 .ot-wrap .ot .ot-c.ot-c-role {
+      inline-size: 222px;
+      padding-inline: 20px 8px;
+    }
+    .b640 .ot-wrap .ot .ot-th.ot-c-co,
+    .b640 .ot-wrap .ot .ot-c.ot-c-co {
+      inline-size: 135px;
+      padding-inline: 8px;
+    }
+    .b640 .ot-wrap .ot .ot-th.ot-c-st,
+    .b640 .ot-wrap .ot .ot-c.ot-c-st {
+      inline-size: 164px;
+      padding-inline: 8px;
+    }
+    .b640 .ot-wrap .ot .ot-th.ot-c-nxt,
+    .b640 .ot-wrap .ot .ot-c.ot-c-nxt {
+      inline-size: auto;
+      padding-inline: 8px;
+    }
+    .b640 .ot-wrap .ot .ot-th.ot-c-sent,
+    .b640 .ot-wrap .ot .ot-c.ot-c-sent {
+      inline-size: 80px;
+      padding-inline: 8px;
+      text-align: start;
+    }
+    .b640 .ot-wrap .ot .ot-th.ot-c-act,
+    .b640 .ot-wrap .ot .ot-c.ot-c-act {
+      inline-size: 200px;
+      padding-inline: 8px 20px;
+    }
+    .b640 .ot-wrap .ot .ot-th .vt-thin {
+      justify-content: flex-start;
+    }
+    .b640 .ot-wrap .ot .ot-th .vt-sort {
+      inline-size: 100%;
+      justify-content: flex-start;
     }
   }
 }

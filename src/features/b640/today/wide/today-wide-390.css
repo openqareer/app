@@ -14,14 +14,46 @@
     .b640 .td-page .td-next {
       gap: var(--career-space-2);
     }
+    /* Макет: карточка под большим заголовком на 12 px, внутри поля формы ближе к вопросу. */
+    .b640 [data-b640-node='s03'].td-page {
+      padding-block-start: var(--career-space-3);
+    }
+    .b640 .td-page .td-next .td-form {
+      gap: var(--career-space-3);
+    }
+    .b640 .td-page .td-next .td-field {
+      margin-block-start: var(--career-space-3);
+    }
     .b640 .td-page .td-next h2 {
       line-height: 1.3;
     }
     .b640 .td-page .td-next > p {
       font-size: var(--career-text-sm);
     }
+    /* Макет w1, w3, w4 на 390: подпись под вопросом с полем убрана (g2-m: .m-cut). */
+    .b640 .td-page .td-next:has(.td-field) > p {
+      display: none;
+    }
     .b640 .td-page .td-acts > .btn.is-quiet {
       justify-self: start;
+    }
+    /* Макет w1–w4 на 390: «Помочь выбрать» и «Пропустить» в одну строку, зазор 4×8, поля кнопок 8
+       (g2-m: .btn.is-quiet padding 0 8px, .form-act gap 4px 8px). Главная кнопка закреплена и места не занимает. */
+    .b640 [data-b640-node='s03'].td-page .td-form .td-acts:has(> .btn.is-primary) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-1) var(--career-space-2);
+      align-items: center;
+      margin-block-start: var(--career-space-5);
+    }
+    .b640 .td-page .td-form .td-acts > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    /* «Не знаю, кем»: у карточки без поля «Пропустить» стоит в 32 px под тегами (главная кнопка закреплена). */
+    .b640 .td-page .td-next > .td-acts:has(> .btn.is-primary) > .btn.is-quiet {
+      justify-self: start;
+      margin-block-start: var(--career-space-6);
+      padding-inline: var(--career-space-2);
     }
 
     .b640 .td-page .td-sec-h {
@@ -37,8 +69,19 @@
       flex: none;
       padding-inline: var(--career-space-1);
     }
+    /* Макет g07: кнопка «Все отклики» на 8 px от края карточки, заголовок на 8 px от верха кнопки. */
+    .b640 .td-page .td-todo {
+      padding-block-start: var(--career-space-2);
+    }
+    .b640 .td-page .td-todo .td-sec-h {
+      align-items: flex-start;
+    }
     .b640 .td-page .td-todo .td-sec-h h2 {
-      padding-inline-start: var(--career-space-1);
+      margin-block-start: var(--career-space-2);
+      margin-inline-start: var(--career-space-1);
+    }
+    .b640 .td-page .td-todo .td-sec-h > .btn {
+      margin-inline-end: calc(-1 * var(--career-space-2));
     }
     .b640 .td-page .td-line {
       padding-block: var(--career-space-3);
