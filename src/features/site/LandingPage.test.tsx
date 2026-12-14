@@ -53,7 +53,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
   it('has the six screens and the tools anchor', () => {
     const html = render();
     expect(html.match(/class="scr[ "]/gu)).toHaveLength(6);
-    expect(html).not.toContain('Что умеет openqareer');
+    expect(html).not.toContain('Что умеет OpenQareer');
     expect(html).toContain('id="tools"');
     expect(html).toContain('Попробуйте без регистрации');
     for (const href of ['/tools/salary-calculator', '/tools/resume', '/salaries', '/vacancies']) {
@@ -112,9 +112,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
 
   it('shows the tariffs of tariffsData in order, Pro recommended first on a phone', () => {
     const html = render();
-    expect(HOME_TIERS.map((tier) => tier.name)).toEqual(
-      TARIFF_LEVELS.map((level) => level.name),
-    );
+    expect(HOME_TIERS.map((tier) => tier.name)).toEqual(TARIFF_LEVELS.map((level) => level.name));
     expect(html).toContain('<span class="chip blue">Рекомендуем</span>');
     expect(html).toMatch(
       /class="btn primary" href="\/signup\?plan=pro&amp;from=home">Выбрать Pro</u,

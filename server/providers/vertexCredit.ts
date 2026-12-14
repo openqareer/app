@@ -135,14 +135,14 @@ function coolsStage(status: number | undefined): boolean {
 
 const ALERTS: Partial<Record<VertexSkipReason, string>> = {
   credit_spent:
-    'openqareer: стартовый кредит Vertex потрачен до предела, который мы задали. Дорогая модель Gemini отключена, работа идёт через OpenRouter. Если кредит ещё есть, поднимите OPENQAREER_VERTEX_CREDIT_USD.',
+    'OpenQareer: стартовый кредит Vertex потрачен до предела, который мы задали. Дорогая модель Gemini отключена, работа идёт через OpenRouter. Если кредит ещё есть, поднимите OPENQAREER_VERTEX_CREDIT_USD.',
   credit_expired:
-    'openqareer: срок стартового кредита Vertex вышел. Gemini на Vertex больше не вызывается, работа идёт через OpenRouter.',
+    'OpenQareer: срок стартового кредита Vertex вышел. Gemini на Vertex больше не вызывается, работа идёт через OpenRouter.',
   day_cap:
-    'openqareer: Vertex Gemini израсходовал дневной предел. До полуночи UTC работа идёт через OpenRouter.',
+    'OpenQareer: Vertex Gemini израсходовал дневной предел. До полуночи UTC работа идёт через OpenRouter.',
 };
 const BILLING_ALERT =
-  'openqareer: Google отказал Vertex из-за оплаты (кредит кончился или биллинг выключен). Vertex отключён на 6 часов, работа идёт через OpenRouter. Проверьте биллинг проекта.';
+  'OpenQareer: Google отказал Vertex из-за оплаты (кредит кончился или биллинг выключен). Vertex отключён на 6 часов, работа идёт через OpenRouter. Проверьте биллинг проекта.';
 
 export interface VertexGateOptions {
   readonly ledger: Pick<

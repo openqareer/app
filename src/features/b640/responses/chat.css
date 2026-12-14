@@ -9,10 +9,17 @@
     justify-items: start;
     gap: var(--career-space-3);
     inline-size: 100%;
-    max-inline-size: 44rem;
+    max-inline-size: 40rem;
   }
   .b640 .ch > * {
     margin: 0;
+  }
+  /* Подзаголовок «Переписка» — как .sub-h макета. */
+  .b640 .ch > h4 {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    line-height: 1.5;
   }
   .b640 .ch-list {
     display: flex;
@@ -66,6 +73,7 @@
   }
   .b640 .ch > .field textarea {
     min-block-size: 120px;
+    padding-inline: var(--career-space-4);
     font-size: var(--career-text-md);
     line-height: 1.5;
   }
@@ -85,6 +93,10 @@
     display: none;
   }
   @media (max-width: 767px) {
+    /* Три строки поля, как в макете на 390. */
+    .b640 .ch > .field textarea {
+      min-block-size: 98px;
+    }
     .b640 .ch > .btn,
     .b640 .ch-send > .btn {
       inline-size: 100%;

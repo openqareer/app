@@ -134,11 +134,30 @@ export function companyWantFace(
   return { tag: faceTag(company), brief, ...faceAction(company, pending, draftId) };
 }
 
-function headline(page: CandidateCompanyWantPage): string {
+const freshNote = (): string =>
+  `Вакансии на ${longDate(new Date().toISOString())}. Новые появились за последние 7 дней`;
+
+/** На 390 число компаний видно в чипе «Все», заголовок начинается с новых вакансий (g23). */
+function headline(page: CandidateCompanyWantPage, short: boolean): string {
+  if (short && page.counts.new > 0) return `В ${page.counts.new} есть новые вакансии`;
   const all = page.counts.all;
   const base = `${all} ${pluralRu(all, ['компания', 'компании', 'компаний'])}`;
   const fresh = page.counts.new;
   return fresh > 0 ? `${base}, в ${fresh} есть новые вакансии` : base;
+}
+
+/** g23: пояснение стоит сразу за последним словом заголовка и не переносится от него. */
+function WantsTitle({ text }: { readonly text: string }) {
+  const cut = text.lastIndexOf(' ') + 1;
+  return (
+    <h2 className="lead-title is-long">
+      {text.slice(0, cut)}
+      <span className="cw-nw">
+        {`${text.slice(cut)} `}
+        <InfoTip label={freshNote()} text={freshNote()} />
+      </span>
+    </h2>
+  );
 }
 
 interface AddFormProps {
@@ -187,7 +206,12 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
         />
         {error ? <StatusLine state="err" text={error} /> : null}
       </div>
-      <Button type="submit" variant={primary ? 'primary' : 'default'} icon={wide ? undefined : 'plus'} busy={busy}>
+      <Button
+        type="submit"
+        variant={primary ? 'primary' : 'default'}
+        icon={wide ? undefined : 'plus'}
+        busy={busy}
+      >
         {primary ? 'Добавить компанию' : 'Добавить'}
       </Button>
     </form>
@@ -209,7 +233,12 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
     <li className={next ? 'cw-row is-next' : 'cw-row'}>
       <Link className="cw-co" to={companyPath(company)}>
         <b>{company.name}</b>
-        {company.industry ? <span className="cw-ind">{wide ? '' : ' · '}{company.industry}</span> : null}
+        {company.industry ? (
+          <span className="cw-ind">
+            {wide ? '' : ' · '}
+            {company.industry}
+          </span>
+        ) : null}
       </Link>
       <span className="cw-st">
         <span className={`tag ${face.tag.tone}`}>{face.tag.label}</span>
@@ -391,7 +420,7 @@ function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
     <WantsPage>
       <CompanySeg current="o08" />
       <div className="col col-wide">
-        <section className="lead" aria-labelledby="cw-title">
+        <section className="lead is-empty" aria-labelledby="cw-title">
           <h2 className="lead-title is-long" id="cw-title">
             Компаний пока нет
           </h2>
@@ -462,15 +491,9 @@ export function CompanyWantsScreen() {
     <WantsPage>
       <CompanySeg current="o08" all={all} want={wide ? page.counts.all : undefined} />
       <div className="col col-wide">
-        <section className="lead" aria-labelledby="cw-title">
+        <section className="lead" aria-label={headline(page, !wide)}>
           <div className="lead-head">
-            <h2 className="lead-title is-long" id="cw-title">
-              {headline(page)}
-            </h2>
-            <InfoTip
-              label="Пояснение"
-              text={`Вакансии на ${longDate(new Date().toISOString())}. Новые — появились за последние 7 дней.`}
-            />
+            <WantsTitle text={headline(page, !wide)} />
           </div>
           <div className="chips" role="group" aria-label="Статус">
             {CHIPS.map((chip) => (

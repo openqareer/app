@@ -184,7 +184,7 @@ export async function openCareer(
     (route) =>
       route.fulfill({
         json: {
-          data: (options.hypotheses ?? ROLES).map((role: any) =>
+          data: ((options.hypotheses ?? ROLES) as typeof ROLES).map((role) =>
             options.roleAliases?.[role.title]
               ? { ...role, aliases: options.roleAliases[role.title] }
               : role,
@@ -289,10 +289,17 @@ export async function openCareer(
     route.fulfill({ json: { data: growth } }),
   );
   await page.route(`${API}/candidate/career/growth/goal`, (route) => {
-    const body = route.request().postDataJSON() as { goal: string };
+    const body = route.request().postDataJSON() as { goal: string; targetRole?: string };
     calls.growthGoals.push(body);
     if (options.growthAfter) growth = options.growthAfter;
-    const goal = { kind: body.goal, chosenAt: '2026-11-19T09:00:00.000Z' };
+    const goal = {
+      kind: body.goal,
+      chosenAt: '2026-11-19T09:00:00.000Z',
+      targetRole: body.targetRole ?? null,
+    };
+    // Роль цели сохраняется в ответе: экран перечитывает цель и показывает её в заголовке.
+    if (body.targetRole && typeof growth === 'object' && growth !== null)
+      growth = { ...growth, goal };
     return route.fulfill({ json: { data: { goal } } });
   });
   await page.route(`${API}/candidate/career/relocation/pay**`, (route) => {

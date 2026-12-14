@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '../fixtures/test';
 import { openCareer, type CareerCalls, type CareerOptions } from './careerFixture';
 import { runGates } from './gates';
 
@@ -102,15 +102,21 @@ test.describe('B839: условия поиска на 390', () => {
     ] as const) {
       tops[name] = (await box(page, selector, nth))[1]!;
     }
+    // «Из любой страны» переносится на вторую строку, только если шрифт среды шире (локальный macOS):
+    // тогда всё ниже на строку чипа (44 + зазор 8) ниже; в макете те же шрифты и тот же перенос.
+    const secondRemoteChip = (
+      await box(page, '[aria-label="Удалённо, откуда работаете"] .chip', 1)
+    )[1]!;
+    const wrap = secondRemoteChip > tops.remote! + 10 ? 52 : 0;
     const mockup = {
       tile: 96,
       city: 335,
       remote: 483,
-      relocation: 630,
-      country: 682,
-      money: 874,
-      format: 1009,
-      cancel: 1073,
+      relocation: 578 + wrap,
+      country: 630 + wrap,
+      money: 822 + wrap,
+      format: 957 + wrap,
+      cancel: 1021 + wrap,
     };
     const off = Object.entries(mockup).filter(([name, y]) => Math.abs(tops[name]! - y) > 3);
     expect(off.map(([name, y]) => `${name}: ${tops[name]} вместо ${y}`)).toEqual([]);

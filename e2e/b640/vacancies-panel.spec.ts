@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { matchedVacancyPage } from '../fixtures/readabilityWorkspace';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 

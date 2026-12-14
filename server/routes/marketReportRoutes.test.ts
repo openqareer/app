@@ -56,7 +56,7 @@ describe('market report routes', () => {
     expect(page.body).toContain('Рынок труда и вакансии 2026');
     expect(page.body).toContain('"@type":"Dataset"');
     expect(page.body).toContain('"temporalCoverage":"2026"');
-    expect(page.body).toContain('"creator":{"@type":"Organization","name":"openqareer"');
+    expect(page.body).toContain('"creator":{"@type":"Organization","name":"OpenQareer"');
     expect(page.body).not.toContain('"license"');
     expect(page.body).toContain('id="method"');
     expect(page.body).toContain('Как мы считаем');

@@ -200,7 +200,7 @@ export function OpenVacancy({ url }: { readonly url: string | null }) {
 }
 
 /** Ответы анкеты, их готовность и «Ответить в LinkedIn» в .app (B641). */
-function useAnswers(url: string | null, questionnaire: QuestionnaireState, onSent: () => void) {
+export function useAnswers(url: string | null, questionnaire: QuestionnaireState, onSent: () => void) {
   const questions = questionnaire.form?.questions ?? [];
   const ready = readiness(questions, questionnaire.draft);
   const easy = useEasyApplyFill({

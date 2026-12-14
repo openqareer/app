@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { useWideList } from './useWideList';
 import type { MatchedPool, MatchedPoolOptions } from '../../../vacancies/useMatchedPool';
 import { useMatchedPool } from '../../../vacancies/useMatchedPool';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
-import { linkedDate, linkedRole } from '../../career/careerPaths';
+import { linkedDate, linkedRole, linkedRoles } from '../../career/careerPaths';
 import { useShell } from '../../shell/ShellContext';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { MoneyCurrency } from '../format';
 import { appliedOn, type VacancyLinks } from '../vacancyLinks';
-import { DATE_OPTIONS, EMPTY_FILTERS, applyFilters, blockersOf, hasWideChoice, serverMoney, type Blocker, type DateId, type FilterKind, type ListFilters } from './filterModel';
+import { DATE_OPTIONS, EMPTY_FILTERS, applyFilters, blockersOf, hasWideChoice, serverMoney, serverPlaces, type Blocker, type DateId, type FilterKind, type ListFilters } from './filterModel';
 import { defaultRoles } from './defaultRoles';
 import { buildOptions, countPending, listCount, serverCountState, type FilterOptions } from './filterOptions';
 import { firstPortionOf, useServerSortedList, type FirstPortion, type ServerListStatus, type ServerSortedList } from './useServerSortedList';
@@ -88,7 +89,7 @@ function useServerRoles(
     if (linked) {
       seeded.current = true;
       setSettled(true);
-      seed([linked], linkedPeriod ?? undefined);
+      seed(linkedRoles(search), linkedPeriod ?? undefined);
       return;
     }
     // Из кэша роли не ставим: их могли сменить после прошлого чтения (B792).
@@ -182,11 +183,11 @@ export function isNarrowed(filters: ListFilters): boolean {
 function countOf({ input, serverMode, waitingFirst, filtered }: { readonly input: RowsInput; readonly serverMode: boolean; readonly waitingFirst: boolean; readonly filtered: number }) {
   const { pool, hidden, filters, server, rolesReady } = input;
   // B726, B765: «Дату» и «Зарплату от» в серверном порядке режет и считает сервер — число известно сразу.
-  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null } : filters);
+  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null, locations: [], where: [], remoteFrom: undefined } : filters);
   // Серверный итог уже без скрытых в этой сессии (их вычел список порций), пул — нет.
   const { serverKnows, serverPending } = serverCountState({
     serverMode,
-    dated: serverDays(filters) !== null || filters.moneyFrom !== null,
+    dated: serverDays(filters) !== null || filters.moneyFrom !== null || filters.locations.length > 0 || serverPlaces(filters) !== null,
     total: server.total,
     loadingFirst: server.rows.length === 0 && server.status === 'loading',
   });
@@ -231,7 +232,7 @@ function useListRows(input: RowsInput): DerivedRows {
   const poolBase = useMemo(() => pool.matched.filter((item) => !hidden.has(item.cluster.id)), [pool.matched, hidden]);
   const base = useMemo(() => (serverMode ? server.rows.filter((item) => !hidden.has(item.cluster.id)) : poolBase), [serverMode, server.rows, poolBase, hidden]);
   const all = useMemo(
-    () => sortItems(applyFilters(base, filters, { currency, rates, now, appliedIds }), serverMode ? null : sortState, rates),
+    () => sortItems(applyFilters(base, filters, { currency, rates, now, appliedIds, serverCut: serverMode }), serverMode ? null : sortState, rates),
     [base, filters, currency, rates, now, sortState, serverMode, appliedIds],
   );
   const options = useMemo(() => buildOptions(poolBase, pool.facets, now, pool.complete), [poolBase, pool.facets, now, pool.complete]);
@@ -293,13 +294,13 @@ function linkedStart(search: string): {
   readonly pool: MatchedPoolOptions;
   readonly roles: string;
 } {
-  const role = linkedRole(search);
-  if (!role) return { filters: EMPTY_FILTERS, pool: S07_POOL, roles: '' };
+  const roles = linkedRoles(search);
+  if (roles.length === 0) return { filters: EMPTY_FILTERS, pool: S07_POOL, roles: '' };
   const date = linkedDate(search);
   return {
-    filters: { ...EMPTY_FILTERS, roles: [role], ...(date ? { date } : {}) },
-    pool: { ...S07_POOL, initialFilters: { roles: [role], regions: [], remoteOnly: false } },
-    roles: role,
+    filters: { ...EMPTY_FILTERS, roles, ...(date ? { date } : {}) },
+    pool: { ...S07_POOL, initialFilters: { roles: [...roles], regions: [], remoteOnly: false } },
+    roles: roles.join('\n'),
   };
 }
 
@@ -317,9 +318,11 @@ function useFirstPortion(pool: MatchedPool): FirstPortion | undefined {
 /** Уже 1100 у «Где работать» и «Без откликов» нет чипа: выбор снимается, а не фильтрует молча. */
 function useDropWideChoice(filters: ListFilters, setFilters: (next: ListFilters) => void): void {
   const wide = useWideList();
+  const phone = useNarrowScreen();
   useEffect(() => {
-    if (!wide && hasWideChoice(filters)) setFilters({ ...filters, where: [], remoteFrom: undefined, hideApplied: false });
-  }, [wide, filters, setFilters]);
+    // На телефоне лист фильтров тот же, что на широком (g15): выбор «Где работать» остаётся.
+    if (!wide && !phone && hasWideChoice(filters)) setFilters({ ...filters, where: [], remoteFrom: undefined, hideApplied: false });
+  }, [wide, phone, filters, setFilters]);
 }
 
 function useAppliedIds(links: VacancyLinks): ReadonlySet<string> {
@@ -346,7 +349,7 @@ export function useVacancyList(links: VacancyLinks, hidden: ReadonlySet<string>)
   const [days, money] = [serverDays(filters), serverMoney(filters, currency)];
   const first = useFirstPortion(pool);
   const appliedIds = useAppliedIds(links);
-  const server = useServerSortedList(serverMode, sortState, filters.roles, hidden, days, money, first);
+  const server = useServerSortedList(serverMode, sortState, filters.roles, hidden, days, money, first, serverPlaces(filters));
   const { rowsNarrowed, ...derived } = useListRows({ pool, hidden, filters, currency, ...{ rates, now, sortState, serverMode, rolesReady, server, shown, appliedIds } });
   return {
     pool,

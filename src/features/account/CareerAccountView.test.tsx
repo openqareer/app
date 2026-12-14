@@ -74,9 +74,7 @@ const actions: CareerAccountViewActions = {
   refresh: vi.fn(async () => undefined),
 };
 
-function renderAccount(
-  overrides: Partial<CareerAccountViewProps> = {},
-) {
+function renderAccount(overrides: Partial<CareerAccountViewProps> = {}) {
   return renderToStaticMarkup(
     <CareerAccountView
       user={user}
@@ -136,7 +134,7 @@ describe('CareerAccountView uses account state and the application shell surface
     const appHtml = renderAccount({ initialSection: 'app', isDesktopApp: true });
     const browserHtml = renderAccount({ initialSection: 'app', isDesktopApp: false });
     expect(appHtml).toContain('Приложение');
-    expect(appHtml).toMatch(/openqareer \d+\.\d+\.\d+/u);
+    expect(appHtml).toMatch(/OpenQareer \d+\.\d+\.\d+/u);
     expect(appHtml).toContain('Проверить обновления');
     expect(appHtml).not.toContain('пока недоступн');
     expect(appHtml).not.toContain('сборка не помечена');
@@ -162,7 +160,7 @@ describe('CareerAccountView uses account state and the application shell surface
     expect(html).toContain('Подключения');
     expect(html).toContain('Импортировано 12 фактов');
     expect(html).not.toContain('data-go="app"');
-    expect(html).not.toContain('Приложение openqareer');
+    expect(html).not.toContain('Приложение OpenQareer');
   });
 
   it('shows only connection rows whose action works (owner rule 24.10)', () => {
@@ -179,7 +177,12 @@ describe('CareerAccountView uses account state and the application shell surface
   it('labels a connect-only platform «Подключено без импорта», not «Импортировано 0 фактов»', () => {
     const connectOnly: CandidateConnection[] = [
       connections[0],
-      { ...(connections[0] as Extract<CandidateConnection, { status: 'connected' }>), platform: 'hh', factCount: 0, lastImportedAt: '2026-10-23T08:00:00.000Z' },
+      {
+        ...(connections[0] as Extract<CandidateConnection, { status: 'connected' }>),
+        platform: 'hh',
+        factCount: 0,
+        lastImportedAt: '2026-10-23T08:00:00.000Z',
+      },
     ];
     for (const html of [
       renderAccount({ initialSection: 'conn', connections: connectOnly }),
@@ -192,8 +195,14 @@ describe('CareerAccountView uses account state and the application shell surface
 
   it('in the browser a disconnected platform has no sign-in action (B464, 24.10)', () => {
     const desktopWeb = renderAccount({ initialSection: 'conn', isDesktopApp: false });
-    const mobileWeb = renderAccount({ isMobile: true, initialMobileView: 'conn', isDesktopApp: false });
+    const mobileWeb = renderAccount({
+      isMobile: true,
+      initialMobileView: 'conn',
+      isDesktopApp: false,
+    });
     expect(desktopWeb).not.toContain('Открыть окно входа hh.ru');
-    expect(mobileWeb).not.toMatch(/<button[^>]*career-account-mobile-row[^>]*>(?:(?!<\/button>).)*hh\.ru/su);
+    expect(mobileWeb).not.toMatch(
+      /<button[^>]*career-account-mobile-row[^>]*>(?:(?!<\/button>).)*hh\.ru/su,
+    );
   });
 });

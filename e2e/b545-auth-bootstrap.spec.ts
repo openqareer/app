@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 
 for (const path of ['/login', '/signup']) {
   for (const dependency of ['module', 'stylesheet']) {
