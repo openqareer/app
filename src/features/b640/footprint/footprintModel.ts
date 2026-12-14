@@ -214,7 +214,8 @@ export function confirmsOwner(item: FootprintRiskItem): boolean {
 }
 
 /** Готовый текст письма владельцу сайта; отправляет сам кандидат. */
-export function letterText(item: FootprintRiskItem): string {
+export function letterText(item: FootprintRiskItem, signature = ''): string {
+  if (item.action?.kind === 'close_account') return accountLetter(item, signature);
   const where = item.url ? ` на странице ${item.url}` : '';
   if (item.mismatch) {
     return (
@@ -228,6 +229,15 @@ export function letterText(item: FootprintRiskItem): string {
     `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} опубликованы мои данные${what}. ` +
     'Прошу удалить их и ответить на это письмо.'
   );
+}
+
+/** Старый аккаунт просим удалить целиком, с отзывом согласия, и подписываем именем кандидата. */
+function accountLetter(item: FootprintRiskItem, signature: string): string {
+  const where = item.url ? ` на странице ${item.url}` : '';
+  const body =
+    `Здравствуйте! Прошу удалить мою учётную запись${where} и все связанные с ней данные. ` +
+    'Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных.';
+  return signature ? `${body}\n\n${signature}` : body;
 }
 
 /** Заголовок находки — просто адрес сайта: он ничего не говорит о данных. */
@@ -251,9 +261,9 @@ function capitalize(text: string): string {
 /** Почтовые программы обрезают длинные адреса mailto: текст письма ограничиваем. */
 const MAILTO_BODY_MAX = 1500;
 
-export function mailtoHref(item: FootprintRiskItem): string {
+export function mailtoHref(item: FootprintRiskItem, signature = ''): string {
   const subject = item.mismatch ? 'Прошу исправить данные' : 'Прошу удалить мои данные';
-  const body = letterText(item).slice(0, MAILTO_BODY_MAX);
+  const body = letterText(item, signature).slice(0, MAILTO_BODY_MAX);
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 

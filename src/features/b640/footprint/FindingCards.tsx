@@ -9,7 +9,7 @@ import './finding-wide.css';
 const STEPS = [
   'Отправьте письмо сайту',
   'Отметьте здесь, что письмо ушло',
-  'Проверьте здесь, исчезла ли страница',
+  'Через 30 дней проверьте здесь, исчезла ли страница',
 ];
 
 export interface FindingCardsProps {
@@ -78,7 +78,9 @@ function LetterCard({ letter, external, mobile, onCopy }: FindingCardsProps) {
       </h2>
       <p className="fp-m-note">Отправьте его со своей почты.</p>
       <blockquote className="fp-letter" id="fp-letter">
-        <p>{letter}</p>
+        {letter.split('\n\n').map((part) => (
+          <p key={part}>{part}</p>
+        ))}
       </blockquote>
       {mobile ? null : (
         <div className="fp-copy-row">

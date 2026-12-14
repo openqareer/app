@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Button, Icon, RowAction, StatusLine, useToast } from '../kit';
+import { Button, Icon, StatusLine, useToast } from '../kit';
 import { addOwnRole, removeOwnRole } from './careerApi';
 import { useNarrowScreen } from './useNarrowScreen';
 
@@ -109,12 +109,12 @@ export function OwnRole({ onAdded, ...closed }: OwnRoleProps) {
         <StatusLine state="err" text="Роль не добавилась. Название осталось в поле." />
       ) : null}
       <div className="cc-acts">
-        <Button icon="plus" busy={state === 'busy'} disabled={!valid} onClick={() => void add()}>
+        <Button busy={state === 'busy'} disabled={!valid} onClick={() => void add()}>
           Добавить роль
         </Button>
-        <RowAction neutral onClick={() => setState('closed')}>
+        <Button variant="quiet" onClick={() => setState('closed')}>
           Отменить
-        </RowAction>
+        </Button>
       </div>
     </div>
   );
