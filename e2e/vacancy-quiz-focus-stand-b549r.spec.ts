@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 
 /**
  * G5 R1b on the block C demo stand (`npx tsx scripts/block-c-demo-server.ts`): the role sample

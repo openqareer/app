@@ -98,3 +98,22 @@ describe('filteredFacetSteps (B702)', () => {
     compare.mockRestore();
   });
 });
+
+describe('B843: переезд и «откуда работаете» по всей выдаче', () => {
+  const at = { firstObservedAt: new Date(NOW).toISOString(), sources: [] };
+  const rows: FacetRow[] = [
+    { cluster: { ...at, isRemote: true, remoteScope: 'global' } },
+    { cluster: { ...at, isRemote: true, companyFeatures: { relocation: true } } },
+    { cluster: { ...at, isRemote: false } },
+  ];
+
+  it('считает переезд и удалённые из России и из любой страны, офис не считает', () => {
+    const facets = filteredFacetsOf(rows);
+    expect(facets.relocation).toBe(1);
+    expect(facets.remoteFrom).toEqual({ ru: 2, any: 1 });
+  });
+
+  it('признак переезда может дать сервер', () => {
+    expect(filteredFacetsOf(rows, () => true).relocation).toBe(3);
+  });
+});

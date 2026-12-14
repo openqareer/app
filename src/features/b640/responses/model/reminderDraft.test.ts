@@ -5,7 +5,9 @@ import { application } from './testApplication';
 describe('текст напоминания компании', () => {
   it('без интервью говорит об отклике, а не о собеседовании', () => {
     const text = reminderDraft(application({ appliedAt: '2026-11-04T10:00:00.000Z' }));
-    expect(text).toContain('Мой отклик на вакансию «Руководитель платформы» в компании Арка Холдинг отправлен 4 ноября');
+    expect(text).toContain(
+      'Мой отклик на вакансию «Руководитель платформы» в компании Арка Холдинг отправлен 4 ноября',
+    );
     expect(text).not.toMatch(/собеседован/u);
   });
 
@@ -27,7 +29,10 @@ describe('текст напоминания компании', () => {
 
   it('скрытая компания и пустое название не подставляются', () => {
     const text = reminderDraft(
-      application({ appliedAt: null, vacancy: { title: '', company: 'Тайна', url: '', source: 'manual', companyHidden: true } }),
+      application({
+        appliedAt: null,
+        vacancy: { title: '', company: 'Тайна', url: '', source: 'manual', companyHidden: true },
+      }),
     );
     expect(text).toContain('Мой отклик на вашу вакансию отправлен. ');
     expect(text).not.toContain('Тайна');
@@ -36,7 +41,12 @@ describe('текст напоминания компании', () => {
   it('к англоязычной вакансии напоминание на английском', () => {
     const english = application({
       appliedAt: '2026-11-04T10:00:00.000Z',
-      vacancy: { title: 'Senior Solutions Engineer', company: 'Snowflake', url: '', source: 'ats-ashby-snowflake' },
+      vacancy: {
+        title: 'Senior Solutions Engineer',
+        company: 'Snowflake',
+        url: '',
+        source: 'ats-ashby-snowflake',
+      },
     });
     const text = reminderDraft(english, new Date('2026-11-12T09:00:00.000Z'));
     expect(text).toBe(
@@ -47,23 +57,48 @@ describe('текст напоминания компании', () => {
       { ...english, interviewScheduledAt: ['2026-11-10T12:00:00.000Z'] },
       new Date('2026-11-12T09:00:00.000Z'),
     );
-    expect(after).toContain('following up on our interview for the Senior Solutions Engineer role at Snowflake');
+    expect(after).toContain(
+      'following up on our interview for the Senior Solutions Engineer role at Snowflake',
+    );
   });
 
   it('название с кириллицей или без букв оставляет русский текст', () => {
     expect(reminderLanguage(application())).toBe('ru');
     expect(
-      reminderLanguage(application({ vacancy: { title: 'Head of Engineering (Москва)', company: '', url: '', source: 'hh' } })),
-    ).toBe('ru');
-    expect(reminderLanguage(application({ vacancy: { title: '', company: '', url: '', source: 'hh' } }))).toBe('ru');
-    expect(
-      reminderLanguage(application({ vacancy: { title: 'Head of Engineering', company: 'Гринкод', url: '', source: 'linkedin' } })),
-    ).toBe('ru');
-    expect(
-      reminderLanguage(application({ vacancy: { title: 'Head of Engineering', company: 'Acme', url: '', source: 'hh' } })),
+      reminderLanguage(
+        application({
+          vacancy: { title: 'Head of Engineering (Москва)', company: '', url: '', source: 'hh' },
+        }),
+      ),
     ).toBe('ru');
     expect(
-      reminderLanguage(application({ vacancy: { title: 'Head of Engineering', company: 'Acme', url: '', source: 'linkedin' } })),
+      reminderLanguage(application({ vacancy: { title: '', company: '', url: '', source: 'hh' } })),
+    ).toBe('ru');
+    expect(
+      reminderLanguage(
+        application({
+          vacancy: {
+            title: 'Head of Engineering',
+            company: 'Гринкод',
+            url: '',
+            source: 'linkedin',
+          },
+        }),
+      ),
+    ).toBe('ru');
+    expect(
+      reminderLanguage(
+        application({
+          vacancy: { title: 'Head of Engineering', company: 'Acme', url: '', source: 'hh' },
+        }),
+      ),
+    ).toBe('ru');
+    expect(
+      reminderLanguage(
+        application({
+          vacancy: { title: 'Head of Engineering', company: 'Acme', url: '', source: 'linkedin' },
+        }),
+      ),
     ).toBe('en');
   });
 });

@@ -240,7 +240,7 @@ function ListSheet({ list, section, shown, hiddenMuted, onMuteHidden }: ListShee
       shown={shown}
       sort={list.sort}
       onSetSort={list.setSort}
-      loaded={{ items: list.loaded, complete: list.pool.complete }}
+      loaded={{ items: list.loaded, complete: list.pool.complete, server: list.pool.facets?.filtered }}
       hiddenMuted={hiddenMuted}
       onMuteHidden={onMuteHidden}
       onSort={list.toggleSort}

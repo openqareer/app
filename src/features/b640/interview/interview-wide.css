@@ -377,5 +377,14 @@
       overflow: hidden;
       visibility: hidden;
     }
+    /* В макете g24* над вкладками раздела пути нет. */
+    .b640:has(.page[data-b640-section='interview']) .crumbs {
+      display: block;
+      block-size: var(--career-space-8);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
   }
 }

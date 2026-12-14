@@ -48,7 +48,7 @@ async function render(openId: string | null, phone: boolean): Promise<HTMLElemen
 describe('B843: строки «Откликов» по макету g20', () => {
   it('1440: у раскрытой строки шеврон «Свернуть: должность, компания»', async () => {
     const body = await render(ITEM.row.id, false);
-    const fold = body.querySelector('button.ot-fold');
+    const fold = body.querySelector('button.ot-collapse');
     expect(fold?.getAttribute('aria-label')).toBe(
       `Свернуть: ${ITEM.row.role}, ${ITEM.row.company}`,
     );

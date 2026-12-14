@@ -104,7 +104,13 @@ interface ChecksProps<T extends string> {
   readonly onChange: (selected: readonly T[]) => void;
 }
 
-function CheckList<T extends string>({ idPrefix, legend, options, selected, onChange }: ChecksProps<T>) {
+function CheckList<T extends string>({
+  idPrefix,
+  legend,
+  options,
+  selected,
+  onChange,
+}: ChecksProps<T>) {
   return (
     <fieldset className="au3-f">
       <legend className="au3-l">{legend}</legend>
@@ -177,7 +183,10 @@ function SheetFields({ id, draft, setDraft, roles, canSendAtOnce }: FieldsProps)
       <CheckList
         idPrefix={`${id}-s`}
         legend="Площадки"
-        options={PLATFORMS.map((platform) => ({ value: platform, label: PLATFORM_LABELS[platform] }))}
+        options={PLATFORMS.map((platform) => ({
+          value: platform,
+          label: PLATFORM_LABELS[platform],
+        }))}
         selected={draft.platforms}
         onChange={(next) => setDraft({ ...draft, platforms: next })}
       />

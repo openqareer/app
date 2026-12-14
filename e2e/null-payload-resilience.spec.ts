@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 
 // INC-020: an unexpected `{"data": null}` from any signed-in API surface must
 // degrade into an explainable state, never a blank <body>. The cabinet hook

@@ -69,7 +69,7 @@ function Cities({ filters, options, onChange, loaded }: FilterSheetProps) {
   const chosen = filters.locations;
   const needle = query.trim().toLocaleLowerCase('ru-RU');
   const shown = needle ? cities.filter((city) => city.label.toLocaleLowerCase('ru-RU').includes(needle)).slice(0, 8) : cities.filter((city, index) => index < CITY_COUNT || chosen.includes(city.id));
-  const reloc = loaded.complete ? loaded.items.filter((item) => item.cluster.companyFeatures?.relocation === true).length : undefined;
+  const reloc = loaded.complete ? loaded.items.filter((item) => item.cluster.companyFeatures?.relocation === true).length : loaded.server?.relocation;
   return (
     <>
       <span className="vw-sub">Города</span>
@@ -97,9 +97,9 @@ function Cities({ filters, options, onChange, loaded }: FilterSheetProps) {
 function Where(props: FilterSheetProps) {
   const { filters, options, onChange } = props;
   const where = filters.where ?? [];
-  // Число у «откуда работаете» — только когда подборка дочитана целиком.
+  // Пока подборка не дочитана, число у «откуда работаете» — с сервера по всей выдаче.
   const remote = props.loaded.items.filter((item) => item.cluster.isRemote);
-  const count = (id: RemoteFrom) => (props.loaded.complete ? remote.filter((item) => matchesRemoteFrom(item, id)).length : undefined);
+  const count = (id: RemoteFrom) => (props.loaded.complete ? remote.filter((item) => matchesRemoteFrom(item, id)).length : props.loaded.server?.remoteFrom?.[id]);
   const from = (id: RemoteFrom, label: string) => (
     <Chip pressed={filters.remoteFrom === id} count={count(id)} onClick={() => onChange({ ...filters, remoteFrom: filters.remoteFrom === id ? undefined : id })}>
       {label}

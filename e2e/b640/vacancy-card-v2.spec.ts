@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 import { expectGates } from './gates';
 import { openV2Card } from './vacancyV2Fixture';
 import { V2_STATES } from './vacancyV2States';

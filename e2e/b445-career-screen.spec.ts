@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import { CAREER_FIXTURE_PROPOSED_ROLES } from '../src/features/career-map/careerMockData';
 

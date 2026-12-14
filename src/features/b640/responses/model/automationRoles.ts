@@ -12,7 +12,9 @@ export function automationRoleOptions(
   const byKey = new Map(
     [...searchRoles, ...ruleRoles].map((role) => [role.trim().toLowerCase(), role] as const),
   );
-  const order = [...new Set([...ruleRoles, ...searchRoles].map((role) => role.trim().toLowerCase()))];
+  const order = [
+    ...new Set([...ruleRoles, ...searchRoles].map((role) => role.trim().toLowerCase())),
+  ];
   return order.map((key) => {
     const value = byKey.get(key)!;
     return { value, label: titlesRu[value] ?? value };

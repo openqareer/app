@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockResponses } from './responsesFixture';
 
 // B801: o07 «Разбор отказов» с рекомендациями — «Готово» и «Не подходит» (#1371).
