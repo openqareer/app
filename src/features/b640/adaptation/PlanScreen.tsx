@@ -67,7 +67,7 @@ function TaskItem({
       </label>
       {recordedOn && task.goalId ? (
         <Link
-          className="icon-btn dn-record"
+          className="icon-btn ib dn-record"
           to={buildNodePath('d02a', { goalId: task.goalId })}
           aria-label={`Запись: ${dayLabel(recordedOn)}`}
         >
