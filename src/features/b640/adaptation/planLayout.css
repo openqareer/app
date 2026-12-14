@@ -372,8 +372,11 @@
     div.b640.b640 [data-b640-node='d01'] .rows > .row > div {
       flex: 1 1 0;
       min-inline-size: 0;
-      display: grid;
-      gap: 2px;
+    }
+    /* Название шага остаётся встроенной ссылкой (WCAG 2.5.8): grid делал из него цель 21 px. */
+    div.b640.b640 [data-b640-node='d01'] .rows > .row > div > .row-sub {
+      display: block;
+      margin-block-start: 2px;
     }
   }
 }
