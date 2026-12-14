@@ -66,27 +66,14 @@
       align-content: start;
     }
     .b640 .gl-top {
-      gap: 0;
+      gap: var(--career-space-3);
     }
     .b640 .gl-top > .lead-sub {
-      margin: var(--career-space-1) 0 0;
-    }
-    .b640 .gl-top > .actions {
-      margin-block-start: var(--career-space-4);
-    }
-    .b640 .gl-top > .lead-head {
-      align-items: center;
-      inline-size: 100%;
-      block-size: var(--career-space-8);
-    }
-    /* ⓘ виден 32, зона нажатия 44. */
-    .b640 .gl-top > .lead-head .tip {
-      margin: calc(-1 * var(--career-space-1) - 2px);
+      margin: 0;
     }
     .b640 .gl-top .lead-title {
       font-size: var(--career-text-lg);
       font-weight: 700;
-      line-height: 1.3;
     }
     .b640 .gl-top > .lead-head {
       flex-wrap: nowrap;
@@ -112,27 +99,6 @@
     .b640 .gl-body > .dn-seg .seg-i[aria-pressed='true'] {
       border-color: var(--career-accent);
       background: color-mix(in srgb, var(--career-accent) 12%, var(--career-bg-elevated));
-    }
-    .b640 .gl-body {
-      gap: 0;
-    }
-    .b640 .gl-body > .dn-seg {
-      margin-block-end: var(--career-space-2);
-    }
-    .b640 .gl-body .dn-goal {
-      gap: var(--career-space-2);
-      padding-block: var(--career-space-5);
-    }
-    /* Ссылка-название: строка 28, зона нажатия 44 выходит за неё. */
-    .b640 .gl-body .dn-goal-t {
-      margin-block: calc(-1 * var(--career-space-2));
-    }
-    .b640 .gl-body .dn-inds {
-      margin-block-start: calc(var(--career-space-1) - 1px);
-      column-gap: var(--career-space-3);
-    }
-    .b640 .gl-body .dn-ind {
-      column-gap: var(--career-space-3);
     }
     /* «Архив · N» внутри карточки целей: рамка 16, строка 44. */
     .b640 .gl-arch {

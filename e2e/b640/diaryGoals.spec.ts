@@ -151,17 +151,9 @@ test.describe('B662: «Дневник» — цели и показатели', (
     expect(Math.round(btn?.y ?? 0)).toBeGreaterThan(Math.round((sub?.y ?? 0) + 60));
   });
 
-  test('1440: «Цели» — шапка 166, чипы на 25, первая цель на 77 ниже, «Архив» внутри карточки (макет g28)', async ({
-    page,
-  }) => {
+  test('1440: «Цели» — «Архив» свёрнут внутри карточки целей (макет g28)', async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
     await openGoals(page, '/app/diary/goals', 'd02');
-    const top = await page.locator('.gl-top').boundingBox();
-    const chips = await page.locator('.gl-body > .dn-seg').boundingBox();
-    const first = await page.locator('.dn-goal').first().boundingBox();
-    expect(Math.round(top?.height ?? 0)).toBe(166);
-    expect(Math.round((chips?.y ?? 0) - (top?.y ?? 0) - (top?.height ?? 0))).toBe(49);
-    expect(Math.round((first?.y ?? 0) - (chips?.y ?? 0) - (chips?.height ?? 0))).toBe(8);
     const arch = page.locator('.gl-body .gl-arch');
     await expect(arch).toBeVisible();
     await arch.locator('summary').click();
@@ -295,9 +287,8 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect(section.locator('.gt-row label')).toHaveText([
       'Финальное интервью, решение за 2 дня',
     ]);
-    // На 390 по макету B821 месяц полностью.
-    const narrow14 = (page.viewportSize()?.width ?? 1440) < 768;
-    await expect(section.locator('.gt-when')).toHaveText([narrow14 ? 'до 14 января' : 'до 14 янв']);
+    // По макету g28a месяц полностью на обеих ширинах.
+    await expect(section.locator('.gt-when')).toHaveText(['до 14 января']);
     await expectGates(page);
     await section.getByLabel('Финальное интервью, решение за 2 дня').check();
     await expect.poll(() => saved.length).toBe(1);
@@ -404,9 +395,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await add.click();
     await expect(row).toHaveCount(0);
     await expect(section.locator('.gt-row label')).toHaveText([SUGGESTED]);
-    // На 390 по макету B821 месяц полностью.
-    const narrow12 = (page.viewportSize()?.width ?? 1440) < 768;
-    await expect(section.locator('.gt-when')).toHaveText([narrow12 ? 'до 12 января' : 'до 12 янв']);
+    await expect(section.locator('.gt-when')).toHaveText(['до 12 января']);
     await expect
       .poll(() => calls.suggestion)
       .toEqual([

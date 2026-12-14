@@ -115,9 +115,9 @@ function Nears({ goals, selected, onSelect }: NearsProps) {
   if (others.length === 0) return null;
   return (
     <section className="gt-sec" aria-labelledby="ga-p">
-      <h3 className="gt-sec-h" id="ga-p">
+      <h2 className="gt-sec-h" id="ga-p">
         Показатели рядом
-      </h3>
+      </h2>
       <ul className="gt-nears">
         {others.map((goal) => (
           <li key={goal.id}>

@@ -25,7 +25,7 @@
       border-radius: var(--career-radius-lg);
       background: var(--career-bg-elevated);
     }
-    .b640 .page.gt-page > .col:last-child > .gt-sec {
+    .b640 .page.gt-page > .col + .col > .gt-sec {
       padding: var(--career-space-5);
     }
     /* Шапка карточки: заголовок 20/26, «Ещё» справа, подпись через 8. */
@@ -40,6 +40,7 @@
       font-size: var(--career-text-lg);
       font-weight: 700;
       line-height: 1.3;
+      letter-spacing: -0.01em;
     }
     .b640 .page.gt-page .gt-title .lk-menu {
       margin-block-start: calc(-1 * var(--career-space-1));
@@ -48,6 +49,7 @@
     .b640 .page.gt-page .gt-title .lk-menu > .icon-btn {
       inline-size: var(--career-target-min);
       block-size: var(--career-target-min);
+      border-radius: 0.75rem;
     }
     .b640 .page.gt-page .gt-sub {
       margin-block-start: var(--career-space-2);
@@ -102,35 +104,77 @@
       font-weight: 700;
       line-height: 1.35;
     }
-    .b640 .page.gt-page > .col:last-child .gt-sec-h {
+    .b640 .page.gt-page > .col + .col .gt-sec-h {
       font-size: var(--career-text-md, 1rem);
       font-weight: 700;
     }
-    .b640 .page.gt-page .gt-row {
+    /* Строка задачи 57: название 21, под ним срок; линии между строками. */
+    .b640 .page.gt-page .gt-tasks {
+      margin: 0;
+      padding: 0 0 var(--career-space-2);
+    }
+    .b640 .page.gt-page .gt-row:not(.gt-sugg) {
       display: grid;
       grid-template-columns: var(--career-space-5) minmax(0, 1fr);
-      column-gap: var(--career-space-3);
+      align-content: start;
       align-items: start;
+      gap: 0 var(--career-space-3);
+      min-block-size: 0;
       padding-block: var(--career-space-2);
-      min-block-size: var(--career-target-min);
     }
     .b640 .page.gt-page .gt-row input[type='checkbox'] {
       grid-row: 1 / span 2;
-      margin-block-start: var(--career-space-2);
+      margin-block-start: 2px;
     }
     .b640 .page.gt-page .gt-row label {
       grid-column: 2;
+      line-height: 1.5;
     }
     .b640 .page.gt-page .gt-row .gt-when {
       grid-column: 2;
+      color: var(--career-text-dim);
+      line-height: 1.4;
       white-space: normal;
+    }
+    /* Подсказка: текст слева, «Добавить» и «Пропустить» у правого края. */
+    .b640 .page.gt-page .gt-sugg {
+      justify-content: space-between;
+      gap: var(--career-space-2) var(--career-space-4);
+      padding-block: var(--career-space-3) 0;
+      border-block-end: 0;
+    }
+    .b640 .page.gt-page .gt-sugg-t {
+      flex: 0 1 auto;
+      line-height: 1.5;
+    }
+    .b640 .page.gt-page .gt-sugg-a {
+      gap: var(--career-space-1);
+    }
+    div.b640 .page.gt-page .gt-sugg-a > :is(.btn, .row-act) {
+      min-block-size: var(--career-target-min);
+      margin: 0;
+      padding-inline: var(--career-space-3);
+      border: var(--career-border-width) solid transparent;
+      border-radius: 0.75rem;
+      background: transparent;
+      color: var(--career-accent);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
     }
     .b640 .page.gt-page .gt-add {
       margin-block-start: var(--career-space-2);
       margin-inline-start: calc(-1 * var(--career-space-3));
       font-size: var(--career-text-sm);
     }
-    /* Записи по цели: строка 16 по краям, текст целиком, дата 56. */
+    /* Записи по цели: список в рамке, строка 16 по краям, текст целиком, дата 56. */
+    .b640 .page.gt-page .gt-sec > .dn-list {
+      margin-block-start: 0;
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .page.gt-page .gt-sec > .dn-list > li:last-child {
+      border-block-end: 0;
+    }
     .b640 .page.gt-page .dn-e > summary {
       grid-template-columns: 3.5rem minmax(0, 1fr) auto;
       align-items: start;
@@ -148,12 +192,25 @@
       border: 0;
       text-align: start;
     }
+    .b640 .page.gt-page .dn-e .tag {
+      min-block-size: 1.75rem;
+      padding-inline: var(--career-space-3);
+    }
     .b640 .page.gt-page .dn-e .dn-date {
       justify-self: start;
     }
-    /* Показатели рядом: строки 44 без линий. */
+    /* Показатели рядом: строки 44 во всю ширину, линии между ними. Это кнопки: системный вид снят. */
     .b640 .page.gt-page .gt-near {
-      padding-block: var(--career-space-2);
+      box-sizing: border-box;
+      inline-size: 100%;
+      padding: var(--career-space-2) 0;
+      border: 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+      background: transparent;
+      text-align: start;
+      cursor: pointer;
+    }
+    .b640 .page.gt-page .gt-nears > li:last-child > .gt-near {
       border-block-end: 0;
     }
   }

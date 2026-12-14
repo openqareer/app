@@ -135,7 +135,7 @@ describe('B743: d02a «Задачи»', () => {
       'Задача t1',
       'Задача t3',
     ]);
-    expect(rows[0]!.querySelector('.gt-when')?.textContent).toBe('до 14 янв');
+    expect(rows[0]!.querySelector('.gt-when')?.textContent).toBe('до 14 января');
     expect((rows[1]!.querySelector('input') as HTMLInputElement).checked).toBe(true);
 
     const done = plan.tasks.map((item) => (item.id === 't1' ? { ...item, completed: true } : item));
