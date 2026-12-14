@@ -711,9 +711,23 @@ const MOCK_VACANCIES = [
   ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
   ['Руководитель проектного офиса', 'Карго Тех', 250, 290, 'Москва', '2026-11-21', 4, 8],
   ['Операционный директор', 'Агро Холдинг', 300, 360, 'Краснодар', '2026-11-20', 3, 8],
-  ['Руководитель проектов', 'Медиа Ферма', 200, 240, 'Москва', '2026-11-19', 1, 2],
+  // g14 пишет «200–240», но фильтр «от 250» такую строку убрал бы: верхняя граница 250.
+  ['Руководитель проектов', 'Медиа Ферма', 200, 250, 'Москва', '2026-11-19', 1, 2],
   ['Директор проектного офиса', 'Т-Девелопмент', 300, 350, 'Москва', '2026-11-19', 5, 8],
 ] as const satisfies readonly MockRow[];
+
+/** Формат работы из макета; остальные строки пула остаются удалёнными. */
+const MOCK_FORMATS: Readonly<Record<string, 'office' | 'hybrid' | 'remote'>> = {
+  'Ладога Логистик': 'hybrid',
+  'Северный Терминал': 'office',
+  'Альфа Девелопмент': 'office',
+  'Север Инвест': 'hybrid',
+  'Сфера Софт': 'remote',
+  'Медитерра Шиппинг': 'office',
+  'Гранд Ритейл': 'hybrid',
+  'Карго Тех': 'hybrid',
+  'Агро Холдинг': 'office',
+};
 
 type MockRow = readonly [string, string, number, number, string, string, number, number, string?];
 
@@ -723,7 +737,9 @@ function mockItemsMap(
   roles: readonly string[],
 ): NonNullable<Parameters<typeof openVacancies>[2]>['itemsMap'] {
   return (items) =>
-    items.map((item, index) => {
+    items.map((item, position) => {
+      // Следующие порции несут свой номер: иначе подборка повторяла бы первые строки.
+      const index = Number(/^cluster-(\d+)$/u.exec(item.cluster.id)?.[1] ?? position);
       const row = rows[index];
       const [title, company, from, to, city, day, matched, total, currency] = row ?? [
         roles[index % roles.length]!,
@@ -750,10 +766,12 @@ function mockItemsMap(
           canonicalTitle: row ? title : `${title} · ${index + 1}`,
           canonicalCompany: company,
           canonicalLocation: city,
-          isRemote: true,
+          isRemote: (MOCK_FORMATS[company] ?? 'remote') === 'remote',
+          workFormat: MOCK_FORMATS[company] ?? 'remote',
           salary: { from: from * 1000, to: to * 1000, currency: currency ?? '₽' },
           firstObservedAt: at,
           lastSeenAt: at,
+          sources: item.cluster.sources.map((source) => ({ ...source, observedAt: at })),
         },
         explanation: {
           ...item.explanation,
@@ -782,11 +800,31 @@ const SAVED_VACANCIES = [
   ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
 ] as const satisfies readonly MockRow[];
 
+/** Разбор первой строки g14: «логистика или склады» в опыте не нашлась. */
+const LIST_TEXTS: Readonly<Record<string, string>> = {
+  a: 'Проектный офис от 5 лет',
+  b: 'Отчётность',
+  g: 'Опыт в логистике или складах',
+};
+const LIST_FIT = {
+  ...ADVICE_FIT,
+  requirements: ADVICE_FIT.requirements.map((item) => ({
+    ...item,
+    text: LIST_TEXTS[item.id] ?? item.text,
+  })),
+  result: {
+    ...ADVICE_FIT.result!,
+    assessments: ADVICE_FIT.result!.assessments.map((item) =>
+      item.requirementId === 'g' ? { ...item, status: 'unmatched' as const } : item,
+    ),
+  },
+};
+
 /** Раскрытая первая вакансия g14: задачи и требования, одного из которых нет в опыте. */
 async function mockFirstRowDetail(page: Page): Promise<void> {
   const json = (data: unknown) => ({ json: { data, meta: { requestId: 'row' } } });
   await page.route('**/api/v1/candidate/vacancies/cluster-0/fit', (route) =>
-    route.fulfill(json(ADVICE_FIT)),
+    route.fulfill(json(LIST_FIT)),
   );
   await page.route('**/api/v1/candidate/vacancies/cluster-0/detail', (route) =>
     route.fulfill(
@@ -811,7 +849,11 @@ async function mockFirstRowDetail(page: Page): Promise<void> {
 }
 
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
-async function vacanciesV2(page: Page, path: string): Promise<void> {
+async function vacanciesV2(
+  page: Page,
+  path: string,
+  { rows = MOCK_VACANCIES as readonly MockRow[], marks = true } = {},
+): Promise<void> {
   const roles = ['Руководитель проектного офиса', 'Операционный директор'];
   await openVacancies(page, path, {
     total: 260,
@@ -826,8 +868,11 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
       salaryMinimum: 250_000,
       salaryCurrency: 'RUB',
     },
-    itemsMap: mockItemsMap(MOCK_VACANCIES, roles),
-    applied: { 2: '2026-11-28' },
+    // g05 показывает три строки: сервер фикстуры отдаёт только их.
+    itemsMap:
+      rows === MOCK_VACANCIES
+        ? mockItemsMap(rows, roles)
+        : (items) => mockItemsMap(rows, roles)!(items.slice(0, rows.length)),
     places: {
       items: [
         ['Москва', 208],
@@ -845,12 +890,138 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
     },
   });
   await mockFirstRowDetail(page);
+  if (marks) await mockRowMarks(page);
+  await mockRowSide(page);
+  // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
+  await page.reload();
   // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
   await page
     .locator('#list-title')
     .first()
     .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => undefined);
+  await settle(page, '[data-b640-node]');
+}
+
+/** Отметки строк g14: отклик у «Альфа», закладка у «Сфера Софт», «Хочу в компанию» у «Гранд Ритейл». */
+async function mockRowMarks(page: Page): Promise<void> {
+  const record = (index: number, stage: 'applied' | 'saved', day: string) => ({
+    id: `${stage}-fixture-${index}`,
+    candidateId: 'candidate-fixture',
+    clusterId: `cluster-${index}`,
+    stage,
+    starred: stage === 'saved',
+    archivePreviousStage: null,
+    version: 1,
+    ...(stage === 'applied' ? { appliedAt: `${day}T09:00:00.000Z` } : {}),
+    vacancy: { title: 'Вакансия', company: 'Компания', url: '', source: 'fixture' },
+    stageChangedAt: `${day}T09:00:00.000Z`,
+    createdAt: `${day}T09:00:00.000Z`,
+    updatedAt: `${day}T09:00:00.000Z`,
+  });
+  await page.route(/\/api\/v1\/candidate\/applications(\?.*)?$/u, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: { data: [record(2, 'applied', '2026-11-28'), record(4, 'saved', '2026-11-24')] },
+        })
+      : route.fallback(),
+  );
+  await page.route('**/api/v1/candidate/applications/company-wants', (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            companyKey: 'mock:гранд ритейл',
+            companyName: 'Гранд Ритейл',
+            nextStep: null,
+            nextStepDueAt: null,
+            updatedAt: '2026-11-20T09:00:00.000Z',
+          },
+        ],
+      },
+    }),
+  );
+}
+
+/** Правая колонка раскрытой строки: чем занята компания и кто из «Мои связи» там работает. */
+async function mockRowSide(page: Page): Promise<void> {
+  const json = (data: unknown) => ({ json: { data, meta: { requestId: 'side' } } });
+  await page.route('**/api/v1/candidate/b640/companies/*?offset=0&limit=20', (route) =>
+    route.fulfill(json({ company: { industry: 'склады и доставка для маркетплейсов' } })),
+  );
+  // «вы просите от 250»: ожидание из профиля ограничений.
+  await page.route('**/api/v1/candidate/decision-profile', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill(
+          json({
+            citizenship: [],
+            languages: [],
+            workFormats: [],
+            salaryFloor: 250_000,
+            salaryCurrency: 'RUB',
+          }),
+        )
+      : route.fallback(),
+  );
+  const person = (fullName: string) => ({ source: 'own', recipient: { fullName } });
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/connection-circles', (route) =>
+    route.fulfill(
+      json({
+        circles: [
+          {
+            circle: 1,
+            state: 'available',
+            paths: [person('Денис Лавров'), person('Олеся Миронова')],
+          },
+        ],
+      }),
+    ),
+  );
+}
+
+/** g17: раскрытая первая сохранённая — разбор «9 из 11» и знакомая в компании. */
+async function mockSavedRowDetail(page: Page): Promise<void> {
+  const json = (data: unknown) => ({ json: { data, meta: { requestId: 'saved-row' } } });
+  const texts = ['Портовая логистика', 'Таможенное оформление'];
+  const requirements = Array.from({ length: 11 }, (_, index) => ({
+    ...ADVICE_FIT.requirements[0]!,
+    id: `s${index}`,
+    text: texts[index] ?? `Требование ${index + 1}`,
+  }));
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/fit', (route) =>
+    route.fulfill(
+      json({
+        state: 'ready',
+        requirements,
+        result: {
+          ...ADVICE_FIT.result!,
+          coveragePercent: 82,
+          coverage: { matched: 9, total: 11, unknown: 0 },
+          duties: [],
+          wishes: [],
+          assessments: requirements.map(({ id }, index) => ({
+            requirementId: id,
+            status: index < texts.length ? 'unmatched' : 'matched',
+            evidence: [],
+          })),
+        },
+      }),
+    ),
+  );
+  await page.route('**/api/v1/candidate/vacancies/cluster-0/connection-circles', (route) =>
+    route.fulfill(
+      json({
+        circles: [
+          {
+            circle: 1,
+            state: 'available',
+            paths: [{ source: 'own', recipient: { fullName: 'Олеся Миронова' } }],
+          },
+        ],
+      }),
+    ),
+  );
+  await page.reload();
   await settle(page, '[data-b640-node]');
 }
 
@@ -1040,6 +1211,7 @@ const TODAY_CABINET_VACANCIES = {
           salary: row.salary,
           firstObservedAt: at,
           lastSeenAt: at,
+          sources: item.cluster.sources.map((source) => ({ ...source, observedAt: at })),
         },
         explanation: {
           ...item.explanation,
@@ -1222,17 +1394,16 @@ export const PARITY_STATES: readonly ParityState[] = [
       await vacanciesV2(
         p,
         '/app/vacancies?role=Руководитель+проектного+офиса&role=Операционный+директор',
+        // Отметок нет. 1440: три строки; 390: тот же список, что в g14.
+        (p.viewportSize()?.width ?? 0) < 768
+          ? { marks: false }
+          : { rows: [MOCK_VACANCIES[0], MOCK_VACANCIES[2], MOCK_VACANCIES[4]], marks: false },
       );
       await pickMockFilters(p);
       await p
         .getByRole('button', { name: /^Закрыть( фильтры)?$/u })
         .click({ timeout: 4000 })
         .catch(() => p.keyboard.press('Escape'));
-      await p
-        .getByRole('button', { name: /^Раскрыть:/u })
-        .first()
-        .click({ timeout: 4000 })
-        .catch(() => undefined);
       await p.waitForTimeout(600);
     },
   },
@@ -1245,6 +1416,7 @@ export const PARITY_STATES: readonly ParityState[] = [
         savedNames: SAVED_VACANCIES.map(([title, company]) => ({ title, company })),
         itemsMap: mockItemsMap(SAVED_VACANCIES, []),
       });
+      await mockSavedRowDetail(p);
       await settle(p, '.vt-wrap .vr, .vt-wrap tbody tr, .vt-wrap li');
     },
   },
