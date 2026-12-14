@@ -69,8 +69,10 @@ describe('заголовки', () => {
   it('испытательный срок в ⓘ только при известной дате', () => {
     expect(probationLine({ probation: { endsOn: null, reviewer: null } })).toBeNull();
     expect(probationLine({ probation: { endsOn: '2027-03-01', reviewer: 'Ирина Лаврова' } })).toBe(
-      'Решение по испытательному сроку — 1 марта; оценивает Ирина Лаврова.',
+      'Решение по испытательному сроку: 1 марта; оценивает Ирина Лаврова.',
     );
+    const view = { probation: { endsOn: '2027-04-12', reviewer: null }, startDate: '2027-01-12' };
+    expect(probationLine(view)).toBe('Решение по испытательному сроку (3 месяца): 12 апреля.');
   });
 
   it('строка шага: люди без встречи, день первой встречи, переезд', () => {

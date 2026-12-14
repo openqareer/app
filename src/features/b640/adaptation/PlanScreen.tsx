@@ -53,25 +53,21 @@ function TaskItem({
 }) {
   return (
     <li className={task.completed ? 'dn-task is-done' : 'dn-task'}>
-      <button
-        className="icon-btn"
-        type="button"
-        aria-pressed={task.completed}
-        aria-label={`Готово: ${task.title}`}
-        onClick={() => onToggle(task.id, !task.completed)}
-      >
-        <Icon name={task.completed ? 'checkc' : 'circle'} />
-      </button>
-      <span>
-        <span className="dn-text">{task.title}</span>
-        <span className="row-sub">
-          <span className="only-desk"> · </span>
-          {taskWhen(task).replace(' · ', '')}
+      <label className="dn-check">
+        <input
+          type="checkbox"
+          checked={task.completed}
+          aria-label={`Готово: ${task.title}`}
+          onChange={() => onToggle(task.id, !task.completed)}
+        />
+        <span>
+          <span className="dn-text">{task.title}</span>
+          <span className="row-sub">{taskWhen(task).replace(' · ', '')}</span>
         </span>
-      </span>
+      </label>
       {recordedOn && task.goalId ? (
         <Link
-          className="icon-btn dn-record"
+          className="icon-btn ib dn-record"
           to={buildNodePath('d02a', { goalId: task.goalId })}
           aria-label={`Запись: ${dayLabel(recordedOn)}`}
         >
@@ -95,7 +91,7 @@ function Stage({
   const title = stageTitle(stage);
   return (
     <li className={`step ${STEP_CLASS[stage.status]}`.trim()}>
-      <span className="step-title">{title}</span>
+      <h3 className="step-title">{title}</h3>
       <span className="step-sub">{stageSub(stage)}</span>
       <span className={`tag ${tone}`.trim()}>{text}</span>
       <ul className="dn-tasks" aria-label={`Задачи: ${title}`}>
@@ -118,9 +114,9 @@ function Steps({ data }: { readonly data: AdaptationData }) {
   const shown = data.view.steps.filter((step) => STEP_NODE[step.id]);
   return (
     <section className="mod" aria-labelledby="pl-subs">
-      <h3 className="mod-title" id="pl-subs">
+      <h2 className="mod-title" id="pl-subs">
         Адаптация по шагам
-      </h3>
+      </h2>
       <ul className="rows">
         {shown.map((step) => {
           const [tone, text] = stepTag(step, check);
@@ -170,8 +166,7 @@ function Stages({
   readonly stages: readonly CareerDiaryAdaptationStageView[];
   readonly onToggle: (id: string, completed: boolean) => void;
 }) {
-  // Ссылка на запись есть в макете 390; широкий экран не меняется.
-  const records = useTaskRecords(useIsMobile());
+  const records = useTaskRecords();
   return (
     <div className="pl-body">
       <ol className="steps dn-plan">
@@ -208,7 +203,7 @@ function Lead({
           <h2 className="lead-title is-long" id="pl-title">
             {heading}
           </h2>
-          {probation ? <InfoTip label="Испытательный срок" text={probation} /> : null}
+          {probation ? <InfoTip label={probation} text={probation} /> : null}
         </div>
         <p className="lead-sub">{`${workplace.company} · ${workplace.title} · с ${dayLabel(view.startDate)}`}</p>
         <LeadActions goalId={goalId} onAdd={() => setAdding(true)} />

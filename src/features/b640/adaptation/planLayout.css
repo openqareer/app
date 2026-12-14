@@ -239,10 +239,144 @@
 @layer b640.sections {
   @media (min-width: 768px) {
     div.b640.b640 .pl-top {
-      margin-block-start: -7px;
+      margin-block-start: 0;
+      gap: var(--career-space-2);
     }
     div.b640.b640 .pl-top .lead-title {
       line-height: 1.3;
+    }
+  }
+}
+
+/* B795 g27: этапы с задачами и «Адаптация по шагам» на 1440 по макету v2 (diary-plan.html#plan). */
+@layer b640.sections {
+  .b640 .dn-task > .dn-check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--career-space-3);
+    min-inline-size: 0;
+    padding-block: var(--career-space-2);
+    cursor: pointer;
+  }
+  .b640 .dn-task > .dn-check > input {
+    flex: none;
+    inline-size: var(--career-space-5);
+    block-size: var(--career-space-5);
+    margin: 2px 0 0;
+    accent-color: var(--career-accent);
+  }
+  .b640 .dn-check .dn-text,
+  .b640 .dn-check .row-sub {
+    display: block;
+  }
+  .b640 .dn-plan .step-title {
+    margin: 0;
+  }
+  @media (min-width: 768px) {
+    div.b640.b640 .pl-top > .lead-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    div.b640.b640 .pl-top .lead-title {
+      max-inline-size: none;
+    }
+    div.b640.b640 .pl-top > .lead-head > .tip {
+      margin: calc(-1 * var(--career-space-1)) 0 0;
+    }
+    div.b640.b640 .pl-top > .lead-head > .tip > .icon-btn {
+      inline-size: var(--career-space-8);
+      block-size: var(--career-space-8);
+      min-block-size: 0;
+    }
+    div.b640.b640 .pl-top > .actions {
+      margin-block-start: var(--career-space-2);
+      gap: var(--career-space-3);
+    }
+    div.b640.b640 .dn-plan {
+      row-gap: var(--career-space-4);
+    }
+    div.b640.b640 .dn-plan .step {
+      row-gap: 0;
+      column-gap: var(--career-space-3);
+      padding-block: 0 var(--career-space-6);
+    }
+    div.b640.b640 .dn-plan .step:last-child {
+      padding-block-end: 0;
+    }
+    div.b640.b640 .dn-plan .step-title {
+      min-block-size: 28px;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.75;
+    }
+    div.b640.b640 .dn-plan .step-sub {
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    div.b640.b640 .dn-plan .step > .tag,
+    div.b640.b640 [data-b640-node='d01'] .rows .tag {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+      font-size: var(--career-text-xs);
+    }
+    div.b640.b640 .dn-plan .dn-tasks {
+      margin-block-start: var(--career-space-2);
+    }
+    div.b640.b640 .dn-plan .dn-task {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--career-space-2);
+      border-block-start: 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    div.b640.b640 .dn-plan .dn-task:last-child {
+      border-block-end: 0;
+    }
+    div.b640.b640 .dn-plan .dn-check {
+      flex: 1 1 auto;
+    }
+    div.b640.b640 .dn-plan .dn-check .row-sub {
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    div.b640.b640 .dn-plan .dn-record {
+      flex: none;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+    }
+    div.b640.b640 .page.two[data-b640-node='d01'] > .col > .mod {
+      padding: var(--career-space-6);
+    }
+    div.b640.b640 .page.two[data-b640-node='d01'] > .col > .mod .mod-title {
+      margin-block-end: calc(-1 * var(--career-space-1));
+      line-height: 1.35;
+    }
+    div.b640.b640 [data-b640-node='d01'] .rows > .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--career-space-3);
+      padding: var(--career-space-3) 0;
+    }
+    div.b640.b640 [data-b640-node='d01'] .rows .tag {
+      flex: none;
+      white-space: nowrap;
+    }
+    div.b640.b640 [data-b640-node='d01'] .rows > .row > div {
+      flex: 1 1 0;
+      min-inline-size: 0;
+    }
+    /* Название шага остаётся встроенной ссылкой (WCAG 2.5.8): grid делал из него цель 21 px. */
+    div.b640.b640 [data-b640-node='d01'] .rows > .row > div > .row-sub {
+      display: block;
+      margin-block-start: 2px;
     }
   }
 }
