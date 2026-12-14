@@ -48,8 +48,9 @@ describe('S12 «Работаю»: действия цели по макету', 
     expect(buttons.map((item) => item.textContent)).toEqual([
       'Открыть план',
       'Подготовить разговор',
-      'Назвать роль',
     ]);
+    // «Назвать роль» стоит в строке подписи поля цели, не среди действий.
+    expect(lead?.querySelector('.cr-lab-row .btn')?.textContent).toBe('Назвать роль');
     expect(buttons[0]?.className).toBe('btn is-primary is-lg');
     click(buttons[1] ?? null);
     expect(openConsultant).toHaveBeenCalledOnce();

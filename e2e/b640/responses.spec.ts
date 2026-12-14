@@ -563,7 +563,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(page.getByRole('alert')).toContainText('Введите название');
     await page.getByLabel('Добавить компанию').fill('Северсталь');
     await page.getByRole('button', { name: 'Добавить', exact: true }).click();
-    await expect(page.getByText('Северсталь — в списке')).toBeVisible();
+    await expect(page.getByText('Северсталь добавлена в список')).toBeVisible();
     await expect(page.locator('.cw-row')).toHaveCount(5);
     expect(mock.calls).toContain('PUT company-wants Северсталь');
   });
