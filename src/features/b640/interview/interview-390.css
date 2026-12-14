@@ -552,7 +552,7 @@
 
   @media (max-width: 767px) {
     div.b640 .page[data-b640-node='i01'] .lead:not(.iv-answer) > .rows:not(.iv-more) {
-      margin-block-start: calc(var(--career-space-1) * -1);
+      margin-block-start: calc(var(--career-space-4) * -1);
     }
     .b640
       .page[data-b640-node='i01']
@@ -567,6 +567,14 @@
     /* Подсказка не растит строку и не уходит на свою строку одна. */
     .b640 .page[data-b640-node='i01'] .lead .row .row-sub .tip {
       margin-block: calc(var(--career-space-3) * -0.5);
+    }
+    /* g24 на 390: под строкой о компании 16, между карточками 24. */
+    .b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {
+      margin-block-end: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='i01'] > .col + .col,
+    .b640 .page[data-b640-node='i01'] > .col > .mod + .mod {
+      margin-block-start: var(--career-space-3);
     }
     /* Пробное и запись — отдельным списком под чертой. */
     .b640 .page[data-b640-node='i01'] .lead > .iv-more {

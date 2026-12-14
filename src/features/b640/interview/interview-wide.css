@@ -204,6 +204,10 @@
     .b640 .page[data-b640-node='i01'] > .col > .lead .rows .row > :is(.btn.is-quiet, .row-act) {
       margin-inline-end: calc(var(--career-space-3) * -1);
     }
+    /* g24: заголовок «Что известно о компании» — 8 до строк. */
+    div.b640 .page[data-b640-node='i01'] > .col > .mod .lead-head > #co-title {
+      margin-block-end: var(--career-space-2);
+    }
     /* g24n «Интервью нет»: карточка 560 с заголовком 28/700 и главной кнопкой. */
     .b640 .page[data-b640-section='interview'] > .iv-none {
       display: block;

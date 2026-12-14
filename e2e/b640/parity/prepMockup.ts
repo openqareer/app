@@ -105,6 +105,8 @@ export async function openPrepMockup(
       },
     }),
   );
+  // На макете строки остатка пробных нет: счётчик не прочитался — экран работает без неё.
+  await page.route('**/api/v1/candidate/billing/quotas', (route) => route.fulfill({ status: 500 }));
   // Макет: о компании одна строка «Чем занята».
   await page.route('**/api/v1/candidate/b640/companies/*', (route) =>
     route.fulfill({ json: { data: COMPANY } }),
