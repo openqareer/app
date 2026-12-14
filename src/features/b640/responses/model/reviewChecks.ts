@@ -31,7 +31,7 @@ function salaryCard(salaryBelow: RejectionReviewChecks['salaryBelow']): CheckCar
   if (!salaryBelow) {
     return {
       ...base,
-      why: 'Сколько хотите получать? Зарплата от — не указана.',
+      why: 'Сколько хотите получать? Зарплата от не указана.',
       action: 'Указать',
       to: conditionsPath(),
     };
@@ -51,7 +51,7 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
     {
       key: 'unfinished',
       title: 'Обновить статусы откликов',
-      why: `Незавершённых откликов — ${unfinished.count} из ${unfinished.total}.`,
+      why: `${unfinished.count} из ${unfinished.total} откликов не завершены.`,
       action: 'Обновить статусы',
       icon: 'refresh',
       to: buildNodePath('o01'),
@@ -60,7 +60,7 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
     {
       key: 'late',
       title: 'Откликаться на свежие вакансии',
-      why: `${late.count} из ${late.total} ${pluralRu(late.total, ['отклика', 'откликов', 'откликов'])} — позже 10 дней после публикации.`,
+      why: `${late.count} из ${late.total} откликов ушли позже, чем через 10 дней после публикации.`,
       action: 'Показать свежие',
       icon: 'clock',
       to: buildNodePath('s07'),
@@ -73,12 +73,4 @@ export function sinceLabel(since: string | null): string {
   const date = longDate(since);
   if (!date) return '';
   return `${date.startsWith('2 ') ? 'со' : 'с'} ${date}`;
-}
-
-/** Основание чисел: «Отклики со 2 октября. Порог — 20 откликов, как в сводке воронки.» */
-export function checksBasis(checks: RejectionReviewChecks, threshold: number): string {
-  const date = longDate(checks.since);
-  const preposition = date?.startsWith('2 ') ? 'со' : 'с';
-  const since = date ? `Отклики ${preposition} ${date}. ` : '';
-  return `${since}Порог — ${threshold} ${pluralRu(threshold, ['отклик', 'отклика', 'откликов'])}, как в сводке воронки.`;
 }

@@ -27,12 +27,17 @@ export interface AutomationView {
 }
 
 function activeConsents(snapshot: CandidateAutomationSnapshot): readonly string[] {
-  return snapshot.consents.filter((consent) => consent.revokedAt === null).map((consent) => consent.key);
+  return snapshot.consents
+    .filter((consent) => consent.revokedAt === null)
+    .map((consent) => consent.key);
 }
 
 export function dayLimitOf(snapshot: CandidateAutomationSnapshot): number {
   const limits = snapshot.schedule.dailyLimits;
-  return snapshot.settings.rules.platforms.reduce((total, platform) => total + (limits[platform] ?? 0), 0);
+  return snapshot.settings.rules.platforms.reduce(
+    (total, platform) => total + (limits[platform] ?? 0),
+    0,
+  );
 }
 
 export function buildAutomationView(

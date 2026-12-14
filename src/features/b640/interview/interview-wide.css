@@ -74,9 +74,10 @@
       align-items: center;
       flex: none;
       min-block-size: var(--career-target-min);
-      padding-inline: var(--career-space-6);
-      border: var(--career-border-width) solid var(--career-line);
+      padding-inline: var(--career-space-3);
+      border: var(--career-border-width) solid transparent;
       border-radius: var(--career-radius-ctl);
+      background: none;
     }
     .b640 .page.two[data-b640-section='interview'] {
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -117,7 +118,7 @@
       min-inline-size: 0;
     }
     .b640 .page[data-b640-section='interview'] > .col > .lead > .lead-head {
-      margin-block-end: var(--career-space-2);
+      margin-block-end: calc(var(--career-space-1) * -1);
     }
     .b640 .page[data-b640-section='interview'] > .col > .lead > .actions {
       flex: 0 0 auto;
@@ -137,6 +138,7 @@
     }
     .b640 .page[data-b640-section='interview'] .iv-open {
       margin: 0;
+      margin-inline-end: calc(var(--career-space-3) * -1);
     }
     .b640 .page[data-b640-section='interview'] > .col > .lead > .rows {
       margin-block-start: var(--career-space-2);
@@ -280,6 +282,15 @@
     }
     .b640 .page[data-b640-node='i03'] .sd-two input + span {
       padding-inline: var(--career-space-4);
+    }
+    /* В макете g24* над вкладками раздела пути нет. */
+    .b640:has(.page[data-b640-section='interview']) .crumbs {
+      display: block;
+      block-size: var(--career-space-8);
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      visibility: hidden;
     }
   }
 }

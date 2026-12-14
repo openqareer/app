@@ -45,6 +45,7 @@ import {
 import {
   RESPONSES_NOW,
   REVIEW_LOW_DATA,
+  reviewReadyData,
   SPISOK_APPLICATIONS,
   SPISOK_APPROVED,
   SPISOK_FORMS,
@@ -52,6 +53,7 @@ import {
   THREE_WEEKS_AUTO,
   THREE_WEEKS_FORMS,
 } from './responsesData';
+import { reviewStateParts } from './reviewStates';
 
 export interface ParityState {
   /** Ключ эталона: файл макета и состояние. */
@@ -79,6 +81,35 @@ interface ListSetup {
 }
 
 /** Список «Отклики» с отметками строк: авто, одобренное письмо, анкета в чате hh.ru. */
+/** Макет «Что было»: третье событие — согласие на обработку данных 1 декабря. */
+const LADOGA_CONSENTS = [
+  {
+    id: 'consent-ladoga',
+    applicationId: 'r-ladoga',
+    host: 'hh.ru',
+    employer: 'Ладога Логистик',
+    checkboxText: 'Согласен на обработку персональных данных',
+    policyUrl: null,
+    policySha256: null,
+    checkboxLabel: null,
+    command: 'Отправить отклик',
+    mandateVersion: '1',
+    occurredAt: '2026-12-01T09:00:00.000Z',
+    results: [{ result: 'sent', at: '2026-12-01T09:00:00.000Z' }],
+  },
+];
+
+/** Макет «Кто нанимает · 2» под вакансией первого отклика. */
+const LADOGA_PEOPLE = {
+  items: [
+    { id: 'p-irina', circle: 3, name: 'Ирина Кольцова', roleTitle: 'HR-директор' },
+    { id: 'p-denis', circle: 1, name: 'Денис Лавров', roleTitle: 'руководитель складов' },
+  ],
+  total: 2,
+  offset: 0,
+  nextOffset: null,
+};
+
 async function openList(page: Page, setup: ListSetup): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
   await mockResponses(page, { applications: setup.applications, automation: setup.automation });
@@ -89,6 +120,14 @@ async function openList(page: Page, setup: ListSetup): Promise<void> {
   );
   await page.route('**/api/v1/candidate/hh-chat-questionnaires', (route) =>
     route.fulfill({ json: { data: setup.forms } }),
+  );
+  await page.route('**/api/v1/candidate/apply-consents?*', (route) => {
+    const id = new URL(route.request().url()).searchParams.get('applicationId');
+    const entries = id === 'r-ladoga' ? LADOGA_CONSENTS : [];
+    return route.fulfill({ json: { data: { entries, total: entries.length } } });
+  });
+  await page.route('**/api/v1/candidate/b640/companies/*/people?*', (route) =>
+    route.fulfill({ json: { data: LADOGA_PEOPLE } }),
   );
   const wide = (page.viewportSize()?.width ?? 0) >= 768;
   const path = setup.open && wide ? `/app/responses/${setup.open}` : '/app/responses';
@@ -1236,6 +1275,34 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-section]');
     },
   },
+  {
+    id: 'responses#otkaz',
+    root: 'main',
+    open: async (p) => {
+      await p.clock.setFixedTime(RESPONSES_NOW);
+      await mockResponses(p, { applications: THREE_WEEKS_APPLICATIONS });
+      await p.route('**/api/v1/candidate/applications/rejection-review', (route) =>
+        route.fulfill({ json: { data: REVIEW_LOW_DATA } }),
+      );
+      await p.goto('/app/responses/w-tdev?from=review', { waitUntil: 'domcontentloaded' });
+      await settle(p, '[data-b640-section]');
+      await p.getByRole('button', { name: 'Опыт' }).click();
+    },
+  },
+  {
+    id: 'responses#rekomendacii',
+    root: 'main',
+    open: async (p) => {
+      await p.clock.setFixedTime(RESPONSES_NOW);
+      await mockResponses(p, { applications: THREE_WEEKS_APPLICATIONS });
+      await p.route('**/api/v1/candidate/applications/rejection-review', (route) =>
+        route.fulfill({ json: { data: reviewReadyData() } }),
+      );
+      await p.goto('/app/responses/review', { waitUntil: 'domcontentloaded' });
+      await settle(p, '[data-b640-section]');
+    },
+  },
+  ...reviewStateParts(settle),
   { id: 'apply#hh', root: 'main', open: (p) => openApply(p, false) },
   { id: 'apply#sajt', root: 'main', open: (p) => openApply(p, true) },
   {

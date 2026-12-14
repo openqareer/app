@@ -1,3 +1,5 @@
+import { useNarrowScreen } from '../../../career/useNarrowScreen';
+import { Icon } from '../../../kit';
 import { useId, useState, type FormEvent, useEffect, useRef } from 'react';
 import { addManualExperienceFact } from '../../../../resume/experienceFactApi';
 import type { ReqLine } from './fitModel';
@@ -80,11 +82,12 @@ export function GapQuestion({ vacancyId, gap, onAnswered }: GapQuestionProps) {
     declined(storeKey) ? 'gone' : 'ask',
   );
   const id = useId();
+  const phone = useNarrowScreen();
   const question = `Есть у вас такой опыт: «${gap.text}»?`;
   if (step === 'gone') return null;
   return (
     <div className="vc2-ask" role="group" aria-labelledby={id}>
-      <p id={id}>{question}</p>
+      {phone ? <h2 id={id}>{question}</h2> : <p id={id}>{question}</p>}
       {step === 'tell' ? (
         <AnswerForm
           question={question}
@@ -97,6 +100,7 @@ export function GapQuestion({ vacancyId, gap, onAnswered }: GapQuestionProps) {
       ) : (
         <div className="vc2-foot">
           <button className="btn" type="button" onClick={() => setStep('tell')}>
+            {phone ? <Icon name="chat" /> : null}
             Да, расскажу
           </button>
           <button
