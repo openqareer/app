@@ -111,14 +111,18 @@ test.describe('B839: состояния «Карьеры» на 390', () => {
     const screen = node(page, 's09');
     await expect(screen.getByRole('heading', { name: 'Роли появятся после опыта' })).toBeVisible();
     await expect(screen.getByRole('heading', { name: 'Уже открыто' })).toBeVisible();
-    await expect(screen.getByRole('link', { name: 'Условия поиска' })).toHaveAttribute(
-      'href',
-      '/app/career?view=conditions',
-    );
-    await expect(screen.getByRole('link', { name: 'Релокация' })).toHaveAttribute(
-      'href',
-      '/app/career/relocation',
-    );
+    await expect(
+      screen
+        .getByRole('listitem')
+        .filter({ hasText: 'Условия поиска' })
+        .getByRole('link', { name: 'Изменить' }),
+    ).toHaveAttribute('href', '/app/career?view=conditions');
+    await expect(
+      screen
+        .getByRole('listitem')
+        .filter({ hasText: 'Релокация' })
+        .getByRole('link', { name: 'Открыть' }),
+    ).toHaveAttribute('href', '/app/career/relocation');
     await expect(screen.getByRole('link', { name: 'Добавить опыт' })).toHaveAttribute(
       'href',
       '/app/profile/sources',
