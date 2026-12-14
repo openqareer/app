@@ -534,6 +534,7 @@
     }
     .b640 .cow-draft .msg-extra {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--career-space-2);
       margin-inline-start: auto;
