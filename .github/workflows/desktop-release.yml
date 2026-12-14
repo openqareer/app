@@ -20,6 +20,7 @@ on:
       - 'src-tauri/**'
       - 'scripts/build-update-manifest.mjs'
       - 'scripts/build-desktop-dist.ts'
+      - 'scripts/download-sing-box-sidecars.sh'
       - 'deploy/openqareer-desktop-publish'
   workflow_dispatch:
     inputs:
@@ -31,6 +32,10 @@ on:
         description: Release even if nothing the app bundles has changed
         type: boolean
         default: false
+      attempt:
+        description: Set by the retry job, leave at 0
+        type: string
+        default: '0'
 
 permissions:
   contents: read
@@ -236,7 +241,13 @@ jobs:
             rm -rf src-tauri/target/{aarch64,x86_64}-apple-darwin
             sleep 10
           done
-          hdiutil verify "out/$name.dmg"
+          # verify иногда не видит только что записанный образ: sync, пауза, три попытки.
+          for attempt in 1 2 3; do
+            sync
+            hdiutil verify "out/$name.dmg" && break
+            [[ "$attempt" -lt 3 ]] || exit 1
+            sleep 15
+          done
           cp "$bundle/OpenQareer.app.tar.gz" "out/$name.app.tar.gz"
           cp "$bundle/OpenQareer.app.tar.gz.sig" "out/$name.app.tar.gz.sig"
           ls -la out
@@ -304,6 +315,12 @@ jobs:
 
       - name: Build the desktop web folder
         run: npx tsx scripts/build-desktop-dist.ts
+
+      # The separate «Desktop app for Windows» workflow is gone (B851): its Rust tests run here,
+      # on pull requests only (a release must not wait for them a second time).
+      - name: Rust tests
+        if: github.event_name == 'pull_request'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
       # beforeBuildCommand is a POSIX chain for macOS; its steps already ran above.
       - name: Build and sign the installer
@@ -428,3 +445,44 @@ jobs:
             curl -fsSIL "https://openqareer.com$path" | grep -qi "filename=\"OpenQareer-$VERSION-" ||
               { echo "$path does not serve $VERSION" >&2; exit 1; }
           done
+
+  # A macOS runner "not granted due to capacity" cancels the build before its first
+  # step and nothing ships. A deploy starts releases with GITHUB_TOKEN, so no
+  # workflow_run watcher ever sees them: the run retries itself (B851).
+  retry:
+    name: Retry when a runner was not granted
+    needs: [plan, macos, windows]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request'
+      && (needs.macos.result != 'success' || needs.windows.result != 'success')
+      && needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Check out the plan script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+
+      - name: Decide and start again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt || '0' }}
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          jobs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
+            --jq '[.jobs[] | {name, conclusion, steps: [.steps[]? | {conclusion}]}]')"
+          newer="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/desktop-release.yml/runs?branch=main&per_page=30" \
+            --jq "[.workflow_runs[] | select(.id > ${GITHUB_RUN_ID})] | length")"
+          verdict="$(jq -n --argjson jobs "$jobs" --argjson attempt "$ATTEMPT" --argjson newerRuns "$newer" \
+            '{attempt: $attempt, newerRuns: $newerRuns, jobs: $jobs}' | node scripts/desktop-retry.mjs)"
+          echo "$verdict"
+          case "$verdict" in
+            retry*)
+              gh workflow run desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+                -f sha="$RELEASE_SHA" -f force="$FORCE" -f attempt="$((ATTEMPT + 1))" ;;
+          esac
