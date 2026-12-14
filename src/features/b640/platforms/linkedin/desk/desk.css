@@ -169,6 +169,8 @@
     border-color: var(--career-line-strong);
   }
   .b640 .li2 .b6-oa .li-done {
+    min-block-size: 0;
+    padding-block: 0;
     color: var(--career-accent);
     font-weight: 600;
   }
