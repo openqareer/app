@@ -23,6 +23,11 @@ export function debriefPath(applicationId: string | null | undefined): string {
   return applicationId ? buildNodePath('i04', { responseId: applicationId }) : buildNodePath('o01');
 }
 
+/** Подготовка к своему интервью; отклика нет — «Отклики», а не ближайшее чужое. */
+export function prepPath(applicationId: string | null | undefined): string {
+  return applicationId ? buildNodePath('i01', { responseId: applicationId }) : buildNodePath('o01');
+}
+
 /** Подпись и раздел по виду; `response` — открыть сам отклик. */
 const KIND_ACTION: Record<
   B640NotificationKind,
@@ -34,7 +39,7 @@ const KIND_ACTION: Record<
   platform_login_required: { label: 'Подключить', path: buildNodePath('n03') },
   email_approval: { label: 'Проверить письмо', path: buildNodePath('o01') },
   post_approval: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  interview_reminder: { label: 'Подготовиться', path: '/app/responses/next/interview' },
+  interview_reminder: { label: 'Подготовиться', path: buildNodePath('o01') },
   new_vacancies_by_role: { label: 'Смотреть вакансии', path: buildNodePath('s07') },
   employer_opened_letter: { label: 'Открыть отклик', response: true },
   consultant_edits: { label: 'Посмотреть правки', path: buildNodePath('p06') },
@@ -45,6 +50,11 @@ const KIND_ACTION: Record<
   post_reminder: { label: 'Открыть пост', path: buildNodePath('a03b') },
   interview_debrief: { label: 'Разобрать', path: buildNodePath('o01') },
 };
+
+/** События одного интервью: адрес строится по его отклику. */
+const INTERVIEW_PATHS: Partial<
+  Record<B640NotificationKind, (applicationId: string | null | undefined) => string>
+> = { interview_reminder: prepPath, interview_debrief: debriefPath };
 
 const HH_LOGIN_ACTION: NotificationAction = { label: 'Подключить', path: buildNodePath('n03') };
 
@@ -58,9 +68,8 @@ export function feedAction(item: B640Notification): NotificationAction {
   // B704: вход в hh.ru истёк — вход заново в «Подключениях», отклика у события нет.
   if (isHhLogin(item)) return HH_LOGIN_ACTION;
   const action = KIND_ACTION[item.kind];
-  if (item.kind === 'interview_debrief' && 'path' in action) {
-    return { ...action, path: debriefPath(item.applicationId) };
-  }
+  const ofInterview = INTERVIEW_PATHS[item.kind];
+  if (ofInterview) return { label: action.label, path: ofInterview(item.applicationId) };
   if (!('response' in action)) return action;
   return item.sourceType === 'application'
     ? { label: action.label, path: buildNodePath('o01c', { responseId: item.sourceId }) }

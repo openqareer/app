@@ -15,7 +15,7 @@ export interface NotificationAction {
 const KIND_ACTION: Record<NotificationEventKind, NotificationAction> = {
   email_approval: { label: 'Проверить письмо', path: buildNodePath('o01') },
   post_approval: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  interview_reminder: { label: 'Подготовиться', path: '/app/responses/next/interview' },
+  interview_reminder: { label: 'Подготовиться', path: buildNodePath('o01') },
   new_vacancies_by_role: { label: 'Смотреть вакансии', path: buildNodePath('s07') },
   employer_opened_letter: { label: 'Открыть отклик', path: buildNodePath('o01') },
   consultant_edits: { label: 'Посмотреть правки', path: buildNodePath('p06') },
@@ -24,7 +24,7 @@ const KIND_ACTION: Record<NotificationEventKind, NotificationAction> = {
   employer_reply: { label: 'Открыть отклик', path: buildNodePath('o01') },
   delivery_error: { label: 'Открыть отклик', path: buildNodePath('o01') },
   post_reminder: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  // Прежняя лента не знает отклик интервью: «Отклики», чужой разбор не открываем.
+  // Прежняя лента не знает отклик интервью (и выше тоже): «Отклики», а не чужое интервью.
   interview_debrief: { label: 'Разобрать', path: buildNodePath('o01') },
 };
 
