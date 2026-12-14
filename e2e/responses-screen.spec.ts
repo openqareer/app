@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { mkdir } from 'node:fs/promises';
 import { captureCareerHarness } from './helpers/capture-career-harness';
 import { waitForCareerShell } from './helpers/waitForCareerShell';

@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { openCareer, tipAloneLengths, type CareerOptions } from './careerFixture';
 import { expectGates } from './gates';
 

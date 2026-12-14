@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type Route, type TestInfo } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import {
   checkGeneratedTextFacts,
@@ -259,7 +259,7 @@ function pitchResponse(vacancyId: string, mode: PitchMode, request: PitchRequest
 
 async function installConnectionRoute(page: Page, state: LetterRouteState): Promise<void> {
   await page.route('**/api/v1/candidate/vacancies/*/connection-circles', async (route) => {
-    if (route.request().method() !== 'GET') return route.continue();
+    if (route.request().method() !== 'GET') return route.fallback();
     if (state.connectionMode === 'slow') {
       state.pendingConnection = route;
       return;
@@ -302,13 +302,13 @@ async function installConnectionContactRoutes(page: Page, state: LetterRouteStat
       });
     }
     const contactMatch = path.match(/^\/api\/v1\/candidate\/connection-contacts\/([^/]+)$/u);
-    if (!contactMatch) return route.continue();
+    if (!contactMatch) return route.fallback();
     const id = decodeURIComponent(contactMatch[1]!);
     if (method === 'DELETE') {
       state.manualContacts = state.manualContacts.filter((contact) => contact.id !== id);
       return route.fulfill({ status: 204 });
     }
-    if (method !== 'PUT') return route.continue();
+    if (method !== 'PUT') return route.fallback();
     const previous = state.manualContacts.find((contact) => contact.id === id);
     const now = '2026-10-14T10:00:00.000Z';
     const contact = {
@@ -330,7 +330,7 @@ async function installConnectionContactRoutes(page: Page, state: LetterRouteStat
 
 async function installPitchRoute(page: Page, state: LetterRouteState): Promise<void> {
   await page.route('**/api/v1/candidate/vacancies/*/pitch', async (route) => {
-    if (route.request().method() !== 'POST') return route.continue();
+    if (route.request().method() !== 'POST') return route.fallback();
     const request = route.request().postDataJSON() as PitchRequestBody;
     state.pitchBodies.push(request);
     if (state.pitchMode === 'slow') {
@@ -366,7 +366,7 @@ async function installPitchRoute(page: Page, state: LetterRouteState): Promise<v
 
 async function installApprovalRoute(page: Page, state: LetterRouteState): Promise<void> {
   await page.route('**/api/v1/candidate/vacancies/*/letter-approvals', async (route) => {
-    if (route.request().method() !== 'POST') return route.continue();
+    if (route.request().method() !== 'POST') return route.fallback();
     state.approvedBody = route.request().postDataJSON() as Record<string, unknown>;
     const generalResumeId = state.approvedBody.generalResumeId;
     if (state.snapshotFailure !== 'none' && state.resumeAvailable && !generalResumeId) {
@@ -427,7 +427,7 @@ function approvedResume(state: LetterRouteState, generalResumeId: unknown) {
 /** «Подготовить резюме»: `once` — повтор удаётся, `always` — снова сбой с общим резюме в ответе. */
 async function installPrepareResumeRoute(page: Page, state: LetterRouteState): Promise<void> {
   await page.route('**/api/v1/candidate/vacancies/*/letter-resume', async (route) => {
-    if (route.request().method() !== 'POST') return route.continue();
+    if (route.request().method() !== 'POST') return route.fallback();
     state.prepareCalls += 1;
     if (state.snapshotFailure === 'always') {
       return route.fulfill({ status: 503, json: snapshotFailedBody(state) });

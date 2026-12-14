@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import type { CandidateSnapshot, CoachResult } from '../src/features/coach/coachApi';
 import { join } from 'node:path';
-import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type Route, type TestInfo } from './fixtures/test';
 import {
   mockSignedInCabinet,
   mockProfileSnapshot,
