@@ -72,6 +72,18 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
     await expectGates(page);
   });
 
+  test('у выбора цели одна стрелка: своя и системная не накладываются', async ({ page }) => {
+    await openToday(page, false);
+    await page.getByRole('button', { name: 'Выбрать цель' }).click();
+    const select = page.getByRole('combobox', { name: 'Цель поиска' });
+    await expect(select).toBeVisible();
+    const arrows = await select.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return Number(style.appearance !== 'none') + Number(style.backgroundImage !== 'none');
+    });
+    expect(arrows).toBe(1);
+  });
+
   test('«Пропустить» на опыте открывает обычное «Сегодня» и больше не возвращается', async ({
     page,
   }) => {
