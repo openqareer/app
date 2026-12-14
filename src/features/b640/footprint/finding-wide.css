@@ -135,7 +135,7 @@
     }
     .b640 [data-b640-node='f03b'] .fp-head-acts {
       gap: var(--career-space-2);
-      margin-block-start: calc(var(--career-space-4) - 3px);
+      margin-block-start: var(--career-space-4);
       margin-inline-start: calc(-1 * var(--career-space-3));
     }
     .b640 [data-b640-node='f03b'] .fp-head-acts .fp-quiet-row {
@@ -233,7 +233,7 @@
       inline-size: 100%;
     }
     .b640 [data-b640-node='f03b'] .mod > .fp-m-open {
-      margin-block-start: var(--career-space-4);
+      margin-block-start: calc(var(--career-space-4) - 3px);
       margin-inline-start: calc(-1 * var(--career-space-3));
     }
   }
