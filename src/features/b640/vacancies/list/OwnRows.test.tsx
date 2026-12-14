@@ -144,7 +144,9 @@ describe('свои вакансии в таблице', () => {
     const onRemove = vi.fn();
     const view = mount(table({ items: [item], money: RUB, onRemove: onRemove }));
     const more = view.container.querySelector<HTMLButtonElement>('.va-more');
-    expect(more?.getAttribute('aria-label')).toBe('Ещё действия');
+    expect(more?.getAttribute('aria-label')).toBe(
+      `Ещё действия: ${item.title}${item.company ? `, ${item.company}` : ''}`,
+    );
     click(more!);
     const dialog = view.container.querySelector('[role="dialog"]');
     expect(dialog?.getAttribute('aria-label')).toBe(`Действия: ${item.title}`);

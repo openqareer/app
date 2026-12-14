@@ -358,6 +358,16 @@
     .b640 .vw-nudge-wide {
       display: none;
     }
+    /* e03: список начинается через 12 под карточкой, «Показать ещё» по ширине текста. */
+    .b640 .vw-noexp + .vt-wrap {
+      margin-block-start: calc(-1 * var(--career-space-3));
+    }
+    .b640 .vw-noexp + .vt-wrap .vw-foot {
+      justify-content: center;
+    }
+    .b640 .vw-noexp + .vt-wrap .vw-foot .btn {
+      padding-inline: var(--career-space-4);
+    }
     .b640 .vl-foot.vw-foot {
       display: grid;
       justify-items: center;
