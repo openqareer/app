@@ -1,5 +1,17 @@
 /* B840 (g23 на 390): «Хочу в компанию» — одна карточка, у строки статус и действие внизу. */
 @layer b640.sections {
+  /* g23: значок пояснения — в строке заголовка, цель 44 px не раздвигает строку. */
+  .b640 [data-b640-node='o08'] .lead-title .cw-nw {
+    white-space: nowrap;
+  }
+  .b640 [data-b640-node='o08'] .lead-title .tip .info {
+    inline-size: var(--career-target-min);
+    block-size: var(--career-target-min);
+    margin: calc((var(--career-space-8) - var(--career-target-min)) / 2);
+    font-size: var(--career-text-xs);
+    font-weight: 400;
+  }
+
   @media (max-width: 767px) {
     .b640 [data-b640-node='o08'] .lead {
       padding: var(--career-space-4);
@@ -13,8 +25,25 @@
       line-height: 1.4;
     }
     .b640 [data-b640-node='o08'] .lead-head {
+      display: flex;
       flex-wrap: nowrap;
       align-items: flex-start;
+      gap: var(--career-space-2);
+    }
+    .b640 [data-b640-node='o08'] .lead-head .lead-title {
+      min-inline-size: 0;
+      margin: 0;
+    }
+    /* g23: статусы — пилюли в одну ленту. */
+    .b640 [data-b640-node='o08'] .chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .b640 [data-b640-node='o08'] .chips .chip {
+      flex: none;
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
     }
     .b640 [data-b640-node='o08'] .cw-row {
       display: grid;

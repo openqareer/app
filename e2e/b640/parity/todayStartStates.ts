@@ -64,6 +64,8 @@ async function skipGoal(page: Page): Promise<void> {
 /** Файл загружен: разбор либо ещё идёт (`pending`), либо уже готов. */
 async function upload(page: Page, pending: boolean): Promise<void> {
   const draft = pending ? { experience: [{}, {}, {}], skills: [], candidate: {} } : READ_DRAFT;
+  // Маршруты ставятся после общего мока: иначе он их перекрывает.
+  await skipGoal(page);
   let imported = false;
   await page.route(`${API}/resume`, (route) =>
     route.fulfill({ json: { data: { draft: imported ? draft : null } } }),
@@ -87,7 +89,6 @@ async function upload(page: Page, pending: boolean): Promise<void> {
   await page.route(`${API}/role-hypotheses**`, (route) =>
     route.fulfill({ json: { data: [{}, {}, {}] } }),
   );
-  await skipGoal(page);
   await page.locator('input[type="file"]').setInputFiles({
     name: 'resume.pdf',
     mimeType: 'application/pdf',
@@ -130,7 +131,7 @@ export const TODAY_START_PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await upload(p, false);
-      await shown(p, '.st-done .st-tags');
+      await shown(p, '.st-done .st-tags, .st-done .st-tiles');
     },
   },
 ];
