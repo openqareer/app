@@ -72,10 +72,9 @@ test.describe('Аккаунт: действия достижимы', () => {
     test.skip(testInfo.project.name === 'mobile-390', 'только 1440');
     for (const [path, name] of NAMED_DESKTOP) {
       await openPage(page, path);
-      await expect(
-        page.getByRole('button', { name }).first(),
-        `${path} ${String(name)}`,
-      ).toBeVisible();
+      // Действие может быть ссылкой: «Сменить тариф» ведёт на экран тарифов (#1700).
+      const action = page.getByRole('button', { name }).or(page.getByRole('link', { name }));
+      await expect(action.first(), `${path} ${String(name)}`).toBeVisible();
     }
   });
 });
