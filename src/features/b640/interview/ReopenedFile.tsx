@@ -1,11 +1,11 @@
 import type { DebriefRecordingView } from '../../../../server/domain/interviewDebriefView';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { FilePick } from './FilePick';
 import { MeterFill } from './MeterFill';
 import { durationText, fileSize } from './model/debriefModel';
 
 function Transcribing({ percent }: { readonly percent: number | null }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   // Хода нет: на 390 остаётся тихая подпись, на широком — как раньше, ничего.
   if (percent === null) {
     return narrow ? (

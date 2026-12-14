@@ -72,7 +72,7 @@ function dayMonth(iso: string): string {
 /** ⓘ «Откуда меры»: от какой записи, сколько минут, разделены ли голоса. */
 export function measuresTip(startedAt: string, metrics: DebriefMetrics, voiced: boolean): string {
   const voices = voiced ? 'два голоса' : 'голоса не разделены';
-  return `Считаем по расшифровке записи от ${dayMonth(startedAt)}, ${durationText(metrics.durationMs)}, ${voices}. Только слова, паузы и темп; настроение по голосу не оцениваем.`;
+  return `Считаем по расшифровке записи от ${dayMonth(startedAt)}: ${durationText(metrics.durationMs)}, ${voices}. Только слова, паузы и темп`;
 }
 
 /** Кто говорит в строке расшифровки; у загруженного файла голосов нет — `null`. */
