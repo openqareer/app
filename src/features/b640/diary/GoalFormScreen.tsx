@@ -151,7 +151,7 @@ function MainFields({
           type="text"
           maxLength={240}
           value={draft.title}
-          placeholder="Например: сократить время ревью кода"
+          placeholder="Например: сократить простой судна"
           onChange={(event) => change({ title: event.target.value })}
         />
         <FieldError text={errors.title} />

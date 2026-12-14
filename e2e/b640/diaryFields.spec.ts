@@ -54,3 +54,32 @@ test.describe('B821: поля «Дневника», найденные прох�
     expect(Math.round(due?.width ?? 0)).toBe(Math.round(task?.width ?? 0));
   });
 });
+
+/** Подсказка целиком в поле: на телефоне обрезанный пример не читается. */
+async function placeholderFits(page: Page, label: string): Promise<boolean> {
+  return page.getByLabel(label, { exact: true }).evaluate((input: HTMLInputElement) => {
+    const style = getComputedStyle(input);
+    const context = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return context.measureText(input.placeholder).width <= room;
+  });
+}
+
+test.describe('B821: подсказки в полях «Дневника» на телефоне', () => {
+  test.beforeEach(({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 768, 'только телефон');
+  });
+
+  test('«Новая цель»: примеры в «Названии» и «Показателе» помещаются', async ({ page }) => {
+    await openDiary(page, '/app/diary/goals/new', 'd02b');
+    expect(await placeholderFits(page, 'Название')).toBe(true);
+    expect(await placeholderFits(page, 'Показатель')).toBe(true);
+  });
+
+  test('итог недели: пример в своей строке помещается', async ({ page }) => {
+    await openDiary(page, '/app/diary/week?week=2027-02-08', 'd00d');
+    await page.getByRole('button', { name: 'Добавить', exact: true }).click();
+    expect(await placeholderFits(page, 'Что ещё получилось')).toBe(true);
+  });
+});
