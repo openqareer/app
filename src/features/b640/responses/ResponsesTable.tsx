@@ -123,7 +123,13 @@ function AutoTag({ row }: { readonly row: ResponseRow }) {
 }
 
 /** Название отклика: на 390 ячейка макета — одна кнопка с компанией, датой и стадией. */
-function ToggleLabel({ row, mobile }: { readonly row: ResponseRow; readonly mobile: boolean }) {
+interface LabelProps {
+  readonly row: ResponseRow;
+  readonly mobile: boolean;
+  readonly open: boolean;
+}
+
+function ToggleLabel({ row, mobile, open }: LabelProps) {
   if (!mobile) {
     return (
       <>
@@ -142,6 +148,10 @@ function ToggleLabel({ row, mobile }: { readonly row: ResponseRow; readonly mobi
           {row.date && row.action?.step !== 'chat' ? `${row.company} · ${row.date}` : row.company}
           <AutoTag row={row} />
         </small>
+        {/* Макет B795: пометка — третья строка самой кнопки, пока отклик свёрнут. */}
+        {row.newMessage === null || open ? null : (
+          <small className="ot-new-m">Новое сообщение</small>
+        )}
       </span>
       <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
     </>
@@ -188,9 +198,8 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
           aria-controls={open ? detailId : undefined}
           onClick={() => onToggle(row.id)}
         >
-          <ToggleLabel row={row} mobile={mobile} />
+          <ToggleLabel row={row} mobile={mobile} open={open} />
         </button>
-        {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
       </td>
       <td className="vt-c ot-c ot-c-co">{row.company}</td>
       {mobile ? null : (

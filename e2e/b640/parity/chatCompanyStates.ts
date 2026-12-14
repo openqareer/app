@@ -4,6 +4,7 @@ import { mockResponses, type ChatMock } from '../responsesFixture';
 import {
   CHAT_PARITY_APPLICATIONS,
   CHAT_PARITY_DIALOG,
+  CHAT_PARITY_REFUSAL,
   CHAT_PARITY_SUMMARY,
 } from './chatParityData';
 import { COMPANY_KEY, mockCompanyCard } from './companyParityFixture';
@@ -92,7 +93,7 @@ export const CHAT_COMPANY_PARITY_STATES: readonly ParityState[] = [
   chatState('net', { view: view(null) }, undefined, 'a-logistics'),
   chatState(
     'zakryta',
-    { view: view({ closed: true, messages: CHAT_PARITY_DIALOG }) },
+    { view: view({ closed: true, messages: CHAT_PARITY_REFUSAL }) },
     undefined,
     'a-terminal',
   ),

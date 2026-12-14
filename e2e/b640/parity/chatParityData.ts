@@ -66,6 +66,15 @@ export const CHAT_PARITY_DIALOG = [
   },
 ];
 
+/** Закрытая переписка макета: одно письмо с отказом. */
+export const CHAT_PARITY_REFUSAL = [
+  {
+    from: 'employer',
+    text: 'Спасибо за отклик. Мы решили продолжить с другим кандидатом.',
+    sentAt: '2026-12-02T14:45:00Z',
+  },
+];
+
 const stageCounts = (entries: Record<string, number>) => ({
   saved: 0,
   applied: 0,
