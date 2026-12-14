@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '../fixtures/test';
+import { expect, test, type Locator, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { candidateSnapshot } from '../fixtures/readabilityWorkspace';
 import { expectGates } from './gates';
@@ -344,10 +344,9 @@ test.describe('B666: «Готовые резюме» (s01)', () => {
     const resume = page.locator(
       'section[aria-labelledby="mx-rr"], section[aria-label="Готовые резюме"]',
     );
-    await resume
-      .getByRole('button', { name: /изменить языки/u })
-      .first()
-      .click();
+    const trigger = resume.getByRole('button', { name: /изменить языки/u }).first();
+    await expectFullTarget(trigger);
+    await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Языки в резюме' });
     await dialog.getByRole('checkbox').nth(1).uncheck();
     await dialog.getByRole('button', { name: 'Сохранить' }).click();
@@ -389,6 +388,19 @@ test.describe('B666: «Готовые резюме» (s01)', () => {
     await expect.poll(() => calls.exports.length).toBe(2);
   });
 });
+
+/** DESIGN.md: цель нажатия не меньше 44×44, и соседи не перекрывают ни верх, ни низ. */
+async function expectFullTarget(target: Locator) {
+  const box = await target.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' });
+    const { x, y, width, height, bottom } = element.getBoundingClientRect();
+    const hit = (at: number) => document.elementFromPoint(x + width / 2, at) === element;
+    return { width, height, top: hit(y + 1), bottom: hit(bottom - 1) };
+  });
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect([box.top, box.bottom]).toEqual([true, true]);
+}
 
 /** Где стоит «Доход сейчас»: на 1440 — у нынешнего места, на 390 — в его правке (B842). */
 async function incomeBlock(page: Page) {
