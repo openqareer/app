@@ -181,8 +181,8 @@ test.describe('B843: «Отклики» на 390', () => {
     await expect(detail.getByRole('heading', { name: 'Что дальше' })).toBeVisible();
     await expect(detail.getByRole('heading', { name: 'Что было' })).toBeVisible();
     await expect(detail.getByText('Отметить ответ')).toBeVisible();
-    const note = detail.getByLabel('Ваша заметка');
-    await expect(note).toHaveValue('Спросить про размер команды платформы.');
+    const note = detail.getByRole('button', { name: /^Изменить заметку:/u });
+    await expect(note).toHaveText('Спросить про размер команды платформы.');
     const cell = page.locator('tr[data-response-id="a-interview"]');
     expect(await top(detail)).toBeGreaterThan(await top(cell));
     expect(await top(note)).toBeGreaterThan(await top(detail));

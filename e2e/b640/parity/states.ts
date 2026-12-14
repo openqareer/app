@@ -79,6 +79,7 @@ interface ListSetup {
   readonly automation: boolean;
   /** Раскрытый отклик: на 1440 макет показывает первую строку раскрытой. */
   readonly open?: string;
+  readonly notes?: ResponsesMockOptions['notes'];
 }
 
 /** Список «Отклики» с отметками строк: авто, одобренное письмо, анкета в чате hh.ru. */
@@ -113,7 +114,11 @@ const LADOGA_PEOPLE = {
 
 async function openList(page: Page, setup: ListSetup): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
-  await mockResponses(page, { applications: setup.applications, automation: setup.automation });
+  await mockResponses(page, {
+    applications: setup.applications,
+    automation: setup.automation,
+    notes: setup.notes,
+  });
   await page.route('**/api/v1/candidate/b640/responses/summary', (route) =>
     route.fulfill({
       json: { data: { autoApplicationIds: setup.auto, approvedLetterIds: setup.approved } },
@@ -404,8 +409,29 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   }
 }
 
-function openThreeWeeks(page: Page): Promise<void> {
+/** g20n: заметки к трём откликам, новые сверху. */
+const note = (applicationId: string, day: number, body: string, afterInterview = false) => ({
+  id: `n-${applicationId}-${day}`,
+  applicationId,
+  body,
+  afterInterview,
+  notedAt: `2026-12-${day}T09:00:00.000Z`,
+});
+const G20N_NOTES = [
+  note(
+    'w-ladoga',
+    19,
+    'Спросили про размер команды складов и бюджет на год. Договорились о встрече с директором по операциям.',
+    true,
+  ),
+  note('w-ladoga', 18, 'Спросить про размер команды складов и бюджет на год'),
+  note('w-sever', 18, 'Узнать у Ирины Кольцовой, кто будет на встрече'),
+  note('w-alfa', 17, 'Написать Денису Лаврову до напоминания'),
+];
+
+function openThreeWeeks(page: Page, notes?: ResponsesMockOptions['notes']): Promise<void> {
   return openList(page, {
+    notes,
     applications: THREE_WEEKS_APPLICATIONS,
     auto: THREE_WEEKS_AUTO,
     approved: [],
@@ -1546,6 +1572,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => openThreeWeeks(p),
   },
+  { id: 'responses#zametki', root: 'main', open: (p) => openThreeWeeks(p, G20N_NOTES) },
   {
     id: 'responses#po-ploshchadkam',
     root: 'main',

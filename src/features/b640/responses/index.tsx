@@ -11,6 +11,7 @@ import './chat.css';
 import './responses-390-list.css';
 import './responses-desk.css';
 import './responses-review.css';
+import './notes.css';
 import { useB640Title } from '../kit/useB640Title';
 
 /** B792: список откликов — рядом с вопросом о сессии. */
