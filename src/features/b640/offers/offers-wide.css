@@ -422,5 +422,11 @@
     div.b640 .page[data-b640-section='offers'] > .of-decide .decide.decide {
       padding-block-end: calc(var(--career-space-6) - 4px);
     }
+    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-probationMonths, #of-probationSalary) {
+      margin-block-start: -2px;
+    }
+    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-source) {
+      margin-block-start: -1px;
+    }
   }
 }
