@@ -9,6 +9,43 @@
   .b640 .gl-top > .lead-sub {
     margin-block-start: calc(-1 * var(--career-space-3));
   }
+  .b640 .gl-arch > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-2);
+    min-block-size: var(--career-target-min);
+    font-size: var(--career-text-sm);
+    font-weight: 600;
+    color: var(--career-text);
+    cursor: pointer;
+    list-style: none;
+  }
+  .b640 .gl-arch > summary::-webkit-details-marker {
+    display: none;
+  }
+  .b640 .gl-arch > summary:focus-visible {
+    outline: 2px solid var(--career-accent);
+    outline-offset: calc(var(--career-focus-offset) * -1);
+  }
+  .b640 .gl-arch-l {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .gl-arch-i {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-2);
+    min-block-size: var(--career-target-min);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .gl-arch-i a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--career-target-min);
+    color: var(--career-text);
+  }
   @media (min-width: 768px) {
     .b640 .gl-add-m {
       display: none;
@@ -62,6 +99,13 @@
     .b640 .gl-body > .dn-seg .seg-i[aria-pressed='true'] {
       border-color: var(--career-accent);
       background: color-mix(in srgb, var(--career-accent) 12%, var(--career-bg-elevated));
+    }
+    /* «Архив · N» внутри карточки целей: рамка 16, строка 44. */
+    .b640 .gl-arch {
+      margin-block-start: var(--career-space-4);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
     }
     .b640 .gl-page > .col:last-child > .mod {
       box-sizing: border-box;

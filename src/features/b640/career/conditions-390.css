@@ -567,3 +567,33 @@
     }
   }
 }
+
+/* B801: «Условия поиска» на 1440 по макету career-conditions: плитки столбиком, шаг блоков. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .cc-d .cc-wt {
+      grid-template-areas: 'i' 't' 'n';
+    }
+    .b640 .cc-d .cc-wts {
+      gap: var(--career-space-2);
+    }
+    .b640 .cc-d .cc-form {
+      background: var(--career-bg-elevated);
+    }
+    .b640 .cc-d .cc-where {
+      margin-block-start: calc(var(--career-space-2) * -1);
+    }
+    .b640 .cc-d .cc-money {
+      margin-block-start: -5px;
+    }
+    .b640 .cc-d .cc-format {
+      margin-block-start: -3px;
+    }
+    .b640 .cc-d .cc-act {
+      margin-block-start: calc(var(--career-space-1) * -1);
+    }
+    .b640 .cc-d .cc-act .btn.is-quiet {
+      color: var(--career-accent);
+    }
+  }
+}
