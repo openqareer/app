@@ -348,6 +348,8 @@
       inline-size: var(--career-target-min);
       block-size: var(--career-target-min);
       border: 0;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
     }
     div.b640.b640 .page.two[data-b640-node='d01'] > .col > .mod {
       padding: var(--career-space-6);
@@ -357,6 +359,8 @@
       line-height: 1.35;
     }
     div.b640.b640 [data-b640-node='d01'] .rows > .row {
+      display: flex;
+      justify-content: space-between;
       align-items: flex-start;
       gap: var(--career-space-3);
       padding: var(--career-space-3) 0;
