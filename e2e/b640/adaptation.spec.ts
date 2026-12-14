@@ -55,7 +55,7 @@ test.describe('B663: «Дневник» — адаптация', () => {
     // Отступы макетов d01, d01a, d01c (B645): плотные на 390 там, где `data-mtight`.
     const phone = (page.viewportSize()?.width ?? 0) < 768;
     await expect(plan).toHaveCSS('padding-top', phone ? '16px' : '32px');
-    await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '20px');
+    await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '24px');
     await expectGates(page);
     await plan.getByRole('checkbox', { name: 'Готово: Своя тестовая среда для команды' }).click();
     await expect.poll(() => calls.plans.length).toBe(1);
