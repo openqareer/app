@@ -10,6 +10,7 @@ import { useResponseMarks } from './data/responseSummaryApi';
 import { useManualQueue } from './data/manualQueue';
 import { useClosedUnsent } from './data/closedVacancies';
 import { useHhChats, type HhChats } from './data/chatForms';
+import { useApplicationNotes, type ApplicationNotes } from './data/notesApi';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
   DEFAULT_SORT,
@@ -74,6 +75,7 @@ interface ListState {
   readonly all: readonly ListedResponse[];
   readonly onChanged: (next: ApplicationView) => void;
   readonly chats: HhChats;
+  readonly notes: ApplicationNotes;
 }
 
 function useResponsesList(): ListState {
@@ -101,6 +103,7 @@ function useResponsesList(): ListState {
     }));
     return markAuto(rows, marks.auto);
   }, [state.data, marks, manual, closed, chats.forms, chats.marks]);
+  const notes = useApplicationNotes();
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {
@@ -110,7 +113,7 @@ function useResponsesList(): ListState {
         rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
     }
   }, [all]);
-  return { state, reload, all, onChanged, chats };
+  return { state, reload, all, onChanged, chats, notes };
 }
 
 /** Esc сворачивает раскрытый отклик, если не открыто окно или меню. */
@@ -248,10 +251,11 @@ interface RowsProps {
   readonly onChanged: (next: ApplicationView) => void;
   readonly onShowAll: () => void;
   readonly chats: HhChats;
+  readonly notes: ApplicationNotes;
 }
 
 function ListRows(props: RowsProps) {
-  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats } = props;
+  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats, notes } = props;
   const mobile = useIsMobile();
   if (view.visible.length === 0) {
     return (
@@ -269,6 +273,7 @@ function ListRows(props: RowsProps) {
       sort={sort}
       onSort={(key) => onSort(nextSort(sort, key))}
       openId={opened ? opened.row.id : null}
+      notes={notes.latest}
       nextId={view.nextId}
       onToggle={onToggle}
       detail={
@@ -280,6 +285,7 @@ function ListRows(props: RowsProps) {
             onChanged={onChanged}
             chatStamp={chats.marks.get(opened.row.id)?.syncedAt ?? ''}
             onChatSeen={chats.onSeen}
+            notes={notes}
           />
         ) : null
       }
@@ -414,6 +420,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
         onToggle={toggle}
         onChanged={list.onChanged}
         chats={list.chats}
+        notes={list.notes}
         onShowAll={() => pickChips([])}
       />
       <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={showMore} />

@@ -803,6 +803,11 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
   /** B542: рекрутер или собеседник отклика, которого называет напоминание «Сегодня». */
   listApplicationContacts?(candidateId: string): ReadonlyMap<string, string>;
   setApplicationContact?(candidateId: string, applicationId: string, name: string | null): void;
+  /** B851: заметки к отклику (g20n). */
+  listApplicationNotes?: import('./applicationNotes').ApplicationNoteMethods['listApplicationNotes'];
+  addApplicationNote?: import('./applicationNotes').ApplicationNoteMethods['addApplicationNote'];
+  updateApplicationNote?: import('./applicationNotes').ApplicationNoteMethods['updateApplicationNote'];
+  deleteApplicationNote?: import('./applicationNotes').ApplicationNoteMethods['deleteApplicationNote'];
   /** B543: «Работодатель прочитал» — время и источник (кандидат или hh.ru). */
   getEmployerRead?(candidateId: string, applicationId: string): EmployerRead | null;
   markEmployerRead?(candidateId: string, applicationId: string, mark: EmployerRead): EmployerRead;

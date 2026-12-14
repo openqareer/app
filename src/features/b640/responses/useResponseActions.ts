@@ -53,7 +53,7 @@ type Change = (current: ApplicationView) => Promise<ApplicationView>;
 
 /**
  * Очередь правок одного отклика. Правки идут по одной и каждая берёт свежую версию
- * записи: заметка и отметка стадии, нажатые подряд, не сталкиваются по версии.
+ * записи: отметка и напоминание, нажатые подряд, не сталкиваются по версии.
  */
 export interface ResponseWriter {
   readonly write: (change: Change) => Promise<ApplicationView>;
@@ -142,37 +142,4 @@ export function useResponseActions(
         save,
       ),
   };
-}
-
-export interface NoteState {
-  readonly note: string;
-  readonly setNote: (value: string) => void;
-  readonly outcome: Outcome;
-  readonly save: () => void;
-}
-
-/** Заметка к отклику: сохраняется при уходе из поля. Экран отклика создаётся заново на каждый отклик. */
-export function useResponseNote(application: ApplicationView, writer: ResponseWriter): NoteState {
-  const [note, setNote] = useState(application.notes ?? '');
-  const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
-
-  function save() {
-    const value = note.trim();
-    if (value === (application.notes ?? '').trim()) return;
-    setOutcome({ kind: 'busy' });
-    writer
-      .write((current) =>
-        patchApplication(current.id, { expectedVersion: current.version, notes: value || null }),
-      )
-      .then(() => setOutcome({ kind: 'done', text: 'Заметка сохранена' }))
-      .catch((reason: unknown) =>
-        setOutcome({
-          kind: 'error',
-          text: apiErrorMessage(reason, 'Заметка не сохранилась.'),
-          retry: save,
-        }),
-      );
-  }
-
-  return { note, setNote, outcome, save };
 }

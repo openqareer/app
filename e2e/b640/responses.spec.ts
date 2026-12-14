@@ -90,9 +90,8 @@ test.describe('B656: «Отклики» нового кабинета', () => {
       '/app/responses/a-interview/interview',
     );
     await expect(detail.getByText('Интервью назначено')).toBeVisible();
-    await expect(detail.getByLabel('Ваша заметка')).toHaveValue(
-      'Спросить про размер команды платформы.',
-    );
+    await expect(detail.getByRole('heading', { name: 'Заметки' })).toBeVisible();
+    await expect(detail.getByText('Спросить про размер команды платформы.')).toBeVisible();
     await expectGates(page);
 
     await detail.getByText('Отметить ответ').click();
@@ -604,5 +603,26 @@ test.describe('B656: «Отклики» нового кабинета', () => {
         }
       }
     }
+  });
+
+  test('B851: заметки — добавить, поправить, удалить в два нажатия', async ({ page }) => {
+    const mock = await open(page, '/app/responses/a-interview', 'o01c');
+    const detail = page.locator('#otklik-a-interview');
+    await expect(detail.getByRole('button', { name: 'Добавить заметку' })).toBeVisible();
+    await expectGates(page);
+    await detail.getByRole('button', { name: 'Добавить заметку' }).click();
+    await detail.getByRole('textbox', { name: 'Заметка' }).fill('Узнать, кто будет на встрече');
+    await detail.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(page.getByText('Заметка сохранена')).toBeVisible();
+    await detail
+      .getByRole('button', { name: 'Изменить заметку: Узнать, кто будет на встрече' })
+      .click();
+    await detail.getByRole('textbox', { name: 'Заметка' }).fill('Узнали: директор по операциям');
+    await detail.getByRole('button', { name: 'Сохранить' }).click();
+    await detail.getByRole('button', { name: 'Изменить заметку: Узнали' }).click();
+    await detail.getByRole('button', { name: 'Удалить', exact: true }).click();
+    await detail.getByRole('button', { name: 'Удалить навсегда' }).click();
+    await expect(detail.getByText('Узнали: директор по операциям')).toHaveCount(0);
+    expect(mock.calls.filter((call) => call.includes('note'))).toHaveLength(3);
   });
 });

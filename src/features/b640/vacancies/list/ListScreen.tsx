@@ -104,9 +104,11 @@ interface ListTableProps {
   links: VacancyLinks;
   triage: Triage;
   own: OwnSection;
+  /** e03: под списком «Показано N из M», как на широком экране, и на телефоне. */
+  noExperience: boolean;
 }
 
-function ListTable({ list, rows, section, env, links, triage, own }: ListTableProps) {
+function ListTable({ list, rows, section, env, links, triage, own, noExperience }: ListTableProps) {
   const wide = useWideList();
   const mine = useOwnRows({ items: own.items, money: env, links, onRemove: own.removeWithToast });
   if (list.all.length === 0 && own.items.length === 0 && !section.show && !list.server.active) return null;
@@ -137,7 +139,7 @@ function ListTable({ list, rows, section, env, links, triage, own }: ListTablePr
       />
       {status === 'loading' || (list.hunting && status !== 'failed') ? <LoadingLine text={list.hunting ? undefined : 'Сортируем подборку…'} /> : null}
       {status === 'failed' ? <SortError onRetry={retry} /> : null}
-      {status === 'loading' || status === 'failed' || list.hunting ? null : wide ? (
+      {status === 'loading' || status === 'failed' || list.hunting ? null : wide || noExperience ? (
         <WideFoot total={list.more.total} shown={list.more.shown} own={own.items.length} onMore={list.showMore} />
       ) : (
         <MoreFoot total={list.more.total} shown={list.more.shown} onMore={list.showMore} />
@@ -312,7 +314,7 @@ export function ListScreen() {
   const { search } = useShell();
   const [hiddenMuted, setHiddenMuted] = useState(false);
   const linked = wide && linkedRole(search) !== null;
-  const noExperience = wide && strip === 'profile';
+  const noExperience = (wide || phone) && strip === 'profile';
   const titlesRu = pool.campaign?.titlesRu;
   const env = { currency: list.currency, rates: list.rates, noRole: list.noRole };
   const shownCount = list.countKnown ? list.count : null;
@@ -324,12 +326,12 @@ export function ListScreen() {
       <section className={`col vl vt-wrap${strip || triage.active ? ' is-v6' : ''}${triage.active ? ' is-triage' : ''}`} aria-labelledby="list-title">
         {noExperience ? null : <ListControls list={list} section={section} shown={shownCount} hideCount={unread} triage={triage} own={own} linked={linked} onDropRelocationHelp={dropCondition} />}
         <RoleLimitLine />
-        <SkillLine roles={pool.campaign?.roles.value ?? []} ready={!pool.loading} />
+        {noExperience ? null : <SkillLine roles={pool.campaign?.roles.value ?? []} ready={!pool.loading} />}
         <TriagePanel triage={triage} />
         <LoadErrors pool={pool} links={links} poolFailed={pool.failed && !retrying} />
         {empty && (pool.loading || retrying) ? <LoadingLine /> : null}
         {!unread && list.all.length === 0 && !searching ? <EmptyList list={list} onDropCondition={dropCondition} /> : null}
-        <ListTable list={list} rows={rows} section={section} env={env} links={links} triage={triage} own={own} />
+        <ListTable list={list} rows={rows} section={section} env={env} links={links} triage={triage} own={own} noExperience={noExperience} />
         {linked && !unread ? <ToAll list={list} /> : null}
         {(wide || phone) && !linked && !noExperience && !hiddenMuted ? <WideHidden hidden={section.hidden} env={env} onUnhide={section.unhide} /> : null}
       </section>

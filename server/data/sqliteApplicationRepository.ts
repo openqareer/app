@@ -846,7 +846,7 @@ export function vacancyAssociatedData(candidateId: string, applicationId: string
   return `candidate:${candidateId}:application:${applicationId}:vacancy`;
 }
 
-function notesAssociatedData(candidateId: string, applicationId: string): string {
+export function notesAssociatedData(candidateId: string, applicationId: string): string {
   return `candidate:${candidateId}:application:${applicationId}:notes`;
 }
 
