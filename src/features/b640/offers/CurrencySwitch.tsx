@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
-import { useNarrowScreen } from '../career/useNarrowScreen';
 import { InfoTip } from '../kit';
 import { formatDay, type CurrencyChoice } from './model/offerModel';
 
@@ -32,16 +31,13 @@ export function CurrencySwitch(props: {
   readonly onChange: (value: CurrencyChoice) => void;
 }) {
   const name = useId();
-  const narrow = useNarrowScreen();
   const tip = <InfoTip label="Как пересчитаны деньги" text={ratesTip(props.rates)} />;
   return (
     <div className="cmp-ccy">
-      {narrow ? (
-        <div className="of-ccy-l">
-          <span aria-hidden="true">Валюта денег</span>
-          {tip}
-        </div>
-      ) : null}
+      <div className="of-ccy-l">
+        <span aria-hidden="true">Валюта денег</span>
+        {tip}
+      </div>
       <fieldset className="ccy">
         <legend className="vh">Валюта денег</legend>
         <div className="ccy-seg">
@@ -59,7 +55,6 @@ export function CurrencySwitch(props: {
           ))}
         </div>
       </fieldset>
-      {narrow ? null : tip}
     </div>
   );
 }

@@ -21,7 +21,13 @@ import { readRoleSnapshot } from './roleSkillAssessmentRoutes';
 type BoundDeps = RouteDeps & { readonly goals: SqliteGrowthGoalRepository };
 type Handler = (deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
-const goalSchema = z.object({ goal: z.enum(GROWTH_GOALS) }).strict();
+const MAX_TARGET_ROLE = 120;
+const goalSchema = z
+  .object({
+    goal: z.enum(GROWTH_GOALS),
+    targetRole: z.string().trim().min(1).max(MAX_TARGET_ROLE).nullable().optional(),
+  })
+  .strict();
 const ARGUMENT_PAGE = 50;
 
 function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -79,7 +85,7 @@ async function readGrowth(deps: BoundDeps, candidateId: string) {
     goal,
     steps: growthSteps(planOf(workplace), diary, today),
     arguments: growthArguments(entries.items),
-    wage: await wageOf(deps, candidateId, workplace.title),
+    wage: await wageOf(deps, candidateId, goal.targetRole ?? workplace.title),
   } as const;
 }
 
@@ -103,6 +109,7 @@ const putGoal: Handler = async (deps, request, reply) => {
     workplace.id,
     parsed.data.goal,
     new Date().toISOString(),
+    parsed.data.targetRole ?? null,
   );
   return { data: { goal }, meta: { requestId: request.id } };
 };

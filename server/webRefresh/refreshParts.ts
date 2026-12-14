@@ -14,12 +14,18 @@ import { readListingHistory } from '../seo/catalogListingHistory';
 import { readMarketDashboardExtras, readMarketReports } from '../seo/marketReport';
 import type { ListingIndexHistory } from '../seo/catalogIndexing';
 import type { SitemapFile } from '../seo/sitemapXml';
+import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
+import { readPublicSalarySnapshots } from '../salaryMarket/publicSalaryCache';
+import type {
+  SalaryMarketIndexEntry,
+  SalaryMarketSnapshot,
+} from '../../shared/salaryMarketSnapshot';
 import { readCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
 
 /** Строк в одном сообщении: разбор такого куска в главном потоке — единицы миллисекунд. */
 export const PART_ROWS = 2_000;
 
-export type WebRefreshJob = 'landing' | 'sitemap';
+export type WebRefreshJob = 'landing' | 'sitemap' | 'salary';
 
 export interface WebRefreshInput {
   readonly path: string;
@@ -38,7 +44,14 @@ export type WebRefreshPart =
       readonly entries: ReadonlyArray<readonly [string, ListingIndexHistory]>;
     }
   | { readonly kind: 'market-reports'; readonly reports: readonly MarketReport[] }
-  | { readonly kind: 'extras'; readonly extras: MarketDashboardExtras | null };
+  | { readonly kind: 'extras'; readonly extras: MarketDashboardExtras | null }
+  | { readonly kind: 'salary-index'; readonly index: readonly SalaryMarketIndexEntry[] }
+  | {
+      readonly kind: 'salary-snapshot';
+      readonly role: string;
+      readonly snapshot: SalaryMarketSnapshot;
+    }
+  | { readonly kind: 'salary-done' };
 
 export function chunksOf<T>(items: readonly T[], size: number = PART_ROWS): T[][] {
   const chunks: T[][] = [];
@@ -65,14 +78,21 @@ async function* sitemapParts(
   yield { kind: 'extras', extras: await readMarketDashboardExtras(database) };
 }
 
+function* salaryParts(database: DatabaseSync): Generator<WebRefreshPart> {
+  yield { kind: 'salary-index', index: readSalaryMarketIndex(database) };
+  for (const [role, snapshot] of readPublicSalarySnapshots(database))
+    yield { kind: 'salary-snapshot', role, snapshot };
+  yield { kind: 'salary-done' };
+}
+
 /** Читает на своём соединении readOnly и отдаёт части по одной; соединение закрывается в конце. */
 export async function* readWebRefresh(input: WebRefreshInput): AsyncGenerator<WebRefreshPart> {
   const database = new DatabaseSync(input.path, { readOnly: true });
   try {
     applySqliteBusyTimeout(database);
-    yield* input.job === 'landing'
-      ? landingParts(database)
-      : sitemapParts(database, input.sitemapSeen);
+    if (input.job === 'landing') yield* landingParts(database);
+    else if (input.job === 'salary') yield* salaryParts(database);
+    else yield* sitemapParts(database, input.sitemapSeen);
   } finally {
     database.close();
   }

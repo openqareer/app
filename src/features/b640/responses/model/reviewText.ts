@@ -12,7 +12,17 @@ const REJECTIONS = ['отказ', 'отказа', 'отказов'] as const;
 const RESPONSES = ['отклик', 'отклика', 'откликов'] as const;
 
 const COUNT_WORDS = [
-  'Ноль', 'Один', 'Два', 'Три', 'Четыре', 'Пять', 'Шесть', 'Семь', 'Восемь', 'Девять', 'Десять',
+  'Ноль',
+  'Один',
+  'Два',
+  'Три',
+  'Четыре',
+  'Пять',
+  'Шесть',
+  'Семь',
+  'Восемь',
+  'Девять',
+  'Десять',
 ] as const;
 
 /** Начало «за месяц»: то же число прошлого месяца; у короткого месяца — его последний день. */
@@ -41,12 +51,16 @@ function ofRejections(total: number): string {
   return total % 10 === 1 && total % 100 !== 11 ? 'отказа' : 'отказов';
 }
 
+function ofResponses(total: number): string {
+  return total % 10 === 1 && total % 100 !== 11 ? 'отклика' : 'откликов';
+}
+
 /** «Вероятно, не хватило: … — так в вакансии; в профиле …». */
 export function guessLine(guess: RejectionGuess): string {
   const profile = guess.profileFact
     ? `в профиле: ${guess.profileFact}`
     : 'подтверждения в профиле не нашли';
-  return `Вероятно, не хватило: ${guess.requirement} — так в вакансии; ${profile}`;
+  return `Вероятно, не хватило: ${guess.requirement} (так в вакансии); ${profile}`;
 }
 
 export interface RecommendationText {
@@ -64,7 +78,7 @@ export function recommendationText(item: RejectionRecommendation): Recommendatio
   if (item.kind === 'update_statuses') {
     return {
       title: 'Обновить статусы откликов',
-      why: `Без ответа — ${item.count} из ${item.total}.`,
+      why: `${item.count} из ${item.total} ${ofResponses(item.total)} без ответа.`,
       action: 'Обновить статусы',
       icon: 'refresh',
       node: 'o01',
@@ -73,7 +87,7 @@ export function recommendationText(item: RejectionRecommendation): Recommendatio
   if (item.kind === 'show_in_resume') {
     return {
       title: `Показать в резюме: ${item.requirement}`,
-      why: `${share}: в вакансии — ${item.requirement}, в профиле: ${item.profileFact}.`,
+      why: `${share}: в вакансии ${item.requirement}, в профиле: ${item.profileFact}.`,
       action: item.resumeFactId ? 'Поправить резюме' : 'Открыть профиль',
       icon: 'edit',
       node: 's01',
@@ -81,7 +95,7 @@ export function recommendationText(item: RejectionRecommendation): Recommendatio
   }
   return {
     title: `Подобрать вакансии без требования «${item.requirement}»`,
-    why: `${share}: в вакансии — ${item.requirement}, подтверждения в профиле не нашли.`,
+    why: `${share}: в вакансии ${item.requirement}, подтверждения в профиле не нашли.`,
     action: 'Посмотреть вакансии',
     icon: 'vacancies',
     node: 's07',
@@ -97,14 +111,14 @@ export function resumePathOf(
   const [latest] = rejections
     .filter((item) => item.guess?.requirement === step.requirement)
     .sort((a, b) => b.rejectedAt.localeCompare(a.rejectedAt));
-  return latest ? `${buildNodePath('o02', { responseId: latest.applicationId })}?step=resume` : null;
+  return latest
+    ? `${buildNodePath('o02', { responseId: latest.applicationId })}?step=resume`
+    : null;
 }
 
 /** Заголовок экрана по состоянию разбора. */
 export function reviewTitle(review: RejectionReview): string {
-  if (review.state === 'low_data') {
-    return `Мало данных для вывода: ${review.sentCount} ${pluralRu(review.sentCount, RESPONSES)}`;
-  }
+  if (review.state === 'low_data') return 'Мало данных для вывода';
   if (review.firstStep) return recommendationText(review.firstStep).title;
   return `${review.rejectedCount} ${pluralRu(review.rejectedCount, REJECTIONS)} на ${review.sentCount} ${pluralRu(review.sentCount, RESPONSES)}`;
 }

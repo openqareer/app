@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CareerDiaryEntry } from '../../../../shared/careerDiaryEntries';
 import { Icon } from '../kit/Icon';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { StatusLine } from '../kit/ResultLine';
 import { Link } from '../shell/Link';
 import { buildNodePath } from '../routes';
@@ -67,6 +68,21 @@ function EntryActions({ goal, deleting, onEdit, onRemove }: EntryActionsProps) {
   );
 }
 
+/** Строка записи: на телефоне дата стоит под текстом, порядок чтения повторяет вид. */
+function EntrySummary({ entry }: { readonly entry: CareerDiaryEntry }) {
+  const mobile = useIsMobile();
+  const view = kindView(entry.kind);
+  const date = <span className="dn-date num">{shortDate(entry.date)}</span>;
+  return (
+    <summary>
+      {mobile ? null : date}
+      <span className="dn-text">{entry.text}</span>
+      {mobile ? date : null}
+      <span className={view.tagClass}>{view.tag}</span>
+    </summary>
+  );
+}
+
 /** Запись ленты (`li.dn-entry`): раскрывается в цель и действия. */
 export function EntryItem({
   entry,
@@ -78,7 +94,6 @@ export function EntryItem({
 }: EntryItemProps) {
   const [editing, setEditing] = useState(false);
   const { deleting, failed, remove } = useRemove(entry, onDelete);
-  const view = kindView(entry.kind);
   const goal = showGoal ? (goals.find((item) => item.id === entry.goalId) ?? null) : null;
   const saved = (next: CareerDiaryEntry) => {
     setEditing(false);
@@ -87,11 +102,7 @@ export function EntryItem({
   return (
     <li className="dn-entry">
       <details className="dn-e" open={open || editing || undefined}>
-        <summary>
-          <span className="dn-date num">{shortDate(entry.date)}</span>
-          <span className="dn-text">{entry.text}</span>
-          <span className={view.tagClass}>{view.tag}</span>
-        </summary>
+        <EntrySummary entry={entry} />
         {editing ? (
           <EntryEditor
             entry={entry}

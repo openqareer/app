@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import { installDesktopApiTestBridge } from '../scripts/desktop-api-test-bridge.mjs';
 import { openAccountFromShell } from './helpers/open-account';

@@ -9,7 +9,7 @@ const UNVERIFIABLE = /(революционн|уникальн\w*\s+в\s+мир�
 describe('витрина для ИИ-поисковиков (B209)', () => {
   it('llms.txt начинается с имени продукта и называет канонический адрес', () => {
     const text = buildLlmsTxt();
-    expect(text.startsWith('# openqareer\n')).toBe(true);
+    expect(text.startsWith('# OpenQareer\n')).toBe(true);
     expect(text).toContain('https://openqareer.com');
   });
 

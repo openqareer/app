@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { CURRENT_WEEK, mockDiary, type DiaryCalls } from './diaryFixture';
 import { expectGates } from './gates';
@@ -82,11 +82,11 @@ test.describe('B662: «Дневник» нового кабинета — зап
       /^План на неделю/u,
     ]);
     await expectGates(page);
-    // B645: «Что мешает» с текстом макета d00d — 96 px на 1440; на 390 — 98 px по макету B821.
+    // «Что мешает»: 120 px на 1440 по макету diary.html v2; на 390 — 98 px по макету B821.
     const mobile = (page.viewportSize()?.width ?? 1440) < 768;
     const blockers = screen.locator('#wk-bad');
     await blockers.fill('Тестовая среда общая с соседней командой: ждали 4 дня.');
-    expect(Math.round((await blockers.boundingBox())?.height ?? 0)).toBe(mobile ? 98 : 96);
+    expect(Math.round((await blockers.boundingBox())?.height ?? 0)).toBe(mobile ? 98 : 120);
     await screen.getByLabel('Срок релиза, дней').fill('5');
     await screen.getByRole('button', { name: 'Сохранить итог' }).click();
     await expect(page.locator('[data-b640-node="d00"]')).toBeVisible();

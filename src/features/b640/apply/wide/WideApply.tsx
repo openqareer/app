@@ -4,7 +4,9 @@ import { Button, Icon, Link, PrimaryDemoted, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { ApplyHero } from '../ApplyHero';
 import { InlineApply, WideApplyView, type WideApplyKind } from '../inlineApply';
-import { SentResult, useClosing } from '../ManualSendStep';
+import { manualApplyReasonText, type ManualApplyReason } from '../../../../../shared/manualApply';
+import type { QuestionnaireState } from '../FormStep';
+import { SentResult, useClosing, useAnswers } from '../ManualSendStep';
 import { pending, useOpened, type MobileApplyProps } from '../MobileApply';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
@@ -81,28 +83,56 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
 }
 
 /** g06s: форму отправили на сайте — отклик отмечается одним нажатием. */
-function MarkSent({
-  vacancyId,
-  applicationId,
+export function MarkSent({
+  sent,
+  questionnaire,
 }: {
-  readonly vacancyId: string;
-  readonly applicationId: string;
+  readonly sent: SiteSent;
+  readonly questionnaire: QuestionnaireState;
 }) {
-  const { closing, close } = useClosing(vacancyId);
-  if (closing.kind === 'sent') return <SentResult applicationId={applicationId} />;
+  const { closing, close } = useClosing(sent.vacancyId);
+  // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
+  const { easy } = useAnswers(sent.url, questionnaire, () => close('sent'));
+  if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
+  const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
-    <div className="ap-w-acts">
-      <Button variant="quiet" busy={closing.kind === 'sending'} onClick={() => close('sent')}>
-        Отметить отправленным
-      </Button>
+    <>
+      {sent.reason !== 'other' ? (
+        <p className="ap-w-note">
+          <span>{manualApplyReasonText(sent.reason, sent.host)}</span>
+        </p>
+      ) : null}
+      <div className="ap-w-acts">
+        {easy.button}
+        <Button
+          variant="quiet"
+          busy={closing.kind === 'sending'}
+          disabled={busy}
+          onClick={() => close('sent')}
+        >
+          Отметить отправленным
+        </Button>
+        <Button
+          variant="quiet"
+          busy={closing.kind === 'skipping'}
+          disabled={busy}
+          onClick={() => close('skip')}
+        >
+          Не откликаюсь
+        </Button>
+      </div>
+      {easy.line}
       {closing.kind === 'error' ? <StatusLine state="err" text={closing.text} /> : null}
-    </div>
+    </>
   );
 }
 
 export interface SiteSent {
   readonly vacancyId: string;
   readonly applicationId: string;
+  readonly url: string | null;
+  readonly reason: ManualApplyReason;
+  readonly host: string;
 }
 
 /** Карточка отправки до нажатия: кнопка и чего не хватает. */
@@ -123,7 +153,7 @@ function SendCard({
           <span>{note.text}</span>
         </p>
       ) : null}
-      {sent ? <MarkSent {...sent} /> : null}
+      {sent ? <MarkSent sent={sent} questionnaire={props.questionnaire} /> : null}
     </section>
   );
 }
@@ -166,7 +196,9 @@ export function WideApply({
   readonly sent: SiteSent | null;
 }) {
   const root = useScrollToBlock(props.step);
-  const sending = useOpened(props.step === 'send');
+  // Отправляет сам кандидат (g06s) — одна страница. Отправка приложением (ATS) открывает свой шаг:
+  // в ней пункта очереди нет, и `sent` пуст.
+  const sending = useOpened(props.step === 'send' && sent === null);
   return (
     <InlineApply.Provider value>
       <WideApplyView.Provider value={props.kind}>

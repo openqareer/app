@@ -25,6 +25,7 @@ export const PURGED_BY_CANDIDATE_ID: readonly string[] = [
   'candidate_linkedin_queue',
   'candidate_linkedin_strategy',
   'candidate_linkedin_rhythm',
+  'candidate_role_resume_languages',
   'consultation_usage_events',
   'consultant_messages_fts',
   'consultant_rejections',

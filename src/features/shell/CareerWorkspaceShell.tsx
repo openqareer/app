@@ -246,7 +246,7 @@ function CareerWorkspaceShellContent({
         : accountOpen
           ? 'Аккаунт'
           : pageNames[activeView];
-    document.title = `${title} · openqareer`;
+    document.title = `${title} · OpenQareer`;
   }, [accountOpen, activeView, intakeVisible, roleSkillAssessmentOpen]);
 
   const navigationState = {

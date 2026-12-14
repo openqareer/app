@@ -9,6 +9,7 @@ import { onPlatform, responsePlatform } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
 import { pluralRu } from './model/responseRow';
 import { RejectionReasonForm } from './RejectionReasonForm';
+import { ResponseHiring } from './ResponseHiring';
 import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
@@ -58,11 +59,16 @@ function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
   );
 }
 
+/** Отправленное согласие на широком экране стоит одной строкой макета: название и ссылка на текст. */
+function rowClass(item: TimelineEvent): string {
+  return item.consent?.results.at(-1)?.result === 'sent' ? 'on od-consent' : 'on';
+}
+
 function Events({ events }: { readonly events: readonly TimelineEvent[] }) {
   return (
     <ul className="tl">
       {events.map((item) => (
-        <li className="on" key={`${item.title}-${item.at}`}>
+        <li className={rowClass(item)} key={`${item.title}-${item.at}`}>
           <Icon name={item.icon} />
           <span className="od-ev">
             <b>{item.title}</b>
@@ -81,14 +87,16 @@ function History({ application }: { readonly application: ApplicationView }) {
   const consents = useApplyConsents(application.id);
   const events = timeline(application, new Date(), messages, consents);
   if (events.length === 0) return null;
-  const rest = events.slice(1);
+  // Макет: до трёх событий видны все, длинную историю сворачиваем после первого.
+  const shown = events.length <= 3 ? events.length : 1;
+  const rest = events.slice(shown);
   return (
     <div className="od-was">
       <h4>Что было</h4>
-      <Events events={events.slice(0, 1)} />
+      <Events events={events.slice(0, shown)} />
       {rest.length > 0 ? (
         <details className="more-n">
-          <summary>
+          <summary className="btn is-quiet">
             <Icon name="down" />
             {`Ещё ${rest.length} ${pluralRu(rest.length, ['событие', 'события', 'событий'])}`}
           </summary>
@@ -127,10 +135,7 @@ function MarkMenu({ marks, disabled, onMark }: MarksProps) {
   if (marks.length === 0) return null;
   return (
     <details className="ways" ref={ref}>
-      <summary className="btn">
-        <Icon name="more" />
-        Отметить ответ
-      </summary>
+      <summary className="btn is-quiet">Отметить ответ</summary>
       <ul className="ways-list">
         {marks.map((target) => (
           <li key={target.stage}>
@@ -259,6 +264,13 @@ function pastInterview(item: ListedResponse): boolean {
 function NextLine({ item }: { readonly item: ListedResponse }) {
   const past = pastInterview(item);
   const recording = useRecordingLine(item.application.id, past);
+  if (!past && item.application.stage === 'applied' && !item.row.yours && !item.row.remind) {
+    return (
+      <p>
+        {`Ждём ответа «${item.row.company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.`}
+      </p>
+    );
+  }
   if (!past) {
     return (
       <p>
@@ -361,6 +373,9 @@ export function ResponseDetail(props: ResponseDetailProps) {
       <History application={application} />
       <NoteField fieldId={`${titleId}-note`} application={application} writer={writer} />
       <VacancyLink application={application} />
+      {application.vacancy?.company ? (
+        <ResponseHiring company={application.vacancy.company} />
+      ) : null}
     </>
   );
 }
