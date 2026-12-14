@@ -65,9 +65,6 @@
       padding-block-start: var(--career-space-3);
       font-size: var(--career-text-sm);
     }
-    .b640 .page[data-b640-section='offers'] .cmp :is(thead small, td .row-act) {
-      margin-inline-start: var(--career-space-2);
-    }
     .b640 .page[data-b640-section='offers'] .cmp-ccy {
       display: block;
     }
@@ -87,8 +84,17 @@
     .b640 .page[data-b640-section='offers'] .cmp .of-dot {
       display: none;
     }
+    /* Макет: ссылка о налоге — обычная строка под суммой; цель нажатия остаётся 44 px. */
     .b640 .page[data-b640-section='offers'] .cmp td .row-act {
-      display: block;
+      display: flex;
+      align-items: center;
+      margin: -11px 0;
+      padding: 0;
+      font-weight: 400;
+      text-decoration: underline;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp thead th {
+      border-block-end: var(--career-border-width) solid var(--career-line);
     }
     .b640 .page[data-b640-section='offers'] .decide legend {
       float: inline-start;
@@ -231,7 +237,7 @@
       display: inline-flex;
       align-items: center;
       min-block-size: var(--career-target-min);
-      padding-inline: var(--career-space-4);
+      padding-inline: var(--career-space-3);
       border: var(--career-border-width) solid transparent;
       border-radius: var(--career-radius-ctl);
     }
@@ -329,8 +335,11 @@
       inline-size: 100%;
       min-inline-size: 0;
     }
+    .b640 .page[data-b640-node='o06a'] .of-ctx {
+      margin-block-start: var(--career-space-6);
+    }
     .b640 .page[data-b640-node='o06a'] .of-ctx .row-act {
-      margin: 0;
+      margin: 0 calc(-1 * var(--career-space-3)) 0 0;
     }
     .b640 .page[data-b640-section='offers'] .of-empty .tip {
       display: none;
@@ -371,6 +380,12 @@
       margin: var(--career-space-2) 0 0;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+    }
+    /* Макет: значок курса — круглый, вплотную к подписи. */
+    .b640 .page[data-b640-section='offers'] .of-ccy-l button {
+      margin-inline-start: calc(-1 * var(--career-space-2));
+      border-radius: 50%;
+      font-weight: 400;
     }
   }
 }

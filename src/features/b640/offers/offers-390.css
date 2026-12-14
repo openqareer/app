@@ -344,7 +344,7 @@
       font: inherit;
     }
     div.b640 .page[data-b640-section='offers'] .of-paste .actions {
-      margin-block-start: var(--career-space-4);
+      margin-block-start: var(--career-space-1);
     }
     div.b640 .page[data-b640-section='offers'] .of-cons .req .btn {
       border-color: transparent;
@@ -359,13 +359,18 @@
       margin-block-end: var(--career-space-4);
     }
     div.b640 .page[data-b640-section='offers'] .of-m-card:has(.decide) .decide {
-      margin-block-end: var(--career-space-3);
+      margin-block-end: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-ccy-l button {
+      margin-inline-start: calc(-1 * var(--career-space-2));
+      border-radius: 50%;
+      font-weight: 400;
     }
     div.b640 .page[data-b640-section='offers'] .of-m-card:not(:has(.decide)) {
-      padding-block: var(--career-space-1) var(--career-space-8);
+      padding-block: var(--career-space-1) calc(var(--career-space-8) - 3px);
     }
-    div.b640 .page[data-b640-section='offers'] .of-empty {
-      padding-block-start: var(--career-space-4);
+    div.b640 .page[data-b640-section='offers'] .of-empty .lead-head {
+      margin-block-start: calc(-1 * var(--career-space-1));
     }
     div.b640 .page[data-b640-node='o06a'] .of-ctx {
       padding-block-start: calc(var(--career-space-1) * 1.5);
