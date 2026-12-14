@@ -1,5 +1,5 @@
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '../fixtures/test';
 import { expectGates } from './gates';
 import { mockResponses, siteDraft } from './responsesFixture';
 import { openApplySheet, phone, expectApplyStep } from './applyPhone';

@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Route } from '@playwright/test';
+import { expect, test, type Route } from './fixtures/test';
 import type { CandidateConnection } from '../src/features/coach/coachApi';
 import { installDesktopApiTestBridge } from '../scripts/desktop-api-test-bridge.mjs';
 import { e2eEvidenceDirectory } from './fixtures/evidencePath';

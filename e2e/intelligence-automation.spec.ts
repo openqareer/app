@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { captureCareerHarness } from './helpers/capture-career-harness';
 import { waitForCareerShell } from './helpers/waitForCareerShell';
 

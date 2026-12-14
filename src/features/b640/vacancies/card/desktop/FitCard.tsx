@@ -147,6 +147,7 @@ function Ready({ view, vacancyId, onAnswered }: ReadyProps) {
   const wishes = wishLines(view);
   const caveat = caveatText(view);
   const gap = gapLine(view);
+  const WishHeading = useNarrowScreen() ? 'h2' : 'h3';
   return (
     <>
       {caveat ? <Caveat text={caveat} /> : null}
@@ -158,7 +159,7 @@ function Ready({ view, vacancyId, onAnswered }: ReadyProps) {
         ) : null}
         {wishes.length > 0 ? (
           <>
-            <h3>Будет плюсом</h3>
+            <WishHeading>Будет плюсом</WishHeading>
             <Lines lines={wishes} />
           </>
         ) : null}

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '../fixtures/test';
 import { openCareer, type CareerCalls, type CareerOptions } from './careerFixture';
 import { runGates } from './gates';
 

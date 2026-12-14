@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { installDesktopApiTestBridge } from '../scripts/desktop-api-test-bridge.mjs';
 import { chooseFirstRunPlatform, saveFirstRunGoal } from './helpers/firstRunGoal';
 

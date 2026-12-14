@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { installDesktopApiTestBridge } from '../scripts/desktop-api-test-bridge.mjs';
 
 const CANDIDATE = {

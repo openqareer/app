@@ -7,15 +7,14 @@ import {
   type RejectionReviewItem,
 } from '../../../../shared/rejectionReview';
 import { apiErrorMessage } from '../../coach/apiClient';
-import { ActionDock, Button, Link, ResultLine, StatusLine } from '../kit';
+import { ActionDock, Button, Link, ResultLine, StatusLine, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import { getRejectionReview, saveRejectionReason } from './data/rejectionReviewApi';
 import { useAsync } from './data/useAsync';
 import { guessLine } from './model/reviewText';
 
 type Saving =
-  | { readonly kind: 'idle' | 'busy' | 'done' }
-  | { readonly kind: 'error'; readonly text: string };
+  { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
 
 interface ChipsProps {
   readonly labelId: string;
@@ -77,7 +76,17 @@ interface SaveButtonProps {
   readonly onSave: () => void;
 }
 
+/** «Что исправить» ведёт в разбор; на 1440 отдельного экрана (g22o) стоит в строке с кнопкой. */
+function ReviewLink({ focus }: { readonly focus: boolean }) {
+  return (
+    <Link className={focus ? 'btn is-quiet rv-fix' : 'row-act'} to={buildNodePath('o07')}>
+      Что исправить
+    </Link>
+  );
+}
+
 function SaveButton({ focus, busy, onSave }: SaveButtonProps) {
+  const mobile = useIsMobile();
   const button = (
     <Button
       variant={focus ? 'primary' : undefined}
@@ -88,13 +97,20 @@ function SaveButton({ focus, busy, onSave }: SaveButtonProps) {
       Отметить, чего не хватило
     </Button>
   );
-  if (focus) return <ActionDock kind="auto" primary={button} />;
-  return <div className="actions">{button}</div>;
+  if (focus && mobile) return <ActionDock kind="auto" primary={button} />;
+  return (
+    <div className="actions">
+      {button}
+      {focus ? <ReviewLink focus /> : null}
+    </div>
+  );
 }
 
-function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps) {
-  const id = useId();
-  const [reason, setReason] = useState<RejectionReason | null>(item?.candidateReason?.reason ?? null);
+/** Выбор причины, пояснение и сохранение отметки. */
+function useReasonDraft(applicationId: string, item: FormProps['item']) {
+  const [reason, setReason] = useState<RejectionReason | null>(
+    item?.candidateReason?.reason ?? null,
+  );
   const [note, setNote] = useState(item?.candidateReason?.note ?? '');
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
 
@@ -107,34 +123,43 @@ function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps
     saveRejectionReason(applicationId, reason, note.trim() || null)
       .then(() => setSaving({ kind: 'done' }))
       .catch((error: unknown) =>
-        setSaving({ kind: 'error', text: apiErrorMessage(error, 'Не получилось сохранить. Повторите.') }),
+        setSaving({
+          kind: 'error',
+          text: apiErrorMessage(error, 'Не получилось сохранить. Повторите.'),
+        }),
       );
   }
 
+  const pick = (value: RejectionReason) => {
+    setReason(value);
+    setSaving({ kind: 'idle' });
+  };
+  const write = (value: string) => {
+    setNote(value);
+    setSaving({ kind: 'idle' });
+  };
+  return { reason, note, saving, save, pick, write };
+}
+
+function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps) {
+  const id = useId();
+  const mobile = useIsMobile();
+  const { reason, note, saving, save, pick, write } = useReasonDraft(applicationId, item);
+
   return (
     <>
-      <ReasonChips
-        labelId={labelId}
-        reason={reason}
-        onPick={(value) => {
-          setReason(value);
-          setSaving({ kind: 'idle' });
-        }}
-      />
-      <NoteField
-        id={`${id}-note`}
-        note={note}
-        onChange={(value) => {
-          setNote(value);
-          setSaving({ kind: 'idle' });
-        }}
-      />
+      <ReasonChips labelId={labelId} reason={reason} onPick={pick} />
+      <NoteField id={`${id}-note`} note={note} onChange={write} />
       <SaveButton focus={focus} busy={saving.kind === 'busy'} onSave={save} />
       {saving.kind === 'done' ? <ResultLine text="Отмечено" /> : null}
-      {saving.kind === 'error' ? <StatusLine state="err" text={saving.text} /> : null}
-      <Link className="row-act" to={buildNodePath('o07')}>
-        Что исправить
-      </Link>
+      {saving.kind === 'error' ? (
+        <StatusLine
+          state="err"
+          text={saving.text}
+          action={reason ? <Button onClick={save}>Повторить</Button> : undefined}
+        />
+      ) : null}
+      {focus && !mobile ? null : <ReviewLink focus={false} />}
     </>
   );
 }
@@ -160,10 +185,17 @@ export function RejectionReasonForm({
       </p>
     );
   }
-  const item = state.data?.rejections.find((entry) => entry.applicationId === applicationId) ?? null;
+  const item =
+    state.data?.rejections.find((entry) => entry.applicationId === applicationId) ?? null;
   return (
     <div className="od-was">
-      <h4 id={labelId}>Как думаете, чего не хватило?</h4>
+      {focus ? (
+        <h3 className="rv-ask" id={labelId}>
+          Как думаете, чего не хватило?
+        </h3>
+      ) : (
+        <h4 id={labelId}>Как думаете, чего не хватило?</h4>
+      )}
       {item?.guess ? <p>{guessLine(item.guess)}</p> : null}
       <ReasonFields labelId={labelId} applicationId={applicationId} item={item} focus={focus} />
     </div>
