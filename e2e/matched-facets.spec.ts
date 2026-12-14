@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { mockMatchedFacets } from './fixtures/matchedFacets';
 import { applyFilters, openFilterGroup } from './fixtures/vacancyFilters';
 import { captureCareerHarness } from './helpers/capture-career-harness';

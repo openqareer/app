@@ -38,7 +38,10 @@ export function markAuto(
   items: readonly ListedResponse[],
   autoIds: ReadonlySet<string>,
 ): readonly ListedResponse[] {
-  return items.map((item) => ({ ...item, auto: autoIds.has(item.application.id) }));
+  return items.map((item) => {
+    const auto = autoIds.has(item.application.id);
+    return { ...item, auto, row: { ...item.row, auto } };
+  });
 }
 
 function chipOf(application: ApplicationView): Exclude<StageChip, 'auto'> {
@@ -93,9 +96,18 @@ export interface SortState {
   readonly direction: 'asc' | 'desc';
 }
 
+/** Срочность отказа; архив идёт следом. */
+const CLOSED_URGENCY = 9;
+
 export const DEFAULT_SORT: SortState = { key: 'next', direction: 'asc' };
 
 const COLLATOR = new Intl.Collator('ru');
+
+/** Закрытые отклики (действий нет) идут по свежести исхода, а не отправки. */
+function closedOrder(a: ListedResponse, b: ListedResponse): number {
+  if (a.row.urgency < CLOSED_URGENCY) return 0;
+  return b.application.stageChangedAt.localeCompare(a.application.stageChangedAt);
+}
 
 function compare(a: ListedResponse, b: ListedResponse, key: SortKey): number {
   switch (key) {
@@ -108,7 +120,7 @@ function compare(a: ListedResponse, b: ListedResponse, key: SortKey): number {
     case 'sent':
       return a.row.sentAt - b.row.sentAt;
     default:
-      return a.row.urgency - b.row.urgency || b.row.sentAt - a.row.sentAt;
+      return a.row.urgency - b.row.urgency || closedOrder(a, b) || b.row.sentAt - a.row.sentAt;
   }
 }
 
@@ -251,7 +263,12 @@ const consentEvents = (consents: readonly ApplyConsentEntry[]): TimelineEvent[] 
   consents.flatMap((consent) => {
     const last = consent.results.at(-1);
     const note = [consent.host, ...(last ? [CONSENT_RESULT[last.result]] : [])].join(' · ');
-    return event('checkc', 'Подтверждено согласие на обработку данных', consent.occurredAt, note).map((item) => ({
+    return event(
+      'checkc',
+      'Подтверждено согласие на обработку данных',
+      consent.occurredAt,
+      note,
+    ).map((item) => ({
       ...item,
       consent,
     }));

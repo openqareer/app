@@ -5,7 +5,7 @@ import {
   type RejectionReview,
   type RejectionStepMark,
 } from '../../../../shared/rejectionReview';
-import { Icon, useToast } from '../kit';
+import { useToast } from '../kit';
 import { saveStepMark } from './data/rejectionReviewApi';
 import { withMarks, type StepMarks } from './model/stepMarks';
 
@@ -53,14 +53,13 @@ export function MarkButtons({
   readonly onMark: MarkStep;
 }) {
   return (
-    <div className="rec-mark">
-      <button className="row-act" type="button" onClick={() => onMark(step, 'done')}>
-        <Icon name="check" />
+    <>
+      <button className="btn is-quiet" type="button" onClick={() => onMark(step, 'done')}>
         Готово
       </button>
-      <button className="row-act" type="button" onClick={() => onMark(step, 'unfit')}>
+      <button className="btn is-quiet" type="button" onClick={() => onMark(step, 'unfit')}>
         Не подходит
       </button>
-    </div>
+    </>
   );
 }

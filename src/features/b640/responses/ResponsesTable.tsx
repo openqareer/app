@@ -81,21 +81,28 @@ export function actionPath(row: ResponseRow): string {
   return row.action?.step ? `${path}?step=${row.action.step}` : path;
 }
 
-function RowActionCell({ row, primary }: { readonly row: ResponseRow; readonly primary: boolean }) {
-  if (!row.action) {
-    return (
-      <Link
-        className="icon-btn"
-        to={buildNodePath('o01c', { responseId: row.id })}
-        aria-label={`Открыть отклик: ${row.company}`}
-      >
-        <Icon name="right" />
-      </Link>
-    );
-  }
+type ActionProps = Pick<RowProps, 'row' | 'onToggle'> & { readonly primary: boolean };
+
+/** Строка без своего действия: «Напомнить» или шеврон, оба раскрывают отклик. */
+function OpenCell({ row, onToggle }: Pick<RowProps, 'row' | 'onToggle'>) {
+  return (
+    <button
+      className={row.remind ? 'btn ev-act is-quiet' : 'icon-btn'}
+      type="button"
+      aria-expanded="false"
+      aria-label={`${row.remind ? 'Напомнить' : 'Открыть отклик'}: ${row.company}`}
+      onClick={() => onToggle(row.id)}
+    >
+      {row.remind ? 'Напомнить' : <Icon name="right" />}
+    </button>
+  );
+}
+
+function RowActionCell({ row, primary, onToggle }: ActionProps) {
+  if (!row.action) return <OpenCell row={row} onToggle={onToggle} />;
   return (
     <Link
-      className={primary ? 'btn ev-act is-primary' : 'btn ev-act'}
+      className={primary ? 'btn ev-act is-primary' : 'btn ev-act is-quiet'}
       to={actionPath(row)}
       onClick={() => row.action && pressSend(row.action, actionPath(row))}
       aria-label={row.action.label}
@@ -111,6 +118,53 @@ function RowActionCell({ row, primary }: { readonly row: ResponseRow; readonly p
   );
 }
 
+function AutoTag({ row }: { readonly row: ResponseRow }) {
+  return row.auto ? <span className="tag ot-autotag">авто</span> : null;
+}
+
+/** Название отклика: на 390 ячейка макета — одна кнопка с компанией, датой и стадией. */
+function ToggleLabel({ row, mobile }: { readonly row: ResponseRow; readonly mobile: boolean }) {
+  if (!mobile) {
+    return (
+      <>
+        <span title={row.role}>{row.role}</span>
+        <AutoTag row={row} />
+        <Icon name="down" className="vt-chev" />
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="ot-m-t">
+        <b>{row.role}</b>
+        {/* Только дата: «черновик» уже говорит плашка; у анкеты из чата макет даты не ставит. */}
+        <small>
+          {row.date && row.action?.step !== 'chat' ? `${row.company} · ${row.date}` : row.company}
+          <AutoTag row={row} />
+        </small>
+      </span>
+      <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
+    </>
+  );
+}
+
+/** Раскрытая строка на широком экране сворачивается и кнопкой в столбце действий (макет O1). */
+function CollapseCell({ row, onToggle }: Pick<RowProps, 'row' | 'onToggle'>) {
+  const mobile = useIsMobile();
+  if (mobile) return null;
+  return (
+    <button
+      className="icon-btn ot-collapse"
+      type="button"
+      aria-expanded="true"
+      aria-label={`Свернуть: ${row.role}, ${row.company}`}
+      onClick={() => onToggle(row.id)}
+    >
+      <Icon name="down" className="ot-up" />
+    </button>
+  );
+}
+
 interface RowProps {
   readonly row: ResponseRow;
   readonly open: boolean;
@@ -119,88 +173,25 @@ interface RowProps {
   readonly onToggle: (id: string) => void;
 }
 
-function SentDate({ row }: { readonly row: ResponseRow }) {
-  // На 390 в строке только дата: «черновик» и «не отправлен» уже говорит плашка.
-  return row.date ? (
-    <>
-      {' · '}
-      <span className="num">{row.date}</span>
-    </>
-  ) : null;
-}
-
-/** 390 (макет m-cell-main): вся строка — одна кнопка: должность, компания · дата и плашка стадии. */
-function MobileRoleCell({ row, open, detailId, onToggle }: Omit<RowProps, 'next'>) {
-  return (
-    <td className="vt-c ot-c ot-c-role">
-      <button
-        className="ot-m-main"
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? detailId : undefined}
-        onClick={() => onToggle(row.id)}
-      >
-        <span className="ot-m-t">
-          <b title={row.role}>{row.role}</b>
-          <span className="ot-sub">
-            {row.company}
-            <SentDate row={row} />
-          </span>
-        </span>
-        <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
-      </button>
-      {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
-    </td>
-  );
-}
-
-function DeskRoleCell({ row, open, detailId, onToggle }: Omit<RowProps, 'next'>) {
-  return (
-    <td className="vt-c ot-c ot-c-role">
-      <button
-        className="vt-toggle"
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? detailId : undefined}
-        onClick={() => onToggle(row.id)}
-      >
-        <span title={row.role}>{row.role}</span>
-        <Icon name="down" className="vt-chev" />
-      </button>
-      <span className="ot-sub">
-        {row.company}
-        <SentDate row={row} />
-      </span>
-      {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
-    </td>
-  );
-}
-
-/** Раскрытая строка (макет g20): вместо действия шеврон, который сворачивает отклик. */
-function FoldCell({ row, detailId, onToggle }: Omit<RowProps, 'next' | 'open'>) {
-  return (
-    <button
-      className="icon-btn ot-fold"
-      type="button"
-      aria-expanded="true"
-      aria-controls={detailId}
-      aria-label={`Свернуть: ${row.role}, ${row.company}`}
-      onClick={() => onToggle(row.id)}
-    >
-      <Icon name="down" className="ot-fold-ico" />
-    </button>
-  );
-}
-
 function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
   const mobile = useIsMobile();
   const className = ['vt-row ot-row', open ? 'is-open' : '', next ? 'is-next' : '']
     .filter(Boolean)
     .join(' ');
-  const cell = { row, open, detailId, onToggle };
   return (
     <tr className={className} data-response-id={row.id}>
-      {mobile ? <MobileRoleCell {...cell} /> : <DeskRoleCell {...cell} />}
+      <td className="vt-c ot-c ot-c-role">
+        <button
+          className={mobile ? 'vt-toggle ot-m-main' : 'vt-toggle'}
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? detailId : undefined}
+          onClick={() => onToggle(row.id)}
+        >
+          <ToggleLabel row={row} mobile={mobile} />
+        </button>
+        {row.newMessage === null ? null : <span className="ot-new-m">Новое сообщение</span>}
+      </td>
       <td className="vt-c ot-c ot-c-co">{row.company}</td>
       {mobile ? null : (
         <td className="vt-c ot-c ot-c-st">
@@ -214,11 +205,9 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
       <td className="vt-c ot-c ot-c-sent is-num num">{row.sent}</td>
       <td className="vt-c ot-c ot-c-act">
         {open ? (
-          mobile ? null : (
-            <FoldCell row={row} detailId={detailId} onToggle={onToggle} />
-          )
+          <CollapseCell row={row} onToggle={onToggle} />
         ) : (
-          <RowActionCell row={row} primary={next} />
+          <RowActionCell row={row} primary={next} onToggle={onToggle} />
         )}
       </td>
     </tr>

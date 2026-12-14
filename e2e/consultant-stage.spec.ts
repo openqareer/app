@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import { waitForCareerShell } from './helpers/waitForCareerShell';
 import { seedReadabilityWorkspace } from './helpers/seedReadabilityWorkspace';

@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import {
   mockResponses,
@@ -25,7 +25,7 @@ const row = (page: Page, id: string) => page.locator(`tr[data-response-id="${id}
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
 test.describe('B656: «Отклики» нового кабинета', () => {
-  test('список: строки, чипы стадий, главное действие у черновика', async ({ page }) => {
+  test('список: строки, чипы стадий, оффер первым с главным действием', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
     await expect(page.getByRole('heading', { name: '7 откликов' })).toBeAttached();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
@@ -33,12 +33,12 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     // B843: на 390 строка — ячейка, действие открывается в раскрытом отклике.
     if (!phone(page)) {
       await expect(
-        row(page, 'a-draft').getByRole('link', { name: 'Проверить письмо' }),
+        row(page, 'a-offer').getByRole('link', { name: 'Ответить на оффер' }),
       ).toHaveClass(/is-primary/u);
     }
     await expect(row(page, 'a-failed').locator('.tag')).toHaveText('не доставлен');
-    await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дней');
-    await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-draft');
+    await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дн.');
+    await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-offer');
 
     await page.getByRole('button', { name: 'Архив · 2' }).click();
     await expect(page.locator('tr.ot-row')).toHaveCount(2);
@@ -322,11 +322,13 @@ test.describe('B656: «Отклики» нового кабинета', () => {
         name: 'Три проверки уже сейчас',
       }),
     ).toBeVisible();
-    await expect(page.getByText('Незавершённых откликов — 3 из 6.')).toBeVisible();
+    await expect(page.getByText('3 из 6 откликов не завершены.')).toBeVisible();
     await expect(
       page.getByText(/В 2 из 6 вакансий верх вилки ниже ваших 500 000 ₽\./u),
     ).toBeVisible();
-    await expect(page.getByText('4 из 6 откликов — позже 10 дней после публикации.')).toBeVisible();
+    await expect(
+      page.getByText('4 из 6 откликов ушли позже, чем через 10 дней после публикации.'),
+    ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Что будет при 20 откликах' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Посмотреть вакансии' })).toHaveAttribute(
       'href',
@@ -342,12 +344,12 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(
       page.getByRole('heading', { name: 'Показать в резюме: Команда от 20 человек' }),
     ).toBeVisible();
-    await expect(page.locator('.lead-text')).toContainText(
+    await expect(page.locator('.rv-basis')).toContainText(
       'в профиле: руководил командой из 9 человек',
     );
     await expect(page.getByRole('link', { name: 'Открыть профиль' })).toHaveClass(/is-primary/u);
-    await expect(page.locator('.rec-card')).toHaveCount(1);
-    await expect(page.locator('.rec-card')).toContainText('подтверждения в профиле не нашли');
+    await expect(page.locator('.rv-recs > li')).toHaveCount(1);
+    await expect(page.locator('.rv-recs > li')).toContainText('подтверждения в профиле не нашли');
     await expectGates(page);
     await page.getByRole('button', { name: 'Да', exact: true }).click();
     await expect(page.getByText('Спасибо, ответ записан')).toBeVisible();

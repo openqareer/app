@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import { seedReadabilityWorkspace } from './helpers/seedReadabilityWorkspace';
 import { waitForCareerShell } from './helpers/waitForCareerShell';

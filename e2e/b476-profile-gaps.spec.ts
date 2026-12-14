@@ -1,5 +1,5 @@
 import { mkdir } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { buildResumeAtsAssessment } from '../server/domain/resumeAtsAssessment';
 import { formatTargetedResumeAsAtsText } from '../server/domain/resumeAtsText';
 import { buildTargetedResumeSlice } from '../server/domain/resumeStudio';
