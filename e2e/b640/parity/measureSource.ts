@@ -4,7 +4,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const root = document.querySelector(ROOT);
   if (!root) return null;
   const rb = root.getBoundingClientRect();
-  const SEL = 'h1,h2,h3,button,summary.btn,.dn-e>summary,a.btn,a.row-act,a.ib,a.cw-open,a.chip,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.vw-pill,.tabs a,.sec-tabs a,.td-tags li,.pf-chip,.vw-chip,.mx-opt .now,.next>p,.td-next>p';
+  const SEL = 'h1,h2,h3,button,summary.btn,.dn-e>summary,a.btn,a.row-act,a.ib,a.cw-open,a.chip,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.li2-pill,.vw-pill,.tabs a,.sec-tabs a,.td-tags li,.pf-chip,.vw-chip,.mx-opt .now,.next>p,.td-next>p';
   const shown = (e) => {
     if (e.closest('[hidden],[aria-hidden=true],template')) return false;
     const s = getComputedStyle(e);
@@ -24,7 +24,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
     : e.matches('span.vw-chip') ? 'chip'
     : e.matches('button,summary.btn,.dn-e>summary,a.btn,a.row-act,a.ib,a.cw-open,a.chip') ? 'btn'
     : e.matches('.card') ? 'card'
-    : e.matches('.chip,.tag,.pill,.vw-pill,.td-tags li,.pf-chip,.mx-opt .now') ? 'chip' : 'tab';
+    : e.matches('.chip,.tag,.pill,.li2-pill,.vw-pill,.td-tags li,.pf-chip,.mx-opt .now') ? 'chip' : 'tab';
   // Число справа («Устройства 2») и скрытая точка для чтеца в макете лежат вне заголовка: в текст и бокс не входят.
   const aux = (e) => e.querySelector('.scx-n');
   const headText = (e) => {
@@ -56,6 +56,5 @@ export const MEASURE_SOURCE = `((ROOT) => {
     out.push({ r: role(e), t, x: Math.round(b.x - rb.x), y: Math.round(b.y - (e.closest('[role=dialog][aria-modal=true]') ? 0 : rb.y)), w: Math.round(b.width), h: Math.round(b.height),
       dbg: e.matches('h1') ? e.parentElement.className + '|' + e.className + '|' + e.outerHTML.slice(0, 160) + '|' + c.opacity + '|' + c.position : '', fs: c.fontSize, ff: c.fontFamily.slice(0, 40), mw: c.maxWidth, d0: (() => { const sp = document.createElement('span'); sp.textContent = '0000000000'; sp.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'; e.appendChild(sp); const w = sp.getBoundingClientRect().width; sp.remove(); return w + '|' + c.fontStretch + '|' + c.fontSizeAdjust + '|' + c.fontOpticalSizing + '|' + c.fontWeight + '|' + c.fontSize; })(), fv: c.fontVariantNumeric + '|' + c.fontFeatureSettings + '|' + c.letterSpacing + '|' + c.fontKerning, fw: c.fontWeight, lh: c.lineHeight, p: c.padding, br: c.borderRadius, bg: c.backgroundColor, bd: c.borderTopWidth + ' ' + c.borderTopColor });
   }
-  // Открытый лист стоит в разметке после списка: при 120 его нижние кнопки не попадали в замер.
-  return out.slice(0, 200);
+  return out.slice(0, 600);
 })`;

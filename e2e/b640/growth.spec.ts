@@ -14,7 +14,7 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
     const screen = node(page, 's12');
     await expect(screen.getByRole('heading', { name: /в «Вектор Банк»/u })).toBeVisible();
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(screen).toHaveCSS('padding-top', phone ? '12px' : '32px');
+    await expect(screen).toHaveCSS('padding-top', phone ? '8px' : '32px');
     const steps = screen.locator('.steps > li');
     await expect(steps).toHaveCount(3);
     await expect(steps.nth(0).locator('.tag')).toHaveText('сделано');
@@ -73,11 +73,8 @@ test.describe('B670: «Карьера» при «Работаю» (S12)', () => 
     await expect(page).toHaveURL(/\/app\/career$/u);
     const actions = node(page, 's12').locator('.cr-next .cr-form-act');
     // «Назвать роль» — вход к целевой роли цели; поле открывается только по нажатию.
-    await expect(actions.locator('.btn')).toHaveText([
-      'Открыть план',
-      'Подготовить разговор',
-      'Назвать роль',
-    ]);
+    await expect(actions.locator('.btn')).toHaveText(['Открыть план', 'Подготовить разговор']);
+    await expect(node(page, 's12').locator('.cr-lab-row .btn')).toHaveText('Назвать роль');
     await expect(node(page, 's12').getByRole('button', { name: 'Сменить цель' })).toHaveCount(0);
   });
 

@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '../fixtures/test';
+import { expect, test, type Locator, type Page } from '../fixtures/test';
 import { openCareer, tipAloneLengths, type CareerOptions } from './careerFixture';
 import { expectGates } from './gates';
 
@@ -9,20 +9,38 @@ const node = (page: Page, code: string) =>
   page.locator(`[data-b640-node="${code}"]:not([data-b640-state]), [data-b640-state="${code}"]`);
 const desk = (page: Page) => page.viewportSize()!.width >= 768;
 
+/** Роль поиска в полосе: на 1440 — скрытый заголовок, на 390 — плитка под «Ваши роли» (макет v2). */
+async function expectRole(page: Page, screen: Locator, title: string): Promise<void> {
+  if (desk(page)) {
+    await expect(screen.locator('#role-title')).toHaveText(title);
+    return;
+  }
+  await expect(screen.locator('#role-title')).toHaveText('Ваши роли');
+  await expect(screen.locator('.cr-role-l')).toContainText(title);
+}
+
 test.describe('B653: «Карьера» — роли и условия поиска', () => {
   test('S9: «Ваши роли», роли по опыту, условия и проверка навыков на одной странице; гейты', async ({
     page,
   }) => {
     await openCareer(page, '/app/career');
     const screen = node(page, 's09');
-    await expect(screen.locator('#role-title')).toHaveText('Руководитель разработки');
+    await expectRole(page, screen, 'Руководитель разработки');
+    if (!desk(page)) {
+      await expect(screen.getByRole('link', { name: 'Смотреть вакансии' })).toBeVisible();
+    }
     await expect(screen.getByText(/по подборке за/u)).toHaveCount(0);
     await expect(screen.getByText(/6 вопросов по роли\./u)).toBeVisible();
     await expect(screen.getByRole('heading', { name: 'Условия поиска' })).toBeVisible();
     await expect(
       screen.getByRole('link', { name: desk(page) ? 'Релокация' : /^Другой город или страна/u }),
     ).toBeVisible();
-    await expect(screen.getByRole('heading', { name: /Роли по вашему опыту · 5/u })).toBeVisible();
+    // На 390 роль поиска уже в «Ваших ролях»: в списке только остальные (макет «· 7»).
+    await expect(
+      screen.getByRole('heading', {
+        name: new RegExp(`Роли по вашему опыту · ${desk(page) ? 5 : 4}`, 'u'),
+      }),
+    ).toBeVisible();
     const list = desk(page) ? screen.locator('.cr-rt-r') : screen.locator('.c9-acc');
     await expect(list).toHaveCount(desk(page) ? 5 : 3);
     await expectGates(page);
@@ -50,11 +68,11 @@ test.describe('B653: «Карьера» — роли и условия поис�
       titlesRu: { 'Chief Operating Officer': 'Операционный директор (COO)' },
     });
     const screen = node(page, 's09');
-    await expect(screen.locator('#role-title')).toHaveText('Операционный директор (COO)');
-    const wide = (page.viewportSize()?.width ?? 0) >= 768;
-    await screen.getByRole('button', { name: wide ? 'Ещё 1 роль' : 'Ещё 3 роли' }).click();
-    const rows = desk(page) ? screen.locator('.cr-rt-r') : screen.locator('.c9-acc');
-    await expect(rows.last()).toContainText('Операционный директор (COO)');
+    await expectRole(page, screen, 'Операционный директор (COO)');
+    if (desk(page)) {
+      await screen.getByRole('button', { name: 'Ещё 1 роль' }).click();
+      await expect(screen.locator('.cr-rt-r').last()).toContainText('Операционный директор (COO)');
+    }
     await expect(page.getByText('Chief Operating Officer')).toHaveCount(0);
   });
 
@@ -119,34 +137,36 @@ test.describe('B653: «Карьера» — роли и условия поис�
         .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
     }
-    // B645-2: «Как посчитано» на строке последнего слова заголовка, не отдельной строкой
-    // (на 1440 заголовок фикстуры в одну строку; на 390 значок переносится, только если не влезает).
-    const head = await screen
-      .locator('.lead-head')
-      .first()
-      .evaluate((el) => {
-        const title = el.querySelector('.lead-title')!.getClientRects();
-        const tip = el.querySelector('.tip')!.getBoundingClientRect();
-        const last = title[title.length - 1];
-        return { tipMid: tip.top + tip.height / 2, top: last.top, bottom: last.bottom };
-      });
+    // B645-2: «Как посчитано» на строке последнего слова заголовка (на 390 такого заголовка нет).
     if (desk(page)) {
+      const head = await screen
+        .locator('.lead-head')
+        .first()
+        .evaluate((el) => {
+          const title = el.querySelector('.lead-title')!.getClientRects();
+          const tip = el.querySelector('.tip')!.getBoundingClientRect();
+          const last = title[title.length - 1];
+          return { tipMid: tip.top + tip.height / 2, top: last.top, bottom: last.bottom };
+        });
       expect(head.tipMid).toBeGreaterThanOrEqual(head.top);
       expect(head.tipMid).toBeLessThanOrEqual(head.bottom);
     }
     await expectGates(page);
     // Гейты меняют размер окна: курсор мог остаться над ⓘ, и подсказка закрывает строки.
     await page.mouse.move(0, 0);
-    await screen.getByRole('button', { name: 'Назвать свою роль' }).click();
+    await screen
+      .getByRole('button', { name: desk(page) ? 'Назвать свою' : /Нет вашей роли/u })
+      .click();
     await screen.getByLabel('Своя роль').fill('Архитектор решений');
     await screen.getByRole('button', { name: 'Добавить роль' }).click();
     await expect(screen.getByText('Роль добавлена в поиск')).toBeVisible();
     expect(calls.ownRoles).toEqual([{ action: 'add', title: 'Архитектор решений' }]);
   });
 
-  test('B645-2: длинный заголовок S10 — «Как посчитано» на строке последнего слова, 1440 и 390', async ({
+  test('B645-2: длинный заголовок S10 — «Как посчитано» на строке последнего слова', async ({
     page,
   }) => {
+    test.skip(!desk(page), 'на 390 экран без этого заголовка');
     await openCareer(page, '/app/career', { status: 'choosing_role', searchRoles: [] });
     const head = node(page, 's10').locator('.lead-head').first();
     await expect(head.locator('.lead-title')).toBeVisible();
@@ -161,7 +181,13 @@ test.describe('B653: «Карьера» — роли и условия поис�
     await openCareer(page, '/app/career/roles', {
       searchRoles: ['Технический продакт-менеджер', 'Директор по разработке'],
     });
-    const link = node(page, 's10').getByRole('link', { name: 'Проверить вторую роль' });
+    if (!desk(page)) {
+      // На 390 ссылка лежит в раскрытой карточке роли.
+      const toggles = node(page, 's10').getByRole('button', { name: /^Раскрыть:/u });
+      await expect(toggles.first()).toBeVisible();
+      for (const toggle of await toggles.all()) await toggle.click();
+    }
+    const link = node(page, 's10').getByRole('link', { name: 'Проверить вторую роль' }).first();
     await expect(link).toHaveAttribute('href', '/app/career/skills');
   });
 

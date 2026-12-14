@@ -110,3 +110,91 @@
     }
   }
 }
+
+/* B795 g28: список целей и встреча на 1440 по макету v2 (diary-goals.html#celi). */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    div.b640.b640 .gl-top {
+      margin-block-start: 0;
+      gap: var(--career-space-2);
+    }
+    div.b640.b640 .gl-top > .lead-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    div.b640.b640 .gl-top > .lead-head > .tip {
+      margin: calc(-1 * var(--career-space-1)) 0 0;
+    }
+    div.b640.b640 .gl-top > .lead-head > .tip > .icon-btn {
+      inline-size: var(--career-space-8);
+      block-size: var(--career-space-8);
+      min-block-size: 0;
+    }
+    div.b640.b640 .gl-top > .actions {
+      margin-block-start: var(--career-space-2);
+      gap: var(--career-space-3);
+    }
+    div.b640.b640 .gl-body {
+      gap: 0;
+    }
+    div.b640.b640 .gl-body > .dn-seg {
+      margin-block-end: var(--career-space-2);
+    }
+    div.b640.b640 .gl-body .dn-goal {
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-5);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    div.b640.b640 .gl-body .dn-goal:last-child {
+      border-block-end: 0;
+    }
+    div.b640.b640 .gl-body .dn-goal-h {
+      min-block-size: 28px;
+    }
+    div.b640.b640 .gl-body .dn-goal-t {
+      min-block-size: var(--career-space-6);
+      line-height: 1.5;
+    }
+    div.b640.b640 .gl-body .dn-goal-h > .tag {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+      font-size: var(--career-text-xs);
+    }
+    div.b640.b640 .gl-body .dn-inds {
+      margin-block-start: var(--career-space-1);
+    }
+    /* Колонки макета: название, значение, дата замера (1,3 : 1 : 1,5; четвёртая пустая). */
+    div.b640.b640 .gl-body .dn-ind:not(.is-solo) {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.5fr) 0;
+      column-gap: var(--career-space-3);
+    }
+    div.b640.b640 .gl-body .dn-ind strong {
+      font-weight: 700;
+    }
+    div.b640.b640 .gl-body .dn-flag {
+      flex-wrap: nowrap;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-1);
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+    }
+    div.b640.b640 .gl-body .dn-flag > a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      margin-inline: auto 0;
+      padding-inline: var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
+    }
+    div.b640.b640 .gl-page > .col:last-child .mod-title {
+      line-height: 1.35;
+    }
+    div.b640.b640 .gl-page > .col:last-child .mod > .actions {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+  }
+}

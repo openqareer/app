@@ -2,7 +2,6 @@ import { criterionLabel } from '../../skills/roleSkillLabels';
 import type {
   RoleSkillAssessmentRun,
   RoleSkillEvaluation,
-  RoleSkillGrade,
 } from '../../../../server/domain/roleSkillAssessment';
 import { buildNodePath } from '../routes';
 
@@ -34,15 +33,6 @@ export function casePosition(run: RoleSkillAssessmentRun, record: RunCase): Ques
     total: totalQuestions(run),
   };
 }
-
-const eyebrow = ({ label, number, total }: QuestionPosition): string =>
-  `${label} · вопрос ${number} из ${total}`;
-
-export const dialogueEyebrow = (run: RoleSkillAssessmentRun): string =>
-  eyebrow(dialoguePosition(run));
-
-export const caseEyebrow = (run: RoleSkillAssessmentRun, record: RunCase): string =>
-  eyebrow(casePosition(run, record));
 
 function points(count: number): string {
   const mod10 = count % 10;
@@ -77,44 +67,31 @@ export function confirmedTitle(confirmed: number, total: number): string {
   return `Подтверждено ${confirmed} ${noun} из ${total}`;
 }
 
-export interface GradeTag {
-  readonly tone: 'ok' | 'part' | 'miss';
-  readonly text: string;
+/** Подтверждать есть что: ответ засчитан, а навык ещё не принят (B734). */
+export function canConfirm(record: Pick<RunCase, 'decision' | 'evaluation'>): boolean {
+  return record.decision !== 'accepted' && record.evaluation?.grade !== 'not_confirmed';
 }
 
-const GRADE_TAG: Readonly<Record<RoleSkillGrade, GradeTag>> = {
-  confirmed: { tone: 'ok', text: 'раскрыто' },
-  partial: { tone: 'part', text: 'частично' },
-  not_confirmed: { tone: 'miss', text: 'не раскрыто' },
-};
-
-export const gradeTag = (grade: RoleSkillGrade): GradeTag => GRADE_TAG[grade];
-
-/** Что запишется в профиль после кейса; неподтверждённый навык в профиль не идёт. */
-export function profileLine(skill: string, grade: RoleSkillGrade): string | null {
-  if (grade === 'not_confirmed') return null;
-  const mark = grade === 'confirmed' ? 'подтверждено кейсом' : 'частично подтверждено кейсом';
-  return `В профиль попадёт: «${skill} — ${mark}». Верно?`;
+/** 390: «Ответ не засчитан: 1 пункт из 3». */
+export function notCountedTitle(evaluation: Pick<RoleSkillEvaluation, 'criteria'>): string {
+  const done = evaluation.criteria.filter((item) => item.grade === 'confirmed').length;
+  return `Ответ не засчитан: ${done} ${points(done)} из ${evaluation.criteria.length}`;
 }
 
-export interface SkillRow {
-  readonly id: string;
-  readonly name: string;
-  readonly earned: boolean;
-  readonly sub: string | null;
+/** 390: каких пунктов оценки не хватило незасчитанному ответу. */
+export function missedLine(evaluation: Pick<RoleSkillEvaluation, 'criteria'>): string | null {
+  const missed = evaluation.criteria
+    .filter((item) => item.grade !== 'confirmed')
+    .map((item) => criterionLabel(item.criterionId).toLocaleLowerCase('ru'));
+  const last = missed.at(-1);
+  if (!last) return null;
+  const head = missed.slice(0, -1).join(', ');
+  return `Не хватило: ${head ? `${head} и ${last}` : last}.`;
 }
 
-export function runSkillRows(run: RoleSkillAssessmentRun): readonly SkillRow[] {
-  const current = run.status === 'cases' ? run.cases[run.currentCaseIndex] : undefined;
-  return run.skills.map((skill) => ({
-    id: skill.id,
-    name: skill.name,
-    earned: skill.grade === 'confirmed',
-    sub:
-      current && skill.caseId === current.assessmentCase.id
-        ? `Идёт сейчас · ${caseEyebrow(run, current).split('вопрос ')[1]}`
-        : null,
-  }));
+/** «0:42» — сколько идёт запись ответа. */
+export function recordingTime(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 /** Путь C04; роль — та, что нажата в «Карьере». */

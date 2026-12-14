@@ -8,9 +8,10 @@ import { useLoad, type Load } from '../today/useLoad';
 import { shortDay } from './desktopModel';
 import { importedDay } from './importedDay';
 import { loadVersions, type ProfileTerms, type ProfileVersions } from './profileAsideApi';
-import { headLine, languagesLine } from './profileModel';
+import { headLine } from './profileModel';
 import { RoleResumeActions } from './RoleResumeActions';
 import { ResumeMeta } from './RoleResumeMeta';
+import { useRoleLanguages } from './useRoleLanguages';
 
 const VERSIONS_ON_DESKTOP = 2;
 const THUMB_LINES = 6;
@@ -62,7 +63,7 @@ function Resumes({ draft, terms }: ResumesProps) {
   const versions = useLoad(loadVersions);
   const roles = terms.state === 'ready' ? terms.data.roles : [];
   const titles = roles.length > 0 ? roles : [headLine(draft) || 'Резюме'];
-  const languages = languagesLine(draft);
+  const choices = useRoleLanguages();
   return (
     <section className="card o13-rr" aria-labelledby="mx-rr">
       <div className="sec-h">
@@ -77,7 +78,7 @@ function Resumes({ draft, terms }: ResumesProps) {
           </span>
           <div>
             <b>{title}</b>
-            <ResumeMeta title={title} languages={languages} as="p" className="s" />
+            <ResumeMeta title={title} draft={draft} choices={choices} as="p" className="s" />
             <div className="act">
               <RoleResumeActions title={title} labeled />
             </div>

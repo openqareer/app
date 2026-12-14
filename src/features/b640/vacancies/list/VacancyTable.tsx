@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ApplicationView } from '../../../applications/applicationsApi';
+import { ownSlots } from './ownPlace';
+import type { OwnTableRow } from './OwnRows';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { companyLookupKey } from '../../../vacancies/vacancyScreenCollections';
 import { Icon, InfoTip } from '../../kit';
@@ -39,6 +41,8 @@ export interface VacancyTableProps {
   readonly hidden?: ReactNode;
   /** Свои вакансии кандидата (B676): `tbody` первым, над всеми строками. */
   readonly own?: ReactNode;
+  /** Свои вакансии, стоящие внутри подборки по проценту. */
+  readonly placed?: readonly OwnTableRow[];
   readonly currency?: CurrencyPick | undefined;
 }
 
@@ -136,6 +140,19 @@ function rowsOf(item: MatchedVacancyItem, props: VacancyTableProps): ReactNode[]
   ];
 }
 
+/** Строки подборки и свои вакансии на местах по проценту. */
+function bodyRows(props: VacancyTableProps): ReactNode[] {
+  const own = (props.placed ?? []).flatMap((row) =>
+    row.percent === null ? [] : [{ percent: row.percent, nodes: row.nodes }],
+  );
+  const slots = ownSlots(props.items, own, props.sort.dir);
+  const at = (index: number) => (slots.get(index) ?? []).flatMap((row) => row.nodes);
+  return [
+    ...props.items.flatMap((item, index) => [...at(index), ...rowsOf(item, props)]),
+    ...at(props.items.length),
+  ];
+}
+
 export function VacancyTable(props: VacancyTableProps) {
   return (
     <div className="vt-scroll">
@@ -153,7 +170,7 @@ export function VacancyTable(props: VacancyTableProps) {
         </thead>
         {props.own}
         {props.hidden}
-        <tbody>{props.items.flatMap((item) => rowsOf(item, props))}</tbody>
+        <tbody>{bodyRows(props)}</tbody>
       </table>
     </div>
   );

@@ -202,9 +202,33 @@ export function singleFlight<T>(
     if (existing.digest !== digest) return Promise.resolve(onConflict());
     return existing.promise as Promise<T>;
   }
-  const promise = Promise.resolve(operation()).finally(() => operations.delete(key));
+  const promise: Promise<T> = Promise.resolve(operation()).finally(() => {
+    // Отозванная операция не снимает занятость, взятую следующей.
+    if (operations.get(key)?.promise === promise) operations.delete(key);
+  });
   operations.set(key, { digest, promise });
   return promise;
+}
+
+/** Отозванные операции, чей запрос к модели ещё не вернулся. */
+const abandoned = new WeakMap<RouteDeps, Set<string>>();
+
+/**
+ * Операцию отозвали: следующая не ждёт, пока прежняя дождётся ответа. Пока брошенный запрос
+ * не вернулся, второй раз занятость не снимается — иначе отзывы плодят вызовы модели.
+ */
+export function releaseFlight(deps: RouteDeps, key: string): boolean {
+  const pending = abandoned.get(deps) ?? new Set<string>();
+  abandoned.set(deps, pending);
+  if (pending.has(key)) return false;
+  const operations = activeMutations.get(deps);
+  const current = operations?.get(key);
+  if (!current) return true;
+  pending.add(key);
+  const forget = () => void pending.delete(key);
+  current.promise.then(forget, forget);
+  operations?.delete(key);
+  return true;
 }
 
 export function providerKey(runId: string, requestId: string): string {

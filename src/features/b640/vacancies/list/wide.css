@@ -35,8 +35,28 @@
     }
     .b640 .vl-countbar .vl-acts {
       align-self: center;
-      margin-block-start: calc(-1 * var(--career-space-1));
+      margin-block-start: calc(-1 * var(--career-space-2));
       gap: var(--career-space-2);
+    }
+    /* g14: число вакансий на 4 px ниже ссылок строки счёта. */
+    .b640 .vt-wrap .vl-countbar .vl-count {
+      position: relative;
+      inset-block-start: var(--career-space-1);
+      letter-spacing: -0.01em;
+    }
+    /* g05: чипы сразу под названием ролей, число — в 5 px от шапки таблицы. */
+    .b640 .page > .vw-sec-h {
+      margin-block-end: calc(-1 * var(--career-space-2));
+    }
+    .b640 .page:has(> .vw-sec-h) .vt-wrap > h2.vl-count {
+      position: relative;
+      inset-block-start: 2px;
+      letter-spacing: -0.01em;
+      margin-block-end: calc(var(--career-space-1) + 1px);
+    }
+    /* g17: заголовок «N сохранённых» и таблица под ним. */
+    .b640 .page[data-b640-node='v06s'] .vl-top {
+      margin-block: 2px 3px;
     }
     .b640 .vl-countbar .vl-acts .btn {
       border-color: transparent;
@@ -111,6 +131,10 @@
     .b640 .vt-wrap .vt-sort {
       min-block-size: var(--career-target-min);
       white-space: nowrap;
+    }
+    .b640 .vt-wrap .vt-sort svg {
+      inline-size: 14px;
+      block-size: 14px;
     }
     /* Заголовок столбца — кнопка во всю ширину столбца (g2: .vt-h button — элемент сетки). «Деньги» делит ячейку с валютой. */
     .b640 .vt-wrap .vt-th:not(.vt-money) .vt-thin {

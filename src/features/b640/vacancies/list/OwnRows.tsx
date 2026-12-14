@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { OwnVacancy, OwnVacancyDetail } from '../../../../../shared/b640OwnVacancy';
 import { workFormatLabel } from '../../../../../shared/vacancyWorkFormat';
 import { Icon, Link, useIsMobile } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { isoRowDate, safeHttpUrl, salaryMoneyView, type MoneyOptions } from '../format';
+import { fitTierWord, isoRowDate, safeHttpUrl, salaryMoneyView, type MoneyOptions } from '../format';
 import { getOwnVacancy } from '../ownVacancyApi';
 import { isSaved, type VacancyLinks } from '../vacancyLinks';
 import { useOwnSavedToggle } from './useSavedToggle';
@@ -11,6 +11,7 @@ import { SaveButton } from './WideRowCells';
 import { OwnRequirements, OwnText } from './OwnDetailParts';
 import { OwnMenu } from './OwnMenu';
 import { useWideList } from './useWideList';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { fitTicks } from './wideModel';
 import { vacancyFitTier } from '../../../../../shared/vacancyFitPercent';
 
@@ -172,7 +173,6 @@ function WideOwnActions({ item, open, onToggle, onRemove, save, menuOpen, onMenu
 function WideOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, onMenu }: OwnRowProps) {
   const place = item.location ?? (item.workFormat === 'remote' ? 'Удалённо' : 'Не указана');
   const format = item.workFormat ? (workFormatLabel(item.workFormat) ?? '').toLowerCase() : '';
-  const today = isoRowDate(item.createdAt) === isoRowDate(new Date().toISOString());
   return (
     <tr className={`vt-row${open ? ' is-open' : ''}${item.comparing ? ' is-counting' : ''}`}>
       <td className="vt-c vt-role">
@@ -190,7 +190,7 @@ function WideOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, onM
         {format && format !== place.toLowerCase() ? <small>{format}</small> : null}
       </td>
       <td className="vt-c vt-format">{format}</td>
-      <td className="vt-c vt-date num">{today ? 'сегодня' : isoRowDate(item.createdAt)}</td>
+      <td className="vt-c vt-date num">{ownDate(item)}</td>
       <td className="vt-c vt-acts">
         <WideOwnActions item={item} open={open} onToggle={onToggle} onRemove={onRemove} save={save} menuOpen={menuOpen} onMenu={onMenu} />
       </td>
@@ -269,7 +269,43 @@ function NarrowOwnActions({ item, onRemove, save, menuOpen, onMenu }: Pick<OwnRo
   );
 }
 
+/** Совпадение своей вакансии на 390: тем же крупным процентом, что у строк подборки. */
+function PhoneOwnFit({ item }: { item: OwnVacancy }) {
+  const percent = ownPercent(item);
+  if (percent === null) {
+    return item.comparing || !item.coverage ? <CoverageCell item={item} /> : <span className="num">мало требований</span>;
+  }
+  const tier = vacancyFitTier(percent);
+  return (
+    <span className={`fit vt-fit is-${tier} num`}>
+      {percent}
+      <small>%</small>
+      <span className="vh"> совпадение, {fitTierWord(tier)}</span>
+    </span>
+  );
+}
+
+/** «Компания · город · формат» под названием; на широкой узкой таблице это отдельные столбцы. */
+function OwnCompanyLine({ item, place }: { item: OwnVacancy; place: string }) {
+  const format = item.workFormat ? (workFormatLabel(item.workFormat) ?? '').toLowerCase() : '';
+  return (
+    <div className="vt-co-u">
+      {item.company ? <span className="vt-co">{item.company}</span> : null}
+      <span className="vt-geo-u">
+        {place}
+        {format && !place.toLowerCase().includes(format) ? <small className="vt-fmt-u">{format}</small> : null}
+      </span>
+    </div>
+  );
+}
+
+function ownDate(item: OwnVacancy): string {
+  const day = isoRowDate(item.createdAt);
+  return day === isoRowDate(new Date().toISOString()) ? 'сегодня' : day;
+}
+
 function NarrowOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, onMenu }: OwnRowProps) {
+  const phone = useNarrowScreen();
   const place = item.location ?? (item.workFormat === 'remote' ? 'Удалённо' : 'Не указана');
   return (
     <tr className={`vt-row${open ? ' is-open' : ''}${item.comparing ? ' is-counting' : ''}`}>
@@ -279,10 +315,16 @@ function NarrowOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, o
             <span>{item.title}</span>
             <Icon name="down" className="vt-chev" />
           </button>
-          <span className="tag va-tag va-mine" title="Видна только вам">
-            ваша<span className="vh">, видна только вам</span>
-          </span>
+          {phone ? (
+            // Макет 390 (g14): строка выглядит как остальные; отметку слышит чтение с экрана.
+            <span className="vh va-mine">ваша вакансия, видна только вам</span>
+          ) : (
+            <span className="tag va-tag va-mine" title="Видна только вам">
+              ваша<span className="vh">, видна только вам</span>
+            </span>
+          )}
         </div>
+        <OwnCompanyLine item={item} place={place} />
       </td>
       <td className="vt-c vt-company" title={item.company ?? undefined}>
         {item.company ?? '—'}
@@ -291,13 +333,13 @@ function NarrowOwnRow({ item, money, open, onToggle, onRemove, save, menuOpen, o
         <OwnMoney item={item} money={money} />
       </td>
       <td className="vt-c vt-fitc">
-        <CoverageCell item={item} />
+        {phone ? <PhoneOwnFit item={item} /> : <CoverageCell item={item} />}
       </td>
       <td className="vt-c vt-geo" title={place}>
         {place}
       </td>
       <td className="vt-c vt-format">{item.workFormat ? (workFormatLabel(item.workFormat) ?? '') : ''}</td>
-      <td className="vt-c vt-date num">{isoRowDate(item.createdAt)}</td>
+      <td className="vt-c vt-date num">{phone ? ownDate(item) : isoRowDate(item.createdAt)}</td>
       <td className="vt-c vt-acts">
         <NarrowOwnActions item={item} onRemove={onRemove} save={save} menuOpen={menuOpen} onMenu={onMenu} />
       </td>
@@ -314,36 +356,54 @@ export interface OwnRowsProps {
   readonly links?: Pick<VacancyLinks, 'byCluster' | 'toggleOwnSaved'>;
 }
 
-/** Свои вакансии кандидата первыми строками таблицы с меткой «ваша» (макет v06c). */
-export function OwnRows({ items, money, onRemove, links }: OwnRowsProps) {
+export interface OwnTableRow {
+  readonly id: string;
+  /** Нет, пока требования не посчитаны или их меньше трёх. */
+  readonly percent: number | null;
+  readonly nodes: readonly ReactNode[];
+}
+
+function ownPercent({ coverage }: OwnVacancy): number | null {
+  if (!coverage || coverage.total < OWN_FIT_MIN) return null;
+  return Math.round((coverage.matched / coverage.total) * 100);
+}
+
+/** Строки своих вакансий с общим состоянием: раскрытие, окно действий, ☆. */
+export function useOwnRows({ items, money, onRemove, links }: OwnRowsProps): readonly OwnTableRow[] {
   const toggleSaved = useOwnSavedToggle(links);
   const [openId, setOpenId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
-  if (items.length === 0) return null;
-  return (
-    <tbody className="vt-own">
-      {items.flatMap((item) => {
-        const open = openId === item.id;
-        const saved = isSaved(links?.byCluster.get(item.id));
-        const row = (
-          <OwnRow
-            key={item.id}
-            item={item}
-            money={money}
-            open={open}
-            onToggle={() => setOpenId(open ? null : item.id)}
-            onRemove={() => {
-              // Удалённая вакансия не остаётся в «Сохранённых»; архив карточки делает и сервер.
-              if (saved) void links?.toggleOwnSaved(item).catch(() => undefined);
-              onRemove(item.id);
-            }}
-            save={links ? { saved, onToggle: () => toggleSaved(item) } : null}
-            menuOpen={menuId === item.id}
-            onMenu={(next) => setMenuId(next ? item.id : null)}
-          />
-        );
-        return open ? [row, <OwnDetail key={`${item.id}-detail`} item={item} />] : [row];
-      })}
-    </tbody>
-  );
+  return items.map((item): OwnTableRow => {
+    const open = openId === item.id;
+    const saved = isSaved(links?.byCluster.get(item.id));
+    const row = (
+      <OwnRow
+        key={item.id}
+        item={item}
+        money={money}
+        open={open}
+        onToggle={() => setOpenId(open ? null : item.id)}
+        onRemove={() => {
+          // Удалённая вакансия не остаётся в «Сохранённых»; архив карточки делает и сервер.
+          if (saved) void links?.toggleOwnSaved(item).catch(() => undefined);
+          onRemove(item.id);
+        }}
+        save={links ? { saved, onToggle: () => toggleSaved(item) } : null}
+        menuOpen={menuId === item.id}
+        onMenu={(next) => setMenuId(next ? item.id : null)}
+      />
+    );
+    const nodes = open ? [row, <OwnDetail key={`${item.id}-detail`} item={item} />] : [row];
+    return { id: item.id, percent: ownPercent(item), nodes };
+  });
+}
+
+/** Свои вакансии кандидата строками перед таблицей, с меткой «ваша». */
+export function OwnRowsBody({ rows }: { readonly rows: readonly OwnTableRow[] }) {
+  if (rows.length === 0) return null;
+  return <tbody className="vt-own">{rows.flatMap((row) => row.nodes)}</tbody>;
+}
+
+export function OwnRows(props: OwnRowsProps) {
+  return <OwnRowsBody rows={useOwnRows(props)} />;
 }

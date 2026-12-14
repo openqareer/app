@@ -76,7 +76,7 @@ describe('B839: главный экран «Карьера» на 390', () => {
 
   it('строка роли по опыту: название и вилка, без числа вакансий; без вилки — пусто', async () => {
     const page = await render();
-    const lines = [...page.querySelectorAll('.c9-acc summary')];
+    const lines = [...page.querySelectorAll('.c9-acc .c9-flat-row')];
     expect(lines.map((line) => line.textContent)).toEqual([
       'Первая200–280 тыс. ₽',
       'Вторая',
@@ -104,6 +104,7 @@ describe('B839: главный экран «Карьера» на 390', () => {
       '5 вопросов по роли. Подтверждённые навыки работодатель увидит в вашем резюме.',
     );
     expect(strip.querySelector('[aria-label="Скрыть предложение"]')).not.toBeNull();
+    expect(strip.querySelector('h2')?.textContent).toBe('Проверка навыковпо желанию');
     expect(api.loadSkillStrip).not.toHaveBeenCalled();
   });
 });

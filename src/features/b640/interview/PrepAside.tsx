@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { Button, Dialog, Icon, useToast } from '../kit';
 import type { CompanyFacts } from './model/companyFacts';
 import { memoText, type Memo } from './model/memoModel';
@@ -101,7 +101,7 @@ export function MemoLink(props: {
   readonly onOpen: (open: boolean) => void;
 }) {
   const { memo, open } = props;
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const toast = useToast();
   const copy = async () => toast.show({ text: await copyMemo(memo) });
   return (
@@ -112,7 +112,6 @@ export function MemoLink(props: {
         aria-expanded={narrow ? open : undefined}
         onClick={() => props.onOpen(narrow ? !open : true)}
       >
-        <Icon name="file" />
         Памятка к интервью
       </button>
       {narrow ? null : (

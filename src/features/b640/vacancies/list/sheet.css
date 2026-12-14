@@ -39,6 +39,7 @@
     border-radius: var(--career-radius-ctl);
   }
   .b640 .vw-cn {
+    font-variant-numeric: tabular-nums;
     margin-inline-start: var(--career-space-1);
     color: var(--career-text-dim);
     font-weight: 400;
