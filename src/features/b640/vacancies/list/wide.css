@@ -151,6 +151,10 @@
       align-items: center;
       color: var(--vw-accent-text);
     }
+    /* Макет v2: у «₽» список 34 px; системный выбор в CI даёт 37. */
+    .b640 .vw-cur select:has(option[value='RUB']:checked) {
+      inline-size: 34px;
+    }
     .b640 .vw-cur select {
       min-block-size: var(--career-target-min);
       min-inline-size: 0;
