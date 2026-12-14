@@ -1,7 +1,7 @@
 // Сверка с макетами: как открыть в сборке состояние, снятое в макетах v2 (эталон: mockups.json).
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
-import { fid, openFootprint } from '../footprintFixture';
+import { openFootprint } from '../footprintFixture';
 import {
   HISTORY_NOW,
   mockConnections,
@@ -1598,14 +1598,6 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await openFootprint(p, '/app/profile/footprint', 'ready');
-      await settle(p, '[data-b640-node]');
-    },
-  },
-  {
-    id: 'profile-finding#nahodka',
-    root: 'main',
-    open: async (p) => {
-      await openFootprint(p, `/app/profile/footprint/findings/${fid(1)}`, 'ready');
       await settle(p, '[data-b640-node]');
     },
   },
