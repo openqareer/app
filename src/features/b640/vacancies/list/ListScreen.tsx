@@ -20,7 +20,7 @@ import { RoleLimitLine } from './RoleLimitLine';
 import { SkillLine } from './SkillLine';
 import { TableBlock } from './TableBlock';
 import { OwnAddButton, OwnVacancyPanel } from './OwnVacancyPanel';
-import { OwnRows } from './OwnRows';
+import { OwnRowsBody, useOwnRows } from './OwnRows';
 import { TriagePanel } from './TriagePanel';
 import { ReviewButton, useReviewDeepLink } from './TriageParts';
 import type { RowEnv, RowPick } from './VacancyRow';
@@ -108,8 +108,10 @@ interface ListTableProps {
 
 function ListTable({ list, rows, section, env, links, triage, own }: ListTableProps) {
   const wide = useWideList();
+  const mine = useOwnRows({ items: own.items, money: env, links, onRemove: own.removeWithToast });
   if (list.all.length === 0 && own.items.length === 0 && !section.show && !list.server.active) return null;
   const { status, retry } = list.server;
+  const byFit = list.sort.key === 'fit';
   const currency = { value: list.currency, onChange: list.setCurrency };
   const hidden =
     section.show && !wide ? (
@@ -126,7 +128,9 @@ function ListTable({ list, rows, section, env, links, triage, own }: ListTablePr
         rows={rows}
         rates={list.rates}
         hidden={hidden}
-        own={<OwnRows items={own.items} money={env} links={links} onRemove={own.removeWithToast} />}
+        // Свои с процентом стоят в порядке «Совпадение» (g14), остальные — первыми.
+        own={<OwnRowsBody rows={mine.filter((row) => !byFit || row.percent === null)} />}
+        placed={byFit ? mine.filter((row) => row.percent !== null) : []}
         pickFor={(item) => pickOf(triage, item)}
         collapsed={triage.active || profileIsEmpty(list)}
         currency={currency}
