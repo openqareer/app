@@ -35,6 +35,11 @@ export async function withRequestTimeout<T>(
   let expectedAt = clock() + timeoutMs;
   let graces = 0;
   let timer: ReturnType<typeof setTimeout>;
+  // A run that ignores the signal must not outlive the deadline.
+  let rejectTimeout: (reason: unknown) => void = () => undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    rejectTimeout = reject;
+  });
 
   const onTimer = () => {
     const firedAt = clock();
@@ -44,12 +49,14 @@ export async function withRequestTimeout<T>(
       timer = setTimeout(onTimer, graceMs);
       return;
     }
-    controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+    const timedOut = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    controller.abort(timedOut);
+    rejectTimeout(timedOut);
   };
   timer = setTimeout(onTimer, timeoutMs);
 
   try {
-    return await run(controller.signal);
+    return await Promise.race([run(controller.signal), deadline]);
   } finally {
     clearTimeout(timer);
   }

@@ -10,6 +10,13 @@ describe('withRequestTimeout', () => {
       signal.addEventListener('abort', () => reject(signal.reason)),
     );
 
+  it('rejects on the deadline even when the request ignores the abort signal', async () => {
+    const result = withRequestTimeout(1_000, () => new Promise<string>(() => undefined));
+    const settled = expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await settled;
+  });
+
   it('aborts a request that is really slow', async () => {
     const result = withRequestTimeout(1_000, neverEnds);
     const settled = expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
