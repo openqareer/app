@@ -126,7 +126,9 @@ describe('payText', () => {
       text: `${formatFullMoney(6_500, 'USD')} ≈ 590 тыс. ₽ до налога`,
       needsTax: true,
     });
-    expect(payText(greencode, 'ORIG', RATES).text).toBe(`${formatFullMoney(6_500, 'USD')} до налога`);
+    expect(payText(greencode, 'ORIG', RATES).text).toBe(
+      `${formatFullMoney(6_500, 'USD')} до налога`,
+    );
     expect(payText(greencode, 'RUB', null).text).toBe(`${formatFullMoney(6_500, 'USD')} до налога`);
   });
 
