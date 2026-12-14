@@ -45,3 +45,27 @@ describe('B699: удачные поднятия за день', () => {
     repository.close();
   });
 });
+
+describe('B761: проход очереди поднятий раз в минуту не ждёт чужую запись', () => {
+  it('без зависших заданий не берёт блокировку записи', () => {
+    const repository = new SqliteHhRaiseRepository({ databasePath });
+    repository.enqueue('c', 'r', '2026-12-15T00:00:00.000Z');
+    const writer = new DatabaseSync(databasePath);
+    writer.exec('BEGIN IMMEDIATE');
+    try {
+      expect(repository.releaseStale('2026-12-15T00:00:00.000Z', '2026-12-15T00:10:00.000Z')).toBe(0);
+    } finally {
+      writer.exec('ROLLBACK');
+      writer.close();
+      repository.close();
+    }
+  });
+
+  it('зависшее задание по-прежнему закрывает', () => {
+    const repository = new SqliteHhRaiseRepository({ databasePath });
+    repository.enqueue('c', 'r', '2026-12-15T00:00:00.000Z');
+    repository.claim('c', '2026-12-15T00:00:00.000Z');
+    expect(repository.releaseStale('2026-12-15T00:05:00.000Z', '2026-12-15T00:10:00.000Z')).toBe(1);
+    repository.close();
+  });
+});
