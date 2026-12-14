@@ -813,6 +813,35 @@ function mockItemsMap(
     });
 }
 
+/** e03: опыта нет — процента ни у одной вакансии нет, в макете три строки из 214. */
+async function vacanciesNoExperience(page: Page): Promise<void> {
+  const rows = mockItemsMap(MOCK_VACANCIES, [])!;
+  await openVacancies(page, '/app/vacancies', {
+    total: 214,
+    campaignRoles: ['Операционный директор'],
+    itemsMap: (items) =>
+      rows(items.slice(0, 3)).map((item) => ({
+        ...item,
+        explanation: {
+          ...item.explanation,
+          fitView: {
+            state: 'ready',
+            result: {
+              status: 'insufficient_data',
+              reason: 'no_eligible_facts',
+              dataState: 'known',
+              coveragePercent: null,
+              coverage: { total: 0 },
+              requirements: [],
+              assessments: [],
+            },
+          },
+        },
+      })),
+  });
+  await settle(page, '.vw-noexp, .sk-strip');
+}
+
 const SAVED_VACANCIES = [
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
@@ -1241,6 +1270,7 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[role="dialog"] h2');
     },
   },
+  { id: 'vacancies#bez-opyta', root: 'main', open: vacanciesNoExperience },
   {
     id: 'vacancies#po-roli',
     root: 'main',
