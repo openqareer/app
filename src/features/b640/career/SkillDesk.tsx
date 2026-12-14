@@ -90,9 +90,14 @@ export function SkillQuestionDesk(props: SkillQuestionProps) {
             text={EVAL_ERROR}
             action={
               <span className="st-act">
-                <Button size="sm" icon="repeat" busy={busy} onClick={props.onRetry}>
+                <button
+                  className="btn is-line"
+                  type="button"
+                  disabled={busy}
+                  onClick={props.onRetry}
+                >
                   Повторить
-                </Button>
+                </button>
               </span>
             }
           />

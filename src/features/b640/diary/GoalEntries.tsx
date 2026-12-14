@@ -31,9 +31,9 @@ export function GoalEntries({ goal }: { readonly goal: GoalOption }) {
   if (state.feed.items.length === 0) return null;
   return (
     <section className="gt-sec" aria-labelledby="ga-e">
-      <h3 className="gt-sec-h" id="ga-e">
+      <h2 className="gt-sec-h" id="ga-e">
         {`Записи по цели · ${state.feed.items.length}${state.feed.nextCursor ? '+' : ''}`}
-      </h3>
+      </h2>
       <ul className="dn-list">
         {state.feed.items.map((entry) => (
           <EntryItem

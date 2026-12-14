@@ -45,6 +45,8 @@ export function profile(applied: boolean) {
   };
 }
 
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+
 export const RHYTHM = {
   postsPerWeek: 1,
   days: ['fri'],

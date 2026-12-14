@@ -1,6 +1,7 @@
 import type { SentLookup } from '../domain/sentApplication';
 import { randomUUID } from 'node:crypto';
 import { createApplicationContactMethods, type ApplicationContactMethods } from './applicationContacts';
+import { createApplicationNoteMethods, type ApplicationNoteMethods } from './applicationNotes';
 import { createRecordRemoval } from './applicationRecordRemoval';
 import { queryInterviewSubject } from './interviewSubjectQuery';
 import {
@@ -78,6 +79,7 @@ export class ApplicationOperationConflictError extends Error {
 
 export interface ApplicationTrackerMethods
   extends ApplicationContactMethods,
+    ApplicationNoteMethods,
     ApplicationEmployerReadMethods,
     ApplicationStageHistoryMethods {
   getInterviewSubject(
@@ -383,6 +385,7 @@ export function createApplicationTrackerMethods(
     ...createVacancyJourneyMethods(tracker, requireCandidate),
     ...createApplicationOperationsMethods(requireCandidate, database),
     ...createApplicationContactMethods(database, sealedText, requireCandidate),
+    ...createApplicationNoteMethods(database, sealedText, requireCandidate),
     ...createApplicationEmployerReadMethods(database, requireCandidate),
     ...createApplicationStageHistoryMethods(database, requireCandidate),
     // Optional on `CandidateStore` (`deleteApplicationOffer?`), so the class declares nothing.

@@ -181,9 +181,21 @@ interface RowProps {
   readonly next: boolean;
   readonly detailId: string;
   readonly onToggle: (id: string) => void;
+  /** Свежая заметка отклика: строка под должностью на широком экране. */
+  readonly note?: string;
 }
 
-function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
+/** g20n: заметка одной строкой; у раскрытого отклика она уже в «Заметках». */
+function NoteLine({ text }: { readonly text: string }) {
+  return (
+    <span className="rw-note" title={text}>
+      <Icon name="note" />
+      {text}
+    </span>
+  );
+}
+
+function TableRow({ row, open, next, detailId, onToggle, note }: RowProps) {
   const mobile = useIsMobile();
   const className = ['vt-row ot-row', open ? 'is-open' : '', next ? 'is-next' : '']
     .filter(Boolean)
@@ -200,6 +212,7 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
         >
           <ToggleLabel row={row} mobile={mobile} open={open} />
         </button>
+        {note && !mobile && !open ? <NoteLine text={note} /> : null}
       </td>
       <td className="vt-c ot-c ot-c-co">{row.company}</td>
       {mobile ? null : (
@@ -233,11 +246,12 @@ export interface ResponsesTableProps {
   /** Строка, с которой стоит начать: её кнопка главная. */
   readonly nextId: string | null;
   readonly onToggle: (id: string) => void;
+  readonly notes?: ReadonlyMap<string, string>;
 }
 
 /** Таблица откликов макета O1: на 390 строки складываются в карточки стилями макета. */
 export function ResponsesTable(props: ResponsesTableProps) {
-  const { items, sort, onSort, openId, detail, nextId, onToggle } = props;
+  const { items, sort, onSort, openId, detail, nextId, onToggle, notes } = props;
   return (
     <div className="ot-scroll">
       <table className="vt ot">
@@ -255,6 +269,7 @@ export function ResponsesTable(props: ResponsesTableProps) {
                   next={row.id === nextId && !open}
                   detailId={detailId}
                   onToggle={onToggle}
+                  note={notes?.get(row.id)}
                 />
                 {open ? (
                   <tr className="vt-detail-row is-next">

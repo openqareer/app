@@ -101,8 +101,12 @@ export function NoExperienceCard(props: { count: number | null; onFilter: () => 
       </div>
       <div className="vw-nudge">
         <div>
-          <b>Опыта в профиле нет</b>
-          <p>Добавьте опыт, и увидите, какие вакансии вам подходят. Искать по фильтрам можно уже сейчас.</p>
+          <h3>Опыта в профиле нет</h3>
+          {/* 390 по макету e03: первой фразы нет — «Добавить опыт» стоит внизу экрана. */}
+          <p>
+            <span className="vw-nudge-wide">Добавьте опыт, и увидите, какие вакансии вам подходят. </span>
+            Искать по фильтрам можно уже сейчас.
+          </p>
         </div>
         <Link className="btn is-primary vw-lg" to={buildNodePath('p04')}>
           Добавить опыт

@@ -79,6 +79,7 @@ interface ListSetup {
   readonly automation: boolean;
   /** Раскрытый отклик: на 1440 макет показывает первую строку раскрытой. */
   readonly open?: string;
+  readonly notes?: ResponsesMockOptions['notes'];
 }
 
 /** Список «Отклики» с отметками строк: авто, одобренное письмо, анкета в чате hh.ru. */
@@ -113,7 +114,11 @@ const LADOGA_PEOPLE = {
 
 async function openList(page: Page, setup: ListSetup): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
-  await mockResponses(page, { applications: setup.applications, automation: setup.automation });
+  await mockResponses(page, {
+    applications: setup.applications,
+    automation: setup.automation,
+    notes: setup.notes,
+  });
   await page.route('**/api/v1/candidate/b640/responses/summary', (route) =>
     route.fulfill({
       json: { data: { autoApplicationIds: setup.auto, approvedLetterIds: setup.approved } },
@@ -404,8 +409,29 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   }
 }
 
-function openThreeWeeks(page: Page): Promise<void> {
+/** g20n: заметки к трём откликам, новые сверху. */
+const note = (applicationId: string, day: number, body: string, afterInterview = false) => ({
+  id: `n-${applicationId}-${day}`,
+  applicationId,
+  body,
+  afterInterview,
+  notedAt: `2026-12-${day}T09:00:00.000Z`,
+});
+const G20N_NOTES = [
+  note(
+    'w-ladoga',
+    19,
+    'Спросили про размер команды складов и бюджет на год. Договорились о встрече с директором по операциям.',
+    true,
+  ),
+  note('w-ladoga', 18, 'Спросить про размер команды складов и бюджет на год'),
+  note('w-sever', 18, 'Узнать у Ирины Кольцовой, кто будет на встрече'),
+  note('w-alfa', 17, 'Написать Денису Лаврову до напоминания'),
+];
+
+function openThreeWeeks(page: Page, notes?: ResponsesMockOptions['notes']): Promise<void> {
   return openList(page, {
+    notes,
     applications: THREE_WEEKS_APPLICATIONS,
     auto: THREE_WEEKS_AUTO,
     approved: [],
@@ -818,6 +844,35 @@ function mockItemsMap(
     });
 }
 
+/** e03: опыта нет — процента ни у одной вакансии нет, в макете три строки из 214. */
+async function vacanciesNoExperience(page: Page): Promise<void> {
+  const rows = mockItemsMap(MOCK_VACANCIES, [])!;
+  await openVacancies(page, '/app/vacancies', {
+    total: 214,
+    campaignRoles: ['Операционный директор'],
+    itemsMap: (items) =>
+      rows(items.slice(0, 3)).map((item) => ({
+        ...item,
+        explanation: {
+          ...item.explanation,
+          fitView: {
+            state: 'ready',
+            result: {
+              status: 'insufficient_data',
+              reason: 'no_eligible_facts',
+              dataState: 'known',
+              coveragePercent: null,
+              coverage: { total: 0 },
+              requirements: [],
+              assessments: [],
+            },
+          },
+        },
+      })),
+  });
+  await settle(page, '.vw-noexp, .sk-strip');
+}
+
 const SAVED_VACANCIES = [
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
@@ -888,6 +943,21 @@ const MOCK_OWN = {
 };
 
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
+/** Роли листа фильтров в макете g15: три частые, две следующие и ещё четыре под «Показать ещё». */
+const MOCK_ROLE_FACETS = (
+  [
+    ['Руководитель проектного офиса', 140],
+    ['Операционный директор', 120],
+    ['Руководитель отдела закупок', 90],
+    ['Руководитель цепочки поставок', 96],
+    ['Директор по трансформации', 34],
+    ['Руководитель PMO', 20],
+    ['Директор по операциям', 18],
+    ['Директор проектного офиса', 12],
+    ['Руководитель проектов внедрения', 8],
+  ] as const
+).map(([role, count]) => ({ role, count }));
+
 async function vacanciesV2(
   page: Page,
   path: string,
@@ -898,6 +968,7 @@ async function vacanciesV2(
     total: 260,
     skillGap: 0,
     campaignRoles: roles,
+    roleFacets: MOCK_ROLE_FACETS,
     initialFilters: {
       roles,
       regions: [],
@@ -931,13 +1002,11 @@ async function vacanciesV2(
     },
   });
   await mockFirstRowDetail(page);
-  // Лист фильтров (`row: false`) раскрытую строку и отметки не меряет.
-  if (row) {
-    if (marks) await mockRowMarks(page);
-    await mockRowSide(page);
-    // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
-    await page.reload();
-  }
+  // Лист фильтров (`row: false`) раскрытую строку не меряет.
+  if (marks) await mockRowMarks(page);
+  if (row) await mockRowSide(page);
+  // Первая строка раскрывается сразу: перечитываем, чтобы её расчёт пришёл из макета.
+  if (row || marks) await page.reload();
   // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
   await page
     .locator('#list-title')
@@ -1415,11 +1484,21 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#filtry',
     root: 'main',
     open: async (p) => {
+      // Макет g15 на широком экране снят при высоте 844: подвал листа стоит у нижнего края.
+      if ((p.viewportSize()?.width ?? 0) >= 768)
+        await p.setViewportSize({ width: 1440, height: 844 });
       await vacanciesV2(p, '/app/vacancies', { row: false });
+      // За листом g15 все строки свёрнуты.
+      await p
+        .getByRole('button', { name: /^Свернуть: /u })
+        .first()
+        .click({ timeout: 4000 })
+        .catch(() => undefined);
       await pickMockFilters(p);
       await settle(p, '[role="dialog"] h2');
     },
   },
+  { id: 'vacancies#bez-opyta', root: 'main', open: vacanciesNoExperience },
   {
     id: 'vacancies#po-roli',
     root: 'main',
@@ -1546,6 +1625,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => openThreeWeeks(p),
   },
+  { id: 'responses#zametki', root: 'main', open: (p) => openThreeWeeks(p, G20N_NOTES) },
   {
     id: 'responses#po-ploshchadkam',
     root: 'main',

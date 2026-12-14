@@ -64,6 +64,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   applications: { export: 'tracker' },
   application_contacts: { export: 'tracker' },
   application_employer_reads: { export: 'tracker' },
+  application_notes: { export: 'tracker' },
   application_events: { export: 'tracker' },
   application_label_assignments: { export: 'tracker' },
   application_referral_track: { export: 'tracker' },
