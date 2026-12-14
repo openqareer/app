@@ -85,6 +85,8 @@ export interface ServerPlaces {
   /** Плитки «Где работать» и «Удалённо, откуда работаете» листа фильтров. */
   readonly where?: readonly string[];
   readonly remoteFrom?: string;
+  /** Чип «С переездом». */
+  readonly relocation?: boolean;
 }
 
 export function matchedPageQuery(
@@ -110,6 +112,7 @@ export function matchedPageQuery(
   if (places?.remote) query.set('placeRemote', '1');
   for (const where of places?.where ?? []) query.append('where', where);
   if (places?.remoteFrom) query.set('remoteFrom', places.remoteFrom);
+  if (places?.relocation) query.set('relocation', '1');
   return query.toString();
 }
 
