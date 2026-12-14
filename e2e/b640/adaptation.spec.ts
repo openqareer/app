@@ -57,7 +57,7 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(plan).toHaveCSS('padding-top', phone ? '16px' : '32px');
     await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '20px');
     await expectGates(page);
-    await plan.getByRole('button', { name: 'Готово: Своя тестовая среда для команды' }).click();
+    await plan.getByRole('checkbox', { name: 'Готово: Своя тестовая среда для команды' }).click();
     await expect.poll(() => calls.plans.length).toBe(1);
 
     await plan.getByRole('link', { name: 'До выхода' }).click();
