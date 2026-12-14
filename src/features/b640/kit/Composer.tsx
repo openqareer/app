@@ -31,6 +31,8 @@ export interface ComposerProps {
   readonly onText?: (text: string) => void;
   /** Ввод закрыт: содержимое строки над полем (`p.cmp-line`), поле и отправка недоступны. */
   readonly closed?: ReactNode;
+  /** Строка под полем (`p.cmp-line`) при открытом вводе: предупреждение, ввод работает. */
+  readonly note?: ReactNode;
   readonly dictation?: ComposerDictation;
 }
 
@@ -98,6 +100,15 @@ function VoiceToast({
   );
 }
 
+/** Строка состояния ввода; пустую не рисуем. */
+function StatusLine({ children }: { readonly children: ReactNode }) {
+  return children ? (
+    <p className="cmp-line" role="status">
+      {children}
+    </p>
+  ) : null;
+}
+
 /** Enter отправляет, Shift+Enter — перенос строки. */
 function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>, send: () => void): void {
   if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -149,7 +160,7 @@ function formClass(hasText: boolean, off: boolean): string {
  * закрытый ввод со строкой над полем (K3), запись (K1b), «Нет доступа к микрофону» (K3b).
  */
 export function Composer(props: ComposerProps) {
-  const { label, placeholder, onSubmit, busy = false, closed, dictation } = props;
+  const { label, placeholder, onSubmit, busy = false, closed, note, dictation } = props;
   const id = useId();
   const { area, value, setValue } = useComposerText(props.text, props.onText);
   const { ring, handlers } = useKeyboardRing();
@@ -168,11 +179,7 @@ export function Composer(props: ComposerProps) {
 
   return (
     <form className={formClass(Boolean(value), off)} onSubmit={send}>
-      {off ? (
-        <p className="cmp-line" role="status">
-          {closed}
-        </p>
-      ) : null}
+      {off ? <StatusLine>{closed}</StatusLine> : null}
       <label className="vh" htmlFor={id}>
         {label}
       </label>
@@ -193,6 +200,7 @@ export function Composer(props: ComposerProps) {
         </div>
         <SendButton busy={busy} off={off} />
       </div>
+      {off ? null : <StatusLine>{note}</StatusLine>}
       <VoiceToast denied={dictation?.denied ?? false} notice={dictation?.notice} />
     </form>
   );

@@ -7,6 +7,7 @@ import {
   dayMarks,
   factsByMessage,
   limitOf,
+  lowDialogsLabel,
   panelTitle,
   pendingLabel,
   proposedFacts,
@@ -48,6 +49,15 @@ function quotas(
     },
     ...over,
   };
+}
+
+function counted(
+  dialogsLimit: number | null,
+  dialogsUsed: number,
+  state: 'ok' | 'dialog_full' = 'ok',
+): TariffQuotaSummary {
+  const base = quotas(state);
+  return { ...base, consultation: { ...base.consultation!, dialogsLimit, dialogsUsed } };
 }
 
 describe('модель «Консультанта»', () => {
@@ -107,7 +117,7 @@ describe('модель «Консультанта»', () => {
       resetLabel: '20 ноября',
       upgradePlan: 'Standard',
     });
-    expect(limitOf(quotas('ok'), null)).toBeNull();
+    expect(limitOf(counted(10, 1), null)).toBeNull();
     expect(limitOf(null, null)).toBeNull();
   });
 
@@ -118,6 +128,48 @@ describe('модель «Консультанта»', () => {
 
   it('предел: диалог заполнен (dialog_full) отдельно от «диалогов нет»', () => {
     expect(limitOf(quotas('dialog_full'), null)).toMatchObject({ kind: 'dialog_full' });
+  });
+
+  it.each([
+    [40, 38, 2],
+    [40, 36, 4],
+    [10, 7, 3],
+    [100, 90, 10],
+    [3, 0, 3],
+  ])('мало диалогов: лимит %i, использовано %i → строка «осталось %i»', (limit, used, left) => {
+    expect(limitOf(counted(limit, used), null)).toEqual({
+      kind: 'low',
+      left,
+      resetLabel: '20 ноября',
+      upgradePlan: 'Standard',
+    });
+  });
+
+  it.each([
+    [40, 30],
+    [40, 35],
+    [10, 6],
+    [100, 89],
+    [null, 500],
+  ])('остаток обычный или без лимита (%s / %i): строки нет', (limit, used) => {
+    expect(limitOf(counted(limit, used), null)).toBeNull();
+  });
+
+  it('мало диалогов не перекрывает другие состояния и не появляется при нуле', () => {
+    expect(limitOf(counted(40, 40), null, true)).toBeNull();
+    expect(limitOf(counted(40, 38, 'dialog_full'), null)).toMatchObject({ kind: 'dialog_full' });
+    expect(limitOf(counted(40, 38), refusalOf({}))).toMatchObject({ kind: 'exhausted' });
+  });
+
+  it.each([
+    [1, 'Остался 1 диалог'],
+    [2, 'Осталось 2 диалога'],
+    [4, 'Осталось 4 диалога'],
+    [5, 'Осталось 5 диалогов'],
+    [11, 'Осталось 11 диалогов'],
+    [21, 'Остался 21 диалог'],
+  ])('склонение остатка: %i → «%s»', (left, label) => {
+    expect(lowDialogsLabel(left)).toBe(label);
   });
 
   it('счётчик ходов без consultation предел не задаёт: диалоги считает сервер', () => {
