@@ -115,7 +115,7 @@
 @layer b640.sections {
   @media (min-width: 768px) {
     div.b640.b640 .gl-top {
-      margin-block-start: -6px;
+      margin-block-start: 0;
       gap: var(--career-space-2);
     }
     div.b640.b640 .gl-top > .lead-head {
@@ -145,6 +145,9 @@
       gap: var(--career-space-2);
       padding-block: var(--career-space-5);
       border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    div.b640.b640 .gl-body .dn-goal:last-child {
+      border-block-end: 0;
     }
     div.b640.b640 .gl-body .dn-goal-h {
       min-block-size: 28px;

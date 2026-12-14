@@ -118,7 +118,10 @@ function goalsScreenCards() {
     turn,
     {
       ...hire,
-      indicators: [...hire.indicators, one(hire, 'i-final', 'Кандидатов в финале', 1, 1)],
+      indicators: [
+        ...hire.indicators,
+        { ...one(hire, 'i-final', 'Кандидатов в финале', 1, 0), targetValue: null },
+      ],
     },
     idle,
     {
