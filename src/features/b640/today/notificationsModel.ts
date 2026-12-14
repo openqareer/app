@@ -24,7 +24,8 @@ const KIND_ACTION: Record<NotificationEventKind, NotificationAction> = {
   employer_reply: { label: 'Открыть отклик', path: buildNodePath('o01') },
   delivery_error: { label: 'Открыть отклик', path: buildNodePath('o01') },
   post_reminder: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  interview_debrief: { label: 'Разобрать', path: buildNodePath('i04', { responseId: 'latest' }) },
+  // Прежняя лента не знает отклик интервью: «Отклики», чужой разбор не открываем.
+  interview_debrief: { label: 'Разобрать', path: buildNodePath('o01') },
 };
 
 const HH_LOGIN_ACTION: NotificationAction = { label: 'Войти снова', path: buildNodePath('n03') };
