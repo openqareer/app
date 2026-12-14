@@ -417,6 +417,10 @@ async function mockOlegExtras(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/resume-builder/pages', (route) =>
     route.fulfill(json({ pages: 2 })),
   );
+  // В макете у резюме операционного директора свой список языков — только русский.
+  await page.route('**/api/v1/candidate/b640/role-resume-languages', (route) =>
+    route.fulfill(json({ items: [{ title: 'Операционный директор', languages: ['Русский'] }] })),
+  );
 }
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
