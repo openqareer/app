@@ -33,7 +33,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
         'Вектор Банк 520 тыс. ₽ · Гринкод ≈ 590 тыс. ₽',
       );
       const green = page.getByRole('region', { name: 'Гринкод' });
-      await expect(green).toContainText('6,5 тыс. $ ≈ 590 тыс. ₽ до налога');
+      await expect(green).toContainText('6 500 $ ≈ 590 тыс. ₽ до налога');
       await expect(green.getByRole('link', { name: 'Указать налог' })).toHaveAttribute(
         'href',
         '/app/responses/offers/o-green',
@@ -49,7 +49,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
     }
     await expect(cell(page, 'Оклад на руки', 'Вектор Банк')).toHaveText('520 тыс. ₽');
     await expect(cell(page, 'Оклад на руки', 'Гринкод')).toContainText(
-      '6,5 тыс. $ ≈ 590 тыс. ₽ до налога',
+      '6 500 $ ≈ 590 тыс. ₽ до налога',
     );
     await expect(cell(page, 'Оклад на руки', 'Гринкод').getByRole('link')).toHaveAttribute(
       'href',
@@ -70,7 +70,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
   }) => {
     const mock = await open(page, '/app/responses/offers', 'o06');
     const decide = page.getByRole('group', { name: 'Решение по офферу: Вектор Банк' });
-    await expect(decide.getByRole('radio', { name: 'Думаю' })).toBeChecked();
+    await expect(decide.getByRole('radio', { checked: true })).toHaveCount(0);
     await decide.getByRole('radio', { name: 'Принимаю' }).check();
     await expect(page.getByRole('status').filter({ hasText: 'Решение записано' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Перейти в «Работаю»' })).toHaveAttribute(
@@ -113,7 +113,7 @@ test.describe('B658: «Офферы» нового кабинета', () => {
     const decide = page.getByRole('group', { name: 'Решение по офферу: Вектор Банк' });
     await decide.getByRole('radio', { name: 'Отказываюсь' }).click();
     await expect(page.getByRole('alert')).toContainText('Решение не записалось');
-    await expect(decide.getByRole('radio', { name: 'Думаю' })).toBeChecked();
+    await expect(decide.getByRole('radio', { checked: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Повторить' }).click();
     await expect(page.getByText('Решение записано')).toBeVisible();
     await expect(decide.getByRole('radio', { name: 'Отказываюсь' })).toBeChecked();

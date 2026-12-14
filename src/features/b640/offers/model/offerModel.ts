@@ -199,7 +199,11 @@ export function payText(
 ): PayText {
   const pay = monthlyPay(card);
   if (!pay) return { text: NOT_SET, needsTax: false };
-  const own = formatMoney(pay.amount, pay.currency);
+  // Макет g25: сумма в валюте вакансии — как в письме («4 500 €»), рубли и пересчёт — «443 тыс. ₽».
+  const own =
+    pay.currency === 'RUB'
+      ? formatMoney(pay.amount, pay.currency)
+      : formatFullMoney(pay.amount, pay.currency);
   const other = converted(pay, choice, rates);
   const amount = other === undefined ? own : `${own} ≈ ${formatMoney(other, choice)}`;
   return { text: pay.net ? amount : `${amount} до налога`, needsTax: !pay.net };

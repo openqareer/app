@@ -12,6 +12,7 @@ import type { SortKey, SortState } from './sortModel';
 import type { RowInteractions } from './useRowInteractions';
 import { useWideList } from './useWideList';
 import { VacancyTable, type CurrencyPick } from './VacancyTable';
+import type { OwnTableRow } from './OwnRows';
 import type { RowEnv, RowPick } from './VacancyRow';
 
 export interface TableBlockProps {
@@ -24,6 +25,7 @@ export interface TableBlockProps {
   readonly rates?: CurrencyRates;
   readonly hidden?: ReactNode;
   readonly own?: ReactNode;
+  readonly placed?: readonly OwnTableRow[];
   readonly pickFor?: (item: MatchedVacancyItem) => RowPick | undefined;
   readonly currency?: CurrencyPick | undefined;
   /** «Помочь выбрать»: главная кнопка одна, сама первая строка не раскрывается. */
@@ -31,7 +33,7 @@ export interface TableBlockProps {
 }
 
 /** Таблица подборки с общим состоянием строк: раскрытие, окно действий, ☆. */
-export function TableBlock({ items, env, sort, onSort, links, rows, rates, hidden, own, pickFor, currency, collapsed }: TableBlockProps) {
+export function TableBlock({ items, env, sort, onSort, links, rows, rates, hidden, own, placed, pickFor, currency, collapsed }: TableBlockProps) {
   // g14: на широком экране первая строка раскрыта, пока кандидат сам ничего не раскрывал.
   const wide = useWideList();
   const first = wide && !collapsed ? (items[0]?.cluster.id ?? null) : null;
@@ -57,6 +59,7 @@ export function TableBlock({ items, env, sort, onSort, links, rows, rates, hidde
       onCloseMenu={rows.closeMenu}
       hidden={hidden}
       own={own}
+      placed={placed}
       currency={currency}
     />
   );
