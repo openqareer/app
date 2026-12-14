@@ -97,8 +97,10 @@
   }
   .b640 .va-snack { position: fixed; z-index: 16; inset-block-end: var(--career-space-6); inset-inline-start: 50%; transform: translateX(-50%); inline-size: max-content; max-inline-size: calc(100% - var(--career-space-6)); box-sizing: border-box; display: flex; align-items: center; gap: var(--career-space-3);
     min-block-size: var(--career-target-min); padding-inline: var(--career-space-4) var(--career-space-2); border-radius: var(--career-radius-ctl); background: var(--career-text); color: var(--career-bg); font-size: var(--career-text-sm); }
-  .b640 .va-snack .row-act { margin: 0; color: var(--career-bg); }
+  /* Макет v2 `.toast .btn.is-quiet`: подчёркнутый текст цветом фона, без значка. */
+  .b640 .va-snack .row-act { margin: 0; margin-inline-start: auto; padding-inline: var(--career-space-3); border: var(--career-border-width) solid transparent; border-radius: var(--career-radius-ctl); color: var(--career-bg); text-decoration: underline; }
   @media (max-width: 767px) {
+    .b640 .va-snack .row-act { padding-inline: var(--career-space-2); }
     .b640 .va-snack { inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + var(--career-space-3)); }
     div.b640:has(.act-dock, .vz-bar) .va-snack { inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + var(--career-target-min) + var(--career-space-8)); }
   }

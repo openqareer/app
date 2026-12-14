@@ -193,6 +193,15 @@
     /* Макет g19: поле карточки «Мои связи» 16, заголовок с отступом 4, письмо в поле 12, кнопка под человеком с полем 12. */
     .b640 .cow-ppl {
       padding: var(--career-space-4);
+      /* Макет g19: «Мои связи» в 12 под списком вакансий (колонка даёт 24). */
+      margin-block-start: calc(-1 * var(--career-space-4));
+    }
+    /* Макет g19: строка заголовка связей высотой 44, ⓘ внутри неё без выноса вниз. */
+    .b640 .cow .cow-ppl-h {
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .cow .cow-ppl-h .icon-btn.info {
+      margin: 0;
     }
     .b640 .cow-ppl-h h2 {
       padding-inline: var(--career-space-1);
@@ -210,6 +219,12 @@
     }
     .b640 .cow-person > .cow-draft {
       grid-column: 1 / -1;
+    }
+    /* Макет g19: письмо в поле из трёх строк (106 px), длиннее — прокручивается. */
+    .b640 #career-main .cow-draft textarea {
+      field-sizing: fixed;
+      min-block-size: 0;
+      padding: var(--career-space-4);
     }
     .b640 .cow :is(.cow-vacs > h2, .cow-ppl-h h2) {
       font-size: var(--career-text-md);

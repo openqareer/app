@@ -329,6 +329,15 @@
       margin-block-start: calc(var(--career-space-3) * -1);
       padding: 0;
     }
+    /* «Все разговоры» (макет `.b6-foot-c`): до «Показать ещё» 24 — зазор колонки и поле 12. */
+    /* Макет `.b6-hist li + li`: под последней строкой черты нет. */
+    .b640 .panel-col .hist2 li:last-child .hist-t.hist-row {
+      border-block-end: 0;
+    }
+    .b640 .panel-col[data-b640-panel='history'] .vl-foot {
+      margin-block-start: 0;
+      padding-block-start: var(--career-space-3);
+    }
     .b640 .panel-col .chat .ec-resume .msg-acts.ec-acts > .btn.btn.ec-ib[aria-label='Отклонить'] {
       padding-inline: var(--career-space-3);
     }
