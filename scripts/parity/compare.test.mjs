@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareState } from './compare.mjs';
+import { compareState, expandParts } from './compare.mjs';
 
 const item = (r, t, extra = {}) => ({
   r,
@@ -76,5 +76,25 @@ describe('compareState', () => {
     expect(compareState(mock, [item('btn', 'сохранить', { fs: '14px' })]).diffs).toEqual([]);
     expect(compareState(mock, [item('btn', 'сохранить', { fs: '13px' })]).diffs).toEqual([]);
     expect(compareState(mock, [item('btn', 'сохранить', { fs: '16px' })]).diffs).toHaveLength(1);
+  });
+});
+
+describe('expandParts', () => {
+  const card = { r: 'card', t: 'не загрузилось', x: 10, y: 10, w: 300, h: 100 };
+  const inside = item('btn', 'повторить', { x: 20, y: 40 });
+  const outside = item('btn', 'указать', { x: 400, y: 40 });
+  const mockups = { 'a#b@390': [card, inside, outside] };
+
+  it('заменяет витрину состояниями: только содержимое карточки и без положения', () => {
+    const out = expandParts(mockups, { 'a#b': { oshibka: 'не загрузилось' } });
+    expect(Object.keys(out)).toEqual(['a#b-oshibka@390']);
+    expect(out['a#b-oshibka@390']).toHaveLength(1);
+    expect(out['a#b-oshibka@390'][0]).not.toHaveProperty('x');
+    const built = [item('btn', 'повторить', { x: 900, y: 900 })];
+    expect(compareState(out['a#b-oshibka@390'], built).verdict).toBe('совпадает');
+  });
+
+  it('падает, когда карточки в макете нет', () => {
+    expect(() => expandParts(mockups, { 'a#b': { net: 'другое' } })).toThrow(/нет карточки/u);
   });
 });

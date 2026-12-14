@@ -40,7 +40,7 @@ export const RESPONSES_ROWS: readonly NodeRow[] = [
     '/app/responses/:responseId',
     'Отклик',
     'list',
-    { parent: 'o01' },
+    { parent: 'o01', tabs: 'responses', tabOf: 'o01' },
   ],
   [
     'o02',
