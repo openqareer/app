@@ -45,6 +45,11 @@ function Facts({ item }: { readonly item: FootprintRiskItem }) {
             {item.mismatch.profileValue}»
           </dd>
         </>
+      ) : item.seen ? (
+        <>
+          <dt>Что видно</dt>
+          <dd>{item.seen}</dd>
+        </>
       ) : null}
       {item.levelLabel ? (
         <>

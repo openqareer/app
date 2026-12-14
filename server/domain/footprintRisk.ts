@@ -33,6 +33,8 @@ export interface Rule {
   readonly action: FootprintRiskAction;
   /** Почему такой уровень — вторая половина строки «Риск» (B645 f03b). */
   readonly reason: string;
+  /** Что видно на странице — только там, где это следует из вида находки. */
+  readonly seen?: string;
 }
 
 const CLOSE: FootprintRiskAction = { kind: 'close_account', label: 'Закрыть аккаунты' };
@@ -75,6 +77,7 @@ const SECRET: Rule = {
   ...NEEDS_CHECK,
   level: 'important',
   reason: 'в открытом коде виден ключ доступа',
+  seen: 'Ключ доступа в открытом коде',
 };
 /** B382: полезное, которое сервер в профиль не примет (профиль площадки), — только «Это не моё». */
 const USEFUL_ONLY: Rule = { ...USEFUL, action: NOT_MINE };
@@ -84,6 +87,7 @@ const BROKER: Rule = {
   level: 'important',
   action: HIDE,
   reason: 'база контактов показывает вашу почту или телефон',
+  seen: 'Почта или телефон',
 };
 
 /** B645 f03b: у базы контактов заголовок страницы длинный и чужой — называем, что там лежит. */
@@ -118,6 +122,7 @@ export function ruleFor(finding: CandidateFootprintFinding): Rule {
         level: 'high',
         action: CLOSE,
         reason: 'старые аккаунты на эту почту ещё открыты',
+        seen: 'Ваша почта',
       };
     case 'metadata':
       return {
@@ -125,6 +130,7 @@ export function ruleFor(finding: CandidateFootprintFinding): Rule {
         level: 'low',
         action: HIDE,
         reason: 'в файле остались служебные данные',
+        seen: 'Служебные данные файла',
       };
     case 'secret':
       return SECRET;
@@ -268,6 +274,7 @@ function findingItem(finding: CandidateFootprintFinding): FootprintRiskItem {
     level: rule.level,
     levelLabel: FOOTPRINT_LEVEL_LABELS[rule.level],
     levelReason: rule.reason,
+    ...(rule.seen ? { seen: rule.seen } : {}),
     title: rule === BROKER ? BROKER_TITLE : cleanTitle(finding.title) || 'Находка',
     // База контактов: «Где» — одна строка с адресом, текст страницы повторяет заголовок.
     detail:
@@ -397,7 +404,9 @@ function hiddenItems(
   audit: CandidateFootprintAudit | null,
   visible: readonly CandidateFootprintFinding[],
 ): FootprintHiddenItem[] {
-  const shown = new Set(visible.map((finding) => pageAddress(safeUrl(finding.url))).filter(Boolean));
+  const shown = new Set(
+    visible.map((finding) => pageAddress(safeUrl(finding.url))).filter(Boolean),
+  );
   return onePerPage((audit?.findings ?? []).filter(isHidden))
     .filter((finding) => !shown.has(pageAddress(safeUrl(finding.url))))
     .map((finding) => ({

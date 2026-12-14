@@ -46,6 +46,8 @@ export interface FootprintRiskItem {
   readonly levelLabel: string;
   /** Почему такой уровень: «номер находят по имени» (B645 f03b); нет — старый ответ. */
   readonly levelReason?: string;
+  /** Что видно на странице: «Ваша почта»; нет — из вида находки это не следует. */
+  readonly seen?: string;
   readonly title: string;
   readonly detail: string;
   readonly url: string | null;

@@ -168,6 +168,15 @@ describe('buildFootprintRiskSummary', () => {
     ).toBe(true);
   });
 
+  it('B801: «Что видно» называем только там, где это следует из вида находки', () => {
+    const seen = (overrides: Parameters<typeof finding>[0]) =>
+      buildFootprintRiskSummary(audit([finding(overrides)]), []).items[0]?.seen;
+    expect(seen({ kind: 'breach' })).toBe('Ваша почта');
+    expect(seen({ kind: 'secret' })).toBe('Ключ доступа в открытом коде');
+    expect(seen({ kind: 'metadata' })).toBe('Служебные данные файла');
+    expect(seen({ kind: 'archive' })).toBeUndefined();
+  });
+
   it('сводка считает находки по категориям, называет где найдено и сколько стоит убрать', () => {
     const summary = buildFootprintRiskSummary(
       audit([
