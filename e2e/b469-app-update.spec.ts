@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { DEFAULT_UPDATE_INFO } from '../src/features/appUpdate/appUpdateModel';
 import { e2eEvidenceDirectory } from './fixtures/evidencePath';
 import { renderAppUpdateStaticHtml } from '../src/features/appUpdate/renderAppUpdateHtml';

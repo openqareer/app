@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '../fixtures/test';
 import { openCareer, type CareerOptions, type CareerOutage } from './careerFixture';
 import { expectGates } from './gates';
 

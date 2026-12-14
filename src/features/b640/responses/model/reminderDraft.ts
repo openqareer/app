@@ -4,8 +4,18 @@ import { platformOf } from './platform';
 import { longDate } from './responseRow';
 
 const EN_MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ] as const;
 
 /**
@@ -20,11 +30,19 @@ export function reminderLanguage(application: ApplicationView): 'ru' | 'en' {
   return platformOf(vacancy?.source).label === 'hh.ru' ? 'ru' : 'en';
 }
 
-function englishDraft(title: string, company: string, sentIso: string | null | undefined, interviewed: boolean): string {
+function englishDraft(
+  title: string,
+  company: string,
+  sentIso: string | null | undefined,
+  interviewed: boolean,
+): string {
   const role = title ? `the ${title} role` : 'the role';
   const where = company ? ` at ${company}` : '';
   const date = sentIso ? new Date(sentIso) : null;
-  const sent = date && !Number.isNaN(date.getTime()) ? ` on ${EN_MONTHS[date.getMonth()]} ${date.getDate()}` : '';
+  const sent =
+    date && !Number.isNaN(date.getTime())
+      ? ` on ${EN_MONTHS[date.getMonth()]} ${date.getDate()}`
+      : '';
   const body = interviewed
     ? `I am following up on our interview for ${role}${where}. I would be grateful for an update on the next steps.`
     : `I applied for ${role}${where}${sent}. Could you please confirm that my application was received and let me know when I can expect a reply?`;
@@ -37,7 +55,9 @@ function englishDraft(title: string, company: string, sentIso: string | null | u
  */
 export function reminderDraft(application: ApplicationView, now: Date = new Date()): string {
   const title = application.vacancy?.title?.trim() ?? '';
-  const company = application.vacancy?.companyHidden ? '' : (application.vacancy?.company?.trim() ?? '');
+  const company = application.vacancy?.companyHidden
+    ? ''
+    : (application.vacancy?.company?.trim() ?? '');
   // Собеседование было, только если его дата уже прошла: назначенное на будущее не считается.
   const interviewed = (application.interviewScheduledAt ?? []).some(
     (at) => new Date(at).getTime() <= now.getTime(),

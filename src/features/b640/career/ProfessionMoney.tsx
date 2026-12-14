@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { InfoTip, StatusLine } from '../kit';
+import { StatusLine } from '../kit';
 import type { RoleRow } from './rolesModel';
 import { saveLowerIncome, type LowerIncomeAnswer, type ProfessionWage } from './professionPathApi';
 import { formatFork, incomeShift, parseWage, shiftPhrase } from './professionPathModel';
@@ -69,11 +69,14 @@ function Comparison(props: {
 }) {
   const { wage, current, bridge } = props;
   const shift = incomeShift(wage.min, wage.max, current);
-  const range = shift.kind === 'same' ? '' : `${shift.from}–${shift.to} %`;
   const bridgeWage = bridge ? parseWage(bridge.wage) : null;
+  // Вопрос о временном снижении — и когда вилка ниже, и когда по пути к ней промежуточная роль платит меньше.
+  const lowest = Math.min(wage.min, bridgeWage?.min ?? wage.min);
+  const dip = lowest < current ? Math.round(((current - lowest) / current) * 100) : 0;
+  const range = shift.kind === 'lower' ? `${shift.from}–${shift.to} %` : `${dip} %`;
   return (
     <>
-      <div className="cr-lines">
+      <div className="cr-lines cr-flush">
         <Line title="Сейчас" value={`${current.toLocaleString('ru-RU')} ₽`} />
         {bridge && bridgeWage ? (
           <Line
@@ -88,7 +91,7 @@ function Comparison(props: {
           value={formatFork(wage.min, wage.max)}
         />
       </div>
-      {shift.kind === 'lower' ? (
+      {shift.kind === 'lower' || dip > 0 ? (
         <LowerIncomeAsk
           question={`Готовы на время перехода к доходу на ${range} ниже?`}
           initial={props.answer}
@@ -107,17 +110,10 @@ export function ProfessionMoney(props: {
   readonly target: string;
 }) {
   const { wage } = props;
-  const tip =
-    wage.state === 'ready'
-      ? `Вилка — по ${wage.sampleSize} вакансиям с указанной зарплатой за 30 дней.`
-      : 'Вилку показываем, когда вакансий с указанной зарплатой хватает для расчёта.';
   return (
     <section className="card cr-card" aria-labelledby="money-title">
       <div className="cr-sec-h">
-        <h2 id="money-title">
-          Доход при переходе
-          <InfoTip label="Как посчитано" text={tip} />
-        </h2>
+        <h2 id="money-title">Доход при переходе</h2>
       </div>
       {wage.state === 'ready' ? (
         props.current ? (

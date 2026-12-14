@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import type { CandidateConnection } from '../src/features/coach/coachApi';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import { firstRunResumeFile } from './helpers/advance-first-run-source.mjs';

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import { candidate } from './fixtures/readabilityWorkspace';

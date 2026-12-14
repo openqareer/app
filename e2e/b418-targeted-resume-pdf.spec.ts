@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { buildTargetedResumeSlice } from '../server/domain/resumeStudio';
 import { formatTargetedResumeAsAtsText } from '../src/features/resume/resumeExport';
