@@ -129,12 +129,21 @@ function Foot({ list }: { readonly list: CompanyList }) {
   return (
     <div className="cow-foot">
       <span className="num">{`Показано ${formatCount(list.items.length)} из ${formatCount(list.total)}`}</span>
-      <Button busy={list.moreBusy} onClick={() => void list.loadMore()}>
-        {`Показать ещё ${Math.min(PAGE, left)}`}
-      </Button>
       {list.moreFailed ? (
-        <StatusLine state="err" text={`Не удалось загрузить следующие ${Math.min(PAGE, left)}.`} />
-      ) : null}
+        <StatusLine
+          state="err"
+          text={`Не удалось загрузить следующие ${Math.min(PAGE, left)}.`}
+          action={
+            <Button busy={list.moreBusy} onClick={() => void list.loadMore()}>
+              {`Загрузить ещё ${Math.min(PAGE, left)}`}
+            </Button>
+          }
+        />
+      ) : (
+        <Button busy={list.moreBusy} onClick={() => void list.loadMore()}>
+          {`Показать ещё ${Math.min(PAGE, left)}`}
+        </Button>
+      )}
     </div>
   );
 }
