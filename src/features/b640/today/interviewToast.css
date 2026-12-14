@@ -37,6 +37,7 @@
     block-size: var(--career-target-min);
     padding: 0;
     border: 0;
+    border-radius: var(--career-radius-ctl);
     background: none;
     color: var(--career-text);
     cursor: pointer;
@@ -50,7 +51,7 @@
 
   @media (max-width: 767px) {
     .b640 .iv-toast {
-      margin: var(--career-space-3) var(--career-space-4) 0;
+      margin: var(--career-space-3) var(--career-space-4) var(--career-space-1);
     }
   }
 
