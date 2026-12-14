@@ -1,7 +1,6 @@
 // Сверка с макетами: как открыть в сборке состояние, снятое в макетах v2 (эталон: mockups.json).
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
-import { openFootprint } from '../footprintFixture';
 import {
   HISTORY_NOW,
   mockConnections,
@@ -14,6 +13,7 @@ import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
+import { GOALS_FORM_PARITY_STATES } from './goalsFormStates';
 import { DIARY_PARITY_STATES } from './diaryStates';
 import { CAREER_V2_STATES } from './careerV2States';
 import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
@@ -25,6 +25,7 @@ import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
 import { TODAY_START_PARITY_STATES } from './todayStartStates';
 import { COMPANY_GALLERY_STATES } from './companyGalleryStates';
 import { openAccount } from '../accountFixture';
+import { OLEG_FINDING_ID, openOlegFootprint } from './footprintOleg';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { ADVICE_FIT } from '../../../src/features/b640/vacancies/card/desktop/testFit';
@@ -1444,6 +1445,7 @@ async function fillRole(page: Page): Promise<void> {
 
 export const PARITY_STATES: readonly ParityState[] = [
   ...DIARY_PARITY_STATES,
+  ...GOALS_FORM_PARITY_STATES,
   ...INTERVIEW_PARITY_STATES,
   ...CONSULTANT_PARITY_STATES,
   ...LINKEDIN_PARITY_STATES,
@@ -1595,7 +1597,15 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'profile-web#obzor',
     root: 'main',
     open: async (p) => {
-      await openFootprint(p, '/app/profile/footprint', 'ready');
+      await openOlegFootprint(p, '/app/profile/footprint');
+      await settle(p, '[data-b640-node]');
+    },
+  },
+  {
+    id: 'profile-finding#nahodka',
+    root: 'main',
+    open: async (p) => {
+      await openOlegFootprint(p, `/app/profile/footprint/findings/${OLEG_FINDING_ID}`);
       await settle(p, '[data-b640-node]');
     },
   },

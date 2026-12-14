@@ -150,7 +150,7 @@ export async function mockConnections(page: Page): Promise<void> {
       json: {
         data: {
           items,
-          total: 41,
+          total: 45,
           connections: 512,
           selectionCompanies: 3,
           selectionPending: false,

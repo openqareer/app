@@ -34,7 +34,8 @@
     .b640 .tfm-cmp th,
     .b640 .tfm-cmp td {
       block-size: 56px;
-      padding: 4px 2px;
+      /* 1 px по бокам: в WebKit жирный столбец «Max» иначе выходит за карточку на 390. */
+      padding: 4px 1px;
       font-weight: 400;
       vertical-align: middle;
     }
@@ -64,7 +65,7 @@
     }
     .b640 .tfm-cmp tbody th {
       inline-size: 90px;
-      padding-inline-start: 10px;
+      padding-inline-start: var(--career-space-2);
       text-align: start;
       font-size: var(--career-text-xs);
       color: var(--career-text-soft);

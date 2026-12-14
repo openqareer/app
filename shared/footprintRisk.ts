@@ -60,6 +60,13 @@ export interface FootprintRiskItem {
   readonly removal?: FootprintRemoval;
 }
 
+/** Находка, убранная из сводки «Это не моё» или «Это не проблема»: её можно вернуть. */
+export interface FootprintHiddenItem {
+  readonly findingId: string;
+  readonly title: string;
+  readonly hiddenAt: string | null;
+}
+
 export interface FootprintRiskCategory {
   readonly id: FootprintRiskCategoryId;
   readonly title: string;
@@ -103,6 +110,8 @@ export interface FootprintRiskSummary {
   readonly items: readonly FootprintRiskItem[];
   /** B668: Instagram, TikTok, YouTube, Reddit; нет у старых ответов. */
   readonly networks?: readonly FootprintNetworkStatus[];
+  /** Скрытые кандидатом находки; в `items` и счётчиках их нет. */
+  readonly hidden?: readonly FootprintHiddenItem[];
 }
 
 export const FOOTPRINT_CATEGORY_TITLES: Record<FootprintRiskCategoryId, string> = {

@@ -1,0 +1,110 @@
+/* Формы целей по макету v2: «Новая цель» (g28b), «Целей нет» (g28c), KPI (g28k, g28l).
+   Подключается после остальных стилей раздела. */
+@layer b640.sections {
+  /* «Да», «Нет»: радиус 12, как у кнопок макета. */
+  div.b640 .page[data-b640-node='d02b'] .gb-sugg .row-act {
+    border-radius: 0.75rem;
+  }
+
+  /* Поля ввода 16 px на обеих ширинах, как .input макета. */
+  .b640 .page.gb-page[data-b640-node='d02b'] .gb-f input,
+  .b640 .page.gb-page.kd-page .gb-f .kd-text {
+    font-size: var(--career-text-md);
+  }
+
+  @media (min-width: 768px) {
+    /* g28l: поля таблицы 16 px, радиус 12, ширины не меньше макетных, длинное значение видно целиком. */
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl :is(input, select) {
+      border-radius: 0.75rem;
+      font-size: var(--career-text-md);
+    }
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl :is(th, td) {
+      padding-inline: 0 var(--career-space-2);
+    }
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl td:nth-child(-n + 2) input {
+      inline-size: auto;
+      field-sizing: content;
+      max-inline-size: none;
+    }
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl td:nth-child(1) input {
+      min-inline-size: 11.875rem;
+    }
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl td:nth-child(2) input {
+      min-inline-size: 6.25rem;
+    }
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl td:nth-child(3) select {
+      min-inline-size: 5.4375rem;
+    }
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl .kp-pct input.kp-w {
+      inline-size: 4rem;
+      field-sizing: fixed;
+      padding-inline: var(--career-space-2) calc(var(--career-space-3) + 1ch);
+    }
+    div.b640 .page[data-b640-node='d02l'] .kp-tbl .kp-pct-sign {
+      font-size: var(--career-text-md);
+    }
+
+    div.b640 .page[data-b640-node='d02l'] .kp-foot > .actions.m-commit {
+      margin-block-start: calc(var(--career-space-4) - 2px);
+    }
+
+    /* g28c: вопрос, действия и примеры в одной карточке; примеры — пунктирные строки. */
+    .b640 .page.dn-nogoals .lead {
+      box-sizing: border-box;
+      display: grid;
+      gap: 0;
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page.dn-nogoals .lead-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+      block-size: 1.75rem;
+    }
+    .b640 .page.dn-nogoals .lead-head .tip {
+      margin: calc(-1 * var(--career-space-1)) 0 calc(-1 * var(--career-space-1));
+    }
+    .b640 .page.dn-nogoals .gc-title {
+      margin: 0;
+      max-inline-size: none;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .page.dn-nogoals .lead > .actions {
+      margin-block-start: var(--career-space-4);
+      margin-block-end: 0;
+    }
+    .b640 .page.dn-nogoals .ghost {
+      display: grid;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-6);
+      padding: 0;
+      border: 0;
+    }
+    .b640 .page.dn-nogoals .ghost-cap {
+      margin: 0;
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .page.dn-nogoals .gc-ex {
+      display: grid;
+      margin: 0;
+      padding: var(--career-space-3) var(--career-space-4);
+      border: var(--career-border-width) dashed var(--career-line-strong);
+      border-radius: 0.75rem;
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page.dn-nogoals .gc-ex .row-sub {
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page.dn-nogoals .gc-sep {
+      display: none;
+    }
+  }
+}
