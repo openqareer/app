@@ -602,8 +602,6 @@ function boardApi(candidate: BoardCandidate): string {
       return `https://${s}.jobs.personio.de/xml`;
     case 'bamboohr':
       return `https://${s}.bamboohr.com/careers/list`;
-    case 'teamtailor':
-      return `https://${s}.teamtailor.com/jobs.rss`;
     case 'workday': {
       const [tenant = '', region = 'wd5', site = ''] = candidate.slug.split('/');
       return 'https://' + tenant + '.' + region + '.myworkdayjobs.com/wday/cxs/' + encodeURIComponent(tenant) + '/' + encodeURIComponent(site) + '/jobs';

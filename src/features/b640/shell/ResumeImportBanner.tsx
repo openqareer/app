@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
-import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
+import {
+  resetResumeImport,
+  restoreResumeImport,
+  useResumeImport,
+} from '../profile/resumeImportStore';
 import { Icon } from '../kit/Icon';
 import { StatusLine } from '../kit/ResultLine';
+import { useToast } from '../kit/Toast';
 import { buildNodePath } from '../routes';
 import { Link } from './Link';
 import './resumeBanner-390.css';
@@ -15,6 +20,23 @@ function Dismiss() {
   return (
     <button type="button" className="icon-btn" aria-label="Скрыть" onClick={resetResumeImport}>
       <Icon name="close" />
+    </button>
+  );
+}
+
+/** Итог разбора убирают из шапки с возможностью вернуть. */
+function HideResult() {
+  const toast = useToast();
+  const hide = () => {
+    resetResumeImport();
+    toast.show({
+      text: 'Итог разбора скрыт. Факты остались в профиле',
+      undo: { label: 'Показать', onUndo: restoreResumeImport },
+    });
+  };
+  return (
+    <button type="button" className="btn is-quiet" onClick={hide}>
+      Скрыть
     </button>
   );
 }
@@ -38,10 +60,10 @@ export function ResumeImportBanner({ node }: { readonly node: string | null }) {
           text="Резюме прочитано"
           action={
             <>
-              <Link className="row-act" to={buildNodePath(RESULT)}>
-                Проверить записи
+              <Link className="btn is-quiet" to={buildNodePath(RESULT)}>
+                Проверить факты
               </Link>
-              <Dismiss />
+              <HideResult />
             </>
           }
         />

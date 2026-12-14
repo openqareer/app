@@ -3,6 +3,7 @@ import { act } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { resetResumeImport, startResumeImport } from '../profile/resumeImportStore';
 import { mount, type Mounted } from '../kit/testDom';
+import { ToastHost } from '../kit/Toast';
 import { ResumeImportBanner } from './ResumeImportBanner';
 
 const api = vi.hoisted(() => ({ importResume: vi.fn(), refinement: vi.fn() }));
@@ -36,6 +37,27 @@ it('B811: идущий разбор виден на другом экране, �
   await act(async () => vi.advanceTimersByTimeAsync(4_000));
   expect(view.container.textContent).toContain('Резюме прочитано');
   expect(view.container.querySelector('a')?.getAttribute('href')).toBe('/app/profile/review');
+});
+
+it('B801: скрытый итог возвращается из тоста', async () => {
+  api.importResume.mockResolvedValue({});
+  await startResumeImport(file);
+  view = mount(
+    <>
+      <ResumeImportBanner node="s07" />
+      <ToastHost />
+    </>,
+  );
+  const press = (text: string) =>
+    act(async () =>
+      [...view!.container.querySelectorAll('button')]
+        .find((node) => node.textContent === text)!
+        .click(),
+    );
+  await press('Скрыть');
+  expect(view.container.querySelector('.rimp')).toBeNull();
+  await press('Показать');
+  expect(view.container.querySelector('.rimp')).not.toBeNull();
 });
 
 it('B811: сбой разбора виден и ведёт к загрузке', async () => {

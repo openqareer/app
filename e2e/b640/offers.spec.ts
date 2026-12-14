@@ -108,6 +108,24 @@ test.describe('B658: «Офферы» нового кабинета', () => {
     await expectGates(page);
   });
 
+  test('два оффера: варианты решения не выходят за свою колонку', async ({ page }) => {
+    // Длинные риски первого оффера (макет g25d) забирали ширину у второй колонки.
+    await open(page, '/app/responses/offers', 'o06', { mockup: 'two' });
+    for (const company of ['Медитерра Шиппинг', 'Северный Терминал']) {
+      const group = page.getByRole('group', { name: `Решение по офферу: ${company}` });
+      const inside = await group.evaluate((node) => {
+        const cell = node.closest('td, .decide-col') ?? node.parentElement!;
+        const edge = cell.getBoundingClientRect().right;
+        return [...node.querySelectorAll('label')].every(
+          (label) =>
+            label.getBoundingClientRect().right <= edge + 0.5 &&
+            label.scrollWidth <= label.clientWidth,
+        );
+      });
+      expect(inside).toBe(true);
+    }
+  });
+
   test('ошибка решения показана на месте, «Повторить» записывает', async ({ page }) => {
     await open(page, '/app/responses/offers', 'o06', { failDecision: 1 });
     const decide = page.getByRole('group', { name: 'Решение по офферу: Вектор Банк' });

@@ -1,15 +1,18 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { e2eNoApi } from './scripts/vite/e2eNoApi.ts';
 import { logicalVarToPhysical } from './scripts/vite/logicalVarToPhysical.ts';
 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '1.0.0'),
     __APP_COMMIT__: JSON.stringify(process.env.OPENQAREER_COMMIT_SHA ?? ''),
-    __APP_BUILD_DATE__: JSON.stringify(process.env.OPENQAREER_BUILD_DATE ?? new Date().toISOString()),
+    __APP_BUILD_DATE__: JSON.stringify(
+      process.env.OPENQAREER_BUILD_DATE ?? new Date().toISOString(),
+    ),
   },
-  plugins: [react()],
+  plugins: [react(), e2eNoApi(process.env.E2E_NO_API === '1')],
   // B640 в окне .app: логические сокращения с var() → физические стороны (см. плагин).
   css: { postcss: { plugins: [logicalVarToPhysical()] } },
   build: { manifest: true },

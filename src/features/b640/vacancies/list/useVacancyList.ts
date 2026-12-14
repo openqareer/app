@@ -172,7 +172,7 @@ export function serverDays(filters: ListFilters): number | null {
   return DATE_OPTIONS.find((option) => option.id === filters.date)?.days ?? null;
 }
 
-/** Выбраны фильтры, которые считает клиент (локации, формат, деньги, дата, релокация): сервер их не знает. */
+/** Выбраны фильтры, которые режут строки пула (локации, формат, деньги, дата, релокация). */
 export function isNarrowed(filters: ListFilters): boolean {
   const { locations, formats, reloc, moneyFrom, date } = filters;
   if (hasWideChoice(filters)) return true;
@@ -183,7 +183,7 @@ export function isNarrowed(filters: ListFilters): boolean {
 function countOf({ input, serverMode, waitingFirst, filtered }: { readonly input: RowsInput; readonly serverMode: boolean; readonly waitingFirst: boolean; readonly filtered: number }) {
   const { pool, hidden, filters, server, rolesReady } = input;
   // B726, B765: «Дату» и «Зарплату от» в серверном порядке режет и считает сервер — число известно сразу.
-  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null, locations: [], where: [], remoteFrom: undefined } : filters);
+  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null, locations: [], where: [], remoteFrom: undefined, reloc: false } : filters);
   // Серверный итог уже без скрытых в этой сессии (их вычел список порций), пул — нет.
   const { serverKnows, serverPending } = serverCountState({
     serverMode,

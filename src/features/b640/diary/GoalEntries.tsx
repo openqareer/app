@@ -1,22 +1,15 @@
-import type { CareerDiaryEntry } from '../../../../shared/careerDiaryEntries';
 import { Button } from '../kit/Button';
 import { StatusLine } from '../kit/ResultLine';
-import { useToast } from '../kit/Toast';
-import { deleteEntry } from './diaryApi';
 import { EntryItem, type GoalOption } from './EntryItem';
 import { RetryButton } from './parts';
 import { useEntries } from './useEntries';
+import { useRemoveEntry } from './useRemoveEntry';
 
 /** «Записи по цели»: записи ленты, привязанные к цели; правка и удаление на месте. */
 export function GoalEntries({ goal }: { readonly goal: GoalOption }) {
   const goalId = goal.id;
   const feed = useEntries(null, goalId);
-  const toast = useToast();
-  const remove = async (entry: CareerDiaryEntry) => {
-    await deleteEntry(entry.id);
-    feed.remove(entry.id);
-    toast.show({ text: 'Запись удалена' });
-  };
+  const remove = useRemoveEntry(feed);
   const { state } = feed;
   if (state.state === 'loading') return <StatusLine state="wait" text="Загружаем записи" />;
   if (state.state === 'error') {

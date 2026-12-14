@@ -30,7 +30,7 @@ function IndicatorRow({ index, item, hint, onItem, onTitleDone }: RowProps) {
           id={`${id}-i`}
           type="text"
           maxLength={240}
-          placeholder="Например: время до первого ревью, часов"
+          placeholder="Например: оборот, часов"
           value={item.title}
           onChange={(event) => onItem(index, { title: event.target.value })}
           onBlur={() => onTitleDone(index)}

@@ -170,6 +170,8 @@
       color: var(--career-text-soft);
     }
     .b640 .cc-cn {
+      flex: none;
+      white-space: nowrap;
       margin-inline-start: var(--career-space-1);
       font-weight: 400;
       color: var(--career-text-dim);
