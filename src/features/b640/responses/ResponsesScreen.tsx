@@ -30,6 +30,7 @@ import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
 import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
 import { SortMenu } from './SortMenu';
+import { hasChatBlock } from './ChatBlock';
 import { useRepliedIds } from './useRepliedIds';
 import { ResponsesTabs } from './ResponsesTabs';
 import { RejectionFocus } from './RejectionFocus';
@@ -213,7 +214,9 @@ function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse
 /** У раскрытого отклика своя главная кнопка: тогда в таблице главных нет. */
 function leadsItself(item: ListedResponse): boolean {
   const { row, application } = item;
-  return Boolean(row.action) || row.remind || application.stage === 'interview';
+  // Ответ компании в переписке: главная кнопка там, а не в соседней строке (макет B795).
+  const replying = application.stage === 'responded' && hasChatBlock(application);
+  return Boolean(row.action) || row.remind || application.stage === 'interview' || replying;
 }
 
 /** Что показать: отфильтрованные строки порцией; раскрытый отклик виден всегда. */
