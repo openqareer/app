@@ -9,7 +9,7 @@ type JsonLd = Record<string, unknown>;
 
 const PUBLISHER: JsonLd = {
   '@type': 'Organization',
-  name: 'openqareer',
+  name: 'OpenQareer',
   url: `${SITE_ORIGIN}/`,
 };
 

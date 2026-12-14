@@ -9,7 +9,7 @@ const MAX_APPROVALS_READ = 100;
 export interface CandidateActionItem {
   readonly id: string;
   readonly entry: 'action';
-  /** Строка после «openqareer»: что сделано. */
+  /** Строка после «OpenQareer»: что сделано. */
   readonly text: string;
   readonly createdAt: string;
   readonly target:
@@ -99,7 +99,7 @@ function approvalActions(store: CandidateStore, candidateId: string, named: Name
   return [...rows.values()];
 }
 
-/** Что openqareer сделал для кандидата — только из того, что сервер уже хранит о нём. */
+/** Что OpenQareer сделал для кандидата — только из того, что сервер уже хранит о нём. */
 export function listCandidateActions(
   store: CandidateStore,
   candidateId: string,

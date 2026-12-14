@@ -181,7 +181,7 @@ export function renderResumeDocx(
   const resume = compactBuilderResume(input);
   const style = TEMPLATE_STYLES[template];
   const document = new Document({
-    creator: 'openqareer',
+    creator: 'OpenQareer',
     title: resume.fullName
       ? `${resumeHeadings(resume).file} — ${resume.fullName}`
       : resumeHeadings(resume).file,

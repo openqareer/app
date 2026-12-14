@@ -1,6 +1,6 @@
 /**
  * B535: timers for the landing's pool numbers.
- * - Maintenance process: compute and write `landing_stats` every 30 minutes.
+ * - Maintenance process: compute and write `landing_stats` every 3 hours.
  * - Web server: read that one row every 5 minutes into the in-memory cache.
  */
 import { DatabaseSync } from 'node:sqlite';
@@ -9,6 +9,7 @@ import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
 import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
+import { setPublicSalaryCache, type PublicSnapshot } from '../salaryMarket/publicSalaryCache';
 import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 
 interface StatsLog {
@@ -17,7 +18,11 @@ interface StatsLog {
 }
 
 const JOB_FIRST_RUN_MS = 60_000;
-const JOB_INTERVAL_MS = 30 * 60_000;
+/**
+ * Прод 10.12: расчёт читает пул целиком (≈10 ГБ за запуск, 34 запуска за сутки, 325 с каждый) при 7,9 ГБ ОЗУ
+ * и вытесняет горячий кеш. Страница лендинга терпит трёхчасовую давность: веб читает готовую строку.
+ */
+export const LANDING_JOB_INTERVAL_MS = 3 * 60 * 60_000;
 const REFRESH_INTERVAL_MS = 5 * 60_000;
 
 function errorName(error: unknown): string {
@@ -42,6 +47,9 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
           sourcesTransactions: summary.sources.transactions,
           salaryRows: summary.salaryStats.written,
           salaryTransactions: summary.salaryStats.transactions,
+          ...Object.fromEntries(
+            Object.entries(summary.phasesMs).map(([phase, ms]) => [`${phase}Ms`, ms]),
+          ),
         },
         'landing-stats-written',
       );
@@ -54,7 +62,7 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
   return schedulePersistedJob(database, log, {
     job: 'landing-stats',
     firstRunMs: JOB_FIRST_RUN_MS,
-    intervalMs: JOB_INTERVAL_MS,
+    intervalMs: LANDING_JOB_INTERVAL_MS,
     run,
   });
 }
@@ -91,6 +99,43 @@ export function scheduleLandingStatsRefresh(
   };
   const refresh = labelledTimer('web:landing-refresh', read, (error) =>
     log.error({ errorName: errorName(error) }, 'landing-stats-refresh-failed'),
+  );
+  refresh();
+  const every = setInterval(refresh, REFRESH_INTERVAL_MS);
+  every.unref();
+  return () => clearInterval(every);
+}
+
+/** Web server: срезы зарплат для страницы `/salaries/:role` — в память раз в 5 минут, чтение в потоке. */
+export function scheduleSalaryMarketRefresh(
+  databasePath: string,
+  log: StatsLog,
+  options: RunWebRefreshOptions = {},
+): () => void {
+  let running = false;
+  const read = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const snapshots = new Map<string, PublicSnapshot>();
+      let index: Parameters<typeof setPublicSalaryCache>[1] = [];
+      await runWebRefresh(
+        { path: databasePath, job: 'salary', sitemapSeen: null },
+        (part) => {
+          if (part.kind === 'salary-index') index = part.index;
+          else if (part.kind === 'salary-snapshot') snapshots.set(part.role, part.snapshot);
+        },
+        options,
+      );
+      setPublicSalaryCache(snapshots, index);
+    } catch (error: unknown) {
+      log.error({ errorName: errorName(error) }, 'salary-market-refresh-failed');
+    } finally {
+      running = false;
+    }
+  };
+  const refresh = labelledTimer('web:salary-refresh', read, (error) =>
+    log.error({ errorName: errorName(error) }, 'salary-market-refresh-failed'),
   );
   refresh();
   const every = setInterval(refresh, REFRESH_INTERVAL_MS);

@@ -173,7 +173,7 @@ export function renderResumePdf(
       Title: resume.fullName
         ? `${resumeHeadings(resume).file} — ${resume.fullName}`
         : resumeHeadings(resume).file,
-      Creator: 'openqareer',
+      Creator: 'OpenQareer',
     },
   });
   doc.registerFont('regular', fonts.regular);

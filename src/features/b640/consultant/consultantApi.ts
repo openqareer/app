@@ -65,9 +65,7 @@ export async function fetchCurrentConversation(
   const response = await apiFetch(`${CONSULTANT_URL}/current?stage=${encodeURIComponent(stage)}`);
   const detail = await readData<
     (ConsultantConversationDetail & { replies?: unknown; analysisPending?: unknown }) | null
-  >(
-    response,
-  );
+  >(response);
   return detail === null
     ? null
     : {

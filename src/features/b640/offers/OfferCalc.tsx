@@ -1,6 +1,6 @@
 import { calculateOfferCompensation } from '../../applications/offerCompensation';
 import type { ApplicationOfferTerms } from '../../../../server/data/sqliteApplicationOfferRepository';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { Icon, InfoTip } from '../kit';
 import { formatFullMoney } from './model/offerModel';
 
@@ -16,7 +16,7 @@ function probationNote(terms: ApplicationOfferTerms, currency: string): string |
 
 /** «Доход за год по формуле» (O6a): пересчитывается, пока кандидат вносит числа. */
 export function OfferCalc({ terms }: { readonly terms: ApplicationOfferTerms }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const result = calculateOfferCompensation(terms);
   const note = result.hasProbationDiff ? probationNote(terms, result.currency) : null;
   return (

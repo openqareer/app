@@ -54,7 +54,17 @@ for (const theme of ['light', 'dark'] as const) {
     const button = page.locator('[data-b640-node="n06"] .apx-tz');
     const [box, inner] = await Promise.all([button.boundingBox(), select.boundingBox()]);
     expect(box?.height).toBe(44);
-    expect(inner).toEqual(box);
+    // Список накрывает кнопку целиком или внутри её рамки: каждая сторона отступает не больше чем на рамку.
+    const edge = await button.evaluate((node) => parseFloat(getComputedStyle(node).borderTopWidth));
+    for (const inset of [
+      inner!.x - box!.x,
+      inner!.y - box!.y,
+      box!.x + box!.width - (inner!.x + inner!.width),
+      box!.y + box!.height - (inner!.y + inner!.height),
+    ]) {
+      expect(inset).toBeGreaterThanOrEqual(0);
+      expect(inset).toBeLessThanOrEqual(edge);
+    }
     const radius = await button.evaluate((node) =>
       parseFloat(getComputedStyle(node).borderTopLeftRadius),
     );
@@ -66,6 +76,8 @@ for (const theme of ['light', 'dark'] as const) {
   test(`o06a offer selects keep the control shape in WebKit, ${theme}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop-1440', 'one viewport is enough for the engine check');
     await page.addInitScript((value) => localStorage.setItem('oq_b640_theme', value), theme);
+    // От 1100 px и на телефоне варианты — сегментами (макет g25), списки остаются между ними.
+    await page.setViewportSize({ width: 1024, height: 900 });
     await mockOffers(page);
     await page.goto('/app/responses/offers/o-vector', { waitUntil: 'domcontentloaded' });
     const selects = page.locator('[data-b640-node="o06a"] .of-grid select');

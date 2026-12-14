@@ -98,7 +98,7 @@ export function exportCareerSections(sources: ContactsCareerSources, candidateId
     growthGoals: rows(
       database,
       'candidate_growth_goals',
-      'SELECT workplace_id AS workplaceId, kind, chosen_at AS chosenAt FROM candidate_growth_goals WHERE candidate_id = ? ORDER BY chosen_at, id',
+      'SELECT workplace_id AS workplaceId, kind, chosen_at AS chosenAt, target_role AS targetRole FROM candidate_growth_goals WHERE candidate_id = ? ORDER BY chosen_at, id',
       candidateId,
     ),
     income: incomeStored ? new SqliteCandidateIncomeRepository(database, encryptionKey).get(candidateId) : null,

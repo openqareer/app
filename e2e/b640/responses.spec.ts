@@ -25,7 +25,7 @@ const row = (page: Page, id: string) => page.locator(`tr[data-response-id="${id}
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
 test.describe('B656: «Отклики» нового кабинета', () => {
-  test('список: строки, чипы стадий, главное действие у черновика', async ({ page }) => {
+  test('список: строки, чипы стадий, оффер первым с главным действием', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
     await expect(page.getByRole('heading', { name: '7 откликов' })).toBeAttached();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
@@ -33,12 +33,12 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     // B843: на 390 строка — ячейка, действие открывается в раскрытом отклике.
     if (!phone(page)) {
       await expect(
-        row(page, 'a-draft').getByRole('link', { name: 'Проверить письмо' }),
+        row(page, 'a-offer').getByRole('link', { name: 'Ответить на оффер' }),
       ).toHaveClass(/is-primary/u);
     }
     await expect(row(page, 'a-failed').locator('.tag')).toHaveText('не доставлен');
-    await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дней');
-    await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-draft');
+    await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дн.');
+    await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-offer');
 
     await page.getByRole('button', { name: 'Архив · 2' }).click();
     await expect(page.locator('tr.ot-row')).toHaveCount(2);
@@ -307,9 +307,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
 
   test('разбор отказов: мало данных, отказ с догадкой, первый шаг', async ({ page }) => {
     await open(page, '/app/responses/review', 'o07');
-    await expect(
-      page.getByRole('heading', { name: 'Мало данных для вывода: 6 откликов' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Мало данных для вывода' })).toBeVisible();
     await expect(page.getByRole('img', { name: '6 откликов из 20 нужных' })).toBeVisible();
     await expect(page.getByText('Сбыт Онлайн')).toBeVisible();
     await expect(page.getByText(/Вероятно, не хватило: Команда от 20 человек/u)).toBeVisible();
@@ -321,14 +319,16 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     // B645, O7c: три проверки и путь к 20 откликам.
     await expect(
       page.getByRole('heading', {
-        name: phone(page) ? 'Три проверки уже сейчас' : 'Три проверки, которым данные не нужны',
+        name: 'Три проверки уже сейчас',
       }),
     ).toBeVisible();
-    await expect(page.getByText('Незавершённых откликов — 3 из 6.')).toBeVisible();
+    await expect(page.getByText('3 из 6 откликов не завершены.')).toBeVisible();
     await expect(
       page.getByText(/В 2 из 6 вакансий верх вилки ниже ваших 500 000 ₽\./u),
     ).toBeVisible();
-    await expect(page.getByText('4 из 6 откликов — позже 10 дней после публикации.')).toBeVisible();
+    await expect(
+      page.getByText('4 из 6 откликов ушли позже, чем через 10 дней после публикации.'),
+    ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Что будет при 20 откликах' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Посмотреть вакансии' })).toHaveAttribute(
       'href',
@@ -344,12 +344,12 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(
       page.getByRole('heading', { name: 'Показать в резюме: Команда от 20 человек' }),
     ).toBeVisible();
-    await expect(page.locator('.lead-text')).toContainText(
+    await expect(page.locator('.rv-basis')).toContainText(
       'в профиле: руководил командой из 9 человек',
     );
     await expect(page.getByRole('link', { name: 'Открыть профиль' })).toHaveClass(/is-primary/u);
-    await expect(page.locator('.rec-card')).toHaveCount(1);
-    await expect(page.locator('.rec-card')).toContainText('подтверждения в профиле не нашли');
+    await expect(page.locator('.rv-recs > li')).toHaveCount(1);
+    await expect(page.locator('.rv-recs > li')).toContainText('подтверждения в профиле не нашли');
     await expectGates(page);
     await page.getByRole('button', { name: 'Да', exact: true }).click();
     await expect(page.getByText('Спасибо, ответ записан')).toBeVisible();
@@ -360,9 +360,8 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     expect(mock.calls).toContain('PUT feedback true');
   });
 
-  /** «Новый вариант» правки: на 390 по макету B821 кнопка называется «Переписать с ИИ». */
-  const variantName = (project: string) =>
-    project === 'mobile-390' ? 'Переписать с ИИ' : 'Другой вариант';
+  /** «Новый вариант» правки по макету B821 называется «Переписать с ИИ» на обеих ширинах. */
+  const VARIANT_BUTTON = 'Переписать с ИИ';
 
   test('«Поправить резюме»: готовая правка у консультанта, пишет её кандидат (o07 → k06)', async ({
     page,
@@ -386,7 +385,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     }
     expect(mock.calls).toEqual([]);
     // Макет k06: «Другой вариант» без окна «Что поменять» — новый вариант сразу в «Станет».
-    await card.getByRole('button', { name: variantName(info.project.name) }).click();
+    await card.getByRole('button', { name: VARIANT_BUTTON }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     await expect(page.getByRole('dialog', { name: 'Что поменять' })).toHaveCount(0);
     await expect(card.locator('.var-sw')).toHaveText('2 из 2');
@@ -407,9 +406,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     page,
   }, info) => {
     const mock = await open(page, '/app/responses/review', 'o07', { askedResumeEdit: true });
-    await expect(
-      page.getByRole('heading', { name: 'Мало данных для вывода: 6 откликов' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Мало данных для вывода' })).toBeVisible();
     // Макет o07c: кнопки «Поправить резюме» здесь нет, путь к k06 — через консультанта.
     await expect(page.getByRole('button', { name: 'Поправить резюме' })).toHaveCount(0);
     const opener =
@@ -428,7 +425,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
       mkdirSync(SHOTS, { recursive: true });
       await page.screenshot({ path: `${SHOTS}/k06-ask-${info.project.name}.png` });
     }
-    await card.getByRole('button', { name: variantName(info.project.name) }).click();
+    await card.getByRole('button', { name: VARIANT_BUTTON }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/k06-ask-variant-${info.project.name}.png` });
     expect(mock.calls).toEqual(['variant']);
@@ -468,7 +465,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     }
     // Как в макете k06: своей реплики у карточки нет, говорит ответ консультанта.
     await expect(panel.getByText('Новая формулировка первой строки')).toHaveCount(0);
-    await card.getByRole('button', { name: variantName(info.project.name) }).click();
+    await card.getByRole('button', { name: VARIANT_BUTTON }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     await expect(card.locator('.var-sw')).toHaveText('2 из 2');
     if (SHOTS)

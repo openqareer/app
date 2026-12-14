@@ -45,7 +45,7 @@ describe('email verification message', () => {
     let requestInit: RequestInit | undefined;
     const send = buildEmailVerificationNotifier({
       apiKey: 'test-resend-key',
-      from: 'openqareer <noreply@example.test>',
+      from: 'OpenQareer <noreply@example.test>',
       fetchImpl: async (url, init) => {
         requestUrl = String(url);
         requestInit = init;

@@ -81,7 +81,7 @@ export function aggregate(records) {
 
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
-function listRuns(days) {
+export function listRuns(days) {
   const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   const out = gh([
     'run',
@@ -100,7 +100,7 @@ function listRuns(days) {
     .map((run) => run.databaseId);
 }
 
-function download(runId, dir) {
+export function download(runId, dir) {
   const target = join(dir, String(runId));
   if (existsSync(target)) return target;
   try {
@@ -113,7 +113,7 @@ function download(runId, dir) {
   return target;
 }
 
-function readRecords(dir) {
+export function readRecords(dir) {
   const records = [];
   const walk = (path) => {
     for (const name of readdirSync(path)) {

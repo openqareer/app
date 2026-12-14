@@ -17,7 +17,7 @@ interface AppSignInPageProps {
 }
 
 const openInPlace = (url: string) => window.location.assign(url);
-const PAGE_TITLE = 'Вход в приложение | openqareer';
+const PAGE_TITLE = 'Вход в приложение | OpenQareer';
 
 /**
  * B755: «Войти в приложение openqareer на этом Mac». Код уходит в приложение только по
@@ -141,7 +141,7 @@ function AppSignInCard({
     <div className="auth-page-container" aria-busy={busy}>
       <div className="auth-card">
         <AuthCardHeader
-          title="Войти в приложение openqareer на этом Mac"
+          title="Войти в приложение OpenQareer на этом Mac"
           subtitle={subtitle}
           onNavigate={onNavigate}
         />

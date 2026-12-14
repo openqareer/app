@@ -1,7 +1,7 @@
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { MobileSectionTabs } from './MobileSectionTabs';
 import type { DebriefData } from './data/debriefApi';
@@ -14,7 +14,7 @@ export function RecordSteps(props: {
   readonly current: 'source' | 'voices';
 }) {
   const { responseId, current } = props;
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   if (narrow) return <MobileSectionTabs current="i01" />;
   const source = canRecordInApp() ? 'i04b' : 'i04c';
   return (
@@ -42,7 +42,7 @@ export function RecordSteps(props: {
 /** Шапка контекста I4b/I4c: компания, должность, когда и с кем интервью. */
 export function SourceHead({ data }: { readonly data: DebriefData }) {
   const { response, debrief } = data;
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   const when = formatInterviewWhen(debrief?.scheduledAt ?? null);
   const meta = [when ? `интервью ${when}` : null, debrief?.format?.trim() || null].filter(
     (item): item is string => Boolean(item),

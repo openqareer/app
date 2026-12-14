@@ -64,7 +64,7 @@ const CODES = [
 const SETUP = {
   secret: 'JBSWY3DPEHPK3PXPK4ZQ7XWM',
   otpauthUrl:
-    'otpauth://totp/openqareer:m%40mail.test?secret=JBSWY3DPEHPK3PXPK4ZQ7XWM&issuer=openqareer',
+    'otpauth://totp/openqareer:m%40mail.test?secret=JBSWY3DPEHPK3PXPK4ZQ7XWM&issuer=OpenQareer',
 };
 const session = {
   username: 'f.test',
@@ -205,7 +205,7 @@ describe('B401: двухфакторная защита в n04', () => {
     api.status.mockResolvedValue({ enabled: true, backupCodesLeft: 6 });
     api.regenerate.mockResolvedValue(CODES);
     const root = await open();
-    expect(root.textContent).toContain('осталось: 6');
+    expect(root.textContent).toContain('Резервные коды: осталось 6');
     // n04c: формы на странице нет, код просит окно.
     expect(field(root, 'Код из приложения-аутентификатора')).toBeNull();
     await act(async () => click(button(root, 'Новые коды')));
