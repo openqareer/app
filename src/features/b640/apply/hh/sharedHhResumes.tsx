@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useHhResumes, type HhPicker, type HhResumesState } from './useHhResumes';
 
 interface Shared {
@@ -76,24 +68,4 @@ export function WithHhResumes({
   const shared = useContext(SharedContext);
   if (shared) return <FromPage shared={shared}>{children}</FromPage>;
   return <Own vacancyId={vacancyId}>{children}</Own>;
-}
-
-/** 390: на hh.ru строке резюме нужно название резюме hh.ru; листы берут те же резюме (g06). */
-export function HhBaseResume({
-  vacancyId,
-  active,
-  children,
-}: {
-  readonly vacancyId: string;
-  readonly active: boolean;
-  readonly children: (title?: string) => ReactNode;
-}) {
-  if (!active) return children();
-  return (
-    <SharedHhResumes vacancyId={vacancyId}>
-      <WithHhResumes vacancyId={vacancyId}>
-        {({ snapshot }) => children(snapshot?.selected?.title)}
-      </WithHhResumes>
-    </SharedHhResumes>
-  );
 }

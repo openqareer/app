@@ -39,7 +39,8 @@ import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeri
 import { ResumeDates } from './ResumeDates';
 import { ResumeStep } from './ResumeStep';
 import { HhResumeStep } from './hh/HhResumeStep';
-import { HhBaseResume, SharedHhResumes } from './hh/sharedHhResumes';
+import { useSavedHhResumeTitle } from './hh/useHhResumes';
+import { SharedHhResumes } from './hh/sharedHhResumes';
 import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
 import { useShownResume, type ShownResume } from './useShownResume';
 import { useLetterVariants, type LetterVariantsState } from './useLetterVariants';
@@ -556,6 +557,12 @@ function siteSent(item: ManualApplyItem): SiteSent {
   return { vacancyId, applicationId, url, reason, host };
 }
 
+/** 390, отклик через hh.ru: строке резюме нужно название резюме, на котором оно основано. */
+function HhPhoneApply(props: MobileApplyProps & { readonly vacancyId: string }) {
+  const title = useSavedHhResumeTitle(props.vacancyId);
+  return <MobileApply {...props} baseResume={title} />;
+}
+
 function PhonePage({
   body,
   head,
@@ -568,14 +575,10 @@ function PhonePage({
   readonly props: MobileApplyProps;
 }) {
   return (
-    <HhBaseResume vacancyId={body.vacancyId} active={onHh}>
-      {(baseResume) => (
-        <>
-          <VacancyColumn head={head} fallbacks={body.texts} />
-          <MobileApply {...props} baseResume={baseResume} />
-        </>
-      )}
-    </HhBaseResume>
+    <>
+      <VacancyColumn head={head} fallbacks={body.texts} />
+      {onHh ? <HhPhoneApply {...props} vacancyId={body.vacancyId} /> : <MobileApply {...props} />}
+    </>
   );
 }
 
