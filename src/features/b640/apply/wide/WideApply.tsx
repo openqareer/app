@@ -82,15 +82,34 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
   );
 }
 
+type Closing = ReturnType<typeof useClosing>;
+
+function SkipButton({ closing: { closing, close } }: { readonly closing: Closing }) {
+  return (
+    <Button
+      variant="quiet"
+      busy={closing.kind === 'skipping'}
+      disabled={closing.kind === 'sending' || closing.kind === 'skipping'}
+      onClick={() => close('skip')}
+    >
+      Не откликаюсь
+    </Button>
+  );
+}
+
 /** g06s: форму отправили на сайте — отклик отмечается одним нажатием. */
 export function MarkSent({
   sent,
   questionnaire,
+  shared,
 }: {
   readonly sent: SiteSent;
   readonly questionnaire: QuestionnaireState;
+  /** От 768 px «Не откликаюсь» стоит под колонкой: отметка у них общая. */
+  readonly shared?: Closing;
 }) {
-  const { closing, close } = useClosing(sent.vacancyId);
+  const own = useClosing(sent.vacancyId);
+  const { closing, close } = shared ?? own;
   // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
   const { easy } = useAnswers(sent.url, questionnaire, () => close('sent'));
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
@@ -112,17 +131,12 @@ export function MarkSent({
         >
           Отметить отправленным
         </Button>
-        <Button
-          variant="quiet"
-          busy={closing.kind === 'skipping'}
-          disabled={busy}
-          onClick={() => close('skip')}
-        >
-          Не откликаюсь
-        </Button>
+        {shared ? null : <SkipButton closing={own} />}
       </div>
       {easy.line}
-      {closing.kind === 'error' ? <StatusLine state="err" text={closing.text} /> : null}
+      {closing.kind === 'error' && !(shared && closing.how === 'skip') ? (
+        <StatusLine state="err" text={closing.text} />
+      ) : null}
     </>
   );
 }
@@ -139,9 +153,11 @@ export interface SiteSent {
 function SendCard({
   props,
   sent,
+  shared,
 }: {
   readonly props: WideApplyProps;
   readonly sent: SiteSent | null;
+  readonly shared: Closing;
 }) {
   const note = pending({ ...props, inline: false, onSite: props.kind === 'site' });
   return (
@@ -153,7 +169,7 @@ function SendCard({
           <span>{note.text}</span>
         </p>
       ) : null}
-      {sent ? <MarkSent sent={sent} questionnaire={props.questionnaire} /> : null}
+      {sent ? <MarkSent sent={sent} questionnaire={props.questionnaire} shared={shared} /> : null}
     </section>
   );
 }
@@ -196,6 +212,7 @@ export function WideApply({
   readonly sent: SiteSent | null;
 }) {
   const root = useScrollToBlock(props.step);
+  const closing = useClosing(sent?.vacancyId ?? '');
   // Отправляет сам кандидат (g06s) — одна страница. Отправка приложением (ATS) открывает свой шаг:
   // в ней пункта очереди нет, и `sent` пуст.
   const sending = useOpened(props.step === 'send' && sent === null);
@@ -212,10 +229,18 @@ export function WideApply({
             </div>
           </PrimaryDemoted.Provider>
           <div className="ap-w-col is-side">
-            {sending ? null : <SendCard props={props} sent={sent} />}
+            {sending ? null : <SendCard props={props} sent={sent} shared={closing} />}
             <PrimaryDemoted.Provider value>
               <Block step="resume">{props.resumeBody}</Block>
             </PrimaryDemoted.Provider>
+            {sent && closing.closing.kind !== 'sent' ? (
+              <div className="ap-w-skip">
+                <SkipButton closing={closing} />
+                {closing.closing.kind === 'error' && closing.closing.how === 'skip' ? (
+                  <StatusLine state="err" text={closing.closing.text} />
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
       </WideApplyView.Provider>
