@@ -333,7 +333,7 @@ export interface VacancyPoolStore {
     sourceId: string,
     limit: number,
     excludeIds: readonly string[],
-  ): UnifiedVacancy[];
+  ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   /** Те из `ids` площадки, что живы и всё ещё без текста: по ключу, без обхода среза (B761). */
   reloadVacanciesWithoutFullText?(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */

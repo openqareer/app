@@ -17,8 +17,8 @@ function setup(initial: readonly string[]) {
     },
     reload: (_source, ids) => ids.filter((id) => rows.includes(id)).map(row),
   });
-  const take = (limit: number, exclude: readonly string[] = []) =>
-    queue.take('s', limit, exclude).map((vacancy) => vacancy.id);
+  const take = async (limit: number, exclude: readonly string[] = []) =>
+    (await queue.take('s', limit, exclude)).map((vacancy) => vacancy.id);
   return {
     take,
     scans: () => scans,
@@ -27,29 +27,29 @@ function setup(initial: readonly string[]) {
 }
 
 describe('очередь дочитки площадки (B761)', () => {
-  it('обходит площадку один раз на сотню записей', () => {
+  it('обходит площадку один раз на сотню записей', async () => {
     const { take, scans, drop } = setup(['a', 'b', 'c', 'd', 'e']);
-    expect(take(2)).toEqual(['a', 'b']);
+    expect(await take(2)).toEqual(['a', 'b']);
     drop('a', 'b');
-    expect(take(2)).toEqual(['c', 'd']);
+    expect(await take(2)).toEqual(['c', 'd']);
     drop('c', 'd');
-    expect(take(2)).toEqual(['e']);
+    expect(await take(2)).toEqual(['e']);
     expect(scans()).toBe(1);
     drop('e');
-    expect(take(2)).toEqual([]);
+    expect(await take(2)).toEqual([]);
     expect(scans()).toBe(2);
   });
 
-  it('не отдаёт снятую, дочитанную и исчерпавшую попытки запись', () => {
+  it('не отдаёт снятую, дочитанную и исчерпавшую попытки запись', async () => {
     const { take, drop } = setup(['a', 'b', 'c', 'd', 'e']);
-    take(1);
+    await take(1);
     drop('b', 'c');
-    expect(take(2, ['d'])).toEqual(['e']);
+    expect(await take(2, ['d'])).toEqual(['e']);
   });
 
-  it('неудачная запись возвращается на следующем обходе', () => {
+  it('неудачная запись возвращается на следующем обходе', async () => {
     const { take } = setup(['a', 'b']);
-    expect(take(2)).toEqual(['a', 'b']);
-    expect(take(2)).toEqual(['a', 'b']);
+    expect(await take(2)).toEqual(['a', 'b']);
+    expect(await take(2)).toEqual(['a', 'b']);
   });
 });

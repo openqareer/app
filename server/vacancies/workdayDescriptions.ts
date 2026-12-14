@@ -46,7 +46,7 @@ export interface WorkdayDescriptionPool {
     sourceId: string,
     limit: number,
     excludeIds: readonly string[],
-  ): UnifiedVacancy[];
+  ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   mergeSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): unknown;
   markExpired(vacancyIds: readonly string[], atIso: string): number;
 }
@@ -284,7 +284,7 @@ export class WorkdayDescriptionBackfill {
       ? source.intervalMs! + Math.round(this.random() * (source.intervalJitterMs ?? 0))
       : this.defaultIntervalMs;
     this.nextDueAt.set(sourceId, this.now() + interval);
-    const batch = this.pool.loadVacanciesWithoutFullText(
+    const batch = await this.pool.loadVacanciesWithoutFullText(
       sourceId,
       paced ? 1 : this.perSource,
       this.exhaustedIds(),

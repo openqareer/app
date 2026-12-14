@@ -1406,7 +1406,7 @@ export class MultiSourceVacancyEngine {
       : undefined;
     return new WorkdayDescriptionBackfill({
       pool: {
-        loadVacanciesWithoutFullText: (sourceId, limit, excludeIds) => {
+        loadVacanciesWithoutFullText: async (sourceId, limit, excludeIds) => {
           const ids = pool.peekDetailTextPriority?.(sourceId, limit, excludeIds) ?? [];
           const head = ids.length
             ? (pool.reloadVacanciesWithoutFullText?.(sourceId, ids) ?? [])
@@ -1416,7 +1416,9 @@ export class MultiSourceVacancyEngine {
           const rest = limit - head.length;
           return [
             ...head,
-            ...(queue ? queue.take(sourceId, rest, exclude) : load(sourceId, rest, exclude)),
+            ...(await (queue
+              ? queue.take(sourceId, rest, exclude)
+              : load(sourceId, rest, exclude))),
           ];
         },
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
