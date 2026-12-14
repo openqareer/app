@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from './fixtures/test';
 import { mkdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { pickLocation } from './fixtures/locationTree';

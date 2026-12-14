@@ -1,20 +1,27 @@
 import { useEffect, useState } from 'react';
 import { pluralRu } from '../../../../shared/pluralRu';
 import { getResumeStudio } from '../../resume/resumeApi';
+import type { ResumeDraft } from '../../resume/resumeTypes';
+import { languagesLine } from './profileModel';
+import { chosenLanguages, withRoleLanguages } from './roleLanguages';
+import { RoleLanguagesButton } from './RoleLanguagesButton';
 import { roleResumeFromProfile } from './roleResume';
 import { roleResumePages } from './roleResumeApi';
+import type { RoleLanguagesState } from './useRoleLanguages';
 
 const PAGES: [string, string, string] = ['страница', 'страницы', 'страниц'];
 
 /** Число страниц PDF под роль: приходит после показа экрана, при сбое строки о страницах нет. */
-export function useRoleResumePages(title: string): number | null {
+function useRoleResumePages(title: string, chosen: readonly string[] | null): number | null {
   const [pages, setPages] = useState<number | null>(null);
+  const key = JSON.stringify(chosen);
   useEffect(() => {
     let alive = true;
     setPages(null);
     getResumeStudio()
       .then((studio) => {
-        const resume = roleResumeFromProfile(studio, title);
+        const view = withRoleLanguages(studio, JSON.parse(key) as string[] | null);
+        const resume = roleResumeFromProfile(view, title);
         return resume ? roleResumePages(resume) : null;
       })
       .then((count) => {
@@ -24,24 +31,39 @@ export function useRoleResumePages(title: string): number | null {
     return () => {
       alive = false;
     };
-  }, [title]);
+  }, [title, key]);
   return pages;
-}
-
-/** Строка под названием резюме: «Русский и английский · 2 страницы»; что неизвестно, не пишем. */
-export function resumeMetaLine(languages: string | null, pages: number | null): string | null {
-  const parts = [languages, pages === null ? null : pluralRu(pages, PAGES)].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 interface ResumeMetaProps {
   readonly title: string;
-  readonly languages: string | null;
+  readonly draft: ResumeDraft;
+  readonly choices: RoleLanguagesState;
   readonly as: 'p' | 'small';
   readonly className?: string;
 }
 
-export function ResumeMeta({ title, languages, as: Tag, className }: ResumeMetaProps) {
-  const line = resumeMetaLine(languages, useRoleResumePages(title));
-  return line ? <Tag className={className}>{line}</Tag> : null;
+/** Строка под названием резюме: «Русский и английский · 2 страницы»; что неизвестно, не пишем. */
+export function ResumeMeta({ title, draft, choices, as: Tag, className }: ResumeMetaProps) {
+  const chosen = choices.items ? chosenLanguages(choices.items, title) : null;
+  const count = useRoleResumePages(title, chosen);
+  const pages = count === null ? null : pluralRu(count, PAGES);
+  const view = withRoleLanguages({ draft } as Parameters<typeof withRoleLanguages>[0], chosen);
+  const languages = choices.items && view.draft ? languagesLine(view.draft) : null;
+  if (!languages && !pages) return null;
+  return (
+    <Tag className={className}>
+      {languages ? (
+        <RoleLanguagesButton
+          title={title}
+          line={languages}
+          draft={draft}
+          chosen={chosen}
+          onSave={choices.save}
+        />
+      ) : null}
+      {languages && pages ? ' · ' : null}
+      {pages}
+    </Tag>
+  );
 }

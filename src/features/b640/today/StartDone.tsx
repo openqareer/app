@@ -4,6 +4,7 @@ import { getRoleHypotheses } from '../../coach/coachApi';
 import { getResumeStudio } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { loadConditions } from '../career/conditionsApi';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { useLoad } from './useLoad';
@@ -40,9 +41,11 @@ function Tags({ shown, total }: { readonly shown: readonly string[]; readonly to
   return (
     <ul className="st-tags">
       {shown.map((tag) => (
-        <li key={tag}>{tag}</li>
+        <li className="tag" key={tag}>
+          {tag}
+        </li>
       ))}
-      {left > 0 ? <li>ещё {left}</li> : null}
+      {left > 0 ? <li className="tag">ещё {left}</li> : null}
     </ul>
   );
 }
@@ -57,8 +60,7 @@ function Read({
 }) {
   const places = draft.experience.length;
   const skills = (draft.skills ?? []).map((skill) => skill.name);
-  // Нет города в резюме — показываем ответ кандидата из вопроса o03.
-  const where = draft.candidate.contact?.location?.trim() || searchLocations.join(', ');
+  const where = whereOf(draft, searchLocations);
   return (
     <ol className="st-steps">
       {places > 0 ? (
@@ -83,33 +85,97 @@ function Read({
   );
 }
 
+/** Нет города в резюме — показываем ответ кандидата из вопроса o03. */
+const whereOf = (draft: ResumeDraft, searchLocations: readonly string[]) =>
+  draft.candidate.contact?.location?.trim() || searchLocations.join(', ');
+
+/** g03 на 390: числа плитками и город строкой вместо списка шагов. */
+function ReadTiles({
+  draft,
+  searchLocations,
+  onFinish,
+}: {
+  readonly draft: ResumeDraft;
+  readonly searchLocations: readonly string[];
+  readonly onFinish: () => void;
+}) {
+  const tiles = [
+    { label: 'Места работы', value: draft.experience.length },
+    { label: 'Навыки и образование', value: draft.skills?.length ?? 0 },
+  ].filter((tile) => tile.value > 0);
+  const where = whereOf(draft, searchLocations);
+  return (
+    <>
+      <div className="st-tiles">
+        {tiles.map((tile) => (
+          <Link className="st-tile" key={tile.label} to={buildNodePath('p04')} onClick={onFinish}>
+            <b>{tile.value}</b>
+            <span>{tile.label}</span>
+          </Link>
+        ))}
+      </div>
+      {where ? (
+        <p className="st-where">
+          <Icon name="pin" />
+          <span>
+            Где ищете работу: <b>{where}</b>
+          </span>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function Head({ found }: { readonly found: string }) {
+  return (
+    <>
+      <h2 id="st-next-t">Ваш опыт из резюме</h2>
+      <p>{found}</p>
+    </>
+  );
+}
+
+/** g03 на 390: значок слева от заголовка и пояснения. */
+function PhoneHead({ found }: { readonly found: string }) {
+  return (
+    <div className="st-head">
+      <span className="st-head-i">
+        <Icon name="file" />
+      </span>
+      <div>
+        <Head found={found} />
+      </div>
+    </div>
+  );
+}
+
 export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
+  const narrow = useNarrowScreen();
   const draft = useLoad(readDraft);
   const roles = useLoad(getRoleHypotheses);
   const conditions = useLoad(loadConditions);
   const count = roles.state === 'ready' ? roles.data.length : 0;
+  const searchLocations =
+    conditions.state === 'ready' ? conditions.data.conditions.geography.selected : [];
+  const found =
+    count > 0
+      ? `По нему нашли ${pluralRu(count, ['роль', 'роли', 'ролей'])}, где вы подходите лучше всего, с зарплатой и вакансиями.`
+      : 'По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.';
+  const read = draft.state === 'ready' ? draft.data : null;
   return (
     <section className="st-card st-next st-done" aria-labelledby="st-next-t" aria-live="polite">
-      <h2 id="st-next-t">Ваш опыт из резюме</h2>
-      <p>
-        {count > 0
-          ? `По нему нашли ${pluralRu(count, ['роль', 'роли', 'ролей'])}, где вы подходите лучше всего, с зарплатой и вакансиями.`
-          : 'По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.'}
-      </p>
-      {draft.state === 'ready' && draft.data ? (
-        <Read
-          draft={draft.data}
-          searchLocations={
-            conditions.state === 'ready' ? conditions.data.conditions.geography.selected : []
-          }
-        />
+      {narrow ? <PhoneHead found={found} /> : <Head found={found} />}
+      {read && narrow ? (
+        <ReadTiles draft={read} searchLocations={searchLocations} onFinish={onFinish} />
       ) : null}
+      {read && !narrow ? <Read draft={read} searchLocations={searchLocations} /> : null}
       <div className="st-act">
         <Link className="btn is-primary" to={buildNodePath('s10')} onClick={onFinish}>
           Показать роли
         </Link>
         <Link className="btn is-quiet" to={buildNodePath('p04')} onClick={onFinish}>
           Проверить опыт
+          {narrow ? <Icon name="right" /> : null}
         </Link>
       </div>
     </section>

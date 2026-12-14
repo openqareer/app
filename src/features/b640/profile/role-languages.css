@@ -1,0 +1,25 @@
+@layer b640.sections {
+  /* Выглядит строкой макета; поле нажатия добирается отступом, высота строки не растёт. */
+  .b640 .rr-langs {
+    display: inline;
+    margin: calc(var(--career-space-3) * -1) 0;
+    padding: var(--career-space-3) 0;
+    border: 0;
+    background: none;
+    color: var(--career-accent);
+    font: inherit;
+    cursor: pointer;
+  }
+  .b640 .rr-lang-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .rr-lang-list label {
+    display: flex;
+    gap: var(--career-space-3);
+    align-items: center;
+    min-block-size: var(--career-target-min);
+  }
+}

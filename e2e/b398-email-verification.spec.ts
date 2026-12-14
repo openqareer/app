@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import type { Locator } from '@playwright/test';
 import { candidate } from './fixtures/readabilityWorkspace';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
