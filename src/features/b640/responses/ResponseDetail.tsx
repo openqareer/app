@@ -10,6 +10,8 @@ import { reminderDraft } from './model/reminderDraft';
 import { pluralRu } from './model/responseRow';
 import { RejectionReasonForm } from './RejectionReasonForm';
 import { ResponseHiring } from './ResponseHiring';
+import { ResponseNotes } from './ResponseNotes';
+import type { ApplicationNotes } from './data/notesApi';
 import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
@@ -19,12 +21,10 @@ import { useRecordingLine } from './useRecordingLine';
 import {
   marksFor,
   useResponseActions,
-  useResponseNote,
   useResponseWriter,
   type Mark,
   type Outcome,
   type ResponseActions,
-  type ResponseWriter,
 } from './useResponseActions';
 import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
 
@@ -286,29 +286,6 @@ function NextLine({ item }: { readonly item: ListedResponse }) {
   );
 }
 
-interface NoteProps {
-  readonly fieldId: string;
-  readonly application: ApplicationView;
-  readonly writer: ResponseWriter;
-}
-
-function NoteField({ fieldId, application, writer }: NoteProps) {
-  const state = useResponseNote(application, writer);
-  return (
-    <div className="field">
-      <label htmlFor={fieldId}>Ваша заметка</label>
-      <textarea
-        id={fieldId}
-        value={state.note}
-        maxLength={20000}
-        onChange={(event) => state.setNote(event.currentTarget.value)}
-        onBlur={state.save}
-      />
-      <OutcomeLine outcome={state.outcome} />
-    </div>
-  );
-}
-
 function VacancyLink({ application }: { readonly application: ApplicationView }) {
   const url = application.vacancy?.url;
   if (!url || !/^https?:\/\//u.test(url)) return null;
@@ -331,19 +308,40 @@ export interface ResponseDetailProps {
   /** Меняется, когда приложение прочитало чат отклика заново. */
   readonly chatStamp?: string;
   readonly onChatSeen?: (applicationId: string) => void;
+  readonly notes: ApplicationNotes;
 }
 
 const noSeen = (): void => undefined;
 
-/** Раскрытый отклик (O1c): что дальше, переписка, что было, заметка и ссылка на вакансию. */
-export function ResponseDetail(props: ResponseDetailProps) {
-  const { item, titleId, onChanged, chatStamp = '', onChatSeen = noSeen } = props;
+/**
+ * B795: когда ответ компании виден в переписке, «Что дальше» только повторял бы его.
+ * Остаётся, если в нём есть свой шаг: действие строки, напоминание, интервью, сбой доставки.
+ */
+function saysNothingNew({ application, row }: ListedResponse): boolean {
+  const waiting = application.stage === 'applied' || application.stage === 'responded';
+  return waiting && !row.action && !row.remind && !row.failure;
+}
+
+interface NextSectionProps {
+  readonly item: ListedResponse;
+  readonly titleId: string;
+  readonly actions: ResponseActions;
+  readonly chatLeads: boolean;
+  /** Ответ компании уже виден в переписке: остаётся только имя отклика для скринридера. */
+  readonly answered: boolean;
+}
+
+/** «Что дальше»: что случилось с откликом и главный шаг по нему. */
+function NextSection({ item, titleId, actions, chatLeads, answered }: NextSectionProps) {
   const { application, row } = item;
-  const writer = useResponseWriter(application, onChanged);
-  const actions = useResponseActions(application, writer);
   const [draft, setDraft] = useState(() => reminderDraft(application));
-  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
-  const [chatLeads, setChatLeads] = useState(false);
+  if (answered) {
+    return (
+      <h3 className="vh" id={titleId}>
+        {row.role}
+      </h3>
+    );
+  }
   return (
     <>
       <h3 className="od-head" id={titleId}>
@@ -358,6 +356,51 @@ export function ResponseDetail(props: ResponseDetailProps) {
         <NextActions item={item} actions={actions} draft={draft} />
       </PrimaryDemoted.Provider>
       <OutcomeLine outcome={actions.outcome} />
+    </>
+  );
+}
+
+/** Отметки ответа, когда «Что дальше» скрыт: стоят под откликом, чтобы стадию можно было сменить. */
+function LateMarks({
+  application,
+  actions,
+}: {
+  readonly application: ApplicationView;
+  readonly actions: ResponseActions;
+}) {
+  return (
+    <>
+      <div className="actions">
+        <MarkMenu
+          marks={marksFor(application.stage)}
+          disabled={actions.outcome.kind === 'busy'}
+          onMark={actions.mark}
+        />
+      </div>
+      <OutcomeLine outcome={actions.outcome} />
+    </>
+  );
+}
+
+/** Раскрытый отклик (O1c): что дальше, переписка, что было, заметка и ссылка на вакансию. */
+export function ResponseDetail(props: ResponseDetailProps) {
+  const { item, titleId, onChanged, chatStamp = '', onChatSeen = noSeen } = props;
+  const { application } = item;
+  const writer = useResponseWriter(application, onChanged);
+  const actions = useResponseActions(application, writer);
+  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
+  const [chatLeads, setChatLeads] = useState(false);
+  const [replyShown, setReplyShown] = useState(false);
+  const answered = replyShown && saysNothingNew(item);
+  return (
+    <>
+      <NextSection
+        item={item}
+        titleId={titleId}
+        actions={actions}
+        chatLeads={chatLeads}
+        answered={answered}
+      />
       {application.stage === 'rejected' ? (
         <RejectionReasonForm key={application.id} applicationId={application.id} />
       ) : null}
@@ -368,11 +411,13 @@ export function ResponseDetail(props: ResponseDetailProps) {
           stamp={chatStamp}
           onSeen={onChatSeen}
           onLead={setChatLeads}
+          onReply={setReplyShown}
         />
       ) : null}
       <History application={application} />
-      <NoteField fieldId={`${titleId}-note`} application={application} writer={writer} />
+      <ResponseNotes applicationId={application.id} notes={props.notes} />
       <VacancyLink application={application} />
+      {answered ? <LateMarks application={application} actions={actions} /> : null}
       {application.vacancy?.company ? (
         <ResponseHiring company={application.vacancy.company} />
       ) : null}

@@ -191,4 +191,27 @@ describe('B795 ChatBlock', () => {
     get.mockResolvedValue(view({ closed: true, messages: [mine] }));
     expect((await show()).querySelector('textarea')).toBeNull();
   });
+
+  it('сообщает, виден ли ответ компании: «Что дальше» его не повторяет', async () => {
+    const onReply = vi.fn();
+    get.mockResolvedValue(view({ messages: [mine] }));
+    await act(async () => {
+      mounted = mount(
+        <ShellProvider value={SHELL}>
+          <ChatBlock applicationId="a-1" titleId="t" stamp="" onSeen={vi.fn()} onReply={onReply} />
+        </ShellProvider>,
+      );
+    });
+    expect(onReply).not.toHaveBeenCalledWith(true);
+    mounted!.unmount();
+    get.mockResolvedValue(view({ messages: [mine, employer] }));
+    await act(async () => {
+      mounted = mount(
+        <ShellProvider value={SHELL}>
+          <ChatBlock applicationId="a-1" titleId="t" stamp="" onSeen={vi.fn()} onReply={onReply} />
+        </ShellProvider>,
+      );
+    });
+    expect(onReply).toHaveBeenCalledWith(true);
+  });
 });

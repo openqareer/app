@@ -287,7 +287,9 @@
     div.b640.b640 .pl-top > .lead-head > .tip > .icon-btn {
       inline-size: var(--career-space-8);
       block-size: var(--career-space-8);
+      min-inline-size: 0;
       min-block-size: 0;
+      border-radius: 50%;
     }
     div.b640.b640 .pl-top > .actions {
       margin-block-start: var(--career-space-2);
@@ -377,6 +379,18 @@
     div.b640.b640 [data-b640-node='d01'] .rows > .row > div > .row-sub {
       display: block;
       margin-block-start: 2px;
+    }
+  }
+}
+
+/* B795 g27: кнопка ⓘ об испытательном сроке на 390 — круг на строке заголовка. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640.b640 .pl-top > .lead-head > .tip {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    div.b640.b640 .pl-top > .lead-head > .tip > .icon-btn {
+      border-radius: 50%;
     }
   }
 }

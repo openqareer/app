@@ -550,6 +550,9 @@
     justify-self: start;
     margin-inline-start: calc(var(--career-space-3) * -1);
   }
+  .b640 .sk-mic.is-rec {
+    margin-inline-start: 0;
+  }
   .b640 .sk-note {
     display: flex;
     gap: var(--career-space-2);

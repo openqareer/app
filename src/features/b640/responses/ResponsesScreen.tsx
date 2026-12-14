@@ -10,6 +10,7 @@ import { useResponseMarks } from './data/responseSummaryApi';
 import { useManualQueue } from './data/manualQueue';
 import { useClosedUnsent } from './data/closedVacancies';
 import { useHhChats, type HhChats } from './data/chatForms';
+import { useApplicationNotes, type ApplicationNotes } from './data/notesApi';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
   DEFAULT_SORT,
@@ -30,6 +31,8 @@ import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
 import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
 import { SortMenu } from './SortMenu';
+import { hasChatBlock } from './ChatBlock';
+import { useRepliedIds } from './useRepliedIds';
 import { ResponsesTabs } from './ResponsesTabs';
 import { RejectionFocus } from './RejectionFocus';
 
@@ -74,6 +77,7 @@ interface ListState {
   readonly all: readonly ListedResponse[];
   readonly onChanged: (next: ApplicationView) => void;
   readonly chats: HhChats;
+  readonly notes: ApplicationNotes;
 }
 
 function useResponsesList(): ListState {
@@ -101,6 +105,7 @@ function useResponsesList(): ListState {
     }));
     return markAuto(rows, marks.auto);
   }, [state.data, marks, manual, closed, chats.forms, chats.marks]);
+  const notes = useApplicationNotes();
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {
@@ -110,7 +115,7 @@ function useResponsesList(): ListState {
         rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
     }
   }, [all]);
-  return { state, reload, all, onChanged, chats };
+  return { state, reload, all, onChanged, chats, notes };
 }
 
 /** Esc сворачивает раскрытый отклик, если не открыто окно или меню. */
@@ -203,14 +208,18 @@ interface View {
 }
 
 function waitingFirst(items: readonly ListedResponse[]): readonly ListedResponse[] {
-  const waiting = items.filter((item) => !item.row.yours);
-  return [...waiting, ...items.filter((item) => item.row.yours)];
+  const replies = items.filter((item) => item.row.newMessage !== null);
+  const rest = items.filter((item) => item.row.newMessage === null);
+  const waiting = rest.filter((item) => !item.row.yours);
+  return [...replies, ...waiting, ...rest.filter((item) => item.row.yours)];
 }
 
 /** У раскрытого отклика своя главная кнопка: тогда в таблице главных нет. */
 function leadsItself(item: ListedResponse): boolean {
   const { row, application } = item;
-  return Boolean(row.action) || row.remind || application.stage === 'interview';
+  // Ответ компании в переписке: главная кнопка там, а не в соседней строке (макет B795).
+  const replying = application.stage === 'responded' && hasChatBlock(application);
+  return Boolean(row.action) || row.remind || application.stage === 'interview' || replying;
 }
 
 /** Что показать: отфильтрованные строки порцией; раскрытый отклик виден всегда. */
@@ -220,8 +229,9 @@ function buildView(
   chips: readonly StageChip[],
   sort: SortState,
   shown: number,
+  replied: ReadonlySet<string>,
 ): View {
-  const ranked = sortRows(filterRows(all, chips), sort);
+  const ranked = sortRows(filterRows(all, chips), sort, replied);
   // Первые дни (макет g20): отправленный и ждущий компанию стоит первым, за ним ваши шаги.
   const sorted = sort === DEFAULT_SORT && isEarly(all) ? waitingFirst(ranked) : ranked;
   const openIndex = opened ? sorted.findIndex((item) => item.row.id === opened.row.id) : -1;
@@ -248,10 +258,11 @@ interface RowsProps {
   readonly onChanged: (next: ApplicationView) => void;
   readonly onShowAll: () => void;
   readonly chats: HhChats;
+  readonly notes: ApplicationNotes;
 }
 
 function ListRows(props: RowsProps) {
-  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats } = props;
+  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats, notes } = props;
   const mobile = useIsMobile();
   if (view.visible.length === 0) {
     return (
@@ -269,6 +280,7 @@ function ListRows(props: RowsProps) {
       sort={sort}
       onSort={(key) => onSort(nextSort(sort, key))}
       openId={opened ? opened.row.id : null}
+      notes={notes.latest}
       nextId={view.nextId}
       onToggle={onToggle}
       detail={
@@ -280,6 +292,7 @@ function ListRows(props: RowsProps) {
             onChanged={onChanged}
             chatStamp={chats.marks.get(opened.row.id)?.syncedAt ?? ''}
             onChatSeen={chats.onSeen}
+            notes={notes}
           />
         ) : null
       }
@@ -366,7 +379,8 @@ function useListView(all: BodyProps['list']['all'], opened: BodyProps['opened'])
   const [chips, setChips] = useState<readonly StageChip[]>([]);
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
   const [shown, setShown] = useState(PAGE_SIZE);
-  const view = buildView(all, opened, chips, sort, shown);
+  const replied = useRepliedIds(all);
+  const view = buildView(all, opened, chips, sort, shown, replied);
   const pickChips = (next: readonly StageChip[]) => {
     setShown(PAGE_SIZE);
     setChips(next);
@@ -414,6 +428,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
         onToggle={toggle}
         onChanged={list.onChanged}
         chats={list.chats}
+        notes={list.notes}
         onShowAll={() => pickChips([])}
       />
       <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={showMore} />

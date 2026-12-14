@@ -423,8 +423,15 @@
     .b640 .sk-card .re-line .btn,
     .b640 .sk-stop,
     .b640 .sk-miss > .btn,
+    .b640 .skm .skm-err .btn,
+    .b640 .skm .skm-state > .btn,
+    .b640 .skm .skm-two > .btn:not(.is-quiet),
     .b640 .lead .actions .btn.sk-pick {
       padding-inline: var(--career-space-4);
+    }
+    .b640 .skm .skm-toast .btn.is-quiet,
+    .b640 .skm .skm-done .btn.is-quiet {
+      padding-inline: var(--career-space-2);
     }
     .b640 .lead .actions .btn.sk-pick {
       flex: none;
@@ -432,6 +439,55 @@
       align-self: flex-start;
       min-block-size: var(--career-target-min);
       font-size: var(--career-text-sm);
+    }
+  }
+}
+
+/* B801: проверка навыков по замеру макета career-skills (итог, «добавить в профиль», вопрос). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .sk-narrow .cr-card[aria-labelledby='sk-list'] > .sk-rows {
+      margin-block-start: calc(var(--career-space-2) * -1);
+    }
+    .b640 .skm .sk-facts {
+      margin-block-start: 2px;
+      border: 0;
+    }
+    .b640 .sk-narrow .cr-next .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    .b640 .skm .sk-facts .cr-sec-h {
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .skm .sk-facts h2 {
+      font-size: var(--career-text-md);
+      line-height: 1.3;
+    }
+    .b640 .skm .sk-facts .sk-facts-act .is-quiet {
+      border: 0;
+      padding-inline: var(--career-space-2);
+    }
+    .b640 .skm .field .actions > .btn {
+      flex: none;
+      inline-size: auto;
+      align-self: flex-start;
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .skm .skm-q {
+      min-block-size: calc(
+        100dvh - var(--career-mobile-topbar-height) - var(--career-mobile-nav-height) -
+          env(safe-area-inset-bottom, 0px) - var(--career-dock-h, 50px) - var(--career-space-8) -
+          36px
+      );
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .cr-card[aria-labelledby='sk-list'],
+    .b640 .sk-card.sk-facts {
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .sk-mic:not(.is-rec) {
+      margin-block: -6px var(--career-space-2);
     }
   }
 }

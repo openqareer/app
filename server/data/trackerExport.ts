@@ -42,6 +42,7 @@ export type TrackerExportStore = Pick<
   Pick<
     ApplicationTrackerMethods,
     | 'listApplicationContacts'
+    | 'listApplicationNotes'
     | 'getEmployerRead'
     | 'listApplicationLabels'
     | 'listApplicationLabelAssignments'
@@ -95,6 +96,8 @@ export interface ActionBatch {
 export interface TrackerExport {
   readonly applications: ExportedApplication[];
   readonly contacts: Array<{ applicationId: string; name: string }>;
+  /** B851: заметки к откликам. */
+  readonly applicationNotes: ReturnType<TrackerExportStore['listApplicationNotes']>;
   readonly employerReads: Array<{ applicationId: string } & EmployerRead>;
   readonly labels: ReturnType<TrackerExportStore['listApplicationLabels']>;
   readonly labelAssignments: ReturnType<TrackerExportStore['listApplicationLabelAssignments']>;
@@ -269,6 +272,7 @@ export function createTrackerExport(sources: TrackerExportSources): (candidateId
     return {
       applications,
       contacts: [...contacts].map(([applicationId, name]) => ({ applicationId, name })),
+      applicationNotes: store.listApplicationNotes(candidateId),
       employerReads: perApplication(applications, (applicationId) => {
         const read = store.getEmployerRead(candidateId, applicationId);
         return read ? { applicationId, ...read } : null;

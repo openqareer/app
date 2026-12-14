@@ -411,10 +411,13 @@
     }
     /* Шаг рядов по макету; высоту поля рядом с сегментом держит гейт «ряд одной высоты». */
     .b640 .page[data-b640-node='o06a'] .of-f:has(#of-base) {
-      margin-block-end: 4px;
+      margin-block-end: 8px;
     }
     .b640 .page[data-b640-node='o06a'] .of-f:has(#of-bonus) {
-      margin-block-end: 3px;
+      margin-block-end: 7px;
+    }
+    .b640 .page[data-b640-node='o06a'] .of-f:has(#of-source) {
+      margin-block-start: -2px;
     }
     div.b640 .page[data-b640-section='offers'] > .of-decide .decide.decide {
       padding-block-end: calc(var(--career-space-6) - 4px);

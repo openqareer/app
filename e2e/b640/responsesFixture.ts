@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import type { ApplicationNote } from '../../shared/applicationNote';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 
 const DAY = 86_400_000;
@@ -412,6 +413,8 @@ async function mockReview(
 }
 
 export interface ResponsesMockOptions {
+  /** B851: заметки; без них — из поля `notes` самих откликов. */
+  readonly notes?: readonly ApplicationNote[];
   readonly chat?: ChatMock;
   readonly applications?: Stub[];
   readonly companies?: readonly Record<string, unknown>[];
@@ -456,6 +459,55 @@ async function mockChats(page: Page, chat: ChatMock = {}): Promise<void> {
       ? route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'Сбой' } } })
       : route.fulfill({ json: { data: view } }),
   );
+}
+
+function carriedNotes(applications: readonly Stub[]): ApplicationNote[] {
+  return applications.flatMap((item) =>
+    typeof item.notes === 'string'
+      ? [
+          {
+            id: `legacy-${item.id}`,
+            applicationId: item.id,
+            body: item.notes,
+            afterInterview: false,
+            notedAt: String(item.updatedAt ?? iso(1)),
+          },
+        ]
+      : [],
+  );
+}
+
+async function mockNotes(page: Page, initial: readonly ApplicationNote[], calls: string[]) {
+  let notes = [...initial];
+  await page.route('**/api/v1/candidate/b640/application-notes', (route) =>
+    route.fulfill({ json: { data: notes } }),
+  );
+  await page.route('**/api/v1/candidate/b640/application-notes/*', async (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1)!;
+    const method = route.request().method();
+    calls.push(`${method} note ${id}`);
+    if (method === 'DELETE') {
+      notes = notes.filter((note) => note.id !== id);
+      return route.fulfill({ status: 204 });
+    }
+    const { body } = route.request().postDataJSON() as { body: string };
+    notes = notes.map((note) => (note.id === id ? { ...note, body } : note));
+    return route.fulfill({ json: { data: notes.find((note) => note.id === id) } });
+  });
+  await page.route('**/api/v1/candidate/b640/applications/*/notes', async (route) => {
+    const applicationId = new URL(route.request().url()).pathname.split('/').at(-2)!;
+    const { body } = route.request().postDataJSON() as { body: string };
+    calls.push(`POST note ${applicationId} ${body}`);
+    const note = {
+      id: `n-${notes.length + 1}`,
+      applicationId,
+      body,
+      afterInterview: false,
+      notedAt: new Date().toISOString(),
+    };
+    notes = [note, ...notes];
+    return route.fulfill({ status: 201, json: { data: note } });
+  });
 }
 
 export async function mockResponses(
@@ -638,5 +690,7 @@ export async function mockResponses(
     );
   }
 
+  // После общих перехватов: более поздний перехват в Playwright первый.
+  await mockNotes(page, options.notes ?? carriedNotes(applications), calls);
   return { calls };
 }

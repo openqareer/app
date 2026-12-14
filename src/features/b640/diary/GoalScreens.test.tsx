@@ -184,7 +184,7 @@ describe('d02 «Цели и показатели»', () => {
       [...page.querySelectorAll('.dn-ind > span:first-child')].map((item) => item.textContent),
     ).toEqual(['Закрыто вакансий', 'Кандидатов в финале']);
     expect(page.querySelectorAll('.dn-ind strong')[1]?.textContent).toBe('не внесено');
-    expect(page.querySelector('.eyebrow')?.textContent).toBe('Архив · 1');
+    expect(page.querySelector('.gl-arch summary')?.textContent).toBe('Архив · 1');
     expect(page.querySelector('#kp-arch .tip-bubble')?.textContent).toMatch(
       /^Убрана в архив \d+ [а-я]+( \d{4})?\. Причина: /u,
     );
