@@ -2,6 +2,8 @@
 @layer b640.sections {
   .b640 .vw-sheet-b {
     display: grid;
+    /* В высоком окне свободная высота не раздаётся строкам: чипы не растягиваются в круги. */
+    align-content: start;
     gap: var(--career-space-6);
   }
   .b640 .vw-grp {
