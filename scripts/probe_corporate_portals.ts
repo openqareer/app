@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { fetchGenericCorporateVacancies } from '../server/vacancies/genericCorporateSiteAdapter';
+import { requireFullSeedPath } from '../server/data/companyDirectorySeedLoader';
 
 interface ProbeResult {
   companyKey: string;
@@ -11,7 +12,7 @@ interface ProbeResult {
   sampleUrl: string;
 }
 
-const SEED_PATH = path.resolve(process.cwd(), 'server/data/companyDirectorySeed.json');
+const SEED_PATH = requireFullSeedPath();
 const OUTPUT_PATH = path.resolve(process.cwd(), 'scripts/corporate_portals_measured.json');
 
 async function main() {

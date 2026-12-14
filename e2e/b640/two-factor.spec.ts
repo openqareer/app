@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { account, candidate } from '../fixtures/readabilityWorkspace';
 import { expectGates } from './gates';
@@ -183,7 +183,7 @@ test('B401: enable 2FA, keep the codes once, sign in with an app code and a back
   await off.getByRole('button', { name: 'Оставить' }).click();
   await expect(off).toHaveCount(0);
 
-  await screen.getByRole('button', { name: 'Выйти из аккаунта' }).click();
+  await screen.getByRole('button', { name: 'Выйти из аккаунта' }).last().click();
   await expect.poll(() => server.signedIn).toBe(false);
   // Выход уводит на «/» полной загрузкой документа (граница аналитики, App.tsx):
   // `goto('/login')` поверх незавершённого перехода падал с net::ERR_ABORTED.

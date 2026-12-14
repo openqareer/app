@@ -48,10 +48,10 @@ describe('moneyLines', () => {
     expect(lines.tip).not.toMatch(/курс|ЦБ|Пересчёт/u);
   });
 
-  it('нет зарплаты, есть оценка рынка — крупно она, подпись «Оценка openqareer»', () => {
+  it('нет зарплаты, есть оценка рынка — крупно она, подпись «Оценка OpenQareer»', () => {
     const lines = moneyLines(item(undefined, MARKET), undefined, 'RUB')!;
     expect(lines.big).toContain('380–520');
-    expect(lines.small).toBe('Оценка openqareer');
+    expect(lines.small).toBe('Оценка OpenQareer');
     expect(lines.tip).toBe('Рынок по роли 380–520 тыс. ₽.');
   });
 

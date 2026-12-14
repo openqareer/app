@@ -40,7 +40,7 @@ function render(session: AuthUser | null, onNavigate = vi.fn(), openCallback = v
 const button = (name: string) =>
   [...container.querySelectorAll('button')].find((item) => item.textContent === name)!;
 
-describe('B755: «Войти в приложение openqareer на этом Mac»', () => {
+describe('B755: «Войти в приложение OpenQareer на этом Mac»', () => {
   it('с сессией ничего не отправляет сам: код уходит только по «Войти»', async () => {
     const fetchMock = vi.fn(
       async () => new Response(JSON.stringify({ data: { code: 'oqa_code' } }), { status: 200 }),
@@ -91,9 +91,9 @@ describe('B755: «Войти в приложение openqareer на этом Ma
   });
 
   it('вкладка браузера называется по экрану', () => {
-    document.title = 'Страница не найдена | openqareer';
+    document.title = 'Страница не найдена | OpenQareer';
     render(USER);
-    expect(document.title).toBe('Вход в приложение | openqareer');
+    expect(document.title).toBe('Вход в приложение | OpenQareer');
   });
 
   it('«Отмена» возвращает в приложение без кода', () => {

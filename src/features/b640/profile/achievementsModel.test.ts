@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ResumeDraft } from '../../resume/resumeTypes';
-import { achievementGroups, missingAchievementKinds } from './achievementsModel';
+import {
+  achievementGroups,
+  missingAchievementKinds,
+  offeredAchievements,
+} from './achievementsModel';
 import { questionCount } from './partTwoModel';
 
 const draft = (patch: Partial<ResumeDraft>): ResumeDraft =>
@@ -67,5 +71,25 @@ describe('b640 profile: число вопросов «Уточнить» (B645 s
     ] as unknown as ResumeDraft['experience'];
     expect(questionCount(draft({ experience }))).toBe(2);
     expect(questionCount(draft({}))).toBe(0);
+  });
+});
+
+describe('«Добавить:» на 1440 — водительские права', () => {
+  it('без записи предлагаются патенты, публикации и водительские права', () => {
+    expect(offeredAchievements(draft({ achievements: [] }))).toEqual([
+      'Патенты',
+      'Публикации',
+      'Водительские права',
+    ]);
+  });
+  it('запись «Водительские права» показывается в группе и из предложений уходит', () => {
+    const achievements = [
+      { id: 'l1', kind: 'license' as const, title: 'Категория B', date: '2012' },
+    ];
+    const state = draft({ achievements });
+    expect(offeredAchievements(state)).not.toContain('Водительские права');
+    expect(achievementGroups(state).awards.map((group) => group.sub)).toEqual([
+      'Водительские права',
+    ]);
   });
 });

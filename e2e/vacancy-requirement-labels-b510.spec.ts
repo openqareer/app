@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import type { VacancyFitView } from '../shared/vacancyFit';
 import { extractVacancyRequirements } from '../server/domain/vacancyRequirements';
 import { labelVacancyRequirement } from '../server/domain/vacancyRequirementLabel';

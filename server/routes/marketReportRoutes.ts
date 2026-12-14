@@ -20,7 +20,7 @@ import { renderGuideDocument } from './guideRoutes';
 
 /** `/reports`: one living page for the current year, from the in-memory snapshot. */
 
-const ORGANIZATION = { '@type': 'Organization', name: 'openqareer', url: `${SITE_ORIGIN}/` };
+const ORGANIZATION = { '@type': 'Organization', name: 'OpenQareer', url: `${SITE_ORIGIN}/` };
 const DATASET_VARIABLES: readonly string[] = [
   'Число активных вакансий каталога',
   'Число источников вакансий по группам',
@@ -31,7 +31,7 @@ const DATASET_VARIABLES: readonly string[] = [
 ];
 
 export function marketReportsTitle(report: MarketReport): string {
-  return `Рынок труда и статистика вакансий ${report.year} | openqareer`;
+  return `Рынок труда и статистика вакансий ${report.year} | OpenQareer`;
 }
 
 export function marketReportsDescription(report: MarketReport): string {

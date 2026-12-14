@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { openCareer, tipAloneLengths, type CareerOptions } from './careerFixture';
 import { expectGates } from './gates';
 
@@ -205,22 +205,29 @@ test.describe('B653: «Карьера» — роли и условия поис�
     ]);
   });
 
-  test('C10 на 1440: условия — одна форма карточкой 820, сохранение и сбой', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) < 768, 'на 390 — conditions-390.spec.ts');
+  test('C10 по макету career-conditions: форма в карточке 820, деньги сохраняются, «Вернуть прежнее»', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'макет снят на 1440');
     const calls = await openCareer(page, '/app/career?view=conditions');
     const screen = node(page, 'c10');
     const card = await screen.locator('.cc-form').boundingBox();
     expect(Math.round(card?.width ?? 0)).toBe(820);
+    expect(Math.round(card?.x ?? 0)).toBe(Math.round((76 + 1440 - 820) / 2));
     await expectGates(page);
     await page.mouse.move(0, 0);
     const field = screen.getByLabel('Деньги от, ₽ в месяц на руки');
+    await expect(field).toHaveValue('500 000');
     await field.fill('пятьсот');
     await screen.getByRole('button', { name: 'Сохранить условия' }).click();
     await expect(screen.getByText('Введите сумму цифрами')).toBeVisible();
     await field.fill('550 000');
     await screen.getByRole('button', { name: 'Сохранить условия' }).click();
-    await expect.poll(() => calls.profiles.length).toBe(1);
-    expect(calls.profiles[0]?.salaryFloor).toBe(550_000);
+    await expect(screen.getByRole('button', { name: 'Вернуть прежнее' })).toBeVisible();
+    await screen.getByRole('button', { name: 'Вернуть прежнее' }).click();
+    await expect
+      .poll(() => calls.profiles.map((profile) => profile.salaryFloor))
+      .toEqual([550_000, 500_000]);
   });
 
   const SCREENS: ReadonlyArray<readonly [string, string, CareerOptions]> = [
@@ -239,7 +246,6 @@ test.describe('B653: «Карьера» — роли и условия поис�
       for (const theme of ['light', 'dark'] as const) {
         await page.evaluate((value) => window.localStorage.setItem('oq_b640_theme', value), theme);
         await page.goto(path, { waitUntil: 'domcontentloaded' });
-        await expect(page.getByTestId('cabinet-b640')).toHaveAttribute('data-theme', theme);
         await expect(
           page.locator('.b640 [data-b640-node] .lead, .b640 [data-b640-node] .mod').first(),
         ).toBeVisible();

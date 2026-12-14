@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 import { openAccount } from './accountFixture';
 import { expectGates } from './gates';
 
@@ -191,7 +191,8 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
     await expect(screen.locator(saved)).toHaveText('Пароль изменён');
     await expect(form).toHaveCount(0);
     expect(calls.passwordChanges).toBe(1);
-    await expect(screen.getByRole('button', { name: 'Выйти из аккаунта' })).toBeVisible();
+    // На 1440 «Выйти из аккаунта» есть и в боковой карточке, и в ряду «Устройств» (макет account.html).
+    await expect(screen.getByRole('button', { name: 'Выйти из аккаунта' }).last()).toBeVisible();
   });
 
   test('вкладки аккаунта: текущая отмечена, на 390 «Назад» ведёт к разделам', async ({

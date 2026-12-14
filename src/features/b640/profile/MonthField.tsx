@@ -1,12 +1,14 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { Button, Dialog, Icon } from '../kit';
 import { monthLabel } from './experienceForm';
+import './month-pick.css';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => {
   const value = String(index + 1).padStart(2, '0');
   return { value, label: monthLabel(`2000-${value}`).replace(/\s*2000$/u, '') };
 });
 const MIN_YEAR = 1950;
+const NOW_LABEL = 'По настоящее время';
 
 interface MonthDialogProps {
   readonly id: string;
@@ -77,15 +79,6 @@ export interface MonthFieldProps {
   readonly disabled?: boolean;
   readonly invalid?: boolean;
   readonly describedBy?: string;
-  /** 1440 (макет g09): значок календаря и подпись у выключенного окончания. */
-  readonly calendar?: boolean;
-}
-
-/** Поле только для чтения: Enter и пробел открывают выбор, как нажатие. */
-function openByKey(event: KeyboardEvent, show: () => void) {
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  event.preventDefault();
-  show();
 }
 
 /** Месяц и год одной строкой: поле открывает окно выбора (на 390 — лист). */
@@ -105,21 +98,19 @@ export function MonthField(props: MonthFieldProps) {
   return (
     <div className="pf-f">
       <label htmlFor={id}>{label}</label>
-      {props.calendar ? <Icon name="calendar" className="pf-pick-i" /> : null}
-      <input
+      <button
         id={id}
-        type="text"
-        placeholder={props.calendar && disabled ? 'по настоящее время' : undefined}
-        className="pf-pick"
-        readOnly
+        type="button"
+        className="input pick-m pf-pick"
         aria-haspopup="dialog"
-        aria-invalid={invalid || undefined}
+        data-invalid={invalid || undefined}
         aria-describedby={describedBy}
         disabled={disabled}
-        value={monthLabel(value)}
         onClick={show}
-        onKeyDown={(event) => openByKey(event, show)}
-      />
+      >
+        <span>{disabled ? NOW_LABEL : monthLabel(value)}</span>
+        <Icon name="calendar" className="pf-pick-i" />
+      </button>
       <MonthDialog
         id={id}
         title={label}

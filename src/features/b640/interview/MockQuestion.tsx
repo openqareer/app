@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNarrowScreen } from '../career/useNarrowScreen';
+import { useMockupLayout } from '../companies/useMockupLayout';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import { apiErrorMessage } from '../../coach/apiClient';
 import {
@@ -29,7 +29,7 @@ interface QuestionProps {
 }
 
 export function Criteria({ question }: { readonly question: InterviewQuestionView }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   if (!question.answer) return null;
   return (
     <ul className="rows exp-rows mi-crit">
@@ -143,7 +143,7 @@ export function QuestionHead(props: {
   readonly total: number;
   readonly prompt: string;
 }) {
-  const narrow = useNarrowScreen();
+  const narrow = useMockupLayout();
   return (
     <>
       <div className="eyebrow">

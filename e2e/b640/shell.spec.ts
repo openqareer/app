@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { B640_NODES } from '../../src/features/b640/routes';
 
@@ -205,7 +205,7 @@ test.describe('B649: оболочка нового кабинета', () => {
     }
   });
 
-  test('390: подпись о диалогах в листе консультанта с отступом поля ввода', async ({
+  test('390: в листе консультанта нет строки о квоте, поле ввода с боковыми 12', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
@@ -231,13 +231,11 @@ test.describe('B649: оболочка нового кабинета', () => {
       }),
     );
     await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
-    const line = page.locator('.b640 aside.panel-col .cmp-line-t');
-    await expect(line).toHaveText('Диалоги с консультантом: без ограничений', { timeout: 15_000 });
-    const text = await line.boundingBox();
-    const field = await page.locator('.b640 aside.panel-col .cmp-row').boundingBox();
+    const row = page.locator('.b640 aside.panel-col .cmp-row');
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.b640 aside.panel-col .cmp-line')).toHaveCount(0);
     // Боковые 12, как у `.b6-ask` макета v2 (замер сверки B843: поле x 12).
-    expect(Math.round(text?.x ?? 0)).toBe(12);
-    expect(Math.round(field?.x ?? 0)).toBe(12);
+    expect(Math.round((await row.boundingBox())?.x ?? 0)).toBe(12);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-390-consultant.png` });
   });
 

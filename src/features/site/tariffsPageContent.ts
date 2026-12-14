@@ -15,7 +15,7 @@ function levelField(id: TariffTierId, field: 'name' | 'price'): string {
 const name = (id: TariffTierId) => levelField(id, 'name');
 const price = (id: TariffTierId) => levelField(id, 'price');
 
-export const TARIFFS_TITLE = `Тарифы openqareer: Free и подписка от ${price('go')}`;
+export const TARIFFS_TITLE = `Тарифы OpenQareer: Free и подписка от ${price('go')}`;
 export const TARIFFS_DESCRIPTION = `Free без срока, Standard ${price('go')}, Pro ${price('pro')}, Max ${price('max')} в месяц: подбор вакансий, резюме и письмо под вакансию, консультант, тренировки.`;
 
 export interface PlanCard {
@@ -119,7 +119,7 @@ export const REPLY_MODES: readonly ReplyMode[] = [
   {
     badge: 'Шаг 2',
     title: 'Резюме и письмо',
-    text: 'openqareer готовит резюме и письмо под вакансию из ваших фактов.',
+    text: 'OpenQareer готовит резюме и письмо под вакансию из ваших фактов.',
   },
   {
     badge: 'Шаг 3',
@@ -216,8 +216,8 @@ export const PAYMENT_FAQ: readonly (readonly PaymentQuestion[])[] = [
       a: 'Картой, через СБП, SberPay или T-Pay. Оплата помесячная, договор не нужен.',
     },
     {
-      q: 'Отправит ли openqareer отклик сам?',
-      a: 'Сейчас нет: openqareer готовит резюме и письмо под вакансию, а вы проверяете, правите и отправляете отклик сами. Автоотклики появятся на Max.',
+      q: 'Отправит ли OpenQareer отклик сам?',
+      a: 'Сейчас нет: OpenQareer готовит резюме и письмо под вакансию, а вы проверяете, правите и отправляете отклик сами. Автоотклики появятся на Max.',
     },
   ],
 ];

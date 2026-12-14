@@ -800,6 +800,41 @@
     font-size: var(--career-text-lg);
     line-height: 1.2;
   }
+  /* Блоки карточки — через 32 px (16 сетки + 16 своих); пояснение — 16/24 в 605 px. */
+  .b640 .cr-card.cr-next.cr-desk > :is(.cr-d-money, .cr-sum, .cr-d-step, .cr-form-act) {
+    margin-block-start: var(--career-space-4);
+  }
+  .b640 .cr-card.cr-next.cr-desk > .cr-sum {
+    max-inline-size: 605px;
+    font-size: var(--career-text-md);
+    line-height: 1.5;
+  }
+  .b640 .cr-card.cr-next.cr-desk .cr-d-money {
+    gap: 0;
+  }
+  /* «Все N» в шапке карточки не растит заголовок выше макетных 30 px. */
+  .b640 .cr-card.cr-desk .cr-sec-h > .btn {
+    margin-block: calc((30px - var(--career-target-min)) / 2);
+  }
+  @media (min-width: 768px) {
+    .b640 .s11-ask .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    .b640 .s11-ask {
+      margin-block-start: 1px;
+    }
+    .b640 .s11-ask legend {
+      font-size: var(--career-text-sm);
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .b640 .cr-sec-h h2.s11-resp-t {
+      font-weight: 700;
+    }
+  }
   .b640 .cr-d-money {
     display: grid;
     gap: var(--career-space-1);
@@ -867,6 +902,43 @@
   }
   .b640 .cr-d-money {
     margin-block-start: 0;
+  }
+  /* Поле «Кем хотите стать»: ввод и «Сохранить» в строку. */
+  .b640 .cr-inline {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+  }
+  .b640 .cr-inline .input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  @media (min-width: 768px) {
+    /* s12 на 1440 (макет career#rost): заголовок цели на всю ширину, 20/700 в строку 24. */
+    .b640 .cr-next .cr-h-xl.cr-grow-t {
+      line-height: 1.2;
+    }
+    .b640 .cr-grow-t ~ .cr-d-money {
+      gap: 0;
+      margin-block: var(--career-space-4);
+    }
+    /* career#rost: список шагов начинается сразу под заголовком, «Проверить навык» — в последнем шаге. */
+    .b640 [data-b640-state='s12'] .cr-sec-h + .cr-steps,
+    .b640 .cr-sec-h + .cr-lines.cr-flush {
+      margin-block-start: calc(var(--career-space-4) * -1);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps .step-a {
+      justify-self: start;
+      margin-block-start: var(--career-space-1);
+      margin-inline-start: calc(var(--career-space-3) * -1);
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+    }
+    .b640 [data-b640-state='s12'] .cr-steps > li > .cr-pill {
+      align-self: flex-start;
+    }
   }
 }
 

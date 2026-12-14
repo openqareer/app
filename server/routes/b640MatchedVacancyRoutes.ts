@@ -81,13 +81,13 @@ function savedOrder(deps: RouteDeps, candidateId: string): VacancySort {
 
 /** Только фильтры подборки: страница и сортировка запроса не входят в ключ списка. */
 function listFilters(deps: RouteDeps, candidateId: string, query: Query, order: VacancySort): MatchedVacancyFilters {
-  const { region, level, source, role, remote, place, placeRemote } = query;
+  const { region, level, source, role, remote, place, placeRemote, where, remoteFrom } = query;
   // Выключенное условие в выбор не входит: ключи готовых списков остаются прежними.
   const relocationHelp =
     query.relocationHelp && deps.candidateStore.decisionProfileRepo.get(candidateId)?.relocationHelpOnly
       ? { relocationHelp: query.relocationHelp }
       : {};
-  return { offset: 0, region, level, source, role, remote, place, placeRemote, ...relocationHelp, sort: order.by, dir: order.dir };
+  return { offset: 0, region, level, source, role, remote, place, placeRemote, where, remoteFrom, ...relocationHelp, sort: order.by, dir: order.dir };
 }
 
 /**
@@ -97,8 +97,8 @@ function listFilters(deps: RouteDeps, candidateId: string, query: Query, order: 
  * фильтров вытеснял бы общий список. Ключ строки — тот же выбор, что у чтения (`readB640Sealed`).
  */
 function sealsMainView(filters: MatchedVacancyFilters): boolean {
-  const { region, level, source, place, remote, placeRemote, relocationHelp } = filters;
-  return !remote && !placeRemote && !relocationHelp && [region, level, source, place].every((values) => !values?.length);
+  const { region, level, source, place, where, remote, placeRemote, remoteFrom, relocationHelp } = filters;
+  return !remote && !placeRemote && !remoteFrom && !relocationHelp && [region, level, source, place, where].every((values) => !values?.length);
 }
 
 function emptyResponse(request: FastifyRequest, query: Query, context: B640ListContext) {

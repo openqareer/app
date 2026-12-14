@@ -1,4 +1,4 @@
-import { Icon, Link } from '../kit';
+import { Icon, Link, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import type { ListedResponse } from './model/responseList';
 import { longDate } from './model/responseRow';
@@ -13,11 +13,12 @@ interface RejectionFocusProps {
 /** g22o: «чего не хватило» по одному отказу, с возвратом к разбору. */
 export function RejectionFocus({ nodeCode, item }: RejectionFocusProps) {
   const { application, row } = item;
+  const mobile = useIsMobile();
   return (
     <div className="page rv-focus" data-b640-node={nodeCode} data-b640-section="responses">
-      <ResponsesTabs />
-      <section className="ot-m-card" aria-labelledby="ok-title">
-        <Link className="row-act" to={buildNodePath('o07')}>
+      {mobile ? <ResponsesTabs /> : null}
+      <section className={mobile ? 'ot-m-card' : 'rv-card rv-one'} aria-labelledby="ok-title">
+        <Link className={mobile ? 'row-act' : 'btn is-quiet rv-back'} to={buildNodePath('o07')}>
           <Icon name="left" />К разбору
         </Link>
         <h2 id="ok-title">{row.role}</h2>

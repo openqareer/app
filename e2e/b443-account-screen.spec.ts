@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Route } from '@playwright/test';
+import { expect, test, type Route } from './fixtures/test';
 import type { CandidateConnection } from '../src/features/coach/coachApi';
 import { installDesktopApiTestBridge } from '../scripts/desktop-api-test-bridge.mjs';
 import { e2eEvidenceDirectory } from './fixtures/evidencePath';
@@ -286,7 +286,7 @@ test.describe('B443: Account screen in the signed-in shell', () => {
     const appTab = account.getByRole('tab', { name: 'Приложение' });
     await expect(appTab).toBeVisible();
     await appTab.click();
-    await expect(account.getByText(/openqareer \d+\.\d+\.\d+/u)).toBeVisible();
+    await expect(account.getByText(/OpenQareer \d+\.\d+\.\d+/u)).toBeVisible();
     await expect(account.getByText('Сборка не помечена')).toHaveCount(0);
     await captureAtContentHeight(page, 'account-desktop-app-1440.png');
     await captureAuditHtml(page, 'account-desktop-app-1440.html');

@@ -316,6 +316,9 @@
       padding: 0 var(--career-space-4) var(--career-space-4);
     }
     /* «Сохранить условия» — таблетка над таб-баром. */
+    .b640 .cc-act {
+      display: contents;
+    }
     .b640 .cc-m .cc-save {
       position: fixed;
       z-index: 11;
@@ -406,17 +409,87 @@
       text-decoration: underline;
     }
   }
+
+  /* c10 на 1440: макет career-conditions — карточка 820 с формой и кнопками в ряд. */
+  @media (min-width: 768px) {
+    div.b640[data-template='settings'] .page[data-b640-state='c10'] {
+      max-inline-size: none;
+      margin-inline: 0;
+      inline-size: 100%;
+    }
+    .b640 .cc-m {
+      inline-size: min(100%, 820px);
+      margin-inline: auto;
+    }
+    .b640 .cc-wts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--career-space-3);
+    }
+    .b640 .cc-wt {
+      grid-template-columns: auto minmax(0, 1fr) 20px;
+      grid-template-areas:
+        'i t c'
+        'n n n';
+      row-gap: var(--career-space-2);
+      min-block-size: 95px;
+      align-content: center;
+    }
+    .b640 .cc-wt > svg {
+      grid-area: i;
+    }
+    .b640 .cc-wt-t {
+      grid-area: t;
+    }
+    .b640 .cc-wt-n {
+      grid-area: n;
+    }
+    .b640 .cc-wt-c {
+      grid-area: c;
+    }
+    .b640 .cc-form {
+      gap: var(--career-space-6);
+      padding: var(--career-space-6);
+      border: 1px solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+    }
+    .b640 .cc-title {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      clip-path: none;
+      margin: 0;
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      white-space: normal;
+    }
+    .b640 .cc-sw {
+      justify-self: start;
+    }
+    .b640 .cc-act {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+    }
+    .b640 .cc-m .cc-save {
+      position: static;
+      min-block-size: 44px;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+      box-shadow: none;
+    }
+    div.b640:has(.cc-save) #career-main {
+      padding-block-end: 0;
+    }
+    .b640 .cc-toast {
+      inset-inline: auto var(--career-space-6);
+      inset-block-end: var(--career-space-6);
+    }
+  }
 }
 
 @layer b640.sections {
   /* 1440 (макет career-conditions#usloviya): та же форма карточкой шириной 820 px. */
   @media (min-width: 768px) {
-    div.b640 .page.two:has(> .col > .cc-d) {
-      max-inline-size: calc(820px + var(--career-space-8) * 2 + 16px);
-    }
-    div.b640 .page.two > .col:has(> .cc-d) {
-      max-inline-size: 820px;
-    }
     .b640 .cc-d .cc-form {
       padding: var(--career-space-6);
       border: var(--career-border-width) solid var(--career-line);

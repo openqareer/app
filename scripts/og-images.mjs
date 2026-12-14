@@ -28,7 +28,7 @@ export const OG_PAGES = [
   },
   {
     name: 'tariffs',
-    plain: 'Тарифы openqareer:',
+    plain: 'Тарифы OpenQareer:',
     accent: 'начните бесплатно',
     caption:
       'Standard 3 990 ₽ — резюме под каждую вакансию, Pro 9 900 ₽ — отклики за вас, Max 39 900 ₽ — сильнейшая модель консультанта.',

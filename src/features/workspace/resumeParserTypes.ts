@@ -59,7 +59,8 @@ export type ParsedResumeAchievementKind =
   | 'publication'
   | 'patent'
   | 'organization'
-  | 'volunteering';
+  | 'volunteering'
+  | 'license';
 
 export interface ParsedResumeAchievement {
   kind: ParsedResumeAchievementKind;

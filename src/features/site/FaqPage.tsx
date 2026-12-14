@@ -15,7 +15,7 @@ import {
 import { LANDING_STATS_SCRIPT_ID } from '../../../shared/landingStatsScriptId';
 import { capturedLandingStats } from './embeddedLandingStats';
 
-export const FAQ_TITLE = 'Какую работу выбрать: ответы на вопросы | openqareer';
+export const FAQ_TITLE = 'Какую работу выбрать: ответы на вопросы | OpenQareer';
 export const FAQ_DESCRIPTION = `Ответы на ${pluralRu(FAQ_COUNT, ['вопрос', 'вопроса', 'вопросов'])} о поиске работы: какую работу выбрать, кем можно работать, что писать в отклике, как найти работу и пройти собеседование.`;
 const SIGNUP = '/signup?from=faq';
 const PHONE_QUERY = '(max-width: 760px)';
@@ -157,7 +157,7 @@ function Contents({ current }: Readonly<{ current: string }>) {
       <div className="pg-toc-side">
         <b>Не нашли свой вопрос?</b>
         <p>
-          Загрузите резюме — openqareer покажет, что мешает именно вам: резюме, отклик или ожидания
+          Загрузите резюме — OpenQareer покажет, что мешает именно вам: резюме, отклик или ожидания
           по зарплате.
         </p>
         <a className="pg-btn is-primary" href={SIGNUP}>
