@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { SeoGoalSummary } from '../shared/seoSummary';
 

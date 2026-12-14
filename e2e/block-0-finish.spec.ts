@@ -1,7 +1,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 import { captureCareerHarness } from './helpers/capture-career-harness';
 import { candidateSnapshot } from './fixtures/readabilityWorkspace';

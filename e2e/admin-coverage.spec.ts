@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 
 /**
  * B643-11 — «Покрытие компаний». Итоги и страницы компаний подменяются в
