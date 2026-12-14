@@ -279,15 +279,24 @@ export interface ChatBlockProps {
   readonly onSeen: (applicationId: string) => void;
   /** Есть ли в переписке своя главная кнопка. */
   readonly onLead?: (leads: boolean) => void;
+  /** Виден ли здесь ответ компании: тогда «Что дальше» его не повторяет. */
+  readonly onReply?: (shown: boolean) => void;
 }
 
 /** B795: переписка с работодателем внутри раскрытого отклика. */
-export function ChatBlock({ applicationId, titleId, stamp, onSeen, onLead }: ChatBlockProps) {
+export function ChatBlock(props: ChatBlockProps) {
+  const { applicationId, titleId, stamp, onSeen, onLead, onReply } = props;
   const { load, retry, apply } = useChat(applicationId, stamp);
   const shown = load.status === 'ready' ? load.view.chat : null;
   const unseen = shown && !shown.unread ? shown.messages.at(-1) : undefined;
   const unseenAt = unseen?.from === 'employer' ? unseen.sentAt : null;
   const leads = load.status === 'ready' && hasOwnPrimary(load.view);
+  const replied = Boolean(
+    shown && (shown.unread || shown.messages.some((message) => message.from === 'employer')),
+  );
+  useEffect(() => {
+    onReply?.(replied);
+  }, [replied, onReply]);
   useEffect(() => {
     onLead?.(leads);
   }, [leads, onLead]);

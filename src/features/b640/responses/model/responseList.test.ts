@@ -84,6 +84,24 @@ describe('B656: список откликов', () => {
     expect(ids.slice(-2)).toEqual(['no', 'old']);
   });
 
+  it('непрочитанный ответ компании идёт первым, закрытый отклик остаётся внизу', () => {
+    const fresh = ITEMS.map((item) =>
+      item.row.id === 'wait' || item.row.id === 'no'
+        ? { ...item, row: { ...item.row, newMessage: '8 дек.' } }
+        : item,
+    );
+    const ids = sortRows(fresh, { key: 'next', direction: 'asc' }).map((item) => item.row.id);
+    expect(ids[0]).toBe('wait');
+    expect(ids.slice(-2)).toEqual(['no', 'old']);
+  });
+
+  it('прочитанный в этот заход ответ не теряет первое место', () => {
+    const ids = sortRows(ITEMS, { key: 'next', direction: 'asc' }, new Set(['wait'])).map(
+      (item) => item.row.id,
+    );
+    expect(ids[0]).toBe('wait');
+  });
+
   it('сортирует по компании и по дате отклика', () => {
     expect(sortRows(ITEMS, { key: 'company', direction: 'asc' })[0].row.company).toBe(
       'Арка Холдинг',
