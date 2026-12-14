@@ -281,6 +281,13 @@
     .b640 .vt-fitc .fit.is-hi {
       color: var(--career-accent);
     }
+    /* Без процента («мало требований», «считаем») — тем же размером и жирностью. */
+    .b640 .vt-fitc > .num,
+    .b640 .vt-fitc .vt-counting {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      color: var(--career-text-soft);
+    }
     .b640 .vt-fitc .fit small {
       font-size: inherit;
       font-weight: inherit;

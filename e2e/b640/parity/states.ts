@@ -741,8 +741,6 @@ const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
   ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
-  // g14: своя вакансия стоит четвёртой строкой; здесь она обычная — своя встала бы первой.
-  ['Руководитель PMO', 'Север Инвест', 270, 320, 'Москва', '2026-11-24', 6, 8],
   ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
   ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
   ['Директор по операциям', 'Гранд Ритейл', 320, 380, 'Москва', '2026-11-22', 7, 11],
@@ -764,6 +762,8 @@ const MOCK_FORMATS: Readonly<Record<string, 'office' | 'hybrid' | 'remote'>> = {
   'Гранд Ритейл': 'hybrid',
   'Карго Тех': 'hybrid',
   'Агро Холдинг': 'office',
+  'Медиа Ферма': 'hybrid',
+  'Т-Девелопмент': 'hybrid',
 };
 
 type MockRow = readonly [string, string, number, number, string, string, number, number, string?];
@@ -797,7 +797,7 @@ function mockItemsMap(
           id: `cluster-${index}`,
           // «С переездом · 18» (g15): видимая строка одна (Head of PMO), остальные глубоко в списке.
           companyFeatures:
-            rows === MOCK_VACANCIES && (index === 5 || (index >= 30 && index < 47))
+            rows === MOCK_VACANCIES && (index === 4 || (index >= 30 && index < 47))
               ? { ...item.cluster.companyFeatures, relocation: true }
               : item.cluster.companyFeatures,
           canonicalTitle: row ? title : `${title} · ${index + 1}`,
@@ -815,17 +815,21 @@ function mockItemsMap(
           clusterId: `cluster-${index}`,
           requirements: { matched, total },
           matchingCount: matched,
-          fitView: {
-            state: 'ready',
-            result: {
-              status: 'assessed',
-              dataState: 'known',
-              coveragePercent: Math.round((matched / total) * 100),
-              coverage: { total },
-              requirements: [],
-              assessments: [],
-            },
-          },
+          // g14: у «Т-Девелопмент» расчёт ещё идёт.
+          fitView:
+            company === 'Т-Девелопмент'
+              ? { state: 'processing' }
+              : {
+                  state: 'ready',
+                  result: {
+                    status: 'assessed',
+                    dataState: 'known',
+                    coveragePercent: Math.round((matched / total) * 100),
+                    coverage: { total },
+                    requirements: [],
+                    assessments: [],
+                  },
+                },
         },
       };
     });
@@ -840,14 +844,15 @@ const SAVED_VACANCIES = [
 /** Разбор первой строки g14: «логистика или склады» в опыте не нашлась. */
 const LIST_TEXTS: Readonly<Record<string, string>> = {
   a: 'Проектный офис от 5 лет',
-  b: 'Отчётность',
-  g: 'Опыт в логистике или складах',
+  g: 'Логистика или склады',
 };
 const LIST_FIT = {
   ...ADVICE_FIT,
+  // В строке g14 названы два требования: остальные считаются, но в разбор не выписаны.
   requirements: ADVICE_FIT.requirements.map((item) => ({
     ...item,
     text: LIST_TEXTS[item.id] ?? item.text,
+    origin: LIST_TEXTS[item.id] ? item.origin : ('inferred' as const),
   })),
   result: {
     ...ADVICE_FIT.result!,
@@ -885,6 +890,20 @@ async function mockFirstRowDetail(page: Page): Promise<void> {
   );
 }
 
+const MOCK_OWN = {
+  id: 'own-fixture',
+  title: 'Руководитель PMO',
+  company: 'Север Инвест',
+  location: 'Москва',
+  workFormat: 'hybrid',
+  salary: { from: 270_000, to: 320_000, currency: 'RUB' },
+  url: null,
+  // В макете дата своей — «сегодня».
+  createdAt: new Date().toISOString(),
+  coverage: { matched: 6, total: 8 },
+  comparing: false,
+};
+
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
 async function vacanciesV2(
   page: Page,
@@ -906,6 +925,8 @@ async function vacanciesV2(
       salaryCurrency: 'RUB',
     },
     // g05 показывает три строки: сервер фикстуры отдаёт только их.
+    // g14: своя вакансия четвёртой строкой подборки (по проценту, 6 из 8).
+    own: rows === MOCK_VACANCIES ? [MOCK_OWN] : [],
     itemsMap:
       rows === MOCK_VACANCIES
         ? mockItemsMap(rows, roles)
@@ -962,7 +983,7 @@ async function mockRowMarks(page: Page): Promise<void> {
   await page.route(/\/api\/v1\/candidate\/applications(\?.*)?$/u, (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({
-          json: { data: [record(2, 'applied', '2026-11-28'), record(4, 'saved', '2026-11-24')] },
+          json: { data: [record(2, 'applied', '2026-11-28'), record(3, 'saved', '2026-11-24')] },
         })
       : route.fallback(),
   );
@@ -1427,7 +1448,7 @@ export const PARITY_STATES: readonly ParityState[] = [
         // Отметок нет. 1440: три строки; 390: тот же список, что в g14.
         (p.viewportSize()?.width ?? 0) < 768
           ? { marks: false }
-          : { rows: [MOCK_VACANCIES[0], MOCK_VACANCIES[2], MOCK_VACANCIES[4]], marks: false },
+          : { rows: [MOCK_VACANCIES[0], MOCK_VACANCIES[2], MOCK_VACANCIES[3]], marks: false },
       );
       await pickMockFilters(p);
       await p
