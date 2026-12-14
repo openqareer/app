@@ -682,6 +682,10 @@
     /* g06s: в карточке резюме заголовок, поле шаблона и пара кнопок — как в макете. */
     .b640 .ap-inline .cv-lead .lead-title {
       margin-inline-start: var(--career-space-1);
+      letter-spacing: normal;
+    }
+    .b640 .ap-inline .cv-lead .ap-peek {
+      margin-block-start: calc(-1 * var(--career-space-2));
     }
     .b640 .page[data-b640-section='apply'] .ap-inline .cv-lead .actions {
       gap: var(--career-space-2);
@@ -694,7 +698,7 @@
       padding-inline: var(--career-space-3);
     }
     .b640 .ap-inline .ap-peek .cv-stage {
-      max-block-size: 480px;
+      block-size: 410px;
       overflow: hidden;
     }
   }
