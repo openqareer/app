@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { advanceFirstRunSource } from './helpers/advance-first-run-source.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { e2eEvidenceDirectory } from './fixtures/evidencePath';

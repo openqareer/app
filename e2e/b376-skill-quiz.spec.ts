@@ -1,5 +1,5 @@
 import { mkdir } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 import { waitForCareerShell } from './helpers/waitForCareerShell';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 

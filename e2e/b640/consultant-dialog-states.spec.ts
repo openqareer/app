@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 
 // B841: «лимит исчерпан», «диалог заполнен — начать новый» на 1440 и 390; при остатке строки о квоте нет (макет K1).

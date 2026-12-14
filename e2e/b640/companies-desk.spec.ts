@@ -1,6 +1,6 @@
 // C7: «Компании» на 1440 по макетам B813 v2. Данные повторяют макет, чтобы снимки сравнивались напрямую.
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
 

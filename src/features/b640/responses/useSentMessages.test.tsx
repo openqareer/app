@@ -9,7 +9,14 @@ import { useSentMessages } from './useSentMessages';
 
 vi.mock('../messages/contactMessageApi', () => ({ listB640SentMessages: vi.fn() }));
 
-const SENT = [{ id: 'm1', kind: 'known_contact', recipientName: 'Роман Ефимов', sentAt: '2026-11-06T09:00:00.000Z' }] as const;
+const SENT = [
+  {
+    id: 'm1',
+    kind: 'known_contact',
+    recipientName: 'Роман Ефимов',
+    sentAt: '2026-11-06T09:00:00.000Z',
+  },
+] as const;
 
 function Probe({ vacancyId }: { readonly vacancyId: string | undefined }) {
   const messages = useSentMessages(vacancyId);

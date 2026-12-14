@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 import { expectGates } from './gates';
 import { openV2Card } from './vacancyV2Fixture';
 
@@ -39,6 +39,17 @@ test.describe('B821: карточка вакансии на 390', () => {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflow).toBe(false);
+  });
+
+  test('g16: «Сохранить» и «…» стоят в шапке, меню открывается целиком', async ({ page }) => {
+    await openV2Card(page);
+    const top = page.locator('.topbar');
+    await expect(top.getByRole('button', { name: 'Сохранить вакансию' })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(top.locator('.mob-coach')).toBeHidden();
+    await top.getByRole('button', { name: /^Ещё: не подходит/u }).click();
+    await expect(page.getByRole('menuitem', { name: 'Поделиться' })).toBeInViewport({ ratio: 1 });
   });
 
   test('отклики кончились: закреплена кнопка знакомого', async ({ page }) => {

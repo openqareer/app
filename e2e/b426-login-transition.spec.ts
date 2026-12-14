@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { account, candidate, candidateSnapshot } from './fixtures/readabilityWorkspace';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
 

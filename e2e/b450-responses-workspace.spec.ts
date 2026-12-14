@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from './fixtures/test';
 import { createMockInterviewSimulatorFixture } from './fixtures/mockInterviewSimulator';
 import { captureCareerHarness } from './helpers/capture-career-harness';
 

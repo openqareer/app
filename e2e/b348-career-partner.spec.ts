@@ -1,4 +1,4 @@
-import { expect, test, type Route } from '@playwright/test';
+import { expect, test, type Route } from './fixtures/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { mockSignedInCabinet } from './fixtures/mockSignedInCabinet';
