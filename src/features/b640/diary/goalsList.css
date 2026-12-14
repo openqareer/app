@@ -186,15 +186,15 @@
       display: inline-flex;
       align-items: center;
       min-block-size: var(--career-target-min);
-      margin-inline-start: auto;
+      margin-inline: auto 0;
       padding-inline: var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
     }
     div.b640.b640 .gl-page > .col:last-child .mod-title {
       line-height: 1.35;
     }
     div.b640.b640 .gl-page > .col:last-child .mod > .actions {
-      margin-block-start: var(--career-space-2);
-      margin-inline-start: calc(-1 * var(--career-space-3));
+      margin-block-start: calc(-1 * var(--career-space-1));
     }
   }
 }
