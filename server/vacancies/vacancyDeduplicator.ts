@@ -207,13 +207,8 @@ export function isDuplicateVacancy(a: UnifiedVacancy, b: UnifiedVacancy): boolea
 }
 
 function pickHigherPrioritySource(cluster: VacancyCluster, vacancy: UnifiedVacancy): void {
-  const currentCanonical = cluster.sources.reduce(
-    (highest, curr) => (getSourcePriority(curr) > getSourcePriority(highest) ? curr : highest),
-    cluster.sources[0],
-  );
-  const newPrio = getSourcePriority(vacancy.provenance);
-  const currentPrio = getSourcePriority(currentCanonical);
-  if (newPrio > currentPrio) {
+  // У кластера без источников старшинство нулевое: название и ссылку даёт пришедшая запись.
+  if (getSourcePriority(vacancy.provenance) > highestPriority(cluster)) {
     cluster.primaryUrl = vacancy.url;
     cluster.canonicalTitle = vacancy.title;
     cluster.canonicalCompany = vacancy.company;
@@ -312,6 +307,11 @@ export function mergeVacancyIntoCluster(cluster: VacancyCluster, vacancy: Unifie
     return source.sourceUrl === vacancy.provenance.sourceUrl;
   });
   const isNewMembership = existingSourceIndex === -1;
+  // B752: у кластера без источников прежние счётчик и статус ни на что не указывают.
+  if (cluster.sources.length === 0) {
+    cluster.vacanciesCount = 0;
+    cluster.status = vacancy.status;
+  }
   if (isNewMembership) cluster.vacanciesCount += 1;
   pickPrimaryUrl(cluster, vacancy, getSourcePriority(vacancy.provenance) > highestPriority(cluster));
   pickHigherPrioritySource(cluster, vacancy);
