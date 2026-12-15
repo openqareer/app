@@ -40,7 +40,7 @@
     group: root
   when: not lego_stat.stat.exists
 - name: Каталог сертификатов
-  ansible.builtin.file: { path: "{{ state_dir }}/tls", state: directory, owner: root, group: caddy, mode: "0750" }
+  ansible.builtin.file: { path: "{{ tls_dir }}", state: directory, owner: root, group: caddy, mode: "0750" }
 - name: Скрипт выпуска и продления
   ansible.builtin.template:
     src: openqareer-tls-renew.j2
@@ -80,6 +80,6 @@
 - ansible.builtin.meta: flush_handlers
 - name: Первый выпуск, если сертификата ещё нет
   ansible.builtin.command: /usr/local/sbin/openqareer-tls-renew
-  args: { creates: "{{ state_dir }}/tls/certificates/{{ public_hosts[0] }}.crt" }
+  args: { creates: "{{ tls_dir }}/certificates/{{ public_hosts[0] }}.crt" }
 - name: Таймер включён
   ansible.builtin.systemd: { name: openqareer-tls-renew.timer, enabled: true, state: started }

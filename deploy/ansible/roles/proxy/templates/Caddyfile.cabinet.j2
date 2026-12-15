@@ -11,7 +11,7 @@
 
 {{ host }} {
 {% if tls_enabled | bool %}
-	tls {{ state_dir }}/tls/certificates/{{ host }}.crt {{ state_dir }}/tls/certificates/{{ host }}.key
+	tls {{ tls_dir }}/certificates/{{ host }}.crt {{ tls_dir }}/certificates/{{ host }}.key
 {% else %}
 	tls internal
 {% endif %}

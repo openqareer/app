@@ -1,6 +1,4 @@
 # Общие значения для всех узлов. Секретов здесь нет.
-ci_mode: false
-
 # Прежние скрипты и юниты лежат в deploy/ и остаются источником файлов:
 # playbook ставит их без изменений, а не копирует содержимое второй раз.
 deploy_dir: "{{ playbook_dir }}/.."
@@ -8,6 +6,8 @@ deploy_dir: "{{ playbook_dir }}/.."
 deploy_user: openqareer-deploy
 release_root: /srv/openqareer
 state_dir: /var/lib/openqareer
+# Сертификаты — вне каталога, где пишет пользователь выкатки (root:caddy 0750).
+tls_dir: /etc/openqareer/tls
 env_dir: /etc/openqareer
 
 node_version: 24.14.1
@@ -18,13 +18,13 @@ node_root: /opt/openqareer
 # управляющей машины; в репозитории его нет.
 secrets_dir: "{{ lookup('env', 'OPENQAREER_SECRETS_DIR') | default(lookup('env', 'HOME') ~ '/.openqareer/secrets', true) }}"
 # Без файла секрета узел готовится, но сервис, которому он нужен, не стартует.
-secrets_optional: "{{ ci_mode }}"
+secrets_optional: "{{ ci_mode | default(false) }}"
 
 # --- сеть ---
 wg_interface: wg0
 wg_port: 51820
 wg_network: 10.88.0.0/24
-wg_bring_up: "{{ not ci_mode }}"
+wg_bring_up: "{{ not (ci_mode | default(false)) }}"
 firewall_apply: true
 # Адреса, с которых разрешён SSH. Пусто — SSH открыт всем (на новом узле до
 # первой настройки); на настоящих узлах список задают в host_vars.
@@ -36,7 +36,7 @@ proxy_trusted_relays: []
 # --- сертификаты ---
 # Один хост с несколькими узлами: каждый узел получает сертификат сам по DNS-01,
 # так вызов не попадает на чужой узел. Провайдер и токен — снаружи репозитория.
-tls_enabled: "{{ not ci_mode }}"
+tls_enabled: "{{ not (ci_mode | default(false)) }}"
 tls_dns_provider: ""
 tls_email: ""
 lego_version: 4.21.0

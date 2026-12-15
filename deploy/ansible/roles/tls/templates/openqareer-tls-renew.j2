@@ -2,20 +2,21 @@
 # Управляется Ansible. Выпуск и продление по DNS-01: узлу не нужен вход снаружи,
 # а несколько узлов с одним именем не мешают друг другу (у каждого свой сертификат).
 set -Eeuo pipefail
+[[ ! -L {{ tls_dir }} ]] || { echo 'tls dir must not be a symlink' >&2; exit 1; }
 set -a; . {{ env_dir }}/tls.env; set +a
 changed=0
 {% for host in public_hosts %}
-if [[ -f {{ state_dir }}/tls/certificates/{{ host }}.crt ]]; then
-  action=renew; extra=(--renew-hook "touch {{ state_dir }}/tls/.changed")
+if [[ -f {{ tls_dir }}/certificates/{{ host }}.crt ]]; then
+  action=renew; extra=(--renew-hook "touch {{ tls_dir }}/.changed")
 else
   action=run; extra=()
-  touch {{ state_dir }}/tls/.changed
+  touch {{ tls_dir }}/.changed
 fi
-lego --path {{ state_dir }}/tls --email '{{ tls_email }}' --accept-tos --dns '{{ tls_dns_provider }}' \
+lego --path {{ tls_dir }} --email '{{ tls_email }}' --accept-tos --dns '{{ tls_dns_provider }}' \
   --domains '{{ host }}' "$action" "${extra[@]}"
 {% endfor %}
-if [[ -f {{ state_dir }}/tls/.changed ]]; then
-  chgrp -R caddy {{ state_dir }}/tls && chmod -R g+rX,o-rwx {{ state_dir }}/tls
-  rm -f {{ state_dir }}/tls/.changed
+if [[ -f {{ tls_dir }}/.changed ]]; then
+  chgrp -R -P caddy {{ tls_dir }} && chmod -R g+rX,o-rwx {{ tls_dir }}
+  rm -f {{ tls_dir }}/.changed
   systemctl reload caddy || systemctl start caddy
 fi

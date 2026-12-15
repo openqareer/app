@@ -154,7 +154,7 @@
   ansible.builtin.command: /usr/local/bin/openqareer-browser-install
   register: browser_install
   changed_when: "'installed' in browser_install.stdout"
-  when: "'collector' in node_roles and not (ci_mode | bool)"
+  when: "'collector' in node_roles and not (ci_mode | default(false) | bool)"
 
 # --- первый выпуск: службы включаются, стартуют только при наличии выпуска ---
 - name: Выпуск уже выкачан?

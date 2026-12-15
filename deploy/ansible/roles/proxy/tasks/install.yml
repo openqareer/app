@@ -12,11 +12,16 @@
         dest: /usr/share/keyrings/caddy-stable-archive-keyring.asc
         mode: "0644"
         timeout: 30
-    - name: Отпечаток ключа совпадает с закреплённым
-      ansible.builtin.shell: gpg --show-keys --with-colons /usr/share/keyrings/caddy-stable-archive-keyring.asc | awk -F: '$1=="fpr"{print $10; exit}'
+    - name: В файле ровно один первичный ключ, и он совпадает с закреплённым отпечатком
+      ansible.builtin.shell: |
+        set -e
+        out="$(gpg --show-keys --with-colons /usr/share/keyrings/caddy-stable-archive-keyring.asc)"
+        [ "$(printf '%s\n' "$out" | grep -c '^pub:')" = 1 ]
+        printf '%s\n' "$out" | awk -F: '$1=="fpr"{print $10; exit}'
+      args: { executable: /bin/bash }
       register: caddy_fpr
       changed_when: false
-      failed_when: caddy_fpr.stdout != caddy_key_fingerprint
+      failed_when: caddy_fpr.rc != 0 or caddy_fpr.stdout != caddy_key_fingerprint
     - name: Источник пакетов
       ansible.builtin.copy:
         dest: /etc/apt/sources.list.d/caddy-stable.list
