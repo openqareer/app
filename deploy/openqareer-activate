@@ -40,7 +40,9 @@ source "$SLOTS_LIB"
 [[ "$(id -un)" == "openqareer-deploy" ]] ||
   fail "must run as openqareer-deploy"
 
-assert_maintenance_stop_timeout
+# B860: узел без роли collector (ru-N) не имеет юнита обслуживания: его нет — проверять нечего.
+maintenance_installed() { systemctl cat "$MAINTENANCE_SERVICE" >/dev/null 2>&1; }
+if maintenance_installed; then assert_maintenance_stop_timeout; fi
 
 exec 9>"$RELEASE_ROOT/.deploy.lock"
 flock -n 9 || fail "another deploy or rollback is in progress"
@@ -207,8 +209,11 @@ refresh_worker() {
   printf 'restarted'
 }
 
-maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint)" ||
-  fail "maintenance service is not active after release restart; check journalctl -u $MAINTENANCE_SERVICE"
+maintenance_state=none
+if maintenance_installed; then
+  maintenance_state="$(refresh_worker "$MAINTENANCE_SERVICE" "$MAINTENANCE_LINK" maintenance.fingerprint)" ||
+    fail "maintenance service is not active after release restart; check journalctl -u $MAINTENANCE_SERVICE"
+fi
 
 # Хост без юнита воркера соответствия (до bootstrap) пропускается, установленный обязан подняться.
 mechanics_state=none

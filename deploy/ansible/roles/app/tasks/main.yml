@@ -57,19 +57,58 @@
     mode: "0644"
   when: ci_key_stat.stat.exists
   no_log: true
-- name: Для пользователя выкатки ключи читаются только из каталога root
-  ansible.builtin.copy:
-    dest: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
-    content: |
-      Match User {{ deploy_user }}
-        AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
-    owner: root
-    group: root
-    mode: "0644"
-  notify: reload sshd
-- name: Конфигурация sshd цела до перезагрузки службы
-  ansible.builtin.shell: mkdir -p /run/sshd && sshd -t
+- name: Каталог привилегированного разделения sshd
+  ansible.builtin.command: mkdir -p /run/sshd
   changed_when: false
+  check_mode: false
+- name: Файл ограничения ключей уже был?
+  ansible.builtin.stat: { path: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf }
+  register: sshd_conf_before
+- name: Замена конфигурации sshd с проверкой и возвратом
+  block:
+    - name: Для пользователя выкатки ключи читаются только из каталога root (проверка sshd -t на временном файле до замены)
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+        content: |
+          Match User {{ deploy_user }}
+            AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: "sshd -t -f %s"
+      register: sshd_conf
+    - name: Служба sshd перечитала конфигурацию
+      ansible.builtin.systemd: { name: ssh, state: reloaded }
+      when: sshd_conf is changed  # noqa: no-handler
+    - name: Вторая проверка доступа (новое соединение с управляющей машины)
+      ansible.builtin.command: "{{ ssh_second_check }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      when: sshd_conf is changed and (ansible_connection | default('ssh')) == 'ssh'  # noqa: no-handler
+    - name: Вторая проверка (разбор конфигурации на узле, если подключение не по ssh)
+      ansible.builtin.command: "{{ ssh_second_check }}"
+      changed_when: false
+      check_mode: false
+      when: sshd_conf is changed and (ansible_connection | default('ssh')) != 'ssh'  # noqa: no-handler
+  rescue:
+    - name: Прежняя конфигурация sshd возвращена
+      ansible.builtin.copy:
+        src: "{{ sshd_conf.backup_file }}"
+        dest: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+        remote_src: true
+        mode: "0644"
+      when: sshd_conf.backup_file is defined
+    - name: Новый файл убран, если прежнего не было
+      ansible.builtin.file: { path: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf, state: absent }
+      when: sshd_conf.backup_file is not defined and not sshd_conf_before.stat.exists
+    - name: Служба sshd перечитала возвращённую конфигурацию
+      ansible.builtin.systemd: { name: ssh, state: reloaded }
+    - name: Остановка
+      ansible.builtin.fail:
+        msg: "Конфигурация sshd не прошла проверку или второе соединение не удалось; прежнее состояние возвращено."
 
 # --- скрипты и юниты из deploy/ ---
 - name: Каталог библиотек
@@ -90,6 +129,10 @@
     - { src: openqareer-fetch-data, dest: /usr/local/bin/openqareer-fetch-data }
     - { src: openqareer-desktop-publish, dest: /usr/local/bin/openqareer-desktop-publish }
     - { src: openqareer-reserve-watch, dest: /usr/local/bin/openqareer-reserve-watch }
+    - { src: openqareer-drain, dest: /usr/local/bin/openqareer-drain }
+    - { src: openqareer-node-status, dest: /usr/local/bin/openqareer-node-status }
+    - { src: openqareer-node-alert, dest: /usr/local/bin/openqareer-node-alert }
+    - { src: openqareer-db-promote, dest: /usr/local/bin/openqareer-db-promote }
     - { src: openqareer-slots.sh, dest: /usr/local/lib/openqareer/openqareer-slots.sh, mode: "0644" }
   loop_control: { label: "{{ item.dest }}" }
 - name: Юниты по ролям узла
@@ -108,11 +151,13 @@
       - { role: web, src: openqareer-reserve@.service }
       - { role: fit, src: openqareer-vacancy-mechanics.service }
       - { role: collector, src: openqareer-maintenance.service }
-- ansible.builtin.meta: flush_handlers
+- name: Применить отложенные перезагрузки служб
+  ansible.builtin.meta: flush_handlers
 - name: Юниты проходят systemd-analyze verify
   ansible.builtin.command: "systemd-analyze verify {{ item }}"
   loop: "{{ verify_units }}"
   changed_when: false
+  check_mode: false
 
 - name: Правила sudo для выкатки (проверка visudo до установки)
   ansible.builtin.template:
@@ -193,3 +238,51 @@
     name: "{{ item }}"
     enabled: true
   loop: "{{ role_units }}"
+
+- name: Роли узла для команды состояния
+  ansible.builtin.copy:
+    dest: /etc/openqareer/node-roles
+    content: "{{ node_roles | join('\n') }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+- name: Реплики, которых ждёт основной (для команды состояния)
+  ansible.builtin.copy:
+    dest: /etc/openqareer/db-replicas
+    content: "{{ groups['nodes'] | map('extract', hostvars) | selectattr('pg_role', 'defined') | selectattr('pg_role', 'eq', 'replica') | map(attribute='inventory_hostname') | join('\n') }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  when: "'database' in node_roles and (pg_role | default('')) == 'primary'"
+- name: Сигнал в бот при изменении состояния (юнит и таймер раз в 5 минут)
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.body }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: openqareer-node-alert.service
+      body: |
+        [Unit]
+        Description=Состояние узла openqareer: сигнал в бот при изменении
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/bin/openqareer-node-alert
+        NoNewPrivileges=true
+        PrivateTmp=true
+        ProtectHome=true
+        ReadWritePaths=/var/lib/openqareer-root
+    - name: openqareer-node-alert.timer
+      body: |
+        [Unit]
+        Description=Проверка узла каждые 5 минут
+        [Timer]
+        OnBootSec=2min
+        OnUnitActiveSec=5min
+        [Install]
+        WantedBy=timers.target
+  notify: daemon reload
+- name: Таймер контроля включён
+  ansible.builtin.systemd: { name: openqareer-node-alert.timer, enabled: true, state: started, daemon_reload: true }
+  when: not (ci_mode | default(false) | bool)

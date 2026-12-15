@@ -77,7 +77,8 @@
         WantedBy=timers.target
   loop_control: { label: "{{ item.name }}" }
   notify: daemon reload
-- ansible.builtin.meta: flush_handlers
+- name: Применить отложенные перезагрузки служб
+  ansible.builtin.meta: flush_handlers
 - name: Первый выпуск, если сертификата ещё нет
   ansible.builtin.command: /usr/local/sbin/openqareer-tls-renew
   args: { creates: "{{ tls_dir }}/certificates/{{ public_hosts[0] }}.crt" }

@@ -6,6 +6,8 @@ deploy_dir: "{{ playbook_dir }}/.."
 deploy_user: openqareer-deploy
 release_root: /srv/openqareer
 state_dir: /var/lib/openqareer
+# Состояние, которым управляет только root (метки, эпоха базы, состояние сигналов): пользователь выкатки не пишет.
+root_state_dir: /var/lib/openqareer-root
 # Сертификаты — вне каталога, где пишет пользователь выкатки (root:caddy 0750).
 tls_dir: /etc/openqareer/tls
 env_dir: /etc/openqareer
@@ -21,9 +23,11 @@ secrets_dir: "{{ lookup('env', 'OPENQAREER_SECRETS_DIR') | default(lookup('env',
 secrets_optional: "{{ ci_mode | default(false) }}"
 
 # --- сеть ---
-wg_interface: wg0
+wg_interface: oq0
 wg_port: 51820
 wg_network: 10.88.0.0/24
+# Интерфейс внутренней сети: у настоящих узлов WireGuard, в тесте на двух узлах — eth0.
+internal_iface: "{{ wg_interface }}"
 wg_bring_up: "{{ not (ci_mode | default(false)) }}"
 firewall_apply: true
 # Адреса, с которых разрешён SSH. Пусто — SSH открыт всем (на новом узле до
@@ -96,7 +100,7 @@ verify_units: >-
 hh_egress_callers: >-
   {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_roles', 'contains', 'collector')
      | map(attribute='ansible_host') | list }}
-# PostgreSQL и внутренний вход доступны только узлам своего региона (по wg0).
+# PostgreSQL и внутренний вход доступны только узлам своего региона (по сети узлов).
 region_peers_wg: >-
   {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_region', 'eq', node_region)
      | map(attribute='wg_address') | list }}
@@ -104,3 +108,15 @@ region_peers_wg: >-
 pg_hba_lines: >-
   {{ region_peers_wg | map('regex_replace', '^(.*)$', 'host replication ' ~ pg_replication_role ~ ' \1/32 scram-sha-256') | list
      + region_peers_wg | map('regex_replace', '^(.*)$', 'host ' ~ pg_database ~ ' ' ~ pg_application_role ~ ' \1/32 scram-sha-256') | list }}
+
+# Соседи по региону (без самого узла): им доступны внутренний вход и база.
+peers_wg: "{{ region_peers_wg | difference([wg_address]) }}"
+
+# Имена узлов с ролью collector (откуда ходят к коннектору hh.ru).
+hh_egress_callers_hosts: >-
+  {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_roles', 'contains', 'collector')
+     | map(attribute='inventory_hostname') | list }}
+# Вторая проверка доступа к sshd после замены его конфигурации.
+ssh_second_check: >-
+  {{ ('ssh -o BatchMode=yes -o ControlPath=none -o ConnectTimeout=10 -p ' ~ (ansible_port | default(22)) ~ ((' -i ' ~ ansible_ssh_private_key_file) if ansible_ssh_private_key_file is defined else '') ~ ' ' ~ ansible_user ~ '@' ~ ansible_host ~ ' true')
+     if (ansible_connection | default('ssh')) == 'ssh' else 'sshd -t' }}

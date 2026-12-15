@@ -13,6 +13,12 @@
 {{ deploy_user }} ALL=(root) NOPASSWD: /usr/local/bin/openqareer-upstream 3210 3211
 {{ deploy_user }} ALL=(root) NOPASSWD: /usr/local/bin/openqareer-upstream 3211 3210
 {% endif %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/local/bin/openqareer-node-status ""
+{% if 'proxy' in node_roles and peers_wg | length > 0 %}
+{% for action in ['on', 'off'] %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/local/bin/openqareer-drain {{ action }}
+{% endfor %}
+{% endif %}
 {% if 'collector' in node_roles %}
 {{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart openqareer-maintenance.service
 {% endif %}

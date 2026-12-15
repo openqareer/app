@@ -1,2 +1,2 @@
-- name: reload sshd
-  ansible.builtin.systemd: { name: ssh, state: reloaded }
+- name: daemon reload
+  ansible.builtin.systemd: { daemon_reload: true }

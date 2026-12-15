@@ -25,7 +25,7 @@ table inet openqareer {
 {% endif %}
     udp dport {{ wg_port }} drop
 {# Внутренние службы — только внутри сети WireGuard #}
-    iifname "{{ wg_interface }}" ip saddr { {{ region_peers_wg | join(', ') }} } tcp dport { {{ pg_listen_port }}, 8080 } accept
+    iifname "{{ internal_iface }}" ip saddr { {{ region_peers_wg | join(', ') }} } tcp dport { {{ pg_listen_port }}, 8080 } accept
     tcp dport { {{ pg_listen_port }}, 8080, 3210, 3211 } drop
 {% if 'matomo' in node_roles %}
     # Matomo слушает только 127.0.0.1; снаружи — через Caddy.

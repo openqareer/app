@@ -1,10 +1,14 @@
+- name: Caddy уже есть на узле (любым способом)?
+  ansible.builtin.stat: { path: /usr/bin/caddy }
+  register: caddy_bin
 - name: Пакет Caddy установлен?
   ansible.builtin.command: dpkg-query -W -f='${Status}' caddy
   register: caddy_pkg
   changed_when: false
+  check_mode: false
   failed_when: false
 - name: Репозиторий Caddy (ключ проверяется по отпечатку)
-  when: "'install ok installed' not in caddy_pkg.stdout"
+  when: not caddy_bin.stat.exists and 'install ok installed' not in caddy_pkg.stdout
   block:
     - name: Ключ репозитория
       ansible.builtin.get_url:
@@ -14,13 +18,14 @@
         timeout: 30
     - name: В файле ровно один первичный ключ, и он совпадает с закреплённым отпечатком
       ansible.builtin.shell: |
-        set -e
+        set -eo pipefail
         out="$(gpg --show-keys --with-colons /usr/share/keyrings/caddy-stable-archive-keyring.asc)"
         [ "$(printf '%s\n' "$out" | grep -c '^pub:')" = 1 ]
         printf '%s\n' "$out" | awk -F: '$1=="fpr"{print $10; exit}'
       args: { executable: /bin/bash }
       register: caddy_fpr
       changed_when: false
+      check_mode: false
       failed_when: caddy_fpr.rc != 0 or caddy_fpr.stdout != caddy_key_fingerprint
     - name: Источник пакетов
       ansible.builtin.copy:

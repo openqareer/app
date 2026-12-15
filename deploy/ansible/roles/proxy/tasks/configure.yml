@@ -6,6 +6,21 @@
     group: root
     mode: "0644"
     force: false
+- name: Файл вывода из трафика (пуст, пока узел работает сам)
+  ansible.builtin.copy:
+    dest: /etc/caddy/openqareer-drain.caddy
+    content: "# serving\n"
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+- name: Соседи по региону для вывода из трафика
+  ansible.builtin.copy:
+    dest: /etc/openqareer/drain-peers
+    content: "{{ peers_wg | join('\n') }}\n"
+    owner: root
+    group: root
+    mode: "0644"
 - name: Caddyfile региона
   ansible.builtin.template:
     src: "{{ 'Caddyfile.de.j2' if node_region == 'de' else 'Caddyfile.cabinet.j2' }}"
