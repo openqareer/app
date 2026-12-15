@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-const script = readFileSync('public/assets/oq-analytics-3.js', 'utf8');
+const script = readFileSync('public/assets/oq-analytics-4.js', 'utf8');
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -26,7 +26,7 @@ describe('salary skill-list document analytics boundary', () => {
     });
     localStorage.setItem(
       'oq-consent-analytics',
-      JSON.stringify({ ym: true, ga: true, at: new Date().toISOString() }),
+      JSON.stringify({ ym: true, at: new Date().toISOString() }),
     );
     document.body.innerHTML =
       '<section class="ym-hide-content"><textarea class="ym-disable-keys"></textarea></section>';
@@ -40,13 +40,7 @@ describe('salary skill-list document analytics boundary', () => {
       url: 'https://openqareer.com/salaries/analyst',
       referrer: 'https://example.com',
     });
-    const google = Array.from(window.dataLayer).map((args) => Array.from(args));
-    expect(google.find((args) => args[0] === 'config')[2]).toMatchObject({
-      page_location: 'https://openqareer.com/salaries/analyst',
-      page_referrer: 'https://example.com',
-      page_title: 'Public career tool',
-    });
-    expect(JSON.stringify([yandex, google])).not.toContain('private-input');
+    expect(JSON.stringify(yandex)).not.toContain('private-input');
     expect(script).not.toContain('oq-salary-gap');
   });
 });
