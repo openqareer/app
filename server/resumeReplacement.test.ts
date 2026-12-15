@@ -141,7 +141,7 @@ describe('B811: новое резюме заменяет факты прошло
     expect(await t.roles()).toEqual(['Директор по развитию']);
   });
 
-  it('вписанное кандидатом остаётся в досье, а роли считаются по местам нового резюме', async () => {
+  it('вписанное кандидатом остаётся в профиле, а роли считаются по местам нового резюме', async () => {
     const t = await setup();
     await t.upload(resume(OLD));
     const draft = t.snapshot().resume!.draft;
@@ -156,7 +156,7 @@ describe('B811: новое резюме заменяет факты прошло
     });
     expect(edited.statusCode).toBe(200);
     expect(await t.roles()).toEqual(['Исправленная должность']);
-    // Факт из другого источника остаётся в досье, но ролью по местам не становится.
+    // Факт из другого источника остаётся в профиле, но ролью по местам не становится.
     t.store.importResumeEvidence(t.candidateId, {
       platform: 'footprint',
       sourceLabel: 'Публикации',
