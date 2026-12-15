@@ -376,7 +376,7 @@ const PRIVACY: readonly LegalSection[] = [
       },
       {
         kind: 'paragraph',
-        text: 'Страна по IP-адресу определяется на нашем сервере по базе IP Geolocation by DB-IP (https://db-ip.com), лицензия CC BY 4.0. IP-адрес для этого никуда не передаётся и не сохраняется.',
+        text: 'Страна по IP-адресу определяется на нашем сервере по базе IP Geolocation by DB-IP (https://db-ip.com), лицензия CC BY 4.0. Для этого IP-адрес никуда не передаётся, а в результат расчёта он не попадает.',
       },
     ],
   },

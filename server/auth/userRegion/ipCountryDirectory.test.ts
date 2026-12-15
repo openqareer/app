@@ -29,25 +29,25 @@ describe('адрес файла', () => {
 });
 
 describe('IpCountryDirectory', () => {
-  it('нет файла: признак отсутствует, без исключений', () => {
+  it('нет файла: признак отсутствует, без исключений', async () => {
     const directory = new IpCountryDirectory({ cacheDir: cacheDir(), ...OPTIONS });
-    expect(directory.loadFromDisk()).toBe(false);
+    expect(await directory.loadFromDisk()).toBe(false);
     expect(directory.lookup('5.255.255.1')).toBeNull();
   });
 
-  it('читает кэш с диска', () => {
+  it('читает кэш с диска', async () => {
     const dir = cacheDir();
     writeFileSync(join(dir, 'dbip-country-lite.csv.gz'), gz(RU_CSV));
     const directory = new IpCountryDirectory({ cacheDir: dir, ...OPTIONS });
-    expect(directory.loadFromDisk()).toBe(true);
+    expect(await directory.loadFromDisk()).toBe(true);
     expect(directory.lookup('5.255.255.1')).toBe('RU');
   });
 
-  it('битый кэш не принимается и не ломает работу', () => {
+  it('битый кэш не принимается и не ломает работу', async () => {
     const dir = cacheDir();
     writeFileSync(join(dir, 'dbip-country-lite.csv.gz'), 'not gzip at all');
     const directory = new IpCountryDirectory({ cacheDir: dir, ...OPTIONS });
-    expect(directory.loadFromDisk()).toBe(false);
+    expect(await directory.loadFromDisk()).toBe(false);
     expect(directory.lookup('5.255.255.1')).toBeNull();
   });
 
@@ -74,7 +74,7 @@ describe('IpCountryDirectory', () => {
     utimesSync(file, new Date(NOW - 3 * 86_400_000), new Date(NOW - 3 * 86_400_000));
     let calls = 0;
     const directory = new IpCountryDirectory({ cacheDir: dir, ...OPTIONS, now: () => NOW, fetchImpl: async () => (calls += 1, response(gz(DE_CSV))) });
-    directory.loadFromDisk();
+    await directory.loadFromDisk();
     expect(await directory.refresh()).toBe('fresh');
     expect(calls).toBe(0);
   });
@@ -92,7 +92,7 @@ describe('IpCountryDirectory', () => {
       async () => response(Buffer.from('not gzip')),
     ]) {
       const directory = new IpCountryDirectory({ cacheDir: dir, ...OPTIONS, now: () => NOW, fetchImpl });
-      directory.loadFromDisk();
+      await directory.loadFromDisk();
       expect(await directory.refresh()).toBe('failed');
       expect(directory.lookup('5.255.255.1')).toBe('RU');
       expect(readFileSync(file).equals(before)).toBe(true);
@@ -112,6 +112,23 @@ describe('IpCountryDirectory', () => {
     });
     expect(await directory.refresh()).toBe('updated');
     expect(urls.map((url) => url.slice(-14))).toEqual(['2027-01.csv.gz', '2026-12.csv.gz']);
+  });
+
+  it('отказ пишет причину и число строк, без содержимого файла', async () => {
+    const entries: Array<Record<string, unknown>> = [];
+    const log = { info: () => undefined, warn: (d: Record<string, unknown>) => void entries.push(d) };
+    const directory = new IpCountryDirectory({
+      cacheDir: cacheDir(), minRecords: 100, minRuRanges: 1, now: () => NOW, log,
+      fetchImpl: async () => response(gz(RU_CSV)),
+    });
+    expect(await directory.refresh()).toBe('failed');
+    expect(entries).toEqual([{ reason: 'too-few-records', rows: 2, records: 2, ruRanges: 1, badLines: 0 }]);
+    const notGzip = new IpCountryDirectory({ cacheDir: cacheDir(), ...OPTIONS, now: () => NOW, log, fetchImpl: async () => response('x') });
+    await notGzip.refresh();
+    expect(entries[1]).toMatchObject({ reason: 'not-gzip' });
+    const missing = new IpCountryDirectory({ cacheDir: cacheDir(), ...OPTIONS, now: () => NOW, log, fetchImpl: async () => response('', 503) });
+    await missing.refresh();
+    expect(entries.some((e) => e.reason === 'http-status' && e.status === 503)).toBe(true);
   });
 
   it('в журнал попадают только названия событий, адресов нет', async () => {

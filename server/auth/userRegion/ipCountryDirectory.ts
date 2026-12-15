@@ -1,7 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
-import { buildIpCountryTable, type IpCountryTable } from './ipCountryTable';
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
+import { IpCountryFormatError, buildIpCountryTable, type IpCountryTable } from './ipCountryTable';
+
+const gunzipAsync = promisify(gunzip);
 
 /**
  * B861: страна по IP без обращения к внешним сервисам во время запроса.
@@ -54,21 +58,35 @@ export class IpCountryDirectory {
     return this.table?.lookup(ip) ?? null;
   }
 
-  private parse(compressed: Buffer): IpCountryTable {
-    const csv = gunzipSync(compressed, { maxOutputLength: MAX_CSV_BYTES }).toString('utf8');
+  private async parse(compressed: Buffer): Promise<IpCountryTable> {
+    let csv: Buffer;
+    try {
+      csv = await gunzipAsync(compressed, { maxOutputLength: MAX_CSV_BYTES });
+    } catch {
+      throw new IpCountryFormatError('not-gzip');
+    }
     return buildIpCountryTable(csv, {
       minRecords: this.options.minRecords ?? MIN_RECORDS,
       minRuRanges: this.options.minRuRanges ?? MIN_RU_RANGES,
     });
   }
 
-  loadFromDisk(): boolean {
+  /** Причина отказа и счётчики строк (без содержимого файла): по ним правят порог. */
+  private logRejected(message: string, error: unknown): void {
+    const details =
+      error instanceof IpCountryFormatError
+        ? { reason: error.reason, ...error.stats }
+        : { reason: 'error', errorName: error instanceof Error ? error.name : 'UnknownError' };
+    this.options.log?.warn(details, message);
+  }
+
+  async loadFromDisk(): Promise<boolean> {
     if (!existsSync(this.file)) return false;
     try {
-      this.table = this.parse(readFileSync(this.file));
+      this.table = await this.parse(await readFile(this.file));
       return true;
     } catch (error) {
-      this.options.log?.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'ip-country-cache-unreadable');
+      this.logRejected('ip-country-cache-rejected', error);
       return false;
     }
   }
@@ -85,19 +103,25 @@ export class IpCountryDirectory {
       const url = ipCountryDownloadUrl(new Date(now), offset);
       try {
         const response = await fetchImpl(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-        if (!response.ok) continue;
+        if (!response.ok) {
+          this.options.log?.warn({ reason: 'http-status', status: response.status }, 'ip-country-download-rejected');
+          continue;
+        }
         const compressed = Buffer.from(await response.arrayBuffer());
-        if (compressed.length > MAX_COMPRESSED_BYTES) continue;
-        const table = this.parse(compressed);
-        mkdirSync(this.options.cacheDir, { recursive: true });
+        if (compressed.length > MAX_COMPRESSED_BYTES) {
+          this.options.log?.warn({ reason: 'too-large', bytes: compressed.length }, 'ip-country-download-rejected');
+          continue;
+        }
+        const table = await this.parse(compressed);
+        await mkdir(this.options.cacheDir, { recursive: true });
         const temporary = `${this.file}.${process.pid}.tmp`;
-        writeFileSync(temporary, compressed);
-        renameSync(temporary, this.file);
+        await writeFile(temporary, compressed);
+        await rename(temporary, this.file);
         this.table = table;
         this.options.log?.info({ records: table.records }, 'ip-country-updated');
         return 'updated';
       } catch (error) {
-        this.options.log?.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'ip-country-refresh-failed');
+        this.logRejected('ip-country-refresh-failed', error);
         return 'failed';
       }
     }

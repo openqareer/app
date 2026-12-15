@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IpCountryFormatError, buildIpCountryTable, parseIpAddress } from './ipCountryTable';
+import { IpCountryFormatError, buildIpCountryTable, parseIpAddress, type IpCountryTableOptions } from './ipCountryTable';
 
 const CSV = [
   '1.0.0.0,1.0.0.255,AU',
@@ -11,7 +11,7 @@ const CSV = [
   '2a02:6b8::,2a02:6b8:ffff:ffff:ffff:ffff:ffff:ffff,RU',
 ].join('\n');
 
-const table = buildIpCountryTable(CSV, { minRecords: 1, minRuRanges: 1, maxBadShare: 0.5 });
+const table = await buildIpCountryTable(CSV, { minRecords: 1, minRuRanges: 1, maxBadShare: 0.5 });
 
 describe('lookup IPv4', () => {
   it('границы диапазона: первый и последний адрес внутри, соседние снаружи', () => {
@@ -58,26 +58,57 @@ describe('lookup IPv6', () => {
 });
 
 describe('buildIpCountryTable', () => {
-  it('принимает заголовок и кавычки (RFC 4180)', () => {
-    const t = buildIpCountryTable('"start","end","country"\r\n"5.255.255.0","5.255.255.255","RU"\r\n', { minRecords: 1, minRuRanges: 1 });
+  const small: IpCountryTableOptions = { minRecords: 1, minRuRanges: 1 };
+  const reasonOf = async (csv: string, options: IpCountryTableOptions = small) => {
+    try {
+      await buildIpCountryTable(csv, options);
+    } catch (error) {
+      return error instanceof IpCountryFormatError ? { reason: error.reason, stats: error.stats } : error;
+    }
+    return null;
+  };
+
+  it('принимает заголовок и кавычки (RFC 4180)', async () => {
+    const t = await buildIpCountryTable('"start","end","country"\r\n"5.255.255.0","5.255.255.255","RU"\r\n', small);
     expect(t.lookup('5.255.255.7')).toBe('RU');
   });
 
-  it('битый файл отвергается: мало строк, мусор, нет диапазонов РФ', () => {
-    expect(() => buildIpCountryTable('<html>not found</html>', { minRecords: 1, minRuRanges: 1 })).toThrow(IpCountryFormatError);
-    expect(() => buildIpCountryTable(CSV, { minRecords: 100, minRuRanges: 1, maxBadShare: 0.5 })).toThrow(/records/u);
-    expect(() => buildIpCountryTable('1.0.0.0,1.0.0.255,AU\n', { minRecords: 1, minRuRanges: 1 })).toThrow(/RU/u);
-    expect(() => buildIpCountryTable('', { minRecords: 1, minRuRanges: 1 })).toThrow(IpCountryFormatError);
+  it('битый файл отвергается с причиной и счётчиками, без содержимого', async () => {
+    expect(await reasonOf('<html>not found</html>')).toMatchObject({ reason: 'not-range-list', stats: { rows: 1, records: 0 } });
+    expect(await reasonOf(CSV, { minRecords: 100, minRuRanges: 1, maxBadShare: 0.5 })).toMatchObject({
+      reason: 'too-few-records',
+      stats: { records: 6, ruRanges: 2, badLines: 1 },
+    });
+    expect(await reasonOf('1.0.0.0,1.0.0.255,AU\n')).toMatchObject({ reason: 'too-few-ru-ranges', stats: { records: 1, ruRanges: 0 } });
+    expect(await reasonOf('')).toMatchObject({ reason: 'not-range-list' });
   });
 
-  it('много битых строк — отказ', () => {
+  it('много битых строк — отказ', async () => {
     const lines = ['5.255.255.0,5.255.255.255,RU', ...Array.from({ length: 50 }, (_, i) => `broken-${i}`)];
-    expect(() => buildIpCountryTable(lines.join('\n'), { minRecords: 1, minRuRanges: 1 })).toThrow(IpCountryFormatError);
+    expect(await reasonOf(lines.join('\n'))).toMatchObject({ reason: 'not-range-list', stats: { badLines: 50 } });
   });
 
-  it('перекрывающиеся и неупорядоченные строки не ломают поиск', () => {
-    const t = buildIpCountryTable('9.9.9.0,9.9.9.255,US\n5.255.255.0,5.255.255.255,RU\n', { minRecords: 1, minRuRanges: 1 });
-    expect(t.lookup('9.9.9.9')).toBe('US');
-    expect(t.lookup('5.255.255.1')).toBe('RU');
+  it('диапазоны не по порядку или пересекаются — битый файл, сортировки нет', async () => {
+    expect(await reasonOf('9.9.9.0,9.9.9.255,US\n5.255.255.0,5.255.255.255,RU\n')).toMatchObject({ reason: 'out-of-order' });
+    expect(await reasonOf('5.255.255.0,5.255.255.255,RU\n5.255.255.200,5.255.255.250,DE\n')).toMatchObject({ reason: 'out-of-order' });
+    expect(await reasonOf('2a02::,2a02::ffff,RU\n2001:db8::,2001:db8::ff,DE\n')).toMatchObject({ reason: 'out-of-order' });
+  });
+
+  it('порядок IPv4 и IPv6 проверяется отдельно, соседние диапазоны допустимы', async () => {
+    const t = await buildIpCountryTable('1.0.0.0,1.0.0.255,AU\n1.0.1.0,1.0.1.255,RU\n2001:db8::,2001:db8::ff,DE\n', small);
+    expect(t.lookup('1.0.1.1')).toBe('RU');
+    expect(t.lookup('2001:db8::5')).toBe('DE');
+  });
+
+  it('большой файл не задерживает цикл событий дольше порции и уступает ему', async () => {
+    const lines: string[] = [];
+    for (let i = 0; i < 20_000; i += 1) lines.push(`${(i >> 8) + 1}.${i & 255}.0.0,${(i >> 8) + 1}.${i & 255}.0.255,${i % 3 ? 'RU' : 'DE'}`);
+    let yields = 0;
+    const t = await buildIpCountryTable(lines.join('\n'), small, async () => {
+      yields += 1;
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+    expect(yields).toBeGreaterThan(5);
+    expect(t.lookup('1.1.0.9')).toBe('RU');
   });
 });

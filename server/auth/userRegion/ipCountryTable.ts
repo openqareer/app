@@ -3,9 +3,22 @@
  * Чистый разбор и поиск: ни сети, ни диска. IP нигде не сохраняется и не пишется в журнал.
  * IPv6 сравнивается по старшим 64 битам: диапазоны мельче /64 в таких таблицах не бывают.
  */
+export type IpCountryFailure = 'not-gzip' | 'not-range-list' | 'too-few-records' | 'too-few-ru-ranges' | 'out-of-order';
+
+export interface IpCountryStats {
+  readonly rows: number;
+  readonly records: number;
+  readonly ruRanges: number;
+  readonly badLines: number;
+}
+
+/** Отказ в файле: причина и счётчики строк, без содержимого файла. */
 export class IpCountryFormatError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(
+    readonly reason: IpCountryFailure,
+    readonly stats: IpCountryStats = { rows: 0, records: 0, ruRanges: 0, badLines: 0 },
+  ) {
+    super(reason);
     this.name = 'IpCountryFormatError';
   }
 }
@@ -107,7 +120,11 @@ function splitCsvLine(line: string): string[] {
   return line.split(',').map((cell) => cell.trim().replace(/^"|"$/gu, ''));
 }
 
-function searchRange(starts: ArrayLike<number | bigint>, ends: ArrayLike<number | bigint>, value: number | bigint): number {
+function searchRange<T extends number | bigint>(
+  starts: ArrayLike<T>,
+  ends: ArrayLike<T>,
+  value: T,
+): number {
   let low = 0;
   let high = starts.length - 1;
   while (low <= high) {
@@ -119,72 +136,156 @@ function searchRange(starts: ArrayLike<number | bigint>, ends: ArrayLike<number 
   return -1;
 }
 
-interface RawRange<T> {
-  start: T;
-  end: T;
-  country: number;
+class NumColumn<T extends Uint16Array | Uint32Array> {
+  data: T;
+  length = 0;
+  constructor(private readonly make: (size: number) => T) {
+    this.data = make(1024);
+  }
+  push(value: number): void {
+    if (this.length === this.data.length) {
+      const grown = this.make(this.length * 2);
+      grown.set(this.data);
+      this.data = grown;
+    }
+    this.data[this.length++] = value;
+  }
+  view(): T {
+    return this.data.subarray(0, this.length) as T;
+  }
 }
 
-interface ParsedRanges {
-  readonly countries: string[];
-  readonly v4: Array<RawRange<number>>;
-  readonly v6: Array<RawRange<bigint>>;
-  readonly bad: number;
-  readonly lines: number;
-  readonly ruRanges: number;
+class BigColumn {
+  data = new BigUint64Array(1024);
+  length = 0;
+  push(value: bigint): void {
+    if (this.length === this.data.length) {
+      const grown = new BigUint64Array(this.length * 2);
+      grown.set(this.data);
+      this.data = grown;
+    }
+    this.data[this.length++] = value;
+  }
+  view(): BigUint64Array {
+    return this.data.subarray(0, this.length);
+  }
 }
 
-function readRanges(csv: string): ParsedRanges {
-  const countries: string[] = [];
-  const countryIndex = new Map<string, number>();
-  const v4: Array<RawRange<number>> = [];
-  const v6: Array<RawRange<bigint>> = [];
-  let bad = 0;
-  let lines = 0;
-  let ruRanges = 0;
-  for (const rawLine of csv.split(/\r?\n/u)) {
-    if (!rawLine.trim()) continue;
+const CHUNK_BYTES = 32 * 1024;
+
+/** Уступка циклу событий между порциями разбора. */
+export type YieldToLoop = () => Promise<void>;
+const defaultYield: YieldToLoop = () => new Promise((resolve) => setImmediate(resolve));
+
+class RangeReader {
+  readonly countries: string[] = [];
+  private readonly countryIndex = new Map<string, number>();
+  readonly starts4 = new NumColumn((n) => new Uint32Array(n));
+  readonly ends4 = new NumColumn((n) => new Uint32Array(n));
+  readonly codes4 = new NumColumn((n) => new Uint16Array(n));
+  readonly starts6 = new BigColumn();
+  readonly ends6 = new BigColumn();
+  readonly codes6 = new NumColumn((n) => new Uint16Array(n));
+  rows = 0;
+  bad = 0;
+  ruRanges = 0;
+  private lastEnd4 = -1;
+  private lastEnd6 = -1n;
+
+  get records(): number {
+    return this.starts4.length + this.starts6.length;
+  }
+
+  stats(): IpCountryStats {
+    return { rows: this.rows, records: this.records, ruRanges: this.ruRanges, badLines: this.bad };
+  }
+
+  private codeIndex(code: string): number {
+    let index = this.countryIndex.get(code);
+    if (index === undefined) {
+      index = this.countries.length;
+      this.countries.push(code);
+      this.countryIndex.set(code, index);
+    }
+    return index;
+  }
+
+  private outOfOrder(): never {
+    throw new IpCountryFormatError('out-of-order', this.stats());
+  }
+
+  line(rawLine: string): void {
+    if (!rawLine.trim()) return;
     const [from, to, country] = splitCsvLine(rawLine);
-    if (/^[A-Za-z_ ]+$/u.test(from ?? '') && lines === 0) continue; // строка заголовка
-    lines += 1;
+    if (this.rows === 0 && /^[A-Za-z_ ]+$/u.test(from ?? '')) return; // строка заголовка
+    this.rows += 1;
     const start = from ? parseIpAddress(from) : null;
     const end = to ? parseIpAddress(to) : null;
     if (!start || !end || start.v !== end.v || !country || !/^[A-Za-z]{2}$/u.test(country)) {
-      bad += 1;
-      continue;
+      this.bad += 1;
+      return;
     }
     const code = country.toUpperCase();
-    let index = countryIndex.get(code);
-    if (index === undefined) {
-      index = countries.length;
-      countries.push(code);
-      countryIndex.set(code, index);
+    if (start.v === 4 && end.v === 4) {
+      if (end.n < start.n) return void (this.bad += 1);
+      if (start.n <= this.lastEnd4) this.outOfOrder();
+      this.lastEnd4 = end.n;
+      this.starts4.push(start.n);
+      this.ends4.push(end.n);
+      this.codes4.push(this.codeIndex(code));
+    } else if (start.v === 6 && end.v === 6) {
+      if (end.hi < start.hi) return void (this.bad += 1);
+      if (start.hi <= this.lastEnd6) this.outOfOrder();
+      this.lastEnd6 = end.hi;
+      this.starts6.push(start.hi);
+      this.ends6.push(end.hi);
+      this.codes6.push(this.codeIndex(code));
     }
-    if (code === 'RU') ruRanges += 1;
-    if (start.v === 4 && end.v === 4) v4.push({ start: start.n, end: end.n, country: index });
-    else if (start.v === 6 && end.v === 6) v6.push({ start: start.hi, end: end.hi, country: index });
+    if (code === 'RU') this.ruRanges += 1;
   }
-  return { countries, v4, v6, bad, lines, ruRanges };
 }
 
-export function buildIpCountryTable(csv: string, options: IpCountryTableOptions): IpCountryTable {
-  const { countries, v4, v6, bad, lines, ruRanges } = readRanges(csv);
-  const good = v4.length + v6.length;
-  if (lines === 0 || bad / lines > (options.maxBadShare ?? MAX_BAD_LINE_SHARE)) {
-    throw new IpCountryFormatError('country table is not a range list');
+async function readAll(source: Buffer, yieldToLoop: YieldToLoop): Promise<RangeReader> {
+  const reader = new RangeReader();
+  let position = 0;
+  while (position < source.length) {
+    let end = Math.min(position + CHUNK_BYTES, source.length);
+    if (end < source.length) {
+      const newline = source.indexOf(10, end);
+      end = newline < 0 ? source.length : newline + 1;
+    }
+    for (const line of source.toString('latin1', position, end).split('\n')) reader.line(line.replace(/\r$/u, ''));
+    position = end;
+    await yieldToLoop();
   }
-  if (good < options.minRecords) throw new IpCountryFormatError(`too few records: ${good}`);
-  if (ruRanges < options.minRuRanges) throw new IpCountryFormatError('too few RU ranges');
-  v4.sort((a, b) => a.start - b.start);
-  v6.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
-  const starts4 = Uint32Array.from(v4, (item) => item.start);
-  const ends4 = Uint32Array.from(v4, (item) => item.end);
-  const codes4 = Uint16Array.from(v4, (item) => item.country);
-  const starts6 = BigUint64Array.from(v6, (item) => item.start);
-  const ends6 = BigUint64Array.from(v6, (item) => item.end);
-  const codes6 = Uint16Array.from(v6, (item) => item.country);
+  return reader;
+}
+
+/**
+ * Разбор порциями с уступкой циклу событий (сайт не замирает). Диапазоны в файле идут по возрастанию
+ * и не пересекаются (так выдаёт DB-IP); иначе файл считается битым, сортировки нет.
+ */
+export async function buildIpCountryTable(
+  source: Buffer | string,
+  options: IpCountryTableOptions,
+  yieldToLoop: YieldToLoop = defaultYield,
+): Promise<IpCountryTable> {
+  const reader = await readAll(typeof source === 'string' ? Buffer.from(source) : source, yieldToLoop);
+  const stats = reader.stats();
+  if (reader.rows === 0 || reader.bad / reader.rows > (options.maxBadShare ?? MAX_BAD_LINE_SHARE)) {
+    throw new IpCountryFormatError('not-range-list', stats);
+  }
+  if (reader.records < options.minRecords) throw new IpCountryFormatError('too-few-records', stats);
+  if (reader.ruRanges < options.minRuRanges) throw new IpCountryFormatError('too-few-ru-ranges', stats);
+  const { countries } = reader;
+  const starts4 = reader.starts4.view();
+  const ends4 = reader.ends4.view();
+  const codes4 = reader.codes4.view();
+  const starts6 = reader.starts6.view();
+  const ends6 = reader.ends6.view();
+  const codes6 = reader.codes6.view();
   return {
-    records: good,
+    records: reader.records,
     lookup(ip) {
       const parsed = parseIpAddress(ip);
       if (!parsed || isLocal(parsed)) return null;

@@ -34,8 +34,8 @@ export function scheduleIpCountryRefresh(options: {
 }): () => void {
   if (options.disabled || /^test/u.test(options.release)) return () => undefined;
   const directory = new IpCountryDirectory({ cacheDir: join(options.databaseDirectory, 'ip-country'), log: options.log });
-  directory.loadFromDisk();
   installIpCountryResolver((ip) => directory.lookup(ip));
+  void directory.loadFromDisk().catch(() => false); // не задерживает старт сайта и /health
   const run = () => void directory.refresh().catch(() => undefined);
   const first = setTimeout(run, FIRST_CHECK_MS);
   const interval = setInterval(run, CHECK_INTERVAL_MS);
