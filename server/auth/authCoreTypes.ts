@@ -1,3 +1,4 @@
+import type { AdminAccessPersistence } from './adminAccessStore';
 import type { CandidateStore } from '../data/candidateStore';
 import type { PasskeyAddedDelivery, PasswordResetDelivery } from './authTypes';
 import type { EmailDomainDnsFailure, EmailDomainResolver } from './emailDomainCheck';
@@ -8,6 +9,8 @@ export const SESSION_IDLE_MS = SESSION_IDLE_DAYS * 24 * 60 * 60 * 1_000;
 export const PASSWORD_RESET_HOURS = 1;
 
 export interface AuthServiceOptions {
+  /** B859: хранение админ-доступа; по умолчанию — SQLite на соединении службы входа. */
+  readonly adminAccess?: AdminAccessPersistence;
   databasePath: string;
   /** Секрет, из которого выводится ключ HMAC для ключей лимитов; общий у всех узлов. */
   limitKeySecret?: Buffer;

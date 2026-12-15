@@ -69,6 +69,17 @@ describe('сканер пропущенного await (B859)', () => {
     expect(found.map((x) => x.kind).sort()).toEqual(['condition', 'nullish', 'nullish']);
   });
 
+  it('ловит пропущенный await у админ-доступа (B859)', () => {
+    const found = scan(`
+      declare const auth: { assignCandidateToPartner(a: string): Promise<boolean>; removeCandidateFromPartner(a: string): Promise<boolean>; setAdminPermission(a: string): Promise<{ role: string } | null> };
+      function f() {
+        if (auth.assignCandidateToPartner('p')) return 1;
+        if (!auth.removeCandidateFromPartner('p')) return 2;
+        return auth.setAdminPermission('p') ?? 3;
+      }`);
+    expect(found.map((x) => x.kind).sort()).toEqual(['condition', 'condition', 'nullish']);
+  });
+
   it('не трогает код, где await есть', () => {
     const found = scan(`${prelude}
       async function f() {
