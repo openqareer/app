@@ -1,0 +1,131 @@
+- name: Пакеты PostgreSQL
+  ansible.builtin.apt:
+    name: ["postgresql-{{ pg_version }}", "postgresql-client-{{ pg_version }}"]
+    state: present
+    install_recommends: false
+- name: Настройки сервера (отдельный файл, штатный postgresql.conf не правится)
+  ansible.builtin.template:
+    src: 90-openqareer.conf.j2
+    dest: "/etc/postgresql/{{ pg_version }}/main/conf.d/90-openqareer.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: restart postgresql
+- name: Доступ по сети WireGuard (блок в pg_hba.conf)
+  ansible.builtin.blockinfile:
+    path: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
+    marker: "# {mark} openqareer (Ansible)"
+    block: "{{ pg_hba_lines | join('\n') }}"
+  notify: reload postgresql
+- name: Каталог drop-in PostgreSQL
+  ansible.builtin.file: { path: "/etc/systemd/system/postgresql@{{ pg_version }}-main.service.d", state: directory, mode: "0755" }
+- name: PostgreSQL стартует после WireGuard
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/postgresql@{{ pg_version }}-main.service.d/20-openqareer-after-wg.conf"
+    content: "[Unit]\nAfter=wg-quick@{{ wg_interface }}.service\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: daemon reload
+- name: Кластер запущен и включён
+  ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", enabled: true, state: started }
+- ansible.builtin.meta: flush_handlers
+
+- name: Узел — основной
+  when: pg_role == 'primary'
+  block:
+    - name: Пароли ролей создаются на основном один раз
+      ansible.builtin.shell: |
+        set -e
+        umask 077
+        for name in replication app; do
+          f="{{ env_dir }}/pg-$name.pass"
+          [ -s "$f" ] || { head -c 33 /dev/urandom | base64 | tr -d '/+=\n' > "$f"; echo created; }
+        done
+      args: { executable: /bin/bash }
+      register: pg_passwords
+      changed_when: "'created' in pg_passwords.stdout"
+    - name: Права файлов с паролями
+      ansible.builtin.file:
+        path: "{{ env_dir }}/pg-{{ item.name }}.pass"
+        owner: root
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { name: replication, group: postgres, mode: "0640" }
+        - { name: app, group: "{{ deploy_user }}", mode: "0640" }
+    - name: Роли, база и слот репликации (пароли идут через stdin, не через аргументы)
+      ansible.builtin.shell: |
+        set -e
+        q () { sudo -u postgres psql -v ON_ERROR_STOP=1 -tA -c "$1"; }
+        has () { [ "$(q "$1")" = 1 ]; }
+        sql_with_password () { # $1 роль, $2 файл пароля, $3 опции: пароль только в stdin
+          { printf "create role %s login %s password '" "$1" "$3"; tr -d '\n' < "$2"; printf "';\n"; } | sudo -u postgres psql -v ON_ERROR_STOP=1 -q -f - >/dev/null
+        }
+        has "select 1 from pg_roles where rolname='{{ pg_replication_role }}'" ||
+          { sql_with_password {{ pg_replication_role }} {{ env_dir }}/pg-replication.pass replication 2>/dev/null || { echo "role creation failed" >&2; exit 1; }; echo changed; }
+        has "select 1 from pg_roles where rolname='{{ pg_application_role }}'" ||
+          { sql_with_password {{ pg_application_role }} {{ env_dir }}/pg-app.pass "" 2>/dev/null || { echo "role creation failed" >&2; exit 1; }; echo changed; }
+        has "select 1 from pg_database where datname='{{ pg_database }}'" ||
+          { q "create database {{ pg_database }} owner {{ pg_application_role }}" >/dev/null; echo changed; }
+        {% for replica in groups['nodes'] | map('extract', hostvars) | selectattr('pg_role', 'defined') | selectattr('pg_role', 'eq', 'replica') | map(attribute='inventory_hostname') %}
+        has "select 1 from pg_replication_slots where slot_name='slot_{{ replica | replace('-', '_') }}'" ||
+          { q "select pg_create_physical_replication_slot('slot_{{ replica | replace('-', '_') }}')" >/dev/null; echo changed; }
+        {% endfor %}
+      args: { executable: /bin/bash, chdir: /tmp }
+      register: pg_objects
+      changed_when: "'changed' in pg_objects.stdout"
+      # Скрипт значений не печатает, поэтому вывод остаётся видимым для разбора сбоев.
+
+- name: Узел — реплика
+  when: pg_role == 'replica'
+  block:
+    - name: Пароль репликации читается с основного
+      ansible.builtin.slurp: { src: "{{ env_dir }}/pg-replication.pass" }
+      delegate_to: "{{ pg_primary_host }}"
+      register: pg_repl_pass
+      no_log: true
+    - name: Реплика уже подключена?
+      ansible.builtin.stat: { path: "/var/lib/postgresql/{{ pg_version }}/main/standby.signal" }
+      register: standby_stat
+    - name: Копия уже снималась на этом узле?
+      ansible.builtin.stat: { path: "{{ state_dir }}/replica-seeded" }
+      register: seeded_stat
+    - name: Защита от стирания основного (после переключения standby.signal исчезает)
+      ansible.builtin.assert:
+        that: standby_stat.stat.exists or not seeded_stat.stat.exists or (pg_reseed | default('no')) == 'yes'
+        fail_msg: >-
+          Копия на {{ inventory_hostname }} снималась, но standby.signal нет: узел, вероятно, стал основным.
+          Данные не трогаю. Пересоздание реплики — только явно: -e pg_reseed=yes после проверки.
+    - name: Пользовательские базы в кластере
+      ansible.builtin.command: sudo -u postgres psql -tAc "select count(*) from pg_database where datname not in ('postgres','template0','template1')"
+      register: pg_user_dbs
+      changed_when: false
+      when: not standby_stat.stat.exists
+    - name: Непустой кластер без реплики не затирается без явного разрешения
+      ansible.builtin.assert:
+        that: (pg_user_dbs.stdout | default('0') | trim) == '0' or (pg_reseed | default('no')) == 'yes'
+        fail_msg: "В кластере {{ inventory_hostname }} есть пользовательские базы; пересоздание только с -e pg_reseed=yes"
+      when: not standby_stat.stat.exists
+    - name: Пароль репликации в .pgpass пользователя postgres (постоянно, по нему реплика подключается)
+      ansible.builtin.copy:
+        content: "{{ hostvars[pg_primary_host].wg_address }}:{{ pg_listen_port }}:replication:{{ pg_replication_role }}:{{ pg_repl_pass.content | b64decode | trim }}\n"
+        dest: /var/lib/postgresql/.pgpass
+        owner: postgres
+        group: postgres
+        mode: "0600"
+      no_log: true
+    - name: Копия с основного (pg_basebackup)
+      ansible.builtin.shell: |
+        set -e
+        systemctl stop postgresql@{{ pg_version }}-main
+        rm -rf /var/lib/postgresql/{{ pg_version }}/main
+        install -d -o postgres -g postgres -m 0700 /var/lib/postgresql/{{ pg_version }}/main
+        sudo -u postgres pg_basebackup \
+          -h {{ hostvars[pg_primary_host].wg_address }} -p {{ pg_listen_port }} \
+          -U {{ pg_replication_role }} -D /var/lib/postgresql/{{ pg_version }}/main -X stream \
+          -S slot_{{ inventory_hostname | replace('-', '_') }} -R
+        touch {{ state_dir }}/replica-seeded
+        systemctl start postgresql@{{ pg_version }}-main
+      args: { executable: /bin/bash }
+      when: not standby_stat.stat.exists

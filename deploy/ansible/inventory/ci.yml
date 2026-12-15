@@ -1,0 +1,23 @@
+# Чистая виртуальная машина CI: один узел региона ru, подключение локальное.
+# Состав ролей — как у настоящего ru-узла без Matomo; сеть и сертификаты
+# отключены переменными, потому что на раннере нет ни пиров, ни DNS.
+all:
+  children:
+    nodes:
+      hosts:
+        ci-ru-1:
+          ansible_connection: local
+          node_region: ru
+          node_roles: [proxy, web, jobs, fit, database, hh_egress, matomo]
+          node_memory_mb: 3915
+          node_vcpus: 2
+          wg_address: 10.88.0.201
+          pg_role: primary
+          memory_limits_mb: { web: 900, jobs: 300, fit: 600, matomo: 700 }
+          matomo_host: stats.ci.invalid
+          matomo_upstream: 127.0.0.1:8081
+          public_hosts: [app.ci.invalid]
+  vars:
+    ansible_user: runner
+    ansible_become: true
+    ci_mode: true

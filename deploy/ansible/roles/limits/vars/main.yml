@@ -1,0 +1,12 @@
+limit_units:
+  web: openqareer-static@.service
+  fit: openqareer-vacancy-mechanics.service
+  collector: openqareer-maintenance.service
+  database: postgresql@16-main.service
+  proxy: caddy.service
+limit_targets: >-
+  {%- set out = [] -%}
+  {%- for role in node_roles if role in limit_units -%}
+  {%- set _ = out.append({'role': role, 'unit': limit_units[role], 'mb': effective_mb[role]}) -%}
+  {%- endfor -%}
+  {{ out }}

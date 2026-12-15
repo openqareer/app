@@ -1,0 +1,21 @@
+- name: Правила входящего трафика
+  ansible.builtin.template:
+    src: openqareer.nft.j2
+    dest: /etc/openqareer/firewall.nft
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "nft -c -f %s"
+  notify: load firewall
+- name: Юнит применяет только свою таблицу
+  ansible.builtin.copy:
+    src: openqareer-firewall.service
+    dest: /etc/systemd/system/openqareer-firewall.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: [daemon reload, load firewall]
+- ansible.builtin.meta: flush_handlers
+- name: Межсетевой экран включён при загрузке
+  ansible.builtin.systemd: { name: openqareer-firewall.service, enabled: true, state: started }
+  when: firewall_apply | bool

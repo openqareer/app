@@ -1,0 +1,85 @@
+- name: Провайдер DNS и почта заданы
+  ansible.builtin.assert:
+    that: [tls_dns_provider | length > 0, tls_email | length > 0]
+    fail_msg: "Для сертификатов нужны tls_dns_provider и tls_email (host_vars узла или group_vars)"
+- name: Токен DNS в каталоге секретов
+  ansible.builtin.stat: { path: "{{ secrets_dir }}/{{ inventory_hostname }}/tls.env" }
+  delegate_to: localhost
+  become: false
+  register: tls_secret_stat
+- name: Токен DNS обязателен
+  ansible.builtin.assert:
+    that: tls_secret_stat.stat.exists
+    fail_msg: "Нет {{ secrets_dir }}/{{ inventory_hostname }}/tls.env (переменные провайдера lego, права 0600)"
+- name: Файл токена DNS
+  ansible.builtin.copy:
+    src: "{{ secrets_dir }}/{{ inventory_hostname }}/tls.env"
+    dest: "{{ env_dir }}/tls.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+- name: lego установлен?
+  ansible.builtin.stat: { path: /usr/local/bin/lego }
+  register: lego_stat
+- name: Архив lego (контрольная сумма закреплена)
+  ansible.builtin.get_url:
+    url: "https://github.com/go-acme/lego/releases/download/v{{ lego_version }}/lego_v{{ lego_version }}_linux_amd64.tar.gz"
+    dest: /var/cache/lego.tar.gz
+    checksum: "sha256:{{ lego_archive_sha256 }}"
+    mode: "0644"
+  when: not lego_stat.stat.exists
+- name: Распаковка lego
+  ansible.builtin.unarchive:
+    src: /var/cache/lego.tar.gz
+    dest: /usr/local/bin
+    include: [lego]
+    remote_src: true
+    mode: "0755"
+    owner: root
+    group: root
+  when: not lego_stat.stat.exists
+- name: Каталог сертификатов
+  ansible.builtin.file: { path: "{{ tls_dir }}", state: directory, owner: root, group: caddy, mode: "0750" }
+- name: Скрипт выпуска и продления
+  ansible.builtin.template:
+    src: openqareer-tls-renew.j2
+    dest: /usr/local/sbin/openqareer-tls-renew
+    owner: root
+    group: root
+    mode: "0750"
+- name: Юнит и таймер продления
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.body }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: openqareer-tls-renew.service
+      body: |
+        [Unit]
+        Description=OpenQareer TLS certificate issue and renewal (lego, DNS-01)
+        After=network-online.target
+        Wants=network-online.target
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/openqareer-tls-renew
+    - name: openqareer-tls-renew.timer
+      body: |
+        [Unit]
+        Description=Daily TLS renewal check
+        [Timer]
+        OnCalendar=*-*-* 03:17:00
+        RandomizedDelaySec=1h
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+  loop_control: { label: "{{ item.name }}" }
+  notify: daemon reload
+- ansible.builtin.meta: flush_handlers
+- name: Первый выпуск, если сертификата ещё нет
+  ansible.builtin.command: /usr/local/sbin/openqareer-tls-renew
+  args: { creates: "{{ tls_dir }}/certificates/{{ public_hosts[0] }}.crt" }
+- name: Таймер включён
+  ansible.builtin.systemd: { name: openqareer-tls-renew.timer, enabled: true, state: started }

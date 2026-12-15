@@ -1,0 +1,127 @@
+name: Node provisioning
+
+# B860: the node description (deploy/ansible) brings a clean Ubuntu VM to the
+# described state; a second run must change nothing. Time of both runs goes to
+# the job summary. Real servers are never touched from here.
+on:
+  pull_request:
+    paths:
+      - deploy/ansible/**
+      - deploy/*.service
+      - deploy/openqareer-*
+      - deploy/Caddyfile.openqareer
+      - .github/workflows/node-provision.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-provision-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clean-vm:
+    name: Clean VM — first run, second run, timing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Make the VM clean for the roles under test
+        run: |
+          set -euo pipefail
+          sudo systemctl stop postgresql caddy 2>/dev/null || true
+          sudo apt-get purge -y 'postgresql*' caddy >/dev/null 2>&1 || true
+          sudo rm -rf /var/lib/postgresql /etc/postgresql /etc/caddy /opt/openqareer /srv/openqareer /etc/openqareer
+          id openqareer-deploy 2>/dev/null && sudo userdel openqareer-deploy || true
+
+      - name: Install Ansible
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/ansible"
+          "$RUNNER_TEMP/ansible/bin/pip" install --quiet 'ansible-core>=2.18,<2.19' ansible-lint
+          "$RUNNER_TEMP/ansible/bin/ansible-galaxy" collection install -r deploy/ansible/requirements.yml
+          echo "$RUNNER_TEMP/ansible/bin" >> "$GITHUB_PATH"
+
+      - name: Static checks of the description
+        working-directory: deploy/ansible
+        run: |
+          set -euo pipefail
+          ansible-playbook site.yml --syntax-check
+          ansible-playbook -i inventory/ci.yml site.yml --syntax-check
+          ansible-inventory -i inventory/nodes.yml --list > /dev/null
+          ansible-lint --offline site.yml roles || true
+
+      - name: First run
+        id: first
+        working-directory: deploy/ansible
+        env:
+          ANSIBLE_FORCE_COLOR: "0"
+          OPENQAREER_SECRETS_DIR: ${{ runner.temp }}/secrets
+        run: |
+          set -euo pipefail
+          mkdir -p "$OPENQAREER_SECRETS_DIR"
+          start=$(date +%s)
+          ansible-playbook -i inventory/ci.yml site.yml 2>&1 | tee "$RUNNER_TEMP/run1.log"
+          echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+
+      - name: Second run changes nothing
+        id: second
+        working-directory: deploy/ansible
+        env:
+          ANSIBLE_FORCE_COLOR: "0"
+          OPENQAREER_SECRETS_DIR: ${{ runner.temp }}/secrets
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          ansible-playbook -i inventory/ci.yml site.yml 2>&1 | tee "$RUNNER_TEMP/run2.log"
+          echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+          recap="$(grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/run2.log")"
+          printf '%s\n' "$recap"
+          printf '%s' "$recap" | grep -Eq 'changed=0 ' || { echo 'second run reported changes:' >&2; grep -B1 -E '^changed:' "$RUNNER_TEMP/run2.log" >&2; exit 1; }
+          printf '%s' "$recap" | grep -Eq 'failed=0 '
+
+      - name: The node matches the description
+        run: |
+          set -euo pipefail
+          /opt/openqareer/node-v24.14.1-linux-x64/bin/node --version | grep -Fx v24.14.1
+          sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          systemctl is-active caddy
+          sudo nft -n list table inet openqareer
+          sudo nft -n list table inet openqareer | grep -q 'tcp dport { 80, 443 } accept'
+          sudo nft -n list table inet openqareer | grep -q 'tcp dport { 3210, 3211, 5432, 8080 } drop'
+          sudo -u postgres psql -tAc "select count(*) from pg_roles where rolname in ('replicator','openqareer_app')" | grep -Fx 2
+          sudo -u postgres psql -tAc "select pg_is_in_recovery()" | grep -Fx f
+          sudo visudo -cf /etc/sudoers.d/openqareer-deploy
+          test "$(sudo stat -c %a /etc/wireguard/private.key)" = 600
+          test "$(sudo stat -c %a /etc/openqareer/pg-app.pass)" = 640
+          systemctl is-enabled openqareer-maintenance.service 2>/dev/null && exit 1 || true
+          systemctl is-enabled openqareer-vacancy-mechanics.service
+
+      - name: No secret value reached the logs
+        run: |
+          set -euo pipefail
+          for f in /etc/openqareer/pg-app.pass /etc/openqareer/pg-replication.pass; do
+            value="$(sudo cat "$f")"
+            if grep -Fq -- "$value" "$RUNNER_TEMP/run1.log" "$RUNNER_TEMP/run2.log"; then
+              echo "secret from $f is in a log" >&2
+              exit 1
+            fi
+          done
+          if grep -Fq -- "$(sudo cat /etc/wireguard/private.key)" "$RUNNER_TEMP/run1.log" "$RUNNER_TEMP/run2.log"; then
+            echo "WireGuard private key is in a log" >&2
+            exit 1
+          fi
+
+      - name: Timing
+        if: always()
+        run: |
+          {
+            echo '### Node provisioning on a clean VM'
+            echo
+            echo '| Run | Seconds |'
+            echo '|---|---|'
+            echo "| First (clean VM to described state) | ${{ steps.first.outputs.seconds }} |"
+            echo "| Second (nothing to change) | ${{ steps.second.outputs.seconds }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

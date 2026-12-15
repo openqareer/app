@@ -1,0 +1,15 @@
+# Управляется Ansible (deploy/ansible).
+listen_addresses = 'localhost,{{ wg_address }}'
+port = {{ pg_listen_port }}
+password_encryption = scram-sha-256
+shared_buffers = {{ pg_shared_buffers_mb }}MB
+max_connections = 60
+wal_level = replica
+wal_log_hints = on
+max_wal_senders = 5
+max_replication_slots = 5
+hot_standby = on
+hot_standby_feedback = on
+{% if pg_role == 'replica' %}
+primary_slot_name = 'slot_{{ inventory_hostname | replace('-', '_') }}'
+{% endif %}

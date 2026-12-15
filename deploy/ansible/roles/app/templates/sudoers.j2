@@ -1,0 +1,21 @@
+# Управляется Ansible (deploy/ansible): только то, что нужно выкатке на этом узле.
+{% if 'web' in node_roles %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart openqareer-static.service
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl disable --now openqareer-static.service
+{% for port in [3210, 3211] %}
+{% for action in ['restart', 'stop', 'enable', 'disable'] %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl {{ action }} openqareer-static@{{ port }}.service
+{% endfor %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/local/bin/openqareer-upstream {{ port }}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart openqareer-reserve@{{ port }}.service
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl stop openqareer-reserve@{{ port }}.service
+{% endfor %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/local/bin/openqareer-upstream 3210 3211
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/local/bin/openqareer-upstream 3211 3210
+{% endif %}
+{% if 'collector' in node_roles %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart openqareer-maintenance.service
+{% endif %}
+{% if 'fit' in node_roles %}
+{{ deploy_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart openqareer-vacancy-mechanics.service
+{% endif %}

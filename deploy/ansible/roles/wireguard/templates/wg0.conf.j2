@@ -1,0 +1,14 @@
+# Управляется Ansible (deploy/ansible). Ключи узла не выходят с узла.
+[Interface]
+Address = {{ wg_address }}/24
+ListenPort = {{ wg_port }}
+PrivateKey = {{ wg_private_key.content | b64decode | trim }}
+{% for peer in groups['nodes'] | sort if peer != inventory_hostname %}
+
+# {{ peer }}
+[Peer]
+PublicKey = {{ lookup('ansible.builtin.file', wg_keys_cache ~ '/' ~ peer ~ '.pub') | trim }}
+Endpoint = {{ hostvars[peer].ansible_host }}:{{ wg_port }}
+AllowedIPs = {{ hostvars[peer].wg_address }}/32
+PersistentKeepalive = 25
+{% endfor %}

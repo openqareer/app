@@ -1,0 +1,47 @@
+# Список узлов openqareer — данные, не код (B860).
+# Новый узел ru-N: добавить запись в `hosts`, положить секреты в каталог секретов
+# (см. README.md) и один раз выполнить:
+#   ansible-playbook site.yml --limit ru-N
+# Повторный запуск ничего не меняет. В именах нет «первый/второй»: узлы региона
+# равны, различаются только адресом и ресурсами.
+#
+# node_region     de | ru            — где живут данные пользователей (ru) и сбор (de)
+# node_roles      состав сервисов узла, см. group_vars/all.yml → role_catalog
+# node_memory_mb  физическая память; лимиты сервисов считаются от неё
+# wg_address      адрес в сети WireGuard 10.88.0.0/24; у каждого узла свой
+# pg_role         primary | replica — только у узлов с ролью database
+all:
+  vars:
+    ansible_user: root
+  children:
+    nodes:
+      hosts:
+        de-1:
+          ansible_host: 151.247.208.53
+          node_region: de
+          node_roles: [proxy, web, jobs, fit, vacancies_api, collector]
+          node_memory_mb: 7918
+          node_vcpus: 4
+          wg_address: 10.88.0.1
+          # Прежняя конфигурация de-1: потолки заданы без сложения, память делит система.
+          memory_overcommit: true
+          memory_limits_mb: { web: 3072 }
+          public_hosts: [openqareer.com]
+        ru-1:
+          ansible_host: 192.144.13.153
+          ansible_user: admin
+          ansible_become: true
+          node_region: ru
+          node_roles: [proxy, web, jobs, fit, database, hh_egress, matomo]
+          node_memory_mb: 3915
+          node_vcpus: 2
+          wg_address: 10.88.0.11
+          pg_role: primary
+          # Потолки подобраны под 3,9 ГБ; замерить на нагрузке, пока значения оценочные.
+          memory_limits_mb: { web: 900, jobs: 300, fit: 600, matomo: 700 }
+          public_hosts: [app.openqareer.com]
+          # Caddy узла уже обслуживает Matomo со своим сертификатом: Caddyfile и сертификаты
+          # не заменяются, пока владелец отдельно не примет переход кабинета (снять флаг).
+          adopt_existing_proxy: true
+          matomo_host: stats.openqareer.com
+          matomo_upstream: 127.0.0.1:8081

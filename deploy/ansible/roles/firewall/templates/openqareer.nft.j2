@@ -1,0 +1,34 @@
+# Управляется Ansible (deploy/ansible). Своя таблица, чужие не затрагиваются.
+table inet openqareer
+delete table inet openqareer
+table inet openqareer {
+  chain input {
+    type filter hook input priority -10; policy accept;
+    iifname "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+    ip protocol icmp accept
+    ip6 nexthdr ipv6-icmp accept
+{% if ssh_allowed_sources | length > 0 %}
+    ip saddr { {{ ssh_allowed_sources | join(', ') }} } tcp dport {{ ssh_port }} accept
+    tcp dport {{ ssh_port }} drop
+{% else %}
+    tcp dport {{ ssh_port }} accept
+{% endif %}
+{% if 'proxy' in node_roles %}
+    tcp dport { 80, 443 } accept
+{% endif %}
+{# WireGuard: только от адресов других узлов #}
+{% set peer_ips = groups['nodes'] | difference([inventory_hostname]) | map('extract', hostvars, 'ansible_host') | select('defined') | list %}
+{% if peer_ips | length > 0 %}
+    ip saddr { {{ peer_ips | join(', ') }} } udp dport {{ wg_port }} accept
+{% endif %}
+    udp dport {{ wg_port }} drop
+{# Внутренние службы — только внутри сети WireGuard #}
+    iifname "{{ wg_interface }}" ip saddr { {{ region_peers_wg | join(', ') }} } tcp dport { {{ pg_listen_port }}, 8080 } accept
+    tcp dport { {{ pg_listen_port }}, 8080, 3210, 3211 } drop
+{% if 'matomo' in node_roles %}
+    # Matomo слушает только 127.0.0.1; снаружи — через Caddy.
+{% endif %}
+  }
+}

@@ -1,0 +1,6 @@
+# Matomo — необязательная роль. Сам Matomo (контейнер) остаётся отдельной службой
+# и от приложения не зависит; здесь описан только вход через общий Caddy и потолок памяти.
+- name: Описание входа Matomo
+  ansible.builtin.assert:
+    that: [matomo_host is defined, matomo_upstream is defined]
+    fail_msg: "Для роли matomo нужны matomo_host и matomo_upstream"
