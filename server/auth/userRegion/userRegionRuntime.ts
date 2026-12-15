@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { FastifyRequest } from 'fastify';
 import { usersDatabasePathOf } from '../../data/databaseOwners';
 import type { CandidateStore } from '../../data/candidateStore';
+import { currentIpCountryResolver } from './ipCountrySchedule';
 import { createUserRegionService } from './userRegionService';
 import { ensureUserRegionSchema, SqliteUserRegionStore } from './userRegionStore';
 import { createCities } from '../../vacancies/vacancyCountry/cityCountry';
@@ -126,7 +127,7 @@ async function evaluateSafely(
       acceptLanguage: typeof acceptLanguage === 'string' ? acceptLanguage : null,
       ip: request?.ip ?? null,
       email: trigger.email ?? null,
-      ipCountryOf: deps.ipCountryOf,
+      ipCountryOf: deps.ipCountryOf ?? currentIpCountryResolver(),
     });
     // Таблицу городов пишет обслуживание в основную базу; если пользователи в другой, читаем её оттуда.
     if (usersPath !== deps.config.databasePath) citiesDatabase = openReadOnly(deps.config.databasePath);

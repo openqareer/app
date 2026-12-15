@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { SealedText } from '../server/data/sealedText';
 import { SqliteResumeRepository } from '../server/data/sqliteResumeRepository';
@@ -40,7 +41,13 @@ function* accounts(database: DatabaseSync, resumes: SqliteResumeRepository): Gen
 }
 
 const pathArgument = process.argv.slice(2).find((argument) => !argument.startsWith('--'));
-const path = pathArgument ?? process.env.OPENQAREER_USERS_DATABASE_PATH ?? process.env.OPENQAREER_DATABASE_PATH;
+// Путь в юните, а не в env-файле: без аргумента и переменных берём тот же, что у остальных служб хоста.
+const HOST_DATABASE_PATH = '/var/lib/openqareer/openqareer.db';
+const path =
+  pathArgument ??
+  process.env.OPENQAREER_USERS_DATABASE_PATH ??
+  process.env.OPENQAREER_DATABASE_PATH ??
+  (existsSync(HOST_DATABASE_PATH) ? HOST_DATABASE_PATH : undefined);
 if (!path) throw new Error('usage: user-region-census [database path]; or OPENQAREER_DATABASE_PATH from the environment');
 const database = new DatabaseSync(path, { readOnly: true });
 const resumes = new SqliteResumeRepository(database, new SealedText(keyFromEnvironment()));

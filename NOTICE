@@ -104,3 +104,9 @@ taken from the World Bank, World Development Indicators
 (https://data.worldbank.org), under CC BY 4.0. Both are selected, converted and
 extrapolated to countries without their own data by openqareer; the ILO and the
 World Bank do not endorse the result.
+
+IP Geolocation by DB-IP (https://db-ip.com): the IP to Country Lite database is
+licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). It is
+downloaded by the server at runtime and is not part of the release. Only the
+resulting country code is used, to estimate the user's region; the IP address
+is not stored with the result.

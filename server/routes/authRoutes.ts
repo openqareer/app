@@ -717,6 +717,7 @@ async function handlePasswordReset(deps: RouteDeps, request: FastifyRequest, rep
     );
     if (gated) return gated;
     await startSession(deps, request, reply, authenticated.sessionToken);
+    evaluateRegionAfterSignIn(deps, request, authenticated.principal);
     return {
       data: {
         ...publicPrincipal(authenticated.principal, deps.config),

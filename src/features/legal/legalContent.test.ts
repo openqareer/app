@@ -229,10 +229,13 @@ describe('B861: определение региона учётной запис�
     expect(text).toContain('О гражданстве мы не спрашиваем');
     expect(text).toContain('только результат: регион, дату расчёта и перечень сработавших признаков');
     expect(text).toContain('хранятся столько же, сколько учётная запись');
+    expect(text).toContain('IP Geolocation by DB-IP');
+    expect(text).toContain('https://db-ip.com');
+    expect(text).toContain('страну и город посетителя в нашей системе Matomo');
     expect(text).not.toMatch(/перенос|переезд|перемещ/u);
   });
 
   it('редакция пакета поднята вместе с текстом', () => {
-    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.7-2026-12-15');
+    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.8-2026-12-15');
   });
 });
