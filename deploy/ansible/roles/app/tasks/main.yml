@@ -158,6 +158,7 @@
   loop: "{{ verify_units }}"
   changed_when: false
   check_mode: false
+  when: not ansible_check_mode
 
 - name: Правила sudo для выкатки (проверка visudo до установки)
   ansible.builtin.template:
