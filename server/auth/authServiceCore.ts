@@ -42,7 +42,6 @@ import {
   AuthAccountDeletionRequestedError,
   AuthEmailDomainUnreachableError,
 } from './authErrors';
-import { canonicalizeEmail } from './emailNormalization';
 import { isReservedUsername } from '../../shared/reservedUsernames';
 import {
   listUsers as adminListUsers,
@@ -63,6 +62,8 @@ import {
   type SessionDeletionLog,
 } from './sessionRepository';
 import { ensureAdminAccessSchema } from '../data/adminAccessSchema';
+import { SqliteUserAccountStore } from './sqliteUserAccountStore';
+import type { NewRegisteredUser, UserAccountStore } from './userAccountStore';
 import { createAdminAccessMethods } from './adminAccessMethods';
 import { collapseLegacySessions, USER_SELECT, type SessionRow } from './authServiceCoreQueries';
 import {
@@ -126,6 +127,9 @@ export class AuthServiceCore implements SessionAuth {
     SessionAuth['removeCandidateFromPartner']
   >;
   protected readonly database: DatabaseSync;
+  readonly accountStore: UserAccountStore;
+  /** Только для кода внутри транзакции SQLite, где ждать нельзя. */
+  protected readonly sqliteAccounts: SqliteUserAccountStore;
   private readonly onPasswordReset?: AuthServiceOptions['onPasswordReset'];
   private readonly onPasskeyAdded?: AuthServiceOptions['onPasskeyAdded'];
   protected readonly checkEmailDomain: ReturnType<typeof createEmailDomainChecker>;
@@ -146,6 +150,8 @@ export class AuthServiceCore implements SessionAuth {
       enableForeignKeyConstraints: true,
       defensive: true,
     });
+    this.sqliteAccounts = new SqliteUserAccountStore(this.database);
+    this.accountStore = this.sqliteAccounts;
     Object.assign(this, createAdminAccessMethods(this.database));
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database, SQLITE_HTTP_BUSY_TIMEOUT_MS);
@@ -166,8 +172,8 @@ export class AuthServiceCore implements SessionAuth {
     const username = normalizeUsername(usernameInput);
     const email = profile.email ? canonicalEmailOrThrow(profile.email) : null;
     const displayName = profile.displayName?.trim() || null;
-    if (isReservedUsername(username) || this.findUser(username)) throw new AuthUsernameTakenError();
-    if (email && this.findUserByEmail(email)) throw new AuthEmailTakenError();
+    if (isReservedUsername(username) || (await this.findUser(username))) throw new AuthUsernameTakenError();
+    if (email && (await this.findUserByEmail(email))) throw new AuthEmailTakenError();
     if (email && (await this.checkEmailDomain(email)) === 'unreachable') {
       throw new AuthEmailDomainUnreachableError();
     }
@@ -176,20 +182,22 @@ export class AuthServiceCore implements SessionAuth {
     const candidate = candidateStore.createCandidate({ dataClass: 'personal', locale: 'ru-RU' });
     const now = new Date().toISOString();
     try {
-      this.insertRegisteredUser(
-        username,
-        email,
-        displayName,
-        salt,
-        passwordHash,
-        candidate.id,
-        now,
-        profile.timezone,
+      await this.accountStore.insertRegistered(
+        this.newRegisteredUser(
+          username,
+          email,
+          displayName,
+          salt,
+          passwordHash,
+          candidate.id,
+          now,
+          profile.timezone,
+        ),
       );
     } catch (error) {
       candidateStore.deleteCandidate(candidate.id);
-      if (this.findUser(username)) throw new AuthUsernameTakenError();
-      if (email && this.findUserByEmail(email)) throw new AuthEmailTakenError();
+      if ((await this.findUser(username))) throw new AuthUsernameTakenError();
+      if (email && (await this.findUserByEmail(email))) throw new AuthEmailTakenError();
       throw error;
     }
     const authenticated = clientDeviceId
@@ -199,7 +207,7 @@ export class AuthServiceCore implements SessionAuth {
     return authenticated;
   }
 
-  protected insertRegisteredUser(
+  protected newRegisteredUser(
     username: string,
     email: string | null,
     displayName: string | null,
@@ -208,36 +216,26 @@ export class AuthServiceCore implements SessionAuth {
     candidateId: string,
     now: string,
     timezone?: string | null,
-  ): void {
+  ): NewRegisteredUser {
     const validTimezone =
       timezone?.trim() && isValidTimezone(timezone.trim()) ? timezone.trim() : null;
-    this.database
-      .prepare(
-        `INSERT INTO users
-        (id, username, email, display_name, role, password_salt,
-         password_hash, candidate_id, is_test, created_at, updated_at,
-         profile_updated_at, timezone)
-       VALUES (?, ?, ?, ?, 'candidate', ?, ?, ?, 0, ?, ?, ?, ?)`,
-      )
-      .run(
-        randomUUID(),
-        username,
-        email,
-        displayName,
-        salt.toString('base64'),
-        passwordHash.toString('base64'),
-        candidateId,
-        now,
-        now,
-        now,
-        validTimezone,
-      );
+    return {
+      id: randomUUID(),
+      username,
+      email,
+      displayName,
+      passwordSalt: salt.toString('base64'),
+      passwordHash: passwordHash.toString('base64'),
+      candidateId,
+      timezone: validTimezone,
+      now,
+    };
   }
 
   async seedAccounts(accounts: SeedAccount[], candidateStore: CandidateStore): Promise<void> {
     for (const account of accounts) {
       const username = normalizeUsername(account.username);
-      const existing = this.findUser(username);
+      const existing = await this.findUser(username);
       if (existing && existing.role !== account.role) {
         throw new Error('seed account role cannot change');
       }
@@ -280,7 +278,7 @@ export class AuthServiceCore implements SessionAuth {
 
   async isUsernameTaken(username: string): Promise<boolean> {
     const normalized = normalizeUsername(username);
-    return isReservedUsername(normalized) || this.findUser(normalized) !== null;
+    return isReservedUsername(normalized) || (await this.findUser(normalized)) !== null;
   }
 
   /** Set by the app once its logger exists: session deletions are logged with a reason (PRB-041). */
@@ -295,8 +293,8 @@ export class AuthServiceCore implements SessionAuth {
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
     const identifier = normalizeUsername(identifierInput);
     const user = identifier.includes('@')
-      ? (this.findUserByEmail(normalizeEmail(identifier)) ?? this.findUser(identifier))
-      : this.findUser(identifier);
+      ? ((await this.findUserByEmail(normalizeEmail(identifier))) ?? (await this.findUser(identifier)))
+      : (await this.findUser(identifier));
 
     if (!user) return null;
     if (user.blocked_at) throw new AuthUserBlockedError();
@@ -325,14 +323,16 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   /** Новая скользящая сессия пользователя; B401: её же выдаёт вход после кода второго фактора. */
-  protected issueSession(user: UserRow, clientDeviceId?: string): { principal: AuthPrincipal; sessionToken: string } {
+  protected async issueSession(
+    user: UserRow,
+    clientDeviceId?: string,
+  ): Promise<{ principal: AuthPrincipal; sessionToken: string }> {
     const purgeAfter = this.deletionDue(user.candidate_id);
     if (purgeAfter) throw new AuthAccountDeletionRequestedError(purgeAfter);
     const sessionToken = `oqs_${randomBytes(32).toString('base64url')}`;
     const now = new Date();
     const expiresAt = new Date(now.getTime() + SESSION_IDLE_MS);
-    storeAuthSession(
-      this.database,
+    await this.accountStore.createSession(
       { userId: user.id, tokenHash: hashToken(sessionToken), expiresAt, now, clientDeviceId },
       this.sessionLog,
     );
@@ -344,34 +344,19 @@ export class AuthServiceCore implements SessionAuth {
       return null;
     }
     const now = new Date().toISOString();
-    const row = this.database
-      .prepare(
-        `${USER_SELECT}
-         JOIN sessions ON sessions.user_id = users.id
-         WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.blocked_at IS NULL`,
-      )
-      .get(hashToken(sessionToken), now) as UserRow | undefined;
-    const impersonatedBy = row ? this.sessionImpersonator(sessionToken) : null;
-    if (!row || this.deletionDue(row.candidate_id)) {
+    const tokenHash = hashToken(sessionToken);
+    const found = await this.accountStore.findSessionUser(tokenHash, now);
+    if (!found || this.deletionDue(found.user.candidate_id)) {
       return null;
     }
     const slidTo = new Date(Date.now() + SESSION_IDLE_MS).toISOString();
-    this.database
-      .prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?')
-      .run(now, slidTo, hashToken(sessionToken));
-    const principal = this.principalForRow(row);
-    return impersonatedBy ? { ...principal, impersonatedBy } : principal;
-  }
-
-  private sessionImpersonator(sessionToken: string): string | null {
-    const session = this.database
-      .prepare('SELECT impersonated_by FROM sessions WHERE token_hash = ?')
-      .get(hashToken(sessionToken)) as { impersonated_by: string | null } | undefined;
-    return session?.impersonated_by ?? null;
+    await this.accountStore.slideSession(tokenHash, now, slidTo);
+    const principal = this.principalForRow(found.user);
+    return found.impersonatedBy ? { ...principal, impersonatedBy: found.impersonatedBy } : principal;
   }
 
   async logout(sessionToken: string): Promise<void> {
-    this.database.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(sessionToken));
+    await this.accountStore.deleteSession(hashToken(sessionToken));
   }
 
   async listUsers(input: AdminUserQuery): Promise<AdminUserPage> {
@@ -430,7 +415,7 @@ export class AuthServiceCore implements SessionAuth {
     if (!user) throw new Error('Пользователь не найден.');
     if (user.blockedAt) throw new AuthUserBlockedError();
 
-    const userRow = this.findUserById(targetUserId);
+    const userRow = await this.findUserById(targetUserId);
     if (!userRow) throw new Error('Пользователь не найден.');
     // B810: иначе cookie администратора заменилась бы сразу мёртвой сессией.
     if (this.deletionDue(userRow.candidate_id)) throw new Error('Пользователь запросил удаление.');
@@ -489,7 +474,7 @@ export class AuthServiceCore implements SessionAuth {
   async getAccount(sessionToken: string): Promise<AccountSnapshot | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
-    const user = this.findUserById(principal.userId);
+    const user = await this.findUserById(principal.userId);
     if (!user) return null;
     const currentTokenHash = hashToken(sessionToken);
     const sessions = this.database
@@ -527,7 +512,7 @@ export class AuthServiceCore implements SessionAuth {
   async updateAccount(sessionToken: string, input: AccountProfileUpdate): Promise<AccountSnapshot | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
-    const user = this.findUserById(principal.userId);
+    const user = await this.findUserById(principal.userId);
     if (!user) return null;
     const email =
       input.email === undefined
@@ -535,7 +520,7 @@ export class AuthServiceCore implements SessionAuth {
         : input.email
           ? canonicalEmailOrThrow(input.email)
           : null;
-    const owner = email ? this.findUserByEmail(email) : null;
+    const owner = email ? (await this.findUserByEmail(email)) : null;
     if (owner && owner.id !== user.id) throw new AuthEmailTakenError();
     const normalizeNullable = (value: string | null | undefined, fallback: string | null) =>
       value === undefined ? fallback : value?.trim() || null;
@@ -616,7 +601,7 @@ export class AuthServiceCore implements SessionAuth {
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
-    const user = this.findUserById(principal.userId);
+    const user = await this.findUserById(principal.userId);
     if (!user) return null;
     const currentHash = await derivePassword(
       currentPassword,
@@ -655,7 +640,7 @@ export class AuthServiceCore implements SessionAuth {
     passkeyId: string,
     deviceLabel: string | null,
   ): Promise<void> {
-    const user = this.findUserById(userId);
+    const user = await this.findUserById(userId);
     if (!user?.email || !this.onPasskeyAdded) return;
     await this.onPasskeyAdded({
       email: user.email,
@@ -668,8 +653,8 @@ export class AuthServiceCore implements SessionAuth {
   async requestPasswordReset(identifierInput: string): Promise<void> {
     const identifier = identifierInput.trim().toLowerCase();
     const user = identifier.includes('@')
-      ? this.findUserByEmail(identifier)
-      : this.findUser(identifier);
+      ? (await this.findUserByEmail(identifier))
+      : (await this.findUser(identifier));
     if (!user?.email || !this.onPasswordReset) return;
     const token = `oqr_${randomBytes(32).toString('base64url')}`;
     const now = new Date();
@@ -853,32 +838,15 @@ export class AuthServiceCore implements SessionAuth {
     // on the next deploy (INC-025).
   }
 
-  protected findUser(username: string): UserRow | null {
-    return (
-      (this.database.prepare(`${USER_SELECT} WHERE users.username = ?`).get(username) as
-        UserRow | undefined) ?? null
-    );
+  protected findUser(username: string): Promise<UserRow | null> {
+    return this.accountStore.findByUsername(username);
   }
 
-  protected findUserById(userId: string): UserRow | null {
-    return (
-      (this.database.prepare(`${USER_SELECT} WHERE users.id = ?`).get(userId) as
-        UserRow | undefined) ?? null
-    );
+  protected findUserById(userId: string): Promise<UserRow | null> {
+    return this.accountStore.findById(userId);
   }
 
-  protected findUserByEmail(email: string): UserRow | null {
-    const canonical = canonicalizeEmail(email);
-    const raw = email.trim().toLowerCase();
-    const direct = this.database
-      .prepare(`${USER_SELECT} WHERE lower(users.email) = ? OR lower(users.email) = ?`)
-      .get(canonical, raw) as UserRow | undefined;
-    if (direct) return direct;
-
-    const legacy = this.database
-      .prepare('SELECT id, email FROM users WHERE email IS NOT NULL')
-      .all() as Array<{ id: string; email: string }>;
-    const match = legacy.find((user) => canonicalizeEmail(user.email) === canonical);
-    return match ? this.findUserById(match.id) : null;
+  protected findUserByEmail(email: string): Promise<UserRow | null> {
+    return this.accountStore.findByEmail(email);
   }
 }

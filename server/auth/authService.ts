@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { CandidateStore } from '../data/candidateStore';
 import { MIGRATION_39, MIGRATION_40 } from '../data/sqliteSchema';
+import { AccountConflictError } from './userAccountStore';
 import {
   AuthUsernameTakenError,
   AuthEmailTakenError,
@@ -157,7 +158,7 @@ export class AuthService extends AuthServiceCore {
   ): Promise<AccountSnapshot | null> {
     const current = await this.authenticate(sessionToken);
     if (!current) return null;
-    const user = this.findUserById(current.userId);
+    const user = await this.findUserById(current.userId);
     if (!user) return null;
     this.assertEmailChangeRequiresVerification(user.email, input.email);
     const updated = await super.updateAccount(sessionToken, input);
@@ -172,7 +173,7 @@ export class AuthService extends AuthServiceCore {
     input: AdminUserUpdateInput,
     actorPrincipal?: AuthPrincipal,
   ): Promise<AdminUserRecord> {
-    const user = this.findUserById(targetUserId);
+    const user = await this.findUserById(targetUserId);
     if (user && typeof input.email === 'string') {
       this.assertEmailChangeRequiresVerification(user.email, input.email);
     }
@@ -242,9 +243,9 @@ export class AuthService extends AuthServiceCore {
     profile: RegistrationProfile,
   ): Promise<{ username: string; email: string | null; displayName: string | null }> {
     const username = normalizeUsername(usernameInput);
-    if (isReservedUsername(username) || this.findUser(username)) throw new AuthUsernameTakenError();
+    if (isReservedUsername(username) || (await this.findUser(username))) throw new AuthUsernameTakenError();
     const email = profile.email ? canonicalEmailOrThrow(profile.email) : null;
-    if (email && this.findUserByEmail(email)) throw new AuthEmailTakenError();
+    if (email && (await this.findUserByEmail(email))) throw new AuthEmailTakenError();
     if (email && (await this.checkEmailDomain(email)) === 'unreachable') {
       throw new AuthEmailDomainUnreachableError();
     }
@@ -262,36 +263,33 @@ export class AuthService extends AuthServiceCore {
     const passwordHash = await derivePassword(password, salt);
     const candidate = candidateStore.createCandidate({ dataClass: 'personal', locale: 'ru-RU' });
     try {
-      this.database.exec('BEGIN IMMEDIATE');
-      if (this.findUser(identity.username)) throw new AuthUsernameTakenError();
-      if (identity.email && this.findUserByEmail(identity.email)) throw new AuthEmailTakenError();
-      this.insertRegisteredUser(
-        identity.username,
-        identity.email,
-        identity.displayName,
-        salt,
-        passwordHash,
-        candidate.id,
-        now,
-        profile.timezone,
-      );
-      const delivery = identity.email
-        ? this.emailVerification.prepareNewAccount(
+      const plan = identity.email
+        ? this.emailVerification.planNewAccount(
             this.registrationAccount(candidate.id, identity, now, profile.emailVerified),
             Date.parse(now),
           )
         : undefined;
-      this.database.exec('COMMIT');
-      return delivery;
+      await this.accountStore.createAccount(
+        this.newRegisteredUser(
+          identity.username,
+          identity.email,
+          identity.displayName,
+          salt,
+          passwordHash,
+          candidate.id,
+          now,
+          profile.timezone,
+        ),
+        plan?.write ?? null,
+      );
+      return plan?.delivery;
     } catch (error) {
-      try {
-        this.database.exec('ROLLBACK');
-      } catch {
-        /* SQLite may already have rolled back. */
-      }
       candidateStore.deleteCandidate(candidate.id);
-      if (this.findUser(identity.username)) throw new AuthUsernameTakenError();
-      if (identity.email && this.findUserByEmail(identity.email)) throw new AuthEmailTakenError();
+      if (error instanceof AccountConflictError) {
+        throw error.field === 'username' ? new AuthUsernameTakenError() : new AuthEmailTakenError();
+      }
+      if (await this.findUser(identity.username)) throw new AuthUsernameTakenError();
+      if (identity.email && (await this.findUserByEmail(identity.email))) throw new AuthEmailTakenError();
       throw error;
     }
   }
@@ -332,7 +330,7 @@ export class AuthService extends AuthServiceCore {
   ): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
-    const row = this.findUserById(principal.userId);
+    const row = await this.findUserById(principal.userId);
     if (!row) return null;
     const emailVerificationEmailSent = await this.emailVerification.resend(
       this.verificationAccount(row),
@@ -351,7 +349,7 @@ export class AuthService extends AuthServiceCore {
     const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     if (principal.emailVerified !== false) throw new AuthEmailVerificationNotRequiredError();
-    const row = this.findUserById(principal.userId);
+    const row = await this.findUserById(principal.userId);
     if (!row) return null;
     await this.validateCurrentPassword(row, currentPassword);
     const email = canonicalEmailOrThrow(emailInput);
@@ -367,7 +365,7 @@ export class AuthService extends AuthServiceCore {
   ): Promise<AccountEmailChangeRequestResult | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
-    const row = this.findUserById(principal.userId);
+    const row = await this.findUserById(principal.userId);
     if (!row) return null;
     await this.validateCurrentPassword(row, currentPassword);
     const email = canonicalEmailOrThrow(emailInput);
@@ -413,11 +411,11 @@ export class AuthService extends AuthServiceCore {
       principal.candidate.id,
       code,
       ({ userId, currentEmail, newEmail }) => {
-        const current = this.findUserById(userId);
+        const current = this.sqliteAccounts.findByIdSync(userId);
         if (!current || current.email !== currentEmail) {
           throw new AuthAccountEmailChangeStaleError();
         }
-        const owner = this.findUserByEmail(newEmail);
+        const owner = this.sqliteAccounts.findByEmailSync(newEmail);
         if (owner && owner.id !== userId) throw new AuthEmailTakenError();
         this.database
           .prepare('UPDATE users SET email = ?, updated_at = ? WHERE id = ? AND email IS ?')
@@ -433,7 +431,7 @@ export class AuthService extends AuthServiceCore {
     userId: string,
     clientDeviceId?: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
-    const user = this.findUserById(userId);
+    const user = await this.findUserById(userId);
     if (!user || user.blocked_at) return null;
     return this.issueSession(user, clientDeviceId);
   }
@@ -454,7 +452,7 @@ export class AuthService extends AuthServiceCore {
   }
 
   async notifyAppSignIn(userId: string, at: Date): Promise<void> {
-    const user = this.findUserById(userId);
+    const user = await this.findUserById(userId);
     if (!user?.email || !this.onAppSignIn) return;
     await this.onAppSignIn({
       email: user.email,
@@ -466,7 +464,7 @@ export class AuthService extends AuthServiceCore {
 
   /** B401: пароль вместо кода, чтобы отключить защиту или получить новые коды. */
   async passwordMatches(userId: string, password: string): Promise<boolean> {
-    const user = this.findUserById(userId);
+    const user = await this.findUserById(userId);
     if (!user) return false;
     try {
       await this.validateCurrentPassword(user, password);
@@ -484,7 +482,7 @@ export class AuthService extends AuthServiceCore {
   }
 
   private async assertEmailCanBeUsed(email: string, currentUserId: string): Promise<void> {
-    const owner = this.findUserByEmail(email);
+    const owner = await this.findUserByEmail(email);
     if (owner && owner.id !== currentUserId) throw new AuthEmailTakenError();
     if ((await this.checkEmailDomain(email)) === 'unreachable') {
       throw new AuthEmailDomainUnreachableError();
@@ -502,7 +500,7 @@ export class AuthService extends AuthServiceCore {
     const emailVerificationEmailSent = delivery
       ? await this.emailVerification.sendPrepared(delivery, Date.parse(now))
       : true;
-    const refreshed = this.findUserById(row.id);
+    const refreshed = await this.findUserById(row.id);
     return refreshed
       ? { principal: this.principalForRow(refreshed), emailVerificationEmailSent }
       : null;
@@ -517,7 +515,7 @@ export class AuthService extends AuthServiceCore {
   ): EmailVerificationDelivery | undefined {
     this.database.exec('BEGIN IMMEDIATE');
     try {
-      const owner = this.findUserByEmail(email);
+      const owner = this.sqliteAccounts.findByEmailSync(email);
       if (owner && owner.id !== row.id) throw new AuthEmailTakenError();
       const delivery = this.emailVerification.prepareAddressChange(
         account,

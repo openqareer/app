@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import type { VerificationWrite } from './userAccountStore';
 import {
   EMAIL_VERIFICATION_CUTOVER_AT,
   EMAIL_VERIFICATION_MAX_ATTEMPTS,
@@ -115,16 +116,32 @@ export class EmailVerificationService {
     };
   }
 
-  prepareNewAccount(account: EmailVerificationAccount, now = Date.now()): EmailVerificationDelivery | undefined {
+  /**
+   * Что записать вместе с новой учёткой и что отправить; сам ничего не пишет (B859): запись
+   * делает `UserAccountStore.createAccount` одной транзакцией с вставкой пользователя.
+   */
+  planNewAccount(
+    account: EmailVerificationAccount,
+    now = Date.now(),
+  ): { write: VerificationWrite; delivery?: EmailVerificationDelivery } | undefined {
     if (!account.candidateId || !account.email) return undefined;
     if (!this.required) return undefined;
     if (!this.requiresVerification(account)) {
-      this.markVerified(account.candidateId, new Date(now).toISOString());
-      return undefined;
+      return {
+        write: { kind: 'verified', candidateId: account.candidateId, verifiedAt: new Date(now).toISOString() },
+      };
     }
     const code = this.newCode(account.email);
-    this.writePending(account.candidateId, code, now);
-    return this.delivery(account, code, now);
+    const codeHash = emailVerificationCodeHash(account.candidateId, code, this.requiredHashKey());
+    return {
+      write: {
+        kind: 'pending',
+        candidateId: account.candidateId,
+        codeHash,
+        expiresAt: new Date(now + EMAIL_VERIFICATION_TTL_MS).toISOString(),
+      },
+      delivery: this.delivery(account, code, now),
+    };
   }
 
   reserveInitialSend(account: EmailVerificationAccount, clientIp: string, now = Date.now()): void {
