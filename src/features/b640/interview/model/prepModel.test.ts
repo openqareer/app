@@ -7,6 +7,8 @@ import {
   paragraphsFromStory,
   pickNextResponse,
   prepHeadline,
+  questionsTip,
+  salaryTip,
   prepVacancy,
   salaryAnswer,
   replaceQuestionParagraphs,
@@ -107,9 +109,11 @@ describe('answers', () => {
   });
 
   it('headline counts ready answers in Russian', () => {
-    expect(prepHeadline(3, 5)).toBe('Готовы ответы на 3 вопроса из 5');
-    expect(prepHeadline(1, 5)).toBe('Готов ответ на 1 вопрос из 5');
-    expect(prepHeadline(0, 4)).toBe('Готовы ответы на 0 вопросов из 4');
+    expect(prepHeadline(3, 5)).toBe('Готовы ответы на 3 из 5 вопросов');
+    expect(prepHeadline(1, 11)).toBe('Готов ответ на 1 из 11 вопросов');
+    expect(prepHeadline(0, 4)).toBe('Готовы ответы на 0 из 4 вопросов');
+    expect(prepHeadline(1, 1)).toBe('Готов ответ на 1 из 1 вопроса');
+    expect(prepHeadline(2, 21)).toBe('Готовы ответы на 2 из 21 вопроса');
   });
 });
 
@@ -184,5 +188,23 @@ describe('salaryAnswer: строка «Ожидания по зарплате» 
 
   it('вакансию не прочитали — о вилке не пишем', () => {
     expect(salaryAnswer('от 500 000 ₽', null)).toBe('От 500 000 ₽ на руки');
+  });
+});
+
+describe('подсказки «Подготовки» словами макета g24', () => {
+  it('вопросы: из описания вакансии или общие', () => {
+    expect(questionsTip(4)).toBe('Вопросы из описания вакансии, на которую вы откликнулись');
+    expect(questionsTip(0)).toBe(
+      'Описания этой вакансии нет, поэтому вопросы общие, по должности.',
+    );
+  });
+
+  it('зарплата: про неуказанную вилку сказано только когда её нет', () => {
+    expect(salaryTip('не указана')).toBe(
+      'Ожидания из вашего профиля. В вакансии вилка не указана. Текущий доход в ответ не входит',
+    );
+    for (const pay of ['450–600 тыс. ₽', null]) {
+      expect(salaryTip(pay)).toBe('Ожидания из вашего профиля. Текущий доход в ответ не входит');
+    }
   });
 });

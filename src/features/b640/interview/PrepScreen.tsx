@@ -15,9 +15,12 @@ import { canRecordInApp } from './data/recordingBridge';
 import { loadPrep, putStarPrep, type PrepData, type SalaryFloor } from './data/prepApi';
 import {
   buildPrepRows,
+  GENERIC_QUESTIONS,
   paragraphsFromStory,
   paragraphsFromText,
   prepHeadline,
+  questionsTip,
+  salaryTip,
   replaceQuestionParagraphs,
   salaryAnswer,
   type PrepParagraph,
@@ -37,19 +40,10 @@ function floorText(floor: SalaryFloor): string {
   return `от\u00a0${amount}\u00a0${CURRENCY[floor.currency] ?? floor.currency}`;
 }
 
-/** B635: описания нет — вопросы общие, и кандидат это видит. */
-const GENERIC_QUESTIONS = 'Описания этой вакансии нет, поэтому вопросы общие, по должности.';
-
 /** 390 (галерея g24): та же мысль короче. */
 function GenericNote() {
   const narrow = useMockupLayout();
   return <p className="note">{narrow ? 'Вопросы общие, по должности.' : GENERIC_QUESTIONS}</p>;
-}
-
-function questionsSource(fromDescription: number): string {
-  return fromDescription > 0
-    ? 'Вопросы — из описания вакансии, на которую вы откликнулись.'
-    : GENERIC_QUESTIONS;
 }
 
 function Row({ row }: { readonly row: PrepRow }) {
@@ -68,15 +62,19 @@ function Row({ row }: { readonly row: PrepRow }) {
   );
 }
 
-/** Подсказка держится за последние два слова (макет g24): одна на строку не переносится. */
-function WithTail({ text, children }: { readonly text: string; readonly children: ReactNode }) {
-  const words = text.split(' ');
+/** Подсказка держится за последние слова (макет g24): одна на строку не переносится. */
+function WithTail(props: {
+  readonly text: string;
+  readonly keep: number;
+  readonly children: ReactNode;
+}) {
+  const words = props.text.split(' ');
   return (
     <>
-      {`${words.slice(0, -2).join(' ')} `}
+      {`${words.slice(0, -props.keep).join(' ')} `}
       <span className="iv-tail">
-        {words.slice(-2).join(' ')}
-        {children}
+        {`${words.slice(-props.keep).join(' ')} `}
+        {props.children}
       </span>
     </>
   );
@@ -88,10 +86,11 @@ function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: st
       <div>
         <div className="row-title">Ожидания по зарплате</div>
         <div className="row-sub">
-          <WithTail text={salaryAnswer(floorText(props.floor), props.vacancyPay)}>
+          <WithTail text={salaryAnswer(floorText(props.floor), props.vacancyPay)} keep={2}>
             <InfoTip
-              label="Откуда ответ"
-              text="Ожидания — из вашего профиля. Текущий доход в ответ не входит."
+              label={salaryTip(props.vacancyPay)}
+              text={salaryTip(props.vacancyPay)}
+              generated
             />
           </WithTail>
         </div>
@@ -278,12 +277,14 @@ function PrepLead({
     <section className="lead" aria-labelledby="iv-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="iv-title">
-          {prepHeadline(ready, total)}
+          <WithTail text={prepHeadline(ready, total)} keep={1}>
+            <InfoTip
+              label={questionsTip(data.fromDescription)}
+              text={questionsTip(data.fromDescription)}
+              generated
+            />
+          </WithTail>
         </h2>
-        <InfoTip
-          label="Откуда вопросы"
-          text={`${questionsSource(data.fromDescription)} Готовый ответ — пример из ваших историй об опыте.`}
-        />
       </div>
       <PrepActions responseId={data.response.id} next={next} onPrepare={answer.open} />
       <MemoLink memo={memo} open={memoOpen} onOpen={setMemoOpen} />

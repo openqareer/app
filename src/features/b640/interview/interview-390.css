@@ -564,9 +564,10 @@
     .b640 .page[data-b640-node='i01'] .lead .row .row-sub {
       margin-block-start: var(--career-space-1);
     }
-    /* Подсказка не растит строку и не уходит на свою строку одна. */
-    .b640 .page[data-b640-node='i01'] .lead .row .row-sub .tip {
-      margin-block: calc(var(--career-space-3) * -0.5);
+    /* g24: «i» внутри заголовка и строки не растит их. */
+    .b640 .page[data-b640-node='i01'] .lead .iv-tail > .tip {
+      margin: calc(var(--career-space-3) * -0.5);
+      vertical-align: middle;
     }
     /* g24 на 390: под строкой о компании 16, между карточками 24. */
     .b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {
