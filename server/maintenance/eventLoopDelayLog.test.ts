@@ -8,6 +8,16 @@ function blockFor(ms: number): void {
   while (Date.now() < until);
 }
 
+/** Считает, пока поток не получит `ms` процессора: на загруженной машине часы этого не обещают. */
+function burnCpu(ms: number): void {
+  const start = process.threadCpuUsage();
+  let used = 0;
+  while (used < ms * 1_000) {
+    const { user, system } = process.threadCpuUsage(start);
+    used = user + system;
+  }
+}
+
 describe('задержка очереди событий', () => {
   it('сводка показывает задержку, остановка пишется отдельной строкой', async () => {
     const log = { info: vi.fn() };
@@ -23,6 +33,23 @@ describe('задержка очереди событий', () => {
     expect(stalls.length).toBeGreaterThan(0);
     expect(stalls[0]![0].stallMs).toBeGreaterThanOrEqual(100);
     expect(summaries.some(([details]) => details.maxMs! >= 100)).toBe(true);
+  });
+
+  it('B761: у остановки есть процессорное время потока — по нему видно, диск это или код', async () => {
+    const log = { info: vi.fn() };
+    const stop = startEventLoopDelayLog(log, { probeMs: 20, stallMs: 100 });
+    await pause(40);
+    burnCpu(300);
+    await pause(60);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+    await pause(60);
+    stop();
+
+    const [busy, waiting] = (log.info.mock.calls as unknown as [Record<string, number>, string][])
+      .filter(([, message]) => message === 'event-loop-stall')
+      .map(([details]) => details);
+    expect(busy!.cpuMs).toBeGreaterThanOrEqual(200);
+    expect(waiting!.cpuMs).toBeLessThan(100);
   });
 
   it('после остановки строк нет', async () => {

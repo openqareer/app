@@ -2,6 +2,7 @@ import { DatabaseSync, StatementSync } from 'node:sqlite';
 
 /** Контракт записи пула — 100 мс на транзакцию; пишем то, что заметно другому процессу. */
 export const LONG_WRITE_HOLD_MS = 500;
+const STACK_DEPTH = 24;
 
 export interface WriteHold {
   readonly heldMs: number;
@@ -25,12 +26,17 @@ function writeLabel(sql: string): string | null {
 }
 
 /** Сборка минифицирована, поэтому верх стека не отсеять по имени: кадры обёртки остаются в строке. */
-function callerFrames(): string[] {
-  return (new Error().stack ?? '')
+export function callerFrames(): string[] {
+  // Двух наблюдателей за запросами хватает, чтобы обёртки заняли все десять кадров по умолчанию.
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = STACK_DEPTH;
+  const stack = new Error().stack ?? '';
+  Error.stackTraceLimit = limit;
+  return stack
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.startsWith('at '))
-    .slice(1, 9)
+    .slice(1, STACK_DEPTH)
     .map((line) => line.replace(/(?:file:\/\/)?\/[^\s)]*\//u, ''));
 }
 
