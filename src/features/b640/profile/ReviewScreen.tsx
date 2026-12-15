@@ -135,20 +135,20 @@ function ResidenceAsk() {
   return draft && (empty || asked) ? <CityRow draft={draft} /> : null;
 }
 
-/**
- * Несколько ролей в резюме — дальше развилка ролей (s10), иначе профиль.
- * B811: кнопка под вопросом «всё верно?» и есть ответ — она подтверждает места.
- */
-function NextStep({
-  rows,
-  loading,
-}: {
+interface ConfirmNextProps {
   readonly rows: readonly ReviewRow[];
-  readonly loading: boolean;
-}) {
+  readonly to: string;
+  readonly label: string;
+  readonly loading?: boolean;
+}
+
+/**
+ * B811: кнопка под вопросом «всё верно?» и есть ответ — она подтверждает
+ * показанные места и ведёт дальше. Одно правило для p06 и «Подключений».
+ */
+export function ConfirmNext({ rows, to, label, loading = false }: ConfirmNextProps) {
   const { navigate } = useShell();
   const [state, setState] = useState<ConfirmState>('idle');
-  const fork = hasRoleFork(rows);
 
   async function proceed() {
     setState('busy');
@@ -156,7 +156,7 @@ function NextStep({
       for (const row of rows.filter((item) => !item.confirmed)) {
         await confirmProfileExperience(row.id);
       }
-      navigate(buildNodePath(fork ? 's10' : 's01'));
+      navigate(to);
     } catch (reason) {
       setState({ error: apiErrorMessage(reason, 'Не удалось подтвердить записи.') });
     }
@@ -172,7 +172,7 @@ function NextStep({
         disabled={loading}
         onClick={() => void proceed()}
       >
-        {fork ? 'Выбрать роль' : 'Дальше'}
+        {label}
       </Button>
     </>
   );
@@ -186,10 +186,17 @@ export function ReviewScreen({ node }: { readonly node: B640Node }) {
   useEffect(() => {
     if (imported) retry();
   }, [imported, retry]);
-  const next = <NextStep
-      rows={rows.state === 'ready' ? rows.data : []}
+  // Несколько ролей в резюме — дальше развилка ролей (s10), иначе профиль.
+  const ready = rows.state === 'ready' ? rows.data : [];
+  const fork = hasRoleFork(ready);
+  const next = (
+    <ConfirmNext
+      rows={ready}
+      to={buildNodePath(fork ? 's10' : 's01')}
+      label={fork ? 'Выбрать роль' : 'Дальше'}
       loading={rows.state === 'loading'}
-    />;
+    />
+  );
   return (
     <div className="page pf" data-b640-node={node.code} data-b640-section={node.section}>
       <div className="col">
