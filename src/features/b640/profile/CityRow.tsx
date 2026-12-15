@@ -56,7 +56,7 @@ function CityEditor({ initial, onClose }: EditorProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !city.trim()) return;
+    if (busy) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -78,7 +78,7 @@ function CityEditor({ initial, onClose }: EditorProps) {
     >
       <CityField city={city} busy={busy} failed={failed} onCity={setCity} />
       <div className="cc-acts">
-        <Button type="submit" variant="primary" icon="check" disabled={busy || !city.trim()}>
+        <Button type="submit" variant="primary" icon="check" disabled={busy}>
           Сохранить
         </Button>
         <button type="button" className="row-act is-neutral" onClick={onClose}>

@@ -25,4 +25,19 @@ describe('B641: город проживания в шапке профиля', (
     expect(after.candidate.fullName).toBe('Алексей');
     expect(before.candidate.contact?.location).toBe('Dubai');
   });
+
+  it('B811: пустой город стирает город и его источник, остальной профиль цел', () => {
+    const before = draft({
+      fullName: 'Алексей',
+      contact: { location: 'Dubai', email: 'a@b.c', links: [] },
+      locationOrigin: { kind: 'hh', at: '2026-11-01T00:00:00.000Z' },
+    });
+    const after = withResidence(before, '   ', new Date('2026-12-15T12:00:00.000Z'));
+    expect(after.candidate.contact).toEqual({ email: 'a@b.c', links: [] });
+    expect('location' in (after.candidate.contact ?? {})).toBe(false);
+    expect(after.candidate.locationOrigin).toBeUndefined();
+    expect(after.candidate.fullName).toBe('Алексей');
+    expect(residenceCity(after)).toBeNull();
+    expect(before.candidate.contact?.location).toBe('Dubai');
+  });
 });

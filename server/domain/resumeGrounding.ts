@@ -244,6 +244,12 @@ function educationDates(
   return { startDate: stated ? from : rule?.startDate, endDate };
 }
 
+const compatible = (a: string | undefined, b: string | undefined): boolean =>
+  a === undefined || b === undefined || a === b;
+
+const compatibleName = (a: string | undefined, b: string | undefined): boolean =>
+  !a?.trim() || !b?.trim() || sameName(a, b) || sharedStems(a, b) > 0;
+
 function mergeEducation(
   source: SourceText,
   model: ParsedResume['education'],
@@ -253,8 +259,13 @@ function mergeEducation(
   const merged = pairs
     .map(({ model: entry, rule }) => ({ rule, value: groundedEducation(source, entry, rule) }))
     .filter((entry) => entry.value.institution.trim() || entry.value.qualification);
+  // One diploma: the same school, and neither the year nor the qualification says otherwise
+  // (a bachelor's of 2005 and a master's of 2007 at one university are two records).
   const same = (a: ParsedResumeEducation, b: ParsedResumeEducation) =>
-    sharedStems(a.institution, b.institution) >= 2 || sameName(a.institution, b.institution);
+    (sharedStems(a.institution, b.institution) >= 2 || sameName(a.institution, b.institution)) &&
+    compatible(yearOf(a.endDate), yearOf(b.endDate)) &&
+    compatible(yearOf(a.startDate), yearOf(b.startDate)) &&
+    compatibleName(a.qualification, b.qualification);
   return inDocumentOrder(rules, merged, (rule) => rule, same);
 }
 

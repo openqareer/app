@@ -43,12 +43,17 @@ function withMissingRules(
   kept: readonly string[],
   rules: readonly string[],
   everyKept: readonly string[],
+  ruleLines: readonly string[],
 ): string[] {
   const keptText = ` ${everyKept.map(keyOf).join(' ')} `;
+  const keptKeys = new Set(everyKept.map(keyOf));
   const result = [...kept];
   for (const rule of rules) {
     const key = keyOf(rule);
-    if (key === '' || keptText.includes(` ${key} `) || result.some((bullet) => keyOf(bullet) === key)) continue;
+    // A short line the rules read on its own, which also stands inside a longer line, is covered
+    // only by a bullet of its own: inside the longer one it would be a bullet lost.
+    const inside = keptText.includes(` ${key} `) && !standsInsideAnother(key, ruleLines);
+    if (key === '' || keptKeys.has(key) || inside) continue;
     result.push(rule);
   }
   return inDocumentOrder(source, result);
@@ -60,8 +65,12 @@ function withMissingRules(
  */
 function isPieceOf(bullet: string, lines: readonly string[]): boolean {
   const key = keyOf(bullet);
-  return key !== '' && lines.some((line) => keyOf(line) !== key && ` ${keyOf(line)} `.includes(` ${key} `));
+  // A line the rules read on its own is a bullet, whatever stands inside it.
+  return !lines.some((line) => keyOf(line) === key) && standsInsideAnother(key, lines);
 }
+
+const standsInsideAnother = (key: string, lines: readonly string[]): boolean =>
+  key !== '' && lines.some((line) => keyOf(line) !== key && ` ${keyOf(line)} `.includes(` ${key} `));
 
 /**
  * The bullets of a place: what the text says of the model's, then what the rules read and the model
@@ -80,8 +89,8 @@ export function groundedPlaceBullets(
   const achievements = said(model.achievements);
   const everyKept = [...responsibilities, ...achievements];
   return {
-    responsibilities: withMissingRules(source, responsibilities, rules.responsibilities, everyKept),
-    achievements: withMissingRules(source, achievements, rules.achievements, everyKept),
+    responsibilities: withMissingRules(source, responsibilities, rules.responsibilities, everyKept, ruleLines),
+    achievements: withMissingRules(source, achievements, rules.achievements, everyKept, ruleLines),
   };
 }
 
