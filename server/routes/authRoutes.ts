@@ -251,9 +251,12 @@ function verificationFailure(error: unknown, request: FastifyRequest, reply: Fas
 
 async function handleVerifyEmail(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
+  const sessionToken = extractSessionToken(request, deps.config);
+  if (!sessionToken) {
+    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+  }
   const parsed = emailVerificationCodeSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
-  const sessionToken = extractSessionToken(request, deps.config);
   try {
     const authenticated = (await deps.authService.verifyEmail?.(sessionToken, parsed.data.code)) ?? null;
     if (!authenticated) {
@@ -306,9 +309,12 @@ async function handleChangeUnverifiedEmail(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
+  const sessionToken = extractSessionToken(request, deps.config);
+  if (!sessionToken) {
+    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+  }
   const parsed = changeUnverifiedEmailSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
-  const sessionToken = extractSessionToken(request, deps.config);
   try {
     const result =
       (await deps.authService.changeUnverifiedEmail?.(
@@ -505,14 +511,14 @@ async function handleRevokeAccountSession(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
-  const parsed = accountSessionIdSchema.safeParse(request.params);
-  if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_session_id', 'Некорректный идентификатор сессии.', false);
-  }
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+  }
+  const parsed = accountSessionIdSchema.safeParse(request.params);
+  if (!parsed.success) {
+    return sendError(reply, request, 400, 'invalid_session_id', 'Некорректный идентификатор сессии.', false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const result =
@@ -542,13 +548,13 @@ async function handleCreateAccountEmailChange(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
-  const parsed = accountEmailChangeRequestSchema.safeParse(request.body);
-  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
   }
+  const parsed = accountEmailChangeRequestSchema.safeParse(request.body);
+  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   try {
     const result = await deps.authService.requestAccountEmailChange?.(
@@ -614,13 +620,13 @@ async function handleVerifyAccountEmailChange(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
-  const parsed = emailVerificationCodeSchema.safeParse(request.body);
-  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
   }
+  const parsed = emailVerificationCodeSchema.safeParse(request.body);
+  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   try {
     const authenticated = await deps.authService.verifyAccountEmailChange?.(

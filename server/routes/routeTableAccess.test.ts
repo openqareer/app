@@ -10,28 +10,58 @@ import { config, noSessions, successProvider } from '../appTestHarness';
  * Публичные маршруты кандидата перечислены явно; новый публичный маршрут без записи
  * здесь роняет тест, и это намеренно.
  */
-const PUBLIC_PATHS: readonly RegExp[] = [
-  /^\/health$/u,
-  /^\/api\/v1\/health$/u,
-  /^\/api\/v1\/auth\//u,
-  /^\/api\/v1\/(market|vacancies|companies|integrations|provider|desktop|billing)\b/u,
-  // Публичные страницы и отписка по ссылке из письма.
-  /^\/(vacancies|sitemap\.xml|sitemaps|desktop|downloads)\b/u,
-  /^\/api\/v1\/candidate\/notifications\/unsubscribe$/u,
-];
-
 /**
- * Эти маршруты сначала проверяют тело и только потом сессию. Действия они не
- * выполняют (пустое тело отклоняется), но порядок надо менять осознанно, поэтому
- * список явный. Когда проверку сессии поставят первой, запись отсюда удаляют.
+ * Точный перечень «метод + путь» маршрутов, которые отвечают без входа. Всё остальное
+ * без входа даёт 401/403 (или «маршрута нет» у кабинета B640). Новый открытый маршрут
+ * без записи здесь роняет тест, и это намеренно: репозиторий публичный.
  */
-const VALIDATES_BEFORE_SESSION: readonly string[] = [
-  'DELETE /api/v1/account/sessions/x',
-  'POST /api/v1/account/email-change-requests',
-  'POST /api/v1/account/email-change-requests/current/verification',
+const PUBLIC_PATHS: readonly string[] = [
+  'GET /health',
+  'GET /api/v1/health',
+  // Вход, регистрация, сброс пароля, обмен кода приложения: сессии у человека ещё нет.
+  'POST /api/v1/auth/register',
+  'POST /api/v1/auth/login',
+  'POST /api/v1/auth/login/two-factor',
+  'POST /api/v1/auth/logout',
+  'GET /api/v1/auth/me',
+  'POST /api/v1/auth/passkey/options',
+  'POST /api/v1/auth/passkey',
+  'POST /api/v1/auth/password-reset-requests',
+  'POST /api/v1/auth/password-resets',
+  'POST /api/v1/auth/app-code/exchange',
+  // Гостевые инструменты на лендинге, с лимитом до входа.
   'POST /api/v1/candidate/parse-resume',
-  'POST /api/v1/candidate/resume/import',
   'POST /api/v1/resume-builder/keywords',
+  'GET /api/v1/market/hh',
+  // Публичный каталог компаний и сводка.
+  'GET /api/v1/companies',
+  'GET /api/v1/companies/stats',
+  'GET /api/v1/companies/x',
+  // Ссылки скачивания приложения.
+  'GET /api/v1/desktop/macos',
+  'GET /api/v1/desktop/windows',
+  'GET /api/v1/desktop/release',
+  // Вебхук платёжной системы: подпись проверяет сам маршрут.
+  'POST /api/v1/billing/robokassa/result',
+  'GET /api/v1/billing/robokassa/result',
+  // Отписка по ссылке из письма.
+  'GET /api/v1/candidate/notifications/unsubscribe',
+  'POST /api/v1/candidate/notifications/unsubscribe',
+  // Публичные страницы вакансий и карта сайта.
+  'GET /vacancies',
+  'GET /vacancies/search-index.json',
+  'GET /vacancies/page/x',
+  'GET /vacancies/job/x',
+  'GET /vacancies/x',
+  'GET /vacancies/x/page/x',
+  'GET /vacancies/x/x',
+  'GET /vacancies/x/x/page/x',
+  'GET /sitemap.xml',
+  'GET /desktop/x',
+  'GET /sitemaps/x',
+  'GET /downloads/openqareer-macos.dmg',
+  'GET /downloads/openqareer-windows.exe',
+  'GET /downloads/x',
 ];
 
 const candidate: AuthPrincipal = {
@@ -113,12 +143,17 @@ async function denial(route: RouteEntry, headers: Record<string, string>): Promi
 }
 
 const isAdmin = (route: RouteEntry) => /^\/api(\/v1)?\/admin\//u.test(route.url);
-const isPublic = (route: RouteEntry) => PUBLIC_PATHS.some((pattern) => pattern.test(route.url));
+const isPublic = (route: RouteEntry) => PUBLIC_PATHS.includes(`${route.method} ${route.url}`);
 
 describe('таблица маршрутов: доступ без входа (B859)', () => {
   it('в приложении зарегистрировано достаточно маршрутов для проверки', () => {
     expect(routes.length).toBeGreaterThan(300);
     expect(routes.filter(isAdmin).length).toBeGreaterThan(10);
+  });
+
+  it('в перечне публичных нет записей о несуществующих маршрутах', () => {
+    const known = new Set(routes.map((r) => `${r.method} ${r.url}`));
+    expect(PUBLIC_PATHS.filter((entry) => !known.has(entry))).toEqual([]);
   });
 
   it('все /admin-маршруты без входа и под обычным пользователем закрыты', async () => {
@@ -135,7 +170,6 @@ describe('таблица маршрутов: доступ без входа (B85
   it('маршруты кандидата без входа закрыты, кроме явного перечня публичных', async () => {
     const wrong: string[] = [];
     for (const route of routes.filter((r) => !isAdmin(r) && !isPublic(r))) {
-      if (VALIDATES_BEFORE_SESSION.includes(`${route.method} ${route.url}`)) continue;
       const result = await denial(route, {});
       if (result) wrong.push(result);
     }
