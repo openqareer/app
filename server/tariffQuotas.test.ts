@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +13,7 @@ import { successProvider } from './appTestHarness';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { LadderRepository } from './billing/ladderRepository';
 import { calendarMonthPeriod, upgradePlanFor } from './billing/tariffQuotas';
+import { activateBasic, seedDialogs, seedTurns, withDatabase } from './testHelpers/consultationSeeds';
 
 const resources: Array<{ close: () => Promise<void> }> = [];
 
@@ -86,72 +86,6 @@ async function createQuotaApp(
   return { app, headers, databasePath, username, turn, candidates };
 }
 
-function withDatabase<T>(databasePath: string, operation: (database: DatabaseSync) => T): T {
-  const database = new DatabaseSync(databasePath);
-  try {
-    return operation(database);
-  } finally {
-    database.close();
-  }
-}
-
-/** Заводит в журнале `count` посчитанных диалогов текущего месяца, по одной реплике в каждом. */
-function seedDialogs(databasePath: string, count: number, at = new Date().toISOString()) {
-  withDatabase(databasePath, (database) => {
-    const { candidate_id: candidateId } = database
-      .prepare('SELECT candidate_id FROM users')
-      .get() as { candidate_id: string };
-    const offset = (
-      database.prepare('SELECT COUNT(*) AS n FROM consultation_usage_events').get() as { n: number }
-    ).n;
-    const insert = database.prepare(
-      `INSERT INTO consultation_usage_events
-         (candidate_id, idempotency_key, conversation_id, period_started_at, uses, created_at)
-       VALUES (?, ?, ?, ?, 1, ?)`,
-    );
-    for (let index = offset; index < offset + count; index += 1)
-      insert.run(candidateId, `seed-${index}`, `seed-dialog-${index}`, calendarMonthPeriod(at).startedAt, at);
-  });
-}
-
-/** Заводит `turns` ходов в одном диалоге: потолок длины и суточный предел. */
-function seedTurns(databasePath: string, conversationId: string, turns: number, at = new Date().toISOString()) {
-  withDatabase(databasePath, (database) => {
-    const { candidate_id: candidateId } = database
-      .prepare('SELECT candidate_id FROM users')
-      .get() as { candidate_id: string };
-    database
-      .prepare(
-        `INSERT INTO consultation_usage_events
-           (candidate_id, idempotency_key, conversation_id, period_started_at, uses, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      )
-      .run(candidateId, `bulk-${conversationId}`, conversationId, calendarMonthPeriod(at).startedAt, turns, at);
-  });
-}
-
-function activateBasic(databasePath: string) {
-  withDatabase(databasePath, (database) => {
-    const { id: userId } = database.prepare('SELECT id FROM users').get() as { id: string };
-    const now = new Date().toISOString();
-    const ends = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000).toISOString();
-    const invoice = database
-      .prepare(
-        `INSERT INTO billing_invoices (user_id, plan_id, amount_kopecks, idempotency_key, status,
-         auto_renew_opt_in, test_mode, created_at, paid_at, updated_at)
-       VALUES (?, 'basic', 99000, ?, 'paid', 0, 1, ?, ?, ?)`,
-      )
-      .run(userId, randomUUID(), now, now, now);
-    database
-      .prepare(
-        `INSERT INTO billing_subscriptions (user_id, plan_id, status, current_period_started_at,
-         current_period_ends_at, next_charge_at, auto_renew, parent_invoice_id, last_invoice_id, created_at, updated_at)
-       VALUES (?, 'basic', 'active', ?, ?, NULL, 0, ?, ?, ?, ?)`,
-      )
-      .run(userId, now, ends, invoice.lastInsertRowid, invoice.lastInsertRowid, now, now);
-  });
-}
-
 describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
   it('Free: после трёх диалогов новый диалог не создаётся — 402 consultation_dialogs_exhausted с тарифом Standard, модель не вызывается', async () => {
     let calls = 0;
@@ -210,6 +144,37 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     expect((await turn()).statusCode).toBe(200);
     const data = (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing/quotas', headers })).json().data;
     expect(data.consultation).toMatchObject({ dialogsLimit: null, state: 'ok', upgradePlan: null });
+    expect(data.quotas).toContainEqual(
+      expect.objectContaining({ key: 'coach_turns', limit: null, remaining: null }),
+    );
+  });
+
+  it.each([
+    { plan: 'free', limit: 3, upgradePlan: 'basic' },
+    { plan: 'basic', limit: 10, upgradePlan: 'pro' },
+    { plan: 'pro', limit: 40, upgradePlan: 'max' },
+  ])('$plan: квоты и панель показывают лимит $limit, после него сервер отказывает', async ({ plan, limit, upgradePlan }) => {
+    const { turn, app, headers, databasePath } = await createQuotaApp();
+    if (plan !== 'free') {
+      activateBasic(databasePath);
+      withDatabase(databasePath, (database) =>
+        database.prepare('UPDATE billing_subscriptions SET plan_id = ?').run(plan));
+    }
+    seedDialogs(databasePath, limit - 1);
+    expect((await turn()).statusCode).toBe(200);
+    const data = (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing/quotas', headers })).json().data;
+    expect(data.consultation).toMatchObject({ dialogsUsed: limit, dialogsLimit: limit, state: 'full', upgradePlan });
+    expect(data.quotas).toContainEqual(
+      expect.objectContaining({ key: 'coach_turns', limit, used: limit, remaining: 0, upgradePlan }),
+    );
+    withDatabase(databasePath, (database) =>
+      database.exec('UPDATE consultant_conversations SET closed_at = opened_at'));
+    const refused = await turn();
+    expect(refused.statusCode).toBe(402);
+    expect(refused.json().error).toMatchObject({
+      code: 'consultation_dialogs_exhausted',
+      details: { dialogsLimit: limit, upgradePlan },
+    });
   });
 
   it('удалённый диалог остаётся посчитанным: журнал не зависит от бесед и ходов', async () => {
@@ -449,7 +414,7 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     const data = response.json().data;
     expect(data.plan).toBe('free');
     expect(data.quotas).toContainEqual(
-      expect.objectContaining({ key: 'coach_turns', limit: null, remaining: null }),
+      expect.objectContaining({ key: 'coach_turns', limit: 3, used: 1, remaining: 2 }),
     );
     expect(data.consultation).toMatchObject({
       dialogsUsed: 1,

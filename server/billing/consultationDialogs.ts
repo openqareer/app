@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { calendarMonthPeriod, type QuotaPlanId } from './tariffQuotas';
+import { calendarMonthPeriod, TARIFF_QUOTAS, type QuotaPlanId } from './tariffQuotas';
 
 /**
  * Консультация считается диалогами (решение владельца 06.12.2026): Free 3, Standard 10, Pro 40 в месяц,
@@ -7,7 +7,13 @@ import { calendarMonthPeriod, type QuotaPlanId } from './tariffQuotas';
  * реплики; продолжение начатого диалога квоту не тратит; закрытый и удалённый диалог остаётся посчитанным.
  */
 export const CONSULTATION_DIALOGS = {
-  limits: { free: 3, basic: 10, pro: 40, max: null },
+  /** Те же числа, что в строке `coach_turns` квот: один источник. */
+  limits: {
+    free: TARIFF_QUOTAS.free.coach_turns,
+    basic: TARIFF_QUOTAS.basic.coach_turns,
+    pro: TARIFF_QUOTAS.pro.coach_turns,
+    max: TARIFF_QUOTAS.max.coach_turns,
+  },
   /** Суточный потолок ходов на любом тарифе: защита от скрипта, а не квота в интерфейсе. */
   dailyTurnCeiling: 100,
   /** Жёсткий предохранитель: месячных ходов не больше 2 × лимит диалогов × потолок хода в диалоге. */
