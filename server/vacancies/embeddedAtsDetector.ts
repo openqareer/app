@@ -168,6 +168,74 @@ function subdomainBoard(text: string): DetectedAts | null {
   return null;
 }
 
+/** Самое длинное имя хоста — 253 знака: длиннее на странице не бывает адресом. */
+const MAX_HOST_RUN = 253;
+
+function isRunChar(code: number, withDot: boolean, withUnderscore: boolean): boolean {
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    code === 45 ||
+    (withDot && code === 46) ||
+    (withUnderscore && code === 95)
+  );
+}
+
+/**
+ * Что стоит слева от `end`: подряд знаки имени хоста, не больше MAX_HOST_RUN.
+ * Вместо «([a-z0-9.-]+)\.хвост» по всей странице: на длинной строке из букв и цифр
+ * (4 МБ встроенных данных) такое выражение перебирает её с каждой позиции и держит
+ * поток минуту (B761: стоянки 55–73 с у обслуживания).
+ */
+function hostRunBefore(text: string, end: number, withDot: boolean, withUnderscore: boolean): string {
+  let start = end;
+  const floor = Math.max(0, end - MAX_HOST_RUN);
+  while (start > floor && isRunChar(text.charCodeAt(start - 1), withDot, withUnderscore)) start--;
+  return text.slice(start, end);
+}
+
+/** Первое вхождение «<метка>.хвост»: метку берём слева от хвоста, а не ищем регуляркой по всей странице. */
+function firstLabelBefore(text: string, tail: RegExp, withDot: boolean): string | null {
+  tail.lastIndex = 0;
+  for (let hit = tail.exec(text); hit; hit = tail.exec(text)) {
+    const label = hostRunBefore(text, hit.index, withDot, false);
+    if (label) return label;
+  }
+  return null;
+}
+
+/**
+ * Первое вхождение хвоста, у которого метка нашлась в окне слева (там выражение с «\\b» уже безопасно:
+ * окно не длиннее имени хоста, а не вся страница).
+ */
+function firstLabelInWindow(text: string, tail: RegExp, pattern: RegExp): string | null {
+  tail.lastIndex = 0;
+  for (let hit = tail.exec(text); hit; hit = tail.exec(text)) {
+    const window = text.slice(Math.max(0, hit.index - MAX_HOST_RUN), hit.index + hit[0].length);
+    const label = pattern.exec(window)?.[1];
+    if (label) return label;
+  }
+  return null;
+}
+
+/** «<слуг>.recruitee.com» или «recruitee.com/<слуг>»: первое вхождение, у которого слуг нашёлся. */
+function recruiteeSlug(text: string): string | null {
+  const literal = /recruitee\.com/gi;
+  for (let hit = literal.exec(text); hit; hit = literal.exec(text)) {
+    if (hit.index > 0 && text.charCodeAt(hit.index - 1) === 46) {
+      const label = hostRunBefore(text, hit.index - 1, false, true);
+      if (label) return label;
+    }
+    const after = hit.index + hit[0].length;
+    if (text.charCodeAt(after) === 47) {
+      const path = /^[a-z0-9_-]+/i.exec(text.slice(after + 1, after + 1 + MAX_HOST_RUN));
+      if (path) return path[0];
+    }
+  }
+  return null;
+}
+
 const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
   (text) => {
     const m = text.match(/https?:\/\/apply-jobs\.apploi\.com\/jobs\/([a-z0-9][a-z0-9-]{0,127})(?:[/?#\s]|$)/i);
@@ -257,9 +325,13 @@ const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
     return { provider: 'peoplesoft', endpointUrl: atsBoardEndpoint('peoplesoft', board), orgId: board };
   },
   (text) => {
-    const m = text.match(/([a-z0-9.-]+\.hrdepartment\.com)\/hrsmart\/ats\/(?:JobSearch\/viewAll|Posting\/view\/\d+)/i);
-    if (!m?.[1]) return null;
-    const board = m[1].toLowerCase();
+    const prefix = firstLabelBefore(
+      text,
+      /\.hrdepartment\.com\/hrsmart\/ats\/(?:JobSearch\/viewAll|Posting\/view\/\d+)/gi,
+      true,
+    );
+    if (!prefix) return null;
+    const board = `${prefix}.hrdepartment.com`.toLowerCase();
     return { provider: 'hrsmart', endpointUrl: `https://${board}/hrsmart/ats/JobSearch/viewAll`, orgId: board };
   },
   (text) => {
@@ -334,8 +406,8 @@ const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
   (text) => {
     const service = /^(?:api|j|widget|assets|www|apply|jobs|careers)$/i;
     const page = text.match(/apply\.workable\.com\/(?:[a-z]{2}\/)?([a-z0-9_-]+)/i);
-    const sub = text.match(/\b([a-z0-9-]+)\.workable\.com/i);
-    const slug = [page?.[1], sub?.[1]].find((s) => s && !service.test(s));
+    const sub = firstLabelInWindow(text, /\.workable\.com/gi, /\b([a-z0-9-]+)\.workable\.com$/i);
+    const slug = [page?.[1], sub].find((s) => s && !service.test(s));
     if (!slug) return null;
     return {
       provider: 'workable',
@@ -355,8 +427,7 @@ const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
     };
   },
   (text) => {
-    const m = text.match(/(?:([a-z0-9_-]+)\.recruitee\.com|recruitee\.com\/([a-z0-9_-]+))/i);
-    const slug = m?.[1] || m?.[2];
+    const slug = recruiteeSlug(text);
     if (!slug || /^(?:api|assets|static|blog|www|careers)$/i.test(slug)) return null;
     return {
       provider: 'recruitee',
@@ -468,7 +539,7 @@ const ATS_MATCHERS: Array<(text: string) => DetectedAts | null> = [
     };
   },
   (text) => {
-    const hosted = text.match(/([a-z0-9-]+)\.career\.emply\.com/i)?.[1];
+    const hosted = firstLabelBefore(text, /\.career\.emply\.com/gi, false) ?? undefined;
     const custom = text.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})\/api\/integration\/vacancy\/get-page/i)?.[1];
     const board = hosted || custom;
     if (!board) return null;
