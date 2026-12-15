@@ -13,7 +13,7 @@ import { splitVisible } from './profileModel';
 import { CityRow } from './CityRow';
 import { PROFILE_CHANGED } from './profileChanged';
 import { residenceCity } from './residenceModel';
-import { hasRoleFork } from './roleFork';
+import { hasRoleFork, restCompanies } from './roleFork';
 import { useResumeImport } from './resumeImportStore';
 
 const VISIBLE = 3;
@@ -93,10 +93,7 @@ interface ReviewListProps {
 
 export function ReviewList({ rows, level = 3 }: ReviewListProps) {
   const { shown, rest } = splitVisible(rows, VISIBLE);
-  const names = rest
-    .map((row) => row.employer)
-    .filter(Boolean)
-    .join(', ');
+  const names = restCompanies(rest);
   if (rows.length === 0) return <p className="mod-text">Мест работы пока нет</p>;
   return (
     <>

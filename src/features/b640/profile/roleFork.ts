@@ -5,3 +5,8 @@ export function hasRoleFork(rows: readonly { readonly title: string }[]): boolea
     .filter((title) => title && title !== 'должность не указана');
   return new Set(titles).size > 1;
 }
+
+/** Компании свёрнутых мест: несколько должностей в одной называют её один раз. */
+export function restCompanies(rows: readonly { readonly employer: string }[]): string {
+  return [...new Set(rows.map((row) => row.employer).filter(Boolean))].join(', ');
+}
