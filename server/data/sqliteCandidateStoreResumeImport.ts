@@ -279,6 +279,8 @@ function saveResumeImportDraft(
     draft,
     projection.evidenceSnapshot,
     input.reader,
+    // Уточнение моделью того же файла не открывает закрытую плашку; новая загрузка открывает.
+    input.refinement ? undefined : null,
   );
   dependencies.profileChangeLog.recordDraftChanges(candidateId, previous, draft, 'import');
   dependencies.candidateMediaRepository.pruneUnreferenced(

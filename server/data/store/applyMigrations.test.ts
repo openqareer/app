@@ -10,7 +10,6 @@ import type { ResumeDocument } from '../../domain/resumeStudioTypes';
 import { estimateResumePages } from '../../domain/resumeTargetedVolume';
 import { SealedText } from '../sealedText';
 import { SqliteCandidateStore } from '../sqliteCandidateStore';
-import { SqliteResumeRepository } from '../sqliteResumeRepository';
 import { applyMigrations, MIGRATIONS } from './applyMigrations';
 
 describe('applyMigrations', () => {
@@ -90,11 +89,22 @@ describe('applyMigrations', () => {
             'INSERT INTO conversations (id, candidate_id, created_at, updated_at) VALUES (?, ?, ?, ?)',
           )
           .run(conversationId, candidateId, createdAt, createdAt);
-        new SqliteResumeRepository(oldDatabase, new SealedText(encryptionKey)).save(
-          candidateId,
-          { ...EMPTY_RESUME_DRAFT, targetRole: 'Platform Engineer' },
-          [],
-        );
+        // Строка так, как её писала прежняя версия: без колонок, добавленных позже.
+        const sealed = new SealedText(encryptionKey);
+        oldDatabase
+          .prepare(
+            'INSERT INTO resume_drafts (candidate_id, draft_cipher, evidence_snapshot_cipher, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+          )
+          .run(
+            candidateId,
+            sealed.seal(
+              JSON.stringify({ draft: { ...EMPTY_RESUME_DRAFT, targetRole: 'Platform Engineer' }, reader: null }),
+              `candidate:${candidateId}:resume:draft`,
+            ),
+            sealed.seal(JSON.stringify([]), `candidate:${candidateId}:resume:evidence-snapshot`),
+            createdAt,
+            createdAt,
+          );
       } finally {
         oldDatabase.close();
       }

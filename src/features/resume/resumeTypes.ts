@@ -57,6 +57,13 @@ export interface ResumeStudioView {
   readonly reader?: ResumeReaderProvenance | null;
   /** Тексты пунктов черновика для экрана профиля: все, кроме отклонённых человеком. */
   readonly draftStatements?: readonly { readonly memoryId: string; readonly statement: string }[];
+  /** Плашка «Резюме прочитано»: сколько мест ждут проверки и закрыта ли она; null — резюме не из файла. */
+  readonly importReview?: ResumeImportReview | null;
+}
+
+export interface ResumeImportReview {
+  readonly pending: number;
+  readonly hidden: boolean;
 }
 
 export type ResumeVariantId = 'master' | 'germany';

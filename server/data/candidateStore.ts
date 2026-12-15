@@ -605,6 +605,10 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
     candidateId: string,
     input: ResumeImportCommit & { readonly sourceReceipt: NativeSourceReceiptInput },
   ): CommittedResumeImport;
+  /** Плашка «Резюме прочитано» закрыта или возвращена; false, если резюме ещё нет. */
+  setResumeReviewHidden(candidateId: string, hidden: boolean): boolean;
+  /** Когда кандидат закрыл плашку после загрузки файла; null — не закрывал. */
+  resumeReviewHiddenAt(candidateId: string): string | null;
   /** Отпечаток профиля: факты с их статусами и версиями и черновик; любая правка человека его меняет. */
   profileStamp(candidateId: string): string;
   /** Connects a platform without importing anything into the profile. */

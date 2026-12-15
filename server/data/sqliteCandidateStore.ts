@@ -744,6 +744,15 @@ export class SqliteCandidateStore implements CandidateStore {
     return replay ?? this.transaction(() => this.commitNewResumeImport(candidateId, input));
   }
 
+  resumeReviewHiddenAt(candidateId: string): string | null {
+    return this.resumeRepository.reviewHiddenAt(candidateId);
+  }
+
+  setResumeReviewHidden(candidateId: string, hidden: boolean): boolean {
+    this.requireCandidate(candidateId);
+    return this.resumeRepository.setReviewHidden(candidateId, hidden ? new Date().toISOString() : null);
+  }
+
   profileStamp(candidateId: string): string {
     this.requireCandidate(candidateId);
     return stampOfProfile(this.importDeps(), candidateId);

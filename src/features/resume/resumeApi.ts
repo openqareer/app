@@ -22,6 +22,17 @@ export function getResumeStudio(): Promise<ResumeStudioView> {
   );
 }
 
+/** «Скрыть» / «Показать» у плашки проверки: решение хранится на сервере, а не во вкладке. */
+export async function setResumeReviewHidden(hidden: boolean): Promise<void> {
+  const response = await apiFetch('/api/v1/candidate/resume/import/review-hidden', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hidden }),
+  });
+  // Отказ сервера (409, 5xx) — ошибка: плашка не должна считать решение записанным.
+  await readData<unknown>(response);
+}
+
 /**
  * Saves the candidate-entered draft and, with it, approves the evidence
  * snapshot the documents were built from. This is why the interface never

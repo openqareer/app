@@ -1,4 +1,5 @@
 import { SEO_GOAL_MIGRATION } from '../seoGoalSchema';
+import { RESUME_REVIEW_HIDDEN_MIGRATION } from '../resumeReviewHiddenSchema';
 import { MIGRATION_ADAPTATION_APPLICATIONS } from '../adaptationApplications';
 import { MIGRATION_DIARY_COACH_STAGE } from '../diaryCoachMigration';
 import type { DatabaseSync } from 'node:sqlite';
@@ -127,6 +128,8 @@ export const MIGRATIONS = [
   MIGRATION_TARIFF_LADDER,
   // Журнал использования консультации по диалогам: только новая таблица, не зависит от бесед и ходов.
   MIGRATION_CONSULTATION_USAGE,
+  // B811: только новая nullable-колонка плашки проверки; запечатанный конверт резюме не меняется.
+  RESUME_REVIEW_HIDDEN_MIGRATION,
 ] as const;
 
 export function applyMigrations(

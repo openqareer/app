@@ -68,10 +68,13 @@ export class SqliteResumeRepository {
     draft: ResumeDraft,
     evidenceSnapshot: readonly ResumeEvidenceSnapshot[],
     reader?: ResumeReaderProvenance | null,
+    /** `null` — плашка снова открыта (новая загрузка файла); `undefined` — колонки запись не касается. */
+    reviewHiddenAt?: null,
   ): StoredResumeDraft {
     const parsedDraft = resumeDraftSchema.parse(draft);
     const parsedSnapshot = evidenceSnapshotSchema.parse(evidenceSnapshot);
-    const parsedReader = reader === undefined ? this.get(candidateId)?.reader ?? null : readerSchema.nullable().parse(reader);
+    const parsedReader =
+      reader === undefined ? this.get(candidateId)?.reader ?? null : readerSchema.nullable().parse(reader);
     const now = new Date().toISOString();
     const written = this.database
       .prepare(
@@ -91,6 +94,7 @@ export class SqliteResumeRepository {
         now,
         now,
       ) as Pick<ResumeRow, 'created_at' | 'updated_at'>;
+    if (reviewHiddenAt === null) this.setReviewHidden(candidateId, null);
     return {
       draft: parsedDraft,
       evidenceSnapshot: parsedSnapshot,
@@ -118,6 +122,25 @@ export class SqliteResumeRepository {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
+  }
+
+  /**
+   * Когда кандидат закрыл плашку. Читается отдельно от черновика: перепись и скрипты открывают базу
+   * раньше миграции слота, и чтение резюме от колонки зависеть не должно.
+   */
+  reviewHiddenAt(candidateId: string): string | null {
+    const row = this.database
+      .prepare('SELECT review_hidden_at FROM resume_drafts WHERE candidate_id = ?')
+      .get(candidateId) as { review_hidden_at: string | null } | undefined;
+    return row?.review_hidden_at ?? null;
+  }
+
+  /** Закрытая плашка — не правка резюме: версия черновика не меняется, конверт не трогается. */
+  setReviewHidden(candidateId: string, hiddenAt: string | null): boolean {
+    const { changes } = this.database
+      .prepare('UPDATE resume_drafts SET review_hidden_at = ? WHERE candidate_id = ?')
+      .run(hiddenAt, candidateId);
+    return Number(changes) > 0;
   }
 
   private seal(candidateId: string, field: SealedField, value: unknown): string {

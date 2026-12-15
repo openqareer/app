@@ -24,6 +24,7 @@ import { Link } from './Link';
 import { backLabel, DEAL_CODES, TAB_ROOT_CODES } from './navigation';
 import { ShellPanels } from './panels';
 import { Rail } from './Rail';
+import { useImportReviewSync } from '../profile/importReviewSync';
 import { ResumeImportBanner } from './ResumeImportBanner';
 import { isReturning } from './scrollMemory';
 import { CONTEXT_NODES, ScreenLoading } from './ScreenLoading';
@@ -236,6 +237,7 @@ function LargeTitle({ text }: { readonly text: string }) {
 /** Оболочка вокруг экрана: рейл, верхняя полоса, путь, вкладки, нижняя навигация. */
 export function ShellFrame() {
   const { match, path, session, chrome, panel, journey } = useShell();
+  useImportReviewSync();
   const counted = useBellCount(path);
   const isKit = path.replace(/\/$/u, '') === B640_KIT_PATH;
   const node = match?.node ?? null;
