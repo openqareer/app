@@ -1137,6 +1137,15 @@
       (location.pathname === path || location.pathname.indexOf(path + '/') === 0),
     );
   }
+  // The application leaves only for the form's own hosts, never for an address
+  // the page put on its form or button.
+  function staysHome(form, button) {
+    var holder = button.form || form;
+    var action = button.getAttribute('formaction') || holder.getAttribute('action');
+    if (!action) return true;
+    var to = new URL(action, location.href);
+    return to.protocol === 'https:' && ARG.hosts.indexOf(to.hostname) >= 0;
+  }
   // Moves to the next page of the form; never the button that sends it.
   function next() {
     if (!inPlace()) return { state: 'off_target' };
@@ -1177,6 +1186,7 @@
     if (buttons[0].disabled || buttons[0].getAttribute('aria-disabled') === 'true') {
       return { state: 'submit_disabled' };
     }
+    if (!staysHome(form, buttons[0])) return { state: 'off_target' };
     var marked = keysOf(form, invalidNodes(form));
     var counted = Boolean(window.gtmFormSubmissionData);
     window.__oqAtsSubmitted = true;

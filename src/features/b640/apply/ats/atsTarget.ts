@@ -21,13 +21,33 @@ function knownAddress(value: string | null | undefined): AtsAddress | null {
   return url && HOSTS.test(url.hostname) ? { url: url.href, host: url.hostname } : null;
 }
 
-/** Адрес формы узнанной площадки: страница формы цели отклика, затем адрес вакансии. */
+/** Каналы сайта работодателя: чья там форма, приложение узнаёт по самой странице. */
+const EMPLOYER_SITE: ReadonlySet<ApplyChannel> = new Set([
+  'site',
+  'greenhouse',
+  'ashby',
+  'lever',
+  'workable',
+  'smartrecruiters',
+  'recruitee',
+  'teamtailor',
+  'breezy',
+  'bamboohr',
+]);
+
+function employerSiteAddress(target: ApplyTarget | null | undefined): AtsAddress | null {
+  if (!target || target.needsRedirect || !EMPLOYER_SITE.has(target.channel)) return null;
+  const url = parse(target.formUrl);
+  return url ? { url: url.href, host: url.hostname } : null;
+}
+
+/** Адрес формы: узнанной площадки (цель отклика, затем адрес вакансии) или сайта работодателя. */
 export function atsAddressOf(
   target: ApplyTarget | null | undefined,
   url: string | null,
 ): AtsAddress | null {
   const formUrl = target && !target.needsRedirect ? target.formUrl : null;
-  return knownAddress(formUrl) ?? knownAddress(url);
+  return knownAddress(formUrl) ?? knownAddress(url) ?? employerSiteAddress(target);
 }
 
 /** Площадки со своим путём отклика: hh.ru из приложения, LinkedIn — своя очередь. */

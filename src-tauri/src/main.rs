@@ -5,6 +5,7 @@ mod app_sign_in;
 mod ats_apply;
 mod ats_attempts;
 mod ats_boards;
+mod ats_embed;
 mod ats_files;
 mod ats_form_scripts;
 mod ats_model;

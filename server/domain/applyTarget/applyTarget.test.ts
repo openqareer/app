@@ -313,3 +313,21 @@ describe('враждебный текст (проверка безопаснос
     expect(mailtoOf('a+b@acme.com')).toBe('mailto:a%2Bb@acme.com');
   });
 });
+
+describe('Pinpoint на домене работодателя', () => {
+  const path = `/en/postings/${UUID}`;
+  const own = `https://careers.acme.example${path}`;
+
+  it('форма открывается на адресе самой площадки', () => {
+    const found = resolveApplyTarget({ vacancy: vacancy('ats-pinpoint-acme:1', own) });
+    expect(found?.formUrl).toBe(`https://acme.pinpointhq.com${path}/applications/new`);
+  });
+
+  it.each([
+    ['ats-pinpoint-acme.evil:1', own],
+    ['src-indeed:1', own],
+    ['ats-pinpoint-acme:1', 'https://careers.acme.example/jobs/1'],
+  ])('%s %s остаётся сайтом работодателя', (id, url) => {
+    expect(resolveApplyTarget({ vacancy: vacancy(id, url) })?.formUrl).toBe(url);
+  });
+});

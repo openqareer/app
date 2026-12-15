@@ -142,7 +142,7 @@ export async function sendSession(
 ): Promise<AtsRunResult> {
   // Teamtailor дорисовывает поле файла позже остальных: там резюме нужно заранее.
   const needsFile =
-    form.host.endsWith('.teamtailor.com') || allFields(form).some((field) => isResumeFile(field));
+    form.adapter === 'teamtailor' || allFields(form).some((field) => isResumeFile(field));
   const resume = needsFile
     ? await loadAtsResume(vacancyId, approved.resume, facts.fullName ?? '')
     : null;

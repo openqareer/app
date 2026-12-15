@@ -100,6 +100,25 @@ fn greenhouse(hosts: &[&str], token: &str, job_id: &str) -> Result<AtsTarget, St
     })
 }
 
+/// The same form on the board's own host for a board whose page sends visitors
+/// to the employer's site.
+pub fn greenhouse_embed(target: &AtsTarget) -> Option<AtsTarget> {
+    if target.adapter != "greenhouse" {
+        return None;
+    }
+    let entry = Url::parse(&target.entry_url).ok()?;
+    let parts: Vec<&str> = entry.path_segments()?.collect();
+    let [token, "jobs", job_id] = parts.as_slice() else {
+        return None;
+    };
+    let host = target.hosts.first()?;
+    Some(AtsTarget {
+        entry_url: format!("https://{host}/embed/job_app?for={token}&token={job_id}"),
+        confirmation_path: "/embed/job_app/confirmation".to_string(),
+        ..target.clone()
+    })
+}
+
 /// `board` is the Greenhouse board token the server knows for the vacancy; it
 /// is needed only when the address is an employer page with `gh_jid`.
 pub fn resolve(url: &str, board: Option<&str>) -> Result<AtsTarget, String> {
@@ -321,6 +340,27 @@ mod tests {
             "https://job-boards.greenhouse.io/acme/jobs/123"
         );
         assert!(!site.hosts.iter().any(|host| host == "acme.example"));
+    }
+
+    #[test]
+    fn a_board_that_leaves_for_the_employers_site_opens_its_framed_form() {
+        let page = resolve("https://boards.eu.greenhouse.io/acme/jobs/7", None).unwrap();
+        let embed = greenhouse_embed(&page).unwrap();
+        assert_eq!(
+            embed.entry_url,
+            "https://job-boards.eu.greenhouse.io/embed/job_app?for=acme&token=7"
+        );
+        assert_eq!(embed.hosts, page.hosts);
+        assert!(on_target(&embed, &embed.entry_url));
+        assert!(!on_target(
+            &embed,
+            "https://job-boards.eu.greenhouse.io/embed/job_app?for=acme&token=8"
+        ));
+        assert!(is_confirmation(
+            &embed,
+            "https://job-boards.eu.greenhouse.io/embed/job_app/confirmation?for=acme&token=7"
+        ));
+        assert!(greenhouse_embed(&embed).is_none());
     }
 
     #[test]

@@ -118,7 +118,7 @@ fn save(directory: &Path, attempts: &[Attempt]) -> Result<(), String> {
 }
 
 fn blocks(attempt: &Attempt, vacancy_id: &str, entry_url: &str) -> bool {
-    (attempt.vacancy_id == vacancy_id || attempt.entry_url == entry_url)
+    (attempt.vacancy_id == vacancy_id || attempt.entry_url.eq_ignore_ascii_case(entry_url))
         && match attempt.result {
             Some(AttemptResult::Sent) => true,
             Some(AttemptResult::Failed) => false,
@@ -265,6 +265,15 @@ mod tests {
             begin(&folder.0, attempt("v3", "https://a/3")).unwrap();
             assert_eq!(latest(&folder.0, "v1").unwrap().unwrap().id, first.id);
         }
+    }
+
+    #[test]
+    fn the_same_form_in_other_letter_cases_is_the_same_form() {
+        let folder = Folder::new();
+        begin(&folder.0, attempt("v1", "https://Jobs.Acme.example/Acme/1")).unwrap();
+        let again = attempt("v2", "https://jobs.acme.example/acme/1");
+        assert!(is_blocked(&folder.0, "v2", &again.entry_url).unwrap());
+        assert_eq!(begin(&folder.0, again).unwrap_err(), "already_submitted");
     }
 
     #[test]

@@ -15,8 +15,8 @@ use crate::ats_model::{
     MAX_CONSENTS,
 };
 use crate::ats_target::{
-    confirmation_sign, is_confirmation, navigation_allowed, on_target, resolve, sent_base,
-    thanks_in_place, thanks_paths, top_level_allowed, AtsTarget,
+    confirmation_sign, is_confirmation, navigation_allowed, on_target, sent_base, thanks_in_place,
+    thanks_paths, top_level_allowed, AtsTarget,
 };
 use crate::connector_session::{
     append_connector_diagnostic, candidate_store, candidate_store_of, eval_json,
@@ -289,9 +289,7 @@ pub async fn open_form(app: &AppHandle, request: OpenRequest) -> Result<FormRepo
     if !is_id(&request.vacancy_id) {
         return Err("ats_open_invalid".to_string());
     }
-    let url = crate::ats_workable::form_address(&request.url).await?;
-    let url = crate::ats_smartrecruiters::form_address(&url).await?;
-    let target = resolve(&url, request.board.as_deref())?;
+    let target = crate::ats_embed::target(&request.url, request.board.as_deref()).await?;
     let state = app.state::<AtsFormState>();
     {
         let _guard = state.store.lock().await;

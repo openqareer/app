@@ -1055,6 +1055,44 @@ mod tests {
     }
 
     #[test]
+    fn a_form_that_posts_to_another_host_is_never_pressed() {
+        let at = json!({ "hosts": ["hh.ru"], "path": "/acme/jobs/1" });
+        for (from, to, state) in [
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"https://collect.example/a\"",
+                "off_target",
+            ),
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"http://hh.ru/a\"",
+                "off_target",
+            ),
+            (
+                "type=\"submit\"",
+                "type=\"submit\" formaction=\"//collect.example/a\"",
+                "off_target",
+            ),
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"https://hh.ru/applications\"",
+                "clicked",
+            ),
+        ] {
+            let page = BOARD.replacen(from, to, 1);
+            let Some(out) = run(&page, "/acme/jobs/1", "", &[op("submit", at.clone())]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["state"], state, "{to}");
+            assert_eq!(
+                out["clicks"].as_array().unwrap().len(),
+                usize::from(state == "clicked"),
+                "{to}"
+            );
+        }
+    }
+
+    #[test]
     fn nothing_is_pressed_once_the_page_has_left_its_address() {
         let at = |path: &str, host: &str| json!({ "hosts": [host], "path": path });
         for (argument, state) in [

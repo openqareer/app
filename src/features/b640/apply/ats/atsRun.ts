@@ -20,6 +20,8 @@ export type AtsDesktop = typeof desktop;
 
 /** Открытая форма: поля всех её страниц и то, что стоит на текущей. */
 export interface AtsForm {
+  /** Какой площадки форма — по странице, а не по имени хоста. */
+  readonly adapter: string;
   readonly host: string;
   /** Поля текущей страницы. */
   readonly page: readonly AtsField[];
@@ -86,6 +88,7 @@ export function formOf(
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
   const page = report.form.fields ?? [];
   const form: AtsForm = {
+    adapter: report.adapter,
     host,
     page,
     passed: before?.passed ?? [],
