@@ -46,8 +46,9 @@ export function labelWithPeriod(label: string, cluster?: ClusterSalary): string 
   const currency = CODE_OF_SIGN[parsed.sign] ?? (parsed.sign === '' ? 'RUR' : undefined);
   if (!currency) return label;
   const period = labelPeriodOf({ from: parsed.from, to: parsed.to, currency });
-  // Без зарплаты кластера источник суммы неизвестен: «80 $» могло быть «$80k», час не выводим.
-  return period && period !== 'hour' ? `${label} ${SALARY_PERIOD_TAIL[period]}` : label;
+  // Архив и строки без кластера: час подписывается (замер прода 16.12: потеря «k» — доли процента,
+  // без этого шесть тысяч архивных страниц остались бы «53 — 55 $» без периода).
+  return period ? `${label} ${SALARY_PERIOD_TAIL[period]}` : label;
 }
 
 function readState(database: DatabaseSync, key: string): { cursor: string; completed: boolean } {
