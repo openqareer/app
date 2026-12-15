@@ -60,6 +60,7 @@
 - name: Каталог привилегированного разделения sshd
   ansible.builtin.command: mkdir -p /run/sshd
   changed_when: false
+  check_mode: false
 - name: Замена конфигурации sshd с проверкой и возвратом
   block:
     - name: Для пользователя выкатки ключи читаются только из каталога root (проверка sshd -t на временном файле до замены)
@@ -82,10 +83,12 @@
       delegate_to: localhost
       become: false
       changed_when: false
+      check_mode: false
       when: sshd_conf is changed and (ansible_connection | default('ssh')) == 'ssh'  # noqa: no-handler
     - name: Вторая проверка (разбор конфигурации на узле, если подключение не по ssh)
       ansible.builtin.command: "{{ ssh_second_check }}"
       changed_when: false
+      check_mode: false
       when: sshd_conf is changed and (ansible_connection | default('ssh')) != 'ssh'  # noqa: no-handler
   rescue:
     - name: Прежняя конфигурация sshd возвращена
@@ -151,6 +154,7 @@
   ansible.builtin.command: "systemd-analyze verify {{ item }}"
   loop: "{{ verify_units }}"
   changed_when: false
+  check_mode: false
 
 - name: Правила sudo для выкатки (проверка visudo до установки)
   ansible.builtin.template:

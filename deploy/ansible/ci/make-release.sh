@@ -18,7 +18,7 @@ createServer((req, res) => { res.end(req.url === '/health' ? sha : 'ok'); })
   .listen(Number(process.env.OPENQAREER_PORT), process.env.OPENQAREER_HOST);
 J
 fi
-echo 'setInterval(() => {}, 1 << 30)' > "$work/maintenance.mjs"
+echo 'setInterval(() => {}, 1 << 30)' > "$work/maintenance.mjs"; echo 'setInterval(() => {}, 1 << 30)' > "$work/vacancy-mechanics-worker.mjs"
 mkdir -p "$out"
 tar -C "$work" -czf "$out/$sha.tar.gz" .
 sha256sum "$out/$sha.tar.gz" | awk '{print $1}' > "$out/$sha.sha256"

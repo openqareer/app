@@ -28,6 +28,7 @@
   delegate_to: "{{ hh_egress_callers_hosts | first }}"
   register: hh_egress_source
   changed_when: false
+  check_mode: false
   when: hh_key_stat.stat.exists and (hh_egress_callers_hosts | length) > 0 and ansible_connection | default('ssh') != 'local'
 - name: from= совпадает с фактическим адресом вызывающего
   ansible.builtin.assert:
@@ -45,4 +46,5 @@
   ansible.builtin.command: "{{ hh_egress_probe_command }}"
   delegate_to: "{{ hh_egress_callers_hosts | first }}"
   changed_when: false
+  check_mode: false
   when: hh_egress_probe_command is defined and hh_key_stat.stat.exists

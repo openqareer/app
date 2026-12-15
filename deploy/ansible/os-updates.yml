@@ -12,6 +12,7 @@
     - name: Состояние до начала
       ansible.builtin.command: /usr/local/bin/openqareer-node-status
       changed_when: false
+      check_mode: false
     - name: Вывод из трафика
       ansible.builtin.command: /usr/local/bin/openqareer-drain on
       when: "'proxy' in node_roles"
@@ -32,6 +33,7 @@
       ansible.builtin.command: /usr/local/bin/openqareer-node-status
       register: after
       changed_when: false
+      check_mode: false
       retries: 10
       delay: 6
       until: after.rc == 0

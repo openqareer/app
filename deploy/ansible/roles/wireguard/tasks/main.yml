@@ -5,16 +5,19 @@
   ansible.builtin.command: "head -n 1 /etc/wireguard/{{ wg_interface }}.conf"
   register: wg_conf_head
   changed_when: false
+  check_mode: false
   when: wg_conf_stat.stat.exists
 - name: Интерфейс с этим именем существует?
   ansible.builtin.command: "ip -o link show {{ wg_interface }}"
   register: wg_link
   changed_when: false
+  check_mode: false
   failed_when: false
 - name: Порт WireGuard занят?
   ansible.builtin.command: "ss -Hlun 'sport = :{{ wg_port }}'"
   register: wg_port_use
   changed_when: false
+  check_mode: false
 - name: Интерфейс и порт свободны либо принадлежат этому описанию (чужие интерфейсы и пиры не трогаем)
   ansible.builtin.assert:
     that:
@@ -44,6 +47,7 @@
   ansible.builtin.command: "wg-quick strip {{ wg_interface }}"
   register: wg_strip
   changed_when: false
+  check_mode: false
   no_log: true
 - name: Интерфейс включён при загрузке и поднят
   ansible.builtin.systemd:

@@ -5,6 +5,7 @@
   ansible.builtin.command: dpkg-query -W -f='${Status}' caddy
   register: caddy_pkg
   changed_when: false
+  check_mode: false
   failed_when: false
 - name: Репозиторий Caddy (ключ проверяется по отпечатку)
   when: not caddy_bin.stat.exists and 'install ok installed' not in caddy_pkg.stdout
@@ -24,6 +25,7 @@
       args: { executable: /bin/bash }
       register: caddy_fpr
       changed_when: false
+      check_mode: false
       failed_when: caddy_fpr.rc != 0 or caddy_fpr.stdout != caddy_key_fingerprint
     - name: Источник пакетов
       ansible.builtin.copy:

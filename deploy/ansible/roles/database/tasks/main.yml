@@ -2,6 +2,7 @@
   ansible.builtin.command: "dpkg-query -W -f='${Status}' postgresql-{{ pg_version }}"
   register: db_pkg
   changed_when: false
+  check_mode: false
   failed_when: false
 - name: Метка «кластер создан этим описанием»
   ansible.builtin.stat: { path: "{{ state_dir }}/pg-managed" }
@@ -133,6 +134,7 @@
       ansible.builtin.command: sudo -u postgres psql -tAc "select count(*) from pg_database where datname not in ('postgres','template0','template1')"
       register: pg_user_dbs
       changed_when: false
+      check_mode: false
       when: not standby_stat.stat.exists
     - name: Непустой кластер без реплики не затирается без явного разрешения
       ansible.builtin.assert:

@@ -30,6 +30,7 @@
       ansible.builtin.command: /usr/local/bin/openqareer-node-status
       become: true
       changed_when: false
+      check_mode: false
       failed_when: false
     - name: Обновление одного узла
       become: true
@@ -57,6 +58,7 @@
           ansible.builtin.command: sudo -n /usr/local/bin/openqareer-node-status
           register: after
           changed_when: false
+          check_mode: false
           retries: 5
           delay: 3
           until: after.rc == 0
