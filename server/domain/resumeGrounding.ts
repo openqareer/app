@@ -7,6 +7,7 @@ import type {
 } from '../../src/features/workspace/resumeParserTypes';
 import {
   insideText,
+  sameName,
   matchKey,
   placeSpan,
   saysLevelCode,
@@ -253,7 +254,7 @@ function mergeEducation(
     .map(({ model: entry, rule }) => ({ rule, value: groundedEducation(source, entry, rule) }))
     .filter((entry) => entry.value.institution.trim() || entry.value.qualification);
   const same = (a: ParsedResumeEducation, b: ParsedResumeEducation) =>
-    sharedStems(a.institution, b.institution) >= 2 || matchKey(a.institution) === matchKey(b.institution);
+    sharedStems(a.institution, b.institution) >= 2 || sameName(a.institution, b.institution);
   return inDocumentOrder(rules, merged, (rule) => rule, same);
 }
 

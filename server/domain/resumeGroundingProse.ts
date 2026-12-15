@@ -36,8 +36,7 @@ const inDocumentOrder = (source: SourceText, bullets: readonly string[]): string
 
 /**
  * One list of the place: the bullets the text says, plus every bullet the rules read that the model
- * left out. A bullet the model glued into a longer one, or moved to the other list, is not left out;
- * one the model cut short is replaced by the whole line.
+ * left out. A bullet the model glued into a longer one, or moved to the other list, is not left out.
  */
 function withMissingRules(
   source: SourceText,
@@ -50,11 +49,18 @@ function withMissingRules(
   for (const rule of rules) {
     const key = keyOf(rule);
     if (key === '' || keptText.includes(` ${key} `) || result.some((bullet) => keyOf(bullet) === key)) continue;
-    const cut = result.findIndex((bullet) => keyOf(bullet) !== '' && key.startsWith(keyOf(bullet)));
-    if (cut >= 0) result[cut] = rule;
-    else result.push(rule);
+    result.push(rule);
   }
   return inDocumentOrder(source, result);
+}
+
+/**
+ * The model cut a label off a line («Результат: …») or split its last sentence off as a bullet of
+ * its own: a piece of a line the rules read gives way to the whole line.
+ */
+function isPieceOf(bullet: string, lines: readonly string[]): boolean {
+  const key = keyOf(bullet);
+  return key !== '' && lines.some((line) => keyOf(line) !== key && ` ${keyOf(line)} `.includes(` ${key} `));
 }
 
 /**
@@ -67,8 +73,11 @@ export function groundedPlaceBullets(
   rules: PlaceBullets,
   span: string,
 ): PlaceBullets {
-  const responsibilities = model.responsibilities.filter((bullet) => saysBullet(source, bullet, span));
-  const achievements = model.achievements.filter((bullet) => saysBullet(source, bullet, span));
+  const ruleLines = [...rules.responsibilities, ...rules.achievements];
+  const said = (bullets: readonly string[]) =>
+    bullets.filter((bullet) => saysBullet(source, bullet, span) && !isPieceOf(bullet, ruleLines));
+  const responsibilities = said(model.responsibilities);
+  const achievements = said(model.achievements);
   const everyKept = [...responsibilities, ...achievements];
   return {
     responsibilities: withMissingRules(source, responsibilities, rules.responsibilities, everyKept),

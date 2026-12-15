@@ -358,3 +358,36 @@ describe('B811: пункты, которые модель пропустила, 
   });
 });
 
+
+describe('B811: повторы, которые модель получает, переписывая одну и ту же запись', () => {
+  const sourceKey = matchKey(normalizeResumeSourceText(PDFJS_LAYOUT_RESUME));
+  const inDocument = (bullets: readonly string[]) =>
+    [...bullets].sort((a, b) => sourceKey.indexOf(matchKey(a)) - sourceKey.indexOf(matchKey(b)));
+  const all = (place: ParsedResume['experience'][number]) => [...place.responsibilities, ...place.achievements];
+  const answerWith = (index: number, patch: Partial<ParsedResume['experience'][number]>) => {
+    const experience = rules.experience.map((entry) => ({ ...entry }));
+    experience[index] = { ...experience[index], ...patch };
+    return preferStructuredResume({ ...inventedAnswer(), experience }, rules);
+  };
+  const place = { ...rules.experience[2], responsibilities: inDocument(rules.experience[2].responsibilities) };
+
+  it('вуз, названный короче записи правил, — та же запись', () => {
+    const education = [...rules.education, { institution: 'Rotterdam' }];
+    const result = preferStructuredResume({ ...inventedAnswer(), education }, rules);
+    expect(result.education).toHaveLength(rules.education.length);
+  });
+
+  it('пункт, из которого модель убрала начало, остаётся одним полным пунктом', () => {
+    const [first, second, ...rest] = place.responsibilities;
+    const cut = second.split(' ').slice(1).join(' ');
+    const result = answerWith(2, { responsibilities: [first, cut, ...rest] });
+    expect(all(result.experience[2]).filter((bullet) => bullet.includes(cut))).toEqual([second]);
+  });
+
+  it('конец пункта, вынесенный моделью отдельным пунктом, не дублирует полный', () => {
+    const [first, second, ...rest] = place.responsibilities;
+    const tail = second.split(' ').slice(-3).join(' ');
+    const result = answerWith(2, { responsibilities: [first, second, ...rest], achievements: [tail] });
+    expect(all(result.experience[2]).filter((bullet) => bullet.includes(tail))).toEqual([second]);
+  });
+});
