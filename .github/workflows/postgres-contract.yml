@@ -1,0 +1,56 @@
+name: PostgreSQL contract
+# B859: драйверы и хранилища пользователей проверяются на настоящем PostgreSQL 16
+# (та же основная версия, что ставит развёртывание узлов). Основная проверка не меняется:
+# без OQ_TEST_POSTGRES_URL эти наборы в ней пропускаются.
+run-name: "PostgreSQL: ${{ github.event.pull_request.title || github.workflow }}"
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server/data/postgres/**'
+      - 'server/auth/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/postgres-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    name: PostgreSQL 16 contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: oq
+          POSTGRES_PASSWORD: oq
+          POSTGRES_DB: oq_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oq -d oq_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run driver and store suites against PostgreSQL
+        env:
+          OQ_TEST_POSTGRES_URL: postgres://oq:oq@127.0.0.1:5432/oq_test
+        run: npx vitest run server/data/postgres server/auth/postgresUserAccountStore.test.ts server/auth/postgresLimitStore.test.ts --reporter=default
