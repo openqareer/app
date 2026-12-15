@@ -14,7 +14,11 @@ const CHECK_FRAMES: &[(&str, &str)] = &[
     ("newassets.hcaptcha.com", "/captcha"),
     ("geo.captcha-delivery.com", "/captcha"),
     ("captcha-assets.recruiteecdn.com", "/captcha"),
+    ("challenges.cloudflare.com", "/cdn-cgi"),
 ];
+
+/// The adapter for a form that is the employer's own: no board is behind it.
+pub const EMPLOYER: &str = "employer";
 
 const GREENHOUSE_HOSTS: &[&str] = &["job-boards.greenhouse.io", "boards.greenhouse.io"];
 const GREENHOUSE_EU_HOSTS: &[&str] = &["job-boards.eu.greenhouse.io", "boards.eu.greenhouse.io"];
@@ -98,6 +102,59 @@ fn greenhouse(hosts: &[&str], token: &str, job_id: &str) -> Result<AtsTarget, St
         confirmation_path: format!("{path}/confirmation"),
         post_path: None,
     })
+}
+
+/// Names kept for the machine and the local network.
+const LOCAL_SUFFIXES: &[&str] = &[
+    ".local",
+    ".localhost",
+    ".lan",
+    ".home",
+    ".internal",
+    ".intranet",
+    ".arpa",
+];
+
+/// A public site by name: https, no IP literal, no local name, no other port.
+pub fn fetchable(url: &Url) -> bool {
+    url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port_or_known_default() == Some(443)
+        && url.domain().is_some_and(|name| {
+            let name = name.trim_end_matches('.');
+            name.contains('.') && !LOCAL_SUFFIXES.iter().any(|end| name.ends_with(end))
+        })
+}
+
+/// The vacancy page of an employer's site, on whatever domain it is. Marks of
+/// the visit (`utm_*`) are dropped: sites strip them themselves, and they do
+/// not make another vacancy.
+pub fn employer(url: &str) -> Option<AtsTarget> {
+    let mut entry = https(url).filter(fetchable)?;
+    let kept: Vec<(String, String)> = entry
+        .query_pairs()
+        .filter(|(key, _)| !key.starts_with("utm_"))
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect();
+    entry.set_fragment(None);
+    entry.set_query(None);
+    if !kept.is_empty() {
+        entry.query_pairs_mut().extend_pairs(kept);
+    }
+    Some(AtsTarget {
+        adapter: EMPLOYER,
+        hosts: vec![entry.host_str()?.to_string()],
+        entry_url: entry.into(),
+        confirmation_path: String::new(),
+        post_path: None,
+    })
+}
+
+/// After the press an employer's form takes the window wherever it sends the
+/// application. A board's form keeps to the board.
+pub fn may_follow(target: &AtsTarget, url: &str, pressed: bool) -> bool {
+    pressed && target.adapter == EMPLOYER && Url::parse(url).is_ok_and(|next| fetchable(&next))
 }
 
 /// The same form on the board's own host for a board whose page sends visitors
@@ -400,6 +457,48 @@ mod tests {
             "https://job-boards.eu.greenhouse.io/embed/job_app/confirmation?for=acme&token=7"
         ));
         assert!(greenhouse_embed(&embed).is_none());
+    }
+
+    #[test]
+    fn any_public_employer_page_is_a_target_of_its_own() {
+        let target =
+            employer("https://careers.acme.example/jobs/1?utm_source=x&id=7#apply").unwrap();
+        assert_eq!(target.adapter, EMPLOYER);
+        assert_eq!(target.entry_url, "https://careers.acme.example/jobs/1?id=7");
+        assert_eq!(target.hosts, ["careers.acme.example"]);
+        assert!(target.confirmation_path.is_empty());
+        assert!(on_target(
+            &target,
+            "https://careers.acme.example/jobs/1?id=7"
+        ));
+        assert!(!on_target(
+            &target,
+            "https://careers.acme.example/jobs/2?id=7"
+        ));
+        for url in [
+            "http://a.example/x",
+            "https://127.0.0.1/x",
+            "https://localhost./x",
+            "https://user@a.example/",
+            "https://a.example:8443/",
+        ] {
+            assert!(employer(url).is_none(), "{url}");
+        }
+    }
+
+    #[test]
+    fn only_an_employers_form_may_be_followed_after_the_press() {
+        let own = employer("https://acme.example/jobs/1").unwrap();
+        let answer = "https://forms.vendor.example/thanks";
+        assert!(may_follow(&own, answer, true));
+        assert!(!may_follow(&own, answer, false));
+        assert!(!may_follow(&own, "https://127.0.0.1/", true));
+        let board = resolve(
+            "https://jobs.lever.co/acme/fca52e03-9e9d-4dcd-bda8-c27dbdd0e0a4",
+            None,
+        )
+        .unwrap();
+        assert!(!may_follow(&board, answer, true));
     }
 
     #[test]

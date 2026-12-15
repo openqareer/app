@@ -1,12 +1,11 @@
-//! B787: an employer's own page that carries a board's form. The board is told
-//! by what the page holds, never by the host name. Either the page names the
-//! vacancy on the board's own host — the window then opens that — or the board
-//! serves the whole site on the employer's domain. A domain is opened only when
-//! the board's own host sends this very vacancy to it: the page alone, or the
-//! domain's addresses, would let any site take the candidate's data. Nothing
-//! about the candidate is in these requests.
+//! B787: the form a vacancy address leads to, on whichever domain it is shown.
+//! An employer's page is read to learn whose form it carries, by what the page
+//! holds and never by the host name. A board's vacancy named by the page opens
+//! on the board's own host; a site the board serves whole takes its adapter; a
+//! form that is the employer's own is filled where it stands. Nothing about the
+//! candidate is in these requests.
 
-use crate::ats_target::{resolve, AtsTarget};
+use crate::ats_target::{employer, fetchable, resolve, AtsTarget};
 use std::net::IpAddr;
 use std::time::Duration;
 use tauri::Url;
@@ -17,11 +16,10 @@ const MAX_REDIRECTS: usize = 5;
 /// A page is scanned in bounded work whatever it holds.
 const MAX_REFERENCES: usize = 4_000;
 const TAG_REACH: usize = 2_048;
-/// The boards that serve whole sites: where their pages' assets come from and
-/// the domain their companies' own hosts are under.
-const SELF_HOSTED: &[(&str, &str, &str)] = &[
-    ("teamtailor", "teamtailor-cdn.com", "teamtailor.com"),
-    ("recruitee", "recruiteecdn.com", "recruitee.com"),
+/// The boards that serve whole sites, with where their pages' assets come from.
+const SELF_HOSTED: &[(&str, &str)] = &[
+    ("teamtailor", "teamtailor-cdn.com"),
+    ("recruitee", "recruiteecdn.com"),
 ];
 const ATTRIBUTES: &[&str] = &["src", "href", "action"];
 /// Shorter numbers stand in any address by chance.
@@ -267,8 +265,8 @@ fn vendor_address(asked: &Url, ended: &Url, references: &[Reference]) -> Option<
 }
 
 /// The board whose assets the page is built of, among those that serve whole
-/// sites, with the domain its companies' hosts are under.
-fn self_hosted_mark(references: &[Reference]) -> Option<(&'static str, &'static str)> {
+/// sites.
+fn self_hosted_mark(references: &[Reference]) -> Option<&'static str> {
     let hosts: Vec<String> = references
         .iter()
         .filter_map(|found| Url::parse(&found.address).ok())
@@ -283,25 +281,9 @@ fn self_hosted_mark(references: &[Reference]) -> Option<(&'static str, &'static 
     single(
         SELF_HOSTED
             .iter()
-            .filter(|(_, assets, _)| served(assets))
-            .map(|(adapter, _, domain)| (*adapter, *domain)),
+            .filter(|(_, assets)| served(assets))
+            .map(|(adapter, _)| *adapter),
     )
-}
-
-/// The company's own host on the board, from the name the server knows it by.
-fn tenant_host(board: &str, domain: &str) -> Option<String> {
-    let label = |part: &str| {
-        !part.is_empty()
-            && part.len() <= 63
-            && part
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-    };
-    let board = board.to_ascii_lowercase();
-    match board.strip_suffix(&format!(".{domain}")) {
-        Some(name) => name.split('.').all(label).then_some(board.clone()),
-        None => label(&board).then(|| format!("{board}.{domain}")),
-    }
 }
 
 /// `next` shows the same path on another host: the board moved the vacancy to
@@ -317,18 +299,6 @@ fn employer_form(target: &AtsTarget, next: &str) -> Option<AtsTarget> {
         .ok()
         .filter(|next| moved_as_is(entry.path(), next))?;
     crate::ats_boards::self_hosted(target.adapter, &next)
-}
-
-/// A public site by name: no IP literal, no local name, no other scheme.
-fn fetchable(url: &Url) -> bool {
-    url.scheme() == "https"
-        && url.username().is_empty()
-        && url.password().is_none()
-        && url.port_or_known_default() == Some(443)
-        && url.domain().is_some_and(|name| {
-            let name = name.trim_end_matches('.');
-            name.contains('.') && !name.ends_with(".local") && !name.ends_with(".localhost")
-        })
 }
 
 /// An address of the internet, not of the candidate's own machine or network.
@@ -382,27 +352,52 @@ async fn body_of(mut answer: reqwest::Response) -> Option<String> {
     Some(String::from_utf8_lossy(&body).into_owned())
 }
 
-/// The page and the address it ended on. Redirects are followed one at a time:
-/// each address is checked before anything is asked of it.
-async fn read_page(url: &Url) -> Option<(Url, String)> {
-    let http = client(reqwest::redirect::Policy::none())?;
+/// What asking for the vacancy page told.
+enum Page {
+    /// The page and the address it ended on.
+    Read(Url, String),
+    /// Gone, or it leads where the app must not go: nothing is opened.
+    Closed,
+    /// Not answered to us (a bot wall, a fault): the window may still show it.
+    Unread,
+}
+
+/// Redirects are followed one at a time: each address is checked before
+/// anything is asked of it.
+async fn read_page(url: &Url) -> Page {
+    let Some(http) = client(reqwest::redirect::Policy::none()) else {
+        return Page::Unread;
+    };
     let mut at = url.clone();
     for _ in 0..=MAX_REDIRECTS {
         if !fetchable(&at) || !resolves_publicly(&at).await {
-            return None;
+            return Page::Closed;
         }
-        let answer = http.get(at.clone()).send().await.ok()?;
-        if answer.status().is_redirection() {
-            let next = answer.headers().get("location")?.to_str().ok()?;
-            at = at.join(next).ok()?;
+        let Ok(answer) = http.get(at.clone()).send().await else {
+            return Page::Unread;
+        };
+        let status = answer.status();
+        if status.is_redirection() {
+            let next = answer.headers().get("location");
+            let next = next.and_then(|value| at.join(value.to_str().ok()?).ok());
+            let Some(next) = next else {
+                return Page::Unread;
+            };
+            at = next;
             continue;
         }
-        if !answer.status().is_success() {
-            return None;
+        if matches!(status.as_u16(), 404 | 410) {
+            return Page::Closed;
         }
-        return Some((at, body_of(answer).await?));
+        if !status.is_success() {
+            return Page::Unread;
+        }
+        return match body_of(answer).await {
+            Some(body) => Page::Read(at, body),
+            None => Page::Unread,
+        };
     }
-    None
+    Page::Closed
 }
 
 /// Where one address redirects to, without following it.
@@ -446,35 +441,101 @@ async fn on_board(url: &str, board: Option<&str>) -> Result<AtsTarget, String> {
     }
 }
 
-/// The page is the board's whole site, and the board itself sends the company's
-/// host to this very address. The proof is about `asked`, so whatever the
-/// domain redirects to cannot put another vacancy in its place.
-async fn served_site(
-    asked: &Url,
-    references: &[Reference],
-    board: Option<&str>,
-) -> Option<AtsTarget> {
-    let (adapter, domain) = self_hosted_mark(references)?;
-    let form = crate::ats_boards::self_hosted(adapter, asked)?;
-    let tenant = tenant_host(board?, domain)?;
-    let mut own = Url::parse(&format!("https://{tenant}/")).ok()?;
-    own.set_path(asked.path());
-    let next = redirect_of(&own).await?;
-    let named = next.host_str() == asked.host_str() && moved_as_is(asked.path(), &next);
-    named.then_some(form)
+/// The redirect kept the vacancy: the same path, or the same with its title
+/// added, and the same parameters, on this domain or another of the
+/// employer's.
+fn same_vacancy_page(asked: &Url, ended: &Url) -> bool {
+    let base = asked.path().trim_end_matches('/');
+    let path = ended.path().trim_end_matches('/');
+    let below = !base.is_empty()
+        && path
+            .strip_prefix(base)
+            .is_some_and(|rest| rest.starts_with(['/', '-']));
+    (path == base || below) && keeps_parameters(asked, ended)
 }
 
-/// The form of a vacancy shown on the employer's own domain.
+/// Each parameter of the asked address that may name the vacancy is still there.
+fn keeps_parameters(asked: &Url, other: &Url) -> bool {
+    asked
+        .query_pairs()
+        .filter(|(key, _)| !key.starts_with("utm_"))
+        .all(|wanted| other.query_pairs().any(|held| held == wanted))
+}
+
+/// The address a redirect led to is still about the asked vacancy.
+fn keeps_vacancy(asked: &Url, moved: &Url) -> bool {
+    let address = moved.as_str();
+    let named = asked
+        .query_pairs()
+        .filter(|(key, _)| !key.starts_with("utm_"))
+        .all(|(_, value)| address.contains(value.as_ref()));
+    let numbered = posting_id(asked).filter(|id| id.bytes().any(|byte| byte.is_ascii_digit()));
+    same_vacancy_page(asked, moved) || (named && numbered.is_some_and(|id| carries(moved, &id)))
+}
+
+/// The page's own link to the form of this very vacancy: one address below it.
+fn apply_link(page: &Url, references: &[Reference]) -> Option<Url> {
+    let base = page.path().trim_end_matches('/');
+    // Every address is below the site's root: nothing there names the vacancy.
+    if base.is_empty() {
+        return None;
+    }
+    let below = format!("{base}/");
+    let mut links = references
+        .iter()
+        .filter(|found| found.tag == "a")
+        .filter_map(|found| page.join(&found.address).ok())
+        .filter(|url| url.host_str() == page.host_str() && fetchable(url))
+        .filter(|url| keeps_parameters(page, url))
+        .filter(|url| {
+            let rest = url.path().strip_prefix(&below).unwrap_or_default();
+            matches!(rest.trim_end_matches('/'), "apply" | "application")
+        });
+    let first = links.next()?;
+    links
+        .all(|url| url.path().trim_end_matches('/') == first.path().trim_end_matches('/'))
+        .then_some(first)
+}
+
+/// The page is a board's whole site on the employer's domain.
+fn served_site(asked: &Url, ended: &Url, references: &[Reference]) -> Option<AtsTarget> {
+    let adapter = self_hosted_mark(references)?;
+    same_vacancy_page(asked, ended)
+        .then(|| crate::ats_boards::self_hosted(adapter, ended))
+        .flatten()
+}
+
+/// The form of a vacancy shown on the employer's own domain: the board's when
+/// the page tells which, else the employer's own. A page that did not answer us
+/// is still opened: the window shows what our request did not get. A page that
+/// is gone is not.
 async fn on_page(url: &str, board: Option<&str>) -> Option<AtsTarget> {
     let asked = Url::parse(url).ok().filter(fetchable)?;
-    let (ended, html) = read_page(&asked).await?;
+    let (ended, html) = match read_page(&asked).await {
+        Page::Read(ended, html) => (ended, html),
+        Page::Closed => return None,
+        Page::Unread => return employer(url),
+    };
     let found = references(&html);
-    if let Some(form) = served_site(&asked, &found, board).await {
+    if let Some(form) = served_site(&asked, &ended, &found) {
         return Some(form);
     }
-    on_board(&vendor_address(&asked, &ended, &found)?, board)
-        .await
-        .ok()
+    let named = vendor_address(&asked, &ended, &found);
+    let moved = (ended != asked && keeps_vacancy(&asked, &ended)).then(|| ended.to_string());
+    for address in named.into_iter().chain(moved) {
+        if let Ok(form) = on_board(&address, board).await {
+            return Some(form);
+        }
+    }
+    if !same_vacancy_page(&asked, &ended) {
+        return None;
+    }
+    // A page without a file field of its own keeps the form behind its link.
+    let form = (!html.contains("type=\"file\""))
+        .then(|| apply_link(&ended, &found))
+        .flatten()
+        .unwrap_or(ended);
+    employer(form.as_str())
 }
 
 /// The form a vacancy address leads to, on whichever domain it is shown.

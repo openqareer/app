@@ -15,8 +15,8 @@ use crate::ats_model::{
     MAX_CONSENTS,
 };
 use crate::ats_target::{
-    confirmation_sign, is_confirmation, navigation_allowed, on_target, sent_base, thanks_in_place,
-    thanks_paths, top_level_allowed, AtsTarget,
+    confirmation_sign, is_confirmation, may_follow, navigation_allowed, on_target, sent_base,
+    thanks_in_place, thanks_paths, top_level_allowed, AtsTarget, EMPLOYER,
 };
 use crate::connector_session::{
     append_connector_diagnostic, candidate_store, candidate_store_of, eval_json,
@@ -55,6 +55,8 @@ pub(crate) struct Run {
     /// Kinds of the fields read, for diagnostics.
     pub(crate) kinds: BTreeMap<String, &'static str>,
     attempt: Option<Uuid>,
+    /// The candidate's press reached the page and may still be on its way.
+    pressed: bool,
     /// The board asked for a mailed code: the app never presses this form again.
     code_asked: bool,
     /// A typed code is on its way: a second one waits for its answer.
@@ -254,6 +256,22 @@ pub async fn erase_bound_form_store(app: &AppHandle) -> Result<(), String> {
     erased
 }
 
+/// The candidate's press was made on the open form.
+fn pressed(app: &AppHandle) -> bool {
+    app.state::<AtsFormState>()
+        .run
+        .lock()
+        .is_ok_and(|run| run.as_ref().is_some_and(|run| run.pressed))
+}
+
+fn set_pressed(app: &AppHandle, pressed: bool) {
+    if let Ok(mut run) = app.state::<AtsFormState>().run.lock() {
+        if let Some(run) = run.as_mut() {
+            run.pressed = pressed;
+        }
+    }
+}
+
 fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
     let (directory, account) = candidate_store(app)?;
     let directory = directory.join("ats");
@@ -261,6 +279,7 @@ fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
     let url = crate::ats_boards::window_url(target).ok_or("ats_address_invalid")?;
     let allowed = target.clone();
     let top_level = target.clone();
+    let asking = app.clone();
     WebviewWindowBuilder::new(app, FORM_WINDOW_LABEL, WebviewUrl::External(url))
         .title("OpenQareer")
         .inner_size(WINDOW_SIZE.0, WINDOW_SIZE.1)
@@ -269,9 +288,14 @@ fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
         .skip_taskbar(true)
         // A hidden WKWebView keeps its timers only with this policy (B157).
         .background_throttling(BackgroundThrottlingPolicy::Disabled)
-        .on_navigation(move |next| navigation_allowed(&allowed, next.as_str()))
+        .on_navigation(move |next| {
+            navigation_allowed(&allowed, next.as_str())
+                || may_follow(&allowed, next.as_str(), pressed(&asking))
+        })
         .on_page_load(move |window, payload| {
-            if !top_level_allowed(&top_level, payload.url().as_str()) {
+            let url = payload.url().as_str();
+            let app = window.app_handle();
+            if !top_level_allowed(&top_level, url) && !may_follow(&top_level, url, pressed(app)) {
                 note(window.app_handle(), "top_level", "refused");
                 let _ = window.destroy();
             }
@@ -303,6 +327,7 @@ pub async fn open_form(app: &AppHandle, request: OpenRequest) -> Result<FormRepo
             file_fields: FileFields::new(),
             kinds: BTreeMap::new(),
             attempt: None,
+            pressed: false,
             code_asked: false,
             code_sending: false,
             invalid_before: Value::Null,
@@ -502,7 +527,12 @@ pub(crate) fn place_of(target: &AtsTarget) -> Value {
         .iter()
         .flat_map(|url| url.query_pairs().into_owned())
         .collect();
-    json!({ "hosts": target.hosts, "path": path, "query": query })
+    json!({
+        "hosts": target.hosts,
+        "path": path,
+        "query": query,
+        "generic": target.adapter == EMPLOYER,
+    })
 }
 
 pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Receipt, String> {
@@ -527,8 +557,11 @@ pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Rece
         settle(app, attempt, "not_submitted", None);
         return Ok(receipt(app, "not_submitted", Some("off_target"), keys));
     }
+    // Set before the click: its navigation asks for leave at once.
+    set_pressed(app, true);
     let press = page(app, "submit", &place_of(&target)).await.ok();
     if let Some(reason) = press_refusal(press.as_ref()) {
+        set_pressed(app, reason == "press_unknown");
         let outcome = match reason {
             "press_unknown" => "unconfirmed",
             "captcha" => "captcha",
@@ -552,6 +585,8 @@ pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Rece
         }
     }
     let (read, invalid_keys) = read_outcome(app, &target, OUTCOME_WAIT, false).await;
+    // A rejected form stays on its page: the window keeps to it again.
+    set_pressed(app, read != "rejected");
     let outcome = if read == "rejected" {
         let after = page(app, "snapshot", &Value::Null).await.ok();
         rejection_of(

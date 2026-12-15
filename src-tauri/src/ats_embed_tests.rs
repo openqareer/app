@@ -204,41 +204,16 @@ fn a_board_that_serves_the_whole_site_is_told_by_its_assets() {
         r#"<link href="https://assets-aws.teamtailor-cdn.com/assets/a.css">
         <a href="https://www.teamtailor.com/?utm_campaign=poweredby">x</a>"#,
     );
-    assert_eq!(
-        self_hosted_mark(&teamtailor),
-        Some(("teamtailor", "teamtailor.com"))
-    );
+    assert_eq!(self_hosted_mark(&teamtailor), Some("teamtailor"));
     let recruitee =
         references(r#"<img src="https://careers.recruiteecdn.com/image/upload/a.png">"#);
-    assert_eq!(
-        self_hosted_mark(&recruitee),
-        Some(("recruitee", "recruitee.com"))
-    );
+    assert_eq!(self_hosted_mark(&recruitee), Some("recruitee"));
     for html in [
         r#"<img src="https://teamtailor-cdn.com.evil.example/a.png">"#,
         r#"<img src="https://eviltteamtailor-cdn.com/a.png">"#,
         r#"<a href="https://www.teamtailor.com/">x</a>"#,
     ] {
         assert_eq!(self_hosted_mark(&references(html)), None, "{html}");
-    }
-}
-
-#[test]
-fn the_company_host_comes_only_from_a_plain_board_name() {
-    let of = |board| tenant_host(board, "teamtailor.com");
-    assert_eq!(of("Acme-17").as_deref(), Some("acme-17.teamtailor.com"));
-    assert_eq!(
-        of("acme.na.teamtailor.com").as_deref(),
-        Some("acme.na.teamtailor.com")
-    );
-    for board in [
-        "",
-        "evil.example",
-        "a/b",
-        "a@evil.example",
-        ".teamtailor.com",
-    ] {
-        assert_eq!(of(board), None, "{board}");
     }
 }
 
@@ -262,6 +237,130 @@ fn a_board_redirect_gives_the_company_domain_only_with_the_same_path() {
 }
 
 #[test]
+fn a_site_built_by_a_board_takes_its_adapter_on_any_domain() {
+    let refs = references(r#"<link href="https://assets.teamtailor-cdn.com/a.css">"#);
+    let asked = page("https://careers.acme.example/jobs/877123-tech");
+    let form = served_site(&asked, &asked, &refs).unwrap();
+    assert_eq!(form.adapter, "teamtailor");
+    assert_eq!(form.hosts, ["careers.acme.example"]);
+    let closed = page("https://careers.acme.example/jobs");
+    assert!(served_site(&asked, &closed, &refs).is_none());
+}
+
+#[test]
+fn a_page_that_led_elsewhere_is_not_this_vacancy() {
+    let asked = page("https://acme.example/careers/role-7");
+    for ended in [
+        "https://www.acme.example/careers/role-7/",
+        "https://jobs.acme.example/careers/role-7",
+        "https://acme.example/careers/role-7-senior",
+        "https://acme.example/careers/role-7/apply",
+    ] {
+        assert!(same_vacancy_page(&asked, &page(ended)), "{ended}");
+    }
+    for ended in [
+        "https://acme.example/careers",
+        "https://acme.example/",
+        "https://acme.example/careers/role-70",
+        "https://acme.example/careers/other",
+    ] {
+        assert!(!same_vacancy_page(&asked, &page(ended)), "{ended}");
+    }
+}
+
+#[test]
+fn a_redirect_that_loses_the_vacancy_parameter_is_another_page() {
+    let asked = page("https://acme.example/careers?job=5&utm_source=x");
+    let kept = page("https://acme.example/careers?job=5");
+    assert!(same_vacancy_page(&asked, &kept));
+    for ended in [
+        "https://acme.example/careers",
+        "https://acme.example/careers?job=6",
+    ] {
+        assert!(!same_vacancy_page(&asked, &page(ended)), "{ended}");
+    }
+    let root = page("https://acme.example/");
+    assert!(!same_vacancy_page(
+        &root,
+        &page("https://acme.example/careers")
+    ));
+}
+
+#[test]
+fn the_apply_link_under_the_vacancy_leads_to_its_form() {
+    let at = page("https://acme.example/jobs/role-7");
+    let link = |html: &str| apply_link(&at, &references(html)).map(String::from);
+    let expected = Some("https://acme.example/jobs/role-7/apply".to_string());
+    for html in [
+        r#"<a href="../jobs/role-7/apply">Apply now</a><a href="/jobs/role-7/apply">Apply</a>"#,
+        r#"<a href="https://acme.example/jobs/role-7/apply/">Apply</a>"#,
+    ] {
+        assert_eq!(
+            link(html).map(|url| url.trim_end_matches('/').to_string()),
+            expected
+        );
+    }
+    for html in [
+        r#"<a href="/jobs/role-8/apply">x</a>"#,
+        r#"<a href="/apply">general application</a>"#,
+        r#"<a href="https://other.example/jobs/role-7/apply">x</a>"#,
+        r#"<a href="/jobs/role-7/share">x</a>"#,
+        r#"<link href="/jobs/role-7/apply">"#,
+    ] {
+        assert_eq!(link(html), None, "{html}");
+    }
+}
+
+#[test]
+fn an_apply_link_that_drops_the_vacancy_is_not_followed() {
+    for (at, link) in [
+        ("https://acme.example/careers?job=5", "/careers/apply"),
+        ("https://acme.example/?job=5", "/apply"),
+        ("https://acme.example/", "/apply"),
+    ] {
+        let html = format!(r#"<a href="{link}">Apply</a>"#);
+        assert_eq!(apply_link(&page(at), &references(&html)), None, "{at}");
+    }
+    let at = page("https://acme.example/careers?job=5&utm_source=x");
+    let kept = references(r#"<a href="/careers/apply?job=5">Apply</a>"#);
+    assert!(apply_link(&at, &kept).is_some());
+}
+
+#[test]
+fn a_redirect_to_a_board_keeps_the_vacancy_or_is_not_followed() {
+    let asked = page("https://acme.example/jobs/744000163561569-sales");
+    assert!(keeps_vacancy(
+        &asked,
+        &page("https://jobs.smartrecruiters.com/Acme/744000163561569")
+    ));
+    for other in [
+        "https://jobs.lever.co/acme/fca52e03-9e9d-4dcd-bda8-c27dbdd0e0a4",
+        "https://acme.example/careers",
+    ] {
+        assert!(!keeps_vacancy(&asked, &page(other)), "{other}");
+    }
+    // A word of the path is not the vacancy, and the parameter that named it
+    // must still be there.
+    for (at, to) in [
+        (
+            "https://acme.example/company/careers?job=5",
+            "https://x.bamboohr.com/careers/99",
+        ),
+        (
+            "https://acme.example/jobs/12345?lang=de",
+            "https://x.bamboohr.com/careers/12345",
+        ),
+    ] {
+        assert!(!keeps_vacancy(&page(at), &page(to)), "{at}");
+    }
+    let closed = page("https://acme.example/jobs/7");
+    assert!(!keeps_vacancy(
+        &closed,
+        &page("https://acme.breezy.hr/p/3b2baa070de8-x")
+    ));
+}
+
+#[test]
 fn only_a_public_site_is_read() {
     assert!(fetchable(&page("https://careers.example.com/jobs/1")));
     for url in [
@@ -271,6 +370,10 @@ fn only_a_public_site_is_read() {
         "https://127.0.0.1/",
         "https://[::1]/",
         "https://router.local./",
+        "https://router.lan/",
+        "https://nas.home/",
+        "https://wiki.internal/",
+        "https://box.home.arpa/",
         "https://user@careers.example.com/",
         "https://careers.example.com:8443/",
     ] {

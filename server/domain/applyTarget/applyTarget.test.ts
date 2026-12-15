@@ -331,17 +331,3 @@ describe('Pinpoint на домене работодателя', () => {
     expect(resolveApplyTarget({ vacancy: vacancy(id, url) })?.formUrl).toBe(url);
   });
 });
-
-describe('свой домен Teamtailor и Recruitee', () => {
-  const url = 'https://careers.acme.example/jobs/877123-tech';
-
-  it.each(['teamtailor', 'recruitee'])('имя компании из ленты %s идёт с адресом', (provider) => {
-    const found = resolveApplyTarget({ vacancy: vacancy(`ats-${provider}-acme-17:1`, url) });
-    expect(found).toMatchObject({ channel: 'site', formUrl: url, board: 'acme-17' });
-  });
-
-  it('чужая лента имени компании не даёт', () => {
-    const found = resolveApplyTarget({ vacancy: vacancy('src-indeed:1', url) });
-    expect(found?.board).toBeUndefined();
-  });
-});

@@ -34,11 +34,6 @@ export interface ApplyTarget {
   readonly url: string;
   /** Адрес формы: страница отклика ATS, `mailto:` или тот же `url`. */
   readonly formUrl: string;
-  /**
-   * Имя компании на площадке из ленты самой площадки — только у вакансии на домене работодателя
-   * (Teamtailor, Recruitee): по нему приложение спрашивает площадку, её ли это домен.
-   */
-  readonly board?: string;
   /** Почта отклика как есть: её показывают кандидату рядом со ссылкой. */
   readonly email?: string;
   readonly origin: ApplyTargetOrigin;

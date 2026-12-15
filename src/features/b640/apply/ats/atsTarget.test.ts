@@ -27,16 +27,21 @@ describe('адрес формы работодателя', () => {
     expect(atsAddressOf(target('site', url), null)?.url).toBe(url);
   });
 
-  it.each(['site', 'teamtailor', 'recruitee', 'greenhouse', 'ashby'] as const)(
-    'сайт работодателя (%s) приложение разбирает само по странице',
-    (channel) => {
-      const url = 'https://careers.acme.example/jobs/1';
-      expect(atsAddressOf(target(channel, url), null)).toEqual({
-        url,
-        host: 'careers.acme.example',
-      });
-    },
-  );
+  it.each([
+    'site',
+    'teamtailor',
+    'recruitee',
+    'greenhouse',
+    'ashby',
+    'personio',
+    'oracle',
+  ] as const)('сайт работодателя (%s) приложение разбирает само по странице', (channel) => {
+    const url = 'https://careers.acme.example/jobs/1';
+    expect(atsAddressOf(target(channel, url), null)).toEqual({
+      url,
+      host: 'careers.acme.example',
+    });
+  });
 
   it.each(['board', 'indeed', 'email', 'workday', 'icims', 'hh', 'linkedin', 'telegram'] as const)(
     'свой путь или аккаунт (%s): чужую страницу приложение не открывает',
@@ -45,11 +50,6 @@ describe('адрес формы работодателя', () => {
       expect(atsAddressOf(target(channel, url), url)).toBeNull();
     },
   );
-
-  it('имя компании на площадке уходит вместе с адресом сайта', () => {
-    const url = 'https://careers.acme.example/jobs/1';
-    expect(atsAddressOf(target('site', url, { board: 'acme' }), null)?.board).toBe('acme');
-  });
 
   it('нешифрованные адреса и нераскрытый трекер не открываются', () => {
     expect(atsAddressOf(target('site', 'http://jobs.lever.co/acme/1'), null)).toBeNull();
