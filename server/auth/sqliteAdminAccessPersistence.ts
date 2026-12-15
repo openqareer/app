@@ -99,12 +99,13 @@ export class SqliteAdminAccessPersistence implements AdminAccessPersistence {
 
   async remove(partnerUserId: string, candidateUserId: string, actor: Actor): Promise<boolean> {
     return this.inTransaction(() => {
-      const { partner, candidate } = this.pair(partnerUserId, candidateUserId);
+      // Снятие требует только строки закрепления: заблокированных партнёра и кандидата это не касается.
       const result = this.database
         .prepare('DELETE FROM career_partner_assignments WHERE partner_user_id = ? AND candidate_user_id = ?')
-        .run(partner.id, candidate.id);
+        .run(partnerUserId, candidateUserId);
       if (Number(result.changes) === 0) return false;
-      this.audit(actor, 'unassign_candidate_from_partner', candidate.id, candidate.username, JSON.stringify({ partnerUserId: partner.id }));
+      const candidate = this.user(candidateUserId);
+      this.audit(actor, 'unassign_candidate_from_partner', candidateUserId, candidate?.username ?? null, JSON.stringify({ partnerUserId }));
       return true;
     });
   }

@@ -125,6 +125,9 @@ describe('PostgreSQL: хранилища пользователей', () => {
           ],
         );
       },
+      blockUser: async (userId) => {
+        await pool.query("UPDATE users SET blocked_at = '2026-12-16T00:00:00.000Z' WHERE id = $1", [userId]);
+      },
       auditActions: async () => (await pool.query<{ action: string }>('SELECT action FROM admin_audit')).map((r) => r.action),
     };
   });
