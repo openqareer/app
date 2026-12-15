@@ -124,6 +124,7 @@ import {
   companyNameTokens,
   parseRepresentative,
   serializeRepresentative,
+  sourceMemberKey,
   type ClusterRepresentative,
   type VacancyClusterLookup,
 } from './vacancyDeduplicator';
@@ -2231,32 +2232,44 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const to = from + EXPIRED_HH_CLUSTER_WINDOW;
     const rows = this.database
       .prepare(
-        `SELECT c.id AS id FROM vacancy_pool_index i
+        `SELECT c.id AS id, i.rowid AS rowid FROM vacancy_pool_index i
            JOIN vacancy_clusters c ON c.id = 'cluster-' || i.id
           WHERE i.rowid > ? AND i.rowid <= ?
             AND i.source_id = '${HH_SEARCH_SOURCE_ID}' AND i.expired = 1
             AND coalesce(json_extract(c.cluster_json, '$.status'), 'active') = 'active'
+          ORDER BY i.rowid
           LIMIT ?`,
       )
-      .all(from, to, Math.max(1, Math.trunc(limit))) as Array<{ id: string }>;
+      .all(from, to, Math.max(1, Math.trunc(limit))) as Array<{ id: string; rowid: number }>;
     const maxRowid = (
       this.database.prepare('SELECT max(rowid) AS m FROM vacancy_pool_index').get() as {
         m: number | null;
       }
     ).m;
     const full = rows.length >= Math.max(1, Math.trunc(limit));
-    // Полная партия: окно проверяется ещё раз. Иначе — следующее окно или начало.
-    if (!full) this.expiredHhClusterCursor = maxRowid !== null && to < maxRowid ? to : 0;
+    // Полная партия: дальше с последней строки — кластер с живым источником остаётся
+    // активным и не должен держать обход (B761). Иначе — следующее окно или начало.
+    const nextWindow = maxRowid !== null && to < maxRowid ? to : 0;
+    this.expiredHhClusterCursor = full ? rows[rows.length - 1]!.rowid : nextWindow;
     let archived = 0;
     for (const row of rows) {
       const cluster = this.getCluster(row.id);
       if (!cluster) continue;
-      const next = expireClusterSources(cluster, new Set([row.id.replace(/^cluster-/u, '')]));
+      const next = expireClusterSources(cluster, this.expiredMemberIds(cluster));
       if (next === cluster) continue;
       this.upsertCluster(next);
       if (next.status === 'archived') archived += 1;
     }
     return archived;
+  }
+
+  /** Снятые записи среди членов кластера, включая ту, по которой он заведён. */
+  private expiredMemberIds(cluster: VacancyCluster): Set<string> {
+    const expired = this.database.prepare(
+      'SELECT 1 FROM vacancy_pool_index WHERE id = ? AND expired = 1',
+    );
+    const ids = [cluster.id.replace(/^cluster-/u, ''), ...cluster.sources.map(sourceMemberKey)];
+    return new Set(ids.filter((id): id is string => Boolean(id && expired.get(id))));
   }
 
   /** Сколько строк подборок ещё ждут текст: для оценки времени догона. */

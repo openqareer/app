@@ -1,4 +1,5 @@
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
+import { withRemainingSources } from './clusterExpiry';
 import type { ClusterMerge } from './vacancyPoolStore';
 import {
   absorbCluster,
@@ -140,7 +141,9 @@ class KeyedSession {
   }
 
   flush(): KeyedClusterResult {
-    const gone = new Set(Array.from(this.absorbed.keys(), (position) => this.clusterIds[position]!));
+    const gone = new Set(
+      Array.from(this.absorbed.keys(), (position) => this.clusterIds[position]!),
+    );
     const createdIds = new Set(this.created.map((cluster) => cluster.id));
     const merges = this.mergesOf(createdIds);
     const merged = new Set(merges.map((merge) => merge.kept.id));
@@ -207,10 +210,11 @@ class KeyedSession {
     return (this.byLegacy.get(bare) ?? []).find(
       (position) =>
         !this.absorbed.has(position) &&
-        Boolean(this.clusterAt(position)?.sources.some((source) => sourceMemberKey(source) === scoped)),
+        Boolean(
+          this.clusterAt(position)?.sources.some((source) => sourceMemberKey(source) === scoped),
+        ),
     );
   }
-
 
   /** JSON кластера читается один раз и только для совпавшего. */
   private clusterAt(position: number): VacancyCluster | undefined {
@@ -259,13 +263,13 @@ export function detachVacanciesByKeys(
     );
     const removed = cluster.sources.length - remaining.length;
     if (removed === 0) continue;
-    const count = Math.max(0, cluster.vacanciesCount - removed);
-    if (count === 0 || remaining.length === 0) {
+    // B761: счётчик бывает занижен — решают только оставшиеся источники.
+    if (remaining.length === 0) {
       store.deleteCluster(cluster.id);
       deleted += 1;
       continue;
     }
-    updated.push({ ...cluster, sources: remaining, vacanciesCount: count });
+    updated.push(withRemainingSources(cluster, remaining));
   }
   if (updated.length > 0) store.saveClusters(updated);
   return { updated: updated.length, deleted };
