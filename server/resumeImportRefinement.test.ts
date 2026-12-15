@@ -78,7 +78,7 @@ function modelReading(): ParsedResume {
   const rules = parseResumeContent(DOCUMENT);
   return {
     ...rules,
-    experience: [{ ...rules.experience[0]!, employer: 'Прочитала модель' }],
+    experience: [{ ...rules.experience[0]!, employer: 'Финтех Платформа' }],
     rawText: DOCUMENT,
   };
 }
@@ -106,9 +106,9 @@ describe('resume import answers with the rules, the model refines behind it (04.
     held.release(modelReading());
     const refined = await settled(app, authorization);
     expect(refined.status).toBe('refined');
-    expect(refined.parsed.experience[0].employer).toBe('Прочитала модель');
+    expect(refined.parsed.experience[0].employer).toBe('Финтех Платформа');
     const resume = (await read(app, authorization, '/api/v1/candidate/resume')).json().data;
-    expect(resume.draft.experience[0].employer).toBe('Прочитала модель');
+    expect(resume.draft.experience[0].employer).toBe('Финтех Платформа');
     expect(resume.reader).toMatchObject({ method: 'model', model: 'test:model' });
     const { memory } = (await read(app, authorization, '/api/v1/candidate/me')).json().data;
     expect(memory).toHaveLength(refined.factCount);
@@ -139,7 +139,7 @@ describe('resume import answers with the rules, the model refines behind it (04.
     held.release(modelReading());
     expect((await settled(app, authorization)).status).toBe('kept');
     const after = (await read(app, authorization, '/api/v1/candidate/resume')).json().data.draft;
-    expect(after.experience[0].employer).not.toBe('Прочитала модель');
+    expect(after.experience[0].employer).not.toBe('Финтех Платформа');
   });
 
   it('a newer import cancels the refinement of the older one', async () => {
