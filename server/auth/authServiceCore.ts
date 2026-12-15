@@ -37,14 +37,7 @@ import {
 } from './authErrors';
 import { isReservedUsername } from '../../shared/reservedUsernames';
 import {
-  listUsers as adminListUsers,
   getUser as adminGetUser,
-  setUserRole as adminSetUserRole,
-  setUserBlocked as adminSetUserBlocked,
-  updateUserByAdmin as adminUpdateUser,
-  adminSetUserPassword as adminSetPassword,
-  deleteUserByAdmin as adminDeleteUser,
-  listAudit as adminListAudit,
   recordAdminAudit,
 } from './adminUserManager';
 import { isValidTimezone } from '../../shared/timezoneUtils';
@@ -58,6 +51,8 @@ import { SqliteUserAccountStore } from './sqliteUserAccountStore';
 import type { NewRegisteredUser, UserAccountStore } from './userAccountStore';
 import { createAdminAccessMethods } from './adminAccessMethods';
 import { SqliteAdminAccessPersistence } from './sqliteAdminAccessPersistence';
+import { AdminUserStore } from './adminUserStore';
+import { SqliteAdminUserPersistence } from './sqliteAdminUserPersistence';
 import { collapseLegacySessions, type SessionRow } from './authServiceCoreQueries';
 import {
   canonicalEmailOrThrow,
@@ -119,6 +114,8 @@ export class AuthServiceCore implements SessionAuth {
     SessionAuth['removeCandidateFromPartner']
   >;
   protected readonly database: DatabaseSync;
+  /** B859: управление пользователями администратором; хранение — SQLite на соединении службы или PostgreSQL. */
+  protected readonly adminUsers: AdminUserStore;
   readonly accountStore: UserAccountStore;
   /** Счётчики лимитов до входа: в базе, переживают перезапуск (B859). */
   readonly limitStore: SqliteLimitStore;
@@ -145,6 +142,10 @@ export class AuthServiceCore implements SessionAuth {
     // Секрет ключей лимитов общий у всех узлов; без него (тесты) счётчики живут до перезапуска.
     this.limitStore = new SqliteLimitStore(this.database, options.limitKeySecret ?? randomBytes(32));
     this.limitStore.startPurging();
+    this.adminUsers = new AdminUserStore(
+      options.adminUsers ?? new SqliteAdminUserPersistence(this.database),
+      () => this.candidateDossiers(),
+    );
     this.accountStore = new SqliteUserAccountStore(this.database, this.limitStore);
     Object.assign(
       this,
@@ -153,6 +154,19 @@ export class AuthServiceCore implements SessionAuth {
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database, SQLITE_HTTP_BUSY_TIMEOUT_MS);
     migrateAccountSchema(this.database);
+  }
+
+  /** Досье кандидата живёт в своём хранилище: роль «кандидат» создаёт его, удаление пользователя убирает. */
+  private candidateDossiers() {
+    const candidates = (): CandidateStore => {
+      if (!this.candidateStore) throw new Error('CandidateStore не инициализирован.');
+      return this.candidateStore;
+    };
+    return {
+      create: async () => candidates().createCandidate({ dataClass: 'personal', locale: 'ru-RU' }).id,
+      discard: async (candidateId: string) => void candidates().deleteCandidate(candidateId),
+      remove: async (candidateId: string) => void candidates().deleteCandidate(candidateId),
+    };
   }
 
   setCandidateStore(candidateStore: CandidateStore): void {
@@ -357,7 +371,7 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   async listUsers(input: AdminUserQuery): Promise<AdminUserPage> {
-    return adminListUsers(this.database, input);
+    return this.adminUsers.listUsers(input);
   }
 
   async getUser(userId: string): Promise<AdminUserRecord | null> {
@@ -370,14 +384,7 @@ export class AuthServiceCore implements SessionAuth {
     newRole: UserRole,
     actorPrincipal?: AuthPrincipal,
   ): Promise<AdminUserRecord> {
-    if (!this.candidateStore) throw new Error('CandidateStore не инициализирован.');
-    return adminSetUserRole(
-      this.database,
-      this.candidateStore,
-      targetUserId,
-      newRole,
-      actorPrincipal,
-    );
+    return this.adminUsers.setUserRole(targetUserId, newRole, actorPrincipal);
   }
 
   async setUserBlocked(
@@ -385,7 +392,7 @@ export class AuthServiceCore implements SessionAuth {
     blocked: boolean,
     actorPrincipal?: AuthPrincipal,
   ): Promise<AdminUserRecord> {
-    return adminSetUserBlocked(this.database, targetUserId, blocked, actorPrincipal);
+    return this.adminUsers.setUserBlocked(targetUserId, blocked, actorPrincipal);
   }
 
   async updateUserByAdmin(
@@ -393,7 +400,7 @@ export class AuthServiceCore implements SessionAuth {
     input: AdminUserUpdateInput,
     actorPrincipal?: AuthPrincipal,
   ): Promise<AdminUserRecord> {
-    return adminUpdateUser(this.database, targetUserId, input, actorPrincipal);
+    return this.adminUsers.updateUserByAdmin(targetUserId, input, actorPrincipal);
   }
 
   async adminSetUserPassword(
@@ -401,7 +408,7 @@ export class AuthServiceCore implements SessionAuth {
     newPassword: string,
     actorPrincipal?: AuthPrincipal,
   ): Promise<void> {
-    await adminSetPassword(this.database, targetUserId, newPassword, actorPrincipal);
+    await this.adminUsers.adminSetUserPassword(targetUserId, newPassword, actorPrincipal);
   }
 
   async impersonateUser(
@@ -450,8 +457,7 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   async deleteUserByAdmin(targetUserId: string, actorPrincipal?: AuthPrincipal): Promise<void> {
-    if (!this.candidateStore) throw new Error('CandidateStore не инициализирован.');
-    adminDeleteUser(this.database, this.candidateStore, targetUserId, actorPrincipal);
+    await this.adminUsers.deleteUserByAdmin(targetUserId, actorPrincipal);
     // Договор прекращён — с этой даты идут опубликованные три года хранения
     // записи об акцепте (B195). Само согласие переживает аккаунт: без него
     // доказать принятое было бы нечем.
@@ -459,7 +465,7 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   async listAudit(query?: AdminAuditQuery): Promise<AdminAuditPage> {
-    return adminListAudit(this.database, query);
+    return this.adminUsers.listAudit(query);
   }
 
   /** B754: название устройства сессии, если его ещё нет. */

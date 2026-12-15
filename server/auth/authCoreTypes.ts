@@ -1,4 +1,5 @@
 import type { AdminAccessPersistence } from './adminAccessStore';
+import type { AdminUserPersistence } from './adminUserStore';
 import type { CandidateStore } from '../data/candidateStore';
 import type { PasskeyAddedDelivery, PasswordResetDelivery } from './authTypes';
 import type { EmailDomainDnsFailure, EmailDomainResolver } from './emailDomainCheck';
@@ -11,6 +12,8 @@ export const PASSWORD_RESET_HOURS = 1;
 export interface AuthServiceOptions {
   /** B859: хранение админ-доступа; по умолчанию — SQLite на соединении службы входа. */
   readonly adminAccess?: AdminAccessPersistence;
+  /** B859: хранение управления пользователями; по умолчанию — SQLite на соединении службы входа. */
+  readonly adminUsers?: AdminUserPersistence;
   databasePath: string;
   /** Секрет, из которого выводится ключ HMAC для ключей лимитов; общий у всех узлов. */
   limitKeySecret?: Buffer;
