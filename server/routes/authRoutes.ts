@@ -440,11 +440,11 @@ async function passwordChangeSecondFactor(
   code: string | undefined,
 ): Promise<SecondFactorRefusal | null> {
   const store = twoFactorStoreFor(deps);
-  if (!store.isEnabled(userId)) return null;
+  if (!(await store.isEnabled(userId))) return null;
   if (!(await deps.authService.passwordMatches?.(userId, currentPassword))) {
     return { status: 400, code: 'current_password_invalid', message: 'Текущий пароль указан неверно.' };
   }
-  const check = code ? store.verify(userId, code, new Date(), 'session') : 'invalid';
+  const check = code ? (await store.verify(userId, code, new Date(), 'session')) : 'invalid';
   if (check === 'ok') return null;
   return check === 'locked'
     ? { status: 429, code: 'two_factor_locked', message: 'Слишком много попыток. Попробуйте через 15 минут.' }
@@ -473,7 +473,7 @@ async function handleChangePassword(deps: RouteDeps, request: FastifyRequest, re
     if (!authenticated) {
       return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
     }
-    twoFactorStoreFor(deps).dropChallenges(principal.userId);
+    await twoFactorStoreFor(deps).dropChallenges(principal.userId);
     await startSession(deps, request, reply, authenticated.sessionToken);
     return {
       data: publicPrincipal(authenticated.principal, deps.config),
@@ -704,7 +704,7 @@ async function handlePasswordReset(deps: RouteDeps, request: FastifyRequest, rep
   try {
     const authenticated = await deps.authService.resetPassword?.(body.token, body.newPassword);
     if (!authenticated) throw new AuthInvalidResetTokenError();
-    twoFactorStoreFor(deps).dropChallenges(authenticated.principal.userId);
+    await twoFactorStoreFor(deps).dropChallenges(authenticated.principal.userId);
     const gated = await twoFactorLoginGate(
       deps,
       request,

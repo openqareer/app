@@ -42,16 +42,16 @@ export async function passkeyProven(
     return fail(reply, request, 400, 'current_password_invalid', 'Введите пароль.');
   const factor = twoFactorStoreFor(deps);
   const now = new Date();
-  if (factor.isLocked(principal.userId, now, 'session'))
+  if (await factor.isLocked(principal.userId, now, 'session'))
     return fail(reply, request, 429, 'two_factor_locked', LOCKED);
   if (!(await deps.authService.passwordMatches?.(principal.userId, body.data.password))) {
-    factor.noteFailure(principal.userId, now, 'session');
+    await factor.noteFailure(principal.userId, now, 'session');
     return fail(reply, request, 400, 'current_password_invalid', 'Пароль указан неверно.');
   }
-  if (!factor.isEnabled(principal.userId)) return true;
+  if (!(await factor.isEnabled(principal.userId))) return true;
   if (!body.data.code)
     return fail(reply, request, 400, 'two_factor_invalid', 'Введите код из приложения.');
-  const check = factor.verify(principal.userId, body.data.code, now, 'session');
+  const check = await factor.verify(principal.userId, body.data.code, now, 'session');
   if (check === 'ok') return true;
   return check === 'locked'
     ? fail(reply, request, 429, 'two_factor_locked', LOCKED)

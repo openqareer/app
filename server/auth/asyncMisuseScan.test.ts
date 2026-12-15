@@ -47,6 +47,17 @@ describe('сканер пропущенного await (B859)', () => {
     expect(found.filter((x) => x.kind === 'untyped-access-check')).toHaveLength(3);
   });
 
+  it('ловит пропущенный await у проверок двухфакторной защиты (B859)', () => {
+    const found = scan(`
+      declare const factor: { isEnabled(id: string): Promise<boolean>; isLocked(id: string): Promise<boolean>; readChallenge(t: string): Promise<{ userId: string } | null> };
+      function f() {
+        if (!factor.isEnabled('u')) return 1;
+        if (factor.isLocked('u')) return 2;
+        return factor.readChallenge('t') ?? 3;
+      }`);
+    expect(found.map((x) => x.kind).sort()).toEqual(['condition', 'condition', 'nullish']);
+  });
+
   it('не трогает код, где await есть', () => {
     const found = scan(`${prelude}
       async function f() {

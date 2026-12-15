@@ -8,6 +8,9 @@ import { describeLimitStoreContract } from '../limitStore.contract';
 import { describeUserAccountStoreContract } from '../userAccountStore.contract';
 import { migrateAccountSchemaPg } from './pgAccountSchema';
 import { PostgresLimitStore } from './postgresLimitStore';
+import { PostgresTwoFactorPersistence } from './postgresTwoFactorPersistence';
+import { TwoFactorStore } from '../twoFactorStore';
+import { describeTwoFactorContract } from '../twoFactorStore.contract';
 import { FIND_BY_EMAIL_SQL, PostgresUserAccountStore } from './postgresUserAccountStore';
 
 /** Один контрактный набор на обеих базах. В CI — настоящий PostgreSQL 16, без `OQ_TEST_POSTGRES_URL` — PGlite. */
@@ -62,6 +65,26 @@ describe('PostgreSQL: хранилища пользователей', () => {
         return id;
       },
       close: async () => undefined,
+    };
+  });
+
+  describeTwoFactorContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    for (const id of ['u1', 'u2']) {
+      await pool.query(
+        `INSERT INTO users (id, username, role, password_salt, password_hash, is_test, created_at, updated_at)
+         VALUES ($1, $1, 'admin', 's', 'h', 0, 'now', 'now')`,
+        [id],
+      );
+    }
+    return {
+      store: new TwoFactorStore(new PostgresTwoFactorPersistence(pool), SECRET),
+      rawDump: async () =>
+        JSON.stringify([
+          await pool.query('SELECT * FROM user_two_factor'),
+          await pool.query('SELECT * FROM user_two_factor_backup_codes'),
+          await pool.query('SELECT * FROM two_factor_login_challenges'),
+        ]),
     };
   });
 

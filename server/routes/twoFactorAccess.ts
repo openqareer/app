@@ -1,4 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { PostgresTwoFactorPersistence } from '../auth/postgres/postgresTwoFactorPersistence';
+import { usersPostgresPoolFor } from '../data/postgres/usersPostgresPool';
+import { SqliteTwoFactorPersistence } from '../auth/sqliteTwoFactorPersistence';
 import { TwoFactorStore } from '../auth/twoFactorStore';
 import type { RouteDeps } from './deps';
 
@@ -8,14 +11,19 @@ const stores = new WeakMap<RouteDeps['config'], TwoFactorStore>();
 export function twoFactorStoreFor(deps: Pick<RouteDeps, 'config'>): TwoFactorStore {
   const existing = stores.get(deps.config);
   if (existing) return existing;
-  const store = new TwoFactorStore({ databasePath: deps.config.databasePath, encryptionKey: deps.config.dataEncryptionKey });
+  const pool = usersPostgresPoolFor(deps.config);
+  const storage = pool
+    ? new PostgresTwoFactorPersistence(pool)
+    : new SqliteTwoFactorPersistence(deps.config.databasePath);
+  const store = new TwoFactorStore(storage, deps.config.dataEncryptionKey);
   stores.set(deps.config, store);
   return store;
 }
 
-export function closeTwoFactorStoreFor(deps: Pick<RouteDeps, 'config'>): void {
-  stores.get(deps.config)?.close();
+export async function closeTwoFactorStoreFor(deps: Pick<RouteDeps, 'config'>): Promise<void> {
+  const store = stores.get(deps.config);
   stores.delete(deps.config);
+  await store?.close();
 }
 
 /**
@@ -30,9 +38,9 @@ export async function twoFactorLoginGate(
   clientDeviceId: string | null,
 ): Promise<FastifyReply | null> {
   const store = twoFactorStoreFor(deps);
-  if (!store.isEnabled(authenticated.principal.userId)) return null;
+  if (!(await store.isEnabled(authenticated.principal.userId))) return null;
   await deps.authService.logout(authenticated.sessionToken);
-  const challenge = store.createChallenge(
+  const challenge = await store.createChallenge(
     authenticated.principal.userId,
     clientDeviceId,
     new Date(),
