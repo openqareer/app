@@ -1,0 +1,134 @@
+/* B821: цели нажатия не меньше 44 px на 390. Вид не меняется: область нажатия растёт за счёт
+   ::after самой цели (она её часть при нажатии и при elementFromPoint), соседние блоки не сдвигаются.
+   Приёмка — e2e/b640/tapTargets.ts: от центра цели на 21 px вверх и вниз попадаем в неё же.
+   От 768 px не действует. Ссылку с названием компании в строке вакансии не трогаем (принятое исключение). */
+@layer b640.sections {
+  /* d04: метка поверх строки нужна только на 390. */
+  .b640 .rs-hit {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    /* n01b: «Отметить всё прочитанным», «Разобрать», «Смотреть вакансии» и другие кнопки is-sm: 36 → 44. */
+    .b640 .page[data-b640-node='n01b'] .btn.is-sm {
+      position: relative;
+    }
+    .b640 .page[data-b640-node='n01b'] .btn.is-sm::after {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+    }
+
+    /* a02: имя контакта 24 → 44 вверх и вниз. Компания в подписи остаётся над растянутой областью. */
+    .b640 .page[data-b640-node='a02'] .ct-row a.ct-n {
+      position: relative;
+    }
+    .b640 .page[data-b640-node='a02'] .ct-row a.ct-n::after {
+      content: '';
+      position: absolute;
+      inset: -10px 0;
+    }
+    .b640 .page[data-b640-node='a02'] .ct-row a.ct-co {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* d01: ссылки этапов «Адаптация по шагам» — вся строка этапа. */
+    .b640 .page[data-b640-node='d01'] .rows > .row {
+      position: relative;
+    }
+    .b640 .page[data-b640-node='d01'] .rows > .row > div > a.row-title::after {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+    }
+
+    /* d01a, d01b, d01c, d01f, d00d: галочка и подпись — одна цель на всю строку. */
+    .b640
+      .page:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01c'],
+        [data-b640-node='d01f'],
+        [data-b640-node='d00d']
+      )
+      .checks
+      > .check:has(> input[type='checkbox'] + label) {
+      position: relative;
+    }
+    .b640
+      .page:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01c'],
+        [data-b640-node='d01f'],
+        [data-b640-node='d00d']
+      )
+      .checks
+      > .check
+      > input[type='checkbox']
+      + label::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* d04: отметка «В профиль: …» — вся строка итога (метка без текста поверх строки). */
+    .b640 .page[data-b640-node='d04'] .exp-rows > .row {
+      position: relative;
+    }
+    .b640 .page[data-b640-node='d04'] .exp-rows > .row > .rs-hit {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* d02: название цели 40 → 44 вверх и вниз (поля карточки 16 px). */
+    .b640 .page.gl-page .dn-goal-t {
+      position: relative;
+    }
+    .b640 .page.gl-page .dn-goal-t::after {
+      content: '';
+      position: absolute;
+      inset: -10px 0;
+    }
+
+    /* a11: «Автоподнятие резюме» — подпись и переключатель одной целью на всю строку. */
+    .b640 .hh-sw {
+      position: relative;
+    }
+    .b640 .hh-sw > label::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* p02: «Изменить» 15 px по высоте → 44. */
+    .b640 .fp-w-change {
+      position: relative;
+    }
+    .b640 .fp-w-change::after {
+      content: '';
+      position: absolute;
+      inset: -15px -8px;
+    }
+
+    /* o01c: «Добавить отклик» 40 → 44. */
+    .b640 .page[data-b640-node='o01c'] .row-act {
+      position: relative;
+    }
+    .b640 .page[data-b640-node='o01c'] .row-act::after {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+    }
+    /* i03: шаги тренировки. Полоса прокручивается по горизонтали и обрезает область по вертикали,
+       поэтому запас под растянутую область даём внутренним отступом и гасим его внешним. */
+    .b640 .page[data-b640-section='interview'][data-b640-node='i03'] > .iv-steps {
+      padding-block: 8px;
+      margin-block: -8px calc(var(--career-space-4) - 8px);
+    }
+  }
+}
