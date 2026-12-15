@@ -17,6 +17,7 @@ import type { ConversationController } from './store/conversationController';
 import type { SourceConnectionController } from './store/sourceConnectionController';
 import type { SqliteCandidateMediaRepository } from './sqliteCandidateMediaRepository';
 import type { SqliteResumeRepository } from './sqliteResumeRepository';
+import type { ImportPlatform } from '../domain/factProvenance';
 
 const MAX_MEMORY_SOURCE_MESSAGES = 20;
 
@@ -227,12 +228,14 @@ function removeReplacedResumeFacts(
     return;
   }
   if (input.sourceReceipt) return;
+  const connections = dependencies.sourceConnections.list(candidateId);
   dependencies.conversations.purgeSupersededFileImportFacts(
     candidateId,
     evidence.messageId,
-    dependencies.sourceConnections
-      .list(candidateId)
-      .map((connection) => connection.receipt.sourceMessageId),
+    connections.map((connection) => connection.receipt.sourceMessageId),
+    draftMemoryIds(input.draft),
+    // Факты hh, LinkedIn и других источников файл не заменяет (CPO 15.12).
+    new Set<ImportPlatform>([...connections.map((connection) => connection.platform), 'footprint']),
   );
 }
 
