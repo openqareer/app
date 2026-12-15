@@ -4,10 +4,16 @@
 # Запускается от root (psql от postgres, systemctl show).
 set -uo pipefail
 
-readonly ROLES_FILE="${OPENQAREER_ROLES_FILE:-/etc/openqareer/node-roles}"
-readonly RELEASE_ROOT="${OPENQAREER_RELEASE_ROOT:-/srv/openqareer}"
-readonly UPSTREAM_FILE="${OPENQAREER_UPSTREAM_FILE:-/etc/caddy/openqareer-upstream.caddy}"
-readonly TLS_DIR="${OPENQAREER_TLS_DIR:-/etc/openqareer/tls/certificates}"
+# Под root переопределения путей не читаются: пользователь выкатки запускает команду через sudo.
+if [[ "$(id -u)" == 0 ]]; then
+  readonly ROLES_FILE=/etc/openqareer/node-roles RELEASE_ROOT=/srv/openqareer
+  readonly UPSTREAM_FILE=/etc/caddy/openqareer-upstream.caddy TLS_DIR=/etc/openqareer/tls/certificates
+else
+  readonly ROLES_FILE="${OPENQAREER_ROLES_FILE:-/etc/openqareer/node-roles}"
+  readonly RELEASE_ROOT="${OPENQAREER_RELEASE_ROOT:-/srv/openqareer}"
+  readonly UPSTREAM_FILE="${OPENQAREER_UPSTREAM_FILE:-/etc/caddy/openqareer-upstream.caddy}"
+  readonly TLS_DIR="${OPENQAREER_TLS_DIR:-/etc/openqareer/tls/certificates}"
+fi
 
 failed=0
 report() { # статус проверка подробности
@@ -22,7 +28,7 @@ check_web() {
   port="$(sed -nE 's/^[[:space:]]*to[[:space:]]+127\.0\.0\.1:(3210|3211).*/\1/p' "$UPSTREAM_FILE" 2>/dev/null | head -n 1)"
   [[ -n "$port" ]] || { report FAIL web "нет порта в $UPSTREAM_FILE"; return; }
   expected="$(basename "$(readlink "$RELEASE_ROOT/current" 2>/dev/null)" 2>/dev/null)"
-  got="$(curl -fsS --max-time 3 "http://127.0.0.1:$port/health" 2>/dev/null | tr -d '\r\n')"
+  got="$(curl -fsS --max-time 3 "http://127.0.0.1:$port/health" 2>/dev/null | head -c 64 | tr -cd '0-9a-f')"
   if [[ -z "$expected" ]]; then report WARN web "выпуск ещё не выкачан"
   elif [[ "$got" == "$expected" ]]; then report OK web "выпуск ${got:0:12} на порту $port"
   else report FAIL web "порт $port отвечает «${got:-ничего}», ожидался ${expected:0:12}"; fi

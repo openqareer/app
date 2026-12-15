@@ -122,9 +122,9 @@ jobs:
           grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log"
           grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log" | grep -Eq 'changed=0 .*failed=0' || { grep -B3 -E '^(changed|fatal):' "$RUNNER_TEMP/check.log" | head -40; exit 1; }
           # 2. PostgreSQL: кластер без метки считается чужим, остановка до изменений
-          sudo mv /var/lib/openqareer/pg-managed /var/lib/openqareer/pg-managed.off
+          sudo mv /var/lib/openqareer-root/pg-managed /var/lib/openqareer-root/pg-managed.off
           expect_fail "созданный не этим описанием" ansible-playbook -i inventory/ci.yml site.yml
-          sudo mv /var/lib/openqareer/pg-managed.off /var/lib/openqareer/pg-managed
+          sudo mv /var/lib/openqareer-root/pg-managed.off /var/lib/openqareer-root/pg-managed
           #    основной узел со standby.signal
           sudo touch /var/lib/postgresql/16/main/standby.signal
           expect_fail "это реплика" ansible-playbook -i inventory/ci.yml site.yml

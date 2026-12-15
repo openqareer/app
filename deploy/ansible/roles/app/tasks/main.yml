@@ -61,6 +61,9 @@
   ansible.builtin.command: mkdir -p /run/sshd
   changed_when: false
   check_mode: false
+- name: Файл ограничения ключей уже был?
+  ansible.builtin.stat: { path: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf }
+  register: sshd_conf_before
 - name: Замена конфигурации sshd с проверкой и возвратом
   block:
     - name: Для пользователя выкатки ключи читаются только из каталога root (проверка sshd -t на временном файле до замены)
@@ -100,7 +103,7 @@
       when: sshd_conf.backup_file is defined
     - name: Новый файл убран, если прежнего не было
       ansible.builtin.file: { path: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf, state: absent }
-      when: sshd_conf.backup_file is not defined
+      when: sshd_conf.backup_file is not defined and not sshd_conf_before.stat.exists
     - name: Служба sshd перечитала возвращённую конфигурацию
       ansible.builtin.systemd: { name: ssh, state: reloaded }
     - name: Остановка
@@ -269,7 +272,7 @@
         NoNewPrivileges=true
         PrivateTmp=true
         ProtectHome=true
-        ReadWritePaths=/var/lib/openqareer
+        ReadWritePaths=/var/lib/openqareer-root
     - name: openqareer-node-alert.timer
       body: |
         [Unit]

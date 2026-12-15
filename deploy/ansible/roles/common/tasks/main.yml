@@ -20,3 +20,6 @@
     group: root
     mode: "0644"
   notify: restart journald
+
+- name: Каталог состояния, принадлежащий root
+  ansible.builtin.file: { path: "{{ root_state_dir }}", state: directory, owner: root, group: root, mode: "0700" }

@@ -5,7 +5,7 @@
   check_mode: false
   failed_when: false
 - name: Метка «кластер создан этим описанием»
-  ansible.builtin.stat: { path: "{{ state_dir }}/pg-managed" }
+  ansible.builtin.stat: { path: "{{ root_state_dir }}/pg-managed" }
   register: db_marker
 - name: Каталог данных кластера
   ansible.builtin.stat: { path: "/var/lib/postgresql/{{ pg_version }}/main/PG_VERSION" }
@@ -17,7 +17,7 @@
   ansible.builtin.assert:
     that: db_marker.stat.exists or not db_data.stat.exists
     fail_msg: >-
-      На узле уже есть кластер PostgreSQL {{ pg_version }}, созданный не этим описанием (нет метки {{ state_dir }}/pg-managed).
+      На узле уже есть кластер PostgreSQL {{ pg_version }}, созданный не этим описанием (нет метки {{ root_state_dir }}/pg-managed).
       Ничего не изменено. Разберите кластер вручную (кто им пользуется) и только потом принимайте его в описание.
 - name: Основной узел не может быть репликой
   ansible.builtin.assert:
@@ -30,7 +30,7 @@
     install_recommends: false
 - name: Метка «кластер создан этим описанием» (сразу после установки пакета)
   ansible.builtin.copy:
-    dest: "{{ state_dir }}/pg-managed"
+    dest: "{{ root_state_dir }}/pg-managed"
     content: "managed by openqareer ansible\n"
     owner: root
     group: root
@@ -122,7 +122,7 @@
       ansible.builtin.stat: { path: "/var/lib/postgresql/{{ pg_version }}/main/standby.signal" }
       register: standby_stat
     - name: Копия уже снималась на этом узле?
-      ansible.builtin.stat: { path: "{{ state_dir }}/replica-seeded" }
+      ansible.builtin.stat: { path: "{{ root_state_dir }}/replica-seeded" }
       register: seeded_stat
     - name: Защита от стирания основного (после переключения standby.signal исчезает)
       ansible.builtin.assert:
@@ -159,8 +159,9 @@
           -h {{ hostvars[pg_primary_host].wg_address }} -p {{ pg_listen_port }} \
           -U {{ pg_replication_role }} -D /var/lib/postgresql/{{ pg_version }}/main -X stream \
           -S slot_{{ inventory_hostname | replace('-', '_') }} -R
-        touch {{ state_dir }}/replica-seeded
+        touch {{ root_state_dir }}/replica-seeded
         systemctl start postgresql@{{ pg_version }}-main
       args: { executable: /bin/bash }
       changed_when: true
       when: not standby_stat.stat.exists
+ 

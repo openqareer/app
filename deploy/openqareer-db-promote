@@ -11,7 +11,9 @@ set -Eeuo pipefail
 readonly PG_VERSION="${PG_VERSION:-16}"
 readonly PORT="${PG_PORT:-5432}"
 readonly MAX_LAG_SECONDS="${MAX_LAG_SECONDS:-60}"
-readonly EPOCH_FILE="${OPENQAREER_EPOCH_FILE:-/var/lib/openqareer/db-epoch}"
+[[ "$(id -u)" == 0 ]] || { echo "openqareer-db-promote: запускается от root" >&2; exit 1; }
+readonly EPOCH_FILE=/var/lib/openqareer-root/db-epoch
+readonly LOCK_FILE=/var/lib/openqareer-root/db-promote.lock
 
 fail() { printf 'openqareer-db-promote: %s\n' "$1" >&2; exit 1; }
 
@@ -19,7 +21,10 @@ fail() { printf 'openqareer-db-promote: %s\n' "$1" >&2; exit 1; }
 mode="$1"; old="$2"; dead="${3:-}"
 [[ "$mode" == check || "$mode" == promote ]] || fail "режим: check или promote"
 [[ "$old" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "адрес старого основного должен быть IPv4"
-[[ -z "$dead" || "$dead" == --old-primary-is-dead ]] || fail "неизвестный флаг: $dead"
+[[ -z "$dead" || "$dead" == "--old-primary-is-dead=$old" ]] || fail "подтверждение: --old-primary-is-dead=$old (адрес повторяется, чтобы не ошибиться узлом)"
+
+exec 9>"$LOCK_FILE"
+flock -n 9 || fail "другое переключение уже идёт на этом узле"
 
 psql_local() { sudo -u postgres psql -v ON_ERROR_STOP=1 -tA -c "$1"; }
 
@@ -30,12 +35,14 @@ if timeout 4 bash -c "exec 3<>/dev/tcp/$old/$PORT" 2>/dev/null; then old_answers
 if [[ "$old_answers" == yes ]]; then
   fail "старый основной $old отвечает на порту $PORT. Остановите его (systemctl stop postgresql@$PG_VERSION-main на нём) или отключите от сети, затем повторите: две записывающие базы недопустимы"
 fi
-if [[ "$dead" != --old-primary-is-dead ]]; then
-  fail "старый основной $old не отвечает, но это может быть обрыв связи, а не остановка. Убедитесь, что он остановлен, и повторите с --old-primary-is-dead"
+conninfo="$(psql_local "select setting from pg_settings where name='primary_conninfo'")"
+[[ "$conninfo" == *"host=$old"* ]] || fail "$old не совпадает с primary_conninfo этой реплики ($(printf '%s' "$conninfo" | sed -E 's/password=[^ ]*/password=***/'))"
+if [[ "$dead" != "--old-primary-is-dead=$old" ]]; then
+  fail "старый основной $old не отвечает, но это может быть обрыв связи, а не остановка. Остановите его по независимому каналу (консоль провайдера или SSH на него), убедитесь и повторите с --old-primary-is-dead=$old"
 fi
 
-lag="$(psql_local "select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp())::int, 0)")"
-[[ "$lag" =~ ^[0-9]+$ ]] || fail "отставание реплики не прочитано"
+lag="$(psql_local "select extract(epoch from now() - pg_last_xact_replay_timestamp())::int")"
+[[ "$lag" =~ ^[0-9]+$ ]] || fail "отставание реплики неизвестно (после перезапуска реплика ещё ничего не применила): переключение отказано"
 ((lag <= MAX_LAG_SECONDS)) || fail "реплика отстаёт на $lag с (допуск $MAX_LAG_SECONDS): записи последних секунд будут потеряны; повторите с MAX_LAG_SECONDS=<больше> осознанно"
 
 if [[ "$mode" == check ]]; then
@@ -43,9 +50,10 @@ if [[ "$mode" == check ]]; then
   exit 0
 fi
 
-epoch="$(( $(cat "$EPOCH_FILE" 2>/dev/null || echo 0) + 1 ))"
+current_epoch="$(cat "$EPOCH_FILE" 2>/dev/null || echo 0)"
+[[ "$current_epoch" =~ ^[0-9]{1,9}$ ]] || fail "файл эпохи повреждён: $EPOCH_FILE"
+epoch=$((10#$current_epoch + 1))
 psql_local "select pg_promote(wait => true, wait_seconds => 60)" >/dev/null
 [[ "$(psql_local 'select pg_is_in_recovery()')" == f ]] || fail "переключение не завершилось"
-install -d -m 0755 "$(dirname "$EPOCH_FILE")"
 printf '%s\n' "$epoch" > "$EPOCH_FILE"
 printf 'основным стал %s, эпоха %s. Дальше: в inventory/nodes.yml сменить pg_role (этот узел primary, бывший основной удалить или вернуть репликой с -e pg_reseed=yes после проверки) и запустить site.yml.\n' "$(hostname -s)" "$epoch"

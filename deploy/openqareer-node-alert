@@ -2,10 +2,15 @@
 # B860: сигнал в бот владельца, когда состояние узла меняется (появился или исчез FAIL).
 # Токен берётся из окружения приложения и в аргументы команд не попадает.
 set -uo pipefail
+umask 077
 
-readonly ENV_FILE="${OPENQAREER_ENV_FILE:-/etc/openqareer/openqareer.env}"
-readonly STATE="${OPENQAREER_ALERT_STATE:-/var/lib/openqareer/node-alert.state}"
-readonly STATUS="${OPENQAREER_NODE_STATUS:-/usr/local/bin/openqareer-node-status}"
+if [[ "$(id -u)" == 0 ]]; then
+  readonly ENV_FILE=/etc/openqareer/openqareer.env STATE=/var/lib/openqareer-root/node-alert.state STATUS=/usr/local/bin/openqareer-node-status
+else
+  readonly ENV_FILE="${OPENQAREER_ENV_FILE:-/etc/openqareer/openqareer.env}"
+  readonly STATE="${OPENQAREER_ALERT_STATE:-/tmp/node-alert.state}"
+  readonly STATUS="${OPENQAREER_NODE_STATUS:-/usr/local/bin/openqareer-node-status}"
+fi
 
 output="$("$STATUS" 2>&1)" || true
 fails="$(printf '%s\n' "$output" | awk -F'\t' '$1=="FAIL"{print $2": "$3}' | sort)"
@@ -20,9 +25,11 @@ else message="Узел $host: всё в порядке"; fi
 token="$(sed -nE 's/^OPENQAREER_TELEGRAM_BOT_TOKEN=(.*)$/\1/p' "$ENV_FILE" 2>/dev/null | head -n 1)"
 chat="$(sed -nE 's/^OPENQAREER_TELEGRAM_OWNER_CHAT_ID=(.*)$/\1/p' "$ENV_FILE" 2>/dev/null | head -n 1)"
 if [[ -n "$token" && -n "$chat" ]]; then
-  # Конфигурация curl идёт через stdin: токен не виден в списке процессов.
+  # Конфигурация curl идёт через stdin: токен не виден в списке процессов. Текст экранируется
+  # (обратная косая, кавычка, перевод строки), иначе многострочное сообщение ломает конфигурацию.
+  escaped="${message//\\/\\\\}"; escaped="${escaped//\"/\\\"}"; escaped="${escaped//$'\n'/\\n}"
   if printf 'url = "https://api.telegram.org/bot%s/sendMessage"\ndata-urlencode = "chat_id=%s"\ndata-urlencode = "text=%s"\n' \
-    "$token" "$chat" "$message" | curl -fsS --max-time 15 -K - -o /dev/null 2>/dev/null; then
+    "$token" "$chat" "$escaped" | curl -fsS --max-time 15 -K - -o /dev/null 2>/dev/null; then
     printf '%s' "$fails" > "$STATE"
   else
     echo "openqareer-node-alert: сигнал не отправлен, повторю на следующем запуске" >&2

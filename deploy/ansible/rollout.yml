@@ -7,8 +7,11 @@
 # или остаётся выведенным, если он не прошёл проверку, чтобы пользователи не попадали на него.
 # Последний здоровый узел региона не выводится: скрипт drain откажется.
 - name: Проверка параметров
-  hosts: localhost
+  hosts: nodes
+  connection: local
   gather_facts: false
+  run_once: true
+  any_errors_fatal: true
   tasks:
     - name: Параметры выпуска заданы
       ansible.builtin.assert:

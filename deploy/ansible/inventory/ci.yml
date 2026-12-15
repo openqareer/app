@@ -3,6 +3,9 @@
 # отключены переменными, потому что на раннере нет ни пиров, ни DNS.
 all:
   children:
+    ci_nodes:
+      hosts:
+        ci-ru-1:
     nodes:
       hosts:
         ci-ru-1:
