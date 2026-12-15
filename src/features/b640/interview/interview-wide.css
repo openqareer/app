@@ -168,9 +168,6 @@
     .b640 .page[data-b640-node='i01'] > .col > .lead > .lead-head {
       margin-block-end: calc(var(--career-space-1) / 2);
     }
-    .b640 .page[data-b640-node='i01'] > .col > .lead > .lead-head .tip {
-      margin-block: calc(var(--career-space-1) * -1);
-    }
     .b640 .page[data-b640-section='interview'][data-b640-node='i01'] > .col > .lead > .ib-link {
       margin-inline: 0;
     }
@@ -185,15 +182,12 @@
     .b640 .page[data-b640-node='i01'] > .col > .iv-answer > .rows {
       margin-block-start: 0;
     }
-    /* g24: список на 8 под кнопками, подпись на 4 под вопросом, подсказка не растит строку. */
+    /* g24: список на 8 под кнопками, подпись на 4 под вопросом. */
     .b640 .page[data-b640-node='i01'] > .col > .lead:not(.iv-answer) > .rows:not(.iv-more) {
       margin-block-start: calc(var(--career-space-1) * -1.25);
     }
     .b640 .page[data-b640-node='i01'] > .col > .lead .row .row-sub {
       margin-block-start: var(--career-space-1);
-    }
-    .b640 .page[data-b640-node='i01'] > .col > .lead .row .row-sub .tip {
-      margin-block: calc(var(--career-space-3) * -0.5);
     }
     .b640 .page[data-b640-node='i01'] > .col > .lead > .iv-more {
       margin-block-start: var(--career-space-1);
@@ -203,6 +197,11 @@
     /* g24: тихая кнопка строки выровнена текстом по краю меток. */
     .b640 .page[data-b640-node='i01'] > .col > .lead .rows .row > :is(.btn.is-quiet, .row-act) {
       margin-inline-end: calc(var(--career-space-3) * -1);
+    }
+    /* g24: «i» внутри заголовка и строки — 32 по месту, цель нажатия 44. */
+    .b640 .page[data-b640-node='i01'] .lead .iv-tail > .tip {
+      margin: calc(var(--career-space-3) * -0.5);
+      vertical-align: middle;
     }
     /* g24: карточка о компании на 4 ниже строки. */
     div.b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {

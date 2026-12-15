@@ -123,7 +123,8 @@ export function buildPrepRows(
 
 export function prepHeadline(ready: number, total: number): string {
   const verb = ready % 10 === 1 && ready % 100 !== 11 ? 'Готов ответ' : 'Готовы ответы';
-  return `${verb} на ${pluralRu(ready, ['вопрос', 'вопроса', 'вопросов'])} из ${total}`;
+  // Макет g24: «на 3 из 5 вопросов» — слово согласуется с общим числом (родительный падеж).
+  return `${verb} на ${ready} из ${pluralRu(total, ['вопроса', 'вопросов', 'вопросов'])}`;
 }
 
 /** «12 ноября, 15:00» в часовом поясе кандидата. */
@@ -172,4 +173,20 @@ export function prepVacancy(response: {
 export function salaryAnswer(floor: string, vacancyPay: string | null): string {
   const base = `${floor.charAt(0).toUpperCase()}${floor.slice(1)} на руки`;
   return vacancyPay ? `${base}, вилка вакансии ${vacancyPay}` : base;
+}
+
+/** B635: описания нет — вопросы общие, и кандидат это видит. */
+export const GENERIC_QUESTIONS = 'Описания этой вакансии нет, поэтому вопросы общие, по должности.';
+
+/** Подсказка у заголовка «Подготовки» — словами макета g24. */
+export function questionsTip(fromDescription: number): string {
+  return fromDescription > 0
+    ? 'Вопросы из описания вакансии, на которую вы откликнулись'
+    : GENERIC_QUESTIONS;
+}
+
+/** Подсказка строки зарплаты; `vacancyPay` — как в `salaryAnswer`. */
+export function salaryTip(vacancyPay: string | null): string {
+  const missing = vacancyPay === 'не указана' ? ' В вакансии вилка не указана.' : '';
+  return `Ожидания из вашего профиля.${missing} Текущий доход в ответ не входит`;
 }
