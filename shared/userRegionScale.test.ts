@@ -7,6 +7,8 @@ import {
 } from './userRegionScale';
 
 const none: RegionSignals = {};
+const T0 = '2026-12-15T00:00:00.000Z';
+const day = (n: number) => new Date(Date.parse(T0) + n * 86_400_000).toISOString();
 
 describe('scoreUserRegion', () => {
   it('без признаков — ru, причин нет', () => {
@@ -71,10 +73,31 @@ describe('scoreUserRegion', () => {
   });
 });
 
-const T0 = '2026-12-15T00:00:00.000Z';
-const day = (n: number) => new Date(Date.parse(T0) + n * 86_400_000).toISOString();
 const eu = scoreUserRegion({ profileCountry: 'DE', ipCountry: 'DE', language: 'en' });
 const ru = scoreUserRegion({ language: 'ru', ipCountry: 'RU' });
+
+describe('первое определение по слабым признакам', () => {
+  const weakEu = { language: 'de', locale: 'de-DE', ipCountry: 'DE', emailDomain: 'web.de' };
+
+  it('IP и два слабых признака против РФ без признаков за дают eu сразу', () => {
+    const score = scoreUserRegion(weakEu);
+    expect(score.region).toBe('ru');
+    expect(score.weakConsensusEu).toBe(true);
+    expect(decideRegionChange(null, score, T0).region).toBe('eu');
+  });
+
+  it('без IP, при одном слабом признаке за РФ или при двух слабых вместе с IP — ru', () => {
+    expect(scoreUserRegion({ language: 'de', locale: 'de-DE', emailDomain: 'web.de' }).weakConsensusEu).toBe(false);
+    expect(scoreUserRegion({ ...weakEu, language: 'ru' }).weakConsensusEu).toBe(false);
+    expect(scoreUserRegion({ ipCountry: 'DE', language: 'de' }).weakConsensusEu).toBe(false);
+  });
+
+  it('смена уже назначенного ru→eu по слабым признакам по-прежнему невозможна', () => {
+    let state = decideRegionChange(null, scoreUserRegion({ language: 'ru', ipCountry: 'RU' }), T0);
+    for (const d of [1, 4, 9, 20]) state = decideRegionChange(state, scoreUserRegion(weakEu), day(d));
+    expect(state.region).toBe('ru');
+  });
+});
 
 describe('decideRegionChange', () => {
   it('первое определение принимается сразу', () => {

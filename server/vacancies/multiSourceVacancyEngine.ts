@@ -2288,6 +2288,11 @@ export class MultiSourceVacancyEngine {
    * (старые пути `loadClusters`) устарела и больше не пишется назад;
    * следующее чтение берёт кластеры из базы.
    */
+  /** B861: валюты зарплаты у выбранных кластеров; без поддержки пулом — пусто. */
+  salaryCurrenciesOfClusters(clusterIds: readonly string[]): Record<string, number> {
+    return this.pool.salaryCurrenciesByClusterIds?.(clusterIds) ?? {};
+  }
+
   dropClusterSnapshot(): void {
     this.clusters = [];
     this.clusterBuilder = new IncrementalClusterBuilder([]);

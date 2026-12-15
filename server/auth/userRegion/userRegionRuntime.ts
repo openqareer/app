@@ -11,6 +11,39 @@ export interface UserRegionRuntimeDeps {
   readonly candidateStore: Pick<CandidateStore, 'getSnapshot'>;
   /** Страна по IP из локальной базы; по умолчанию признака нет. */
   readonly ipCountryOf?: IpCountryResolver;
+  /** Пул вакансий: валюты по id выбранных кластеров, отдельным запросом без JOIN через границу баз. */
+  readonly multiSourceEngine?: { salaryCurrenciesOfClusters(clusterIds: readonly string[]): Record<string, number> };
+}
+
+const SELECTED_CLUSTERS_LIMIT = 200;
+
+function selectedClusterIds(database: DatabaseSync, candidateId: string): string[] {
+  const ids = new Set<string>();
+  for (const table of ['applications', 'vacancy_applications']) {
+    try {
+      const rows = database
+        .prepare(`SELECT cluster_id FROM ${table} WHERE candidate_id = ? AND cluster_id IS NOT NULL LIMIT ?`)
+        .all(candidateId, SELECTED_CLUSTERS_LIMIT) as Array<{ cluster_id: string }>;
+      for (const row of rows) ids.add(row.cluster_id);
+    } catch {
+      /* таблицы может не быть в этой базе */
+    }
+  }
+  return [...ids];
+}
+
+function vacancyCurrencies(
+  deps: UserRegionRuntimeDeps,
+  database: DatabaseSync,
+  candidateId: string,
+): Record<string, number> {
+  const ids = selectedClusterIds(database, candidateId);
+  if (!deps.multiSourceEngine || ids.length === 0) return {};
+  try {
+    return deps.multiSourceEngine.salaryCurrenciesOfClusters(ids);
+  } catch {
+    return {};
+  }
 }
 
 export interface RegionTrigger {
@@ -69,7 +102,12 @@ async function evaluateSafely(
       ipCountryOf: deps.ipCountryOf,
     });
     const profileCountry = profileCountryOf(profileLocationOf(deps, trigger.candidateId));
-    await service.evaluate(trigger.candidateId, { ...base, profileCountry }, undefined, { force: trigger.force });
+    await service.evaluate(
+      trigger.candidateId,
+      { ...base, profileCountry, vacancyCurrencies: vacancyCurrencies(deps, database, trigger.candidateId) },
+      undefined,
+      { force: trigger.force },
+    );
   } catch (error) {
     request?.log.warn({ err: error }, 'user-region-evaluation-failed');
   } finally {

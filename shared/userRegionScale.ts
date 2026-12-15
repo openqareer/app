@@ -62,6 +62,7 @@ const TO_EU = { atMostPercent: 10, confirmations: 3, spanDays: 7 } as const;
 const TO_RU = { atLeastPercent: 50, confirmations: 2, spanDays: 3 } as const;
 
 const DAY_MS = 86_400_000;
+const WEAK_PREFIXES = ['language:', 'locale:', 'ip:', 'email:'];
 const CIS_AND_OTHER_RU_LOCALES = new Set(['ru']);
 const RU_MAIL_DOMAINS = new Set([
   'mail.ru', 'bk.ru', 'list.ru', 'inbox.ru', 'internet.ru', 'yandex.ru', 'yandex.com', 'ya.ru',
@@ -81,6 +82,12 @@ export interface RegionScore {
   /** Какие признаки сработали: только ключи, без значений. */
   readonly fired: readonly string[];
   readonly contested: boolean;
+  /**
+   * Первое определение (решение оркестратора 15.12): данных об учётке ещё почти нет, ошибка дёшева,
+   * поэтому eu допустим без сильного признака, если есть IP и ещё минимум два слабых признака,
+   * все против РФ и ни одного за. Правило смены уже назначенного региона это не меняет.
+   */
+  readonly weakConsensusEu: boolean;
   readonly ruleVersion: string;
 }
 
@@ -162,8 +169,14 @@ export function scoreUserRegion(signals: RegionSignals): RegionScore {
   ].filter((item): item is Contribution => item !== null);
   const logit = REGION_WEIGHTS.prior + contributions.reduce((sum, item) => sum + item.weight, 0);
   const probabilityRu = Math.round(100 / (1 + Math.exp(-logit)));
+  const weak = contributions.filter((item) => WEAK_PREFIXES.some((prefix) => item.key.startsWith(prefix)));
+  const weakConsensusEu =
+    weak.some((item) => item.key === 'ip:non-ru') &&
+    weak.length >= 3 &&
+    weak.every((item) => item.weight < 0);
   return {
     region: probabilityRu < EU_BELOW_PERCENT ? 'eu' : 'ru',
+    weakConsensusEu,
     probabilityRu,
     fired: contributions.map((item) => item.key),
     contested: probabilityRu > CONTESTED_FROM_PERCENT && probabilityRu < CONTESTED_TO_PERCENT,
@@ -198,7 +211,8 @@ function target(state: RegionState, score: RegionScore): UserRegion | null {
  */
 export function decideRegionChange(state: RegionState | null, score: RegionScore, now: string): RegionState {
   if (!state) {
-    return { region: score.region, since: now, pendingRegion: null, pendingSince: null, pendingCount: 0, pendingLastDay: null };
+    const first: UserRegion = score.region === 'eu' || score.weakConsensusEu ? 'eu' : 'ru';
+    return { region: first, since: now, pendingRegion: null, pendingSince: null, pendingCount: 0, pendingLastDay: null };
   }
   const wanted = target(state, score);
   if (!wanted) return { ...state, pendingRegion: null, pendingSince: null, pendingCount: 0, pendingLastDay: null };

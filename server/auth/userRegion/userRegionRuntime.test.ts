@@ -59,6 +59,26 @@ describe('evaluateUserRegionFor', () => {
     expect(read(path)?.region).toBe('ru');
   });
 
+  it('валюта выбранных вакансий берётся из пула отдельным запросом по id кластеров', async () => {
+    const path = database();
+    const db = new DatabaseSync(path);
+    db.exec(`CREATE TABLE applications (id TEXT, candidate_id TEXT, cluster_id TEXT);
+      INSERT INTO applications VALUES ('a1','c1','k1'),('a2','c1','k2'),('a3','c1','k3');`);
+    db.close();
+    const asked: string[][] = [];
+    await evaluateUserRegionFor(
+      {
+        config: { databasePath: path },
+        candidateStore: store(null),
+        multiSourceEngine: { salaryCurrenciesOfClusters: (ids) => (asked.push([...ids]), { EUR: 3 }) },
+      },
+      request('1.1.1.1', 'ru'),
+      { candidateId: 'c1' },
+    );
+    expect(asked[0]?.sort()).toEqual(['k1', 'k2', 'k3']);
+    expect(read(path)?.fired).toContain('currency:non-ru');
+  });
+
   it('не бросает при сбое и без кандидата ничего не делает', async () => {
     await expect(
       evaluateUserRegionFor({ config: { databasePath: '/nonexistent/dir/x.db' }, candidateStore: store(null) }, request('1.1.1.1', 'ru'), { candidateId: 'c1' }),

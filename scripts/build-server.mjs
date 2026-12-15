@@ -77,6 +77,12 @@ await build({
   entryPoints: ['scripts/run-vacancy-mechanics-worker.ts'],
   outfile: 'dist/vacancy-mechanics-worker.mjs',
 });
+// B861: перепись регионов пользователей, только чтение, печатает числа; запускается вручную на сервере.
+await build({
+  ...shared,
+  entryPoints: ['scripts/user-region-census.ts'],
+  outfile: 'dist/user-region-census.mjs',
+});
 
 // B567: the resume export embeds these fonts (Cyrillic and ₽); the bundle cannot carry binaries.
 const { copyFile, mkdir } = await import('node:fs/promises');

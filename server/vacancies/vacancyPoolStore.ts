@@ -101,6 +101,11 @@ export interface VacancyPoolStore {
   /** Одна запись целиком, похороненная не отдаётся. */
   getVacancy(id: string): UnifiedVacancy | undefined;
   hasVacancy(id: string): boolean;
+  /**
+   * B861: сколько из переданных кластеров с какой валютой зарплаты. Отдельный запрос только к пулу:
+   * ничего о пользователе в пул не пишется и через границу баз не соединяется.
+   */
+  salaryCurrenciesByClusterIds?(clusterIds: readonly string[]): Record<string, number>;
   countVacancies(window: FreshnessWindow): number;
   /** B649-4: тот же счёт в потоке со своим соединением readOnly. */
   countVacanciesInWorker?(window: FreshnessWindow): Promise<number>;

@@ -219,3 +219,20 @@ describe('published legal pack', () => {
     }
   });
 });
+
+describe('B861: определение региона учётной записи', () => {
+  const purposes = LEGAL_CONTENT.privacy.find((section) => section.heading === '6. Цели обработки');
+  const text = JSON.stringify(purposes);
+
+  it('политика называет признаки региона, результат и срок, не спрашивает о гражданстве и не обещает переносов', () => {
+    expect(text).toContain('определяем регион по косвенным признакам');
+    expect(text).toContain('О гражданстве мы не спрашиваем');
+    expect(text).toContain('только результат: регион, дату расчёта и перечень сработавших признаков');
+    expect(text).toContain('хранятся столько же, сколько учётная запись');
+    expect(text).not.toMatch(/перенос|переезд|перемещ/u);
+  });
+
+  it('редакция пакета поднята вместе с текстом', () => {
+    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.7-2026-12-15');
+  });
+});

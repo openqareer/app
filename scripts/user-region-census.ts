@@ -3,14 +3,14 @@ import { SealedText } from '../server/data/sealedText';
 import { SqliteResumeRepository } from '../server/data/sqliteResumeRepository';
 import { emailDomainOf, profileCountryOf } from '../server/auth/userRegion/userRegionSignals';
 import type { RegionSignals } from '../shared/userRegionScale';
-import { censusOf } from './userRegionCensus';
+import { censusOf, maskedCensus } from './userRegionCensus';
 
 /**
  * B861, шаг 4: сколько учёток попадут в ru и eu. Только чтение (база открывается readOnly),
  * на выходе одни числа. Язык, локаль и IP задним числом не восстановить, поэтому здесь только
  * домен почты и город профиля: число eu — нижняя оценка, спорных — тоже.
- * Запуск: OPENQAREER_DATA_ENCRYPTION_KEY=… tsx scripts/user-region-census.ts <путь к базе>
- * Ключ берётся из окружения процесса и нигде не печатается.
+ * Запуск на сервере: см. описание PR (systemd-run с EnvironmentFile службы, ключ не попадает в аргументы).
+ * Ключ берётся из окружения процесса и нигде не печатается; группы меньше 5 учёток печатаются как «<5».
  */
 function keyFromEnvironment(): Buffer {
   const raw = process.env.OPENQAREER_DATA_ENCRYPTION_KEY;
@@ -36,11 +36,11 @@ function* accounts(database: DatabaseSync, resumes: SqliteResumeRepository): Gen
   }
 }
 
-const path = process.argv[2];
-if (!path) throw new Error('usage: user-region-census.ts <database path>');
+const path = process.argv[2] ?? process.env.OPENQAREER_USERS_DATABASE_PATH ?? process.env.OPENQAREER_DATABASE_PATH;
+if (!path) throw new Error('usage: user-region-census [database path]; or OPENQAREER_DATABASE_PATH from the environment');
 const database = new DatabaseSync(path, { readOnly: true });
 const resumes = new SqliteResumeRepository(database, new SealedText(keyFromEnvironment()));
 const census = censusOf(accounts(database, resumes));
 /** Много resumeReadErrors — неверный ключ или повреждённые строки: цифры тогда занижены. */
-process.stdout.write(`${JSON.stringify({ ...census, resumeReadErrors: readErrors.count })}\n`);
+process.stdout.write(`${JSON.stringify({ ...maskedCensus(census), resumeReadErrors: readErrors.count })}\n`);
 database.close();
