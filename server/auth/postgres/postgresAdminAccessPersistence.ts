@@ -120,7 +120,7 @@ export class PostgresAdminAccessPersistence implements AdminAccessPersistence {
 
   private async user(tx: PgSession, id: string): Promise<PairUser | undefined> {
     const rows = await tx.query<PairUser>(
-      'SELECT id, username, COALESCE(role_override, role) AS role, blocked_at, candidate_id FROM users WHERE id = $1',
+      'SELECT id, username, COALESCE(role_override, role) AS role, blocked_at, candidate_id FROM users WHERE id = $1 FOR SHARE',
       [id],
     );
     return rows[0];
