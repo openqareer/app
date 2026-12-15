@@ -52,15 +52,21 @@ const KNOWN_TECH_KEYWORDS = [
   'CTO',
 ];
 
-const PERIOD_UNIT = String.raw`(?:hour(?:ly)?|hr|час\p{L}*|month(?:ly)?|mo|мес\p{L}*|year(?:ly)?|yr|annum|annual(?:ly)?|год\p{L}*|day|daily|diem|week(?:ly)?|wk|shift|день|дн\p{L}*|недел\p{L}*|смен\p{L}*)`;
-/** «/hour», «per hour», «a month», «в год» сразу после суммы. */
+const GAP = String.raw`[ \t ]*`;
+const END = String.raw`(?![\p{L}])`;
+const SLASH_UNIT = String.raw`\/${GAP}(hour|hr|month|mo|year|yr|day|week|wk|час|мес(?:яц)?|год|день|нед[а-я]*|смен[а-я]*)${END}`;
+const EN_UNIT = String.raw`(?:per|an?|each|every)[ \t]+(hour|hr|month|mo|year|yr|annum|day|week|wk|shift|diem)${END}`;
+const RU_UNIT = String.raw`(?:в|за)[ \t]+(час|месяц|мес|год|день|неделю|смену|сутки)${END}`;
+/** Без предлога и косой черты — только целые слова периода; «annual bonus» — не период. */
+const BARE_UNIT = String.raw`(hourly|monthly|annually|yearly|daily|weekly)${END}(?![ \t]+(?:bonus|бонус))`;
+/** «/hour», «per hour», «a month», «в год» сразу после суммы, в той же строке. */
 const PERIOD_AFTER = new RegExp(
-  String.raw`^\s*(?:USD|EUR|GBP|руб|₽)?\.?\s*(?:(?:\/|per\s+|an?\s+|в\s+|за\s+|each\s+|every\s+)\s*)?(${PERIOD_UNIT})(?![\p{L}])`,
+  String.raw`^${GAP}(?:USD|EUR|GBP|руб|₽)?\.?${GAP}(?:${SLASH_UNIT}|${EN_UNIT}|${RU_UNIT}|${BARE_UNIT})`,
   'iu',
 );
-/** «Hourly rate: $15» — слово о периоде перед суммой. */
+/** «Hourly rate: $15» — слово о периоде перед суммой, в той же строке. */
 const PERIOD_BEFORE =
-  /(?:hourly|monthly|annual|yearly|daily|weekly)\s+(?:rate|pay|salary|wage|compensation)?[:\s-]*$/iu;
+  /(?:\b(?:hourly|monthly|yearly|daily|weekly)(?:[ \t]+(?:rate|pay|salary|wage|compensation))?|\bannual[ \t]+(?:salary|pay|compensation))[ \t:-]*$/iu;
 
 function periodOfWord(word: string): VacancySalaryPeriod | 'unknown' {
   const w = word.toLowerCase();
@@ -71,17 +77,20 @@ function periodOfWord(word: string): VacancySalaryPeriod | 'unknown' {
 }
 
 /**
- * B866: период называется словами рядом с суммой («$15/hour», «в год»). «В день», «в неделю»,
- * «за смену» — период неизвестен, а не месяц. Источник период не называл: пары доказательства
- * (`periodEvidence`) нет, поэтому рыночные оценки и `baseSalary` период не принимают.
+ * B866: период называется словами рядом с суммой («$15/hour», «в год») в той же строке.
+ * «В день», «в неделю», «за смену» — период неизвестен, а не месяц. Источник период не называл:
+ * пары доказательства (`periodEvidence`) нет, поэтому рыночные оценки и `baseSalary` период
+ * не принимают.
  */
 function periodNear(
   text: string,
   start: number,
   end: number,
 ): Pick<VacancySalary, 'period' | 'periodFromText'> {
-  const after = PERIOD_AFTER.exec(text.slice(end, end + 40))?.[1];
-  const before = PERIOD_BEFORE.exec(text.slice(Math.max(0, start - 30), start))?.[0];
+  const found = PERIOD_AFTER.exec(text.slice(end, end + 40));
+  const after = found?.slice(1).find((group) => group !== undefined);
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+  const before = PERIOD_BEFORE.exec(text.slice(Math.max(lineStart, start - 30), start))?.[0];
   const word = after ?? before?.match(/[a-z]+/iu)?.[0];
   if (!word) return {};
   return {
@@ -92,23 +101,49 @@ function periodNear(
 
 function withPeriod(salary: VacancySalary, text: string, match: RegExpMatchArray): VacancySalary {
   const start = match.index ?? 0;
-  return { ...salary, ...periodNear(text, start, start + match[0].length) };
+  return { ...salary, ...periodNear(text, start, start + match[0].trimEnd().length) };
+}
+
+const SUFFIX = String.raw`([kKкК]${END}|[mM]${END}|million${END})?`;
+
+/** «k» — тысячи; «M» и «million» — не зарплата. */
+function scaled(raw: string, suffix: string | undefined): number | 'million' | undefined {
+  if (suffix && /^(?:m|million)$/iu.test(suffix)) return 'million';
+  const value = parseNumber(raw);
+  return value !== undefined && suffix ? value * 1000 : value;
+}
+
+/** «$80k - $95k», «€60-80k» (общее «k» у вилки), «$120,000». `null` — сумма в миллионах. */
+function matchMoney(
+  text: string,
+  sign: string,
+  currency: string,
+): VacancySalary | null | undefined {
+  const mark = sign === '$' ? String.raw`\$` : sign;
+  const match = text.match(
+    new RegExp(
+      String.raw`${mark}\s*(\d[\d\s,.]*)${SUFFIX}\s*(?:[-—–доto]+\s*${mark}?\s*(\d[\d\s,.]*)${SUFFIX})?`,
+      'iu',
+    ),
+  );
+  if (!match) return undefined;
+  let from = scaled(match[1]!, match[2]);
+  let to = match[3] ? scaled(match[3], match[4]) : undefined;
+  if (from === 'million' || to === 'million') return null;
+  // «€60-80k»: «k» у верхней границы относится и к нижней.
+  if (from !== undefined && to !== undefined && !match[2] && match[4] && from < 1000) from *= 1000;
+  if (!from && !to) return undefined;
+  return withPeriod({ from, to, currency }, text, match);
 }
 
 export function parseSalaryText(text: string): VacancySalary | undefined {
-  const usdMatch = text.match(/\$\s*(\d[\d\s,.]*)\s*(?:[-—доto]+\s*\$?\s*(\d[\d\s,.]*))?/i);
-  if (usdMatch) {
-    const from = parseNumber(usdMatch[1]);
-    const to = usdMatch[2] ? parseNumber(usdMatch[2]) : undefined;
-    if (from || to) return withPeriod({ from, to, currency: 'USD' }, text, usdMatch);
-  }
+  const usd = matchMoney(text, '$', 'USD');
+  if (usd === null) return undefined;
+  if (usd) return usd;
 
-  const eurMatch = text.match(/€\s*(\d[\d\s,.]*)\s*(?:[-—доto]+\s*€?\s*(\d[\d\s,.]*))?/i);
-  if (eurMatch) {
-    const from = parseNumber(eurMatch[1]);
-    const to = eurMatch[2] ? parseNumber(eurMatch[2]) : undefined;
-    if (from || to) return withPeriod({ from, to, currency: 'EUR' }, text, eurMatch);
-  }
+  const eur = matchMoney(text, '€', 'EUR');
+  if (eur === null) return undefined;
+  if (eur) return eur;
 
   const rurMatch = text.match(
     /(?:от|from)?\s*(\d[\d\s,.]*k?к?)\s*(?:[-—доto]+\s*(\d[\d\s,.]*k?к?))?\s*(?:руб|rur|rub|₽)/i,

@@ -14,7 +14,7 @@ interface BackfillLog {
 const FIRST_RUN_MS = 2 * 60_000;
 const PAUSE_MS = 500;
 const RETRY_MS = 60_000;
-const BATCH_ROWS = 1_000;
+const BATCH_ROWS = 200;
 const LOG_EVERY_BATCHES = 20;
 
 export function scheduleSalaryLabelBackfill(database: DatabaseSync, log: BackfillLog): () => void {

@@ -25,6 +25,11 @@ const CURRENCY_LABEL: Readonly<Record<string, string>> = {
   UAH: '₴',
 };
 
+const MIN_MONTHLY_RUB = 15_000;
+type SourceKind = string;
+/** Источники, чью сумму читает разбор свободного текста. */
+export const TEXT_SOURCES: ReadonlySet<string> = new Set(['rss', 'telegram', 'browser_session']);
+
 const RUBLES: ReadonlySet<string> = new Set(['', 'RUR', 'RUB', '₽']);
 const STRONG: ReadonlySet<string> = new Set(['USD', 'EUR', 'GBP', '$', '€', '£']);
 
@@ -51,21 +56,33 @@ export function positiveSalary(salary: VacancySalary | undefined): VacancySalary
  * для рублей и сильных валют. Крупная сумма в слабой валюте без периода (1 500 000 INR) не
  * подписывается: месяц это или год, неизвестно.
  */
-export function labelPeriodOf(salary: VacancySalary): LabelPeriod | undefined {
+export function labelPeriodOf(
+  salary: VacancySalary,
+  sources: readonly SourceKind[] = [],
+): LabelPeriod | undefined {
   if (salary.period === 'unknown') return undefined;
   if (salary.period) return salary.period;
   const code = (salary.currency ?? '').trim().toUpperCase();
   if (!RUBLES.has(code) && !STRONG.has(code)) return undefined;
+  // Рубли меньше 15 000 без названного периода: месяц это, час или тысячи — источник не сказал.
+  if (RUBLES.has(code) && Math.max(salary.from ?? 0, salary.to ?? 0) < MIN_MONTHLY_RUB)
+    return undefined;
   const period = shownSalaryPeriod(salary, undefined);
-  return period === 'unknown' ? undefined : period;
+  if (period === 'unknown') return undefined;
+  // Разбор текста (RSS, Telegram, LinkedIn) раньше терял «k»: «$80k» был «80 $», а не ставка в час.
+  if (period === 'hour' && sources.some((kind) => TEXT_SOURCES.has(kind))) return undefined;
+  return period;
 }
 
-export function salaryLabelOf(raw: VacancySalary | undefined): string | undefined {
+export function salaryLabelOf(
+  raw: VacancySalary | undefined,
+  sources: readonly SourceKind[] = [],
+): string | undefined {
   const salary = positiveSalary(raw);
   if (!salary) return undefined;
   const code = salary.currency?.toUpperCase() ?? '';
   const currency = code ? ` ${CURRENCY_LABEL[code] ?? code}` : '';
-  const period = labelPeriodOf(salary);
+  const period = labelPeriodOf(salary, sources);
   const tail = period ? ` ${SALARY_PERIOD_TAIL[period]}` : '';
   const money = (value: number) => value.toLocaleString('ru-RU');
   if (salary.from !== undefined && salary.to !== undefined) {

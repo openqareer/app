@@ -162,7 +162,9 @@ export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
     company,
     ...(cluster.canonicalLocation ? { location: cluster.canonicalLocation } : {}),
     isRemote: cluster.isRemote,
-    ...(salaryLabelOf(cluster.salary) ? { salaryLabel: salaryLabelOf(cluster.salary) } : {}),
+    ...(salaryLabelOf(cluster.salary, sourceKinds(cluster))
+      ? { salaryLabel: salaryLabelOf(cluster.salary, sourceKinds(cluster)) }
+      : {}),
     summary: cluster.descriptionSummary,
     skills: cluster.skills,
     sourceUrl: cluster.primaryUrl,
@@ -351,6 +353,10 @@ function postingLocation(
     // Google requires the allowed applicant countries for remote postings.
     ...(isRemote ? { applicantLocationRequirements: applicantRequirements(applicants) } : {}),
   };
+}
+
+function sourceKinds(cluster: VacancyCluster): string[] {
+  return cluster.sources.map((source) => source.sourceType);
 }
 
 /** B866: период из слов текста вакансии в `baseSalary` не идёт — только названный источником. */

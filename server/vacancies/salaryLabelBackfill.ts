@@ -35,18 +35,19 @@ const CODE_OF_SIGN: Readonly<Record<string, string>> = {
 };
 
 /** Подпись прежнего выпуска без периода получает хвост по правилу периода; прочие — как есть. */
-export function labelWithPeriod(label: string, salary?: VacancySalary): string {
+export function labelWithPeriod(label: string, cluster?: ClusterSalary): string {
   if (splitSalaryLabel(label).period) return label;
   const parsed = parseSalaryLabel(label);
   if (!parsed) return label;
-  if (salary) {
-    const fresh = salaryLabelOf(salary);
+  if (cluster?.salary) {
+    const fresh = salaryLabelOf(cluster.salary, cluster.sources ?? []);
     if (fresh && splitSalaryLabel(fresh).body === label) return fresh;
   }
   const currency = CODE_OF_SIGN[parsed.sign] ?? (parsed.sign === '' ? 'RUR' : undefined);
   if (!currency) return label;
   const period = labelPeriodOf({ from: parsed.from, to: parsed.to, currency });
-  return period ? `${label} ${SALARY_PERIOD_TAIL[period]}` : label;
+  // Без зарплаты кластера источник суммы неизвестен: «80 $» могло быть «$80k», час не выводим.
+  return period && period !== 'hour' ? `${label} ${SALARY_PERIOD_TAIL[period]}` : label;
 }
 
 function readState(database: DatabaseSync, key: string): { cursor: string; completed: boolean } {
@@ -91,12 +92,27 @@ function tableExists(database: DatabaseSync, table: string): boolean {
   );
 }
 
-function clusterSalary(database: DatabaseSync, id: string): VacancySalary | undefined {
+/** Зарплата кластера и виды его источников (текстовый разбор терял «k»). */
+export interface ClusterSalary {
+  readonly salary?: VacancySalary;
+  readonly sources?: readonly string[];
+}
+
+function clusterSalary(database: DatabaseSync, id: string): ClusterSalary | undefined {
   const row = database.prepare('SELECT cluster_json FROM vacancy_clusters WHERE id = ?').get(id) as
     { cluster_json: string } | undefined;
   if (!row) return undefined;
   try {
-    return (JSON.parse(row.cluster_json) as { salary?: VacancySalary }).salary;
+    const parsed = JSON.parse(row.cluster_json) as {
+      salary?: VacancySalary;
+      sources?: Array<{ sourceType?: string }>;
+    };
+    return {
+      salary: parsed.salary,
+      sources: (parsed.sources ?? []).flatMap((source) =>
+        source.sourceType ? [source.sourceType] : [],
+      ),
+    };
   } catch {
     return undefined;
   }

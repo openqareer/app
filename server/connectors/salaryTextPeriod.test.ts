@@ -45,4 +45,36 @@ describe('B866: период зарплаты из слов рядом с сум
     expect(parseSalaryText('300 руб в час')?.period).toBe('hour');
     expect(parseSalaryText('от 150 000 руб')?.period).toBeUndefined();
   });
+
+  it.each([
+    ['$80k/year', 80_000, undefined, 'year'],
+    ['$80k - $95k per year', 80_000, 95_000, 'year'],
+    ['$80K–$120K', 80_000, 120_000, undefined],
+    ['€60k', 60_000, undefined, undefined],
+    ['€60-80k', 60_000, 80_000, undefined],
+    ['$80 k annually', 80_000, undefined, 'year'],
+  ])('тысячи с «k»: %s', (text, from, to, period) => {
+    const salary = parseSalaryText(text);
+    expect(salary?.from, text).toBe(from);
+    expect(salary?.to, text).toBe(to);
+    expect(salary?.period, text).toBe(period);
+  });
+
+  it('«$1.5M» и «$20 million» — не зарплата', () => {
+    expect(parseSalaryText('Raised $1.5M in funding')).toBeUndefined();
+    expect(parseSalaryText('Revenue $20 million')).toBeUndefined();
+  });
+
+  it('период — только целые слова: часть слова, бонус и другая строка не считаются', () => {
+    expect(parseSalaryText('от 200 000 руб частичная занятость')?.period).toBeUndefined();
+    expect(parseSalaryText('300 000 руб.\nГодовой бонус')?.period).toBeUndefined();
+    expect(parseSalaryText('300 000 руб.\nЧасовой пояс МСК')?.period).toBeUndefined();
+    expect(parseSalaryText('$120,000 annual bonus')?.period).toBeUndefined();
+    expect(parseSalaryText('$120,000\nper year')?.period).toBeUndefined();
+    expect(parseSalaryText('$120,000 annually')?.period).toBe('year');
+    expect(parseSalaryText('$120,000 yearly bonus')?.period).toBeUndefined();
+    expect(parseSalaryText('$20 hourly')?.period).toBe('hour');
+    expect(parseSalaryText('500 000 руб в год')?.period).toBe('year');
+    expect(parseSalaryText('500 000 руб/мес')?.period).toBe('month');
+  });
 });

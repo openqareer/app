@@ -14,18 +14,30 @@ function database(): DatabaseSync {
 
 describe('B866: подписи прежних выпусков получают период', () => {
   it('по правилу периода и по зарплате кластера', () => {
-    expect(labelWithPeriod('15 $')).toBe('15 $ в час');
+    // без кластера источник неизвестен: «80 $» могло быть «$80k», час не выводится
+    expect(labelWithPeriod('15 $')).toBe('15 $');
+    expect(
+      labelWithPeriod('15 $', {
+        salary: { from: 15, to: 15, currency: 'USD' },
+        sources: ['json_api'],
+      }),
+    ).toBe('15 $ в час');
+    expect(
+      labelWithPeriod('80 $', { salary: { from: 80, to: 80, currency: 'USD' }, sources: ['rss'] }),
+    ).toBe('80 $');
+    expect(labelWithPeriod('1 000 ₽')).toBe('1 000 ₽');
     expect(labelWithPeriod(`${nb(157_500)} — ${nb(283_500)} $`)).toBe(
       `${nb(157_500)} — ${nb(283_500)} $ в год`,
     );
     expect(labelWithPeriod(`от ${nb(120_000)} ₽`)).toBe(`от ${nb(120_000)} ₽ в месяц`);
     expect(labelWithPeriod('450 $')).toBe('450 $');
+    expect(labelWithPeriod('100 — 150 ₽')).toBe('100 — 150 ₽');
     expect(labelWithPeriod(`${nb(1_500_000)} ₹`)).toBe(`${nb(1_500_000)} ₹`);
     expect(labelWithPeriod('15 $ в час')).toBe('15 $ в час');
     // период, названный источником, главнее порогов: 40 $ в час, а не 40 $ в месяц
-    expect(labelWithPeriod('40 $', { from: 40, to: 40, currency: 'USD', period: 'month' })).toBe(
-      '40 $ в месяц',
-    );
+    expect(
+      labelWithPeriod('40 $', { salary: { from: 40, to: 40, currency: 'USD', period: 'month' } }),
+    ).toBe('40 $ в месяц');
   });
 
   it('пачками: курсор, продолжение после «перезапуска», конец отмечен в таблице состояния', () => {
@@ -85,7 +97,7 @@ describe('B866: подписи прежних выпусков получают 
 
   it('строку, переписанную между чтением и записью, проход не трогает', () => {
     const db = database();
-    db.prepare('INSERT INTO catalog_entries VALUES (?, ?)').run('cluster-1', '15 $');
+    db.prepare('INSERT INTO catalog_entries VALUES (?, ?)').run('cluster-1', '120 000 ₽');
     const result = runSalaryLabelBackfillBatch(db, 10);
     expect(result.updated).toBe(1);
     db.prepare("UPDATE catalog_entries SET salary_label = '20 $ в час'").run();

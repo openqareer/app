@@ -27,6 +27,19 @@ describe('B866: подпись зарплаты с периодом', () => {
     );
   });
 
+  it('рубли меньше 15 000 без названного периода и час из текстового разбора не подписываются', () => {
+    expect(salaryLabelOf({ from: 1_000, currency: 'RUR' })).toBe(`от ${nb(1_000)} ₽`);
+    expect(salaryLabelOf({ from: 100, to: 150, currency: 'RUR' })).toBe('100 — 150 ₽');
+    expect(salaryLabelOf({ from: 1_000, currency: 'RUR', period: 'month' })).toBe(
+      `от ${nb(1_000)} ₽ в месяц`,
+    );
+    expect(salaryLabelOf({ from: 80, to: 80, currency: 'USD' }, ['rss'])).toBe('80 $');
+    expect(salaryLabelOf({ from: 80, to: 80, currency: 'USD' }, ['json_api'])).toBe('80 $ в час');
+    expect(salaryLabelOf({ from: 80, to: 80, currency: 'USD', period: 'hour' }, ['rss'])).toBe(
+      '80 $ в час',
+    );
+  });
+
   it('неизвестный период не подписывается', () => {
     expect(salaryLabelOf({ from: 450, to: 450, currency: 'USD' })).toBe('450 $');
     expect(salaryLabelOf({ from: 200, to: 200, currency: 'USD', period: 'unknown' })).toBe('200 $');
