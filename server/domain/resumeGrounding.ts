@@ -23,7 +23,7 @@ import {
 import {
   groundedAbout,
   groundedAdditional,
-  groundedBullets,
+  groundedPlaceBullets,
   groundedRecommendations,
   groundedTests,
 } from './resumeGroundingProse';
@@ -150,8 +150,12 @@ function groundedPlace(
     location,
     startDate: stateDate(source, model.startDate) ?? rule?.startDate,
     endDate: stateDate(source, model.endDate) ?? rule?.endDate,
-    responsibilities: groundedBullets(source, model.responsibilities, rule?.responsibilities ?? [], span),
-    achievements: groundedBullets(source, model.achievements, rule?.achievements ?? [], span),
+    ...groundedPlaceBullets(
+      source,
+      model,
+      { responsibilities: rule?.responsibilities ?? [], achievements: rule?.achievements ?? [] },
+      span,
+    ),
   };
 }
 
