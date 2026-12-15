@@ -89,6 +89,8 @@ import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { registerBillingRoutes } from './billing/billingRoutes';
 import { registerQuotaRoutes } from './billing/quotaRoutes';
 import { registerTariffFeatureGuard } from './routes/tariffFeatureGuard';
+import type { LimitStore } from './auth/limitStore';
+import { createDurableRouteLimitStore } from './auth/durableRouteLimitStore';
 import { installRateLimitPolicy } from './routes/rateLimitPolicy';
 import { authenticateSession } from './routes/helpers';
 import { createRobokassaGateway } from './billing/robokassaProtocol';
@@ -271,9 +273,15 @@ function signedInCheck(
 async function registerRateLimits(
   app: FastifyInstance,
   isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
+  limits?: LimitStore,
 ): Promise<void> {
   installRateLimitPolicy(app, { isSignedIn });
-  await app.register(rateLimit, { global: false, keyGenerator: (request) => request.ip });
+  await app.register(rateLimit, {
+    global: false,
+    keyGenerator: (request) => request.ip,
+    // B859: лимиты входа и регистрации считаются в базе; без неё всё в памяти, как прежде.
+    ...(limits ? { store: createDurableRouteLimitStore(limits) } : {}),
+  });
 }
 
 /** B755: «Войти в приложение» нельзя вставить в чужую рамку и подсунуть нажатие «Войти». */
@@ -287,20 +295,19 @@ async function createFastifyBase(
   config: ServerConfig,
   isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
   logDestination?: { write(line: string): void },
+  limits?: LimitStore,
 ): Promise<FastifyInstance> {
   const app = Fastify({
     trustProxy: '127.0.0.1',
     logger: loggerOptions(config, logDestination),
     bodyLimit: 256 * 1_024,
     requestTimeout: 190_000,
-    // Id кластера — ключ источника с полным адресом вакансии (130+ символов);
-    // порог Fastify по умолчанию (100) отвечал 414 на отклик и контакты (PRB-041).
+    // Id кластера — ключ источника с адресом вакансии (130+ символов): порог 100 давал 414 (PRB-041).
     maxParamLength: 2_048,
   });
-
   registerReportedSeoBotObservability(app);
   await app.register(cookie);
-  await registerRateLimits(app, isSignedIn);
+  await registerRateLimits(app, isSignedIn, limits);
   registerBillingFormParser(app);
 
   app.addHook('onRequest', async (request, reply) => {
@@ -712,7 +719,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     options.bulkLlmRuntime ?? createBulkLlmRuntime({ databasePath: config.databasePath });
   const ownedMarketSalaryEstimates = attachMarketSalaryStore(deps, options);
   const isSignedIn = signedInCheck(config, deps.authService, candidateStore);
-  const app = await createFastifyBase(config, isSignedIn, logDestination);
+  const app = await createFastifyBase(config, isSignedIn, logDestination, deps.authService.limitStore);
   const stopBillingScheduler = registerBillingRenewalScheduler(app, config, deps);
   app.addHook('onClose', () => {
     stopBillingScheduler();

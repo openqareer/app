@@ -162,6 +162,8 @@ export const USERS_TABLES: readonly string[] = [
   'interview_recording_voices',
   'interview_recordings',
   'legal_consents',
+  'limit_events',
+  'limit_windows',
   'manual_apply_queue',
   'market_profiles',
   'matched_snapshot_seals',

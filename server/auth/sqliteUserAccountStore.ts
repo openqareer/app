@@ -1,11 +1,18 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { UserRow } from './authCoreUtils';
+import { SqliteLimitStore } from './sqliteLimitStore';
+import * as ops from './sqliteAccountSecurityOps';
 import { USER_SELECT } from './authServiceCoreQueries';
 import { canonicalizeEmail } from './emailNormalization';
 import { storeAuthSession } from './sessionRepository';
 import {
   AccountConflictError,
   type VerificationWrite,
+  type ChangeUnverifiedEmailInput,
+  type ChangeUnverifiedEmailResult,
+  type NewPassword,
+  type VerifyEmailChangeInput,
+  type VerifyEmailChangeResult,
   type NewRegisteredUser,
   type NewSession,
   type SessionUser,
@@ -15,7 +22,14 @@ import { writeVerificationSync } from './verificationWrite';
 
 /** SQLite-реализация: прежнее поведение, перенесено без изменений. */
 export class SqliteUserAccountStore implements UserAccountStore {
-  constructor(private readonly database: DatabaseSync) {}
+  private readonly limits: SqliteLimitStore;
+
+  constructor(
+    private readonly database: DatabaseSync,
+    limits?: SqliteLimitStore,
+  ) {
+    this.limits = limits ?? new SqliteLimitStore(database);
+  }
 
   async findByUsername(username: string): Promise<UserRow | null> {
     return this.findByUsernameSync(username);
@@ -137,6 +151,49 @@ export class SqliteUserAccountStore implements UserAccountStore {
   ): Promise<void> {
     // Синхронная функция: между BEGIN и COMMIT нет ни одного await.
     storeAuthSession(this.database, session, log);
+  }
+
+  async changePassword(password: NewPassword): Promise<void> {
+    ops.inTransaction(this.database, () => ops.writeNewPassword(this.database, password));
+  }
+
+  async replacePasswordResetToken(
+    userId: string,
+    tokenHash: string,
+    expiresAt: string,
+    now: string,
+  ): Promise<void> {
+    ops.inTransaction(this.database, () =>
+      ops.replaceResetToken(this.database, userId, tokenHash, expiresAt, now),
+    );
+  }
+
+  async findByResetToken(tokenHash: string, now: string): Promise<UserRow | null> {
+    return this.one(
+      `${USER_SELECT}
+       JOIN password_reset_tokens ON password_reset_tokens.user_id = users.id
+       WHERE password_reset_tokens.token_hash = ?
+         AND password_reset_tokens.consumed_at IS NULL
+         AND password_reset_tokens.expires_at > ?`,
+      tokenHash,
+      now,
+    );
+  }
+
+  async consumePasswordReset(tokenHash: string, password: NewPassword): Promise<boolean> {
+    return ops.inTransaction(this.database, () => ops.consumeReset(this.database, tokenHash, password));
+  }
+
+  async changeUnverifiedEmail(input: ChangeUnverifiedEmailInput): Promise<ChangeUnverifiedEmailResult> {
+    return ops.inTransaction(this.database, () =>
+      ops.changeUnverifiedEmail(this.database, this.limits, (email) => this.findByEmailSync(email), input),
+    );
+  }
+
+  async verifyEmailChange(input: VerifyEmailChangeInput): Promise<VerifyEmailChangeResult> {
+    return ops.inTransaction(this.database, () =>
+      ops.verifyEmailChange(this.database, (email) => this.findByEmailSync(email), input),
+    );
   }
 
   async deleteSession(tokenHash: string): Promise<void> {

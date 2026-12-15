@@ -9,7 +9,6 @@ import {
   AuthEmailDomainUnreachableError,
   AuthEmailChangeRequiresVerificationError,
   AuthEmailVerificationNotRequiredError,
-  AuthAccountEmailChangeStaleError,
 } from './authErrors';
 import { EmailVerificationService } from './emailVerificationService';
 import type {
@@ -102,6 +101,8 @@ export class AuthService extends AuthServiceCore {
     this.onAppSignIn = options.onAppSignIn;
     this.emailVerificationRequired = options.emailVerificationRequired ?? false;
     this.emailVerification = new EmailVerificationService({
+      accounts: this.accountStore,
+      limits: this.limitStore,
       database: this.database,
       required: options.emailVerificationRequired ?? false,
       hashKey: options.emailVerificationHashKey,
@@ -211,7 +212,7 @@ export class AuthService extends AuthServiceCore {
     const identity = await this.validateRegistration(usernameInput, profile);
     const now = new Date().toISOString();
     if (identity.email) {
-      this.emailVerification.reserveInitialSend(
+      await this.emailVerification.reserveInitialSend(
         this.registrationAccount('pending-registration', identity, now, profile.emailVerified),
         profile.clientIp ?? '127.0.0.1',
         Date.parse(now),
@@ -407,21 +408,7 @@ export class AuthService extends AuthServiceCore {
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
-    this.emailVerification.verifyAccountEmailChange(
-      principal.candidate.id,
-      code,
-      ({ userId, currentEmail, newEmail }) => {
-        const current = this.sqliteAccounts.findByIdSync(userId);
-        if (!current || current.email !== currentEmail) {
-          throw new AuthAccountEmailChangeStaleError();
-        }
-        const owner = this.sqliteAccounts.findByEmailSync(newEmail);
-        if (owner && owner.id !== userId) throw new AuthEmailTakenError();
-        this.database
-          .prepare('UPDATE users SET email = ?, updated_at = ? WHERE id = ? AND email IS ?')
-          .run(newEmail, new Date().toISOString(), userId, currentEmail);
-      },
-    );
+    await this.emailVerification.verifyAccountEmailChange(principal.candidate.id, code);
     const updated = await this.authenticate(sessionToken);
     return updated ? { principal: updated, sessionToken } : null;
   }
@@ -496,7 +483,13 @@ export class AuthService extends AuthServiceCore {
   ): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null> {
     const account = { ...this.verificationAccount(row), email };
     const now = new Date().toISOString();
-    const delivery = this.updateEmailAndPrepareVerification(row, email, account, clientIp, now);
+    const delivery = await this.emailVerification.prepareAddressChange(
+      account,
+      row.id,
+      email,
+      clientIp,
+      Date.parse(now),
+    );
     const emailVerificationEmailSent = delivery
       ? await this.emailVerification.sendPrepared(delivery, Date.parse(now))
       : true;
@@ -504,34 +497,6 @@ export class AuthService extends AuthServiceCore {
     return refreshed
       ? { principal: this.principalForRow(refreshed), emailVerificationEmailSent }
       : null;
-  }
-
-  private updateEmailAndPrepareVerification(
-    row: UserRow,
-    email: string,
-    account: EmailVerificationAccount,
-    clientIp: string,
-    now: string,
-  ): EmailVerificationDelivery | undefined {
-    this.database.exec('BEGIN IMMEDIATE');
-    try {
-      const owner = this.sqliteAccounts.findByEmailSync(email);
-      if (owner && owner.id !== row.id) throw new AuthEmailTakenError();
-      const delivery = this.emailVerification.prepareAddressChange(
-        account,
-        email,
-        clientIp,
-        Date.parse(now),
-      );
-      this.database
-        .prepare('UPDATE users SET email = ?, updated_at = ? WHERE id = ?')
-        .run(email, now, row.id);
-      this.database.exec('COMMIT');
-      return delivery;
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
-    }
   }
 
   private verificationAccount(row: UserRow): EmailVerificationAccount {

@@ -1,3 +1,5 @@
+import { MemoryLimitStore } from './memoryLimitStore';
+import type { LimitStore } from './limitStore';
 import { createHash, createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { deriveKey } from './derivedHmacKey';
@@ -24,11 +26,12 @@ export interface RegistrationFingerprintLog {
 export interface VelocityLimiterOptions {
   maxRegistrationsPerSubnet?: number;
   windowMs?: number;
+  /** Где живут счётчики; по умолчанию в памяти процесса. В приложении это база (B859). */
+  store?: LimitStore;
 }
 
 export interface VelocityCheckResult {
   allowed: boolean;
-  remaining: number;
   retryAfterSeconds?: number;
 }
 
@@ -142,72 +145,31 @@ export function toRegistrationFingerprintLog(
 
 /**
  * Sliding window registration velocity limiter per subnet to protect against mass registration botnets.
+ * Счётчики лежат в `LimitStore`: с базой они переживают перезапуск и общие для узлов (B859).
  */
 export class RegistrationVelocityLimiter {
-  private static readonly MAX_TRACKED_SUBNETS = 10_000;
   private readonly maxRegistrations: number;
   private readonly windowMs: number;
-  private readonly records = new Map<string, number[]>();
-  private checksSinceCleanup = 0;
+  private readonly store: LimitStore;
 
   constructor(options: VelocityLimiterOptions = {}) {
     this.maxRegistrations = options.maxRegistrationsPerSubnet ?? 3;
     this.windowMs = options.windowMs ?? 3600 * 1000;
+    this.store = options.store ?? new MemoryLimitStore();
   }
 
-  checkAndRecord(subnet: string, now: number = Date.now()): VelocityCheckResult {
-    this.cleanupExpired(now);
-    const existing = this.records.get(subnet) || [];
-    const validTimestamps = existing.filter((t) => now - t < this.windowMs);
-    if (validTimestamps.length === 0) this.records.delete(subnet);
-
-    if (validTimestamps.length >= this.maxRegistrations) {
-      const oldest = validTimestamps[0];
-      const retryAfterSeconds = Math.max(1, Math.ceil((oldest + this.windowMs - now) / 1000));
-      return {
-        allowed: false,
-        remaining: 0,
-        retryAfterSeconds,
-      };
-    }
-
-    validTimestamps.push(now);
-    if (
-      !this.records.has(subnet) &&
-      this.records.size >= RegistrationVelocityLimiter.MAX_TRACKED_SUBNETS
-    ) {
-      const oldestRecord = Math.min(...Array.from(this.records.values(), (timestamps) => timestamps[0]));
-      return {
-        allowed: false,
-        remaining: 0,
-        retryAfterSeconds: Math.max(1, Math.ceil((oldestRecord + this.windowMs - now) / 1000)),
-      };
-    }
-    this.records.set(subnet, validTimestamps);
-
-    return {
-      allowed: true,
-      remaining: this.maxRegistrations - validTimestamps.length,
-    };
+  async checkAndRecord(subnet: string, now: number = Date.now()): Promise<VelocityCheckResult> {
+    const wait = await this.store.checkAndRecord(
+      [`registration:${subnet}`],
+      { max: this.maxRegistrations, windowMs: this.windowMs },
+      now,
+    );
+    if (wait !== null) return { allowed: false, retryAfterSeconds: wait };
+    return { allowed: true };
   }
 
-  get trackedSubnets(): number {
-    return this.records.size;
-  }
-
-  reset(): void {
-    this.records.clear();
-  }
-
-  private cleanupExpired(now: number): void {
-    this.checksSinceCleanup += 1;
-    if (this.checksSinceCleanup < 256) return;
-    this.checksSinceCleanup = 0;
-    for (const [subnet, timestamps] of this.records) {
-      const valid = timestamps.filter((timestamp) => now - timestamp < this.windowMs);
-      if (valid.length === 0) this.records.delete(subnet);
-      else this.records.set(subnet, valid);
-    }
+  async reset(): Promise<void> {
+    await this.store.clear();
   }
 }
 

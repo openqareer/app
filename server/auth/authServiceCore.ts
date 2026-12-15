@@ -1,15 +1,8 @@
-import { dropUserPasskeys } from './passkeySchema';
+import { migrateAccountSchema } from './accountSchemaMigrations';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { withEffectiveProTrial } from '../billing/proTrial';
 import type { CandidateStore } from '../data/candidateStore';
-import {
-  MIGRATION_2,
-  MIGRATION_17,
-  MIGRATION_18,
-  MIGRATION_22,
-  MIGRATION_29,
-} from '../data/sqliteSchema';
 import {
   listConsents,
   purgeExpiredRetention,
@@ -56,16 +49,15 @@ import {
 } from './adminUserManager';
 import { isValidTimezone } from '../../shared/timezoneUtils';
 import {
-  ensureSessionDeviceHashSchema,
   labelSessionDevice,
   storeAuthSession,
   type SessionDeletionLog,
 } from './sessionRepository';
-import { ensureAdminAccessSchema } from '../data/adminAccessSchema';
+import { SqliteLimitStore } from './sqliteLimitStore';
 import { SqliteUserAccountStore } from './sqliteUserAccountStore';
 import type { NewRegisteredUser, UserAccountStore } from './userAccountStore';
 import { createAdminAccessMethods } from './adminAccessMethods';
-import { collapseLegacySessions, USER_SELECT, type SessionRow } from './authServiceCoreQueries';
+import { collapseLegacySessions, type SessionRow } from './authServiceCoreQueries';
 import {
   canonicalEmailOrThrow,
   derivePassword,
@@ -73,7 +65,6 @@ import {
   normalizeEmail,
   normalizeUsername,
   principalFromRow,
-  type PasswordResetRow,
   type UserRow,
 } from './authCoreUtils';
 import { createEmailDomainChecker, DEFAULT_MX_CHECK_BYPASS_DOMAINS } from './emailDomainCheck';
@@ -128,8 +119,8 @@ export class AuthServiceCore implements SessionAuth {
   >;
   protected readonly database: DatabaseSync;
   readonly accountStore: UserAccountStore;
-  /** Только для кода внутри транзакции SQLite, где ждать нельзя. */
-  protected readonly sqliteAccounts: SqliteUserAccountStore;
+  /** Счётчики лимитов до входа: в базе, переживают перезапуск (B859). */
+  readonly limitStore: SqliteLimitStore;
   private readonly onPasswordReset?: AuthServiceOptions['onPasswordReset'];
   private readonly onPasskeyAdded?: AuthServiceOptions['onPasskeyAdded'];
   protected readonly checkEmailDomain: ReturnType<typeof createEmailDomainChecker>;
@@ -150,12 +141,12 @@ export class AuthServiceCore implements SessionAuth {
       enableForeignKeyConstraints: true,
       defensive: true,
     });
-    this.sqliteAccounts = new SqliteUserAccountStore(this.database);
-    this.accountStore = this.sqliteAccounts;
+    this.limitStore = new SqliteLimitStore(this.database);
+    this.accountStore = new SqliteUserAccountStore(this.database, this.limitStore);
     Object.assign(this, createAdminAccessMethods(this.database));
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database, SQLITE_HTTP_BUSY_TIMEOUT_MS);
-    this.migrate();
+    migrateAccountSchema(this.database);
   }
 
   setCandidateStore(candidateStore: CandidateStore): void {
@@ -612,24 +603,12 @@ export class AuthServiceCore implements SessionAuth {
     }
     const salt = randomBytes(16);
     const passwordHash = await derivePassword(newPassword, salt);
-    const now = new Date().toISOString();
-    this.database.exec('BEGIN IMMEDIATE');
-    try {
-      this.database
-        .prepare(
-          `UPDATE users
-           SET password_salt = ?, password_hash = ?, updated_at = ?
-           WHERE id = ?`,
-        )
-        .run(salt.toString('base64'), passwordHash.toString('base64'), now, user.id);
-      this.database.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
-      // Пароль меняют и при подозрении на захват: ключ, добавленный чужим, не должен пережить смену.
-      dropUserPasskeys(this.database, user.id);
-      this.database.exec('COMMIT');
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
-    }
+    await this.accountStore.changePassword({
+      userId: user.id,
+      salt: salt.toString('base64'),
+      hash: passwordHash.toString('base64'),
+      now: new Date().toISOString(),
+    });
     const authenticated = await this.login(user.username, newPassword);
     if (!authenticated) throw new Error('changed password cannot authenticate');
     return authenticated;
@@ -659,26 +638,12 @@ export class AuthServiceCore implements SessionAuth {
     const token = `oqr_${randomBytes(32).toString('base64url')}`;
     const now = new Date();
     const expiresAt = new Date(now.getTime() + PASSWORD_RESET_HOURS * 60 * 60 * 1_000);
-    this.database.exec('BEGIN IMMEDIATE');
-    try {
-      this.database
-        .prepare(
-          `DELETE FROM password_reset_tokens
-           WHERE user_id = ? OR expires_at <= ?`,
-        )
-        .run(user.id, now.toISOString());
-      this.database
-        .prepare(
-          `INSERT INTO password_reset_tokens
-            (token_hash, user_id, expires_at, consumed_at, created_at)
-           VALUES (?, ?, ?, NULL, ?)`,
-        )
-        .run(hashToken(token), user.id, expiresAt.toISOString(), now.toISOString());
-      this.database.exec('COMMIT');
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
-    }
+    await this.accountStore.replacePasswordResetToken(
+      user.id,
+      hashToken(token),
+      expiresAt.toISOString(),
+      now.toISOString(),
+    );
     await this.onPasswordReset({
       email: user.email,
       displayName: user.display_name,
@@ -694,62 +659,20 @@ export class AuthServiceCore implements SessionAuth {
       throw new AuthInvalidResetTokenError();
     }
     const now = new Date().toISOString();
-    const row = this.database
-      .prepare(
-        `${USER_SELECT}
-         JOIN password_reset_tokens
-           ON password_reset_tokens.user_id = users.id
-         WHERE password_reset_tokens.token_hash = ?
-           AND password_reset_tokens.consumed_at IS NULL
-           AND password_reset_tokens.expires_at > ?`,
-      )
-      .get(hashToken(token), now) as PasswordResetRow | undefined;
+    const row = await this.accountStore.findByResetToken(hashToken(token), now);
     if (!row) throw new AuthInvalidResetTokenError();
     const salt = randomBytes(16);
     const passwordHash = await derivePassword(newPassword, salt);
-    this.commitPasswordReset(row.id, token, salt, passwordHash, now);
+    const consumed = await this.accountStore.consumePasswordReset(hashToken(token), {
+      userId: row.id,
+      salt: salt.toString('base64'),
+      hash: passwordHash.toString('base64'),
+      now,
+    });
+    if (!consumed) throw new AuthInvalidResetTokenError();
     const authenticated = await this.login(row.username, newPassword);
     if (!authenticated) throw new Error('reset password cannot authenticate');
     return authenticated;
-  }
-
-  private commitPasswordReset(
-    userId: string,
-    token: string,
-    salt: Buffer,
-    passwordHash: Buffer,
-    now: string,
-  ): void {
-    this.database.exec('BEGIN IMMEDIATE');
-    try {
-      const consumed = this.database
-        .prepare(
-          `UPDATE password_reset_tokens
-           SET consumed_at = ?
-           WHERE token_hash = ? AND consumed_at IS NULL`,
-        )
-        .run(now, hashToken(token));
-      if (consumed.changes !== 1) throw new AuthInvalidResetTokenError();
-      this.database
-        .prepare(
-          `UPDATE users
-           SET password_salt = ?, password_hash = ?, updated_at = ?
-           WHERE id = ?`,
-        )
-        .run(salt.toString('base64'), passwordHash.toString('base64'), now, userId);
-      this.database.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
-      dropUserPasskeys(this.database, userId);
-      this.database
-        .prepare(
-          `DELETE FROM password_reset_tokens
-           WHERE user_id = ? AND token_hash <> ?`,
-        )
-        .run(userId, hashToken(token));
-      this.database.exec('COMMIT');
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
-    }
   }
 
   async revokeOtherSessions(sessionToken: string): Promise<number | null> {
@@ -784,58 +707,6 @@ export class AuthServiceCore implements SessionAuth {
 
   protected principalForRow(row: UserRow): AuthPrincipal {
     return principalFromRow(row);
-  }
-
-  private migrate(): void {
-    const row = this.database
-      .prepare('SELECT MAX(version) AS version FROM schema_migrations')
-      .get() as { version: number | null };
-    if ((row.version ?? 0) < 2) {
-      this.database.exec('BEGIN IMMEDIATE');
-      try {
-        this.database.exec(MIGRATION_2);
-        this.database
-          .prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (2, ?)')
-          .run(new Date().toISOString());
-        this.database.exec('COMMIT');
-      } catch (error) {
-        this.database.exec('ROLLBACK');
-        throw error;
-      }
-    }
-    try {
-      this.database.exec(MIGRATION_17);
-    } catch {
-      // audit table migration fail-open
-    }
-    try {
-      this.database.exec(MIGRATION_18);
-    } catch {
-      // schema migration fail-open
-    }
-    try {
-      this.database.exec(MIGRATION_22);
-    } catch {
-      // legal consent table migration fail-open
-    }
-    try {
-      this.database.exec(MIGRATION_29);
-    } catch {
-      // contract-end column already present
-    }
-    try {
-      this.database.exec('ALTER TABLE users ADD COLUMN timezone TEXT;');
-    } catch {
-      // timezone column already exists
-    }
-    ensureSessionDeviceHashSchema(this.database);
-    ensureAdminAccessSchema(this.database);
-    // Administrators are provisioned only from configured seed accounts
-    // (OPENQAREER_ADMIN_USERNAME/PASSWORD), and `seedAccounts` refuses to
-    // change an existing user's role. A previous hardcoded handle list granted
-    // `admin` to whoever happened to own the username — and registration is
-    // public, so choosing that username was a privilege escalation that fired
-    // on the next deploy (INC-025).
   }
 
   protected findUser(username: string): Promise<UserRow | null> {

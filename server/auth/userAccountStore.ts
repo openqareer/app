@@ -1,3 +1,4 @@
+import type { LimitRule } from './limitStore';
 import type { UserRow } from './authCoreUtils';
 import type { SessionDeletionLog } from './sessionRepository';
 
@@ -29,6 +30,44 @@ export class AccountConflictError extends Error {
     super(`account ${field} is already taken`);
     this.name = 'AccountConflictError';
   }
+}
+
+export interface ChangeUnverifiedEmailInput {
+  readonly userId: string;
+  readonly candidateId: string;
+  readonly newEmail: string;
+  /** Нужно ли этой учётке подтверждение почты вообще (иначе «не требуется»). */
+  readonly required: boolean;
+  readonly nowMs: number;
+  readonly resendMs: number;
+  readonly codeHash: string;
+  readonly expiresAt: string;
+  readonly limit: { readonly keys: readonly string[]; readonly rule: LimitRule };
+}
+
+export type ChangeUnverifiedEmailResult =
+  | { readonly status: 'ok' }
+  | { readonly status: 'email_taken' }
+  | { readonly status: 'not_required' }
+  | { readonly status: 'too_soon' | 'rate_limited'; readonly retryAfterSeconds: number };
+
+export interface VerifyEmailChangeInput {
+  readonly candidateId: string;
+  readonly nowMs: number;
+  readonly submittedCodeHash: string;
+  readonly maxAttempts: number;
+}
+
+export type VerifyEmailChangeResult =
+  | { readonly status: 'ok'; readonly newEmail: string }
+  | { readonly status: 'not_pending' | 'expired' | 'locked' | 'stale' | 'email_taken' }
+  | { readonly status: 'invalid_code'; readonly locked: boolean };
+
+export interface NewPassword {
+  readonly userId: string;
+  readonly salt: string;
+  readonly hash: string;
+  readonly now: string;
 }
 
 export interface NewSession {
@@ -71,4 +110,18 @@ export interface UserAccountStore {
   createSession(session: NewSession, log?: SessionDeletionLog): Promise<void>;
   deleteSession(tokenHash: string): Promise<void>;
   setBlocked(userId: string, blockedAt: string | null): Promise<void>;
+
+  /**
+   * Одна операция на каждую запись, которой нужна атомарность (B859): транзакцию открывает
+   * только реализация, вызывающий её не видит.
+   */
+  /** Пароль, все сессии и ключи входа без пароля сбрасываются вместе. */
+  changePassword(password: NewPassword): Promise<void>;
+  /** Заменяет все прежние токены сброса пароля пользователя одним новым. */
+  replacePasswordResetToken(userId: string, tokenHash: string, expiresAt: string, now: string): Promise<void>;
+  findByResetToken(tokenHash: string, now: string): Promise<UserRow | null>;
+  /** Токен гасится один раз; `false`, если его уже погасили. Пароль, сессии и ключи — вместе с ним. */
+  consumePasswordReset(tokenHash: string, password: NewPassword): Promise<boolean>;
+  changeUnverifiedEmail(input: ChangeUnverifiedEmailInput): Promise<ChangeUnverifiedEmailResult>;
+  verifyEmailChange(input: VerifyEmailChangeInput): Promise<VerifyEmailChangeResult>;
 }
