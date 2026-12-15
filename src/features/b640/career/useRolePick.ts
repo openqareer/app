@@ -3,6 +3,7 @@ import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { saveSearchRoles } from './careerApi';
+import { pickFailureOf, type PickFailure } from './rolePickFailure';
 import type { RoleRow } from './rolesModel';
 
 export type PickState = 'idle' | 'busy' | 'error';
@@ -11,6 +12,8 @@ export interface RolePick {
   readonly picked: ReadonlySet<string>;
   readonly selected: readonly string[];
   readonly state: PickState;
+  /** Почему роли не сохранились (при `state === 'error'`) и что делать. */
+  readonly failure: PickFailure | null;
   readonly toggle: (title: string) => void;
   /** Сохранить отмеченные роли поиска и перейти к вакансиям. */
   readonly search: () => Promise<void>;
@@ -33,6 +36,7 @@ export function useRolePick(
   const { navigate } = useShell();
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(initial.map(roleKey)));
   const [state, setState] = useState<PickState>('idle');
+  const [failure, setFailure] = useState<PickFailure | null>(null);
   const selected = rows.filter((row) => picked.has(roleKey(row.title))).map((row) => row.title);
 
   // Роль поиска появилась после перечтения («Назвать свою роль»): она отмечена, не потеряна.
@@ -55,16 +59,18 @@ export function useRolePick(
 
   const search = async () => {
     setState('busy');
+    setFailure(null);
     try {
       // Роли кампании, которых нет среди строк выбора, остаются как были.
       const shown = new Set(rows.map((row) => roleKey(row.title)));
       const kept = campaign.roles.value.filter((title) => !shown.has(roleKey(title)));
       await saveSearchRoles([...selected, ...kept], campaign);
       navigate(buildNodePath('s07'));
-    } catch {
+    } catch (error) {
+      setFailure(pickFailureOf(error));
       setState('error');
     }
   };
 
-  return { picked, selected, state, toggle, search };
+  return { picked, selected, state, failure, toggle, search };
 }

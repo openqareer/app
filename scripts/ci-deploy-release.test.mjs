@@ -133,39 +133,50 @@ describe('ci-deploy-release.sh (B865)', () => {
     expect(errors[0]).toContain(`prod_serving=${OLD}`);
   });
 
-  it('a dropped ssh after a finished activation is a success and is not repeated', () => {
-    const r = run({ ssh: ['255'], curl: [SHA] });
-    expect(r.status).toBe(0);
-    expect(r.count('ssh')).toBe(1);
-    expect(r.count('scp')).toBe(1);
-    expect(r.output).toContain('already serves');
-  });
-
-  it('a dropped ssh before the switch checks health first, then activates again', () => {
-    const r = run({ ssh: ['255', '0'], curl: [OLD] });
+  it('a dropped ssh is always followed by another activation, even when /health already shows the release', () => {
+    // openqareer-activate switches traffic before it restarts the workers and
+    // removes the archive: the new SHA on /health does not prove it finished.
+    const r = run({ ssh: ['255', '0'], curl: [SHA] });
     expect(r.status).toBe(0);
     expect(r.count('ssh')).toBe(2);
-    const calls = r.calls().split('\n');
-    const firstSsh = calls.findIndex((l) => l.startsWith('ssh '));
-    const health = calls.findIndex((l, i) => i > firstSsh && l.startsWith('curl '));
-    const secondSsh = calls.findIndex((l, i) => i > firstSsh && l.startsWith('ssh '));
-    expect(health).toBeGreaterThan(firstSsh);
-    expect(health).toBeLessThan(secondSsh);
-  });
-
-  it('a hung activation (timeout) is treated like a drop, not repeated blindly', () => {
-    const r = run({ ssh: ['124'], curl: [SHA] });
-    expect(r.status).toBe(0);
-    expect(r.count('ssh')).toBe(1);
-  });
-
-  it('an activation still running on the host is waited for, not repeated over', () => {
-    const r = run({ ssh: ['255', BUSY, '0'], curl: [OLD], env: { DEPLOY_LOCK_WAIT: '1' } });
-    expect(r.status).toBe(0);
     expect(r.count('scp')).toBe(1);
   });
 
-  it('after a drop the archive that is gone is uploaded again, then activated', () => {
+  it('a dropped ssh is finished only by "archive is missing" together with the release on /health', () => {
+    const r = run({ ssh: ['255', NO_ARCHIVE], curl: [SHA] });
+    expect(r.status).toBe(0);
+    expect(r.count('ssh')).toBe(2);
+    expect(r.count('scp')).toBe(1);
+    expect(r.output).toContain('already finished');
+  });
+
+  it('a hung activation (timeout) is repeated like a drop', () => {
+    const r = run({ ssh: ['124', NO_ARCHIVE], curl: [SHA] });
+    expect(r.status).toBe(0);
+    expect(r.count('ssh')).toBe(2);
+  });
+
+  it('an activation still running on the host is waited for and then repeated, not accepted by /health', () => {
+    const r = run({
+      ssh: ['255', BUSY, BUSY, '0'],
+      curl: [SHA],
+      env: { DEPLOY_LOCK_WAIT: '5' },
+    });
+    expect(r.status).toBe(0);
+    expect(r.count('ssh')).toBe(4);
+    expect(r.count('scp')).toBe(1);
+  });
+
+  it('a lock that is never released ends red even though /health shows the release', () => {
+    const r = run({ ssh: [BUSY], curl: [SHA], env: { DEPLOY_LOCK_WAIT: '1' } });
+    expect(r.status).toBe(1);
+    const errors = errorLines(r.output);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('step=activate');
+    expect(errors[0]).toContain('lock');
+  });
+
+  it('after a drop the archive that is gone is uploaded again when the release is not live', () => {
     const r = run({ ssh: ['255', NO_ARCHIVE, '0'], curl: [OLD] });
     expect(r.status).toBe(0);
     expect(r.count('scp')).toBe(2);
@@ -182,14 +193,14 @@ describe('ci-deploy-release.sh (B865)', () => {
     expect(errors[0]).toContain('release checksum mismatch');
   });
 
-  it('three drops in a row end red, never cancelled by the job limit', () => {
-    const r = run({ ssh: ['255'], curl: [OLD] });
+  it('three drops in a row end red even when /health shows the release', () => {
+    const r = run({ ssh: ['255'], curl: [SHA] });
     expect(r.status).toBe(1);
     expect(r.count('ssh')).toBe(3);
     const errors = errorLines(r.output);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('step=activate');
-    expect(errors[0]).toContain(`prod_serving=${OLD}`);
+    expect(errors[0]).toContain(`prod_serving=${SHA}`);
   });
 
   it('says so when production cannot be reached', () => {

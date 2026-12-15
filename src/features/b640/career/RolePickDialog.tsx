@@ -1,9 +1,10 @@
 import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
-import { Button, Dialog, Icon, Link, StatusLine } from '../kit';
+import { Button, Dialog, Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { loadFreshCampaign } from './careerApi';
+import { RolePickStatus } from './RolePickStatus';
 import type { RoleRow } from './rolesModel';
 import { roleKey, searchButtonLabel, useRolePick, type RolePick } from './useRolePick';
 
@@ -13,8 +14,6 @@ export interface RolePickDialogProps {
   readonly rows: readonly RoleRow[];
   readonly campaign: CampaignMetaView;
 }
-
-export const PICK_ERROR = 'Роли не сохранились. Отметки остались — попробуйте ещё раз.';
 
 function RoleOptions({
   rows,
@@ -90,13 +89,7 @@ export function RolePickDialog({ open, onClose, rows, campaign }: RolePickDialog
   return (
     <Dialog open={open} onClose={onClose} title="Роли поиска" footer={footer} className="rs-dlg">
       <RoleOptions rows={rows} pick={pick} />
-      {pick.state === 'error' ? (
-        <StatusLine
-          state="err"
-          text={PICK_ERROR}
-          action={<Button onClick={() => void pick.search()}>Повторить</Button>}
-        />
-      ) : null}
+      <RolePickStatus pick={pick} retry />
       <Link className="row-act" to={buildNodePath('s10')}>
         <Icon name="scales" />
         Сравнить роли

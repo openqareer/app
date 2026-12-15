@@ -192,6 +192,21 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       'CREATE INDEX career_partner_assignments_candidate ON career_partner_assignments(candidate_user_id)',
     ],
   },
+  {
+    version: 5,
+    name: 'capability-consents',
+    statements: [
+      `CREATE TABLE candidate_capability_consents (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        capability TEXT NOT NULL,
+        version_id TEXT NOT NULL,
+        granted_at TEXT NOT NULL,
+        revoked_at TEXT
+      )`,
+      'CREATE INDEX idx_capability_consents_user_cap ON candidate_capability_consents (user_id, capability)',
+    ],
+  },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;
