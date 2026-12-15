@@ -94,6 +94,7 @@ const authService = new AuthService({
   emailMxCheckBypassDomains: config.emailMxCheckBypassDomains,
   emailVerificationRequired: config.emailVerificationRequired,
   emailVerificationHashKey: config.dataEncryptionKey,
+  limitKeySecret: config.dataEncryptionKey,
   emailVerificationFixedCode: config.emailVerificationFixedCode,
   onEmailVerification: buildEmailVerificationSender({
     apiKey: config.accountEmail?.apiKey,

@@ -247,6 +247,8 @@ const COMPARABLE_BUCKET_RATIO = 8;
 
 /** Живые строки индекса: похороненная запись из пула не отдаётся (B200 срез 2). */
 const ALIVE = 'i.expired = 0';
+/** B761: срез до этого числа записей считается без потока чтения. */
+export const SYNC_SLICE_LIMIT = 24;
 const FRESH = `${ALIVE} AND i.published_ms BETWEEN ? AND ?`;
 /** Запись целиком по живой строке индекса. */
 const PAYLOAD_OF = 'SELECT p.payload FROM vacancy_pool_index i JOIN vacancy_pool p ON p.id = i.id';
@@ -792,6 +794,33 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       )
       .get(sourceId) as { total: number; active: number };
     return { total: row.total, active: row.active };
+  }
+
+  sourceHasRows(sourceId: string): boolean {
+    return (
+      this.database
+        .prepare(`SELECT 1 FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE} LIMIT 1`)
+        .get(sourceId) !== undefined
+    );
+  }
+
+  async countSourceSliceAsync(sourceId: string): Promise<{ total: number; active: number }> {
+    // Малый срез — сразу, по предельному запросу: прод 15.12, 0,1–0,2 мс на строку на холодном
+    // кэше, при 24 строках синхронная часть до 5 мс. Большой — в потоке чтения.
+    const head = this.database
+      .prepare(
+        `SELECT count(*) AS total, coalesce(sum(is_active), 0) AS active FROM
+           (SELECT i.is_active FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE} LIMIT ?)`,
+      )
+      .get(sourceId, SYNC_SLICE_LIMIT + 1) as { total: number; active: number };
+    if (head.total <= SYNC_SLICE_LIMIT) return { total: head.total, active: head.active };
+    const rows = await readInWorker<{ total: number; active: number }>(
+      this.database,
+      `SELECT count(*) AS total, coalesce(sum(i.is_active), 0) AS active
+         FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE}`,
+      [sourceId],
+    );
+    return { total: Number(rows[0]?.total ?? 0), active: Number(rows[0]?.active ?? 0) };
   }
 
   countAllSourceSlices(): ReadonlyMap<string, { total: number; active: number }> {

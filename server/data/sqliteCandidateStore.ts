@@ -115,6 +115,7 @@ import { createNativeSourceMethods } from './sqliteCandidateStoreNativeSourceMet
 import { SourceConnectionController } from './store/sourceConnectionController';
 import {
   commitNewResumeImport as commitResumeImportWithDedupe,
+  stampOfProfile,
   commitSourceConnectionOnly,
   findResumeImportReplay,
   replaceProfileWithImport,
@@ -741,6 +742,11 @@ export class SqliteCandidateStore implements CandidateStore {
     this.requireCandidate(candidateId);
     const replay = findResumeImportReplay(this.importDeps(), candidateId, input);
     return replay ?? this.transaction(() => this.commitNewResumeImport(candidateId, input));
+  }
+
+  profileStamp(candidateId: string): string {
+    this.requireCandidate(candidateId);
+    return stampOfProfile(this.importDeps(), candidateId);
   }
 
   replaceProfileWithImport(

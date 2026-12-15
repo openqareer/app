@@ -1,6 +1,6 @@
 - name: Базовые пакеты
   ansible.builtin.apt:
-    name: [ca-certificates, curl, xz-utils, gnupg, nftables, wireguard-tools, acl, rsync]
+    name: [ca-certificates, curl, xz-utils, gnupg, nftables, wireguard-tools, acl, rsync, iproute2]
     state: present
     update_cache: true
     cache_valid_time: 3600
@@ -20,3 +20,6 @@
     group: root
     mode: "0644"
   notify: restart journald
+
+- name: Каталог состояния, принадлежащий root
+  ansible.builtin.file: { path: "{{ root_state_dir }}", state: directory, owner: root, group: root, mode: "0700" }

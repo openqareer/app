@@ -1,3 +1,4 @@
+import type { LimitStore } from './limitStore';
 import type { CandidateIdentity, CandidateStore } from '../data/candidateStore';
 import type {
   AdminPermission,
@@ -202,6 +203,8 @@ export interface AdminUserUpdateInput {
 }
 
 export interface SessionAuth {
+  /** Счётчики лимитов до входа; без него маршруты считают в памяти процесса. */
+  readonly limitStore?: LimitStore;
   register(
     usernameInput: string,
     password: string,

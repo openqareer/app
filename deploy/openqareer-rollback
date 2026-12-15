@@ -36,7 +36,8 @@ source "$SLOTS_LIB"
 [[ "$(id -un)" == "openqareer-deploy" ]] ||
   fail "must run as openqareer-deploy"
 
-assert_maintenance_stop_timeout
+maintenance_installed() { systemctl cat "$MAINTENANCE_SERVICE" >/dev/null 2>&1; }
+if maintenance_installed; then assert_maintenance_stop_timeout; fi
 
 exec 9>"$RELEASE_ROOT/.deploy.lock"
 flock -n 9 || fail "another deploy or rollback is in progress"
@@ -90,8 +91,9 @@ if ! switch_upstream "$back_port"; then
 fi
 retire_slot "$back_port" "$live_port"
 
-if ! sudo -n /usr/bin/systemctl restart "$MAINTENANCE_SERVICE" ||
-  ! systemctl is-active --quiet "$MAINTENANCE_SERVICE"; then
+if maintenance_installed &&
+  { ! sudo -n /usr/bin/systemctl restart "$MAINTENANCE_SERVICE" ||
+    ! systemctl is-active --quiet "$MAINTENANCE_SERVICE"; }; then
   fail "maintenance service is not active after rollback restart; check journalctl -u $MAINTENANCE_SERVICE"
 fi
 

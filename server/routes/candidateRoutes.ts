@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type { CandidateIdentity } from '../data/candidateStore';
 import { forgetMemberNetwork } from './networkIndexFeed';
 import {
   connectNativeOnly,
@@ -130,6 +131,7 @@ function afterResumeImport(
   refineWith: RouteDeps['resumeStructurer'],
   modelAnswer?: Promise<ReturnType<typeof parseResumeContent> | null>,
 ): void {
+  const profileStamp = deps.candidateStore.profileStamp(candidateId);
   const rebuildRoles = () => {
     void rebuildCampaignRoles(deps, candidateId, { log: (fields, message) => request.log.info(fields, message) }).catch((error) => {
       request.log.error({ error }, 'campaign_roles_rebuild_failed');
@@ -146,11 +148,12 @@ function afterResumeImport(
     structurer: refineWith,
     ...(modelAnswer ? { modelAnswer } : {}),
     committed,
-    commit: (plan) =>
-      deps.candidateStore.commitResumeImport(
-        candidateId,
-        resumeImportCommit(candidateId, body, plan, modelReaderProvenance(refineWith)),
-      ),
+    profileStamp,
+    commit: (plan, stamp) =>
+      deps.candidateStore.commitResumeImport(candidateId, {
+        ...resumeImportCommit(candidateId, body, plan, modelReaderProvenance(refineWith)),
+        refinement: { profileStamp: stamp },
+      }),
     afterCommit: rebuildRoles,
   });
 }
@@ -486,16 +489,9 @@ async function importResumeIntoDossier(
   request: FastifyRequest,
   reply: FastifyReply,
   body: z.infer<typeof resumeImportSchema>,
+  candidate: CandidateIdentity,
 ) {
-  const { authService, candidateStore, config } = deps;
-  const candidate = await authenticateCandidate(
-    request,
-    reply,
-    candidateStore,
-    authService,
-    config,
-  );
-  if (!candidate) return undefined;
+  const { candidateStore } = deps;
   const mode = body.sourceReceipt
     ? resolveNativeImportMode(candidateStore, candidate.id, body.sourceReceipt.platform, body.importMode)
     : 'profile';
@@ -668,11 +664,20 @@ function nativeImportDigest(
 
 const handleImportResume: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
+  // Сначала сессия, потом разбор тела: без входа отказ приходит до любой работы.
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
+  if (!candidate) return undefined;
   const body = resumeImportSchema.parse(request.body);
   if (body.structuredFallback) {
     request.log.warn({ reason: body.structuredFallback }, 'linkedin_structured_fallback');
   }
-  return importResumeIntoDossier(deps, request, reply, body);
+  return importResumeIntoDossier(deps, request, reply, body, candidate);
 };
 
 const handleGetResumeRefinement: Handler = async (

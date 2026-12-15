@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 const CLIENT_DEVICE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-const LEGACY_SESSION_IDLE_MS = 24 * 60 * 60 * 1000;
+export const LEGACY_SESSION_IDLE_MS = 24 * 60 * 60 * 1000;
 
 /** Enough of the device hash to match log lines to one device; never the token or the raw id. */
 const LOGGED_DEVICE_HASH_LENGTH = 12;
@@ -109,7 +109,7 @@ export function storeAuthSession(
   logSessionDeletions(log, deletions, input.userId, deviceIdHash);
 }
 
-type SessionDeletion = { reason: SessionDeletionReason; deleted: number };
+export type SessionDeletion = { reason: SessionDeletionReason; deleted: number };
 
 function deleteReplacedDeviceSessions(
   database: DatabaseSync,
@@ -134,7 +134,7 @@ function deleteReplacedDeviceSessions(
   ];
 }
 
-function logSessionDeletions(
+export function logSessionDeletions(
   log: SessionDeletionLog | undefined,
   deletions: readonly SessionDeletion[],
   userId: string,
@@ -151,7 +151,7 @@ function logSessionDeletions(
   }
 }
 
-function hashClientDeviceId(deviceId?: string): string | null {
+export function hashClientDeviceId(deviceId?: string): string | null {
   if (!deviceId || !CLIENT_DEVICE_ID_PATTERN.test(deviceId)) return null;
   return createHash('sha256').update(deviceId.toLowerCase()).digest('hex');
 }

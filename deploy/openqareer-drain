@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# B860: вывод узла из трафика и возврат. «on» направляет запросы узла соседу по WireGuard
+# (внутренний вход :8080), «off» возвращает работу узлу. Браузеры продолжают приходить на оба
+# адреса, поэтому узел можно обновлять без потери запросов, пока сосед здоров.
+# Запускается через sudo от openqareer-deploy с точными аргументами.
+set -Eeuo pipefail
+
+if [[ "$(id -u)" == "0" ]]; then
+  readonly SNIPPET=/etc/caddy/openqareer-drain.caddy
+  readonly CADDYFILE=/etc/caddy/Caddyfile
+  readonly PEERS_FILE=/etc/openqareer/drain-peers
+else
+  # Только для тестов: под root переопределения не читаются.
+  readonly SNIPPET="${OPENQAREER_DRAIN_FILE:?}"
+  readonly CADDYFILE="${OPENQAREER_CADDYFILE:?}"
+  readonly PEERS_FILE="${OPENQAREER_DRAIN_PEERS:?}"
+fi
+
+fail() { printf 'openqareer-drain: %s\n' "$1" >&2; exit 1; }
+
+mode="${1:-}"
+[[ "$#" -eq 1 && ( "$mode" == on || "$mode" == off || "$mode" == status ) ]] ||
+  fail "usage: openqareer-drain on|off|status"
+
+if [[ "$mode" == status ]]; then
+  if grep -q 'reverse_proxy' "$SNIPPET" 2>/dev/null; then echo drained; else echo serving; fi
+  exit 0
+fi
+
+healthy_peer() {
+  local peer
+  while IFS= read -r peer; do
+    [[ "$peer" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+    if curl -fsS --max-time 3 "http://$peer:8080/health" >/dev/null 2>&1; then
+      printf '%s' "$peer"
+      return 0
+    fi
+  done < "$PEERS_FILE"
+  return 1
+}
+
+if [[ "$mode" == on ]]; then
+  [[ -f "$PEERS_FILE" ]] || fail "у узла нет соседей: вывод из трафика невозможен"
+  peer="$(healthy_peer)" || fail "ни один сосед не отвечает на /health: последний здоровый узел не выводится"
+  wanted="$(printf 'reverse_proxy %s:8080\n' "$peer")"
+else
+  wanted="# serving"
+fi
+
+if [[ -f "$SNIPPET" && "$(cat "$SNIPPET")" == "$wanted" ]]; then
+  printf 'drain=%s unchanged\n' "$mode"
+  exit 0
+fi
+
+backup="$(mktemp)"
+trap 'rm -f -- "$backup"' EXIT
+[[ -f "$SNIPPET" ]] && cp -- "$SNIPPET" "$backup" || : > "$backup"
+printf '%s\n' "$wanted" > "$SNIPPET.new"
+mv -f -- "$SNIPPET.new" "$SNIPPET"
+if ! caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1 ||
+  ! systemctl reload caddy; then
+  cp -- "$backup" "$SNIPPET"
+  systemctl reload caddy || true
+  fail "drain $mode не применён: Caddyfile не прошёл проверку или перезагрузка не удалась; прежнее состояние возвращено"
+fi
+printf 'drain=%s switched\n' "$mode"

@@ -58,12 +58,16 @@ import {
 } from '../auth/authErrors';
 import {
   defaultRegistrationLimiter,
+  RegistrationVelocityLimiter,
   parseClientFingerprint,
   toRegistrationFingerprintLog,
 } from '../auth/registrationAntiAbuse';
 import type { EmailVerificationDeliveryFailure } from '../auth/emailVerification';
 import { IMPERSONATED_CODE, IMPERSONATED_MESSAGE } from './twoFactorRoutes';
-import { defaultPasswordResetRequestRateLimiter } from '../auth/passwordResetRequestLimiter';
+import {
+  defaultPasswordResetRequestRateLimiter,
+  PasswordResetRequestRateLimiter,
+} from '../auth/passwordResetRequestLimiter';
 
 function registrationValidationError(
   request: FastifyRequest,
@@ -158,7 +162,7 @@ async function rejectRegistrationIfLimited(
     toRegistrationFingerprintLog(fingerprint, deps.config.dataEncryptionKey),
     'registration_fingerprint',
   );
-  const velocity = defaultRegistrationLimiter.checkAndRecord(fingerprint.subnet);
+  const velocity = await registrationLimiter(deps).checkAndRecord(fingerprint.subnet);
   if (velocity.allowed) return false;
   const message = velocity.retryAfterSeconds
     ? `Слишком много регистраций из вашей сети. Попробуйте через ${velocity.retryAfterSeconds} с.`
@@ -254,9 +258,12 @@ function verificationFailure(error: unknown, request: FastifyRequest, reply: Fas
 
 async function handleVerifyEmail(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
+  const sessionToken = extractSessionToken(request, deps.config);
+  if (!sessionToken) {
+    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+  }
   const parsed = emailVerificationCodeSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
-  const sessionToken = extractSessionToken(request, deps.config);
   try {
     const authenticated = (await deps.authService.verifyEmail?.(sessionToken, parsed.data.code)) ?? null;
     if (!authenticated) {
@@ -309,9 +316,12 @@ async function handleChangeUnverifiedEmail(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
+  const sessionToken = extractSessionToken(request, deps.config);
+  if (!sessionToken) {
+    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+  }
   const parsed = changeUnverifiedEmailSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
-  const sessionToken = extractSessionToken(request, deps.config);
   try {
     const result =
       (await deps.authService.changeUnverifiedEmail?.(
@@ -508,14 +518,14 @@ async function handleRevokeAccountSession(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
-  const parsed = accountSessionIdSchema.safeParse(request.params);
-  if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_session_id', 'Некорректный идентификатор сессии.', false);
-  }
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+  }
+  const parsed = accountSessionIdSchema.safeParse(request.params);
+  if (!parsed.success) {
+    return sendError(reply, request, 400, 'invalid_session_id', 'Некорректный идентификатор сессии.', false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const result =
@@ -545,13 +555,13 @@ async function handleCreateAccountEmailChange(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
-  const parsed = accountEmailChangeRequestSchema.safeParse(request.body);
-  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
   }
+  const parsed = accountEmailChangeRequestSchema.safeParse(request.body);
+  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   try {
     const result = await deps.authService.requestAccountEmailChange?.(
@@ -617,13 +627,13 @@ async function handleVerifyAccountEmailChange(
   reply: FastifyReply,
 ) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
-  const parsed = emailVerificationCodeSchema.safeParse(request.body);
-  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
   }
+  const parsed = emailVerificationCodeSchema.safeParse(request.body);
+  if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   try {
     const authenticated = await deps.authService.verifyAccountEmailChange?.(
@@ -645,10 +655,20 @@ async function handleVerifyAccountEmailChange(
   }
 }
 
+function registrationLimiter(deps: RouteDeps): RegistrationVelocityLimiter {
+  const store = deps.authService.limitStore;
+  return store ? new RegistrationVelocityLimiter({ store }) : defaultRegistrationLimiter;
+}
+
+function passwordResetLimiter(deps: RouteDeps): PasswordResetRequestRateLimiter {
+  const store = deps.authService.limitStore;
+  return store ? new PasswordResetRequestRateLimiter(store) : defaultPasswordResetRequestRateLimiter;
+}
+
 async function handlePasswordResetRequest(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
   const body = passwordResetRequestSchema.parse(request.body);
-  const retryAfter = defaultPasswordResetRequestRateLimiter.checkAndRecord(body.identifier, request.ip);
+  const retryAfter = await passwordResetLimiter(deps).checkAndRecord(body.identifier, request.ip);
   if (retryAfter !== null) {
     reply.header('Retry-After', String(retryAfter));
     return sendError(

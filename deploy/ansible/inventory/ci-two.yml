@@ -1,0 +1,26 @@
+# Два тестовых узла региона ru в контейнерах systemd (CI): ru-91 и ru-92 в сети 10.88.0.0/24.
+# Роли: прокси, кабинет, расчёт процента. База не поднимается (её проверяет первый тест).
+all:
+  children:
+    ci_nodes:
+      hosts:
+        ru-91:
+        ru-92:
+    nodes:
+      hosts:
+        ru-91:
+          ansible_host: ci-node-91
+          wg_address: 10.88.0.91
+        ru-92:
+          ansible_host: ci-node-92
+          wg_address: 10.88.0.92
+  vars:
+    ansible_connection: community.docker.docker
+    ci_mode: true
+    internal_iface: eth0
+    node_region: ru
+    node_roles: [proxy, web, fit]
+    node_memory_mb: 3915
+    node_vcpus: 2
+    memory_limits_mb: { web: 900, fit: 600 }
+    public_hosts: [app.ci.invalid]

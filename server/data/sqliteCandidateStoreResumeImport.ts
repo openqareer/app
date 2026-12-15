@@ -12,7 +12,9 @@ import type {
   StoredNativeSourceConnection,
 } from './candidateStore';
 import { remapResumeImportDraftEvidence, resumeImportConflictKey, resumeImportFactKey } from '../domain/resumeImport';
-import { CandidateStoreConflictError } from './store/errors';
+import { CandidateStoreConflictError, ProfileChangedSinceImportError } from './store/errors';
+import { computeProfileStamp } from './sqliteProfileStamp';
+import { withHumanDecisions } from './sqliteCandidateStoreDecisions';
 import type { ConversationController } from './store/conversationController';
 import type { SourceConnectionController } from './store/sourceConnectionController';
 import type { SqliteCandidateMediaRepository } from './sqliteCandidateMediaRepository';
@@ -44,11 +46,23 @@ interface PreparedResumeEntries {
   readonly conflictingMemoryIds: ReadonlySet<string>;
 }
 
+export function stampOfProfile(dependencies: ResumeImportDependencies, candidateId: string): string {
+  return computeProfileStamp(
+    dependencies.database,
+    candidateId,
+    dependencies.resumeRepository.get(candidateId)?.updatedAt,
+  );
+}
+
 export function commitNewResumeImport(
   dependencies: ResumeImportDependencies,
   candidateId: string,
-  input: ResumeImportCommit,
+  requested: ResumeImportCommit,
 ): CommittedResumeImport {
+  if (requested.refinement && stampOfProfile(dependencies, candidateId) !== requested.refinement.profileStamp) {
+    throw new ProfileChangedSinceImportError();
+  }
+  const input = withHumanDecisions(dependencies, candidateId, requested);
   const replaced = input.sourceReceipt
     ? dependencies.sourceConnections
         .list(candidateId)

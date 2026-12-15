@@ -21,7 +21,7 @@ export interface EventLoopDelayOptions {
   readonly probeMs?: number;
   readonly stallMs?: number;
   /** Каждая остановка от порога — для предохранителя порций досок ATS (B641). */
-  readonly onStall?: (ms: number) => void;
+  readonly onStall?: (ms: number, cpuMs: number) => void;
 }
 
 export function startEventLoopDelayLog(
@@ -55,7 +55,7 @@ export function startEventLoopDelayLog(
       // B761: процессор потока за стоянку. Мало при долгой стоянке — ждали диск или чужую запись.
       const cpuMs = Math.round((cpu.user + cpu.system) / 1_000);
       log.info({ stallMs: lateMs, cpuMs }, 'event-loop-stall');
-      options.onStall?.(lateMs);
+      options.onStall?.(lateMs, cpuMs);
     }
   }, probeMs);
   probe.unref();

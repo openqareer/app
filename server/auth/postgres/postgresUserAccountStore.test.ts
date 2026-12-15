@@ -1,0 +1,105 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import { PGlite } from '@electric-sql/pglite';
+import { createPgLiteTestPool } from '../../data/postgres/pgLiteTestPool';
+import { createPgNodePool } from '../../data/postgres/pgNodePool';
+import { DEFAULT_PG_LIMITS, type PgPool } from '../../data/postgres/pgPool';
+import { describeLimitStoreContract } from '../limitStore.contract';
+import { describeUserAccountStoreContract } from '../userAccountStore.contract';
+import { migrateAccountSchemaPg } from './pgAccountSchema';
+import { PostgresLimitStore } from './postgresLimitStore';
+import { FIND_BY_EMAIL_SQL, PostgresUserAccountStore } from './postgresUserAccountStore';
+
+/** Один контрактный набор на обеих базах. В CI — настоящий PostgreSQL 16, без `OQ_TEST_POSTGRES_URL` — PGlite. */
+const URL_UNDER_TEST = process.env.OQ_TEST_POSTGRES_URL;
+const SECRET = Buffer.alloc(32, 5);
+const pools: PgPool[] = [];
+
+afterAll(async () => {
+  await Promise.allSettled(pools.map((pool) => pool.end()));
+  if (lite) await (await lite).close();
+});
+
+let lite: Promise<PGlite> | null = null;
+
+async function freshPool(): Promise<PgPool> {
+  const schema = `t_${randomBytes(5).toString('hex')}`;
+  if (!URL_UNDER_TEST) {
+    // Локально: PostgreSQL в процессе, один экземпляр на файл, своя схема на каждый набор.
+    lite ??= PGlite.create();
+    const db = await lite;
+    await db.exec(`CREATE SCHEMA ${schema}; SET search_path TO ${schema};`);
+    const pool = createPgLiteTestPool(db);
+    await migrateAccountSchemaPg(pool);
+    return pool;
+  }
+  // В CI: настоящий сервер, свои схема и соединения на каждый набор.
+  const admin = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [URL_UNDER_TEST], max: 1 });
+  await admin.query(`CREATE SCHEMA ${schema}`);
+  await admin.end();
+  const url = new URL(URL_UNDER_TEST);
+  url.searchParams.set('options', `-c search_path=${schema}`);
+  const pool = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [url.toString()], max: 5 });
+  pools.push(pool);
+  await migrateAccountSchemaPg(pool);
+  return pool;
+}
+
+describe('PostgreSQL: хранилища пользователей', () => {
+  describeUserAccountStoreContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    const store = new PostgresUserAccountStore(pool, new PostgresLimitStore(pool, SECRET));
+    return {
+      store,
+      createCandidateId: async () => {
+        const id = randomUUID();
+        const now = new Date().toISOString();
+        await pool.query(
+          `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+           VALUES ($1, $2, 'synthetic', 'ru-RU', $3, $3)`,
+          [id, randomUUID(), now],
+        );
+        return id;
+      },
+      close: async () => undefined,
+    };
+  });
+
+  describeLimitStoreContract('PostgreSQL', async () => new PostgresLimitStore(await freshPool(), SECRET));
+
+  it('миграции повторно ничего не применяют', async () => {
+    const pool = await freshPool();
+    expect(await migrateAccountSchemaPg(pool)).toBe(0);
+  });
+
+  it('очистка по времени удаляет истёкшие строки порциями', async () => {
+    const pool = await freshPool();
+    const limits = new PostgresLimitStore(pool, SECRET);
+    for (let i = 0; i < 700; i += 1) await limits.checkAndRecord([`old-${i}`], { max: 5, windowMs: 1_000 }, 1_000);
+    expect(await limits.purgeExpired(10_000)).toBe(700);
+  });
+
+  it('в таблицах лимитов нет открытых адресов, почты и логинов', async () => {
+    const pool = await freshPool();
+    const limits = new PostgresLimitStore(pool, SECRET);
+    await limits.checkAndRecord(['reset:email:anna.private@example.com', 'ip:203.0.113.5'], { max: 3, windowMs: 60_000 }, 5);
+    await limits.hit('route:POST:/api/v1/auth/login:203.0.113.5', 60_000, 5, 5);
+    const text = JSON.stringify([await pool.query('SELECT * FROM limit_events'), await pool.query('SELECT * FROM limit_windows')]);
+    for (const secret of ['anna.private', 'example.com', '203.0.113.5']) expect(text).not.toContain(secret);
+  });
+
+  it('поиск по почте идёт по индексам, а не читает всю таблицу', async () => {
+    const pool = await freshPool();
+    await pool.query(
+      `INSERT INTO users (id, username, role, password_salt, password_hash, is_test, created_at, updated_at, email, email_canonical)
+       SELECT 'u' || g, 'name' || g, 'admin', 's', 'h', 0, 'now', 'now', 'Person' || g || '@Example.com', 'person' || g || '@example.com'
+       FROM generate_series(1, 20000) AS g`,
+    );
+    await pool.query('ANALYZE users');
+    const plan = (await pool.query<Record<string, string>>(`EXPLAIN ${FIND_BY_EMAIL_SQL}`, ['person77@example.com', 'person77@example.com']))
+      .map((row) => Object.values(row)[0])
+      .join('\n');
+    expect(plan).not.toMatch(/Seq Scan on users/u);
+    expect(plan).toMatch(/Index|Bitmap/u);
+  });
+});

@@ -606,6 +606,10 @@ jobs:
             -czf "release/openqareer-$GITHUB_SHA.tar.gz" -C dist .
           (cd release && sha256sum "openqareer-$GITHUB_SHA.tar.gz" > "openqareer-$GITHUB_SHA.tar.gz.sha256")
 
+      # Архив, который уйдёт на сервер, должен запускаться без node_modules.
+      - name: Check the archive starts outside the repository
+        run: node scripts/check-release-starts.mjs "release/openqareer-$GITHUB_SHA.tar.gz"
+
       - name: Keep release archive for deploy
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -614,10 +618,45 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # B859: выпуск, который не запускается без node_modules (22.12: createRequire в бандле), раньше
+  # обнаруживался только при выкатке. Тот же архив, что уходит на сервер, распаковывается в пустую
+  # папку вне репозитория и запускается: server.mjs должен ответить 200 на /health.
+  release-start:
+    name: Release archive starts
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Build the release archive the way the release job does
+        env:
+          OPENQAREER_COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build:fast
+          printf '%s\n' "$GITHUB_SHA" > dist/health
+          mkdir -p "$RUNNER_TEMP/release"
+          tar --sort=name --mtime='UTC 1970-01-01' \
+            --owner=0 --group=0 --numeric-owner \
+            -czf "$RUNNER_TEMP/release/openqareer-$GITHUB_SHA.tar.gz" -C dist .
+
+      - name: Unpack outside the repository and start it
+        run: node scripts/check-release-starts.mjs "$RUNNER_TEMP/release/openqareer-$GITHUB_SHA.tar.gz"
+
   verify:
     name: Verify
     if: always() && needs.plan.result != 'skipped' && needs.plan.outputs.mode != 'noop'
-    needs: [plan, static, affected, cabinet, unit, coverage, e2e, e2e-webkit, release]
+    needs: [plan, static, affected, cabinet, unit, coverage, e2e, e2e-webkit, release, release-start]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -636,7 +675,7 @@ jobs:
           printf 'mode=%s\n%s\n' "$MODE" "$NEEDS"
           case "$MODE" in
             light) want='["plan","static","affected"]' ;;
-            full) want='["plan","static","unit","coverage","e2e","e2e-webkit"]' ;;
+            full) want='["plan","static","unit","coverage","e2e","e2e-webkit","release-start"]' ;;
             deploy) want='["plan"]' ;;
             *) exit 1 ;;
           esac

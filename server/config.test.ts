@@ -9,6 +9,24 @@ const validEnvironment = {
 };
 
 describe('server configuration', () => {
+  it('B859: база пользователей по умолчанию SQLite; PostgreSQL только по флагу и не на проде', () => {
+    expect(readServerConfig(validEnvironment, import.meta.url).usersDatabase).toEqual({ kind: 'sqlite' });
+    const flagged = { ...validEnvironment, OPENQAREER_USERS_DB: 'postgres' };
+    expect(() => readServerConfig(flagged, import.meta.url)).toThrow(/OPENQAREER_USERS_POSTGRES_URLS/u);
+    expect(
+      readServerConfig(
+        { ...flagged, OPENQAREER_USERS_POSTGRES_URLS: 'postgres://a:1/db, postgres://b:1/db' },
+        import.meta.url,
+      ).usersDatabase,
+    ).toEqual({ kind: 'postgres', urls: ['postgres://a:1/db', 'postgres://b:1/db'] });
+    expect(() =>
+      readServerConfig(
+        { ...flagged, OPENQAREER_USERS_POSTGRES_URLS: 'postgres://a:1/db', NODE_ENV: 'production' },
+        import.meta.url,
+      ),
+    ).toThrow(/не переключается/u);
+  });
+
   it('B859: базы пользователей и пула по умолчанию — один файл; разные пока отвергаются понятной ошибкой', () => {
     const config = readServerConfig(validEnvironment, import.meta.url);
     expect(config.usersDatabasePath).toBe(config.databasePath);
