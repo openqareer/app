@@ -8,6 +8,9 @@ import { describeLimitStoreContract } from '../limitStore.contract';
 import { describeUserAccountStoreContract } from '../userAccountStore.contract';
 import { migrateAccountSchemaPg } from './pgAccountSchema';
 import { PostgresLimitStore } from './postgresLimitStore';
+import { AdminAccessStore } from '../adminAccessStore';
+import { describeAdminAccessContract } from '../adminAccessStore.contract';
+import { PostgresAdminAccessPersistence } from './postgresAdminAccessPersistence';
 import { PasskeyStore } from '../passkeyStore';
 import { describePasskeyContract } from '../passkeyStore.contract';
 import { PostgresPasskeyPersistence } from './postgresPasskeyPersistence';
@@ -88,6 +91,38 @@ describe('PostgreSQL: хранилища пользователей', () => {
           await pool.query('SELECT * FROM user_two_factor_backup_codes'),
           await pool.query('SELECT * FROM two_factor_login_challenges'),
         ]),
+    };
+  });
+
+  describeAdminAccessContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    return {
+      store: new AdminAccessStore(new PostgresAdminAccessPersistence(pool)),
+      addUser: async (seed) => {
+        const isPartner = seed.role === 'CareerPartner';
+        const candidateId = seed.role === 'candidate' ? `cand-id-${seed.id}` : null;
+        if (candidateId) {
+          await pool.query(
+            `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+             VALUES ($1, $1, 'synthetic', 'ru-RU', 'now', 'now')`,
+            [candidateId],
+          );
+        }
+        await pool.query(
+          `INSERT INTO users (id, username, role, role_override, password_salt, password_hash, is_test, created_at, updated_at,
+                              blocked_at, candidate_id, display_name)
+           VALUES ($1, $2, $3, $4, 's', 'h', 0, 'now', 'now', $5, $6, $2)`,
+          [
+            seed.id,
+            seed.username,
+            seed.role === 'candidate' ? 'candidate' : 'admin',
+            isPartner ? 'CareerPartner' : null,
+            seed.blocked ? '2026-11-01T00:00:00.000Z' : null,
+            candidateId,
+          ],
+        );
+      },
+      auditActions: async () => (await pool.query<{ action: string }>('SELECT action FROM admin_audit')).map((r) => r.action),
     };
   });
 

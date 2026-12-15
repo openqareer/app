@@ -1,37 +1,25 @@
-import type { DatabaseSync } from 'node:sqlite';
 import type { AdminPermission } from '../../shared/roleMatrix';
 import type { AuthPrincipal } from './authTypes';
-import {
-  assignCandidateToPartner,
-  getAssignedCareerPartnerCandidate,
-  listCareerPartnerCandidates,
-  removeCandidateFromPartner,
-} from '../admin/partnerAssignments';
-import { getAdminPermissionSnapshot, setAdminPermission } from './adminUserManager';
+import { AdminAccessStore, type AdminAccessPersistence } from './adminAccessStore';
 
-export function createAdminAccessMethods(database: DatabaseSync) {
+/** Методы админ-доступа службы входа; хранение — SQLite на её соединении или PostgreSQL (B859). */
+export function createAdminAccessMethods(storage: AdminAccessPersistence) {
+  const store = new AdminAccessStore(storage);
   return {
-    getAdminPermissionSnapshot: async (userId: string) =>
-      getAdminPermissionSnapshot(database, userId),
-    setAdminPermission: async (
+    getAdminPermissionSnapshot: (userId: string) => store.getAdminPermissionSnapshot(userId),
+    setAdminPermission: (
       targetUserId: string,
       permission: AdminPermission,
       enabled: boolean,
       actorPrincipal: AuthPrincipal,
-    ) => setAdminPermission(database, targetUserId, permission, enabled, actorPrincipal),
-    listCareerPartnerCandidates: async (partnerUserId: string, limit: number, offset: number) =>
-      listCareerPartnerCandidates(database, partnerUserId, limit, offset),
-    getAssignedCareerPartnerCandidate: async (partnerUserId: string, candidateUserId: string) =>
-      getAssignedCareerPartnerCandidate(database, partnerUserId, candidateUserId),
-    assignCandidateToPartner: async (
-      partnerUserId: string,
-      candidateUserId: string,
-      actorPrincipal: AuthPrincipal,
-    ) => assignCandidateToPartner(database, partnerUserId, candidateUserId, actorPrincipal),
-    removeCandidateFromPartner: async (
-      partnerUserId: string,
-      candidateUserId: string,
-      actorPrincipal: AuthPrincipal,
-    ) => removeCandidateFromPartner(database, partnerUserId, candidateUserId, actorPrincipal),
+    ) => store.setAdminPermission(targetUserId, permission, enabled, actorPrincipal),
+    listCareerPartnerCandidates: (partnerUserId: string, limit: number, offset: number) =>
+      store.listCareerPartnerCandidates(partnerUserId, limit, offset),
+    getAssignedCareerPartnerCandidate: (partnerUserId: string, candidateUserId: string) =>
+      store.getAssignedCareerPartnerCandidate(partnerUserId, candidateUserId),
+    assignCandidateToPartner: (partnerUserId: string, candidateUserId: string, actorPrincipal: AuthPrincipal) =>
+      store.assignCandidateToPartner(partnerUserId, candidateUserId, actorPrincipal),
+    removeCandidateFromPartner: (partnerUserId: string, candidateUserId: string, actorPrincipal: AuthPrincipal) =>
+      store.removeCandidateFromPartner(partnerUserId, candidateUserId, actorPrincipal),
   };
 }

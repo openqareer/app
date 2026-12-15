@@ -57,6 +57,7 @@ import { SqliteLimitStore } from './sqliteLimitStore';
 import { SqliteUserAccountStore } from './sqliteUserAccountStore';
 import type { NewRegisteredUser, UserAccountStore } from './userAccountStore';
 import { createAdminAccessMethods } from './adminAccessMethods';
+import { SqliteAdminAccessPersistence } from './sqliteAdminAccessPersistence';
 import { collapseLegacySessions, type SessionRow } from './authServiceCoreQueries';
 import {
   canonicalEmailOrThrow,
@@ -145,7 +146,10 @@ export class AuthServiceCore implements SessionAuth {
     this.limitStore = new SqliteLimitStore(this.database, options.limitKeySecret ?? randomBytes(32));
     this.limitStore.startPurging();
     this.accountStore = new SqliteUserAccountStore(this.database, this.limitStore);
-    Object.assign(this, createAdminAccessMethods(this.database));
+    Object.assign(
+      this,
+      createAdminAccessMethods(options.adminAccess ?? new SqliteAdminAccessPersistence(this.database)),
+    );
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database, SQLITE_HTTP_BUSY_TIMEOUT_MS);
     migrateAccountSchema(this.database);

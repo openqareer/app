@@ -17,13 +17,6 @@ import type {
   SubscriptionTier,
   UserRole,
 } from './authTypes';
-import {
-  ADMIN_PERMISSION_KEYS,
-  DEFAULT_ADMIN_PERMISSIONS,
-  resolveAdminPermissions,
-  type AdminPermission,
-  type AdminPermissionOverrides,
-} from '../../shared/roleMatrix';
 
 const scrypt = promisify(scryptCallback);
 
@@ -300,45 +293,6 @@ function persistRoleChange(
     .run(candidate.id, now, userId);
 }
 
-function deniedPermissionOverrides(): AdminPermissionOverrides {
-  return {
-    can_view_candidates: false,
-    can_edit_campaigns: false,
-    can_manage_pool: false,
-    can_view_audit: false,
-  };
-}
-
-function parsePermissionOverrides(value: string | null): AdminPermissionOverrides {
-  if (!value) return {};
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return deniedPermissionOverrides();
-    }
-    const source = parsed as Record<string, unknown>;
-    return Object.fromEntries(
-      ADMIN_PERMISSION_KEYS.flatMap((key) =>
-        typeof source[key] === 'boolean' ? [[key, source[key]]] : [],
-      ),
-    ) as AdminPermissionOverrides;
-  } catch {
-    return deniedPermissionOverrides();
-  }
-}
-
-export function getAdminPermissionSnapshot(database: DatabaseSync, userId: string) {
-  const row = database
-    .prepare(
-      `SELECT COALESCE(role_override, role) AS role, admin_permissions_json
-     FROM users WHERE id = ?`,
-    )
-    .get(userId) as { role: UserRole; admin_permissions_json: string | null } | undefined;
-  if (!row) return null;
-  const overrides = parsePermissionOverrides(row.admin_permissions_json);
-  return { role: row.role, overrides, permissions: resolveAdminPermissions(row.role, overrides) };
-}
-
 function activeAdminCount(database: DatabaseSync): number {
   const row = database
     .prepare(
@@ -347,48 +301,6 @@ function activeAdminCount(database: DatabaseSync): number {
     )
     .get() as { count: number };
   return row.count;
-}
-
-export function setAdminPermission(
-  database: DatabaseSync,
-  targetUserId: string,
-  permission: AdminPermission,
-  enabled: boolean,
-  actorPrincipal: AuthPrincipal,
-) {
-  if (actorPrincipal.role !== 'admin') throw new Error('Недостаточно прав.');
-  database.exec('BEGIN IMMEDIATE');
-  try {
-    const current = getAdminPermissionSnapshot(database, targetUserId);
-    if (!current) throw new Error('Пользователь не найден.');
-    if (current.permissions[permission] === enabled) {
-      database.exec('ROLLBACK');
-      return current;
-    }
-    if (actorPrincipal.userId === targetUserId && activeAdminCount(database) <= 1) {
-      throw new Error('Последний суперадминистратор не может менять свои права.');
-    }
-    const overrides: Partial<Record<AdminPermission, boolean>> = { ...current.overrides };
-    if (DEFAULT_ADMIN_PERMISSIONS[current.role][permission] === enabled)
-      delete overrides[permission];
-    else overrides[permission] = enabled;
-    database
-      .prepare('UPDATE users SET admin_permissions_json = ? WHERE id = ?')
-      .run(Object.keys(overrides).length ? JSON.stringify(overrides) : null, targetUserId);
-    recordAdminAudit(database, {
-      actorUserId: actorPrincipal.userId,
-      actorUsername: actorPrincipal.username,
-      action: 'change_user_permission',
-      subjectUserId: targetUserId,
-      subjectUsername: getUser(database, targetUserId)?.username ?? null,
-      detail: JSON.stringify({ permission, enabled }),
-    });
-    database.exec('COMMIT');
-  } catch (error) {
-    database.exec('ROLLBACK');
-    throw error;
-  }
-  return getAdminPermissionSnapshot(database, targetUserId)!;
 }
 
 export function setUserBlocked(
