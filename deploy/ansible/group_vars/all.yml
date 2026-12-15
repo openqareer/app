@@ -145,8 +145,5 @@ node_address: "{{ node_ip | default(ansible_host | default(inventory_hostname)) 
 # Пользователь входа: явный ansible_user либо тот, что ssh берёт из ~/.ssh/config для имени узла.
 login_user: >-
   {{ ansible_user if ansible_user is defined else
-     (lookup('ansible.builtin.pipe', 'ssh -G ' ~ ansible_host ~ " | awk '$1==\"user\"{print $2}'")
+     (lookup('ansible.builtin.pipe', 'ssh -G ' ~ ansible_host ~ ' | sed -n "s/^user //p"')
       if (ansible_connection | default('ssh')) == 'ssh' else 'root') }}
-
-# Роли узла, которые описаны, но в этом применении не выполняются (например, работающий коннектор hh.ru).
-roles_paused: []
