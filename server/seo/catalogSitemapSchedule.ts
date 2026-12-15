@@ -91,10 +91,10 @@ async function runCardRollout(database: DatabaseSync, log: SitemapLog, now: Date
 }
 
 /** Rebuilds the yearly market report once a day; failure never stops sitemaps. */
-function runMarketReport(database: DatabaseSync, log: SitemapLog, now: Date): void {
+async function runMarketReport(database: DatabaseSync, log: SitemapLog, now: Date): Promise<void> {
   try {
     const started = Date.now();
-    const written = refreshMarketReports(database, now);
+    const written = await refreshMarketReports(database, now);
     if (written > 0)
       log.info(
         { year: now.getUTCFullYear(), written, ms: Date.now() - started },
@@ -128,7 +128,7 @@ export function scheduleCatalogSitemapJob(
     try {
       const now = new Date();
       await runCardRollout(database, log, now);
-      runMarketReport(database, log, now);
+      await runMarketReport(database, log, now);
       // B649-3: grouping the catalog held the loop ~40 s; read and written in its own thread.
       const build = await heavyRead(database, 'sitemapsWrite', { nowMs: now.getTime() }, log);
       const { files } = build;

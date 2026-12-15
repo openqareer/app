@@ -62,7 +62,7 @@ function db(): DatabaseSync {
 afterEach(() => resetMarketReports());
 
 describe('computeMarketReport', () => {
-  it('counts the year, prints a median only for periodised groups of 5+', () => {
+  it('counts the year, prints a median only for periodised groups of 5+', async () => {
     const database = db();
     seed(database, [
       ...Array.from({ length: 5 }, (_v, i) => ({
@@ -79,7 +79,7 @@ describe('computeMarketReport', () => {
       // another year: out.
       { role: 'dev', ms: Date.UTC(2025, 10, 2), salary: yearly(1, 2) },
     ]);
-    const report = computeMarketReport(database, '2026', new Date('2026-11-01T03:00:00Z'));
+    const report = await computeMarketReport(database, '2026', new Date('2026-11-01T03:00:00Z'));
     expect(report.year).toBe('2026');
     expect(report.vacancies).toBe(11);
     expect(report.sourceRecords).toBe(22);
@@ -95,16 +95,16 @@ describe('computeMarketReport', () => {
     ]);
   });
 
-  it('builds the current year once a day and exposes one page to sitemap and llms.txt', () => {
+  it('builds the current year once a day and exposes one page to sitemap and llms.txt', async () => {
     const database = db();
     seed(
       database,
       Array.from({ length: 6 }, () => ({ role: 'dev' })),
     );
     const now = new Date('2026-11-01T03:00:00Z');
-    expect(refreshMarketReports(database, now)).toBe(1);
-    expect(refreshMarketReports(database, now)).toBe(0);
-    expect(refreshMarketReports(database, new Date('2026-11-02T03:00:00Z'))).toBe(1);
+    expect(await refreshMarketReports(database, now)).toBe(1);
+    expect(await refreshMarketReports(database, now)).toBe(0);
+    expect(await refreshMarketReports(database, new Date('2026-11-02T03:00:00Z'))).toBe(1);
     const pages = marketReportPages(database);
     expect(pages.map((page) => page.path)).toEqual(['/reports']);
     expect(pages[0]!.title).toBe('Рынок труда и вакансии 2026');
@@ -119,30 +119,30 @@ describe('computeMarketReport', () => {
     expect(llms).toContain('(https://openqareer.com/reports)');
   });
 
-  it('drops the retired monthly rows and closes the finished year in early January', () => {
+  it('drops the retired monthly rows and closes the finished year in early January', async () => {
     const database = db();
     seed(database, [
       ...Array.from({ length: 6 }, () => ({ role: 'dev', ms: Date.UTC(2026, 11, 20) })),
       { role: 'dev', ms: Date.UTC(2027, 0, 2) },
     ]);
-    refreshMarketReports(database, new Date('2026-12-31T03:00:00Z'));
+    await refreshMarketReports(database, new Date('2026-12-31T03:00:00Z'));
     database.exec(
       `INSERT INTO market_reports VALUES ('2026-10', '{"month":"2026-10","vacancies":9}', '2026-11-01')`,
     );
-    const written = refreshMarketReports(database, new Date('2027-01-03T03:00:00Z'));
+    const written = await refreshMarketReports(database, new Date('2027-01-03T03:00:00Z'));
     // 2027 has one vacancy (below the floor, not published); 2026 is closed once.
     expect(written).toBe(1);
     expect(readMarketReports(database).map((r) => r.year)).toEqual(['2026']);
-    expect(refreshMarketReports(database, new Date('2027-01-04T03:00:00Z'))).toBe(0);
+    expect(await refreshMarketReports(database, new Date('2027-01-04T03:00:00Z'))).toBe(0);
   });
 
-  it('gives no page to a year below the sample floor', () => {
+  it('gives no page to a year below the sample floor', async () => {
     const database = db();
     seed(
       database,
       Array.from({ length: 4 }, () => ({ role: 'dev' })),
     );
-    refreshMarketReports(database, new Date('2026-11-01T03:00:00Z'));
+    await refreshMarketReports(database, new Date('2026-11-01T03:00:00Z'));
     expect(marketReportPages(database)).toEqual([]);
   });
 
@@ -162,11 +162,34 @@ describe('computeMarketReport', () => {
       ...Array.from({ length: 6 }, () => ({ role: 'dev', ms: Date.UTC(2026, 8, 10) })),
       ...Array.from({ length: 6 }, () => ({ role: 'qa', ms: Date.UTC(2026, 10, 5) })),
     ]);
-    expect(refreshMarketReports(database, new Date('2026-11-27T08:00:00Z'))).toBe(1);
+    expect(await refreshMarketReports(database, new Date('2026-11-27T08:00:00Z'))).toBe(1);
     expect(readMarketReports(database).map((r) => r.year)).toEqual(['2026']);
     const extras = await readMarketDashboardExtras(database, new Date('2026-11-27T08:00:00Z'));
     expect(extras?.sourcesCount).toBe(2);
     expect(extras?.activePoolVacancies).toBe(162);
     expect(extras?.topSources[0]?.name).toBe('hh.ru');
+  });
+});
+
+describe('B761: отчёт о рынке не держит цикл событий', () => {
+  it('между порциями строк отдаёт ход другим задачам', async () => {
+    const database = db();
+    seed(
+      database,
+      Array.from({ length: 450 }, () => ({})),
+    );
+    let turns = 0;
+    let running = true;
+    const count = () => {
+      turns += 1;
+      if (running) setImmediate(count);
+    };
+    setImmediate(count);
+
+    const report = await computeMarketReport(database, '2026', new Date('2026-11-01T03:00:00Z'));
+    running = false;
+
+    expect(report.vacancies).toBe(450);
+    expect(turns).toBeGreaterThanOrEqual(2);
   });
 });
