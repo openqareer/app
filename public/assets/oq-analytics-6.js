@@ -248,7 +248,37 @@
 
   var banner = null;
   var bannerKind = '';
+  var reservedPadding = null;
+  // Плашка кабинета закреплена внизу: даём странице запас снизу, чтобы кнопки и поля
+  // можно было прокрутить выше плашки.
+  function reserveBannerSpace() {
+    if (!banner || !document.body) return;
+    if (reservedPadding === null) reservedPadding = document.body.style.paddingBottom;
+    document.body.style.paddingBottom = banner.offsetHeight + 24 + 'px';
+  }
+  function releaseBannerSpace() {
+    if (reservedPadding === null || !document.body) return;
+    document.body.style.paddingBottom = reservedPadding;
+    reservedPadding = null;
+  }
+  // Пока человек печатает (на телефоне открыта клавиатура), плашка прячется и не закрывает поля.
+  function onFieldFocus(event) {
+    var t = event.target;
+    if (!banner || bannerKind !== 'cabinet' || !t || !t.matches) return;
+    if (t.matches('input, textarea, select')) banner.style.display = 'none';
+  }
+  function onFieldBlur() {
+    setTimeout(function () {
+      if (!banner || bannerKind !== 'cabinet') return;
+      var a = document.activeElement;
+      var typing = a && a.matches && a.matches('input, textarea, select');
+      banner.style.display = typing ? 'none' : '';
+    }, 0);
+  }
+  document.addEventListener('focusin', onFieldFocus);
+  document.addEventListener('focusout', onFieldBlur);
   function closeBanner() {
+    releaseBannerSpace();
     if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
     banner = null;
     bannerKind = '';
@@ -305,7 +335,7 @@
     if (cabinetChoice !== null) {
       cabinet = toggle(
         'Статистика в кабинете',
-        'только названия шагов, без почты, имени и резюме',
+        'шаги без почты, имени и резюме',
         cabinetChoice,
       );
       body.appendChild(cabinet.row);
@@ -385,7 +415,7 @@
       element(
         'p',
         'oq-consent-text',
-        'Можно считать шаги в кабинете: регистрация, резюме, отклик, оплата. Передаётся только название шага, без почты, имени и резюме.',
+        'Можно считать шаги в кабинете: регистрация, резюме, отклик, оплата. Почту, имя и резюме не передаём.',
       ),
     );
     var actions = element('div', 'oq-consent-actions');
@@ -409,6 +439,9 @@
     body.appendChild(actions);
     banner.appendChild(body);
     document.body.appendChild(banner);
+    reserveBannerSpace();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(reserveBannerSpace).observe(banner);
+    else window.addEventListener('resize', reserveBannerSpace);
   }
   // Вход в кабинет по ссылке внутри сайта (без перезагрузки): плашка следит за адресом.
   function syncCabinetBanner() {

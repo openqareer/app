@@ -178,13 +178,6 @@ describe('шаг засчитывается по ответу сервера', (
     ],
     ['POST', '/api/v1/candidate/strategy', 'role_selected', '{"roleId":"x"}', '/app/career'],
     [
-      'GET',
-      '/api/v1/candidate/vacancies/abc/detail',
-      'vacancy_opened',
-      undefined,
-      '/app/vacancies/abc',
-    ],
-    [
       'POST',
       '/api/v1/candidate/manual-applications/abc/sent',
       'application_sent',
@@ -252,6 +245,21 @@ describe('шаг засчитывается по ответу сервера', (
       env,
     );
     expect(sent).toEqual([]);
+  });
+
+  it('предзагрузка текста вакансии (detail) шагом не считается: открытие — экран карточки', () => {
+    expect(
+      matchFunnelRule({ method: 'GET', path: '/api/v1/candidate/vacancies/abc/detail' }),
+    ).toBeNull();
+  });
+
+  it('экран вакансии: шаг уходит один раз и только с согласием', () => {
+    const { env, sent } = makeEnv({ pathname: '/app/vacancies/abc' });
+    expect(trackFunnelStep('vacancy_opened', env)).toBe(true);
+    expect(trackFunnelStep('vacancy_opened', env)).toBe(false);
+    expect(new URL(sent[0]).searchParams.get('url')).toBe(
+      'https://openqareer.com/app/vacancies/:param',
+    );
   });
 
   it('полный адрес API сопоставляется так же, чужие запросы шагом не бывают', () => {

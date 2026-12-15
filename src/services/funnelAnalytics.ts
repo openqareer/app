@@ -6,10 +6,12 @@
  *    версия 1); прежнее согласие `mt` кабинет не включает; отказ и отзыв действуют
  *    со следующего запроса, потому что выбор читается при каждом шаге;
  *  - шаг засчитывается по успешному ответу сервера, а не по нажатию;
- *  - в Matomo уходит только название шага: поля запроса заданы белым списком
- *    `FUNNEL_REQUEST_FIELDS`; адрес страницы — шаблон маршрута без параметров;
+ *  - в Matomo уходят название шага, шаблон маршрута без параметров, случайный
+ *    идентификатор посетителя и исходный источник из его cookie Matomo (_pk_id,
+ *    _pk_ref); поля запроса заданы белым списком `FUNNEL_REQUEST_FIELDS`;
  *    title и referrer кабинета не передаются; ни ID пользователя и вакансии,
- *    ни почты, роли, компании, суммы, имени файла;
+ *    ни почты, роли, компании, суммы, имени файла; IP и браузер сервер видит из
+ *    самого запроса, как на публичных страницах;
  *  - в окне .app (Tauri) и вне openqareer.com счётчика нет.
  */
 
@@ -132,11 +134,6 @@ const RULES: readonly Rule[] = [
     body: (body) => body.action === 'add',
   },
   { method: 'POST', path: /^\/api\/v1\/candidate\/strategy$/u, step: 'role_selected' },
-  {
-    method: 'GET',
-    path: /^\/api\/v1\/candidate\/vacancies\/[^/]+\/detail$/u,
-    step: 'vacancy_opened',
-  },
   {
     method: 'POST',
     path: /^\/api\/v1\/candidate\/manual-applications\/[^/]+\/sent$/u,
@@ -287,6 +284,16 @@ export function reportFunnelResponse(
         if (check(asRecord(asRecord(payload).data))) trackFunnelStep(rule.step, env);
       })
       .catch(() => undefined);
+  } catch {
+    // Счётчик не должен влиять на кабинет.
+  }
+}
+
+/** Шаг, который клиент видит сам: экран вакансии показан человеку (не предзагрузка текста). */
+export function trackFunnelStepNow(step: FunnelStep): void {
+  try {
+    const env = browserFunnelEnvironment();
+    if (env) trackFunnelStep(step, env);
   } catch {
     // Счётчик не должен влиять на кабинет.
   }

@@ -44,6 +44,36 @@ describe('согласие на кабинет', () => {
     },
   );
 
+  it('текст плашки не обещает «только название шага»', () => {
+    const dom = run('/signup', null);
+    const text = dom.window.document.querySelector('.oq-consent-text')?.textContent ?? '';
+    expect(text).toBe(
+      'Можно считать шаги в кабинете: регистрация, резюме, отклик, оплата. Почту, имя и резюме не передаём.',
+    );
+    dom.window.close();
+  });
+
+  it('пока фокус в поле, плашка скрыта (клавиатура), после ухода фокуса возвращается; запас снизу снимается при закрытии', () => {
+    const dom = run('/signup', null);
+    const doc = dom.window.document;
+    const input = doc.createElement('input');
+    doc.body.appendChild(input);
+    const banner = doc.querySelector<HTMLElement>('.oq-consent')!;
+    expect(doc.body.style.paddingBottom).not.toBe('');
+    input.focus();
+    expect(banner.style.display).toBe('none');
+    input.blur();
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
+        expect(banner.style.display).toBe('');
+        doc.querySelector<HTMLElement>('.oq-consent-accept')!.click();
+        expect(doc.body.style.paddingBottom).toBe('');
+        dom.window.close();
+        resolve();
+      }, 10);
+    });
+  });
+
   it('прежнее согласие mt кабинет не включает: плашка всё равно показана, счётчик не грузится', () => {
     const dom = run('/signup', {
       'oq-consent-analytics': { ym: true, mt: true, at: NOW() },

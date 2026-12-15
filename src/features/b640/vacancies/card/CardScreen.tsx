@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { trackFunnelStepNow } from '../../../../services/funnelAnalytics';
 import { vacancySourceLabel } from '../../../../../shared/vacancySourceLabel';
 import { Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -183,6 +184,8 @@ interface CardBodyProps {
 function CardBody({ vacancyId, item, data, companyPath, onCompose }: CardBodyProps) {
   // Отклик, открытый с карточки, называет вакансию с первого кадра.
   useEffect(() => rememberClusters([item]), [item]);
+  // B864: «вакансия открыта» — экран карточки показан, а не текст подгружен списком.
+  useEffect(() => trackFunnelStepNow('vacancy_opened'), [vacancyId]);
   const fit = useVacancyFit(vacancyId);
   const save = useSave(item, data.links);
   const ways = waysFor(item, data);
