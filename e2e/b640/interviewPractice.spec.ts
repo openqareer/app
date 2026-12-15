@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { expectGates } from './gates';
+import { expectTapTargets } from './tapTargets';
 import { PREP_NOW } from './interviewFixture';
 import {
   mockPractice,
@@ -88,6 +89,9 @@ test.describe('B750: «Тренировка System Design» (I3)', () => {
     await expect(page.locator('.sd-time')).toHaveText('45 минут на ответ');
     await expect(page.getByText('Пробные интервью: осталось 27 из 30')).toBeVisible();
     await expectGates(page);
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expectTapTargets(steps(page).getByRole('link'), 'i03: шаги тренировки');
+    }
 
     await page.getByRole('radiogroup', { name: 'Как отвечать' }).getByLabel('Текстом').check();
     await page.getByRole('button', { name: 'Начать' }).click();

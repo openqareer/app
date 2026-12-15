@@ -3,6 +3,7 @@ import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { mockDiary, type DiaryCalls } from './diaryFixture';
 import { expectGates } from './gates';
+import { expectTapTargets } from './tapTargets';
 
 const SHOTS = process.env.B640_SHOTS;
 
@@ -75,6 +76,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect(list).toHaveCSS('padding-top', phone ? '12px' : '32px');
     await expect(list.locator('.lead-title')).toHaveText('Отстаёт «Закрыть 2 вакансии в команду»');
     await expect(list.locator('.dn-goal')).toHaveCount(2);
+    if (phone) await expectTapTargets(list.locator('a.dn-goal-t'), 'd02: названия целей');
     await list.getByText('Архив · 1').click();
     await expect(list.getByText('Перевести сборку на общий конвейер')).toBeVisible();
     await expectGates(page);

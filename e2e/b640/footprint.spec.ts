@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '../fixtures/test';
 import { expectGates } from './gates';
+import { expectTapTargets } from './tapTargets';
 import {
   caseSummary,
   fid,
@@ -86,6 +87,7 @@ test.describe('B652: «Цифровой след»', () => {
     ).toBeVisible();
     expect(await screen.innerText()).not.toMatch(HIDDEN);
     await expectGates(page);
+    if (!wide(page)) await expectTapTargets(screen.locator('a.fp-w-change'), 'p02: «Изменить»');
   });
 
   test('«Это не проблема»: отметка уходит на сервер, тост с «Отменить»', async ({ page }) => {

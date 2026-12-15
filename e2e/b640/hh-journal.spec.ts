@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
+import { expectTapTargets } from './tapTargets';
 
 const SHOTS = process.env.B640_SHOTS;
 const HH_PATH = '/app/profile/hh';
@@ -159,6 +160,7 @@ test.describe('B664/B696: hh.ru и журнал LinkedIn нового кабин
     await resume.selectOption('Ведущий разработчик Go · обновлено в 2023');
     await expect(resume).toBeEnabled();
     await expect(resume).toHaveValue('cv-2');
+    if ((page.viewportSize()?.width ?? 0) < 768) await expectTapTargets(raise, 'a11: автоподнятие');
     await raise.click();
     await expect(raise).not.toBeChecked();
     await expectGates(page);

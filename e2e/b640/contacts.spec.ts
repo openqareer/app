@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
+import { expectTapTargets } from './tapTargets';
 
 const SHOTS = process.env.B640_SHOTS;
 const PATH = '/app/profile/contacts';
@@ -205,6 +206,10 @@ test.describe('B697: «Контакты» нового кабинета (a02)', 
     await expect(page.locator('li.ct-row').first().locator('.ct-p')).toHaveText(
       'знакомы через Игоря Шаталова',
     );
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      // B821: имя контакта — цель нажатия не меньше 44 px.
+      await expectTapTargets(page.locator('li.ct-row a.ct-n'), 'a02: имена контактов');
+    }
     await page.getByRole('button', { name: /Показать ещё/ }).click();
     await expect(page.locator('li.ct-row')).toHaveCount(40);
     await expectGates(page);
