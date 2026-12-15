@@ -34,7 +34,7 @@ export const MARKET_REPORTS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS market_repor
 ) STRICT`;
 
 const TOP_ROLES = 10;
-const BATCH = 500;
+const BATCH = 200;
 
 function yearBounds(year: string): { from: number; to: number } {
   const y = Number(year);
@@ -113,8 +113,15 @@ function salaryGroups(acc: Accumulator): {
   return { groups, hidden: all.length - groups.length };
 }
 
-/** Reads the year in batches of BATCH rows; maintenance process only. */
-export function computeMarketReport(database: DatabaseSync, year: string, now: Date): MarketReport {
+/**
+ * Reads the year in batches of BATCH rows; maintenance process only.
+ * B761: between batches the loop takes other work — in one piece the walk held it for 3 minutes.
+ */
+export async function computeMarketReport(
+  database: DatabaseSync,
+  year: string,
+  now: Date,
+): Promise<MarketReport> {
   database.exec(VACANCY_CLUSTERS_TABLE);
   const { from, to } = yearBounds(year);
   const read = database.prepare(
@@ -138,6 +145,7 @@ export function computeMarketReport(database: DatabaseSync, year: string, now: D
     for (const row of rows) add(acc, row);
     if (rows.length < BATCH) break;
     cursor = rows.at(-1)!.cluster_id;
+    await nextTurn();
   }
   const { groups, hidden } = salaryGroups(acc);
   const topRoles = [...acc.roles.entries()]
@@ -220,7 +228,7 @@ export function marketReportPages(database: DatabaseSync): PublicPage[] {
  * the finished year is rebuilt once more so its last figures are closed. Old monthly rows
  * (the retired per-month pages) are dropped. Returns how many reports it wrote.
  */
-export function refreshMarketReports(database: DatabaseSync, now: Date): number {
+export async function refreshMarketReports(database: DatabaseSync, now: Date): Promise<number> {
   database.exec(MARKET_REPORTS_TABLE_SQL);
   database.exec(VACANCY_CLUSTERS_TABLE);
   database.exec('DELETE FROM market_reports WHERE length(month) <> 4');
@@ -234,7 +242,7 @@ export function refreshMarketReports(database: DatabaseSync, now: Date): number 
     )?.created_at;
   let written = 0;
   if (created(year) !== today) {
-    const report = computeMarketReport(database, year, now);
+    const report = await computeMarketReport(database, year, now);
     if (report.vacancies >= MIN_REPORT_SAMPLE) {
       writeMarketReport(database, report);
       written += 1;
@@ -242,7 +250,7 @@ export function refreshMarketReports(database: DatabaseSync, now: Date): number 
   }
   // A closing rebuild already happened if the stored copy is dated in the new year.
   if (closing && !(created(closing) ?? '').startsWith(year) && created(closing) !== undefined) {
-    writeMarketReport(database, computeMarketReport(database, closing, now));
+    writeMarketReport(database, await computeMarketReport(database, closing, now));
     written += 1;
   }
   return written;
