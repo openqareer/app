@@ -72,6 +72,14 @@ export function describePasskeyContract(label: string, setup: () => Promise<Pass
       expect(await store.recordUse(id, 4, 6, later(2))).toBe(false);
     });
 
+    it('keeps a counter above 2^31 exact', async () => {
+      const { store } = await setup();
+      const id = (await store.add('u1', { ...key('cred-big'), signCount: 3_000_000_000 }, T0)) as string;
+      expect((await store.findByCredentialId('cred-big'))?.signCount).toBe(3_000_000_000);
+      expect(await store.recordUse(id, 3_000_000_000, 4_294_967_295, later(1))).toBe(true);
+      expect((await store.findByCredentialId('cred-big'))?.signCount).toBe(4_294_967_295);
+    });
+
     it('removes a key only for its owner', async () => {
       const { store } = await setup();
       const id = (await store.add('u1', key('cred-4'), T0)) as string;
