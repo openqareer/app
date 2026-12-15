@@ -75,12 +75,15 @@ export async function readForImport(
   return { read, refineWith: structurer, lateAnswer: answer };
 }
 
-/** Every place of work came out with both its name and the role. */
+/**
+ * The places of work came out with both their name and the role. One place the rules did not
+ * understand (a sentence instead of a title) is the model's to fill in behind the answer; the
+ * rest stay as the rules read them (B811).
+ */
 function readsPlaces(resume: ParsedResume): boolean {
-  return (
-    resume.experience.length > 0 &&
-    resume.experience.every((place) => place.title.trim() !== '' && place.employer.trim() !== '')
-  );
+  const places = resume.experience;
+  const unread = places.filter((place) => place.title.trim() === '' || place.employer.trim() === '');
+  return places.length > 0 && unread.length <= Math.floor(places.length / 5);
 }
 
 /**

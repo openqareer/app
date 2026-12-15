@@ -25,7 +25,7 @@ const config = {
 
 // Places without a company: the rules do not read them, so the import waits for the model.
 const DOCUMENT =
-  'Иванов Иван\n\nОпыт работы\n\n2016 – 2017 Руководитель программ\n\nОбразование\n\n2000\nМосковский университет';
+  'Иванов Иван\n\nОпыт работы\n\n2016 – 2017 Руководитель программ\n\nО себе\n\nКомпания Орбита\n\nОбразование\n\n2000\nМосковский университет';
 
 const apps: Array<Awaited<ReturnType<typeof buildApp>>> = [];
 const stores: SqliteCandidateStore[] = [];
@@ -69,7 +69,7 @@ function modelReading(): ParsedResume {
   const rules = parseResumeContent(DOCUMENT);
   return {
     ...rules,
-    experience: [{ ...rules.experience[0]!, employer: 'Прочитала модель' }],
+    experience: [{ ...rules.experience[0]!, employer: 'Орбита' }],
     rawText: DOCUMENT,
   };
 }
@@ -111,7 +111,7 @@ describe('B811: ответ модели после бюджета ожидани
     expect((await settled(app, authorization)).status).toBe('refined');
     expect(calls).toBe(1);
     const resume = (await read(app, authorization, '/api/v1/candidate/resume')).json().data;
-    expect(resume.draft.experience[0].employer).toBe('Прочитала модель');
+    expect(resume.draft.experience[0].employer).toBe('Орбита');
     expect(resume.reader).toMatchObject({ method: 'model' });
   });
 
@@ -156,7 +156,7 @@ describe('B811: ответ модели после бюджета ожидани
     release(modelReading());
     expect((await settled(app, authorization)).status).toBe('kept');
     const after = (await read(app, authorization, '/api/v1/candidate/resume')).json().data;
-    expect(after.draft.experience[0].employer).not.toBe('Прочитала модель');
+    expect(after.draft.experience[0].employer).not.toBe('Орбита');
     expect(after.reader).toMatchObject({ method: 'rules' });
     const factsAfter = (await read(app, authorization, '/api/v1/candidate/me')).json().data.memory;
     expect(factsAfter).toEqual(factsBefore);

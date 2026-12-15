@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
+import { groundedMerge } from './resumeGrounding';
 import { statedDates, statedLevel } from './resumeStatedPrecision';
 
 /**
@@ -446,42 +447,21 @@ export function preferStructuredResume(
   structured: ParsedResume,
   deterministic: ParsedResume,
 ): ParsedResume {
+  // B811: the model answer is held to the text of the resume, record by record.
+  const held = groundedMerge(structured, deterministic);
   return {
-    ...structured,
-    fullName: capitalName(structured.fullName ?? deterministic.fullName),
-    targetRole: structured.targetRole ?? deterministic.targetRole,
-    about: structured.about ?? deterministic.about,
-    contact: {
-      email: structured.contact.email ?? deterministic.contact.email,
-      phone: structured.contact.phone ?? deterministic.contact.phone,
-      telegram: structured.contact.telegram ?? deterministic.contact.telegram,
-      location: structured.contact.location ?? deterministic.contact.location,
-      links:
-        structured.contact.links.length > 0
-          ? structured.contact.links
-          : deterministic.contact.links,
-    },
+    ...held,
+    fullName: capitalName(held.fullName ?? deterministic.fullName),
+    targetRole: held.targetRole ?? deterministic.targetRole,
+    about: held.about ?? deterministic.about,
     experience:
-      structured.experience.length > 0
-        ? fillEmployersFromRules(structured.experience, deterministic.experience)
+      held.experience.length > 0
+        ? fillEmployersFromRules(held.experience, deterministic.experience)
         : deterministic.experience,
-    skills: structured.skills.length > 0 ? structured.skills : deterministic.skills,
-    education:
-      structured.education.length > 0
-        ? structured.education
-        : deterministic.education,
-    courses:
-      structured.courses.length > 0 ? structured.courses : deterministic.courses,
-    tests: structured.tests.length > 0 ? structured.tests : deterministic.tests,
+    tests: held.tests.length > 0 ? held.tests : deterministic.tests,
     recommendations:
-      structured.recommendations.length > 0
-        ? structured.recommendations
-        : deterministic.recommendations,
-    languages:
-      structured.languages.length > 0
-        ? structured.languages
-        : deterministic.languages,
-    additional: structured.additional ?? deterministic.additional,
+      held.recommendations.length > 0 ? held.recommendations : deterministic.recommendations,
+    additional: held.additional ?? deterministic.additional,
     rawText: deterministic.rawText,
   };
 }
