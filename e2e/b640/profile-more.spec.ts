@@ -411,10 +411,7 @@ test.describe('B651: «Откуда взять опыт» (p04)', () => {
     await expect(linkedin).toContainText('Готово · 12.11');
     await expect(linkedin.getByRole('link', { name: 'Обновить LinkedIn' })).toBeVisible();
     await expect(screen.locator('.pr-block .pw').first()).toBeVisible();
-    await expect(screen.getByRole('link', { name: 'Дальше' })).toHaveAttribute(
-      'href',
-      /\/app\/career\/roles$/u,
-    );
+    await expect(screen.getByRole('button', { name: 'Дальше' })).toBeVisible();
     await expect(page.locator('.b640 .is-primary:visible')).toHaveCount(1);
     await expectGates(page);
     await page.screenshot({ path: `.s13-shots/p04b-${test.info().project.name}.png` });

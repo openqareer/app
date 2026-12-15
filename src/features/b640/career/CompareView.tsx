@@ -4,6 +4,8 @@ import type { RolesData } from './careerApi';
 import { pageAttrs } from './careerPaths';
 import { DeskConditions, DeskMore, DeskPickBar, DeskRestRoles } from './CompareDesk';
 import { CompareMobile } from './CompareMobile';
+import { RolesEmpty } from './RolesEmpty';
+import { RolesNone } from './RolesNone';
 import { initialPick } from './compareModel';
 import { useNarrowScreen } from './useNarrowScreen';
 import { roleKey, useRolePick } from './useRolePick';
@@ -60,12 +62,12 @@ function DeskTable({ rows, picked, onToggle }: PickProps) {
   );
 }
 
-function CompareHead({ top }: { readonly top: RoleRow | undefined }) {
+function CompareHead() {
   return (
     <section aria-labelledby="cmp-title">
       <div className="lead-head">
         <h2 className="lead-title is-long cr-h-xl" id="cmp-title">
-          {top ? 'Кем вы можете работать' : 'Ролей пока нет'}
+          Кем вы можете работать
         </h2>
         <InfoTip label="Как посчитано" text={TIP} />
       </div>
@@ -83,24 +85,34 @@ interface CompareProps {
   readonly reload: () => void;
 }
 
+/** Без ролей: с опытом — что не так, без опыта — пустое состояние макета career#pusto. */
+function CompareNone({ node, state, data, reload }: CompareProps) {
+  return (
+    <div className="page cr-page" {...pageAttrs(node, state)}>
+      {data.emptyCause ? (
+        <RolesNone cause={data.emptyCause} onOwnRoleAdded={reload} />
+      ) : (
+        <RolesEmpty desk onOwnRoleAdded={reload} />
+      )}
+    </div>
+  );
+}
+
 /** S10 «Ищу, кем работать»: на 390 — свой экран макета, шире — три роли рядом. */
 export function CompareView(props: CompareProps) {
-  return useNarrowScreen() ? <CompareMobile {...props} /> : <CompareWide {...props} />;
+  const narrow = useNarrowScreen();
+  if (props.data.rows.length === 0) return <CompareNone {...props} />;
+  return narrow ? <CompareMobile {...props} /> : <CompareWide {...props} />;
 }
 
 function CompareWide({ node, state, data, reload }: CompareProps) {
   const columns = data.rows.slice(0, COLUMNS);
   const rest = data.rows.slice(COLUMNS);
   const pick = useRolePick(data.rows, initialPick(data.rows), data.campaign);
-  const [top] = columns;
   return (
     <div className="page cr-page" {...pageAttrs(node, state)}>
-      <CompareHead top={top} />
-      {columns.length > 0 ? (
-        <>
-          <DeskTable rows={columns} picked={pick.picked} onToggle={pick.toggle} />
-        </>
-      ) : null}
+      <CompareHead />
+      <DeskTable rows={columns} picked={pick.picked} onToggle={pick.toggle} />
       <DeskPickBar pick={pick} />
       <DeskRestRoles rows={rest} pick={pick} />
       <DeskConditions />

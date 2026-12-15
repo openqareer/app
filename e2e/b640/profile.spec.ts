@@ -406,10 +406,10 @@ test.describe('B651: «Проверка записей» (p06)', () => {
       // B811: в опыте разные должности — дальше выбор роли.
       const dock = screen.locator('.act-dock');
       const box = await dock.boundingBox();
-      const next = await dock.getByRole('link', { name: 'Выбрать роль' }).boundingBox();
+      const next = await dock.getByRole('button', { name: 'Выбрать роль' }).boundingBox();
       expect(next?.x).toBe(box?.x);
       expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(page.viewportSize()?.height);
-      await expect(dock.getByRole('link', { name: 'Выбрать роль' })).toBeInViewport();
+      await expect(dock.getByRole('button', { name: 'Выбрать роль' })).toBeInViewport();
     }
     const card = screen.locator('.pw').nth(1);
     await expect(card.locator('.pg-t')).toHaveText('Старший продуктовый менеджер');

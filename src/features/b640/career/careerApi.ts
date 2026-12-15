@@ -1,5 +1,6 @@
 import { CoachApiError } from '../../coach/apiClient';
 import { getRoleHypotheses } from '../../coach/coachApi';
+import { getResumeStudio } from '../../resume/resumeApi';
 import {
   getCandidateCampaign,
   updateCampaignRoles,
@@ -28,6 +29,8 @@ export interface RolesData {
   readonly rows: readonly RoleRow[];
   readonly searchTitles: readonly string[];
   readonly campaign: CampaignMetaView;
+  /** B811: опыт есть, а ролей нет — почему; без опыта пусто. */
+  readonly emptyCause?: 'unconfirmed' | 'no_match';
 }
 
 /** Карточка «Проверка навыков»: роль поиска, проверку которой можно начать. */
@@ -168,11 +171,14 @@ function pauseUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /** B801: подбор ещё считается — сервер просит повторить через 5 с, страница ждёт скелетом. */
-async function readRolesWhenCounted(signal: AbortSignal): ReturnType<typeof getRoleHypotheses> {
+async function readRolesWhenCounted(
+  signal: AbortSignal,
+  onReason: (reason: string) => void = () => undefined,
+): ReturnType<typeof getRoleHypotheses> {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   for (let left = ROLES_RETRIES; ; left -= 1) {
     try {
-      return await getRoleHypotheses(signal, timeZone);
+      return await getRoleHypotheses(signal, timeZone, onReason);
     } catch (error) {
       const counting = error instanceof CoachApiError && error.code === 'vacancy_match_busy';
       if (!counting || left === 0 || signal.aborted) throw error;
@@ -182,19 +188,31 @@ async function readRolesWhenCounted(signal: AbortSignal): ReturnType<typeof getR
   }
 }
 
+/** Почему пусто: не подтверждены места или рынок ничего не назвал; нет опыта — `undefined`. */
+async function emptyCauseOf(reason: string | null): Promise<RolesData['emptyCause']> {
+  const view = await getResumeStudio().catch(() => null);
+  if (!view?.draft?.experience.length) return undefined;
+  return reason === 'candidate_profile_unconfirmed' ? 'unconfirmed' : 'no_match';
+}
+
 export async function loadRoles(signal: AbortSignal): Promise<RolesData> {
+  let reason: string | null = null;
   const [roles, campaign, checked, demand] = await Promise.all([
-    readRolesWhenCounted(signal),
+    readRolesWhenCounted(signal, (value) => {
+      reason = value;
+    }),
     loadCampaign(),
     // B811: на Free статусы проверок отвечают 402 — это не повод терять выбор ролей.
     getCheckedRoles(signal).catch(() => []),
     readDemand(),
   ]);
   const searchTitles = campaign.roles.value;
+  const rows = withLacks(buildRoleRows(roles, searchTitles, checked, campaign.titlesRu), demand);
   return {
-    rows: withLacks(buildRoleRows(roles, searchTitles, checked, campaign.titlesRu), demand),
+    rows,
     searchTitles,
     campaign,
+    ...(rows.length === 0 ? { emptyCause: await emptyCauseOf(reason) } : {}),
   };
 }
 

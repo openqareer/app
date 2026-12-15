@@ -2,6 +2,7 @@ import { candidateWorkspaceSchema } from '../domain/candidateWorkspace';
 import { careerRoleRowKey } from '../vacancies/careerRoleKey';
 import {
   resolveCampaign,
+  type CampaignMemoryFact,
   type CampaignResolution,
   type StoredCampaignSelection,
 } from '../vacancies/campaign';
@@ -33,6 +34,21 @@ export function registerRoleLimit(
   roleLimits.set(candidateStore, resolver);
 }
 
+/** B811: факт о месте работы называет роль должностью из записи об опыте. */
+function campaignFacts(
+  memory: readonly (Omit<CampaignMemoryFact, 'jobTitle'> & { readonly id: string })[],
+  experience: readonly { readonly chronologyMemoryId?: string; readonly title?: string }[],
+): CampaignMemoryFact[] {
+  const jobTitles = new Map(experience.map((entry) => [entry.chronologyMemoryId, entry.title]));
+  return memory.map((fact) => ({
+    domain: fact.domain,
+    kind: fact.kind,
+    statement: fact.statement,
+    status: fact.status,
+    jobTitle: jobTitles.get(fact.id),
+  }));
+}
+
 export function readCampaign(
   candidateStore: RouteDeps['candidateStore'],
   candidateId: string,
@@ -59,12 +75,7 @@ export function readCampaign(
     parsed?.success && parsed.data.campaign ? parsed.data.campaign : null;
 
   const resolution = resolveCampaign({
-    memory: memory.map((m) => ({
-      domain: m.domain,
-      kind: m.kind,
-      statement: m.statement,
-      status: m.status,
-    })),
+    memory: campaignFacts(memory, snapshot?.resume?.draft.experience ?? []),
     resumeTargetRole,
     profileRegions,
     explicit,

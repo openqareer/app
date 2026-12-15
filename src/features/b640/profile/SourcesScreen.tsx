@@ -5,7 +5,7 @@ import { BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import type { ReviewRow } from './experienceForm';
 import { importedDay } from './importedDay';
-import { loadReview, ReviewList } from './ReviewScreen';
+import { ConfirmNext, loadReview, ReviewList } from './ReviewScreen';
 import {
   ActionDock,
   Button,
@@ -296,12 +296,7 @@ export function SourcesScreen({ node }: { readonly node: B640Node }) {
           {read.length > 0 ? (
             <ActionDock
               kind="commit"
-              primary={
-                <Link className="btn is-primary" to={buildNodePath('s10')}>
-                  <Icon name="arrow" />
-                  Дальше
-                </Link>
-              }
+              primary={<ConfirmNext rows={rows} to={buildNodePath('s10')} label="Дальше" />}
             />
           ) : null}
         </section>

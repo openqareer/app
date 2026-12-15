@@ -4,6 +4,7 @@ import { click, mount, type Mounted } from '../kit/testDom';
 import { nodeByCode } from '../routes';
 import type { RolesData } from './careerApi';
 import { CompareMobile } from './CompareMobile';
+import { CompareView } from './CompareView';
 
 vi.mock('../shell/ShellContext', () => ({
   useShell: () => ({ openConsultant: vi.fn(), navigate: vi.fn(), search: '' }),
@@ -74,7 +75,7 @@ describe('B839: career#rol-ne-vybrana на 390', () => {
 
   it('ролей нет — пустое состояние вместо вступления с пустым списком', () => {
     view = mount(
-      <CompareMobile
+      <CompareView
         node={nodeByCode('s10')!}
         data={{ ...data, rows: [] }}
         reload={() => undefined}
