@@ -43,6 +43,7 @@
       ansible.builtin.command: "{{ hh_egress_probe_command }}"
       delegate_to: "{{ hh_egress_callers_hosts | first }}"
       changed_when: false
+      no_log: true
   rescue:
     - name: Прежний коннектор возвращён
       ansible.builtin.copy:

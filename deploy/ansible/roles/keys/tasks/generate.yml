@@ -4,6 +4,11 @@
   ansible.builtin.shell: |
     set -e
     umask 077
+    if [ -e /etc/wireguard/private.key ]; then
+      echo "/etc/wireguard/private.key уже есть без public.key: чужой ключ не перезаписывается и не используется" >&2
+      exit 3
+    fi
+    set -o noclobber
     wg genkey > /etc/wireguard/private.key
     wg pubkey < /etc/wireguard/private.key > /etc/wireguard/public.key
   args: { creates: /etc/wireguard/public.key, executable: /bin/bash }

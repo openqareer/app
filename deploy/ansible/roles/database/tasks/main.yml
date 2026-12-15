@@ -81,6 +81,7 @@
         # иначе они разойдутся с настоящими.
         existing="$(sudo -u postgres psql -tAc "select count(*) from pg_roles where rolname in ('{{ pg_replication_role }}','{{ pg_application_role }}')")"
         [ "$existing" = 2 ] && { echo "existing roles: passwords left as is" >&2; exit 0; }
+        [ "$existing" = 0 ] || { echo "в кластере только одна из двух ролей: пароли не создаются, нужен разбор вручную" >&2; exit 4; }
         for name in replication app; do
           f="{{ env_dir }}/pg-$name.pass"
           [ -s "$f" ] || { head -c 33 /dev/urandom | base64 | tr -d '/+=\n' > "$f"; echo created; }
@@ -93,7 +94,7 @@
       loop: [replication, app]
       register: pg_pass_stat
     - name: Права файлов с паролями
-      when: pg_pass_stat.results | map(attribute='stat.exists') | min or not ansible_check_mode
+      when: pg_pass_stat.results | map(attribute='stat.exists') | min
       ansible.builtin.file:
         path: "{{ env_dir }}/pg-{{ item.name }}.pass"
         owner: root

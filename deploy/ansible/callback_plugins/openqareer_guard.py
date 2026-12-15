@@ -18,6 +18,7 @@ from ansible import context
 from ansible.inventory.manager import InventoryManager
 from ansible.parsing.dataloader import DataLoader
 from ansible.plugins.callback import CallbackBase
+from ansible.utils.vars import load_extra_vars
 from ansible.vars.manager import VariableManager
 
 DOCUMENTATION = """
@@ -42,6 +43,8 @@ def violations(inventory, limit, check, start_at_task, extra_vars, loader=None):
     ci_hosts = {h.name for h in ci_group.get_hosts()} if ci_group else set()
 
     variables = VariableManager(loader=loader, inventory=inventory)
+    # -e тоже учитывается: подмена ansible_connection/ansible_host через -e не обходит проверку
+    variables._extra_vars = load_extra_vars(loader=loader)
     for name in sorted(ci_hosts):
         host_vars = variables.get_vars(host=inventory.get_host(name), include_hostvars=False)
         connection = str(host_vars.get("ansible_connection", "ssh"))
@@ -53,6 +56,9 @@ def violations(inventory, limit, check, start_at_task, extra_vars, loader=None):
 
     real = all_nodes - ci_hosts
     if not real:
+        return problems
+    if limit and limit.startswith("@"):
+        problems.append("--limit @файл на настоящих узлах запрещён: укажите имя узла")
         return problems
     selected = {h.name for h in inventory.get_hosts(limit)} if limit else all_nodes
     selected_real = selected & real

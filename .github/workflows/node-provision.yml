@@ -152,6 +152,10 @@ jobs:
           expect_fail "--start-at-task на настоящих узлах запрещён" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --check --start-at-task "Файлы на месте?"
           sed 's/ansible_connection: local/ansible_connection: ssh/' inventory/ci.yml > "$RUNNER_TEMP/ci-copy.yml"
           expect_fail "ci_nodes допускается только" ansible-playbook -i "$RUNNER_TEMP/ci-copy.yml" site.yml
+          #    подмена подключения через -e и --limit @файл тоже отклоняются
+          expect_fail "ci_nodes допускается только" ansible-playbook -i inventory/ci.yml site.yml -e ansible_connection=ssh
+          echo ru-1 > "$RUNNER_TEMP/limit.txt"
+          expect_fail "--limit @файл" ansible-playbook -i inventory/nodes.yml site.yml --limit "@$RUNNER_TEMP/limit.txt" --check
           #    инвентарь по умолчанию пустой: без -i ничего не выбирается
           out="$(ansible-playbook site.yml 2>&1)" || true
           printf '%s' "$out" | grep -Eq 'no hosts matched|provided hosts list is empty'
