@@ -104,3 +104,29 @@ describe('evaluateUserRegionFor', () => {
     db.close();
   });
 });
+
+describe('страна по IP в расчёте региона', () => {
+  it('берёт request.ip, в базе остаются только ключи признаков, IP в журнал не попадает', async () => {
+    const path = database();
+    const logged: string[] = [];
+    const seen: string[] = [];
+    const req = {
+      headers: { 'accept-language': 'de-DE' },
+      ip: '198.51.100.77',
+      log: { warn: (...args: unknown[]) => logged.push(JSON.stringify(args)) },
+    } as never;
+    await evaluateUserRegionFor(
+      {
+        config: { databasePath: path },
+        candidateStore: store('Berlin, Germany'),
+        ipCountryOf: (ip) => (seen.push(ip), 'DE'),
+      },
+      req,
+      { candidateId: 'c1', email: 'a@web.de' },
+    );
+    expect(seen).toEqual(['198.51.100.77']);
+    const row = read(path);
+    expect(row?.fired).toContain('ip:non-ru');
+    expect(`${row?.fired}${logged.join('')}`).not.toContain('198.51');
+  });
+});

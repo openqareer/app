@@ -1,3 +1,4 @@
+import { evaluateUserRegionFor } from '../auth/userRegion/userRegionRuntime';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { otpauthUrl } from '../auth/totp';
@@ -57,6 +58,10 @@ async function postLoginStep(deps: RouteDeps, request: FastifyRequest, reply: Fa
   if (!authenticated)
     return sendError(reply, request, 401, 'two_factor_challenge_expired', 'Войдите заново.', false);
   await startSession(deps, request, reply, authenticated.sessionToken);
+  void evaluateUserRegionFor(deps, request, {
+    candidateId: authenticated.principal.candidate?.id,
+    email: authenticated.principal.email,
+  });
   return answer(request, {
     ...publicPrincipal(authenticated.principal, deps.config),
     sessionToken: authenticated.sessionToken,

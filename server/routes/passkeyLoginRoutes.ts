@@ -1,3 +1,4 @@
+import { evaluateUserRegionFor } from '../auth/userRegion/userRegionRuntime';
 import { cabinetB640Enabled } from '../auth/cabinetB640Access';
 import {
   generateAuthenticationOptions,
@@ -84,6 +85,10 @@ async function postLogin(deps: RouteDeps, request: FastifyRequest, reply: Fastif
     (await deps.authService.issueSessionForUser?.(key.userId, clientDeviceId(request))) ?? null;
   if (!authenticated) return refuse(request, reply);
   await startSession(deps, request, reply, authenticated.sessionToken);
+  void evaluateUserRegionFor(deps, request, {
+    candidateId: authenticated.principal.candidate?.id,
+    email: authenticated.principal.email,
+  });
   return {
     data: {
       ...publicPrincipal(authenticated.principal, deps.config),
