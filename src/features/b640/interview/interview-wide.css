@@ -166,7 +166,7 @@
     }
     /* g24v: заголовок подготовки — 36, кнопки через 14 под ним; «Памятка» без отступа row-act. */
     .b640 .page[data-b640-node='i01'] > .col > .lead > .lead-head {
-      margin-block-end: calc(var(--career-space-1) / 2);
+      margin-block-end: calc(var(--career-space-1) + var(--career-border-width));
     }
     .b640 .page[data-b640-section='interview'][data-b640-node='i01'] > .col > .lead > .ib-link {
       margin-inline: 0;
@@ -202,6 +202,11 @@
     .b640 .page[data-b640-node='i01'] .lead .iv-tail > .tip {
       margin: calc(var(--career-space-3) * -0.5);
       vertical-align: middle;
+    }
+    .b640 .page[data-b640-node='i01'] .lead .iv-tail > .tip > .info {
+      border-radius: 50%;
+      font-size: var(--career-text-xs);
+      font-weight: 400;
     }
     /* g24: карточка о компании на 4 ниже строки. */
     div.b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {

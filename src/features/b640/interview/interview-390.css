@@ -339,8 +339,7 @@
       margin-block-start: var(--career-space-1);
     }
     .b640 .page[data-b640-node='i01'] .lead > .lead-head {
-      margin-block: calc(-1 * var(--career-space-1) - var(--career-border-width))
-        calc(-1 * var(--career-space-1));
+      margin-block: 0 var(--career-space-1);
     }
     /* Пустая часть ряда кнопок лежит под «Памяткой» и не должна забирать нажатие. */
     div.b640 .page[data-b640-section='interview'][data-b640-node='i01'] .lead > .actions {
@@ -568,6 +567,11 @@
     .b640 .page[data-b640-node='i01'] .lead .iv-tail > .tip {
       margin: calc(var(--career-space-3) * -0.5);
       vertical-align: middle;
+    }
+    .b640 .page[data-b640-node='i01'] .lead .iv-tail > .tip > .info {
+      border-radius: 50%;
+      font-size: var(--career-text-xs);
+      font-weight: 400;
     }
     /* g24 на 390: под строкой о компании 16, между карточками 24. */
     .b640 .page[data-b640-node='i01'] > .col > .mod dl.kv {
