@@ -10,6 +10,7 @@ import { SealedText } from './sealedText';
 import { RESUME_REVIEW_HIDDEN_MIGRATION } from './resumeReviewHiddenSchema';
 import { MIGRATIONS } from './store/applyMigrations';
 import { SqliteCandidateStore } from './sqliteCandidateStore';
+import { SqliteResumeRepository } from './sqliteResumeRepository';
 
 /**
  * Откат выката: прежняя версия читает запечатанный конверт строгой схемой {draft, reader} и
@@ -125,7 +126,8 @@ describe('B811: запись плашки совместима с откатом
 
     const reopened = openStore(path);
 
-    expect(reopened.getSnapshot(candidateId).resume?.reviewHiddenAt).toBeNull();
+    expect(reopened.getSnapshot(candidateId).resume).not.toBeNull();
+    expect(reopened.resumeReviewHiddenAt(candidateId)).toBeNull();
     expect(reopened.setResumeReviewHidden(candidateId, true)).toBe(true);
     expect(rawRow(path, candidateId).review_hidden_at).toEqual(expect.any(String));
   });
@@ -137,5 +139,19 @@ describe('B811: запись плашки совместима с откатом
     stores.splice(0);
 
     expect(() => openStore(path)).not.toThrow();
+  });
+
+  it('чтение и обычная запись черновика не требуют колонки: перепись и скрипты открывают базу без миграции слота', () => {
+    const database = new DatabaseSync(':memory:');
+    database.exec(
+      'CREATE TABLE resume_drafts (candidate_id TEXT PRIMARY KEY, draft_cipher TEXT NOT NULL, evidence_snapshot_cipher TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL) STRICT',
+    );
+    const repository = new SqliteResumeRepository(database, new SealedText(KEY));
+
+    const saved = repository.save('candidate-1', EMPTY_RESUME_DRAFT, [], rulesReaderProvenance());
+
+    expect(repository.get('candidate-1')?.draft).toEqual(saved.draft);
+    expect(repository.get('candidate-1')?.reader?.method).toBe('rules');
+    database.close();
   });
 });

@@ -23,7 +23,7 @@ export function registerResumeReviewHiddenRoute(app: FastifyInstance, deps: Rout
         return sendError(reply, request, 409, 'resume_required', 'Резюме ещё не загружено.', false);
       }
       const { resume, memory } = candidateStore.getSnapshot(candidate.id);
-      return { data: importReviewState(resume, memory), meta: { requestId: request.id } };
+      return { data: importReviewState(resume, memory, candidateStore.resumeReviewHiddenAt(candidate.id)), meta: { requestId: request.id } };
     }),
   );
 }

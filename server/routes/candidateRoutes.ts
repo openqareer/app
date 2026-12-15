@@ -125,7 +125,7 @@ export function resumeStudioView(
     ),
     reader: stored?.reader ?? null,
     draftStatements: draftStatements(stored?.draft ?? null, snapshot.memory),
-    importReview: importReviewState(stored, snapshot.memory),
+    importReview: importReviewState(stored, snapshot.memory, candidateStore.resumeReviewHiddenAt(candidateId)),
   };
 }
 

@@ -14,8 +14,9 @@ export interface ImportReviewState {
  * удалённый — тоже; ждёт проверки только `proposed`.
  */
 export function importReviewState(
-  stored: Pick<StoredResumeDraft, 'draft' | 'reader' | 'reviewHiddenAt'> | null,
+  stored: Pick<StoredResumeDraft, 'draft' | 'reader'> | null,
   memory: readonly StoredMemory[],
+  reviewHiddenAt: string | null,
 ): ImportReviewState | null {
   if (!stored?.reader) return null;
   const proposed = new Set(
@@ -26,5 +27,5 @@ export function importReviewState(
       (id) => id !== undefined && id !== null && proposed.has(id),
     ),
   ).length;
-  return { pending, hidden: stored.reviewHiddenAt !== null };
+  return { pending, hidden: reviewHiddenAt !== null };
 }

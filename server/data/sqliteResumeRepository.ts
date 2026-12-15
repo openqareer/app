@@ -10,7 +10,6 @@ interface ResumeRow {
   evidence_snapshot_cipher: string;
   created_at: string;
   updated_at: string;
-  review_hidden_at: string | null;
 }
 
 type SealedField = 'draft' | 'evidence-snapshot';
@@ -69,25 +68,23 @@ export class SqliteResumeRepository {
     draft: ResumeDraft,
     evidenceSnapshot: readonly ResumeEvidenceSnapshot[],
     reader?: ResumeReaderProvenance | null,
-    /** `undefined` — оставить прежнее; `null` — плашка снова открыта (новая загрузка файла). */
-    reviewHiddenAt?: string | null,
+    /** `null` — плашка снова открыта (новая загрузка файла); `undefined` — колонки запись не касается. */
+    reviewHiddenAt?: null,
   ): StoredResumeDraft {
     const parsedDraft = resumeDraftSchema.parse(draft);
     const parsedSnapshot = evidenceSnapshotSchema.parse(evidenceSnapshot);
-    const previous = reader === undefined || reviewHiddenAt === undefined ? this.get(candidateId) : null;
-    const parsedReader = reader === undefined ? previous?.reader ?? null : readerSchema.nullable().parse(reader);
-    const parsedHidden = reviewHiddenAt === undefined ? previous?.reviewHiddenAt ?? null : reviewHiddenAt;
+    const parsedReader =
+      reader === undefined ? this.get(candidateId)?.reader ?? null : readerSchema.nullable().parse(reader);
     const now = new Date().toISOString();
     const written = this.database
       .prepare(
         `INSERT INTO resume_drafts
-          (candidate_id, draft_cipher, evidence_snapshot_cipher, created_at, updated_at, review_hidden_at)
-         VALUES (?, ?, ?, ?, ?, ?)
+          (candidate_id, draft_cipher, evidence_snapshot_cipher, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(candidate_id) DO UPDATE SET
            draft_cipher = excluded.draft_cipher,
            evidence_snapshot_cipher = excluded.evidence_snapshot_cipher,
-           updated_at = excluded.updated_at,
-           review_hidden_at = excluded.review_hidden_at
+           updated_at = excluded.updated_at
          RETURNING created_at, updated_at`,
       )
       .get(
@@ -96,13 +93,12 @@ export class SqliteResumeRepository {
         this.seal(candidateId, 'evidence-snapshot', parsedSnapshot),
         now,
         now,
-        parsedHidden,
       ) as Pick<ResumeRow, 'created_at' | 'updated_at'>;
+    if (reviewHiddenAt === null) this.setReviewHidden(candidateId, null);
     return {
       draft: parsedDraft,
       evidenceSnapshot: parsedSnapshot,
       reader: parsedReader,
-      reviewHiddenAt: parsedHidden,
       createdAt: written.created_at,
       updatedAt: written.updated_at,
     };
@@ -111,7 +107,7 @@ export class SqliteResumeRepository {
   get(candidateId: string): StoredResumeDraft | null {
     const row = this.database
       .prepare(
-        `SELECT draft_cipher, evidence_snapshot_cipher, created_at, updated_at, review_hidden_at
+        `SELECT draft_cipher, evidence_snapshot_cipher, created_at, updated_at
          FROM resume_drafts WHERE candidate_id = ?`,
       )
       .get(candidateId) as ResumeRow | undefined;
@@ -123,10 +119,20 @@ export class SqliteResumeRepository {
         this.open(candidateId, 'evidence-snapshot', row.evidence_snapshot_cipher),
       ),
       reader: stored.reader,
-      reviewHiddenAt: row.review_hidden_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
+  }
+
+  /**
+   * Когда кандидат закрыл плашку. Читается отдельно от черновика: перепись и скрипты открывают базу
+   * раньше миграции слота, и чтение резюме от колонки зависеть не должно.
+   */
+  reviewHiddenAt(candidateId: string): string | null {
+    const row = this.database
+      .prepare('SELECT review_hidden_at FROM resume_drafts WHERE candidate_id = ?')
+      .get(candidateId) as { review_hidden_at: string | null } | undefined;
+    return row?.review_hidden_at ?? null;
   }
 
   /** Закрытая плашка — не правка резюме: версия черновика не меняется, конверт не трогается. */
