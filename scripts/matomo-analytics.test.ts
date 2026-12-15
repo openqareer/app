@@ -104,10 +104,9 @@ describe('Matomo на публичных страницах', () => {
         runScripts: 'outside-only',
       });
       if (tz) {
-        const real = dom.window.Intl.DateTimeFormat;
         dom.window.Intl.DateTimeFormat = function () {
           return { resolvedOptions: () => ({ timeZone: tz }) };
-        } as unknown as typeof real;
+        } as unknown as typeof Intl.DateTimeFormat;
       }
       if (saved) {
         dom.window.localStorage.setItem(
