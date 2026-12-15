@@ -1221,21 +1221,22 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadSourceStates(sourceIds?: readonly string[]): StoredSourceState[] {
-    return this.readSourceStateRows(sourceIds).map((row) => ({
-      sourceId: row.source_id,
-      ...(row.last_sync_at ? { lastSyncAt: row.last_sync_at } : {}),
-      ...(row.last_status && SOURCE_STATUSES.has(row.last_status)
-        ? { lastStatus: row.last_status as StoredSourceState['lastStatus'] }
-        : {}),
-      ...(row.last_error_message ? { lastErrorMessage: row.last_error_message } : {}),
-      itemsFoundTotal: row.items_found_total,
-      itemsActiveTotal: row.items_active_total,
-      ...(row.sync_requested_at ? { syncRequestedAt: row.sync_requested_at } : {}),
-      ...(row.sync_started_at ? { syncStartedAt: row.sync_started_at } : {}),
-      ...(parseObservations(row.observations) === undefined
-        ? {}
-        : { observations: parseObservations(row.observations) as SourceObservations }),
-    }));
+    return this.readSourceStateRows(sourceIds).map((row) => {
+      const observations = parseObservations(row.observations);
+      return {
+        sourceId: row.source_id,
+        ...(row.last_sync_at ? { lastSyncAt: row.last_sync_at } : {}),
+        ...(row.last_status && SOURCE_STATUSES.has(row.last_status)
+          ? { lastStatus: row.last_status as StoredSourceState['lastStatus'] }
+          : {}),
+        ...(row.last_error_message ? { lastErrorMessage: row.last_error_message } : {}),
+        itemsFoundTotal: row.items_found_total,
+        itemsActiveTotal: row.items_active_total,
+        ...(row.sync_requested_at ? { syncRequestedAt: row.sync_requested_at } : {}),
+        ...(row.sync_started_at ? { syncStartedAt: row.sync_started_at } : {}),
+        ...(observations === undefined ? {} : { observations }),
+      };
+    });
   }
 
   /**

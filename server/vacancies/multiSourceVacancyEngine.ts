@@ -653,10 +653,11 @@ export class MultiSourceVacancyEngine {
       source.syncRequestedAt = state.syncRequestedAt;
       source.syncStartedAt = state.syncStartedAt;
       if (state.observations) {
-        this.observations.set(state.sourceId, state.observations);
-        if (state.observations.schedule) {
-          this.scheduler.importState({ [state.sourceId]: state.observations.schedule });
-        }
+        // Расписание живёт только в планировщике: вторая копия в наблюдениях на 157 000
+        // площадок занимала кучу, а при записи всё равно заменяется на расписание планировщика.
+        const { schedule, ...observed } = state.observations;
+        this.observations.set(state.sourceId, observed);
+        if (schedule) this.scheduler.importState({ [state.sourceId]: schedule });
       }
     }
   }
