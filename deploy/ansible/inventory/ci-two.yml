@@ -12,7 +12,6 @@ all:
           wg_address: 10.88.0.92
   vars:
     ansible_connection: community.docker.docker
-    ansible_become: false
     ci_mode: true
     internal_iface: eth0
     node_region: ru

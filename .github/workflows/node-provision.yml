@@ -118,7 +118,7 @@ jobs:
           expect_fail "требует --limit" ansible-playbook -i inventory/nodes.yml site.yml
           expect_fail "сначала --check --diff" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1
           # 9. проверка без изменений на уже приведённом узле: ничего не меняется и не падает
-          ansible-playbook -i inventory/ci.yml site.yml --check --diff 2>&1 | tee "$RUNNER_TEMP/check.log" | tail -4
+          ansible-playbook -i inventory/ci.yml site.yml --check --diff > "$RUNNER_TEMP/check.log" 2>&1 || { grep -B2 -A12 -E '^fatal' "$RUNNER_TEMP/check.log" | head -60; exit 1; }
           grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log"
           grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log" | grep -Eq 'changed=0 .*failed=0' || { grep -B3 -E '^(changed|fatal):' "$RUNNER_TEMP/check.log" | head -40; exit 1; }
           # 2. PostgreSQL: кластер без метки считается чужим, остановка до изменений
