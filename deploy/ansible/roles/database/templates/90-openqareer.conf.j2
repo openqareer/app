@@ -11,5 +11,5 @@ max_replication_slots = 5
 hot_standby = on
 hot_standby_feedback = on
 {% if pg_role == 'replica' %}
-primary_slot_name = '{{ pg_slot_name }}'
+primary_slot_name = 'slot_{{ inventory_hostname | replace('-', '_') }}'
 {% endif %}

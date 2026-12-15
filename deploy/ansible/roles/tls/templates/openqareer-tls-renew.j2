@@ -16,7 +16,9 @@ lego --path {{ tls_dir }} --email '{{ tls_email }}' --accept-tos --dns '{{ tls_d
   --domains '{{ host }}' "$action" "${extra[@]}"
 {% endfor %}
 if [[ -f {{ tls_dir }}/.changed ]]; then
-  chgrp -R -P caddy {{ tls_dir }} && chmod -R g+rX,o-rwx {{ tls_dir }}
+  chmod -R go-rwx {{ tls_dir }}
+  chgrp -R -P caddy {{ tls_dir }}/certificates && chmod -R g+rX {{ tls_dir }}/certificates
+  chmod g+x {{ tls_dir }}
   rm -f {{ tls_dir }}/.changed
   systemctl reload caddy || systemctl start caddy
 fi

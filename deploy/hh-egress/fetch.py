@@ -12,6 +12,7 @@ hh.ru и отдаёт тело. Он ничего не пишет, никуда 
 """
 import os
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -25,7 +26,7 @@ TIMEOUT_SECONDS = 30
 # Вторая линия вежливости: расписание живёт в продукте, но коннектор не должен
 # зависеть от того, что вызывающий его соблюдает.
 MIN_INTERVAL_SECONDS = 1.0
-STAMP_PATH = '/run/hh-egress.stamp'
+STAMP_PATH = os.path.join(tempfile.gettempdir(), 'hh-egress.stamp')
 
 USER_AGENT = (
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '

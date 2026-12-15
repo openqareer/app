@@ -40,5 +40,8 @@ all:
           # Потолки подобраны под 3,9 ГБ; замерить на нагрузке, пока значения оценочные.
           memory_limits_mb: { web: 900, jobs: 300, fit: 600, matomo: 700 }
           public_hosts: [app.openqareer.com]
+          # Caddy узла уже обслуживает Matomo со своим сертификатом: Caddyfile и сертификаты
+          # не заменяются, пока владелец отдельно не примет переход кабинета (снять флаг).
+          adopt_existing_proxy: true
           matomo_host: stats.openqareer.com
           matomo_upstream: 127.0.0.1:8081

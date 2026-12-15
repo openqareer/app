@@ -2,3 +2,5 @@
   ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", state: restarted }
 - name: reload postgresql
   ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", state: reloaded }
+- name: daemon reload
+  ansible.builtin.systemd: { daemon_reload: true }

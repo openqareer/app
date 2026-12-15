@@ -43,10 +43,10 @@
       when: "'proxy' in node_roles"
     - name: Сертификаты
       ansible.builtin.include_role: { name: tls }
-      when: "'proxy' in node_roles and tls_enabled | bool"
+      when: "'proxy' in node_roles and tls_enabled | bool and not (adopt_existing_proxy | default(false) | bool)"
     - name: Настройка прокси
       ansible.builtin.include_role: { name: proxy, tasks_from: configure }
-      when: "'proxy' in node_roles"
+      when: "'proxy' in node_roles and not (adopt_existing_proxy | default(false) | bool)"
     - name: Выход к hh.ru
       ansible.builtin.include_role: { name: hh_egress }
       when: "'hh_egress' in node_roles"

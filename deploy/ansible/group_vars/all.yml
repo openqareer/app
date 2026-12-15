@@ -64,7 +64,6 @@ pg_listen_port: 5432
 pg_database: openqareer_users
 pg_application_role: openqareer_app
 pg_replication_role: replicator
-pg_slot_name: replica_slot
 pg_shared_buffers_mb: 256
 
 # Что включать и какие ссылки выпуска держать, по ролям (юниты из deploy/).
@@ -92,3 +91,12 @@ verify_units: >-
   {{ (['/etc/systemd/system/openqareer-static@3210.service', '/etc/systemd/system/openqareer-reserve@3210.service'] if 'web' in node_roles else [])
      + (['/etc/systemd/system/openqareer-maintenance.service'] if 'collector' in node_roles else [])
      + (['/etc/systemd/system/openqareer-vacancy-mechanics.service'] if 'fit' in node_roles else []) }}
+
+# Адреса узлов, которым разрешён вызов коннектора hh.ru (роль collector).
+hh_egress_callers: >-
+  {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_roles', 'contains', 'collector')
+     | map(attribute='ansible_host') | list }}
+# PostgreSQL и внутренний вход доступны только узлам своего региона (по wg0).
+region_peers_wg: >-
+  {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_region', 'eq', node_region)
+     | map(attribute='wg_address') | list }}

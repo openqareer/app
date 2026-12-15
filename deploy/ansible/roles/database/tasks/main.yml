@@ -16,9 +16,21 @@
     path: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
     marker: "# {mark} openqareer (Ansible)"
     block: |
-      host replication {{ pg_replication_role }} {{ wg_network }} scram-sha-256
-      host {{ pg_database }} {{ pg_application_role }} {{ wg_network }} scram-sha-256
+{% for address in region_peers_wg %}
+      host replication {{ pg_replication_role }} {{ address }}/32 scram-sha-256
+      host {{ pg_database }} {{ pg_application_role }} {{ address }}/32 scram-sha-256
+{% endfor %}
   notify: reload postgresql
+- name: Каталог drop-in PostgreSQL
+  ansible.builtin.file: { path: "/etc/systemd/system/postgresql@{{ pg_version }}-main.service.d", state: directory, mode: "0755" }
+- name: PostgreSQL стартует после WireGuard
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/postgresql@{{ pg_version }}-main.service.d/20-openqareer-after-wg.conf"
+    content: "[Unit]\nAfter=wg-quick@{{ wg_interface }}.service\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: daemon reload
 - name: Кластер запущен и включён
   ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", enabled: true, state: started }
 - ansible.builtin.meta: flush_handlers
@@ -55,13 +67,15 @@
           { printf "create role %s login %s password '" "$1" "$3"; tr -d '\n' < "$2"; printf "';\n"; } | sudo -u postgres psql -v ON_ERROR_STOP=1 -q -f - >/dev/null
         }
         has "select 1 from pg_roles where rolname='{{ pg_replication_role }}'" ||
-          { sql_with_password {{ pg_replication_role }} {{ env_dir }}/pg-replication.pass replication; echo changed; }
+          { sql_with_password {{ pg_replication_role }} {{ env_dir }}/pg-replication.pass replication 2>/dev/null || { echo "role creation failed" >&2; exit 1; }; echo changed; }
         has "select 1 from pg_roles where rolname='{{ pg_application_role }}'" ||
-          { sql_with_password {{ pg_application_role }} {{ env_dir }}/pg-app.pass ""; echo changed; }
+          { sql_with_password {{ pg_application_role }} {{ env_dir }}/pg-app.pass "" 2>/dev/null || { echo "role creation failed" >&2; exit 1; }; echo changed; }
         has "select 1 from pg_database where datname='{{ pg_database }}'" ||
           { q "create database {{ pg_database }} owner {{ pg_application_role }}" >/dev/null; echo changed; }
-        has "select 1 from pg_replication_slots where slot_name='{{ pg_slot_name }}'" ||
-          { q "select pg_create_physical_replication_slot('{{ pg_slot_name }}')" >/dev/null; echo changed; }
+{% for replica in groups['nodes'] | map('extract', hostvars) | selectattr('pg_role', 'defined') | selectattr('pg_role', 'eq', 'replica') | map(attribute='inventory_hostname') %}
+        has "select 1 from pg_replication_slots where slot_name='slot_{{ replica | replace('-', '_') }}'" ||
+          { q "select pg_create_physical_replication_slot('slot_{{ replica | replace('-', '_') }}')" >/dev/null; echo changed; }
+{% endfor %}
       args: { executable: /bin/bash, chdir: /tmp }
       register: pg_objects
       changed_when: "'changed' in pg_objects.stdout"
@@ -78,26 +92,44 @@
     - name: Реплика уже подключена?
       ansible.builtin.stat: { path: "/var/lib/postgresql/{{ pg_version }}/main/standby.signal" }
       register: standby_stat
-    - name: Файл пароля для pg_basebackup (временный, только у postgres)
+    - name: Копия уже снималась на этом узле?
+      ansible.builtin.stat: { path: "{{ state_dir }}/replica-seeded" }
+      register: seeded_stat
+    - name: Защита от стирания основного (после переключения standby.signal исчезает)
+      ansible.builtin.assert:
+        that: standby_stat.stat.exists or not seeded_stat.stat.exists or (pg_reseed | default('no')) == 'yes'
+        fail_msg: >-
+          Копия на {{ inventory_hostname }} снималась, но standby.signal нет: узел, вероятно, стал основным.
+          Данные не трогаю. Пересоздание реплики — только явно: -e pg_reseed=yes после проверки.
+    - name: Пользовательские базы в кластере
+      ansible.builtin.command: sudo -u postgres psql -tAc "select count(*) from pg_database where datname not in ('postgres','template0','template1')"
+      register: pg_user_dbs
+      changed_when: false
+      when: not standby_stat.stat.exists
+    - name: Непустой кластер без реплики не затирается без явного разрешения
+      ansible.builtin.assert:
+        that: (pg_user_dbs.stdout | default('0') | trim) == '0' or (pg_reseed | default('no')) == 'yes'
+        fail_msg: "В кластере {{ inventory_hostname }} есть пользовательские базы; пересоздание только с -e pg_reseed=yes"
+      when: not standby_stat.stat.exists
+    - name: Пароль репликации в .pgpass пользователя postgres (постоянно: по нему реплика подключается)
       ansible.builtin.copy:
         content: "{{ hostvars[pg_primary_host].wg_address }}:{{ pg_listen_port }}:replication:{{ pg_replication_role }}:{{ pg_repl_pass.content | b64decode | trim }}\n"
-        dest: /var/lib/postgresql/.pgpass-basebackup
+        dest: /var/lib/postgresql/.pgpass
         owner: postgres
         group: postgres
         mode: "0600"
-      when: not standby_stat.stat.exists
       no_log: true
-    - name: Копия с основного (pg_basebackup), только когда реплика ещё не подключена
+    - name: Копия с основного (pg_basebackup)
       ansible.builtin.shell: |
         set -e
         systemctl stop postgresql@{{ pg_version }}-main
         rm -rf /var/lib/postgresql/{{ pg_version }}/main
         install -d -o postgres -g postgres -m 0700 /var/lib/postgresql/{{ pg_version }}/main
-        sudo -u postgres PGPASSFILE=/var/lib/postgresql/.pgpass-basebackup pg_basebackup \
+        sudo -u postgres pg_basebackup \
           -h {{ hostvars[pg_primary_host].wg_address }} -p {{ pg_listen_port }} \
-          -U {{ pg_replication_role }} -D /var/lib/postgresql/{{ pg_version }}/main -X stream -S {{ pg_slot_name }} -R
+          -U {{ pg_replication_role }} -D /var/lib/postgresql/{{ pg_version }}/main -X stream \
+          -S slot_{{ inventory_hostname | replace('-', '_') }} -R
+        touch {{ state_dir }}/replica-seeded
         systemctl start postgresql@{{ pg_version }}-main
       args: { executable: /bin/bash }
       when: not standby_stat.stat.exists
-    - name: Временный файл пароля удалён
-      ansible.builtin.file: { path: /var/lib/postgresql/.pgpass-basebackup, state: absent }

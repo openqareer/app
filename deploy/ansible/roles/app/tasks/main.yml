@@ -39,23 +39,37 @@
   ansible.builtin.assert:
     that: ci_key_stat.stat.exists or (secrets_optional | bool)
     fail_msg: "Нет {{ secrets_dir }}/ci-deploy.pub (публичный ключ openqareer-github-deploy)"
-- name: Ключ выкатки ограничен командой openqareer-ci-command
-  ansible.builtin.lineinfile:
-    path: "{{ release_root }}/.ssh/authorized_keys"
-    create: true
-    owner: "{{ deploy_user }}"
-    group: "{{ deploy_user }}"
-    mode: "0600"
-    regexp: ' openqareer-github-deploy$'
-    line: 'restrict,command="/usr/local/bin/openqareer-ci-command" {{ lookup("ansible.builtin.file", secrets_dir ~ "/ci-deploy.pub") | trim }}'
-  when: ci_key_stat.stat.exists
-  no_log: true
 - name: Формат публичного ключа проверен
   ansible.builtin.assert:
     that: (lookup("ansible.builtin.file", secrets_dir ~ "/ci-deploy.pub") | trim) is match("^ssh-ed25519 [A-Za-z0-9+/=]+ openqareer-github-deploy$")
     fail_msg: "Ключ выкатки имеет неожиданный формат"
   when: ci_key_stat.stat.exists
   no_log: true
+
+- name: Каталог ключей, принадлежащий root (пользователь выкатки не может дописать свой ключ)
+  ansible.builtin.file: { path: /etc/ssh/authorized_keys.d, state: directory, owner: root, group: root, mode: "0755" }
+- name: Ключ выкатки ограничен командой openqareer-ci-command
+  ansible.builtin.copy:
+    dest: /etc/ssh/authorized_keys.d/{{ deploy_user }}
+    content: 'restrict,command="/usr/local/bin/openqareer-ci-command" {{ lookup("ansible.builtin.file", secrets_dir ~ "/ci-deploy.pub") | trim }}'
+    owner: root
+    group: root
+    mode: "0644"
+  when: ci_key_stat.stat.exists
+  no_log: true
+- name: Для пользователя выкатки ключи читаются только из каталога root
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+    content: |
+      Match User {{ deploy_user }}
+        AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload sshd
+- name: Конфигурация sshd цела до перезагрузки службы
+  ansible.builtin.command: sshd -t
+  changed_when: false
 
 # --- скрипты и юниты из deploy/ ---
 - name: Каталог библиотек

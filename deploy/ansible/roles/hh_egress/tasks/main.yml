@@ -18,10 +18,14 @@
   ansible.builtin.assert:
     that: hh_key_stat.stat.exists or (secrets_optional | bool)
     fail_msg: "Нет {{ secrets_dir }}/hh-egress.pub (публичный ключ узла сбора, комментарий openqareer-hh-egress)"
-- name: Ключ ограничен командой fetch.py
+- name: Вызывающие узлы заданы (адреса узлов с ролью collector)
+  ansible.builtin.assert:
+    that: hh_egress_callers | length > 0
+    fail_msg: "Нет узла с ролью collector: некому вызывать коннектор"
+- name: Ключ ограничен командой fetch.py и адресом вызывающего
   ansible.builtin.lineinfile:
     path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
     regexp: ' openqareer-hh-egress$'
-    line: 'command="/opt/hh-egress/fetch.py",restrict {{ lookup("ansible.builtin.file", secrets_dir ~ "/hh-egress.pub") | trim }}'
+    line: 'from="{{ hh_egress_callers | join(",") }}",command="/opt/hh-egress/fetch.py",restrict {{ lookup("ansible.builtin.file", secrets_dir ~ "/hh-egress.pub") | trim }}'
   when: hh_key_stat.stat.exists and ansible_user != 'root'
   no_log: true
