@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { labelDevice, startSession } from './sessionDevice';
 import type { RouteDeps } from './deps';
-import { evaluateUserRegionFor } from '../auth/userRegion/userRegionRuntime';
+import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import { registerAppCodeRoutes } from './appCodeRoutes';
 import { registerPasskeyLoginRoutes } from './passkeyLoginRoutes';
 import { registerPasskeyAccountRoutes } from './passkeyRoutes';
@@ -114,10 +114,7 @@ async function handleRegister(deps: RouteDeps, request: FastifyRequest, reply: F
       documents: LEGAL_DOC_SLUGS,
     });
     await startSession(deps, request, reply, authenticated.sessionToken);
-    void evaluateUserRegionFor(deps, request, {
-      candidateId: authenticated.principal.candidate?.id,
-      email: authenticated.principal.email ?? body.email,
-    });
+    evaluateRegionAfterSignIn(deps, request, authenticated.principal, body.email);
     return reply.code(201).send({
       data: {
         ...publicPrincipal(authenticated.principal, deps.config),
@@ -195,10 +192,7 @@ async function handleLogin(deps: RouteDeps, request: FastifyRequest, reply: Fast
   const gated = await twoFactorLoginGate(deps, request, reply, authenticated, deviceId ?? null);
   if (gated) return gated;
   await startSession(deps, request, reply, authenticated.sessionToken);
-  void evaluateUserRegionFor(deps, request, {
-    candidateId: authenticated.principal.candidate?.id,
-    email: authenticated.principal.email,
-  });
+  evaluateRegionAfterSignIn(deps, request, authenticated.principal);
   return {
     data: {
       ...publicPrincipal(authenticated.principal, deps.config),

@@ -77,6 +77,19 @@ export async function evaluateUserRegionFor(
   }
 }
 
+/** Вызов после выдачи сессии: ждать не нужно, ошибок наружу нет. */
+export function evaluateRegionAfterSignIn(
+  deps: UserRegionRuntimeDeps,
+  request: Pick<FastifyRequest, 'headers' | 'ip' | 'log'>,
+  principal: { readonly candidate?: { readonly id?: string } | null; readonly email?: string | null },
+  fallbackEmail?: string,
+): void {
+  void evaluateUserRegionFor(deps, request, {
+    candidateId: principal.candidate?.id,
+    email: principal.email ?? fallbackEmail,
+  });
+}
+
 async function evaluateSafely(
   deps: UserRegionRuntimeDeps,
   request: Pick<FastifyRequest, 'headers' | 'ip' | 'log'> | null,
