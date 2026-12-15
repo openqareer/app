@@ -17,6 +17,11 @@ const JOB_ID = /^\d{1,20}$/u;
 const BOARD = /^[\w-]{1,100}$/u;
 /** Доска, которая становится поддоменом: одна метка имени. */
 const TENANT = /^[a-z0-9-]{1,63}$/iu;
+/** Площадки, которые отдают весь сайт вакансий на домене работодателя. */
+const SITE_HOSTS: Partial<Record<string, string>> = {
+  teamtailor: '.teamtailor.com',
+  recruitee: '.recruitee.com',
+};
 const PINPOINT_POSTING = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/postings\/[0-9a-f-]{36}(?=\/|$)/iu;
 
 export interface ApplyTargetInput {
@@ -29,7 +34,7 @@ export interface ApplyTargetInput {
 }
 
 const target = (
-  { channel, url, formUrl, email }: ApplyAddress,
+  { channel, url, formUrl, email, board }: ApplyAddress,
   origin: ApplyTargetOrigin,
 ): ApplyTarget => ({
   channel,
@@ -37,6 +42,7 @@ const target = (
   formUrl,
   origin,
   ...(email ? { email } : {}),
+  ...(board ? { board } : {}),
 });
 
 /** Pinpoint на домене работодателя отдаёт ту же вакансию и на своём: отклик уходит туда. */
@@ -62,6 +68,10 @@ function embeddedAddress(vacancy: UnifiedVacancy): ApplyAddress | null {
     ref?.provider === 'greenhouse' && BOARD.test(ref.board) && JOB_ID.test(jobId);
   if (greenhouseBoard) return greenhouseAddress(ref.board, jobId);
   if (url && ref?.provider === 'pinpoint') return pinpointAddress(url, ref.board);
+  const vendor = ref ? SITE_HOSTS[ref.provider] : undefined;
+  if (url && ref && vendor && !url.hostname.endsWith(vendor)) {
+    return { channel: 'site', url: url.href, formUrl: url.href, board: ref.board };
+  }
   const ashbyId = url?.searchParams.get('ashby_jid');
   if (!ashbyId || ref?.provider !== 'ashby') return null;
   return atsAddress(`https://jobs.ashbyhq.com/${encodeURIComponent(ref.board)}/${ashbyId}`);

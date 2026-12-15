@@ -496,10 +496,13 @@ fn note_outcome(app: &AppHandle, event: &str, target: &AtsTarget, outcome: &str)
 
 /// Where the page must be at the moment of the press; the page checks it itself.
 pub(crate) fn place_of(target: &AtsTarget) -> Value {
-    let path = Url::parse(&target.entry_url)
-        .map(|url| url.path().to_string())
-        .unwrap_or_default();
-    json!({ "hosts": target.hosts, "path": path })
+    let entry = Url::parse(&target.entry_url).ok();
+    let path = entry.as_ref().map(|url| url.path()).unwrap_or_default();
+    let query: BTreeMap<String, String> = entry
+        .iter()
+        .flat_map(|url| url.query_pairs().into_owned())
+        .collect();
+    json!({ "hosts": target.hosts, "path": path, "query": query })
 }
 
 pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Receipt, String> {

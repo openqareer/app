@@ -1134,8 +1134,18 @@
       path &&
       ARG.hosts.indexOf(location.hostname) >= 0 &&
       location.protocol === 'https:' &&
-      (location.pathname === path || location.pathname.indexOf(path + '/') === 0),
+      (location.pathname === path || location.pathname.indexOf(path + '/') === 0) &&
+      sameQuery(),
     );
+  }
+  // Where the address names the vacancy by parameters, each keeps its one value.
+  function sameQuery() {
+    var wanted = (ARG && ARG.query) || {};
+    var held = new URLSearchParams(location.search);
+    return Object.keys(wanted).every(function (key) {
+      var values = held.getAll(key);
+      return values.length === 1 && values[0] === wanted[key];
+    });
   }
   // The application leaves only for the form's own hosts, never for an address
   // the page put on its form or button.
@@ -1143,7 +1153,7 @@
     var holder = button.form || form;
     var action = button.getAttribute('formaction') || holder.getAttribute('action');
     if (!action) return true;
-    var to = new URL(action, location.href);
+    var to = new URL(action, document.baseURI);
     return to.protocol === 'https:' && ARG.hosts.indexOf(to.hostname) >= 0;
   }
   // Moves to the next page of the form; never the button that sends it.

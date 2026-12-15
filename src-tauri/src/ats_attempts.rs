@@ -3,6 +3,7 @@
 //! press; without a stated refusal by the form it blocks the vacancy for good.
 //! No field values are stored.
 
+use crate::ats_target::vacancy_identity;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Write;
@@ -118,7 +119,8 @@ fn save(directory: &Path, attempts: &[Attempt]) -> Result<(), String> {
 }
 
 fn blocks(attempt: &Attempt, vacancy_id: &str, entry_url: &str) -> bool {
-    (attempt.vacancy_id == vacancy_id || attempt.entry_url.eq_ignore_ascii_case(entry_url))
+    (attempt.vacancy_id == vacancy_id
+        || vacancy_identity(&attempt.entry_url) == vacancy_identity(entry_url))
         && match attempt.result {
             Some(AttemptResult::Sent) => true,
             Some(AttemptResult::Failed) => false,

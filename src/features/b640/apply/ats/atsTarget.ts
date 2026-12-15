@@ -13,6 +13,8 @@ const parse = (value: string | null | undefined): URL | null => {
 export interface AtsAddress {
   readonly url: string;
   readonly host: string;
+  /** Компания на площадке: по ней приложение проверяет, что домен принадлежит площадке. */
+  readonly board?: string;
 }
 
 function knownAddress(value: string | null | undefined): AtsAddress | null {
@@ -38,7 +40,9 @@ const EMPLOYER_SITE: ReadonlySet<ApplyChannel> = new Set([
 function employerSiteAddress(target: ApplyTarget | null | undefined): AtsAddress | null {
   if (!target || target.needsRedirect || !EMPLOYER_SITE.has(target.channel)) return null;
   const url = parse(target.formUrl);
-  return url ? { url: url.href, host: url.hostname } : null;
+  if (!url) return null;
+  const board = target.board ? { board: target.board } : {};
+  return { url: url.href, host: url.hostname, ...board };
 }
 
 /** Адрес формы: узнанной площадки (цель отклика, затем адрес вакансии) или сайта работодателя. */

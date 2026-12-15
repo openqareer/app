@@ -119,6 +119,45 @@ pub fn greenhouse_embed(target: &AtsTarget) -> Option<AtsTarget> {
     })
 }
 
+/// The vacancy a form address names, whichever of its spellings it is: the
+/// board page or the framed form of Greenhouse, a Teamtailor job on the board's
+/// host or on the company's own domain, any of them in other letter cases.
+pub fn vacancy_identity(entry_url: &str) -> String {
+    let lower = entry_url.to_ascii_lowercase();
+    let Ok(url) = Url::parse(&lower) else {
+        return lower;
+    };
+    let parts: Vec<&str> = url
+        .path()
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    let host = url.host_str().unwrap_or_default();
+    if host.ends_with(".greenhouse.io") {
+        let region = if host.ends_with(".eu.greenhouse.io") {
+            "eu"
+        } else {
+            "us"
+        };
+        let named = match parts.as_slice() {
+            ["embed", "job_app"] => query(&url, "for").zip(query(&url, "token")),
+            [token, "jobs", job] => Some((token.to_string(), job.to_string())),
+            _ => None,
+        };
+        if let Some((token, job)) = named {
+            return format!("greenhouse:{region}:{token}:{job}");
+        }
+    }
+    if let ["jobs", job, "applications", "new"] = parts.as_slice() {
+        // Teamtailor numbers a job once across all its sites.
+        let number = job.split('-').next().unwrap_or_default();
+        if !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()) {
+            return format!("teamtailor:{number}");
+        }
+    }
+    lower
+}
+
 /// `board` is the Greenhouse board token the server knows for the vacancy; it
 /// is needed only when the address is an employer page with `gh_jid`.
 pub fn resolve(url: &str, board: Option<&str>) -> Result<AtsTarget, String> {
@@ -361,6 +400,38 @@ mod tests {
             "https://job-boards.eu.greenhouse.io/embed/job_app/confirmation?for=acme&token=7"
         ));
         assert!(greenhouse_embed(&embed).is_none());
+    }
+
+    #[test]
+    fn one_vacancy_keeps_one_identity_in_all_its_spellings() {
+        for (first, second) in [
+            (
+                "https://job-boards.greenhouse.io/Acme/jobs/7",
+                "https://boards.greenhouse.io/embed/job_app?for=acme&token=7",
+            ),
+            (
+                "https://acme.teamtailor.com/jobs/877-tech/applications/new",
+                "https://careers.acme.example/jobs/877-Tech-lead/applications/new",
+            ),
+        ] {
+            assert_eq!(vacancy_identity(first), vacancy_identity(second));
+        }
+        for (first, second) in [
+            (
+                "https://job-boards.greenhouse.io/acme/jobs/7",
+                "https://job-boards.eu.greenhouse.io/acme/jobs/7",
+            ),
+            (
+                "https://job-boards.greenhouse.io/acme/jobs/7",
+                "https://job-boards.greenhouse.io/other/jobs/7",
+            ),
+            (
+                "https://a.example/jobs/877-x/applications/new",
+                "https://a.example/jobs/878-x/applications/new",
+            ),
+        ] {
+            assert_ne!(vacancy_identity(first), vacancy_identity(second));
+        }
     }
 
     #[test]

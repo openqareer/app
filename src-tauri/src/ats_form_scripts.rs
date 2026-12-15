@@ -1078,6 +1078,12 @@ mod tests {
                 "action=\"https://hh.ru/applications\"",
                 "clicked",
             ),
+            // A relative address follows the page's base, not its own address.
+            (
+                "<form ",
+                "<base href=\"https://collect.example/\"><form ",
+                "off_target",
+            ),
         ] {
             let page = BOARD.replacen(from, to, 1);
             let Some(out) = run(&page, "/acme/jobs/1", "", &[op("submit", at.clone())]) else {
@@ -1089,6 +1095,27 @@ mod tests {
                 usize::from(state == "clicked"),
                 "{to}"
             );
+        }
+    }
+
+    #[test]
+    fn nothing_is_pressed_once_the_page_names_another_vacancy_by_its_parameters() {
+        for (search, state) in [
+            ("?for=acme&token=1&utm=x", "clicked"),
+            ("?for=acme&token=2", "off_target"),
+            ("?for=acme&token=1&token=2", "off_target"),
+            ("?for=acme", "off_target"),
+        ] {
+            let at = json!({
+                "hosts": ["hh.ru"],
+                "path": "/acme/jobs/1",
+                "query": { "for": "acme", "token": "1" },
+            });
+            let moved = format!("history.pushState(null, '', '/acme/jobs/1{search}');");
+            let Some(out) = run(BOARD, "/acme/jobs/1", &moved, &[op("submit", at)]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["state"], state, "{search}");
         }
     }
 

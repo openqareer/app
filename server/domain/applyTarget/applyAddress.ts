@@ -7,6 +7,7 @@ export interface ApplyAddress {
   readonly url: string;
   readonly formUrl: string;
   readonly email?: string;
+  readonly board?: string;
 }
 
 /** Адрес длиннее — мусор, а не ссылка на вакансию. */

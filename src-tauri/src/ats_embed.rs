@@ -1,8 +1,10 @@
 //! B787: an employer's own page that carries a board's form. The board is told
 //! by what the page holds, never by the host name. Either the page names the
 //! vacancy on the board's own host — the window then opens that — or the board
-//! serves the whole site on the employer's domain, which the domain's addresses
-//! prove. Nothing about the candidate is in these requests.
+//! serves the whole site on the employer's domain. A domain is opened only when
+//! the board's own host sends this very vacancy to it: the page alone, or the
+//! domain's addresses, would let any site take the candidate's data. Nothing
+//! about the candidate is in these requests.
 
 use crate::ats_target::{resolve, AtsTarget};
 use std::net::IpAddr;
@@ -12,24 +14,56 @@ use tauri::Url;
 const WAIT: Duration = Duration::from_secs(15);
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_REDIRECTS: usize = 5;
-/// Where each board that serves whole sites takes custom domains in.
+/// A page is scanned in bounded work whatever it holds.
+const MAX_REFERENCES: usize = 4_000;
+const TAG_REACH: usize = 2_048;
+/// The boards that serve whole sites: where their pages' assets come from and
+/// the domain their companies' own hosts are under.
 const SELF_HOSTED: &[(&str, &str, &str)] = &[
-    ("teamtailor", "teamtailor-cdn.com", "ext.teamtailor.com"),
-    ("recruitee", "recruiteecdn.com", "secure.recruitee.com"),
+    ("teamtailor", "teamtailor-cdn.com", "teamtailor.com"),
+    ("recruitee", "recruiteecdn.com", "recruitee.com"),
 ];
 const ATTRIBUTES: &[&str] = &["src", "href", "action"];
+/// Shorter numbers stand in any address by chance.
+const POSTING_ID_MIN: usize = 5;
 
-/// The addresses a page's tags point to.
-fn references(html: &str) -> Vec<String> {
+/// An address a tag of the page points to, with that tag's name.
+#[derive(Debug, PartialEq)]
+struct Reference {
+    tag: String,
+    address: String,
+}
+
+fn references(html: &str) -> Vec<Reference> {
     let lower = html.to_ascii_lowercase();
     ATTRIBUTES
         .iter()
         .flat_map(|name| {
             lower
                 .match_indices(&format!("{name}="))
-                .filter_map(|(at, found)| quoted(&html[at + found.len()..]))
+                .filter_map(|(at, found)| {
+                    let address = quoted(&html[at + found.len()..])?;
+                    Some(Reference {
+                        tag: tag_of(&lower[..at]),
+                        address,
+                    })
+                })
+                .take(MAX_REFERENCES)
                 .collect::<Vec<_>>()
         })
+        .collect()
+}
+
+fn tag_of(before: &str) -> String {
+    let mut from = before.len().saturating_sub(TAG_REACH);
+    while !before.is_char_boundary(from) {
+        from += 1;
+    }
+    let near = &before[from..];
+    let opened = near.rfind('<').map_or("", |at| &near[at + 1..]);
+    opened
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
         .collect()
 }
 
@@ -119,17 +153,87 @@ fn vacancy_key(url: &Url) -> Option<String> {
         .map(|target| target.entry_url)
 }
 
-/// The vacancy this page names on a board's own host. A page whose address
-/// carries the job's number names it by that number only; any other page must
-/// point to exactly one vacancy.
-fn vendor_address(page: &Url, references: &[String]) -> Option<String> {
-    let links: Vec<Url> = references
+/// The number or code a board gives this vacancy, as its address spells it.
+fn posting_id(url: &Url) -> Option<String> {
+    if let Some(token) = query(url, "token") {
+        return Some(token);
+    }
+    let segments = parts(url);
+    let after = segments
         .iter()
-        .filter_map(|value| Url::parse(value).ok())
-        .filter(|url| url.scheme() == "https")
+        .position(|part| matches!(*part, "j" | "o" | "jobs" | "postings" | "p" | "careers"))
+        .and_then(|at| segments.get(at + 1))
+        .or_else(|| segments.get(1))?;
+    let head = after.split('-').next().unwrap_or_default();
+    let numbered = head.len() >= POSTING_ID_MIN && head.bytes().all(|byte| byte.is_ascii_digit());
+    let breezy = head.len() == 12 && head.bytes().all(|byte| byte.is_ascii_hexdigit());
+    let whole = !numbered && !(breezy && segments.first() == Some(&"p"));
+    Some(if whole { *after } else { head }.to_ascii_lowercase())
+}
+
+/// A number or a uuid: it names one job wherever it stands in an address.
+fn is_serial(id: &str) -> bool {
+    let hex = id
+        .bytes()
+        .all(|byte| byte.is_ascii_hexdigit() || byte == b'-');
+    let digits = id.bytes().filter(u8::is_ascii_digit).count();
+    id.bytes().all(|byte| byte.is_ascii_digit()) || (hex && id.len() >= 12 && digits >= 4)
+}
+
+/// The page's own address carries this id. A serial may stand beside other
+/// words; a name made of words must be a whole path segment or parameter, so
+/// `sales-manager` is not found in `senior-sales-manager`.
+fn carries(page: &Url, id: &str) -> bool {
+    if id.len() < POSTING_ID_MIN {
+        return false;
+    }
+    let whole = parts(page).iter().any(|part| part.eq_ignore_ascii_case(id))
+        || page
+            .query_pairs()
+            .any(|(_, value)| value.eq_ignore_ascii_case(id));
+    if whole || !is_serial(id) {
+        return whole;
+    }
+    let address = page.as_str().to_ascii_lowercase();
+    let edge = |c: Option<char>| !c.is_some_and(|c| c.is_ascii_alphanumeric());
+    address.match_indices(id).any(|(at, _)| {
+        edge(address[..at].chars().next_back()) && edge(address[at + id.len()..].chars().next())
+    })
+}
+
+/// The one vacancy among these addresses.
+fn one_vacancy<'a>(links: impl Iterator<Item = &'a Url>) -> Option<String> {
+    let mut vacancies = links.filter_map(|url| vacancy_key(url).map(|key| (key, url)));
+    let (first, url) = vacancies.next()?;
+    vacancies
+        .all(|(key, _)| key == first)
+        .then(|| url.to_string())
+}
+
+/// The address did not lead elsewhere: only `www` and a trailing slash differ.
+fn same_page(asked: &Url, ended: &Url) -> bool {
+    let site = |url: &Url| {
+        let host = url.host_str().unwrap_or_default();
+        host.strip_prefix("www.").unwrap_or(host).to_string()
+    };
+    site(asked) == site(ended)
+        && asked.path().trim_end_matches('/') == ended.path().trim_end_matches('/')
+        && asked.query() == ended.query()
+}
+
+/// The vacancy this page names on a board's own host. It is the candidate's
+/// vacancy only when something ties the two: the job's number in the page's
+/// address, or a form of one vacancy framed in the very page that was asked
+/// for. A lone link to some other job is never followed.
+fn vendor_address(asked: &Url, ended: &Url, references: &[Reference]) -> Option<String> {
+    let links: Vec<(&str, Url)> = references
+        .iter()
+        .filter_map(|found| Some((found.tag.as_str(), Url::parse(&found.address).ok()?)))
+        .filter(|(_, url)| url.scheme() == "https")
         .collect();
-    if let Some(job) = query(page, "gh_jid") {
-        let (eu, board) = single(links.iter().filter_map(greenhouse_board))?;
+    let all = || links.iter().map(|(_, url)| url);
+    if let Some(job) = query(asked, "gh_jid") {
+        let (eu, board) = single(all().filter_map(greenhouse_board))?;
         let host = if eu {
             "job-boards.eu.greenhouse.io"
         } else {
@@ -142,25 +246,32 @@ fn vendor_address(page: &Url, references: &[String]) -> Option<String> {
             .append_pair("token", &job);
         return Some(address.into());
     }
-    if let Some(job) = query(page, "ashby_jid") {
-        let company = single(links.iter().filter_map(ashby_company))?;
+    if let Some(job) = query(asked, "ashby_jid") {
+        let company = single(all().filter_map(ashby_company))?;
         return Some(format!("https://jobs.ashbyhq.com/{company}/{job}"));
     }
-    let mut vacancies = links
-        .iter()
-        .filter_map(|url| vacancy_key(url).map(|key| (key, url)));
-    let (first, url) = vacancies.next()?;
-    vacancies
-        .all(|(key, _)| key == first)
-        .then(|| url.to_string())
+    let named = |url: &&Url| posting_id(url).is_some_and(|id| carries(asked, &id));
+    if all().filter(named).any(|url| vacancy_key(url).is_some()) {
+        return one_vacancy(all().filter(named));
+    }
+    same_page(asked, ended)
+        .then(|| {
+            one_vacancy(
+                links
+                    .iter()
+                    .filter(|(tag, _)| *tag == "iframe")
+                    .map(|(_, url)| url),
+            )
+        })
+        .flatten()
 }
 
-/// The board the page's own assets come from, among those that serve whole
-/// sites, with the name its custom domains point to.
-fn self_hosted_mark(references: &[String]) -> Option<(&'static str, &'static str)> {
+/// The board whose assets the page is built of, among those that serve whole
+/// sites, with the domain its companies' hosts are under.
+fn self_hosted_mark(references: &[Reference]) -> Option<(&'static str, &'static str)> {
     let hosts: Vec<String> = references
         .iter()
-        .filter_map(|value| Url::parse(value).ok())
+        .filter_map(|found| Url::parse(&found.address).ok())
         .filter_map(|url| url.host_str().map(str::to_string))
         .collect();
     let served = |assets: &str| {
@@ -173,13 +284,39 @@ fn self_hosted_mark(references: &[String]) -> Option<(&'static str, &'static str
         SELF_HOSTED
             .iter()
             .filter(|(_, assets, _)| served(assets))
-            .map(|(adapter, _, ingress)| (*adapter, *ingress)),
+            .map(|(adapter, _, domain)| (*adapter, *domain)),
     )
 }
 
-/// Every address of the domain is one of the board's own.
-fn served_by(domain: &[IpAddr], board: &[IpAddr]) -> bool {
-    !domain.is_empty() && domain.iter().all(|address| board.contains(address))
+/// The company's own host on the board, from the name the server knows it by.
+fn tenant_host(board: &str, domain: &str) -> Option<String> {
+    let label = |part: &str| {
+        !part.is_empty()
+            && part.len() <= 63
+            && part
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    };
+    let board = board.to_ascii_lowercase();
+    match board.strip_suffix(&format!(".{domain}")) {
+        Some(name) => name.split('.').all(label).then_some(board.clone()),
+        None => label(&board).then(|| format!("{board}.{domain}")),
+    }
+}
+
+/// `next` shows the same path on another host: the board moved the vacancy to
+/// the company's own domain, not to its front page.
+fn moved_as_is(path: &str, next: &Url) -> bool {
+    fetchable(next) && next.path().trim_end_matches('/') == path.trim_end_matches('/')
+}
+
+/// The board's own redirect from a company's host to its domain, as a form.
+fn employer_form(target: &AtsTarget, next: &str) -> Option<AtsTarget> {
+    let entry = Url::parse(&target.entry_url).ok()?;
+    let next = Url::parse(next)
+        .ok()
+        .filter(|next| moved_as_is(entry.path(), next))?;
+    crate::ats_boards::self_hosted(target.adapter, &next)
 }
 
 /// A public site by name: no IP literal, no local name, no other scheme.
@@ -189,15 +326,40 @@ fn fetchable(url: &Url) -> bool {
         && url.password().is_none()
         && url.port_or_known_default() == Some(443)
         && url.domain().is_some_and(|name| {
+            let name = name.trim_end_matches('.');
             name.contains('.') && !name.ends_with(".local") && !name.ends_with(".localhost")
         })
 }
 
-async fn addresses(host: &str) -> Vec<IpAddr> {
+/// An address of the internet, not of the candidate's own machine or network.
+fn public(address: IpAddr) -> bool {
+    match address.to_canonical() {
+        IpAddr::V4(ip) => {
+            let shared = ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]);
+            !(ip.is_private()
+                || ip.is_loopback()
+                || ip.is_link_local()
+                || ip.is_unspecified()
+                || ip.is_broadcast()
+                || shared)
+        }
+        IpAddr::V6(ip) => {
+            let head = ip.segments()[0];
+            !(ip.is_loopback()
+                || ip.is_unspecified()
+                || head & 0xfe00 == 0xfc00
+                || head & 0xffc0 == 0xfe80)
+        }
+    }
+}
+
+async fn resolves_publicly(url: &Url) -> bool {
+    let Some(host) = url.host_str() else {
+        return false;
+    };
     tokio::net::lookup_host((host, 443))
         .await
-        .map(|found| found.map(|address| address.ip()).collect())
-        .unwrap_or_default()
+        .is_ok_and(|mut found| found.all(|address| public(address.ip())))
 }
 
 fn client(redirects: reqwest::redirect::Policy) -> Option<reqwest::Client> {
@@ -209,23 +371,7 @@ fn client(redirects: reqwest::redirect::Policy) -> Option<reqwest::Client> {
         .ok()
 }
 
-/// The page and the address it ended on.
-async fn read_page(url: &Url) -> Option<(Url, String)> {
-    let follow = reqwest::redirect::Policy::custom(|attempt| {
-        let allowed = attempt.previous().len() <= MAX_REDIRECTS && fetchable(attempt.url());
-        if allowed {
-            attempt.follow()
-        } else {
-            attempt.stop()
-        }
-    });
-    let mut answer = client(follow)?
-        .get(url.clone())
-        .send()
-        .await
-        .ok()
-        .filter(|answer| answer.status().is_success())?;
-    let end = answer.url().clone();
+async fn body_of(mut answer: reqwest::Response) -> Option<String> {
     let mut body = Vec::new();
     while let Some(chunk) = answer.chunk().await.ok()? {
         body.extend_from_slice(&chunk);
@@ -233,34 +379,55 @@ async fn read_page(url: &Url) -> Option<(Url, String)> {
             return None;
         }
     }
-    Some((end, String::from_utf8_lossy(&body).into_owned()))
+    Some(String::from_utf8_lossy(&body).into_owned())
+}
+
+/// The page and the address it ended on. Redirects are followed one at a time:
+/// each address is checked before anything is asked of it.
+async fn read_page(url: &Url) -> Option<(Url, String)> {
+    let http = client(reqwest::redirect::Policy::none())?;
+    let mut at = url.clone();
+    for _ in 0..=MAX_REDIRECTS {
+        if !fetchable(&at) || !resolves_publicly(&at).await {
+            return None;
+        }
+        let answer = http.get(at.clone()).send().await.ok()?;
+        if answer.status().is_redirection() {
+            let next = answer.headers().get("location")?.to_str().ok()?;
+            at = at.join(next).ok()?;
+            continue;
+        }
+        if !answer.status().is_success() {
+            return None;
+        }
+        return Some((at, body_of(answer).await?));
+    }
+    None
+}
+
+/// Where one address redirects to, without following it.
+async fn redirect_of(url: &Url) -> Option<Url> {
+    let answer = client(reqwest::redirect::Policy::none())?
+        .get(url.clone())
+        .send()
+        .await
+        .ok()
+        .filter(|answer| answer.status().is_redirection())?;
+    url.join(answer.headers().get("location")?.to_str().ok()?)
+        .ok()
 }
 
 /// Where the board's own form address sends the visitor, when that is off the
 /// board's hosts: the employer's site.
 async fn moved_to(target: &AtsTarget) -> Option<String> {
-    let entry = Url::parse(&target.entry_url).ok()?;
-    let answer = client(reqwest::redirect::Policy::none())?
-        .get(entry.clone())
-        .send()
-        .await
-        .ok()
-        .filter(|answer| answer.status().is_redirection())?;
-    let location = answer.headers().get("location")?.to_str().ok()?;
-    let next = entry.join(location).ok()?;
+    let next = redirect_of(&Url::parse(&target.entry_url).ok()?).await?;
     let host = next.host_str()?;
     let off = !target.hosts.iter().any(|known| known == host);
     off.then(|| next.to_string())
 }
 
-enum OnBoard {
-    Form(AtsTarget),
-    /// The board sends this vacancy to the employer's own domain.
-    Moved(String),
-}
-
 /// An address on a board's own host, or one `resolve` already understands.
-async fn on_board(url: &str, board: Option<&str>) -> Result<OnBoard, String> {
+async fn on_board(url: &str, board: Option<&str>) -> Result<AtsTarget, String> {
     let url = crate::ats_workable::form_address(url).await?;
     let url = crate::ats_smartrecruiters::form_address(&url).await?;
     let target = resolve(&url, board)?;
@@ -270,244 +437,56 @@ async fn on_board(url: &str, board: Option<&str>) -> Result<OnBoard, String> {
     } else {
         None
     };
-    Ok(match moved {
-        None => OnBoard::Form(target),
+    match moved {
+        None => Ok(target),
         // Greenhouse keeps the same form for framing on its own host.
-        Some(next) => match crate::ats_target::greenhouse_embed(&target) {
-            Some(embed) => OnBoard::Form(embed),
-            None => OnBoard::Moved(next),
-        },
-    })
+        Some(next) => crate::ats_target::greenhouse_embed(&target)
+            .or_else(|| employer_form(&target, &next))
+            .ok_or_else(|| "ats_unsupported".to_string()),
+    }
 }
 
-async fn board_form(url: &str, board: Option<&str>) -> Option<AtsTarget> {
-    match on_board(url, board).await.ok()? {
-        OnBoard::Form(target) => Some(target),
-        OnBoard::Moved(_) => None,
-    }
+/// The page is the board's whole site, and the board itself sends the company's
+/// host to this very address. The proof is about `asked`, so whatever the
+/// domain redirects to cannot put another vacancy in its place.
+async fn served_site(
+    asked: &Url,
+    references: &[Reference],
+    board: Option<&str>,
+) -> Option<AtsTarget> {
+    let (adapter, domain) = self_hosted_mark(references)?;
+    let form = crate::ats_boards::self_hosted(adapter, asked)?;
+    let tenant = tenant_host(board?, domain)?;
+    let mut own = Url::parse(&format!("https://{tenant}/")).ok()?;
+    own.set_path(asked.path());
+    let next = redirect_of(&own).await?;
+    let named = next.host_str() == asked.host_str() && moved_as_is(asked.path(), &next);
+    named.then_some(form)
 }
 
 /// The form of a vacancy shown on the employer's own domain.
 async fn on_page(url: &str, board: Option<&str>) -> Option<AtsTarget> {
     let asked = Url::parse(url).ok().filter(fetchable)?;
-    let (mut page, html) = read_page(&asked).await?;
-    if resolve(page.as_str(), board).is_ok() {
-        return board_form(page.as_str(), board).await;
-    }
+    let (ended, html) = read_page(&asked).await?;
     let found = references(&html);
-    if let Some((adapter, ingress)) = self_hosted_mark(&found) {
-        let form = crate::ats_boards::self_hosted(adapter, &page);
-        let host = page.host_str()?.to_string();
-        if form.is_some() && served_by(&addresses(&host).await, &addresses(ingress).await) {
-            return form;
-        }
+    if let Some(form) = served_site(&asked, &found, board).await {
+        return Some(form);
     }
-    // A redirect may drop the job's number the vacancy address carried.
-    if page.query().is_none() {
-        page.set_query(asked.query());
-    }
-    board_form(&vendor_address(&page, &found)?, board).await
+    on_board(&vendor_address(&asked, &ended, &found)?, board)
+        .await
+        .ok()
 }
 
 /// The form a vacancy address leads to, on whichever domain it is shown.
 pub async fn target(url: &str, board: Option<&str>) -> Result<AtsTarget, String> {
-    let (address, refusal) = match on_board(url, board).await {
-        Ok(OnBoard::Form(target)) => return Ok(target),
-        Ok(OnBoard::Moved(next)) => (next, "ats_unsupported".to_string()),
+    match on_board(url, board).await {
         Err(reason) if reason == "ats_unsupported" || reason == "ats_board_unknown" => {
-            (url.to_string(), reason)
+            on_page(url, board).await.ok_or(reason)
         }
-        Err(reason) => return Err(reason),
-    };
-    on_page(&address, board).await.ok_or(refusal)
+        found => found,
+    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const JOB: &str = "fca52e03-9e9d-4dcd-bda8-c27dbdd0e0a4";
-
-    fn page(url: &str) -> Url {
-        Url::parse(url).unwrap()
-    }
-
-    fn found(url: &str, html: &str) -> Option<String> {
-        vendor_address(&page(url), &references(html))
-    }
-
-    #[test]
-    fn the_tags_of_a_page_give_their_addresses() {
-        let html = r#"<SCRIPT SRC="https://a.example/x.js?for=b&amp;c=1"></script>
-            <a href='//cdn.example/y'>y</a><form action="/apply"></form>
-            <a data-note=href>no</a>"#;
-        assert_eq!(
-            references(html),
-            [
-                "https://a.example/x.js?for=b&c=1",
-                "https://cdn.example/y",
-                "/apply"
-            ]
-        );
-    }
-
-    #[test]
-    fn a_greenhouse_embed_with_the_job_number_names_the_form_on_greenhouse() {
-        let html = r#"<div id="grnhse_app"></div>
-            <script src="https://boards.greenhouse.io/embed/job_board/js?for=datadog"></script>
-            <a href="https://jobs.lever.co/other/fca52e03-9e9d-4dcd-bda8-c27dbdd0e0a4">x</a>"#;
-        assert_eq!(
-            found(
-                "https://careers.example.com/detail/8238457/?gh_jid=8238457",
-                html
-            )
-            .as_deref(),
-            Some("https://job-boards.greenhouse.io/embed/job_app?for=datadog&token=8238457")
-        );
-        let eu =
-            r#"<iframe src="https://job-boards.eu.greenhouse.io/embed/job_app?for=acme&token=5">"#;
-        assert_eq!(
-            found("https://acme.example/?gh_jid=5", eu).as_deref(),
-            Some("https://job-boards.eu.greenhouse.io/embed/job_app?for=acme&token=5")
-        );
-        let two = r#"<script src="https://boards.greenhouse.io/embed/job_board/js?for=a"></script>
-            <script src="https://boards.greenhouse.io/embed/job_board/js?for=b"></script>"#;
-        assert_eq!(found("https://acme.example/?gh_jid=5", two), None);
-        // The page names the job by number: another board's link is not it.
-        let other = format!(r#"<a href="https://jobs.lever.co/acme/{JOB}">x</a>"#);
-        assert_eq!(found("https://acme.example/?gh_jid=5", &other), None);
-    }
-
-    #[test]
-    fn an_ashby_embed_takes_the_job_from_the_page_address() {
-        let html = r#"<script src="https://jobs.ashbyhq.com/acme/embed?version=2"></script>"#;
-        assert_eq!(
-            found(
-                &format!("https://acme.example/careers?ashby_jid={JOB}"),
-                html
-            ),
-            Some(format!("https://jobs.ashbyhq.com/acme/{JOB}"))
-        );
-    }
-
-    #[test]
-    fn a_page_with_one_vacancy_of_a_board_points_to_it() {
-        let cases = [
-            format!("https://jobs.lever.co/acme/{JOB}/apply"),
-            format!("https://jobs.ashbyhq.com/acme/{JOB}"),
-            "https://apply.workable.com/acme/j/81B4E894EB/apply".to_string(),
-            "https://apply.workable.com/j/81B4E894EB".to_string(),
-            "https://jobs.smartrecruiters.com/Acme/744000163561569-engineer".to_string(),
-            "https://acme.bamboohr.com/careers/133".to_string(),
-            "https://acme.breezy.hr/p/3b2baa070de8-engineer".to_string(),
-            "https://acme.recruitee.com/o/engineer-3/c/new".to_string(),
-            "https://acme.teamtailor.com/jobs/877-tech".to_string(),
-            "https://acme.pinpointhq.com/en/postings/fca52e03-9e9d-4dcd-bda8-c27dbdd0e0a4"
-                .to_string(),
-            "https://job-boards.greenhouse.io/embed/job_app?for=acme&token=7".to_string(),
-        ];
-        for link in cases {
-            // The same vacancy linked twice is still one.
-            let html = format!(
-                r#"<a href="{link}">Apply</a><a href="{link}">Apply</a>
-                <a href="https://jobs.lever.co/acme">All jobs</a>
-                <link href="https://fonts.example/a.css">"#
-            );
-            assert_eq!(
-                found("https://acme.example/careers/role", &html),
-                Some(link)
-            );
-        }
-    }
-
-    #[test]
-    fn two_vacancies_or_a_lookalike_host_point_nowhere() {
-        let two = format!(
-            r#"<a href="https://jobs.lever.co/acme/{JOB}">a</a>
-            <a href="https://acme.breezy.hr/p/3b2baa070de8-x">b</a>"#
-        );
-        assert_eq!(found("https://acme.example/jobs", &two), None);
-        for link in [
-            format!("https://jobs.lever.co.evil.example/acme/{JOB}"),
-            format!("http://jobs.lever.co/acme/{JOB}"),
-            format!("https://evil.example/?u=https://jobs.lever.co/acme/{JOB}"),
-            format!("/acme/{JOB}"),
-        ] {
-            let html = format!(r#"<a href="{link}">Apply</a>"#);
-            assert_eq!(found("https://acme.example/jobs", &html), None, "{link}");
-        }
-    }
-
-    #[test]
-    fn a_board_that_serves_the_whole_site_is_told_by_its_assets() {
-        let teamtailor = references(
-            r#"<link href="https://assets-aws.teamtailor-cdn.com/assets/a.css">
-            <a href="https://www.teamtailor.com/?utm_campaign=poweredby">x</a>"#,
-        );
-        assert_eq!(
-            self_hosted_mark(&teamtailor),
-            Some(("teamtailor", "ext.teamtailor.com"))
-        );
-        let recruitee =
-            references(r#"<img src="https://careers.recruiteecdn.com/image/upload/a.png">"#);
-        assert_eq!(
-            self_hosted_mark(&recruitee),
-            Some(("recruitee", "secure.recruitee.com"))
-        );
-        for html in [
-            r#"<img src="https://teamtailor-cdn.com.evil.example/a.png">"#,
-            r#"<img src="https://eviltteamtailor-cdn.com/a.png">"#,
-            r#"<a href="https://www.teamtailor.com/">x</a>"#,
-        ] {
-            assert_eq!(self_hosted_mark(&references(html)), None, "{html}");
-        }
-    }
-
-    #[test]
-    fn a_domain_is_the_boards_only_when_all_its_addresses_are() {
-        let ip = |value: &str| value.parse::<IpAddr>().unwrap();
-        let board = [ip("151.101.1.242"), ip("151.101.65.242")];
-        assert!(served_by(&[ip("151.101.65.242")], &board));
-        assert!(!served_by(
-            &[ip("151.101.65.242"), ip("203.0.113.7")],
-            &board
-        ));
-        assert!(!served_by(&[], &board));
-        assert!(!served_by(&[ip("151.101.65.242")], &[]));
-    }
-
-    #[test]
-    fn only_a_public_site_is_read() {
-        assert!(fetchable(&page("https://careers.example.com/jobs/1")));
-        for url in [
-            "http://careers.example.com/",
-            "https://localhost/",
-            "https://127.0.0.1/",
-            "https://[::1]/",
-            "https://router.local/",
-            "https://user@careers.example.com/",
-            "https://careers.example.com:8443/",
-        ] {
-            assert!(!fetchable(&page(url)), "{url}");
-        }
-    }
-
-    /// Live check, run by hand: `cargo test --bins live_ -- --ignored --nocapture`.
-    #[tokio::test]
-    #[ignore = "needs the network"]
-    async fn live_forms_on_employer_domains() {
-        for (url, board) in std::env::var("ATS_LIVE")
-            .unwrap_or_default()
-            .split_whitespace()
-            .map(|item| match item.split_once('|') {
-                Some((url, board)) => (url, Some(board)),
-                None => (item, None),
-            })
-        {
-            match target(url, board).await {
-                Ok(form) => println!("{url}\n    {} {}", form.adapter, form.entry_url),
-                Err(reason) => println!("{url}\n    {reason}"),
-            }
-        }
-    }
-}
+#[path = "ats_embed_tests.rs"]
+mod tests;

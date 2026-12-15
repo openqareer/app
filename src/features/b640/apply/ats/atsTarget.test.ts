@@ -46,6 +46,11 @@ describe('адрес формы работодателя', () => {
     },
   );
 
+  it('имя компании на площадке уходит вместе с адресом сайта', () => {
+    const url = 'https://careers.acme.example/jobs/1';
+    expect(atsAddressOf(target('site', url, { board: 'acme' }), null)?.board).toBe('acme');
+  });
+
   it('нешифрованные адреса и нераскрытый трекер не открываются', () => {
     expect(atsAddressOf(target('site', 'http://jobs.lever.co/acme/1'), null)).toBeNull();
     expect(atsAddressOf(target('site', 'https://u:p@acme.example/jobs/1'), null)).toBeNull();
