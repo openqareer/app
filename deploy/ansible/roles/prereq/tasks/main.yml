@@ -1,0 +1,16 @@
+# Роль, запущенная отдельно (--tags), проверяет, что подготовлено то, на что она опирается.
+# В --check проверка не нужна: он показывает, что было бы сделано, включая зависимости.
+- name: Что должно быть на узле до запуска роли
+  ansible.builtin.stat: { path: "{{ item }}" }
+  loop: "{{ prereq_paths }}"
+  register: prereq_stat
+  check_mode: false
+  when: not ansible_check_mode
+- name: Роль не запускается без своих зависимостей
+  ansible.builtin.assert:
+    that: prereq_stat.results | rejectattr('stat.exists') | list | length == 0
+    fail_msg: >-
+      Роль {{ prereq_for }} требует, чтобы на узле уже было:
+      {{ prereq_stat.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}.
+      Запустите её после ролей {{ prereq_after | join(', ') }} (теги) или весь site.yml. Ничего не изменено.
+  when: not ansible_check_mode

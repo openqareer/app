@@ -5,6 +5,7 @@
   # Выполняется «на» самих узлах без подключения (connection: local): при --limit неявный localhost
   # отсекается, и проверка на нём не запускалась бы вовсе.
   hosts: nodes
+  tags: always
   connection: local
   gather_facts: false
   any_errors_fatal: true

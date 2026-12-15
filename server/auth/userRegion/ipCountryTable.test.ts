@@ -112,3 +112,46 @@ describe('buildIpCountryTable', () => {
     expect(t.lookup('1.1.0.9')).toBe('RU');
   });
 });
+
+describe('IPv6: диапазоны с границей внутри /64 (настоящие строки dbip-country-lite-2026-12)', () => {
+  const REAL = [
+    '2001:511::,2001:550:0:1000::9a18:1073,US',
+    '2001:550:0:1000::9a18:1074,2001:550:0:1000::9a36:a553,AU',
+    '2001:550:0:1000::9a36:a554,2001:550:3::f,US',
+    '2a02:6b8::,2a02:6b8:ffff:ffff:ffff:ffff:ffff:ffff,RU',
+  ].join('\n');
+  const options: IpCountryTableOptions = { minRecords: 1, minRuRanges: 1 };
+
+  it('файл упорядочен по 128 битам и принимается', async () => {
+    await expect(buildIpCountryTable(REAL, options)).resolves.toMatchObject({ records: 4 });
+  });
+
+  it('адреса по обе стороны границы внутри одного /64 дают верные страны', async () => {
+    const table = await buildIpCountryTable(REAL, options);
+    expect(table.lookup('2001:550:0:1000::1')).toBe('US');
+    expect(table.lookup('2001:550:0:1000::9a18:1073')).toBe('US');
+    expect(table.lookup('2001:550:0:1000::9a18:1074')).toBe('AU');
+    expect(table.lookup('2001:550:0:1000::9a18:1075')).toBe('AU');
+    expect(table.lookup('2001:550:0:1000::9a36:a553')).toBe('AU');
+    expect(table.lookup('2001:550:0:1000::9a36:a554')).toBe('US');
+    expect(table.lookup('2001:550:0:1000::ffff')).toBe('US');
+    expect(table.lookup('2001:550:2::1')).toBe('US');
+    expect(table.lookup('2001:550:3::10')).toBeNull();
+  });
+
+  it('перепутанный по 128 битам файл отвергается', async () => {
+    const swapped = [
+      '2001:550:0:1000::9a18:1074,2001:550:0:1000::9a36:a553,AU',
+      '2001:511::,2001:550:0:1000::9a18:1073,US',
+    ].join('\n');
+    await expect(buildIpCountryTable(swapped, options)).rejects.toMatchObject({ reason: 'out-of-order' });
+    const overlap = '2001:550::,2001:550::ff,US\n2001:550::80,2001:550::1ff,AU';
+    await expect(buildIpCountryTable(overlap, options)).rejects.toMatchObject({ reason: 'out-of-order' });
+  });
+
+  it('границы одной записи: начало больше конца — битая строка, не порядок', async () => {
+    await expect(
+      buildIpCountryTable('2001:550::ff,2001:550::1,US\n2a02:6b8::,2a02:6b8::ff,RU', { ...options, maxBadShare: 0.1 }),
+    ).rejects.toMatchObject({ reason: 'not-range-list' });
+  });
+});

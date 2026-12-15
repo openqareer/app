@@ -1,2 +1,9 @@
 dependencies:
   - role: guard
+  - role: prereq
+    vars:
+      prereq_for: limits
+      prereq_after: [common, app]
+      prereq_paths:
+        - "/etc/openqareer"
+        - "/usr/local/bin/openqareer-activate"

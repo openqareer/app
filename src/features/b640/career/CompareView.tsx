@@ -8,6 +8,7 @@ import { RolesEmpty } from './RolesEmpty';
 import { RolesNone } from './RolesNone';
 import { initialPick } from './compareModel';
 import { useNarrowScreen } from './useNarrowScreen';
+import { RolePickStatus } from './RolePickStatus';
 import { roleKey, useRolePick } from './useRolePick';
 import type { RoleRow } from './rolesModel';
 
@@ -114,6 +115,7 @@ function CompareWide({ node, state, data, reload }: CompareProps) {
       <CompareHead />
       <DeskTable rows={columns} picked={pick.picked} onToggle={pick.toggle} />
       <DeskPickBar pick={pick} />
+      <RolePickStatus pick={pick} />
       <DeskRestRoles rows={rest} pick={pick} />
       <DeskConditions />
       <DeskMore onAdded={reload} />

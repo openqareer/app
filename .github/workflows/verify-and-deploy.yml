@@ -713,6 +713,13 @@ jobs:
       # B771: starts «Desktop release» for the deployed commit.
       actions: write
     steps:
+      - name: Fetch the deploy script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          path: deploy-src
+          persist-credentials: false
+
       - name: Fetch release archive
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -739,22 +746,16 @@ jobs:
           chmod 0600 "$HOME/.ssh/openqareer_deploy" "$HOME/.ssh/known_hosts"
 
       - name: Upload and activate release
+        # The script keeps to its own 13 minute budget and ends red with the
+        # release, the step and what production serves (B865); this limit only
+        # catches a script that stops answering. A job-level limit would show
+        # the hang as "cancelled" and say nothing.
+        timeout-minutes: 14
         env:
           DEPLOY_HOST: ${{ vars.OPENQAREER_DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.OPENQAREER_DEPLOY_USER }}
           CHECKSUM: ${{ steps.release.outputs.checksum }}
-        run: |
-          set -euo pipefail
-          ssh_options=(
-            -i "$HOME/.ssh/openqareer_deploy"
-            -o IdentitiesOnly=yes
-            -o StrictHostKeyChecking=yes
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
-          )
-          scp -O "${ssh_options[@]}" "openqareer-$GITHUB_SHA.tar.gz" \
-            "$DEPLOY_USER@$DEPLOY_HOST:/srv/openqareer/incoming/$GITHUB_SHA.tar.gz"
-          ssh "${ssh_options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
-            /usr/local/bin/openqareer-activate "$GITHUB_SHA" "$CHECKSUM"
+        run: bash deploy-src/scripts/ci-deploy-release.sh
 
       - name: Verify public release
         run: |

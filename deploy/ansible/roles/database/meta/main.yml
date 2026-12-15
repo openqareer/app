@@ -1,2 +1,10 @@
 dependencies:
   - role: guard
+  - role: prereq
+    vars:
+      prereq_for: database
+      prereq_after: [common, wireguard]
+      prereq_paths:
+        - "/etc/openqareer"
+        - "/var/lib/openqareer-root"
+        - "{{ ('/etc/wireguard/' ~ wg_interface ~ '.conf') if (wg_enabled | bool and wg_bring_up | bool) else '/etc/openqareer' }}"

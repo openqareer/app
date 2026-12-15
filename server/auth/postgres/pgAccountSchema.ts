@@ -168,6 +168,45 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       )`,
     ],
   },
+  {
+    version: 4,
+    name: 'admin-access',
+    statements: [
+      `CREATE TABLE admin_audit (
+        id TEXT PRIMARY KEY,
+        actor_user_id TEXT NOT NULL,
+        actor_username TEXT NOT NULL,
+        action TEXT NOT NULL,
+        subject_user_id TEXT,
+        subject_username TEXT,
+        detail TEXT,
+        created_at TEXT NOT NULL
+      )`,
+      'CREATE INDEX admin_audit_created ON admin_audit(created_at)',
+      `CREATE TABLE career_partner_assignments (
+        partner_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        candidate_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (partner_user_id, candidate_user_id)
+      )`,
+      'CREATE INDEX career_partner_assignments_candidate ON career_partner_assignments(candidate_user_id)',
+    ],
+  },
+  {
+    version: 5,
+    name: 'capability-consents',
+    statements: [
+      `CREATE TABLE candidate_capability_consents (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        capability TEXT NOT NULL,
+        version_id TEXT NOT NULL,
+        granted_at TEXT NOT NULL,
+        revoked_at TEXT
+      )`,
+      'CREATE INDEX idx_capability_consents_user_cap ON candidate_capability_consents (user_id, capability)',
+    ],
+  },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;

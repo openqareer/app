@@ -6,7 +6,7 @@
 - name: Ключ коннектора hh.ru для {{ h }}
   ansible.builtin.set_fact:
     preflight_required: "{{ preflight_required + [secrets_dir ~ '/hh-egress.pub'] }}"
-  when: "'hh_egress' in hostvars[h].node_roles and not (secrets_optional | bool)"
+  when: "'hh_egress' in hostvars[h].node_roles and 'hh_egress' not in hostvars[h].roles_paused and not (secrets_optional | bool)"
 - name: Окружение сертификатов {{ h }}
   ansible.builtin.set_fact:
     preflight_required: "{{ preflight_required + [secrets_dir ~ '/' ~ h ~ '/tls.env'] }}"

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { pluralRu } from '../../../../shared/pluralRu';
-import { Icon, Link, StatusLine, type IconName } from '../kit';
+import { Icon, Link, type IconName } from '../kit';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { useLoad } from '../today/useLoad';
@@ -10,7 +10,7 @@ import { initialPick, roleBadges } from './compareModel';
 import { loadConditions } from './conditionsApi';
 import { summaryText } from './conditionsSummary';
 import { OwnRole } from './OwnRole';
-import { PICK_ERROR } from './RolePickDialog';
+import { RolePickStatus } from './RolePickStatus';
 import { compareCheckTag, type RoleRow } from './rolesModel';
 import { skillCheckPath } from './skillCheckModel';
 import { roleKey, useRolePick, type RolePick } from './useRolePick';
@@ -216,7 +216,7 @@ export function CompareMobile(props: CompareMobileProps) {
         <ConditionsRow />
       </div>
       <Help onAdded={props.reload} />
-      {pick.state === 'error' ? <StatusLine state="err" text={PICK_ERROR} /> : null}
+      <RolePickStatus pick={pick} />
       <Dock pick={pick} />
     </div>
   );

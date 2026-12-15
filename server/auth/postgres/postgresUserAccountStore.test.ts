@@ -8,6 +8,12 @@ import { describeLimitStoreContract } from '../limitStore.contract';
 import { describeUserAccountStoreContract } from '../userAccountStore.contract';
 import { migrateAccountSchemaPg } from './pgAccountSchema';
 import { PostgresLimitStore } from './postgresLimitStore';
+import { AdminAccessStore } from '../adminAccessStore';
+import { describeAdminAccessContract } from '../adminAccessStore.contract';
+import { PostgresAdminAccessPersistence } from './postgresAdminAccessPersistence';
+import { AdminUserStore } from '../adminUserStore';
+import { describeAdminUserContract } from '../adminUserStore.contract';
+import { PostgresAdminUserPersistence } from './postgresAdminUserPersistence';
 import { PasskeyStore } from '../passkeyStore';
 import { describePasskeyContract } from '../passkeyStore.contract';
 import { PostgresPasskeyPersistence } from './postgresPasskeyPersistence';
@@ -88,6 +94,96 @@ describe('PostgreSQL: хранилища пользователей', () => {
           await pool.query('SELECT * FROM user_two_factor_backup_codes'),
           await pool.query('SELECT * FROM two_factor_login_challenges'),
         ]),
+    };
+  });
+
+  describeAdminAccessContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    return {
+      store: new AdminAccessStore(new PostgresAdminAccessPersistence(pool)),
+      addUser: async (seed) => {
+        const isPartner = seed.role === 'CareerPartner';
+        const candidateId = seed.role === 'candidate' ? `cand-id-${seed.id}` : null;
+        if (candidateId) {
+          await pool.query(
+            `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+             VALUES ($1, $1, 'synthetic', 'ru-RU', 'now', 'now')`,
+            [candidateId],
+          );
+        }
+        await pool.query(
+          `INSERT INTO users (id, username, role, role_override, password_salt, password_hash, is_test, created_at, updated_at,
+                              blocked_at, candidate_id, display_name)
+           VALUES ($1, $2, $3, $4, 's', 'h', 0, 'now', 'now', $5, $6, $2)`,
+          [
+            seed.id,
+            seed.username,
+            seed.role === 'candidate' ? 'candidate' : 'admin',
+            isPartner ? 'CareerPartner' : null,
+            seed.blocked ? '2026-11-01T00:00:00.000Z' : null,
+            candidateId,
+          ],
+        );
+      },
+      auditActions: async () => (await pool.query<{ action: string }>('SELECT action FROM admin_audit')).map((r) => r.action),
+    };
+  });
+
+  describeAdminUserContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    const newCandidate = async (id: string) => {
+      await pool.query(
+        `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+         VALUES ($1, $1, 'synthetic', 'ru-RU', 'now', 'now')`,
+        [id],
+      );
+    };
+    const store = new AdminUserStore(new PostgresAdminUserPersistence(pool), () => ({
+      create: async () => {
+        const id = `cand-${randomUUID()}`;
+        await newCandidate(id);
+        return id;
+      },
+      discard: async (id) => void (await pool.query('DELETE FROM candidates WHERE id = $1', [id])),
+      remove: async (id) => void (await pool.query('DELETE FROM candidates WHERE id = $1', [id])),
+    }));
+    return {
+      store,
+      addUser: async (seed) => {
+        const partner = seed.role === 'CareerPartner';
+        const candidateId = seed.role === 'candidate' ? `cand-${seed.id}` : null;
+        if (candidateId) await newCandidate(candidateId);
+        await pool.query(
+          `INSERT INTO users (id, username, role, role_override, candidate_id, email, display_name, blocked_at,
+                              password_salt, password_hash, is_test, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 's', 'h', 0, $9, '2026-01-01T00:00:00.000Z')`,
+          [
+            seed.id,
+            seed.username,
+            seed.role === 'candidate' ? 'candidate' : 'admin',
+            partner ? 'CareerPartner' : null,
+            candidateId,
+            seed.email ?? null,
+            seed.displayName ?? null,
+            seed.blocked ? '2026-11-01T00:00:00.000Z' : null,
+            seed.createdAt ?? '2026-01-01T00:00:00.000Z',
+          ],
+        );
+      },
+      addSession: async (userId, tokenHash) => {
+        await pool.query(
+          `INSERT INTO sessions (token_hash, user_id, expires_at, created_at, last_seen_at)
+           VALUES ($1, $2, '2999-01-01T00:00:00.000Z', 'now', '2026-12-01T00:00:00.000Z')`,
+          [tokenHash, userId],
+        );
+      },
+      sessionCount: async (userId) =>
+        Number((await pool.query<{ n: number }>('SELECT COUNT(*)::int AS n FROM sessions WHERE user_id = $1', [userId]))[0]?.n),
+      passwordHash: async (userId) =>
+        String((await pool.query<{ h: string }>('SELECT password_hash AS h FROM users WHERE id = $1', [userId]))[0]?.h),
+      auditActions: async () =>
+        (await pool.query<{ action: string }>('SELECT action FROM admin_audit ORDER BY created_at, id')).map((r) => r.action),
+      userExists: async (userId) => (await pool.query('SELECT 1 FROM users WHERE id = $1', [userId])).length > 0,
     };
   });
 
