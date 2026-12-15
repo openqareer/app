@@ -18,7 +18,10 @@ try {
   await page.route('https://mc.yandex.ru/**', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: '' }),
   );
-  await page.route('**/api/**', (route) => route.fulfill({ json: { data: null } }));
+  await page.route('https://stats.openqareer.com/**', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: '' }),
+  );
+  await page.route('**/api/**',(route) => route.fulfill({ json: { data: null } }));
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => window.dispatchEvent(new Event('pointerdown')));

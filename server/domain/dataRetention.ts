@@ -100,8 +100,8 @@ export const RETENTION_POLICIES: readonly RetentionPolicy[] = [
     rule: { kind: 'not-stored' },
   },
   {
-    // Cookie ставит Яндекс Метрика в браузере посетителя после согласия
-    // (public/assets/oq-analytics-4.js); на сервере openqareer их нет.
+    // Cookie ставят Яндекс Метрика и Matomo в браузере посетителя после согласия
+    // (public/assets/oq-analytics-5.js); на сервере openqareer их нет; данные Matomo лежат на сервере оператора.
     subject: 'cookie счётчиков посещаемости',
     period: 'не более 2 лет; данные в самих счётчиках по срокам хранения провайдера',
     rule: { kind: 'not-stored' },
