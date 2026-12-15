@@ -30,6 +30,7 @@ import {
   resolveTarget,
   stepOpening,
   UNKNOWN_VACANCY_TITLE,
+  type ApplyDestination,
   type ApplyHead,
   type ApplyStep,
   type ApplyTarget,
@@ -53,12 +54,14 @@ import { AtsSendStep } from './ats/AtsSendStep';
 import { canSendAts, type AtsApplyControls } from './ats/useAtsApply';
 import { useAtsFlow, type AtsFlow } from './ats/useAtsFlow';
 import { ManualSendStep } from './ManualSendStep';
+import { contactOf } from './model/applyContact';
 import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply, type MobileApplyProps } from './MobileApply';
 import type { ManualApplyItem } from '../../../../shared/manualApply';
-import { MarkSent, WideApply, WideHead, type SiteSent } from './wide/WideApply';
+import { WideApply, WideHead, type SiteSent } from './wide/WideApply';
+import { useSiteParts } from './siteParts';
 import { WideApplyView } from './inlineApply';
 import {
   useEarlyManualApply,
@@ -124,6 +127,7 @@ interface BodyProps {
   readonly onResumeOk: (versionId: string | null) => Promise<void>;
   readonly resume: ShownResume;
   readonly manual: ManualApplyFlow | null;
+  readonly destination: ApplyDestination | null;
   readonly ats: AtsFlow;
   readonly questionnaire: QuestionnaireState;
 }
@@ -180,6 +184,7 @@ function ManualSendBody({
       <div className="col">
         <ManualSendStep
           manual={manual}
+          destination={body.destination}
           letterText={body.letter.draft.text}
           letterStale={body.letter.approval.stale === true}
           letterLoading={body.letter.draft.loading}
@@ -517,6 +522,7 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
       ...applyForm(questionnaire, ask.visibility, setStep),
       // Форма сайта снова читается приложением: очередь показывается, только если она не подошла.
       manual: ats.apply ? null : manual,
+      destination: cluster?.applyTarget ?? null,
       ats: pressedAts(ats, press),
       onLetterSend: withPress(press)(() => setStep('send')),
       questionnaire,
@@ -547,15 +553,20 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   );
 }
 
-/** g06s на 390: отметка отправки под кнопкой, когда отклик — из очереди. */
-function markSentOf(item: ManualApplyItem | undefined, questionnaire: QuestionnaireState) {
-  if (!item) return {};
-  return { markSent: <MarkSent sent={siteSent(item)} questionnaire={questionnaire} /> };
+/** Куда ведёт «Откликнуться» у отклика из очереди: письмо или контакт, иначе вакансия. */
+function siteLink(
+  { manual, destination }: BodyProps,
+  onHh: boolean,
+  url: string | null | undefined,
+) {
+  if (onHh || !manual) return { siteUrl: null };
+  const contact = contactOf(destination, manual.item.title);
+  return { siteUrl: contact?.href ?? url ?? null, byContact: Boolean(contact) };
 }
 
-function siteSent(item: ManualApplyItem): SiteSent {
-  const { vacancyId, applicationId, url, reason, host } = item;
-  return { vacancyId, applicationId, url, reason, host };
+function siteSent(item: ManualApplyItem, destination: ApplyDestination | null): SiteSent {
+  const { vacancyId, applicationId, url, reason, host, title } = item;
+  return { vacancyId, applicationId, url, reason, host, title, destination };
 }
 
 /** 390, отклик через hh.ru: строке резюме нужно название резюме, на котором оно основано. */
@@ -568,13 +579,16 @@ function PhonePage({
   body,
   head,
   onHh,
-  props,
+  props: base,
+  sent,
 }: {
   readonly body: BodyProps;
   readonly head: ApplyHead;
   readonly onHh: boolean;
   readonly props: MobileApplyProps;
+  readonly sent: SiteSent | null;
 }) {
+  const props = { ...base, ...useSiteParts(sent, body.questionnaire) };
   return (
     <>
       <VacancyColumn head={head} fallbacks={body.texts} />
@@ -604,7 +618,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     resumeSeen: body.resumeSeen,
     onSite: Boolean(body.manual ?? body.ats.apply),
     inline,
-    siteUrl: !onHh && body.manual ? (url ?? null) : null,
+    ...siteLink(body, onHh, url),
     onApply: body.onLetterSend,
     hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
     facts: (
@@ -619,17 +633,11 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     sendBody: <SendBody {...body} />,
   };
   const queued = !onHh && url ? body.manual?.item : undefined;
+  const sent = queued ? siteSent(queued, body.destination) : null;
   if (mobile) {
-    const phone = { ...props, ...markSentOf(queued, flow.questionnaire) };
-    return <PhonePage body={body} head={head} onHh={onHh} props={phone} />;
+    return <PhonePage body={body} head={head} onHh={onHh} props={props} sent={sent} />;
   }
-  const item = queued;
-  const page = (
-    <WideApply
-      props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }}
-      sent={item ? siteSent(item) : null}
-    />
-  );
+  const page = <WideApply props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }} sent={sent} />;
   return onHh ? <SharedHhResumes vacancyId={body.vacancyId}>{page}</SharedHhResumes> : page;
 }
 

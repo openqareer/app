@@ -6,7 +6,8 @@ import { ApplyHero } from '../ApplyHero';
 import { InlineApply, WideApplyView, type WideApplyKind } from '../inlineApply';
 import { manualApplyReasonText, type ManualApplyReason } from '../../../../../shared/manualApply';
 import type { QuestionnaireState } from '../FormStep';
-import { SentResult, useClosing, useAnswers } from '../ManualSendStep';
+import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
+import type { ApplyTarget } from '../../../../../shared/applyTarget';
 import { pending, useOpened, type MobileApplyProps } from '../MobileApply';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
@@ -97,6 +98,33 @@ function SkipButton({ closing: { closing, close } }: { readonly closing: Closing
   );
 }
 
+/** Почему отправляет сам кандидат и куда: причина и почта или контакт (B787-4). */
+export function SiteWhere({ sent }: { readonly sent: SiteSent }) {
+  return (
+    <>
+      {sent.reason !== 'other' ? (
+        <p className="ap-w-note">
+          <span>{manualApplyReasonText(sent.reason, sent.host)}</span>
+        </p>
+      ) : null}
+      <ContactList destination={sent.destination} title={sent.title} />
+    </>
+  );
+}
+
+/** «Не откликаюсь» под блоками страницы и ошибка этой отметки. */
+export function SkipRow({ closing }: { readonly closing: Closing }) {
+  if (closing.closing.kind === 'sent') return null;
+  return (
+    <div className="ap-w-skip">
+      <SkipButton closing={closing} />
+      {closing.closing.kind === 'error' && closing.closing.how === 'skip' ? (
+        <StatusLine state="err" text={closing.closing.text} />
+      ) : null}
+    </div>
+  );
+}
+
 /** g06s: форму отправили на сайте — отклик отмечается одним нажатием. */
 export function MarkSent({
   sent,
@@ -105,7 +133,7 @@ export function MarkSent({
 }: {
   readonly sent: SiteSent;
   readonly questionnaire: QuestionnaireState;
-  /** От 768 px «Не откликаюсь» стоит под колонкой: отметка у них общая. */
+  /** «Не откликаюсь» стоит под блоками страницы: отметка у них общая. */
   readonly shared?: Closing;
 }) {
   const own = useClosing(sent.vacancyId);
@@ -116,11 +144,6 @@ export function MarkSent({
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
     <>
-      {sent.reason !== 'other' ? (
-        <p className="ap-w-note">
-          <span>{manualApplyReasonText(sent.reason, sent.host)}</span>
-        </p>
-      ) : null}
       <div className="ap-w-acts">
         {easy.button}
         <Button
@@ -147,6 +170,9 @@ export interface SiteSent {
   readonly url: string | null;
   readonly reason: ManualApplyReason;
   readonly host: string;
+  readonly title: string;
+  /** Цель отклика: из неё берётся почта или контакт (B787-4). */
+  readonly destination: ApplyTarget | null;
 }
 
 /** Карточка отправки до нажатия: кнопка и чего не хватает. */
@@ -169,7 +195,12 @@ function SendCard({
           <span>{note.text}</span>
         </p>
       ) : null}
-      {sent ? <MarkSent sent={sent} questionnaire={props.questionnaire} shared={shared} /> : null}
+      {sent ? (
+        <>
+          <SiteWhere sent={sent} />
+          <MarkSent sent={sent} questionnaire={props.questionnaire} shared={shared} />
+        </>
+      ) : null}
     </section>
   );
 }
@@ -233,14 +264,7 @@ export function WideApply({
             <PrimaryDemoted.Provider value>
               <Block step="resume">{props.resumeBody}</Block>
             </PrimaryDemoted.Provider>
-            {sent && closing.closing.kind !== 'sent' ? (
-              <div className="ap-w-skip">
-                <SkipButton closing={closing} />
-                {closing.closing.kind === 'error' && closing.closing.how === 'skip' ? (
-                  <StatusLine state="err" text={closing.closing.text} />
-                ) : null}
-              </div>
-            ) : null}
+            {sent ? <SkipRow closing={closing} /> : null}
           </div>
         </div>
       </WideApplyView.Provider>

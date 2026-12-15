@@ -31,6 +31,8 @@ export interface MobileApplyProps {
   readonly inline: boolean;
   /** Форма на сайте: главная кнопка открывает её, отметка об отправке — в листе под ней. */
   readonly siteUrl: string | null;
+  /** Отклик уходит по почте или в Telegram: формы на сайте нет. */
+  readonly byContact?: boolean;
   /** Нажатие «Откликнуться»: по нему отклик встаёт в очередь. */
   readonly onApply: () => void;
   readonly hasForm: boolean;
@@ -43,6 +45,10 @@ export interface MobileApplyProps {
   readonly baseResume?: string;
   /** Сайт компании из очереди: «Отметить отправленным» под кнопкой (g06s). */
   readonly markSent?: ReactNode;
+  /** Из очереди: почему отправляет сам и куда — блоком под письмом. */
+  readonly where?: ReactNode;
+  /** Из очереди: «Не откликаюсь» под блоками страницы. */
+  readonly skip?: ReactNode;
 }
 
 /**
@@ -177,7 +183,9 @@ function Questions({
 /** Чего не хватает до отправки: сервер принимает отклик только с одобренным письмом. */
 export function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
   if (props.inline) return null;
-  if (props.onSite) return { text: 'Резюме и письмо вставьте в форму на сайте' };
+  if (props.onSite) {
+    return props.byContact ? null : { text: 'Резюме и письмо вставьте в форму на сайте' };
+  }
   if (props.letter.approval.saved) {
     const { form, draft } = props.questionnaire;
     const missing = (form?.questions ?? []).filter(
@@ -213,8 +221,10 @@ function InlineBlocks({ props }: { readonly props: MobileApplyProps }) {
       <InlineApply.Provider value>
         <div className="ap-blocks" ref={root}>
           {block('letter', props.letterBody)}
+          {props.where ? <div className="ap-grp ap-where">{props.where}</div> : null}
           {props.hasForm ? block('form', props.formBody) : null}
           {block('resume', props.resumeBody)}
+          {props.skip}
         </div>
       </InlineApply.Provider>
     </PrimaryDemoted.Provider>
@@ -292,7 +302,7 @@ export function MobileApply(props: MobileApplyProps) {
       <ActionDock
         kind="auto"
         primary={
-          <div className="ap-send">
+          <div className={props.where ? 'ap-send is-own' : 'ap-send'}>
             {note ? (
               <p className={note.warn ? 'ap-note is-warn' : 'ap-note'}>
                 {note.warn ? <Icon name="warn" /> : null}

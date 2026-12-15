@@ -55,11 +55,25 @@ describe('адрес формы работодателя', () => {
     });
   });
 
-  it('в очередь встают только сайты работодателей', () => {
-    expect(ownSiteReason(target('site', 'https://a.example/'))).toBe('other');
-    expect(ownSiteReason(target('workday', 'https://a.example/'))).toBe('account_required');
-    expect(ownSiteReason(target('email', 'mailto:a@a.example'))).toBeNull();
-    expect(ownSiteReason(target('board', 'https://a.example/'))).toBeNull();
+  it.each([
+    ['site', 'other'],
+    ['oracle', 'other'],
+    ['personio', 'other'],
+    ['indeed', 'other'],
+    ['board', 'other'],
+    ['workday', 'account_required'],
+    ['icims', 'account_required'],
+    ['email', 'email'],
+    ['telegram', 'telegram'],
+  ] as const)('%s: отклик встаёт в очередь «отправить самому»', (channel, reason) => {
+    expect(ownSiteReason(target(channel, 'https://a.example/'))).toBe(reason);
+  });
+
+  it('hh.ru и LinkedIn идут своим путём, нераскрытый трекер не остаётся тупиком', () => {
+    expect(ownSiteReason(target('hh', 'https://hh.ru/vacancy/1'))).toBeNull();
+    expect(ownSiteReason(target('linkedin', 'https://linkedin.com/jobs/view/1'))).toBeNull();
+    const tracker = target('board', 'https://a.example/', { needsRedirect: true });
+    expect(ownSiteReason(tracker)).toBe('other');
     expect(ownSiteReason(null)).toBeNull();
   });
 });

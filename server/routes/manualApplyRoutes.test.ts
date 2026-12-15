@@ -131,6 +131,15 @@ describe('очередь «отправить вручную»', () => {
     expect(row.c).not.toContain('Пишу');
   });
 
+  it.each(['email', 'telegram'])(
+    'B787-4: отклик через %s — письмо без типовых вопросов анкеты',
+    async (reason) => {
+      const { call } = await setup();
+      expect((await call('POST', QUEUE, { vacancyId: 'cluster-99', reason })).statusCode).toBe(201);
+      expect(await prepared(call)).toMatchObject({ reason, state: 'ready', missingAnswers: 0 });
+    },
+  );
+
   it('B801: отправленный отклик рядом с черновиком-дублем — нового письма, очереди и карточки нет', async () => {
     const { call, inputs, candidates, candidateId } = await setup();
     const vacancy = {
@@ -139,12 +148,24 @@ describe('очередь «отправить вручную»', () => {
       url: cluster.primaryUrl,
       source: 'LinkedIn',
     };
-    candidates.createApplication(candidateId, { clusterId: 'cluster-99', stage: 'saved', manualVacancy: vacancy });
-    candidates.recordVacancyApplication(candidateId, { clusterId: 'other-99', status: 'applied', vacancy });
+    candidates.createApplication(candidateId, {
+      clusterId: 'cluster-99',
+      stage: 'saved',
+      manualVacancy: vacancy,
+    });
+    candidates.recordVacancyApplication(candidateId, {
+      clusterId: 'other-99',
+      status: 'applied',
+      vacancy,
+    });
     const sent = candidates.listApplications(candidateId).find((item) => item.stage === 'applied')!;
     const snapshot = {
-      circle: 3, language: 'ru', tone: 'executive', body: 'Здравствуйте!',
-      usedEvidenceIds: [], includedWorkplaceIds: [],
+      circle: 3,
+      language: 'ru',
+      tone: 'executive',
+      body: 'Здравствуйте!',
+      usedEvidenceIds: [],
+      includedWorkplaceIds: [],
     };
     for (const response of [
       await call('POST', PITCH, { tone: 'executive' }),

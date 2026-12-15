@@ -30,19 +30,20 @@ export function atsAddressOf(
   return knownAddress(formUrl) ?? knownAddress(url);
 }
 
-/** Площадки со своим путём отклика: очередь «отправить на сайте» им не нужна. */
-const OWN_WAY: ReadonlySet<ApplyChannel> = new Set([
-  'hh',
-  'linkedin',
-  'indeed',
-  'telegram',
-  'email',
-  'board',
-]);
-const WITH_ACCOUNT: ReadonlySet<ApplyChannel> = new Set(['workday', 'icims']);
+/** Площадки со своим путём отклика: hh.ru из приложения, LinkedIn — своя очередь. */
+const OWN_WAY: ReadonlySet<ApplyChannel> = new Set(['hh', 'linkedin']);
+const REASONS: Partial<Record<ApplyChannel, ManualApplyReason>> = {
+  workday: 'account_required',
+  icims: 'account_required',
+  email: 'email',
+  telegram: 'telegram',
+};
 
-/** Почему отклик на сайте работодателя отправляет кандидат; `null` — это не сайт работодателя. */
+/**
+ * Почему отклик отправляет сам кандидат (B787-4); `null` — у площадки свой путь. Нераскрытый
+ * трекер тоже встаёт в очередь: там письмо, резюме и ссылка.
+ */
 export function ownSiteReason(target: ApplyTarget | null | undefined): ManualApplyReason | null {
-  if (!target || target.needsRedirect || OWN_WAY.has(target.channel)) return null;
-  return WITH_ACCOUNT.has(target.channel) ? 'account_required' : 'other';
+  if (!target || OWN_WAY.has(target.channel)) return null;
+  return REASONS[target.channel] ?? 'other';
 }
