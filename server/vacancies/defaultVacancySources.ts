@@ -26,7 +26,7 @@ type VacancyAccessClass = 'open_web' | 'api' | 'browser_session';
  * прод-VM в EU, а RemoteOK ровно наоборот. Замер без маршрута — не факт.
  *
  *   eu-prod   — прод-VM во Франкфурте: маршрут, на котором работает продукт
- *   ru-dc     — российский ЦОД (`eterapy-2`, Cloud.ru)
+ *   ru-dc     — российский ЦОД (`ru-1`, Cloud.ru)
  *   ru-owner  — домашний канал владельца (Москва), см. INC-036
  */
 export type VacancySourceRoute = 'eu-prod' | 'ru-dc' | 'ru-owner';

@@ -29,12 +29,16 @@ all:
           public_hosts: [openqareer.com]
         ru-1:
           ansible_host: 192.144.13.153
+          ansible_user: admin
+          ansible_become: true
           node_region: ru
-          node_roles: [proxy, web, jobs, fit, database]
+          node_roles: [proxy, web, jobs, fit, database, hh_egress, matomo]
           node_memory_mb: 3915
           node_vcpus: 2
           wg_address: 10.88.0.11
           pg_role: primary
           # Потолки подобраны под 3,9 ГБ; замерить на нагрузке, пока значения оценочные.
-          memory_limits_mb: { web: 1100, jobs: 400, fit: 700 }
+          memory_limits_mb: { web: 900, jobs: 300, fit: 600, matomo: 700 }
           public_hosts: [app.openqareer.com]
+          matomo_host: stats.openqareer.com
+          matomo_upstream: 127.0.0.1:8081

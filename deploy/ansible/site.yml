@@ -47,6 +47,12 @@
     - name: Настройка прокси
       ansible.builtin.include_role: { name: proxy, tasks_from: configure }
       when: "'proxy' in node_roles"
+    - name: Выход к hh.ru
+      ansible.builtin.include_role: { name: hh_egress }
+      when: "'hh_egress' in node_roles"
+    - name: Matomo
+      ansible.builtin.include_role: { name: matomo }
+      when: "'matomo' in node_roles"
     - name: База данных
       ansible.builtin.include_role: { name: database }
       when: "'database' in node_roles"

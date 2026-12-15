@@ -69,3 +69,21 @@ http://{{ host }} {
 	redir https://{{ host }}{uri} 308
 }
 {% endfor %}
+{% if 'matomo' in node_roles %}
+
+{{ matomo_host }} {
+{% if tls_enabled | bool %}
+	tls {{ tls_dir }}/certificates/{{ matomo_host }}.crt {{ tls_dir }}/certificates/{{ matomo_host }}.key
+{% else %}
+	tls internal
+{% endif %}
+	encode zstd gzip
+	reverse_proxy {{ matomo_upstream }}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+{% endif %}

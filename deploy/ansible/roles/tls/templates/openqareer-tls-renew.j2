@@ -5,7 +5,7 @@ set -Eeuo pipefail
 [[ ! -L {{ tls_dir }} ]] || { echo 'tls dir must not be a symlink' >&2; exit 1; }
 set -a; . {{ env_dir }}/tls.env; set +a
 changed=0
-{% for host in public_hosts %}
+{% for host in public_hosts + ([matomo_host] if 'matomo' in node_roles else []) %}
 if [[ -f {{ tls_dir }}/certificates/{{ host }}.crt ]]; then
   action=renew; extra=(--renew-hook "touch {{ tls_dir }}/.changed")
 else

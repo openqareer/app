@@ -1,0 +1,27 @@
+# Выход к hh.ru (B214): единственный адрес, с которого hh.ru отвечает. Портов не открывает:
+# вызывается по SSH с принудительной командой. Ключ de-1 — в каталоге секретов управляющей машины.
+- name: Каталог коннектора
+  ansible.builtin.file: { path: /opt/hh-egress, state: directory, owner: root, group: root, mode: "0755" }
+- name: Коннектор hh.ru
+  ansible.builtin.copy:
+    src: "{{ deploy_dir }}/hh-egress/fetch.py"
+    dest: /opt/hh-egress/fetch.py
+    owner: root
+    group: root
+    mode: "0755"
+- name: Публичный ключ вызывающего узла
+  ansible.builtin.stat: { path: "{{ secrets_dir }}/hh-egress.pub" }
+  delegate_to: localhost
+  become: false
+  register: hh_key_stat
+- name: Ключ коннектора обязателен вне CI
+  ansible.builtin.assert:
+    that: hh_key_stat.stat.exists or (secrets_optional | bool)
+    fail_msg: "Нет {{ secrets_dir }}/hh-egress.pub (публичный ключ узла сбора, комментарий openqareer-hh-egress)"
+- name: Ключ ограничен командой fetch.py
+  ansible.builtin.lineinfile:
+    path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
+    regexp: ' openqareer-hh-egress$'
+    line: 'command="/opt/hh-egress/fetch.py",restrict {{ lookup("ansible.builtin.file", secrets_dir ~ "/hh-egress.pub") | trim }}'
+  when: hh_key_stat.stat.exists and ansible_user != 'root'
+  no_log: true
