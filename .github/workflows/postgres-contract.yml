@@ -53,4 +53,4 @@ jobs:
       - name: Run driver and store suites against PostgreSQL
         env:
           OQ_TEST_POSTGRES_URL: postgres://oq:oq@127.0.0.1:5432/oq_test
-        run: npx vitest run server/data/postgres server/auth/postgresUserAccountStore.test.ts server/auth/postgresLimitStore.test.ts --reporter=default
+        run: npx vitest run server/data/postgres server/auth/postgres --reporter=default

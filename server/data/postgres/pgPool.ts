@@ -98,7 +98,9 @@ export function poisonsConnection(error: unknown): boolean {
   if (error instanceof PgSqlError) {
     return error.code === SQLSTATE_READ_ONLY || error.code.startsWith('08') || error.code.startsWith('57P');
   }
-  return true;
+  // Сетевой сбой драйвера (ECONNRESET, CONNECT_TIMEOUT, ...) несёт строковый код; ошибка тела
+  // транзакции (своя логика) — нет, там достаточно ROLLBACK.
+  return typeof (error as { code?: unknown } | null)?.code === 'string';
 }
 
 export async function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {

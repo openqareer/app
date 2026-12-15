@@ -66,6 +66,10 @@ const configSchema = z.object({
   /** B859: границы баз названы, но файл пока один; другой путь отвергается при запуске. */
   OPENQAREER_USERS_DATABASE_PATH: z.string().min(1).optional(),
   OPENQAREER_POOL_DATABASE_PATH: z.string().min(1).optional(),
+  /** B859: переключатель базы пользователей; по умолчанию SQLite. PostgreSQL пока только вне production. */
+  OPENQAREER_USERS_DB: z.enum(['sqlite', 'postgres']).default('sqlite'),
+  /** Адреса узлов PostgreSQL через запятую (основной подбирается по pg_is_in_recovery). */
+  OPENQAREER_USERS_POSTGRES_URLS: z.string().min(1).optional(),
   OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS: z.coerce
     .number()
     .int()
@@ -298,6 +302,8 @@ export interface ServerConfig {
   usersDatabasePath?: string;
   /** B859: база вакансий и каталога; пока всегда совпадает с `databasePath`. */
   poolDatabasePath?: string;
+  /** B859: какая база хранит пользователей. Без флага — SQLite, как раньше. */
+  usersDatabase?: UsersDatabaseChoice;
   applicationArchiveStaleDays?: number;
   /** Смысловой подбор вакансий по функции и уровню, флаг B267 S3. */
   /** Необязательно для тестовых литералов `ServerConfig`: отсутствие значит legacy. */
@@ -474,6 +480,7 @@ export function readServerConfig(
     databasePath: parsed.OPENQAREER_DATABASE_PATH,
     usersDatabasePath: sameDatabaseFile('OPENQAREER_USERS_DATABASE_PATH', parsed),
     poolDatabasePath: sameDatabaseFile('OPENQAREER_POOL_DATABASE_PATH', parsed),
+    usersDatabase: usersDatabaseChoice(parsed, environment.NODE_ENV),
     applicationArchiveStaleDays: parsed.OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS,
     matchMode: parsed.OPENQAREER_MATCH_MODE,
     linkedinRuntimeRoot: parsed.OPENQAREER_LINKEDIN_RUNTIME_ROOT,
@@ -612,4 +619,34 @@ function sameDatabaseFile(
   throw new Error(
     `${name}: отдельная база пока не поддерживается, уберите переменную или укажите тот же путь, что и OPENQAREER_DATABASE_PATH.`,
   );
+}
+
+export type UsersDatabaseChoice =
+  | { readonly kind: 'sqlite' }
+  | { readonly kind: 'postgres'; readonly urls: readonly string[] };
+
+/**
+ * B859: флаг выключен по умолчанию. Включённый на проде он отвергается при запуске: данные
+ * пользователей ещё не перенесены, а переключение базы — отдельное решение владельца.
+ */
+function usersDatabaseChoice(
+  parsed: { OPENQAREER_USERS_DB: 'sqlite' | 'postgres'; OPENQAREER_USERS_POSTGRES_URLS?: string | undefined },
+  nodeEnv: string | undefined,
+): UsersDatabaseChoice {
+  if (parsed.OPENQAREER_USERS_DB === 'sqlite') return { kind: 'sqlite' };
+  if (nodeEnv === 'production') {
+    throw new Error(
+      'OPENQAREER_USERS_DB=postgres: на проде база пользователей ещё не переключается (данные не перенесены). Уберите переменную.',
+    );
+  }
+  const urls = (parsed.OPENQAREER_USERS_POSTGRES_URLS ?? '')
+    .split(',')
+    .map((url) => url.trim())
+    .filter((url) => url.length > 0);
+  if (urls.length === 0 || urls.some((url) => !/^postgres(ql)?:\/\//u.test(url))) {
+    throw new Error(
+      'OPENQAREER_USERS_POSTGRES_URLS: нужен хотя бы один адрес вида postgres://… (несколько — через запятую).',
+    );
+  }
+  return { kind: 'postgres', urls };
 }

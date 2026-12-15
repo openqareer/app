@@ -26,51 +26,59 @@ function normalize(error: unknown): unknown {
   return error;
 }
 
-/** Адаптер на `pg` (node-postgres): каждое соединение берётся из пула явно и при сбое уничтожается. */
-export function createPgNodePool(options: PgPoolOptions): PgPool {
-  const pools = options.urls.map(
-    (connectionString) =>
-      new Pool({
-        connectionString,
-        max: options.max,
-        connectionTimeoutMillis: options.connectTimeoutMs,
-        statement_timeout: options.statementTimeoutMs,
-        lock_timeout: options.lockTimeoutMs,
-        idle_in_transaction_session_timeout: options.idleInTransactionTimeoutMs,
-        query_timeout: options.queryDeadlineMs,
-        application_name: options.applicationName,
-      }),
-  );
-  for (const pool of pools) pool.on('error', () => undefined); // обрыв простаивающего соединения
-  const verifiedPrimary = new WeakSet<PoolClient>();
-  let preferred = 0;
+function sessionOn(client: PoolClient, deadlineMs: number): PgSession {
+  return {
+    async query<T extends object>(text: string, params: readonly PgParam[] = []): Promise<readonly T[]> {
+      try {
+        return (await withDeadline(client.query<T>(text, params as PgParam[]), deadlineMs)).rows;
+      } catch (error) {
+        throw normalize(error);
+      }
+    },
+  };
+}
 
-  async function acquire(): Promise<PoolClient> {
+/** Адаптер на `pg` (node-postgres): каждое соединение берётся из пула явно и при сбое уничтожается. */
+class PgNodePool implements PgPool {
+  private readonly pools: Pool[];
+  private readonly verifiedPrimary = new WeakSet<PoolClient>();
+  private preferred = 0;
+
+  constructor(private readonly options: PgPoolOptions) {
+    this.pools = options.urls.map(
+      (connectionString) =>
+        new Pool({
+          connectionString,
+          max: options.max,
+          connectionTimeoutMillis: options.connectTimeoutMs,
+          statement_timeout: options.statementTimeoutMs,
+          lock_timeout: options.lockTimeoutMs,
+          idle_in_transaction_session_timeout: options.idleInTransactionTimeoutMs,
+          query_timeout: options.queryDeadlineMs,
+          application_name: options.applicationName,
+        }),
+    );
+    for (const pool of this.pools) pool.on('error', () => undefined); // обрыв простаивающего соединения
+  }
+
+  private async acquire(): Promise<PoolClient> {
     let lastError: unknown = null;
-    for (let step = 0; step < pools.length; step += 1) {
-      const index = (preferred + step) % pools.length;
+    for (let step = 0; step < this.pools.length; step += 1) {
+      const index = (this.preferred + step) % this.pools.length;
       let client: PoolClient;
       try {
-        client = await pools[index]!.connect();
+        client = await this.pools[index]!.connect();
       } catch (error) {
         lastError = error;
         continue;
       }
       try {
-        if (!verifiedPrimary.has(client)) {
-          const rows = await withDeadline(
-            client.query<{ standby: boolean }>('SELECT pg_is_in_recovery() AS standby'),
-            options.connectTimeoutMs,
-          );
-          if (rows.rows[0]?.standby) {
-            client.release(true);
-            lastError = new Error('node is in recovery (not primary)');
-            continue;
-          }
-          verifiedPrimary.add(client);
+        if (await this.isPrimary(client)) {
+          this.preferred = index;
+          return client;
         }
-        preferred = index;
-        return client;
+        client.release(true);
+        lastError = new Error('node is in recovery (not primary)');
       } catch (error) {
         client.release(true);
         lastError = error;
@@ -79,70 +87,75 @@ export function createPgNodePool(options: PgPoolOptions): PgPool {
     throw new PgUnavailableError('no primary postgres node is reachable', { cause: lastError });
   }
 
-  function sessionOn(client: PoolClient): PgSession {
-    return {
-      async query<T extends object>(text: string, params: readonly PgParam[] = []): Promise<readonly T[]> {
-        try {
-          const result = await withDeadline(
-            client.query<T>(text, params as PgParam[]),
-            options.queryDeadlineMs,
-          );
-          return result.rows;
-        } catch (error) {
-          throw normalize(error);
-        }
-      },
-    };
+  /** Проверка один раз на соединение: живое соединение с основным остаётся основным до обрыва. */
+  private async isPrimary(client: PoolClient): Promise<boolean> {
+    if (this.verifiedPrimary.has(client)) return true;
+    const result = await withDeadline(
+      client.query<{ standby: boolean }>('SELECT pg_is_in_recovery() AS standby'),
+      this.options.connectTimeoutMs,
+    );
+    if (result.rows[0]?.standby) return false;
+    this.verifiedPrimary.add(client);
+    return true;
   }
 
-  return {
-    async query<T extends object>(text: string, params?: readonly PgParam[]): Promise<readonly T[]> {
-      const client = await acquire();
-      try {
-        const rows = await sessionOn(client).query<T>(text, params);
-        client.release();
-        return rows;
-      } catch (error) {
-        client.release(poisonsConnection(error) ? true : undefined);
+  async query<T extends object>(text: string, params?: readonly PgParam[]): Promise<readonly T[]> {
+    const client = await this.acquire();
+    try {
+      const rows = await sessionOn(client, this.options.queryDeadlineMs).query<T>(text, params);
+      client.release();
+      return rows;
+    } catch (error) {
+      client.release(poisonsConnection(error) ? true : undefined);
+      throw error;
+    }
+  }
+
+  async transaction<T>(body: (tx: PgSession) => Promise<T>): Promise<T> {
+    const client = await this.acquire();
+    const session = sessionOn(client, this.options.queryDeadlineMs);
+    let destroy = false;
+    try {
+      await session.query('BEGIN');
+      const result = await body(session);
+      await commit(session).catch((error: unknown) => {
+        destroy = !(error instanceof PgSqlError) || poisonsConnection(error);
+        throw error;
+      });
+      return result;
+    } catch (error) {
+      if (error instanceof PgCommitOutcomeUnknownError) {
+        destroy = true;
         throw error;
       }
-    },
-
-    async transaction<T>(body: (tx: PgSession) => Promise<T>): Promise<T> {
-      const client = await acquire();
-      const session = sessionOn(client);
-      let destroy = false;
-      try {
-        await session.query('BEGIN');
-        const result = await body(session);
-        try {
-          await session.query('COMMIT');
-        } catch (error) {
-          // Исход неизвестен только если COMMIT ушёл, а ответа нет; ошибка SQL значит «откатилось».
-          if (error instanceof PgSqlError && !poisonsConnection(error)) throw error;
+      if (destroy || poisonsConnection(error)) {
+        destroy = true;
+      } else {
+        await session.query('ROLLBACK').catch(() => {
           destroy = true;
-          throw new PgCommitOutcomeUnknownError({ cause: error });
-        }
-        return result;
-      } catch (error) {
-        if (error instanceof PgCommitOutcomeUnknownError) throw error;
-        if (poisonsConnection(error)) {
-          destroy = true;
-        } else {
-          try {
-            await session.query('ROLLBACK');
-          } catch {
-            destroy = true;
-          }
-        }
-        throw error;
-      } finally {
-        client.release(destroy ? true : undefined);
+        });
       }
-    },
+      throw error;
+    } finally {
+      client.release(destroy ? true : undefined);
+    }
+  }
 
-    async end(): Promise<void> {
-      await Promise.all(pools.map((pool) => pool.end()));
-    },
-  };
+  async end(): Promise<void> {
+    await Promise.all(this.pools.map((pool) => pool.end()));
+  }
+}
+
+/** Ошибка SQL на COMMIT значит «откатилось»; обрыв без ответа — исход неизвестен. */
+async function commit(session: PgSession): Promise<void> {
+  try {
+    await session.query('COMMIT');
+  } catch (error) {
+    if (error instanceof PgSqlError && !poisonsConnection(error)) throw error;
+    throw new PgCommitOutcomeUnknownError({ cause: error });
+  }
+}
+
+export function createPgNodePool(options: PgPoolOptions): PgPool {
+  return new PgNodePool(options);
 }
