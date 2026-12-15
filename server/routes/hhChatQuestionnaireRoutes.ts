@@ -49,12 +49,12 @@ interface ChatSigned extends Signed {
 }
 
 /** Кандидат с флагом и его отклик; чужой или несуществующий отклик — 404. */
-function signedChat(
+async function signedChat(
   deps: BoundDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): ChatSigned | null {
-  const principal = requireCabinetB640(request, reply, deps);
+): Promise<ChatSigned | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -108,14 +108,14 @@ const isAfter = (later: string, earlier: string | null | undefined): boolean =>
 const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
 
 const getChatForm: Handler = async (deps, request, reply) => {
-  const who = signedChat(deps, request, reply);
+  const who = await signedChat(deps, request, reply);
   if (!who) return reply;
   return ok(request, chatView(deps, who, deps.forms.get(who.candidateId, who.key)));
 };
 
 /** Вопросы, прочитанные в чате. Повторное чтение той же анкеты не теряет ответы кандидата. */
 const putChatForm: Handler = async (deps, request, reply) => {
-  const who = signedChat(deps, request, reply);
+  const who = await signedChat(deps, request, reply);
   if (!who) return reply;
   const parsed = chatFormSchema.safeParse(request.body ?? {});
   const chatUrl = parsed.success ? hhChatUrl(parsed.data.chatUrl) : null;
@@ -147,7 +147,7 @@ const putChatForm: Handler = async (deps, request, reply) => {
 };
 
 const putChatAnswers: Handler = async (deps, request, reply) => {
-  const who = signedChat(deps, request, reply);
+  const who = await signedChat(deps, request, reply);
   if (!who) return reply;
   const parsed = answersSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -175,7 +175,7 @@ const putChatAnswers: Handler = async (deps, request, reply) => {
 
 /** Кандидат отправил ответы в чат своей кнопкой: строка «Откликов» больше не зовёт заполнить. */
 const postChatSubmitted: Handler = async (deps, request, reply) => {
-  const who = signedChat(deps, request, reply);
+  const who = await signedChat(deps, request, reply);
   if (!who) return reply;
   const at = new Date().toISOString();
   const stored = deps.forms.get(who.candidateId, who.key);
@@ -192,7 +192,7 @@ const postChatSubmitted: Handler = async (deps, request, reply) => {
 
 /** Анкеты из чатов для строк «Откликов»: сколько ответов готово. */
 const listChatForms: Handler = async (deps, request, reply) => {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = principal.candidate;
   if (!candidate) {

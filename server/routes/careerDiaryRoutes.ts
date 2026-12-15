@@ -176,7 +176,7 @@ function idempotencyConflict(reply: FastifyReply, request: FastifyRequest) {
   );
 }
 
-function candidateForRequest(
+async function candidateForRequest(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -187,7 +187,7 @@ function candidateForRequest(
     csrfError(request, reply);
     return null;
   }
-  return authenticateCandidate(request, reply, candidateStore, authService, config);
+  return await authenticateCandidate(request, reply, candidateStore, authService, config);
 }
 
 function invalidInput(reply: FastifyReply, request: FastifyRequest) {
@@ -231,7 +231,7 @@ function summarizeGoal(
 }
 
 const handleOverview: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   return {
     data: deps.candidateStore.careerDiaryRepo.getOverview(
@@ -243,7 +243,7 @@ const handleOverview: Handler = async (deps, request, reply) => {
 };
 
 const handleListGoals: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const query = pageQuery(request, reply);
   if (!query) return undefined;
@@ -258,7 +258,7 @@ const handleListGoals: Handler = async (deps, request, reply) => {
 };
 
 const handleCreateGoal: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const key = idempotencyKey(request, reply);
   if (!key) return undefined;
@@ -286,7 +286,7 @@ const handleCreateGoal: Handler = async (deps, request, reply) => {
 };
 
 const handleGetGoal: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -299,7 +299,7 @@ const handleGetGoal: Handler = async (deps, request, reply) => {
 };
 
 const handleUpdateGoal: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -316,7 +316,7 @@ const handleUpdateGoal: Handler = async (deps, request, reply) => {
 };
 
 const handleDeleteGoal: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -327,7 +327,7 @@ const handleDeleteGoal: Handler = async (deps, request, reply) => {
 };
 
 const handleSetPrimaryGoal: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -337,7 +337,7 @@ const handleSetPrimaryGoal: Handler = async (deps, request, reply) => {
 };
 
 const handleSplitGoal: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -354,7 +354,7 @@ const handleSplitGoal: Handler = async (deps, request, reply) => {
 };
 
 const handleGetMeasurement: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   const measurementId = routeId(request, reply, 'measurementId');
@@ -369,7 +369,7 @@ const handleGetMeasurement: Handler = async (deps, request, reply) => {
 };
 
 const handleListMeasurements: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -389,7 +389,7 @@ const handleListMeasurements: Handler = async (deps, request, reply) => {
 };
 
 const handleRecordMeasurement: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -418,7 +418,7 @@ const handleRecordMeasurement: Handler = async (deps, request, reply) => {
 };
 
 const handleListReviews: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const query = pageQuery(request, reply);
   if (!query) return undefined;
@@ -432,7 +432,7 @@ const handleListReviews: Handler = async (deps, request, reply) => {
 };
 
 const handleGetReview: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const weekStart = weekStartSchema.safeParse((request.params as { weekStart?: unknown }).weekStart);
   if (!weekStart.success) return invalidInput(reply, request);
@@ -442,7 +442,7 @@ const handleGetReview: Handler = async (deps, request, reply) => {
 };
 
 const handleUpsertReview: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const weekStart = weekStartSchema.safeParse((request.params as { weekStart?: unknown }).weekStart);
   if (!weekStart.success) return invalidInput(reply, request);
@@ -453,7 +453,7 @@ const handleUpsertReview: Handler = async (deps, request, reply) => {
 };
 
 const handleDeleteReview: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const weekStart = weekStartSchema.safeParse((request.params as { weekStart?: unknown }).weekStart);
   if (!weekStart.success) return invalidInput(reply, request);
@@ -464,7 +464,7 @@ const handleDeleteReview: Handler = async (deps, request, reply) => {
 };
 
 const handleGetAchievement: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const achievementId = routeId(request, reply, 'achievementId');
   if (!achievementId) return undefined;
@@ -474,7 +474,7 @@ const handleGetAchievement: Handler = async (deps, request, reply) => {
 };
 
 const handleListAchievements: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const query = pageQuery(request, reply);
   if (!query) return undefined;
@@ -488,7 +488,7 @@ const handleListAchievements: Handler = async (deps, request, reply) => {
 };
 
 const handleCreateAchievement: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const key = idempotencyKey(request, reply);
   if (!key) return undefined;
@@ -513,7 +513,7 @@ const handleCreateAchievement: Handler = async (deps, request, reply) => {
 };
 
 const handleUpdateAchievement: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const achievementId = routeId(request, reply, 'achievementId');
   if (!achievementId) return undefined;
@@ -529,7 +529,7 @@ const handleUpdateAchievement: Handler = async (deps, request, reply) => {
 };
 
 const handleGetWorkplace: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const workplaceId = routeId(request, reply, 'workplaceId');
   if (!workplaceId) return undefined;
@@ -539,7 +539,7 @@ const handleGetWorkplace: Handler = async (deps, request, reply) => {
 };
 
 const handleListWorkplaces: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply);
+  const candidate = await candidateForRequest(deps, request, reply);
   if (!candidate) return undefined;
   const query = pageQuery(request, reply);
   if (!query) return undefined;
@@ -553,7 +553,7 @@ const handleListWorkplaces: Handler = async (deps, request, reply) => {
 };
 
 const handleCreateWorkplace: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const key = idempotencyKey(request, reply);
   if (!key) return undefined;
@@ -578,7 +578,7 @@ const handleCreateWorkplace: Handler = async (deps, request, reply) => {
 };
 
 const handleUpdateWorkplace: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const workplaceId = routeId(request, reply, 'workplaceId');
   if (!workplaceId) return undefined;
@@ -614,7 +614,7 @@ const handleUpdateWorkplace: Handler = async (deps, request, reply) => {
 };
 
 const handleSetPrimaryWorkplace: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const workplaceId = routeId(request, reply, 'workplaceId');
   if (!workplaceId) return undefined;
@@ -624,7 +624,7 @@ const handleSetPrimaryWorkplace: Handler = async (deps, request, reply) => {
 };
 
 const handleArchiveWorkplace: Handler = async (deps, request, reply) => {
-  const candidate = candidateForRequest(deps, request, reply, true);
+  const candidate = await candidateForRequest(deps, request, reply, true);
   if (!candidate) return undefined;
   const workplaceId = routeId(request, reply, 'workplaceId');
   if (!workplaceId) return undefined;

@@ -62,7 +62,7 @@ const REFUSAL = {
 } as const;
 
 const postEntry: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = entrySchema.safeParse(request.body ?? {});
   const ownApplication =
@@ -104,7 +104,7 @@ const postEntry: Handler = async (deps, request, reply) => {
 
 /** Результат уже начатого отклика записывается и после отзыва поручения. */
 const postResult: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = resultSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -125,7 +125,7 @@ const postResult: Handler = async (deps, request, reply) => {
 };
 
 const getEntries: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = listSchema.safeParse(request.query ?? {});
   if (!parsed.success) {

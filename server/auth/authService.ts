@@ -112,7 +112,7 @@ export class AuthService extends AuthServiceCore {
     this.database.exec(MIGRATION_40);
   }
 
-  getCandidateTimezone(candidateId: string): string | null {
+  async getCandidateTimezone(candidateId: string): Promise<string | null> {
     const row = this.database
       .prepare(
         `SELECT timezone FROM users WHERE candidate_id = ? AND role = 'candidate'
@@ -122,7 +122,7 @@ export class AuthService extends AuthServiceCore {
     return row?.timezone ?? null;
   }
 
-  getCandidateEmail(candidateId: string): string | null {
+  async getCandidateEmail(candidateId: string): Promise<string | null> {
     const row = this.database
       .prepare(
         `SELECT candidate_id, email, display_name, role, is_test, created_at
@@ -151,32 +151,32 @@ export class AuthService extends AuthServiceCore {
     return status.emailVerified === false ? null : row.email;
   }
 
-  override updateAccount(
+  override async updateAccount(
     sessionToken: string,
     input: AccountProfileUpdate,
-  ): AccountSnapshot | null {
-    const current = this.authenticate(sessionToken);
+  ): Promise<AccountSnapshot | null> {
+    const current = await this.authenticate(sessionToken);
     if (!current) return null;
     const user = this.findUserById(current.userId);
     if (!user) return null;
     this.assertEmailChangeRequiresVerification(user.email, input.email);
-    const updated = super.updateAccount(sessionToken, input);
+    const updated = await super.updateAccount(sessionToken, input);
     if (updated && user.candidate_id && this.emailChanged(user.email, updated.email)) {
       this.emailVerification.invalidateAddressChange(user.candidate_id);
     }
     return updated;
   }
 
-  override updateUserByAdmin(
+  override async updateUserByAdmin(
     targetUserId: string,
     input: AdminUserUpdateInput,
     actorPrincipal?: AuthPrincipal,
-  ): AdminUserRecord {
+  ): Promise<AdminUserRecord> {
     const user = this.findUserById(targetUserId);
     if (user && typeof input.email === 'string') {
       this.assertEmailChangeRequiresVerification(user.email, input.email);
     }
-    const updated = super.updateUserByAdmin(targetUserId, input, actorPrincipal);
+    const updated = await super.updateUserByAdmin(targetUserId, input, actorPrincipal);
     if (user?.candidate_id && this.emailChanged(user.email, updated.email)) {
       this.emailVerification.invalidateAddressChange(user.candidate_id);
     }
@@ -317,12 +317,12 @@ export class AuthService extends AuthServiceCore {
     sessionToken: string,
     code: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
-    const principal = this.authenticate(sessionToken);
+    const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     if (principal.emailVerified === false) {
       this.emailVerification.verify(principal.candidate.id, code);
     }
-    const verified = this.authenticate(sessionToken);
+    const verified = await this.authenticate(sessionToken);
     return verified ? { principal: verified, sessionToken } : null;
   }
 
@@ -330,7 +330,7 @@ export class AuthService extends AuthServiceCore {
     sessionToken: string,
     clientIp: string,
   ): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null> {
-    const principal = this.authenticate(sessionToken);
+    const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     const row = this.findUserById(principal.userId);
     if (!row) return null;
@@ -338,7 +338,7 @@ export class AuthService extends AuthServiceCore {
       this.verificationAccount(row),
       clientIp,
     );
-    const refreshed = this.authenticate(sessionToken);
+    const refreshed = await this.authenticate(sessionToken);
     return refreshed ? { principal: refreshed, emailVerificationEmailSent } : null;
   }
 
@@ -348,7 +348,7 @@ export class AuthService extends AuthServiceCore {
     currentPassword: string,
     clientIp: string,
   ): Promise<{ principal: AuthPrincipal; emailVerificationEmailSent: boolean } | null> {
-    const principal = this.authenticate(sessionToken);
+    const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     if (principal.emailVerified !== false) throw new AuthEmailVerificationNotRequiredError();
     const row = this.findUserById(principal.userId);
@@ -365,7 +365,7 @@ export class AuthService extends AuthServiceCore {
     currentPassword: string,
     clientIp: string,
   ): Promise<AccountEmailChangeRequestResult | null> {
-    const principal = this.authenticate(sessionToken);
+    const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     const row = this.findUserById(principal.userId);
     if (!row) return null;
@@ -373,14 +373,14 @@ export class AuthService extends AuthServiceCore {
     const email = canonicalEmailOrThrow(emailInput);
     const previous = row.email ? canonicalEmailOrThrow(row.email) : null;
     if (email === previous) {
-      const current = this.authenticate(sessionToken);
+      const current = await this.authenticate(sessionToken);
       return current ? { status: 'updated', principal: current, sessionToken } : null;
     }
     await this.assertEmailCanBeUsed(email, row.id);
 
     if (!this.emailVerificationRequired) {
-      super.updateAccount(sessionToken, { email });
-      const updated = this.authenticate(sessionToken);
+      await super.updateAccount(sessionToken, { email });
+      const updated = await this.authenticate(sessionToken);
       return updated ? { status: 'updated', principal: updated, sessionToken } : null;
     }
     if (principal.emailVerified === false) throw new AuthEmailVerificationNotRequiredError();
@@ -395,8 +395,10 @@ export class AuthService extends AuthServiceCore {
     return { status: 'pending', pending };
   }
 
-  getPendingAccountEmailChange(sessionToken: string): PendingAccountEmailChange | null {
-    const principal = this.authenticate(sessionToken);
+  async getPendingAccountEmailChange(
+    sessionToken: string,
+  ): Promise<PendingAccountEmailChange | null> {
+    const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     return this.emailVerification.pendingAccountEmailChange(principal.candidate.id);
   }
@@ -405,7 +407,7 @@ export class AuthService extends AuthServiceCore {
     sessionToken: string,
     code: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
-    const principal = this.authenticate(sessionToken);
+    const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     this.emailVerification.verifyAccountEmailChange(
       principal.candidate.id,
@@ -422,32 +424,32 @@ export class AuthService extends AuthServiceCore {
           .run(newEmail, new Date().toISOString(), userId, currentEmail);
       },
     );
-    const updated = this.authenticate(sessionToken);
+    const updated = await this.authenticate(sessionToken);
     return updated ? { principal: updated, sessionToken } : null;
   }
 
   /** B401: сессия после второго фактора; заблокированный или удалённый пользователь её не получит. */
-  issueSessionForUser(
+  async issueSessionForUser(
     userId: string,
     clientDeviceId?: string,
-  ): { principal: AuthPrincipal; sessionToken: string } | null {
+  ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
     const user = this.findUserById(userId);
     if (!user || user.blocked_at) return null;
     return this.issueSession(user, clientDeviceId);
   }
 
   /** B843: IP новой сессии. */
-  recordSessionIp(sessionToken: string, ip: string): void {
+  async recordSessionIp(sessionToken: string, ip: string): Promise<void> {
     if (!sessionToken) return;
     recordSessionIp(this.database, hashToken(sessionToken), ip);
   }
 
-  issueAppSession(
+  async issueAppSession(
     userId: string,
     clientDeviceId?: string,
-  ): { principal: AuthPrincipal; sessionToken: string } | null {
-    const issued = this.issueSessionForUser(userId, clientDeviceId);
-    if (issued) this.labelSession(issued.sessionToken, APP_SESSION_LABEL);
+  ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
+    const issued = await this.issueSessionForUser(userId, clientDeviceId);
+    if (issued) await this.labelSession(issued.sessionToken, APP_SESSION_LABEL);
     return issued;
   }
 

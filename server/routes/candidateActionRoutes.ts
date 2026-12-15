@@ -74,7 +74,7 @@ async function handleExecuteBatch(
   if (!hasSafeMutationOrigin(request, deps.config)) {
     return csrfError(request, reply);
   }
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -185,7 +185,7 @@ async function handleListReceipts(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -210,7 +210,7 @@ async function handleToggleKillSwitch(
   if (!hasSafeMutationOrigin(request, deps.config)) {
     return csrfError(request, reply);
   }
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -245,7 +245,7 @@ async function handleGetUsage(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

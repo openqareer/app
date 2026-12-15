@@ -190,7 +190,7 @@ export function registerRoleSkillAssessmentRoutes(app: FastifyInstance, deps: Ro
 
 
 async function handleCurrent(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -226,7 +226,7 @@ async function handleCurrent(deps: RouteDeps, request: FastifyRequest, reply: Fa
 
 /** Роли с завершённой проверкой: «Карьера» ставит им статус «Навыки проверены» (B445). */
 async function handleCheckedRoles(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -259,7 +259,7 @@ async function handleCheckedRoles(deps: RouteDeps, request: FastifyRequest, repl
 
 async function handleStart(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -295,7 +295,7 @@ async function handleStart(deps: RouteDeps, request: FastifyRequest, reply: Fast
 
 async function startRun(
   deps: RouteDeps,
-  candidate: NonNullable<ReturnType<typeof authenticateCandidate>>,
+  candidate: NonNullable<Awaited<ReturnType<typeof authenticateCandidate>>>,
   reply: FastifyReply,
   requested?: string,
   focus?: ValidatedFocus,

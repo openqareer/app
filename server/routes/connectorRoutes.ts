@@ -18,7 +18,7 @@ import {
 
 async function handleProfileImport(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -49,7 +49,7 @@ const walkPlatformSchema = z.enum(['linkedin', 'hh']);
 /** B541: the walk of a source's sections, kept so the profile shows it after a reload. */
 async function handleSaveImportWalk(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -83,7 +83,7 @@ async function handleSaveImportProfile(
   reply: FastifyReply,
 ) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -111,7 +111,7 @@ async function handleListConnections(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -147,7 +147,7 @@ async function handleListConnections(
 }
 
 async function handleDesktopTunnel(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -170,7 +170,7 @@ async function handleDesktopTunnel(deps: RouteDeps, request: FastifyRequest, rep
 
 async function handleDisconnect(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

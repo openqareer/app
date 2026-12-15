@@ -105,7 +105,7 @@ export async function createB640Harness(options: HarnessOptions) {
     const login = await auth.login(username, PASSWORD);
     if (!login) throw new Error('b640 harness login failed');
     tokens[username] = login.sessionToken;
-    const principal = auth.authenticate(login.sessionToken);
+    const principal = await auth.authenticate(login.sessionToken);
     candidateIds[username] = principal?.candidate?.id ?? '';
     candidates.saveResumeDraft(candidateIds[username], { ...EMPTY_RESUME_DRAFT, targetRole: 'Инженер данных' }, []);
   }

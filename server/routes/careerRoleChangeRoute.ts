@@ -34,7 +34,7 @@ export async function handleChangeCareerRole(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

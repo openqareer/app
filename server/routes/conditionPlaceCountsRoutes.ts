@@ -140,7 +140,7 @@ export function registerConditionPlaceCountsRoutes(app: FastifyInstance, deps: R
     '/api/v1/candidate/condition-place-counts',
     withDeps(deps, async (routeDeps, request, reply) => {
       const { candidateStore, authService, config } = routeDeps;
-      const session = authenticateCandidateSession(
+      const session = await authenticateCandidateSession(
         request,
         reply,
         candidateStore,

@@ -334,9 +334,9 @@ describe('capability consents API routes', () => {
   it('удаляет все согласия пользователя при удалении аккаунта администратором', async () => {
     const { authService, candidateStore, capabilityConsentStore } = await createTestEnv();
     const admin = await authService.register('operator.one', 'valid-password-123', candidateStore);
-    authService.setUserRole(admin.principal.userId, 'admin');
+    await authService.setUserRole(admin.principal.userId, 'admin');
 
-    const adminPrincipal = authService.authenticate(admin.sessionToken);
+    const adminPrincipal = await authService.authenticate(admin.sessionToken);
 
     const user = await authService.register('doomed.user', 'valid-password-123', candidateStore);
     capabilityConsentStore.recordConsent({
@@ -352,7 +352,7 @@ describe('capability consents API routes', () => {
 
     expect(capabilityConsentStore.listConsents(user.principal.userId)).toHaveLength(2);
 
-    authService.deleteUserByAdmin(user.principal.userId, adminPrincipal ?? undefined);
+    await authService.deleteUserByAdmin(user.principal.userId, adminPrincipal ?? undefined);
 
     expect(capabilityConsentStore.listConsents(user.principal.userId)).toHaveLength(0);
   });

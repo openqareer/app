@@ -126,12 +126,12 @@ async function keptProposal(
   return translated;
 }
 
-function signedInCandidate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function signedInCandidate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) {
     csrfError(request, reply);
     return null;
   }
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  return await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
 }
 
 function reply200<T>(request: FastifyRequest, data: T) {
@@ -140,7 +140,7 @@ function reply200<T>(request: FastifyRequest, data: T) {
 
 function proposeHandler(running: RunningRewrites): Handler {
   return async (deps, request, reply) => {
-    const candidate = signedInCandidate(deps, request, reply);
+    const candidate = await signedInCandidate(deps, request, reply);
     if (!candidate) return undefined;
     const snapshot = deps.candidateStore.getSnapshot(candidate.id);
     const rewriteRequest = rewriteRequestOf(snapshot);
@@ -288,7 +288,7 @@ function stillCurrent(pending: ResumePendingFactRewrite, reword: boolean) {
 }
 
 const handleApply = (variants: SqliteTextVariantRepository): Handler => async (deps, request, reply) => {
-  const candidate = signedInCandidate(deps, request, reply);
+  const candidate = await signedInCandidate(deps, request, reply);
   if (!candidate) return undefined;
   const { id } = idParams.parse(request.params);
   const body = applyBody.safeParse(request.body ?? undefined);
@@ -315,7 +315,7 @@ const handleApply = (variants: SqliteTextVariantRepository): Handler => async (d
 };
 
 const handleRevert: Handler = async (deps, request, reply) => {
-  const candidate = signedInCandidate(deps, request, reply);
+  const candidate = await signedInCandidate(deps, request, reply);
   if (!candidate) return undefined;
   const { id } = idParams.parse(request.params);
   if (!deps.candidateStore.revertExperienceFactRewrite(candidate.id, id)) {

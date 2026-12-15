@@ -44,7 +44,7 @@ function registerCandidateAsks(app: FastifyInstance, deps: ChatDeps): void {
   const base = '/api/v1/candidate/applications/:id/chat';
   app.post(`${base}/replies`, write, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const who = signed(deps, request, reply);
+    const who = await signed(deps, request, reply);
     if (!who) return reply;
     const parsed = replySchema.safeParse(request.body ?? {});
     if (!parsed.success) {
@@ -54,14 +54,20 @@ function registerCandidateAsks(app: FastifyInstance, deps: ChatDeps): void {
   });
   app.post(`${base}/open`, write, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const who = signed(deps, request, reply);
+    const who = await signed(deps, request, reply);
     return who ? enqueue(deps, request, reply, who, 'open', '') : reply;
   });
 }
 
-function candidateId(deps: ChatDeps, request: FastifyRequest, reply: FastifyReply): string | null {
+async function candidateId(
+  deps: ChatDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
   const { candidateStore, authService, config } = deps;
-  return authenticateCandidate(request, reply, candidateStore, authService, config)?.id ?? null;
+  return (
+    (await authenticateCandidate(request, reply, candidateStore, authService, config))?.id ?? null
+  );
 }
 
 /**
@@ -93,7 +99,7 @@ function settle(deps: ChatDeps, owner: string, id: string, outcome: 'done' | 'fa
 function registerAppSide(app: FastifyInstance, deps: ChatDeps): void {
   const base = '/api/v1/candidate/chat-requests';
   app.get(base, async (request, reply) => {
-    const owner = candidateId(deps, request, reply);
+    const owner = await candidateId(deps, request, reply);
     if (!owner) return reply;
     const queued = deps.requests.queued(owner, new Date());
     return ok(
@@ -103,13 +109,13 @@ function registerAppSide(app: FastifyInstance, deps: ChatDeps): void {
   });
   app.post(`${base}/:id/claim`, write, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const owner = candidateId(deps, request, reply);
+    const owner = await candidateId(deps, request, reply);
     if (!owner) return reply;
     return ok(request, { task: claim(deps, owner, requestId.parse(request.params).id) });
   });
   app.post(`${base}/:id/result`, write, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const owner = candidateId(deps, request, reply);
+    const owner = await candidateId(deps, request, reply);
     if (!owner) return reply;
     const parsed = resultSchema.safeParse(request.body ?? {});
     if (!parsed.success) {

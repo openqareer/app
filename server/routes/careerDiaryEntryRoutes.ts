@@ -90,8 +90,12 @@ function missing(reply: FastifyReply, request: FastifyRequest) {
   return sendError(reply, request, 404, 'career_diary_record_not_found', 'Запись дневника не найдена.', false);
 }
 
-function candidateId(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateId(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -125,7 +129,7 @@ function goalKnown(deps: RouteDeps, candidate: string, goalId: string | null | u
 }
 
 const listEntries: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const query = feedQuerySchema.safeParse(request.query);
   if (!query.success) return invalid(reply, request);
@@ -172,7 +176,7 @@ function storeEntry(
 }
 
 const createEntry: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const key = keySchema.safeParse(request.headers['idempotency-key']);
   if (!key.success) {
@@ -200,7 +204,7 @@ const createEntry: Handler = async (deps, request, reply) => {
 };
 
 const updateEntry: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const id = param(idSchema, request, reply, 'entryId');
   if (!id) return undefined;
@@ -215,7 +219,7 @@ const updateEntry: Handler = async (deps, request, reply) => {
 };
 
 const deleteEntry: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const id = param(idSchema, request, reply, 'entryId');
   if (!id) return undefined;
@@ -232,7 +236,7 @@ function goalSummaries(deps: RouteDeps, candidate: string, asOf: string): Career
 }
 
 const getWeek: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const weekStart = param(weekStartSchema, request, reply, 'weekStart');
   if (!weekStart) return undefined;
@@ -261,7 +265,7 @@ const getWeek: Handler = async (deps, request, reply) => {
 };
 
 const saveWeek: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const weekStart = param(weekStartSchema, request, reply, 'weekStart');
   if (!weekStart) return undefined;

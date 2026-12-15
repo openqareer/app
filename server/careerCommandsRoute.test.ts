@@ -480,11 +480,19 @@ const provider: CoachProvider = {
 };
 
 const noSessions: SessionAuth = {
-  async register() { throw new Error('not used'); },
-  async login() { return null; },
-  isUsernameTaken() { return false; },
-  authenticate() { return null; },
-  logout() {},
+  async register() {
+    throw new Error('not used');
+  },
+  async login() {
+    return null;
+  },
+  async isUsernameTaken() {
+    return false;
+  },
+  async authenticate() {
+    return null;
+  },
+  async logout() {},
 };
 
 const config: ServerConfig = {

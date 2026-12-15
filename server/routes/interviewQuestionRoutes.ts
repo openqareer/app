@@ -38,7 +38,7 @@ interface InterviewRouteOptions {
   readonly databasePath: string;
   readonly readIndex?: () => readonly SalaryMarketIndexEntry[];
   /** True when the request carries a live session; locked answers render only then. */
-  readonly signedIn?: (request: FastifyRequest) => boolean;
+  readonly signedIn?: (request: FastifyRequest) => boolean | Promise<boolean>;
 }
 
 interface DocumentMeta {
@@ -249,12 +249,12 @@ export function registerInterviewQuestionRoutes(
   });
   app.get<{ Params: { profession: string } }>(
     `${INTERVIEW_HUB_PATH}/:profession`,
-    (request, reply) => {
+    async (request, reply) => {
       const profession = interviewProfession(request.params.profession);
       if (!profession || !interviewProfessionPublished(profession))
         return reply.code(404).header('X-Robots-Tag', 'noindex').send('Профессия не найдена');
       if (!template) return reply.code(503).header('X-Robots-Tag', 'noindex').send(unavailable);
-      const unlocked = options.signedIn?.(request) ?? false;
+      const unlocked = (await options.signedIn?.(request)) ?? false;
       return reply
         .type('text/html; charset=utf-8')
         .header('Cache-Control', unlocked ? 'private, no-cache' : 'no-cache')

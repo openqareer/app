@@ -46,7 +46,7 @@ async function setup() {
   const sessions = new Map(Object.entries(principals).map(([key, value]) => [key, value]));
   const authService: SessionAuth = {
     ...noSessions,
-    authenticate: (token: string) => sessions.get(token) ?? null,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
   };
   const app = await buildApp({
     config,

@@ -32,8 +32,12 @@ interface Ctx {
 }
 type Handler = (ctx: Ctx, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
-function candidateOf(ctx: Ctx, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, ctx.deps);
+async function candidateOf(
+  ctx: Ctx,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, ctx.deps);
   if (!principal) return null;
   return sessionCandidate(request, reply, principal.candidate)?.id ?? null;
 }
@@ -94,7 +98,7 @@ function invalidBody(request: FastifyRequest, reply: FastifyReply): FastifyReply
 }
 
 const getSummary: Handler = async (ctx, request, reply) => {
-  const candidateId = candidateOf(ctx, request, reply);
+  const candidateId = await candidateOf(ctx, request, reply);
   if (!candidateId) return reply;
   const applications = ctx.deps.candidateStore.listApplications(candidateId);
   const data = {
@@ -106,7 +110,7 @@ const getSummary: Handler = async (ctx, request, reply) => {
 };
 
 const getOffers: Handler = async (ctx, request, reply) => {
-  const candidateId = candidateOf(ctx, request, reply);
+  const candidateId = await candidateOf(ctx, request, reply);
   if (!candidateId) return reply;
   const choices = ctx.choices.listFor(candidateId);
   const now = new Date();
@@ -124,7 +128,7 @@ const getOffers: Handler = async (ctx, request, reply) => {
 };
 
 const putTax: Handler = async (ctx, request, reply) => {
-  const candidateId = candidateOf(ctx, request, reply);
+  const candidateId = await candidateOf(ctx, request, reply);
   if (!candidateId) return reply;
   const id = applicationIdSchema.safeParse(
     (request.params as { applicationId: string }).applicationId,
@@ -137,7 +141,7 @@ const putTax: Handler = async (ctx, request, reply) => {
 };
 
 const putDecision: Handler = async (ctx, request, reply) => {
-  const candidateId = candidateOf(ctx, request, reply);
+  const candidateId = await candidateOf(ctx, request, reply);
   if (!candidateId) return reply;
   const id = applicationIdSchema.safeParse(
     (request.params as { applicationId: string }).applicationId,
@@ -156,7 +160,7 @@ const putDecision: Handler = async (ctx, request, reply) => {
 
 /** Кандидат убирает оффер, внесённый по ошибке: оффер и выбор по нему (решение, налог). */
 const deleteOffer: Handler = async (ctx, request, reply) => {
-  const candidateId = candidateOf(ctx, request, reply);
+  const candidateId = await candidateOf(ctx, request, reply);
   if (!candidateId) return reply;
   const id = applicationIdSchema.safeParse(
     (request.params as { applicationId: string }).applicationId,

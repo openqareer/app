@@ -28,8 +28,8 @@ const bodySchema = z.union([
 ]);
 
 type Gate = { readonly candidateId: string; readonly store: SqliteOwnVacancyStore } | null;
-function gate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): Gate {
-  const principal = requireCabinetB640(request, reply, deps);
+async function gate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): Promise<Gate> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return null;
@@ -47,7 +47,7 @@ function meta(request: FastifyRequest) {
 }
 
 async function postOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const context = gate(deps, request, reply);
+  const context = await gate(deps, request, reply);
   if (!context) return reply;
   const body = bodySchema.safeParse(request.body);
   if (!body.success) return sendError(reply, request, 400, 'invalid_own_vacancy', 'Вставьте ссылку или текст вакансии.', false);
@@ -62,8 +62,8 @@ async function postOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: F
   }
 }
 
-function listOwnVacancies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const context = gate(deps, request, reply);
+async function listOwnVacancies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const context = await gate(deps, request, reply);
   if (!context) return reply;
   const data = context.store.list(context.candidateId).map((record) => ownVacancySummary(deps, context.candidateId, record));
   return { data, meta: meta(request) };
@@ -78,8 +78,8 @@ function notFound(request: FastifyRequest, reply: FastifyReply) {
   return sendError(reply, request, 404, 'own_vacancy_not_found', 'Вакансия не найдена.', false);
 }
 
-function getOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const context = gate(deps, request, reply);
+async function getOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const context = await gate(deps, request, reply);
   if (!context) return reply;
   const record = recordOf(context, request);
   if (!record) return notFound(request, reply);
@@ -96,8 +96,8 @@ function archiveSavedMarks(deps: RouteDeps, candidateId: string, vacancyId: stri
   }
 }
 
-function deleteOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const context = gate(deps, request, reply);
+async function deleteOwnVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const context = await gate(deps, request, reply);
   if (!context) return reply;
   const record = recordOf(context, request);
   if (!record || !context.store.delete(context.candidateId, record.id)) return notFound(request, reply);

@@ -41,8 +41,12 @@ const idSchema = z.string().uuid();
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
-function candidateId(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateId(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -144,7 +148,7 @@ async function generate(
 }
 
 const getSuggestion: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const parsed = idSchema.safeParse((request.params as { goalId?: unknown }).goalId);
   const card = parsed.success ? deps.goalCard(candidate, parsed.data) : null;
@@ -163,7 +167,7 @@ const getSuggestion: Handler = async (deps, request, reply) => {
 
 function resolver(status: 'added' | 'skipped'): Handler {
   return async (deps, request, reply) => {
-    const candidate = candidateId(deps, request, reply);
+    const candidate = await candidateId(deps, request, reply);
     if (!candidate) return undefined;
     const params = request.params as { goalId?: unknown; id?: unknown };
     const goalId = idSchema.safeParse(params.goalId);

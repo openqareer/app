@@ -9,9 +9,15 @@ import { calendarMonthPeriod } from './tariffQuotas';
  * B579: остаток квот за текущий период — для экрана «Тарифы» и мест, где квота
  * тратится. Без включённого биллинга квот нет: `unlimited`, как и доступ к ИИ.
  */
-function handleGetQuotas(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function handleGetQuotas(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const { candidateStore, authService, config, billingRepository } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   reply.header('Cache-Control', 'no-store');
   const now = new Date().toISOString();

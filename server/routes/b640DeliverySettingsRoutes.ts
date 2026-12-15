@@ -30,7 +30,7 @@ function storageUnavailable(request: FastifyRequest, reply: FastifyReply, candid
 
 /** n02: «Как часто» и «Не показывать название компании»; чтение ничего не пишет. */
 async function readDeliverySettings(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -41,8 +41,12 @@ async function readDeliverySettings(deps: RouteDeps, request: FastifyRequest, re
   }
 }
 
-async function writeDeliverySettings(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function writeDeliverySettings(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

@@ -64,8 +64,12 @@ const changeSchema = choiceSchema.extend({
     .optional(),
 });
 
-function signedIn(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply): Signed | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function signedIn(
+  deps: BoundDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Signed | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -74,8 +78,8 @@ function signedIn(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply)
   return { candidate: principal.candidate, userId: principal.userId };
 }
 
-function accountTimezone(deps: BoundDeps, userId: string): string {
-  const timezone = deps.authService.getUser?.(userId)?.timezone;
+async function accountTimezone(deps: BoundDeps, userId: string): Promise<string> {
+  const timezone = (await deps.authService.getUser?.(userId))?.timezone;
   return timezone && isValidTimezone(timezone) ? timezone : DEFAULT_ACCOUNT_TIMEZONE;
 }
 
@@ -91,14 +95,14 @@ function choiceFrom(input: z.infer<typeof choiceSchema>): StatusChoice {
 }
 
 const getStatus: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   const state = readCandidateStatus(deps.status, signed.candidate.id, new Date());
   return { data: state, meta: { requestId: request.id } };
 };
 
 const previewStatus: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   const parsed = choiceSchema.safeParse(request.body ?? {});
   if (!parsed.success) return invalidStatus(request, reply);
@@ -122,7 +126,7 @@ function warmTargetProfession(deps: BoundDeps, candidateId: string, target: stri
 }
 
 const putStatus: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   const parsed = changeSchema.safeParse(request.body ?? {});
   if (!parsed.success) return invalidStatus(request, reply);
@@ -132,7 +136,7 @@ const putStatus: Handler = async (deps, request, reply) => {
       to: choiceFrom(parsed.data),
       options: parsed.data.options ?? {},
       now: new Date(),
-      timezone: accountTimezone(deps, signed.userId),
+      timezone: await accountTimezone(deps, signed.userId),
     });
     warmTargetProfession(deps, signed.candidate.id, result.state.current.targetProfession);
     return {
@@ -148,7 +152,7 @@ const putStatus: Handler = async (deps, request, reply) => {
 };
 
 const revertStatus: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   try {
     const state = revertCandidateStatus(deps.status, signed.candidate.id, new Date());
@@ -162,7 +166,7 @@ const revertStatus: Handler = async (deps, request, reply) => {
 };
 
 const getStatusToday: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   const today = candidateStatusToday(deps.status, signed.candidate.id, new Date());
   return { data: { today }, meta: { requestId: request.id } };

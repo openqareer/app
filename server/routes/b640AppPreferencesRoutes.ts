@@ -23,7 +23,7 @@ export function registerB640AppPreferencesRoutes(app: FastifyInstance, deps: Rou
   const url = '/api/v1/candidate/b640/app-preferences';
   const handle = (write: boolean) =>
     withDeps(deps, async (routeDeps, request, reply) => {
-      const principal = requireCabinetB640(request, reply, routeDeps);
+      const principal = await requireCabinetB640(request, reply, routeDeps);
       if (!principal) return reply;
       const candidate = sessionCandidate(request, reply, principal.candidate);
       if (!candidate) return reply;

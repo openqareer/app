@@ -70,10 +70,12 @@ describe('B810: после запроса на удаление вход зак�
   it('вход без пароля (passkey, второй фактор, приложение) тоже не выдаёт сессию', async () => {
     const { app, login, as, auth } = await setup();
     const issued = (await login()).json().data;
-    const { userId } = auth.authenticate(issued.sessionToken)!;
+    const { userId } = (await auth.authenticate(issued.sessionToken))!;
     await app.inject({ method: 'POST', url: DELETION, headers: as(issued.sessionToken) });
-    expect(() => auth.issueSessionForUser(userId)).toThrow('account deletion requested');
-    expect(() => auth.issueAppSession(userId)).toThrow('account deletion requested');
+    await expect(auth.issueSessionForUser(userId)).rejects.toThrow(
+      'account deletion requested',
+    );
+    await expect(auth.issueAppSession(userId)).rejects.toThrow('account deletion requested');
   });
 
   it('другой аккаунт входит как прежде', async () => {
@@ -92,7 +94,7 @@ describe('B810: после запроса на удаление вход зак�
   it('администратор не входит от имени, но может вернуть аккаунт по обращению', async () => {
     const { app, login, as, auth } = await setup();
     const token = (await login()).json().data.sessionToken as string;
-    const { userId } = auth.authenticate(token)!;
+    const { userId } = (await auth.authenticate(token))!;
     await app.inject({ method: 'POST', url: DELETION, headers: as(token) });
     const admin = await app.inject({
       method: 'POST',
@@ -121,7 +123,7 @@ describe('B810: после запроса на удаление вход зак�
   it('из входа «от имени» удаление не запросить', async () => {
     const { app, login, as, auth } = await setup();
     const token = (await login()).json().data.sessionToken as string;
-    const { userId } = auth.authenticate(token)!;
+    const { userId } = (await auth.authenticate(token))!;
     const adminLogin = await auth.login('admin.test', 'admin-password-for-tests');
     const impersonated = await auth.impersonateUser(userId, adminLogin!.principal);
     const refused = await app.inject({

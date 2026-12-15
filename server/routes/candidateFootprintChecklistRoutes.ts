@@ -36,16 +36,16 @@ interface FindingContext {
   readonly finding: CandidateFootprintFinding;
 }
 
-function loadFinding(
+async function loadFinding(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): FindingContext | undefined {
+): Promise<FindingContext | undefined> {
   if (!hasSafeMutationOrigin(request, deps.config)) {
     void csrfError(request, reply);
     return undefined;
   }
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -70,7 +70,7 @@ async function handleMarkFinding(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const context = loadFinding(deps, request, reply);
+  const context = await loadFinding(deps, request, reply);
   if (!context) return reply;
   const parsed = markSchema.safeParse(request.body);
   if (!parsed.success) {
@@ -139,7 +139,7 @@ async function handleAddToProfile(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const context = loadFinding(deps, request, reply);
+  const context = await loadFinding(deps, request, reply);
   if (!context) return reply;
   const { finding } = context;
   const refusal = profileAddRefusal(finding);
@@ -191,7 +191,7 @@ async function handleRemoveFromProfile(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const context = loadFinding(deps, request, reply);
+  const context = await loadFinding(deps, request, reply);
   if (!context) return reply;
   const { finding } = context;
   if (finding.checklistMark !== 'added_to_profile') {
@@ -219,7 +219,7 @@ async function handleMetadataCheck(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

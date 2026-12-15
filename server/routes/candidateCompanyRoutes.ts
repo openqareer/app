@@ -372,7 +372,7 @@ export function wantRepository(deps: RouteDeps, request: FastifyRequest, reply: 
 }
 
 async function handleListCompanies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -428,7 +428,7 @@ function vacanciesOfCompany(
 }
 
 async function handleGetCompany(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -478,7 +478,7 @@ async function handleGetCompany(deps: RouteDeps, request: FastifyRequest, reply:
 
 async function handleSetWant(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -515,7 +515,7 @@ const wantByNameSchema = z.object({ companyName: z.string().trim().min(1).max(20
  */
 async function handleSetWantByName(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -577,7 +577,7 @@ function bulkWantLimitError(reply: FastifyReply, request: FastifyRequest): Fasti
 /** B422: «Все компании подборки в «Хочу»» — только ключи текущей подборки кандидата. */
 async function handleSetManyWants(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -613,7 +613,7 @@ async function handleSetManyWants(deps: RouteDeps, request: FastifyRequest, repl
 
 async function handleRemoveWant(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -630,7 +630,7 @@ async function handleRemoveWant(deps: RouteDeps, request: FastifyRequest, reply:
 
 async function handleSetNextStep(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -683,7 +683,7 @@ async function handleDismissContactProposal(
   reply: FastifyReply,
 ) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -774,7 +774,7 @@ async function handleSearchRecruiter(
   reply: FastifyReply,
 ) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

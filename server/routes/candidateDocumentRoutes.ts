@@ -38,7 +38,7 @@ function scrubDocumentText<Body extends { readonly extractedText?: string }>(bod
 const handleDocumentPart: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config, uploadStaging } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const body = documentPartSchema.parse(request.body);
   try {
@@ -59,7 +59,7 @@ const handleDocumentPart: Handler = async (deps, request, reply) => {
 const handleSaveDocument: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config, uploadStaging } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const body = candidateDocumentSchema.parse(request.body);
   const contentBase64 = body.uploadId
@@ -106,9 +106,13 @@ const handleSaveDocument: Handler = async (deps, request, reply) => {
   }
 };
 
-function loadCandidateDocument(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function loadCandidateDocument(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return null;
   const documentId = z
     .string()
@@ -123,7 +127,7 @@ function loadCandidateDocument(deps: RouteDeps, request: FastifyRequest, reply: 
 }
 
 const handleGetDocument: Handler = async (deps, request, _reply) => {
-  const document = loadCandidateDocument(deps, request, _reply);
+  const document = await loadCandidateDocument(deps, request, _reply);
   if (!document) return undefined;
   // Целиком запись до клиента не доезжает: маршрут рвал ответ на 20 469 байтах
   // и обрывал `extractedText` на середине строки (INC-034). Карточка везёт
@@ -137,7 +141,7 @@ const handleGetDocument: Handler = async (deps, request, _reply) => {
 };
 
 const handleGetDocumentText: Handler = async (deps, request, reply) => {
-  const document = loadCandidateDocument(deps, request, reply);
+  const document = await loadCandidateDocument(deps, request, reply);
   if (!document) return undefined;
   const { offset } = documentTextQuerySchema.parse(request.query ?? {});
   // Reserve the exact worst-case JSON envelope, including request id and offsets.
@@ -163,7 +167,7 @@ const handleGetDocumentText: Handler = async (deps, request, reply) => {
 };
 
 const handleDownloadDocument: Handler = async (deps, request, reply) => {
-  const document = loadCandidateDocument(deps, request, reply);
+  const document = await loadCandidateDocument(deps, request, reply);
   if (!document) return undefined;
   reply.header('Cache-Control', 'private, no-store');
   reply.header('X-Content-Type-Options', 'nosniff');
@@ -177,7 +181,7 @@ const handleDownloadDocument: Handler = async (deps, request, reply) => {
 const handleSetRetention: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const documentId = z
     .string()
@@ -213,7 +217,7 @@ const handleSetRetention: Handler = async (deps, request, reply) => {
 const handleDeleteDocument: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const documentId = z
     .string()

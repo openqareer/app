@@ -10,7 +10,7 @@ function wantsJson(accept: string | undefined): boolean {
 }
 
 const handleGetCandidateMedia: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

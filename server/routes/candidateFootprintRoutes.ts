@@ -61,14 +61,14 @@ function sourceAvailability(config: RouteDeps['config'], youtube: boolean) {
 }
 
 /** B668: проверка канала YouTube — только кандидату с флагом нового кабинета. */
-function youtubeEnabled(deps: RouteDeps, request: FastifyRequest): boolean {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+async function youtubeEnabled(deps: RouteDeps, request: FastifyRequest): Promise<boolean> {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   return Boolean(principal && cabinetB640Enabled(deps.config, principal.username));
 }
 
 /** B740: инструменты поиска только на сервере; экрану B640 не нужны и коды шагов. */
-function forViewer<T>(deps: RouteDeps, request: FastifyRequest, data: T): T {
-  return youtubeEnabled(deps, request) ? hideFootprintTools(data) : toPublicFootprint(data);
+async function forViewer<T>(deps: RouteDeps, request: FastifyRequest, data: T): Promise<T> {
+  return (await youtubeEnabled(deps, request)) ? hideFootprintTools(data) : toPublicFootprint(data);
 }
 
 function getPlan(
@@ -90,12 +90,12 @@ function getPlan(
   };
 }
 
-function consentForCandidate(
+async function consentForCandidate(
   deps: RouteDeps,
   request: FastifyRequest,
   candidateId: string,
-): { userId: string | null; granted: boolean } {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+): Promise<{ userId: string | null; granted: boolean }> {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal?.candidate || principal.candidate.id !== candidateId) {
     return { userId: null, granted: false };
   }
@@ -126,9 +126,7 @@ async function handleGetFootprintPlan(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticateCandidate(
-    request, reply, deps.candidateStore, deps.authService, deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   const rawManual = (request.query as { manualEmployers?: string | string[] })?.manualEmployers;
   const manualEmployers = Array.isArray(rawManual)
@@ -136,23 +134,26 @@ async function handleGetFootprintPlan(
     : typeof rawManual === 'string'
       ? rawManual.split(',').map((s) => s.trim()).filter(Boolean)
       : undefined;
-  const consent = consentForCandidate(deps, request, candidate.id);
+  const consent = await consentForCandidate(deps, request, candidate.id);
   const { plan, unidentifiedEmployers, sourceAvailability } = getPlan(
-    deps, candidate.id, manualEmployers, youtubeEnabled(deps, request),
+    deps,
+    candidate.id,
+    manualEmployers,
+    await youtubeEnabled(deps, request),
   );
   const data = {
-      // B668: экран B640 не различает способы проверки — одна строка на формулировку.
-      plan: youtubeEnabled(deps, request) ? mergeSameWording(plan) : plan,
-      unidentifiedEmployers,
-      sourceAvailability,
-      consent: {
-        approved: CAPABILITY_CONSENTS_APPROVED,
-        granted: consent.granted,
-        versionId: CAPABILITY_CONSENT_CURRENT_VERSION.digital_footprint,
-      },
-      audit: latestFootprintAudit(deps, candidate.id),
+    // B668: экран B640 не различает способы проверки — одна строка на формулировку.
+    plan: (await youtubeEnabled(deps, request)) ? mergeSameWording(plan) : plan,
+    unidentifiedEmployers,
+    sourceAvailability,
+    consent: {
+      approved: CAPABILITY_CONSENTS_APPROVED,
+      granted: consent.granted,
+      versionId: CAPABILITY_CONSENT_CURRENT_VERSION.digital_footprint,
+    },
+    audit: latestFootprintAudit(deps, candidate.id),
   };
-  return { data: forViewer(deps, request, data), meta: { requestId: request.id } };
+  return { data: await forViewer(deps, request, data), meta: { requestId: request.id } };
 }
 
 function staleAudit(audit: NonNullable<ReturnType<NonNullable<RouteDeps['candidateReputationRepo']>['getLatestFootprintAudit']>>) {
@@ -171,9 +172,7 @@ async function handleGetFootprintAudit(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticateCandidate(
-    request, reply, deps.candidateStore, deps.authService, deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   const audit = latestFootprintAudit(deps, candidate.id);
   if (audit?.state === 'completed' && audit.findings.length > 0) {
@@ -186,7 +185,7 @@ async function handleGetFootprintAudit(
       ...(audit.completedAt ? { createdAt: audit.completedAt } : {}),
     });
   }
-  return { data: forViewer(deps, request, { audit }), meta: { requestId: request.id } };
+  return { data: await forViewer(deps, request, { audit }), meta: { requestId: request.id } };
 }
 
 function isConsentCurrent(deps: RouteDeps, userId: string, candidateId: string): boolean {
@@ -228,9 +227,7 @@ async function handleStartFootprintAudit(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
-    request, reply, deps.candidateStore, deps.authService, deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   if (!CAPABILITY_CONSENTS_APPROVED) {
     return sendError(
@@ -238,7 +235,7 @@ async function handleStartFootprintAudit(
       'Скоро: ждёт утверждения текста согласия.', false,
     );
   }
-  const session = authenticateSession(request, deps.authService, deps.config);
+  const session = await authenticateSession(request, deps.authService, deps.config);
   if (!session?.candidate || session.candidate.id !== candidate.id) {
     return sendError(reply, request, 403, 'candidate_session_required', 'Нужна сессия кандидата.', false);
   }
@@ -254,8 +251,11 @@ async function handleStartFootprintAudit(
     return sendError(reply, request, 400, 'invalid_request', 'Подтвердите, что выбранные данные ваши, и выберите запросы.', false);
   }
   const selected = validateSelectedQueryIds(
-    deps, candidate.id, parsed.data.selectedQueryIds, parsed.data.manualEmployers,
-    youtubeEnabled(deps, request),
+    deps,
+    candidate.id,
+    parsed.data.selectedQueryIds,
+    parsed.data.manualEmployers,
+    await youtubeEnabled(deps, request),
   );
   if (!selected.valid) {
     return sendError(reply, request, 409, 'query_plan_changed', 'План проверки изменился. Обновите страницу.', false);
@@ -282,7 +282,7 @@ async function launchFootprintRun(
   const draft = deps.candidateStore.getSnapshot(candidateId).resume?.draft ?? EMPTY_RESUME_DRAFT;
   const plan = buildCandidateFootprintQueryPlan(draft, {
     manualEmployers,
-    youtube: youtubeEnabled(deps, request),
+    youtube: await youtubeEnabled(deps, request),
   });
   try {
     const audit = startCandidateFootprintAudit({
@@ -296,7 +296,9 @@ async function launchFootprintRun(
       adapters: createFootprintAdapterSet({ config: deps.config }),
       isAuthorized: () => isConsentCurrent(deps, userId, candidateId),
     });
-    return reply.code(202).send({ data: forViewer(deps, request, { audit }), meta: { requestId: request.id } });
+    return reply
+      .code(202)
+      .send({ data: await forViewer(deps, request, { audit }), meta: { requestId: request.id } });
   } catch (error) {
     if (error instanceof FootprintConsentRequiredError) {
       return sendError(reply, request, 409, 'digital_footprint_consent_required', 'Согласие было отозвано. Обновите страницу.', false);
@@ -314,9 +316,7 @@ async function handleReviewFootprintFinding(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
-    request, reply, deps.candidateStore, deps.authService, deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   const findingId = z.string().regex(/^[a-f0-9]{24}$/u).safeParse(
     (request.params as { findingId?: string }).findingId,
@@ -332,8 +332,9 @@ async function handleReviewFootprintFinding(
   const audit = deps.candidateReputationRepo?.updateFootprintFindingReview(
     candidate.id, findingId.data, decision.data.review,
   );
-  if (!audit) return sendError(reply, request, 404, 'finding_not_found', 'Находка больше недоступна.', false);
-  return { data: forViewer(deps, request, { audit }), meta: { requestId: request.id } };
+  if (!audit)
+    return sendError(reply, request, 404, 'finding_not_found', 'Находка больше недоступна.', false);
+  return { data: await forViewer(deps, request, { audit }), meta: { requestId: request.id } };
 }
 
 async function handleDeleteFootprintFindings(
@@ -342,9 +343,7 @@ async function handleDeleteFootprintFindings(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
-    request, reply, deps.candidateStore, deps.authService, deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   if (!deps.candidateReputationRepo) {
     return sendError(reply, request, 503, 'footprint_storage_unavailable', 'Удаление результатов временно недоступно.', true);

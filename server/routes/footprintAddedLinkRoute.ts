@@ -13,7 +13,7 @@ const bodySchema = z.object({ link: z.string().trim().min(1).max(500).url() }).s
  * последней проверки. Прочие неотмеченные данные в повтор не попадают.
  */
 async function handleAddedLink(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidateId = principal.candidate?.id;
   const repo = deps.candidateReputationRepo;

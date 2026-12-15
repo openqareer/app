@@ -288,50 +288,57 @@ describe('admin access control', () => {
     expect(allowed.statusCode).toBe(200);
   }, timeBudget(15_000));
 
-  it('requires can_edit_campaigns before changing an assigned candidate campaign', async () => {
-    const app = await createApp();
-    const adminCookie = await signIn(app, ADMIN);
-    const partnerId = await careerPartner(
-      app,
-      adminCookie,
-      'Партнёр',
-      'campaign-partner@example.com',
-    );
-    const candidateId = await userIdFor(app, adminCookie, CANDIDATE.username);
-    expect((await assignCandidate(app, adminCookie, partnerId, candidateId)).statusCode).toBe(201);
-    const resource = resources.at(-1);
-    const candidate = resource?.auth.getUser(candidateId);
-    if (!resource || !candidate?.candidateId) throw new Error('Candidate fixture was not created.');
-    resource.candidates.saveCandidateWorkspace(candidate.candidateId, campaignWorkspace());
-    const partnerCookie = await signIn(app, {
-      username: 'campaign-partner@example.com',
-      password: 'candidate-password-for-tests',
-    });
-    const payload = { roles: ['COO'], regions: ['eu'], remoteOnly: true };
-    const denied = await app.inject({
-      method: 'PATCH',
-      url: `/api/v1/admin/partner/candidates/${candidateId}/campaign`,
-      headers: { cookie: partnerCookie, origin: 'http://localhost:3000' },
-      payload,
-    });
-    expect(denied.statusCode).toBe(403);
-    const permissions = await app.inject({
-      method: 'PATCH',
-      url: `/api/v1/admin/users/${partnerId}/permissions`,
-      headers: { cookie: adminCookie, origin: 'http://localhost:3000' },
-      payload: { permission: 'can_edit_campaigns', enabled: true },
-    });
-    expect(permissions.statusCode).toBe(200);
-    const changed = await app.inject({
-      method: 'PATCH',
-      url: `/api/v1/admin/partner/candidates/${candidateId}/campaign`,
-      headers: { cookie: partnerCookie, origin: 'http://localhost:3000' },
-      payload,
-    });
-    expect(changed.statusCode).toBe(200);
-    expect(changed.json().data.roles.value).toEqual(['COO']);
-    expect(changed.json().data.remoteOnly).toBe(true);
-  }, timeBudget(15_000));
+  it(
+    'requires can_edit_campaigns before changing an assigned candidate campaign',
+    async () => {
+      const app = await createApp();
+      const adminCookie = await signIn(app, ADMIN);
+      const partnerId = await careerPartner(
+        app,
+        adminCookie,
+        'Партнёр',
+        'campaign-partner@example.com',
+      );
+      const candidateId = await userIdFor(app, adminCookie, CANDIDATE.username);
+      expect((await assignCandidate(app, adminCookie, partnerId, candidateId)).statusCode).toBe(
+        201,
+      );
+      const resource = resources.at(-1);
+      const candidate = await resource?.auth.getUser(candidateId);
+      if (!resource || !candidate?.candidateId)
+        throw new Error('Candidate fixture was not created.');
+      resource.candidates.saveCandidateWorkspace(candidate.candidateId, campaignWorkspace());
+      const partnerCookie = await signIn(app, {
+        username: 'campaign-partner@example.com',
+        password: 'candidate-password-for-tests',
+      });
+      const payload = { roles: ['COO'], regions: ['eu'], remoteOnly: true };
+      const denied = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/admin/partner/candidates/${candidateId}/campaign`,
+        headers: { cookie: partnerCookie, origin: 'http://localhost:3000' },
+        payload,
+      });
+      expect(denied.statusCode).toBe(403);
+      const permissions = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/admin/users/${partnerId}/permissions`,
+        headers: { cookie: adminCookie, origin: 'http://localhost:3000' },
+        payload: { permission: 'can_edit_campaigns', enabled: true },
+      });
+      expect(permissions.statusCode).toBe(200);
+      const changed = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/admin/partner/candidates/${candidateId}/campaign`,
+        headers: { cookie: partnerCookie, origin: 'http://localhost:3000' },
+        payload,
+      });
+      expect(changed.statusCode).toBe(200);
+      expect(changed.json().data.roles.value).toEqual(['COO']);
+      expect(changed.json().data.remoteOnly).toBe(true);
+    },
+    timeBudget(15_000),
+  );
 
   it('protects the last active SuperAdmin from removing their own rights', async () => {
     const app = await createApp();

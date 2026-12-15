@@ -22,12 +22,12 @@ interface FindingContext {
   readonly finding: CandidateFootprintFinding;
 }
 
-function loadFinding(
+async function loadFinding(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): FindingContext | null {
-  const principal = requireCabinetB640(request, reply, deps);
+): Promise<FindingContext | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     void sendError(
@@ -71,7 +71,7 @@ async function handleRemovalRequest(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const context = loadFinding(deps, request, reply);
+  const context = await loadFinding(deps, request, reply);
   if (!context) return reply;
   const current = context.finding.removal;
   if (current?.requestedAt) return saveRemoval(deps, request, context, current);
@@ -86,7 +86,7 @@ async function handleRecheck(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const context = loadFinding(deps, request, reply);
+  const context = await loadFinding(deps, request, reply);
   if (!context) return reply;
   const outcome = await recheckFinding(
     context.finding,
@@ -118,7 +118,7 @@ async function handleRefusal(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const context = loadFinding(deps, request, reply);
+  const context = await loadFinding(deps, request, reply);
   if (!context) return reply;
   const body = refusalSchema.safeParse(request.body);
   if (!body.success) {

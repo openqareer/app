@@ -217,18 +217,18 @@ export interface SessionAuth {
     password: string,
     clientDeviceId?: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
-  isUsernameTaken(username: string): boolean;
-  authenticate(sessionToken: string): AuthPrincipal | null;
-  logout(sessionToken: string): void;
+  isUsernameTaken(username: string): Promise<boolean>;
+  authenticate(sessionToken: string): Promise<AuthPrincipal | null>;
+  logout(sessionToken: string): Promise<void>;
   /** B810: запрет входа после запроса на удаление данных. */
   setDeletionGate?(gate: (candidateId: string) => string | null): void;
   /** B810: закрыть все сессии кандидата. */
-  revokeCandidateSessions?(candidateId: string): number;
+  revokeCandidateSessions?(candidateId: string): Promise<number>;
   /** B401: сессия после второго фактора. */
   issueSessionForUser?(
     userId: string,
     clientDeviceId?: string,
-  ): { principal: AuthPrincipal; sessionToken: string } | null;
+  ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
   /** B401: пароль вместо кода при отключении защиты и выдаче новых кодов. */
   passwordMatches?(userId: string, password: string): Promise<boolean>;
   verifyEmail?(
@@ -260,38 +260,38 @@ export interface SessionAuth {
   >;
   getPendingAccountEmailChange?(
     sessionToken: string,
-  ): { email: string; expiresAt: string; resendAfterSeconds: number } | null;
+  ): Promise<{ email: string; expiresAt: string; resendAfterSeconds: number } | null>;
   verifyAccountEmailChange?(
     sessionToken: string,
     code: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
-  getAccount?(sessionToken: string): AccountSnapshot | null;
-  labelSession?(sessionToken: string, label: string): void;
-  recordSessionIp?(sessionToken: string, ip: string): void;
+  getAccount?(sessionToken: string): Promise<AccountSnapshot | null>;
+  labelSession?(sessionToken: string, label: string): Promise<void>;
+  recordSessionIp?(sessionToken: string, ip: string): Promise<void>;
   /** B755: письмо владельцу о новом ключе входа; без почты или без отправителя — ничего. */
   notifyPasskeyAdded?(userId: string, passkeyId: string, deviceLabel: string | null): Promise<void>;
   /** B755: сессия приложения по коду из системного листа — с названием «Приложение OpenQareer · Mac». */
   issueAppSession?(
     userId: string,
     clientDeviceId?: string,
-  ): { principal: AuthPrincipal; sessionToken: string } | null;
+  ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
   /** B755: письмо о входе в приложение; без почты или без отправителя — ничего. */
   notifyAppSignIn?(userId: string, at: Date): Promise<void>;
   revokeAccountSession?(
     sessionToken: string,
     sessionId: string,
-  ): 'revoked' | 'current' | 'not_found' | null;
+  ): Promise<'revoked' | 'current' | 'not_found' | null>;
   /** Server-only recipient lookup for queued candidate email delivery. */
-  getCandidateEmail?(candidateId: string): string | null;
+  getCandidateEmail?(candidateId: string): Promise<string | null>;
   /** n02: пояс из «Приложения» для 09:00 сводки уведомлений; `null` — не выбран. */
-  getCandidateTimezone?(candidateId: string): string | null;
+  getCandidateTimezone?(candidateId: string): Promise<string | null>;
   /** B173: proof of which published documents the account accepted, and when. */
   recordLegalConsent?(input: {
     userId: string;
     versionId: string;
     documents: readonly string[];
     acceptedAt?: string;
-  }): void;
+  }): Promise<void>;
   /** Writes one row to the admin action journal (admin_audit). */
   recordAdminAction?(entry: {
     actor: AuthPrincipal;
@@ -299,50 +299,50 @@ export interface SessionAuth {
     subjectUserId?: string | null;
     subjectUsername?: string | null;
     detail?: string | null;
-  }): void;
-  listUsers?(input: AdminUserQuery): AdminUserPage;
-  getUser?(userId: string): AdminUserRecord | null;
-  getAdminPermissionSnapshot?(userId: string): AdminPermissionSnapshot | null;
+  }): Promise<void>;
+  listUsers?(input: AdminUserQuery): Promise<AdminUserPage>;
+  getUser?(userId: string): Promise<AdminUserRecord | null>;
+  getAdminPermissionSnapshot?(userId: string): Promise<AdminPermissionSnapshot | null>;
   setAdminPermission?(
     targetUserId: string,
     permission: AdminPermission,
     enabled: boolean,
     actorPrincipal: AuthPrincipal,
-  ): AdminPermissionSnapshot;
+  ): Promise<AdminPermissionSnapshot>;
   listCareerPartnerCandidates?(
     partnerUserId: string,
     limit: number,
     offset: number,
-  ): CareerPartnerCandidatePage;
+  ): Promise<CareerPartnerCandidatePage>;
   getAssignedCareerPartnerCandidate?(
     partnerUserId: string,
     candidateUserId: string,
-  ): CareerPartnerCandidate | null;
+  ): Promise<CareerPartnerCandidate | null>;
   assignCandidateToPartner?(
     partnerUserId: string,
     candidateUserId: string,
     actorPrincipal: AuthPrincipal,
-  ): boolean;
+  ): Promise<boolean>;
   removeCandidateFromPartner?(
     partnerUserId: string,
     candidateUserId: string,
     actorPrincipal: AuthPrincipal,
-  ): boolean;
+  ): Promise<boolean>;
   setUserRole?(
     targetUserId: string,
     newRole: UserRole,
     actorPrincipal?: AuthPrincipal,
-  ): AdminUserRecord;
+  ): Promise<AdminUserRecord>;
   setUserBlocked?(
     targetUserId: string,
     blocked: boolean,
     actorPrincipal?: AuthPrincipal,
-  ): AdminUserRecord;
+  ): Promise<AdminUserRecord>;
   updateUserByAdmin?(
     targetUserId: string,
     input: AdminUserUpdateInput,
     actorPrincipal?: AuthPrincipal,
-  ): AdminUserRecord;
+  ): Promise<AdminUserRecord>;
   adminSetUserPassword?(
     targetUserId: string,
     newPassword: string,
@@ -352,9 +352,12 @@ export interface SessionAuth {
     targetUserId: string,
     actorPrincipal?: AuthPrincipal,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string }>;
-  deleteUserByAdmin?(targetUserId: string, actorPrincipal?: AuthPrincipal): void;
-  listAudit?(query?: AdminAuditQuery): AdminAuditPage;
-  updateAccount?(sessionToken: string, input: AccountProfileUpdate): AccountSnapshot | null;
+  deleteUserByAdmin?(targetUserId: string, actorPrincipal?: AuthPrincipal): Promise<void>;
+  listAudit?(query?: AdminAuditQuery): Promise<AdminAuditPage>;
+  updateAccount?(
+    sessionToken: string,
+    input: AccountProfileUpdate,
+  ): Promise<AccountSnapshot | null>;
   changePassword?(
     sessionToken: string,
     currentPassword: string,
@@ -365,5 +368,5 @@ export interface SessionAuth {
     token: string,
     newPassword: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string }>;
-  revokeOtherSessions?(sessionToken: string): number | null;
+  revokeOtherSessions?(sessionToken: string): Promise<number | null>;
 }

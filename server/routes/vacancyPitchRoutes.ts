@@ -399,9 +399,9 @@ function saveGeneratedCoverLetter(
 }
 
 /** Вход и отклик кандидата. Ничего не копит, можно повторить. Отказ уже отправлен, когда `undefined`. */
-function readPitchAccess(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function readPitchAccess(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const body = vacancyPitchInputSchema.parse(request.body ?? {});
   if (body?.applicationId && !candidateStore.getApplication(candidate.id, body.applicationId)) {
@@ -412,11 +412,11 @@ function readPitchAccess(deps: RouteDeps, request: FastifyRequest, reply: Fastif
 }
 
 /** Вакансия и квота. Единица квоты на вакансию считается один раз, поэтому шаг можно повторить. */
-function reservePitchVacancy(
+async function reservePitchVacancy(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-  access: NonNullable<ReturnType<typeof readPitchAccess>>,
+  access: NonNullable<Awaited<ReturnType<typeof readPitchAccess>>>,
   loaded: Awaited<ReturnType<RouteDeps['multiSourceEngine']['loadVacancyDescription']>>,
 ) {
   const { multiSourceEngine } = deps;
@@ -468,7 +468,7 @@ async function prepareVacancyPitch(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-  access: NonNullable<ReturnType<typeof readPitchAccess>>,
+  access: NonNullable<Awaited<ReturnType<typeof readPitchAccess>>>,
 ) {
   const vacancyId = (request.params as { id: string }).id;
   const loaded = await deps.multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
@@ -528,7 +528,11 @@ const DEFAULT_LETTER_TONE = 'executive';
 type PitchDeps = RouteDeps & { readonly manualApply: ManualApplyService };
 
 /** Письмо, уже собранное для очереди: второй раз модель не зовём. */
-async function queuedPitch(deps: PitchDeps, request: FastifyRequest, access: NonNullable<ReturnType<typeof readPitchAccess>>) {
+async function queuedPitch(
+  deps: PitchDeps,
+  request: FastifyRequest,
+  access: NonNullable<Awaited<ReturnType<typeof readPitchAccess>>>,
+) {
   const { body, candidateId } = access;
   if (body?.language || body?.recipient || body?.applicationId || body?.vacancy) return null;
   if ((body?.tone ?? DEFAULT_LETTER_TONE) !== DEFAULT_LETTER_TONE) return null;
@@ -608,7 +612,7 @@ const shownResumeSchema = z.object({ versionId: z.uuid() });
 const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyRequest, reply: FastifyReply) => {
   const { authService, candidateStore, config, multiSourceEngine } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const vacancyId = (request.params as { id: string }).id;
   const parsed = shownResumeSchema.safeParse(request.body);
@@ -627,7 +631,7 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
 const handlePrepareLetterResume = async (deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) => {
   const { authService, candidateStore, config, multiSourceEngine } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const vacancyId = (request.params as { id: string }).id;
   const cluster = resolveRowVacancyCluster(multiSourceEngine, vacancyId);
@@ -648,7 +652,7 @@ const handlePrepareLetterResume = async (deps: ResumeEditDeps, request: FastifyR
 const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequest, reply: FastifyReply) => {
   const { authService, candidateStore, config, multiSourceEngine } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const vacancyId = (request.params as { id: string }).id;
   const parsed = approvedLetterSnapshotSchema.safeParse(request.body);

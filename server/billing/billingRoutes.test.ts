@@ -125,11 +125,21 @@ describe('Pro trial HTTP contract', () => {
     const { app, auth, authorization, databasePath } = await createBillingApp();
     const headers = { authorization, origin: 'http://localhost:3000' };
     const startedAt = new Date(Date.now() - 60_000).toISOString();
-    const userId = seedProTrial(databasePath, startedAt, new Date(Date.parse(startedAt) + 86_400_000).toISOString());
-    expect((await app.inject({ method: 'GET', url: '/api/v1/candidate/billing', headers })).json().data.currentPlan).toBe('pro');
-    expect((await app.inject({ method: 'GET', url: '/api/v1/candidate/billing/trial', headers })).json().data.status).toBe('active');
-    expect(auth.getUser(userId)?.subscriptionTier).toBe('pro');
-    expect(auth.getUser(userId)?.subscriptionStatus).toBe('trialing');
+    const userId = seedProTrial(
+      databasePath,
+      startedAt,
+      new Date(Date.parse(startedAt) + 86_400_000).toISOString(),
+    );
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing', headers })).json().data
+        .currentPlan,
+    ).toBe('pro');
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/v1/candidate/billing/trial', headers })).json()
+        .data.status,
+    ).toBe('active');
+    expect((await auth.getUser(userId))?.subscriptionTier).toBe('pro');
+    expect((await auth.getUser(userId))?.subscriptionStatus).toBe('trialing');
     const db = new DatabaseSync(databasePath);
     try { db.prepare("UPDATE billing_pro_trials SET started_at = '2020-01-01T00:00:00.000Z', expires_at = '2020-01-02T00:00:00.000Z'").run(); }
     finally { db.close(); }

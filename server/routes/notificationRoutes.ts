@@ -45,7 +45,7 @@ const telegramWebhookReady = new WeakMap<RouteDeps, boolean>();
 type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
 const handleListNotifications: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -109,7 +109,7 @@ function handleNotificationListFailure(
 
 const handleMarkNotificationRead: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -143,7 +143,7 @@ const handleMarkNotificationRead: Handler = async (deps, request, reply) => {
 
 const handleMarkAllNotificationsRead: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -159,7 +159,7 @@ const handleMarkAllNotificationsRead: Handler = async (deps, request, reply) => 
 };
 
 const handleGetNotificationPreferences: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -175,7 +175,7 @@ const handleGetNotificationPreferences: Handler = async (deps, request, reply) =
 
 const handleSetNotificationPreference: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -205,7 +205,7 @@ const handleSetNotificationPreference: Handler = async (deps, request, reply) =>
 };
 
 const handleGetNotificationChannels: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -235,7 +235,7 @@ const handleGetNotificationChannels: Handler = async (deps, request, reply) => {
 
 const handleStartTelegramLink: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -270,7 +270,7 @@ const handleStartTelegramLink: Handler = async (deps, request, reply) => {
 
 const handleUnlinkTelegram: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -536,13 +536,15 @@ function createDeliveryProcessor(
   return new NotificationDeliveryProcessor({
     repository,
     publicBaseUrl,
-    resolveEmail: (candidateId) => deps.authService.getCandidateEmail?.(candidateId) ?? null,
+    resolveEmail: async (candidateId) =>
+      (await deps.authService.getCandidateEmail?.(candidateId)) ?? null,
     createUnsubscribeUrl: (candidateId) =>
       createUnsubscribeUrl(repository, publicBaseUrl, candidateId, deps.config.dataEncryptionKey),
     ...(emailConfig ? { sendEmail: buildNotificationEmailSender(emailConfig) } : {}),
     ...(botToken ? { sendTelegram: buildNotificationTelegramSender(botToken) } : {}),
     resolveCompany: (candidateId, source) => applicationCompany(deps, candidateId, source),
-    resolveTimeZone: (candidateId) => deps.authService.getCandidateTimezone?.(candidateId) ?? null,
+    resolveTimeZone: async (candidateId) =>
+      (await deps.authService.getCandidateTimezone?.(candidateId)) ?? null,
   });
 }
 

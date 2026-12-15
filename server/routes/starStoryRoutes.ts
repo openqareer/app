@@ -80,7 +80,13 @@ function validateSources(
 
 const handleListStarStories: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const facts = loadFacts(deps, candidate.id);
   const factById = new Map(facts.map((fact) => [fact.id, fact]));
@@ -97,7 +103,7 @@ const handleListStarStories: Handler = async (deps, request, reply) => {
 
 const handleCreateStarStory: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -131,7 +137,7 @@ const handleCreateStarStory: Handler = async (deps, request, reply) => {
 
 const handleUpdateStarStory: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -180,7 +186,7 @@ const handleUpdateStarStory: Handler = async (deps, request, reply) => {
 
 const handleDeleteStarStory: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

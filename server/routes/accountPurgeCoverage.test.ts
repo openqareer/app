@@ -265,7 +265,7 @@ async function setup() {
   };
   const authService: SessionAuth = {
     ...noSessions,
-    authenticate: (token) => (token === 'own' ? principal : null),
+    authenticate: async (token) => (token === 'own' ? principal : null),
   };
   const app = await buildApp({
     config,

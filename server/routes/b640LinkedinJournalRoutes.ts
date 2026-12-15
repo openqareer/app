@@ -36,8 +36,13 @@ function replies(deps: RouteDeps, stores: Stores, candidateId: string, request: 
   });
 }
 
-function readJournal(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function readJournal(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
   const query = querySchema.safeParse(request.query ?? {});
@@ -45,7 +50,7 @@ function readJournal(deps: RouteDeps, stores: Stores, request: FastifyRequest, r
   const candidateId = principal.candidate.id;
   const replied = replies(deps, stores, candidateId, request, reply);
   if (!replied) return reply;
-  const zone = deps.authService.getUser?.(principal.userId)?.timezone;
+  const zone = (await deps.authService.getUser?.(principal.userId))?.timezone;
   const data = buildLinkedinJournal(
     {
       publications: readJournalPublications(stores.database, candidateId),

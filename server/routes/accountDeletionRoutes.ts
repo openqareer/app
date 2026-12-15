@@ -33,8 +33,12 @@ function view(request: AccountDeletionRequest | null) {
   return request ? { requestedAt: request.requestedAt, purgeAfter: request.purgeAfter } : null;
 }
 
-function candidateOf(deps: Bound, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(
+  deps: Bound,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -44,16 +48,16 @@ function candidateOf(deps: Bound, request: FastifyRequest, reply: FastifyReply):
 }
 
 const getDeletion: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   return { data: view(deps.deletions.get(candidateId)), meta: { requestId: request.id } };
 };
 
 const requestDeletion: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   // B810: запрос закрывает владельцу вход, поэтому из входа «от имени» его не подать.
-  if (authenticateSession(request, deps.authService, deps.config)?.impersonatedBy) {
+  if ((await authenticateSession(request, deps.authService, deps.config))?.impersonatedBy) {
     return sendError(
       reply,
       request,
@@ -69,7 +73,7 @@ const requestDeletion: Handler = async (deps, request, reply) => {
     existing ??
     deps.deletions.schedule(candidateId, now, deps.automationPause.pause(candidateId, now));
   // B810: с этого момента аккаунт закрыт — все сессии, на всех устройствах.
-  const closedSessions = deps.authService.revokeCandidateSessions?.(candidateId) ?? 0;
+  const closedSessions = (await deps.authService.revokeCandidateSessions?.(candidateId)) ?? 0;
   clearSessionCookie(reply, deps.config.secureCookies);
   request.log.info(
     { purgeAfter: scheduled.purgeAfter, closedSessions },
@@ -79,7 +83,7 @@ const requestDeletion: Handler = async (deps, request, reply) => {
 };
 
 const restoreAccount: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const cancelled = deps.deletions.cancel(candidateId);
   if (cancelled?.pause) deps.automationPause.restore(candidateId, cancelled.pause);
@@ -92,13 +96,13 @@ const restoreAccount: Handler = async (deps, request, reply) => {
  * администратор. Снимает запрос и паузу, которую поставило удаление.
  */
 const cancelByAdmin: Handler = async (deps, request, reply) => {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return reply;
   if (principal.role !== 'admin') {
     return sendError(reply, request, 403, 'forbidden', 'Нужны права администратора.', false);
   }
   const { userId } = request.params as { userId: string };
-  const candidateId = deps.authService.getUser?.(userId)?.candidateId;
+  const candidateId = (await deps.authService.getUser?.(userId))?.candidateId;
   const cancelled = candidateId ? deps.deletions.cancel(candidateId) : null;
   if (!candidateId || !cancelled) {
     return sendError(reply, request, 404, 'deletion_not_found', 'Запроса на удаление нет.', false);

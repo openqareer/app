@@ -80,7 +80,7 @@ export function registerConnectionSearchRoutes(app: FastifyInstance, deps: Route
 }
 
 async function handleSearchPlan(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = connectionCandidate(deps, request, reply, false);
+  const candidate = await connectionCandidate(deps, request, reply, false);
   if (!candidate) return undefined;
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return undefined;
@@ -120,7 +120,7 @@ function plannedCompanies(
 }
 
 async function handleSearchReport(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = connectionCandidate(deps, request, reply, true);
+  const candidate = await connectionCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return undefined;

@@ -106,20 +106,30 @@ const importRejectedSchema = z.object({
   applicationIds: z.array(z.string().trim().min(1).max(100)).min(1).max(100),
 }).strict().refine((input) => new Set(input.applicationIds).size === input.applicationIds.length, 'duplicate_application_ids');
 
-function authenticate(
+async function authenticate(
   deps: AutomationDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   mutate = false,
-): CandidateIdentity | null {
-  if (mutate && !hasSafeMutationOrigin(request, deps.config)) { csrfError(request, reply); return null; }
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+): Promise<CandidateIdentity | null> {
+  if (mutate && !hasSafeMutationOrigin(request, deps.config)) {
+    csrfError(request, reply);
+    return null;
+  }
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
-function accountUser(deps: AutomationDeps, request: FastifyRequest, candidateId: string) {
-  const principal = authenticateSession(request, deps.authService, deps.config);
-  if (!principal || principal.candidate?.id !== candidateId || !deps.authService.getUser) return null;
-  return deps.authService.getUser(principal.userId);
+async function accountUser(deps: AutomationDeps, request: FastifyRequest, candidateId: string) {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
+  if (!principal || principal.candidate?.id !== candidateId || !deps.authService.getUser)
+    return null;
+  return await deps.authService.getUser(principal.userId);
 }
 
 const MAX_TIERS: ReadonlySet<string> = new Set(['max', 'executive', 'enterprise']);
@@ -129,23 +139,31 @@ const MAX_TIERS: ReadonlySet<string> = new Set(['max', 'executive', 'enterprise'
  * из биллинга (подписка, старые названия, период), без него — из учётной записи. Pro автоотправку не получает,
  * в том числе когда она была включена раньше: планировщик её не запускает.
  */
-function hasAutomationPlan(deps: AutomationDeps, request: FastifyRequest, candidateId: string): boolean {
+async function hasAutomationPlan(
+  deps: AutomationDeps,
+  request: FastifyRequest,
+  candidateId: string,
+): Promise<boolean> {
   if (deps.config.billingEnforcement === true && deps.billingRepository) {
     return deps.billingRepository.getEffectivePlanForCandidate(candidateId, new Date().toISOString()) === 'max';
   }
-  const user = accountUser(deps, request, candidateId);
+  const user = await accountUser(deps, request, candidateId);
   if (!user || !MAX_TIERS.has(user.subscriptionTier)) return false;
   if (user.subscriptionStatus !== 'active' && user.subscriptionStatus !== 'trialing') return false;
   return !user.subscriptionExpiresAt || new Date(user.subscriptionExpiresAt).getTime() > Date.now();
 }
 
-function accountTimezone(deps: AutomationDeps, request: FastifyRequest, candidateId: string): string {
-  const timezone = accountUser(deps, request, candidateId)?.timezone;
+async function accountTimezone(
+  deps: AutomationDeps,
+  request: FastifyRequest,
+  candidateId: string,
+): Promise<string> {
+  const timezone = (await accountUser(deps, request, candidateId))?.timezone;
   return timezone && isValidTimezone(timezone) ? timezone : DEFAULT_ACCOUNT_TIMEZONE;
 }
 
 const getAutomationState: Handler = async (deps, request, reply) => {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   return reply.send({ data: stateResponse(deps, candidate.id) });
 };
@@ -172,14 +190,14 @@ function stateResponse(deps: AutomationDeps, candidateId: string) {
 
 const enableAutomation: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = enableSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_automation_consent', 'Проверьте режим и обязательные согласия.', false);
   return enableWithConsents(deps, request, reply, candidate.id, parsed.data);
 };
 
-function enableWithConsents(
+async function enableWithConsents(
   deps: AutomationDeps,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -193,8 +211,20 @@ function enableWithConsents(
   if (input.mode === 'automatic' && !consentKeys.has('automatic_submission')) {
     return sendError(reply, request, 400, 'automatic_consent_required', 'Для автоматической отправки нужно отдельное согласие.', false);
   }
-  if (consentKeys.has('automatic_submission') && !hasAutomationPlan(deps, request, candidateId)) {
-    return sendError(reply, request, 402, 'max_plan_required', 'Автоматическая отправка доступна только на тарифе Max.', false, undefined, { upgradePlan: 'max' });
+  if (
+    consentKeys.has('automatic_submission') &&
+    !(await hasAutomationPlan(deps, request, candidateId))
+  ) {
+    return sendError(
+      reply,
+      request,
+      402,
+      'max_plan_required',
+      'Автоматическая отправка доступна только на тарифе Max.',
+      false,
+      undefined,
+      { upgradePlan: 'max' },
+    );
   }
   const now = new Date().toISOString();
   for (const key of consentKeys) deps.automationRepository.acceptConsent(candidateId, key, CONSENT_VERSION, CONSENT_TEXT[key], now);
@@ -215,7 +245,7 @@ function enableWithConsents(
 
 const disableAutomation: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const current = deps.automationRepository.getSettings(candidate.id);
   const settings = deps.automationRepository.saveSettings(candidate.id, { ...current, enabled: false });
@@ -224,7 +254,7 @@ const disableAutomation: Handler = async (deps, request, reply) => {
 
 const saveAutomationRules: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = rulesSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_automation_rules', 'Проверьте роли, совпадение и площадки.', false);
@@ -235,7 +265,7 @@ const saveAutomationRules: Handler = async (deps, request, reply) => {
 
 const revokeAutomationConsent: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const params = consentKeySchema.safeParse((request.params as { key: string }).key);
   if (!params.success) return sendError(reply, request, 400, 'invalid_consent_key', 'Неизвестное согласие.', false);
@@ -245,7 +275,7 @@ const revokeAutomationConsent: Handler = async (deps, request, reply) => {
 
 const pauseAutomation: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = pauseSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_pause_days', 'Пауза должна быть от 1 до 365 дней.', false);
@@ -262,7 +292,7 @@ const pauseAutomation: Handler = async (deps, request, reply) => {
 
 const resumeAutomation: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const settings = deps.automationRepository.setPause(candidate.id, null);
   deps.candidateActionRepository?.setKillSwitch(`candidate:${candidate.id}`, false, 'manual_pause');
@@ -312,7 +342,7 @@ function requireApprovalMode(
 }
 
 const listAutomationQueue: Handler = async (deps, request, reply) => {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = queueListSchema.safeParse(request.query);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_filter', 'Проверьте фильтр очереди.', false);
@@ -349,7 +379,7 @@ function displayQueueStatus(item: CandidateAutomationQueueItem): string {
 }
 
 const previewQueueItem: Handler = async (deps, request, reply) => {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const params = queueIdSchema.safeParse(request.params);
   if (!params.success) return sendError(reply, request, 400, 'invalid_queue_id', 'Некорректная запись очереди.', false);
@@ -376,14 +406,27 @@ function queuePreview(item: CandidateAutomationQueueItem) {
 
 const refreshAutomationQueue: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = queueRefreshSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_refresh', 'Проверьте список вакансий и материалы.', false);
   const settings = requireAutomationEnabled(deps, request, reply, candidate.id);
   if (!settings) return;
-  if (settings.mode === 'automatic' && (!deps.automationRepository.hasActiveConsent(candidate.id, 'automatic_submission') || !hasAutomationPlan(deps, request, candidate.id))) {
-    return sendError(reply, request, 402, 'automatic_mode_unavailable', 'Автоматическая отправка требует согласия и тарифа Max.', false, undefined, { upgradePlan: 'max' });
+  if (
+    settings.mode === 'automatic' &&
+    (!deps.automationRepository.hasActiveConsent(candidate.id, 'automatic_submission') ||
+      !(await hasAutomationPlan(deps, request, candidate.id)))
+  ) {
+    return sendError(
+      reply,
+      request,
+      402,
+      'automatic_mode_unavailable',
+      'Автоматическая отправка требует согласия и тарифа Max.',
+      false,
+      undefined,
+      { upgradePlan: 'max' },
+    );
   }
   return buildQueueFromCandidates(deps, request, reply, candidate, settings.rules, settings.mode, parsed.data.opportunities);
 };
@@ -401,7 +444,7 @@ async function buildQueueFromCandidates(
     const snapshot = deps.candidateStore.getSnapshot(candidate.id);
     const stopped = deps.automationRepository.listStopCompanyKeys(candidate.id);
     const skills = (snapshot?.memory ?? []).filter(isConfirmedSkill).map((fact) => fact.statement);
-    const schedule = createScheduleState(deps, request, candidate.id);
+    const schedule = await createScheduleState(deps, request, candidate.id);
     const items: CandidateAutomationQueueItem[] = [];
     let skipped = 0;
     for (const input of opportunities) {
@@ -446,8 +489,15 @@ async function buildQueueItem(
   if (!matchesCandidateAutomationRules(match, rules, stopped)) return { item: null };
   const materials = resolveMaterials(snapshot, input.materialDocumentIds);
   if (!materials) return { item: null };
-  if (!canCreateQueueItem(deps, request, candidateId, mode)) return { item: null };
-  const applicationId = ensureSavedApplication(deps, request, candidateId, input.applicationId, cluster, platform);
+  if (!(await canCreateQueueItem(deps, request, candidateId, mode))) return { item: null };
+  const applicationId = ensureSavedApplication(
+    deps,
+    request,
+    candidateId,
+    input.applicationId,
+    cluster,
+    platform,
+  );
   if (!applicationId) return { item: null };
   const timing = reserveSendTiming(schedule, platform);
   const payload = {
@@ -467,19 +517,20 @@ async function buildQueueItem(
   return { item };
 }
 
-function canCreateQueueItem(
+async function canCreateQueueItem(
   deps: AutomationDeps,
   request: FastifyRequest,
   candidateId: string,
   requestedMode: CandidateAutomationMode,
-): boolean {
+): Promise<boolean> {
   const settings = deps.automationRepository.getSettings(candidateId);
   if (!settings.enabled || settings.mode !== requestedMode) return false;
   if (!deps.automationRepository.hasActiveConsent(candidateId, 'drafts')) return false;
   if (!deps.automationRepository.hasActiveConsent(candidateId, 'send_after_approval')) return false;
-  return requestedMode !== 'automatic' || (
-    deps.automationRepository.hasActiveConsent(candidateId, 'automatic_submission') &&
-    hasAutomationPlan(deps, request, candidateId)
+  return (
+    requestedMode !== 'automatic' ||
+    (deps.automationRepository.hasActiveConsent(candidateId, 'automatic_submission') &&
+      (await hasAutomationPlan(deps, request, candidateId)))
   );
 }
 
@@ -491,8 +542,12 @@ interface ScheduleState {
   readonly reservedToday: Record<CandidateAutomationPlatform, number>;
 }
 
-function createScheduleState(deps: AutomationDeps, request: FastifyRequest, candidateId: string): ScheduleState {
-  const timezone = accountTimezone(deps, request, candidateId);
+async function createScheduleState(
+  deps: AutomationDeps,
+  request: FastifyRequest,
+  candidateId: string,
+): Promise<ScheduleState> {
+  const timezone = await accountTimezone(deps, request, candidateId);
   const now = new Date();
   const usage = deps.candidateActionRepository?.getDailyUsage(candidateId, formatLocalDate(now, timezone));
   const settings = deps.automationRepository.getSettings(candidateId);
@@ -577,7 +632,7 @@ function ensureSavedApplication(
 
 const createStopCompany: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = companySchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_company_name', 'Укажите название компании.', false);
@@ -601,7 +656,7 @@ function removeQueueForCompany(deps: AutomationDeps, candidateId: string, compan
 
 const removeStopCompany: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = companySchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_company_name', 'Укажите название компании.', false);
@@ -611,7 +666,7 @@ const removeStopCompany: Handler = async (deps, request, reply) => {
 
 const importRejectedCompanies: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = importRejectedSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_rejection_import', 'Передайте до 100 своих карточек с отказом.', false);
@@ -631,7 +686,7 @@ const importRejectedCompanies: Handler = async (deps, request, reply) => {
 
 const editQueueLetter: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const params = queueIdSchema.safeParse(request.params);
   const body = z.object({ letterText: z.string().max(5_000) }).strict().safeParse(request.body);
@@ -643,7 +698,7 @@ const editQueueLetter: Handler = async (deps, request, reply) => {
 
 const queueItemAction: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const params = queueIdSchema.safeParse(request.params);
   const body = actionSchema.safeParse(request.body);
@@ -689,7 +744,7 @@ function transitionError(deps: AutomationDeps, request: FastifyRequest, reply: F
 
 const bulkQueueAction: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = bulkSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_bulk_action', 'Проверьте фильтр и массовое действие.', false);
@@ -801,7 +856,7 @@ function autoAppliedApplicationIds(
 }
 
 const getStopCompanies: Handler = async (deps, request, reply) => {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   return reply.send({ data: { stopCompanies: deps.automationRepository.listStopCompanies(candidate.id) } });
 };

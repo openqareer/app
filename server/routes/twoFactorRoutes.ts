@@ -47,17 +47,25 @@ async function postLoginStep(deps: RouteDeps, request: FastifyRequest, reply: Fa
     return refuseCheck(reply, request, check);
   }
   store.consumeChallenge(body.data.challenge);
-  const authenticated = deps.authService.issueSessionForUser?.(challenge.userId, challenge.clientDeviceId ?? undefined) ?? null;
-  if (!authenticated) return sendError(reply, request, 401, 'two_factor_challenge_expired', 'Войдите заново.', false);
-  startSession(deps, request, reply, authenticated.sessionToken);
-  return answer(request, { ...publicPrincipal(authenticated.principal, deps.config), sessionToken: authenticated.sessionToken });
+  const authenticated =
+    (await deps.authService.issueSessionForUser?.(
+      challenge.userId,
+      challenge.clientDeviceId ?? undefined,
+    )) ?? null;
+  if (!authenticated)
+    return sendError(reply, request, 401, 'two_factor_challenge_expired', 'Войдите заново.', false);
+  await startSession(deps, request, reply, authenticated.sessionToken);
+  return answer(request, {
+    ...publicPrincipal(authenticated.principal, deps.config),
+    sessionToken: authenticated.sessionToken,
+  });
 }
 
 export type AccountHandler = (deps: RouteDeps, principal: AuthPrincipal, request: FastifyRequest, reply: FastifyReply) => unknown;
 
 export function account(deps: RouteDeps, handler: AccountHandler, changesProtection = false) {
   return withDeps(deps, async (routeDeps, request, reply) => {
-    const principal = requireCabinetB640(request, reply, routeDeps);
+    const principal = await requireCabinetB640(request, reply, routeDeps);
     if (!principal) return reply;
     reply.header('Cache-Control', 'no-store');
     // Администратор вошёл своей сессией и своей 2FA: защиту кандидата он не меняет.

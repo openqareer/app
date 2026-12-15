@@ -220,7 +220,7 @@ async function companyPeople(
 }
 
 async function getPeople(backgroundDeps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, backgroundDeps);
+  const principal = await requireCabinetB640(request, reply, backgroundDeps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

@@ -77,7 +77,13 @@ async function handleEnrichContacts(
   if (!hasSafeMutationOrigin(request, config)) {
     return csrfError(request, reply);
   }
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) {
     return undefined;
   }
@@ -119,7 +125,13 @@ async function handleGetContacts(
   reply: FastifyReply,
 ): Promise<unknown> {
   const { authService, candidateStore, config, recruiterContactsRepo } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   if (!requireSearchConsent(deps, candidate.id, request, reply)) {
     return undefined;

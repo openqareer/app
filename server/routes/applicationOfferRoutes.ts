@@ -28,7 +28,13 @@ const putOfferSchema = z.object({
 const handlePutOffer: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = putOfferSchema.parse(request.body);
@@ -43,7 +49,13 @@ const handlePutOffer: Handler = async (deps, request, reply) => {
 
 const handleGetOffer: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const offer = candidateStore.getApplicationOffer(candidate.id, applicationId);
@@ -52,7 +64,13 @@ const handleGetOffer: Handler = async (deps, request, reply) => {
 
 const handleListOffers: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const offers = candidateStore.listApplicationOffers(candidate.id);
   return { data: offers, meta: { requestId: request.id } };

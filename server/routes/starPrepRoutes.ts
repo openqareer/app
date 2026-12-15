@@ -48,7 +48,13 @@ function vacancyAsks(deps: RouteDeps, application: ApplicationView): readonly In
 
 const handleGetStarPrep: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const application = candidateStore.getApplication(candidate.id, applicationId);
@@ -65,7 +71,13 @@ const handleGetStarPrep: Handler = async (deps, request, reply) => {
 const handlePutStarPrep: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = putStarPrepSchema.parse(request.body);

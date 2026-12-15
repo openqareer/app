@@ -31,7 +31,7 @@ export function registerB640RoleResumeLanguageRoutes(app: FastifyInstance, deps:
   const url = '/api/v1/candidate/b640/role-resume-languages';
   const handle = (write: boolean) =>
     withDeps(deps, async (routeDeps, request, reply) => {
-      const principal = requireCabinetB640(request, reply, routeDeps);
+      const principal = await requireCabinetB640(request, reply, routeDeps);
       if (!principal) return reply;
       const candidate = sessionCandidate(request, reply, principal.candidate);
       if (!candidate) return reply;

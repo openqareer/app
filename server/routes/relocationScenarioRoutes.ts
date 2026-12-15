@@ -13,7 +13,7 @@ const read = { config: { rateLimit: { max: 120, timeWindow: '1 hour' } } };
 const write = { bodyLimit: 32_768, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } };
 export function registerRelocationScenarioRoutes(app: FastifyInstance, deps: RouteDeps) {
   app.post(base, write, async (request, reply) => {
-    const user = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const user = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!user) return;
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
     const parsed = relocationScenarioInputSchema.safeParse(request.body);
@@ -41,20 +41,20 @@ export function registerRelocationScenarioRoutes(app: FastifyInstance, deps: Rou
     }
   });
   app.get(base, read, async (request, reply) => {
-    const user = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config); if (!user) return;
+    const user = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config); if (!user) return;
     const page = pageSchema.safeParse(request.query);
     if (!page.success) return sendError(reply, request, 400, 'invalid_page', 'Проверьте параметры страницы.', false);
     reply.header('Cache-Control', 'private, no-store');
     return { data: deps.candidateStore.relocationQuestionnaireRepo.scenarios.list(user.id, page.data.limit, page.data.offset) };
   });
   app.get(`${base}/:id`, read, async (request, reply) => {
-    const user = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config); if (!user) return;
+    const user = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config); if (!user) return;
     const id = idSchema.safeParse(request.params); const result = id.success ? deps.candidateStore.relocationQuestionnaireRepo.scenarios.get(user.id, id.data.id) : null;
     if (!result) return sendError(reply, request, 404, 'relocation_scenario_not_found', 'Расчёт не найден.', false);
     reply.header('Cache-Control', 'private, no-store'); return { data: result };
   });
   app.delete(`${base}/:id`, write, async (request, reply) => {
-    const user = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config); if (!user) return;
+    const user = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config); if (!user) return;
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
     const id = idSchema.safeParse(request.params);
     if (!id.success || !deps.candidateStore.relocationQuestionnaireRepo.scenarios.delete(user.id, id.data.id)) return sendError(reply, request, 404, 'relocation_scenario_not_found', 'Расчёт не найден.', false);

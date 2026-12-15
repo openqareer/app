@@ -15,8 +15,15 @@ export async function registerVacancyFitRoutes(app: FastifyInstance, deps: Route
   app.route({
     method: ['GET', 'POST'], url: '/api/v1/candidate/vacancies/:id/fit',
     handler: async (request, reply) => {
-      if (request.method === 'POST' && !hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-      const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+      if (request.method === 'POST' && !hasSafeMutationOrigin(request, deps.config))
+        return csrfError(request, reply);
+      const candidate = await authenticateCandidate(
+        request,
+        reply,
+        deps.candidateStore,
+        deps.authService,
+        deps.config,
+      );
       if (!candidate) return undefined;
       const id = (request.params as { id: string }).id;
       if (id.length > 200) return sendError(reply, request, 400, 'invalid_vacancy_id', 'Проверьте вакансию.', false);

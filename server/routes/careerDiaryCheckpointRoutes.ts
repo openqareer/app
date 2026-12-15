@@ -35,8 +35,12 @@ const DAY30 = 'day30';
 const sentSchema = z.object({ sentOn: calendarDate }).strict();
 const today = (): string => new Date().toISOString().slice(0, 10);
 
-function scope(deps: Bound, request: FastifyRequest, reply: FastifyReply): Scope | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function scope(
+  deps: Bound,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Scope | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -83,12 +87,12 @@ function day30(deps: Bound, { candidate, workplace }: Scope) {
 }
 
 const getDay30: Handler = async (deps, request, reply) => {
-  const at = scope(deps, request, reply);
+  const at = await scope(deps, request, reply);
   return at ? { data: day30(deps, at), meta: { requestId: request.id } } : undefined;
 };
 
 const putSent: Handler = async (deps, request, reply) => {
-  const at = scope(deps, request, reply);
+  const at = await scope(deps, request, reply);
   if (!at) return undefined;
   const parsed = sentSchema.safeParse(request.body);
   if (!parsed.success) {
@@ -99,14 +103,14 @@ const putSent: Handler = async (deps, request, reply) => {
 };
 
 const deleteSent: Handler = async (deps, request, reply) => {
-  const at = scope(deps, request, reply);
+  const at = await scope(deps, request, reply);
   if (!at) return undefined;
   deps.marks().save(at.candidate, at.workplace.id, DAY30, { sentOn: null });
   return { data: day30(deps, at), meta: { requestId: request.id } };
 };
 
 const getResults: Handler = async (deps, request, reply) => {
-  const at = scope(deps, request, reply);
+  const at = await scope(deps, request, reply);
   if (!at) return undefined;
   const results = buildResults90({ workplace: at.workplace, goals: tracks(deps, at.candidate), asOf: today() });
   return { data: results, meta: { requestId: request.id } };

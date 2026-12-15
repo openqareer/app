@@ -57,8 +57,8 @@ function cardItem(deps: CardDeps, candidateId: string, clusterId: string): Vacan
  * B715: карточка v04 для вакансии, которой нет в загруженной подборке кандидата — ссылка hh.ru
  * из «Своей вакансии» (`in_pool`), вакансия после отклика, переход по прямому адресу.
  */
-function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -78,8 +78,8 @@ function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: FastifyR
  * C5: рынок роли для шкалы «Деньги». Страница подборки оценивает только вакансии без зарплаты,
  * карточка показывает рынок и рядом с названной вилкой.
  */
-function getVacancyMarket(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function getVacancyMarket(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -111,7 +111,7 @@ async function openedClusterGone(
 
 /** B797: открытая карточка сверяется с площадкой своим запросом, пока кандидат её уже читает. */
 async function postVacancyLiveness(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -129,7 +129,7 @@ async function postVacancyLiveness(deps: CardDeps, request: FastifyRequest, repl
 
 /** B787: кандидат открыл отклик — адрес трекера раскрывается одним переходом и запоминается. */
 async function postApplyTarget(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

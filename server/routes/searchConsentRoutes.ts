@@ -18,7 +18,13 @@ async function handleGetConsent(
   reply: FastifyReply,
 ): Promise<unknown> {
   const { authService, candidateStore, config, searchConsentRepo } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
 
   const consent = searchConsentRepo?.get(candidate.id) ?? {
@@ -38,7 +44,13 @@ async function handlePutConsent(
   if (!hasSafeMutationOrigin(request, config)) {
     return csrfError(request, reply);
   }
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
 
   const parsed = putBodySchema.safeParse(request.body ?? {});

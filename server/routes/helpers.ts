@@ -147,39 +147,45 @@ export function extractSessionToken(request: FastifyRequest, config: ServerConfi
   return request.cookies[sessionCookieName(config.secureCookies)] ?? '';
 }
 
-export function authenticateSession(
+export async function authenticateSession(
   request: FastifyRequest,
   authService: SessionAuth,
   config: ServerConfig,
-): AuthPrincipal | null {
+): Promise<AuthPrincipal | null> {
   const sessionToken = extractSessionToken(request, config);
-  return authService.authenticate(sessionToken);
+  return await authService.authenticate(sessionToken);
 }
 
-export function authenticateCandidate(
+export async function authenticateCandidate(
   request: FastifyRequest,
   reply: FastifyReply,
   candidateStore: CandidateStore,
   authService: SessionAuth,
   config: ServerConfig,
-): CandidateIdentity | null {
-  return authenticateCandidateSession(request, reply, candidateStore, authService, config)?.candidate ?? null;
+): Promise<CandidateIdentity | null> {
+  return (
+    (await authenticateCandidateSession(request, reply, candidateStore, authService, config))
+      ?.candidate ?? null
+  );
 }
 
 /** The candidate and the session it came with, from one session read (B725: the B640 flag). */
-export function authenticateCandidateSession(
+export async function authenticateCandidateSession(
   request: FastifyRequest,
   reply: FastifyReply,
   candidateStore: CandidateStore,
   authService: SessionAuth,
   config: ServerConfig,
-): { readonly candidate: CandidateIdentity; readonly principal: AuthPrincipal | null } | null {
+): Promise<{
+  readonly candidate: CandidateIdentity;
+  readonly principal: AuthPrincipal | null;
+} | null> {
   const authorization = request.headers.authorization;
   const accessToken = authorization?.startsWith('Bearer ')
     ? authorization.slice('Bearer '.length)
     : '';
   const bearerCandidate = candidateStore.authenticate(accessToken);
-  const principal = authenticateSession(request, authService, config);
+  const principal = await authenticateSession(request, authService, config);
   if (!requireVerifiedEmail(request, reply, principal)) return null;
   const sessionCandidate = principal?.candidate ?? null;
   const candidate = bearerCandidate ?? sessionCandidate;

@@ -124,7 +124,13 @@ type ExportDeps = RouteDeps & {
 const handleExport = async (deps: ExportDeps, request: FastifyRequest, reply: FastifyReply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const parsed = exportSchema.safeParse(request.body);
   if (!parsed.success) {
@@ -166,7 +172,13 @@ const handleExport = async (deps: ExportDeps, request: FastifyRequest, reply: Fa
 const handlePages = async (deps: ExportDeps, request: FastifyRequest, reply: FastifyReply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const parsed = pagesSchema.safeParse(request.body);
   if (!parsed.success) {

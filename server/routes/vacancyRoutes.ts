@@ -99,7 +99,7 @@ const handleHhMarket: Handler = async ({ searchVacancies }, request, reply) => {
  * байт — тот же бюджет перестаёт быть ограничением.
  */
 const handleRoleHypotheses: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -197,7 +197,7 @@ const vacancyApplicationSchema = z.object({
 });
 
 const handleListVacancyApplications: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -214,7 +214,13 @@ const handleListVacancyApplications: Handler = async (deps, request, reply) => {
 const handleRecordVacancyApplication: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const body = vacancyApplicationSchema.parse(request.body);
   const vacancy =
@@ -233,7 +239,7 @@ const handleRecordVacancyApplication: Handler = async (deps, request, reply) => 
  * новым. Правильных ответов нет — инструмент строит порядок, а не оценку.
  */
 const handleReadWorkPreferences: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -272,7 +278,13 @@ const workPreferenceSubmissionSchema = z.object({
 const handleSubmitWorkPreferences: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const body = workPreferenceSubmissionSchema.parse(request.body);
   const excluded = body.excluded as WorkFamilyCode[];
@@ -300,7 +312,7 @@ const handleSubmitWorkPreferences: Handler = async (deps, request, reply) => {
  * названная моделью роль нигде не сохранялась.
  */
 const handleReadStrategy: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -323,7 +335,13 @@ const strategyChoiceSchema = z.object({
 const handleChooseStrategy: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const body = strategyChoiceSchema.parse(request.body);
 
@@ -404,7 +422,13 @@ const handleListSources: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return {
     data: vacancySourceRegistryView(candidateStore.listVacancySourceHealth()),
@@ -418,7 +442,13 @@ const handleListCatalogSources: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return {
     data: getCatalogSources().map((row) => catalogSourceView(row.sourceId, row.count)),
@@ -432,7 +462,13 @@ const handleCurrencyRates: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return { data: getCurrencyRates() ?? null, meta: { requestId: request.id } };
 };
@@ -442,7 +478,13 @@ const handleListSubscriptions: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return {
     data: candidateStore.listVacancySubscriptions(candidate.id),
@@ -453,7 +495,13 @@ const handleListSubscriptions: Handler = async (
 const handleCreateSubscription: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config, vacancyIntelligence } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const body = vacancySubscriptionInputSchema.parse(request.body);
   const data = await vacancyIntelligence.createAndRefresh(candidate.id, body);
@@ -463,9 +511,15 @@ const handleCreateSubscription: Handler = async (deps, request, reply) => {
   });
 };
 
-function loadSubscription(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function loadSubscription(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return null;
   const subscriptionId = z
     .string()
@@ -480,7 +534,7 @@ function loadSubscription(deps: RouteDeps, request: FastifyRequest, reply: Fasti
 
 const handleSubscriptionVacancies: Handler = async (deps, request, reply) => {
   const { candidateStore } = deps;
-  const loaded = loadSubscription(deps, request, reply);
+  const loaded = await loadSubscription(deps, request, reply);
   if (!loaded) return undefined;
   if (!loaded.subscription) {
     return sendError(
@@ -507,7 +561,7 @@ const handleSubscriptionVacancies: Handler = async (deps, request, reply) => {
 const handleSetSubscriptionStatus: Handler = async (deps, request, reply) => {
   const { candidateStore } = deps;
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const loaded = loadSubscription(deps, request, reply);
+  const loaded = await loadSubscription(deps, request, reply);
   if (!loaded) return undefined;
   const body = z.object({ status: z.enum(['active', 'paused']) }).parse(request.body);
   const subscription = candidateStore.setVacancySubscriptionStatus(
@@ -532,7 +586,13 @@ const handleSetSubscriptionStatus: Handler = async (deps, request, reply) => {
 const handleRefreshSubscription: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config, vacancyIntelligence } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const subscriptionId = z
     .string()
@@ -557,7 +617,13 @@ const handleRefreshSubscription: Handler = async (deps, request, reply) => {
 const handleDeleteSubscription: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const subscriptionId = z
     .string()
@@ -589,7 +655,13 @@ function looksLikeExcerpt(text: string): boolean {
 
 const handleVacancyDetail: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config, multiSourceEngine } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const clusterId = (request.params as { id: string }).id;
   const cluster = multiSourceEngine.getActiveCluster(clusterId);

@@ -51,7 +51,7 @@ async function setup(youtubeApiKey?: string) {
   const sessions = new Map(Object.entries(people).map(([name, value]) => [`token-${name}`, value]));
   const authService: SessionAuth = {
     ...noSessions,
-    authenticate: (token: string) => sessions.get(token) ?? null,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
   };
   const app = await buildApp({
     config,

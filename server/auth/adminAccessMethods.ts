@@ -11,23 +11,24 @@ import { getAdminPermissionSnapshot, setAdminPermission } from './adminUserManag
 
 export function createAdminAccessMethods(database: DatabaseSync) {
   return {
-    getAdminPermissionSnapshot: (userId: string) => getAdminPermissionSnapshot(database, userId),
-    setAdminPermission: (
+    getAdminPermissionSnapshot: async (userId: string) =>
+      getAdminPermissionSnapshot(database, userId),
+    setAdminPermission: async (
       targetUserId: string,
       permission: AdminPermission,
       enabled: boolean,
       actorPrincipal: AuthPrincipal,
     ) => setAdminPermission(database, targetUserId, permission, enabled, actorPrincipal),
-    listCareerPartnerCandidates: (partnerUserId: string, limit: number, offset: number) =>
+    listCareerPartnerCandidates: async (partnerUserId: string, limit: number, offset: number) =>
       listCareerPartnerCandidates(database, partnerUserId, limit, offset),
-    getAssignedCareerPartnerCandidate: (partnerUserId: string, candidateUserId: string) =>
+    getAssignedCareerPartnerCandidate: async (partnerUserId: string, candidateUserId: string) =>
       getAssignedCareerPartnerCandidate(database, partnerUserId, candidateUserId),
-    assignCandidateToPartner: (
+    assignCandidateToPartner: async (
       partnerUserId: string,
       candidateUserId: string,
       actorPrincipal: AuthPrincipal,
     ) => assignCandidateToPartner(database, partnerUserId, candidateUserId, actorPrincipal),
-    removeCandidateFromPartner: (
+    removeCandidateFromPartner: async (
       partnerUserId: string,
       candidateUserId: string,
       actorPrincipal: AuthPrincipal,

@@ -168,8 +168,12 @@ const REFUSAL_REPLY: Readonly<Record<HhApplyRefusal, readonly [number, string]>>
   hh_cooldown: [429, 'hh.ru просил проверку. Следующий отклик через hh.ru — через час.'],
 };
 
-export function hhCandidateOf(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+export async function hhCandidateOf(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -179,7 +183,7 @@ export function hhCandidateOf(deps: RouteDeps, request: FastifyRequest, reply: F
 }
 
 const getResumes: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const snapshot = deps.hh.getSnapshot(candidateId);
   const query = reviewQuerySchema.safeParse(request.query ?? {});
@@ -221,7 +225,7 @@ function sentCopyIds(
 
 /** Выбор резюме для одной вакансии: другие вакансии и общий выбор не меняются. */
 const putChoice: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = choiceSchema.safeParse(request.body ?? {});
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_choice', 'Выберите резюме hh.ru.', false);
@@ -238,7 +242,7 @@ const putChoice: Handler = async (deps, request, reply) => {
 
 /** B787: что известно о копии под вакансию; `null` — копии больше нет. */
 const putCopy: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = copySchema.safeParse(request.body ?? {});
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_hh_copy', 'Резюме под вакансию не создано. Повторите.', false);
@@ -264,7 +268,7 @@ function commonSelected(
 }
 
 const putResumes: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = snapshotSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -291,7 +295,7 @@ const putResumes: Handler = async (deps, request, reply) => {
 
 /** B678: какое из прочитанных резюме hh.ru подходит вакансии платформы и чего в каждом не хватает. */
 const getReview: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const query = reviewCountsSchema.safeParse(request.query ?? {});
   if (!query.success) {
@@ -411,7 +415,7 @@ async function editCounts(
 
 /** B678: правки выбранного резюме hh.ru «было → станет» по подтверждённому профилю платформы. */
 const getEdits: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const query = reviewQuerySchema.safeParse(request.query ?? {});
   if (!query.success) return sendError(reply, request, 400, 'invalid_hh_review', 'Не указана вакансия.', false);
@@ -431,7 +435,7 @@ const getEdits: Handler = async (deps, request, reply) => {
 };
 
 const postAttempt: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = attemptSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -499,7 +503,7 @@ function journalConsents(
 }
 
 const postResult: Handler = async (deps, request, reply) => {
-  const candidateId = hhCandidateOf(deps, request, reply);
+  const candidateId = await hhCandidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const { attemptId } = request.params as { attemptId: string };
   const parsed = resultSchema.safeParse(request.body ?? {});

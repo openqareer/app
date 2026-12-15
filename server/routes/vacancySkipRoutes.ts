@@ -16,7 +16,13 @@ const createSkipSchema = z.object({
 
 const handleListSkips: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return { data: candidateStore.listVacancySkips(candidate.id), meta: { requestId: request.id } };
 };
@@ -24,7 +30,13 @@ const handleListSkips: Handler = async (deps, request, reply) => {
 const handleCreateSkip: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const body = createSkipSchema.parse(request.body);
   const created = candidateStore.createVacancySkip(candidate.id, body);
@@ -34,7 +46,13 @@ const handleCreateSkip: Handler = async (deps, request, reply) => {
 const handleDeleteSkip: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const clusterId = (request.params as { clusterId: string }).clusterId;
   candidateStore.deleteVacancySkip(candidate.id, clusterId);

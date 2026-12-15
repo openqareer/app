@@ -30,8 +30,8 @@ const goalSchema = z
   .strict();
 const ARGUMENT_PAGE = 50;
 
-function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -90,13 +90,13 @@ async function readGrowth(deps: BoundDeps, candidateId: string) {
 }
 
 const getGrowth: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   return { data: await readGrowth(deps, candidateId), meta: { requestId: request.id } };
 };
 
 const putGoal: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = goalSchema.safeParse(request.body);
   if (!parsed.success)

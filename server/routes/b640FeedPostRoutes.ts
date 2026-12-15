@@ -48,15 +48,22 @@ interface Context {
   readonly timezone: string;
 }
 
-function context(deps: CandidateDraftRouteDeps, request: FastifyRequest, reply: FastifyReply): Context | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function context(
+  deps: CandidateDraftRouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Context | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
     return null;
   }
-  const zone = deps.authService.getUser?.(principal.userId)?.timezone;
-  return { candidate: principal.candidate, timezone: isValidTimezone(zone) ? (zone as string) : DEFAULT_ACCOUNT_TIMEZONE };
+  const zone = (await deps.authService.getUser?.(principal.userId))?.timezone;
+  return {
+    candidate: principal.candidate,
+    timezone: isValidTimezone(zone) ? (zone as string) : DEFAULT_ACCOUNT_TIMEZONE,
+  };
 }
 
 async function createFeedComment(
@@ -107,7 +114,7 @@ function approveOne(
 
 function registerReads(app: FastifyInstance, deps: CandidateDraftRouteDeps, feed: FeedPostRepository): void {
   app.get(BASE, READ_LIMIT, async (request, reply) => {
-    const ctx = context(deps, request, reply);
+    const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
     const parsed = listSchema.safeParse(request.query);
     if (!parsed.success) return sendError(reply, request, 400, 'invalid_query', 'Проверьте параметры списка.', false);
@@ -118,7 +125,7 @@ function registerReads(app: FastifyInstance, deps: CandidateDraftRouteDeps, feed
 function registerWrites(app: FastifyInstance, deps: CandidateDraftRouteDeps, feed: FeedPostRepository, queue: LinkedinQueueRepository): void {
   const busy = new Set<string>();
   app.post(BASE, WRITE_LIMIT, async (request, reply) => {
-    const ctx = context(deps, request, reply);
+    const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
     const parsed = createSchema.safeParse(request.body);
     if (!parsed.success) return sendError(reply, request, 400, 'invalid_feed_post', 'Нужна ссылка на пост linkedin.com или текст поста до 3000 знаков.', false);
@@ -131,12 +138,22 @@ function registerWrites(app: FastifyInstance, deps: CandidateDraftRouteDeps, fee
     }
   });
   app.post(`${BASE}/approve`, APPROVE_LIMIT, async (request, reply) => {
-    const ctx = context(deps, request, reply);
+    const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
     if (!requireLinkedinPlan(deps, request, reply, ctx.candidate.id)) return reply;
     const parsed = approveSchema.safeParse(request.body);
-    if (!parsed.success) return sendError(reply, request, 400, 'invalid_approve_request', `Выберите от 1 до ${FEED_APPROVE_BATCH_MAX} разных черновиков.`, false);
-    return ok(request, { results: parsed.data.draftIds.map((id) => approveOne(deps, feed, queue, ctx, id)) });
+    if (!parsed.success)
+      return sendError(
+        reply,
+        request,
+        400,
+        'invalid_approve_request',
+        `Выберите от 1 до ${FEED_APPROVE_BATCH_MAX} разных черновиков.`,
+        false,
+      );
+    return ok(request, {
+      results: parsed.data.draftIds.map((id) => approveOne(deps, feed, queue, ctx, id)),
+    });
   });
 }
 
@@ -148,7 +165,7 @@ const skipParams = z.object({ draftId: z.string().min(1).max(100) });
  */
 function registerSkip(app: FastifyInstance, deps: CandidateDraftRouteDeps, feed: FeedPostRepository): void {
   app.post(`${BASE}/:draftId/skip`, APPROVE_LIMIT, async (request, reply) => {
-    const ctx = context(deps, request, reply);
+    const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
     const params = skipParams.safeParse(request.params);
     if (!params.success) return sendError(reply, request, 400, 'invalid_draft_id', 'Проверьте черновик.', false);

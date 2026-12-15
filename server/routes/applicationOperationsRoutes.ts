@@ -200,8 +200,18 @@ function listApplicationsWithLabels(
   return rows.map((row) => ({ ...row, labels: labelsByApplication.get(row.id) ?? [] }));
 }
 
-async function handleListApplications(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+async function handleListApplications(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
   if (!candidate) return undefined;
   const query = listApplicationsQuerySchema.parse(request.query ?? {});
   const rows = listApplicationsWithLabels(deps, candidate.id, query.tz);
@@ -245,12 +255,23 @@ function bulkTargets(deps: RouteDeps, candidateId: string, filters: BulkFilters,
   return rows.filter((row) => row.stage !== targetStage);
 }
 
-function safeCandidate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply, mutate: boolean) {
+async function safeCandidate(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  mutate: boolean,
+) {
   if (mutate && !hasSafeMutationOrigin(request, deps.config)) {
     csrfError(request, reply);
     return null;
   }
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
 function applicationMutationError(error: unknown, request: FastifyRequest, reply: FastifyReply) {
@@ -269,7 +290,7 @@ function applicationMutationError(error: unknown, request: FastifyRequest, reply
 }
 
 async function handleBulkPreview(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const body = bulkPreviewSchema.parse(request.body);
   return {
@@ -278,8 +299,12 @@ async function handleBulkPreview(deps: RouteDeps, request: FastifyRequest, reply
   };
 }
 
-async function handleBulkApplications(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+async function handleBulkApplications(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const body = bulkOperationSchema.parse(request.body);
   const store = applicationStore(deps.candidateStore);
@@ -372,14 +397,22 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-async function handleListApplicationLabels(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, false);
+async function handleListApplicationLabels(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, false);
   if (!candidate) return undefined;
   return { data: applicationStore(deps.candidateStore).listApplicationLabels(candidate.id), meta: { requestId: request.id } };
 }
 
-async function handleCreateApplicationLabel(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+async function handleCreateApplicationLabel(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const { name } = applicationLabelSchema.parse(request.body);
   const store = applicationStore(deps.candidateStore);
@@ -392,8 +425,12 @@ async function handleCreateApplicationLabel(deps: RouteDeps, request: FastifyReq
   return { data: label, meta: { requestId: request.id } };
 }
 
-async function handleDeleteApplicationLabel(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+async function handleDeleteApplicationLabel(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const { labelId } = request.params as { labelId: string };
   const deleted = applicationStore(deps.candidateStore).deleteApplicationLabel(candidate.id, labelId);
@@ -401,8 +438,12 @@ async function handleDeleteApplicationLabel(deps: RouteDeps, request: FastifyReq
   return { data: { deleted: true }, meta: { requestId: request.id } };
 }
 
-async function handleAssignApplicationLabel(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+async function handleAssignApplicationLabel(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const { id, labelId } = request.params as { id: string; labelId: string };
   const result = applicationStore(deps.candidateStore).assignApplicationLabel(candidate.id, id, labelId);
@@ -411,8 +452,12 @@ async function handleAssignApplicationLabel(deps: RouteDeps, request: FastifyReq
   return { data: { changed: result.changed, label: result.label }, meta: { requestId: request.id } };
 }
 
-async function handleRemoveApplicationLabel(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+async function handleRemoveApplicationLabel(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const { id, labelId } = request.params as { id: string; labelId: string };
   const result = applicationStore(deps.candidateStore).removeApplicationLabel(candidate.id, id, labelId);
@@ -427,15 +472,23 @@ function companyWantRepository(deps: RouteDeps, request: FastifyRequest, reply: 
   return null;
 }
 
-async function handleListCompanyWants(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, false);
+async function handleListCompanyWants(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, false);
   if (!candidate) return undefined;
   const repository = companyWantRepository(deps, request, reply);
   return repository ? { data: repository.list(candidate.id), meta: { requestId: request.id } } : undefined;
 }
 
-async function handleCompanyWantPreview(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+async function handleCompanyWantPreview(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const input = companyWantPreviewSchema.parse(request.body);
   const repository = companyWantRepository(deps, request, reply);
@@ -443,8 +496,12 @@ async function handleCompanyWantPreview(deps: RouteDeps, request: FastifyRequest
   return { data: { affectedCount: companyWantTargets(repository.list(candidate.id), input).length }, meta: { requestId: request.id } };
 }
 
-async function handleCompanyWantBulk(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = safeCandidate(deps, request, reply, true);
+async function handleCompanyWantBulk(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await safeCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const body = companyWantBulkSchema.parse(request.body);
   const repository = companyWantRepository(deps, request, reply);

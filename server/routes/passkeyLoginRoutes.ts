@@ -81,9 +81,9 @@ async function postLogin(deps: RouteDeps, request: FastifyRequest, reply: Fastif
   if (newCounter === null || !store.recordUse(key.id, key.signCount, newCounter, now))
     return refuse(request, reply);
   const authenticated =
-    deps.authService.issueSessionForUser?.(key.userId, clientDeviceId(request)) ?? null;
+    (await deps.authService.issueSessionForUser?.(key.userId, clientDeviceId(request))) ?? null;
   if (!authenticated) return refuse(request, reply);
-  startSession(deps, request, reply, authenticated.sessionToken);
+  await startSession(deps, request, reply, authenticated.sessionToken);
   return {
     data: {
       ...publicPrincipal(authenticated.principal, deps.config),

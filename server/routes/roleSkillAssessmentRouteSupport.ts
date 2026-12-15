@@ -166,7 +166,13 @@ export async function requireMutationCandidate(
     csrfError(request, reply);
     return null;
   }
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
 export function requestDigest(action: string, runId: string, payload: unknown): string {

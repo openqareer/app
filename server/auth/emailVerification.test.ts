@@ -81,19 +81,19 @@ describe('B398 email verification', () => {
     const registered = await register(auth, candidates);
     const candidateId = registered.principal.candidate!.id;
 
-    expect(auth.getCandidateEmail(candidateId)).toBeNull();
+    expect(await auth.getCandidateEmail(candidateId)).toBeNull();
     await auth.verifyEmail(registered.sessionToken, '123456');
-    expect(auth.getCandidateEmail(candidateId)).toBe('candidate@example.com');
+    expect(await auth.getCandidateEmail(candidateId)).toBe('candidate@example.com');
   });
 
   it('n02: отдаёт пояс из «Приложения» для сводки уведомлений', async () => {
     const { auth, candidates } = createVerificationServices();
     const registered = await register(auth, candidates);
     const candidateId = registered.principal.candidate!.id;
-    expect(auth.getCandidateTimezone(candidateId)).toBeNull();
-    auth.updateAccount(registered.sessionToken, { timezone: 'Asia/Tbilisi' });
-    expect(auth.getCandidateTimezone(candidateId)).toBe('Asia/Tbilisi');
-    expect(auth.getCandidateTimezone('missing')).toBeNull();
+    expect(await auth.getCandidateTimezone(candidateId)).toBeNull();
+    await auth.updateAccount(registered.sessionToken, { timezone: 'Asia/Tbilisi' });
+    expect(await auth.getCandidateTimezone(candidateId)).toBe('Asia/Tbilisi');
+    expect(await auth.getCandidateTimezone('missing')).toBeNull();
   });
 
   it('uses the purpose-derived key for verification code hashes', () => {
@@ -134,13 +134,13 @@ describe('B398 email verification', () => {
     const registered = await register(auth, candidates);
     await auth.verifyEmail(registered.sessionToken, '123456');
 
-    expect(() => auth.updateAccount(registered.sessionToken, { email: 'changed@example.com' })).toThrow(
-      AuthEmailChangeRequiresVerificationError,
-    );
-    expect(() => auth.updateUserByAdmin(registered.principal.userId, { email: 'changed@example.com' })).toThrow(
-      AuthEmailChangeRequiresVerificationError,
-    );
-    expect(auth.authenticate(registered.sessionToken)).toMatchObject({
+    await expect(
+      auth.updateAccount(registered.sessionToken, { email: 'changed@example.com' }),
+    ).rejects.toThrow(AuthEmailChangeRequiresVerificationError);
+    await expect(
+      auth.updateUserByAdmin(registered.principal.userId, { email: 'changed@example.com' }),
+    ).rejects.toThrow(AuthEmailChangeRequiresVerificationError);
+    expect(await auth.authenticate(registered.sessionToken)).toMatchObject({
       email: 'candidate@example.com',
       emailVerified: true,
     });
@@ -174,7 +174,7 @@ describe('B398 email verification', () => {
     const verified = await auth.verifyEmail(registered.sessionToken, deliveries[0]!.code);
 
     expect(verified?.principal.emailVerified).toBe(true);
-    expect(auth.authenticate(registered.sessionToken)?.emailVerified).toBe(true);
+    expect((await auth.authenticate(registered.sessionToken))?.emailVerified).toBe(true);
     expect(database.prepare('SELECT verified_at FROM email_verifications').get()).toMatchObject({
       verified_at: expect.any(String),
     });

@@ -11,7 +11,7 @@ const pageSchema = z.object({ limit: z.coerce.number().int().min(1).max(50).defa
 export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const options = { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } };
   app.get(base, options, async (request, reply) => {
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = pageSchema.safeParse(request.query);
     if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_page', 'Проверьте параметры списка.', false);
@@ -22,7 +22,7 @@ export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDe
     }
   });
   app.get(`${base}/:id`, options, async (request, reply) => {
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = idSchema.safeParse((request.params as { id?: unknown }).id);
     if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_id', 'Проверьте запись.', false);
@@ -32,7 +32,7 @@ export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDe
   });
   app.put(`${base}/:id`, options, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = idSchema.safeParse((request.params as { id?: unknown }).id);
     if (!parsed.success || request.body !== undefined) return sendError(reply, request, 400, 'invalid_diary_practice', 'Проверьте тренировку.', false);
@@ -44,7 +44,7 @@ export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDe
   });
   app.delete(`${base}/:id`, options, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = idSchema.safeParse((request.params as { id?: unknown }).id);
     if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_id', 'Проверьте запись.', false);

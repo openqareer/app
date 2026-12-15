@@ -37,8 +37,8 @@ type Handler = (deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) =
 
 const answerSchema = z.object({ answer: z.enum(LOWER_INCOME_ANSWERS) }).strict();
 
-function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -105,7 +105,7 @@ async function readPath(deps: BoundDeps, candidateId: string, target: string) {
 }
 
 const getPath: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const target = targetOf(deps, candidateId);
   // B669: падежные формы профессии для текстов пути; без форм — общие тексты.
@@ -116,7 +116,7 @@ const getPath: Handler = async (deps, request, reply) => {
 };
 
 const putLowerIncome: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = answerSchema.safeParse(request.body);
   if (!parsed.success)

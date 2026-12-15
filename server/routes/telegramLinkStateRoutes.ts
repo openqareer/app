@@ -94,7 +94,7 @@ function readUsername(deps: RouteDeps, log: FastifyBaseLogger, candidateId: stri
 }
 
 async function handleState(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return undefined;
   if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
   const candidateId = principal.candidate.id;

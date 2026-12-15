@@ -17,12 +17,22 @@ const adminPrincipal: AuthPrincipal = {
 
 const adminSessions: SessionAuth = {
   ...noSessions,
-  authenticate: (token: string) => (token === 'admin-session' ? adminPrincipal : null),
+  authenticate: async (token: string) => {
+    if (token === 'admin-session') return adminPrincipal;
+    return token === 'candidate-session' ? candidatePrincipal : null;
+  },
+};
+
+const candidatePrincipal: AuthPrincipal = {
+  ...adminPrincipal,
+  userId: 'candidate-1',
+  username: 'candidate.test',
+  role: 'candidate',
 };
 
 const headers = { authorization: 'Bearer admin-session' };
 
-async function createApp() {
+async function createApp(settings = createHhCrawlSettings({ databasePath: ':memory:' })) {
   const candidateStore = new SqliteCandidateStore({
     databasePath: ':memory:',
     encryptionKey: config.dataEncryptionKey,
@@ -32,7 +42,7 @@ async function createApp() {
     coachProvider: successProvider,
     candidateStore,
     authService: adminSessions,
-    hhCrawlSettings: createHhCrawlSettings({ databasePath: ':memory:' }),
+    hhCrawlSettings: settings,
     serveStatic: false,
   });
   apps.push(app);
@@ -147,4 +157,42 @@ describe('глубокий обход по требованию', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().data.lastFullSweepAt).toBeNull();
   });
+});
+
+describe('закрытый маршрут не выполняет действие, даже когда ответ уже 401/403', () => {
+  const attempts = [
+    { who: 'без входа', headers: {} },
+    { who: 'обычным пользователем', headers: { authorization: 'Bearer candidate-session' } },
+  ];
+
+  for (const attempt of attempts) {
+    it(`запись фильтра ${attempt.who}: отказ и настройки не изменились`, async () => {
+      const settings = createHhCrawlSettings({ databasePath: ':memory:' });
+      const before = settings.read();
+      const app = await createApp(settings);
+      const response = await app.inject({
+        method: 'PUT',
+        url: '/api/v1/admin/hh-crawl-filter',
+        headers: attempt.headers,
+        payload: { roleIds: ['96'], searchPeriodDays: 7 },
+      });
+
+      expect([401, 403]).toContain(response.statusCode);
+      expect(settings.read()).toEqual(before);
+    });
+
+    it(`глубокий обход ${attempt.who}: отказ и отметка не снята`, async () => {
+      const settings = createHhCrawlSettings({ databasePath: ':memory:' });
+      const before = settings.read();
+      const app = await createApp(settings);
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/v1/admin/hh-crawl-filter/deep-sweep',
+        headers: attempt.headers,
+      });
+
+      expect([401, 403]).toContain(response.statusCode);
+      expect(settings.read()).toEqual(before);
+    });
+  }
 });

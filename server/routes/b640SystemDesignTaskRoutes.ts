@@ -51,7 +51,7 @@ export function registerB640SystemDesignTaskRoutes(
   app.post(
     URL,
     withDeps(deps, async (bound, request, reply) => {
-      const principal = requireCabinetB640(request, reply, bound);
+      const principal = await requireCabinetB640(request, reply, bound);
       if (!principal) return reply;
       const candidate = sessionCandidate(request, reply, principal.candidate);
       if (!candidate) return reply;

@@ -14,8 +14,8 @@ import { csrfError, hasSafeMutationOrigin, sendError, withDeps } from './helpers
 type BoundDeps = RouteDeps & { readonly hints: SqliteSectionHintsRepository };
 type Handler = (deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
-function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -25,7 +25,7 @@ function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyRep
 }
 
 const getHints: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const state: SectionHintsState = {
     shown: deps.hints.shown(candidateId),
@@ -36,7 +36,7 @@ const getHints: Handler = async (deps, request, reply) => {
 };
 
 const markShown: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const { section } = request.params as { section?: string };

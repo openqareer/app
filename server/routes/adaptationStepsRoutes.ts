@@ -13,7 +13,7 @@ import { sendError } from './helpers';
 const PATH = '/api/v1/candidate/career-diary/workplaces/:workplaceId/adaptation-steps';
 
 async function handleSteps(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return undefined;
   if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
   const id = z.string().uuid().safeParse((request.params as Record<string, unknown>).workplaceId);

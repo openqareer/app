@@ -9,12 +9,12 @@ import { authenticateSession } from './helpers';
  * places at all (owner report, 2026-10-27). The rules parser stays the floor
  * for a provider outage; anonymous parsing still gets no model.
  */
-export function resumeStructurerForRequest(
+export async function resumeStructurerForRequest(
   deps: RouteDeps,
   request: FastifyRequest,
-): RouteDeps['resumeStructurer'] {
+): Promise<RouteDeps['resumeStructurer']> {
   if (deps.config.billingEnforcement !== true) return deps.resumeStructurer;
-  const principal = authenticateSession(request, deps.authService, deps.config);
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   const bearer = request.headers.authorization?.startsWith('Bearer ')
     ? request.headers.authorization.slice('Bearer '.length)
     : '';

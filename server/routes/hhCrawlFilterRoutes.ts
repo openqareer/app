@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { HH_ROLE_CATEGORIES, keepKnownRoleIds } from '../vacancies/hhRoleCatalog';
+import type { AuthPrincipal } from '../auth/authService';
 import type { HhCrawlSettingsStore } from '../vacancies/hhCrawlSettings';
 
 /**
@@ -22,7 +23,7 @@ const filterSchema = z.object({
 
 export interface HhCrawlFilterRouteDeps {
   readonly settings: HhCrawlSettingsStore;
-  readonly requireAdmin: (request: FastifyRequest, reply: FastifyReply) => unknown;
+  readonly requireAdmin: (request: FastifyRequest, reply: FastifyReply) => Promise<AuthPrincipal | null>;
   readonly sendError: (
     reply: FastifyReply,
     request: FastifyRequest,
@@ -35,7 +36,7 @@ export interface HhCrawlFilterRouteDeps {
 
 function handleRead(deps: HhCrawlFilterRouteDeps) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!deps.requireAdmin(request, reply)) return;
+    if (!(await deps.requireAdmin(request, reply))) return;
     const settings = deps.settings.read();
     return {
       data: {
@@ -51,7 +52,7 @@ function handleRead(deps: HhCrawlFilterRouteDeps) {
 
 function handleWrite(deps: HhCrawlFilterRouteDeps) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!deps.requireAdmin(request, reply)) return;
+    if (!(await deps.requireAdmin(request, reply))) return;
 
     const parsed = filterSchema.safeParse(request.body ?? {});
     if (!parsed.success) {
@@ -99,7 +100,7 @@ function handleWrite(deps: HhCrawlFilterRouteDeps) {
  */
 function handleRequestSweep(deps: HhCrawlFilterRouteDeps) {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!deps.requireAdmin(request, reply)) return;
+    if (!(await deps.requireAdmin(request, reply))) return;
     deps.settings.requestFullSweep();
     return {
       data: { lastFullSweepAt: deps.settings.read().lastFullSweepAt ?? null },

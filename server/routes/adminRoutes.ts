@@ -40,22 +40,22 @@ import {
 } from './schemas';
 
 async function handleListUsers(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const query = adminUserQuerySchema.parse(request.query);
   return {
     data: deps.authService.listUsers
-      ? deps.authService.listUsers(query)
+      ? await deps.authService.listUsers(query)
       : { total: 0, users: [] },
     meta: { requestId: request.id },
   };
 }
 
 async function handleGetUser(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
-  const user = deps.authService.getUser ? deps.authService.getUser(userId) : null;
+  const user = deps.authService.getUser ? await deps.authService.getUser(userId) : null;
   if (!user) {
     return sendError(reply, request, 404, 'not_found', 'Пользователь не найден.', false);
   }
@@ -63,27 +63,27 @@ async function handleGetUser(deps: RouteDeps, request: FastifyRequest, reply: Fa
 }
 
 async function handleListAudit(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const query = adminAuditQuerySchema.parse(request.query ?? {});
   const result = deps.authService.listAudit
-    ? deps.authService.listAudit(query)
+    ? await deps.authService.listAudit(query)
     : { total: 0, records: [] };
   return { data: result, meta: { requestId: request.id } };
 }
 
 async function handlePatchUser(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
   const body = adminUserPatchSchema.parse(request.body ?? {});
   try {
     if (body.role && deps.authService.setUserRole) {
-      deps.authService.setUserRole(userId, body.role, principal);
+      await deps.authService.setUserRole(userId, body.role, principal);
     }
     const updated = deps.authService.updateUserByAdmin
-      ? deps.authService.updateUserByAdmin(userId, body, principal)
-      : deps.authService.getUser?.(userId);
+      ? await deps.authService.updateUserByAdmin(userId, body, principal)
+      : await deps.authService.getUser?.(userId);
     return { data: updated, meta: { requestId: request.id } };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Не удалось обновить пользователя.';
@@ -95,13 +95,13 @@ async function handlePatchUser(deps: RouteDeps, request: FastifyRequest, reply: 
 }
 
 async function handleBlockUser(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
   const body = adminUserBlockSchema.parse(request.body ?? {});
   try {
     const updated = deps.authService.setUserBlocked
-      ? deps.authService.setUserBlocked(userId, body.blocked, principal)
+      ? await deps.authService.setUserBlocked(userId, body.blocked, principal)
       : null;
     return { data: updated, meta: { requestId: request.id } };
   } catch (err: unknown) {
@@ -115,7 +115,7 @@ async function handleResetUserPassword(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
   const body = adminUserPasswordResetSchema.parse(request.body ?? {});
@@ -131,13 +131,13 @@ async function handleResetUserPassword(
 }
 
 async function handleDeleteUser(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
   try {
-    const user = deps.authService.getUser?.(userId);
+    const user = await deps.authService.getUser?.(userId);
     if (deps.authService.deleteUserByAdmin) {
-      deps.authService.deleteUserByAdmin(userId, principal);
+      await deps.authService.deleteUserByAdmin(userId, principal);
     }
     if (user?.candidateId) {
       cancelFootprintRunForCandidate(user.candidateId);
@@ -153,7 +153,7 @@ async function handleDeleteUser(deps: RouteDeps, request: FastifyRequest, reply:
 }
 
 async function handleImpersonate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
   try {
@@ -176,7 +176,7 @@ async function handleImpersonate(deps: RouteDeps, request: FastifyRequest, reply
 }
 
 async function handleGetVacancies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const query = adminVacancyQuerySchema.parse(request.query ?? {});
   // Целиком выборка до консоли не доезжает: маршрут рвёт ответ примерно на
@@ -199,7 +199,7 @@ async function handleGetVacancies(deps: RouteDeps, request: FastifyRequest, repl
 }
 
 async function handleGetVacancy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { vacancyId } = request.params as { vacancyId: string };
   const vacancy = deps.multiSourceEngine.getVacancy(vacancyId);
@@ -210,7 +210,7 @@ async function handleGetVacancy(deps: RouteDeps, request: FastifyRequest, reply:
 }
 
 async function testSource(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { sourceId } = request.params as { sourceId: string };
   const body = adminVacancySourceTestSchema.parse(request.body ?? {});
@@ -221,7 +221,7 @@ async function testSource(deps: RouteDeps, request: FastifyRequest, reply: Fasti
 }
 
 async function syncAllSources(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   // B230 moved source writes out of HTTP. Keep the all-sources action useful by
   // queuing one durable request per enabled source instead of pretending that
@@ -238,7 +238,7 @@ async function syncAllSources(deps: RouteDeps, request: FastifyRequest, reply: F
 }
 
 async function syncSource(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { sourceId } = request.params as { sourceId: string };
   if (!deps.multiSourceEngine.getSource(sourceId)) {
@@ -259,7 +259,7 @@ async function syncSource(deps: RouteDeps, request: FastifyRequest, reply: Fasti
 }
 
 async function toggleSource(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { sourceId } = request.params as { sourceId: string };
   const body = adminVacancySourceToggleSchema.parse(request.body ?? {});
@@ -269,7 +269,7 @@ async function toggleSource(deps: RouteDeps, request: FastifyRequest, reply: Fas
   deps.companyDirectoryRepo
     ?.curation()
     .setSourceSwitch(sourceId, body.enabled, { id: principal.userId, name: principal.username });
-  deps.authService.recordAdminAction?.({
+  await deps.authService.recordAdminAction?.({
     actor: principal,
     action: body.enabled ? 'vacancy_source.enable' : 'vacancy_source.disable',
     subjectUsername: sourceId,
@@ -313,9 +313,9 @@ function providerStatusData(deps: RouteDeps) {
 }
 
 async function handleProviderStatus(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   if (principal?.role === 'admin' || principal?.role === 'CareerPartner') {
-    if (!requireAdmin(deps, request, reply)) return;
+    if (!(await requireAdmin(deps, request, reply))) return;
   } else if (!hasPreviewAccess(request, deps.config.previewToken)) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна сессия администратора.', false);
   }
@@ -354,7 +354,7 @@ function registerVacancyList(app: FastifyInstance, deps: RouteDeps): void {
 const SOURCE_NAME_COLLATOR = new Intl.Collator('ru-RU', { sensitivity: 'base' });
 
 async function handleListSources(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   // Расписание B204 админ не видел вовсе, и «почему площадку не опрашивают»
   // оставалось вопросом без ответа. Сводка короткая намеренно: тот же
@@ -414,7 +414,7 @@ async function handleSourceOwnershipAudit(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   return {
     data: deps.multiSourceEngine.auditSourceOwnership(),
@@ -424,7 +424,7 @@ async function handleSourceOwnershipAudit(
 
 function registerRuntimeMemory(app: FastifyInstance, deps: RouteDeps): void {
   app.get('/api/v1/admin/runtime-memory', async (request, reply) => {
-    const principal = requireAdmin(deps, request, reply);
+    const principal = await requireAdmin(deps, request, reply);
     if (!principal) return;
     if (!deps.runtimeMemory) {
       return sendError(
@@ -442,8 +442,11 @@ function registerRuntimeMemory(app: FastifyInstance, deps: RouteDeps): void {
 
 export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps): Promise<void> {
   app.get('/api/v1/admin/seo-summary', async (request, reply) => {
-    if (!requireAdmin(deps, request, reply)) return;
-    const { days } = z.object({ days: z.coerce.number().int().min(1).max(90).default(28) }).strict().parse(request.query);
+    if (!(await requireAdmin(deps, request, reply))) return;
+    const { days } = z
+      .object({ days: z.coerce.number().int().min(1).max(90).default(28) })
+      .strict()
+      .parse(request.query);
     if (!deps.candidateStore.getSeoGoalSummary) {
       return sendError(reply, request, 503, 'unavailable', 'Сводка временно недоступна.', true);
     }

@@ -137,6 +137,20 @@ export default tseslint.config(
     },
   },
   {
+    // B859: проверка сессии стала асинхронной. Пропущенный await превращает
+    // «нет входа» в Promise, который всегда истина, то есть вход без проверки.
+    files: ['server/**/*.ts'],
+    // maintenance.ts: старый незавершённый промис журнала, к входу не относится.
+    ignores: ['**/*.test.ts', 'server/maintenance.ts'],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
+      '@typescript-eslint/no-floating-promises': 'error',
+    },
+  },
+  {
     files: ['**/*.{jsx,tsx}'],
     plugins: {
       'jsx-a11y': jsxA11y,

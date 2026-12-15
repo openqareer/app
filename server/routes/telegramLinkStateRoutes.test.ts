@@ -36,9 +36,22 @@ async function setup() {
   };
   const sessions = new Map([['flagged', principal('flagged.test')], ['plain', principal('plain.test')]]);
   users.close();
-  const authService: SessionAuth = { ...noSessions, authenticate: (token: string) => sessions.get(token) ?? null };
-  const app = await buildApp({ config, candidateStore, authService, coachProvider: {} as never, serveStatic: false });
-  cleanups.push(() => rmSync(directory, { recursive: true, force: true }), () => candidateStore.close(), () => app.close());
+  const authService: SessionAuth = {
+    ...noSessions,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
+  };
+  const app = await buildApp({
+    config,
+    candidateStore,
+    authService,
+    coachProvider: {} as never,
+    serveStatic: false,
+  });
+  cleanups.push(
+    () => rmSync(directory, { recursive: true, force: true }),
+    () => candidateStore.close(),
+    () => app.close(),
+  );
   const idOf = (token: string) => sessions.get(token)!.candidate!.id;
   const issue = (token: string, expiresAt: string, code = TOKEN) =>
     candidateStore.notificationRepository.createTelegramLinkCode(

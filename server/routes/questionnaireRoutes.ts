@@ -221,8 +221,12 @@ export interface Signed {
   readonly accountEmail: string | null;
 }
 
-function signed(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply): Signed | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function signed(
+  deps: BoundDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Signed | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -355,7 +359,7 @@ export function questionnaireView(
 }
 
 const getQuestionnaire: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const known = deps.forms.get(who.candidateId, who.vacancyId);
   // Список из окна приложения полнее открытого: его обновит само окно, иначе вопросы двоятся.
@@ -423,7 +427,7 @@ function rememberWorkRights(
 }
 
 const putAnswers: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const parsed = answersSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -456,7 +460,7 @@ const putAnswers: Handler = async (deps, request, reply) => {
 
 /** B641: анкета hh.ru видна только в сессии кандидата — её вопросы присылает приложение. */
 const putHhForm: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const parsed = hhFormSchema.safeParse(request.body ?? {});
   const formUrl = parsed.success ? hhFormUrl(parsed.data.url) : null;
@@ -486,7 +490,7 @@ const putHhForm: Handler = async (deps, request, reply) => {
 
 /** B787: форма работодателя, прочитанная приложением, заменяет прежний список вопросов. */
 const putAtsForm: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const parsed = atsFormSchema.safeParse(request.body ?? {});
   const formUrl = parsed.success ? safeUrl(parsed.data.url) : null;
@@ -519,7 +523,7 @@ const putAtsForm: Handler = async (deps, request, reply) => {
 };
 
 const postSubmitted: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const at = new Date().toISOString();
   const stored = deps.forms.get(who.candidateId, who.vacancyId);

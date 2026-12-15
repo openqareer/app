@@ -204,7 +204,13 @@ function readApprovalHandler(pick: typeof latestLetterApproval) {
     reply: FastifyReply,
   ): Promise<unknown> => {
     const { authService, candidateStore, config } = deps;
-    const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+    const candidate = await authenticateCandidate(
+      request,
+      reply,
+      candidateStore,
+      authService,
+      config,
+    );
     if (!candidate) return undefined;
     const vacancyId = (request.params as { id: string }).id;
     const source = letterFactSource(candidateStore.getSnapshot(candidate.id));

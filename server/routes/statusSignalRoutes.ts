@@ -117,14 +117,18 @@ interface Signed {
   readonly timezone: string;
 }
 
-function signedIn(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply): Signed | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function signedIn(
+  deps: BoundDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Signed | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
     return null;
   }
-  const timezone = deps.authService.getUser?.(principal.userId)?.timezone;
+  const timezone = (await deps.authService.getUser?.(principal.userId))?.timezone;
   return {
     candidateId: principal.candidate.id,
     timezone: timezone && isValidTimezone(timezone) ? timezone : DEFAULT_ACCOUNT_TIMEZONE,
@@ -132,14 +136,14 @@ function signedIn(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply)
 }
 
 const getSignal: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   const state = readStatusSignal(deps.signals, signed.candidateId, new Date(), signed.timezone);
   return { data: state, meta: { requestId: request.id } };
 };
 
 const answerSignal: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   const parsed = answerSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -170,7 +174,7 @@ const answerSignal: Handler = async (deps, request, reply) => {
 };
 
 const undoAnswer: Handler = async (deps, request, reply) => {
-  const signed = signedIn(deps, request, reply);
+  const signed = await signedIn(deps, request, reply);
   if (!signed) return reply;
   try {
     const state = undoStatusSignalAnswer(

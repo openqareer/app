@@ -57,8 +57,12 @@ function param(request: FastifyRequest, name: string): string | null {
 }
 
 /** Кандидат под флагом и его место работы; иначе ответ уже отправлен. */
-function scope(deps: Bound, request: FastifyRequest, reply: FastifyReply): Scope | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function scope(
+  deps: Bound,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Scope | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -112,12 +116,12 @@ function setTaskStep(deps: Bound, at: Scope, taskId: string, keep: boolean): voi
 }
 
 const getPeople: Handler = async (deps, request, reply) => {
-  const at = scope(deps, request, reply);
+  const at = await scope(deps, request, reply);
   return at ? ok(deps, request, at) : undefined;
 };
 
 const postPerson: Handler = async (deps, request, reply) => {
-  const at = scope(deps, request, reply);
+  const at = await scope(deps, request, reply);
   if (!at) return undefined;
   const parsed = personInputSchema.safeParse(request.body);
   if (!parsed.success) return invalid(reply, request);
@@ -137,8 +141,8 @@ const postPerson: Handler = async (deps, request, reply) => {
   return reply.code(201).send(ok(deps, request, at));
 };
 
-function personAt(deps: Bound, request: FastifyRequest, reply: FastifyReply) {
-  const at = scope(deps, request, reply);
+async function personAt(deps: Bound, request: FastifyRequest, reply: FastifyReply) {
+  const at = await scope(deps, request, reply);
   if (!at) return null;
   const personId = param(request, 'personId');
   if (!personId) return (invalid(reply, request), null);
@@ -157,7 +161,7 @@ function closeMeeting(deps: Bound, at: Scope, person: CareerDiaryPerson, metOn: 
 }
 
 const patchPerson: Handler = async (deps, request, reply) => {
-  const found = personAt(deps, request, reply);
+  const found = await personAt(deps, request, reply);
   if (!found) return undefined;
   const parsed = personPatchSchema.safeParse(request.body);
   if (!parsed.success) return invalid(reply, request);
@@ -178,7 +182,7 @@ function dropOpenMeeting(deps: Bound, at: Scope, personId: string): void {
 }
 
 const deletePerson: Handler = async (deps, request, reply) => {
-  const found = personAt(deps, request, reply);
+  const found = await personAt(deps, request, reply);
   if (!found) return undefined;
   dropOpenMeeting(deps, found.at, found.person.id);
   deps.people().delete(found.at.candidate, found.at.workplace.id, found.person.id);
@@ -195,7 +199,7 @@ function meetingBlocked(at: Scope, person: CareerDiaryPerson): string | null {
 
 const putMeeting: Handler = async (deps, request, reply) => {
   const parsedBody = meetingSchema.safeParse(request.body);
-  const found = personAt(deps, request, reply);
+  const found = await personAt(deps, request, reply);
   if (!found) return undefined;
   if (!parsedBody.success) return invalid(reply, request);
   const { at, person } = found;
@@ -210,7 +214,7 @@ const putMeeting: Handler = async (deps, request, reply) => {
 };
 
 const deleteMeeting: Handler = async (deps, request, reply) => {
-  const found = personAt(deps, request, reply);
+  const found = await personAt(deps, request, reply);
   if (!found) return undefined;
   dropOpenMeeting(deps, found.at, found.person.id);
   return ok(deps, request, found.at);

@@ -50,12 +50,12 @@ async function probeApp(usernames?: readonly string[]) {
   const app = Fastify();
   await app.register(cookie);
   app.get('/api/v1/b640/probe', async (request, reply) => {
-    const allowed = requireCabinetB640(request, reply, { authService, config });
+    const allowed = await requireCabinetB640(request, reply, { authService, config });
     if (!allowed) return reply;
     return { data: { username: allowed.username } };
   });
   app.post('/api/v1/b640/probe', async (request, reply) => {
-    const allowed = requireCabinetB640(request, reply, { authService, config });
+    const allowed = await requireCabinetB640(request, reply, { authService, config });
     if (!allowed) return reply;
     return { data: { saved: true } };
   });

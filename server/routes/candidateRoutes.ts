@@ -187,7 +187,13 @@ const handleGetSnapshot: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const { memoryOffset, stage } = snapshotQuerySchema.parse(request.query);
   // Целиком снимок до браузера не доезжает — маршрут рвёт ответ примерно на
@@ -205,7 +211,13 @@ const handleGetMemory: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const { offset } = messagesQuerySchema.parse(request.query);
   const page = buildMemoryPage(candidateStore.getSnapshot(candidate.id).memory, offset);
@@ -222,7 +234,13 @@ const handleGetMemory: Handler = async (
 
 /** Ходы страницами, от свежего к старому: один разбор бывает больше ответа. */
 const handleGetTurns: Handler = async ({ authService, candidateStore, config }, request, reply) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const { offset } = messagesQuerySchema.parse(request.query);
   const page = buildTurnPage(candidateStore.getSnapshot(candidate.id).turns, offset);
@@ -243,7 +261,13 @@ const handleGetMessages: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const { offset, stage, company, vacancy } = messagesQuerySchema.parse(request.query);
   const messages = candidateStore.getMessages(
@@ -292,7 +316,13 @@ export function purgeCandidateAccount(deps: RouteDeps, candidateId: string, log:
 const handleDeleteCandidate: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   purgeCandidateAccount(deps, candidate.id, request.log);
   return reply.code(204).send();
@@ -303,7 +333,13 @@ const handleExportCandidate: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   reply.header('Content-Disposition', 'attachment; filename="openqareer-candidate-export.json"');
   return {
@@ -327,7 +363,13 @@ const handleExportCandidate: Handler = async (
 const handleChangeMemory: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const memoryId = memoryIdSchema.parse((request.params as { memoryId: string }).memoryId);
   const change = memoryChangeSchema.parse(request.body);
@@ -344,7 +386,13 @@ const handleChangeMemory: Handler = async (deps, request, reply) => {
 const handleReviewMemories: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const review = memoryReviewSchema.parse(request.body);
   const reviewed = candidateStore.reviewMemories(candidate.id, review.memoryIds, review.action);
@@ -367,7 +415,13 @@ const handleReviewMemories: Handler = async (deps, request, reply) => {
 const handleSaveAssessment: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const assessmentId = assessmentIdSchema.parse(
     (request.params as { assessmentId: string }).assessmentId,
@@ -389,7 +443,7 @@ const handleParseResume: Handler = async (deps, request) => {
     })
     .parse(request.body);
 
-  const parsed = await readResume(body.text, resumeStructurerForRequest(deps, request));
+  const parsed = await readResume(body.text, await resumeStructurerForRequest(deps, request));
   return {
     data: parsed.resume,
     meta: { requestId: request.id, structuredBy: parsed.structuredBy },
@@ -433,7 +487,13 @@ async function importResumeIntoDossier(
   body: z.infer<typeof resumeImportSchema>,
 ) {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const mode = body.sourceReceipt
     ? resolveNativeImportMode(candidateStore, candidate.id, body.sourceReceipt.platform, body.importMode)
@@ -619,7 +679,13 @@ const handleGetResumeRefinement: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return { data: resumeRefinementOf(candidate.id), meta: { requestId: request.id } };
 };
@@ -629,7 +695,13 @@ const handleGetResume: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return { data: resumeStudioView(candidateStore, candidate.id), meta: { requestId: request.id } };
 };
@@ -637,7 +709,13 @@ const handleGetResume: Handler = async (
 const handlePutResume: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const parsed = resumeDraftSchema.parse(request.body);
   const saveResult = candidateStore.transaction(() => {
@@ -681,7 +759,13 @@ const handlePutResume: Handler = async (deps, request, reply) => {
 const handleSaveGermanyMarket: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const submission = germanyMarketSubmissionSchema.parse(request.body);
   const profile = candidateStore.saveGermanyMarket(

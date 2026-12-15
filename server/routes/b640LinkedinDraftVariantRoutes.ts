@@ -33,12 +33,12 @@ interface Job {
   readonly wish: z.infer<typeof wishSchema> | undefined;
 }
 
-function candidateOf(
+async function candidateOf(
   deps: CandidateDraftRouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): CandidateIdentity | null {
-  const principal = requireCabinetB640(request, reply, deps);
+): Promise<CandidateIdentity | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -51,14 +51,14 @@ function candidateOf(
  * Тариф для варианта: действующий план из биллинга (подписка, срок, пробный Pro), а не
  * `users.subscription_tier` — вариант не списывает квоту, и другой преграды у него нет.
  */
-function effectiveTier(
+async function effectiveTier(
   deps: CandidateDraftRouteDeps,
   request: FastifyRequest,
   candidate: CandidateIdentity,
-): string {
+): Promise<string> {
   return (
     deps.billingRepository?.getEffectivePlanForCandidate(candidate.id, new Date().toISOString()) ??
-    accountContext(deps, request, candidate).tier
+    (await accountContext(deps, request, candidate)).tier
   );
 }
 
@@ -77,7 +77,7 @@ async function writeVariant(
   const written = await deps.linkedinDraftWriter.writeDraft({
     kind: draft.kind,
     topic: draft.topic,
-    profileHeadline: accountContext(deps, request, candidate).headline,
+    profileHeadline: (await accountContext(deps, request, candidate)).headline,
     facts: collectDraftFacts({ memory: snapshot.memory, resume: snapshot.resume }),
     strategy: strategyForWriter(readStrategy(workflowDatabase(deps), candidate.id)),
     variant: { instruction: wishInstruction(wish), previousText: draft.text },
@@ -96,28 +96,35 @@ async function writeVariant(
 }
 
 /** Проверки до вызова модели; `null` — ответ об отказе уже отправлен. */
-function prepareJob(
+async function prepareJob(
   deps: CandidateDraftRouteDeps,
   variants: SqliteTextVariantRepository,
   request: FastifyRequest,
   reply: FastifyReply,
-): Job | null {
-  const refuse = (status: number, code: string, message: string, details?: Record<string, unknown>) => {
+): Promise<Job | null> {
+  const refuse = async (
+    status: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+  ) => {
     sendError(reply, request, status, code, message, false, undefined, details);
     return null;
   };
-  const candidate = candidateOf(deps, request, reply);
+  const candidate = await candidateOf(deps, request, reply);
   if (!candidate) return null;
   const params = paramsSchema.safeParse(request.params);
   const body = bodySchema.safeParse(request.body ?? {});
   if (!params.success || !body.success) {
-    return refuse(400, 'invalid_variant_request', 'Проверьте пожелание.');
+    return await refuse(400, 'invalid_variant_request', 'Проверьте пожелание.');
   }
   const draft = deps.candidateDraftRepository.find(candidate.id, params.data.id);
-  if (!draft) return refuse(404, 'draft_not_found', 'Черновик не найден.');
+  if (!draft) return await refuse(404, 'draft_not_found', 'Черновик не найден.');
   // Тариф тот же, что у черновика (B778, tariffQuotas.ts: Free/Standard — 0); месячную квоту вариант не расходует — предел три на текст.
-  if (!linkedinDraftsPerDay(effectiveTier(deps, request, candidate), draft.kind)) {
-    return refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', { upgradePlan: 'max' });
+  if (!linkedinDraftsPerDay(await effectiveTier(deps, request, candidate), draft.kind)) {
+    return await refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', {
+      upgradePlan: 'max',
+    });
   }
   const subject = { candidateId: candidate.id, kind: draft.kind, subjectId: draft.id };
   if (variants.count(subject) >= MAX_TEXT_VARIANTS) {
@@ -135,7 +142,7 @@ function register(
   // Один вариант на черновик за раз: параллельные запросы не обходят предел лишними вызовами модели.
   const inFlight = new Set<string>();
   app.post(ROUTE, VARIANT_LIMIT, async (request, reply) => {
-    const job = prepareJob(deps, variants, request, reply);
+    const job = await prepareJob(deps, variants, request, reply);
     if (!job) return reply;
     const flight = `${job.candidate.id}:${job.draft.id}`;
     if (inFlight.has(flight)) {

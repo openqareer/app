@@ -54,8 +54,12 @@ const stepMarkSchema = z
   })
   .strict();
 
-function candidateId(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateId(
+  deps: BoundDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -131,7 +135,7 @@ function resumeFactIds(deps: BoundDeps, candidate: string): ReadonlySet<string> 
 }
 
 const getReview: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return reply;
   const stored = deps.candidateStore.listApplications(candidate);
   const applications: RejectionReviewApplication[] = stored.map((application) => ({
@@ -161,7 +165,7 @@ const getReview: Handler = async (deps, request, reply) => {
 };
 
 const putReason: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return reply;
   const id = (request.params as { id: string }).id;
   const parsed = reasonSchema.safeParse(request.body ?? {});
@@ -200,7 +204,7 @@ const putReason: Handler = async (deps, request, reply) => {
 };
 
 const putFeedback: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return reply;
   const parsed = feedbackSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -218,7 +222,7 @@ const putFeedback: Handler = async (deps, request, reply) => {
 };
 
 const putStepMark: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return reply;
   const parsed = stepMarkSchema.safeParse(request.body ?? {});
   if (!parsed.success) {

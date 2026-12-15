@@ -27,8 +27,8 @@ const cursorSchema = z
   .strict();
 const invoiceParamsSchema = z.object({ invoiceId: z.coerce.number().int().positive() }).strict();
 
-function billingPrincipal(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+async function billingPrincipal(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal || principal.role !== 'candidate' || !principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
     return null;
@@ -138,7 +138,7 @@ async function saveProviderCheckout(
     userId: principal.userId,
     userEmail:
       principal.emailVerified === true
-        ? (deps.authService.getUser?.(principal.userId)?.email ?? null)
+        ? ((await deps.authService.getUser?.(principal.userId))?.email ?? null)
         : null,
     planId: plan.id,
     amountKopecks: plan.amountKopecks,
@@ -153,8 +153,12 @@ async function saveProviderCheckout(
   return saved;
 }
 
-function handleGetBillingSummary(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = billingPrincipal(deps, request, reply);
+async function handleGetBillingSummary(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   if (!deps.billingRepository) {
     return sendError(
@@ -188,8 +192,8 @@ function handleGetBillingSummary(deps: RouteDeps, request: FastifyRequest, reply
   });
 }
 
-function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = billingPrincipal(deps, request, reply);
+async function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   if (!deps.billingRepository) {
     return sendError(
@@ -254,7 +258,7 @@ function parseCheckoutBody(request: FastifyRequest, reply: FastifyReply) {
 
 async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const principal = billingPrincipal(deps, request, reply);
+  const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   const idempotencyKey = parseCheckoutIdempotencyKey(request, reply);
   if (!idempotencyKey) return;
@@ -336,8 +340,8 @@ async function respondToCheckoutReservation(
   return createReservedCheckout(deps, request, reply, principal, plan, reservation.invoice);
 }
 
-function handleListReceipts(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = billingPrincipal(deps, request, reply);
+async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   if (!deps.billingRepository) {
     return sendError(
@@ -384,9 +388,9 @@ function handleListReceipts(deps: RouteDeps, request: FastifyRequest, reply: Fas
   });
 }
 
-function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const principal = billingPrincipal(deps, request, reply);
+  const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   if (!deps.billingRepository) {
     return sendError(
@@ -519,8 +523,8 @@ function isRobokassaPaymentUrl(value: string): boolean {
   }
 }
 
-function handleGetProTrial(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = billingPrincipal(deps, request, reply);
+async function handleGetProTrial(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   if (!deps.billingRepository) return sendError(reply, request, 503, 'billing_unavailable', 'Пробный Pro временно недоступен. Попробуйте позже.', true);
   reply.header('Cache-Control', 'no-store');
@@ -528,9 +532,13 @@ function handleGetProTrial(deps: RouteDeps, request: FastifyRequest, reply: Fast
 }
 
 // B571: new trials are discontinued; running trials expire on their own via hasActiveProTrial.
-function handleActivateProTrial(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function handleActivateProTrial(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const principal = billingPrincipal(deps, request, reply);
+  const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   reply.header('Cache-Control', 'no-store');
   return sendError(reply, request, 410, 'pro_trial_discontinued', 'Пробный период больше не предоставляется', false);

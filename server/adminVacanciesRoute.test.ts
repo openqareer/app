@@ -68,7 +68,7 @@ const adminPrincipal: AuthPrincipal = {
 
 const adminSessions: SessionAuth = {
   ...noSessions,
-  authenticate(sessionToken: string) {
+  async authenticate(sessionToken: string) {
     return sessionToken === 'admin-session' ? adminPrincipal : null;
   },
 };

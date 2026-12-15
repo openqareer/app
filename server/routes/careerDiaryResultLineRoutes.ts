@@ -24,7 +24,10 @@ export interface ResultLineDeps {
     | 'saveResumeDraft'
     | 'transaction'
   >;
-  readonly candidateId: (request: FastifyRequest, reply: FastifyReply) => string | null;
+  readonly candidateId: (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ) => string | null | Promise<string | null>;
   readonly workplaceId: (request: FastifyRequest, reply: FastifyReply) => string | null;
   readonly workplaceOf: (candidate: string, workplaceId: string) => CareerDiaryWorkplace | null;
   /** Запомнить строку s03d: источник хранится в данных, в профиле не показывается. */
@@ -93,7 +96,7 @@ function resolve(
 }
 
 async function addLine(deps: ResultLineDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = deps.candidateId(request, reply);
+  const candidate = await deps.candidateId(request, reply);
   if (!candidate) return undefined;
   const workplaceId = deps.workplaceId(request, reply);
   if (!workplaceId) return undefined;
@@ -117,7 +120,7 @@ async function addLine(deps: ResultLineDeps, request: FastifyRequest, reply: Fas
 }
 
 async function listLines(deps: ResultLineDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = deps.candidateId(request, reply);
+  const candidate = await deps.candidateId(request, reply);
   if (!candidate) return undefined;
   return { data: { memoryIds: deps.ownLines(candidate) }, meta: { requestId: request.id } };
 }

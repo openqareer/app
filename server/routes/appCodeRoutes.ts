@@ -59,7 +59,7 @@ async function postIssue(deps: RouteDeps, request: FastifyRequest, reply: Fastif
   }
   if (!isSiteOrigin(request.headers.origin, deps.config)) return csrfError(request, reply);
   const token = request.cookies[sessionCookieName(deps.config.secureCookies)] ?? '';
-  const principal = token ? deps.authService.authenticate(token) : null;
+  const principal = token ? await deps.authService.authenticate(token) : null;
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Войдите на сайте.', false);
   }
@@ -100,10 +100,10 @@ async function postExchange(deps: RouteDeps, request: FastifyRequest, reply: Fas
   const now = new Date();
   const userId = appCodeStoreFor(deps).redeem(body.data.code, body.data.verifier, now);
   const issued = userId
-    ? (deps.authService.issueAppSession?.(userId, clientDeviceId(request)) ?? null)
+    ? ((await deps.authService.issueAppSession?.(userId, clientDeviceId(request))) ?? null)
     : null;
   if (!userId || !issued) return refuse();
-  recordDeviceIp(deps, request, issued.sessionToken);
+  await recordDeviceIp(deps, request, issued.sessionToken);
   deps.authService
     .notifyAppSignIn?.(userId, now)
     ?.catch((error: unknown) => request.log.error({ err: error }, 'app sign-in email failed'));

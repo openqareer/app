@@ -93,7 +93,7 @@ const editsSchema = adaptationTaskSuggestionSchema.omit({ targetTaskId: true }).
 
 export function registerAdaptationCoachRoutes(app: FastifyInstance, deps: RouteDeps) {
   const readState = async (request: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => {
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const key = z.object({ key: z.uuid() }).safeParse(request.params);
     const turn = key.success ? deps.candidateStore.getCoachTurn(candidate.id, key.data.key) : null;
@@ -115,7 +115,7 @@ export function registerAdaptationCoachRoutes(app: FastifyInstance, deps: RouteD
   app.get('/api/v1/coach/adaptation-context/:key', readOptions, readState);
   app.post('/api/v1/coach/adaptation-proposals/:key', { bodyLimit: 8192, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const key = z.object({ key: z.uuid() }).safeParse(request.params);
     const edits = editsSchema.safeParse(request.body);

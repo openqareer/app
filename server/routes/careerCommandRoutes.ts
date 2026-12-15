@@ -35,7 +35,7 @@ const handleListCommands: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   preparePendingResumeRevisions(candidateStore, candidate.id);
   const rawCommands =
@@ -195,13 +195,7 @@ async function createCommand(
   reply: FastifyReply,
 ): Promise<unknown> {
   const { candidateStore } = deps;
-  const candidate = authenticateCandidate(
-    request,
-    reply,
-    candidateStore,
-    deps.authService,
-    deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   const idempotencyKey = z.string().uuid().parse(request.headers['idempotency-key']);
   const body = careerCommandRequestSchema.parse(request.body);
@@ -298,7 +292,7 @@ const handleGetCommand: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const { commandId } = careerCommandParamsSchema.parse(request.params);
   const command =
@@ -311,7 +305,7 @@ const handleGetCommand: Handler = async (
 const handleApproveCommand: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config, careerCommandDispatcher } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const { commandId } = careerCommandParamsSchema.parse(request.params);
   const approvalId = z.string().uuid().parse(request.headers['idempotency-key']);
@@ -360,7 +354,7 @@ const handleApproveCommand: Handler = async (deps, request, reply) => {
 const handleRevertCommand: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config, careerCommandDispatcher } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const { commandId } = careerCommandParamsSchema.parse(request.params);
   if (!careerCommandDispatcher) {

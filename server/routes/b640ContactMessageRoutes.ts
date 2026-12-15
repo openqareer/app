@@ -67,8 +67,8 @@ const shown = (message: StoredContactMessage): B640ContactMessage => ({
   createdAt: message.createdAt,
 });
 
-export function session(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+export async function session(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await requireCabinetB640(request, reply, deps);
   return principal ? sessionCandidate(request, reply, principal.candidate) : null;
 }
 
@@ -128,8 +128,13 @@ function notFoundRecipient(request: FastifyRequest, reply: FastifyReply): null {
   return null;
 }
 
-async function createMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function createMessage(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const body = createSchema.safeParse(request.body ?? {});
   if (!body.success) return sendError(reply, request, 400, 'invalid_body', 'Неверные параметры сообщения.', false);
@@ -167,8 +172,13 @@ async function createMessage(deps: RouteDeps, stores: Stores, request: FastifyRe
   return reply.code(201).send({ data: shown(stored), meta: { requestId: request.id } });
 }
 
-function editMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function editMessage(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   const body = editSchema.safeParse(request.body ?? {});
@@ -181,8 +191,13 @@ function editMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, r
   return { data: shown({ ...current, text: body.data.text }), meta: { requestId: request.id } };
 }
 
-function approveMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function approveMessage(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   const current = id.success ? stores.messages.get(candidate.id, id.data) : null;
@@ -200,8 +215,13 @@ function approveMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest
   return { data, meta: { requestId: request.id } };
 }
 
-function sentMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function sentMessage(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   const current = id.success ? stores.messages.get(candidate.id, id.data) : null;
@@ -226,8 +246,13 @@ function rememberForUndo(stores: Stores, id: string, sentAt: string, before: Sto
   stores.undo.set(id, { sentAt, before });
 }
 
-function unsentMessage(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function unsentMessage(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   const current = id.success ? stores.messages.get(candidate.id, id.data) : null;
@@ -282,8 +307,13 @@ function recordApplicationNote(
   }
 }
 
-function listMessages(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function listMessages(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const query = listSchema.safeParse(request.query ?? {});
   if (!query.success) return sendError(reply, request, 400, 'invalid_query', 'Нужен контакт.', false);
@@ -293,8 +323,13 @@ function listMessages(deps: RouteDeps, stores: Stores, request: FastifyRequest, 
   return { data: { items }, meta: { requestId: request.id } };
 }
 
-function listSent(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function listSent(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const query = sentSchema.safeParse(request.query ?? {});
   if (!query.success) return sendError(reply, request, 400, 'invalid_query', 'Нужна вакансия.', false);

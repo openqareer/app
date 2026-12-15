@@ -34,8 +34,14 @@ async function setup(writer?: AdaptationStepsWriter) {
     userId: `user-${username}`, username, email: null, displayName: null, role: 'candidate', isTest: true,
     candidate: candidateStore.createCandidate({ dataClass: 'synthetic', locale: 'ru-RU' }),
   });
-  const sessions = new Map([[flagged, principal('flagged.test')], [plain, principal('plain.test')]]);
-  const authService: SessionAuth = { ...noSessions, authenticate: (token: string) => sessions.get(token) ?? null };
+  const sessions = new Map([
+    [flagged, principal('flagged.test')],
+    [plain, principal('plain.test')],
+  ]);
+  const authService: SessionAuth = {
+    ...noSessions,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
+  };
   const app = await buildApp({
     config, candidateStore, authService, coachProvider: {} as never, serveStatic: false,
     ...(writer ? { adaptationStepsWriter: writer } : {}),

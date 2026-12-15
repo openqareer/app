@@ -13,7 +13,13 @@ const idParamsSchema = z.object({ conversationId: z.string().uuid() }).strict();
 type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
 const handleList: Handler = async ({ authService, candidateStore, config }, request, reply) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const parsed = listQuerySchema.safeParse(request.query);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_history_query', 'Проверьте параметры истории.', false);
@@ -26,7 +32,13 @@ const handleList: Handler = async ({ authService, candidateStore, config }, requ
 };
 
 const handleRead: Handler = async ({ authService, candidateStore, config }, request, reply) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const params = idParamsSchema.safeParse(request.params);
   if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', 'Проверьте идентификатор беседы.', false);
@@ -37,7 +49,13 @@ const handleRead: Handler = async ({ authService, candidateStore, config }, requ
 
 const handleAppend: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
   if (!candidate) return undefined;
   const params = idParamsSchema.safeParse(request.params);
   if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', 'Проверьте идентификатор беседы.', false);
@@ -49,7 +67,13 @@ const handleAppend: Handler = async (deps, request, reply) => {
 
 const handleDelete: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
   if (!candidate) return undefined;
   const params = idParamsSchema.safeParse(request.params);
   if (!params.success) return sendError(reply, request, 400, 'invalid_conversation_id', 'Проверьте идентификатор беседы.', false);
