@@ -68,7 +68,7 @@
     mode: "0644"
   notify: reload sshd
 - name: Конфигурация sshd цела до перезагрузки службы
-  ansible.builtin.command: sshd -t
+  ansible.builtin.shell: mkdir -p /run/sshd && sshd -t
   changed_when: false
 
 # --- скрипты и юниты из deploy/ ---
