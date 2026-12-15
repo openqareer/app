@@ -110,6 +110,31 @@ test.describe('B653: «Карьера» — роли и условия поис�
     ]);
   });
 
+  test('B863: «Искать в роли <длинное название>» переносится, лист не шире экрана на 390 и 280', async ({
+    page,
+  }) => {
+    const title = 'Руководитель направления разработки облачных платформ и инфраструктуры';
+    await openCareer(page, '/app/career', { searchRoles: [title] });
+    for (const width of desk(page) ? [page.viewportSize()!.width] : [390, 280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await node(page, 's09').getByRole('button', { name: 'Сменить роли' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Роли поиска' });
+      const search = dialog.getByRole('button', { name: `Искать в роли ${title}` });
+      await expect(search).toBeVisible();
+      const fits = await search.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const sheet = node.closest('[role="dialog"]')!.getBoundingClientRect();
+        return {
+          clipped: node.scrollWidth > node.clientWidth,
+          inSheet: box.left >= sheet.left - 1 && box.right <= sheet.right + 1,
+          sheetInScreen: sheet.left >= 0 && sheet.right <= window.innerWidth,
+        };
+      });
+      expect(fits).toEqual({ clipped: false, inSheet: true, sheetInScreen: true });
+      await dialog.getByRole('button', { name: 'Отмена' }).click();
+    }
+  });
+
   test('S9c: снять все отметки — искать нечего; «Сравнить роли» ведёт на S10', async ({ page }) => {
     await openCareer(page, '/app/career');
     await node(page, 's09').getByRole('button', { name: 'Сменить роли' }).click();

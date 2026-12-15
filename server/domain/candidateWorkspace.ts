@@ -41,6 +41,11 @@ const campaignRoleProposalSchema = z
  */
 export const candidateWorkspaceSchema = z
   .object({
+    /**
+     * B863: запись заведена сервером ради выбора роли, мастер не пройден. Остальные поля в ней
+     * пустые или нейтральные и ответами не считаются: `answeredWorkspace` их не отдаёт.
+     */
+    placeholder: z.literal(true).optional(),
     todayDecisionSelection: todayDecisionSelectionSchema.optional(),
     todayActionDeferral: todayActionDeferralSchema.optional(),
     careerGoal: z.enum(['find-job', 'choose-role', 'positioning', 'market']).optional(),

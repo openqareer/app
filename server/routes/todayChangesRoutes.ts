@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
+import { workspaceForWrite } from '../domain/workspacePlaceholder';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin } from './helpers';
 import {
   resolveApplicationContacts,
@@ -48,11 +49,7 @@ function registerDismissRoute(app: FastifyInstance, deps: RouteDeps): void {
         deps.config,
       );
       if (!candidate) return undefined;
-      const workspace = deps.candidateStore.getCandidateWorkspace(candidate.id);
-      if (!workspace)
-        return reply.code(409).send({
-          error: { code: 'workspace_required', message: 'Сначала завершите первый запуск.' },
-        });
+      const workspace = workspaceForWrite(deps.candidateStore, candidate.id);
       const dismissedAt = new Date().toISOString();
       deps.candidateStore.saveCandidateWorkspace(candidate.id, {
         ...workspace,

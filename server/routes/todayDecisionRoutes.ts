@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
+import { workspaceForWrite } from '../domain/workspacePlaceholder';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin } from './helpers';
 import { candidateCalendarDate, todayActionDeferralInputSchema } from '../../shared/todayDecision';
 import { buildTodaySnapshot } from '../domain/todayDigest';
@@ -29,11 +30,7 @@ function registerTodayDecisionSelectionRoute(app: FastifyInstance, deps: RouteDe
     );
     if (!candidate) return undefined;
     const body = selectionInput.parse(request.body);
-    const workspace = deps.candidateStore.getCandidateWorkspace(candidate.id);
-    if (!workspace)
-      return reply.code(409).send({
-        error: { code: 'workspace_required', message: 'Сначала завершите первый запуск.' },
-      });
+    const workspace = workspaceForWrite(deps.candidateStore, candidate.id);
     const today = buildTodaySnapshot({
       applications: deps.candidateStore.listApplications(candidate.id),
       newVacancies: [],
@@ -76,11 +73,7 @@ function registerTodayActionDeferralRoute(app: FastifyInstance, deps: RouteDeps)
       );
       if (!candidate) return undefined;
       const body = todayActionDeferralInputSchema.parse(request.body);
-      const workspace = deps.candidateStore.getCandidateWorkspace(candidate.id);
-      if (!workspace)
-        return reply.code(409).send({
-          error: { code: 'workspace_required', message: 'Сначала завершите первый запуск.' },
-        });
+      const workspace = workspaceForWrite(deps.candidateStore, candidate.id);
       const deferral = {
         actionId: body.actionId,
         deferredThroughDate: candidateCalendarDate(new Date(), body.tz),

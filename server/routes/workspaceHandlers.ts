@@ -3,6 +3,7 @@ import {
   candidateWorkspaceSchema,
   type CandidateWorkspaceState,
 } from '../domain/candidateWorkspace';
+import { answeredWorkspace } from '../domain/workspacePlaceholder';
 import type { Handler } from './candidateRoutes';
 import { checkCampaignRoles, sendCampaignRoleRefusal } from './campaignRoleGuard';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
@@ -21,7 +22,7 @@ export const handleGetWorkspace: Handler = async (
   );
   if (!candidate) return undefined;
   return {
-    data: candidateStore.getCandidateWorkspace(candidate.id),
+    data: answeredWorkspace(candidateStore.getCandidateWorkspace(candidate.id)),
     meta: { requestId: request.id },
   };
 };
@@ -54,7 +55,9 @@ function workspaceMutation(complete: boolean): Handler {
       const guard = checkCampaignRoles(deps, candidate.id, incoming.roles, new Date().toISOString());
       if (guard.refused) return sendCampaignRoleRefusal(reply, request, guard.refusal);
     }
-    const workspace = { ...body.workspace, ...serverOwnedWorkspaceFields(stored) };
+    // Ответы мастера заменяют заготовку (B863): отметку её клиент прислать не может.
+    const { placeholder: _placeholder, ...answers } = body.workspace;
+    const workspace = { ...answers, ...serverOwnedWorkspaceFields(stored) };
     if (complete && !candidateStore.completeCandidateWorkspace) {
       return sendError(reply, request, 503, 'unavailable', 'Завершение настройки временно недоступно.', true);
     }

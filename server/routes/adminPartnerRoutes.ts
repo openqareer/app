@@ -5,6 +5,7 @@ import { CANDIDATE_REGIONS } from '../../src/features/workspace/candidateRegions
 import type { AuthPrincipal, CareerPartnerCandidate } from '../auth/authTypes';
 import type { CandidateWorkspaceState } from '../domain/candidateWorkspace';
 import type { RouteDeps } from './deps';
+import { workspaceForWrite } from '../domain/workspacePlaceholder';
 import { requireAdmin, requireAdminMutation } from './adminAuth';
 import { campaignMeta, readCampaign } from './campaignContext';
 import {
@@ -145,17 +146,7 @@ async function handlePatchCandidateCampaign(
   );
   if (!candidate) return sendError(reply, request, 404, 'not_found', 'Кандидат не найден.', false);
   const body = partnerCampaignPatchSchema.parse(request.body);
-  const stored = deps.candidateStore.getCandidateWorkspace(candidate.candidateId);
-  if (!stored) {
-    return sendError(
-      reply,
-      request,
-      409,
-      'candidate_workspace_required',
-      'Кандидат ещё не заполнил рабочий профиль.',
-      false,
-    );
-  }
+  const stored = workspaceForWrite(deps.candidateStore, candidate.candidateId);
   return savePartnerCampaign(deps, request, candidate.candidateId, stored, body);
 }
 
