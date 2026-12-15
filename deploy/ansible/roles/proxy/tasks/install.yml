@@ -27,6 +27,7 @@
       changed_when: false
       check_mode: false
       failed_when: caddy_fpr.rc != 0 or caddy_fpr.stdout != caddy_key_fingerprint
+      when: not ansible_check_mode
     - name: Источник пакетов
       ansible.builtin.copy:
         dest: /etc/apt/sources.list.d/caddy-stable.list
