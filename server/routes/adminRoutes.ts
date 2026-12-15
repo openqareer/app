@@ -13,6 +13,7 @@ import {
 } from './helpers';
 import { requireAdmin } from './adminAuth';
 import { registerAdminCoverageRoutes } from './adminCoverageRoutes';
+import { registerAdminUserRegionRoutes } from './adminUserRegionRoutes';
 import { registerAdminCompaniesRoutes } from './adminCompaniesRoutes';
 import { registerAdminCompanyEditRoutes } from './adminCompanyEditRoutes';
 import { registerAdminCompanyCleanupRoutes } from './adminCompanyCleanupRoutes';
@@ -472,6 +473,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps)
 
   registerVacancyList(app, deps);
   registerAdminCoverageRoutes(app, deps);
+  registerAdminUserRegionRoutes(app, deps);
   registerAdminCompaniesRoutes(app, deps);
   registerAdminCompanyEditRoutes(app, deps);
   registerAdminCompanyCleanupRoutes(app, deps);

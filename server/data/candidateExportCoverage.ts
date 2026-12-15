@@ -185,6 +185,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   vacancy_subscription_items: { export: 'careerSections' },
   account_email_change_requests: { export: 'account' },
   candidate_app_preferences: { export: 'account' },
+  user_region_assessments: { export: 'account' },
   candidate_telegram_usernames: { export: 'account' },
   search_consents: { export: 'account' },
   candidate_status_changes: { export: 'account' },

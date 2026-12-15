@@ -199,6 +199,7 @@ export const USERS_TABLES: readonly string[] = [
   'turns',
   'two_factor_login_challenges',
   'user_passkeys',
+  'user_region_assessments',
   'user_two_factor',
   'user_two_factor_backup_codes',
   'users',

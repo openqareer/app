@@ -1,0 +1,46 @@
+import { DatabaseSync } from 'node:sqlite';
+import { SealedText } from '../server/data/sealedText';
+import { SqliteResumeRepository } from '../server/data/sqliteResumeRepository';
+import { emailDomainOf, profileCountryOf } from '../server/auth/userRegion/userRegionSignals';
+import type { RegionSignals } from '../shared/userRegionScale';
+import { censusOf } from './userRegionCensus';
+
+/**
+ * B861, шаг 4: сколько учёток попадут в ru и eu. Только чтение (база открывается readOnly),
+ * на выходе одни числа. Язык, локаль и IP задним числом не восстановить, поэтому здесь только
+ * домен почты и город профиля: число eu — нижняя оценка, спорных — тоже.
+ * Запуск: OPENQAREER_DATA_ENCRYPTION_KEY=… tsx scripts/user-region-census.ts <путь к базе>
+ * Ключ берётся из окружения процесса и нигде не печатается.
+ */
+function keyFromEnvironment(): Buffer {
+  const raw = process.env.OPENQAREER_DATA_ENCRYPTION_KEY;
+  if (!raw) throw new Error('OPENQAREER_DATA_ENCRYPTION_KEY is not set');
+  return Buffer.from(raw, 'base64');
+}
+
+const readErrors = { count: 0 };
+
+function* accounts(database: DatabaseSync, resumes: SqliteResumeRepository): Generator<RegionSignals> {
+  const rows = database
+    .prepare("SELECT email, candidate_id FROM users WHERE role = 'candidate' AND is_test = 0 AND candidate_id IS NOT NULL")
+    .all() as Array<{ email: string | null; candidate_id: string }>;
+  for (const row of rows) {
+    let location: string | null = null;
+    try {
+      location = resumes.get(row.candidate_id)?.draft.candidate.contact?.location ?? null;
+    } catch {
+      readErrors.count += 1;
+      location = null;
+    }
+    yield { emailDomain: emailDomainOf(row.email), profileCountry: profileCountryOf(location) };
+  }
+}
+
+const path = process.argv[2];
+if (!path) throw new Error('usage: user-region-census.ts <database path>');
+const database = new DatabaseSync(path, { readOnly: true });
+const resumes = new SqliteResumeRepository(database, new SealedText(keyFromEnvironment()));
+const census = censusOf(accounts(database, resumes));
+/** Много resumeReadErrors — неверный ключ или повреждённые строки: цифры тогда занижены. */
+process.stdout.write(`${JSON.stringify({ ...census, resumeReadErrors: readErrors.count })}\n`);
+database.close();
