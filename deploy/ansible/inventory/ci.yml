@@ -13,6 +13,7 @@ all:
           node_vcpus: 2
           wg_address: 10.88.0.201
           pg_role: primary
+          memory_limits_mb: { web: 1100, jobs: 400, fit: 700 }
           public_hosts: [app.ci.invalid]
   vars:
     ansible_user: runner
