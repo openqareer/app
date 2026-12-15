@@ -47,14 +47,12 @@
         - { name: replication, group: postgres, mode: "0640" }
         - { name: app, group: "{{ deploy_user }}", mode: "0640" }
     - name: Роли, база и слот репликации (пароли идут через stdin, не через аргументы)
-      become_user: postgres
-      become: true
       ansible.builtin.shell: |
         set -e
-        q () { psql -v ON_ERROR_STOP=1 -tA -c "$1"; }
+        q () { sudo -u postgres psql -v ON_ERROR_STOP=1 -tA -c "$1"; }
         has () { [ "$(q "$1")" = 1 ]; }
         sql_with_password () { # $1 роль, $2 файл пароля, $3 опции: пароль только в stdin
-          { printf "create role %s login %s password '" "$1" "$3"; tr -d '\n' < "$2"; printf "';\n"; } | psql -v ON_ERROR_STOP=1 -q -f - >/dev/null
+          { printf "create role %s login %s password '" "$1" "$3"; tr -d '\n' < "$2"; printf "';\n"; } | sudo -u postgres psql -v ON_ERROR_STOP=1 -q -f - >/dev/null
         }
         has "select 1 from pg_roles where rolname='{{ pg_replication_role }}'" ||
           { sql_with_password {{ pg_replication_role }} {{ env_dir }}/pg-replication.pass replication; echo changed; }
@@ -67,7 +65,7 @@
       args: { executable: /bin/bash, chdir: /tmp }
       register: pg_objects
       changed_when: "'changed' in pg_objects.stdout"
-      no_log: true
+      # Скрипт значений не печатает, поэтому вывод остаётся видимым для разбора сбоев.
 
 - name: Узел — реплика
   when: pg_role == 'replica'
