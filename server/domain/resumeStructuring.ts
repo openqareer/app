@@ -124,7 +124,7 @@ export const structuredResumeSchema = z.object({
 export type StructuredResume = z.infer<typeof structuredResumeSchema>;
 
 /** Increment this deliberately whenever the reader instructions change. */
-export const RESUME_STRUCTURING_PROMPT_REVISION = 'resume-structuring-v1';
+export const RESUME_STRUCTURING_PROMPT_REVISION = 'resume-structuring-v2';
 
 export const RESUME_STRUCTURING_INSTRUCTIONS = `You convert one resume into JSON.
 
@@ -144,6 +144,17 @@ Absolute rules:
 - "contact.location" is where the candidate lives, stated in the header or
   contact block. A city of an employer, university or project is not it: return
   null.
+- "employer" is the company the person worked for. Roles listed under one company
+  heading (often with an overall period) all have that company as employer. A
+  client, partner or customer named in a role title or bullet is never the employer.
+- Return every dated line of work, including one sentence covering several years.
+  Its title is the position named there, its employer the organisation named there
+  or empty.
+- "languages" are spoken languages; they never go into "skills". Keep the level
+  stated by the document in brackets after the name; set "cefr" only when the
+  document states a CEFR code.
+- "about" is the summary the candidate wrote about themselves, under any heading
+  ("О себе", "Краткое описание резюме", "Профиль", "Summary"): keep all its lines.
 - "fullName" is the person's name, never a certificate, employer or heading.
 - "targetRole" is the role the candidate is aiming for, from the headline or
   the "desired position" block. Never a section heading.`;

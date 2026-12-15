@@ -9,6 +9,13 @@ const MAX_FRAGMENTS = 6;
 const SEAM_OVERLAP_LINES = 3;
 const HEADING_MAX_CHARACTERS = 80;
 
+/** Opens the line that repeats a company heading whose roles continue in this fragment. */
+export const RESUME_ENCLOSING_HEADING = 'Enclosing company heading (context only)';
+
+const BULLET = /^[-–—•*·]/u;
+const PERIOD =
+  /((?:19|20)\d{2})\s*[-–—]\s*(?:[\p{L}.]+\s+){0,2}((?:19|20)\d{2}|наст|настоящ|present|current|now)/iu;
+
 /** Marks bullets whose heading stayed in the previous fragment. */
 export const RESUME_CONTINUED_TITLE = '(continued)';
 
@@ -20,10 +27,52 @@ function headingLinesAbove(lines: readonly string[], index: number, floor: numbe
   let count = 0;
   while (count < SEAM_OVERLAP_LINES && index - count - 1 > floor) {
     const line = (lines[index - count - 1] ?? '').trim();
-    if (line === '' || line.length > HEADING_MAX_CHARACTERS || /^[-–—•*·]/u.test(line)) break;
+    if (line === '' || line.length > HEADING_MAX_CHARACTERS || BULLET.test(line)) break;
     count += 1;
   }
   return count;
+}
+
+function periodOf(line: string): { readonly from: number; readonly to: number } | undefined {
+  const match = BULLET.test(line.trim()) ? null : PERIOD.exec(line);
+  if (!match) return undefined;
+  const to = Number(match[2]);
+  return { from: Number(match[1]), to: Number.isNaN(to) ? Number.POSITIVE_INFINITY : to };
+}
+
+type Period = NonNullable<ReturnType<typeof periodOf>>;
+
+function within(inner: Period, outer: Period): boolean {
+  const same = inner.from === outer.from && inner.to === outer.to;
+  return !same && inner.from >= outer.from && inner.to <= outer.to;
+}
+
+/** A company heading has no bullets of its own: its first dated role follows right after it. */
+function isCompanyHeading(lines: readonly string[], index: number): boolean {
+  const period = periodOf(lines[index] ?? '');
+  if (!period || (lines[index] ?? '').trim().length > HEADING_MAX_CHARACTERS) return false;
+  const next = lines.slice(index + 1).find((line) => line.trim() !== '') ?? '';
+  const role = periodOf(next);
+  return Boolean(role && within(role, period));
+}
+
+/**
+ * «2007–2014 Company», then its roles, each with own dates (B811): a seam between the roles
+ * left the reader without the company, and it took a client named in the text for the employer.
+ */
+function enclosingHeading(lines: readonly string[], start: number): string | undefined {
+  const role = lines.slice(start).map(periodOf).find(Boolean);
+  if (!role) return undefined;
+  for (let index = start - 1; index >= 0; index -= 1) {
+    if (isCompanyHeading(lines, index) && within(role, periodOf(lines[index]!)!)) return lines[index]!.trim();
+  }
+  return undefined;
+}
+
+function fragmentOf(lines: readonly string[], start: number, end?: number): string {
+  const heading = enclosingHeading(lines, start);
+  const body = lines.slice(start, end).join('\n');
+  return heading ? `${RESUME_ENCLOSING_HEADING}: ${heading}\n${body}` : body;
 }
 
 /**
@@ -46,14 +95,14 @@ export function splitResumeIntoFragments(source: string): string[] {
     const atBlank = overdue && line.trim() === '' && index > lastBlank;
     const atLimit = size >= target * 1.6 && index > start + SEAM_OVERLAP_LINES;
     if (atPlace || atBlank || atLimit) {
-      fragments.push(lines.slice(start, index).join('\n'));
+      fragments.push(fragmentOf(lines, start, index));
       start = index - headingLinesAbove(lines, index, start);
       size = lines.slice(start, index).join('\n').length;
     }
     if (line.trim() === '') lastBlank = index;
     size += line.length + 1;
   }
-  fragments.push(lines.slice(start).join('\n'));
+  fragments.push(fragmentOf(lines, start));
   return fragments;
 }
 

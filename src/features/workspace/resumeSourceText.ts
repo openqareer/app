@@ -37,6 +37,7 @@ export function normalizeResumeSourceText(raw: string): string {
     resolveLinks,
     spaceAfterLeadingDash,
     tightenTokenSpacing,
+    latinHomoglyphs,
   ].reduce((text, step) => step(text), raw.replace(/\r\n?/gu, '\n'));
   // B809: паспорт и реквизиты не доходят ни до разбора, ни до модели.
   return collapseBlankLines(redactPdn(withoutMarkup).text);
@@ -177,6 +178,22 @@ function tightenTokenSpacing(text: string): string {
         .replace(/(\d)-\s+(\p{L})/gu, '$1-$2'),
     )
     .join('\n');
+}
+
+const CYRILLIC_TWINS = 'аеорсухАВЕКМНОРСТХ';
+const LATIN_TWINS = 'aeopcyxABEKMHOPCTX';
+
+/**
+ * «СyberEd» typed with a Cyrillic «С» looks right and matches nothing (B811). Only a word
+ * that already has Latin letters is repaired, and only when every Cyrillic letter in it has a twin.
+ */
+function latinHomoglyphs(text: string): string {
+  return text.replace(/\p{L}+/gu, (word) => {
+    if (!/[A-Za-z]/u.test(word)) return word;
+    const cyrillic = word.match(/\p{Script=Cyrillic}/gu) ?? [];
+    if (cyrillic.length === 0 || !cyrillic.every((letter) => CYRILLIC_TWINS.includes(letter))) return word;
+    return [...word].map((letter) => LATIN_TWINS[CYRILLIC_TWINS.indexOf(letter)] ?? letter).join('');
+  });
 }
 
 function collapseBlankLines(text: string): string {
