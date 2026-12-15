@@ -17,6 +17,8 @@ type SealedField = 'draft' | 'evidence-snapshot';
 interface StoredResumeEnvelope {
   readonly draft: ResumeDraft;
   readonly reader: ResumeReaderProvenance | null;
+  /** Когда кандидат закрыл плашку проверки; новая загрузка файла её открывает снова. */
+  readonly reviewHiddenAt: string | null;
 }
 
 const evidenceSnapshotSchema = z
@@ -49,7 +51,11 @@ const readerSchema = z
   });
 
 const storedResumeEnvelopeSchema = z
-  .object({ draft: resumeDraftSchema, reader: readerSchema.nullable() })
+  .object({
+    draft: resumeDraftSchema,
+    reader: readerSchema.nullable(),
+    reviewHiddenAt: z.string().datetime().nullable().optional(),
+  })
   .strict();
 
 /**
@@ -68,10 +74,14 @@ export class SqliteResumeRepository {
     draft: ResumeDraft,
     evidenceSnapshot: readonly ResumeEvidenceSnapshot[],
     reader?: ResumeReaderProvenance | null,
+    /** `undefined` — оставить прежнее; `null` — плашка снова открыта (новая загрузка файла). */
+    reviewHiddenAt?: string | null,
   ): StoredResumeDraft {
     const parsedDraft = resumeDraftSchema.parse(draft);
     const parsedSnapshot = evidenceSnapshotSchema.parse(evidenceSnapshot);
-    const parsedReader = reader === undefined ? this.get(candidateId)?.reader ?? null : readerSchema.nullable().parse(reader);
+    const previous = reader === undefined || reviewHiddenAt === undefined ? this.get(candidateId) : null;
+    const parsedReader = reader === undefined ? previous?.reader ?? null : readerSchema.nullable().parse(reader);
+    const parsedHidden = reviewHiddenAt === undefined ? previous?.reviewHiddenAt ?? null : reviewHiddenAt;
     const now = new Date().toISOString();
     const written = this.database
       .prepare(
@@ -86,7 +96,7 @@ export class SqliteResumeRepository {
       )
       .get(
         candidateId,
-        this.seal(candidateId, 'draft', { draft: parsedDraft, reader: parsedReader }),
+        this.seal(candidateId, 'draft', { draft: parsedDraft, reader: parsedReader, reviewHiddenAt: parsedHidden }),
         this.seal(candidateId, 'evidence-snapshot', parsedSnapshot),
         now,
         now,
@@ -95,6 +105,7 @@ export class SqliteResumeRepository {
       draft: parsedDraft,
       evidenceSnapshot: parsedSnapshot,
       reader: parsedReader,
+      reviewHiddenAt: parsedHidden,
       createdAt: written.created_at,
       updatedAt: written.updated_at,
     };
@@ -115,9 +126,23 @@ export class SqliteResumeRepository {
         this.open(candidateId, 'evidence-snapshot', row.evidence_snapshot_cipher),
       ),
       reader: stored.reader,
+      reviewHiddenAt: stored.reviewHiddenAt,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
+  }
+
+  /** Закрытая плашка — часть данных разбора, но не правка резюме: версия черновика не меняется. */
+  setReviewHidden(candidateId: string, hiddenAt: string | null): boolean {
+    const row = this.database
+      .prepare('SELECT draft_cipher FROM resume_drafts WHERE candidate_id = ?')
+      .get(candidateId) as Pick<ResumeRow, 'draft_cipher'> | undefined;
+    if (!row) return false;
+    const stored = readStoredResume(this.open(candidateId, 'draft', row.draft_cipher));
+    this.database
+      .prepare('UPDATE resume_drafts SET draft_cipher = ? WHERE candidate_id = ?')
+      .run(this.seal(candidateId, 'draft', { ...stored, reviewHiddenAt: hiddenAt }), candidateId);
+    return true;
   }
 
   private seal(candidateId: string, field: SealedField, value: unknown): string {
@@ -141,8 +166,9 @@ export class SqliteResumeRepository {
 /** Rows before B184 stored the bare draft: treating it as unknown avoids a false model claim. */
 function readStoredResume(value: unknown): StoredResumeEnvelope {
   const legacy = resumeDraftSchema.safeParse(value);
-  if (legacy.success) return { draft: legacy.data, reader: null };
-  return storedResumeEnvelopeSchema.parse(value);
+  if (legacy.success) return { draft: legacy.data, reader: null, reviewHiddenAt: null };
+  const envelope = storedResumeEnvelopeSchema.parse(value);
+  return { ...envelope, reviewHiddenAt: envelope.reviewHiddenAt ?? null };
 }
 
 function associatedData(candidateId: string, field: SealedField): string {

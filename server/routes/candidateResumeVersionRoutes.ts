@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { registerResumeReviewHiddenRoute } from './resumeReviewHiddenRoute';
 import {
   buildResumeAtsAssessment,
   type AtsRequirementSource,
@@ -63,6 +64,7 @@ export async function registerCandidateResumeVersionRoutes(
   app: FastifyInstance,
   deps: RouteDeps,
 ): Promise<void> {
+  registerResumeReviewHiddenRoute(app, deps);
   app.get('/api/v1/candidate/resume/versions', withDeps(deps, handleListResumeVersions));
   app.post(
     '/api/v1/candidate/resume/versions',

@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import {
+  hideResumeImport,
+  isResultWaiting,
   resetResumeImport,
   restoreResumeImport,
   useResumeImport,
@@ -28,7 +30,7 @@ function Dismiss() {
 function HideResult() {
   const toast = useToast();
   const hide = () => {
-    resetResumeImport();
+    hideResumeImport();
     toast.show({
       text: 'Итог разбора скрыт. Факты остались в профиле',
       undo: { label: 'Показать', onUndo: restoreResumeImport },
@@ -44,17 +46,18 @@ function HideResult() {
 /** B811: ход и итог разбора резюме там, где кандидат сейчас, со ссылкой на результат. */
 export function ResumeImportBanner({ node }: { readonly node: string | null }) {
   const state = useResumeImport();
-  const seen = node === RESULT && state.step === 'done';
+  const waiting = isResultWaiting(state);
+  const seen = node === RESULT && waiting;
   // Выход из кабинета: итог чужой сессии не переносится.
   useEffect(() => resetResumeImport, []);
   useEffect(() => {
     if (seen) resetResumeImport();
   }, [seen]);
-  if (state.step === 'idle' || node === OWN_STATUS || seen) return null;
+  if ((state.step === 'idle' && !waiting) || node === OWN_STATUS || seen) return null;
   return (
     <div className="rimp">
       {state.step === 'reading' ? <StatusLine state="wait" text="Читаем резюме…" /> : null}
-      {state.step === 'done' ? (
+      {waiting ? (
         <StatusLine
           state="ok"
           text="Резюме прочитано"

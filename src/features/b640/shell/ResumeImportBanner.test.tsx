@@ -6,10 +6,15 @@ import { mount, type Mounted } from '../kit/testDom';
 import { ToastHost } from '../kit/Toast';
 import { ResumeImportBanner } from './ResumeImportBanner';
 
-const api = vi.hoisted(() => ({ importResume: vi.fn(), refinement: vi.fn() }));
+const api = vi.hoisted(() => ({
+  importResume: vi.fn(),
+  refinement: vi.fn(),
+  setHidden: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('../../resume/resumeApi', () => ({
   importCandidateResume: api.importResume,
   getResumeRefinement: api.refinement,
+  setResumeReviewHidden: api.setHidden,
 }));
 vi.mock('../../workspace/pdfResume', () => ({
   extractPdfResume: async () => ({ text: 'резюме', fileName: 'cv.pdf' }),

@@ -53,6 +53,7 @@ import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
 import { looksLikeResume, NOT_A_RESUME_MESSAGE } from '../../shared/resumeLikeness';
 import type { CandidateStore, CommittedResumeImport, ResumeReaderProvenance } from '../data/candidateStore';
 import { modelReaderProvenance, rulesReaderProvenance } from '../domain/resumeReaderProvenance';
+import { importReviewState, type ImportReviewState } from '../domain/resumeImportReview';
 import type { RouteDeps } from './deps';
 import { nativeSourceConnectionView } from '../connectors/nativeSourceConnection';
 import {
@@ -96,6 +97,7 @@ interface ResumeStudioView {
   reader: ResumeReaderProvenance | null;
   /** Тексты пунктов черновика для экрана профиля: все, кроме отклонённых человеком. */
   draftStatements: readonly DraftStatement[];
+  importReview: ImportReviewState | null;
 }
 
 /**
@@ -123,6 +125,7 @@ export function resumeStudioView(
     ),
     reader: stored?.reader ?? null,
     draftStatements: draftStatements(stored?.draft ?? null, snapshot.memory),
+    importReview: importReviewState(stored, snapshot.memory),
   };
 }
 

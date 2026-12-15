@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { dropSectionCache, SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { CoachApiError } from '../../coach/apiClient';
-import { getResumeRefinement, importCandidateResume } from '../../resume/resumeApi';
+import { getResumeRefinement, importCandidateResume, setResumeReviewHidden } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
-import type { ResumeDraft } from '../../resume/resumeTypes';
+import type { ResumeDraft, ResumeImportReview } from '../../resume/resumeTypes';
 import { PdfResumeImportError } from '../../workspace/pdfResume';
 import { readResumeFile } from '../../workspace/readResumeFile';
 import { PROFILE_CHANGED } from './profileChanged';
@@ -13,7 +13,8 @@ import { PROFILE_CHANGED } from './profileChanged';
  * разбора остаются здесь, и оболочка показывает их там, где он сейчас.
  */
 export type ResumeImportState =
-  | { readonly step: 'idle' }
+  /** `review` — разбор был раньше, но места ещё ждут проверки: плашка по состоянию на сервере. */
+  | { readonly step: 'idle'; readonly review?: true }
   /** `draft` — первый ответ разбора, пока сервер дочитывает резюме (макет o03). */
   | { readonly step: 'reading'; readonly draft?: ResumeDraft }
   | { readonly step: 'done' }
@@ -55,9 +56,30 @@ export function resetResumeImport(): void {
   publish(IDLE);
 }
 
-/** «Показать» в тосте: скрытый итог разбора возвращается в шапку. */
+/** Итог разбора ждёт кандидата: загрузка в этой вкладке или места, которые сервер считает непроверенными. */
+export const isResultWaiting = (current: ResumeImportState): boolean =>
+  current.step === 'done' || (current.step === 'idle' && current.review === true);
+
+/** «Скрыть»: плашка уходит сразу, решение записывается на сервер; не записалось — плашка остаётся. */
+export function hideResumeImport(): void {
+  resetResumeImport();
+  void setResumeReviewHidden(true).catch(() => publish({ step: 'done' }));
+}
+
+/** «Показать» в тосте: скрытый итог разбора возвращается в шапку и на сервере. */
 export function restoreResumeImport(): void {
   publish({ step: 'done' });
+  void setResumeReviewHidden(false).catch(() => undefined);
+}
+
+/**
+ * Состояние плашки с сервера: непроверенные места и не закрыта — плашка есть (в том числе после
+ * перезагрузки и на другом устройстве); всё решено, закрыта или резюме не из файла — плашки нет.
+ */
+export function applyImportReview(review: ResumeImportReview | null | undefined): void {
+  const waiting = !!review && review.pending > 0 && !review.hidden;
+  if (waiting && state.step === 'idle' && !state.review) publish({ step: 'idle', review: true });
+  if (!waiting && isResultWaiting(state)) publish(IDLE);
 }
 
 function failureText(reason: unknown): string {
