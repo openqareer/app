@@ -42,6 +42,7 @@ import { VERTEX_CHAT_TIMEOUTS_MS } from './providers/vertexChatTimeouts';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { readSmmConfig, startSmmAssistant } from './smm/smmRuntime';
 import { AuthService } from './auth/authService';
+import { usersDatabasePathOf } from './data/databaseOwners';
 import { buildEmailVerificationSender } from './auth/emailVerificationEmail';
 import { buildAppSignInNotifier } from './auth/appSignInEmail';
 import { buildPasskeyAddedNotifier } from './auth/passkeyAddedEmail';
@@ -82,7 +83,7 @@ const candidateStore = new SqliteCandidateStore({
   snapshotForeignCommitGraceMs: FOREIGN_COMMIT_GRACE_MS,
 });
 const authService = new AuthService({
-  databasePath: config.databasePath,
+  databasePath: usersDatabasePathOf(config),
   emailMxCheckBypassDomains: config.emailMxCheckBypassDomains,
   emailVerificationRequired: config.emailVerificationRequired,
   emailVerificationHashKey: config.dataEncryptionKey,

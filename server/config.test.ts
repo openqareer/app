@@ -9,6 +9,30 @@ const validEnvironment = {
 };
 
 describe('server configuration', () => {
+  it('B859: базы пользователей и пула по умолчанию — один файл; разные пока отвергаются понятной ошибкой', () => {
+    const config = readServerConfig(validEnvironment, import.meta.url);
+    expect(config.usersDatabasePath).toBe(config.databasePath);
+    expect(config.poolDatabasePath).toBe(config.databasePath);
+    expect(() =>
+      readServerConfig(
+        { ...validEnvironment, OPENQAREER_USERS_DATABASE_PATH: 'data/users.db' },
+        import.meta.url,
+      ),
+    ).toThrow(/OPENQAREER_USERS_DATABASE_PATH/u);
+    expect(() =>
+      readServerConfig(
+        { ...validEnvironment, OPENQAREER_POOL_DATABASE_PATH: 'data/pool.db' },
+        import.meta.url,
+      ),
+    ).toThrow(/OPENQAREER_POOL_DATABASE_PATH/u);
+    expect(
+      readServerConfig(
+        { ...validEnvironment, OPENQAREER_USERS_DATABASE_PATH: 'data/openqareer.db' },
+        import.meta.url,
+      ).usersDatabasePath,
+    ).toBe('data/openqareer.db');
+  });
+
   it('binds only to localhost and enforces the model quality floor', () => {
     expect(readServerConfig(validEnvironment, import.meta.url)).toMatchObject({
       host: '127.0.0.1',
