@@ -17,4 +17,24 @@ describe('maintenance memory line', () => {
       'maintenance-memory',
     );
   });
+
+  it('puts collection sizes next to the heap, so the growing one shows between polls (B761)', async () => {
+    const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const engine = {
+      poolSize: 3,
+      memoryStats: () => ({ sources: 220_000, robotsOrigins: 41_000, robotsChars: 9_000_000 }),
+    };
+    const worker = new MaintenanceWorker({ engine: engine as never, log });
+    await worker.reportMemory();
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collections: expect.objectContaining({
+          sources: 220_000,
+          robotsOrigins: 41_000,
+          inFlight: 0,
+        }),
+      }),
+      'maintenance-memory',
+    );
+  });
 });

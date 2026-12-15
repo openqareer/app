@@ -24,6 +24,34 @@ export interface RobotsPolicy {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Сколько записей добавляется между вычистками просроченных. */
+const SWEEP_EVERY_WRITES = 2_000;
+
+/** Директивы, которые читает разбор (`robotsParser`): остальное в кэше только занимает кучу. */
+const KEPT_DIRECTIVES = new Set(['user-agent', 'allow', 'disallow', 'crawl-delay']);
+
+/**
+ * Оставляет в `robots.txt` только то, что читает разбор: комментарии, пустые строки,
+ * `Sitemap` и чужие директивы не влияют на вердикт. Кэш держит ответ каждого хоста
+ * сутки, хостов десятки тысяч, и целые файлы (до 256 КБ) росли в куче без предела.
+ */
+export function compactRobotsBody(body: string): string {
+  const kept: string[] = [];
+  for (const raw of body.split(/\r?\n/u)) {
+    const hash = raw.indexOf('#');
+    const line = (hash >= 0 ? raw.slice(0, hash) : raw).trim();
+    const colon = line.indexOf(':');
+    if (colon <= 0) continue;
+    if (KEPT_DIRECTIVES.has(line.slice(0, colon).trim().toLowerCase())) kept.push(line);
+  }
+  return kept.join('\n');
+}
+
+export interface RobotsCacheStats {
+  readonly origins: number;
+  readonly chars: number;
+}
+
 /** Пока правило не прочитано, площадка не запрещена и не разрешена. */
 const UNCONFIRMED: RobotsPolicy = { verdict: 'unconfirmed', crawlDelaySeconds: null };
 
@@ -32,6 +60,8 @@ export class RobotsPolicyLoader {
   private readonly ttlMs: number;
   private readonly cache = new Map<string, { answer: RobotsFetchResult; readAtMs: number }>();
   private readonly inFlight = new Map<string, Promise<RobotsFetchResult>>();
+  private cachedChars = 0;
+  private writesSinceSweep = 0;
 
   constructor(options: { fetchRobots: RobotsFetcher; ttlMs?: number }) {
     this.fetchRobots = options.fetchRobots;
@@ -86,8 +116,32 @@ export class RobotsPolicyLoader {
     } catch {
       answer = { status: 0, body: null };
     }
-    this.cache.set(origin, { answer, readAtMs: nowMs });
-    return answer;
+    const stored: RobotsFetchResult =
+      answer.body === null
+        ? answer
+        : { status: answer.status, body: compactRobotsBody(answer.body) };
+    this.cachedChars -= this.cache.get(origin)?.answer.body?.length ?? 0;
+    this.cache.set(origin, { answer: stored, readAtMs: nowMs });
+    this.cachedChars += stored.body?.length ?? 0;
+    this.sweepExpired(nowMs);
+    return stored;
+  }
+
+  /** Размер кэша: счётчики ведутся при записи, подсчёт не обходит записи. */
+  public stats(): RobotsCacheStats {
+    return { origins: this.cache.size, chars: this.cachedChars };
+  }
+
+  /** Просроченный ответ всё равно перечитывается, держать его незачем. */
+  private sweepExpired(nowMs: number): void {
+    this.writesSinceSweep += 1;
+    if (this.writesSinceSweep < SWEEP_EVERY_WRITES) return;
+    this.writesSinceSweep = 0;
+    for (const [origin, entry] of this.cache) {
+      if (nowMs - entry.readAtMs < this.ttlMs) continue;
+      this.cachedChars -= entry.answer.body?.length ?? 0;
+      this.cache.delete(origin);
+    }
   }
 }
 

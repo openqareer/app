@@ -789,6 +789,28 @@ export class MultiSourceVacancyEngine {
     return { restored: this.pool.countVacancies(freshnessWindow(nowMs)) };
   }
 
+  /**
+   * Размеры долгоживущих коллекций для строки `maintenance-memory` (B761): какая из них
+   * растёт между опросами. Только `size` и счётчики — обходов записей здесь нет.
+   */
+  public memoryStats(): Record<string, number> {
+    const robots = this.robots?.stats();
+    return {
+      sources: this.sources.size,
+      observations: this.observations.size,
+      schedulerStates: this.scheduler.stateCount,
+      linkCheckedAt: this.linkCheckedAt.size,
+      unseenAsked: this.unseenWalk.askedAt.size,
+      descriptionLoads: this.descriptionLoads.size,
+      persistedDescriptionIds: this.persistedDescriptionIds.size,
+      pendingVacancies: this.pendingVacancies.length,
+      clusters: this.clusters.length,
+      running: this.running.size,
+      robotsOrigins: robots?.origins ?? 0,
+      robotsChars: robots?.chars ?? 0,
+    };
+  }
+
   public getSources(): VacancySourceConfig[] {
     return Array.from(this.sources.values());
   }
