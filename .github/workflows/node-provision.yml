@@ -86,6 +86,47 @@ jobs:
             exit 1
           fi
 
+      - name: Tags, guard with tags, preflight of env and collector access (clean VM, nothing changes)
+        working-directory: deploy/ansible
+        env:
+          ANSIBLE_FORCE_COLOR: "0"
+          OPENQAREER_SECRETS_DIR: ${{ runner.temp }}/secrets
+        run: |
+          set -euo pipefail
+          expect_fail() { # текст ошибки, команда...
+            local text="$1"; shift
+            out="$("$@" 2>&1)" && rc=0 || rc=$?
+            if [ "$rc" = 0 ] || ! printf '%s' "$out" | grep -Fq -- "$text"; then
+              printf '%s\n' "$out" | tail -20; echo "expected failure with: $text (rc=$rc)" >&2; exit 1
+            fi
+          }
+          # роль, запущенная отдельно на чистой ВМ, не работает без своих зависимостей
+          expect_fail "требует, чтобы на узле уже было" ansible-playbook -i inventory/ci.yml site.yml --tags app
+          expect_fail "требует, чтобы на узле уже было" ansible-playbook -i inventory/ci.yml site.yml --tags firewall
+          test ! -e /etc/openqareer
+          # защита действует при любых тегах и при --skip-tags always
+          expect_fail "требуют --limit" ansible-playbook -i inventory/nodes.yml site.yml --tags common
+          expect_fail "сначала --check --diff" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --tags common --skip-tags always
+          expect_fail "--start-at-task на настоящих узлах запрещён" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --tags common --check --start-at-task "Файлы на месте?"
+          # заготовка окружения: значения не печатаются, существующий файл не перезаписывается
+          export OPENQAREER_SECRETS_DIR="$RUNNER_TEMP/dummy-secrets"
+          rm -rf "$OPENQAREER_SECRETS_DIR"
+          out="$(./make-node-env.sh ru-1)"
+          test "$(stat -c %a "$OPENQAREER_SECRETS_DIR/ru-1/openqareer.env")" = 600
+          ! printf '%s' "$out" | grep -Eq 'PREVIEW_API_TOKEN=.{20}'
+          expect_fail "не перезаписывается" ./make-node-env.sh ru-1
+          # предпроверка: пустой ключ шифрования останавливает запуск до изменений
+          ssh-keygen -q -t ed25519 -N '' -C openqareer-github-deploy -f "$RUNNER_TEMP/k1"
+          ssh-keygen -q -t ed25519 -N '' -C hh -f "$RUNNER_TEMP/k2"
+          cp "$RUNNER_TEMP/k1.pub" "$OPENQAREER_SECRETS_DIR/ci-deploy.pub"
+          cp "$RUNNER_TEMP/k2.pub" "$OPENQAREER_SECRETS_DIR/hh-egress.pub"
+          expect_fail "OPENQAREER_DATA_ENCRYPTION_KEY" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --check -e wg_skip_unkeyed_peers=yes
+          sed -i 's/^OPENQAREER_DATA_ENCRYPTION_KEY=.*/OPENQAREER_DATA_ENCRYPTION_KEY=dummy-not-a-key/' "$OPENQAREER_SECRETS_DIR/ru-1/openqareer.env"
+          # узла сбора нет в ~/.ssh/config: понятный отказ в предпроверке, а не обрыв посреди запуска
+          sed -e 's/roles_paused: \[hh_egress\]/roles_paused: []/' -e 's/openqareer-de-1/no-such-alias-b860/' inventory/nodes.yml > "$RUNNER_TEMP/nodes-copy.yml"
+          expect_fail "нет узла «no-such-alias-b860»" ansible-playbook -i "$RUNNER_TEMP/nodes-copy.yml" site.yml --limit ru-1 --check -e wg_skip_unkeyed_peers=yes
+          test ! -e /etc/openqareer
+
       - name: First run
         id: first
         working-directory: deploy/ansible

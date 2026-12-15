@@ -8,7 +8,7 @@ PrivateKey = {{ wg_private_key.content | b64decode | trim }}
 # {{ peer }}
 [Peer]
 PublicKey = {{ lookup('ansible.builtin.file', wg_keys_cache ~ '/' ~ peer ~ '.pub') | trim }}
-Endpoint = {{ hostvars[peer].wg_endpoint | default(hostvars[peer].ansible_host) }}:{{ wg_port }}
+Endpoint = {{ hostvars[peer].wg_endpoint | default(hostvars[peer].node_address) }}:{{ wg_port }}
 AllowedIPs = {{ hostvars[peer].wg_address }}/32
 PersistentKeepalive = 25
 {% endfor %}

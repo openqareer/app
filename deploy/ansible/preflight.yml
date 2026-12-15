@@ -4,6 +4,7 @@
 # можно настроить остальное с -e wg_skip_unkeyed_peers=yes (такой сосед будет добавлен повторным запуском).
 - name: Входные файлы и ключи
   hosts: nodes
+  tags: always
   connection: local
   gather_facts: false
   run_once: true
@@ -29,3 +30,66 @@
           До изменений не хватает входных файлов (ничего не изменено):
           {{ preflight_stat.results | rejectattr('stat.exists') | map(attribute='item') | list | join(', ') }}.
           Секреты и публичные ключи лежат в {{ secrets_dir }}; публичный ключ соседа появляется после создания пары ключей на нём.
+    - name: Обязательные переменные окружения не пусты (значения не читаются в журнал)
+      ansible.builtin.command:
+        argv: [grep, -Eq, "^{{ item.1 }}=.+", "{{ secrets_dir }}/{{ item.0 }}/openqareer.env"]
+      loop: "{{ ansible_play_hosts_all | product(['OPENQAREER_PREVIEW_API_TOKEN', 'OPENQAREER_DATA_ENCRYPTION_KEY']) | list }}"
+      delegate_to: localhost
+      become: false
+      register: preflight_env_vars
+      failed_when: false
+      changed_when: false
+      check_mode: false
+      when: not (secrets_optional | bool)
+    - name: Пустых обязательных переменных нет
+      ansible.builtin.assert:
+        that: preflight_env_vars.results | default([]) | selectattr('rc', 'defined') | rejectattr('rc', 'equalto', 0) | list | length == 0
+        fail_msg: >-
+          В openqareer.env не заданы обязательные переменные (значения не показываются):
+          {% for r in preflight_env_vars.results | default([]) | selectattr('rc', 'defined') | rejectattr('rc', 'equalto', 0) %}{{ r.item.0 }}: {{ r.item.1 }}; {% endfor %}
+          Заготовка: make-node-env.sh <узел>; ключ шифрования — решение владельца (docs/node-env.md). Ничего не изменено.
+      when: not (secrets_optional | bool)
+    - name: "Узлы, которым нужна проверка адреса вызывающего с узла сбора (только чтение, ip route get)"
+      ansible.builtin.set_fact:
+        preflight_probe_hosts: >-
+          {{ ansible_play_hosts_all
+             | select('in', groups['nodes'])
+             | map('extract', hostvars)
+             | selectattr('node_roles', 'contains', 'hh_egress')
+             | rejectattr('roles_paused', 'contains', 'hh_egress')
+             | rejectattr('ansible_connection', 'defined')
+             | map(attribute='inventory_hostname') | list }}
+    - name: Имя узла сбора есть в ~/.ssh/config
+      ansible.builtin.command:
+        argv: [ssh, -G, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}"]
+      delegate_to: localhost
+      become: false
+      register: preflight_ssh_config
+      changed_when: false
+      check_mode: false
+      when: preflight_probe_hosts | length > 0 and (hh_egress_callers_hosts | length) > 0
+    - name: Имя узла сбора найдено
+      ansible.builtin.assert:
+        that: >-
+          (preflight_ssh_config.stdout_lines | select('match', '^hostname ') | first | default('')) != 'hostname ' ~ hostvars[hh_egress_callers_hosts | first].ansible_host
+        fail_msg: >-
+          В ~/.ssh/config нет узла «{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}»: добавьте его (пользователь и ключ берутся оттуда). Ничего не изменено.
+      when: preflight_probe_hosts | length > 0 and (hh_egress_callers_hosts | length) > 0
+    - name: "Доступ к узлу сбора (чтение, ip route get)"
+      ansible.builtin.command:
+        argv: [ssh, -o, BatchMode=yes, -o, ConnectTimeout=10, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}", ip, -4, route, get, "{{ hostvars[item].node_address }}"]
+      loop: "{{ preflight_probe_hosts }}"
+      delegate_to: localhost
+      become: false
+      register: preflight_probe
+      failed_when: false
+      changed_when: false
+      check_mode: false
+      when: (hh_egress_callers_hosts | length) > 0
+    - name: Узел сбора отвечает
+      ansible.builtin.assert:
+        that: preflight_probe.results | default([]) | rejectattr('rc', 'equalto', 0) | list | length == 0
+        fail_msg: >-
+          Нет доступа к узлу сбора «{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}» по ssh (нужна команда ip route get):
+          проверка адреса from= невозможна. Ничего не изменено. Откройте доступ или приостановите роль hh_egress (roles_paused).
+      when: preflight_probe_hosts | length > 0 and (hh_egress_callers_hosts | length) > 0

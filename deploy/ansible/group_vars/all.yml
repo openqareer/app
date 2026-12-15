@@ -59,6 +59,9 @@ role_catalog:
   database:      { unit: postgresql@16-main.service,           memory_mb: 700 }
   hh_egress:     { memory_mb: 0,                               regions: [ru] }
   matomo:        { memory_mb: 700, optional: true }
+# Кого убьёт нехватка памяти первым: больше значение — раньше. Фоновые задачи перезапускаются сами,
+# веб и прокси держатся, база защищена (её падение — восстановление после сбоя и обрыв сессий).
+oom_score_adjust_by_role: { jobs: 300, fit: 200, web: 0, proxy: -300, database: -300 }
 # Запас на систему, WireGuard, SSH и page cache.
 node_system_reserve_mb: 400
 
@@ -69,6 +72,10 @@ pg_database: openqareer_users
 pg_application_role: openqareer_app
 pg_replication_role: replicator
 pg_shared_buffers_mb: 256
+pg_max_connections: 60
+pg_work_mem_mb: 4
+pg_maintenance_work_mem_mb: 64
+pg_effective_cache_size_mb: 512
 
 # Что включать и какие ссылки выпуска держать, по ролям (юниты из deploy/).
 worker_links: "{{ (['maintenance'] if 'collector' in node_roles else []) + (['mechanics'] if 'fit' in node_roles else []) }}"
@@ -99,7 +106,7 @@ verify_units: >-
 # Адреса узлов, которым разрешён вызов коннектора hh.ru (роль collector).
 hh_egress_callers: >-
   {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_roles', 'contains', 'collector')
-     | map(attribute='ansible_host') | list }}
+     | map(attribute='node_address') | list }}
 # PostgreSQL и внутренний вход доступны только узлам своего региона (по сети узлов).
 region_peers_wg: >-
   {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_region', 'eq', node_region)
@@ -118,7 +125,11 @@ hh_egress_callers_hosts: >-
      | map(attribute='inventory_hostname') | list }}
 # Вторая проверка доступа к sshd после замены его конфигурации.
 ssh_second_check: >-
-  {{ ('ssh -o BatchMode=yes -o ControlPath=none -o ConnectTimeout=10 -p ' ~ (ansible_port | default(22)) ~ ((' -i ' ~ ansible_ssh_private_key_file) if ansible_ssh_private_key_file is defined else '') ~ ' ' ~ ansible_user ~ '@' ~ ansible_host ~ ' true')
+  {{ ('ssh -o BatchMode=yes -o ControlPath=none -o ConnectTimeout=10'
+      ~ ((' -p ' ~ ansible_port) if ansible_port is defined else '')
+      ~ ((' -i ' ~ ansible_ssh_private_key_file) if ansible_ssh_private_key_file is defined else '')
+      ~ ((' -l ' ~ ansible_user) if ansible_user is defined else '')
+      ~ ' ' ~ ansible_host ~ ' true')
      if (ansible_connection | default('ssh')) == 'ssh' else 'sshd -t' }}
 
 # --- WireGuard включается, только если у узла есть сосед в списке (один узел настраивается без него) ---
@@ -126,4 +137,16 @@ wg_peers_all: "{{ groups['nodes'] | difference([inventory_hostname]) | sort }}"
 wg_enabled: "{{ (wg_peers_all | length) > 0 }}"
 
 # Адрес, по которому узел виден соседям (для WireGuard и правил межсетевого экрана).
-wg_endpoint_or_host: "{{ wg_endpoint | default(ansible_host) }}"
+wg_endpoint_or_host: "{{ wg_endpoint | default(node_address) }}"
+
+# Адрес узла для настроек (WireGuard, правила, from=). Для настоящих узлов задаётся node_ip,
+# а ansible_host — имя из ~/.ssh/config.
+node_address: "{{ node_ip | default(ansible_host | default(inventory_hostname)) }}"
+# Пользователь входа: явный ansible_user либо тот, что ssh берёт из ~/.ssh/config для имени узла.
+login_user: >-
+  {{ ansible_user if ansible_user is defined else
+     (lookup('ansible.builtin.pipe', 'ssh -G ' ~ ansible_host ~ " | awk '$1==\"user\"{print $2}'")
+      if (ansible_connection | default('ssh')) == 'ssh' else 'root') }}
+
+# Роли узла, которые описаны, но в этом применении не выполняются (например, работающий коннектор hh.ru).
+roles_paused: []

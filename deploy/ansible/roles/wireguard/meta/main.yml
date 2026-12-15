@@ -1,2 +1,7 @@
 dependencies:
   - role: guard
+  - role: prereq
+    vars:
+      prereq_for: wireguard
+      prereq_after: [common, keys]
+      prereq_paths: "{{ ['/etc/openqareer'] + (['/etc/wireguard/private.key'] if wg_enabled | bool else []) }}"
