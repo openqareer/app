@@ -93,6 +93,39 @@ describe('B738 · 7: учётная запись и кабинет в выгру
     expect(forbiddenExportKeys(account)).toEqual([]);
   });
 
+  it('B861: регион в выгрузке — результат и ключи признаков, без сырых значений и чужого', () => {
+    const { databasePath, store } = fileStore();
+    const own = createCandidate(store);
+    const other = createCandidate(store);
+    const database = new DatabaseSync(databasePath);
+    const insert = database.prepare(`INSERT INTO user_region_assessments
+      (candidate_id, region, probability_ru, rule_version, evaluated_at, region_since, fired, contested, pending_count)
+      VALUES (?,?,?,?,?,?,?,?,0)`);
+    insert.run(own.id, 'eu', 4, 'r1', AT, AT, JSON.stringify(['profile:non-ru', 'ip:non-ru']), 0);
+    insert.run(other.id, 'ru', 90, 'r1', AT, AT, JSON.stringify(['ip:ru']), 0);
+    database.close();
+    const region = store.exportCandidate(own.id).account.region;
+    expect(region).toEqual({
+      region: 'eu', probabilityRu: 4, ruleVersion: 'r1', evaluatedAt: AT, regionSince: AT,
+      signals: ['profile:non-ru', 'ip:non-ru'],
+    });
+    expect(JSON.stringify(region)).not.toContain('ip:ru');
+  });
+
+  it('удаление кандидата уносит строку региона', () => {
+    const { databasePath, store } = fileStore();
+    const own = createCandidate(store);
+    const database = new DatabaseSync(databasePath);
+    database.prepare(`INSERT INTO user_region_assessments
+      (candidate_id, region, probability_ru, rule_version, evaluated_at, region_since, fired, contested)
+      VALUES (?,?,?,?,?,?,?,?)`).run(own.id, 'ru', 80, 'r1', AT, AT, '[]', 0);
+    database.close();
+    store.deleteCandidate(own.id);
+    const check = new DatabaseSync(databasePath);
+    expect(check.prepare('SELECT COUNT(*) AS n FROM user_region_assessments').get()).toEqual({ n: 0 });
+    check.close();
+  });
+
   it('без учётной записи и таблиц раздел пустой и схема не меняется', () => {
     const { databasePath, store } = fileStore();
     const own = createCandidate(store);

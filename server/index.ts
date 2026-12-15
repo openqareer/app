@@ -76,6 +76,13 @@ import { SealedText } from './data/sealedText';
 import { snapshotWithFullerDescription } from './routes/applicationVacancyText';
 import { openVacancyDemandStore } from './vacancies/vacancyDemandStore';
 
+// B861: перепись регионов пользователей запускается из того же выпуска (отдельный файл не влезает в предел
+// размера выпуска): `node server.mjs --user-region-census`. Только чтение, печатает числа и выходит.
+if (process.argv.includes('--user-region-census')) {
+  await import('../scripts/user-region-census');
+  process.exit(0);
+}
+
 const config = readServerConfig(process.env);
 const candidateStore = new SqliteCandidateStore({
   databasePath: config.databasePath,

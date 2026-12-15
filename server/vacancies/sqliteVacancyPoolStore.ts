@@ -729,6 +729,26 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return row?.expired_at ?? undefined;
   }
 
+  salaryCurrenciesByClusterIds(clusterIds: readonly string[]): Record<string, number> {
+    const result: Record<string, number> = {};
+    const ids = [...new Set(clusterIds)].slice(0, 500);
+    for (let start = 0; start < ids.length; start += 100) {
+      const chunk = ids.slice(start, start + 100);
+      const rows = this.database
+        .prepare(
+          `SELECT upper(json_extract(cluster_json, '$.salary.currency')) AS currency, count(*) AS n
+             FROM vacancy_clusters
+            WHERE id IN (${chunk.map(() => '?').join(',')})
+            GROUP BY currency`,
+        )
+        .all(...chunk) as Array<{ currency: string | null; n: number }>;
+      for (const row of rows) {
+        if (row.currency) result[row.currency] = (result[row.currency] ?? 0) + row.n;
+      }
+    }
+    return result;
+  }
+
   hasVacancy(id: string): boolean {
     return (
       this.database

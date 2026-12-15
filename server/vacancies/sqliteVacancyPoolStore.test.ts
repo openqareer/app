@@ -865,3 +865,27 @@ describe('SqliteVacancyPoolStore · queryMatchCandidatesAsync (B229)', () => {
  * длиннее секунды — срез пишется и снимается порциями, а незавершённая замена
  * доделывается следующей.
  */
+
+describe('salaryCurrenciesByClusterIds (B861)', () => {
+  it('считает валюты только по переданным кластерам и ничего не пишет', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'oq-pool-currency-'));
+    const path = join(directory, 'pool.db');
+    const store = new SqliteVacancyPoolStore({ databasePath: path });
+    const database = new DatabaseSync(path);
+    const insert = database.prepare(
+      'INSERT INTO vacancy_clusters (id, fingerprint, title, company, cluster_json, items_count, updated_at) VALUES (?,?,?,?,?,?,?)',
+    );
+    insert.run('c1', 'f1', 't', 'c', JSON.stringify({ salary: { currency: 'eur' } }), 1, 1);
+    insert.run('c2', 'f2', 't', 'c', JSON.stringify({ salary: { currency: 'EUR' } }), 1, 1);
+    insert.run('c3', 'f3', 't', 'c', JSON.stringify({ salary: { currency: 'RUB' } }), 1, 1);
+    insert.run('c4', 'f4', 't', 'c', JSON.stringify({}), 1, 1);
+    insert.run('c5', 'f5', 't', 'c', JSON.stringify({ salary: { currency: 'USD' } }), 1, 1);
+    const before = database.prepare('SELECT count(*) AS n FROM vacancy_clusters').get();
+    expect(store.salaryCurrenciesByClusterIds(['c1', 'c2', 'c3', 'c4', 'missing'])).toEqual({ EUR: 2, RUB: 1 });
+    expect(store.salaryCurrenciesByClusterIds([])).toEqual({});
+    expect(database.prepare('SELECT count(*) AS n FROM vacancy_clusters').get()).toEqual(before);
+    database.close();
+    store.close?.();
+    rmSync(directory, { recursive: true, force: true });
+  });
+});
