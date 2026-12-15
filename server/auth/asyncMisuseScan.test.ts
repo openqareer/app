@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import ts from 'typescript';
+import { resolve } from 'node:path';
+import { scanAsyncMisuse } from './asyncMisuseScan';
+
+function programOf(source: string): ts.Program {
+  const name = resolve('virtual-scan.ts');
+  const host = ts.createCompilerHost({});
+  const original = host.getSourceFile.bind(host);
+  host.getSourceFile = (file, languageVersion) =>
+    file === name ? ts.createSourceFile(file, source, languageVersion) : original(file, languageVersion);
+  host.fileExists = ((exists) => (file: string) => file === name || exists(file))(host.fileExists.bind(host));
+  return ts.createProgram([name], { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022 }, host);
+}
+
+const scan = (source: string) => scanAsyncMisuse(programOf(source), (f) => f.endsWith('virtual-scan.ts'));
+
+describe('сканер пропущенного await (B859)', () => {
+  const prelude = 'declare function requireAdmin(): Promise<{ id: string } | null>;\ndeclare function hasAdminPermission(): Promise<boolean>;\n';
+
+  it('ловит условие, сравнение с null, ?? и ?. на Promise', () => {
+    const found = scan(`${prelude}
+      function f() {
+        if (!requireAdmin()) return;
+        const a = requireAdmin() === null;
+        const b = requireAdmin() ?? 1;
+        return [a, b];
+      }`);
+    expect(found.map((x) => x.kind).sort()).toEqual(['condition', 'nullish', 'nullish']);
+  });
+
+  it('ловит колбэк every/some/filter, который возвращает Promise', () => {
+    const found = scan(`${prelude}
+      const ok = [1].every(async () => true);
+      const some = [1].some(() => hasAdminPermission());`);
+    expect(found.filter((x) => x.kind === 'array-callback')).toHaveLength(2);
+  });
+
+  it('ловит проверку доступа с типом результата unknown, any или void', () => {
+    const found = scan(`
+      interface Deps {
+        readonly requireAdmin: (request: string) => unknown;
+        readonly authenticate: (token: string) => any;
+        authorizeUser(id: string): void;
+        readonly requireOk: (request: string) => Promise<string | null>;
+      }`);
+    expect(found.filter((x) => x.kind === 'untyped-access-check')).toHaveLength(3);
+  });
+
+  it('не трогает код, где await есть', () => {
+    const found = scan(`${prelude}
+      async function f() {
+        if (!(await requireAdmin())) return;
+        const a = (await requireAdmin()) === null;
+        return [a, [1].every(() => true)];
+      }`);
+    expect(found).toEqual([]);
+  });
+});

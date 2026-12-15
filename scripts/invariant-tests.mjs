@@ -9,8 +9,11 @@ export const INVARIANT_TESTS = [
   'scripts/ci-diff-base.test.mjs',
   'scripts/ci-plan.test.mjs',
   'scripts/vite/logicalVarToPhysical.test.ts',
+  // B859: читают весь server/ по типам; пропущенный await у проверки входа.
+  'server/auth/asyncMisuseRepo.test.ts',
   'server/data/candidateExportCoverage.test.ts',
   'server/data/databaseBoundary.test.ts',
+  'server/routes/routeTableAccess.test.ts',
   'server/routes/accountPurgeCoverage.test.ts',
   'src/features/admin/sourceCountLabel.test.ts',
   'src/features/b640/noSourceMark.test.ts',
