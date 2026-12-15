@@ -54,11 +54,16 @@ class PgNodePool implements PgPool {
           statement_timeout: options.statementTimeoutMs,
           lock_timeout: options.lockTimeoutMs,
           idle_in_transaction_session_timeout: options.idleInTransactionTimeoutMs,
-          query_timeout: options.queryDeadlineMs,
+          // Запасной предел драйвера; первым срабатывает собственный предел вокруг запроса.
+          query_timeout: options.queryDeadlineMs + 1_000,
           application_name: options.applicationName,
         }),
     );
-    for (const pool of this.pools) pool.on('error', () => undefined); // обрыв простаивающего соединения
+    for (const pool of this.pools) {
+      pool.on('error', () => undefined); // обрыв простаивающего соединения
+      // Без обработчика обрыв выданного соединения (сервер убил его по idle_in_transaction) валит процесс.
+      pool.on('connect', (client) => client.on('error', () => undefined));
+    }
   }
 
   private async acquire(): Promise<PoolClient> {

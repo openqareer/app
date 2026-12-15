@@ -120,7 +120,7 @@ describe.skipIf(!URL_UNDER_TEST)('драйверы PostgreSQL на настоя�
     });
 
     it('lock_timeout: ожидание чужой блокировки обрывается', async () => {
-      const pool = await open([url], { max: 2 });
+      const pool = await open([url], { max: 2, idleInTransactionTimeoutMs: 10_000 });
       const a = id();
       await pool.query(`INSERT INTO ${table} VALUES ($1, 'l')`, [a]);
       let release!: () => void;

@@ -55,7 +55,7 @@ export function createPostgresJsPool(factory: PostgresFactory, options: PgPoolOp
         try {
           return (await withDeadline(Promise.resolve(pending), options.queryDeadlineMs)) as T[];
         } catch (error) {
-          pending.cancel();
+          cancelQuietly(pending);
           throw normalize(error);
         }
       },
@@ -100,4 +100,12 @@ function joinUrls(urls: readonly string[]): string {
     ? `${first.username}${first.password ? `:${first.password}` : ''}@`
     : '';
   return `${first.protocol}//${credentials}${hosts}${first.pathname}${first.search}`;
+}
+
+function cancelQuietly(pending: { cancel(): void }): void {
+  try {
+    pending.cancel();
+  } catch {
+    // Соединение уже закрыто: отменять нечего.
+  }
 }

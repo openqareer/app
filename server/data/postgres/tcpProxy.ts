@@ -19,6 +19,7 @@ export async function startTcpProxy(targetHost: string, targetPort: number): Pro
     const upstream = net.connect(targetPort, targetHost);
     sockets.add(client);
     sockets.add(upstream);
+    let swallowResponses = false;
     const closeBoth = () => {
       client.destroy();
       upstream.destroy();
@@ -30,12 +31,13 @@ export async function startTcpProxy(targetHost: string, targetPort: number): Pro
       upstream.write(chunk);
       if (dropAfterCommit && chunk.toString('latin1').includes('COMMIT')) {
         dropAfterCommit = false;
+        swallowResponses = true; // ответ на COMMIT клиент не получит никогда
         // Дать серверу получить COMMIT, затем оборвать клиента до ответа.
         setTimeout(closeBoth, 30);
       }
     });
     upstream.on('data', (chunk) => {
-      if (!holding) client.write(chunk);
+      if (!holding && !swallowResponses) client.write(chunk);
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
