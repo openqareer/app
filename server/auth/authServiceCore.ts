@@ -156,7 +156,7 @@ export class AuthServiceCore implements SessionAuth {
     migrateAccountSchema(this.database);
   }
 
-  /** Досье кандидата живёт в своём хранилище: роль «кандидат» создаёт его, удаление пользователя убирает. */
+  /** Карточка кандидата живёт в своём хранилище: роль «кандидат» создаёт её, удаление пользователя убирает. */
   private candidateDossiers() {
     const candidates = (): CandidateStore => {
       if (!this.candidateStore) throw new Error('CandidateStore не инициализирован.');

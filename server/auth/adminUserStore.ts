@@ -24,7 +24,7 @@ export interface AdminUserPersistence {
   listUsers(query: AdminUserQuery): Promise<AdminUserPage>;
   getUser(userId: string): Promise<AdminUserRecord | null>;
   listAudit(query?: AdminAuditQuery): Promise<AdminAuditPage>;
-  /** `applied = false` — роль уже такая, ничего не менялось. Досье для роли «кандидат» создаёт вызывающий заранее. */
+  /** `applied = false` — роль уже такая, ничего не менялось. Карточку для роли «кандидат» создаёт вызывающий заранее. */
   changeRole(
     targetUserId: string,
     newRole: UserRole,
@@ -39,11 +39,11 @@ export interface AdminUserPersistence {
     passwordSalt: string,
     actor: Actor | undefined,
   ): Promise<void>;
-  /** Строку пользователя могло уже снять каскадом удаления досье: журнал пишется по снимку. */
+  /** Строку пользователя могло уже снять каскадом удаления карточки кандидата: журнал пишется по снимку. */
   deleteUser(targetUserId: string, actor: Actor | undefined, snapshot: AdminUserRecord): Promise<void>;
 }
 
-/** Досье кандидата живёт отдельно от пользователей: служба получает его через эти вызовы. */
+/** Карточка кандидата живёт отдельно от пользователей: служба получает её через эти вызовы. */
 export interface CandidateDossiers {
   create(): Promise<string>;
   discard(candidateId: string): Promise<void>;
@@ -107,7 +107,7 @@ export class AdminUserStore {
     const user = await this.storage.getUser(targetUserId);
     if (!user) throw new Error(USER_NOT_FOUND);
     if (actor && actor.userId === targetUserId) throw new Error('Администратор не может удалить собственный аккаунт.');
-    // Досье уходит первым и каскадом уносит пользователя; у администратора досье нет, и он идёт через проверку «последнего».
+    // Карточка кандидата уходит первой и каскадом уносит пользователя; у администратора карточки кандидата нет, и он идёт через проверку «последнего».
     if (user.candidateId) await this.dossiers().remove(user.candidateId);
     await this.storage.deleteUser(targetUserId, toActor(actor), user);
   }
