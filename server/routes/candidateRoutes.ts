@@ -130,6 +130,7 @@ function afterResumeImport(
   refineWith: RouteDeps['resumeStructurer'],
   modelAnswer?: Promise<ReturnType<typeof parseResumeContent> | null>,
 ): void {
+  const profileStamp = deps.candidateStore.profileStamp(candidateId);
   const rebuildRoles = () => {
     void rebuildCampaignRoles(deps, candidateId, { log: (fields, message) => request.log.info(fields, message) }).catch((error) => {
       request.log.error({ error }, 'campaign_roles_rebuild_failed');
@@ -146,11 +147,12 @@ function afterResumeImport(
     structurer: refineWith,
     ...(modelAnswer ? { modelAnswer } : {}),
     committed,
-    commit: (plan) =>
-      deps.candidateStore.commitResumeImport(
-        candidateId,
-        resumeImportCommit(candidateId, body, plan, modelReaderProvenance(refineWith)),
-      ),
+    profileStamp,
+    commit: (plan, stamp) =>
+      deps.candidateStore.commitResumeImport(candidateId, {
+        ...resumeImportCommit(candidateId, body, plan, modelReaderProvenance(refineWith)),
+        refinement: { profileStamp: stamp },
+      }),
     afterCommit: rebuildRoles,
   });
 }

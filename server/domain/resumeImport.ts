@@ -35,7 +35,7 @@ const MAX_RECOMMENDATIONS = 50;
 const MAX_LANGUAGES = 30;
 const MAX_LINKS = 20;
 
-interface ResumeImportEvidence {
+export interface ResumeImportEvidence {
   readonly memoryId: string;
   readonly domain: (typeof DOSSIER_DOMAINS)[number];
   readonly statement: string;
