@@ -31,8 +31,6 @@ import {
   newImportMemoryIdPrefix,
   planResumeImport,
 } from '../domain/resumeImport';
-import { preferStructuredResume } from '../domain/resumeStructuring';
-import { structureWithinBudget } from '../providers/resumeStructurer';
 import { clearResumeRefinement, resumeRefinementOf, startResumeRefinement } from './resumeImportRefinement';
 import { handleImportStructuredResume } from './structuredResumeImportRoute';
 import { registerCandidateExperienceFactRoutes } from './candidateExperienceFactRoutes';
@@ -46,11 +44,11 @@ import { registerCandidateMediaRoutes } from './candidateMediaRoutes';
 import { registerCandidateDocumentRoutes } from './candidateDocumentRoutes';
 import { registerCandidateResumeVersionRoutes } from './candidateResumeVersionRoutes';
 import { rebuildCampaignRoles } from '../vacancies/rebuildCampaignRoles';
-import { resumeStructurerForCandidate, resumeStructurerForRequest } from './resumeLlmAccess';
+import { resumeStructurerForRequest } from './resumeLlmAccess';
+import { readForImport, readResume } from './resumeImportReading';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { containsPdn, redactPdn } from '../../shared/pdnRedaction';
 import { looksLikeResume, NOT_A_RESUME_MESSAGE } from '../../shared/resumeLikeness';
-import { normalizeResumeSourceText } from '../../src/features/workspace/resumeSourceText';
 import type { CandidateStore, CommittedResumeImport, ResumeReaderProvenance } from '../data/candidateStore';
 import { modelReaderProvenance, rulesReaderProvenance } from '../domain/resumeReaderProvenance';
 import type { RouteDeps } from './deps';
@@ -129,6 +127,7 @@ function afterResumeImport(
   body: z.infer<typeof resumeImportSchema>,
   committed: CommittedResumeImport,
   refineWith: RouteDeps['resumeStructurer'],
+  modelAnswer?: Promise<ReturnType<typeof parseResumeContent> | null>,
 ): void {
   const rebuildRoles = () => {
     void rebuildCampaignRoles(deps, candidateId, { log: (fields, message) => request.log.info(fields, message) }).catch((error) => {
@@ -144,6 +143,7 @@ function afterResumeImport(
     candidateId,
     body,
     structurer: refineWith,
+    ...(modelAnswer ? { modelAnswer } : {}),
     committed,
     commit: (plan) =>
       deps.candidateStore.commitResumeImport(
@@ -152,63 +152,6 @@ function afterResumeImport(
       ),
     afterCommit: rebuildRoles,
   });
-}
-
-/**
- * 04.11: a document the rules can read answers at once and the model refines it behind the
- * answer. A native snapshot keeps its receipt. B811: rules that did not read the places of work
- * (an unusual layout) wait for the model too, or the first answer is a profile with no experience.
- */
-async function readForImport(deps: RouteDeps, body: z.infer<typeof resumeImportSchema>) {
-  const structurer = resumeStructurerForCandidate(deps);
-  if (!structurer || body.sourceReceipt) {
-    return { read: await readResume(body.text, structurer), refineWith: undefined };
-  }
-  const rules = await readResume(body.text);
-  return carriesProfileSubstance(rules.resume) && readsPlaces(rules.resume)
-    ? { read: rules, refineWith: structurer }
-    : { read: await readResume(body.text, structurer), refineWith: undefined };
-}
-
-/** Every place of work came out with both its name and the role. */
-function readsPlaces(resume: ReturnType<typeof parseResumeContent>): boolean {
-  return (
-    resume.experience.length > 0 &&
-    resume.experience.every((place) => place.title.trim() !== '' && place.employer.trim() !== '')
-  );
-}
-
-/**
- * Reading is delegated to the configured model when one is available, because
- * heuristics alone mis-read real exports; the deterministic parser stays the
- * floor, so a provider outage degrades the result instead of losing it.
- */
-async function readResume(
-  text: string,
-  structurer?: RouteDeps['resumeStructurer'],
-): Promise<{
-  resume: ReturnType<typeof parseResumeContent>;
-  structuredBy: 'model' | 'rules';
-  reader: ResumeReaderProvenance | null;
-}> {
-  // Both readers must see the same document. The model was handed the raw
-  // extraction while only the rules parser repaired it, so on an hh.ru export
-  // the model read `Проживает : Москва`, echoed the spacing into every title and
-  // lost the fields the rules parser had already found (B178).
-  const source = normalizeResumeSourceText(text);
-  const deterministic = parseResumeContent(source);
-  if (!structurer)
-    return { resume: deterministic, structuredBy: 'rules', reader: rulesReaderProvenance() };
-  // Модель — улучшение, а не условие: без потолка кандидат ждал её отказа
-  // шесть с половиной минут (INC-037).
-  const structured = await structureWithinBudget(source, structurer);
-  if (!structured)
-    return { resume: deterministic, structuredBy: 'rules', reader: rulesReaderProvenance() };
-  return {
-    resume: preferStructuredResume(structured, deterministic),
-    structuredBy: 'model',
-    reader: modelReaderProvenance(structurer),
-  };
 }
 
 function evaluateAssessment(body: unknown) {
@@ -497,7 +440,7 @@ async function importResumeIntoDossier(
     : 'profile';
   const early = nativeImportShortcut(candidateStore, candidate.id, body, mode);
   if (early) return { data: early.data, meta: { requestId: request.id, ...early.meta } };
-  const { read, refineWith } = await readForImport(deps, body);
+  const { read, refineWith, lateAnswer } = await readForImport(deps, body, request.log);
   const plan = planResumeImport(read.resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
   const refusal = importRefusal(body, plan.evidence.length, read.resume);
   if (refusal) return sendError(reply, request, 422, refusal.code, refusal.message, false);
@@ -508,7 +451,7 @@ async function importResumeIntoDossier(
       : candidateStore.commitResumeImport(candidate.id, commit);
   const digest = resumeDocumentDigest(candidate.id, body.source, body.text);
   recordImportCompletedNotification(deps, request, candidate.id, 'resume_import', digest);
-  afterResumeImport(deps, request, candidate.id, body, committed, refineWith);
+  afterResumeImport(deps, request, candidate.id, body, committed, refineWith, lateAnswer);
   return {
     data: {
       parsed: read.resume,
