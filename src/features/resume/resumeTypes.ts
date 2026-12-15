@@ -55,6 +55,8 @@ export interface ResumeStudioView {
   readonly projection: ResumeStudioProjection;
   readonly evidenceFreshness: ResumeEvidenceFreshness;
   readonly reader?: ResumeReaderProvenance | null;
+  /** Тексты пунктов черновика для экрана профиля: все, кроме отклонённых человеком. */
+  readonly draftStatements?: readonly { readonly memoryId: string; readonly statement: string }[];
 }
 
 export type ResumeVariantId = 'master' | 'germany';

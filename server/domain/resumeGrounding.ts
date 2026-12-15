@@ -21,6 +21,7 @@ import {
   yearOf,
   type SourceText,
 } from './resumeGroundingText';
+import { isEmptyPlace, isPlaceFragment } from './resumeGroundingPlaces';
 import {
   groundedAbout,
   groundedAdditional,
@@ -199,7 +200,11 @@ function mergeExperience(
   const { pairs } = pairUp(model, rules, (m, r) => placeScore(source, m, r));
   const merged = pairs
     .map(({ model: place, rule }) => ({ rule, value: groundedPlace(source, place, rule, everyText) }))
-    .filter((entry) => entry.rule || (isOwnPlace(source, entry.value) && !repeatsRulesPlace(rules, entry.value)));
+    .filter(
+      (entry) =>
+        entry.rule ||
+        (isOwnPlace(source, entry.value) && !repeatsRulesPlace(rules, entry.value) && !isEmptyPlace(entry.value)),
+    );
   // A rules place without a name is a leftover of the layout, not a place the model missed.
   return inDocumentOrder(rules, merged, (rule) => (rule.title.trim() || rule.employer.trim() ? rule : undefined));
 }
@@ -299,11 +304,14 @@ function mergeCourses(
   source: SourceText,
   model: ParsedResume['courses'],
   rules: ParsedResume['courses'],
+  education: ReadonlyArray<string | undefined>,
 ): ParsedResume['courses'] {
   const { pairs } = pairUp(model, rules, (m, r) => courseScore(source, m, r));
-  const merged = pairs
-    .map(({ model: entry, rule }) => ({ rule, value: groundedCourse(source, entry, rule) }))
-    .filter((entry) => entry.value.name.trim() !== '');
+  const grounded = pairs.map(({ model: entry, rule }) => ({ rule, value: groundedCourse(source, entry, rule) }));
+  const lines = [...grounded.flatMap(({ value }) => [value.name, value.institution]), ...rules.flatMap((rule) => [rule.name, rule.institution]), ...education];
+  const merged = grounded
+    .filter((entry) => entry.value.name.trim() !== '')
+    .filter((entry) => entry.rule || !isPlaceFragment(source, entry.value.name, lines));
   const same = (a: ParsedResumeCourse, b: ParsedResumeCourse) =>
     sharedStems(a.name, b.name) >= 2 && yearOf(a.year) === yearOf(b.year);
   return inDocumentOrder(rules, merged, (rule) => rule, same);
@@ -372,7 +380,7 @@ export function groundedMerge(model: ParsedResume, rules: ParsedResume): ParsedR
     contact: groundedContact(source, model.contact, rules.contact, everyText),
     experience: mergeExperience(source, model.experience, rules.experience, everyText),
     education: mergeEducation(source, model.education, rules.education),
-    courses: mergeCourses(source, model.courses, rules.courses),
+    courses: mergeCourses(source, model.courses, rules.courses, [...model.education, ...rules.education].map((item) => item.institution)),
     languages: mergeLanguages(source, model.languages, rules.languages),
     skills: mergeSkills(source, model.skills, rules.skills),
     about: groundedAbout(source, model.about, rules.about),

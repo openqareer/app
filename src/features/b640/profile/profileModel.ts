@@ -16,6 +16,15 @@ export function statementsOf(view: ResumeStudioView): ReadonlyMap<string, string
   );
 }
 
+/**
+ * Текст пунктов для экрана профиля и формы правки места: всё, что есть в черновике, подтверждено
+ * оно или нет (отклонённые человеком сервер не отдаёт). Документ строится из `statementsOf`.
+ */
+export function draftStatementsOf(view: ResumeStudioView): ReadonlyMap<string, string> {
+  const own = view.draftStatements;
+  return own ? new Map(own.map((item) => [item.memoryId, item.statement])) : statementsOf(view);
+}
+
 function yearsRange(start: string | undefined, end: string | undefined, current: boolean): string {
   const from = displayYear(start);
   const to = current ? 'сейчас' : displayYear(end);
@@ -60,6 +69,14 @@ export function jobRow(
     stack: (entry.skills ?? []).join(', '),
     editPath: buildNodePath('p07', { entryId: entry.id }),
   };
+}
+
+/** «О себе» по строкам файла: пустые строки не считаются, переносы не сворачиваются в один абзац. */
+export function aboutLines(about: string): readonly string[] {
+  return about
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 /** «12 лет · 5 мест»: стаж от первого года начала до последнего года работы. */

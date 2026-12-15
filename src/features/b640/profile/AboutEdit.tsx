@@ -4,6 +4,7 @@ import { FACT_TEXT_MAX } from '../../../../shared/factCorrection';
 import { Button, Icon, StatusLine, useToast } from '../kit';
 import { correctFact, revertFactCorrection } from './factCorrectionApi';
 import { PROFILE_CHANGED } from './profileChanged';
+import { aboutLines } from './profileModel';
 
 const FAILED = 'Не удалось сохранить. Нажмите ещё раз.';
 
@@ -104,7 +105,11 @@ export function AboutEdit({ about }: { readonly about: string }) {
   if (editing) return <AboutForm about={about} onClose={() => setEditing(false)} />;
   return (
     <div className="entry">
-      <p className="grow about">{about}</p>
+      <div className="grow about">
+        {aboutLines(about).map((line, index) => (
+          <p key={`${index}:${line}`}>{line}</p>
+        ))}
+      </div>
       <button
         className="ib"
         type="button"

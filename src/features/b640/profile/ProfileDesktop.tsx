@@ -11,7 +11,7 @@ import { DesktopRest } from './DesktopRest';
 import { NEW_ENTRY_ID } from './newExperience';
 import type { ProfileTerms } from './profileAsideApi';
 import type { ProfileIncome } from './profileExtrasApi';
-import { statementsOf } from './profileModel';
+import { draftStatementsOf } from './profileModel';
 import './my-experience.css';
 
 interface Props {
@@ -43,7 +43,7 @@ export function ProfileDesktop(props: Props) {
   }
   // g09: правка места — только карточки «Опыт» и учёбы, без шапки и колонки справа.
   if (editId !== undefined && draft.experience.some((entry) => entry.id === editId)) {
-    return <DesktopPlacePage draft={draft} statements={statementsOf(view)} editId={editId} />;
+    return <DesktopPlacePage draft={draft} statements={draftStatementsOf(view)} editId={editId} />;
   }
   return (
     <>
