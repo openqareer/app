@@ -14,15 +14,66 @@ function saysBullet(source: SourceText, bullet: string, span: string): boolean {
   return saysPhrase(source, bullet) && (span === '' || saysPhrase(spanKey(source, span), bullet));
 }
 
-/** The bullets the text says; when none is left, the bullets the rules read. */
-export function groundedBullets(
+export interface PlaceBullets {
+  responsibilities: string[];
+  achievements: string[];
+}
+
+const keyOf = (bullet: string): string => matchKey(bullet).trim();
+
+/** Where the bullet stands in the document; one the text does not hold goes last. */
+const positionIn = (source: SourceText, bullet: string): number => {
+  const at = source.key.indexOf(keyOf(bullet));
+  return at < 0 ? Number.MAX_SAFE_INTEGER : at;
+};
+
+/** The same list with the bullets in the order of the document. */
+const inDocumentOrder = (source: SourceText, bullets: readonly string[]): string[] =>
+  bullets
+    .map((bullet, index) => ({ bullet, index, at: positionIn(source, bullet) }))
+    .sort((a, b) => a.at - b.at || a.index - b.index)
+    .map((entry) => entry.bullet);
+
+/**
+ * One list of the place: the bullets the text says, plus every bullet the rules read that the model
+ * left out. A bullet the model glued into a longer one, or moved to the other list, is not left out;
+ * one the model cut short is replaced by the whole line.
+ */
+function withMissingRules(
   source: SourceText,
-  model: readonly string[],
+  kept: readonly string[],
   rules: readonly string[],
-  span: string,
+  everyKept: readonly string[],
 ): string[] {
-  const kept = model.filter((bullet) => saysBullet(source, bullet, span));
-  return kept.length > 0 ? kept : [...rules];
+  const keptText = ` ${everyKept.map(keyOf).join(' ')} `;
+  const result = [...kept];
+  for (const rule of rules) {
+    const key = keyOf(rule);
+    if (key === '' || keptText.includes(` ${key} `) || result.some((bullet) => keyOf(bullet) === key)) continue;
+    const cut = result.findIndex((bullet) => keyOf(bullet) !== '' && key.startsWith(keyOf(bullet)));
+    if (cut >= 0) result[cut] = rule;
+    else result.push(rule);
+  }
+  return inDocumentOrder(source, result);
+}
+
+/**
+ * The bullets of a place: what the text says of the model's, then what the rules read and the model
+ * dropped. The model may glue lines together, never lose one; when nothing of it is said, the rules' own.
+ */
+export function groundedPlaceBullets(
+  source: SourceText,
+  model: PlaceBullets,
+  rules: PlaceBullets,
+  span: string,
+): PlaceBullets {
+  const responsibilities = model.responsibilities.filter((bullet) => saysBullet(source, bullet, span));
+  const achievements = model.achievements.filter((bullet) => saysBullet(source, bullet, span));
+  const everyKept = [...responsibilities, ...achievements];
+  return {
+    responsibilities: withMissingRules(source, responsibilities, rules.responsibilities, everyKept),
+    achievements: withMissingRules(source, achievements, rules.achievements, everyKept),
+  };
 }
 
 /** «О себе»: the lines the text says; nothing of it said — the rules' own. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PDFJS_LAYOUT_RESUME } from '../../src/features/workspace/resumePdfLayoutFixtures';
 import { parseResumeContent, type ParsedResume } from '../../src/features/workspace/resumeParser';
 import { normalizeResumeSourceText } from '../../src/features/workspace/resumeSourceText';
+import { matchKey } from './resumeGroundingText';
 import { preferStructuredResume } from './resumeStructuring';
 
 /**
@@ -232,8 +233,10 @@ describe('B811: пункты, «О себе» и места, которые мо
   const real = rules.experience[2].responsibilities[0];
 
   it('выдуманный пункт не попадает в место, настоящий остаётся', () => {
-    const result = withPlace(2, { responsibilities: [real, 'Увеличил оборот в три раза за один год'], achievements: [] });
-    expect(result.experience[2].responsibilities).toEqual([real]);
+    const invented = 'Увеличил оборот в три раза за один год';
+    const result = withPlace(2, { responsibilities: [real, invented], achievements: [] });
+    expect(result.experience[2].responsibilities).toContain(real);
+    expect(result.experience[2].responsibilities).not.toContain(invented);
   });
 
   it('если ни один пункт не нашёлся в тексте, берутся пункты правил', () => {
@@ -243,19 +246,20 @@ describe('B811: пункты, «О себе» и места, которые мо
   });
 
   it('пункт с чужим числом не принимается', () => {
-    const result = withPlace(2, { responsibilities: [real, 'Собрана и обучена смена из шестидесяти человек'] });
-    expect(result.experience[2].responsibilities).toEqual([real]);
+    const invented = 'Собрана и обучена смена из шестидесяти человек';
+    const result = withPlace(2, { responsibilities: [real, invented] });
+    expect(result.experience[2].responsibilities).not.toContain(invented);
   });
 
   it('пункт чужого места, который есть в тексте, не принимается', () => {
     const foreign = rules.experience[1].responsibilities.at(-1)!;
     const result = withPlace(2, { responsibilities: [real, foreign] });
-    expect(result.experience[2].responsibilities).toEqual([real]);
+    expect(result.experience[2].responsibilities).not.toContain(foreign);
   });
 
   it('пункт с другим переносом строки и знаками принимается', () => {
     const wrapped = real.replace(/; /u, ';\n  ').toUpperCase();
-    expect(withPlace(2, { responsibilities: [wrapped] }).experience[2].responsibilities).toEqual([wrapped]);
+    expect(withPlace(2, { responsibilities: [wrapped] }).experience[2].responsibilities).toContain(wrapped);
   });
 
   it('выдуманное «О себе» заменяется «О себе» правил', () => {
@@ -310,3 +314,47 @@ describe('B811: пункты, «О себе» и места, которые мо
     expect(preferStructuredResume(answer, rules).experience).toHaveLength(rules.experience.length);
   });
 });
+
+describe('B811: пункты, которые модель пропустила, возвращаются из правил', () => {
+  const all = (place: ParsedResume['experience'][number]) => [...place.responsibilities, ...place.achievements];
+  const answerWith = (index: number, patch: Partial<ParsedResume['experience'][number]>) => {
+    const experience = rules.experience.map((entry) => ({ ...entry }));
+    experience[index] = { ...experience[index], ...patch };
+    return preferStructuredResume({ ...inventedAnswer(), experience }, rules);
+  };
+  const sourceKey = matchKey(normalizeResumeSourceText(PDFJS_LAYOUT_RESUME));
+  const inDocument = (bullets: readonly string[]) =>
+    [...bullets].sort((a, b) => sourceKey.indexOf(matchKey(a)) - sourceKey.indexOf(matchKey(b)));
+  const place = { ...rules.experience[2], responsibilities: inDocument(rules.experience[2].responsibilities) };
+
+  it('пункт, который модель убрала, возвращается на своё место по порядку документа', () => {
+    const [first, ...rest] = place.responsibilities;
+    const result = answerWith(2, { responsibilities: rest });
+    expect(result.experience[2].responsibilities).toEqual([first, ...rest]);
+  });
+
+  it('пункт из середины тоже возвращается', () => {
+    const kept = place.responsibilities.filter((_, index) => index !== 2);
+    const result = answerWith(2, { responsibilities: kept });
+    expect(result.experience[2].responsibilities).toEqual(place.responsibilities);
+  });
+
+  it('два пункта, склеенные моделью в один, не удваиваются', () => {
+    const [first, a, b, ...rest] = place.responsibilities;
+    const glued = `${a} ${b}`;
+    const result = answerWith(2, { responsibilities: [first, glued, ...rest] });
+    expect(result.experience[2].responsibilities).toEqual([first, glued, ...rest]);
+  });
+
+  it('пункт, перенесённый моделью из обязанностей в достижения, не удваивается', () => {
+    const [moved, ...rest] = place.responsibilities;
+    const result = answerWith(2, { responsibilities: rest, achievements: [moved, ...place.achievements] });
+    expect(all(result.experience[2]).filter((bullet) => bullet === moved)).toHaveLength(1);
+  });
+
+  it('пункты, которые модель дала сама и текст говорит, не теряются', () => {
+    const result = answerWith(2, { responsibilities: place.responsibilities });
+    expect(result.experience[2].responsibilities).toEqual(place.responsibilities);
+  });
+});
+
