@@ -21,7 +21,10 @@ export function usersPostgresPoolFor(config: ServerConfig): PgPool | null {
       const pool = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: choice.urls, applicationName: 'openqareer-users' });
       await migrateAccountSchemaPg(pool);
       return pool;
-    })();
+    })().catch((error: unknown) => {
+      ready = null; // Один сбой соединения не ломает вход до перезапуска.
+      throw error;
+    });
     return ready;
   };
   const deferred: PgPool = {

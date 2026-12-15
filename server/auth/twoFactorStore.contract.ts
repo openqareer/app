@@ -70,6 +70,23 @@ export function describeTwoFactorContract(label: string, setup: () => Promise<Tw
       expect(await store.verify('u1', totpAt(secret, unix(later)), later, 'login')).toBe('ok');
     });
 
+    it('parallel wrong guesses cannot get past the limit', async () => {
+      const { store } = await setup();
+      await enable(store);
+      const results = await Promise.all(Array.from({ length: 12 }, () => store.verify('u1', '123456', at(60), 'login')));
+      expect(results.filter((r) => r === 'invalid')).toHaveLength(5);
+      expect(results.filter((r) => r === 'locked')).toHaveLength(7);
+    });
+
+    it('a secret replaced during confirmation is not enabled', async () => {
+      const { store } = await setup();
+      const first = await store.beginSetup('u1', T0);
+      const code = totpAt(first, unix(T0));
+      const results = await Promise.all([store.confirmSetup('u1', code, T0), store.confirmSetup('u1', code, T0)]);
+      expect(results.filter((r) => r.status === 'enabled')).toHaveLength(1);
+      expect(await store.status('u1')).toEqual({ enabled: true, backupCodesLeft: 8 });
+    });
+
     it('login and session attempts are counted apart', async () => {
       const { store } = await setup();
       const { secret } = await enable(store);

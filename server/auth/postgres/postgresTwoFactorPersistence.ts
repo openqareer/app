@@ -30,17 +30,21 @@ export class PostgresTwoFactorPersistence implements TwoFactorPersistence {
 
   async enableWithBackupCodes(
     userId: string,
+    pendingCipher: string,
     step: number,
     now: string,
     codeHashes: readonly string[],
-  ): Promise<void> {
-    await this.pool.transaction(async (tx) => {
-      await tx.query(
+  ): Promise<boolean> {
+    return this.pool.transaction(async (tx) => {
+      const rows = await tx.query(
         `UPDATE user_two_factor SET secret_cipher = pending_cipher, pending_cipher = NULL, enabled_at = $1,
-           last_step = $2, session_failed_count = 0, session_failed_since = NULL, updated_at = $1 WHERE user_id = $3`,
-        [now, step, userId],
+           last_step = $2, session_failed_count = 0, session_failed_since = NULL, updated_at = $1
+         WHERE user_id = $3 AND pending_cipher = $4 RETURNING user_id`,
+        [now, step, userId, pendingCipher],
       );
+      if (rows.length !== 1) return false;
       await this.writeBackupCodes(tx, userId, codeHashes);
+      return true;
     });
   }
 
@@ -69,13 +73,38 @@ export class PostgresTwoFactorPersistence implements TwoFactorPersistence {
     return rows.length === 1;
   }
 
-  async setCounter(userId: string, scope: AttemptScope, count: number, since: string | null): Promise<void> {
-    const [countColumn, sinceColumn] = COLUMNS[scope];
-    await this.pool.query(`UPDATE user_two_factor SET ${countColumn} = $1, ${sinceColumn} = $2 WHERE user_id = $3`, [
-      count,
-      since,
-      userId,
-    ]);
+  async reserveAttempt(
+    userId: string,
+    scope: AttemptScope,
+    now: string,
+    windowStart: string,
+    max: number,
+  ): Promise<boolean> {
+    const [count, since] = COLUMNS[scope];
+    const rows = await this.pool.query(
+      `UPDATE user_two_factor SET
+         ${count} = CASE WHEN ${since} IS NULL OR ${since} <= $1 THEN 1 ELSE ${count} + 1 END,
+         ${since} = CASE WHEN ${since} IS NULL OR ${since} <= $1 THEN $2 ELSE ${since} END
+       WHERE user_id = $3 AND (${since} IS NULL OR ${since} <= $1 OR ${count} < $4) RETURNING user_id`,
+      [windowStart, now, userId, max],
+    );
+    return rows.length === 1;
+  }
+
+  async addFailure(userId: string, scope: AttemptScope, now: string, windowStart: string): Promise<void> {
+    const [count, since] = COLUMNS[scope];
+    await this.pool.query(
+      `UPDATE user_two_factor SET
+         ${count} = CASE WHEN ${since} IS NULL OR ${since} <= $1 THEN 1 ELSE ${count} + 1 END,
+         ${since} = CASE WHEN ${since} IS NULL OR ${since} <= $1 THEN $2 ELSE ${since} END
+       WHERE user_id = $3`,
+      [windowStart, now, userId],
+    );
+  }
+
+  async resetCounter(userId: string, scope: AttemptScope): Promise<void> {
+    const [count, since] = COLUMNS[scope];
+    await this.pool.query(`UPDATE user_two_factor SET ${count} = 0, ${since} = NULL WHERE user_id = $1`, [userId]);
   }
 
   async replaceBackupCodes(userId: string, codeHashes: readonly string[]): Promise<void> {

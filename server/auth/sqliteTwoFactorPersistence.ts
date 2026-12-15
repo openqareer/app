@@ -41,18 +41,22 @@ export class SqliteTwoFactorPersistence implements TwoFactorPersistence {
 
   async enableWithBackupCodes(
     userId: string,
+    pendingCipher: string,
     step: number,
     now: string,
     codeHashes: readonly string[],
-  ): Promise<void> {
-    this.inTransaction(() => {
-      this.database
+  ): Promise<boolean> {
+    return this.inTransaction(() => {
+      const result = this.database
         .prepare(
           `UPDATE user_two_factor SET secret_cipher = pending_cipher, pending_cipher = NULL, enabled_at = ?,
-             last_step = ?, session_failed_count = 0, session_failed_since = NULL, updated_at = ? WHERE user_id = ?`,
+             last_step = ?, session_failed_count = 0, session_failed_since = NULL, updated_at = ?
+           WHERE user_id = ? AND pending_cipher = ?`,
         )
-        .run(now, step, now, userId);
+        .run(now, step, now, userId, pendingCipher);
+      if (Number(result.changes) !== 1) return false;
       this.writeBackupCodes(userId, codeHashes);
+      return true;
     });
   }
 
@@ -79,11 +83,40 @@ export class SqliteTwoFactorPersistence implements TwoFactorPersistence {
     return Number(result.changes) === 1;
   }
 
-  async setCounter(userId: string, scope: AttemptScope, count: number, since: string | null): Promise<void> {
-    const [countColumn, sinceColumn] = COLUMNS[scope];
+  async reserveAttempt(
+    userId: string,
+    scope: AttemptScope,
+    now: string,
+    windowStart: string,
+    max: number,
+  ): Promise<boolean> {
+    const [count, since] = COLUMNS[scope];
+    const result = this.database
+      .prepare(
+        `UPDATE user_two_factor SET
+           ${count} = CASE WHEN ${since} IS NULL OR ${since} <= ? THEN 1 ELSE ${count} + 1 END,
+           ${since} = CASE WHEN ${since} IS NULL OR ${since} <= ? THEN ? ELSE ${since} END
+         WHERE user_id = ? AND (${since} IS NULL OR ${since} <= ? OR ${count} < ?)`,
+      )
+      .run(windowStart, windowStart, now, userId, windowStart, max);
+    return Number(result.changes) === 1;
+  }
+
+  async addFailure(userId: string, scope: AttemptScope, now: string, windowStart: string): Promise<void> {
+    const [count, since] = COLUMNS[scope];
     this.database
-      .prepare(`UPDATE user_two_factor SET ${countColumn} = ?, ${sinceColumn} = ? WHERE user_id = ?`)
-      .run(count, since, userId);
+      .prepare(
+        `UPDATE user_two_factor SET
+           ${count} = CASE WHEN ${since} IS NULL OR ${since} <= ? THEN 1 ELSE ${count} + 1 END,
+           ${since} = CASE WHEN ${since} IS NULL OR ${since} <= ? THEN ? ELSE ${since} END
+         WHERE user_id = ?`,
+      )
+      .run(windowStart, windowStart, now, userId);
+  }
+
+  async resetCounter(userId: string, scope: AttemptScope): Promise<void> {
+    const [count, since] = COLUMNS[scope];
+    this.database.prepare(`UPDATE user_two_factor SET ${count} = 0, ${since} = NULL WHERE user_id = ?`).run(userId);
   }
 
   async replaceBackupCodes(userId: string, codeHashes: readonly string[]): Promise<void> {
@@ -149,11 +182,12 @@ export class SqliteTwoFactorPersistence implements TwoFactorPersistence {
   }
 
   /** Тело синхронное: между BEGIN и COMMIT ждать нельзя. */
-  private inTransaction(body: () => void): void {
+  private inTransaction<T>(body: () => T): T {
     this.database.exec('BEGIN IMMEDIATE');
     try {
-      body();
+      const value = body();
       this.database.exec('COMMIT');
+      return value;
     } catch (error) {
       try {
         this.database.exec('ROLLBACK');

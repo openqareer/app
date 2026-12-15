@@ -43,14 +43,30 @@ export interface LoginChallenge {
 export interface TwoFactorPersistence {
   getFactor(userId: string): Promise<FactorRow | null>;
   upsertPending(userId: string, pendingCipher: string, now: string): Promise<void>;
-  /** Подтверждённый секрет, шаг и новые резервные коды — вместе или никак. */
-  enableWithBackupCodes(userId: string, step: number, now: string, codeHashes: readonly string[]): Promise<void>;
+  /**
+   * Подтверждённый секрет, шаг и новые резервные коды — вместе или никак. Включается ровно тот секрет,
+   * что проверен кодом (`pendingCipher`); если за это время его заменили или подтвердили, — `false`.
+   */
+  enableWithBackupCodes(
+    userId: string,
+    pendingCipher: string,
+    step: number,
+    now: string,
+    codeHashes: readonly string[],
+  ): Promise<boolean>;
   countUnusedBackupCodes(userId: string): Promise<number>;
   /** `true`, только если сохранённый шаг был меньше `step`. */
   advanceLastStep(userId: string, step: number, now: string): Promise<boolean>;
   /** `true`, только если такой неиспользованный код был. */
   useBackupCode(userId: string, codeHash: string, now: string): Promise<boolean>;
-  setCounter(userId: string, scope: AttemptScope, count: number, since: string | null): Promise<void>;
+  /**
+   * Атомарно занимает попытку: счётчик растёт одним условным запросом, а если окно паузы ещё идёт и
+   * лимит исчерпан — `false`. Параллельные запросы не могут пройти мимо лимита, прочитав одно и то же число.
+   */
+  reserveAttempt(userId: string, scope: AttemptScope, now: string, windowStart: string, max: number): Promise<boolean>;
+  /** Атомарно прибавляет неудачу без проверки лимита (неверный пароль вместо кода). */
+  addFailure(userId: string, scope: AttemptScope, now: string, windowStart: string): Promise<void>;
+  resetCounter(userId: string, scope: AttemptScope): Promise<void>;
   replaceBackupCodes(userId: string, codeHashes: readonly string[]): Promise<void>;
   deleteFactor(userId: string): Promise<void>;
   dropChallenges(userId: string): Promise<void>;
@@ -129,33 +145,31 @@ export class TwoFactorStore {
   async confirmSetup(userId: string, code: string, now: Date): Promise<ConfirmResult> {
     const row = await this.storage.getFactor(userId);
     if (!row?.pending_cipher) return { status: 'no_setup' };
-    if (this.locked(row, now, 'session')) return { status: 'locked' };
+    if (!(await this.reserve(userId, now, 'session'))) return { status: 'locked' };
     const secret = this.sealed.open(row.pending_cipher, this.scope(userId));
     const step = matchTotp(secret, code, Math.floor(now.getTime() / 1000));
-    if (step === null) {
-      await this.recordFailure(userId, row, now, 'session');
-      return { status: 'invalid' };
-    }
+    if (step === null) return { status: 'invalid' };
     const codes = Array.from({ length: BACKUP_CODES }, backupCode);
-    await this.storage.enableWithBackupCodes(
+    const enabled = await this.storage.enableWithBackupCodes(
       userId,
+      row.pending_cipher,
       step,
       now.toISOString(),
       codes.map((code) => this.hashBackup(userId, code)),
     );
-    return { status: 'enabled', backupCodes: codes };
+    return enabled ? { status: 'enabled', backupCodes: codes } : { status: 'no_setup' };
   }
 
   /** Код приложения или резервный код. Неверный считается попыткой; после пяти — пауза 15 минут. */
   async verify(userId: string, code: string, now: Date, scope: AttemptScope): Promise<TwoFactorCheck> {
     const row = await this.storage.getFactor(userId);
     if (!row?.enabled_at || !row.secret_cipher) return 'invalid';
-    if (this.locked(row, now, scope)) return 'locked';
+    // Попытка занимается до проверки кода: параллельные запросы упираются в предел вместе.
+    if (!(await this.reserve(userId, now, scope))) return 'locked';
     if ((await this.acceptTotp(userId, row, code, now)) || (await this.acceptBackup(userId, code, now))) {
-      await this.storage.setCounter(userId, scope, 0, null);
+      await this.storage.resetCounter(userId, scope);
       return 'ok';
     }
-    await this.recordFailure(userId, row, now, scope);
     return 'invalid';
   }
 
@@ -180,8 +194,15 @@ export class TwoFactorStore {
 
   /** Неверный пароль вместо кода — такая же попытка. Без строки защиты считать нечего: вызывающий проверяет её раньше. */
   async noteFailure(userId: string, now: Date, scope: AttemptScope): Promise<void> {
-    const row = await this.storage.getFactor(userId);
-    if (row) await this.recordFailure(userId, row, now, scope);
+    await this.storage.addFailure(userId, scope, now.toISOString(), this.windowStart(now));
+  }
+
+  private windowStart(now: Date): string {
+    return new Date(now.getTime() - LOCK_MS).toISOString();
+  }
+
+  private reserve(userId: string, now: Date, scope: AttemptScope): Promise<boolean> {
+    return this.storage.reserveAttempt(userId, scope, now.toISOString(), this.windowStart(now), MAX_FAILURES);
   }
 
   private locked(row: FactorRow, now: Date, scope: AttemptScope): boolean {
@@ -189,18 +210,6 @@ export class TwoFactorStore {
     const started = row[since];
     if (row[count] < MAX_FAILURES || !started) return false;
     return now.getTime() - Date.parse(started) < LOCK_MS;
-  }
-
-  private async recordFailure(userId: string, row: FactorRow, now: Date, scope: AttemptScope): Promise<void> {
-    const { count, since } = COUNTERS[scope];
-    const started = row[since];
-    const stale = !started || now.getTime() - Date.parse(started) >= LOCK_MS;
-    await this.storage.setCounter(
-      userId,
-      scope,
-      stale ? 1 : row[count] + 1,
-      stale ? now.toISOString() : started,
-    );
   }
 
   /** Пароль сменён или сброшен: начатые входы по старому паролю больше не завершить. */
