@@ -88,7 +88,12 @@
       args: { executable: /bin/bash }
       register: pg_passwords
       changed_when: "'created' in pg_passwords.stdout"
+    - name: Файлы с паролями уже есть?
+      ansible.builtin.stat: { path: "{{ env_dir }}/pg-{{ item }}.pass" }
+      loop: [replication, app]
+      register: pg_pass_stat
     - name: Права файлов с паролями
+      when: pg_pass_stat.results | map(attribute='stat.exists') | min or not ansible_check_mode
       ansible.builtin.file:
         path: "{{ env_dir }}/pg-{{ item.name }}.pass"
         owner: root
