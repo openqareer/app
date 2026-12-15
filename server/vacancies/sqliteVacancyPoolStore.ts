@@ -774,6 +774,24 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return { total: row.total, active: row.active };
   }
 
+  sourceHasRows(sourceId: string): boolean {
+    return (
+      this.database
+        .prepare(`SELECT 1 FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE} LIMIT 1`)
+        .get(sourceId) !== undefined
+    );
+  }
+
+  async countSourceSliceInWorker(sourceId: string): Promise<{ total: number; active: number }> {
+    const rows = await readInWorker<{ total: number; active: number }>(
+      this.database,
+      `SELECT count(*) AS total, coalesce(sum(i.is_active), 0) AS active
+         FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE}`,
+      [sourceId],
+    );
+    return { total: Number(rows[0]?.total ?? 0), active: Number(rows[0]?.active ?? 0) };
+  }
+
   countAllSourceSlices(): ReadonlyMap<string, { total: number; active: number }> {
     const rows = this.database
       .prepare(

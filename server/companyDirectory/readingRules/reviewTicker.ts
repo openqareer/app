@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { applyCurationLayer } from '../curation/curationSchema';
-import { enqueueHardLinks } from './hardLinks';
+import { enqueueHardLinksInWorker } from './hardLinks';
 import { ReviewAgent, type ReviewOutcome } from './reviewAgent';
 
 /**
@@ -44,7 +44,7 @@ export class ReviewTicker {
       let enqueued = 0;
       if (now - this.lastScan >= (this.options.scanIntervalMs ?? SCAN_INTERVAL_MS)) {
         this.lastScan = now;
-        enqueued = enqueueHardLinks(this.db, now);
+        enqueued = await enqueueHardLinksInWorker(this.db, now);
       }
       const outcome = await this.agent.runOnce();
       return outcome.kind === 'idle' && enqueued === 0 ? undefined : { outcome, enqueued };
