@@ -90,7 +90,7 @@ jobs:
           systemctl is-active caddy
           sudo nft -n list table inet openqareer
           sudo nft -n list table inet openqareer | grep -q 'tcp dport { 80, 443 } accept'
-          sudo nft -n list table inet openqareer | grep -q 'tcp dport { 5432, 8080, 3210, 3211 } drop'
+          sudo nft -n list table inet openqareer | grep -q 'tcp dport { 3210, 3211, 5432, 8080 } drop'
           sudo -u postgres psql -tAc "select count(*) from pg_roles where rolname in ('replicator','openqareer_app')" | grep -Fx 2
           sudo -u postgres psql -tAc "select pg_is_in_recovery()" | grep -Fx f
           sudo -u postgres psql -tAc "select slot_name from pg_replication_slots" | grep -Fx replica_slot
