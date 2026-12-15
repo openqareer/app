@@ -1,0 +1,26 @@
+- name: Пакет Caddy установлен?
+  ansible.builtin.command: dpkg-query -W -f='${Status}' caddy
+  register: caddy_pkg
+  changed_when: false
+  failed_when: false
+- name: Репозиторий Caddy (ключ проверяется по отпечатку)
+  when: "'install ok installed' not in caddy_pkg.stdout"
+  block:
+    - name: Ключ репозитория
+      ansible.builtin.get_url:
+        url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+        dest: /usr/share/keyrings/caddy-stable-archive-keyring.asc
+        mode: "0644"
+        timeout: 30
+    - name: Отпечаток ключа совпадает с закреплённым
+      ansible.builtin.shell: gpg --show-keys --with-colons /usr/share/keyrings/caddy-stable-archive-keyring.asc | awk -F: '$1=="fpr"{print $10; exit}'
+      register: caddy_fpr
+      changed_when: false
+      failed_when: caddy_fpr.stdout != caddy_key_fingerprint
+    - name: Источник пакетов
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/caddy-stable.list
+        content: "deb [signed-by=/usr/share/keyrings/caddy-stable-archive-keyring.asc] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main\n"
+        mode: "0644"
+    - name: Caddy
+      ansible.builtin.apt: { name: caddy, state: present, update_cache: true, install_recommends: false }

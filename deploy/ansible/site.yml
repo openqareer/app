@@ -1,0 +1,52 @@
+# Приведение узла к описанию (inventory/nodes.yml). Повторный запуск ничего не меняет.
+#   ansible-playbook site.yml                 все узлы
+#   ansible-playbook site.yml --limit ru-N    один новый узел
+#   ansible-playbook site.yml --check --diff  что изменилось бы (на узлах ничего не меняет)
+- name: Проверка описания до любых изменений на узлах
+  hosts: nodes
+  gather_facts: false
+  run_once: true
+  tasks:
+    - name: Ровно один основной узел базы
+      ansible.builtin.assert:
+        that:
+          - groups['nodes'] | map('extract', hostvars) | selectattr('pg_role', 'defined') | selectattr('pg_role', 'eq', 'primary') | list | length <= 1
+        fail_msg: "В списке узлов больше одного основного узла PostgreSQL: защита от двух основных"
+    - name: Адреса в сети WireGuard различны
+      ansible.builtin.assert:
+        that:
+          - (groups['nodes'] | map('extract', hostvars, 'wg_address') | list | unique | length) == (groups['nodes'] | length)
+    - name: В именах узлов нет порядковых слов
+      ansible.builtin.assert:
+        that: groups['nodes'] | select('search', '(?i)first|second|primary|secondary|main|backup') | list | length == 0
+        fail_msg: "Имя узла должно быть <регион>-<номер>; роли задаются в node_roles"
+
+- name: Ключи WireGuard (создаются на узле, закрытая часть остаётся на нём)
+  hosts: nodes
+  become: true
+  gather_facts: true
+  roles: [common, keys]
+
+- name: Узел
+  hosts: nodes
+  become: true
+  gather_facts: false
+  roles:
+    - wireguard
+    - firewall
+    - runtime
+    - app
+    - limits
+  tasks:
+    - name: Установка Caddy
+      ansible.builtin.include_role: { name: proxy, tasks_from: install }
+      when: "'proxy' in node_roles"
+    - name: Сертификаты
+      ansible.builtin.include_role: { name: tls }
+      when: "'proxy' in node_roles and tls_enabled | bool"
+    - name: Настройка прокси
+      ansible.builtin.include_role: { name: proxy, tasks_from: configure }
+      when: "'proxy' in node_roles"
+    - name: База данных
+      ansible.builtin.include_role: { name: database }
+      when: "'database' in node_roles"

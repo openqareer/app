@@ -1,0 +1,36 @@
+- name: Роли описаны в каталоге и подходят региону
+  ansible.builtin.assert:
+    that:
+      - item in role_catalog
+      - role_catalog[item].regions is not defined or node_region in role_catalog[item].regions
+      - item != 'database' or pg_role is defined
+    fail_msg: "Роль {{ item }} не описана или не разрешена в регионе {{ node_region }}"
+  loop: "{{ node_roles }}"
+- name: Бюджет памяти узла
+  ansible.builtin.assert:
+    that:
+      - (memory_overcommit | default(false) | bool) or (node_roles | map('extract', effective_mb) | map('int') | sum) + node_system_reserve_mb | int <= node_memory_mb | int
+    fail_msg: >-
+      Потолки ролей {{ node_roles }} вместе с запасом {{ node_system_reserve_mb }} МБ не помещаются
+      в {{ node_memory_mb }} МБ. Уберите роль, уменьшите потолок в memory_limits_mb или задайте memory_overcommit.
+- name: Каталоги drop-in
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item.unit }}.d"
+    state: directory
+    mode: "0755"
+  loop: "{{ limit_targets }}"
+  loop_control: { label: "{{ item.unit }}" }
+- name: Потолок памяти службы роли
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.unit }}.d/10-openqareer-limits.conf"
+    content: |
+      # Управляется Ansible: потолок роли «{{ item.role }}» на узле {{ inventory_hostname }}
+      [Service]
+      MemoryMax={{ item.mb }}M
+      MemorySwapMax=0
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ limit_targets }}"
+  loop_control: { label: "{{ item.unit }}" }
+  notify: daemon reload

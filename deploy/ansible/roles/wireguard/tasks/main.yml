@@ -1,0 +1,24 @@
+- name: Закрытый ключ читается только для шаблона
+  ansible.builtin.slurp: { src: /etc/wireguard/private.key }
+  register: wg_private_key
+  no_log: true
+- name: Конфигурация WireGuard
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: "/etc/wireguard/{{ wg_interface }}.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: reload wireguard
+- name: Проверка конфигурации
+  ansible.builtin.command: "wg-quick strip {{ wg_interface }}"
+  register: wg_strip
+  changed_when: false
+  no_log: true
+- name: Интерфейс включён при загрузке и поднят
+  ansible.builtin.systemd:
+    name: "wg-quick@{{ wg_interface }}"
+    enabled: true
+    state: started
+  when: wg_bring_up | bool

@@ -1,0 +1,22 @@
+- name: Базовые пакеты
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, xz-utils, gnupg, nftables, wireguard-tools, acl, rsync]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+- name: Каталог конфигурации
+  ansible.builtin.file: { path: "{{ env_dir }}", state: directory, owner: root, group: root, mode: "0755" }
+- name: Каталог drop-in журнала
+  ansible.builtin.file: { path: /etc/systemd/journald.conf.d, state: directory, mode: "0755" }
+- name: Журнал systemd хранится на диске
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/10-openqareer.conf
+    content: |
+      [Journal]
+      Storage=persistent
+      SystemMaxUse=500M
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart journald

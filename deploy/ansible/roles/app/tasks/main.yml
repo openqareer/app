@@ -1,0 +1,181 @@
+- name: Пользователь выкатки
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    system: true
+    home: "{{ release_root }}"
+    create_home: false
+    shell: /bin/bash
+- name: Каталоги выпусков и данных
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ release_root }}", mode: "0755" }
+    - { path: "{{ release_root }}/releases", mode: "0755" }
+    - { path: "{{ release_root }}/incoming", mode: "0755" }
+    - { path: "{{ release_root }}/slots", mode: "0755" }
+    - { path: "{{ release_root }}/.ssh", mode: "0700" }
+    - { path: "{{ state_dir }}", mode: "0700" }
+- name: Каталоги раздач (установщики и лента обновлений .app)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0755"
+  loop: ["{{ state_dir }}/downloads", "{{ state_dir }}/desktop"]
+  when: "'web' in node_roles"
+
+# --- ключ CI: только заранее заданная команда ---
+- name: Публичный ключ выкатки есть в каталоге секретов
+  ansible.builtin.stat: { path: "{{ secrets_dir }}/ci-deploy.pub" }
+  delegate_to: localhost
+  become: false
+  register: ci_key_stat
+- name: Ключ выкатки обязателен вне CI
+  ansible.builtin.assert:
+    that: ci_key_stat.stat.exists or (secrets_optional | bool)
+    fail_msg: "Нет {{ secrets_dir }}/ci-deploy.pub (публичный ключ openqareer-github-deploy)"
+- name: Ключ выкатки ограничен командой openqareer-ci-command
+  ansible.builtin.lineinfile:
+    path: "{{ release_root }}/.ssh/authorized_keys"
+    create: true
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0600"
+    regexp: ' openqareer-github-deploy$'
+    line: 'restrict,command="/usr/local/bin/openqareer-ci-command" {{ lookup("ansible.builtin.file", secrets_dir ~ "/ci-deploy.pub") | trim }}'
+  when: ci_key_stat.stat.exists
+  no_log: true
+- name: Формат публичного ключа проверен
+  ansible.builtin.assert:
+    that: (lookup("ansible.builtin.file", secrets_dir ~ "/ci-deploy.pub") | trim) is match("^ssh-ed25519 [A-Za-z0-9+/=]+ openqareer-github-deploy$")
+    fail_msg: "Ключ выкатки имеет неожиданный формат"
+  when: ci_key_stat.stat.exists
+  no_log: true
+
+# --- скрипты и юниты из deploy/ ---
+- name: Каталог библиотек
+  ansible.builtin.file: { path: /usr/local/lib/openqareer, state: directory, owner: root, group: root, mode: "0755" }
+- name: Скрипты выкатки
+  ansible.builtin.copy:
+    src: "{{ deploy_dir }}/{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode | default('0755') }}"
+  loop:
+    - { src: openqareer-ci-command, dest: /usr/local/bin/openqareer-ci-command }
+    - { src: openqareer-env-set, dest: /usr/local/bin/openqareer-env-set }
+    - { src: openqareer-upstream, dest: /usr/local/bin/openqareer-upstream }
+    - { src: openqareer-activate, dest: /usr/local/bin/openqareer-activate }
+    - { src: openqareer-rollback, dest: /usr/local/bin/openqareer-rollback }
+    - { src: openqareer-fetch-data, dest: /usr/local/bin/openqareer-fetch-data }
+    - { src: openqareer-desktop-publish, dest: /usr/local/bin/openqareer-desktop-publish }
+    - { src: openqareer-reserve-watch, dest: /usr/local/bin/openqareer-reserve-watch }
+    - { src: openqareer-slots.sh, dest: /usr/local/lib/openqareer/openqareer-slots.sh, mode: "0644" }
+  loop_control: { label: "{{ item.dest }}" }
+- name: Юниты по ролям узла
+  ansible.builtin.copy:
+    src: "{{ deploy_dir }}/{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.src }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ app_units | selectattr('role', 'in', node_roles) | list }}"
+  loop_control: { label: "{{ item.src }}" }
+  notify: daemon reload
+  vars:
+    app_units:
+      - { role: web, src: openqareer-static@.service }
+      - { role: web, src: openqareer-reserve@.service }
+      - { role: fit, src: openqareer-vacancy-mechanics.service }
+      - { role: collector, src: openqareer-maintenance.service }
+- ansible.builtin.meta: flush_handlers
+- name: Юниты проходят systemd-analyze verify
+  ansible.builtin.command: "systemd-analyze verify {{ item }}"
+  loop: "{{ verify_units }}"
+  changed_when: false
+
+- name: Правила sudo для выкатки (проверка visudo до установки)
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: /etc/sudoers.d/openqareer-deploy
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+
+# --- файл окружения: только из каталога секретов, значения не печатаются ---
+- name: Секрет окружения узла в каталоге секретов
+  ansible.builtin.stat: { path: "{{ secrets_dir }}/{{ inventory_hostname }}/openqareer.env" }
+  delegate_to: localhost
+  become: false
+  register: env_secret_stat
+- name: Файл окружения на узле уже есть?
+  ansible.builtin.stat: { path: "{{ env_dir }}/openqareer.env" }
+  register: env_node_stat
+- name: Окружение обязательно вне CI
+  ansible.builtin.assert:
+    that: env_secret_stat.stat.exists or env_node_stat.stat.exists or (secrets_optional | bool)
+    fail_msg: "Нет {{ secrets_dir }}/{{ inventory_hostname }}/openqareer.env и файла на узле"
+- name: Окружение приложения
+  ansible.builtin.copy:
+    src: "{{ secrets_dir }}/{{ inventory_hostname }}/openqareer.env"
+    dest: "{{ env_dir }}/openqareer.env"
+    owner: root
+    group: "{{ deploy_user }}"
+    mode: "0640"
+  when: env_secret_stat.stat.exists
+  no_log: true
+- name: Для CI — пустое окружение, чтобы юниты читались
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ env_dir }}/openqareer.env"
+    owner: root
+    group: "{{ deploy_user }}"
+    mode: "0640"
+    force: false
+  when: not env_secret_stat.stat.exists and (secrets_optional | bool)
+
+# --- Chromium: нужен только сбору (LinkedIn) ---
+- name: Chromium для воркера обслуживания
+  ansible.builtin.copy:
+    src: "{{ deploy_dir }}/openqareer-browser-install"
+    dest: /usr/local/bin/openqareer-browser-install
+    owner: root
+    group: root
+    mode: "0755"
+  when: "'collector' in node_roles"
+- name: Установка Chromium (идемпотентна по версии)
+  ansible.builtin.command: /usr/local/bin/openqareer-browser-install
+  register: browser_install
+  changed_when: "'installed' in browser_install.stdout"
+  when: "'collector' in node_roles and not (ci_mode | bool)"
+
+# --- первый выпуск: службы включаются, стартуют только при наличии выпуска ---
+- name: Выпуск уже выкачан?
+  ansible.builtin.stat: { path: "{{ release_root }}/current/server.mjs" }
+  register: release_stat
+- name: Ссылки воркеров начинаются с текущего выпуска и дальше не двигаются
+  ansible.builtin.shell: |
+    set -e
+    cd {{ release_root }}
+    target="$(readlink current)"
+    [ -L "{{ item }}" ] && exit 0
+    ln -s "$target" "{{ item }}"
+    chown -h {{ deploy_user }}:{{ deploy_user }} "{{ item }}"
+    echo created
+  args: { executable: /bin/bash }
+  register: worker_link
+  changed_when: "'created' in worker_link.stdout"
+  loop: "{{ worker_links }}"
+  when: release_stat.stat.exists
+- name: Службы ролей включены при загрузке
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+  loop: "{{ role_units }}"

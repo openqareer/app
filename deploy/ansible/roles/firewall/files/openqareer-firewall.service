@@ -1,0 +1,17 @@
+[Unit]
+Description=OpenQareer firewall (own nftables table; other tables are not touched)
+Wants=network-pre.target
+Before=network-pre.target
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+# Таблица пересоздаётся целиком одним вызовом: «add» + «delete» + «table» —
+# повторная загрузка не оставляет дублей и не трогает чужие таблицы (Docker, ufw).
+ExecStart=/usr/sbin/nft -f /etc/openqareer/firewall.nft
+ExecReload=/usr/sbin/nft -f /etc/openqareer/firewall.nft
+ExecStop=/usr/sbin/nft delete table inet openqareer
+
+[Install]
+WantedBy=multi-user.target

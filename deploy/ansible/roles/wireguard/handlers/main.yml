@@ -1,0 +1,5 @@
+- name: reload wireguard
+  ansible.builtin.shell: "wg syncconf {{ wg_interface }} <(wg-quick strip {{ wg_interface }})"
+  args: { executable: /bin/bash }
+  when: wg_bring_up | bool
+  changed_when: true

@@ -1,0 +1,22 @@
+- name: Каталог среды выполнения
+  ansible.builtin.file: { path: "{{ node_root }}", state: directory, owner: root, group: root, mode: "0755" }
+- name: Node.js уже установлен?
+  ansible.builtin.stat: { path: "{{ node_root }}/node-v{{ node_version }}-linux-x64/bin/node" }
+  register: node_stat
+- name: Архив Node.js (контрольная сумма закреплена)
+  ansible.builtin.get_url:
+    url: "https://nodejs.org/dist/v{{ node_version }}/node-v{{ node_version }}-linux-x64.tar.xz"
+    dest: "/var/cache/node-v{{ node_version }}-linux-x64.tar.xz"
+    checksum: "sha256:{{ node_archive_sha256 }}"
+    mode: "0644"
+    timeout: 120
+  when: not node_stat.stat.exists
+- name: Распаковка Node.js
+  ansible.builtin.unarchive:
+    src: "/var/cache/node-v{{ node_version }}-linux-x64.tar.xz"
+    dest: "{{ node_root }}"
+    remote_src: true
+    owner: root
+    group: root
+    creates: "{{ node_root }}/node-v{{ node_version }}-linux-x64/bin/node"
+  when: not node_stat.stat.exists

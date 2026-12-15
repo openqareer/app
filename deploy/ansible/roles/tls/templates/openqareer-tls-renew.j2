@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Управляется Ansible. Выпуск и продление по DNS-01: узлу не нужен вход снаружи,
+# а несколько узлов с одним именем не мешают друг другу (у каждого свой сертификат).
+set -Eeuo pipefail
+set -a; . {{ env_dir }}/tls.env; set +a
+changed=0
+{% for host in public_hosts %}
+if [[ -f {{ state_dir }}/tls/certificates/{{ host }}.crt ]]; then
+  action=renew; extra=(--renew-hook "touch {{ state_dir }}/tls/.changed")
+else
+  action=run; extra=()
+  touch {{ state_dir }}/tls/.changed
+fi
+lego --path {{ state_dir }}/tls --email '{{ tls_email }}' --accept-tos --dns '{{ tls_dns_provider }}' \
+  --domains '{{ host }}' "$action" "${extra[@]}"
+{% endfor %}
+if [[ -f {{ state_dir }}/tls/.changed ]]; then
+  chgrp -R caddy {{ state_dir }}/tls && chmod -R g+rX,o-rwx {{ state_dir }}/tls
+  rm -f {{ state_dir }}/tls/.changed
+  systemctl reload caddy || systemctl start caddy
+fi

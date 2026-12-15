@@ -1,0 +1,93 @@
+# Общие значения для всех узлов. Секретов здесь нет.
+ci_mode: false
+
+# Прежние скрипты и юниты лежат в deploy/ и остаются источником файлов:
+# playbook ставит их без изменений, а не копирует содержимое второй раз.
+deploy_dir: "{{ playbook_dir }}/.."
+
+deploy_user: openqareer-deploy
+release_root: /srv/openqareer
+state_dir: /var/lib/openqareer
+env_dir: /etc/openqareer
+
+node_version: 24.14.1
+node_archive_sha256: 84d38715d449447117d05c3e71acd78daa49d5b1bfa8aacf610303920c3322be
+node_root: /opt/openqareer
+
+# Ключ CI для выкатки (публичная часть). Файл лежит в каталоге секретов
+# управляющей машины; в репозитории его нет.
+secrets_dir: "{{ lookup('env', 'OPENQAREER_SECRETS_DIR') | default(lookup('env', 'HOME') ~ '/.openqareer/secrets', true) }}"
+# Без файла секрета узел готовится, но сервис, которому он нужен, не стартует.
+secrets_optional: "{{ ci_mode }}"
+
+# --- сеть ---
+wg_interface: wg0
+wg_port: 51820
+wg_network: 10.88.0.0/24
+wg_bring_up: "{{ not ci_mode }}"
+firewall_apply: true
+# Адреса, с которых разрешён SSH. Пусто — SSH открыт всем (на новом узле до
+# первой настройки); на настоящих узлах список задают в host_vars.
+ssh_allowed_sources: []
+ssh_port: 22
+# Прокси-реле РФ (см. Caddyfile.openqareer, trusted_proxies).
+proxy_trusted_relays: []
+
+# --- сертификаты ---
+# Один хост с несколькими узлами: каждый узел получает сертификат сам по DNS-01,
+# так вызов не попадает на чужой узел. Провайдер и токен — снаружи репозитория.
+tls_enabled: "{{ not ci_mode }}"
+tls_dns_provider: ""
+tls_email: ""
+lego_version: 4.21.0
+lego_archive_sha256: c8cc7fb636f8a5f1167e013dbd01485a72eb7393faf1776664c765a722cd6070
+
+# --- каталог ролей ---
+# Каждая роль — отдельный сервис со своим лимитом памяти, проверкой здоровья,
+# обновлением и откатом. Лимиты в МБ; сумма проверяется при описании узла.
+role_catalog:
+  proxy:         { unit: caddy.service,                        memory_mb: 192 }
+  web:           { unit: "openqareer-static@.service",         memory_mb: 1700, health: "http://127.0.0.1:{port}/health" }
+  jobs:          { unit: openqareer-jobs.service,              memory_mb: 600 }
+  fit:           { unit: openqareer-vacancy-mechanics.service, memory_mb: 1024 }
+  vacancies_api: { unit: openqareer-vacancies-api.service,     memory_mb: 1024, regions: [de] }
+  collector:     { unit: openqareer-maintenance.service,       memory_mb: 5120, regions: [de] }
+  database:      { unit: postgresql@16-main.service,           memory_mb: 700 }
+  matomo:        { unit: openqareer-matomo.service,            memory_mb: 1200, optional: true }
+# Запас на систему, WireGuard, SSH и page cache.
+node_system_reserve_mb: 400
+
+# --- PostgreSQL ---
+pg_version: 16
+pg_listen_port: 5432
+pg_database: openqareer_users
+pg_application_role: openqareer_app
+pg_replication_role: replicator
+pg_slot_name: replica_slot
+pg_shared_buffers_mb: 256
+
+# Что включать и какие ссылки выпуска держать, по ролям (юниты из deploy/).
+worker_links: "{{ (['maintenance'] if 'collector' in node_roles else []) + (['mechanics'] if 'fit' in node_roles else []) }}"
+role_units: "{{ (['openqareer-maintenance.service'] if 'collector' in node_roles else []) + (['openqareer-vacancy-mechanics.service'] if 'fit' in node_roles else []) }}"
+
+# Потолок роли: значение из каталога, поверх него memory_limits_mb узла.
+effective_mb: >-
+  {%- set r = {} -%}
+  {%- for name, role in role_catalog.items() -%}
+  {%- set _ = r.update({name: (memory_limits_mb | default({})).get(name, role.memory_mb) | int}) -%}
+  {%- endfor -%}
+  {{ r }}
+
+caddy_key_fingerprint: 65760C51EDEA2017CEA2CA15155B6D79CA56EA34
+
+# Основной узел базы — ровно один в списке узлов (проверяется до любых изменений).
+pg_primary_host: >-
+  {{ groups['nodes'] | map('extract', hostvars) | selectattr('pg_role', 'defined')
+     | selectattr('pg_role', 'eq', 'primary') | map(attribute='inventory_hostname') | first }}
+
+# Публичные ключи WireGuard узлов (кэш на управляющей машине, не секрет).
+wg_keys_cache: "{{ secrets_dir }}/wg-public"
+verify_units: >-
+  {{ (['/etc/systemd/system/openqareer-static@3210.service', '/etc/systemd/system/openqareer-reserve@3210.service'] if 'web' in node_roles else [])
+     + (['/etc/systemd/system/openqareer-maintenance.service'] if 'collector' in node_roles else [])
+     + (['/etc/systemd/system/openqareer-vacancy-mechanics.service'] if 'fit' in node_roles else []) }}

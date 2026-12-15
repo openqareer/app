@@ -1,0 +1,20 @@
+- name: Сниппет upstream начинается с порта 3210 и дальше принадлежит выкатке
+  ansible.builtin.copy:
+    dest: /etc/caddy/openqareer-upstream.caddy
+    content: "to 127.0.0.1:3210\n"
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+- name: Caddyfile региона
+  ansible.builtin.template:
+    src: "{{ 'Caddyfile.de.j2' if node_region == 'de' else 'Caddyfile.cabinet.j2' }}"
+    dest: /etc/caddy/Caddyfile
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+    validate: "caddy validate --config %s --adapter caddyfile"
+  notify: reload caddy
+- name: Caddy включён
+  ansible.builtin.systemd: { name: caddy, enabled: true, state: started }

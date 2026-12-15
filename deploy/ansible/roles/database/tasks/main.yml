@@ -1,0 +1,92 @@
+- name: Пакеты PostgreSQL
+  ansible.builtin.apt:
+    name: ["postgresql-{{ pg_version }}", "postgresql-client-{{ pg_version }}"]
+    state: present
+    install_recommends: false
+- name: Настройки сервера (отдельный файл, штатный postgresql.conf не правится)
+  ansible.builtin.template:
+    src: 90-openqareer.conf.j2
+    dest: "/etc/postgresql/{{ pg_version }}/main/conf.d/90-openqareer.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: restart postgresql
+- name: Доступ по сети WireGuard (блок в pg_hba.conf)
+  ansible.builtin.blockinfile:
+    path: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
+    marker: "# {mark} openqareer (Ansible)"
+    block: |
+      host replication {{ pg_replication_role }} {{ wg_network }} scram-sha-256
+      host {{ pg_database }} {{ pg_application_role }} {{ wg_network }} scram-sha-256
+  notify: reload postgresql
+- name: Кластер запущен и включён
+  ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", enabled: true, state: started }
+- ansible.builtin.meta: flush_handlers
+
+- name: Узел — основной
+  when: pg_role == 'primary'
+  block:
+    - name: Пароли ролей создаются на основном один раз
+      ansible.builtin.shell: |
+        set -e
+        umask 077
+        for name in replication app; do
+          f="{{ env_dir }}/pg-$name.pass"
+          [ -s "$f" ] || { head -c 33 /dev/urandom | base64 | tr -d '/+=\n' > "$f"; echo created; }
+        done
+      args: { executable: /bin/bash }
+      register: pg_passwords
+      changed_when: "'created' in pg_passwords.stdout"
+    - name: Права файлов с паролями
+      ansible.builtin.file:
+        path: "{{ env_dir }}/pg-{{ item.name }}.pass"
+        owner: root
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { name: replication, group: postgres, mode: "0640" }
+        - { name: app, group: "{{ deploy_user }}", mode: "0640" }
+    - name: Роли, база и слот репликации
+      become_user: postgres
+      become: true
+      ansible.builtin.shell: |
+        set -e
+        psql_ () { psql -v ON_ERROR_STOP=1 -tA "$@"; }
+        repl="$(cat {{ env_dir }}/pg-replication.pass)"; app="$(cat {{ env_dir }}/pg-app.pass)"
+        [ "$(psql_ -c "select 1 from pg_roles where rolname='{{ pg_replication_role }}'")" = 1 ] ||
+          { psql_ -c "create role {{ pg_replication_role }} login replication password '$repl'" >/dev/null; echo changed; }
+        [ "$(psql_ -c "select 1 from pg_roles where rolname='{{ pg_application_role }}'")" = 1 ] ||
+          { psql_ -c "create role {{ pg_application_role }} login password '$app'" >/dev/null; echo changed; }
+        [ "$(psql_ -c "select 1 from pg_database where datname='{{ pg_database }}'")" = 1 ] ||
+          { psql_ -c "create database {{ pg_database }} owner {{ pg_application_role }}" >/dev/null; echo changed; }
+        [ "$(psql_ -c "select 1 from pg_replication_slots where slot_name='{{ pg_slot_name }}'")" = 1 ] ||
+          { psql_ -c "select pg_create_physical_replication_slot('{{ pg_slot_name }}')" >/dev/null; echo changed; }
+      args: { executable: /bin/bash, chdir: /tmp }
+      register: pg_objects
+      changed_when: "'changed' in pg_objects.stdout"
+      no_log: true
+
+- name: Узел — реплика
+  when: pg_role == 'replica'
+  block:
+    - name: Пароль репликации читается с основного
+      ansible.builtin.slurp: { src: "{{ env_dir }}/pg-replication.pass" }
+      delegate_to: "{{ pg_primary_host }}"
+      register: pg_repl_pass
+      no_log: true
+    - name: Реплика уже подключена?
+      ansible.builtin.stat: { path: "/var/lib/postgresql/{{ pg_version }}/main/standby.signal" }
+      register: standby_stat
+    - name: Копия с основного (pg_basebackup), только на пустой или чужой каталог
+      ansible.builtin.shell: |
+        set -e
+        systemctl stop postgresql@{{ pg_version }}-main
+        rm -rf /var/lib/postgresql/{{ pg_version }}/main
+        install -d -o postgres -g postgres -m 0700 /var/lib/postgresql/{{ pg_version }}/main
+        sudo -u postgres env PGPASSWORD="$PGPASS" pg_basebackup -h {{ hostvars[pg_primary_host].wg_address }} \
+          -U {{ pg_replication_role }} -D /var/lib/postgresql/{{ pg_version }}/main -X stream -S {{ pg_slot_name }} -R
+        systemctl start postgresql@{{ pg_version }}-main
+      environment: { PGPASS: "{{ pg_repl_pass.content | b64decode | trim }}" }
+      args: { executable: /bin/bash }
+      when: not standby_stat.stat.exists
+      no_log: true

@@ -1,0 +1,71 @@
+# Управляется Ansible (deploy/ansible). Кабинет региона {{ node_region }}, узел {{ inventory_hostname }}.
+{
+	servers :443 {
+		protocols h1 h2
+{% if proxy_trusted_relays | length > 0 %}
+		trusted_proxies static {{ proxy_trusted_relays | join(' ') }}
+{% endif %}
+	}
+}
+{% for host in public_hosts %}
+
+{{ host }} {
+{% if tls_enabled | bool %}
+	tls {{ state_dir }}/tls/certificates/{{ host }}.crt {{ state_dir }}/tls/certificates/{{ host }}.key
+{% else %}
+	tls internal
+{% endif %}
+	encode gzip
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable" {
+		match status 2xx
+	}
+	header @assets Cache-Control "no-store" {
+		match status 4xx
+	}
+	@health path /health
+	header @health Cache-Control "no-store"
+	@api path /api/*
+	header @api Cache-Control "no-store"
+	@document path / /index.html
+	header @document Cache-Control "no-cache"
+	@spa {
+		not path /api/* /assets/* /health /index.html
+	}
+	header @spa Cache-Control "no-cache"
+
+	header {
+		{{ lookup('ansible.builtin.file', deploy_dir ~ '/Caddyfile.openqareer') | regex_search('Content-Security-Policy "[^"]*"') }}
+		Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		X-OpenQareer-Origin "{{ inventory_hostname }}"
+		-Server
+	}
+
+	@assetFile {
+		path /assets/*
+		file {
+			root {{ release_root }}
+			try_files /current{path} /previous{path}
+		}
+	}
+	handle @assetFile {
+		root * {{ release_root }}
+		rewrite * {http.matchers.file.relative}
+		file_server
+	}
+
+	reverse_proxy {
+		import /etc/caddy/openqareer-upstream.caddy
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+http://{{ host }} {
+	redir https://{{ host }}{uri} 308
+}
+{% endfor %}
