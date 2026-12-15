@@ -153,7 +153,8 @@ jobs:
           sed 's/ansible_connection: local/ansible_connection: ssh/' inventory/ci.yml > "$RUNNER_TEMP/ci-copy.yml"
           expect_fail "ci_nodes допускается только" ansible-playbook -i "$RUNNER_TEMP/ci-copy.yml" site.yml
           #    инвентарь по умолчанию пустой: без -i ничего не выбирается
-          ansible-playbook site.yml 2>&1 | grep -Eq 'no hosts matched|provided hosts list is empty'
+          out="$(ansible-playbook site.yml 2>&1)" || true
+          printf '%s' "$out" | grep -Eq 'no hosts matched|provided hosts list is empty'
           # 9. проверка без изменений на уже приведённом узле: ничего не меняется и не падает
           ansible-playbook -i inventory/ci.yml site.yml --check --diff > "$RUNNER_TEMP/check.log" 2>&1 || { grep -B2 -A12 -E '^fatal' "$RUNNER_TEMP/check.log" | head -60; exit 1; }
           grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log"
