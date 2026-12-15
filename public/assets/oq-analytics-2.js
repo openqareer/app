@@ -1,12 +1,13 @@
 /*
- * B535: Яндекс Метрика 113691129 и Google Analytics G-WHV17PST41 — после согласия
- * посетителя. Баннер внизу: «Принять» и мелкая ссылка «Другие варианты» с
- * отдельными переключателями счётчиков (решение владельца 20.10: собирать
- * статистику максимально, баннер спокойный). До выбора счётчики не загружаются.
+ * B535/B855: Яндекс Метрика 113691129 — после согласия посетителя. Баннер внизу:
+ * «Принять» и мелкая ссылка «Другие варианты» с переключателем счётчика
+ * (решение владельца 20.10: баннер спокойный). До выбора счётчик не загружается.
+ * Счётчик Google убран 15.12.2026 (ч. 5 ст. 18 152-ФЗ); прежнее поле ga в
+ * сохранённом выборе игнорируется, его cookie стираются при загрузке.
  * Отдельный файл, потому что CSP прода запрещает встроенные скрипты и стили:
  * вид баннера — классы .oq-consent в src/features/site/publicSite.css.
  * Работает только на публичных страницах openqareer.com (лендинг, /faq, /support,
- * /legal/*). В кабинете (/app), в приложении для компьютера и в тестах на
+ * /legal/*, /tools/country-fit, /salaries и страницы профессий). В кабинете (/app), в приложении для компьютера и в тестах на
  * localhost счётчиков и баннера нет. Проверка на localhost:
  * localStorage['oq-analytics-dev'] = '1'.
  * Ссылка «Настройки cookie» в подвале — любой элемент с data-oq-consent-open.
@@ -14,7 +15,6 @@
 (function () {
   var STORAGE_KEY = 'oq-consent-analytics';
   var MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
-  var GA_ID = 'G-WHV17PST41';
   var YM_ID = 113691129;
 
   function storageGet(key) {
@@ -37,11 +37,41 @@
   if (!production && storageGet('oq-analytics-dev') !== '1') return;
 
   var path = location.pathname.replace(/\/$/, '') || '/';
+  var publicTool =
+    path === '/tools/country-fit' ||
+    path === '/tools/salary-calculator' ||
+    path === '/tools/relocation' ||
+    path === '/tools/resume' ||
+    path === '/tools/interview-questions' ||
+    /^\/tools\/interview-questions\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
+    path === '/salaries' ||
+    /^\/salaries\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path);
   var publicPage =
-    path === '/' || path === '/faq' || path === '/support' || path.indexOf('/legal/') === 0;
+    path === '/' ||
+    path === '/faq' ||
+    path === '/support' ||
+    path === '/tariffs' ||
+    path.indexOf('/legal/') === 0 ||
+    path === '/blog' ||
+    /^\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
+    path === '/guides' ||
+    /^\/guides\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
+    path === '/reports' ||
+    /^\/reports\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) ||
+    path === '/vacancies' ||
+    path.indexOf('/vacancies/') === 0 ||
+    publicTool;
   if (!publicPage) return;
+  var toolReferrer = '';
+  if (publicTool && document.referrer) {
+    try {
+      toolReferrer = new URL(document.referrer).origin;
+    } catch (_error) {
+      toolReferrer = '';
+    }
+  }
 
-  // Выбор: { ym: boolean, ga: boolean } или null, если посетитель ещё не выбирал.
+  // Выбор: { ym: boolean } или null, если посетитель ещё не выбирал.
   // GDPR: для посетителей из ЕС/ЕЭЗ, Великобритании и Швейцарии отказ стоит рядом
   // с «Принять» и выглядит так же, переключатели выключены (EDPB 03/2022,
   // Planet49). Регион — по часовому поясу браузера, без запроса к серверу.
@@ -63,7 +93,7 @@
     }
   }
   var strict = gdprVisitor();
-  var DEFAULT_CHOICE = { ym: !strict, ga: !strict };
+  var DEFAULT_CHOICE = { ym: !strict };
 
   function readChoice() {
     var raw = storageGet(STORAGE_KEY);
@@ -71,8 +101,8 @@
     try {
       var saved = JSON.parse(raw);
       var fresh = Date.now() - Date.parse(saved.at) < MAX_AGE_MS;
-      if (fresh && typeof saved.ym === 'boolean' && typeof saved.ga === 'boolean') {
-        return { ym: saved.ym, ga: saved.ga };
+      if (fresh && typeof saved.ym === 'boolean') {
+        return { ym: saved.ym };
       }
     } catch (_error) {
       return null;
@@ -82,7 +112,7 @@
   function saveChoice(choice) {
     storageSet(
       STORAGE_KEY,
-      JSON.stringify({ ym: choice.ym, ga: choice.ga, at: new Date().toISOString() }),
+      JSON.stringify({ ym: choice.ym, at: new Date().toISOString() }),
     );
   }
 
@@ -93,7 +123,7 @@
     document.head.appendChild(script);
   }
 
-  var started = { ym: false, ga: false };
+  var started = { ym: false };
   function startYandex() {
     if (started.ym) return;
     started.ym = true;
@@ -106,30 +136,18 @@
     window.ym.l = 1 * new Date();
     window.ym(YM_ID, 'init', {
       ssr: true,
-      webvisor: true,
-      clickmap: true,
+      webvisor: !publicTool,
+      clickmap: !publicTool,
       ecommerce: 'dataLayer',
-      referrer: document.referrer,
-      url: location.href,
+      referrer: publicTool ? toolReferrer : document.referrer,
+      url: publicTool ? location.origin + path : location.href,
       accurateTrackBounce: true,
       trackLinks: true,
     });
     load('https://mc.yandex.ru/metrika/tag.js?id=' + YM_ID);
   }
-  function startGoogle() {
-    if (started.ga) return;
-    started.ga = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () {
-      window.dataLayer.push(arguments);
-    };
-    window.gtag('js', new Date());
-    window.gtag('config', GA_ID);
-    load('https://www.googletagmanager.com/gtag/js?id=' + GA_ID);
-  }
   function start(choice) {
     if (choice.ym) startYandex();
-    if (choice.ga) startGoogle();
   }
 
   // При сохранённом согласии счётчики ждут первого действия или 12 секунд:
@@ -150,16 +168,22 @@
 
   // Отзыв согласия: стираем cookie счётчиков на домене и перезагружаем страницу,
   // чтобы уже загруженные скрипты перестали работать.
-  function clearCounterCookies() {
+  function clearCookies(pattern) {
     var domains = ['', '; domain=' + host, '; domain=.' + host.replace(/^www\./, '')];
     document.cookie.split(';').forEach(function (pair) {
       var name = pair.split('=')[0].trim();
-      if (!/^(_ym|_ga|yandexuid|yabs-sid|_gid)/.test(name)) return;
+      if (!pattern.test(name)) return;
       domains.forEach(function (domain) {
         document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + domain;
       });
     });
   }
+
+  function clearCounterCookies() {
+    clearCookies(/^(_ym|yandexuid|yabs-sid)/);
+  }
+  // Cookie прежнего счётчика Google, поставленные до 15.12.2026.
+  clearCookies(/^(_ga|_gid|_gat)/);
 
   var banner = null;
   function closeBanner() {
@@ -167,7 +191,7 @@
     banner = null;
   }
   function decide(choice) {
-    var revoked = (started.ym && !choice.ym) || (started.ga && !choice.ga);
+    var revoked = started.ym && !choice.ym;
     saveChoice(choice);
     closeBanner();
     if (revoked) {
@@ -202,16 +226,14 @@
   function showOptions(current) {
     var body = banner.querySelector('.oq-consent-body');
     body.textContent = '';
-    body.appendChild(element('p', 'oq-consent-text', 'Какие счётчики можно включить:'));
+    body.appendChild(element('p', 'oq-consent-text', 'Какой счётчик можно включить:'));
     var yandex = toggle('Яндекс Метрика', 'посещения, клики, запись сессии', current.ym);
-    var google = toggle('Google Analytics', 'посещения и источники переходов', current.ga);
     body.appendChild(yandex.row);
-    body.appendChild(google.row);
     var actions = element('div', 'oq-consent-actions');
     var save = element('button', 'oq-consent-accept', 'Сохранить');
     save.type = 'button';
     save.addEventListener('click', function () {
-      decide({ ym: yandex.input.checked, ga: google.input.checked });
+      decide({ ym: yandex.input.checked });
     });
     var policy = element('a', 'oq-consent-more', 'Политика конфиденциальности');
     policy.href = '/legal/privacy';
@@ -234,7 +256,7 @@
     var accept = element('button', 'oq-consent-accept', 'Принять');
     accept.type = 'button';
     accept.addEventListener('click', function () {
-      decide({ ym: true, ga: true });
+      decide({ ym: true });
     });
     var more = element('button', 'oq-consent-more', 'Другие варианты');
     more.type = 'button';
@@ -246,7 +268,7 @@
       var refuse = element('button', 'oq-consent-refuse', 'Отказаться');
       refuse.type = 'button';
       refuse.addEventListener('click', function () {
-        decide({ ym: false, ga: false });
+        decide({ ym: false });
       });
       actions.appendChild(refuse);
     }

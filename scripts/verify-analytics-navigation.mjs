@@ -11,14 +11,11 @@ try {
     localStorage.setItem('oq-analytics-dev', '1');
     localStorage.setItem(
       'oq-consent-analytics',
-      JSON.stringify({ ym: true, ga: true, at: new Date().toISOString() }),
+      JSON.stringify({ ym: true, at: new Date().toISOString() }),
     );
   });
   const page = await context.newPage();
   await page.route('https://mc.yandex.ru/**', (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: '' }),
-  );
-  await page.route('https://www.googletagmanager.com/**', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: '' }),
   );
   await page.route('**/api/**', (route) => route.fulfill({ json: { data: null } }));
@@ -51,7 +48,6 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-bootstrap-shell]'));
   expect(await page.evaluate(() => window.__analyticsDocument)).not.toBe(toolDocument);
   expect(await page.evaluate(() => typeof window.ym)).toBe('undefined');
-  expect(await page.evaluate(() => typeof window.gtag)).toBe('undefined');
   expect(
     await page.evaluate(() =>
       JSON.parse(sessionStorage.getItem('openqareer:country-fit-scenario:v1')),

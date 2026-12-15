@@ -468,7 +468,6 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
   await writeFile(
     `${distDirectory}/salary-market.html`,
     withPageStyles(html, `<link rel="stylesheet" href="${stylesheet}">`)
-      .replace('/assets/oq-analytics-2.js', '/assets/oq-analytics-3.js')
       .replace('</body>', '<script src="/assets/oq-chrome-2.js" defer></script></body>')
       .replace(
         EMPTY_ROOT,
