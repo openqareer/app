@@ -11,6 +11,10 @@
 - name: Публичный ключ читается для остальных узлов
   ansible.builtin.slurp: { src: /etc/wireguard/public.key }
   register: wg_public_key
+- name: Каталог кэша публичных ключей
+  ansible.builtin.file: { path: "{{ wg_keys_cache }}", state: directory, mode: "0755" }
+  delegate_to: localhost
+  become: false
 - name: Публичный ключ — в кэш управляющей машины (публичный, не секрет)
   ansible.builtin.copy:
     content: "{{ wg_public_key.content | b64decode | trim }}\n"
