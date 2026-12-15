@@ -1,7 +1,8 @@
 /**
  * B861: страна по IP из локальной таблицы диапазонов (DB-IP Lite Country, CC BY 4.0, https://db-ip.com).
  * Чистый разбор и поиск: ни сети, ни диска. IP нигде не сохраняется и не пишется в журнал.
- * IPv6 сравнивается по старшим 64 битам: диапазоны мельче /64 в таких таблицах не бывают.
+ * IPv6 хранится и сравнивается по полным 128 битам (две колонки по 64 бита): в живом файле DB-IP есть
+ * диапазоны с границей внутри /64, и в них разные страны.
  */
 export type IpCountryFailure = 'not-gzip' | 'not-range-list' | 'too-few-records' | 'too-few-ru-ranges' | 'out-of-order';
 
@@ -38,7 +39,7 @@ export interface IpCountryTableOptions {
   readonly maxBadShare?: number;
 }
 
-export type ParsedIp = { readonly v: 4; readonly n: number } | { readonly v: 6; readonly hi: bigint };
+export type ParsedIp = { readonly v: 4; readonly n: number } | { readonly v: 6; readonly hi: bigint; readonly lo: bigint };
 
 const MAX_BAD_LINE_SHARE = 0.01;
 
@@ -94,8 +95,8 @@ export function parseIpAddress(raw: string): ParsedIp | null {
   }
   const groups = parseV6Groups(text);
   if (!groups) return null;
-  const hi = groups.slice(0, 4).reduce((acc, group) => (acc << 16n) | BigInt(group), 0n);
-  return { v: 6, hi };
+  const word = (from: number) => groups.slice(from, from + 4).reduce((acc, group) => (acc << 16n) | BigInt(group), 0n);
+  return { v: 6, hi: word(0), lo: word(4) };
 }
 
 const PRIVATE_V4: ReadonlyArray<readonly [number, number]> = [
@@ -112,7 +113,7 @@ const PRIVATE_V4: ReadonlyArray<readonly [number, number]> = [
 function isLocal(ip: ParsedIp): boolean {
   if (ip.v === 4) return PRIVATE_V4.some(([from, to]) => ip.n >= from && ip.n <= to);
   const top16 = Number(ip.hi >> 48n);
-  if (ip.hi === 0n) return true; // :: и ::1
+  if (ip.hi === 0n && ip.lo <= 1n) return true; // :: и ::1
   return (top16 & 0xfe00) === 0xfc00 || (top16 & 0xffc0) === 0xfe80 || (top16 & 0xff00) === 0xff00;
 }
 
@@ -131,6 +132,32 @@ function searchRange<T extends number | bigint>(
     const middle = (low + high) >> 1;
     if (value < starts[middle]!) high = middle - 1;
     else if (value > ends[middle]!) low = middle + 1;
+    else return middle;
+  }
+  return -1;
+}
+
+/** Сравнение 128-битных значений, заданных парами (старшие, младшие 64 бита). */
+function compare128(hiA: bigint, loA: bigint, hiB: bigint, loB: bigint): number {
+  if (hiA !== hiB) return hiA < hiB ? -1 : 1;
+  if (loA !== loB) return loA < loB ? -1 : 1;
+  return 0;
+}
+
+interface Columns6 {
+  readonly startsHi: BigUint64Array;
+  readonly startsLo: BigUint64Array;
+  readonly endsHi: BigUint64Array;
+  readonly endsLo: BigUint64Array;
+}
+
+function searchRange6(columns: Columns6, hi: bigint, lo: bigint): number {
+  let low = 0;
+  let high = columns.startsHi.length - 1;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    if (compare128(hi, lo, columns.startsHi[middle]!, columns.startsLo[middle]!) < 0) high = middle - 1;
+    else if (compare128(hi, lo, columns.endsHi[middle]!, columns.endsLo[middle]!) > 0) low = middle + 1;
     else return middle;
   }
   return -1;
@@ -183,17 +210,20 @@ class RangeReader {
   readonly starts4 = new NumColumn((n) => new Uint32Array(n));
   readonly ends4 = new NumColumn((n) => new Uint32Array(n));
   readonly codes4 = new NumColumn((n) => new Uint16Array(n));
-  readonly starts6 = new BigColumn();
-  readonly ends6 = new BigColumn();
+  readonly starts6Hi = new BigColumn();
+  readonly starts6Lo = new BigColumn();
+  readonly ends6Hi = new BigColumn();
+  readonly ends6Lo = new BigColumn();
   readonly codes6 = new NumColumn((n) => new Uint16Array(n));
   rows = 0;
   bad = 0;
   ruRanges = 0;
   private lastEnd4 = -1;
-  private lastEnd6 = -1n;
+  private lastEnd6Hi = -1n;
+  private lastEnd6Lo = 0n;
 
   get records(): number {
-    return this.starts4.length + this.starts6.length;
+    return this.starts4.length + this.starts6Hi.length;
   }
 
   stats(): IpCountryStats {
@@ -234,11 +264,14 @@ class RangeReader {
       this.ends4.push(end.n);
       this.codes4.push(this.codeIndex(code));
     } else if (start.v === 6 && end.v === 6) {
-      if (end.hi < start.hi) return void (this.bad += 1);
-      if (start.hi <= this.lastEnd6) this.outOfOrder();
-      this.lastEnd6 = end.hi;
-      this.starts6.push(start.hi);
-      this.ends6.push(end.hi);
+      if (compare128(end.hi, end.lo, start.hi, start.lo) < 0) return void (this.bad += 1);
+      if (compare128(start.hi, start.lo, this.lastEnd6Hi, this.lastEnd6Lo) <= 0) this.outOfOrder();
+      this.lastEnd6Hi = end.hi;
+      this.lastEnd6Lo = end.lo;
+      this.starts6Hi.push(start.hi);
+      this.starts6Lo.push(start.lo);
+      this.ends6Hi.push(end.hi);
+      this.ends6Lo.push(end.lo);
       this.codes6.push(this.codeIndex(code));
     }
     if (code === 'RU') this.ruRanges += 1;
@@ -281,8 +314,12 @@ export async function buildIpCountryTable(
   const starts4 = reader.starts4.view();
   const ends4 = reader.ends4.view();
   const codes4 = reader.codes4.view();
-  const starts6 = reader.starts6.view();
-  const ends6 = reader.ends6.view();
+  const columns6: Columns6 = {
+    startsHi: reader.starts6Hi.view(),
+    startsLo: reader.starts6Lo.view(),
+    endsHi: reader.ends6Hi.view(),
+    endsLo: reader.ends6Lo.view(),
+  };
   const codes6 = reader.codes6.view();
   return {
     records: reader.records,
@@ -293,7 +330,7 @@ export async function buildIpCountryTable(
         const at = searchRange(starts4, ends4, parsed.n);
         return at < 0 ? null : (countries[codes4[at]!] ?? null);
       }
-      const at = searchRange(starts6, ends6, parsed.hi);
+      const at = searchRange6(columns6, parsed.hi, parsed.lo);
       return at < 0 ? null : (countries[codes6[at]!] ?? null);
     },
   };
