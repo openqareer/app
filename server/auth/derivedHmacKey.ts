@@ -4,7 +4,8 @@ export type HmacKeyPurpose =
   | 'email-verification-code'
   | 'registration-fingerprint'
   | 'email-delivery-recipient'
-  | 'two-factor-backup-code';
+  | 'two-factor-backup-code'
+  | 'limit-store-key';
 
 const DERIVATION_SALT = Buffer.from('openqareer-hmac-key-derivation-v1');
 const derivedKeys = new Map<string, Buffer>();

@@ -26,9 +26,9 @@ export class SqliteUserAccountStore implements UserAccountStore {
 
   constructor(
     private readonly database: DatabaseSync,
-    limits?: SqliteLimitStore,
+    limits: SqliteLimitStore,
   ) {
-    this.limits = limits ?? new SqliteLimitStore(database);
+    this.limits = limits;
   }
 
   async findByUsername(username: string): Promise<UserRow | null> {

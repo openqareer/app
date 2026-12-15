@@ -27,13 +27,13 @@ describe('маршрутные лимиты входа в базе (B859)', () =
     const file = join(dir, 'limits.sqlite');
     const route = { routeInfo: { url: `${DURABLE_ROUTE_PREFIX}login`, method: 'POST' } };
     const first = new DatabaseSync(file);
-    const A = createDurableRouteLimitStore(new SqliteLimitStore(first));
+    const A = createDurableRouteLimitStore(new SqliteLimitStore(first, Buffer.alloc(32, 5)));
     const storeA = new A({} as never).child(route as never);
     expect((await incr(storeA, '203.0.113.5')).current).toBe(1);
     expect((await incr(storeA, '203.0.113.5')).current).toBe(2);
     first.close();
     const second = new DatabaseSync(file);
-    const B = createDurableRouteLimitStore(new SqliteLimitStore(second));
+    const B = createDurableRouteLimitStore(new SqliteLimitStore(second, Buffer.alloc(32, 5)));
     const storeB = new B({} as never).child(route as never);
     expect((await incr(storeB, '203.0.113.5')).current).toBe(3);
     expect((await incr(storeB, '203.0.113.6')).current).toBe(1);
@@ -42,7 +42,7 @@ describe('маршрутные лимиты входа в базе (B859)', () =
 
   it('остальные маршруты остаются в памяти и базу не пишут', async () => {
     const database = new DatabaseSync(':memory:');
-    const Store = createDurableRouteLimitStore(new SqliteLimitStore(database));
+    const Store = createDurableRouteLimitStore(new SqliteLimitStore(database, Buffer.alloc(32, 5)));
     const store = new Store({} as never).child({ routeInfo: { url: '/api/v1/market/hh', method: 'GET' } } as never);
     expect((await incr(store, '198.51.100.1')).current).toBe(1);
     const rows = database.prepare('SELECT COUNT(*) AS n FROM limit_windows').get() as { n: number };

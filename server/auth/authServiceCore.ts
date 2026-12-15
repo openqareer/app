@@ -141,7 +141,9 @@ export class AuthServiceCore implements SessionAuth {
       enableForeignKeyConstraints: true,
       defensive: true,
     });
-    this.limitStore = new SqliteLimitStore(this.database);
+    // Секрет ключей лимитов общий у всех узлов; без него (тесты) счётчики живут до перезапуска.
+    this.limitStore = new SqliteLimitStore(this.database, options.limitKeySecret ?? randomBytes(32));
+    this.limitStore.startPurging();
     this.accountStore = new SqliteUserAccountStore(this.database, this.limitStore);
     Object.assign(this, createAdminAccessMethods(this.database));
     this.database.exec('PRAGMA journal_mode = WAL;');
@@ -702,6 +704,7 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   close(): void {
+    this.limitStore.stopPurging();
     this.database.close();
   }
 
