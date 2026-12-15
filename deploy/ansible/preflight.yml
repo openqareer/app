@@ -9,12 +9,17 @@
   run_once: true
   any_errors_fatal: true
   tasks:
-    - name: Список нужных файлов выбранных узлов
-      ansible.builtin.set_fact:
-        preflight_required: "{{ (preflight_required | default([])) + hostvars[item].preflight_files }}"
+    - name: Список нужных файлов начат
+      ansible.builtin.set_fact: { preflight_required: [] }
+    - name: Файлы каждого выбранного узла
+      ansible.builtin.include_tasks: preflight_host.yml
       loop: "{{ ansible_play_hosts_all }}"
+      loop_control: { loop_var: h }
     - name: Файлы на месте?
       ansible.builtin.stat: { path: "{{ item }}" }
+      delegate_to: localhost
+      become: false
+      check_mode: false
       loop: "{{ preflight_required | unique }}"
       register: preflight_stat
     - name: Недостающего нет

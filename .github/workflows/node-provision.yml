@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           ansible-playbook -i inventory/ci.yml site.yml --syntax-check
           ansible-playbook -i inventory/nodes.yml site.yml --syntax-check
-          grep -Eq '^inventory = inventory/ci.yml$' ansible.cfg
+          grep -Eq '^inventory = inventory/none.yml$' ansible.cfg
           ansible-inventory -i inventory/nodes.yml --list > /dev/null
           ansible-lint --offline site.yml rollout.yml status.yml os-updates.yml roles
 

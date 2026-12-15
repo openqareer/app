@@ -1,0 +1,17 @@
+# Файлы, нужные узлу h (его роли и соседи), добавляются в preflight_required.
+- name: Ключ выкатки и окружение узла {{ h }}
+  ansible.builtin.set_fact:
+    preflight_required: "{{ preflight_required + [secrets_dir ~ '/ci-deploy.pub', secrets_dir ~ '/' ~ h ~ '/openqareer.env'] }}"
+  when: not (secrets_optional | bool)
+- name: Ключ коннектора hh.ru для {{ h }}
+  ansible.builtin.set_fact:
+    preflight_required: "{{ preflight_required + [secrets_dir ~ '/hh-egress.pub'] }}"
+  when: "'hh_egress' in hostvars[h].node_roles and not (secrets_optional | bool)"
+- name: Окружение сертификатов {{ h }}
+  ansible.builtin.set_fact:
+    preflight_required: "{{ preflight_required + [secrets_dir ~ '/' ~ h ~ '/tls.env'] }}"
+  when: "'proxy' in hostvars[h].node_roles and (tls_enabled | bool) and not (hostvars[h].adopt_existing_proxy | default(false) | bool)"
+- name: Публичные ключи соседей, которых нет в этом запуске ({{ h }})
+  ansible.builtin.set_fact:
+    preflight_required: "{{ preflight_required + (groups['nodes'] | difference([h]) | difference(ansible_play_hosts_all) | map('regex_replace', '^(.*)$', wg_keys_cache ~ '/\\1.pub') | list) }}"
+  when: (groups['nodes'] | difference([h]) | length) > 0 and not (wg_skip_unkeyed_peers | default(false) | bool)

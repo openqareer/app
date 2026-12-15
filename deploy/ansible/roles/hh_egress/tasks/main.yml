@@ -2,22 +2,65 @@
 # вызывается по SSH с принудительной командой. Ключ de-1 — в каталоге секретов управляющей машины.
 - name: Каталог коннектора
   ansible.builtin.file: { path: /opt/hh-egress, state: directory, owner: root, group: root, mode: "0755" }
-- name: Коннектор hh.ru (существующий файл не перезаписывается, пока владелец не решил, какая версия верная)
+- name: Установленный коннектор
+  ansible.builtin.stat: { path: /opt/hh-egress/fetch.py, checksum_algorithm: sha256 }
+  register: hh_connector_stat
+  check_mode: false
+- name: Версия из репозитория отличается от установленной?
+  ansible.builtin.set_fact:
+    hh_connector_differs: >-
+      {{ hh_connector_stat.stat.exists and hh_connector_stat.stat.checksum != (lookup('ansible.builtin.file', deploy_dir ~ '/hh-egress/fetch.py') | hash('sha256')) }}
+- name: Коннектора нет — ставится версия из репозитория
   ansible.builtin.copy:
     src: "{{ deploy_dir }}/hh-egress/fetch.py"
     dest: /opt/hh-egress/fetch.py
     owner: root
     group: root
     mode: "0755"
-    force: "{{ hh_egress_update_connector | default(false) | bool }}"
-- name: Совпадает ли установленный коннектор с версией из репозитория
-  ansible.builtin.stat: { path: /opt/hh-egress/fetch.py, checksum_algorithm: sha256 }
-  register: hh_connector_stat
-  check_mode: false
-- name: Расхождение коннектора (предупреждение, не ошибка)
+  when: not hh_connector_stat.stat.exists
+- name: Замена существующего коннектора (копия прежнего, проверка запросом, возврат при неудаче)
+  when: hh_connector_differs | bool and hh_egress_probe_command is defined
+  block:
+    - name: Копия прежнего коннектора
+      ansible.builtin.copy:
+        src: /opt/hh-egress/fetch.py
+        dest: "/opt/hh-egress/fetch.py.prev-{{ hh_connector_stat.stat.checksum[:12] }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+    - name: Версия из репозитория
+      ansible.builtin.copy:
+        src: "{{ deploy_dir }}/hh-egress/fetch.py"
+        dest: /opt/hh-egress/fetch.py
+        owner: root
+        group: root
+        mode: "0755"
+    - name: Синтаксис нового коннектора
+      ansible.builtin.command: python3 -m py_compile /opt/hh-egress/fetch.py
+      changed_when: false
+    - name: Проверочный запрос тем же путём, что у прода (с узла сбора)
+      ansible.builtin.command: "{{ hh_egress_probe_command }}"
+      delegate_to: "{{ hh_egress_callers_hosts | first }}"
+      changed_when: false
+  rescue:
+    - name: Прежний коннектор возвращён
+      ansible.builtin.copy:
+        src: "/opt/hh-egress/fetch.py.prev-{{ hh_connector_stat.stat.checksum[:12] }}"
+        dest: /opt/hh-egress/fetch.py
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+    - name: Остановка
+      ansible.builtin.fail:
+        msg: "Новый коннектор не прошёл проверку; прежний возвращён."
+- name: Расхождение без проверочного запроса — коннектор не заменяется
   ansible.builtin.debug:
-    msg: "/opt/hh-egress/fetch.py отличается от deploy/hh-egress/fetch.py и не перезаписан; для замены -e hh_egress_update_connector=yes после решения владельца"
-  when: hh_connector_stat.stat.exists and hh_connector_stat.stat.checksum != lookup('ansible.builtin.file', deploy_dir ~ '/hh-egress/fetch.py') | hash('sha256')
+    msg: >-
+      /opt/hh-egress/fetch.py отличается от версии в репозитории и не заменён: нужен -e hh_egress_probe_command='<команда
+      проверочного запроса с узла сбора тем же путём, что у прода>'. Прежняя версия остаётся.
+  when: hh_connector_differs | bool and hh_egress_probe_command is not defined
 - name: Публичный ключ вызывающего узла
   ansible.builtin.stat: { path: "{{ secrets_dir }}/hh-egress.pub" }
   delegate_to: localhost
@@ -51,9 +94,3 @@
     line: 'from="{{ hh_egress_callers | join(",") }}",command="/opt/hh-egress/fetch.py",restrict {{ (lookup("ansible.builtin.file", secrets_dir ~ "/hh-egress.pub") | trim).split(" ")[0:2] | join(" ") }} openqareer-hh-egress-managed'
   when: hh_key_stat.stat.exists and ansible_user != 'root'
   no_log: true
-- name: Проверочный запрос с узла сбора (если задана команда hh_egress_probe_command)
-  ansible.builtin.command: "{{ hh_egress_probe_command }}"
-  delegate_to: "{{ hh_egress_callers_hosts | first }}"
-  changed_when: false
-  check_mode: false
-  when: hh_egress_probe_command is defined and hh_key_stat.stat.exists
