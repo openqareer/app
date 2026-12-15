@@ -83,6 +83,13 @@
     { root: 'form#application-form' },
     { root: 'form#application_form' },
   ];
+  // The words of a sending button that is not marked as one.
+  var SEND_TEXT =
+    /^(submit|send|apply)( (now|form|application|my application))?$|^(отправить|откликнуться)( (отклик|заявку|резюме))?$/i;
+  var LABEL_LEVELS = 3;
+  // An open application or a talent pool is not the vacancy the candidate chose.
+  var GENERAL_TEXT =
+    /general application|open application|speculative application|spontaneous application|unsolicited application|talent (pool|community|network)|send us your (cv|resume)|initiativbewerbung|candidature spontan|candidatura espont|кадровый резерв/i;
   var NEXT_TEXT =
     /^(next|next step|continue|save (and|&) continue|далее|продолжить|siguiente|suivant|weiter)$/i;
   var BACK_TEXT = /^(back|previous|cancel|назад|отмена)$/i;
@@ -246,13 +253,29 @@
         })[0] || null
     );
   }
+  // A plain form names a field by the label beside it, tied to nothing: the one
+  // label of the smallest box that holds this field alone.
+  function nearLabel(node) {
+    var box = node.parentElement;
+    for (var level = 0; !profile().root && box && level < LABEL_LEVELS; level += 1) {
+      if (box.tagName === 'FORM') return null;
+      if (box.querySelectorAll('input:not([type="hidden"]), select, textarea').length !== 1) {
+        return null;
+      }
+      var found = box.querySelectorAll('label:not([for])');
+      if (found.length === 1) return found[0];
+      box = box.parentElement;
+    }
+    return null;
+  }
   function ownLabel(node) {
     var forLabel = labelFor(node);
     return (
       byIds(node.getAttribute('aria-labelledby'), node) ||
       node.getAttribute('aria-label') ||
       plain(forLabel) ||
-      plain(node.closest('label'))
+      plain(node.closest('label')) ||
+      plain(nearLabel(node))
     );
   }
   function isUploaded(node) {
@@ -313,7 +336,7 @@
       node.required ||
       node.getAttribute('aria-required') === 'true' ||
       Boolean(group && group.getAttribute('aria-required') === 'true') ||
-      /[*✱]\s*$/.test(label)
+      /^\s*[*✱]|[*✱]\s*$/.test(label)
     );
   }
   function controls(form) {
@@ -453,6 +476,14 @@
     var found = known
       ? findAll(document, known)
       : form.querySelectorAll('button[type="submit"], input[type="submit"], button:not([type])');
+    var marked = sendingAmong(form, found);
+    if (marked.length || profile().root) return marked;
+    var plainButtons = form.querySelectorAll('button[type="button"], input[type="button"]');
+    return sendingAmong(form, plainButtons).filter(function (button) {
+      return SEND_TEXT.test(caption(button));
+    });
+  }
+  function sendingAmong(form, found) {
     return Array.prototype.slice.call(found).filter(function (button) {
       var label = caption(button);
       return (
@@ -590,7 +621,7 @@
         groupLabel(node);
       fields.push({
         key: key,
-        label: label.replace(/\s*[*✱]\s*$/, ''),
+        label: label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, ''),
         kind: kind,
         role: node.getAttribute('role'),
         required: isRequired(node, label) || sendsDefault(node, kind),
@@ -627,12 +658,40 @@
       return box.querySelector('input[type="file"]') || box.querySelector(profile().uploaded);
     });
   }
+  // The page's title, the heading just above the form and the form's own words.
+  function isGeneral(form) {
+    var above = Array.prototype.slice
+      .call(document.querySelectorAll('h1, h2, h3'))
+      .filter(function (head) {
+        return Boolean(head.compareDocumentPosition(form) & 4);
+      })
+      .slice(-1);
+    return Array.prototype.slice
+      .call(document.querySelectorAll('h1'))
+      .concat(above, findAll(form, 'h1, h2, h3, h4, legend, button, input[type="submit"]'))
+      .some(function (node) {
+        return GENERAL_TEXT.test(text(node) || node.value || '');
+      });
+  }
+  // On an employer's own page a form that takes no resume is a search or a
+  // subscription, and one that takes any resume is not this vacancy's.
+  function foreign(form) {
+    if (!ARG || !ARG.generic) return false;
+    if (isGeneral(form)) return true;
+    return !profile().root && findAll(form, 'input[type="file"]').length === 0;
+  }
   function read() {
     var form = findForm();
     var base = { host: location.hostname, path: location.pathname, captcha: captcha() };
     if (!form) {
       openForm();
       base.state = document.querySelector('input[type="password"]')
+        ? 'account_required'
+        : 'form_missing';
+      return base;
+    }
+    if (foreign(form)) {
+      base.state = form.querySelector('input[type="password"]')
         ? 'account_required'
         : 'form_missing';
       return base;
@@ -1134,8 +1193,30 @@
       path &&
       ARG.hosts.indexOf(location.hostname) >= 0 &&
       location.protocol === 'https:' &&
-      (location.pathname === path || location.pathname.indexOf(path + '/') === 0),
+      (location.pathname === path || location.pathname.indexOf(path + '/') === 0) &&
+      sameQuery(),
     );
+  }
+  // Where the address names the vacancy by parameters, each keeps its one value.
+  function sameQuery() {
+    var wanted = (ARG && ARG.query) || {};
+    var held = new URLSearchParams(location.search);
+    return Object.keys(wanted).every(function (key) {
+      var values = held.getAll(key);
+      return values.length === 1 && values[0] === wanted[key];
+    });
+  }
+  // A board's application leaves only for the board's hosts, never for an
+  // address the page put on its form or button. An employer's own form sends it
+  // where the form says, never in the clear.
+  function staysHome(form, button) {
+    var holder = button.form || form;
+    var action = button.getAttribute('formaction') || holder.getAttribute('action');
+    if (!action) return true;
+    var to = new URL(action, document.baseURI);
+    // A form sent by the page's own script names no address of its own.
+    if (ARG.generic) return to.protocol === 'https:' || to.protocol === 'javascript:';
+    return to.protocol === 'https:' && ARG.hosts.indexOf(to.hostname) >= 0;
   }
   // Moves to the next page of the form; never the button that sends it.
   function next() {
@@ -1177,6 +1258,7 @@
     if (buttons[0].disabled || buttons[0].getAttribute('aria-disabled') === 'true') {
       return { state: 'submit_disabled' };
     }
+    if (!staysHome(form, buttons[0])) return { state: 'off_target' };
     var marked = keysOf(form, invalidNodes(form));
     var counted = Boolean(window.gtmFormSubmissionData);
     window.__oqAtsSubmitted = true;

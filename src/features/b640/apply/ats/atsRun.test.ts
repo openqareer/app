@@ -271,3 +271,8 @@ describe('отклик формой работодателя', () => {
     expect(formOf({ ...report([]), state }, HOST)).toEqual({ kind: 'manual', reason, host: HOST });
   });
 });
+
+it('форма помнит площадку по отчёту, а не по имени хоста', () => {
+  const read = formOf({ ...report([name]), adapter: 'teamtailor' }, 'careers.acme.example');
+  expect(read).toMatchObject({ adapter: 'teamtailor' });
+});

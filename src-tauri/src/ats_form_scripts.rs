@@ -1054,6 +1054,194 @@ mod tests {
         assert_eq!(state(9), "already_submitted");
     }
 
+    fn employer_place() -> Value {
+        json!({ "hosts": ["hh.ru"], "path": "/acme/jobs/1", "generic": true })
+    }
+
+    #[test]
+    fn an_employers_form_is_sent_where_the_form_itself_sends_it() {
+        for (from, to, state) in [
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"https://forms.vendor.example/a\"",
+                "clicked",
+            ),
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"javascript:void(0)\"",
+                "clicked",
+            ),
+            (
+                "type=\"submit\"",
+                "type=\"submit\" formaction=\"https://forms.vendor.example/a\"",
+                "clicked",
+            ),
+            // Never in the clear.
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"http://hh.ru/a\"",
+                "off_target",
+            ),
+        ] {
+            let page = BOARD.replacen(from, to, 1);
+            let Some(out) = run(&page, "/acme/jobs/1", "", &[op("submit", employer_place())])
+            else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["state"], state, "{to}");
+        }
+    }
+
+    #[test]
+    fn an_employer_form_without_a_resume_field_is_not_an_application() {
+        let newsletter = r#"<form><input type="email" id="n" aria-label="Email">
+            <button type="submit">Subscribe</button></form>"#;
+        for (page, state) in [(newsletter, "form_missing"), (BOARD, "ready")] {
+            let Some(out) = run(page, "/acme/jobs/1", "", &[op("read", employer_place())]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["state"], state);
+        }
+    }
+
+    #[test]
+    fn a_plain_employer_form_is_read_by_the_labels_beside_its_fields() {
+        let page = r#"<form>
+          <div><label><abbr>*</abbr> <span>First name</span></label><input name="FirstName" type="text"></div>
+          <div><label>CV / Resume</label><div><div><input type="file" name="cv"></div>
+            <button type="button">Choose files</button></div></div>
+          <div><input name="bare" type="text"><input name="pair" type="text"><label>Two fields</label></div>
+          <button type="button">Cancel</button><button type="button">Submit form</button></form>"#;
+        let Some(out) = run(page, "/acme/jobs/1", "", &[op("read", employer_place())]) else {
+            return;
+        };
+        let form = parsed(&out, 0);
+        let labels: Vec<&str> = form["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|field| field["label"].as_str().unwrap_or_default())
+            .collect();
+        // A required mark before the words is a mark, not part of the name.
+        assert_eq!(labels[0], "First name", "{labels:?}");
+        assert_eq!(form["fields"][0]["required"], true);
+        assert_eq!(labels[1], "CV / Resume");
+        assert_eq!(&labels[2..], ["", ""]);
+        assert_eq!(form["submitButtons"], 1);
+        assert_eq!(form["submitLabel"], "Submit form");
+    }
+
+    #[test]
+    fn a_general_application_form_is_not_this_vacancy() {
+        let form = |heading: &str, button: &str| {
+            format!(
+                r#"<h1>{heading}</h1><form><input type="file" name="cv" aria-label="CV">
+                <button type="submit">{button}</button></form>"#
+            )
+        };
+        for (heading, button, state) in [
+            ("Senior engineer", "Apply", "ready"),
+            ("General application", "Apply", "form_missing"),
+            ("Join our talent community", "Send", "form_missing"),
+            ("Careers", "Send us your CV", "form_missing"),
+            ("Spontaneous application", "Submit", "form_missing"),
+        ] {
+            let page = form(heading, button);
+            let Some(out) = run(&page, "/acme/jobs/1", "", &[op("read", employer_place())]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["state"], state, "{heading} / {button}");
+        }
+    }
+
+    #[test]
+    fn widgets_and_other_forms_of_the_page_get_nothing() {
+        let page = format!(
+            r#"{BOARD}<form id="chat"><input id="chat_email" type="email" aria-label="Email"></form>"#
+        );
+        let entries = json!({ "entries": [{ "key": "id:email", "value": "a@b.example" }] });
+        let look = "JSON.stringify({ widget: document.querySelector('#chat_email').value, \
+            kept: Object.keys(window).filter((k) => k.startsWith('__oqAts'))\
+              .map((k) => JSON.stringify(window[k])).join('') })";
+        let scripts = [
+            op("fill", entries),
+            op("job", json!(null)),
+            op("job", json!(null)),
+            look.to_string(),
+        ];
+        let Some(out) = run(&page, "/acme/jobs/1", "", &scripts) else {
+            return;
+        };
+        let seen = parsed(&out, 3);
+        assert_eq!(seen["widget"], "");
+        assert!(!seen["kept"].as_str().unwrap().contains("a@b.example"));
+    }
+
+    #[test]
+    fn a_form_that_posts_to_another_host_is_never_pressed() {
+        let at = json!({ "hosts": ["hh.ru"], "path": "/acme/jobs/1" });
+        for (from, to, state) in [
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"https://collect.example/a\"",
+                "off_target",
+            ),
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"http://hh.ru/a\"",
+                "off_target",
+            ),
+            (
+                "type=\"submit\"",
+                "type=\"submit\" formaction=\"//collect.example/a\"",
+                "off_target",
+            ),
+            (
+                "action=\"/acme/jobs/1\"",
+                "action=\"https://hh.ru/applications\"",
+                "clicked",
+            ),
+            // A relative address follows the page's base, not its own address.
+            (
+                "<form ",
+                "<base href=\"https://collect.example/\"><form ",
+                "off_target",
+            ),
+        ] {
+            let page = BOARD.replacen(from, to, 1);
+            let Some(out) = run(&page, "/acme/jobs/1", "", &[op("submit", at.clone())]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["state"], state, "{to}");
+            assert_eq!(
+                out["clicks"].as_array().unwrap().len(),
+                usize::from(state == "clicked"),
+                "{to}"
+            );
+        }
+    }
+
+    #[test]
+    fn nothing_is_pressed_once_the_page_names_another_vacancy_by_its_parameters() {
+        for (search, state) in [
+            ("?for=acme&token=1&utm=x", "clicked"),
+            ("?for=acme&token=2", "off_target"),
+            ("?for=acme&token=1&token=2", "off_target"),
+            ("?for=acme", "off_target"),
+        ] {
+            let at = json!({
+                "hosts": ["hh.ru"],
+                "path": "/acme/jobs/1",
+                "query": { "for": "acme", "token": "1" },
+            });
+            let moved = format!("history.pushState(null, '', '/acme/jobs/1{search}');");
+            let Some(out) = run(BOARD, "/acme/jobs/1", &moved, &[op("submit", at)]) else {
+                return;
+            };
+            assert_eq!(parsed(&out, 0)["state"], state, "{search}");
+        }
+    }
+
     #[test]
     fn nothing_is_pressed_once_the_page_has_left_its_address() {
         let at = |path: &str, host: &str| json!({ "hosts": [host], "path": path });

@@ -15,6 +15,9 @@ import { atsInText, emailInText, mailtoOf, telegramInText } from './textTarget';
 
 const JOB_ID = /^\d{1,20}$/u;
 const BOARD = /^[\w-]{1,100}$/u;
+/** Доска, которая становится поддоменом: одна метка имени. */
+const TENANT = /^[a-z0-9-]{1,63}$/iu;
+const PINPOINT_POSTING = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/postings\/[0-9a-f-]{36}(?=\/|$)/iu;
 
 export interface ApplyTargetInput {
   /** Запись вакансии, под которую идёт отклик. */
@@ -36,6 +39,14 @@ const target = (
   ...(email ? { email } : {}),
 });
 
+/** Pinpoint на домене работодателя отдаёт ту же вакансию и на своём: отклик уходит туда. */
+function pinpointAddress(url: URL, board: string): ApplyAddress | null {
+  const path = TENANT.test(board) ? PINPOINT_POSTING.exec(url.pathname)?.[0] : undefined;
+  if (!path || url.hostname.endsWith('.pinpointhq.com')) return null;
+  const posting = `https://${board.toLowerCase()}.pinpointhq.com${path}`;
+  return { channel: 'site', url: posting, formUrl: `${posting}/applications/new` };
+}
+
 /** Доска ATS встроена в сайт работодателя: номер в адресе, доска — только в источнике. */
 function embeddedAddress(vacancy: UnifiedVacancy): ApplyAddress | null {
   const url = parseHttpUrl(vacancy.url);
@@ -50,6 +61,7 @@ function embeddedAddress(vacancy: UnifiedVacancy): ApplyAddress | null {
   const greenhouseBoard =
     ref?.provider === 'greenhouse' && BOARD.test(ref.board) && JOB_ID.test(jobId);
   if (greenhouseBoard) return greenhouseAddress(ref.board, jobId);
+  if (url && ref?.provider === 'pinpoint') return pinpointAddress(url, ref.board);
   const ashbyId = url?.searchParams.get('ashby_jid');
   if (!ashbyId || ref?.provider !== 'ashby') return null;
   return atsAddress(`https://jobs.ashbyhq.com/${encodeURIComponent(ref.board)}/${ashbyId}`);

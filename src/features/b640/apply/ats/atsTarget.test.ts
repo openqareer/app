@@ -27,27 +27,45 @@ describe('адрес формы работодателя', () => {
     expect(atsAddressOf(target('site', url), null)?.url).toBe(url);
   });
 
-  it('чужие, нешифрованные адреса и нераскрытый трекер не открываются', () => {
-    expect(atsAddressOf(target('site', 'https://acme.example/jobs/1'), null)).toBeNull();
-    expect(atsAddressOf(target('lever', 'http://jobs.lever.co/acme/1'), null)).toBeNull();
-    expect(atsAddressOf(target('lever', 'https://jobs.lever.co.evil.example/1'), null)).toBeNull();
-    for (const url of [
-      'https://jobs.smartrecruiters.com.evil.example/acme/1',
-      'https://evilbreezy.hr/p/0123456789ab-dev/apply',
-      'https://a.b.na.teamtailor.com/jobs/1',
-      'https://acme.evil.teamtailor.com/jobs/1',
-      'https://acme.na.teamtailor.com.evil.example/jobs/1',
-      'https://acme.bamboohr.com.evil.example/careers/90',
-    ]) {
-      expect(atsAddressOf(target('site', url), null)).toBeNull();
-    }
+  it.each([
+    'site',
+    'teamtailor',
+    'recruitee',
+    'greenhouse',
+    'ashby',
+    'personio',
+    'oracle',
+  ] as const)('сайт работодателя (%s) приложение разбирает само по странице', (channel) => {
+    const url = 'https://careers.acme.example/jobs/1';
+    expect(atsAddressOf(target(channel, url), null)).toEqual({
+      url,
+      host: 'careers.acme.example',
+    });
+  });
+
+  it.each(['board', 'indeed', 'email', 'workday', 'icims', 'hh', 'linkedin', 'telegram'] as const)(
+    'свой путь или аккаунт (%s): чужую страницу приложение не открывает',
+    (channel) => {
+      const url = 'https://careers.acme.example/jobs/1';
+      expect(atsAddressOf(target(channel, url), url)).toBeNull();
+    },
+  );
+
+  it('нешифрованные адреса и нераскрытый трекер не открываются', () => {
+    expect(atsAddressOf(target('site', 'http://jobs.lever.co/acme/1'), null)).toBeNull();
+    expect(atsAddressOf(target('site', 'https://u:p@acme.example/jobs/1'), null)).toBeNull();
+    expect(atsAddressOf(null, 'https://acme.example/jobs/1')).toBeNull();
     const tracker = target('site', 'https://jobs.lever.co/acme/1', { needsRedirect: true });
     expect(atsAddressOf(tracker, null)).toBeNull();
   });
 
   it('доска из параметров вакансии не берётся, форма доски приходит с сервера', () => {
     const site = 'https://acme.example/jobs/1?gh_jid=1&board=evil';
-    expect(atsAddressOf(target('greenhouse', site), site)).toBeNull();
+    // Приложению уходит только адрес: доску оно берёт со страницы, не из параметра.
+    expect(atsAddressOf(target('greenhouse', site), site)).toEqual({
+      url: site,
+      host: 'acme.example',
+    });
     const form = 'https://job-boards.greenhouse.io/embed/job_app?for=acme&token=1';
     expect(atsAddressOf(target('greenhouse', form), site)).toEqual({
       url: form,

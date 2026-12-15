@@ -175,6 +175,22 @@ fn regional_teamtailor(host: &str) -> bool {
         })
 }
 
+/// A board that serves the whole site on the employer's own domain. The caller
+/// has proven that the domain is the board's (`ats_embed`).
+pub fn self_hosted(adapter: &str, url: &Url) -> Option<AtsTarget> {
+    let host = url.host_str()?;
+    let parts: Vec<&str> = url
+        .path()
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    match adapter {
+        "teamtailor" => teamtailor(host, &parts),
+        "recruitee" => recruitee(host, &parts),
+        _ => None,
+    }
+}
+
 /// The address the window opens. SmartRecruiters answers 400 to its form page
 /// unless the address also names the company in `dcr_ci`, so the parameter is
 /// added here: the address that names the vacancy stays without it, and the
@@ -345,6 +361,30 @@ mod tests {
                 "{url}"
             );
         }
+    }
+
+    #[test]
+    fn a_proven_employer_domain_keeps_to_itself() {
+        let url = tauri::Url::parse("https://careers.acme.example/jobs/877-tech").unwrap();
+        let form = super::self_hosted("teamtailor", &url).unwrap();
+        assert_eq!(
+            form.entry_url,
+            "https://careers.acme.example/jobs/877-tech/applications/new"
+        );
+        assert_eq!(form.hosts, ["careers.acme.example"]);
+        assert_eq!(form.post_path.as_deref(), Some("/applications"));
+        assert!(!on_target(
+            &form,
+            "https://acme.teamtailor.com/jobs/877-tech"
+        ));
+        let url = tauri::Url::parse("https://jobs.acme.example/o/engineer").unwrap();
+        let form = super::self_hosted("recruitee", &url).unwrap();
+        assert!(is_confirmation(
+            &form,
+            "https://jobs.acme.example/o/engineer/applied"
+        ));
+        assert!(super::self_hosted("teamtailor", &url).is_none());
+        assert!(super::self_hosted("lever", &url).is_none());
     }
 
     #[test]
