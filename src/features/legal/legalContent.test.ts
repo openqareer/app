@@ -231,6 +231,7 @@ describe('B861: определение региона учётной запис�
     expect(text).toContain('хранятся столько же, сколько учётная запись');
     expect(text).toContain('IP Geolocation by DB-IP');
     expect(text).toContain('https://db-ip.com');
+    expect(text).toContain('страну и город посетителя в нашей системе Matomo');
     expect(text).not.toMatch(/перенос|переезд|перемещ/u);
   });
 
