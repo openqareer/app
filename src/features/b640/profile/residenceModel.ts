@@ -7,14 +7,22 @@ export function residenceCity(draft: ResumeDraft): string | null {
   return draft.candidate.contact?.location?.trim() || null;
 }
 
-/** Город, введённый кандидатом: новый черновик, импорт его больше не перезаписывает. */
+/**
+ * Город, введённый кандидатом: новый черновик, импорт его больше не перезаписывает. Пустой город
+ * стирает и город, и его источник: импорт без города после этого ничего не возвращает (B811).
+ */
 export function withResidence(draft: ResumeDraft, city: string, now: Date): ResumeDraft {
   const location = city.trim().slice(0, RESIDENCE_MAX);
+  const { locationOrigin: _origin, ...candidate } = draft.candidate;
+  const { location: _location, ...contact } = candidate.contact ?? {};
+  if (location === '') {
+    return { ...draft, candidate: { ...candidate, contact } };
+  }
   return {
     ...draft,
     candidate: {
-      ...draft.candidate,
-      contact: { ...draft.candidate.contact, location },
+      ...candidate,
+      contact: { ...contact, location },
       locationOrigin: { kind: 'candidate_entered', at: now.toISOString() },
     },
   };

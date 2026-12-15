@@ -61,4 +61,12 @@ describe('B641: импорт заполняет город проживания'
     expect(next.contact?.location).toBe('Москва');
     expect(next.locationOrigin).toBeUndefined();
   });
+
+  it('B811: после стёртого города импорт без города ничего не возвращает', () => {
+    const erased = { contact: { email: 'a@b.c' } };
+    const next = importedResidence(erased, { contact: {} }, undefined, AT);
+    expect(next.contact?.location).toBeUndefined();
+    expect(next.locationOrigin).toBeUndefined();
+  });
 });
+

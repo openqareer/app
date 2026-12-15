@@ -66,3 +66,24 @@ it('B641 s01h: поле «Город» без подсказок, «Отмени
   expect(saved.at(-1)?.candidate.locationOrigin?.kind).toBe('candidate_entered');
   expect(view.container.querySelector('input')).toBeNull();
 });
+
+it('B811: город можно стереть: пустое поле сохраняется, и строка становится «Указать город»', async () => {
+  view = mount(<CityRow draft={withCity} />);
+  click(view.container.querySelector('button'));
+  const field = view.container.querySelector<HTMLInputElement>('input#city-input')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, '');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const save = [...view.container.querySelectorAll('button')].find((b) => b.textContent === 'Сохранить')!;
+  expect(save.disabled).toBe(false);
+  await act(async () => {
+    view!.container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  expect(saved.at(-1)?.candidate.contact && 'location' in saved.at(-1)!.candidate.contact!).toBe(false);
+  expect(saved.at(-1)?.candidate.locationOrigin).toBeUndefined();
+  expect(view.container.querySelector('input')).toBeNull();
+});
+

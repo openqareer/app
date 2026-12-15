@@ -358,3 +358,100 @@ describe('B811: пункты, которые модель пропустила, 
   });
 });
 
+
+describe('B811: повторы, которые модель получает, переписывая одну и ту же запись', () => {
+  const sourceKey = matchKey(normalizeResumeSourceText(PDFJS_LAYOUT_RESUME));
+  const inDocument = (bullets: readonly string[]) =>
+    [...bullets].sort((a, b) => sourceKey.indexOf(matchKey(a)) - sourceKey.indexOf(matchKey(b)));
+  const all = (place: ParsedResume['experience'][number]) => [...place.responsibilities, ...place.achievements];
+  const answerWith = (index: number, patch: Partial<ParsedResume['experience'][number]>) => {
+    const experience = rules.experience.map((entry) => ({ ...entry }));
+    experience[index] = { ...experience[index], ...patch };
+    return preferStructuredResume({ ...inventedAnswer(), experience }, rules);
+  };
+  const place = { ...rules.experience[2], responsibilities: inDocument(rules.experience[2].responsibilities) };
+
+  it('вуз, названный короче записи правил, — та же запись', () => {
+    const education = [...rules.education, { institution: 'Rotterdam' }];
+    const result = preferStructuredResume({ ...inventedAnswer(), education }, rules);
+    expect(result.education).toHaveLength(rules.education.length);
+  });
+
+  it('пункт, из которого модель убрала начало, остаётся одним полным пунктом', () => {
+    const [first, second, ...rest] = place.responsibilities;
+    const cut = second.split(' ').slice(1).join(' ');
+    const result = answerWith(2, { responsibilities: [first, cut, ...rest] });
+    expect(all(result.experience[2]).filter((bullet) => bullet.includes(cut))).toEqual([second]);
+  });
+
+  it('конец пункта, вынесенный моделью отдельным пунктом, не дублирует полный', () => {
+    const [first, second, ...rest] = place.responsibilities;
+    const tail = second.split(' ').slice(-3).join(' ');
+    const result = answerWith(2, { responsibilities: [first, second, ...rest], achievements: [tail] });
+    expect(all(result.experience[2]).filter((bullet) => bullet.includes(tail))).toEqual([second]);
+  });
+});
+
+describe('B811: два диплома одного вуза и короткий пункт внутри длинного', () => {
+  const first = rules.education[0];
+  const oneDiploma = { ...rules, education: [first] };
+  const second = { institution: first.institution, endDate: '2003' };
+
+  it('два диплома одного вуза с разными годами остаются двумя записями', () => {
+    const result = preferStructuredResume({ ...inventedAnswer(), education: [first, second] }, oneDiploma);
+    expect(result.education.map((entry) => yearOfEnd(entry.endDate))).toEqual(['1999', '2003']);
+  });
+
+  it('тот же вуз и тот же год с другой квалификацией — другая запись', () => {
+    const named = { institution: 'Южный технический университет', qualification: 'факультет транспорта', endDate: '1999' };
+    const other = { ...named, qualification: 'экономист - логист' };
+    const result = preferStructuredResume({ ...inventedAnswer(), education: [named, other] }, oneDiploma);
+    expect(result.education).toHaveLength(2);
+  });
+
+  it('тот же вуз, год и квалификация, записанные иначе, — одна запись', () => {
+    const named = { institution: 'Южный технический университет', qualification: 'факультет транспорта', endDate: '1999' };
+    const again = { ...named, qualification: 'Факультет Транспорта' };
+    const result = preferStructuredResume({ ...inventedAnswer(), education: [named, again] }, oneDiploma);
+    expect(result.education).toHaveLength(1);
+  });
+
+  it('тот же вуз без года и квалификации — повтор, не новая запись', () => {
+    const bare = { institution: first.institution };
+    const result = preferStructuredResume({ ...inventedAnswer(), education: [first, bare] }, oneDiploma);
+    expect(result.education).toHaveLength(1);
+  });
+
+  const sourceKey = matchKey(normalizeResumeSourceText(PDFJS_LAYOUT_RESUME));
+  const bulletsOf = rules.experience[2].responsibilities
+    .slice()
+    .sort((a, b) => sourceKey.indexOf(matchKey(a)) - sourceKey.indexOf(matchKey(b)));
+  const long = bulletsOf[2];
+  const short = long.split(' ').slice(-3).join(' ');
+  const withShortLine = {
+    ...rules,
+    experience: rules.experience.map((entry, index) =>
+      index === 2 ? { ...entry, responsibilities: [long, short], achievements: [] } : entry,
+    ),
+  };
+  const place = (index: number, responsibilities: string[]) =>
+    rules.experience.map((entry, at) => (at === index ? { ...entry, responsibilities, achievements: [] } : entry));
+
+  it('короткий пункт, прочитанный правилами отдельной строкой, не пропадает, когда модель дала оба', () => {
+    const result = preferStructuredResume(
+      { ...inventedAnswer(), experience: place(2, [long, short]) },
+      withShortLine,
+    );
+    expect(result.experience[2].responsibilities).toContain(short);
+    expect(result.experience[2].responsibilities).toContain(long);
+  });
+
+  it('короткий пункт возвращается, когда модель дала только длинный', () => {
+    const result = preferStructuredResume({ ...inventedAnswer(), experience: place(2, [long]) }, withShortLine);
+    expect(result.experience[2].responsibilities).toContain(short);
+    expect(result.experience[2].responsibilities).toContain(long);
+  });
+});
+
+const yearOfEnd = (value: string | undefined) => value?.slice(0, 4);
+

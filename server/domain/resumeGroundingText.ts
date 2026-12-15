@@ -145,6 +145,19 @@ export function sharedStems(a: string | undefined, b: string | undefined): numbe
   return shared;
 }
 
+/**
+ * The same name written in full or shorter: one is inside the other, or every identifying word of
+ * the shorter one is in the longer one («МГУ им. Ломоносова» and «МГУ им. Ломоносова, факультет …»).
+ */
+export function sameName(a: string | undefined, b: string | undefined): boolean {
+  if (matchKey(a ?? '').trim() === '' || matchKey(b ?? '').trim() === '') return false;
+  if (insideText(a, b) || insideText(b, a)) return true;
+  const left = significantStems(a);
+  const right = significantStems(b);
+  const [small, large] = left.size <= right.size ? [left, right] : [right, left];
+  return small.size > 0 && [...small].every((stem) => large.has(stem));
+}
+
 /** The level code stands in the text as a word: «C1», «B2». */
 export function saysLevelCode(source: SourceText, code: string): boolean {
   return new RegExp(`(?<![A-Za-z0-9])${code}(?![A-Za-z0-9])`, 'u').test(source.raw);

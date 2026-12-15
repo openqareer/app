@@ -23,7 +23,7 @@ function CityEditor({ initial, onClose }: EditorProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !city.trim()) return;
+    if (busy) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -57,7 +57,7 @@ function CityEditor({ initial, onClose }: EditorProps) {
         </p>
       ) : null}
       <div className="form-act">
-        <button type="submit" className="btn is-line" disabled={busy || !city.trim()}>
+        <button type="submit" className="btn is-line" disabled={busy}>
           Сохранить город
         </button>
         <button type="button" className="btn is-quiet" onClick={onClose}>
