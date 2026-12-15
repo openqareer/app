@@ -1,5 +1,7 @@
 export class CandidateNotFoundError extends Error {}
 export class CandidateStoreConflictError extends Error {}
+/** Уточнение моделью опоздало: после записи файла человек что-то изменил в профиле. */
+export class ProfileChangedSinceImportError extends Error {}
 export class CandidateDocumentRetentionError extends Error {}
 export class CandidateDocumentNotFoundError extends Error {}
 /** B251 — PATCH /applications with a stale `expectedVersion` (architecture.md §4). */

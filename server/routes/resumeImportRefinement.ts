@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { z } from 'zod';
 import type { CommittedResumeImport } from '../data/candidateStore';
+import { ProfileChangedSinceImportError } from '../data/store/errors';
 import { randomUUID } from 'node:crypto';
 import { carriesProfileSubstance, newImportMemoryIdPrefix, planResumeImport } from '../domain/resumeImport';
 import { preferStructuredResume } from '../domain/resumeStructuring';
@@ -13,7 +14,8 @@ import type { resumeImportSchema } from './schemas';
 /**
  * 04.11: импорт ждал модель до 45 с и в 2 из 8 замеров всё равно отдавал правила (медиана 32 с).
  * Теперь кандидат сразу получает разбор правилами, а модель уточняет его фоном. Если кандидат за
- * это время изменил профиль, уточнение отбрасывается: правка кандидата важнее.
+ * это время изменил профиль, уточнение отбрасывается: правка кандидата важнее. Что кандидат
+ * решил раньше (подтвердил, исправил, отклонил), уточнение не меняет: это проверяет запись.
  */
 
 type ParsedResume = ReturnType<typeof parseResumeContent>;
@@ -55,17 +57,24 @@ export interface ResumeRefinementInput {
   /** The model call that missed the import's budget (B811): waited for here, never asked a second time. */
   readonly modelAnswer?: Promise<ParsedResume | null>;
   readonly committed: CommittedResumeImport;
+  /** Отпечаток профиля сразу после записи разбора правилами. */
+  readonly profileStamp: string;
   /** Те же запись и пересборка ролей, что у обычного импорта; только чтение модели другое. */
-  readonly commit: (plan: ReturnType<typeof planResumeImport>) => CommittedResumeImport;
+  readonly commit: (plan: ReturnType<typeof planResumeImport>, profileStamp: string) => CommittedResumeImport;
   readonly afterCommit: () => void;
 }
 
-/** Профиль остался таким, каким его записал импорт: тот же черновик, факты не разобраны. */
-function profileUntouched(input: ResumeRefinementInput): boolean {
-  const snapshot = input.deps.candidateStore.getSnapshot(input.candidateId);
-  if (snapshot.resume?.updatedAt !== input.committed.resume.updatedAt) return false;
-  const statuses = new Map(snapshot.memory.map((fact) => [fact.id, fact.status]));
-  return input.committed.evidence.memoryIds.every((id) => statuses.get(id) === 'proposed');
+/** Проверка отпечатка и запись идут в одной транзакции хранилища; изменился профиль — записи нет. */
+function commitIfProfileUnchanged(
+  input: ResumeRefinementInput,
+  plan: ReturnType<typeof planResumeImport>,
+): CommittedResumeImport | null {
+  try {
+    return input.commit(plan, input.profileStamp);
+  } catch (error) {
+    if (error instanceof ProfileChangedSinceImportError) return null;
+    throw error;
+  }
 }
 
 async function refine(input: ResumeRefinementInput, isCurrent: () => boolean): Promise<ResumeRefinementView> {
@@ -84,11 +93,15 @@ async function refine(input: ResumeRefinementInput, isCurrent: () => boolean): P
   }
   const resume = preferStructuredResume(structured, parseResumeContent(source));
   const plan = planResumeImport(resume, { idPrefix: newImportMemoryIdPrefix(randomUUID()) });
-  if (plan.evidence.length === 0 || !carriesProfileSubstance(resume) || !profileUntouched(input)) {
+  if (plan.evidence.length === 0 || !carriesProfileSubstance(resume)) {
     input.log.info({ durationMs, outcome: 'kept_rules' }, 'resume_import_refinement');
     return { status: 'kept' };
   }
-  const committed = input.commit(plan);
+  const committed = commitIfProfileUnchanged(input, plan);
+  if (!committed) {
+    input.log.info({ durationMs, outcome: 'kept_profile_changed' }, 'resume_import_refinement');
+    return { status: 'kept' };
+  }
   input.afterCommit();
   input.log.info(
     { durationMs, outcome: 'refined', factCount: committed.evidence.memoryIds.length },

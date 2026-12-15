@@ -456,6 +456,11 @@ export interface ResumeImportCommit {
    * came back.
    */
   readonly media?: readonly DownloadedMedia[];
+  /**
+   * Уточнение моделью: запись только если профиль всё ещё такой, каким его оставила прежняя запись
+   * (проверка и запись в одной транзакции). Подтверждённое человеком уточнение не меняет.
+   */
+  readonly refinement?: { readonly profileStamp: string };
 }
 
 export interface CommittedResumeImport {
@@ -600,6 +605,8 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
     candidateId: string,
     input: ResumeImportCommit & { readonly sourceReceipt: NativeSourceReceiptInput },
   ): CommittedResumeImport;
+  /** Отпечаток профиля: факты с их статусами и версиями и черновик; любая правка человека его меняет. */
+  profileStamp(candidateId: string): string;
   /** Connects a platform without importing anything into the profile. */
   connectNativeSourceOnly(
     candidateId: string,
