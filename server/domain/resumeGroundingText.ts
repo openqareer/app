@@ -3,8 +3,8 @@
  * the document says it; the helpers here answer «does the text say this».
  */
 
-const TWINS_FROM = 'аеорсухАВЕКМНОРСТХ';
-const TWINS_TO = 'aeopcyxABEKMHOPCTX';
+const TWINS_FROM = 'аеорсухвкмнт';
+const TWINS_TO = 'aeopcyxbkmht';
 
 /** A placeholder is never a value: «Языковой центр (не указан)». */
 const STUB = /не\s+указан|не\s+определ|not\s+specified|n\/a|unknown/iu;
@@ -26,14 +26,13 @@ const MONTH_WORDS: ReadonlyArray<readonly [RegExp, number]> = [
 
 /** The words of a text, lower case, one space between them, a space at both ends. */
 export function matchKey(value: string): string {
-  const twinned = [...value.normalize('NFKC')]
+  const twinned = [...value.normalize('NFKC').toLowerCase()]
     .map((letter) => {
       const at = TWINS_FROM.indexOf(letter);
       return at >= 0 ? TWINS_TO[at] : letter;
     })
     .join('');
   const words = twinned
-    .toLowerCase()
     .replace(/ё/gu, 'е')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();

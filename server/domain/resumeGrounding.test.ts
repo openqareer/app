@@ -23,7 +23,7 @@ function inventedAnswer(): ParsedResume {
     endDate: '2009-12',
   };
   experience[8] = { ...experience[8], employer: 'Складская компания (не указана)', location: 'Москва' };
-  experience[9] = { ...experience[9], employer: 'Транспортные компании (не указаны)', title: 'Кладовщик' };
+  experience[9] = { ...experience[9], employer: 'Транспортные компании (не указаны)', title: 'Космонавт-испытатель' };
   experience[3] = { ...experience[3], location: 'Москва' };
   return {
     ...rules,
@@ -219,6 +219,94 @@ describe('B811: слова, которые не даты, и повтор пер
   it('второе место за период, который правила уже прочитали, не появляется', () => {
     const extra = { ...rules.experience[2], title: 'Директор по операциям', employer: 'Мегастор' };
     const answer = { ...inventedAnswer(), experience: [...inventedAnswer().experience, extra] };
+    expect(preferStructuredResume(answer, rules).experience).toHaveLength(rules.experience.length);
+  });
+});
+
+describe('B811: пункты, «О себе» и места, которые модель нашла сама', () => {
+  const withPlace = (index: number, patch: Partial<ParsedResume['experience'][number]>) => {
+    const experience = rules.experience.map((entry) => ({ ...entry }));
+    experience[index] = { ...experience[index], ...patch };
+    return preferStructuredResume({ ...inventedAnswer(), experience }, rules);
+  };
+  const real = rules.experience[2].responsibilities[0];
+
+  it('выдуманный пункт не попадает в место, настоящий остаётся', () => {
+    const result = withPlace(2, { responsibilities: [real, 'Увеличил оборот в три раза за один год'], achievements: [] });
+    expect(result.experience[2].responsibilities).toEqual([real]);
+  });
+
+  it('если ни один пункт не нашёлся в тексте, берутся пункты правил', () => {
+    const result = withPlace(2, { responsibilities: ['Придуманная обязанность'], achievements: ['Придуманное достижение'] });
+    expect(result.experience[2].responsibilities).toEqual(rules.experience[2].responsibilities);
+    expect(result.experience[2].achievements).toEqual(rules.experience[2].achievements);
+  });
+
+  it('пункт с чужим числом не принимается', () => {
+    const result = withPlace(2, { responsibilities: [real, 'Собрана и обучена смена из шестидесяти человек'] });
+    expect(result.experience[2].responsibilities).toEqual([real]);
+  });
+
+  it('пункт чужого места, который есть в тексте, не принимается', () => {
+    const foreign = rules.experience[1].responsibilities.at(-1)!;
+    const result = withPlace(2, { responsibilities: [real, foreign] });
+    expect(result.experience[2].responsibilities).toEqual([real]);
+  });
+
+  it('пункт с другим переносом строки и знаками принимается', () => {
+    const wrapped = real.replace(/; /u, ';\n  ').toUpperCase();
+    expect(withPlace(2, { responsibilities: [wrapped] }).experience[2].responsibilities).toEqual([wrapped]);
+  });
+
+  it('выдуманное «О себе» заменяется «О себе» правил', () => {
+    const result = preferStructuredResume({ ...inventedAnswer(), about: 'Опытный руководитель, вдвое увеличил выручку.' }, rules);
+    expect(result.about).toBe(rules.about);
+  });
+
+  it('строки «О себе», которые есть в тексте, сохраняются', () => {
+    const line = rules.about!.split('\n')[0];
+    const result = preferStructuredResume({ ...inventedAnswer(), about: `${line}\nВыдуманная строка.` }, rules);
+    expect(result.about).toBe(line);
+  });
+
+  it('два места с одного года начала, из которых правила прочитали одно, остаются оба', () => {
+    const second = {
+      ...rules.experience[8],
+      title: 'Кладовщик',
+      employer: 'Транспортная компания «Магистраль-Юг»',
+      startDate: '2005',
+      endDate: '2006',
+      responsibilities: [],
+      achievements: [],
+    };
+    const answer = { ...inventedAnswer(), experience: [...inventedAnswer().experience, second] };
+    const result = preferStructuredResume(answer, rules);
+    expect(result.experience).toHaveLength(rules.experience.length + 1);
+  });
+
+  it('места без дат не выбрасываются из-за одного места правил без даты', () => {
+    const undated = { ...rules, experience: rules.experience.map((entry, index) => (index === 9 ? { ...entry, startDate: undefined, endDate: undefined } : entry)) };
+    const model = (title: string, employer: string) => ({
+      ...rules.experience[8],
+      title,
+      employer,
+      startDate: undefined,
+      endDate: undefined,
+      responsibilities: [],
+      achievements: [],
+    });
+    const answer = {
+      ...inventedAnswer(),
+      experience: [...inventedAnswer().experience, model('Кладовщик', 'Транспортная компания «Магистраль-Юг»'), model('Диспетчер', 'склад «Южный»')],
+    };
+    const titles = preferStructuredResume(answer, undated).experience.map((entry) => entry.title);
+    expect(titles).toContain('Кладовщик');
+    expect(titles).toContain('Диспетчер');
+  });
+
+  it('настоящий повтор — тот же период и то же название — отбрасывается', () => {
+    const repeat = { ...rules.experience[2], responsibilities: [], achievements: [] };
+    const answer = { ...inventedAnswer(), experience: [...inventedAnswer().experience, repeat] };
     expect(preferStructuredResume(answer, rules).experience).toHaveLength(rules.experience.length);
   });
 });

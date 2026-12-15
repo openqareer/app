@@ -20,6 +20,13 @@ import {
   yearOf,
   type SourceText,
 } from './resumeGroundingText';
+import {
+  groundedAbout,
+  groundedAdditional,
+  groundedBullets,
+  groundedRecommendations,
+  groundedTests,
+} from './resumeGroundingProse';
 
 /**
  * B811: the model answer is merged with the rules' reading, record by record, and nothing
@@ -131,6 +138,7 @@ function groundedPlace(
 ): ParsedResumeExperience {
   const title = groundedTitle(source, model.title, rule?.title);
   const employer = namedEmployer(source, model, rule, everyText) ? model.employer : (rule?.employer ?? '');
+  const span = placeSpan(source, yearOf(stateDate(source, model.startDate)), yearOf(stateDate(source, model.endDate)));
   const aloneText = withoutTexts(source, everyText);
   const location = saysPhrase({ ...source, key: aloneText }, model.location)
     ? clean(model.location)
@@ -142,9 +150,31 @@ function groundedPlace(
     location,
     startDate: stateDate(source, model.startDate) ?? rule?.startDate,
     endDate: stateDate(source, model.endDate) ?? rule?.endDate,
-    responsibilities: model.responsibilities.length > 0 ? model.responsibilities : (rule?.responsibilities ?? []),
-    achievements: model.achievements.length > 0 ? model.achievements : (rule?.achievements ?? []),
+    responsibilities: groundedBullets(source, model.responsibilities, rule?.responsibilities ?? [], span),
+    achievements: groundedBullets(source, model.achievements, rule?.achievements ?? [], span),
   };
+}
+
+/** A place the model alone found must name itself in the lines of its own period. */
+function isOwnPlace(source: SourceText, place: ParsedResumeExperience): boolean {
+  if (!place.title.trim() && !place.employer.trim()) return false;
+  const span = placeSpan(source, yearOf(place.startDate), yearOf(place.endDate));
+  if (span === '') return true;
+  const own = { ...source, key: matchKey(span) };
+  return saysWords(own, place.title) || saysPhrase(own, place.employer);
+}
+
+/** The same period and the same name: the model repeating a place the rules read. Unknown years never match. */
+function repeatsRulesPlace(rules: readonly ParsedResumeExperience[], place: ParsedResumeExperience): boolean {
+  const from = yearOf(place.startDate);
+  if (from === undefined) return false;
+  return rules.some(
+    (rule) =>
+      yearOf(rule.startDate) === from &&
+      yearOf(rule.endDate) === yearOf(place.endDate) &&
+      (sharedStems(rule.title, place.title) > 0 ||
+        (rule.employer.trim() !== '' && matchKey(rule.employer) === matchKey(place.employer))),
+  );
 }
 
 const textsOf = (place: ParsedResumeExperience): string[] => [
@@ -164,9 +194,7 @@ function mergeExperience(
   const { pairs } = pairUp(model, rules, (m, r) => placeScore(source, m, r));
   const merged = pairs
     .map(({ model: place, rule }) => ({ rule, value: groundedPlace(source, place, rule, everyText) }))
-    .filter((entry) => entry.rule || entry.value.title.trim() || entry.value.employer.trim())
-    // A second place for a period the rules read is the model repeating itself.
-    .filter((entry) => entry.rule || !rules.some((rule) => yearOf(rule.startDate) === yearOf(entry.value.startDate)));
+    .filter((entry) => entry.rule || (isOwnPlace(source, entry.value) && !repeatsRulesPlace(rules, entry.value)));
   // A rules place without a name is a leftover of the layout, not a place the model missed.
   return inDocumentOrder(rules, merged, (rule) => (rule.title.trim() || rule.employer.trim() ? rule : undefined));
 }
@@ -331,5 +359,9 @@ export function groundedMerge(model: ParsedResume, rules: ParsedResume): ParsedR
     courses: mergeCourses(source, model.courses, rules.courses),
     languages: mergeLanguages(source, model.languages, rules.languages),
     skills: mergeSkills(source, model.skills, rules.skills),
+    about: groundedAbout(source, model.about, rules.about),
+    additional: groundedAdditional(source, model.additional, rules.additional),
+    recommendations: groundedRecommendations(source, model.recommendations, rules.recommendations),
+    tests: groundedTests(source, model.tests, rules.tests),
   };
 }
