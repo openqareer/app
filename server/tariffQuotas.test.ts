@@ -516,6 +516,22 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     expect((await saveCampaign(app, headers, ['Head of Product'])).statusCode).toBe(200);
   });
 
+  it('B863: без записи рабочего пространства лимиты ролей действуют как раньше', async () => {
+    const { app, headers } = await createQuotaApp();
+    // Две роли сразу — 402, и запись при отказе не заводится.
+    const over = await saveCampaign(app, headers, ['Product manager', 'COO']);
+    expect(over.statusCode).toBe(402);
+    expect(over.json().error).toMatchObject({ code: 'role_limit', details: { max: 1 } });
+    const none = await app.inject({ method: 'GET', url: '/api/v1/candidate/workspace', headers });
+    expect(none.json().data).toBeNull();
+    // Первый выбор из пустого набора сменой не считается, вторая смена — уже да.
+    expect((await saveCampaign(app, headers, ['Product manager'])).statusCode).toBe(200);
+    expect((await saveCampaign(app, headers, ['Head of Product'])).statusCode).toBe(200);
+    const locked = await saveCampaign(app, headers, ['COO']);
+    expect(locked.statusCode).toBe(409);
+    expect(locked.json().error.code).toBe('role_change_locked');
+  });
+
   it('Standard: три роли проходят, четвёртая — 402 role_limit с тарифом Pro', async () => {
     const { app, headers, candidates, databasePath } = await createQuotaApp();
     seedWorkspace(candidates, databasePath);

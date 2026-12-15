@@ -52,7 +52,15 @@ function stampOf(
   return createHash('sha256').update(JSON.stringify([tag, memory, compared, conditionsOf(workspace, withRoles)])).digest('hex');
 }
 
-function conditionsOf(workspace: ReturnType<ProfileReader['getCandidateWorkspace']>, withRoles: boolean) {
+type StoredWorkspace = ReturnType<ProfileReader['getCandidateWorkspace']>;
+
+/** B863: заготовка без выбранной кампании — это «записи нет»: сортировка и отметки на ней процент не сбрасывают. */
+function withoutEmptyPlaceholder(workspace: StoredWorkspace): StoredWorkspace {
+  return workspace?.placeholder && !workspace.campaign ? null : workspace;
+}
+
+function conditionsOf(stored: StoredWorkspace, withRoles: boolean) {
+  const workspace = withoutEmptyPlaceholder(stored);
   const campaign = workspace?.campaign;
   return workspace
     ? {
@@ -74,7 +82,8 @@ function conditionsOf(workspace: ReturnType<ProfileReader['getCandidateWorkspace
 export function legacyVacancyFitProfileStamp(snapshot: CandidateSnapshot, workspace: ReturnType<ProfileReader['getCandidateWorkspace']>): string {
   // Отметки визита «Сегодня» меняются при каждом заходе и к соответствию не относятся.
   // Сортировка «Вакансий» (29.10) тоже: иначе каждый клик по заголовку пересчитывал бы все проценты.
-  const stable = workspace ? { ...workspace, lastVisitedAt: undefined, previousVisitedAt: undefined, vacancySort: undefined } : workspace;
+  const kept = withoutEmptyPlaceholder(workspace);
+  const stable = kept ? { ...kept, lastVisitedAt: undefined, previousVisitedAt: undefined, vacancySort: undefined } : kept;
   return createHash('sha256').update(JSON.stringify([snapshot.memory, snapshot.resume?.draft ?? null, stable])).digest('hex');
 }
 

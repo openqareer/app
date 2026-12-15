@@ -3,6 +3,7 @@ import {
   matchedVacanciesQuerySchema,
   type MatchedVacancyFilters,
 } from '../vacancies/matchedVacancyFilters';
+import { placeholderWorkspace } from '../domain/workspacePlaceholder';
 import type { RouteDeps } from './deps';
 
 /**
@@ -21,8 +22,9 @@ export function resolveVacancySort(
   // Only the first page is a choice: later pages of a read the candidate already left would
   // overwrite the header they clicked next (prod 29.10).
   const firstPage = (filters.offset ?? 0) === 0;
-  if (workspace && firstPage && (chosen.by !== saved.by || chosen.dir !== saved.dir)) {
-    deps.candidateStore.saveCandidateWorkspace(candidateId, { ...workspace, vacancySort: chosen });
+  if (firstPage && (chosen.by !== saved.by || chosen.dir !== saved.dir)) {
+    const base = workspace ?? placeholderWorkspace();
+    deps.candidateStore.saveCandidateWorkspace(candidateId, { ...base, vacancySort: chosen });
   }
   return chosen;
 }

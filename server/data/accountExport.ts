@@ -4,6 +4,7 @@ import { type CandidateStatusChange, SqliteCandidateStatusRepository } from '../
 import { SqliteTelegramUsernameStore } from '../notifications/telegramUsernameStore';
 import { tableExists } from './exportTableReader';
 import { SealedText } from './sealedText';
+import { answeredWorkspace } from '../domain/workspacePlaceholder';
 
 /**
  * B738 · 7: учётная запись и кабинет. В выгрузке то, что полезно кандидату: логин, история оплат
@@ -162,7 +163,7 @@ export function exportAccount(sources: AccountExportSources, candidateId: string
         candidateId,
       ),
     },
-    workspace: sources.store.getCandidateWorkspace(candidateId),
+    workspace: answeredWorkspace(sources.store.getCandidateWorkspace(candidateId)),
     ...readSettings(database, candidateId),
     ...readSealed(sources, candidateId),
     statusSignalAnswers: rows(

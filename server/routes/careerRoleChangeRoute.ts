@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { careerRoleId } from '../../shared/roleProposals';
 import type { CandidateWorkspaceState } from '../domain/candidateWorkspace';
+import { workspaceForWrite } from '../domain/workspacePlaceholder';
 import { campaignMeta, readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import {
@@ -46,11 +47,7 @@ export async function handleChangeCareerRole(
   if (!parsed.success) {
     return sendError(reply, request, 400, 'invalid_role', 'Название роли не прочиталось.', false);
   }
-  const stored = deps.candidateStore.getCandidateWorkspace(candidate.id);
-  if (!stored) {
-    const message = 'Сначала заполните профиль: роли «Карьеры» строятся по нему.';
-    return sendError(reply, request, 409, 'workspace_required', message, false);
-  }
+  const stored = workspaceForWrite(deps.candidateStore, candidate.id);
   const now = new Date().toISOString();
   const guard = checkCampaignRoles(deps, candidate.id, (current) => nextRoles(current, parsed.data), now);
   if (guard.refused) return sendCampaignRoleRefusal(reply, request, guard.refusal);

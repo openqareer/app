@@ -53,6 +53,7 @@ import { registerHhRoutes } from './hhRoutes';
 import { registerQuestionnaireRoutes } from './questionnaireRoutes';
 import { registerTextVariantRoutes } from './textVariantRoutes';
 import { snapshotWithDescription } from './applicationVacancyText';
+import { answeredWorkspace } from '../domain/workspacePlaceholder';
 
 type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
@@ -489,7 +490,7 @@ async function readTodaySnapshot(
       ...snapshot,
       teamSizeDecision: todayTeamSizeDecision(deps, candidateId, applications, matched, now),
     },
-    workspace: candidateStore.getCandidateWorkspace(candidateId),
+    workspace: answeredWorkspace(candidateStore.getCandidateWorkspace(candidateId)),
   };
 }
 

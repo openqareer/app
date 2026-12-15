@@ -7,9 +7,9 @@ import {
   authenticateCandidate,
   csrfError,
   hasSafeMutationOrigin,
-  sendError,
   withDeps,
 } from './helpers';
+import { workspaceForWrite } from '../domain/workspacePlaceholder';
 import { rebuildCampaignRoles } from '../vacancies/rebuildCampaignRoles';
 import {
   checkCampaignRoles,
@@ -55,12 +55,6 @@ const campaignChoiceSchema = z.object({
   remoteOnly: z.boolean().optional(),
 });
 
-const WORKSPACE_REQUIRED = {
-  status: 409,
-  code: 'candidate_workspace_required',
-  message: 'Пройдите мастер знакомства прежде, чем выбирать кампанию.',
-} as const;
-
 const handleSaveCampaign: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
@@ -68,17 +62,8 @@ const handleSaveCampaign: Handler = async (deps, request, reply) => {
   if (!candidate) return undefined;
   const body = campaignChoiceSchema.parse(request.body);
 
-  const stored = candidateStore.getCandidateWorkspace(candidate.id);
-  if (!stored) {
-    return sendError(
-      reply,
-      request,
-      WORKSPACE_REQUIRED.status,
-      WORKSPACE_REQUIRED.code,
-      WORKSPACE_REQUIRED.message,
-      false,
-    );
-  }
+  // B863: без пройденного мастера записи нет — её заводит само сохранение роли.
+  const stored = workspaceForWrite(candidateStore, candidate.id);
   const previousRevision = stored.campaign?.revision ?? 0;
   const roles = body.roles.map((role) => (typeof role === 'string' ? role : role.title));
   const now = new Date().toISOString();

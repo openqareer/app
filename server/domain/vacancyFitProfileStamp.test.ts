@@ -18,6 +18,14 @@ describe('vacancyFitProfileStamp', () => {
     );
   });
 
+  it('B863: a placeholder workspace without a campaign is «no record»: its sort and visit marks keep the stamp', () => {
+    const placeholder = { placeholder: true, regions: [], targetDirection: '', vacancySort: { by: 'money', dir: 'desc' } } as never;
+    expect(vacancyFitProfileStamp(snapshot, placeholder)).toBe(vacancyFitProfileStamp(snapshot, null));
+    expect(roleScopedVacancyFitProfileStamp(snapshot, placeholder)).toBe(
+      roleScopedVacancyFitProfileStamp(snapshot, null),
+    );
+  });
+
   it('keeps the stamp when the roles are renamed: role and level gates check them (29.10)', () => {
     expect(vacancyFitProfileStamp(snapshot, workspace('2026-10-20T01:00:00.000Z'))).toBe(
       vacancyFitProfileStamp(snapshot, workspace('2026-10-20T01:00:00.000Z', ['CTO'])),
