@@ -1,3 +1,4 @@
+import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AppCodeStore, CHALLENGE_PATTERN } from '../auth/appCodeStore';
@@ -104,6 +105,7 @@ async function postExchange(deps: RouteDeps, request: FastifyRequest, reply: Fas
     : null;
   if (!userId || !issued) return refuse();
   await recordDeviceIp(deps, request, issued.sessionToken);
+  evaluateRegionAfterSignIn(deps, request, issued.principal);
   deps.authService
     .notifyAppSignIn?.(userId, now)
     ?.catch((error: unknown) => request.log.error({ err: error }, 'app sign-in email failed'));

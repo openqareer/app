@@ -1,3 +1,4 @@
+import { ensureUserRegionSchema } from '../../auth/userRegion/userRegionStore';
 import {
   ensureAppPreferencesSchema,
   readLinkedInImportPreference,
@@ -48,6 +49,7 @@ export class SourceConnectionController {
       ['import_profile', 'INTEGER NOT NULL DEFAULT 1'],
     ]);
     ensureAppPreferencesSchema(this.database);
+    ensureUserRegionSchema(this.database);
   }
 
   /** Переключатель подключения; до первого подключения LinkedIn — выбор кандидата. */

@@ -279,7 +279,7 @@ describe('B811: пункты, «О себе» и места, которые мо
       title: 'Кладовщик',
       employer: 'Транспортная компания «Магистраль-Юг»',
       startDate: '2005',
-      endDate: '2006',
+      endDate: '2007',
       responsibilities: [],
       achievements: [],
     };
@@ -296,7 +296,7 @@ describe('B811: пункты, «О себе» и места, которые мо
       employer,
       startDate: undefined,
       endDate: undefined,
-      responsibilities: [],
+      responsibilities: ['Работал в разные годы кладовщиком, диспетчером и экспедитором, затем сменным мастером'],
       achievements: [],
     });
     const answer = {

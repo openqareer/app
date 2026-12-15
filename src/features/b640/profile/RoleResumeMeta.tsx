@@ -51,18 +51,32 @@ export function ResumeMeta({ title, draft, choices, as: Tag, className }: Resume
   const view = withRoleLanguages({ draft } as Parameters<typeof withRoleLanguages>[0], chosen);
   const languages = choices.items && view.draft ? languagesLine(view.draft) : null;
   if (!languages && !pages) return null;
+  const languagesNode = languages ? (
+    <RoleLanguagesButton
+      title={title}
+      line={languages}
+      draft={draft}
+      chosen={chosen}
+      onSave={choices.save}
+    />
+  ) : null;
+  // B863: точка остаётся в конце строки языков и не начинает строку; страницы переходят вниз целиком.
+  if (languagesNode && pages) {
+    return (
+      <Tag className={className}>
+        <span className="rr-meta">
+          <span className="rr-meta-l">
+            {languagesNode}
+            <span aria-hidden="true">·</span>
+          </span>
+          <span>{pages}</span>
+        </span>
+      </Tag>
+    );
+  }
   return (
     <Tag className={className}>
-      {languages ? (
-        <RoleLanguagesButton
-          title={title}
-          line={languages}
-          draft={draft}
-          chosen={chosen}
-          onSave={choices.save}
-        />
-      ) : null}
-      {languages && pages ? ' · ' : null}
+      {languagesNode}
       {pages}
     </Tag>
   );

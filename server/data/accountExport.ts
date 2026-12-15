@@ -4,6 +4,7 @@ import { type CandidateStatusChange, SqliteCandidateStatusRepository } from '../
 import { SqliteTelegramUsernameStore } from '../notifications/telegramUsernameStore';
 import { tableExists } from './exportTableReader';
 import { SealedText } from './sealedText';
+import { answeredWorkspace } from '../domain/workspacePlaceholder';
 
 /**
  * B738 · 7: учётная запись и кабинет. В выгрузке то, что полезно кандидату: логин, история оплат
@@ -37,6 +38,8 @@ export interface AccountExport {
   readonly lastVisit: Row | null;
   readonly pendingEmailChange: Row | null;
   readonly appPreferences: Row | null;
+  /** B861: регион по шкале признаков: регион, вероятность, версия правила, ключи признаков. */
+  readonly region: Row | null;
   /** B779: «Подборку в своей роли — раз в неделю»: включена ли и когда менялась. */
   readonly weeklySelection: Row | null;
   readonly telegramUsername: string | null;
@@ -92,6 +95,17 @@ function readPayments(database: DatabaseSync, userId: string | null): Omit<Accou
   };
 }
 
+/** Ключи признаков региона лежат строкой JSON; в выгрузке они массив. */
+function parsedSignals(row: Row | null): Row | null {
+  if (!row || typeof row.signals !== 'string') return row;
+  try {
+    const parsed: unknown = JSON.parse(row.signals);
+    return { ...row, signals: Array.isArray(parsed) ? parsed : [] };
+  } catch {
+    return { ...row, signals: [] };
+  }
+}
+
 function readSealed(sources: AccountExportSources, candidateId: string) {
   const { database, encryptionKey } = sources;
   return {
@@ -119,6 +133,13 @@ function readSettings(database: DatabaseSync, candidateId: string) {
        FROM account_email_change_requests WHERE candidate_id = ?`,
       candidateId,
     ),
+    region: parsedSignals(one(
+      database,
+      'user_region_assessments',
+      `SELECT region, probability_ru AS probabilityRu, rule_version AS ruleVersion, evaluated_at AS evaluatedAt,
+              region_since AS regionSince, fired AS signals FROM user_region_assessments WHERE candidate_id = ?`,
+      candidateId,
+    )),
     appPreferences: one(
       database,
       'candidate_app_preferences',
@@ -162,7 +183,7 @@ export function exportAccount(sources: AccountExportSources, candidateId: string
         candidateId,
       ),
     },
-    workspace: sources.store.getCandidateWorkspace(candidateId),
+    workspace: answeredWorkspace(sources.store.getCandidateWorkspace(candidateId)),
     ...readSettings(database, candidateId),
     ...readSealed(sources, candidateId),
     statusSignalAnswers: rows(

@@ -36,7 +36,14 @@ source "$SLOTS_LIB"
 [[ "$(id -un)" == "openqareer-deploy" ]] ||
   fail "must run as openqareer-deploy"
 
-maintenance_installed() { systemctl cat "$MAINTENANCE_SERVICE" >/dev/null 2>&1; }
+# Служба обслуживания нужна, если у узла есть роль collector. Файла ролей нет (de-1 до B860) —
+# прежнее строгое поведение: служба обязательна.
+maintenance_installed() {
+  local roles=/etc/openqareer/node-roles
+  # Нет файла, он пуст или принадлежит не root — прежнее строгое поведение: служба обязательна.
+  [[ -s "$roles" && "$(stat -c %u "$roles")" = 0 ]] || return 0
+  grep -Fxq collector "$roles"
+}
 if maintenance_installed; then assert_maintenance_stop_timeout; fi
 
 exec 9>"$RELEASE_ROOT/.deploy.lock"

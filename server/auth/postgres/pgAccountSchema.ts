@@ -122,6 +122,52 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       `CREATE INDEX limit_windows_expires ON limit_windows(expires_at)`,
     ],
   },
+  {
+    version: 2,
+    name: 'two-factor',
+    statements: [
+      `CREATE TABLE user_two_factor (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        secret_cipher TEXT,
+        pending_cipher TEXT,
+        enabled_at TEXT,
+        last_step BIGINT NOT NULL DEFAULT -1,
+        failed_count INTEGER NOT NULL DEFAULT 0,
+        failed_since TEXT,
+        session_failed_count INTEGER NOT NULL DEFAULT 0,
+        session_failed_since TEXT,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE TABLE user_two_factor_backup_codes (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        code_hash TEXT NOT NULL,
+        used_at TEXT,
+        PRIMARY KEY (user_id, code_hash)
+      )`,
+      `CREATE TABLE two_factor_login_challenges (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        client_device_id TEXT,
+        expires_at TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0
+      )`,
+    ],
+  },
+  {
+    version: 3,
+    name: 'passkeys',
+    statements: [
+      // Версия 1 создала таблицу с INTEGER: счётчик ключа бывает до 2^32 - 1, int4 его не вмещает.
+      'ALTER TABLE user_passkeys ALTER COLUMN sign_count TYPE BIGINT',
+      `CREATE TABLE passkey_challenges (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL CHECK (purpose IN ('register', 'login')),
+        challenge TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;

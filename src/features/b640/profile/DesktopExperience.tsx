@@ -9,7 +9,7 @@ import { PlaceEdit, PlaceNew } from './DesktopPlaceForm';
 import { NEW_ENTRY_ID } from './newExperience';
 import { nextQuestion } from './partTwoModel';
 import type { ProfileIncome } from './profileExtrasApi';
-import { jobRow, splitVisible, statementsOf, type JobRow } from './profileModel';
+import { jobRow, splitVisible, draftStatementsOf, type JobRow } from './profileModel';
 
 const JOBS_VISIBLE = 3;
 
@@ -88,7 +88,7 @@ function AboveList({ draft, editId }: Pick<Props, 'draft' | 'editId'>) {
 
 /** «Опыт»: места работы лентой, доход у нынешнего, «Добавить место работы». */
 export function DesktopExperience({ view, draft, income, editId }: Props) {
-  const statements = statementsOf(view);
+  const statements = draftStatementsOf(view);
   const askedId = nextQuestion(draft)?.entryId;
   const { shown, rest } = splitVisible(draft.experience, JOBS_VISIBLE);
   const item = (entry: ResumeExperienceInput, index: number) =>

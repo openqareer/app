@@ -34,10 +34,14 @@ describe('per-account vacancy sort (owner 29.10)', () => {
     resolveVacancySort(deps, 'c', { sort: 'money', dir: 'asc' });
     expect(save).toHaveBeenCalledTimes(1);
   });
-  it('does not create a workspace for a candidate without one', () => {
+  it('B863: remembers the sort of a candidate without a workspace in a placeholder, not as wizard answers', () => {
     const { deps, save } = store(null);
     expect(resolveVacancySort(deps, 'c', { sort: 'money' })).toEqual({ by: 'money', dir: 'desc' });
-    expect(save).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]?.[1]).toMatchObject({
+      placeholder: true,
+      vacancySort: { by: 'money', dir: 'desc' },
+    });
   });
   it('saves only from the first page: later pages of an abandoned read never overwrite the choice', () => {
     const { deps, save } = store({ regions: [], vacancySort: { by: 'fit', dir: 'desc' } });

@@ -1,3 +1,4 @@
+import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import { cabinetB640Enabled } from '../auth/cabinetB640Access';
 import {
   generateAuthenticationOptions,
@@ -33,7 +34,7 @@ async function postOptions(deps: RouteDeps, request: FastifyRequest, reply: Fast
     rpID: passkeyRelyingParty(deps.config).id,
     userVerification: 'required',
   });
-  const token = passkeyStoreFor(deps).createChallenge('login', null, options.challenge, new Date());
+  const token = await passkeyStoreFor(deps).createChallenge('login', null, options.challenge, new Date());
   return { data: { options, token }, meta: { requestId: request.id } };
 }
 
@@ -72,18 +73,19 @@ async function postLogin(deps: RouteDeps, request: FastifyRequest, reply: Fastif
   const body = parseAuthenticationBody(request.body);
   const store = passkeyStoreFor(deps);
   const now = new Date();
-  const challenge = body ? store.takeChallenge(body.token, 'login', now) : null;
-  const key = body && challenge ? store.findByCredentialId(body.response.id) : null;
+  const challenge = body ? await store.takeChallenge(body.token, 'login', now) : null;
+  const key = body && challenge ? await store.findByCredentialId(body.response.id) : null;
   // Без флага нового кабинета ключ не виден и не удаляется — значит, и входа по нему нет.
   if (!body || !challenge || !key || !cabinetB640Enabled(deps.config, key.username))
     return refuse(request, reply);
   const newCounter = await verifyKey(deps, key, challenge.challenge, body);
-  if (newCounter === null || !store.recordUse(key.id, key.signCount, newCounter, now))
+  if (newCounter === null || !(await store.recordUse(key.id, key.signCount, newCounter, now)))
     return refuse(request, reply);
   const authenticated =
     (await deps.authService.issueSessionForUser?.(key.userId, clientDeviceId(request))) ?? null;
   if (!authenticated) return refuse(request, reply);
   await startSession(deps, request, reply, authenticated.sessionToken);
+  evaluateRegionAfterSignIn(deps, request, authenticated.principal);
   return {
     data: {
       ...publicPrincipal(authenticated.principal, deps.config),

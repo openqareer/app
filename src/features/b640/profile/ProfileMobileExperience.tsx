@@ -6,7 +6,7 @@ import { MobileGroup } from './MobileCells';
 import { NEW_ENTRY_ID } from './newExperience';
 import { nextQuestion } from './partTwoModel';
 import { cloudSkills, jobYears, totalYears } from './profileMobileModel';
-import { jobRow, statementsOf, type JobRow } from './profileModel';
+import { jobRow, draftStatementsOf, type JobRow } from './profileModel';
 import { SkillChips } from './ProfileSections';
 
 interface JobProps {
@@ -66,7 +66,7 @@ interface ExperienceProps {
 }
 
 export function MobileExperience({ view, draft }: ExperienceProps) {
-  const statements = statementsOf(view);
+  const statements = draftStatementsOf(view);
   const question = nextQuestion(draft);
   const now = new Date();
   return (

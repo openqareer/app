@@ -14,8 +14,8 @@ const BASE = '/api/v1/account/passkeys';
 const idSchema = z.string().uuid();
 const ADD_FAILED = 'Не удалось добавить устройство. Попробуйте ещё раз.';
 
-const getList: AccountHandler = (deps, principal, request) =>
-  answer(request, { passkeys: passkeyStoreFor(deps).list(principal.userId) });
+const getList: AccountHandler = async (deps, principal, request) =>
+  answer(request, { passkeys: await passkeyStoreFor(deps).list(principal.userId) });
 
 /** Параметры создания ключа: нужен пароль (и код при 2FA). Требуем отпечаток или лицо и ключ на устройстве. */
 const postOptions: AccountHandler = async (deps, principal, request, reply) => {
@@ -28,12 +28,10 @@ const postOptions: AccountHandler = async (deps, principal, request, reply) => {
     userName: principal.email ?? principal.username,
     userID: new TextEncoder().encode(principal.userId),
     attestationType: 'none',
-    excludeCredentials: store
-      .credentialIdsOf(principal.userId)
-      .map((key) => ({ id: key.id, transports: [...key.transports] })),
+    excludeCredentials: (await store.credentialIdsOf(principal.userId)).map((key) => ({ id: key.id, transports: [...key.transports] })),
     authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
   });
-  const token = store.createChallenge('register', principal.userId, options.challenge, new Date());
+  const token = await store.createChallenge('register', principal.userId, options.challenge, new Date());
   return answer(request, { options, token });
 };
 
@@ -43,7 +41,7 @@ const postRegister: AccountHandler = async (deps, principal, request, reply) => 
   const store = passkeyStoreFor(deps);
   const now = new Date();
   // Вызов привязан к пользователю, который запросил параметры; чужой или повторный не принимается.
-  const challenge = store.takeChallenge(body.token, 'register', now);
+  const challenge = await store.takeChallenge(body.token, 'register', now);
   if (!challenge || challenge.userId !== principal.userId) {
     return sendError(
       reply,
@@ -68,7 +66,7 @@ const postRegister: AccountHandler = async (deps, principal, request, reply) => 
   }
   const { credential, credentialBackedUp } = verified.registrationInfo;
   const deviceLabel = deviceLabelOf(request.headers['user-agent'], request.headers.origin);
-  const id = store.add(
+  const id = await store.add(
     principal.userId,
     {
       credentialId: credential.id,
@@ -106,7 +104,7 @@ const deleteOne: AccountHandler = async (deps, principal, request, reply) => {
   if (!id.success)
     return sendError(reply, request, 404, 'passkey_not_found', 'Ключ не найден.', false);
   if (!(await passkeyProven(deps, principal, request, reply))) return reply;
-  if (!passkeyStoreFor(deps).remove(principal.userId, id.data)) {
+  if (!(await passkeyStoreFor(deps).remove(principal.userId, id.data))) {
     return sendError(reply, request, 404, 'passkey_not_found', 'Ключ не найден.', false);
   }
   return answer(request, { removed: true });

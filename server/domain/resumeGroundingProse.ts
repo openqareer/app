@@ -94,11 +94,17 @@ export function groundedPlaceBullets(
   };
 }
 
-/** «О себе»: the lines the text says; nothing of it said — the rules' own. */
+/** The title of the section, with its colon or line break: not a line of the candidate's text. */
+const ABOUT_HEADING = /^\s*(?:краткое описание резюме|о себе|обо мне|about me|executive summary|summary|about)\s*(?::|\n)\s*/iu;
+
+/** «О себе»: the lines the text says, without the section title; nothing of it said — the rules' own. */
 export function groundedAbout(source: SourceText, model: string | undefined, rules: string | undefined): string | undefined {
-  if (!model) return rules;
-  if (saysPhrase(source, model)) return model;
-  const lines = model
+  const said = model?.replace(ABOUT_HEADING, '').trim();
+  if (!said) return rules;
+  // The same words as the rules read: the lines of the file, not the model's one paragraph.
+  if (rules && matchKey(said) === matchKey(rules)) return rules;
+  if (saysPhrase(source, said)) return said;
+  const lines = said
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '' && saysPhrase(source, line));

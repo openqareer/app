@@ -7,11 +7,11 @@ import { forgetSharedRead } from '../../resume/sharedRead';
 import type { ResumeDraft, ResumeExperienceInput } from '../../resume/resumeTypes';
 import { editedDescription, type ExperienceForm } from './experienceForm';
 import { correctFact, revertFactCorrection } from './factCorrectionApi';
-import { statementsOf } from './profileModel';
+import { draftStatementsOf } from './profileModel';
 
 async function freshStatements(): Promise<ReadonlyMap<string, string>> {
   forgetSharedRead('resume');
-  return statementsOf(await getResumeStudio());
+  return draftStatementsOf(await getResumeStudio());
 }
 
 interface TextEdit {

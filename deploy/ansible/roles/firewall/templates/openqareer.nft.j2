@@ -19,7 +19,7 @@ table inet openqareer {
     tcp dport { 80, 443 } accept
 {% endif %}
 {# WireGuard: только от адресов других узлов #}
-{% set peer_ips = groups['nodes'] | difference([inventory_hostname]) | map('extract', hostvars, 'ansible_host') | select('defined') | list %}
+{% set peer_ips = groups['nodes'] | difference([inventory_hostname]) | map('extract', hostvars) | map(attribute='wg_endpoint_or_host') | list %}
 {% if peer_ips | length > 0 %}
     ip saddr { {{ peer_ips | join(', ') }} } udp dport {{ wg_port }} accept
 {% endif %}

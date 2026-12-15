@@ -1,0 +1,31 @@
+# Проверка входных файлов до первого изменения на любом узле: ошибка со списком недостающего,
+# а не частично настроенный сервер. Один узел без соседа настраивается без WireGuard.
+# Публичный ключ соседа появляется в кэше, когда на соседе создана пара ключей; пока его нет,
+# можно настроить остальное с -e wg_skip_unkeyed_peers=yes (такой сосед будет добавлен повторным запуском).
+- name: Входные файлы и ключи
+  hosts: nodes
+  connection: local
+  gather_facts: false
+  run_once: true
+  any_errors_fatal: true
+  tasks:
+    - name: Список нужных файлов начат
+      ansible.builtin.set_fact: { preflight_required: [] }
+    - name: Файлы каждого выбранного узла
+      ansible.builtin.include_tasks: preflight_host.yml
+      loop: "{{ ansible_play_hosts_all }}"
+      loop_control: { loop_var: h }
+    - name: Файлы на месте?
+      ansible.builtin.stat: { path: "{{ item }}" }
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      loop: "{{ preflight_required | unique }}"
+      register: preflight_stat
+    - name: Недостающего нет
+      ansible.builtin.assert:
+        that: preflight_stat.results | rejectattr('stat.exists') | list | length == 0
+        fail_msg: >-
+          До изменений не хватает входных файлов (ничего не изменено):
+          {{ preflight_stat.results | rejectattr('stat.exists') | map(attribute='item') | list | join(', ') }}.
+          Секреты и публичные ключи лежат в {{ secrets_dir }}; публичный ключ соседа появляется после создания пары ключей на нём.

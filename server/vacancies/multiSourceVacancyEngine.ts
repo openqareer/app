@@ -2291,6 +2291,11 @@ export class MultiSourceVacancyEngine {
     }
   }
 
+  /** B861: валюты зарплаты у выбранных кластеров; без поддержки пулом — пусто. */
+  salaryCurrenciesOfClusters(clusterIds: readonly string[]): Record<string, number> {
+    return this.pool.salaryCurrenciesByClusterIds?.(clusterIds) ?? {};
+  }
+
   /**
    * B752: шаг разбиения переписал строки кластеров в базе. Копия в памяти
    * (старые пути `loadClusters`) устарела и больше не пишется назад;

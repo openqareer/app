@@ -1,4 +1,5 @@
-# Два тестовых узла региона ru в контейнерах systemd (CI): ru-91 и ru-92 в сети 10.88.0.0/24.
+# Два тестовых узла региона ru в контейнерах systemd (CI): ru-91 и ru-92, адреса контейнеров в сети
+# 10.88.0.0/24 (wg_endpoint), адреса внутри туннеля WireGuard 10.99.0.0/24 (wg_address), туннель настоящий.
 # Роли: прокси, кабинет, расчёт процента. База не поднимается (её проверяет первый тест).
 all:
   children:
@@ -10,14 +11,17 @@ all:
       hosts:
         ru-91:
           ansible_host: ci-node-91
-          wg_address: 10.88.0.91
+          wg_address: 10.99.0.91
+          wg_endpoint: 10.88.0.91
+          wg_bring_up: true
         ru-92:
           ansible_host: ci-node-92
-          wg_address: 10.88.0.92
+          wg_address: 10.99.0.92
+          wg_endpoint: 10.88.0.92
+          wg_bring_up: true
   vars:
     ansible_connection: community.docker.docker
     ci_mode: true
-    internal_iface: eth0
     node_region: ru
     node_roles: [proxy, web, fit]
     node_memory_mb: 3915

@@ -33,6 +33,7 @@ import {
   planResumeImport,
 } from '../domain/resumeImport';
 import { clearResumeRefinement, resumeRefinementOf, startResumeRefinement } from './resumeImportRefinement';
+import { regionAfterImport } from './regionAfterImport';
 import { handleImportStructuredResume } from './structuredResumeImportRoute';
 import { registerCandidateExperienceFactRoutes } from './candidateExperienceFactRoutes';
 import { registerExperienceFactRewriteRoutes } from './experienceFactRewriteRoutes';
@@ -77,6 +78,7 @@ import {
   memoryReviewSchema,
   resumeImportSchema,
 } from './schemas';
+import { draftStatements, type DraftStatement } from '../domain/resumeDraftStatements';
 import { toPublicFootprint } from './footprintPublicView';
 import { withoutForbiddenKeys } from '../data/exportForbiddenKeys';
 
@@ -92,6 +94,8 @@ interface ResumeStudioView {
   projection: ResumeStudioProjection;
   evidenceFreshness: ResumeEvidenceFreshness;
   reader: ResumeReaderProvenance | null;
+  /** Тексты пунктов черновика для экрана профиля: все, кроме отклонённых человеком. */
+  draftStatements: readonly DraftStatement[];
 }
 
 /**
@@ -118,6 +122,7 @@ export function resumeStudioView(
       snapshot.memory,
     ),
     reader: stored?.reader ?? null,
+    draftStatements: draftStatements(stored?.draft ?? null, snapshot.memory),
   };
 }
 
@@ -841,7 +846,7 @@ async function registerResumeEndpoints(app: FastifyInstance, deps: RouteDeps): P
       bodyLimit: 4 * 1_024 * 1_024,
       config: { rateLimit: { max: 20, timeWindow: '15 minutes' } },
     },
-    withDeps(deps, handleImportResume),
+    withDeps(deps, regionAfterImport(handleImportResume)),
   );
   app.post(
     '/api/v1/candidate/resume/import/structured',
@@ -849,7 +854,7 @@ async function registerResumeEndpoints(app: FastifyInstance, deps: RouteDeps): P
       bodyLimit: 512 * 1_024,
       config: { rateLimit: { max: 20, timeWindow: '15 minutes' } },
     },
-    withDeps(deps, handleImportStructuredResume),
+    withDeps(deps, regionAfterImport(handleImportStructuredResume)),
   );
   app.get('/api/v1/candidate/resume/import/refinement', withDeps(deps, handleGetResumeRefinement));
   app.get('/api/v1/candidate/resume', withDeps(deps, handleGetResume));

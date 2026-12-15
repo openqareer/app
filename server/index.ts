@@ -1,4 +1,5 @@
 import { buildApp } from './app';
+import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { candidateFlagLookup, queueDueRaises } from './candidate/hhRaiseQueue';
 import { SqliteHhRaiseRepository } from './candidate/sqliteHhRaiseRepository';
@@ -9,6 +10,7 @@ import {
   scheduleSalaryMarketRefresh,
 } from './landing/landingStatsSchedule';
 import { scheduleCurrencyRatesRefresh } from './currency/cbrRatesSchedule';
+import { scheduleIpCountryRefresh } from './auth/userRegion/ipCountrySchedule';
 import { scheduleCatalogSitemapRefresh } from './seo/catalogSitemapSchedule';
 import { buildCoachProvider } from './providers/coachProviderFactory';
 import { buildResumeStructurer } from './providers/resumeStructurer';
@@ -75,6 +77,13 @@ import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { SealedText } from './data/sealedText';
 import { snapshotWithFullerDescription } from './routes/applicationVacancyText';
 import { openVacancyDemandStore } from './vacancies/vacancyDemandStore';
+
+// B861: перепись регионов пользователей запускается из того же выпуска (отдельный файл не влезает в предел
+// размера выпуска): `node server.mjs --user-region-census`. Только чтение, печатает числа и выходит.
+if (process.argv.includes('--user-region-census')) {
+  await import('../scripts/user-region-census');
+  process.exit(0);
+}
 
 const config = readServerConfig(process.env);
 const candidateStore = new SqliteCandidateStore({
@@ -517,6 +526,13 @@ try {
   scheduleLandingStatsRefresh(config.databasePath, scheduleLog);
   scheduleSalaryMarketRefresh(config.databasePath, scheduleLog);
   scheduleCurrencyRatesRefresh(config.databasePath, scheduleLog);
+  // B861: страна по IP из локальной таблицы DB-IP Lite (CC BY 4.0); файл в выпуске не лежит.
+  scheduleIpCountryRefresh({
+    databaseDirectory: dirname(config.databasePath),
+    release: config.release,
+    disabled: process.env.OPENQAREER_IP_COUNTRY === 'off',
+    log: { info: scheduleLog.info, warn: scheduleLog.error },
+  });
   // Sitemap files written by the maintenance process; the HTTP path reads memory only.
   scheduleCatalogSitemapRefresh(config.databasePath, scheduleLog);
   // Сервер слушает и отвечает на /health мгновенно (<10 мс). Пул читается

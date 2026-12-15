@@ -15,7 +15,29 @@
     background: none;
     color: var(--career-accent);
     font: inherit;
+    /* Кнопка по умолчанию центрирует текст: длинная строка языков переносится по левому краю. */
+    text-align: start;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     cursor: pointer;
+  }
+  /* Языки · страницы: точка не начинает строку, при нехватке места страницы уходят вниз целиком. */
+  .b640 .rr-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.3em;
+    /* Поле нажатия «языков» уходит вниз на 2 px: зазор не даёт строке страниц его перекрыть. */
+    row-gap: var(--career-space-1);
+    min-inline-size: 0;
+    text-align: start;
+  }
+  .b640 .rr-meta-l {
+    display: flex;
+    align-items: last baseline;
+    gap: 0.3em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
   .b640 .rr-lang-list {
     display: grid;

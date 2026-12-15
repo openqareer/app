@@ -1,0 +1,34 @@
+- name: Каталог WireGuard
+  ansible.builtin.file: { path: /etc/wireguard, state: directory, owner: root, group: root, mode: "0700" }
+- name: Пара ключей WireGuard создаётся на узле один раз
+  ansible.builtin.shell: |
+    set -e
+    umask 077
+    if [ -e /etc/wireguard/private.key ]; then
+      echo "/etc/wireguard/private.key уже есть без public.key: чужой ключ не перезаписывается и не используется" >&2
+      exit 3
+    fi
+    set -o noclobber
+    wg genkey > /etc/wireguard/private.key
+    wg pubkey < /etc/wireguard/private.key > /etc/wireguard/public.key
+  args: { creates: /etc/wireguard/public.key, executable: /bin/bash }
+  no_log: true
+- name: Публичный ключ создан?
+  ansible.builtin.stat: { path: /etc/wireguard/public.key }
+  register: wg_public_stat
+- name: Публичный ключ читается для остальных узлов
+  ansible.builtin.slurp: { src: /etc/wireguard/public.key }
+  register: wg_public_key
+  when: wg_public_stat.stat.exists
+- name: Каталог кэша публичных ключей
+  ansible.builtin.file: { path: "{{ wg_keys_cache }}", state: directory, mode: "0755" }
+  delegate_to: localhost
+  become: false
+- name: Публичный ключ — в кэш управляющей машины (публичный, не секрет)
+  ansible.builtin.copy:
+    content: "{{ wg_public_key.content | b64decode | trim }}\n"
+    dest: "{{ wg_keys_cache }}/{{ inventory_hostname }}.pub"
+    mode: "0644"
+  delegate_to: localhost
+  become: false
+  when: wg_public_stat.stat.exists

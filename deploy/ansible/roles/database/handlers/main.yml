@@ -1,4 +1,6 @@
 - name: restart postgresql
   ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", state: restarted }
+  when: not ansible_check_mode
 - name: reload postgresql
   ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", state: reloaded }
+  when: not ansible_check_mode

@@ -1,0 +1,44 @@
+name: openqareer-matomo
+# B855: Matomo для openqareer.com. Отдельный проект, не связан с Eterapy.
+services:
+  db:
+    image: mariadb:11.4.5
+    restart: unless-stopped
+    env_file: .env
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--max-allowed-packet=64M", "--innodb-buffer-pool-size=128M"]
+    volumes:
+      - db_data:/var/lib/mysql
+    networks: [internal]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+  matomo:
+    image: matomo:6.0.0-apache
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      MATOMO_DATABASE_HOST: db
+      MATOMO_DATABASE_ADAPTER: mysql
+      MATOMO_DATABASE_TABLES_PREFIX: matomo_
+      MATOMO_DATABASE_USERNAME: matomo
+      MATOMO_DATABASE_DBNAME: matomo
+      PHP_MEMORY_LIMIT: 256M
+    env_file: .env
+    volumes:
+      - matomo_code:/var/www/html
+    networks: [internal]
+    # Только на мосту docker (loopback), наружу порт не открыт.
+    ports:
+      - "127.0.0.1:8081:80"
+    mem_limit: 384m
+volumes:
+  db_data:
+  matomo_code:
+    external: true
+    name: oq-matomo-code-6-6.0.0
+networks:
+  internal:
