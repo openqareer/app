@@ -1,3 +1,5 @@
+import { SALARY_PERIOD_TAIL, splitSalaryLabel } from './salaryLabel';
+
 /** «1 вакансия», «24 вакансии», «155 000 вакансий» — число с верным склонением. */
 export function countLabel(value: number): string {
   const tens = value % 100;
@@ -108,6 +110,13 @@ const CURRENCY_SIGN: Readonly<Record<string, string>> = {
  * reads «до 5 000 $», and a label with no positive amount is no label ('').
  */
 export function normalizeSalaryLabel(label: string): string {
+  // B866: хвост периода («в год») живёт отдельно от суммы и знака.
+  const { body, period } = splitSalaryLabel(label);
+  const normalized = normalizeSalaryBody(body);
+  return normalized && period ? `${normalized} ${SALARY_PERIOD_TAIL[period]}` : normalized;
+}
+
+function normalizeSalaryBody(label: string): string {
   if (!/[1-9]/u.test(label)) return '';
   const signed = label
     .replace(/\s([A-Z]{3})$/u, (whole, code: string) =>

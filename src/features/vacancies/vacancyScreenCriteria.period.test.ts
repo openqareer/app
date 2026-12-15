@@ -34,17 +34,19 @@ const ids = (state: VacanciesScreenState) =>
 
 describe('«Деньги от» сравнивает сумму в месяц (B765)', () => {
   it('годовая вилка делится на 12: 265 тыс. USD в год — ≈ 1 988 тыс. ₽ в месяц', () => {
-    expect(ids(from(1_900_000))).toEqual(['egen-year']);
-    expect(ids(from(2_500_000))).toEqual([]);
+    expect(ids(from(1_900_000))).toEqual(['egen-year', 'arootah-hour']);
+    expect(ids(from(2_500_000))).toEqual(['arootah-hour']);
+    expect(ids(from(7_000_000))).toEqual([]);
   });
 
-  it('почасовая ставка с месячным порогом не сравнивается', () => {
-    // 400 USD в час = 36 тыс. ₽ — это не месячные деньги, порог 30 тыс. в месяц её не берёт.
-    expect(ids(from(30_000))).toEqual(['egen-year', 'moscow-month']);
+  it('почасовая ставка сравнивается по полной занятости (B866)', () => {
+    // 400 USD в час × 2080 / 12 = 69 333 USD в месяц ≈ 6,24 млн ₽; 250 USD в час — ниже порога 4 млн не уходит.
+    expect(ids(from(30_000))).toEqual(['egen-year', 'arootah-hour', 'moscow-month']);
+    expect(ids(from(6_000_000))).toEqual(['arootah-hour']);
   });
 
-  it('с «не указана» почасовая остаётся там же, где вакансии без зарплаты', () => {
-    expect(ids(from(2_500_000, true))).toEqual(['arootah-hour']);
+  it('«не указана» добавляет только строки без суммы в месяц: почасовая сравнена сама (B866)', () => {
+    expect(ids(from(7_000_000, true))).toEqual([]);
   });
 });
 

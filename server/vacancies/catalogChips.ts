@@ -6,6 +6,7 @@
  * its short summary. Matching parses labels and text, so it runs in the
  * maintenance process (`catalogChipStore.ts`); a request reads the result.
  */
+import { comparableMonthlyAmount } from '../../shared/monthlyRubSalary';
 import { parseSalaryLabel } from './catalogSalaryStats';
 
 export type CatalogChip =
@@ -45,7 +46,10 @@ function salaryFrom100k(label: string | null | undefined): boolean {
   if (!label) return false;
   const parsed = parseSalaryLabel(label);
   if (!parsed || parsed.sign !== '₽') return false;
-  return (parsed.to ?? parsed.from ?? 0) >= SALARY_FLOOR;
+  const upper = parsed.to ?? parsed.from ?? 0;
+  // B866: подпись называет период — порог сравнивается с месячной суммой.
+  const monthly = comparableMonthlyAmount(upper, parsed.period ?? 'month') ?? 0;
+  return monthly >= SALARY_FLOOR;
 }
 
 export function chipMatches(chip: CatalogChip, entry: ChipFields, nowMs: number): boolean {

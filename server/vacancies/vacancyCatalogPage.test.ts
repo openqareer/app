@@ -194,7 +194,7 @@ describe('страница публичного каталога ваканси�
     const ranged = buildVacancyDetail(
       cluster({ salary: { from: 0, to: 150000, currency: 'RUR', period: 'month' } }),
     )!;
-    expect(ranged.entry.salaryLabel).toBe('до 150\u00a0000 ₽');
+    expect(ranged.entry.salaryLabel).toBe('до 150\u00a0000 ₽ в месяц');
     const posting = ranged.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')!;
     // Google describes a range only with both bounds; «до X» stays in the visible text.
     expect(posting).not.toHaveProperty('baseSalary');
@@ -378,8 +378,8 @@ describe('страница публичного каталога ваканси�
     const to = buildVacancyDetail(cluster({ salary: { to: 90000 } }))!;
     // `toLocaleString('ru-RU')` разделяет разряды неразрывным пробелом —
     // сравниваем с тем же форматированием, а не с набранным руками.
-    expect(from.entry.salaryLabel).toBe(`от ${(150000).toLocaleString('ru-RU')} ₽`);
-    expect(to.entry.salaryLabel).toBe(`до ${(90000).toLocaleString('ru-RU')}`);
+    expect(from.entry.salaryLabel).toBe(`от ${(150000).toLocaleString('ru-RU')} ₽ в месяц`);
+    expect(to.entry.salaryLabel).toBe(`до ${(90000).toLocaleString('ru-RU')} в месяц`);
   });
 
   it('не выдаёт вилкой пустой объект оплаты', () => {
@@ -390,7 +390,7 @@ describe('страница публичного каталога ваканси�
   it('сохраняет одностороннюю вилку в карточке без неподтверждённого baseSalary', () => {
     const detail = buildVacancyDetail(cluster({ salary: { from: 150000 } }))!;
     const posting = detail.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')!;
-    expect(detail.entry.salaryLabel).toBe(`от ${(150000).toLocaleString('ru-RU')}`);
+    expect(detail.entry.salaryLabel).toBe(`от ${(150000).toLocaleString('ru-RU')} в месяц`);
     expect(posting).not.toHaveProperty('baseSalary');
   });
 
@@ -473,7 +473,7 @@ describe('видимая зарплата каталога', () => {
     const detail = buildVacancyDetail(
       cluster({ salary: { from: 125000, to: 125000, currency: 'RUR' } }),
     )!;
-    expect(detail.entry.salaryLabel).toBe(`${(125000).toLocaleString('ru-RU')} ₽`);
+    expect(detail.entry.salaryLabel).toBe(`${(125000).toLocaleString('ru-RU')} ₽ в месяц`);
   });
 });
 
@@ -517,5 +517,54 @@ describe('чистые названия и навыки в разметке (B53
       NOW,
     )!;
     expect(JSON.stringify(detail.jsonLd)).toContain('"skills":"Digital Sales Director, GDPR"');
+  });
+});
+
+describe('B866: период в подписи и baseSalary', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+  const nb = (n: number) => n.toLocaleString('ru-RU');
+  const posting = (detail: ReturnType<typeof buildVacancyDetail>) =>
+    detail!.jsonLd['@graph'].find((node) => node['@type'] === 'JobPosting')!;
+
+  it('Himalayas: «15 $ в час» и «… $ в год» на странице и в ленте', () => {
+    const hourly = buildVacancyDetail(
+      cluster({ salary: { from: 15, to: 15, currency: 'USD', period: 'hour' } }),
+    )!;
+    expect(hourly.entry.salaryLabel).toBe('15 $ в час');
+    const yearly = buildVacancyDetail(
+      cluster({ salary: { from: 157500, to: 283500, currency: 'USD' } }),
+    )!;
+    expect(yearly.entry.salaryLabel).toBe(`${nb(157500)} — ${nb(283500)} $ в год`);
+    // период без названия источника в baseSalary не идёт
+    expect(posting(yearly)).not.toHaveProperty('baseSalary');
+  });
+
+  it('период из текста вакансии подписывается, но baseSalary не получает', () => {
+    const detail = buildVacancyDetail(
+      cluster({
+        salary: { from: 15, to: 25, currency: 'USD', period: 'hour', periodFromText: true },
+      }),
+    )!;
+    expect(detail.entry.salaryLabel).toBe('15 — 25 $ в час');
+    expect(posting(detail)).not.toHaveProperty('baseSalary');
+  });
+
+  it('период, названный источником, остаётся в baseSalary', () => {
+    const detail = buildVacancyDetail(
+      cluster({
+        salary: {
+          from: 15,
+          to: 25,
+          currency: 'USD',
+          period: 'hour',
+          periodEvidence: { field: 'himalayas.salaryPeriod', value: 'hourly' },
+        },
+      }),
+    )!;
+    expect(posting(detail)).toHaveProperty('baseSalary');
   });
 });

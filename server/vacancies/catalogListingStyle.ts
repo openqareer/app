@@ -25,6 +25,7 @@ export const LISTING_STYLE = `
 .lv-t a:hover{color:var(--ps-blue)}
 .lv-s{font-size:14px;font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:proportional-nums}
 .lv-s.lv-none{font-weight:500;color:var(--ps-mute)}
+@media (max-width:560px){.lv-s{white-space:normal;max-width:46vw;overflow-wrap:anywhere}}
 .lv-m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--ps-mute)}
 .lv-src{color:var(--ps-soft)}
 .lv-tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}

@@ -1,4 +1,4 @@
-import type { SalaryPeriodEvidence, VacancySalaryPeriod } from '../../shared/vacancySalaryPeriod';
+import type { SalaryPeriodEvidence, StatedSalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import type {
   VacancyLevelMatch,
   VacancyRequirementCoverage,
@@ -33,8 +33,10 @@ export interface VacancySalary {
   to?: number;
   currency?: string;
   gross?: boolean;
-  period?: VacancySalaryPeriod;
+  period?: StatedSalaryPeriod;
   periodEvidence?: SalaryPeriodEvidence;
+  /** B866: период прочитан из слов текста рядом с суммой, источник его не называл. */
+  periodFromText?: true;
 }
 
 export interface VacancyProvenance {

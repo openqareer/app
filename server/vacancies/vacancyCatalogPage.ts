@@ -26,6 +26,7 @@ import {
 } from '../../shared/vacancyCatalogRoutes';
 import type { UnifiedVacancy, VacancyCluster, VacancySalary } from '../domain/unifiedVacancy';
 import { textLanguage, type ProfileLanguage } from '../domain/profileLanguage';
+import { positiveSalary, salaryLabelOf } from './salaryLabel';
 import type { VacancySalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import { renderUnifiedVacancyView } from './renderVacancyTemplate';
 import { renderDescriptionHtml } from './catalogMarkdown';
@@ -127,51 +128,6 @@ function isoDate(value: string): string {
   return value.slice(0, 10);
 }
 
-const CURRENCY_LABEL: Readonly<Record<string, string>> = {
-  RUR: '₽',
-  RUB: '₽',
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  KZT: '₸',
-  BYN: 'Br',
-  UAH: '₴',
-};
-
-/**
- * A source that writes `0` for an unknown bound («0 $» on Kodland, Yuno,
- * Huzzle, Apryse cards, 03.11) did not name a salary. Zero bounds are dropped;
- * no positive bound left means no salary.
- */
-function positiveSalary(salary: VacancySalary | undefined): VacancySalary | undefined {
-  if (!salary) return undefined;
-  const from = salary.from !== undefined && salary.from > 0 ? salary.from : undefined;
-  const to = salary.to !== undefined && salary.to > 0 ? salary.to : undefined;
-  if (from === undefined && to === undefined) return undefined;
-  const { from: _from, to: _to, ...rest } = salary;
-  return {
-    ...rest,
-    ...(from !== undefined ? { from } : {}),
-    ...(to !== undefined ? { to } : {}),
-  };
-}
-
-function salaryLabel(cluster: VacancyCluster): string | undefined {
-  const salary = positiveSalary(cluster.salary);
-  if (!salary) return undefined;
-  const code = salary.currency?.toUpperCase() ?? '';
-  const currency = code ? ` ${CURRENCY_LABEL[code] ?? code}` : '';
-  const money = (value: number) => value.toLocaleString('ru-RU');
-  if (salary.from !== undefined && salary.to !== undefined) {
-    // «125 000 — 125 000» is one number.
-    if (salary.from === salary.to) return `${money(salary.from)}${currency}`;
-    return `${money(salary.from)} — ${money(salary.to)}${currency}`;
-  }
-  const single = salary.from ?? salary.to;
-  const prefix = salary.from !== undefined ? 'от' : 'до';
-  return `${prefix} ${money(single!)}${currency}`;
-}
-
 /**
  * Площадка режет длинные названия посередине скобки: «… Systems (Chemical».
  * Незакрытая скобка в title, h1 и разметке выглядит как сломанная страница,
@@ -206,7 +162,7 @@ export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
     company,
     ...(cluster.canonicalLocation ? { location: cluster.canonicalLocation } : {}),
     isRemote: cluster.isRemote,
-    ...(salaryLabel(cluster) ? { salaryLabel: salaryLabel(cluster) } : {}),
+    ...(salaryLabelOf(cluster.salary) ? { salaryLabel: salaryLabelOf(cluster.salary) } : {}),
     summary: cluster.descriptionSummary,
     skills: cluster.skills,
     sourceUrl: cluster.primaryUrl,
@@ -397,6 +353,13 @@ function postingLocation(
   };
 }
 
+/** B866: период из слов текста вакансии в `baseSalary` не идёт — только названный источником. */
+function statedBySource(
+  salary: VacancySalary,
+): salary is VacancySalary & { period: VacancySalaryPeriod } {
+  return salary.period !== 'unknown' && !salary.periodFromText;
+}
+
 const SALARY_UNIT: Readonly<Record<VacancySalaryPeriod, string>> = {
   hour: 'HOUR',
   month: 'MONTH',
@@ -414,7 +377,7 @@ const ISO_CURRENCY: Readonly<Record<string, string>> = { RUR: 'RUB' };
 function baseSalaryOf(raw: VacancySalary | undefined): Record<string, unknown> {
   const salary = positiveSalary(raw);
   const code = salary?.currency?.trim().toUpperCase();
-  if (!salary?.period || !code || !/^[A-Z]{3}$/u.test(code)) return {};
+  if (!salary?.period || !statedBySource(salary) || !code || !/^[A-Z]{3}$/u.test(code)) return {};
   const { from, to } = salary;
   // Google describes a range only with both bounds and says nothing of «от X»: text only.
   if (from === undefined || to === undefined) return {};

@@ -22,7 +22,7 @@ export interface WageVacancy {
     readonly from?: number;
     readonly to?: number;
     readonly currency?: string;
-    readonly period?: 'hour' | 'month' | 'year';
+    readonly period?: 'hour' | 'month' | 'year' | 'unknown';
   };
 }
 

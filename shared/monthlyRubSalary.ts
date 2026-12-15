@@ -46,11 +46,15 @@ export function salaryPeriodOf(
 ): SalaryPeriod {
   if (salary.period === 'hour') return 'hour';
   if (salary.period === 'year') return 'year';
+  if (salary.period === 'unknown') return 'unknown';
   const currency = salary.currency ?? 'RUR';
   const amounts = [salary.from, salary.to].filter((value): value is number => Boolean(value));
   if (salary.period || isRuble(currency) || amounts.length === 0) return 'month';
   const largest = Math.max(...amounts);
   if (largest >= UNKNOWN_PERIOD_MIN && largest <= UNKNOWN_PERIOD_MAX) return 'unknown';
+  // B866: 15 USD без периода — ставка в час, а не 15 долларов в месяц.
+  if (STRONG_CURRENCIES.has(currency.trim().toUpperCase()) && largest < UNKNOWN_PERIOD_MIN)
+    return 'hour';
   const yearly =
     largest >= YEARLY_WITHOUT_PERIOD &&
     (convertAmount(largest, currency, 'RUB', rates) ?? 0) >= YEARLY_WITHOUT_PERIOD_RUB;
@@ -76,6 +80,36 @@ export function monthlyAmount(
 ): number | undefined {
   if (!amount || period === 'hour' || period === 'unknown') return undefined;
   return period === 'year' ? amount / MONTHS : amount;
+}
+
+/** B866: 40 часов в неделю, 2080 часов в год, делить на 12 — одна константа сравнения. */
+export const HOURS_PER_YEAR = 2080;
+export const HOURS_PER_MONTH = HOURS_PER_YEAR / MONTHS;
+
+/**
+ * Сумма в месяц для сравнения (фильтр «Зарплата от», сортировка): ставка в час — по полной
+ * занятости. На экран эта сумма не выводится, в рыночные оценки не входит (`monthlyAmount`).
+ */
+export function comparableMonthlyAmount(
+  amount: number | undefined,
+  period: SalaryPeriod,
+): number | undefined {
+  if (period === 'hour') return amount ? amount * HOURS_PER_MONTH : undefined;
+  return monthlyAmount(amount, period);
+}
+
+/** Вилка в месяц для сравнения: как `monthlySalary`, но ставка в час переведена. */
+export function comparableMonthlySalary<T extends SalaryAmounts>(
+  salary: T | undefined,
+  rates: CurrencyRates | undefined,
+): T | undefined {
+  if (!salary) return undefined;
+  const period = salaryPeriodOf(salary, rates);
+  const from = comparableMonthlyAmount(salary.from, period);
+  const to = comparableMonthlyAmount(salary.to, period);
+  return from === undefined && to === undefined
+    ? undefined
+    : { ...salary, from, to, period: 'month' };
 }
 
 /** Вилка вакансии в месяц в её валюте — для сравнения с оценкой; нет месяца — нет и вилки. */

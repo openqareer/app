@@ -1,6 +1,7 @@
 import { GO_LANGUAGE } from '../../shared/goLanguage';
 import { classifyTelegramPost } from './telegramPostType';
 import type { UnifiedVacancy, VacancySalary } from '../domain/unifiedVacancy';
+import type { VacancySalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import { calculateVacancyFingerprint } from '../vacancies/vacancyFingerprint';
 import { decodeFeedEntities } from './feedText';
 import { extractTelegramJobHeader } from './telegramJobHeader';
@@ -51,19 +52,62 @@ const KNOWN_TECH_KEYWORDS = [
   'CTO',
 ];
 
+const PERIOD_UNIT = String.raw`(?:hour(?:ly)?|hr|час\p{L}*|month(?:ly)?|mo|мес\p{L}*|year(?:ly)?|yr|annum|annual(?:ly)?|год\p{L}*|day|daily|diem|week(?:ly)?|wk|shift|день|дн\p{L}*|недел\p{L}*|смен\p{L}*)`;
+/** «/hour», «per hour», «a month», «в год» сразу после суммы. */
+const PERIOD_AFTER = new RegExp(
+  String.raw`^\s*(?:USD|EUR|GBP|руб|₽)?\.?\s*(?:(?:\/|per\s+|an?\s+|в\s+|за\s+|each\s+|every\s+)\s*)?(${PERIOD_UNIT})(?![\p{L}])`,
+  'iu',
+);
+/** «Hourly rate: $15» — слово о периоде перед суммой. */
+const PERIOD_BEFORE =
+  /(?:hourly|monthly|annual|yearly|daily|weekly)\s+(?:rate|pay|salary|wage|compensation)?[:\s-]*$/iu;
+
+function periodOfWord(word: string): VacancySalaryPeriod | 'unknown' {
+  const w = word.toLowerCase();
+  if (/^(?:hour|hr|час)/u.test(w)) return 'hour';
+  if (/^(?:month|mo$|мес)/u.test(w)) return 'month';
+  if (/^(?:year|yr|annu|год)/u.test(w)) return 'year';
+  return 'unknown';
+}
+
+/**
+ * B866: период называется словами рядом с суммой («$15/hour», «в год»). «В день», «в неделю»,
+ * «за смену» — период неизвестен, а не месяц. Источник период не называл: пары доказательства
+ * (`periodEvidence`) нет, поэтому рыночные оценки и `baseSalary` период не принимают.
+ */
+function periodNear(
+  text: string,
+  start: number,
+  end: number,
+): Pick<VacancySalary, 'period' | 'periodFromText'> {
+  const after = PERIOD_AFTER.exec(text.slice(end, end + 40))?.[1];
+  const before = PERIOD_BEFORE.exec(text.slice(Math.max(0, start - 30), start))?.[0];
+  const word = after ?? before?.match(/[a-z]+/iu)?.[0];
+  if (!word) return {};
+  return {
+    period: periodOfWord(word),
+    periodFromText: true,
+  };
+}
+
+function withPeriod(salary: VacancySalary, text: string, match: RegExpMatchArray): VacancySalary {
+  const start = match.index ?? 0;
+  return { ...salary, ...periodNear(text, start, start + match[0].length) };
+}
+
 export function parseSalaryText(text: string): VacancySalary | undefined {
   const usdMatch = text.match(/\$\s*(\d[\d\s,.]*)\s*(?:[-—доto]+\s*\$?\s*(\d[\d\s,.]*))?/i);
   if (usdMatch) {
     const from = parseNumber(usdMatch[1]);
     const to = usdMatch[2] ? parseNumber(usdMatch[2]) : undefined;
-    if (from || to) return { from, to, currency: 'USD' };
+    if (from || to) return withPeriod({ from, to, currency: 'USD' }, text, usdMatch);
   }
 
   const eurMatch = text.match(/€\s*(\d[\d\s,.]*)\s*(?:[-—доto]+\s*€?\s*(\d[\d\s,.]*))?/i);
   if (eurMatch) {
     const from = parseNumber(eurMatch[1]);
     const to = eurMatch[2] ? parseNumber(eurMatch[2]) : undefined;
-    if (from || to) return { from, to, currency: 'EUR' };
+    if (from || to) return withPeriod({ from, to, currency: 'EUR' }, text, eurMatch);
   }
 
   const rurMatch = text.match(
@@ -72,7 +116,12 @@ export function parseSalaryText(text: string): VacancySalary | undefined {
   if (rurMatch) {
     const from = parseNumberWithK(rurMatch[1]);
     const to = rurMatch[2] ? parseNumberWithK(rurMatch[2]) : undefined;
-    if (from || to) return { from, to, currency: 'RUR', gross: !text.includes('на руки') };
+    if (from || to)
+      return withPeriod(
+        { from, to, currency: 'RUR', gross: !text.includes('на руки') },
+        text,
+        rurMatch,
+      );
   }
 
   return undefined;

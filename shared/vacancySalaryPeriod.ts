@@ -1,5 +1,7 @@
 /** Only explicit provider period metadata is accepted; unknown provider values stay unknown. */
 export type VacancySalaryPeriod = 'hour' | 'month' | 'year';
+/** B866: период, названный текстом: «в день», «в неделю», «за смену» — известно лишь, что это не месяц. */
+export type StatedSalaryPeriod = VacancySalaryPeriod | 'unknown';
 export interface SalaryPeriodEvidence {
   readonly field:
     | 'lever.salaryRange.interval'

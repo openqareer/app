@@ -6,6 +6,7 @@
  * Himalayas salaryPeriod, hh MONTH — `parseSalaryRangeEvidence`), one group per
  * currency × period. A group below MIN_RANGES is dropped; no group, no figure.
  */
+import { splitSalaryLabel } from './salaryLabel';
 import { normalizeSalaryLabel } from './catalogCopy';
 
 /** Fewer ranges than this is an anecdote, not a market figure. */
@@ -17,6 +18,8 @@ export interface ParsedSalary {
   readonly from?: number;
   readonly to?: number;
   readonly sign: string;
+  /** B866: период из хвоста подписи («в год»); у подписей прежних выпусков его нет. */
+  readonly period?: SalaryPeriod;
 }
 
 export type SalaryPeriod = 'hour' | 'month' | 'year';
@@ -59,7 +62,12 @@ function amount(text: string): number | undefined {
 const SALARY_SIGNS: ReadonlySet<string> = new Set(['₽', '$', '€', '£', '₸', '₴', '₾', '₼', 'Br']);
 
 export function parseSalaryLabel(raw: string): ParsedSalary | undefined {
-  const label = normalizeSalaryLabel(raw).trim();
+  const { body: label, period } = splitSalaryLabel(normalizeSalaryLabel(raw).trim());
+  const parsed = parseSalaryBody(label);
+  return parsed && period ? { ...parsed, period } : parsed;
+}
+
+function parseSalaryBody(label: string): ParsedSalary | undefined {
   const tail = /\s(\S+)$/u.exec(label);
   const sign = tail && !/\d/u.test(tail[1]!) ? tail[1]! : '';
   if (sign && !SALARY_SIGNS.has(sign)) return undefined;
