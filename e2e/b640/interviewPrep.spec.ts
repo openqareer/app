@@ -21,7 +21,7 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     page,
   }) => {
     await open(page, '/app/responses/next/interview', 'i01');
-    await expect(headline(page)).toHaveText(/^Готов ответ на 1 вопрос из \d+$/u);
+    await expect(headline(page)).toHaveText(/^Готов ответ на 1 из \d+ вопросов\s*$/u);
     const rows = page.locator('ul.exp-rows > li.row');
     await expect(rows.filter({ hasText: 'Ожидания по зарплате' })).toContainText(
       'От 500 000 ₽ на руки, вилка вакансии не указана',
@@ -122,7 +122,7 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     await expect(dialog).toBeHidden();
     await expect(first).toContainText('Пример: переход на Kubernetes, 2024');
     await expect(first.locator('.tag')).toHaveText('готово');
-    await expect(headline(page)).toHaveText(/^Готовы ответы на 2 вопроса из \d+$/u);
+    await expect(headline(page)).toHaveText(/^Готовы ответы на 2 из \d+ вопросов\s*$/u);
     expect(mock.calls).toEqual([
       'PUT star-prep star-q1-tech:situation,star-q1-tech:task,star-q1-tech:action,star-q1-tech:result',
     ]);
