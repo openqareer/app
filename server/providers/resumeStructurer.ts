@@ -57,16 +57,25 @@ export async function structureWithinBudget(
   structurer: ResumeStructurer,
   budgetMs: number = resumeStructuringBudgetMs(),
 ): Promise<ParsedResume | null> {
+  return answerWithinBudget(structurer.structure(sourceText).catch(() => null), budgetMs);
+}
+
+/**
+ * The same budget over a call that is already running. A call that misses it keeps running, so the
+ * caller may wait for it again (B811): the owner's resume was read by the model in 59 and 168
+ * seconds, and the answers were thrown away at 45.
+ */
+export async function answerWithinBudget(
+  answer: Promise<ParsedResume | null>,
+  budgetMs: number = resumeStructuringBudgetMs(),
+): Promise<ParsedResume | null> {
   let timer: NodeJS.Timeout | undefined;
   const budget = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), Math.max(0, budgetMs));
     timer.unref?.();
   });
   try {
-    return await Promise.race([
-      structurer.structure(sourceText).catch(() => null),
-      budget,
-    ]);
+    return await Promise.race([answer, budget]);
   } finally {
     if (timer) clearTimeout(timer);
   }

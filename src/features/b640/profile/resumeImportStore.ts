@@ -20,12 +20,17 @@ export type ResumeImportState =
   | { readonly step: 'error'; readonly message: string };
 
 const POLL_MS = 4_000;
-/** Чуть дольше фонового потолка разбора (120 с). */
+/** Чуть дольше потолка, до которого кандидат ждёт на экране (128 с). */
 const POLLS = 32;
+/** Ответ модели может прийти и после «Резюме прочитано»: фоновый потолок сервера 240 с (B811). */
+const LATE_POLL_MS = 8_000;
+const LATE_POLLS = 30;
 
 const IDLE: ResumeImportState = { step: 'idle' };
 let state: ResumeImportState = IDLE;
 let run = 0;
+/** Растёт только с новым импортом: итог, который кандидат уже закрыл, всё равно обновится. */
+let lateRun = 0;
 const listeners = new Set<() => void>();
 
 function publish(next: ResumeImportState): void {
@@ -66,12 +71,26 @@ function failureText(reason: unknown): string {
     : 'Не удалось прочитать резюме.';
 }
 
-/** Дочитывание идёт на сервере: ждём его, чтобы «прочитано» значило окончательный профиль. */
-async function awaitRefinement(own: number): Promise<void> {
+/**
+ * Дочитывание идёт на сервере: ждём его, чтобы «прочитано» значило окончательный профиль.
+ * `true`, если сервер ещё дочитывает, когда терпение экрана вышло. */
+async function awaitRefinement(own: number): Promise<boolean> {
   for (let attempt = 0; attempt < POLLS && own === run; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    if (own !== run) return;
+    if (own !== run) return false;
     const answer = await getResumeRefinement().catch(() => ({ status: 'pending' as const }));
+    if (answer.status !== 'pending') return false;
+  }
+  return own === run;
+}
+
+/** Поздний ответ модели: экран проверки обновляется сам, ничего не добавляя на экран. */
+async function refreshWhenRefined(lateOwn: number): Promise<void> {
+  for (let attempt = 0; attempt < LATE_POLLS && lateOwn === lateRun; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, LATE_POLL_MS));
+    if (lateOwn !== lateRun) return;
+    const answer = await getResumeRefinement().catch(() => ({ status: 'pending' as const }));
+    if (answer.status === 'refined') profileChanged();
     if (answer.status !== 'pending') return;
   }
 }
@@ -85,14 +104,17 @@ function profileChanged(): void {
 export async function startResumeImport(file: File): Promise<void> {
   if (state.step === 'reading') return;
   run += 1;
+  lateRun += 1;
   const own = run;
   publish({ step: 'reading' });
   try {
     const imported = await importCandidateResume(await readResumeFile(file));
+    let stillReading = false;
     if (imported.refinement === 'pending' && own === run) {
       publish({ step: 'reading', draft: imported.resume?.draft ?? undefined });
-      await awaitRefinement(own);
+      stillReading = await awaitRefinement(own);
     }
+    if (stillReading) void refreshWhenRefined(lateRun);
     if (own !== run) return;
     profileChanged();
     publish({ step: 'done' });

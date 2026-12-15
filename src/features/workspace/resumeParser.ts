@@ -11,6 +11,7 @@ import {
   SPLIT_START_LINE,
 } from './resumeParserHhSplit';
 import { normalizeResumeSourceText } from './resumeSourceText';
+import { readDatedBlocks } from './resumeDatedBlocks';
 import type {
   ParsedResume,
   ParsedResumeExperience,
@@ -356,9 +357,20 @@ function extractFullName(lines: string[], text: string): string | undefined {
       if (/^[A-Z][a-z]+\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?$/u.test(line)) {
         return line;
       }
+      const capitals = i < 3 ? capitalsName(line) : undefined;
+      if (capitals) return capitals;
     }
   }
   return undefined;
+}
+
+/** «ИВАНОВА МАРИЯ» at the top of the page is the name, not a heading of a section (B811). */
+function capitalsName(line: string): string | undefined {
+  if (!/^[А-ЯЁ]{2,}(?:-[А-ЯЁ]{2,})?(?:\s+[А-ЯЁ]{2,}(?:-[А-ЯЁ]{2,})?){1,2}$/u.test(line)) return undefined;
+  if (SECTION_DELIMITERS.some((header) => header.toLowerCase() === line.toLowerCase())) return undefined;
+  return line
+    .toLowerCase()
+    .replace(/(^|[\s-])(\p{L})/gu, (_match, lead: string, letter: string) => `${lead}${letter.toUpperCase()}`);
 }
 
 /**
@@ -461,6 +473,8 @@ function extractExperience(text: string): ParsedResumeExperience[] {
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
+  const dated = readDatedBlocks(lines);
+  if (dated) return dated;
   const results: ParsedResumeExperience[] = [];
 
   const dateEntries: DetectedDateEntry[] = [];

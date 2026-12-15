@@ -245,6 +245,13 @@ export function extractEducation(
   return result;
 }
 
+/** A Markdown reader glues the courses into one line, each opened by its year: «2017 Диплом … 2014 Диплом …». */
+function splitYearRuns(line: string): string[] {
+  if (!/^(?:19|20)\d\d\s/u.test(line)) return [line];
+  const parts = line.split(/\s+(?=(?:19|20)\d\d\s+[A-ZА-ЯЁ«])/u);
+  return parts.length > 1 ? parts : [line];
+}
+
 export function extractCourses(text: string): ParsedResumeCourse[] {
   const lookahead = sectionLookahead('Курсы');
   const regex = new RegExp(
@@ -253,7 +260,11 @@ export function extractCourses(text: string): ParsedResumeCourse[] {
   );
   const match = text.match(regex);
   const raw = match?.[1] ? match[1].trim() : text.trim();
-  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = raw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .flatMap(splitYearRuns);
   const result: ParsedResumeCourse[] = [];
 
   let pendingYear: string | undefined;
@@ -393,7 +404,9 @@ export function extractLanguages(text: string): ParsedResumeLanguage[] {
         'location',
       ].some((kw) => name.toLowerCase().includes(kw));
       if (!isMetadata) {
-        result.push({ name, cefr });
+        // «Свободно» is not a level of the scale: it is kept as the candidate wrote it, never as C1 or C2 (B811).
+        const stated = levelRaw && !cefr ? { sourceLabel: levelRaw.trim() } : {};
+        result.push({ name, cefr, ...stated });
       }
     }
   }

@@ -4,7 +4,7 @@ import type { CommittedResumeImport } from '../data/candidateStore';
 import { randomUUID } from 'node:crypto';
 import { carriesProfileSubstance, newImportMemoryIdPrefix, planResumeImport } from '../domain/resumeImport';
 import { preferStructuredResume } from '../domain/resumeStructuring';
-import { structureWithinBudget, type ResumeStructurer } from '../providers/resumeStructurer';
+import { answerWithinBudget, type ResumeStructurer } from '../providers/resumeStructurer';
 import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { normalizeResumeSourceText } from '../../src/features/workspace/resumeSourceText';
 import type { RouteDeps } from './deps';
@@ -19,7 +19,7 @@ import type { resumeImportSchema } from './schemas';
 type ParsedResume = ReturnType<typeof parseResumeContent>;
 
 /** Фоном никто не ждёт: потолок только от зависшего запроса, не бюджет ожидания кандидата. */
-const RESUME_REFINE_BUDGET_MS = 120_000;
+const RESUME_REFINE_BUDGET_MS = 240_000;
 const REFINEMENT_KEEP_MS = 10 * 60 * 1_000;
 
 export type ResumeRefinementView =
@@ -52,6 +52,8 @@ export interface ResumeRefinementInput {
   readonly candidateId: string;
   readonly body: z.infer<typeof resumeImportSchema>;
   readonly structurer: ResumeStructurer;
+  /** The model call that missed the import's budget (B811): waited for here, never asked a second time. */
+  readonly modelAnswer?: Promise<ParsedResume | null>;
   readonly committed: CommittedResumeImport;
   /** Те же запись и пересборка ролей, что у обычного импорта; только чтение модели другое. */
   readonly commit: (plan: ReturnType<typeof planResumeImport>) => CommittedResumeImport;
@@ -69,9 +71,13 @@ function profileUntouched(input: ResumeRefinementInput): boolean {
 async function refine(input: ResumeRefinementInput, isCurrent: () => boolean): Promise<ResumeRefinementView> {
   const source = normalizeResumeSourceText(input.body.text);
   const startedAt = Date.now();
-  const structured = await structureWithinBudget(source, input.structurer, RESUME_REFINE_BUDGET_MS);
+  const answer = input.modelAnswer ?? input.structurer.structure(source).catch(() => null);
+  const structured = await answerWithinBudget(answer, RESUME_REFINE_BUDGET_MS);
   const durationMs = Date.now() - startedAt;
-  if (!isCurrent()) return { status: 'kept' };
+  if (!isCurrent()) {
+    input.log.info({ durationMs, outcome: 'superseded' }, 'resume_import_refinement');
+    return { status: 'kept' };
+  }
   if (!structured) {
     input.log.info({ durationMs, outcome: 'no_model_answer' }, 'resume_import_refinement');
     return { status: 'kept' };

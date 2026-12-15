@@ -12,6 +12,7 @@
  */
 
 import { redactPdn } from '../../../shared/pdnRedaction';
+import { repairPdfLayout } from './resumePdfLayout';
 
 const HTML_ENTITIES: ReadonlyArray<readonly [RegExp, string]> = [
   [/&nbsp;/gu, ' '],
@@ -32,6 +33,7 @@ export function normalizeResumeSourceText(raw: string): string {
     stripHtmlTags,
     flattenTables,
     stripHeadingMarkers,
+    repairPdfLayout,
     normalizeBullets,
     stripEmphasis,
     resolveLinks,

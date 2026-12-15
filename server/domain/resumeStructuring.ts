@@ -411,13 +411,44 @@ function mapAdditional(
  * fills what the model left empty. Neither side may add a section the other
  * proved absent, so the result never grows beyond what the document contains.
  */
+/** A name set in capitals on the page («ИВАНОВА МАРИЯ») is written as a name. */
+function capitalName(name: string | undefined): string | undefined {
+  if (!name || name !== name.toUpperCase() || !/\p{L}{2}/u.test(name)) return name;
+  return name.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_m, lead: string, letter: string) => `${lead}${letter.toUpperCase()}`);
+}
+
+const titleKey = (title: string): string => title.toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
+
+/**
+ * Roles held under one employer: the model names it for the first and leaves the rest empty
+ * (B811). The rules read the same role with its employer; only an empty name is filled, and only
+ * from a place with the same title.
+ */
+function fillEmployersFromRules(
+  structured: ParsedResume['experience'],
+  deterministic: ParsedResume['experience'],
+): ParsedResume['experience'] {
+  const named = deterministic
+    .filter((place) => place.employer.trim() !== '')
+    .map((place) => ({ key: titleKey(place.title), employer: place.employer }));
+  // The model shortens a long title: «Руководитель проекта «X»» for the same title with a «- проект по …» tail.
+  const sameRole = (key: string, other: string) =>
+    key === other || (Math.min(key.length, other.length) >= 12 && (other.startsWith(key) || key.startsWith(other)));
+  return structured.map((place) => {
+    const key = titleKey(place.title);
+    if (place.employer.trim() !== '' || key === '') return place;
+    const known = named.find((entry) => sameRole(key, entry.key))?.employer;
+    return known ? { ...place, employer: known } : place;
+  });
+}
+
 export function preferStructuredResume(
   structured: ParsedResume,
   deterministic: ParsedResume,
 ): ParsedResume {
   return {
     ...structured,
-    fullName: structured.fullName ?? deterministic.fullName,
+    fullName: capitalName(structured.fullName ?? deterministic.fullName),
     targetRole: structured.targetRole ?? deterministic.targetRole,
     about: structured.about ?? deterministic.about,
     contact: {
@@ -432,7 +463,7 @@ export function preferStructuredResume(
     },
     experience:
       structured.experience.length > 0
-        ? structured.experience
+        ? fillEmployersFromRules(structured.experience, deterministic.experience)
         : deterministic.experience,
     skills: structured.skills.length > 0 ? structured.skills : deterministic.skills,
     education:
