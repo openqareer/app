@@ -1,5 +1,5 @@
-import { createRequire } from 'node:module';
 import type { FastifyRateLimitStore, FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
+import LocalStore from '@fastify/rate-limit/store/LocalStore.js';
 import type { LimitStore } from './limitStore';
 
 /** Маршруты до входа: вход, регистрация, сброс пароля, подтверждение почты, ключи доступа. */
@@ -13,17 +13,6 @@ interface RouteParams {
 }
 
 type Callback = (error: Error | null, result?: { current: number; ttl: number }) => void;
-
-interface LocalStoreLike extends FastifyRateLimitStore {
-  incr(key: string, callback: Callback, timeWindow: number, max: number): void;
-}
-
-const requireModule = createRequire(import.meta.url);
-const LocalStore = requireModule('@fastify/rate-limit/store/LocalStore') as new (
-  continueExceeding?: boolean,
-  exponentialBackoff?: boolean,
-  cache?: number,
-) => LocalStoreLike;
 
 class DbRouteStore implements FastifyRateLimitStore {
   constructor(
@@ -50,7 +39,7 @@ class DbRouteStore implements FastifyRateLimitStore {
  */
 export function createDurableRouteLimitStore(limits: LimitStore): FastifyRateLimitStoreCtor {
   return class DurableRouteLimitStore implements FastifyRateLimitStore {
-    private readonly local: LocalStoreLike;
+    private readonly local: InstanceType<typeof LocalStore>;
 
     constructor(options: RouteParams = {}) {
       this.local = new LocalStore(options.continueExceeding, options.exponentialBackoff, options.cache);
