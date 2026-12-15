@@ -34,6 +34,7 @@ function RowBox({
         onChange={(event) => pick.toggle(item.goalId, event.target.checked)}
       />
       {/* B821: на 390 вся строка — цель нажатия галочки (adaptation-390: tap-targets-390.css); шире скрыта. */}
+      {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- пустая область нажатия; у поля свой aria-label */}
       <label className="rs-hit" htmlFor={`rs-${item.goalId}`} aria-hidden="true" />
     </>
   );
