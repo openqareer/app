@@ -283,7 +283,9 @@
     banner = null;
     bannerKind = '';
   }
+  var answeredPublicHere = false;
   function decide(choice, mc) {
+    answeredPublicHere = true;
     if (typeof mc === 'boolean') saveCabinet(mc);
     var revokedYm = started.ym && !choice.ym;
     var revokedMt = started.mt && !choice.mt;
@@ -407,7 +409,7 @@
   function showCabinetBanner() {
     if (banner) return;
     bannerKind = 'cabinet';
-    banner = element('section', 'oq-consent');
+    banner = element('section', 'oq-consent oq-consent--cabinet');
     banner.setAttribute('role', 'region');
     banner.setAttribute('aria-label', 'Статистика в кабинете');
     var body = element('div', 'oq-consent-body');
@@ -415,11 +417,11 @@
       element(
         'p',
         'oq-consent-text',
-        'Можно считать шаги в кабинете: регистрация, резюме, отклик, оплата. Почту, имя и резюме не передаём.',
+        'Разрешите статистику кабинета: она показывает, на каких шагах людям трудно. Имя, почту и резюме не передаём.',
       ),
     );
     var actions = element('div', 'oq-consent-actions');
-    var accept = element('button', 'oq-consent-accept', 'Принять');
+    var accept = element('button', 'oq-consent-accept', 'Разрешить');
     accept.type = 'button';
     accept.addEventListener('click', function () {
       saveCabinet(true);
@@ -449,6 +451,8 @@
     var now = location.pathname.replace(/\/$/, '') || '/';
     var onEntry = now === '/signup' || now === '/login';
     if (onEntry && readCabinet() === null) {
+      // Кто только что ответил на общей плашке, вторую сразу не видит: спросим при следующей загрузке.
+      if (answeredPublicHere) return;
       if (banner && bannerKind !== 'cabinet') closeBanner();
       showCabinetBanner();
     } else if (!onEntry && bannerKind === 'cabinet') {
