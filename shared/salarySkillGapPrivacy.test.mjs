@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-const script = readFileSync('public/assets/oq-analytics-5.js', 'utf8');
+const script = readFileSync('public/assets/oq-analytics-6.js', 'utf8');
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();

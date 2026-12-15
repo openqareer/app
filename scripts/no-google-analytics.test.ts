@@ -48,7 +48,7 @@ describe('B855: в сборке нет Google Analytics', () => {
   });
 
   it('баннер не называет Google', () => {
-    const dom = run('public/assets/oq-analytics-5.js', null);
+    const dom = run('public/assets/oq-analytics-6.js', null);
     dom.window.document.querySelector<HTMLButtonElement>('.oq-consent-more')!.click();
     expect(dom.window.document.querySelector('.oq-consent')!.textContent).not.toMatch(/Google/u);
     expect(dom.window.document.querySelectorAll('.oq-consent-option')).toHaveLength(2);
@@ -73,7 +73,7 @@ describe('B855: в сборке нет Google Analytics', () => {
   it('страницы ссылаются на новый адрес скрипта', () => {
     for (const file of ['index.html', 'server/vacancies/vacancyCatalogDocument.ts']) {
       const source = read(file);
-      expect(source).toContain('/assets/oq-analytics-5.js');
+      expect(source).toContain('/assets/oq-analytics-6.js');
       expect(source).not.toMatch(/oq-analytics-[234]\.js/u);
     }
   });
