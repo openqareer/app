@@ -262,10 +262,10 @@ jobs:
           docker exec ci-node-91 bash -c 'systemctl stop wg-quick@oq0 && mv /etc/wireguard/oq0.conf /etc/wireguard/oq0.conf.off && ip link add oq0 type dummy && ip link add wgother type dummy'
           expect_fail "уже заняты не этим описанием" ansible-playbook -i inventory/ci-two.yml site.yml --limit ru-91
           docker exec ci-node-91 bash -c 'ip link del oq0 && ip link show wgother >/dev/null'
-          docker exec -d ci-node-91 python3 -c "import socket,time; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('0.0.0.0',51820)); time.sleep(120)"
+          docker exec -d ci-node-91 python3 -c "import socket,time; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('0.0.0.0',51820)); time.sleep(120)  # oq-udp-hold"
           sleep 2
           expect_fail "уже заняты не этим описанием" ansible-playbook -i inventory/ci-two.yml site.yml --limit ru-91
-          docker exec ci-node-91 bash -c 'pkill -f "s.bind" || true; ip link show wgother >/dev/null; ip link del wgother; mv /etc/wireguard/oq0.conf.off /etc/wireguard/oq0.conf; systemctl start wg-quick@oq0'
+          docker exec ci-node-91 bash -c 'pkill -f "oq-udp-hol[d]" || true; ip link show wgother >/dev/null; ip link del wgother; mv /etc/wireguard/oq0.conf.off /etc/wireguard/oq0.conf; systemctl start wg-quick@oq0'
           # публичного ключа соседа нет: ошибка со списком до любых изменений
           before="$(docker exec ci-node-91 sha256sum /etc/wireguard/oq0.conf)"
           key="$HOME/.openqareer/secrets/wg-public/ru-92.pub"
