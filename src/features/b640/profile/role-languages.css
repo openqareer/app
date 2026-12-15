@@ -27,6 +27,8 @@
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: 0.3em;
+    /* Поле нажатия «языков» уходит вниз на 2 px: зазор не даёт строке страниц его перекрыть. */
+    row-gap: var(--career-space-1);
     min-inline-size: 0;
     text-align: start;
   }
