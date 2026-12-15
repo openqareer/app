@@ -73,6 +73,22 @@
       z-index: 1;
     }
 
+    /* Кнопки и ссылки внутри строки (например «Убрать из итога» в d00d) лежат выше накладки метки. */
+    .b640
+      .page:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01c'],
+        [data-b640-node='d01f'],
+        [data-b640-node='d00d']
+      )
+      .checks
+      > .check
+      :is(button, a) {
+      position: relative;
+      z-index: 2;
+    }
+
     /* d04: отметка «В профиль: …» — вся строка итога (метка без текста поверх строки). */
     .b640 .page[data-b640-node='d04'] .exp-rows > .row {
       position: relative;
