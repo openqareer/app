@@ -532,6 +532,20 @@ describe('квоты тарифов (B579)', { timeout: 20_000 }, () => {
     expect(locked.json().error.code).toBe('role_change_locked');
   });
 
+  it('B867: Free без мастера — замена единственной роли на другую проходит, а не считается второй', async () => {
+    const { app, headers } = await createQuotaApp();
+    const first = await saveCampaign(app, headers, ['Product manager']);
+    expect(first.statusCode).toBe(200);
+    // Набор из одной роли остаётся одной ролью: лимит «одна роль» не срабатывает, срабатывает только раз в месяц.
+    const replaced = await saveCampaign(app, headers, ['Head of Product']);
+    expect(replaced.statusCode).toBe(200);
+    expect(replaced.json().data.roles.value).toEqual(['Head of Product']);
+    // Добавление второй роли при этом по-прежнему отказ тарифа.
+    const added = await saveCampaign(app, headers, ['Head of Product', 'COO']);
+    expect(added.statusCode).toBe(402);
+    expect(added.json().error.code).toBe('role_limit');
+  });
+
   it('Standard: три роли проходят, четвёртая — 402 role_limit с тарифом Pro', async () => {
     const { app, headers, candidates, databasePath } = await createQuotaApp();
     seedWorkspace(candidates, databasePath);
