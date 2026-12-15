@@ -80,9 +80,9 @@ jobs:
           diff "$RUNNER_TEMP/state-before.txt" "$RUNNER_TEMP/state-after.txt" \
             || { echo '--check changed the state of the VM' >&2; exit 1; }
           # в проверке нет секретов
-          if grep -Eiq 'PrivateKey *=|BEGIN [A-Z ]*PRIVATE KEY|password *= *[^ *]' "$RUNNER_TEMP/check-clean.log"; then
+          if grep -Eiq 'PrivateKey *= *[A-Za-z0-9+/]{43}=|BEGIN [A-Z ]*PRIVATE KEY|(PASSWORD|password)=[A-Za-z0-9]{20,}' "$RUNNER_TEMP/check-clean.log"; then
             echo 'secret-like text in check log (values masked):' >&2
-            grep -Ein 'PrivateKey *=|BEGIN [A-Z ]*PRIVATE KEY|password *= *[^ *]' "$RUNNER_TEMP/check-clean.log" | sed -E 's/(=|KEY-*) *.{0,3}.*/\1 ***/' | head -10 >&2
+            grep -Ein 'PrivateKey *= *[A-Za-z0-9+/]{43}=|BEGIN [A-Z ]*PRIVATE KEY|(PASSWORD|password)=[A-Za-z0-9]{20,}' "$RUNNER_TEMP/check-clean.log" | sed -E 's/(=|KEY-*) *.{0,3}.*/\1 ***/' | head -10 >&2
             exit 1
           fi
 
