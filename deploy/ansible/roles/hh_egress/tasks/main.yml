@@ -22,6 +22,7 @@
   ansible.builtin.assert:
     that: hh_egress_callers | length > 0
     fail_msg: "Нет узла с ролью collector: некому вызывать коннектор"
+  when: hh_key_stat.stat.exists
 - name: Ключ ограничен командой fetch.py и адресом вызывающего
   ansible.builtin.lineinfile:
     path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
