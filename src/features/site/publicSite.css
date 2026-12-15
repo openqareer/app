@@ -1634,18 +1634,8 @@ html[data-oq-admin] .ps-top-actions .ps-member {
     min-height: 44px;
   }
 }
-/* B864: плашка кабинета компактнее: кнопки в ряд на всю ширину, ссылка ниже без пустой полосы. */
-.oq-consent--cabinet .oq-consent-actions {
-  gap: 8px;
-}
-.oq-consent--cabinet .oq-consent-accept,
-.oq-consent--cabinet .oq-consent-refuse {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 12px;
-}
+/* B864: плашка кабинета как обычная; ссылка на политику под кнопками мелко, без пустой полосы. */
 .oq-consent--cabinet .oq-consent-more {
-  flex: 1 0 100%;
   min-height: 0;
   line-height: 20px;
 }

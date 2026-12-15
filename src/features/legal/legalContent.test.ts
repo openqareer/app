@@ -238,7 +238,7 @@ describe('B861: определение региона учётной запис�
   });
 
   it('редакция пакета поднята вместе с текстом', () => {
-    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.9-2026-12-15');
+    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.9-2026-12-16');
   });
 });
 

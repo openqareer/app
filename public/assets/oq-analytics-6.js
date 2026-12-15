@@ -315,7 +315,7 @@
     input.checked = checked;
     var copy = element('span', 'oq-consent-option-copy');
     copy.appendChild(element('b', '', label));
-    copy.appendChild(element('span', '', hint));
+    if (hint) copy.appendChild(element('span', '', hint));
     row.appendChild(input);
     row.appendChild(copy);
     return { row: row, input: input };
@@ -335,11 +335,7 @@
     body.appendChild(yandex.row);
     body.appendChild(matomo.row);
     if (cabinetChoice !== null) {
-      cabinet = toggle(
-        'Статистика в кабинете',
-        'шаги без почты, имени и резюме',
-        cabinetChoice,
-      );
+      cabinet = toggle('Статистика в кабинете', '', cabinetChoice);
       body.appendChild(cabinet.row);
     }
     var actions = element('div', 'oq-consent-actions');
@@ -411,17 +407,17 @@
     bannerKind = 'cabinet';
     banner = element('section', 'oq-consent oq-consent--cabinet');
     banner.setAttribute('role', 'region');
-    banner.setAttribute('aria-label', 'Статистика в кабинете');
+    banner.setAttribute('aria-label', 'Cookie и статистика');
     var body = element('div', 'oq-consent-body');
     body.appendChild(
       element(
         'p',
         'oq-consent-text',
-        'Разрешите статистику кабинета: она показывает, на каких шагах людям трудно. Имя, почту и резюме не передаём.',
+        'Мы используем cookie для статистики.',
       ),
     );
     var actions = element('div', 'oq-consent-actions');
-    var accept = element('button', 'oq-consent-accept', 'Разрешить');
+    var accept = element('button', 'oq-consent-accept', 'Принять');
     accept.type = 'button';
     accept.addEventListener('click', function () {
       saveCabinet(true);

@@ -34,21 +34,21 @@ const stored = (dom: JSDOM) => dom.window.localStorage.getItem('oq-consent-cabin
 
 describe('согласие на кабинет', () => {
   it.each(['/signup', '/login'])(
-    'на %s спрашивает про кабинет: «Разрешить» и «Отказаться»',
+    'на %s спрашивает про кабинет: «Принять» и «Отказаться»',
     (path) => {
       const dom = run(path, null);
-      expect(buttons(dom)).toEqual(['Разрешить', 'Отказаться']);
+      expect(buttons(dom)).toEqual(['Принять', 'Отказаться']);
       expect(scripts(dom)).toEqual([]);
       expect(stored(dom)).toBeNull();
       dom.window.close();
     },
   );
 
-  it('текст плашки не обещает «только название шага»', () => {
+  it('плашка кабинета: короткий текст, как у обычной, подробности только в политике', () => {
     const dom = run('/signup', null);
     const text = dom.window.document.querySelector('.oq-consent-text')?.textContent ?? '';
     expect(text).toBe(
-      'Разрешите статистику кабинета: она показывает, на каких шагах людям трудно. Имя, почту и резюме не передаём.',
+      'Мы используем cookie для статистики.',
     );
     dom.window.close();
   });
@@ -78,12 +78,12 @@ describe('согласие на кабинет', () => {
     const dom = run('/signup', {
       'oq-consent-analytics': { ym: true, mt: true, at: NOW() },
     });
-    expect(buttons(dom)).toEqual(['Разрешить', 'Отказаться']);
+    expect(buttons(dom)).toEqual(['Принять', 'Отказаться']);
     expect(scripts(dom).some((src) => src.includes('stats.openqareer.com'))).toBe(false);
     dom.window.close();
   });
 
-  it('«Разрешить» и «Отказаться» сохраняют выбор версии 1 и закрывают плашку, скриптов нет', () => {
+  it('«Принять» и «Отказаться» сохраняют выбор версии 1 и закрывают плашку, скриптов нет', () => {
     for (const [index, mc] of [
       [0, true],
       [1, false],
@@ -101,7 +101,7 @@ describe('согласие на кабинет', () => {
     const fresh = run('/signup', { 'oq-consent-cabinet': { v: 1, mc: true, at: NOW() } });
     expect(buttons(fresh)).toEqual([]);
     const old = run('/signup', { 'oq-consent-cabinet': { v: 0, mc: true, at: NOW() } });
-    expect(buttons(old)).toEqual(['Разрешить', 'Отказаться']);
+    expect(buttons(old)).toEqual(['Принять', 'Отказаться']);
     fresh.window.close();
     old.window.close();
   });
@@ -127,7 +127,7 @@ describe('согласие на кабинет', () => {
     expect(buttons(dom)).toEqual([]);
     dom.window.history.pushState({}, '', '/signup');
     await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(buttons(dom)).toEqual(['Разрешить', 'Отказаться']);
+    expect(buttons(dom)).toEqual(['Принять', 'Отказаться']);
     dom.window.history.pushState({}, '', '/app');
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(buttons(dom)).toEqual([]);
@@ -165,6 +165,9 @@ describe('согласие на кабинет', () => {
     const boxes = [...dom.window.document.querySelectorAll<HTMLInputElement>('.oq-consent input')];
     expect(boxes).toHaveLength(3);
     expect(boxes[2].checked).toBe(true);
+    expect(dom.window.document.querySelector('.oq-consent-option:last-of-type')?.textContent).toBe(
+      'Статистика в кабинете',
+    );
     boxes[2].checked = false;
     (dom.window.document.querySelector('.oq-consent-accept') as HTMLElement).click();
     expect(JSON.parse(stored(dom) ?? '{}')).toMatchObject({ v: 1, mc: false });
