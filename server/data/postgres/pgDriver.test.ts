@@ -6,11 +6,11 @@ import {
   PgCommitOutcomeUnknownError,
   PgDeadlineError,
   PgSqlError,
+  PgTransactionRolledBackError,
   uniqueViolationOf,
   type PgPool,
   type PgPoolOptions,
 } from './pgPool';
-import { createPostgresJsPool } from './postgresJsPool';
 import { startTcpProxy, type TcpProxy } from './tcpProxy';
 
 /**
@@ -21,17 +21,9 @@ import { startTcpProxy, type TcpProxy } from './tcpProxy';
 const URL_UNDER_TEST = process.env.OQ_TEST_POSTGRES_URL;
 
 type Make = (options: PgPoolOptions) => Promise<PgPool>;
-const DRIVERS: ReadonlyArray<readonly [string, Make]> = [
-  ['pg 8.23', async (o) => createPgNodePool(o)],
-  [
-    'postgres.js 4.3.0',
-    async (o) => createPostgresJsPool((await import('postgres')).default as never, o),
-  ],
-  [
-    'postgres.js 3.4.11',
-    async (o) => createPostgresJsPool((await import('postgres-3')).default as never, o),
-  ],
-];
+// Драйвер выбран по сравнению в CI (описание PR #1908): postgres.js при обрыве во время COMMIT
+// сообщал об успехе, у pg все проверки ниже проходят. Остаётся один адаптер.
+const DRIVERS: ReadonlyArray<readonly [string, Make]> = [['pg 8.23', async (o) => createPgNodePool(o)]];
 
 const baseOptions = (urls: readonly string[], patch: Partial<PgPoolOptions> = {}): PgPoolOptions => ({
   ...DEFAULT_PG_LIMITS,
@@ -59,7 +51,7 @@ describe.skipIf(!URL_UNDER_TEST)('драйверы PostgreSQL на настоя�
     await admin.end();
   });
 
-  describe.each(DRIVERS)('%s', (name, make) => {
+  describe.each(DRIVERS)('%s', (_name, make) => {
     const pools: PgPool[] = [];
     const proxies: TcpProxy[] = [];
     const open = async (urls: readonly string[], patch?: Partial<PgPoolOptions>) => {
@@ -98,6 +90,22 @@ describe.skipIf(!URL_UNDER_TEST)('драйверы PostgreSQL на настоя�
       ).rejects.toThrow('boom');
       const rows = await pool.query(`SELECT id FROM ${table} WHERE id IN ($1, $2)`, [a, b]);
       expect(rows.map((r) => (r as { id: number }).id)).toEqual([a]);
+    });
+
+    it('тело проглотило ошибку SQL: COMMIT вернул ROLLBACK, это ошибка, запись не сохранена', async () => {
+      const pool = await open([url]);
+      const a = id();
+      await pool.query(`INSERT INTO ${table} VALUES ($1, 'first')`, [a]);
+      const error = await pool
+        .transaction(async (tx) => {
+          await tx.query(`INSERT INTO ${table} VALUES ($1, 'ok')`, [id()]);
+          await tx.query(`INSERT INTO ${table} VALUES ($1, 'dup')`, [a]).catch(() => undefined);
+          return 'вернули результат как будто всё хорошо';
+        })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PgTransactionRolledBackError);
+      const rows = await pool.query(`SELECT v FROM ${table} WHERE id = $1`, [a]);
+      expect(rows).toEqual([{ v: 'first' }]);
     });
 
     it('нарушение уникальности — PgSqlError 23505 с именем ограничения', async () => {
@@ -151,11 +159,7 @@ describe.skipIf(!URL_UNDER_TEST)('драйверы PostgreSQL на настоя�
       expect(await pid(next)).not.toBe(before);
     });
 
-    // Найдено на PostgreSQL 16 в CI: postgres.js (3.4.11 и 4.3.0) при обрыве во время COMMIT
-    // сообщает об успехе вместо неизвестного исхода. Тест зафиксирован как известный изъян (it.fails),
-    // из-за него выбран `pg`.
-    const commitTest = name.startsWith('postgres.js') ? it.fails : it;
-    commitTest('обрыв во время COMMIT: исход неизвестен, повтор не делается, пул продолжает работать', async () => {
+    it('обрыв во время COMMIT: исход неизвестен, повтор не делается, пул продолжает работать', async () => {
       const { proxy, url: proxied } = await through();
       const pool = await open([proxied]);
       const a = id();

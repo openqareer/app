@@ -69,6 +69,14 @@ export class PgCommitOutcomeUnknownError extends Error {
   }
 }
 
+/** Транзакция откатилась, хотя тело вернуло результат (ошибка SQL проглочена): запись не сохранена. */
+export class PgTransactionRolledBackError extends Error {
+  constructor(readonly command: string) {
+    super(`postgres transaction ended with ${command}, not COMMIT: its writes were rolled back`);
+    this.name = 'PgTransactionRolledBackError';
+  }
+}
+
 /** Ошибка SQL с кодом SQLSTATE; драйвер-независимая. */
 export class PgSqlError extends Error {
   constructor(

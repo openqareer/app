@@ -1,18 +1,15 @@
 name: PostgreSQL contract
-# B859: драйверы и хранилища пользователей проверяются на настоящем PostgreSQL 16
-# (та же основная версия, что ставит развёртывание узлов). Основная проверка не меняется:
-# без OQ_TEST_POSTGRES_URL эти наборы в ней пропускаются.
+# B859: драйвер и хранилища пользователей проверяются на настоящем PostgreSQL 16
+# (та же основная версия, что ставит развёртывание узлов). В основной проверке без
+# OQ_TEST_POSTGRES_URL наборы про сроки и обрывы пропущены, а контракт хранилищ идёт на PGlite.
 run-name: "PostgreSQL: ${{ github.event.pull_request.title || github.workflow }}"
 
 on:
+  # Без фильтра путей и с merge_group: проверка может быть обязательной для слияния, иначе
+  # она «зависнет» на PR, которых фильтр не коснулся.
   pull_request:
     branches: [main]
-    paths:
-      - 'server/data/postgres/**'
-      - 'server/auth/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/postgres-contract.yml'
+  merge_group:
   workflow_dispatch:
 
 permissions:

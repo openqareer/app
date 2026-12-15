@@ -56,6 +56,10 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       // старая сверка по всей таблице заменена индексом.
       `CREATE UNIQUE INDEX users_email_unique ON users(email) WHERE email IS NOT NULL`,
       `CREATE UNIQUE INDEX users_email_canonical_unique ON users(email_canonical) WHERE email_canonical IS NOT NULL`,
+      // Поиск по почте сверяет и записанный вид без регистра: без индекса по lower(email) это чтение всей таблицы.
+      `CREATE INDEX users_email_lower ON users(lower(email))`,
+      // Строки без канонической формы (до заполнения при переносе): их ищут на каждом промахе, индекс держит поиск пустым.
+      `CREATE INDEX users_email_not_canonical ON users(id) WHERE email IS NOT NULL AND email_canonical IS NULL`,
       `CREATE TABLE sessions (
         token_hash TEXT PRIMARY KEY,
         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

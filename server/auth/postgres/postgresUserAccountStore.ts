@@ -25,6 +25,10 @@ import {
 } from '../userAccountStore';
 import type { PostgresLimitStore } from './postgresLimitStore';
 
+/** Все три условия идут по индексам (`email_canonical`, `lower(email)`); проверяется планом в тесте. */
+export const FIND_BY_EMAIL_SQL = `${USER_SELECT}
+  WHERE users.email_canonical = $1 OR lower(users.email) = $1 OR lower(users.email) = $2 LIMIT 1`;
+
 /**
  * PostgreSQL-реализация хранилища учётных записей (B859). Каждая операция интерфейса — одна
  * транзакция на одном соединении; повторять её автоматически нельзя (см. `PgCommitOutcomeUnknownError`).
@@ -50,11 +54,7 @@ export class PostgresUserAccountStore implements UserAccountStore {
   private async findByEmailOn(session: PgSession, email: string): Promise<UserRow | null> {
     const canonical = canonicalizeEmail(email);
     const raw = email.trim().toLowerCase();
-    const direct = await this.one(
-      session,
-      `${USER_SELECT} WHERE users.email_canonical = $1 OR lower(users.email) = $1 OR lower(users.email) = $2 LIMIT 1`,
-      [canonical, raw],
-    );
+    const direct = await this.one(session, FIND_BY_EMAIL_SQL, [canonical, raw]);
     if (direct) return direct;
     // Старые строки без канонической формы (до заполнения) — только они, не вся таблица.
     const legacy = await session.query<{ id: string; email: string }>(

@@ -8,7 +8,7 @@ import { describeLimitStoreContract } from '../limitStore.contract';
 import { describeUserAccountStoreContract } from '../userAccountStore.contract';
 import { migrateAccountSchemaPg } from './pgAccountSchema';
 import { PostgresLimitStore } from './postgresLimitStore';
-import { PostgresUserAccountStore } from './postgresUserAccountStore';
+import { FIND_BY_EMAIL_SQL, PostgresUserAccountStore } from './postgresUserAccountStore';
 
 /** Один контрактный набор на обеих базах. В CI — настоящий PostgreSQL 16, без `OQ_TEST_POSTGRES_URL` — PGlite. */
 const URL_UNDER_TEST = process.env.OQ_TEST_POSTGRES_URL;
@@ -86,5 +86,20 @@ describe('PostgreSQL: хранилища пользователей', () => {
     await limits.hit('route:POST:/api/v1/auth/login:203.0.113.5', 60_000, 5, 5);
     const text = JSON.stringify([await pool.query('SELECT * FROM limit_events'), await pool.query('SELECT * FROM limit_windows')]);
     for (const secret of ['anna.private', 'example.com', '203.0.113.5']) expect(text).not.toContain(secret);
+  });
+
+  it('поиск по почте идёт по индексам, а не читает всю таблицу', async () => {
+    const pool = await freshPool();
+    await pool.query(
+      `INSERT INTO users (id, username, role, password_salt, password_hash, is_test, created_at, updated_at, email, email_canonical)
+       SELECT 'u' || g, 'name' || g, 'admin', 's', 'h', 0, 'now', 'now', 'Person' || g || '@Example.com', 'person' || g || '@example.com'
+       FROM generate_series(1, 20000) AS g`,
+    );
+    await pool.query('ANALYZE users');
+    const plan = (await pool.query<Record<string, string>>(`EXPLAIN ${FIND_BY_EMAIL_SQL}`, ['person77@example.com', 'person77@example.com']))
+      .map((row) => Object.values(row)[0])
+      .join('\n');
+    expect(plan).not.toMatch(/Seq Scan on users/u);
+    expect(plan).toMatch(/Index|Bitmap/u);
   });
 });

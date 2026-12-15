@@ -2,6 +2,7 @@ import { Pool, type PoolClient } from 'pg';
 import {
   PgCommitOutcomeUnknownError,
   PgSqlError,
+  PgTransactionRolledBackError,
   PgUnavailableError,
   poisonsConnection,
   withDeadline,
@@ -123,8 +124,8 @@ class PgNodePool implements PgPool {
     try {
       await session.query('BEGIN');
       const result = await body(session);
-      await commit(session).catch((error: unknown) => {
-        destroy = !(error instanceof PgSqlError) || poisonsConnection(error);
+      await commit(client, this.options.queryDeadlineMs).catch((error: unknown) => {
+        destroy = !(error instanceof PgSqlError || error instanceof PgTransactionRolledBackError);
         throw error;
       });
       return result;
@@ -151,12 +152,19 @@ class PgNodePool implements PgPool {
   }
 }
 
-/** Ошибка SQL на COMMIT значит «откатилось»; обрыв без ответа — исход неизвестен. */
-async function commit(session: PgSession): Promise<void> {
+/**
+ * Ошибка SQL на COMMIT значит «откатилось»; обрыв без ответа — исход неизвестен. Если тело
+ * транзакции проглотило ошибку SQL, сервер на COMMIT оборванной транзакции отвечает тегом
+ * ROLLBACK без ошибки: это тоже откат, и сообщать об успехе нельзя.
+ */
+async function commit(client: PoolClient, deadlineMs: number): Promise<void> {
   try {
-    await session.query('COMMIT');
+    const result = await withDeadline(client.query('COMMIT'), deadlineMs);
+    if (result.command !== 'COMMIT') throw new PgTransactionRolledBackError(result.command);
   } catch (error) {
-    if (error instanceof PgSqlError && !poisonsConnection(error)) throw error;
+    if (error instanceof PgTransactionRolledBackError) throw error;
+    const sql = normalize(error);
+    if (sql instanceof PgSqlError && !poisonsConnection(sql)) throw sql;
     throw new PgCommitOutcomeUnknownError({ cause: error });
   }
 }

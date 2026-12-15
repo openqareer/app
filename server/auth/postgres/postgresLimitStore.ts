@@ -4,6 +4,12 @@ import { deriveKey } from '../derivedHmacKey';
 import { retryAfterSeconds, type LimitRule, type LimitStore, type WindowHit } from '../limitStore';
 
 const PURGE_BATCH = 500;
+const HIT_ATTEMPTS = 3;
+
+interface WindowRow {
+  count: number;
+  started_at: string;
+}
 const MAX_ROW_LIFETIME_MS = 24 * 60 * 60 * 1_000;
 
 /** Те же правила, что у SQLite-реализации; ключи тоже HMAC с секретом сервера. */
@@ -57,7 +63,18 @@ export class PostgresLimitStore implements LimitStore {
   async hit(key: string, windowMs: number, now: number, max: number): Promise<WindowHit> {
     const hashed = this.keyOf(key);
     const lifetime = Math.min(windowMs, MAX_ROW_LIFETIME_MS);
-    const written = await this.pool.query<{ count: number; started_at: string }>(
+    // Очистка может удалить строку между вставкой и чтением: тогда вставка повторяется.
+    for (let attempt = 0; attempt < HIT_ATTEMPTS; attempt += 1) {
+      const written = await this.upsertWindow(hashed, now, now + lifetime, windowMs, max);
+      const row = written ?? (await this.readWindow(hashed));
+      if (row) return { count: Number(row.count), resetInMs: Number(row.started_at) + windowMs - now };
+    }
+    // Исход без падения: строку удаляют снова и снова, значит она давно просрочена — это первое событие окна.
+    return { count: 1, resetInMs: windowMs };
+  }
+
+  private async upsertWindow(key: string, now: number, expiresAt: number, windowMs: number, max: number) {
+    const rows = await this.pool.query<WindowRow>(
       `INSERT INTO limit_windows (key, count, started_at, expires_at) VALUES ($1, 1, $2, $3)
        ON CONFLICT (key) DO UPDATE SET
          count = CASE WHEN limit_windows.started_at + $4 <= $2 THEN 1 ELSE limit_windows.count + 1 END,
@@ -65,17 +82,17 @@ export class PostgresLimitStore implements LimitStore {
          started_at = CASE WHEN limit_windows.started_at + $4 <= $2 THEN $2 ELSE limit_windows.started_at END
        WHERE limit_windows.started_at + $4 <= $2 OR limit_windows.count <= $5
        RETURNING count, started_at`,
-      [hashed, now, now + lifetime, windowMs, max],
+      [key, now, expiresAt, windowMs, max],
     );
-    const row =
-      written[0] ??
-      (
-        await this.pool.query<{ count: number; started_at: string }>(
-          'SELECT count, started_at FROM limit_windows WHERE key = $1',
-          [hashed],
-        )
-      )[0]!;
-    return { count: Number(row.count), resetInMs: Number(row.started_at) + windowMs - now };
+    return rows[0];
+  }
+
+  private async readWindow(key: string) {
+    const rows = await this.pool.query<WindowRow>(
+      'SELECT count, started_at FROM limit_windows WHERE key = $1',
+      [key],
+    );
+    return rows[0];
   }
 
   async clear(): Promise<void> {
