@@ -63,6 +63,9 @@ const configSchema = z.object({
     return decoded;
   }),
   OPENQAREER_DATABASE_PATH: z.string().min(1).default('data/openqareer.db'),
+  /** B859: границы баз названы, но файл пока один; другой путь отвергается при запуске. */
+  OPENQAREER_USERS_DATABASE_PATH: z.string().min(1).optional(),
+  OPENQAREER_POOL_DATABASE_PATH: z.string().min(1).optional(),
   OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS: z.coerce
     .number()
     .int()
@@ -291,6 +294,10 @@ export interface ServerConfig {
   previewToken: string;
   dataEncryptionKey: Buffer;
   databasePath: string;
+  /** B859: база пользователей; пока всегда совпадает с `databasePath`. */
+  usersDatabasePath?: string;
+  /** B859: база вакансий и каталога; пока всегда совпадает с `databasePath`. */
+  poolDatabasePath?: string;
   applicationArchiveStaleDays?: number;
   /** Смысловой подбор вакансий по функции и уровню, флаг B267 S3. */
   /** Необязательно для тестовых литералов `ServerConfig`: отсутствие значит legacy. */
@@ -465,6 +472,8 @@ export function readServerConfig(
     previewToken: parsed.OPENQAREER_PREVIEW_API_TOKEN,
     dataEncryptionKey: parsed.OPENQAREER_DATA_ENCRYPTION_KEY,
     databasePath: parsed.OPENQAREER_DATABASE_PATH,
+    usersDatabasePath: sameDatabaseFile('OPENQAREER_USERS_DATABASE_PATH', parsed),
+    poolDatabasePath: sameDatabaseFile('OPENQAREER_POOL_DATABASE_PATH', parsed),
     applicationArchiveStaleDays: parsed.OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS,
     matchMode: parsed.OPENQAREER_MATCH_MODE,
     linkedinRuntimeRoot: parsed.OPENQAREER_LINKEDIN_RUNTIME_ROOT,
@@ -589,4 +598,18 @@ function seedAccount(
     throw new Error(`both ${role} seed credentials are required`);
   }
   return { username, password, role };
+}
+
+/** B859: пока одна база; отдельный файл появится вместе с переносом (этап 5), не раньше. */
+function sameDatabaseFile(
+  name: 'OPENQAREER_USERS_DATABASE_PATH' | 'OPENQAREER_POOL_DATABASE_PATH',
+  parsed: { OPENQAREER_DATABASE_PATH: string } & Partial<Record<typeof name, string>>,
+): string {
+  const value = parsed[name];
+  if (value === undefined || value === parsed.OPENQAREER_DATABASE_PATH) {
+    return parsed.OPENQAREER_DATABASE_PATH;
+  }
+  throw new Error(
+    `${name}: отдельная база пока не поддерживается, уберите переменную или укажите тот же путь, что и OPENQAREER_DATABASE_PATH.`,
+  );
 }

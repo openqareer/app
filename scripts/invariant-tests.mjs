@@ -10,6 +10,7 @@ export const INVARIANT_TESTS = [
   'scripts/ci-plan.test.mjs',
   'scripts/vite/logicalVarToPhysical.test.ts',
   'server/data/candidateExportCoverage.test.ts',
+  'server/data/databaseBoundary.test.ts',
   'server/routes/accountPurgeCoverage.test.ts',
   'src/features/admin/sourceCountLabel.test.ts',
   'src/features/b640/noSourceMark.test.ts',
