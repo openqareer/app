@@ -87,6 +87,8 @@ async function evaluateSafely(
   try {
     database = new DatabaseSync(usersDatabasePathOf(deps.config));
     database.exec('PRAGMA foreign_keys = ON;');
+    const hasCandidates = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'candidates'").get();
+    if (!hasCandidates) return; // таблицы кандидатов в этой базе нет: считать не для кого
     ensureUserRegionSchema(database);
     const store = new SqliteUserRegionStore(database);
     const service = createUserRegionService({

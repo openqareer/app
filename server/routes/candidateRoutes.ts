@@ -32,7 +32,7 @@ import {
   planResumeImport,
 } from '../domain/resumeImport';
 import { clearResumeRefinement, resumeRefinementOf, startResumeRefinement } from './resumeImportRefinement';
-import { evaluateUserRegionFor } from '../auth/userRegion/userRegionRuntime';
+import { regionAfterImport } from './regionAfterImport';
 import { handleImportStructuredResume } from './structuredResumeImportRoute';
 import { registerCandidateExperienceFactRoutes } from './candidateExperienceFactRoutes';
 import { registerExperienceFactRewriteRoutes } from './experienceFactRewriteRoutes';
@@ -674,20 +674,6 @@ const handleImportResume: Handler = async (deps, request, reply) => {
   }
   return importResumeIntoDossier(deps, request, reply, body);
 };
-
-/**
- * B861: после успешного импорта резюме пересчитываем регион (страна и город профиля стали
- * известны). Пользователю ничего не показывается, ошибки расчёта гасятся внутри.
- */
-function regionAfterImport(handler: Handler): Handler {
-  return async (deps, request, reply) => {
-    const result = await handler(deps, request, reply);
-    if (reply.statusCode >= 300) return result;
-    const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
-    if (candidate) void evaluateUserRegionFor(deps, request, { candidateId: candidate.id, force: true });
-    return result;
-  };
-}
 
 const handleGetResumeRefinement: Handler = async (
   { authService, candidateStore, config },
