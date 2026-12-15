@@ -59,7 +59,7 @@ describe.skipIf(!URL_UNDER_TEST)('драйверы PostgreSQL на настоя�
     await admin.end();
   });
 
-  describe.each(DRIVERS)('%s', (_name, make) => {
+  describe.each(DRIVERS)('%s', (name, make) => {
     const pools: PgPool[] = [];
     const proxies: TcpProxy[] = [];
     const open = async (urls: readonly string[], patch?: Partial<PgPoolOptions>) => {
@@ -151,7 +151,11 @@ describe.skipIf(!URL_UNDER_TEST)('драйверы PostgreSQL на настоя�
       expect(await pid(next)).not.toBe(before);
     });
 
-    it('обрыв во время COMMIT: исход неизвестен, повтор не делается, пул продолжает работать', async () => {
+    // Найдено на PostgreSQL 16 в CI: postgres.js (3.4.11 и 4.3.0) при обрыве во время COMMIT
+    // сообщает об успехе вместо неизвестного исхода. Тест зафиксирован как известный изъян (it.fails),
+    // из-за него выбран `pg`.
+    const commitTest = name.startsWith('postgres.js') ? it.fails : it;
+    commitTest('обрыв во время COMMIT: исход неизвестен, повтор не делается, пул продолжает работать', async () => {
       const { proxy, url: proxied } = await through();
       const pool = await open([proxied]);
       const a = id();
