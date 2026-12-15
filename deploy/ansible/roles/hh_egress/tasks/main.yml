@@ -78,7 +78,7 @@
   when: hh_key_stat.stat.exists
 - name: "Адрес, с которого узел сбора реально ходит к этому узлу (чтение, ip route get, имя из ~/.ssh/config)"
   ansible.builtin.command:
-    argv: [ssh, -o, BatchMode=yes, -o, ConnectTimeout=10, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}", ip, -4, route, get, "{{ node_address }}"]
+    argv: [ssh, -o, BatchMode=yes, -o, ConnectTimeout=10, --, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}", ip, -4, route, get, "{{ node_address }}"]
   delegate_to: localhost
   become: false
   register: hh_egress_source

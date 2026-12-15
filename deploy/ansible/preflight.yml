@@ -9,6 +9,11 @@
   gather_facts: false
   run_once: true
   any_errors_fatal: true
+  vars:
+    # Формат, который проверяет сервер (server/config.ts): токен не короче 32 знаков, ключ — 32 байта в base64.
+    preflight_env_patterns:
+      OPENQAREER_PREVIEW_API_TOKEN: '[A-Za-z0-9_-]{32,}'
+      OPENQAREER_DATA_ENCRYPTION_KEY: '[A-Za-z0-9+/]{43}='
   tasks:
     - name: Список нужных файлов начат
       ansible.builtin.set_fact: { preflight_required: [] }
@@ -32,7 +37,7 @@
           Секреты и публичные ключи лежат в {{ secrets_dir }}; публичный ключ соседа появляется после создания пары ключей на нём.
     - name: Обязательные переменные окружения не пусты (значения не читаются в журнал)
       ansible.builtin.command:
-        argv: [grep, -Eq, "^{{ item.1 }}=.+", "{{ secrets_dir }}/{{ item.0 }}/openqareer.env"]
+        argv: [grep, -Eq, "^{{ item.1 }}={{ preflight_env_patterns[item.1] }}$", "{{ secrets_dir }}/{{ item.0 }}/openqareer.env"]
       loop: "{{ ansible_play_hosts_all | product(['OPENQAREER_PREVIEW_API_TOKEN', 'OPENQAREER_DATA_ENCRYPTION_KEY']) | list }}"
       delegate_to: localhost
       become: false
@@ -45,7 +50,7 @@
       ansible.builtin.assert:
         that: preflight_env_vars.results | default([]) | selectattr('rc', 'defined') | rejectattr('rc', 'equalto', 0) | list | length == 0
         fail_msg: >-
-          В openqareer.env не заданы обязательные переменные (значения не показываются):
+          В openqareer.env не заданы или неверного вида обязательные переменные (значения не показываются):
           {% for r in preflight_env_vars.results | default([]) | selectattr('rc', 'defined') | rejectattr('rc', 'equalto', 0) %}{{ r.item.0 }}: {{ r.item.1 }}; {% endfor %}
           Заготовка: make-node-env.sh <узел>; ключ шифрования — решение владельца (docs/node-env.md). Ничего не изменено.
       when: not (secrets_optional | bool)
@@ -61,7 +66,7 @@
              | map(attribute='inventory_hostname') | list }}
     - name: Имя узла сбора есть в ~/.ssh/config
       ansible.builtin.command:
-        argv: [ssh, -G, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}"]
+        argv: [ssh, -G, --, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}"]
       delegate_to: localhost
       become: false
       register: preflight_ssh_config
@@ -77,7 +82,7 @@
       when: preflight_probe_hosts | length > 0 and (hh_egress_callers_hosts | length) > 0
     - name: "Доступ к узлу сбора (чтение, ip route get)"
       ansible.builtin.command:
-        argv: [ssh, -o, BatchMode=yes, -o, ConnectTimeout=10, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}", ip, -4, route, get, "{{ hostvars[item].node_address }}"]
+        argv: [ssh, -o, BatchMode=yes, -o, ConnectTimeout=10, --, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}", ip, -4, route, get, "{{ hostvars[item].node_address }}"]
       loop: "{{ preflight_probe_hosts }}"
       delegate_to: localhost
       become: false

@@ -31,7 +31,7 @@ DOCUMENTATION = """
 CI_CONNECTIONS = {"local", "ansible.builtin.local", "community.docker.docker", "docker"}
 
 
-def violations(inventory, limit, check, start_at_task, extra_vars, loader=None):
+def violations(inventory, limit, check, start_at_task, extra_vars, loader=None, skip_tags=()):
     """Возвращает список текстов нарушений; пустой список — запуск разрешён."""
     problems = []
     loader = loader or DataLoader()
@@ -66,6 +66,8 @@ def violations(inventory, limit, check, start_at_task, extra_vars, loader=None):
         return problems
     if not limit or len(selected & all_nodes) >= len(all_nodes):
         problems.append("настоящие узлы требуют --limit на часть списка")
+    if "always" in {str(t) for t in skip_tags}:
+        problems.append("--skip-tags always на настоящих узлах запрещён: он отключает проверки в плейбуках")
     if start_at_task:
         problems.append("--start-at-task на настоящих узлах запрещён")
     confirmed = extra_vars.get("confirmed_apply") == "yes"
@@ -98,6 +100,7 @@ class CallbackModule(CallbackBase):
             args.get("start_at_task"),
             extra,
             loader,
+            args.get("skip_tags") or (),
         )
         if problems:
             sys.stderr.write("openqareer_guard: запуск остановлен до первой задачи:\n")

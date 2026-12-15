@@ -9,6 +9,7 @@ dir="${OPENQAREER_SECRETS_DIR:-$HOME/.openqareer/secrets}/$node"
 file="$dir/openqareer.env"
 [ ! -e "$file" ] || { echo "$file уже есть: не перезаписывается" >&2; exit 3; }
 umask 077
+set -o noclobber
 mkdir -p "$dir"
 token="$(head -c 48 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')"
 {

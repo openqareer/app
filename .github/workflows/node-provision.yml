@@ -107,6 +107,7 @@ jobs:
           # защита действует при любых тегах и при --skip-tags always
           expect_fail "требуют --limit" ansible-playbook -i inventory/nodes.yml site.yml --tags common
           expect_fail "сначала --check --diff" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --tags common --skip-tags always
+          expect_fail "--skip-tags always на настоящих узлах запрещён" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --check --skip-tags always
           expect_fail "--start-at-task на настоящих узлах запрещён" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --tags common --check --start-at-task "Файлы на месте?"
           # заготовка окружения: значения не печатаются, существующий файл не перезаписывается
           export OPENQAREER_SECRETS_DIR="$RUNNER_TEMP/dummy-secrets"
@@ -121,7 +122,11 @@ jobs:
           cp "$RUNNER_TEMP/k1.pub" "$OPENQAREER_SECRETS_DIR/ci-deploy.pub"
           cp "$RUNNER_TEMP/k2.pub" "$OPENQAREER_SECRETS_DIR/hh-egress.pub"
           expect_fail "OPENQAREER_DATA_ENCRYPTION_KEY" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --check -e wg_skip_unkeyed_peers=yes
+          # значение неверного вида тоже отклоняется
           sed -i 's/^OPENQAREER_DATA_ENCRYPTION_KEY=.*/OPENQAREER_DATA_ENCRYPTION_KEY=dummy-not-a-key/' "$OPENQAREER_SECRETS_DIR/ru-1/openqareer.env"
+          expect_fail "OPENQAREER_DATA_ENCRYPTION_KEY" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1 --check -e wg_skip_unkeyed_peers=yes
+          key="$(head -c 32 /dev/urandom | base64)"
+          sed -i "s|^OPENQAREER_DATA_ENCRYPTION_KEY=.*|OPENQAREER_DATA_ENCRYPTION_KEY=$key|" "$OPENQAREER_SECRETS_DIR/ru-1/openqareer.env"
           # узла сбора нет в ~/.ssh/config: понятный отказ в предпроверке, а не обрыв посреди запуска
           sed -e 's/roles_paused: \[hh_egress\]/roles_paused: []/' -e 's/openqareer-de-1/no-such-alias-b860/' inventory/nodes.yml > "$RUNNER_TEMP/nodes-copy.yml"
           expect_fail "нет узла «no-such-alias-b860»" ansible-playbook -i "$RUNNER_TEMP/nodes-copy.yml" site.yml --limit ru-1 --check -e wg_skip_unkeyed_peers=yes

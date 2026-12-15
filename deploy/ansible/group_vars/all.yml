@@ -126,10 +126,10 @@ hh_egress_callers_hosts: >-
 # Вторая проверка доступа к sshd после замены его конфигурации.
 ssh_second_check: >-
   {{ ('ssh -o BatchMode=yes -o ControlPath=none -o ConnectTimeout=10'
-      ~ ((' -p ' ~ ansible_port) if ansible_port is defined else '')
-      ~ ((' -i ' ~ ansible_ssh_private_key_file) if ansible_ssh_private_key_file is defined else '')
-      ~ ((' -l ' ~ ansible_user) if ansible_user is defined else '')
-      ~ ' ' ~ ansible_host ~ ' true')
+      ~ ((' -p ' ~ (ansible_port | quote)) if ansible_port is defined else '')
+      ~ ((' -i ' ~ (ansible_ssh_private_key_file | quote)) if ansible_ssh_private_key_file is defined else '')
+      ~ ((' -l ' ~ (ansible_user | quote)) if ansible_user is defined else '')
+      ~ ' -- ' ~ (ansible_host | quote) ~ ' true')
      if (ansible_connection | default('ssh')) == 'ssh' else 'sshd -t' }}
 
 # --- WireGuard включается, только если у узла есть сосед в списке (один узел настраивается без него) ---
@@ -145,7 +145,7 @@ node_address: "{{ node_ip | default(ansible_host | default(inventory_hostname)) 
 # Пользователь входа: явный ansible_user либо тот, что ssh берёт из ~/.ssh/config для имени узла.
 login_user: >-
   {{ ansible_user if ansible_user is defined else
-     (lookup('ansible.builtin.pipe', 'ssh -G ' ~ ansible_host ~ ' | sed -n "s/^user //p"')
+     (lookup('ansible.builtin.pipe', 'ssh -G -- ' ~ (ansible_host | quote) ~ ' | sed -n "s/^user //p"')
       if (ansible_connection | default('ssh')) == 'ssh' else 'root') }}
 
 # Роли узла, которые описаны, но в этом применении не выполняются (например, работающий коннектор hh.ru).
