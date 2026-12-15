@@ -77,12 +77,16 @@
     - name: Служба sshd перечитала конфигурацию
       ansible.builtin.systemd: { name: ssh, state: reloaded }
       when: sshd_conf is changed  # noqa: no-handler
-    - name: Вторая проверка доступа (новое соединение)
+    - name: Вторая проверка доступа (новое соединение с управляющей машины)
       ansible.builtin.command: "{{ ssh_second_check }}"
       delegate_to: localhost
       become: false
       changed_when: false
-      when: sshd_conf is changed  # noqa: no-handler
+      when: sshd_conf is changed and (ansible_connection | default('ssh')) == 'ssh'  # noqa: no-handler
+    - name: Вторая проверка (разбор конфигурации на узле, если подключение не по ssh)
+      ansible.builtin.command: "{{ ssh_second_check }}"
+      changed_when: false
+      when: sshd_conf is changed and (ansible_connection | default('ssh')) != 'ssh'  # noqa: no-handler
   rescue:
     - name: Прежняя конфигурация sshd возвращена
       ansible.builtin.copy:

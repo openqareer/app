@@ -2,21 +2,24 @@
 # Настоящие узлы (inventory/nodes.yml): только с явным инвентарём, с --limit и либо --check, либо -e confirmed_apply=yes.
 # Первый шаг на настоящем сервере — --check --diff с отчётом владельцу задачи.
 - name: Проверка запуска
-  hosts: localhost
+  # Выполняется «на» самих узлах без подключения (connection: local): при --limit неявный localhost
+  # отсекается, и проверка на нём не запускалась бы вовсе.
+  hosts: nodes
+  connection: local
   gather_facts: false
+  run_once: true
+  any_errors_fatal: true
   tasks:
     - name: Настоящие узлы только с явным инвентарём
       ansible.builtin.assert:
         that: >-
-          ('/inventory/nodes.yml' not in (hostvars[groups['nodes'] | first].inventory_file | default('')))
+          ('/inventory/nodes.yml' not in (inventory_file | default('')))
           or (ansible_limit is defined and ansible_limit | length > 0)
         fail_msg: "Запуск на настоящие узлы требует --limit <узел>. Без него не запускается."
-      when: groups['nodes'] | length > 0
     - name: Применение к настоящим узлам подтверждено, либо это проверка --check
       ansible.builtin.assert:
         that: >-
-          ('/inventory/nodes.yml' not in (hostvars[groups['nodes'] | first].inventory_file | default('')))
+          ('/inventory/nodes.yml' not in (inventory_file | default('')))
           or ansible_check_mode
           or (confirmed_apply | default('no')) == 'yes'
         fail_msg: "Применение к настоящим узлам: сначала --check --diff, затем -e confirmed_apply=yes после приёмки отчёта."
-      when: groups['nodes'] | length > 0
