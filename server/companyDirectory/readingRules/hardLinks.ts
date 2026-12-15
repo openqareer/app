@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { readInWorker } from '../../data/readInWorker';
 import { AUTO_RETRY_MS, enqueueReview } from './reviewStore';
 
 /**
@@ -23,13 +24,10 @@ const HARD_LINKS = `
       OR (s.last_status = 'healthy' AND s.items_active_total = 0 AND s.last_sync_at IS NOT NULL))
   LIMIT ?`;
 
-export function enqueueHardLinks(
-  db: DatabaseSync,
-  now: number,
-  batch = AUTO_ENQUEUE_BATCH,
-): number {
-  const rows = db.prepare(HARD_LINKS).all(batch) as { source_id: string; company_key: string }[];
-  for (const row of rows) {
+type LinkRow = { source_id: string; company_key: string };
+
+function enqueueFound(db: DatabaseSync, now: number, hard: LinkRow[], stale: LinkRow[]): number {
+  for (const row of hard) {
     enqueueReview(db, {
       sourceId: row.source_id,
       companyKey: row.company_key,
@@ -39,11 +37,6 @@ export function enqueueHardLinks(
     });
   }
   // A link the agent gave up on is tried again after a long pause, never at once.
-  const stale = db
-    .prepare(
-      "SELECT source_id, company_key FROM link_review_queue WHERE state = 'failed' AND origin = 'auto' AND updated_at < ? LIMIT ?",
-    )
-    .all(now - AUTO_RETRY_MS, batch) as { source_id: string; company_key: string }[];
   for (const row of stale) {
     enqueueReview(db, {
       sourceId: row.source_id,
@@ -53,5 +46,34 @@ export function enqueueHardLinks(
       now,
     });
   }
-  return rows.length + stale.length;
+  return hard.length + stale.length;
+}
+
+const STALE_LINKS =
+  "SELECT source_id, company_key FROM link_review_queue WHERE state = 'failed' AND origin = 'auto' AND updated_at < ? LIMIT ?";
+
+export function enqueueHardLinks(
+  db: DatabaseSync,
+  now: number,
+  batch = AUTO_ENQUEUE_BATCH,
+): number {
+  const hard = db.prepare(HARD_LINKS).all(batch) as LinkRow[];
+  const stale = db.prepare(STALE_LINKS).all(now - AUTO_RETRY_MS, batch) as LinkRow[];
+  return enqueueFound(db, now, hard, stale);
+}
+
+/**
+ * B761: выборка идёт по всей таблице состояний площадок (прод 15.12: 16 с при пустом
+ * ответе) и в основном потоке держала цикл событий. Читает поток со своим соединением,
+ * в очередь пишет основной поток. Одним запросом такую выборку по страницам не разрезать:
+ * цена в обходе таблицы, а не в числе найденных строк.
+ */
+export async function enqueueHardLinksInWorker(
+  db: DatabaseSync,
+  now: number,
+  batch = AUTO_ENQUEUE_BATCH,
+): Promise<number> {
+  const hard = await readInWorker<LinkRow>(db, HARD_LINKS, [batch]);
+  const stale = await readInWorker<LinkRow>(db, STALE_LINKS, [now - AUTO_RETRY_MS, batch]);
+  return enqueueFound(db, now, hard, stale);
 }

@@ -298,6 +298,12 @@ export class MaintenanceWorker {
     this.catchUp = new UnclusteredCatchUp(this.engine, this.log, this.now, () => this.stopped);
   }
 
+  /** B761: размер нужен журналу — в потоке чтения, сбой даёт null и не роняет волну. */
+  private sizeNow = (): Promise<number | null> =>
+    new Promise<number>((resolve) =>
+      resolve(this.engine.poolSizeInWorker?.() ?? this.engine.poolSize),
+    ).catch(() => null);
+
   /**
    * Читает состояние площадок и обрезает пул порциями. С пустым набором
    * площадок `prune` стирает весь пул — такую сборку обслуживатель не
@@ -315,7 +321,7 @@ export class MaintenanceWorker {
       backfill: false,
     });
     this.log.info(
-      { restored: result.restored, poolSize: this.engine.poolSize, ms: Date.now() - startedAt },
+      { restored: result.restored, poolSize: await this.sizeNow(), ms: Date.now() - startedAt },
       'maintenance-restored',
     );
     await this.backfillClusterKeys();
@@ -371,14 +377,14 @@ export class MaintenanceWorker {
         {
           heapUsedMb: memory.heapUsedMb,
           heapLimitMb: memory.heapLimitMb,
-          poolSize: this.engine.poolSize,
+          poolSize: await this.sizeNow(),
         },
         memory.paused ? 'multi-source-sync-paused-memory' : 'multi-source-sync-resumed-memory',
       );
     }
     if (memory.paused) return { synced: 0, failed: [], kept: 0, skipped: 'memory' };
-    const wave = this.engine.syncDue().then((outcomes) => {
-      const report = this.reportWave(outcomes);
+    const wave = this.engine.syncDue().then(async (outcomes) => {
+      const report = await this.reportWave(outcomes);
       this.refreshCatalogTotals();
       return report;
     });
@@ -432,7 +438,7 @@ export class MaintenanceWorker {
     return Number.isFinite(computedAt) ? computedAt : Number.NEGATIVE_INFINITY;
   }
 
-  private reportWave(outcomes: SourceSyncOutcome[]): SyncWaveReport {
+  private async reportWave(outcomes: SourceSyncOutcome[]): Promise<SyncWaveReport> {
     const synced = outcomes.filter((outcome) => outcome.status === 'healthy');
     const failed = outcomes.filter((outcome) => outcome.status === 'error');
     const report = {
@@ -452,7 +458,7 @@ export class MaintenanceWorker {
       }
     }
     if (outcomes.length > 0) {
-      this.log.info({ ...report, poolSize: this.engine.poolSize }, 'multi-source-sync-completed');
+      this.log.info({ ...report, poolSize: await this.sizeNow() }, 'multi-source-sync-completed');
     }
     return report;
   }
@@ -735,12 +741,7 @@ export class MaintenanceWorker {
   /** Раз в минуту — сколько занято: без этого `MemoryMax` срабатывает молча. */
   async reportMemory(): Promise<void> {
     // B649-4 13.11: count(*) по 1,15 млн строк индекса держал цикл до 2,9 с.
-    let poolSize: number | null;
-    try {
-      poolSize = (await this.engine.poolSizeInWorker?.()) ?? this.engine.poolSize;
-    } catch {
-      poolSize = null;
-    }
+    const poolSize = await this.sizeNow().catch(() => null);
     const heap = this.readHeap();
     this.log.info(
       {
@@ -866,8 +867,8 @@ export class MaintenanceWorker {
       .then((outcomes) =>
         outcomes.filter((outcome): outcome is SourceSyncOutcome => outcome !== undefined),
       )
-      .then((outcomes) => {
-        const report = this.reportWave(outcomes);
+      .then(async (outcomes) => {
+        const report = await this.reportWave(outcomes);
         this.log.info({ ...report }, 'manual-source-sync-completed');
         return report;
       });

@@ -2101,7 +2101,7 @@ export class MultiSourceVacancyEngine {
         v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
       );
     logStaleIntake(source, fetched.length, freshFetched.length, readingPartial);
-    const replaceRefused = this.replaceRefusal(source.id, freshFetched.length, readingPartial);
+    const replaceRefused = await this.replaceRefusal(source.id, freshFetched, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
@@ -2134,7 +2134,7 @@ export class MultiSourceVacancyEngine {
       if (dropObservedBefore) this.requiresFullRecluster = true;
       if (changedExistingMembership) this.requiresFullRecluster = true;
     }
-    const slice = this.pool.countSourceSlice(source.id);
+    const slice = await this.sourceSlice(source.id);
 
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
@@ -2157,13 +2157,21 @@ export class MultiSourceVacancyEngine {
     return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
   }
 
-  private replaceRefusal(
+  /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */
+  private async sourceSlice(sourceId: string): Promise<{ total: number; active: number }> {
+    return this.pool.countSourceSliceAsync
+      ? this.pool.countSourceSliceAsync(sourceId)
+      : this.pool.countSourceSlice(sourceId);
+  }
+
+  private async replaceRefusal(
     sourceId: string,
-    fetched: number,
+    kept: readonly UnifiedVacancy[],
     readingPartial: boolean,
-  ): ReplaceRefusal | undefined {
+  ): Promise<ReplaceRefusal | undefined> {
     if (readingPartial) return undefined;
-    const existing = this.pool.countSourceSlice(sourceId).total;
+    const existing = (await this.sourceSlice(sourceId)).total;
+    const fetched = kept.length;
     return refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
   }
 
@@ -2437,7 +2445,11 @@ export class MultiSourceVacancyEngine {
     for (let index = 0; index < ordered.length; index += 1) {
       if (index > 0 && index % LIVENESS_COUNT_CHUNK === 0) await yieldTurn();
       const source = ordered[index]!;
-      if (this.pool.countSourceSlice(source.id).total > 0) {
+      if (
+        this.pool.sourceHasRows
+          ? this.pool.sourceHasRows(source.id)
+          : this.pool.countSourceSlice(source.id).total > 0
+      ) {
         return this.probeSourceLinks(source.id, nowMs);
       }
     }

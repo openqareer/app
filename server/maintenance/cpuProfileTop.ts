@@ -156,7 +156,7 @@ export interface CpuProfileLogOptions {
 
 const HOUR_MS = 60 * 60_000;
 
-function bundleSource(): (url: string) => readonly string[] | undefined {
+export function bundleSource(): (url: string) => readonly string[] | undefined {
   const cache = new Map<string, readonly string[] | undefined>();
   return (url) => {
     if (!url.startsWith('file:')) return undefined;

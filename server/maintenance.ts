@@ -53,6 +53,7 @@ import { notifyOwner } from './notifications/ownerTelegram';
 import { startEventLoopDelayLog } from './maintenance/eventLoopDelayLog';
 import { recordStepStall, startStepTimingLog } from './maintenance/stepTiming';
 import { startCpuProfileLog } from './maintenance/cpuProfileTop';
+import { startStallProfile } from './maintenance/stallProfile';
 import { recordEventLoopStall } from './vacancies/freehire/atsFuse';
 import { RoleLinkStep } from './vacancies/titleParse/roleLinkStep';
 import { SemanticBackfill } from './vacancies/titleParse/semanticBackfill';
@@ -462,10 +463,13 @@ try {
   await restoreInFlight;
   restoreInFlight = undefined;
   worker.reportMemory();
+  // B761: что выполнялось в стоянке от 10 с — верх профиля за её окно (13:52 15.12: 20 с процессора без SQL).
+  const stallProfile = startStallProfile(log);
   startEventLoopDelayLog(log, {
-    onStall: (ms) => {
+    onStall: (ms, cpuMs) => {
       recordStepStall(ms);
       recordEventLoopStall(ms);
+      void stallProfile.onStall(ms, cpuMs);
     },
   });
   startStepTimingLog(log);
