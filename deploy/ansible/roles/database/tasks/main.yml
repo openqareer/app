@@ -164,4 +164,3 @@
       args: { executable: /bin/bash }
       changed_when: true
       when: not standby_stat.stat.exists
- 
