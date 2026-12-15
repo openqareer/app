@@ -119,7 +119,8 @@ jobs:
           expect_fail "сначала --check --diff" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1
           # 9. проверка без изменений на уже приведённом узле: ничего не меняется и не падает
           ansible-playbook -i inventory/ci.yml site.yml --check --diff 2>&1 | tee "$RUNNER_TEMP/check.log" | tail -4
-          grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log" | grep -Eq 'changed=0 .*failed=0'
+          grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log"
+          grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log" | grep -Eq 'changed=0 .*failed=0' || { grep -B3 -E '^(changed|fatal):' "$RUNNER_TEMP/check.log" | head -40; exit 1; }
           # 2. PostgreSQL: кластер без метки считается чужим, остановка до изменений
           sudo mv /var/lib/openqareer/pg-managed /var/lib/openqareer/pg-managed.off
           expect_fail "созданный не этим описанием" ansible-playbook -i inventory/ci.yml site.yml

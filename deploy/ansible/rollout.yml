@@ -26,17 +26,21 @@
   vars:
     deploy_ssh_user: "{{ deploy_user }}"
   tasks:
-    - name: Узел отвечает до начала
+    - name: Состояние до начала (для журнала; свежий узел без выпуска ещё не здоров)
       ansible.builtin.command: /usr/local/bin/openqareer-node-status
       become: true
       changed_when: false
+      failed_when: false
     - name: Обновление одного узла
       become: true
       become_user: "{{ deploy_user }}"
       block:
-        - name: Вывод из трафика (отказ, если нет здорового соседа)
+        - name: Узел уже обслуживает выпуск?
+          ansible.builtin.stat: { path: "{{ release_root }}/current" }
+          register: serving
+        - name: Вывод из трафика (отказ, если нет здорового соседа; узел без выпуска не выводится)
           ansible.builtin.command: sudo -n /usr/local/bin/openqareer-drain on
-          when: "'proxy' in node_roles"
+          when: "'proxy' in node_roles and serving.stat.exists"
           changed_when: true
         - name: Архив выпуска передан
           ansible.builtin.copy:
