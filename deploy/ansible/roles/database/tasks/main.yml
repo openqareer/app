@@ -107,7 +107,7 @@
         that: (pg_user_dbs.stdout | default('0') | trim) == '0' or (pg_reseed | default('no')) == 'yes'
         fail_msg: "В кластере {{ inventory_hostname }} есть пользовательские базы; пересоздание только с -e pg_reseed=yes"
       when: not standby_stat.stat.exists
-    - name: Пароль репликации в .pgpass пользователя postgres (постоянно: по нему реплика подключается)
+    - name: Пароль репликации в .pgpass пользователя postgres (постоянно, по нему реплика подключается)
       ansible.builtin.copy:
         content: "{{ hostvars[pg_primary_host].wg_address }}:{{ pg_listen_port }}:replication:{{ pg_replication_role }}:{{ pg_repl_pass.content | b64decode | trim }}\n"
         dest: /var/lib/postgresql/.pgpass
