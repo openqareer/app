@@ -390,6 +390,10 @@ export class PoliteScheduler {
     return state ? { ...state } : null;
   }
 
+  public get stateCount(): number {
+    return this.states.size;
+  }
+
   public exportState(): Record<string, SourceScheduleState> {
     const result: Record<string, SourceScheduleState> = {};
     for (const [id, state] of this.states.entries()) {

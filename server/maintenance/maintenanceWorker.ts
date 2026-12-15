@@ -36,6 +36,7 @@ export interface MaintenanceLog {
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
 export interface MaintenanceEngine extends SelectionLivenessEngine {
   getSources(): VacancySourceConfig[];
+  memoryStats?(): Record<string, number>;
   restoreAsync(
     nowMs?: number,
     chunkSize?: number,
@@ -736,9 +737,7 @@ export class MaintenanceWorker {
     // B649-4 13.11: count(*) по 1,15 млн строк индекса держал цикл до 2,9 с.
     let poolSize: number | null;
     try {
-      poolSize = this.engine.poolSizeInWorker
-        ? await this.engine.poolSizeInWorker()
-        : this.engine.poolSize;
+      poolSize = (await this.engine.poolSizeInWorker?.()) ?? this.engine.poolSize;
     } catch {
       poolSize = null;
     }
@@ -750,6 +749,7 @@ export class MaintenanceWorker {
         rssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
         poolSize,
         ingestPaused: this.memoryGuard.isPaused,
+        collections: { ...this.engine.memoryStats?.(), inFlight: this.inFlight.size },
       },
       'maintenance-memory',
     );
