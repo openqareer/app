@@ -60,6 +60,14 @@ export async function expectRowsOneTarget(rows: Locator, name: string): Promise<
         const rect = element.getBoundingClientRect();
         return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       };
+      // Кнопки и ссылки внутри строки лежат выше накладки метки: в центре попадаем в них самих.
+      for (const control of row.querySelectorAll('button, a')) {
+        if (at(control) !== null && !control.contains(at(control))) {
+          out.push(
+            `«${(control.getAttribute('aria-label') ?? control.textContent ?? '').trim().slice(0, 30)}» перекрыта накладкой строки`,
+          );
+        }
+      }
       const height = row.getBoundingClientRect().height;
       if (at(box) !== label || at(label) !== label || height < min) {
         out.push(
