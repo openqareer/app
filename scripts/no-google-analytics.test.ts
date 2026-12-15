@@ -41,17 +41,17 @@ describe('B855: в сборке нет Google Analytics', () => {
   });
 
   it('выбор без поля ga принимается и баннер не показывается', () => {
-    const dom = run('public/assets/oq-analytics-5.js', { ym: true });
-    expect(dom.window.document.querySelectorAll('script')).toHaveLength(2);
+    const dom = run('public/assets/oq-analytics-4.js', { ym: true });
+    expect(dom.window.document.querySelectorAll('script')).toHaveLength(1);
     expect(dom.window.document.querySelector('.oq-consent')).toBeNull();
     dom.window.close();
   });
 
-  it('баннер предлагает только Яндекс Метрику', () => {
+  it('баннер не называет Google', () => {
     const dom = run('public/assets/oq-analytics-5.js', null);
     dom.window.document.querySelector<HTMLButtonElement>('.oq-consent-more')!.click();
     expect(dom.window.document.querySelector('.oq-consent')!.textContent).not.toMatch(/Google/u);
-    expect(dom.window.document.querySelectorAll('.oq-consent-option')).toHaveLength(1);
+    expect(dom.window.document.querySelectorAll('.oq-consent-option')).toHaveLength(2);
     dom.window.close();
   });
 

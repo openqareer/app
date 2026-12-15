@@ -1,11 +1,11 @@
 /*
  * B535/B855: Яндекс Метрика 113691129 — после согласия посетителя. Баннер внизу:
- * «Принять» и мелкая ссылка «Другие варианты» с переключателем счётчика
+ * «Принять» и мелкая ссылка «Другие варианты» с переключателями счётчиков
  * (решение владельца 20.10: баннер спокойный). До выбора счётчик не загружается.
  * Счётчик Google убран 15.12.2026 (ч. 5 ст. 18 152-ФЗ); прежнее поле ga в
  * сохранённом выборе игнорируется, его cookie стираются при загрузке.
- * С тем же согласием (поле ym в выборе) включается собственный Matomo
- * на stats.openqareer.com: сервер оператора, IP сокращается при записи.
+ * Matomo включается отдельным полем mt в выборе (собственный сервер оператора)
+ * stats.openqareer.com, IP сокращается при записи; выбор без mt Matomo не включает.
  * Отдельный файл, потому что CSP прода запрещает встроенные скрипты и стили:
  * вид баннера — классы .oq-consent в src/features/site/publicSite.css.
  * Работает только на публичных страницах openqareer.com (лендинг, /faq, /support,
@@ -97,7 +97,7 @@
     }
   }
   var strict = gdprVisitor();
-  var DEFAULT_CHOICE = { ym: !strict };
+  var DEFAULT_CHOICE = { ym: !strict, mt: !strict };
 
   function readChoice() {
     var raw = storageGet(STORAGE_KEY);
@@ -106,7 +106,11 @@
       var saved = JSON.parse(raw);
       var fresh = Date.now() - Date.parse(saved.at) < MAX_AGE_MS;
       if (fresh && typeof saved.ym === 'boolean') {
-        return { ym: saved.ym };
+        // Выбор без поля mt сделан до появления Matomo: согласие на Matomo не
+        // давалось (mt false), а согласившемуся на Метрику баннер показывается
+        // ещё раз (renew). Прежний отказ остаётся отказом.
+        var hasMt = typeof saved.mt === 'boolean';
+        return { ym: saved.ym, mt: hasMt ? saved.mt : false, renew: !hasMt && saved.ym };
       }
     } catch (_error) {
       return null;
@@ -116,7 +120,7 @@
   function saveChoice(choice) {
     storageSet(
       STORAGE_KEY,
-      JSON.stringify({ ym: choice.ym, at: new Date().toISOString() }),
+      JSON.stringify({ ym: choice.ym, mt: choice.mt, at: new Date().toISOString() }),
     );
   }
 
@@ -166,10 +170,8 @@
     load(MATOMO_URL + 'matomo.js');
   }
   function start(choice) {
-    if (choice.ym) {
-      startYandex();
-      startMatomo();
-    }
+    if (choice.ym) startYandex();
+    if (choice.mt === true) startMatomo();
   }
 
   // При сохранённом согласии счётчики ждут первого действия или 12 секунд:
@@ -201,8 +203,11 @@
     });
   }
 
-  function clearCounterCookies() {
-    clearCookies(/^(_ym|yandexuid|yabs-sid|_pk_|mtm_)/);
+  function clearYandexCookies() {
+    clearCookies(/^(_ym|yandexuid|yabs-sid)/);
+  }
+  function clearMatomoCookies() {
+    clearCookies(/^(_pk_|mtm_)/);
   }
   // Cookie прежнего счётчика Google, поставленные до 15.12.2026.
   clearCookies(/^(_ga|_gid|_gat)/);
@@ -213,11 +218,14 @@
     banner = null;
   }
   function decide(choice) {
-    var revoked = (started.ym || started.mt) && !choice.ym;
+    var revokedYm = started.ym && !choice.ym;
+    var revokedMt = started.mt && !choice.mt;
     saveChoice(choice);
     closeBanner();
-    if (revoked) {
-      clearCounterCookies();
+    if (revokedYm || revokedMt) {
+      // Стираем cookie только отозванного счётчика, чтобы остановить его скрипт.
+      if (revokedYm) clearYandexCookies();
+      if (revokedMt) clearMatomoCookies();
       location.reload();
       return;
     }
@@ -244,18 +252,20 @@
     return { row: row, input: input };
   }
 
-  // «Другие варианты»: отдельные переключатели, по умолчанию включены.
+  // «Другие варианты»: отдельные переключатели счётчиков.
   function showOptions(current) {
     var body = banner.querySelector('.oq-consent-body');
     body.textContent = '';
     body.appendChild(element('p', 'oq-consent-text', 'Что можно включить:'));
-    var yandex = toggle('Статистика посещений', 'Яндекс Метрика и наш сервер статистики', current.ym);
+    var yandex = toggle('Яндекс Метрика', 'посещения, клики, запись сессии', current.ym);
+    var matomo = toggle('Matomo', 'посещения и источники переходов', current.mt);
     body.appendChild(yandex.row);
+    body.appendChild(matomo.row);
     var actions = element('div', 'oq-consent-actions');
     var save = element('button', 'oq-consent-accept', 'Сохранить');
     save.type = 'button';
     save.addEventListener('click', function () {
-      decide({ ym: yandex.input.checked });
+      decide({ ym: yandex.input.checked, mt: matomo.input.checked });
     });
     var policy = element('a', 'oq-consent-more', 'Политика конфиденциальности');
     policy.href = '/legal/privacy';
@@ -278,7 +288,7 @@
     var accept = element('button', 'oq-consent-accept', 'Принять');
     accept.type = 'button';
     accept.addEventListener('click', function () {
-      decide({ ym: true });
+      decide({ ym: true, mt: true });
     });
     var more = element('button', 'oq-consent-more', 'Другие варианты');
     more.type = 'button';
@@ -290,7 +300,7 @@
       var refuse = element('button', 'oq-consent-refuse', 'Отказаться');
       refuse.type = 'button';
       refuse.addEventListener('click', function () {
-        decide({ ym: false });
+        decide({ ym: false, mt: false });
       });
       actions.appendChild(refuse);
     }
@@ -311,8 +321,18 @@
   });
 
   var choice = readChoice();
+  function showOnReady(current) {
+    if (document.body) {
+      showBanner(current);
+    } else {
+      document.addEventListener('DOMContentLoaded', function () {
+        showBanner(current);
+      });
+    }
+  }
   if (choice) {
     startDeferred(choice);
+    if (choice.renew) showOnReady(choice);
   } else if (document.body) {
     showBanner(null);
   } else {
