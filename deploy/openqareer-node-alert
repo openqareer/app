@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# B860: сигнал в бот владельца, когда состояние узла меняется (появился или исчез FAIL).
+# Токен берётся из окружения приложения и в аргументы команд не попадает.
+set -uo pipefail
+
+readonly ENV_FILE="${OPENQAREER_ENV_FILE:-/etc/openqareer/openqareer.env}"
+readonly STATE="${OPENQAREER_ALERT_STATE:-/var/lib/openqareer/node-alert.state}"
+readonly STATUS="${OPENQAREER_NODE_STATUS:-/usr/local/bin/openqareer-node-status}"
+
+output="$("$STATUS" 2>&1)" || true
+fails="$(printf '%s\n' "$output" | awk -F'\t' '$1=="FAIL"{print $2": "$3}' | sort)"
+previous="$(cat "$STATE" 2>/dev/null || true)"
+[[ "$fails" == "$previous" ]] && exit 0
+
+host="$(hostname -s)"
+if [[ -n "$fails" ]]; then message="Узел $host: проблемы
+$fails"
+else message="Узел $host: всё в порядке"; fi
+
+token="$(sed -nE 's/^OPENQAREER_TELEGRAM_BOT_TOKEN=(.*)$/\1/p' "$ENV_FILE" 2>/dev/null | head -n 1)"
+chat="$(sed -nE 's/^OPENQAREER_TELEGRAM_OWNER_CHAT_ID=(.*)$/\1/p' "$ENV_FILE" 2>/dev/null | head -n 1)"
+if [[ -n "$token" && -n "$chat" ]]; then
+  # Конфигурация curl идёт через stdin: токен не виден в списке процессов.
+  if printf 'url = "https://api.telegram.org/bot%s/sendMessage"\ndata-urlencode = "chat_id=%s"\ndata-urlencode = "text=%s"\n' \
+    "$token" "$chat" "$message" | curl -fsS --max-time 15 -K - -o /dev/null 2>/dev/null; then
+    printf '%s' "$fails" > "$STATE"
+  else
+    echo "openqareer-node-alert: сигнал не отправлен, повторю на следующем запуске" >&2
+  fi
+else
+  # Бота на узле нет: состояние запоминается, сигнал виден в журнале.
+  logger -t openqareer-node-alert "$message"
+  printf '%s' "$fails" > "$STATE"
+fi

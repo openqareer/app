@@ -1,0 +1,15 @@
+# Состояние всех узлов одной командой: ansible-playbook status.yml
+- name: Состояние узлов
+  hosts: nodes
+  become: true
+  gather_facts: false
+  strategy: free
+  tasks:
+    - name: Состояние
+      ansible.builtin.command: /usr/local/bin/openqareer-node-status
+      register: st
+      changed_when: false
+      failed_when: false
+    - name: Результат
+      ansible.builtin.debug:
+        msg: "{{ ('FAIL' if st.rc != 0 else 'OK') ~ ' ' ~ inventory_hostname ~ chr(10) ~ st.stdout }}"

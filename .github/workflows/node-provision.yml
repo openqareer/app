@@ -125,3 +125,69 @@ jobs:
             echo "| First (clean VM to described state) | ${{ steps.first.outputs.seconds }} |"
             echo "| Second (nothing to change) | ${{ steps.second.outputs.seconds }} |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  rolling-update:
+    name: Rolling update on two nodes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ansible and collections
+        run: |
+          python3 -m venv "$RUNNER_TEMP/av"
+          "$RUNNER_TEMP/av/bin/pip" install --quiet 'ansible-core>=2.18,<2.19' docker
+          "$RUNNER_TEMP/av/bin/ansible-galaxy" collection install -r deploy/ansible/requirements.yml community.docker
+          echo "$RUNNER_TEMP/av/bin" >> "$GITHUB_PATH"
+      - name: Two systemd nodes (network 10.88.0.0/24)
+        run: |
+          docker network create --subnet 10.88.0.0/24 oqnet
+          for n in 91 92; do
+            docker run -d --name ci-node-$n --hostname ru-$n --privileged --network oqnet --ip 10.88.0.$n \
+              --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw jrei/systemd-ubuntu:24.04
+          done
+          sleep 8
+          for n in 91 92; do
+            docker exec ci-node-$n bash -c 'apt-get update -qq && apt-get install -y -qq python3 sudo curl ca-certificates acl >/dev/null'
+          done
+      - name: Provision both nodes (site.yml)
+        working-directory: deploy/ansible
+        run: ansible-playbook -i inventory/ci-two.yml site.yml
+      - name: Release 1 on both nodes, one at a time
+        working-directory: deploy/ansible
+        run: |
+          S1=1111111111111111111111111111111111111111
+          ci/make-release.sh $S1 "$RUNNER_TEMP/rel"
+          ansible-playbook -i inventory/ci-two.yml rollout.yml \
+            -e release=$S1 -e checksum="$(cat "$RUNNER_TEMP/rel/$S1.sha256")" -e release_archive="$RUNNER_TEMP/rel/$S1.tar.gz"
+          for n in 91 92; do
+            test "$(docker exec ci-node-$n curl -fsS http://127.0.0.1:3210/health || docker exec ci-node-$n curl -fsS http://127.0.0.1:3211/health)" = "$S1"
+          done
+      - name: Release 2 with a broken build stops the chain on the first node
+        working-directory: deploy/ansible
+        run: |
+          S2=2222222222222222222222222222222222222222
+          ci/make-release.sh $S2 "$RUNNER_TEMP/rel" bad
+          if ansible-playbook -i inventory/ci-two.yml rollout.yml \
+            -e release=$S2 -e checksum="$(cat "$RUNNER_TEMP/rel/$S2.sha256")" -e release_archive="$RUNNER_TEMP/rel/$S2.tar.gz"; then
+            echo "bad release must fail"; exit 1
+          fi
+          # узел 92 не тронут: на нём прежний выпуск
+          docker exec ci-node-92 readlink /srv/openqareer/current | grep -q 1111111111111111111111111111111111111111
+      - name: One node down - rollout refuses to take the last healthy node out of traffic
+        working-directory: deploy/ansible
+        run: |
+          S3=3333333333333333333333333333333333333333
+          docker stop ci-node-92
+          ci/make-release.sh $S3 "$RUNNER_TEMP/rel"
+          if ansible-playbook -i inventory/ci-two.yml rollout.yml --limit ru-91 \
+            -e release=$S3 -e checksum="$(cat "$RUNNER_TEMP/rel/$S3.sha256")" -e release_archive="$RUNNER_TEMP/rel/$S3.tar.gz"; then
+            echo "rollout must refuse"; exit 1
+          fi
+          docker exec ci-node-91 readlink /srv/openqareer/current | grep -q 1111111111111111111111111111111111111111
+      - name: Status of all nodes
+        if: always()
+        working-directory: deploy/ansible
+        run: |
+          docker start ci-node-92 || true
+          sleep 5
+          ansible-playbook -i inventory/ci-two.yml status.yml || true

@@ -1,0 +1,64 @@
+# Поочерёдное обновление: выпуск один на все узлы, узлы по одному (serial: 1).
+#   ansible-playbook rollout.yml -e release=<sha> -e checksum=<sha256> [--limit region]
+# Порядок для каждого узла: вывести из трафика → обновить → проверить → вернуть.
+# Любая ошибка останавливает цепочку (any_errors_fatal); выведенный узел возвращается в трафик
+# или остаётся выведенным, если он не прошёл проверку, чтобы пользователи не попадали на него.
+# Последний здоровый узел региона не выводится: скрипт drain откажется.
+- name: Проверка параметров
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - ansible.builtin.assert:
+        that:
+          - release is defined and release is match('^[0-9a-f]{40}$')
+          - checksum is defined and checksum is match('^[0-9a-f]{64}$')
+        fail_msg: "Нужны -e release=<40 hex> -e checksum=<64 hex>"
+
+- name: Обновление узлов
+  hosts: nodes
+  serial: 1
+  any_errors_fatal: true
+  become: false
+  gather_facts: false
+  vars:
+    deploy_ssh_user: "{{ deploy_user }}"
+  tasks:
+    - name: Узел отвечает до начала
+      ansible.builtin.command: /usr/local/bin/openqareer-node-status
+      become: true
+      changed_when: false
+    - name: Обновление одного узла
+      become: true
+      become_user: "{{ deploy_user }}"
+      block:
+        - name: Вывод из трафика (отказ, если нет здорового соседа)
+          ansible.builtin.command: sudo -n /usr/local/bin/openqareer-drain on
+          when: "'proxy' in node_roles"
+          changed_when: true
+        - name: Архив выпуска передан
+          ansible.builtin.copy:
+            src: "{{ release_archive }}"
+            dest: "{{ release_root }}/incoming/{{ release }}.tar.gz"
+            mode: "0640"
+          when: release_archive is defined
+        - name: Обновление (openqareer-activate)
+          ansible.builtin.command: "/usr/local/bin/openqareer-activate {{ release }} {{ checksum }}"
+          changed_when: true
+        - name: Проверка после обновления
+          ansible.builtin.command: sudo -n /usr/local/bin/openqareer-node-status
+          register: after
+          changed_when: false
+          retries: 5
+          delay: 3
+          until: after.rc == 0
+        - name: Возврат в трафик
+          ansible.builtin.command: sudo -n /usr/local/bin/openqareer-drain off
+          when: "'proxy' in node_roles"
+          changed_when: true
+      rescue:
+        - name: Выпуск на этом узле возвращён на предыдущий
+          ansible.builtin.command: /usr/local/bin/openqareer-rollback
+          ignore_errors: true
+        - name: Цепочка остановлена, узел остаётся выведенным до разбора
+          ansible.builtin.fail:
+            msg: "Обновление {{ inventory_hostname }} не прошло; узел оставлен выведенным из трафика, остальные не тронуты"

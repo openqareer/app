@@ -24,6 +24,8 @@ secrets_optional: "{{ ci_mode | default(false) }}"
 wg_interface: wg0
 wg_port: 51820
 wg_network: 10.88.0.0/24
+# Интерфейс внутренней сети: у настоящих узлов WireGuard, в тесте на двух узлах — eth0.
+internal_iface: "{{ wg_interface }}"
 wg_bring_up: "{{ not (ci_mode | default(false)) }}"
 firewall_apply: true
 # Адреса, с которых разрешён SSH. Пусто — SSH открыт всем (на новом узле до
@@ -104,3 +106,6 @@ region_peers_wg: >-
 pg_hba_lines: >-
   {{ region_peers_wg | map('regex_replace', '^(.*)$', 'host replication ' ~ pg_replication_role ~ ' \1/32 scram-sha-256') | list
      + region_peers_wg | map('regex_replace', '^(.*)$', 'host ' ~ pg_database ~ ' ' ~ pg_application_role ~ ' \1/32 scram-sha-256') | list }}
+
+# Соседи по региону (без самого узла): им доступны внутренний вход и база.
+peers_wg: "{{ region_peers_wg | difference([wg_address]) }}"

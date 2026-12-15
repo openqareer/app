@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# B860: состояние узла одной командой. Строки «СТАТУС<TAB>проверка<TAB>подробности»;
+# код возврата 1, если есть FAIL. Значения секретов и данные пользователей не печатаются.
+# Запускается от root (psql от postgres, systemctl show).
+set -uo pipefail
+
+readonly ROLES_FILE="${OPENQAREER_ROLES_FILE:-/etc/openqareer/node-roles}"
+readonly RELEASE_ROOT="${OPENQAREER_RELEASE_ROOT:-/srv/openqareer}"
+readonly UPSTREAM_FILE="${OPENQAREER_UPSTREAM_FILE:-/etc/caddy/openqareer-upstream.caddy}"
+readonly TLS_DIR="${OPENQAREER_TLS_DIR:-/etc/openqareer/tls/certificates}"
+
+failed=0
+report() { # статус проверка подробности
+  printf '%s\t%s\t%s\n' "$1" "$2" "$3"
+  [[ "$1" == FAIL ]] && failed=1
+  return 0
+}
+has_role() { grep -Fxq "$1" "$ROLES_FILE" 2>/dev/null; }
+
+check_web() {
+  local port expected got
+  port="$(sed -nE 's/^[[:space:]]*to[[:space:]]+127\.0\.0\.1:(3210|3211).*/\1/p' "$UPSTREAM_FILE" 2>/dev/null | head -n 1)"
+  [[ -n "$port" ]] || { report FAIL web "нет порта в $UPSTREAM_FILE"; return; }
+  expected="$(basename "$(readlink "$RELEASE_ROOT/current" 2>/dev/null)" 2>/dev/null)"
+  got="$(curl -fsS --max-time 3 "http://127.0.0.1:$port/health" 2>/dev/null | tr -d '\r\n')"
+  if [[ -z "$expected" ]]; then report WARN web "выпуск ещё не выкачан"
+  elif [[ "$got" == "$expected" ]]; then report OK web "выпуск ${got:0:12} на порту $port"
+  else report FAIL web "порт $port отвечает «${got:-ничего}», ожидался ${expected:0:12}"; fi
+  if [[ -f /etc/caddy/openqareer-drain.caddy ]] && grep -q reverse_proxy /etc/caddy/openqareer-drain.caddy; then
+    report WARN drain "узел выведен из трафика"
+  fi
+}
+
+check_unit() { # роль юнит
+  if systemctl is-active --quiet "$2"; then report OK "$1" "$2 работает"; else report FAIL "$1" "$2 не работает"; fi
+}
+
+check_memory() {
+  local unit current max percent
+  for unit in openqareer-static@3210.service openqareer-static@3211.service openqareer-maintenance.service \
+    openqareer-vacancy-mechanics.service "postgresql@16-main.service" caddy.service; do
+    systemctl is-active --quiet "$unit" || continue
+    current="$(systemctl show "$unit" -p MemoryCurrent --value)"
+    max="$(systemctl show "$unit" -p MemoryMax --value)"
+    [[ "$current" =~ ^[0-9]+$ && "$max" =~ ^[0-9]+$ ]] || continue
+    percent=$((current * 100 / max))
+    if ((percent >= 95)); then report FAIL "память:$unit" "${percent}% потолка"
+    elif ((percent >= 85)); then report WARN "память:$unit" "${percent}% потолка"
+    else report OK "память:$unit" "${percent}% потолка"; fi
+  done
+}
+
+check_disk() {
+  local path used
+  for path in / /var/lib/openqareer; do
+    [[ -d "$path" ]] || continue
+    used="$(df --output=pcent "$path" | tail -n 1 | tr -dc '0-9')"
+    if ((used >= 92)); then report FAIL "диск:$path" "занято ${used}%"
+    elif ((used >= 85)); then report WARN "диск:$path" "занято ${used}%"
+    else report OK "диск:$path" "занято ${used}%"; fi
+  done
+}
+
+check_database() {
+  local recovery lag replicas
+  if ! pg_isready -q -h /var/run/postgresql; then report FAIL database "PostgreSQL не принимает соединения"; return; fi
+  recovery="$(sudo -u postgres psql -tAc 'select pg_is_in_recovery()' 2>/dev/null)"
+  if [[ "$recovery" == t ]]; then
+    lag="$(sudo -u postgres psql -tAc 'select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp())::int, 0)' 2>/dev/null)"
+    if [[ ! "$lag" =~ ^[0-9]+$ ]]; then report FAIL replica-lag "отставание не прочитано"
+    elif ((lag > 300)); then report FAIL replica-lag "отстаёт на ${lag} с"
+    elif ((lag > 30)); then report WARN replica-lag "отстаёт на ${lag} с"
+    else report OK replica-lag "отстаёт на ${lag} с"; fi
+    report OK database "реплика"
+  else
+    replicas="$(sudo -u postgres psql -tAc "select count(*) from pg_stat_replication where state='streaming'" 2>/dev/null)"
+    report OK database "основной"
+    if [[ -f /etc/openqareer/db-replicas ]]; then
+      if [[ "${replicas:-0}" -ge "$(wc -l < /etc/openqareer/db-replicas)" ]]; then report OK replication "подключено реплик: $replicas"
+      else report WARN replication "подключено реплик: ${replicas:-0}, ожидается $(wc -l < /etc/openqareer/db-replicas)"; fi
+    fi
+  fi
+}
+
+check_certificates() {
+  local crt days
+  [[ -d "$TLS_DIR" ]] || return 0
+  for crt in "$TLS_DIR"/*.crt; do
+    [[ -f "$crt" ]] || continue
+    days=$(( ( $(date -d "$(openssl x509 -enddate -noout -in "$crt" | cut -d= -f2)" +%s) - $(date +%s) ) / 86400 ))
+    if ((days < 7)); then report FAIL "сертификат:$(basename "$crt" .crt)" "осталось ${days} дн."
+    elif ((days < 21)); then report WARN "сертификат:$(basename "$crt" .crt)" "осталось ${days} дн."
+    else report OK "сертификат:$(basename "$crt" .crt)" "осталось ${days} дн."; fi
+  done
+}
+
+check_backup() {
+  systemctl cat openqareer-db-backup.service >/dev/null 2>&1 || return 0
+  local result stamp age
+  result="$(systemctl show openqareer-db-backup.service -p Result --value)"
+  stamp="$(systemctl show openqareer-db-backup.service -p ExecMainExitTimestamp --value)"
+  [[ -n "$stamp" ]] || { report WARN backup "копия ещё не запускалась"; return; }
+  age=$(( ( $(date +%s) - $(date -d "$stamp" +%s) ) / 3600 ))
+  if [[ "$result" != success ]]; then report FAIL backup "последний запуск: $result"
+  elif ((age > 50)); then report FAIL backup "последней копии ${age} ч"
+  elif ((age > 30)); then report WARN backup "последней копии ${age} ч"
+  else report OK backup "последней копии ${age} ч"; fi
+}
+
+has_role web && check_web
+has_role fit && check_unit fit openqareer-vacancy-mechanics.service
+has_role collector && check_unit collector openqareer-maintenance.service
+has_role proxy && check_unit proxy caddy.service
+has_role database && check_database
+check_memory
+check_disk
+check_certificates
+check_backup
+exit "$failed"

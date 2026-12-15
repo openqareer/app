@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# B860: ручное переключение PostgreSQL с защитой от двух основных.
+#   openqareer-db-promote check <адрес-старого-основного>   только проверка: можно ли переключать
+#   openqareer-db-promote promote <адрес-старого-основного> [--old-primary-is-dead]
+# Запускается от root на РЕПЛИКЕ. Авто-переключения нет: нужен третий голос (отдельная работа).
+# Защита: старый основной должен быть остановлен (не отвечает по порту базы) или подтверждён
+# флагом --old-primary-is-dead после проверки владельцем; иначе отказ. Реплика не отстаёт
+# больше допустимого, иначе тоже отказ, чтобы не потерять записи без ведома владельца.
+set -Eeuo pipefail
+
+readonly PG_VERSION="${PG_VERSION:-16}"
+readonly PORT="${PG_PORT:-5432}"
+readonly MAX_LAG_SECONDS="${MAX_LAG_SECONDS:-60}"
+readonly EPOCH_FILE="${OPENQAREER_EPOCH_FILE:-/var/lib/openqareer/db-epoch}"
+
+fail() { printf 'openqareer-db-promote: %s\n' "$1" >&2; exit 1; }
+
+[[ "$#" -ge 2 ]] || fail "usage: $0 check|promote <old-primary-address> [--old-primary-is-dead]"
+mode="$1"; old="$2"; dead="${3:-}"
+[[ "$mode" == check || "$mode" == promote ]] || fail "режим: check или promote"
+[[ "$old" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "адрес старого основного должен быть IPv4"
+[[ -z "$dead" || "$dead" == --old-primary-is-dead ]] || fail "неизвестный флаг: $dead"
+
+psql_local() { sudo -u postgres psql -v ON_ERROR_STOP=1 -tA -c "$1"; }
+
+[[ "$(psql_local 'select pg_is_in_recovery()')" == t ]] || fail "этот узел уже основной: переключать нечего"
+
+old_answers=no
+if timeout 4 bash -c "exec 3<>/dev/tcp/$old/$PORT" 2>/dev/null; then old_answers=yes; fi
+if [[ "$old_answers" == yes ]]; then
+  fail "старый основной $old отвечает на порту $PORT. Остановите его (systemctl stop postgresql@$PG_VERSION-main на нём) или отключите от сети, затем повторите: две записывающие базы недопустимы"
+fi
+if [[ "$dead" != --old-primary-is-dead ]]; then
+  fail "старый основной $old не отвечает, но это может быть обрыв связи, а не остановка. Убедитесь, что он остановлен, и повторите с --old-primary-is-dead"
+fi
+
+lag="$(psql_local "select coalesce(extract(epoch from now() - pg_last_xact_replay_timestamp())::int, 0)")"
+[[ "$lag" =~ ^[0-9]+$ ]] || fail "отставание реплики не прочитано"
+((lag <= MAX_LAG_SECONDS)) || fail "реплика отстаёт на $lag с (допуск $MAX_LAG_SECONDS): записи последних секунд будут потеряны; повторите с MAX_LAG_SECONDS=<больше> осознанно"
+
+if [[ "$mode" == check ]]; then
+  printf 'можно переключать: старый основной не отвечает, отставание %s с\n' "$lag"
+  exit 0
+fi
+
+epoch="$(( $(cat "$EPOCH_FILE" 2>/dev/null || echo 0) + 1 ))"
+psql_local "select pg_promote(wait => true, wait_seconds => 60)" >/dev/null
+[[ "$(psql_local 'select pg_is_in_recovery()')" == f ]] || fail "переключение не завершилось"
+install -d -m 0755 "$(dirname "$EPOCH_FILE")"
+printf '%s\n' "$epoch" > "$EPOCH_FILE"
+printf 'основным стал %s, эпоха %s. Дальше: в inventory/nodes.yml сменить pg_role (этот узел primary, бывший основной удалить или вернуть репликой с -e pg_reseed=yes после проверки) и запустить site.yml.\n' "$(hostname -s)" "$epoch"

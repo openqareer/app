@@ -1,0 +1,39 @@
+# Обновления безопасности ОС по одному узлу: вывести → обновить → перезагрузить, если нужно → проверить → вернуть.
+#   ansible-playbook os-updates.yml
+- name: Обновления ОС по одному узлу
+  hosts: nodes
+  serial: 1
+  any_errors_fatal: true
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Состояние до начала
+      ansible.builtin.command: /usr/local/bin/openqareer-node-status
+      changed_when: false
+    - name: Вывод из трафика
+      ansible.builtin.command: /usr/local/bin/openqareer-drain on
+      when: "'proxy' in node_roles"
+      changed_when: true
+    - name: Обновления безопасности
+      ansible.builtin.apt:
+        upgrade: safe
+        update_cache: true
+        cache_valid_time: 0
+      register: upgraded
+    - name: Нужна перезагрузка
+      ansible.builtin.stat: { path: /var/run/reboot-required }
+      register: reboot_flag
+    - name: Перезагрузка
+      ansible.builtin.reboot: { reboot_timeout: 600 }
+      when: reboot_flag.stat.exists
+    - name: Состояние после
+      ansible.builtin.command: /usr/local/bin/openqareer-node-status
+      register: after
+      changed_when: false
+      retries: 10
+      delay: 6
+      until: after.rc == 0
+    - name: Возврат в трафик
+      ansible.builtin.command: /usr/local/bin/openqareer-drain off
+      when: "'proxy' in node_roles"
+      changed_when: true

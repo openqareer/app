@@ -7,6 +7,21 @@
 {% endif %}
 	}
 }
+{% if peers_wg | length > 0 %}
+
+# Внутренний вход для соседей (только по сети WireGuard): сюда уходят запросы выведенного узла.
+http://{{ wg_address }}:8080 {
+	bind {{ wg_address }}
+	reverse_proxy 127.0.0.1:3210 127.0.0.1:3211 {
+		lb_policy first
+		health_uri /health
+		health_interval 2s
+		health_timeout 3s
+		fail_duration 30s
+		lb_try_duration 5s
+	}
+}
+{% endif %}
 {% for host in public_hosts %}
 
 {{ host }} {
@@ -59,9 +74,14 @@
 		file_server
 	}
 
-	reverse_proxy {
-		import /etc/caddy/openqareer-upstream.caddy
-		header_up X-Forwarded-For {client_ip}
+	# Вывод узла из трафика при обновлении: файл пуст, пока узел работает сам;
+	# при выводе в нём reverse_proxy на соседа, и он срабатывает первым.
+	handle {
+		import /etc/caddy/openqareer-drain.caddy
+		reverse_proxy {
+			import /etc/caddy/openqareer-upstream.caddy
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }
 
