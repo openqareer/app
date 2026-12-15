@@ -35,6 +35,9 @@
     owner: root
     group: root
     mode: "0644"
+- name: Каталог настроек кластера создан?
+  ansible.builtin.stat: { path: "/etc/postgresql/{{ pg_version }}/main/conf.d" }
+  register: pg_conf_dir
 - name: Настройки сервера (отдельный файл, штатный postgresql.conf не правится)
   ansible.builtin.template:
     src: 90-openqareer.conf.j2
@@ -43,12 +46,14 @@
     group: postgres
     mode: "0644"
   notify: restart postgresql
+  when: pg_conf_dir.stat.exists or not ansible_check_mode
 - name: Доступ по сети WireGuard (блок в pg_hba.conf)
   ansible.builtin.blockinfile:
     path: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
     marker: "# {mark} openqareer (Ansible)"
     block: "{{ pg_hba_lines | join('\n') }}"
   notify: reload postgresql
+  when: pg_conf_dir.stat.exists or not ansible_check_mode
 - name: Каталог drop-in PostgreSQL
   ansible.builtin.file: { path: "/etc/systemd/system/postgresql@{{ pg_version }}-main.service.d", state: directory, mode: "0755" }
 - name: PostgreSQL стартует после WireGuard
