@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   getCurrentRoleSkillAssessment: vi.fn(),
   changeCareerRole: vi.fn(),
   readSelectionTotal: vi.fn(),
+  getResumeStudio: vi.fn(),
 }));
 
 vi.mock('../../coach/coachApi', () => ({ getRoleHypotheses: api.getRoleHypotheses }));
@@ -22,6 +23,7 @@ vi.mock('../../skills/roleSkillAssessmentApi', () => ({
 }));
 vi.mock('../../skills/roleSkillDemandApi', () => ({ getRoleSkillDemand: api.getRoleSkillDemand }));
 vi.mock('../../career-map/careerRoleApi', () => ({ changeCareerRole: api.changeCareerRole }));
+vi.mock('../../resume/resumeApi', () => ({ getResumeStudio: api.getResumeStudio }));
 vi.mock('../vacancies/list/selectionCount', () => ({ readSelectionTotal: api.readSelectionTotal }));
 
 import { clearEarlyReads } from '../../shell/earlyRead';
@@ -382,5 +384,32 @@ describe('B839: на 390 проверка навыков не спрашивае
     api.getCheckedRoles.mockResolvedValue([{ roleTitle: 'Support Director' }]);
     const data = await loadSkillRolesOnDemand(new AbortController().signal);
     expect(data.checkable).toEqual(['Support Director']);
+  });
+});
+
+describe('B811: почему список ролей пуст', () => {
+  const hypotheses = (reason?: string) =>
+    api.getRoleHypotheses.mockImplementation(
+      async (_signal: unknown, _zone: unknown, onReason?: (value: string) => void) => {
+        if (reason) onReason?.(reason);
+        return [];
+      },
+    );
+  const causeOf = async (reason: string | undefined, experience: readonly unknown[]) => {
+    hypotheses(reason);
+    api.getCandidateCampaign.mockResolvedValue(campaign([]));
+    api.getCheckedRoles.mockResolvedValue([]);
+    api.getResumeStudio.mockResolvedValue({ draft: { experience } });
+    return (await loadRoles(new AbortController().signal)).emptyCause;
+  };
+
+  it('есть места, но не подтверждены', async () => {
+    expect(await causeOf('candidate_profile_unconfirmed', [{}])).toBe('unconfirmed');
+  });
+  it('есть места, рынок ничего не назвал', async () => {
+    expect(await causeOf(undefined, [{}])).toBe('no_match');
+  });
+  it('опыта нет — прежнее пустое состояние', async () => {
+    expect(await causeOf('candidate_profile_unconfirmed', [])).toBeUndefined();
   });
 });

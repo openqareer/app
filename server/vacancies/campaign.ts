@@ -16,12 +16,15 @@
  */
 
 import type { CareerGeography } from './careerGeography';
+import { jobTitleOfRoleFact } from './roleEvidenceTitle';
 
 export interface CampaignMemoryFact {
   readonly domain: string;
   readonly kind: string;
   readonly statement: string;
   readonly status: 'proposed' | 'confirmed' | 'corrected';
+  /** Должность из записи об опыте, с которой связан факт `role-evidence`. */
+  readonly jobTitle?: string;
 }
 
 export interface StoredCampaignSelection {
@@ -191,7 +194,7 @@ function profileRoles(
   const accepted = memory.filter((entry) => ACCEPTED_STATUSES.has(entry.status));
   const roleEvidence = accepted
     .filter((entry) => entry.domain === 'role-evidence')
-    .map((entry) => entry.statement);
+    .map((entry) => jobTitleOfRoleFact(entry.statement, entry.jobTitle));
   const hypotheses = accepted
     .filter((entry) => entry.domain !== 'role-evidence' && entry.kind === 'hypothesis')
     .map((entry) => entry.statement);

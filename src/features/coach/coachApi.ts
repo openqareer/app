@@ -848,16 +848,19 @@ export async function getRoleHypotheses(
   signal?: AbortSignal,
   /** Пояс кандидата: граница «за 30 дней» в числе роли — от его полуночи (B726). */
   timeZone?: string,
+  /** B811: сервер объясняет пустой список (`candidate_profile_unconfirmed`). */
+  onReason?: (reason: string) => void,
 ): Promise<ProposedRole[]> {
   const query = timeZone ? `?${new URLSearchParams({ tz: timeZone })}` : '';
   const response = await apiFetch(`/api/v1/candidate/role-hypotheses${query}`, { signal });
   if (!response.ok) {
     await throwApiError(response);
   }
-  const envelope = (await response.json()) as { data?: unknown };
+  const envelope = (await response.json()) as { data?: unknown; meta?: { reason?: unknown } };
   if (!Array.isArray(envelope.data)) {
     throw new CoachApiErrorClass('Ответ сервиса не разобран.', 'malformed_response', false);
   }
+  if (typeof envelope.meta?.reason === 'string') onReason?.(envelope.meta.reason);
   return envelope.data as ProposedRole[];
 }
 

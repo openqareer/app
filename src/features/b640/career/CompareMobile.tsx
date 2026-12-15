@@ -11,7 +11,6 @@ import { loadConditions } from './conditionsApi';
 import { summaryText } from './conditionsSummary';
 import { OwnRole } from './OwnRole';
 import { PICK_ERROR } from './RolePickDialog';
-import { RolesEmpty } from './RolesEmpty';
 import { compareCheckTag, type RoleRow } from './rolesModel';
 import { skillCheckPath } from './skillCheckModel';
 import { roleKey, useRolePick, type RolePick } from './useRolePick';
@@ -193,18 +192,8 @@ interface CompareMobileProps {
   readonly reload: () => void;
 }
 
-/** S10 на 390; без ролей — то же пустое состояние, что у s09 (макет career#pusto). */
-export function CompareMobile(props: CompareMobileProps) {
-  if (props.data.rows.length > 0) return <CompareCells {...props} />;
-  return (
-    <div className="page cr-page" {...pageAttrs(props.node, props.state)}>
-      <RolesEmpty desk={false} onOwnRoleAdded={props.reload} />
-    </div>
-  );
-}
-
 /** Макет career#rol-ne-vybrana: роли ячейками с отметками, «Выбрано N» над кнопкой. */
-function CompareCells(props: CompareMobileProps) {
+export function CompareMobile(props: CompareMobileProps) {
   const { rows, campaign } = props.data;
   const pick = useRolePick(rows, initialPick(rows), campaign);
   const cards = rows.slice(0, CARDS);

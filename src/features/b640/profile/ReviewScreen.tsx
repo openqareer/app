@@ -6,6 +6,7 @@ import { confirmProfileExperience } from '../../resume/profileHistoryApi';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { ActionDock, Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
+import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { reviewRows, type ReviewRow } from './experienceForm';
@@ -134,14 +135,46 @@ function ResidenceAsk() {
   return draft && (empty || asked) ? <CityRow draft={draft} /> : null;
 }
 
-/** Несколько ролей в резюме — дальше развилка ролей (s10), иначе профиль. */
-function NextStep({ rows }: { readonly rows: readonly ReviewRow[] }) {
+/**
+ * Несколько ролей в резюме — дальше развилка ролей (s10), иначе профиль.
+ * B811: кнопка под вопросом «всё верно?» и есть ответ — она подтверждает места.
+ */
+function NextStep({
+  rows,
+  loading,
+}: {
+  readonly rows: readonly ReviewRow[];
+  readonly loading: boolean;
+}) {
+  const { navigate } = useShell();
+  const [state, setState] = useState<ConfirmState>('idle');
   const fork = hasRoleFork(rows);
+
+  async function proceed() {
+    setState('busy');
+    try {
+      for (const row of rows.filter((item) => !item.confirmed)) {
+        await confirmProfileExperience(row.id);
+      }
+      navigate(buildNodePath(fork ? 's10' : 's01'));
+    } catch (reason) {
+      setState({ error: apiErrorMessage(reason, 'Не удалось подтвердить записи.') });
+    }
+  }
+
   return (
-    <Link className="btn is-primary" to={buildNodePath(fork ? 's10' : 's01')}>
-      <Icon name="arrow" />
-      {fork ? 'Выбрать роль' : 'Дальше'}
-    </Link>
+    <>
+      {typeof state === 'object' ? <StatusLine state="err" text={state.error} /> : null}
+      <Button
+        icon="arrow"
+        variant="primary"
+        busy={state === 'busy'}
+        disabled={loading}
+        onClick={() => void proceed()}
+      >
+        {fork ? 'Выбрать роль' : 'Дальше'}
+      </Button>
+    </>
   );
 }
 
@@ -153,7 +186,10 @@ export function ReviewScreen({ node }: { readonly node: B640Node }) {
   useEffect(() => {
     if (imported) retry();
   }, [imported, retry]);
-  const next = <NextStep rows={rows.state === 'ready' ? rows.data : []} />;
+  const next = <NextStep
+      rows={rows.state === 'ready' ? rows.data : []}
+      loading={rows.state === 'loading'}
+    />;
   return (
     <div className="page pf" data-b640-node={node.code} data-b640-section={node.section}>
       <div className="col">
