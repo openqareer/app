@@ -4,6 +4,7 @@ import {
   type DesktopNativeHttpResponse,
 } from '../../services/desktop/desktopBridge';
 import { mirrorDesktopSessionToken } from '../../services/desktop/desktopSessionToken';
+import { browserFunnelEnvironment, reportFunnelResponse } from '../../services/funnelAnalytics';
 
 /**
  * The shared browser transport for the candidate API.
@@ -143,14 +144,28 @@ export type ApiRequestInit = RequestInit & {
 
 export async function apiFetch(input: string, init: ApiRequestInit = {}): Promise<Response> {
   const method = (init.method ?? 'GET').toUpperCase();
-  if (method === 'GET' || method === 'HEAD') return apiFetchOnce(input, init);
+  if (method === 'GET' || method === 'HEAD') {
+    return reportFunnel(input, method, init, await apiFetchOnce(input, init));
+  }
   // Before and after: a read started while the write was running holds the old profile.
   notifyWrite();
   try {
-    return await apiFetchOnce(input, init);
+    return reportFunnel(input, method, init, await apiFetchOnce(input, init));
   } finally {
     notifyWrite();
   }
+}
+
+/** B864: шаг воронки по успешному ответу сервера; без согласия на кабинет ничего не уходит. */
+function reportFunnel(
+  input: string,
+  method: string,
+  init: ApiRequestInit,
+  response: Response,
+): Response {
+  const env = browserFunnelEnvironment();
+  if (env) reportFunnelResponse({ method, path: input, body: init.body }, response, env);
+  return response;
 }
 
 async function apiFetchOnce(input: string, init: ApiRequestInit): Promise<Response> {

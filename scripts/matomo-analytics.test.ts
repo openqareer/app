@@ -5,7 +5,7 @@ import { LEGAL_CONTENT } from '../src/features/legal/legalContent';
 
 // B855: собственный Matomo (stats.openqareer.com) под тем же согласием, что и Метрика.
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const SCRIPT = read('public/assets/oq-analytics-5.js');
+const SCRIPT = read('public/assets/oq-analytics-6.js');
 
 function run(url: string, saved: Record<string, unknown> | null) {
   const dom = new JSDOM('<!doctype html><body></body>', {

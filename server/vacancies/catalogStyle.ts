@@ -458,7 +458,7 @@ html[data-oq-signed-in][data-oq-admin] .ps-btn.ps-admin {
   margin-bottom: 16px;
 }
 /*
- * B535: cookie notice built by public/assets/oq-analytics-5.js on the public
+ * B535: cookie notice built by public/assets/oq-analytics-6.js on the public
  * pages (landing, /faq, /support, /legal/*). Global on purpose: legal pages
  * are not wrapped in \`.ps\`. Quiet bottom card, no backdrop, no layout shift.
  */
