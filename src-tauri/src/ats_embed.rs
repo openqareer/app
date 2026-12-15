@@ -441,16 +441,18 @@ async fn on_board(url: &str, board: Option<&str>) -> Result<AtsTarget, String> {
     }
 }
 
-/// The redirect kept the vacancy: the same path, or the same with its title
-/// added, and the same parameters, on this domain or another of the
+/// The redirect kept the vacancy: the same path or one below it, or a job
+/// number with its title added, and the same parameters, on this domain or another of the
 /// employer's.
 fn same_vacancy_page(asked: &Url, ended: &Url) -> bool {
     let base = asked.path().trim_end_matches('/');
     let path = ended.path().trim_end_matches('/');
+    // After a word the dash starts another job: `sales` is not `sales-manager`.
+    let numbered = is_serial(base.rsplit('/').next().unwrap_or_default());
     let below = !base.is_empty()
         && path
             .strip_prefix(base)
-            .is_some_and(|rest| rest.starts_with(['/', '-']));
+            .is_some_and(|rest| rest.starts_with('/') || (numbered && rest.starts_with('-')));
     (path == base || below) && keeps_parameters(asked, ended)
 }
 

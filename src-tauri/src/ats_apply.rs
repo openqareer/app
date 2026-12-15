@@ -585,8 +585,6 @@ pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Rece
         }
     }
     let (read, invalid_keys) = read_outcome(app, &target, OUTCOME_WAIT, false).await;
-    // A rejected form stays on its page: the window keeps to it again.
-    set_pressed(app, read != "rejected");
     let outcome = if read == "rejected" {
         let after = page(app, "snapshot", &Value::Null).await.ok();
         rejection_of(
@@ -597,6 +595,8 @@ pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Rece
     } else {
         read
     };
+    // A rejected form stays on its page: the window keeps to it again.
+    set_pressed(app, outcome != "rejected");
     if outcome == "code" {
         if let Some(run) = app
             .state::<AtsFormState>()

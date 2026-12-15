@@ -253,7 +253,6 @@ fn a_page_that_led_elsewhere_is_not_this_vacancy() {
     for ended in [
         "https://www.acme.example/careers/role-7/",
         "https://jobs.acme.example/careers/role-7",
-        "https://acme.example/careers/role-7-senior",
         "https://acme.example/careers/role-7/apply",
     ] {
         assert!(same_vacancy_page(&asked, &page(ended)), "{ended}");
@@ -262,10 +261,26 @@ fn a_page_that_led_elsewhere_is_not_this_vacancy() {
         "https://acme.example/careers",
         "https://acme.example/",
         "https://acme.example/careers/role-70",
+        // Sites guess a near slug for a job that is gone.
+        "https://acme.example/careers/role-7-senior",
         "https://acme.example/careers/other",
     ] {
         assert!(!same_vacancy_page(&asked, &page(ended)), "{ended}");
     }
+}
+
+#[test]
+fn a_title_added_to_a_job_number_is_the_same_vacancy() {
+    let asked = page("https://acme.example/jobs/877123");
+    assert!(same_vacancy_page(
+        &asked,
+        &page("https://acme.example/jobs/877123-tech-lead")
+    ));
+    let worded = page("https://acme.example/jobs/sales");
+    assert!(!same_vacancy_page(
+        &worded,
+        &page("https://acme.example/jobs/sales-manager")
+    ));
 }
 
 #[test]
