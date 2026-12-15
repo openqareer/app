@@ -51,8 +51,9 @@ function within(inner: Period, outer: Period): boolean {
 function isCompanyHeading(lines: readonly string[], index: number): boolean {
   const period = periodOf(lines[index] ?? '');
   if (!period || (lines[index] ?? '').trim().length > HEADING_MAX_CHARACTERS) return false;
-  const next = lines.slice(index + 1).find((line) => line.trim() !== '') ?? '';
-  const role = periodOf(next);
+  let next = index + 1;
+  while (next < lines.length && lines[next]!.trim() === '') next += 1;
+  const role = periodOf(lines[next] ?? '');
   return Boolean(role && within(role, period));
 }
 
@@ -61,7 +62,9 @@ function isCompanyHeading(lines: readonly string[], index: number): boolean {
  * left the reader without the company, and it took a client named in the text for the employer.
  */
 function enclosingHeading(lines: readonly string[], start: number): string | undefined {
-  const role = lines.slice(start).map(periodOf).find(Boolean);
+  let first = start;
+  while (first < lines.length && !periodOf(lines[first]!)) first += 1;
+  const role = periodOf(lines[first] ?? '');
   if (!role) return undefined;
   for (let index = start - 1; index >= 0; index -= 1) {
     if (isCompanyHeading(lines, index) && within(role, periodOf(lines[index]!)!)) return lines[index]!.trim();

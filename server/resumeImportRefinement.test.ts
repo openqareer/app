@@ -157,6 +157,17 @@ describe('resume import answers with the rules, the model refines behind it (04.
     expect(view.status).toBe('pending');
   });
 
+  it.each([
+    ['no places of work', 'Иванов Иван\n\nОбразование\n\n2000\nМосковский университет'],
+    ['places without a company', 'Иванов Иван\n\nОпыт работы\n\n2016 – 2017 Руководитель программ'],
+  ])('waits for the model when the rules read %s (B811)', async (_case, text) => {
+    const { app, authorization } = await createApp({
+      structure: async () => modelReading(),
+    });
+    const response = await importDocument(app, authorization, text);
+    expect(response.json().data).toMatchObject({ structuredBy: 'model' });
+  });
+
   it('still waits for the model when the rules found nothing', async () => {
     let called = 0;
     const { app, authorization } = await createApp({

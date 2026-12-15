@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planResumeImport } from '../domain/resumeImport';
+import { parseResumeContent } from '../../src/features/workspace/resumeParser';
 import { normalizeResumeSourceText } from '../../src/features/workspace/resumeSourceText';
 import { NONSTANDARD_RESUME_TEXT } from './__fixtures__/nonstandardResume';
 import { RESUME_ENCLOSING_HEADING, splitResumeIntoFragments } from './resumeFragments';
@@ -70,5 +71,38 @@ describe('B811: кириллические двойники внутри лат�
     expect(normalizeResumeSourceText('CodeSchool./СуberLab, продажи в2с, IT-отдел')).toBe(
       'CodeSchool./CyberLab, продажи в2с, IT-отдел',
     );
+  });
+});
+
+describe('B811: разбор правилами на нестандартных заголовках', () => {
+  const rules = parseResumeContent(normalizeResumeSourceText(NONSTANDARD_RESUME_TEXT));
+
+  it('«Краткое описание резюме» — это «о себе»', () => {
+    expect(rules.about).toContain('18+ лет опыта');
+    expect(rules.about).toContain('обучение команды продаж');
+    expect(rules.about).not.toContain('Rekru');
+  });
+
+  it('«Иностранные языки» читаются строкой под дополнительной информацией', () => {
+    expect(rules.languages.map((item) => item.name)).toEqual(['Английский', 'Французский']);
+  });
+
+  it('год в колонке перед вузом не уезжает на соседнюю запись', () => {
+    expect(rules.education.map((item) => [item.institution.split(',')[0], item.endDate])).toEqual([
+      ['Государственный университет', '1993'],
+      ['Институт Психологии (ВУЗ)', '2000'],
+      ['North Business School', '2010'],
+      ['LingvaWorld Language Institute', '2007'],
+    ]);
+  });
+
+  it('чего не прочитано, то пусто: ни «Компания», ни «Специалист»', () => {
+    const names = rules.experience.flatMap((place) => [place.title, place.employer]);
+    expect(names).not.toContain('Компания');
+    expect(names).not.toContain('Специалист');
+  });
+
+  it('заголовок с двоеточием сам не становится курсом', () => {
+    expect(rules.courses.map((item) => item.name).join('|')).not.toContain('ПОВЫШЕНИЕ КВАЛИФИКАЦИИ');
   });
 });

@@ -81,6 +81,10 @@ export const CEFR_MAP: Record<string, CefrLevel> = {
 };
 
 export const SECTION_DELIMITERS = [
+  'Краткое описание резюме',
+  'Профессиональный опыт',
+  'Иностранные языки',
+  'Дополнительная информация',
   'Опыт работы',
   'Experience',
   'Work Experience',

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
+import { statedDates, statedLevel } from './resumeStatedPrecision';
 
 /**
  * Layout-driven heuristics cannot read every resume: the same extractor output
@@ -323,7 +324,7 @@ export function structuredResumeToParsed(
       location: text(structured.contact.location),
       links: structured.contact.links.filter((link) => link.trim().length > 0),
     },
-    experience: mapExperience(structured),
+    experience: mapExperience(structured).map((role) => statedDates(role, rawText)),
     skills: structured.skills,
     education: mapEducation(structured),
     courses: structured.courses
@@ -344,7 +345,7 @@ export function structuredResumeToParsed(
     recommendations: mapRecommendations(structured),
     languages: structured.languages
       .filter((entry) => text(entry.name))
-      .map((entry) => ({ name: entry.name, cefr: entry.cefr ?? undefined })),
+      .map((entry) => ({ name: statedLevel(entry.name, rawText), cefr: entry.cefr ?? undefined })),
     additional: mapAdditional(structured),
     rawText,
   };

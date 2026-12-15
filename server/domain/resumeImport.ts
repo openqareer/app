@@ -220,7 +220,7 @@ function planCandidate(parsed: ParsedResume, prefix: string): ResumeDraft['candi
 /** A name set in capitals in the header is typography, not spelling (B811). */
 function personName(value: string | undefined): string | undefined {
   const words = value?.trim().split(/\s+/u) ?? [];
-  if (words.length < 2 || value !== value?.toLocaleUpperCase('ru')) return value;
+  if (!value || words.length < 2 || value !== value.toLocaleUpperCase('ru')) return value;
   return value
     .toLocaleLowerCase('ru')
     .replace(/(^|[\s-])(\p{L})/gu, (_match, gap: string, letter: string) => gap + letter.toLocaleUpperCase('ru'));
