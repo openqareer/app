@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CpuProfile } from './cpuProfileTop';
 import { profileTail, startStallProfile } from './stallProfile';
 
@@ -22,6 +22,8 @@ const profile: CpuProfile = {
   timeDeltas: Array(20).fill(1_000),
 };
 
+const ON = { OPENQAREER_STALL_PROFILE: '1' };
+
 describe('B761: профиль долгой стоянки', () => {
   it('оставляет только выборки за последние миллисекунды', () => {
     const tail = profileTail(profile, 10);
@@ -36,8 +38,8 @@ describe('B761: профиль долгой стоянки', () => {
   it('журнал стоянки от порога называет, что выполнялось', async () => {
     const lines: Array<{ message: string; details: Record<string, unknown> }> = [];
     const watcher = startStallProfile(
-      { info: (details, message) => lines.push({ message, details }) },
-      { thresholdMs: 100, env: {} },
+      { info: (details, message) => lines.push({ message, details }), warn: () => undefined },
+      { thresholdMs: 100, env: ON },
     );
     const burn = (ms: number): void => {
       const until = Date.now() + ms;
@@ -56,11 +58,40 @@ describe('B761: профиль долгой стоянки', () => {
   it('короткая стоянка ничего не пишет', async () => {
     const lines: string[] = [];
     const watcher = startStallProfile(
-      { info: (_details, message) => lines.push(message) },
-      { thresholdMs: 10_000, env: {} },
+      { info: (_details, message) => lines.push(message), warn: () => undefined },
+      { thresholdMs: 10_000, env: ON },
     );
     await watcher.onStall(2_000, 1_000);
     watcher.stop();
     expect(lines).toEqual([]);
+  });
+
+  it('по умолчанию выключен: ни сеанса, ни записей', async () => {
+    const connect = vi.fn();
+    const watcher = startStallProfile(
+      { info: vi.fn(), warn: vi.fn() },
+      { thresholdMs: 1, env: {}, connection: { connect, disconnect: vi.fn(), post: vi.fn() } },
+    );
+    await watcher.onStall(5_000, 4_000);
+    watcher.stop();
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('сбой профилировщика пишется в журнал один раз', async () => {
+    const warn = vi.fn();
+    const post = vi.fn(() => Promise.reject(new Error('inspector gone')));
+    const watcher = startStallProfile(
+      { info: vi.fn(), warn },
+      { thresholdMs: 1, env: ON, connection: { connect: vi.fn(), disconnect: vi.fn(), post } },
+    );
+    await watcher.onStall(5_000, 4_000);
+    await watcher.onStall(5_000, 4_000);
+    watcher.stop();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('inspector gone') }),
+      'stall-profile-failed',
+    );
   });
 });

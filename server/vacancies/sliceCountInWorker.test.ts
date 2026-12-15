@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
-import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+import { readWorkerStats } from '../data/readInWorker';
+import { SYNC_SLICE_LIMIT, SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { freshnessWindow } from './vacancyPoolQuery';
 
 /**
@@ -54,7 +55,7 @@ async function expectSame(
   sourceIds: readonly string[],
 ): Promise<void> {
   for (const id of sourceIds) {
-    expect(await store.countSourceSliceInWorker(id)).toEqual(store.countSourceSlice(id));
+    expect(await store.countSourceSliceAsync(id)).toEqual(store.countSourceSlice(id));
   }
   expect(await store.countVacanciesInWorker(freshnessWindow())).toBe(
     store.countVacancies(freshnessWindow()),
@@ -69,11 +70,11 @@ describe('B761: счёт среза в потоке чтения совпада�
     store.replaceSourceSlice('a', [card('a1', 'a'), card('a2', 'a'), card('a3', 'a')]);
     store.replaceSourceSlice('b', [card('b1', 'b')]);
     await expectSame(store, ['a', 'b']);
-    expect(await store.countSourceSliceInWorker('a')).toEqual({ total: 3, active: 3 });
+    expect(await store.countSourceSliceAsync('a')).toEqual({ total: 3, active: 3 });
 
     store.markExpired(['a2'], new Date().toISOString());
     await expectSame(store, ['a', 'b']);
-    expect((await store.countSourceSliceInWorker('a')).total).toBe(2);
+    expect((await store.countSourceSliceAsync('a')).total).toBe(2);
 
     // «Смена площадки»: прежнее объявление теперь отдаёт другая площадка.
     store.replaceSourceSlice('b', [card('a1', 'b'), card('b1', 'b')]);
@@ -82,7 +83,41 @@ describe('B761: счёт среза в потоке чтения совпада�
 
   it('площадка без записей даёт нули', async () => {
     const store = openStore();
-    expect(await store.countSourceSliceInWorker('none')).toEqual({ total: 0, active: 0 });
+    expect(await store.countSourceSliceAsync('none')).toEqual({ total: 0, active: 0 });
+  });
+});
+
+describe('B761: малый срез считается сразу, большой — в потоке', () => {
+  const many = (sourceId: string, count: number, prefix = sourceId): UnifiedVacancy[] =>
+    Array.from({ length: count }, (_, i) => card(`${prefix}${i}`, sourceId));
+
+  it('срез до предела не заводит поток, больший предела заводит', async () => {
+    const store = openStore();
+    store.replaceSourceSlice('small', many('small', SYNC_SLICE_LIMIT));
+    store.replaceSourceSlice('large', many('large', SYNC_SLICE_LIMIT + 1));
+    const before = readWorkerStats().started;
+    expect(await store.countSourceSliceAsync('small')).toEqual({
+      total: SYNC_SLICE_LIMIT,
+      active: SYNC_SLICE_LIMIT,
+    });
+    expect(readWorkerStats().started).toBe(before);
+    expect(await store.countSourceSliceAsync('large')).toEqual({
+      total: SYNC_SLICE_LIMIT + 1,
+      active: SYNC_SLICE_LIMIT + 1,
+    });
+    expect(readWorkerStats().started).toBe(before + 1);
+  });
+
+  it('большая площадка: добавление, закрытие и смена площадки совпадают с полным пересчётом', async () => {
+    const store = openStore();
+    store.replaceSourceSlice('big', many('big', 60));
+    store.replaceSourceSlice('other', many('other', 3));
+    await expectSame(store, ['big', 'other']);
+    store.markExpired(['big0', 'big1', 'big2'], new Date().toISOString());
+    await expectSame(store, ['big', 'other']);
+    expect((await store.countSourceSliceAsync('big')).total).toBe(57);
+    store.replaceSourceSlice('other', [...many('other', 3), card('big10', 'other')]);
+    await expectSame(store, ['big', 'other']);
   });
 });
 

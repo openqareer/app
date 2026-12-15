@@ -107,10 +107,10 @@ export interface VacancyPoolStore {
   countBySource(window: FreshnessWindow): ReadonlyMap<string, number>;
   /** Срез площадки как он лежит: сколько записей и сколько из них активных. */
   countSourceSlice(sourceId: string): { total: number; active: number };
-  /** B761: тот же счёт в потоке чтения; у большой площадки синхронный держал цикл событий до 16 с. */
+  /** B761: тот же счёт; малый срез считается сразу, большой — в потоке чтения (синхронный держал цикл до 16 с). */
   /** B761: есть ли в срезе хоть одна живая запись — по индексу, без счёта всего среза. */
   sourceHasRows?(sourceId: string): boolean;
-  countSourceSliceInWorker?(sourceId: string): Promise<{ total: number; active: number }>;
+  countSourceSliceAsync?(sourceId: string): Promise<{ total: number; active: number }>;
   /** Все source_id, включая записи, которых нет в текущем registry (B235). */
   countAllSourceSlices?(): ReadonlyMap<string, { total: number; active: number }>;
   queryVacancies(query: VacancyPoolQuery): VacancyPoolPage;

@@ -2159,8 +2159,8 @@ export class MultiSourceVacancyEngine {
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */
   private async sourceSlice(sourceId: string): Promise<{ total: number; active: number }> {
-    return this.pool.countSourceSliceInWorker
-      ? this.pool.countSourceSliceInWorker(sourceId)
+    return this.pool.countSourceSliceAsync
+      ? this.pool.countSourceSliceAsync(sourceId)
       : this.pool.countSourceSlice(sourceId);
   }
 

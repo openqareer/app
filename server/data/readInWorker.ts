@@ -19,13 +19,55 @@ try {
 }
 `;
 
-export function readInWorker<T>(
+/**
+ * B761: поток на каждое чтение без предела (счёт среза на приёме каждой площадки) —
+ * не больше двух одновременно, остальные ждут в очереди.
+ */
+export const MAX_READ_WORKERS = 2;
+const readWorkers = { active: 0, started: 0, peak: 0, waiting: [] as Array<() => void> };
+
+export function readWorkerStats(): { active: number; started: number; peak: number } {
+  const { active, started, peak } = readWorkers;
+  return { active, started, peak };
+}
+
+function acquireReadSlot(): Promise<void> {
+  if (readWorkers.active < MAX_READ_WORKERS) {
+    readWorkers.active += 1;
+    readWorkers.peak = Math.max(readWorkers.peak, readWorkers.active);
+    return Promise.resolve();
+  }
+  // Слот переходит ожидающему сразу, без просвета, в котором его мог бы занять чужой вызов.
+  return new Promise<void>((resolve) => readWorkers.waiting.push(resolve));
+}
+
+function releaseReadSlot(): void {
+  const next = readWorkers.waiting.shift();
+  if (next) next();
+  else readWorkers.active -= 1;
+}
+
+export async function readInWorker<T>(
   database: DatabaseSync,
   sql: string,
   params: readonly SQLInputValue[] = [],
 ): Promise<T[]> {
   const path = database.location();
-  if (!path) return Promise.resolve(database.prepare(sql).all(...params) as unknown as T[]);
+  if (!path) return database.prepare(sql).all(...params) as unknown as T[];
+  await acquireReadSlot();
+  readWorkers.started += 1;
+  try {
+    return await runReadWorker<T>(path, sql, params);
+  } finally {
+    releaseReadSlot();
+  }
+}
+
+function runReadWorker<T>(
+  path: string,
+  sql: string,
+  params: readonly SQLInputValue[],
+): Promise<T[]> {
   return new Promise<T[]>((resolve, reject) => {
     const worker = new Worker(WORKER_SOURCE, {
       eval: true,

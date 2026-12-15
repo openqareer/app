@@ -298,8 +298,11 @@ export class MaintenanceWorker {
     this.catchUp = new UnclusteredCatchUp(this.engine, this.log, this.now, () => this.stopped);
   }
 
-  /** B761: размер пула считается в потоке чтения; цикл событий на 10–17 с не занят. */
-  private sizeNow = async () => (await this.engine.poolSizeInWorker?.()) ?? this.engine.poolSize;
+  /** B761: размер нужен журналу — в потоке чтения, сбой даёт null и не роняет волну. */
+  private sizeNow = (): Promise<number | null> =>
+    new Promise<number>((resolve) =>
+      resolve(this.engine.poolSizeInWorker?.() ?? this.engine.poolSize),
+    ).catch(() => null);
 
   /**
    * Читает состояние площадок и обрезает пул порциями. С пустым набором
