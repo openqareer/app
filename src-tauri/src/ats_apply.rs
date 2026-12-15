@@ -258,7 +258,7 @@ fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
     let (directory, account) = candidate_store(app)?;
     let directory = directory.join("ats");
     std::fs::create_dir_all(&directory).map_err(|_| "form_store_unavailable")?;
-    let url = Url::parse(&target.entry_url).map_err(|_| "ats_address_invalid")?;
+    let url = crate::ats_boards::window_url(target).ok_or("ats_address_invalid")?;
     let allowed = target.clone();
     let top_level = target.clone();
     WebviewWindowBuilder::new(app, FORM_WINDOW_LABEL, WebviewUrl::External(url))
@@ -289,7 +289,8 @@ pub async fn open_form(app: &AppHandle, request: OpenRequest) -> Result<FormRepo
     if !is_id(&request.vacancy_id) {
         return Err("ats_open_invalid".to_string());
     }
-    let url = crate::ats_smartrecruiters::form_address(&request.url).await?;
+    let url = crate::ats_workable::form_address(&request.url).await?;
+    let url = crate::ats_smartrecruiters::form_address(&url).await?;
     let target = resolve(&url, request.board.as_deref())?;
     let state = app.state::<AtsFormState>();
     {

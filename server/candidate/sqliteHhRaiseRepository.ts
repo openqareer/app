@@ -256,6 +256,12 @@ export class SqliteHhRaiseRepository {
    * больше никогда не попало бы в очередь. Такое задание закрывается без исхода.
    */
   releaseStale(claimedBefore: string, now: string): number {
+    // B761: проход идёт раз в минуту на веб-потоке, а пустой UPDATE ждал блокировку записи
+    // обслуживания — до 5 с стоянки. Читатель в WAL чужую запись не ждёт.
+    const stale = this.database
+      .prepare(`SELECT 1 FROM hh_raise_tasks WHERE status = 'running' AND claimed_at <= ? LIMIT 1`)
+      .get(claimedBefore);
+    if (!stale) return 0;
     return Number(
       this.database
         .prepare(`UPDATE hh_raise_tasks SET status = 'done', finished_at = ?, outcome = 'stale' WHERE status = 'running' AND claimed_at <= ?`)
