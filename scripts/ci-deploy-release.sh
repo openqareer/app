@@ -12,10 +12,13 @@
 #   - a truncated archive from an earlier attempt cannot be activated:
 #     openqareer-activate compares the sha256 of the whole file with the one it
 #     is given before it unpacks anything;
-#   - an ssh that dropped is never answered with a blind second activation:
-#     /health is read first; the activation script itself refuses with
-#     "another deploy or rollback is in progress" while an earlier one still
-#     holds its lock, so a repeated call doubles as the lock check.
+#   - an ssh that dropped is always answered with another activation, never
+#     accepted because /health already shows the release: the activation
+#     switches traffic first, restarts the workers after, and removes the
+#     archive last. A finished activation is the pair "release archive is
+#     missing" and the release on /health. While an earlier activation still
+#     holds its lock the script answers "another deploy or rollback is in
+#     progress"; that is waited out and the activation repeated afterwards.
 set -uo pipefail
 
 sha="${GITHUB_SHA:?GITHUB_SHA is required}"
@@ -31,7 +34,7 @@ retry_pause="${DEPLOY_RETRY_PAUSE:-10}"
 poll_seconds="${DEPLOY_POLL_SECONDS:-10}"
 lock_wait="${DEPLOY_LOCK_WAIT:-120}"
 max_uploads=3
-max_activations=3
+max_drops=3
 
 ssh_options=(
   -i "${DEPLOY_SSH_KEY:-$HOME/.ssh/openqareer_deploy}"
@@ -118,17 +121,6 @@ upload() {
   return 1
 }
 
-# Wait while an earlier activation holds the host's lock: its result shows up
-# as the release on /health. Returns 0 when the release is live.
-wait_for_release() {
-  local until=$((SECONDS + $(cap "$lock_wait")))
-  while ((SECONDS < until)); do
-    [[ "$(health_sha)" == "$sha" ]] && return 0
-    sleep "$poll_seconds"
-  done
-  [[ "$(health_sha)" == "$sha" ]]
-}
-
 done_ok() {
   printf 'release=%s deployed %s\n' "$sha" "$1"
   exit 0
@@ -141,7 +133,10 @@ done_ok() {
 
 upload || fail_red "upload failed ${max_uploads} times or no time left"
 
-for ((round = 1; round <= max_activations; round++)); do
+drops=0
+reuploads=0
+lock_until=""
+while :; do
   step=activate
   limit="$(cap "$activate_limit")"
   ((limit >= 15)) || fail_red "out of time"
@@ -149,25 +144,31 @@ for ((round = 1; round <= max_activations; round++)); do
     /usr/local/bin/openqareer-activate "$sha" "$checksum"
   ((rc == 0)) && done_ok "by activation"
   if is_transport_failure "$rc"; then
-    printf 'activation connection lost rc=%s round=%s\n' "$rc" "$round"
-    if [[ "$(health_sha)" == "$sha" ]]; then
-      done_ok "(connection dropped, production already serves the release)"
-    fi
+    drops=$((drops + 1))
+    printf 'activation connection lost rc=%s count=%s\n' "$rc" "$drops"
+    ((drops < max_drops)) ||
+      fail_red "activation not confirmed after ${max_drops} lost connections"
     sleep "$(cap "$retry_pause")"
     continue
   fi
   if grep -q 'another deploy or rollback is in progress' "$out_file"; then
-    printf 'another activation holds the lock, waiting round=%s\n' "$round"
-    wait_for_release && done_ok "(finished by the earlier activation)"
+    [[ -n "$lock_until" ]] || lock_until=$((SECONDS + $(cap "$lock_wait")))
+    ((SECONDS < lock_until)) ||
+      fail_red "the host lock is still held by another activation after ${lock_wait} s"
+    printf 'another activation holds the lock, waiting\n'
+    sleep "$poll_seconds"
     continue
   fi
+  lock_until=""
   if grep -q 'release archive is missing' "$out_file"; then
-    [[ "$(health_sha)" == "$sha" ]] && done_ok "(archive already consumed)"
-    printf 'archive is gone on the host, uploading again\n'
+    if [[ "$(health_sha)" == "$sha" ]]; then
+      done_ok "(an earlier activation already finished: archive consumed, release live)"
+    fi
+    reuploads=$((reuploads + 1))
+    ((reuploads <= max_uploads)) || fail_red "archive keeps disappearing from the host"
+    printf 'archive is gone on the host and the release is not live, uploading again\n'
     upload || fail_red "upload failed ${max_uploads} times or no time left"
     continue
   fi
   fail_red "activation refused rc=$rc: $(tail -n 1 "$out_file" | tr -d '\r')"
 done
-
-fail_red "activation not confirmed after ${max_activations} tries"
