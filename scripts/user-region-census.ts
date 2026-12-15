@@ -36,7 +36,8 @@ function* accounts(database: DatabaseSync, resumes: SqliteResumeRepository): Gen
   }
 }
 
-const path = process.argv[2] ?? process.env.OPENQAREER_USERS_DATABASE_PATH ?? process.env.OPENQAREER_DATABASE_PATH;
+const pathArgument = process.argv.slice(2).find((argument) => !argument.startsWith('--'));
+const path = pathArgument ?? process.env.OPENQAREER_USERS_DATABASE_PATH ?? process.env.OPENQAREER_DATABASE_PATH;
 if (!path) throw new Error('usage: user-region-census [database path]; or OPENQAREER_DATABASE_PATH from the environment');
 const database = new DatabaseSync(path, { readOnly: true });
 const resumes = new SqliteResumeRepository(database, new SealedText(keyFromEnvironment()));

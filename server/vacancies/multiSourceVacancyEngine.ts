@@ -2283,16 +2283,16 @@ export class MultiSourceVacancyEngine {
     }
   }
 
-  /**
-   * B752: шаг разбиения переписал строки кластеров в базе. Копия в памяти
-   * (старые пути `loadClusters`) устарела и больше не пишется назад;
-   * следующее чтение берёт кластеры из базы.
-   */
   /** B861: валюты зарплаты у выбранных кластеров; без поддержки пулом — пусто. */
   salaryCurrenciesOfClusters(clusterIds: readonly string[]): Record<string, number> {
     return this.pool.salaryCurrenciesByClusterIds?.(clusterIds) ?? {};
   }
 
+  /**
+   * B752: шаг разбиения переписал строки кластеров в базе. Копия в памяти
+   * (старые пути `loadClusters`) устарела и больше не пишется назад;
+   * следующее чтение берёт кластеры из базы.
+   */
   dropClusterSnapshot(): void {
     this.clusters = [];
     this.clusterBuilder = new IncrementalClusterBuilder([]);
