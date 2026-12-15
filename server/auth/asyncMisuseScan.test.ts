@@ -58,6 +58,17 @@ describe('сканер пропущенного await (B859)', () => {
     expect(found.map((x) => x.kind).sort()).toEqual(['condition', 'condition', 'nullish']);
   });
 
+  it('ловит пропущенный await у проверок ключей доступа (B859)', () => {
+    const found = scan(`
+      declare const keys: { takeChallenge(t: string): Promise<{ userId: string } | null>; recordUse(i: string): Promise<boolean>; findByCredentialId(c: string): Promise<{ id: string } | null> };
+      function f() {
+        if (!keys.recordUse('k')) return 1;
+        const a = keys.findByCredentialId('c') ?? 2;
+        return [a, keys.takeChallenge('t') === null];
+      }`);
+    expect(found.map((x) => x.kind).sort()).toEqual(['condition', 'nullish', 'nullish']);
+  });
+
   it('не трогает код, где await есть', () => {
     const found = scan(`${prelude}
       async function f() {

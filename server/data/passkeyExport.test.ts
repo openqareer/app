@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthService } from '../auth/authService';
+import { SqlitePasskeyPersistence } from '../auth/sqlitePasskeyPersistence';
 import { PasskeyStore } from '../auth/passkeyStore';
 import { SqliteCandidateStore } from './sqliteCandidateStore';
 
@@ -30,7 +31,7 @@ async function setup() {
 describe('B755: ключи доступа в выгрузке данных', () => {
   it('lists the label and dates of own keys only, never the key itself', async () => {
     const { auth, candidates, databasePath, one, two } = await setup();
-    const store = new PasskeyStore({ databasePath });
+    const store = new PasskeyStore(new SqlitePasskeyPersistence(databasePath));
     const key = (credentialId: string, deviceLabel: string) => ({
       credentialId,
       publicKey: new Uint8Array([9, 9, 9]),
@@ -39,15 +40,15 @@ describe('B755: ключи доступа в выгрузке данных', () 
       backedUp: false,
       deviceLabel,
     });
-    const id = store.add(one.userId, key('secret-credential-id', 'MacBook · Safari'), new Date('2026-11-20T10:00:00.000Z'));
-    store.add(two.userId, key('other-credential-id', 'iPhone · Safari'), new Date('2026-11-21T10:00:00.000Z'));
-    store.recordUse(id as string, 4, 5, new Date('2026-11-22T09:00:00.000Z'));
+    const id = await store.add(one.userId, key('secret-credential-id', 'MacBook · Safari'), new Date('2026-11-20T10:00:00.000Z'));
+    await store.add(two.userId, key('other-credential-id', 'iPhone · Safari'), new Date('2026-11-21T10:00:00.000Z'));
+    await store.recordUse(id as string, 4, 5, new Date('2026-11-22T09:00:00.000Z'));
     const exported = candidates.exportCandidate(one.candidate!.id);
     expect(exported.passkeys).toEqual([
       { deviceLabel: 'MacBook · Safari', createdAt: '2026-11-20T10:00:00.000Z', lastUsedAt: '2026-11-22T09:00:00.000Z' },
     ]);
     expect(JSON.stringify(exported)).not.toMatch(/secret-credential-id|other-credential-id|iPhone/u);
-    store.close();
+    await store.close();
     auth.close();
     candidates.close();
   });

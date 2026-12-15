@@ -153,6 +153,21 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       )`,
     ],
   },
+  {
+    version: 3,
+    name: 'passkeys',
+    statements: [
+      // Версия 1 создала таблицу с INTEGER: счётчик ключа бывает до 2^32 - 1, int4 его не вмещает.
+      'ALTER TABLE user_passkeys ALTER COLUMN sign_count TYPE BIGINT',
+      `CREATE TABLE passkey_challenges (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL CHECK (purpose IN ('register', 'login')),
+        challenge TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`,
+    ],
+  },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;

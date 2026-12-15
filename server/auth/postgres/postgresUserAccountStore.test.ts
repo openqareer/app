@@ -8,6 +8,9 @@ import { describeLimitStoreContract } from '../limitStore.contract';
 import { describeUserAccountStoreContract } from '../userAccountStore.contract';
 import { migrateAccountSchemaPg } from './pgAccountSchema';
 import { PostgresLimitStore } from './postgresLimitStore';
+import { PasskeyStore } from '../passkeyStore';
+import { describePasskeyContract } from '../passkeyStore.contract';
+import { PostgresPasskeyPersistence } from './postgresPasskeyPersistence';
 import { PostgresTwoFactorPersistence } from './postgresTwoFactorPersistence';
 import { TwoFactorStore } from '../twoFactorStore';
 import { describeTwoFactorContract } from '../twoFactorStore.contract';
@@ -86,6 +89,18 @@ describe('PostgreSQL: хранилища пользователей', () => {
           await pool.query('SELECT * FROM two_factor_login_challenges'),
         ]),
     };
+  });
+
+  describePasskeyContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    for (const [id, name] of [['u1', 'one'], ['u2', 'two']]) {
+      await pool.query(
+        `INSERT INTO users (id, username, role, password_salt, password_hash, is_test, created_at, updated_at)
+         VALUES ($1, $2, 'admin', 's', 'h', 0, 'now', 'now')`,
+        [id, name],
+      );
+    }
+    return { store: new PasskeyStore(new PostgresPasskeyPersistence(pool)) };
   });
 
   describeLimitStoreContract('PostgreSQL', async () => new PostgresLimitStore(await freshPool(), SECRET));
