@@ -12,7 +12,13 @@ const roleParamSchema = z.enum(['cover_letter', 'resume']);
 const handleLinkMaterial: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const params = request.params as { id: string; role: string };
   const role = roleParamSchema.parse(params.role);

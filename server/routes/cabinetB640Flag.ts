@@ -26,12 +26,12 @@ export type { CabinetFeatures } from '../auth/authTypes';
  * запросов, свой источник страницы: маршруту не нужно помнить об этом самому.
  * Вернул `null` — ответ уже отправлен, обработчик возвращает `reply`.
  */
-export function requireCabinetB640(
+export async function requireCabinetB640(
   request: FastifyRequest,
   reply: FastifyReply,
   deps: Pick<RouteDeps, 'authService' | 'config'>,
-): AuthPrincipal | null {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+): Promise<AuthPrincipal | null> {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal || !cabinetB640Enabled(deps.config, principal.username)) {
     reply.callNotFound();
     return null;

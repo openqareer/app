@@ -62,12 +62,12 @@ function validateConsentSubmission(
 }
 
 /** Согласие даёт только вошедший пользователь: токен кандидата без строки в users не годится. */
-function resolveUserId(
+async function resolveUserId(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): string | null | false {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+): Promise<string | null | false> {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   if (principal && !requireVerifiedEmail(request, reply, principal)) return false;
   return principal?.userId ?? null;
 }
@@ -86,7 +86,7 @@ async function handleGetConsent(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const resolvedUserId = resolveUserId(deps, request, reply);
+  const resolvedUserId = await resolveUserId(deps, request, reply);
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {
@@ -114,7 +114,7 @@ async function handleListConsents(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const resolvedUserId = resolveUserId(deps, request, reply);
+  const resolvedUserId = await resolveUserId(deps, request, reply);
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {
@@ -136,7 +136,7 @@ async function handlePostConsent(
   if (!hasSafeMutationOrigin(request, deps.config)) {
     return csrfError(request, reply);
   }
-  const resolvedUserId = resolveUserId(deps, request, reply);
+  const resolvedUserId = await resolveUserId(deps, request, reply);
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {
@@ -185,7 +185,7 @@ async function handleDeleteConsent(
   if (!hasSafeMutationOrigin(request, deps.config)) {
     return csrfError(request, reply);
   }
-  const resolvedUserId = resolveUserId(deps, request, reply);
+  const resolvedUserId = await resolveUserId(deps, request, reply);
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {

@@ -25,8 +25,8 @@ const EMPTY_PLACES = { saved: false, places: [], updatedAt: null } as const;
 const CITIES_TTL_MS = 15 * 60 * 1000;
 const citiesCache = new Map<string, { readonly at: number; readonly rows: RussianCityRow[] }>();
 
-function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -36,7 +36,7 @@ function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyRep
 }
 
 const getPlaces: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   // Чтение ничего не пишет: без согласия список не показывается, а удаляется он
   // в транзакции отзыва согласия (SqliteRelocationQuestionnaireRepository).
@@ -46,7 +46,7 @@ const getPlaces: Handler = async (deps, request, reply) => {
 };
 
 const putPlaces: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const parsed = placesSchema.safeParse(request.body);
@@ -92,7 +92,7 @@ function readCityCounts(databasePath: string): RussianCityRow[] {
 }
 
 const getCities: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   try {
     const cities = readCityCounts(deps.config.databasePath);

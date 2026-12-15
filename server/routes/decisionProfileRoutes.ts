@@ -41,7 +41,13 @@ export const putDecisionProfileSchema = z
 
 const handleGet: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const data = candidateStore.decisionProfileRepo.get(candidate.id);
   return { data, meta: { requestId: request.id } };
@@ -50,7 +56,13 @@ const handleGet: Handler = async (deps, request, reply) => {
 const handlePut: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const parsed = putDecisionProfileSchema.safeParse(request.body);
   if (!parsed.success) {

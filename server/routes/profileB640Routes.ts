@@ -58,12 +58,12 @@ const incomeSchema = z.object({ current: amountSchema, expected: amountSchema })
 const resumePhotoSchema = z.object({ inResume: z.boolean() }).strict();
 const changeParams = z.object({ changeId: z.string().trim().min(1).max(120) });
 
-function candidateIdOf(
+async function candidateIdOf(
   deps: BoundDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -109,7 +109,7 @@ function fileBytes(body: unknown): Buffer | null {
 }
 
 const putPhoto: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   if (!uploadAllowed(candidateId, Date.now())) {
     return sendError(
@@ -148,14 +148,14 @@ const putPhoto: Handler = async (deps, request, reply) => {
 };
 
 const deletePhoto: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   const result = removeProfilePhoto(deps.photo, candidateId, new Date());
   return { data: result, meta: { requestId: request.id } };
 };
 
 const takeLinkedin: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   try {
     const result = takeLinkedinPhoto(deps.photo, candidateId, new Date());
@@ -169,7 +169,7 @@ const takeLinkedin: Handler = async (deps, request, reply) => {
 };
 
 const getResumePhoto: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   reply.header('Cache-Control', 'no-store');
   const inResume = deps.resumePhoto.inResume(candidateId);
@@ -177,7 +177,7 @@ const getResumePhoto: Handler = async (deps, request, reply) => {
 };
 
 const putResumePhoto: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = resumePhotoSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -189,14 +189,14 @@ const putResumePhoto: Handler = async (deps, request, reply) => {
 };
 
 const getIncome: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   reply.header('Cache-Control', 'no-store');
   return { data: readProfileIncome(deps.income, candidateId), meta: { requestId: request.id } };
 };
 
 const putIncome: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = incomeSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -215,7 +215,7 @@ const putIncome: Handler = async (deps, request, reply) => {
 };
 
 const reapplyChange: Handler = async (deps, request, reply) => {
-  const candidateId = candidateIdOf(deps, request, reply);
+  const candidateId = await candidateIdOf(deps, request, reply);
   if (!candidateId) return reply;
   const params = changeParams.safeParse(request.params);
   if (!params.success) {

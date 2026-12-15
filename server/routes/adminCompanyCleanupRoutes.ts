@@ -29,16 +29,20 @@ import {
 const HTTP_SCAN_MAX = 2000;
 
 /** Reads need no CSRF origin (a GET carries none), but still the administrator role. */
-function readyRead(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): boolean {
-  const principal = requireAdmin(deps, request, reply);
+async function readyRead(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<boolean> {
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return false;
   if (isAdminRole(principal.role)) return true;
   sendError(reply, request, 403, 'forbidden', 'Недостаточно прав для этого действия.', false);
   return false;
 }
 
-function handleReport(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!readyRead(deps, request, reply)) return;
+async function handleReport(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  if (!(await readyRead(deps, request, reply))) return;
   const query = adminCleanupReportQuerySchema.parse(request.query ?? {});
   const db = deps.companyDirectoryRepo!.cleanupDatabase();
   const page = scanNames(db, {
@@ -58,8 +62,8 @@ function handleReport(deps: RouteDeps, request: FastifyRequest, reply: FastifyRe
   };
 }
 
-function handleApplySafe(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+async function handleApplySafe(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const body = adminCleanupApplySchema.parse(request.body ?? {});
   const db = deps.companyDirectoryRepo!.cleanupDatabase();
@@ -67,15 +71,15 @@ function handleApplySafe(deps: RouteDeps, request: FastifyRequest, reply: Fastif
     afterKey: body.afterKey,
     limit: body.limit,
   });
-  audit(deps, ctx.principal, 'company.cleanup.apply', '', {
+  await audit(deps, ctx.principal, 'company.cleanup.apply', '', {
     applied: result.applied,
     failed: result.failed,
   });
   return { data: result, meta: { requestId: request.id } };
 }
 
-function handleRefresh(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+async function handleRefresh(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const body = adminCleanupRefreshSchema.parse(request.body ?? {});
   const db = deps.companyDirectoryRepo!.cleanupDatabase();
@@ -85,8 +89,8 @@ function handleRefresh(deps: RouteDeps, request: FastifyRequest, reply: FastifyR
   };
 }
 
-function handleProposals(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!readyRead(deps, request, reply)) return;
+async function handleProposals(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  if (!(await readyRead(deps, request, reply))) return;
   const query = adminProposalListQuerySchema.parse(request.query ?? {});
   const db = deps.companyDirectoryRepo!.cleanupDatabase();
   return {
@@ -99,8 +103,8 @@ function handleProposals(deps: RouteDeps, request: FastifyRequest, reply: Fastif
   };
 }
 
-function handleDecide(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+async function handleDecide(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const body = adminProposalDecideSchema.parse(request.body ?? {});
   const db = deps.companyDirectoryRepo!.cleanupDatabase();
@@ -113,7 +117,7 @@ function handleDecide(deps: RouteDeps, request: FastifyRequest, reply: FastifyRe
       actorOf(ctx.principal),
       Date.now(),
     );
-    audit(deps, ctx.principal, 'company.cleanup.decide', '', {
+    await audit(deps, ctx.principal, 'company.cleanup.decide', '', {
       decision: body.decision,
       count: body.ids.length,
     });
@@ -123,14 +127,14 @@ function handleDecide(deps: RouteDeps, request: FastifyRequest, reply: FastifyRe
   }
 }
 
-function handleMerge(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+async function handleMerge(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey } = adminCompanyKeyParamsSchema.parse(request.params ?? {});
   const body = adminCompanyMergeSchema.parse(request.body ?? {});
   try {
     const { editId } = ctx.curation.merge(companyKey, body.intoKey, actorOf(ctx.principal));
-    audit(deps, ctx.principal, 'company.merge', companyKey, { into: body.intoKey });
+    await audit(deps, ctx.principal, 'company.merge', companyKey, { into: body.intoKey });
     return { data: { editId }, meta: { requestId: request.id } };
   } catch (error) {
     return fail(reply, request, error);

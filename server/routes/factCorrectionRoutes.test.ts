@@ -49,7 +49,7 @@ async function setup(asked = 'Рентабельность была не 80%, а
   };
   const authService: SessionAuth = {
     ...noSessions,
-    authenticate: (token: string) => (token === 'ok' ? principal : null),
+    authenticate: async (token: string) => (token === 'ok' ? principal : null),
   };
   const app = await buildApp({
     config,

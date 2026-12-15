@@ -181,7 +181,7 @@ async function handleListConnectionContacts(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const candidate = connectionCandidate(deps, request, reply, false);
+  const candidate = await connectionCandidate(deps, request, reply, false);
   if (!candidate) return undefined;
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return undefined;
@@ -215,7 +215,7 @@ async function handlePutManualConnection(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const candidate = connectionCandidate(deps, request, reply, true);
+  const candidate = await connectionCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return undefined;
@@ -290,7 +290,7 @@ async function handleDeleteManualConnection(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const candidate = connectionCandidate(deps, request, reply, true);
+  const candidate = await connectionCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return undefined;
@@ -321,7 +321,7 @@ async function handleImportLinkedInContacts(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const candidate = connectionCandidate(deps, request, reply, true);
+  const candidate = await connectionCandidate(deps, request, reply, true);
   if (!candidate) return undefined;
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return undefined;
@@ -433,7 +433,7 @@ async function handleGetConnectionCircles(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const candidate = connectionCandidate(deps, request, reply, false);
+  const candidate = await connectionCandidate(deps, request, reply, false);
   if (!candidate) return undefined;
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return undefined;
@@ -783,7 +783,7 @@ function sameManualContact(current: ConnectionContactView, input: ConnectionCont
   );
 }
 
-export function connectionCandidate(
+export async function connectionCandidate(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -793,7 +793,13 @@ export function connectionCandidate(
     csrfError(request, reply);
     return null;
   }
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
 export function connectionRepository(

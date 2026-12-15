@@ -75,7 +75,13 @@ function sendCreated(
 const handleCreate: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const params = request.params as { id: string; iid: string };
   const { repository, sealedText } = recordingRuntimeFor(deps, request.log);
@@ -120,7 +126,13 @@ const handleCreate: Handler = async (deps, request, reply) => {
 const handleCreateDictation: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const { repository } = recordingRuntimeFor(deps, request.log);
   const issued = issueRecordingToken();
@@ -150,7 +162,13 @@ function viewOf(deps: RouteDeps, request: FastifyRequest, recordingId: string) {
 
 const handleGet: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const id = (request.params as { recordingId: string }).recordingId;
   const owned = recordingRuntimeFor(deps, request.log).repository.getOwned(candidate.id, id);
@@ -162,7 +180,13 @@ const handleGet: Handler = async (deps, request, reply) => {
 const handleFinish: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const id = (request.params as { recordingId: string }).recordingId;
   const { repository } = recordingRuntimeFor(deps, request.log);
@@ -185,7 +209,13 @@ const handleFinish: Handler = async (deps, request, reply) => {
 const handleDelete: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const id = (request.params as { recordingId: string }).recordingId;
   const { repository } = recordingRuntimeFor(deps, request.log);

@@ -25,7 +25,10 @@ export interface GoalTransferDeps {
     CandidateStore,
     'addManualExperienceFact' | 'getSnapshot' | 'profileChangeLog'
   >;
-  readonly candidateId: (request: FastifyRequest, reply: FastifyReply) => string | null;
+  readonly candidateId: (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ) => string | null | Promise<string | null>;
   readonly goalId: (request: FastifyRequest, reply: FastifyReply) => string | null;
   readonly cardOf: (candidate: string, goalId: string) => CareerDiaryGoalCard | null;
   readonly saveTransfer: (
@@ -79,7 +82,7 @@ function writeLine(
 }
 
 async function transfer(deps: GoalTransferDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = deps.candidateId(request, reply);
+  const candidate = await deps.candidateId(request, reply);
   if (!candidate) return undefined;
   const goalId = deps.goalId(request, reply);
   if (!goalId) return undefined;

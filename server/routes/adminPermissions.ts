@@ -5,15 +5,15 @@ import { requireAdmin, requireAdminMutation } from './adminAuth';
 import { adminPermissionPatchSchema } from './schemas';
 import { sendError, withDeps } from './helpers';
 
-function requireSuperAdmin(
+async function requireSuperAdmin(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   mutation = false,
-): AuthPrincipal | null {
+): Promise<AuthPrincipal | null> {
   const principal = mutation
-    ? requireAdminMutation(deps, request, reply)
-    : requireAdmin(deps, request, reply);
+    ? await requireAdminMutation(deps, request, reply)
+    : await requireAdmin(deps, request, reply);
   if (!principal) return null;
   if (principal.role === 'admin') return principal;
   void sendError(reply, request, 403, 'forbidden', 'Недостаточно прав.', false);
@@ -21,10 +21,10 @@ function requireSuperAdmin(
 }
 
 async function handleGetPermissions(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireSuperAdmin(deps, request, reply);
+  const principal = await requireSuperAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
-  const snapshot = deps.authService.getAdminPermissionSnapshot?.(userId);
+  const snapshot = await deps.authService.getAdminPermissionSnapshot?.(userId);
   if (!snapshot) {
     return sendError(reply, request, 404, 'not_found', 'Пользователь не найден.', false);
   }
@@ -32,12 +32,12 @@ async function handleGetPermissions(deps: RouteDeps, request: FastifyRequest, re
 }
 
 async function handleSetPermission(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireSuperAdmin(deps, request, reply, true);
+  const principal = await requireSuperAdmin(deps, request, reply, true);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
   const change = adminPermissionPatchSchema.parse(request.body ?? {});
   try {
-    const snapshot = deps.authService.setAdminPermission?.(
+    const snapshot = await deps.authService.setAdminPermission?.(
       userId,
       change.permission,
       change.enabled,

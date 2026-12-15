@@ -512,7 +512,7 @@ export async function registerStaticDelivery(
   app: FastifyInstance,
   config: ServerConfig,
   serveStatic: boolean,
-  signedIn?: (request: FastifyRequest) => boolean,
+  signedIn?: (request: FastifyRequest) => boolean | Promise<boolean>,
   readAuthorPhoto?: AuthorPhotoReader,
 ): Promise<void> {
   if (serveStatic) {

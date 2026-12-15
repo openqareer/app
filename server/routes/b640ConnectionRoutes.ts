@@ -34,7 +34,7 @@ async function listConnections(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireCabinetB640(request, reply, background);
+  const principal = await requireCabinetB640(request, reply, background);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

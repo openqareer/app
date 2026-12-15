@@ -18,7 +18,7 @@ export const SESSION_ROUTE_PREFIXES: readonly string[] = [
   '/api/v1/integrations/',
 ];
 
-type SignedIn = (request: FastifyRequest) => boolean;
+type SignedIn = (request: FastifyRequest) => boolean | Promise<boolean>;
 
 export interface RateLimitPolicyOptions {
   readonly isSignedIn: SignedIn;

@@ -56,8 +56,12 @@ class AnswerCache<T> {
 const hashOf = (parts: readonly unknown[]): string =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
-function candidateId(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateId(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -85,7 +89,7 @@ function registerRoleTitleRoute(app: FastifyInstance, deps: RouteDeps): void {
   app.get(
     `${ROOT}/role-title-ru`,
     withDeps(deps, async (bound, request, reply) => {
-      const candidate = candidateId(bound, request, reply);
+      const candidate = await candidateId(bound, request, reply);
       if (!candidate) return undefined;
       const query = titleSchema.safeParse(request.query);
       if (!query.success) return invalid(reply, request);
@@ -111,7 +115,7 @@ export function registerCareerDiaryGoalHintRoutes(
   app.post(
     `${ROOT}/goal-examples`,
     withDeps(deps, async (bound, request, reply) => {
-      if (!candidateId(bound, request, reply)) return undefined;
+      if (!(await candidateId(bound, request, reply))) return undefined;
       const body = roleSchema.safeParse(request.body);
       if (!body.success) return invalid(reply, request);
       const key = hashOf([GOAL_HINTS_PROMPT_REVISION, body.data.role.toLowerCase()]);
@@ -128,7 +132,7 @@ export function registerCareerDiaryGoalHintRoutes(
   app.post(
     `${ROOT}/goal-baseline`,
     withDeps(deps, async (bound, request, reply) => {
-      const candidate = candidateId(bound, request, reply);
+      const candidate = await candidateId(bound, request, reply);
       if (!candidate) return undefined;
       const body = indicatorSchema.safeParse(request.body);
       if (!body.success) return invalid(reply, request);

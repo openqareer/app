@@ -18,7 +18,13 @@ const planRequestSchema = z.object({
 const handleCreatePlanRequest: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const parsed = planRequestSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -62,7 +68,13 @@ async function alertOwner(
 
 const handleListPlanRequests: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return { data: candidateStore.listPlanRequests?.(candidate.id) ?? [], meta: { requestId: request.id } };
 };

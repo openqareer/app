@@ -47,7 +47,7 @@ const consentInputSchema = z.object({ versionId: z.string().trim().min(1).max(80
 const importInputSchema = z.object({}).strict();
 
 const handleGet: Handler = async ({ authService, candidateStore, config }, request, reply) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   try {
     const consent = candidateStore.relocationQuestionnaireRepo.getConsent(candidate.id);
@@ -77,7 +77,7 @@ const handlePutConsent: Handler = async (
   reply,
 ) => {
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const parsed = consentInputSchema.safeParse(request.body);
   if (!parsed.success)
@@ -126,7 +126,7 @@ const handleDeleteConsent: Handler = async (
   reply,
 ) => {
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   try {
     const wasGranted = candidateStore.relocationQuestionnaireRepo.getConsent(candidate.id).granted;
@@ -145,7 +145,7 @@ const handleDeleteConsent: Handler = async (
 
 const handlePutStep: Handler = async ({ authService, candidateStore, config }, request, reply) => {
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const revision = readIfMatch(request, reply);
   if (revision === null) return undefined;
@@ -170,7 +170,7 @@ const handlePutProgress: Handler = async (
   reply,
 ) => {
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const revision = readIfMatch(request, reply);
   if (revision === null) return undefined;
@@ -205,7 +205,7 @@ const handleDeleteQuestionnaire: Handler = async (
   reply,
 ) => {
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const revision = readIfMatch(request, reply);
   if (revision === null) return undefined;
@@ -223,7 +223,7 @@ const handleImportLinkedInLanguages: Handler = async (
   reply,
 ) => {
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const revision = readIfMatch(request, reply);
   if (revision === null) return undefined;

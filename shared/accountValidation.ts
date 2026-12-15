@@ -73,10 +73,10 @@ export function getPasswordError(password: string): string | null {
  * Builds the stable account handle from the address. `isTaken` is supplied by
  * the caller so this stays pure and the server can check its own store.
  */
-export function deriveUsernameFromEmail(
+export async function deriveUsernameFromEmail(
   email: string,
-  isTaken: (candidate: string) => boolean,
-): string {
+  isTaken: (candidate: string) => boolean | Promise<boolean>,
+): Promise<string> {
   const localPart = email.trim().toLowerCase().split('@')[0] ?? '';
   const normalised = localPart.replace(/[^a-z0-9._-]/gu, '').replace(/^[^a-z0-9]+/u, '');
   // A three-character floor keeps derived handles compatible with the handles
@@ -86,10 +86,10 @@ export function deriveUsernameFromEmail(
       ? normalised.slice(0, 72)
       : `${normalised}${randomSuffix()}`.slice(0, 72);
 
-  if (!isTaken(base)) return base;
+  if (!(await isTaken(base))) return base;
   for (let attempt = 2; attempt <= 99; attempt += 1) {
     const candidate = `${base}${attempt}`;
-    if (!isTaken(candidate)) return candidate;
+    if (!(await isTaken(candidate))) return candidate;
   }
   return `${base}${randomSuffix()}`;
 }

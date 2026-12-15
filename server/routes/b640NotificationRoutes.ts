@@ -138,7 +138,7 @@ function readFeed(deps: RouteDeps, candidateId: string, query: FeedQuery) {
 }
 
 async function listNotifications(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -211,7 +211,7 @@ async function readInvitationPreference(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -233,7 +233,7 @@ async function writeInvitationPreference(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

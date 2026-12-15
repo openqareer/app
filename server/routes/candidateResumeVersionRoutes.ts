@@ -124,7 +124,7 @@ async function handleListResumeVersions(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -251,7 +251,7 @@ async function handleCreateResumeVersion(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -290,7 +290,7 @@ async function handleGetResumeVersion(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -465,7 +465,7 @@ async function handleUpdateResumeVersion(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -584,7 +584,7 @@ async function handleResumeAtsAssessment(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

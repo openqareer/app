@@ -38,8 +38,8 @@ const changeParams = z.object({
 });
 const experienceParams = z.object({ experienceId: z.string().min(1).max(200) });
 
-const signedIn = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) =>
-  authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+const signedIn = async (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) =>
+  await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
 
 function signedInMutation(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) {
@@ -50,7 +50,7 @@ function signedInMutation(deps: RouteDeps, request: FastifyRequest, reply: Fasti
 }
 
 const handleList: Handler = async (deps, request, reply) => {
-  const candidate = signedIn(deps, request, reply);
+  const candidate = await signedIn(deps, request, reply);
   if (!candidate) return undefined;
   const { page, source, view } = pageQuery.parse(request.query);
   return {
@@ -62,13 +62,13 @@ const handleList: Handler = async (deps, request, reply) => {
 };
 
 const handleRevert: Handler = async (deps, request, reply) => {
-  const candidate = signedInMutation(deps, request, reply);
+  const candidate = await signedInMutation(deps, request, reply);
   if (!candidate) return undefined;
   const { changeId } = changeParams.parse(request.params);
   // Статус, доход и фото меняются только в новом кабинете: отмена — под теми же воротами.
   const entry = deps.candidateStore.profileChangeLog.get(candidate.id, changeId);
   if (entry && outsideRevertFor(deps.candidateStore, entry.section)) {
-    if (!requireCabinetB640(request, reply, deps)) return reply;
+    if (!(await requireCabinetB640(request, reply, deps))) return reply;
   }
   const dispatcher = deps.careerCommandDispatcher;
   try {
@@ -103,7 +103,7 @@ const handleRevert: Handler = async (deps, request, reply) => {
 };
 
 const handleConfirmExperience: Handler = async (deps, request, reply) => {
-  const candidate = signedInMutation(deps, request, reply);
+  const candidate = await signedInMutation(deps, request, reply);
   if (!candidate) return undefined;
   const { experienceId } = experienceParams.parse(request.params);
   if (!confirmExperience(deps.candidateStore, candidate.id, experienceId)) {

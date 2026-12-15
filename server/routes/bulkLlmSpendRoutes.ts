@@ -3,7 +3,7 @@ import type { RouteDeps } from './deps';
 import { requireAdmin } from './adminAuth';
 export async function registerBulkLlmSpendRoutes(app: FastifyInstance, deps: RouteDeps) {
   app.get('/api/admin/llm-spend', async (request, reply) => {
-    if (!requireAdmin(deps, request, reply)) return;
+    if (!(await requireAdmin(deps, request, reply))) return;
     return {
       data: deps.bulkLlmRuntime?.status() ?? {
         enabled: false,

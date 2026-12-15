@@ -49,15 +49,24 @@ const remindedSchema = z.object({}).strict();
 
 interface Context { readonly candidateId: string; readonly timezone: string; readonly repo: LinkedinQueueRepository }
 
-function context(deps: RouteDeps, repo: LinkedinQueueRepository, request: FastifyRequest, reply: FastifyReply): Context | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function context(
+  deps: RouteDeps,
+  repo: LinkedinQueueRepository,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Context | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
     return null;
   }
-  const zone = deps.authService.getUser?.(principal.userId)?.timezone;
-  return { candidateId: principal.candidate.id, timezone: isValidTimezone(zone) ? (zone as string) : DEFAULT_ACCOUNT_TIMEZONE, repo };
+  const zone = (await deps.authService.getUser?.(principal.userId))?.timezone;
+  return {
+    candidateId: principal.candidate.id,
+    timezone: isValidTimezone(zone) ? (zone as string) : DEFAULT_ACCOUNT_TIMEZONE,
+    repo,
+  };
 }
 
 const bad = (request: FastifyRequest, reply: FastifyReply, code: string, message: string) => sendError(reply, request, 400, code, message, false);
@@ -78,12 +87,12 @@ const ENQUEUE_ERRORS = {
 
 function registerRhythm(app: FastifyInstance, deps: RouteDeps, repo: LinkedinQueueRepository, reminders: PostReminders): void {
   app.get(`${BASE}/rhythm`, READ_LIMIT, async (request, reply) => {
-    const ctx = context(deps, repo, request, reply);
+    const ctx = await context(deps, repo, request, reply);
     if (!ctx) return reply;
     return ok(request, repo.getRhythm(ctx.candidateId, ctx.timezone));
   });
   app.put(`${BASE}/rhythm`, WRITE_LIMIT, async (request, reply) => {
-    const ctx = context(deps, repo, request, reply);
+    const ctx = await context(deps, repo, request, reply);
     if (!ctx) return reply;
     if (!requireLinkedinPlan(deps, request, reply, ctx.candidateId)) return reply;
     const parsed = rhythmSchema.safeParse(request.body);
@@ -105,14 +114,14 @@ function registerRhythm(app: FastifyInstance, deps: RouteDeps, repo: LinkedinQue
 
 function registerQueueRead(app: FastifyInstance, deps: RouteDeps, repo: LinkedinQueueRepository, reminders: PostReminders): void {
   app.get(`${BASE}/queue`, READ_LIMIT, async (request, reply) => {
-    const ctx = context(deps, repo, request, reply);
+    const ctx = await context(deps, repo, request, reply);
     if (!ctx) return reply;
     const parsed = querySchema.safeParse(request.query);
     if (!parsed.success) return bad(request, reply, 'invalid_query', 'Проверьте параметры очереди.');
     return ok(request, repo.list(ctx.candidateId, parsed.data));
   });
   app.post(`${BASE}/queue`, WRITE_LIMIT, async (request, reply) => {
-    const ctx = context(deps, repo, request, reply);
+    const ctx = await context(deps, repo, request, reply);
     if (!ctx) return reply;
     if (!requireLinkedinPlan(deps, request, reply, ctx.candidateId)) return reply;
     const parsed = enqueueSchema.safeParse(request.body);
@@ -131,14 +140,27 @@ function registerItemChanges(app: FastifyInstance, deps: RouteDeps, repo: Linked
   const item = (
     method: 'patch' | 'delete' | 'post', suffix: string, schema: z.ZodType | null,
     run: (ctx: Context, id: string, body: never) => ChangeResult,
-  ) => app[method](`${BASE}/queue/:id${suffix}`, WRITE_LIMIT, async (request: FastifyRequest, reply: FastifyReply) => {
-    const ctx = context(deps, repo, request, reply);
-    if (!ctx) return reply;
-    const params = idSchema.safeParse(request.params);
-    const body = schema ? schema.safeParse(request.body ?? {}) : { success: true as const, data: undefined };
-    if (!params.success || !body.success) return bad(request, reply, 'invalid_queue_request', 'Проверьте время или ссылку на публикацию.');
-    return changed(request, reply, run(ctx, params.data.id, body.data as never));
-  });
+  ) =>
+    app[method](
+      `${BASE}/queue/:id${suffix}`,
+      WRITE_LIMIT,
+      async (request: FastifyRequest, reply: FastifyReply) => {
+        const ctx = await context(deps, repo, request, reply);
+        if (!ctx) return reply;
+        const params = idSchema.safeParse(request.params);
+        const body = schema
+          ? schema.safeParse(request.body ?? {})
+          : { success: true as const, data: undefined };
+        if (!params.success || !body.success)
+          return bad(
+            request,
+            reply,
+            'invalid_queue_request',
+            'Проверьте время или ссылку на публикацию.',
+          );
+        return changed(request, reply, run(ctx, params.data.id, body.data as never));
+      },
+    );
   // B695: перенос ставит напоминание на новое время, удаление и публикация снимают его.
   const after = (result: ChangeResult, then: (item: LinkedinQueueItem) => void) => {
     if (result.ok) then(result.item);

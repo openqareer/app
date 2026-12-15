@@ -195,7 +195,7 @@ const getSession: Handler = (stores, candidateId, request) =>
 
 function route(deps: RouteDeps, stores: Stores, handler: Handler) {
   return withDeps(deps, async (routeDeps, request, reply) => {
-    const principal = requireCabinetB640(request, reply, routeDeps);
+    const principal = await requireCabinetB640(request, reply, routeDeps);
     if (!principal) return reply;
     const candidate = sessionCandidate(request, reply, principal.candidate);
     if (!candidate) return reply;

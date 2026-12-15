@@ -149,7 +149,7 @@ const restoreApplicationSchema = z.object({ expectedVersion: z.number().int().no
 const handleCreateApplication: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const body = createApplicationSchema.parse(request.body);
   const clusterId = body.clusterId ?? null;
@@ -169,7 +169,7 @@ const handleCreateApplication: Handler = async (deps, request, reply) => {
 const handlePatchApplication: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = patchApplicationSchema.parse(request.body);
@@ -229,7 +229,7 @@ function recordApplicationNotifications(
 const handleRestoreApplication: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = restoreApplicationSchema.parse(request.body);
@@ -251,7 +251,7 @@ const recordEventSchema = z.object({
 const handleRecordApplicationEvent: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = recordEventSchema.parse(request.body);
@@ -261,7 +261,7 @@ const handleRecordApplicationEvent: Handler = async (deps, request, reply) => {
 
 const handleApplicationFunnel: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   return { data: candidateStore.applicationFunnel(candidate.id), meta: { requestId: request.id } };
 };
@@ -270,7 +270,7 @@ const handleApplicationFunnel: Handler = async (deps, request, reply) => {
 const handleRecordVisit: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const result = candidateStore.recordCandidateVisit(candidate.id, new Date().toISOString());
   return { data: { since: result.since }, meta: { requestId: request.id } };
@@ -541,7 +541,7 @@ function todayQueuePage(
  */
 const handleToday: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const {
     tz,

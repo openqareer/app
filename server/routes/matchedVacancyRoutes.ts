@@ -550,7 +550,7 @@ async function answerFromSealedList(
 
 /** B725: a B640 account reads this pool only from the new list; the old cabinet never shows it one. */
 function readsLeanRows(
-  session: NonNullable<ReturnType<typeof authenticateCandidateSession>>,
+  session: NonNullable<Awaited<ReturnType<typeof authenticateCandidateSession>>>,
   config: RouteDeps['config'],
 ): boolean {
   const { candidate, principal } = session;
@@ -562,7 +562,7 @@ const handleMatchedVacancies: Handler = async (backgroundDeps, request, reply) =
   const { authService, candidateStore, config, multiSourceEngine, titleParseStore } = deps;
   const cold = !observedMatchEngines.has(multiSourceEngine), timeZone = careerTimeZone(request.query);
   observedMatchEngines.add(multiSourceEngine);
-  const session = authenticateCandidateSession(request, reply, candidateStore, authService, config);
+  const session = await authenticateCandidateSession(request, reply, candidateStore, authService, config);
   if (!session) return undefined;
   const { candidate } = session, lean = readsLeanRows(session, config), part = readMatchedPart(request.query);
   const { filters, sort } = readSortedFilters(deps, candidate.id, request.query);

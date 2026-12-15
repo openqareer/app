@@ -43,13 +43,13 @@ interface Job {
 }
 
 /** Проверки до вызова модели; `null` — ответ об отказе уже отправлен. */
-function prepareJob(
+async function prepareJob(
   deps: RouteDeps,
   stores: Stores,
   request: FastifyRequest,
   reply: FastifyReply,
-): Job | null {
-  const candidate = session(deps, request, reply);
+): Promise<Job | null> {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return null;
   const refuse = (status: number, code: string, text: string) => {
     sendError(reply, request, status, code, text, false);
@@ -113,8 +113,13 @@ async function writeVariant(
 }
 
 /** B753: «Не отправлять» убирает черновик вместе с вариантами; отправленный остаётся. */
-function discardDraft(deps: RouteDeps, stores: Stores, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = session(deps, request, reply);
+async function discardDraft(
+  deps: RouteDeps,
+  stores: Stores,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   const message = id.success ? stores.messages.get(candidate.id, id.data) : null;
@@ -133,7 +138,7 @@ function register(app: FastifyInstance, deps: RouteDeps, stores: Stores): void {
     discardDraft(deps, stores, request, reply),
   );
   app.post(`${CONTACT_MESSAGE_BASE}/:id/variants`, VARIANT_LIMIT, async (request, reply) => {
-    const job = prepareJob(deps, stores, request, reply);
+    const job = await prepareJob(deps, stores, request, reply);
     if (!job) return reply;
     const flight = `${job.subject.candidateId}:${job.message.id}`;
     if (inFlight.has(flight)) {

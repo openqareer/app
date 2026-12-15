@@ -10,31 +10,31 @@ import {
 } from './accountValidation';
 
 describe('sanitizeName', () => {
-  it('keeps Cyrillic and Latin letters, spaces and hyphens', () => {
+  it('keeps Cyrillic and Latin letters, spaces and hyphens', async () => {
     expect(sanitizeName('Алексей Денисов')).toBe('Алексей Денисов');
     expect(sanitizeName('Anna-Maria')).toBe('Anna-Maria');
   });
 
-  it('strips digits and punctuation as the candidate types', () => {
+  it('strips digits and punctuation as the candidate types', async () => {
     expect(sanitizeName('Алексей123!')).toBe('Алексей');
   });
 
-  it('caps the length instead of silently accepting anything', () => {
+  it('caps the length instead of silently accepting anything', async () => {
     expect(sanitizeName('я'.repeat(80))).toHaveLength(50);
   });
 });
 
 describe('getNameError', () => {
-  it('names the field when it is empty', () => {
+  it('names the field when it is empty', async () => {
     expect(getNameError('')).toBe('Введите имя');
     expect(getNameError('   ')).toBe('Введите имя');
   });
 
-  it('accepts an ordinary Russian first name', () => {
+  it('accepts an ordinary Russian first name', async () => {
     expect(getNameError('Алексей')).toBeNull();
   });
 
-  it('explains what characters are allowed', () => {
+  it('explains what characters are allowed', async () => {
     expect(getNameError('A1')).toContain('буквы');
   });
 
@@ -58,49 +58,49 @@ describe('getNameError', () => {
 });
 
 describe('sanitizeName in other alphabets', () => {
-  it('keeps letters of any alphabet, apostrophes and dots, drops digits', () => {
+  it('keeps letters of any alphabet, apostrophes and dots, drops digits', async () => {
     expect(sanitizeName("Олексій O'Brien Д. 42")).toBe("Олексій O'Brien Д. ");
   });
 });
 
 describe('sanitizeEmail / getEmailError', () => {
-  it('accepts a normal address', () => {
+  it('accepts a normal address', async () => {
     expect(getEmailError('alexey@example.com')).toBeNull();
   });
 
-  it('names the field when it is empty', () => {
+  it('names the field when it is empty', async () => {
     expect(getEmailError('')).toBe('Введите email');
   });
 
-  it('rejects an address without a domain zone', () => {
+  it('rejects an address without a domain zone', async () => {
     expect(getEmailError('alexey@example')).toBe('Введите корректный email');
   });
 
-  it('rejects plus-aliases, matching the eterapy rule the owner asked for', () => {
+  it('rejects plus-aliases, matching the eterapy rule the owner asked for', async () => {
     expect(getEmailError('alexey+job@example.com')).toContain('+');
     expect(sanitizeEmail('alexey+job@example.com')).toBe('alexeyjob@example.com');
   });
 
-  it('drops characters an address cannot contain', () => {
+  it('drops characters an address cannot contain', async () => {
     expect(sanitizeEmail('алексей a@example.com')).toBe('a@example.com');
   });
 });
 
 describe('getPasswordError', () => {
-  it('lets an eight-character password through', () => {
+  it('lets an eight-character password through', async () => {
     expect(MIN_PASSWORD_LENGTH).toBe(8);
     expect(getPasswordError('parol123')).toBeNull();
   });
 
-  it('rejects anything shorter and says the actual minimum', () => {
+  it('rejects anything shorter and says the actual minimum', async () => {
     expect(getPasswordError('parol12')).toContain('8');
   });
 
-  it('names the field when it is empty', () => {
+  it('names the field when it is empty', async () => {
     expect(getPasswordError('')).toBe('Введите пароль');
   });
 
-  it('rejects a single repeated character', () => {
+  it('rejects a single repeated character', async () => {
     expect(getPasswordError('aaaaaaaa')).not.toBeNull();
   });
 });
@@ -108,21 +108,21 @@ describe('getPasswordError', () => {
 describe('deriveUsernameFromEmail', () => {
   // The owner asked why a login field exists at all. It does not any more —
   // the account still needs a stable handle, so we derive one.
-  it('uses the local part of the address', () => {
-    expect(deriveUsernameFromEmail('alexey@example.com', () => false)).toBe('alexey');
+  it('uses the local part of the address', async () => {
+    expect(await deriveUsernameFromEmail('alexey@example.com', () => false)).toBe('alexey');
   });
 
-  it('normalises characters the handle cannot hold', () => {
-    expect(deriveUsernameFromEmail('Alexey.D-1@example.com', () => false)).toBe('alexey.d-1');
+  it('normalises characters the handle cannot hold', async () => {
+    expect(await deriveUsernameFromEmail('Alexey.D-1@example.com', () => false)).toBe('alexey.d-1');
   });
 
-  it('falls back when the local part is too short to be a handle', () => {
-    expect(deriveUsernameFromEmail('ab@example.com', () => false)).toMatch(/^ab[0-9a-z]+$/u);
+  it('falls back when the local part is too short to be a handle', async () => {
+    expect(await deriveUsernameFromEmail('ab@example.com', () => false)).toMatch(/^ab[0-9a-z]+$/u);
   });
 
-  it('resolves a collision instead of failing registration', () => {
+  it('resolves a collision instead of failing registration', async () => {
     const taken = new Set(['alexey', 'alexey2']);
-    expect(deriveUsernameFromEmail('alexey@example.com', (name) => taken.has(name))).toBe(
+    expect(await deriveUsernameFromEmail('alexey@example.com', (name) => taken.has(name))).toBe(
       'alexey3',
     );
   });

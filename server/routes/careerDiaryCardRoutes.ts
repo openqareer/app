@@ -198,8 +198,12 @@ function missing(reply: FastifyReply, request: FastifyRequest) {
   );
 }
 
-function candidateId(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateId(
+  deps: BoundDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -262,7 +266,7 @@ function cardOf(deps: BoundDeps, candidate: string, goalId: string): CareerDiary
 }
 
 const listCards: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const cards = goalCards(deps, candidate);
   const data: CareerDiaryGoalCards = {
@@ -313,7 +317,7 @@ function createCard(
 }
 
 const postCard: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const key = idSchema.safeParse(request.headers['idempotency-key']);
   if (!key.success) {
@@ -361,7 +365,7 @@ function changeDetails(
 }
 
 const patchCard: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -375,7 +379,7 @@ const patchCard: Handler = async (deps, request, reply) => {
 };
 
 const archiveCard: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -387,7 +391,7 @@ const archiveCard: Handler = async (deps, request, reply) => {
 };
 
 const restoreCard: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const goalId = routeId(request, reply, 'goalId');
   if (!goalId) return undefined;
@@ -416,7 +420,7 @@ function adaptationView(deps: BoundDeps, candidate: string, workplaceId: string)
 }
 
 const getAdaptation: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const workplaceId = routeId(request, reply, 'workplaceId');
   if (!workplaceId) return undefined;
@@ -462,7 +466,7 @@ function mergeTasks(
 }
 
 const patchAdaptation: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const workplaceId = routeId(request, reply, 'workplaceId');
   if (!workplaceId) return undefined;
@@ -491,7 +495,7 @@ const patchAdaptation: Handler = async (deps, request, reply) => {
 
 /** B821: группы задач шагов — новому плану и догоном старому; повторный вызов ничего не меняет. */
 const postStepTasks: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const workplaceId = routeId(request, reply, 'workplaceId');
   if (!workplaceId) return undefined;
@@ -559,7 +563,7 @@ export function registerCareerDiaryCardRoutes(
   });
   registerCareerDiaryGoalTransferRoutes(app, {
     candidateStore: deps.candidateStore,
-    candidateId: (request, reply) => candidateId(bound, request, reply),
+    candidateId: async (request, reply) => await candidateId(bound, request, reply),
     goalId: (request, reply) => routeId(request, reply, 'goalId'),
     cardOf: (candidate, goalId) => cardOf(bound, candidate, goalId),
     saveTransfer: (candidate, goalId, transfer) =>
@@ -595,7 +599,7 @@ function registerResultLine(
 ): void {
   registerCareerDiaryResultLineRoutes(app, {
     candidateStore: deps.candidateStore,
-    candidateId: (request, reply) => candidateId(bound, request, reply),
+    candidateId: async (request, reply) => await candidateId(bound, request, reply),
     workplaceId: (request, reply) => routeId(request, reply, 'workplaceId'),
     workplaceOf: (candidate, id) => deps.candidateStore.careerDiaryRepo.getWorkplace(candidate, id),
     remember: (candidate, workplaceId, memoryId) => {

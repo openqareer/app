@@ -87,7 +87,7 @@ function sendRepositoryError(
 }
 
 async function handleList(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -96,7 +96,7 @@ async function handleList(deps: LinkedinPoolDeps, request: FastifyRequest, reply
 }
 
 async function handleCreate(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -127,7 +127,7 @@ async function handleCreate(deps: LinkedinPoolDeps, request: FastifyRequest, rep
 }
 
 async function handlePatch(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -149,7 +149,7 @@ async function handlePatch(deps: LinkedinPoolDeps, request: FastifyRequest, repl
 }
 
 async function handleLogin(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -170,7 +170,7 @@ async function handleComplete(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -190,7 +190,7 @@ async function handleComplete(
 }
 
 async function handleProbe(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -213,7 +213,7 @@ async function handleStoreSession(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -237,7 +237,7 @@ async function handleDeleteSession(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -254,7 +254,7 @@ async function handleDeleteSession(
 }
 
 async function handleRevoke(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -273,7 +273,7 @@ async function handleRevoke(deps: LinkedinPoolDeps, request: FastifyRequest, rep
 }
 
 async function handleDelete(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
@@ -300,7 +300,7 @@ async function handleDesktopTunnel(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   if (!deps.config.desktopTunnel) {
     return sendError(
@@ -323,15 +323,23 @@ function jobReadingState(repository: SqliteLinkedinPoolRepository) {
   return { enabled: isPoolJobReadingEnabled(database), dailyPageLimit: JOB_SEARCH_DAILY_PAGE_LIMIT };
 }
 
-async function handleJobReadingGet(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!requireAdmin(deps, request, reply)) return;
+async function handleJobReadingGet(
+  deps: LinkedinPoolDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  if (!(await requireAdmin(deps, request, reply))) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
   return { data: jobReadingState(repository), meta: { requestId: request.id } };
 }
 
-async function handleJobReadingPut(deps: LinkedinPoolDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!requireAdminMutation(deps, request, reply)) return;
+async function handleJobReadingPut(
+  deps: LinkedinPoolDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  if (!(await requireAdminMutation(deps, request, reply))) return;
   const repository = repositoryOrError(deps, request, reply);
   if (!repository) return;
   const body = jobReadingSchema.parse(request.body ?? {});

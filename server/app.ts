@@ -252,20 +252,25 @@ function signedInCheck(
   config: ServerConfig,
   authService: SessionAuth,
   candidateStore: CandidateStore,
-): (request: FastifyRequest) => boolean {
-  return (request) => {
+): (request: FastifyRequest) => Promise<boolean> {
+  return async (request) => {
     const authorization = request.headers.authorization ?? '';
     const bearer = authorization.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : '';
-    return (
-      (bearer !== '' && candidateStore.authenticate(bearer) !== null) ||
-      authenticateSession(request, authService, config) !== null
-    );
+    try {
+      return (
+        (bearer !== '' && candidateStore.authenticate(bearer) !== null) ||
+        (await authenticateSession(request, authService, config)) !== null
+      );
+    } catch {
+      // База входа недоступна: лимит применяется, как для не вошедшего.
+      return false;
+    }
   };
 }
 
 async function registerRateLimits(
   app: FastifyInstance,
-  isSignedIn: (request: FastifyRequest) => boolean,
+  isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
 ): Promise<void> {
   installRateLimitPolicy(app, { isSignedIn });
   await app.register(rateLimit, { global: false, keyGenerator: (request) => request.ip });
@@ -280,7 +285,7 @@ function denyFramingOfAppSignIn(url: string, reply: FastifyReply): void {
 
 async function createFastifyBase(
   config: ServerConfig,
-  isSignedIn: (request: FastifyRequest) => boolean,
+  isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
   logDestination?: { write(line: string): void },
 ): Promise<FastifyInstance> {
   const app = Fastify({

@@ -110,7 +110,7 @@ function register(app: FastifyInstance, deps: RouteDeps, stores: Stores): void {
   const inFlight = new Set<string>();
   const failures = failureLog();
   app.post('/api/v1/candidate/hh/resumes/edits/variants', VARIANT_LIMIT, async (request, reply) => {
-    const candidateId = hhCandidateOf(deps, request, reply);
+    const candidateId = await hhCandidateOf(deps, request, reply);
     if (!candidateId) return reply;
     const body = bodySchema.safeParse(request.body ?? {});
     if (!body.success) return sendError(reply, request, 400, 'invalid_variant_request', 'Проверьте правку.', false);

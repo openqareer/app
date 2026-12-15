@@ -39,18 +39,24 @@ interface Resolved {
 }
 
 /** Кандидат, его отклик и интервью для разбора; иначе ответ уже отправлен. */
-function resolve(
+async function resolve(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   mutation: boolean,
-): Resolved | null {
+): Promise<Resolved | null> {
   const { authService, candidateStore, config } = deps;
   if (mutation && !hasSafeMutationOrigin(request, config)) {
     csrfError(request, reply);
     return null;
   }
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return null;
   const applicationId = (request.params as { id: string }).id;
   const runtime = recordingRuntimeFor(deps, request.log);
@@ -85,20 +91,20 @@ const viewBody = (resolved: Resolved, request: FastifyRequest) => ({
 });
 
 const handleGet: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, false);
+  const resolved = await resolve(deps, request, reply, false);
   if (!resolved) return undefined;
   return reply.header('Cache-Control', 'no-store').send(viewBody(resolved, request));
 };
 
 const handleAnalysis: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, true);
+  const resolved = await resolve(deps, request, reply, true);
   if (!resolved) return undefined;
   const data = await analyzeDebrief(resolved.context, resolved.subject);
   return reply.header('Cache-Control', 'no-store').send({ data, meta: { requestId: request.id } });
 };
 
 const handleNotes: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, true);
+  const resolved = await resolve(deps, request, reply, true);
   if (!resolved) return undefined;
   const body = notesSchema.safeParse(request.body);
   if (!body.success) return invalid(reply, request);
@@ -115,7 +121,7 @@ const handleNotes: Handler = async (deps, request, reply) => {
 
 /** «Верно — в отклик»: договорённость дописывается строкой в заметки отклика. */
 const handleAgreement: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, true);
+  const resolved = await resolve(deps, request, reply, true);
   if (!resolved) return undefined;
   const body = agreementSchema.safeParse(request.body);
   if (!body.success) return invalid(reply, request);
@@ -131,7 +137,7 @@ const handleAgreement: Handler = async (deps, request, reply) => {
 };
 
 const handleInterviewer: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, true);
+  const resolved = await resolve(deps, request, reply, true);
   if (!resolved) return undefined;
   const body = interviewerSchema.safeParse(request.body);
   if (!body.success) return invalid(reply, request);
@@ -140,7 +146,7 @@ const handleInterviewer: Handler = async (deps, request, reply) => {
 };
 
 const handleEmployerFeedback: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, true);
+  const resolved = await resolve(deps, request, reply, true);
   if (!resolved) return undefined;
   const body = feedbackSchema.safeParse(request.body);
   if (!body.success) return invalid(reply, request);
@@ -150,7 +156,7 @@ const handleEmployerFeedback: Handler = async (deps, request, reply) => {
 
 /** I4c «Чей голос»: деление голосов загруженного файла — один вызов модели на расшифровку. */
 const handleVoices: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, true);
+  const resolved = await resolve(deps, request, reply, true);
   if (!resolved) return undefined;
   const data = await labelDebriefVoices(resolved.context, resolved.subject);
   return reply.header('Cache-Control', 'no-store').send({ data, meta: { requestId: request.id } });
@@ -158,7 +164,7 @@ const handleVoices: Handler = async (deps, request, reply) => {
 
 /** «Подтвердить голоса»: какой голос — кандидата. */
 const handleVoicesConfirm: Handler = async (deps, request, reply) => {
-  const resolved = resolve(deps, request, reply, true);
+  const resolved = await resolve(deps, request, reply, true);
   if (!resolved) return undefined;
   const body = voicesSchema.safeParse(request.body);
   if (!body.success) return invalid(reply, request);

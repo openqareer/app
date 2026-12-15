@@ -4,23 +4,23 @@ import type { RouteDeps } from './deps';
 import { extractSessionToken, setSessionCookie } from './helpers';
 
 /** B754: название устройства сессии из user agent; пишется один раз, первым — при входе. */
-export function labelDevice(
+export async function labelDevice(
   deps: RouteDeps,
   request: FastifyRequest,
   sessionToken: string = extractSessionToken(request, deps.config),
-): void {
+): Promise<void> {
   const label = deviceLabelOf(request.headers['user-agent'], request.headers.origin);
-  if (label) deps.authService.labelSession?.(sessionToken, label);
+  if (label) await deps.authService.labelSession?.(sessionToken, label);
 }
 
 /** B843: `request.ip` верит X-Forwarded-For только от локального прокси. */
-export function recordDeviceIp(
+export async function recordDeviceIp(
   deps: RouteDeps,
   request: FastifyRequest,
   sessionToken: string,
-): void {
+): Promise<void> {
   try {
-    deps.authService.recordSessionIp?.(sessionToken, request.ip);
+    await deps.authService.recordSessionIp?.(sessionToken, request.ip);
   } catch (error) {
     // Сессия уже создана: занятая база не должна превращать вход в ошибку. Адрес не логируется.
     request.log.warn(
@@ -31,13 +31,13 @@ export function recordDeviceIp(
 }
 
 /** Новая сессия: cookie, название устройства и адрес из запроса, которым она открыта. */
-export function startSession(
+export async function startSession(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   sessionToken: string,
-): void {
+): Promise<void> {
   setSessionCookie(reply, sessionToken, deps.config.secureCookies);
-  labelDevice(deps, request, sessionToken);
-  recordDeviceIp(deps, request, sessionToken);
+  await labelDevice(deps, request, sessionToken);
+  await recordDeviceIp(deps, request, sessionToken);
 }

@@ -58,13 +58,13 @@ function notFound(request: FastifyRequest, reply: FastifyReply): FastifyReply {
   );
 }
 
-function loadSession(
+async function loadSession(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   id: unknown,
-): SessionContext | null {
-  const principal = requireCabinetB640(request, reply, deps);
+): Promise<SessionContext | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return null;
@@ -81,7 +81,7 @@ function loadSession(
 
 /** Условие задачи без образца ответа: образец показывается в разборе, после ответа. */
 const handleTask: Handler = async (deps, request, reply) => {
-  const context = loadSession(deps, request, reply, (request.params as { id?: unknown }).id);
+  const context = await loadSession(deps, request, reply, (request.params as { id?: unknown }).id);
   if (!context) return reply;
   const { exampleAnswer: _example, ...task } = storedOrRuleTask(
     deps,
@@ -91,13 +91,18 @@ const handleTask: Handler = async (deps, request, reply) => {
   return { data: task, meta: { requestId: request.id } };
 };
 
-function answeredQuestion(
+async function answeredQuestion(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): AnsweredContext | null {
+): Promise<AnsweredContext | null> {
   const params = questionParamsSchema.safeParse(request.params);
-  const context = loadSession(deps, request, reply, params.success ? params.data.id : undefined);
+  const context = await loadSession(
+    deps,
+    request,
+    reply,
+    params.success ? params.data.id : undefined,
+  );
   if (!context) return null;
   const question = params.success
     ? context.session.questions.find((item) => item.id === params.data.questionId)
@@ -121,7 +126,7 @@ function answeredQuestion(
 }
 
 const handleReview: Handler = async (deps, request, reply) => {
-  const context = answeredQuestion(deps, request, reply);
+  const context = await answeredQuestion(deps, request, reply);
   if (!context) return reply;
   if (!reviewBodySchema.safeParse(request.body).success) {
     return sendError(
@@ -172,7 +177,7 @@ const handleReview: Handler = async (deps, request, reply) => {
 };
 
 const handleHelpful: Handler = async (deps, request, reply) => {
-  const context = answeredQuestion(deps, request, reply);
+  const context = await answeredQuestion(deps, request, reply);
   if (!context) return reply;
   const body = helpfulBodySchema.safeParse(request.body);
   if (!body.success) {
@@ -213,12 +218,12 @@ function schemaView(deps: RouteDeps, context: AnsweredContext): SchemaView {
     : { schema: extractSystemDesignSchema(context.question.answer.text), source: 'answer' };
 }
 
-function systemDesignQuestion(
+async function systemDesignQuestion(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): AnsweredContext | null {
-  const context = answeredQuestion(deps, request, reply);
+): Promise<AnsweredContext | null> {
+  const context = await answeredQuestion(deps, request, reply);
   if (context && context.question.type !== 'system_design') {
     sendError(
       reply,
@@ -234,7 +239,7 @@ function systemDesignQuestion(
 }
 
 const handleSchema: Handler = async (deps, request, reply) => {
-  const context = systemDesignQuestion(deps, request, reply);
+  const context = await systemDesignQuestion(deps, request, reply);
   if (!context) return reply;
   return { data: schemaView(deps, context), meta: { requestId: request.id } };
 };
@@ -245,7 +250,7 @@ const SCHEMA_ERRORS: Readonly<Record<string, readonly [number, string]>> = {
 };
 
 const handleSchemaPut: Handler = async (deps, request, reply) => {
-  const context = systemDesignQuestion(deps, request, reply);
+  const context = await systemDesignQuestion(deps, request, reply);
   if (!context) return reply;
   const body = schemaPutBodySchema.safeParse(request.body);
   if (!body.success) {

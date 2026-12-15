@@ -27,7 +27,7 @@ export function registerTariffFeatureGuard(app: FastifyInstance, deps: GuardDeps
       ? deps.candidateStore.authenticate(authorization.slice('Bearer '.length))
       : null;
     const candidate =
-      bearer ?? authenticateSession(request, deps.authService, deps.config)?.candidate;
+      bearer ?? (await authenticateSession(request, deps.authService, deps.config))?.candidate;
     if (!candidate) return;
     const plan = candidatePlan(deps, candidate.id);
     if (featureAllowedOnPlan(feature, plan)) return;

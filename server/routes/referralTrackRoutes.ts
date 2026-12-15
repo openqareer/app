@@ -29,7 +29,13 @@ const EMPTY = (applicationId: string) => ({
 
 const handleGetReferralTrack: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   if (!candidateStore.getApplication(candidate.id, applicationId)) {
@@ -79,7 +85,13 @@ function applyAction(
 const handlePutReferralTrack: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = putReferralTrackSchema.parse(request.body);

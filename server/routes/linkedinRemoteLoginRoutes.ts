@@ -65,7 +65,7 @@ function serviceOrError(
 }
 
 async function handleStart(deps: RemoteLoginDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const service = serviceOrError(deps, request, reply);
   if (!service || !deps.linkedinPool) return;
@@ -89,7 +89,7 @@ async function handleStart(deps: RemoteLoginDeps, request: FastifyRequest, reply
 }
 
 async function handleFrame(deps: RemoteLoginDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdmin(deps, request, reply);
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const service = serviceOrError(deps, request, reply);
   if (!service) return;
@@ -105,7 +105,7 @@ async function handleFrame(deps: RemoteLoginDeps, request: FastifyRequest, reply
 }
 
 async function handleInput(deps: RemoteLoginDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const service = serviceOrError(deps, request, reply);
   if (!service) return;
@@ -120,7 +120,7 @@ async function handleInput(deps: RemoteLoginDeps, request: FastifyRequest, reply
 }
 
 async function handleClose(deps: RemoteLoginDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireAdminMutation(deps, request, reply);
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return;
   const service = serviceOrError(deps, request, reply);
   if (!service) return;

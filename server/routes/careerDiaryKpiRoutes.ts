@@ -98,8 +98,12 @@ function invalid(reply: FastifyReply, request: FastifyRequest) {
   );
 }
 
-function candidateId(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateId(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -195,7 +199,7 @@ function admitImport(
 }
 
 const createImport: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const prepared = admitImport(deps, request, reply, candidate);
   if (!prepared) return undefined;
@@ -225,7 +229,7 @@ function loadImport(
 }
 
 const getImport: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const found = loadImport(deps, request, reply, candidate);
   return found ? { data: found, meta: { requestId: request.id } } : undefined;
@@ -248,7 +252,7 @@ function cardInput(row: CareerDiaryKpiAcceptRow): CareerDiaryGoalCardInput {
 }
 
 const acceptImport: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const found = loadImport(deps, request, reply, candidate);
   if (!found) return undefined;
@@ -292,7 +296,7 @@ function kpiGoalId(importId: string, index: number): string {
 }
 
 const deleteSource: Handler = async (deps, request, reply) => {
-  const candidate = candidateId(deps, request, reply);
+  const candidate = await candidateId(deps, request, reply);
   if (!candidate) return undefined;
   const found = loadImport(deps, request, reply, candidate);
   if (!found) return undefined;

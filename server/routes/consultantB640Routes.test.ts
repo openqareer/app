@@ -40,9 +40,22 @@ async function setup() {
     [plain, principal('plain.test')],
     [intruder, principal('intruder.test')],
   ]);
-  const authService: SessionAuth = { ...noSessions, authenticate: (token: string) => sessions.get(token) ?? null };
-  const app = await buildApp({ config, candidateStore: store, authService, coachProvider: {} as never, serveStatic: false });
-  cleanups.push(() => rmSync(directory, { recursive: true, force: true }), () => store.close(), () => app.close());
+  const authService: SessionAuth = {
+    ...noSessions,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
+  };
+  const app = await buildApp({
+    config,
+    candidateStore: store,
+    authService,
+    coachProvider: {} as never,
+    serveStatic: false,
+  });
+  cleanups.push(
+    () => rmSync(directory, { recursive: true, force: true }),
+    () => store.close(),
+    () => app.close(),
+  );
   const candidateOf = (token: string) => sessions.get(token)!.candidate!.id;
   const ask = (token: string) => {
     const started = store.startTurn(candidateOf(token), KEY, { ...turnRequest, stage: 'today' });

@@ -16,7 +16,13 @@ type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) =
 const handleAddManualExperienceFact: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const memoryId = z.string().uuid().parse(request.headers['idempotency-key']);
   const input = manualExperienceFactSchema.parse(request.body);
@@ -44,7 +50,13 @@ const handleAddManualExperienceFact: Handler = async (deps, request, reply) => {
 const handleAnswerEmployerName: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const memoryId = z.string().uuid().parse(request.headers['idempotency-key']);
   const input = employerNameAnswerSchema.parse(request.body);

@@ -15,12 +15,12 @@ import {
   sendError,
 } from './helpers';
 
-export function requireAdmin(
+export async function requireAdmin(
   deps: Pick<RouteDeps, 'authService' | 'config'>,
   request: FastifyRequest,
   reply: FastifyReply,
-): AuthPrincipal | null {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+): Promise<AuthPrincipal | null> {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     void sendError(reply, request, 401, 'unauthorized', 'Нужен вход в аккаунт.', false);
     return null;
@@ -28,13 +28,13 @@ export function requireAdmin(
   const path = request.routeOptions.url ?? request.url.split('?')[0];
   if (isAdminRole(principal.role) && roleCan(principal.role, 'admin.console')) {
     const required = adminRoutePermissions(path, request.method);
-    if (required && required.every((permission) => hasAdminPermission(deps, principal, permission))) {
+    if (required && (await hasEveryPermission(deps, principal, required))) {
       return principal;
     }
     if (!required) return principal;
   } else if (isCareerPartnerRole(principal.role) && isPartnerRoute(path)) {
     const required = adminRoutePermissions(path, request.method);
-    if (required?.length && required.every((permission) => hasAdminPermission(deps, principal, permission))) {
+    if (required?.length && (await hasEveryPermission(deps, principal, required))) {
       return principal;
     }
   }
@@ -53,16 +53,26 @@ export function requireAdmin(
   return null;
 }
 
-function hasAdminPermission(
+async function hasEveryPermission(
+  deps: Pick<RouteDeps, 'authService'>,
+  principal: AuthPrincipal,
+  required: readonly AdminPermission[],
+): Promise<boolean> {
+  for (const permission of required) {
+    if (!(await hasAdminPermission(deps, principal, permission))) return false;
+  }
+  return true;
+}
+
+async function hasAdminPermission(
   deps: Pick<RouteDeps, 'authService'>,
   principal: AuthPrincipal,
   permission: AdminPermission,
-): boolean {
-  const snapshot = deps.authService.getAdminPermissionSnapshot?.(principal.userId);
-  const permissions = snapshot?.permissions ??
-    (deps.authService.getAdminPermissionSnapshot
-      ? null
-      : resolveAdminPermissions(principal.role));
+): Promise<boolean> {
+  const snapshot = await deps.authService.getAdminPermissionSnapshot?.(principal.userId);
+  const permissions =
+    snapshot?.permissions ??
+    (deps.authService.getAdminPermissionSnapshot ? null : resolveAdminPermissions(principal.role));
   return permissions?.[permission] === true;
 }
 
@@ -103,12 +113,12 @@ function adminRoutePermissions(path: string, method: string): AdminPermission[] 
   return required.length ? required : null;
 }
 
-export function requireAdminMutation(
+export async function requireAdminMutation(
   deps: Pick<RouteDeps, 'authService' | 'config'>,
   request: FastifyRequest,
   reply: FastifyReply,
-): AuthPrincipal | null {
-  const principal = requireAdmin(deps, request, reply);
+): Promise<AuthPrincipal | null> {
+  const principal = await requireAdmin(deps, request, reply);
   if (!principal) return null;
   if (!hasSafeMutationOrigin(request, deps.config)) {
     void csrfError(request, reply);

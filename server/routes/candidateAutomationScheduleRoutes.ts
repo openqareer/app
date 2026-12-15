@@ -12,7 +12,7 @@ import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } fr
 type ScheduleDeps = RouteDeps & {
   readonly automationRepository: SqliteCandidateAutomationRepository;
 };
-type Candidate = ReturnType<typeof authenticateCandidate>;
+type Candidate = Awaited<ReturnType<typeof authenticateCandidate>>;
 
 const windowSchema = z
   .object({
@@ -84,7 +84,7 @@ async function getSchedule(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const runtime = deps.automationRepository.schedulerRepository.getRuntime(candidate.id);
   return reply.send({
@@ -102,7 +102,7 @@ async function saveSchedule(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = scheduleSchema.safeParse(request.body);
   if (
@@ -152,7 +152,7 @@ async function emergencyPause(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const now = new Date().toISOString();
   const runtime = deps.automationRepository.schedulerRepository.setEmergencyPause(
@@ -170,7 +170,7 @@ async function dispatchDueItem(
   reply: FastifyReply,
 ): Promise<unknown> {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   if (!deps.candidateActionExecutor) {
     return sendError(
@@ -218,7 +218,7 @@ async function getJournal(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = journalQuerySchema.safeParse(request.query);
   if (!parsed.success)
@@ -251,7 +251,7 @@ async function exportJournal(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const entries = deps.automationRepository.schedulerRepository.listJournal(candidate.id, {
     periodDays: 30,
@@ -278,8 +278,18 @@ async function exportJournal(
     .send(`\uFEFF${csv}`);
 }
 
-function authenticate(deps: ScheduleDeps, request: FastifyRequest, reply: FastifyReply): Candidate {
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+async function authenticate(
+  deps: ScheduleDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Candidate> {
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
 function stateLabel(status: string, failureCode: string | null): string {

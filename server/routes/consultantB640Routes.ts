@@ -25,8 +25,12 @@ const conversationParams = z.object({ conversationId: z.string().uuid() }).stric
 const factParams = z.object({ memoryId: z.string().min(1).max(200) }).strict();
 const currentQuery = z.object({ stage: coachTurnStageSchema }).strict();
 
-function candidateId(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateId(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -36,7 +40,7 @@ function candidateId(deps: RouteDeps, request: FastifyRequest, reply: FastifyRep
 }
 
 const handleCurrent: Handler = async (deps, request, reply) => {
-  const id = candidateId(deps, request, reply);
+  const id = await candidateId(deps, request, reply);
   if (!id) return reply;
   const query = currentQuery.safeParse(request.query);
   if (!query.success)
@@ -133,14 +137,14 @@ function replyExtras(
 }
 
 const handleClose: Handler = async (deps, request, reply) => {
-  const id = candidateId(deps, request, reply);
+  const id = await candidateId(deps, request, reply);
   if (!id) return reply;
   const closedId = deps.candidateStore.closeConsultantConversation(id);
   return { data: { closedId }, meta: { requestId: request.id } };
 };
 
 const handleResume: Handler = async (deps, request, reply) => {
-  const id = candidateId(deps, request, reply);
+  const id = await candidateId(deps, request, reply);
   if (!id) return reply;
   const params = conversationParams.safeParse(request.params);
   if (!params.success)
@@ -162,7 +166,7 @@ const handleResume: Handler = async (deps, request, reply) => {
 };
 
 const handleConfirmFact: Handler = async (deps, request, reply) => {
-  const id = candidateId(deps, request, reply);
+  const id = await candidateId(deps, request, reply);
   if (!id) return reply;
   const params = factParams.safeParse(request.params);
   if (!params.success)

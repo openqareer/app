@@ -18,7 +18,7 @@ type AdminAccountCreateInput = z.infer<typeof adminAccountCreateSchema>;
  * legal acceptance and the act itself as done by the administrator.
  */
 async function handleCreateAccount(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const admin = requireAdminMutation(deps, request, reply);
+  const admin = await requireAdminMutation(deps, request, reply);
   if (!admin) return;
   const parsed = adminAccountCreateSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -28,7 +28,7 @@ async function handleCreateAccount(deps: RouteDeps, request: FastifyRequest, rep
   }
   const body = parsed.data;
   try {
-    const username = deriveUsernameFromEmail(body.email, (candidate) =>
+    const username = await deriveUsernameFromEmail(body.email, (candidate) =>
       deps.authService.isUsernameTaken(candidate),
     );
     const created = await deps.authService.register(
@@ -44,35 +44,35 @@ async function handleCreateAccount(deps: RouteDeps, request: FastifyRequest, rep
       undefined,
       (failure) => request.log.warn(failure, 'admin-create-email-verification-failed'),
     );
-    deps.authService.logout(created.sessionToken);
+    await deps.authService.logout(created.sessionToken);
     const userId = created.principal.userId;
-    deps.authService.recordLegalConsent?.({
+    await deps.authService.recordLegalConsent?.({
       userId,
       versionId: LEGAL_PACK_VERSION_ID,
       documents: LEGAL_DOC_SLUGS,
     });
     if (body.subscriptionTier) {
-      deps.authService.updateUserByAdmin?.(
+      await deps.authService.updateUserByAdmin?.(
         userId,
         { subscriptionTier: body.subscriptionTier },
         admin,
       );
     }
-    recordCreation(deps, admin, userId, created.principal.username, body);
+    await recordCreation(deps, admin, userId, created.principal.username, body);
     return sendCreated(deps, request, reply, userId);
   } catch (error) {
     return registrationFailure(error, request, reply);
   }
 }
 
-function recordCreation(
+async function recordCreation(
   deps: RouteDeps,
   admin: AuthPrincipal,
   userId: string,
   username: string,
   body: AdminAccountCreateInput,
-): void {
-  deps.authService.recordAdminAction?.({
+): Promise<void> {
+  await deps.authService.recordAdminAction?.({
     actor: admin,
     action: 'user.create',
     subjectUserId: userId,
@@ -85,13 +85,13 @@ function recordCreation(
   });
 }
 
-function sendCreated(
+async function sendCreated(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   userId: string,
 ) {
-  const user = deps.authService.getUser?.(userId) ?? { id: userId };
+  const user = (await deps.authService.getUser?.(userId)) ?? { id: userId };
   return reply.code(201).send({ data: user, meta: { requestId: request.id } });
 }
 

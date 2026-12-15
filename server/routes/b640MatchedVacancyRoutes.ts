@@ -405,7 +405,7 @@ const getMatchedVacancies = async (
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> => {
-  const principal = requireCabinetB640(request, reply, backgroundDeps);
+  const principal = await requireCabinetB640(request, reply, backgroundDeps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

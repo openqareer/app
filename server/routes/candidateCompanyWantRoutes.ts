@@ -64,12 +64,18 @@ async function wantedRows(deps: RouteDeps, candidateId: string) {
   return { context, rows: wantedCompanyRows(context.rows) };
 }
 
-function signedInCandidate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+async function signedInCandidate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
 async function handleWantPage(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = signedInCandidate(deps, request, reply);
+  const candidate = await signedInCandidate(deps, request, reply);
   if (!candidate || !wantRepository(deps, request, reply)) return undefined;
   const parsed = wantPageSchema.safeParse(request.query);
   if (!parsed.success) return invalidQuery(reply, request);
@@ -95,7 +101,7 @@ async function handleWantPage(deps: RouteDeps, request: FastifyRequest, reply: F
 }
 
 async function handleWantSelection(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = signedInCandidate(deps, request, reply);
+  const candidate = await signedInCandidate(deps, request, reply);
   if (!candidate || !wantRepository(deps, request, reply)) return undefined;
   const parsed = wantQuerySchema.safeParse(request.query);
   if (!parsed.success) return invalidQuery(reply, request);
@@ -116,7 +122,7 @@ async function handleBulkRecruiterSearch(
   reply: FastifyReply,
 ) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = signedInCandidate(deps, request, reply);
+  const candidate = await signedInCandidate(deps, request, reply);
   if (!candidate) return undefined;
   const parsed = recruiterSearchBulkSchema.safeParse(request.body);
   if (!parsed.success) return invalidQuery(reply, request);

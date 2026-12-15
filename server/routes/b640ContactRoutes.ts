@@ -81,8 +81,13 @@ export function candidateWorkplaces(deps: RouteDeps, candidateId: string) {
 
 type Statuses = SqliteContactStatusRepository;
 
-async function listContacts(deps: RouteDeps, statuses: Statuses, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function listContacts(
+  deps: RouteDeps,
+  statuses: Statuses,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -109,8 +114,13 @@ async function listContacts(deps: RouteDeps, statuses: Statuses, request: Fastif
   return { data, meta: { requestId: request.id, total: data.total, offset: data.offset, nextOffset: data.nextOffset } };
 }
 
-function putStatus(deps: RouteDeps, statuses: Statuses, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+async function putStatus(
+  deps: RouteDeps,
+  statuses: Statuses,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

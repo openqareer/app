@@ -40,7 +40,7 @@ function registerDismissRoute(app: FastifyInstance, deps: RouteDeps): void {
     { config: { rateLimit: { max: 120, timeWindow: '1 hour' } } },
     async (request, reply) => {
       if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-      const candidate = authenticateCandidate(
+      const candidate = await authenticateCandidate(
         request,
         reply,
         deps.candidateStore,
@@ -65,7 +65,7 @@ function registerDismissRoute(app: FastifyInstance, deps: RouteDeps): void {
 
 function registerContactRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.get('/api/v1/candidate/applications/:id/contact', async (request, reply) => {
-    const candidate = authenticateCandidate(
+    const candidate = await authenticateCandidate(
       request,
       reply,
       deps.candidateStore,
@@ -85,7 +85,7 @@ function registerContactRoutes(app: FastifyInstance, deps: RouteDeps): void {
     { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },
     async (request, reply) => {
       if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-      const candidate = authenticateCandidate(
+      const candidate = await authenticateCandidate(
         request,
         reply,
         deps.candidateStore,

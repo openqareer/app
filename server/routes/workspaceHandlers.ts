@@ -12,7 +12,13 @@ export const handleGetWorkspace: Handler = async (
   request,
   reply,
 ) => {
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   return {
     data: candidateStore.getCandidateWorkspace(candidate.id),
@@ -32,7 +38,13 @@ function workspaceMutation(complete: boolean): Handler {
   return async (deps, request, reply) => {
     const { authService, candidateStore, config } = deps;
     if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-    const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+    const candidate = await authenticateCandidate(
+      request,
+      reply,
+      candidateStore,
+      authService,
+      config,
+    );
     if (!candidate) return undefined;
     const body = z.object({ workspace: candidateWorkspaceSchema }).strict().parse(request.body);
     const stored = candidateStore.getCandidateWorkspace(candidate.id);

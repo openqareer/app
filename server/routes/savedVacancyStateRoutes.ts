@@ -55,7 +55,7 @@ async function handleSavedVacancyStates(
   reply: FastifyReply,
 ) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

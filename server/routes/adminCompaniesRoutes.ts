@@ -9,7 +9,7 @@ import { adminCompaniesQuerySchema, adminCompanyKeyParamsSchema } from './schema
  * a company card with its links and their states. Read-only.
  */
 async function handleList(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!requireAdmin(deps, request, reply)) return;
+  if (!(await requireAdmin(deps, request, reply))) return;
   if (!deps.companyDirectoryRepo) {
     return sendError(
       reply,
@@ -35,7 +35,7 @@ async function handleList(deps: RouteDeps, request: FastifyRequest, reply: Fasti
 }
 
 async function handleCard(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!requireAdmin(deps, request, reply)) return;
+  if (!(await requireAdmin(deps, request, reply))) return;
   if (!deps.companyDirectoryRepo) {
     return sendError(
       reply,

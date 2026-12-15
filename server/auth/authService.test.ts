@@ -58,7 +58,7 @@ describe('role and session authentication', () => {
       isTest: false,
       candidate: { dataClass: 'personal' },
     });
-    expect(auth.authenticate(registered.sessionToken)?.candidate?.id).toBe(
+    expect((await auth.authenticate(registered.sessionToken))?.candidate?.id).toBe(
       registered.principal.candidate?.id,
     );
     await expect(
@@ -101,11 +101,11 @@ describe('role and session authentication', () => {
       candidate: null,
     });
 
-    expect(auth.authenticate(candidate!.sessionToken)).toMatchObject({
+    expect(await auth.authenticate(candidate!.sessionToken)).toMatchObject({
       role: 'candidate',
     });
-    auth.logout(candidate!.sessionToken);
-    expect(auth.authenticate(candidate!.sessionToken)).toBeNull();
+    await auth.logout(candidate!.sessionToken);
+    expect(await auth.authenticate(candidate!.sessionToken)).toBeNull();
   });
 
   it('reseeding resets the password without duplicating candidate identity', async () => {
@@ -149,18 +149,20 @@ describe('role and session authentication', () => {
       current = (await auth.login('device.sessions', password, sameDevice))!;
     }
 
-    expect(auth.getAccount(current.sessionToken)?.sessions).toHaveLength(1);
+    expect((await auth.getAccount(current.sessionToken))?.sessions).toHaveLength(1);
     const other = await auth.login('device.sessions', password, otherDevice);
-    expect(auth.getAccount(other!.sessionToken)?.sessions).toHaveLength(2);
+    expect((await auth.getAccount(other!.sessionToken))?.sessions).toHaveLength(2);
   });
 
   it('B754: device name is written once and comes back in the account sessions', async () => {
     const { auth, candidates } = createServices();
     const session = await auth.register('device.label', 'candidate-password-for-tests', candidates);
-    expect(auth.getAccount(session.sessionToken)?.sessions[0]?.deviceLabel).toBeNull();
-    auth.labelSession(session.sessionToken, 'iPhone · Safari');
-    auth.labelSession(session.sessionToken, 'Windows · Chrome');
-    expect(auth.getAccount(session.sessionToken)?.sessions[0]?.deviceLabel).toBe('iPhone · Safari');
+    expect((await auth.getAccount(session.sessionToken))?.sessions[0]?.deviceLabel).toBeNull();
+    await auth.labelSession(session.sessionToken, 'iPhone · Safari');
+    await auth.labelSession(session.sessionToken, 'Windows · Chrome');
+    expect((await auth.getAccount(session.sessionToken))?.sessions[0]?.deviceLabel).toBe(
+      'iPhone · Safari',
+    );
   });
 
   it('shows old sessions without a device id as one device (B427-2)', async () => {
@@ -176,7 +178,7 @@ describe('role and session authentication', () => {
       '00000000-0000-4000-8000-000000000003',
     );
 
-    const sessions = auth.getAccount(withDevice!.sessionToken)?.sessions ?? [];
+    const sessions = (await auth.getAccount(withDevice!.sessionToken))?.sessions ?? [];
     expect(sessions).toHaveLength(2);
     expect(current.sessionToken).not.toBe(withDevice!.sessionToken);
   });
@@ -193,7 +195,7 @@ describe('role and session authentication', () => {
     const rows = database.prepare('SELECT COUNT(*) AS n FROM sessions').get() as { n: number };
     database.close();
     expect(rows.n).toBe(1);
-    expect(auth.getAccount(fresh!.sessionToken)?.sessions).toHaveLength(1);
+    expect((await auth.getAccount(fresh!.sessionToken))?.sessions).toHaveLength(1);
   });
 });
 
@@ -220,12 +222,16 @@ describe('sliding session expiry (PRB-038)', () => {
       candidates,
     );
 
-    const issued = auth.getAccount(sessionToken)?.sessions.find((session) => session.current);
+    const issued = (await auth.getAccount(sessionToken))?.sessions.find(
+      (session) => session.current,
+    );
     expect(issued?.expiresAt).toBe('2026-10-20T10:00:00.000Z');
 
     vi.setSystemTime(new Date('2026-10-10T10:00:00.000Z'));
-    expect(auth.authenticate(sessionToken)?.username).toBe('sliding');
-    const extended = auth.getAccount(sessionToken)?.sessions.find((session) => session.current);
+    expect((await auth.authenticate(sessionToken))?.username).toBe('sliding');
+    const extended = (await auth.getAccount(sessionToken))?.sessions.find(
+      (session) => session.current,
+    );
     expect(extended?.expiresAt).toBe('2026-11-09T10:00:00.000Z');
   });
 
@@ -240,10 +246,10 @@ describe('sliding session expiry (PRB-038)', () => {
     );
 
     vi.setSystemTime(new Date(Date.now() + 29 * DAY));
-    expect(auth.authenticate(sessionToken)).not.toBeNull();
+    expect(await auth.authenticate(sessionToken)).not.toBeNull();
 
     vi.setSystemTime(new Date(Date.now() + 31 * DAY));
-    expect(auth.authenticate(sessionToken)).toBeNull();
+    expect(await auth.authenticate(sessionToken)).toBeNull();
   });
 
   it('does not include an expired device session beside a current device session', async () => {
@@ -266,8 +272,8 @@ describe('sliding session expiry (PRB-038)', () => {
     );
     vi.setSystemTime(new Date(Date.now() + 2 * DAY));
 
-    expect(auth.getAccount(currentDevice!.sessionToken)?.sessions).toHaveLength(1);
-    expect(auth.authenticate(oldDevice.sessionToken)).toBeNull();
+    expect((await auth.getAccount(currentDevice!.sessionToken))?.sessions).toHaveLength(1);
+    expect(await auth.authenticate(oldDevice.sessionToken)).toBeNull();
   });
 
   it('removes a logged-out device from the active device count', async () => {
@@ -285,9 +291,9 @@ describe('sliding session expiry (PRB-038)', () => {
       '00000000-0000-4000-8000-000000000022',
     );
 
-    auth.logout(firstDevice.sessionToken);
+    await auth.logout(firstDevice.sessionToken);
 
-    expect(auth.getAccount(currentDevice!.sessionToken)?.sessions).toHaveLength(1);
+    expect((await auth.getAccount(currentDevice!.sessionToken))?.sessions).toHaveLength(1);
   });
 });
 

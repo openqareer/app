@@ -56,7 +56,7 @@ function badQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
 }
 
 async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
@@ -123,7 +123,7 @@ async function enrichRoleRows(
 }
 
 async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, backgroundDeps);
+  const principal = await requireCabinetB640(request, reply, backgroundDeps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

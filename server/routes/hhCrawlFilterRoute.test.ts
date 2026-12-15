@@ -17,7 +17,7 @@ const adminPrincipal: AuthPrincipal = {
 
 const adminSessions: SessionAuth = {
   ...noSessions,
-  authenticate: (token: string) => (token === 'admin-session' ? adminPrincipal : null),
+  authenticate: async (token: string) => (token === 'admin-session' ? adminPrincipal : null),
 };
 
 const headers = { authorization: 'Bearer admin-session' };

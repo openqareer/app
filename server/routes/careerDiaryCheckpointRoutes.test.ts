@@ -50,8 +50,17 @@ async function setup() {
     [other, principal('other.test')],
     [plain, principal('plain.test')],
   ]);
-  const authService: SessionAuth = { ...noSessions, authenticate: (token: string) => sessions.get(token) ?? null };
-  const app = await buildApp({ config, candidateStore, authService, coachProvider: {} as never, serveStatic: false });
+  const authService: SessionAuth = {
+    ...noSessions,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
+  };
+  const app = await buildApp({
+    config,
+    candidateStore,
+    authService,
+    coachProvider: {} as never,
+    serveStatic: false,
+  });
   cleanups.push(
     () => rmSync(directory, { recursive: true, force: true }),
     () => candidateStore.close(),

@@ -31,13 +31,7 @@ type Handler = (
  * без отдельной таблицы и без миграции (решение архитектора).
  */
 const handleReadCampaign: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
-    request,
-    reply,
-    deps.candidateStore,
-    deps.authService,
-    deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   return {
     data: campaignMeta(readCampaign(deps.candidateStore, candidate.id)),
@@ -70,7 +64,7 @@ const WORKSPACE_REQUIRED = {
 const handleSaveCampaign: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const body = campaignChoiceSchema.parse(request.body);
 
@@ -121,13 +115,7 @@ const handleSaveCampaign: Handler = async (deps, request, reply) => {
 };
 
 const handleRebuildCampaignRoles: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
-    request,
-    reply,
-    deps.candidateStore,
-    deps.authService,
-    deps.config,
-  );
+  const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   void rebuildCampaignRoles(deps, candidate.id, {

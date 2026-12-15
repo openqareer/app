@@ -26,7 +26,13 @@ function present(stored: StoredCareerVector | null) {
 
 const handleGet: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const stored = candidateStore.careerVectorRepo.get(candidate.id);
   return { data: present(stored), meta: { requestId: request.id } };
@@ -35,7 +41,13 @@ const handleGet: Handler = async (deps, request, reply) => {
 const handlePut: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const answers = putCareerVectorSchema.parse(request.body);
   const focus = buildSearchFocus(answers);

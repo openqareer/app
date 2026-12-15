@@ -93,14 +93,14 @@ function sendConflict(reply: FastifyReply, request: FastifyRequest, code: string
   return sendError(reply, request, 409, code, message, false);
 }
 
-function hasPaidInterviewAccess(
+async function hasPaidInterviewAccess(
   request: FastifyRequest,
   deps: RouteDeps,
   candidate: CandidateIdentity,
-): boolean {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+): Promise<boolean> {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal || principal.candidate?.id !== candidate.id) return false;
-  const user = deps.authService.getUser?.(principal.userId);
+  const user = await deps.authService.getUser?.(principal.userId);
   if (!user || user.candidateId !== candidate.id) return false;
   if (!['pro', 'executive', 'enterprise'].includes(user.subscriptionTier)) return false;
   if (user.subscriptionStatus === 'active' || user.subscriptionStatus === 'trialing') return true;
@@ -109,7 +109,7 @@ function hasPaidInterviewAccess(
 }
 
 const handleGetCurrent: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -122,7 +122,7 @@ const handleGetCurrent: Handler = async (deps, request, reply) => {
 };
 
 const handleGetSession: Handler = async (deps, request, reply) => {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -183,14 +183,28 @@ function createAndPersistStartedSession(
 
 const handleStartSession: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
   if (!candidate) return undefined;
   const parsed = startSchema.safeParse(request.body);
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_interview_start', 'Проверьте параметры тренировки.', false);
   // B579: при включённом биллинге доступ решает месячная квота тренировок (Standard — 10).
-  const quotaDecides = deps.config.billingEnforcement === true && deps.billingRepository !== undefined;
-  if (!quotaDecides && !hasPaidInterviewAccess(request, deps, candidate)) {
-    return sendError(reply, request, 402, 'paywall_required', 'Для мок-интервью нужен платный тариф.', false);
+  const quotaDecides =
+    deps.config.billingEnforcement === true && deps.billingRepository !== undefined;
+  if (!quotaDecides && !(await hasPaidInterviewAccess(request, deps, candidate))) {
+    return sendError(
+      reply,
+      request,
+      402,
+      'paywall_required',
+      'Для мок-интервью нужен платный тариф.',
+      false,
+    );
   }
 
   const current = deps.candidateStore.interviewSimulatorRepo.getCurrent(candidate.id);
@@ -362,7 +376,13 @@ function persistInterviewAnswer(
 
 const handleSubmitAnswer: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
   if (!candidate) return undefined;
   const parsedId = sessionIdSchema.safeParse((request.params as { id?: unknown }).id);
   const parsed = answerSchema.safeParse(request.body);
@@ -397,7 +417,13 @@ const handleSubmitAnswer: Handler = async (deps, request, reply) => {
 
 const handleTransition: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
   if (!candidate) return undefined;
   const parsedId = sessionIdSchema.safeParse((request.params as { id?: unknown }).id);
   const parsed = transitionSchema.safeParse(request.body);
@@ -426,7 +452,13 @@ const handleTransition: Handler = async (deps, request, reply) => {
 /** Запись в дневнике остаётся: это отдельная копия, у неё своё удаление. */
 const handleDeleteSession: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
   if (!candidate) return undefined;
   const parsedId = sessionIdSchema.safeParse((request.params as { id?: unknown }).id);
   if (!parsedId.success) return sendError(reply, request, 400, 'invalid_interview_id', 'Проверьте идентификатор тренировки.', false);

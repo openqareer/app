@@ -42,7 +42,7 @@ const submitSchema = z
   .strict();
 const attemptParamsSchema = z.object({ attemptId: z.string().uuid() });
 
-type Candidate = NonNullable<ReturnType<typeof authenticateCandidate>>;
+type Candidate = NonNullable<Awaited<ReturnType<typeof authenticateCandidate>>>;
 
 function readDraft(deps: RouteDeps, candidateId: string): ResumeDraft {
   return deps.candidateStore.getSnapshot(candidateId).resume?.draft ?? EMPTY_RESUME_DRAFT;
@@ -58,24 +58,30 @@ function generationInFlight(deps: RouteDeps, candidateId: string, now: Date): bo
   return (deps.candidateStore.skillQuizAttempts?.countSince(candidateId, since) ?? 0) > 0;
 }
 
-function authenticate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+async function authenticate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
-function authenticateMutation(
+async function authenticateMutation(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): Candidate | null {
+): Promise<Candidate | null> {
   if (!hasSafeMutationOrigin(request, deps.config)) {
     csrfError(request, reply);
     return null;
   }
-  return authenticate(deps, request, reply) ?? null;
+  return (await authenticate(deps, request, reply)) ?? null;
 }
 
 async function handleConfirmations(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticate(deps, request, reply);
+  const candidate = await authenticate(deps, request, reply);
   if (!candidate) return undefined;
   const snapshot = deps.candidateStore.getSnapshot(candidate.id);
   const skills = snapshot.resume?.draft.skills ?? [];
@@ -201,7 +207,7 @@ function quizTarget(
 }
 
 async function handleGenerate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateMutation(deps, request, reply);
+  const candidate = await authenticateMutation(deps, request, reply);
   if (!candidate) return undefined;
   const body = generateSchema.parse(request.body);
   const target = quizTarget(deps, candidate.id, body.skillName);
@@ -242,7 +248,7 @@ function readAttempt(deps: RouteDeps, request: FastifyRequest, candidate: Candid
 }
 
 async function handleSubmit(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateMutation(deps, request, reply);
+  const candidate = await authenticateMutation(deps, request, reply);
   if (!candidate) return undefined;
   const { answers } = submitSchema.parse(request.body);
   const attempt = readAttempt(deps, request, candidate);
@@ -279,7 +285,7 @@ function applyRefusal(deps: RouteDeps, attempt: SkillQuizAttempt, draft: ResumeD
 }
 
 async function handleApply(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateMutation(deps, request, reply);
+  const candidate = await authenticateMutation(deps, request, reply);
   if (!candidate) return undefined;
   const commandId = z.string().uuid().parse(request.headers['idempotency-key']);
   const attempt = readAttempt(deps, request, candidate);
@@ -319,7 +325,7 @@ const repairSchema = z.object({ apply: z.boolean().default(false) }).strict();
  * Идемпотентен — повторный вызов ничего не меняет.
  */
 async function handleRepairLegacy(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateMutation(deps, request, reply);
+  const candidate = await authenticateMutation(deps, request, reply);
   if (!candidate) return undefined;
   const { apply } = repairSchema.parse(request.body ?? {});
   const stored = deps.candidateStore.getSnapshot(candidate.id).resume;

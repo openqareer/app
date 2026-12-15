@@ -44,7 +44,7 @@ async function setup() {
   const sessions = new Map(Object.entries(people));
   const authService: SessionAuth = {
     ...noSessions,
-    authenticate: (token: string) => sessions.get(token) ?? null,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
   };
   const consents = new SqliteCapabilityConsentStore({ databasePath: config.databasePath });
   const app = await buildApp({

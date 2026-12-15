@@ -51,7 +51,7 @@ function registerRead(
   database: DatabaseSync | null,
 ) {
   app.get(ROUTE, async (request, reply) => {
-    const candidate = authenticateCandidate(
+    const candidate = await authenticateCandidate(
       request,
       reply,
       deps.candidateStore,
@@ -70,7 +70,7 @@ function registerWrite(
 ) {
   app.put(ROUTE, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const candidate = authenticateCandidate(
+    const candidate = await authenticateCandidate(
       request,
       reply,
       deps.candidateStore,

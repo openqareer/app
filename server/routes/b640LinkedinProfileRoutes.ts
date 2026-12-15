@@ -35,8 +35,12 @@ const doneSchema = z.object({ keys: z.array(offerKey).min(1).max(60) }).strict()
 const LIMIT_TEXT = 'Других вариантов больше не будет.';
 const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
 
-function candidateOf(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (principal.candidate) return principal.candidate.id;
   sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -85,11 +89,16 @@ async function loadProfile(
 
 function registerView(app: FastifyInstance, deps: RouteDeps, repo: LinkedinSectionRepository): void {
   app.get(BASE, READ_LIMIT, async (request, reply) => {
-    const candidateId = candidateOf(deps, request, reply);
-    return candidateId ? ok(request, (await loadProfile(deps, repo, candidateId, LINKEDIN_VIEW_WAIT_MS, request.log)).view) : reply;
+    const candidateId = await candidateOf(deps, request, reply);
+    return candidateId
+      ? ok(
+          request,
+          (await loadProfile(deps, repo, candidateId, LINKEDIN_VIEW_WAIT_MS, request.log)).view,
+        )
+      : reply;
   });
   app.post(`${BASE}/done`, WRITE_LIMIT, async (request, reply) => {
-    const candidateId = candidateOf(deps, request, reply);
+    const candidateId = await candidateOf(deps, request, reply);
     if (!candidateId) return reply;
     const body = doneSchema.safeParse(request.body);
     if (!body.success) return sendError(reply, request, 400, 'invalid_offer', 'Не те предложения для отметки.', false);
@@ -146,7 +155,7 @@ function failureLog() {
 function registerVariant(app: FastifyInstance, deps: RouteDeps, repo: LinkedinSectionRepository): void {
   const failures = failureLog();
   app.post(`${BASE}/offers/:key/variant`, VARIANT_LIMIT, async (request, reply) => {
-    const candidateId = candidateOf(deps, request, reply);
+    const candidateId = await candidateOf(deps, request, reply);
     if (!candidateId) return reply;
     if (!requireLinkedinPlan(deps, request, reply, candidateId)) return reply;
     const params = keySchema.safeParse(request.params);

@@ -43,8 +43,8 @@ const nowIso = () => new Date().toISOString();
 
 const PATH = '/api/v1/candidate/vacancies/:id/resume-edits';
 
-function context(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(
+async function context(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -64,7 +64,7 @@ function context(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyRe
   return { candidateId: candidate.id, cluster, onHh: appliesOnHh(deps, candidate.id, id, cluster) };
 }
 
-type Found = NonNullable<ReturnType<typeof context>>;
+type Found = NonNullable<Awaited<ReturnType<typeof context>>>;
 
 /** Общее резюме (Free) под вакансию не меняется, на hh.ru уходит резюме hh.ru: правок у них нет. */
 function sliceOf(deps: RouteDeps, { candidateId, cluster, onHh }: Found) {
@@ -91,7 +91,7 @@ function stateOf(
 }
 
 async function handleRead(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
-  const found = context(deps, request, reply);
+  const found = await context(deps, request, reply);
   if (!found) return undefined;
   const slice = sliceOf(deps, found);
   const choices = deps.resumeEdits.read(found.candidateId, found.cluster.id);
@@ -143,7 +143,7 @@ async function translated(
 
 async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const found = context(deps, request, reply);
+  const found = await context(deps, request, reply);
   if (!found) return undefined;
   const refuse = ([status, code, message]: Refusal) =>
     sendError(reply, request, status, code, message, status === 503);

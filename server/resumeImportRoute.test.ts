@@ -32,13 +32,13 @@ const noSessions: SessionAuth = {
   async login() {
     return null;
   },
-  isUsernameTaken() {
+  async isUsernameTaken() {
     return false;
   },
-  authenticate() {
+  async authenticate() {
     return null;
   },
-  logout() {},
+  async logout() {},
 };
 
 const unusedProvider: CoachProvider = {

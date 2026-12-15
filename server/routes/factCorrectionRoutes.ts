@@ -25,8 +25,12 @@ function failure(error: unknown, request: FastifyRequest, reply: FastifyReply) {
   throw error;
 }
 
-function candidateOf(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (principal.candidate) return principal.candidate.id;
   sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -37,7 +41,7 @@ const invalid = (request: FastifyRequest, reply: FastifyReply) =>
   sendError(reply, request, 400, 'invalid_fact_correction', 'Правка не прошла проверку.', false);
 
 async function handleCorrect(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = factCorrectionSchema.safeParse(request.body);
   if (!parsed.success) return invalid(request, reply);
@@ -50,7 +54,7 @@ async function handleCorrect(deps: RouteDeps, request: FastifyRequest, reply: Fa
 }
 
 async function handleRevert(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = factCorrectionRevertSchema.safeParse(request.body);
   if (!parsed.success) return invalid(request, reply);

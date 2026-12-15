@@ -83,22 +83,37 @@ function describeCause(error: unknown): string | undefined {
   return cause instanceof Error ? `${cause.name}: ${cause.message.slice(0, 200)}` : undefined;
 }
 
-function authenticate(deps: CandidateDraftRouteDeps, request: FastifyRequest, reply: FastifyReply, mutate = false): CandidateIdentity | null {
+async function authenticate(
+  deps: CandidateDraftRouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  mutate = false,
+): Promise<CandidateIdentity | null> {
   if (mutate && !hasSafeMutationOrigin(request, deps.config)) {
     csrfError(request, reply);
     return null;
   }
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
 function routeError(reply: FastifyReply, request: FastifyRequest, status: number, code: string, message: string, details?: Record<string, unknown>) {
   return sendError(reply, request, status, code, message, false, undefined, details);
 }
 
-export function accountContext(deps: CandidateDraftRouteDeps, request: FastifyRequest, candidate: CandidateIdentity) {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+export async function accountContext(
+  deps: CandidateDraftRouteDeps,
+  request: FastifyRequest,
+  candidate: CandidateIdentity,
+) {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   const isCandidateSession = principal?.candidate?.id === candidate.id;
-  const user = isCandidateSession ? deps.authService.getUser?.(principal.userId) : null;
+  const user = isCandidateSession ? await deps.authService.getUser?.(principal.userId) : null;
   const subscription = isCandidateSession
     ? deps.billingRepository?.getSubscription(principal.userId, new Date().toISOString())
     : null;
@@ -197,7 +212,9 @@ function isPublicationWindow(date: Date, timezone: string): boolean {
 }
 
 function nextPublicationAt(lastPublishedAt: string | null, now: Date, timezone: string): string | null {
-  const cadenceStart = lastPublishedAt ? new Date(lastPublishedAt).getTime() + cadenceWindowMs : now.getTime();
+  const cadenceStart = lastPublishedAt
+    ? new Date(lastPublishedAt).getTime() + cadenceWindowMs
+    : now.getTime();
   const threshold = Math.max(now.getTime(), cadenceStart);
   if (threshold <= now.getTime() && isPublicationWindow(now, timezone)) return null;
   const firstCheck = Math.ceil(threshold / publicationCheckIntervalMs) * publicationCheckIntervalMs;
@@ -272,7 +289,11 @@ function saveTopicDecision(database: DatabaseSync, candidateId: string, topicId:
 }
 
 function publicationLimit(database: DatabaseSync, candidateId: string, now: string, timezone: string): string | null {
-  const row = database.prepare('SELECT MAX(published_at) AS last_published_at FROM candidate_draft_workflow WHERE candidate_id = ?').get(candidateId) as {
+  const row = database
+    .prepare(
+      'SELECT MAX(published_at) AS last_published_at FROM candidate_draft_workflow WHERE candidate_id = ?',
+    )
+    .get(candidateId) as {
     last_published_at: string | null;
   };
   const last = row.last_published_at;
@@ -323,7 +344,13 @@ function transitionWorkflow(
   return { draft, status: 'published', approvedAt: current.approved_at, publishedAt: now };
 }
 
-export function applyWorkflowTransition(database: DatabaseSync, candidateId: string, draftId: string, status: 'approved' | 'published', timezone: string) {
+export function applyWorkflowTransition(
+  database: DatabaseSync,
+  candidateId: string,
+  draftId: string,
+  status: 'approved' | 'published',
+  timezone: string,
+) {
   database.exec('BEGIN IMMEDIATE');
   try {
     const result = transitionWorkflow(database, candidateId, draftId, status, timezone);
@@ -350,11 +377,30 @@ function updateDraftText(database: DatabaseSync, candidateId: string, draftId: s
   };
 }
 
-function workflowError(reply: FastifyReply, request: FastifyRequest, result: Exclude<ReturnType<typeof transitionWorkflow>, { draft: DraftDatabaseRow }>) {
-  if (result.error === 'not_found') return routeError(reply, request, 404, 'draft_not_found', 'Черновик не найден.');
-  if (result.error === 'approval_required') return routeError(reply, request, 409, 'draft_approval_required', 'Сначала одобрите черновик.');
-  if (result.error === 'already_published') return routeError(reply, request, 409, 'draft_already_published', 'Черновик уже отмечен опубликованным.');
-  return routeError(reply, request, 409, 'draft_cadence_limit', `Следующий пост можно отметить опубликованным не раньше ${result.nextAllowedAt}.`);
+async function workflowError(
+  reply: FastifyReply,
+  request: FastifyRequest,
+  result: Exclude<ReturnType<typeof transitionWorkflow>, { draft: DraftDatabaseRow }>,
+) {
+  if (result.error === 'not_found')
+    return routeError(reply, request, 404, 'draft_not_found', 'Черновик не найден.');
+  if (result.error === 'approval_required')
+    return routeError(reply, request, 409, 'draft_approval_required', 'Сначала одобрите черновик.');
+  if (result.error === 'already_published')
+    return routeError(
+      reply,
+      request,
+      409,
+      'draft_already_published',
+      'Черновик уже отмечен опубликованным.',
+    );
+  return routeError(
+    reply,
+    request,
+    409,
+    'draft_cadence_limit',
+    `Следующий пост можно отметить опубликованным не раньше ${result.nextAllowedAt}.`,
+  );
 }
 
 async function writeCandidateDraft(
@@ -406,7 +452,7 @@ export async function prepareDraftText(
     routeError(reply, request, status, code, message, details);
     return null;
   };
-  const account = accountContext(deps, request, candidate);
+  const account = await accountContext(deps, request, candidate);
   const limit = linkedinDraftsPerDay(account.tier, input.kind);
   if (!limit) return refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', { upgradePlan: 'max' });
   const localDate = formatLocalDate(new Date(), account.timezone);
@@ -514,7 +560,7 @@ function topicsPage(
   };
 }
 
-function handleStatusUpdate(
+async function handleStatusUpdate(
   deps: CandidateDraftRouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -530,8 +576,15 @@ function handleStatusUpdate(
     return reply.send({ data: draft });
   }
   const database = workflowDatabase(deps);
-  if (!database) return routeError(reply, request, 503, 'draft_workflow_unavailable', 'Не удалось обновить черновик. Попробуйте позже.');
-  const timezone = accountContext(deps, request, candidate).timezone;
+  if (!database)
+    return routeError(
+      reply,
+      request,
+      503,
+      'draft_workflow_unavailable',
+      'Не удалось обновить черновик. Попробуйте позже.',
+    );
+  const timezone = (await accountContext(deps, request, candidate)).timezone;
   const result = applyWorkflowTransition(database, candidate.id, draftId, status, timezone);
   if ('error' in result) return workflowError(reply, request, result);
   return reply.send({
@@ -544,7 +597,7 @@ function handleStatusUpdate(
   });
 }
 
-function handleTextUpdate(
+async function handleTextUpdate(
   deps: CandidateDraftRouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -569,7 +622,7 @@ async function handleDraftCreationRequest(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const candidate = authenticate(deps, request, reply, true);
+  const candidate = await authenticate(deps, request, reply, true);
   if (!candidate) return;
   const parsed = createSchema.safeParse(request.body);
   if (!parsed.success) return routeError(reply, request, 400, 'invalid_draft_payload', 'Проверьте тему и текст поста.');
@@ -579,7 +632,9 @@ async function handleDraftCreationRequest(
   if (count >= 3) return routeError(reply, request, 429, 'draft_request_busy', 'Черновик уже готовится. Дождитесь результата.');
   pendingCounts.set(candidate.id, count + 1);
   const previous = queues.get(candidate.id) ?? Promise.resolve();
-  const operation = previous.then(() => generate(deps, request, reply, candidate, parsed.data));
+  const operation = previous.then(async () =>
+    generate(deps, request, reply, candidate, parsed.data),
+  );
   const settled = operation.then(
     () => undefined,
     () => undefined,
@@ -609,11 +664,18 @@ function registerDraftCreationRoute(
 
 function registerDraftTopicListRoute(app: FastifyInstance, deps: CandidateDraftRouteDeps, database: DatabaseSync | null) {
   app.get('/api/v1/candidate/drafts/topics', async (request, reply) => {
-    const candidate = authenticate(deps, request, reply);
+    const candidate = await authenticate(deps, request, reply);
     if (!candidate) return;
     const parsed = topicQuerySchema.safeParse(request.query);
-    if (!parsed.success) return routeError(reply, request, 400, 'invalid_draft_topic_limit', 'Проверьте количество тем.');
-    const account = accountContext(deps, request, candidate);
+    if (!parsed.success)
+      return routeError(
+        reply,
+        request,
+        400,
+        'invalid_draft_topic_limit',
+        'Проверьте количество тем.',
+      );
+    const account = await accountContext(deps, request, candidate);
     return reply.send({
       data: topicsPage(deps, candidate, database, parsed.data.limit, parsed.data.offset, account.timezone),
     });
@@ -622,7 +684,7 @@ function registerDraftTopicListRoute(app: FastifyInstance, deps: CandidateDraftR
 
 function registerDraftTopicDismissRoute(app: FastifyInstance, deps: CandidateDraftRouteDeps, database: DatabaseSync | null) {
   app.post('/api/v1/candidate/drafts/topics/:id/dismiss', async (request, reply) => {
-    const candidate = authenticate(deps, request, reply, true);
+    const candidate = await authenticate(deps, request, reply, true);
     if (!candidate) return;
     const params = z.object({ id: z.string().regex(/^[a-f0-9]{64}$/u) }).safeParse(request.params);
     if (!params.success) return routeError(reply, request, 400, 'invalid_draft_topic_id', 'Проверьте тему.');
@@ -636,7 +698,7 @@ function registerDraftTopicDismissRoute(app: FastifyInstance, deps: CandidateDra
 
 function registerDraftListRoute(app: FastifyInstance, deps: CandidateDraftRouteDeps, database: DatabaseSync | null) {
   app.get('/api/v1/candidate/drafts', async (request, reply) => {
-    const candidate = authenticate(deps, request, reply);
+    const candidate = await authenticate(deps, request, reply);
     if (!candidate) return;
     const parsed = limitSchema.safeParse(request.query);
     if (!parsed.success) return routeError(reply, request, 400, 'invalid_draft_limit', 'Количество черновиков — от 1 до 50.');
@@ -647,7 +709,7 @@ function registerDraftListRoute(app: FastifyInstance, deps: CandidateDraftRouteD
 
 function registerDraftUpdateRoute(app: FastifyInstance, deps: CandidateDraftRouteDeps) {
   app.patch('/api/v1/candidate/drafts/:id', async (request, reply) => {
-    const candidate = authenticate(deps, request, reply, true);
+    const candidate = await authenticate(deps, request, reply, true);
     if (!candidate) return;
     const parsed = updateSchema.safeParse(request.body);
     const params = z.object({ id: z.string().min(1).max(100) }).safeParse(request.params);

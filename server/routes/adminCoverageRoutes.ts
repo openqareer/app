@@ -9,7 +9,7 @@ import { adminCoverageQuerySchema } from './schemas';
  * thread inside CoverageReport; totals are cached for ten minutes.
  */
 async function handleTotals(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!requireAdmin(deps, request, reply)) return;
+  if (!(await requireAdmin(deps, request, reply))) return;
   if (!deps.companyDirectoryRepo) {
     return sendError(reply, request, 503, 'directory_unavailable', 'Справочник компаний недоступен.', true);
   }
@@ -18,7 +18,7 @@ async function handleTotals(deps: RouteDeps, request: FastifyRequest, reply: Fas
 }
 
 async function handleCompanies(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  if (!requireAdmin(deps, request, reply)) return;
+  if (!(await requireAdmin(deps, request, reply))) return;
   if (!deps.companyDirectoryRepo) {
     return sendError(reply, request, 503, 'directory_unavailable', 'Справочник компаний недоступен.', true);
   }

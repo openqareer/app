@@ -76,7 +76,13 @@ async function handleApplySkillQuiz(
 ): Promise<unknown> {
   const { authService, candidateStore, careerCommandDispatcher, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const commandId = z.string().uuid().parse(request.headers['idempotency-key']);
   const body = applyBodySchema.parse(request.body);

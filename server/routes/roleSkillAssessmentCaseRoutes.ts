@@ -76,8 +76,8 @@ export function registerRoleSkillAssessmentCaseRoutes(app: FastifyInstance, deps
 }
 
 /** B734: в новом кабинете оценка ждёт «Верно»; прежний кабинет записывает её сразу. */
-function awaitsDecision(deps: RouteDeps, request: FastifyRequest): boolean {
-  const principal = authenticateSession(request, deps.authService, deps.config);
+async function awaitsDecision(deps: RouteDeps, request: FastifyRequest): Promise<boolean> {
+  const principal = await authenticateSession(request, deps.authService, deps.config);
   return Boolean(principal && cabinetB640Enabled(deps.config, principal.username));
 }
 
@@ -527,7 +527,7 @@ async function evaluateAndSaveCase(
       caseIndex,
       answer,
       evaluation,
-      evaluation.grade !== 'not_confirmed' && awaitsDecision(deps, request),
+      evaluation.grade !== 'not_confirmed' && (await awaitsDecision(deps, request)),
     );
     const withFacts =
       action === 'evaluation'

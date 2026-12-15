@@ -278,7 +278,7 @@ export class AuthServiceCore implements SessionAuth {
     }
   }
 
-  isUsernameTaken(username: string): boolean {
+  async isUsernameTaken(username: string): Promise<boolean> {
     const normalized = normalizeUsername(username);
     return isReservedUsername(normalized) || this.findUser(normalized) !== null;
   }
@@ -320,7 +320,7 @@ export class AuthServiceCore implements SessionAuth {
     candidateId ? (this.deletionGate?.(candidateId) ?? null) : null;
 
   /** B810: закрывает все сессии кандидата, включая вход приложения и вход от имени. */
-  revokeCandidateSessions(candidateId: string): number {
+  async revokeCandidateSessions(candidateId: string): Promise<number> {
     return revokeSessionsOfCandidate(this.database, candidateId);
   }
 
@@ -339,7 +339,7 @@ export class AuthServiceCore implements SessionAuth {
     return { principal: this.principalForRow(user), sessionToken };
   }
 
-  authenticate(sessionToken: string): AuthPrincipal | null {
+  async authenticate(sessionToken: string): Promise<AuthPrincipal | null> {
     if (!/^oqs_[A-Za-z0-9_-]{40,}$/.test(sessionToken)) {
       return null;
     }
@@ -370,24 +370,24 @@ export class AuthServiceCore implements SessionAuth {
     return session?.impersonated_by ?? null;
   }
 
-  logout(sessionToken: string): void {
+  async logout(sessionToken: string): Promise<void> {
     this.database.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(sessionToken));
   }
 
-  listUsers(input: AdminUserQuery): AdminUserPage {
+  async listUsers(input: AdminUserQuery): Promise<AdminUserPage> {
     return adminListUsers(this.database, input);
   }
 
-  getUser(userId: string): AdminUserRecord | null {
+  async getUser(userId: string): Promise<AdminUserRecord | null> {
     const user = adminGetUser(this.database, userId);
     return user ? withEffectiveProTrial(this.database, user, new Date().toISOString()) : null;
   }
 
-  setUserRole(
+  async setUserRole(
     targetUserId: string,
     newRole: UserRole,
     actorPrincipal?: AuthPrincipal,
-  ): AdminUserRecord {
+  ): Promise<AdminUserRecord> {
     if (!this.candidateStore) throw new Error('CandidateStore не инициализирован.');
     return adminSetUserRole(
       this.database,
@@ -398,19 +398,19 @@ export class AuthServiceCore implements SessionAuth {
     );
   }
 
-  setUserBlocked(
+  async setUserBlocked(
     targetUserId: string,
     blocked: boolean,
     actorPrincipal?: AuthPrincipal,
-  ): AdminUserRecord {
+  ): Promise<AdminUserRecord> {
     return adminSetUserBlocked(this.database, targetUserId, blocked, actorPrincipal);
   }
 
-  updateUserByAdmin(
+  async updateUserByAdmin(
     targetUserId: string,
     input: AdminUserUpdateInput,
     actorPrincipal?: AuthPrincipal,
-  ): AdminUserRecord {
+  ): Promise<AdminUserRecord> {
     return adminUpdateUser(this.database, targetUserId, input, actorPrincipal);
   }
 
@@ -467,7 +467,7 @@ export class AuthServiceCore implements SessionAuth {
     };
   }
 
-  deleteUserByAdmin(targetUserId: string, actorPrincipal?: AuthPrincipal): void {
+  async deleteUserByAdmin(targetUserId: string, actorPrincipal?: AuthPrincipal): Promise<void> {
     if (!this.candidateStore) throw new Error('CandidateStore не инициализирован.');
     adminDeleteUser(this.database, this.candidateStore, targetUserId, actorPrincipal);
     // Договор прекращён — с этой даты идут опубликованные три года хранения
@@ -476,18 +476,18 @@ export class AuthServiceCore implements SessionAuth {
     stampContractEnd(this.database, targetUserId, new Date().toISOString());
   }
 
-  listAudit(query?: AdminAuditQuery): AdminAuditPage {
+  async listAudit(query?: AdminAuditQuery): Promise<AdminAuditPage> {
     return adminListAudit(this.database, query);
   }
 
   /** B754: название устройства сессии, если его ещё нет. */
-  labelSession(sessionToken: string, label: string): void {
+  async labelSession(sessionToken: string, label: string): Promise<void> {
     if (!sessionToken) return;
     labelSessionDevice(this.database, hashToken(sessionToken), label);
   }
 
-  getAccount(sessionToken: string): AccountSnapshot | null {
-    const principal = this.authenticate(sessionToken);
+  async getAccount(sessionToken: string): Promise<AccountSnapshot | null> {
+    const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
     const user = this.findUserById(principal.userId);
     if (!user) return null;
@@ -524,8 +524,8 @@ export class AuthServiceCore implements SessionAuth {
     };
   }
 
-  updateAccount(sessionToken: string, input: AccountProfileUpdate): AccountSnapshot | null {
-    const principal = this.authenticate(sessionToken);
+  async updateAccount(sessionToken: string, input: AccountProfileUpdate): Promise<AccountSnapshot | null> {
+    const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
     const user = this.findUserById(principal.userId);
     if (!user) return null;
@@ -564,7 +564,7 @@ export class AuthServiceCore implements SessionAuth {
         now,
         user.id,
       );
-    return this.getAccount(sessionToken);
+    return await this.getAccount(sessionToken);
   }
 
   /**
@@ -572,23 +572,23 @@ export class AuthServiceCore implements SessionAuth {
    * version and the moment. Written in the same database as the account, so a
    * user row can never exist without its consent row after B173.
    */
-  recordLegalConsent(input: {
+  async recordLegalConsent(input: {
     userId: string;
     versionId: string;
     documents: readonly string[];
     acceptedAt?: string;
     contractEndedAt?: string;
-  }): void {
+  }): Promise<void> {
     recordLegalConsent(this.database, input);
   }
 
-  recordAdminAction(entry: {
+  async recordAdminAction(entry: {
     actor: AuthPrincipal;
     action: string;
     subjectUserId?: string | null;
     subjectUsername?: string | null;
     detail?: string | null;
-  }): void {
+  }): Promise<void> {
     recordAdminAudit(this.database, {
       actorUserId: entry.actor.userId,
       actorUsername: entry.actor.username,
@@ -614,7 +614,7 @@ export class AuthServiceCore implements SessionAuth {
     currentPassword: string,
     newPassword: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null> {
-    const principal = this.authenticate(sessionToken);
+    const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
     const user = this.findUserById(principal.userId);
     if (!user) return null;
@@ -767,8 +767,8 @@ export class AuthServiceCore implements SessionAuth {
     }
   }
 
-  revokeOtherSessions(sessionToken: string): number | null {
-    const principal = this.authenticate(sessionToken);
+  async revokeOtherSessions(sessionToken: string): Promise<number | null> {
+    const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
     const result = this.database
       .prepare(
@@ -779,11 +779,11 @@ export class AuthServiceCore implements SessionAuth {
     return Number(result.changes);
   }
 
-  revokeAccountSession(
+  async revokeAccountSession(
     sessionToken: string,
     sessionId: string,
-  ): 'revoked' | 'current' | 'not_found' | null {
-    const principal = this.authenticate(sessionToken);
+  ): Promise<'revoked' | 'current' | 'not_found' | null> {
+    const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
     return revokeAccountSessionForUser(
       this.database,

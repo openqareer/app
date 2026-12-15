@@ -17,7 +17,7 @@ async function handleStartAudit(
   if (!hasSafeMutationOrigin(request, deps.config)) {
     return csrfError(request, reply);
   }
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,
@@ -40,7 +40,7 @@ async function handleGetAudit(
   reply: FastifyReply,
 ): Promise<unknown> {
   const { authService, candidateStore, config, candidateReputationRepo } = deps;
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     candidateStore,

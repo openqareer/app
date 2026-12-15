@@ -96,7 +96,13 @@ function createHandler(source: FactRewriteVariantSource) {
   const inFlight = new Set<string>();
   return async (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): Promise<unknown> => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+    const candidate = await authenticateCandidate(
+      request,
+      reply,
+      deps.candidateStore,
+      deps.authService,
+      deps.config,
+    );
     if (!candidate) return undefined;
     const { id } = params.parse(request.params);
     const body = createBody.safeParse(request.body ?? {});
@@ -120,8 +126,18 @@ function createHandler(source: FactRewriteVariantSource) {
 }
 
 function listHandler(source: FactRewriteVariantSource) {
-  return async (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): Promise<unknown> => {
-    const candidate = authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+  return async (
+    deps: RouteDeps,
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<unknown> => {
+    const candidate = await authenticateCandidate(
+      request,
+      reply,
+      deps.candidateStore,
+      deps.authService,
+      deps.config,
+    );
     if (!candidate) return undefined;
     const { id } = params.parse(request.params);
     const query = listQuery.safeParse(request.query ?? {});

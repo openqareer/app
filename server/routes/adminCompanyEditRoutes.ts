@@ -41,12 +41,12 @@ const HTTP_FOR: Readonly<Record<CurationError['code'], number>> = {
 };
 
 /** Career partners may hold the pool permission, but editing companies and candidate data is for administrators. */
-function adminOnly(
+async function adminOnly(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): AuthPrincipal | null {
-  const principal = requireAdminMutation(deps, request, reply);
+): Promise<AuthPrincipal | null> {
+  const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return null;
   if (!isAdminRole(principal.role)) {
     sendError(reply, request, 403, 'forbidden', 'Недостаточно прав для этого действия.', false);
@@ -63,14 +63,14 @@ export function actorOf(principal: AuthPrincipal): Actor {
   return { id: principal.userId, name: principal.username };
 }
 
-export function audit(
+export async function audit(
   deps: RouteDeps,
   principal: AuthPrincipal,
   action: string,
   companyKey: string,
   detail: Record<string, unknown>,
-): void {
-  deps.authService.recordAdminAction?.({
+): Promise<void> {
+  await deps.authService.recordAdminAction?.({
     actor: principal,
     action,
     subjectUsername: companyKey,
@@ -98,8 +98,12 @@ export interface Ready {
   readonly curation: CompanyCuration;
 }
 
-export function ready(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply): Ready | null {
-  const principal = adminOnly(deps, request, reply);
+export async function ready(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Ready | null> {
+  const principal = await adminOnly(deps, request, reply);
   if (!principal) return null;
   const curation = curationOf(deps);
   if (!curation) {
@@ -128,7 +132,7 @@ async function validatedWebsite(
 }
 
 async function handlePatch(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey } = adminCompanyKeyParamsSchema.parse(request.params ?? {});
   const parsed = adminCompanyPatchSchema.parse(request.body ?? {}) as CompanyPatch;
@@ -142,7 +146,7 @@ async function handlePatch(deps: RouteDeps, request: FastifyRequest, reply: Fast
   try {
     const changes = ctx.curation.editFields(companyKey, patch, actorOf(ctx.principal));
     const rename = changes.find((c) => c.field === 'company_name');
-    audit(deps, ctx.principal, 'company.edit', companyKey, {
+    await audit(deps, ctx.principal, 'company.edit', companyKey, {
       fields: changes.map((c) => c.field),
       ...(rename ? { renamedFrom: rename.before, renamedTo: rename.after } : {}),
     });
@@ -179,7 +183,7 @@ async function toNewLink(deps: RouteDeps, input: LinkInput): Promise<NewLink | s
 }
 
 async function handleLinkAdd(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey } = adminCompanyKeyParamsSchema.parse(request.params ?? {});
   const body = adminCompanyLinkCreateSchema.parse(request.body ?? {});
@@ -188,7 +192,7 @@ async function handleLinkAdd(deps: RouteDeps, request: FastifyRequest, reply: Fa
     return sendError(reply, request, 400, 'bad_request', link, false, { url: link });
   try {
     const ref = ctx.curation.addLink(companyKey, link, actorOf(ctx.principal));
-    audit(deps, ctx.principal, 'company.link.add', companyKey, {
+    await audit(deps, ctx.principal, 'company.link.add', companyKey, {
       type: link.type,
       url: link.url,
       polled: link.polled,
@@ -200,7 +204,7 @@ async function handleLinkAdd(deps: RouteDeps, request: FastifyRequest, reply: Fa
 }
 
 async function handleLinkPatch(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey, placementId } = adminCompanyLinkParamsSchema.parse(request.params ?? {});
   const body = adminCompanyLinkPatchSchema.parse(request.body ?? {});
@@ -216,7 +220,7 @@ async function handleLinkPatch(deps: RouteDeps, request: FastifyRequest, reply: 
       if (typeof link === 'string')
         return sendError(reply, request, 400, 'bad_request', link, false, { url: link });
       const ref = ctx.curation.replaceLink(companyKey, placementId, link, actor);
-      audit(deps, ctx.principal, 'company.link.replace', companyKey, {
+      await audit(deps, ctx.principal, 'company.link.replace', companyKey, {
         type: link.type,
         url: link.url,
       });
@@ -228,7 +232,7 @@ async function handleLinkPatch(deps: RouteDeps, request: FastifyRequest, reply: 
       { polled: body.polled, comment: body.comment },
       actor,
     );
-    audit(deps, ctx.principal, 'company.link.update', companyKey, {
+    await audit(deps, ctx.principal, 'company.link.update', companyKey, {
       placementId,
       polled: body.polled,
     });
@@ -239,12 +243,12 @@ async function handleLinkPatch(deps: RouteDeps, request: FastifyRequest, reply: 
 }
 
 async function handleLinkDelete(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey, placementId } = adminCompanyLinkParamsSchema.parse(request.params ?? {});
   try {
     const editId = ctx.curation.removeLink(companyKey, placementId, actorOf(ctx.principal));
-    audit(deps, ctx.principal, 'company.link.remove', companyKey, { placementId });
+    await audit(deps, ctx.principal, 'company.link.remove', companyKey, { placementId });
     return { data: { editId }, meta: { requestId: request.id } };
   } catch (error) {
     return fail(reply, request, error);
@@ -252,12 +256,12 @@ async function handleLinkDelete(deps: RouteDeps, request: FastifyRequest, reply:
 }
 
 async function handleRevert(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey, editId } = adminCompanyEditParamsSchema.parse(request.params ?? {});
   try {
     ctx.curation.revert(companyKey, editId, actorOf(ctx.principal));
-    audit(deps, ctx.principal, 'company.edit.revert', companyKey, { editId });
+    await audit(deps, ctx.principal, 'company.edit.revert', companyKey, { editId });
     return { data: { reverted: true }, meta: { requestId: request.id } };
   } catch (error) {
     return fail(reply, request, error);
@@ -265,7 +269,7 @@ async function handleRevert(deps: RouteDeps, request: FastifyRequest, reply: Fas
 }
 
 async function handleReviewRead(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey, placementId } = adminCompanyLinkParamsSchema.parse(request.params ?? {});
   try {
@@ -279,13 +283,13 @@ async function handleReviewRead(deps: RouteDeps, request: FastifyRequest, reply:
 }
 
 async function handleReviewHandOver(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey, placementId } = adminCompanyLinkParamsSchema.parse(request.params ?? {});
   const body = adminLinkReviewSchema.parse(request.body ?? {});
   try {
     ctx.curation.handOverForReview(companyKey, placementId, body.comment ?? null);
-    audit(deps, ctx.principal, 'company.link.review', companyKey, { placementId });
+    await audit(deps, ctx.principal, 'company.link.review', companyKey, { placementId });
     return {
       data: ctx.curation.reviewOf(companyKey, placementId),
       meta: { requestId: request.id },
@@ -296,13 +300,13 @@ async function handleReviewHandOver(deps: RouteDeps, request: FastifyRequest, re
 }
 
 async function handleReviewVerdict(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const ctx = ready(deps, request, reply);
+  const ctx = await ready(deps, request, reply);
   if (!ctx) return;
   const { companyKey, placementId } = adminCompanyLinkParamsSchema.parse(request.params ?? {});
   const body = adminLinkReviewVerdictSchema.parse(request.body ?? {});
   try {
     ctx.curation.answerReview(companyKey, placementId, body.verdict, body.comment ?? null);
-    audit(deps, ctx.principal, 'company.link.review.answer', companyKey, {
+    await audit(deps, ctx.principal, 'company.link.review.answer', companyKey, {
       placementId,
       verdict: body.verdict,
     });
@@ -321,7 +325,7 @@ let checksRunning = 0;
 
 /** «Проверить сейчас»: reads the address, writes nothing, works before the link is saved. */
 async function handleLinkCheck(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = adminOnly(deps, request, reply);
+  const principal = await adminOnly(deps, request, reply);
   if (!principal) return;
   const body = adminLinkCheckSchema.parse(request.body ?? {});
   if (checksRunning >= MAX_PARALLEL_CHECKS || !checkLimiter.allow(principal.userId)) {
@@ -341,7 +345,7 @@ async function handleLinkCheck(deps: RouteDeps, request: FastifyRequest, reply: 
       return sendError(reply, request, 400, 'bad_request', outcome.rejected, false, {
         url: outcome.rejected,
       });
-    audit(deps, principal, 'company.link.check', '', {
+    await audit(deps, principal, 'company.link.check', '', {
       host: safeHost(body.url),
       verdict: outcome.verdict,
     });

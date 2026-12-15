@@ -21,8 +21,14 @@ export function manualReadIdempotencyKey(applicationId: string): string {
   return `manual-read:${applicationId}`;
 }
 
-function candidateFor(request: FastifyRequest, reply: FastifyReply, deps: RouteDeps) {
-  return authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
+async function candidateFor(request: FastifyRequest, reply: FastifyReply, deps: RouteDeps) {
+  return await authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
 }
 
 export function registerEmployerReadRoutes(app: FastifyInstance, deps: RouteDeps): void {
@@ -30,7 +36,7 @@ export function registerEmployerReadRoutes(app: FastifyInstance, deps: RouteDeps
   const limited = { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } };
 
   app.get(url, async (request, reply) => {
-    const candidate = candidateFor(request, reply, deps);
+    const candidate = await candidateFor(request, reply, deps);
     if (!candidate) return undefined;
     const { id } = applicationParams.parse(request.params);
     if (!deps.candidateStore.getApplication(candidate.id, id))
@@ -41,7 +47,7 @@ export function registerEmployerReadRoutes(app: FastifyInstance, deps: RouteDeps
 
   app.post(url, limited, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const candidate = candidateFor(request, reply, deps);
+    const candidate = await candidateFor(request, reply, deps);
     if (!candidate) return undefined;
     const { id } = applicationParams.parse(request.params);
     const { readAt } = markInput.parse(request.body ?? {});
@@ -67,7 +73,7 @@ export function registerEmployerReadRoutes(app: FastifyInstance, deps: RouteDeps
 
   app.delete(url, limited, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const candidate = candidateFor(request, reply, deps);
+    const candidate = await candidateFor(request, reply, deps);
     if (!candidate) return undefined;
     const { id } = applicationParams.parse(request.params);
     if (!deps.candidateStore.getApplication(candidate.id, id))

@@ -79,7 +79,7 @@ function readCountryCatalog(deps: RouteDeps, request: FastifyRequest, code: stri
 }
 
 const getPay: Handler = async (deps, request, reply) => {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   if (!principal.candidate)
     return sendError(

@@ -433,7 +433,7 @@ function continueStartedTurn(
 const handleCoachTurn: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
 
   const parsedKey = z.string().uuid().safeParse(request.headers['idempotency-key']);
@@ -563,7 +563,7 @@ function readCareerContext(deps: RouteDeps, request: FastifyRequest, candidateId
 const handleRejectProposal: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
 
   const body = coachProposalRejectRequestSchema.parse(request.body);
@@ -578,7 +578,7 @@ const CAREER_CHANGE_KEY_PREFIX = 'career.';
 /** Отказы от изменений «Карьеры» (`career.*`): панель прячет такие предложения после перезагрузки (26.10). */
 const handleListCareerChangeRejections: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const keys = candidateStore
     .getConsultantRejections(candidate.id)
@@ -590,7 +590,7 @@ const handleListCareerChangeRejections: Handler = async (deps, request, reply) =
 const handleVerifySkillQuiz: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
 
   const schema = z.object({

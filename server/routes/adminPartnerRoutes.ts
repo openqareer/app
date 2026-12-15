@@ -14,15 +14,15 @@ import {
 } from './schemas';
 import { sendError, withDeps } from './helpers';
 
-function requirePartner(
+async function requirePartner(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   mutation = false,
-): AuthPrincipal | null {
+): Promise<AuthPrincipal | null> {
   const principal = mutation
-    ? requireAdminMutation(deps, request, reply)
-    : requireAdmin(deps, request, reply);
+    ? await requireAdminMutation(deps, request, reply)
+    : await requireAdmin(deps, request, reply);
   if (!principal) return null;
   if (isCareerPartnerRole(principal.role)) return principal;
   void sendError(reply, request, 403, 'forbidden', 'Раздел доступен карьерному партнёру.', false);
@@ -52,17 +52,17 @@ function publicCandidate(candidate: CareerPartnerCandidate) {
 }
 
 async function handleListCandidates(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requirePartner(deps, request, reply);
+  const principal = await requirePartner(deps, request, reply);
   if (!principal) return;
   const query = adminPartnerCandidateQuerySchema.parse(request.query ?? {});
-  const page = deps.authService.listCareerPartnerCandidates?.(
+  const page = await deps.authService.listCareerPartnerCandidates?.(
     principal.userId,
     query.limit,
     query.offset,
   );
   if (!page)
     return sendError(reply, request, 503, 'unavailable', 'Список кандидатов недоступен.', true);
-  const permissionSnapshot = deps.authService.getAdminPermissionSnapshot?.(principal.userId);
+  const permissionSnapshot = await deps.authService.getAdminPermissionSnapshot?.(principal.userId);
   if (!permissionSnapshot) {
     return sendError(reply, request, 503, 'unavailable', 'Права партнёра недоступны.', true);
   }
@@ -77,10 +77,10 @@ async function handleListCandidates(deps: RouteDeps, request: FastifyRequest, re
 }
 
 async function handleGetCandidate(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requirePartner(deps, request, reply);
+  const principal = await requirePartner(deps, request, reply);
   if (!principal) return;
   const { candidateUserId } = request.params as { candidateUserId: string };
-  const candidate = deps.authService.getAssignedCareerPartnerCandidate?.(
+  const candidate = await deps.authService.getAssignedCareerPartnerCandidate?.(
     principal.userId,
     candidateUserId,
   );
@@ -117,10 +117,10 @@ async function handleGetCandidateCampaign(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requirePartner(deps, request, reply);
+  const principal = await requirePartner(deps, request, reply);
   if (!principal) return;
   const { candidateUserId } = request.params as { candidateUserId: string };
-  const candidate = deps.authService.getAssignedCareerPartnerCandidate?.(
+  const candidate = await deps.authService.getAssignedCareerPartnerCandidate?.(
     principal.userId,
     candidateUserId,
   );
@@ -136,10 +136,10 @@ async function handlePatchCandidateCampaign(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const principal = requirePartner(deps, request, reply, true);
+  const principal = await requirePartner(deps, request, reply, true);
   if (!principal) return;
   const { candidateUserId } = request.params as { candidateUserId: string };
-  const candidate = deps.authService.getAssignedCareerPartnerCandidate?.(
+  const candidate = await deps.authService.getAssignedCareerPartnerCandidate?.(
     principal.userId,
     candidateUserId,
   );
@@ -185,15 +185,15 @@ function savePartnerCampaign(
   };
 }
 
-function requireAdminUser(
+async function requireAdminUser(
   deps: RouteDeps,
   request: FastifyRequest,
   reply: FastifyReply,
   mutation = false,
-): AuthPrincipal | null {
+): Promise<AuthPrincipal | null> {
   const principal = mutation
-    ? requireAdminMutation(deps, request, reply)
-    : requireAdmin(deps, request, reply);
+    ? await requireAdminMutation(deps, request, reply)
+    : await requireAdmin(deps, request, reply);
   if (!principal) return null;
   if (principal.role === 'admin') return principal;
   void sendError(reply, request, 403, 'forbidden', 'Недостаточно прав.', false);
@@ -205,14 +205,18 @@ async function handleListAssignments(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  if (!requireAdminUser(deps, request, reply)) return;
+  if (!(await requireAdminUser(deps, request, reply))) return;
   const { userId } = request.params as { userId: string };
-  const partner = deps.authService.getUser?.(userId);
+  const partner = await deps.authService.getUser?.(userId);
   if (partner?.role !== 'CareerPartner') {
     return sendError(reply, request, 404, 'not_found', 'Карьерный партнёр не найден.', false);
   }
   const query = adminPartnerAssignmentQuerySchema.parse(request.query ?? {});
-  const page = deps.authService.listCareerPartnerCandidates?.(userId, query.limit, query.offset);
+  const page = await deps.authService.listCareerPartnerCandidates?.(
+    userId,
+    query.limit,
+    query.offset,
+  );
   if (!page)
     return sendError(reply, request, 503, 'unavailable', 'Список закреплений недоступен.', true);
   return {
@@ -222,12 +226,12 @@ async function handleListAssignments(
 }
 
 async function handleAddAssignment(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const actor = requireAdminUser(deps, request, reply, true);
+  const actor = await requireAdminUser(deps, request, reply, true);
   if (!actor) return;
   const { userId } = request.params as { userId: string };
   const body = adminPartnerAssignmentSchema.parse(request.body ?? {});
   try {
-    const created = deps.authService.assignCandidateToPartner?.(
+    const created = await deps.authService.assignCandidateToPartner?.(
       userId,
       body.candidateUserId,
       actor,
@@ -256,14 +260,18 @@ async function handleRemoveAssignment(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const actor = requireAdminUser(deps, request, reply, true);
+  const actor = await requireAdminUser(deps, request, reply, true);
   if (!actor) return;
   const { userId, candidateUserId } = request.params as {
     userId: string;
     candidateUserId: string;
   };
   try {
-    const removed = deps.authService.removeCandidateFromPartner?.(userId, candidateUserId, actor);
+    const removed = await deps.authService.removeCandidateFromPartner?.(
+      userId,
+      candidateUserId,
+      actor,
+    );
     if (removed === undefined) {
       return sendError(
         reply,

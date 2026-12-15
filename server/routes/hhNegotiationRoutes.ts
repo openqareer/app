@@ -50,7 +50,13 @@ export function registerHhNegotiationRoutes(app: FastifyInstance, deps: RouteDep
   app.put('/api/v1/candidate/applications/:id/hh-state', limited, async (request, reply) => {
     const { candidateStore, authService, config } = deps;
     if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-    const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+    const candidate = await authenticateCandidate(
+      request,
+      reply,
+      candidateStore,
+      authService,
+      config,
+    );
     if (!candidate) return undefined;
     const { id } = params.parse(request.params);
     const { lastState, viewedByEmployer } = input.parse(request.body);

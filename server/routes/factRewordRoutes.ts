@@ -119,7 +119,7 @@ const body = z.object({ experienceId: z.string().trim().min(1).max(120) }).stric
 
 async function handleReword(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

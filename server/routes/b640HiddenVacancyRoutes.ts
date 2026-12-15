@@ -68,7 +68,7 @@ const getHiddenVacancies = async (
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> => {
-  const principal = requireCabinetB640(request, reply, routeDeps);
+  const principal = await requireCabinetB640(request, reply, routeDeps);
   if (!principal) return reply;
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;

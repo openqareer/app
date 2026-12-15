@@ -66,7 +66,7 @@ function withdrawnRun(
 }
 
 async function handleWithdraw(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidate = principal.candidate;
   if (!candidate)

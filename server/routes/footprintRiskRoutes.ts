@@ -23,7 +23,7 @@ async function handleGetFootprintRisks(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<unknown> {
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   if (!principal.candidate) {
     return sendError(
@@ -83,7 +83,7 @@ async function handleReviewMismatch(
   const fail = (status: number, code: string, message: string) =>
     sendError(reply, request, status, code, message, false);
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-  const principal = requireCabinetB640(request, reply, deps);
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidateId = principal.candidate?.id;
   if (!candidateId) return fail(401, 'unauthorized', 'Нужна действующая сессия кандидата.');

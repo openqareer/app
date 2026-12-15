@@ -82,7 +82,7 @@ function profileSkillsOf(deps: RouteDeps, candidateId: string): string[] {
 }
 
 async function handleDemand(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
-  const candidate = authenticateCandidate(
+  const candidate = await authenticateCandidate(
     request,
     reply,
     deps.candidateStore,

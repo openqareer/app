@@ -81,7 +81,7 @@ describe('B755: сброс пароля удаляет ключи входа', (
       );
       expect(changed?.sessionToken).toBeTruthy();
       expect(owner.keys()).toEqual([]);
-      expect(owner.auth.authenticate(owner.token)).toBeNull();
+      expect(await owner.auth.authenticate(owner.token)).toBeNull();
     } finally {
       owner.close();
     }

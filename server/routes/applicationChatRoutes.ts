@@ -55,13 +55,19 @@ export interface Signed {
   readonly onHh: boolean;
 }
 
-export function signed(
+export async function signed(
   deps: ChatDeps,
   request: FastifyRequest,
   reply: FastifyReply,
-): Signed | null {
+): Promise<Signed | null> {
   const { candidateStore, authService, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return null;
   const { id } = params.parse(request.params);
   const application = candidateStore.getApplication(candidate.id, id);
@@ -106,17 +112,23 @@ function register(app: FastifyInstance, deps: ChatDeps): void {
   const write = { config: { rateLimit: { max: 600, timeWindow: '1 hour' } } };
   app.get('/api/v1/candidate/application-chats', async (request, reply) => {
     const { candidateStore, authService, config } = deps;
-    const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+    const candidate = await authenticateCandidate(
+      request,
+      reply,
+      candidateStore,
+      authService,
+      config,
+    );
     return candidate ? ok(request, deps.chats.marks(candidate.id)) : reply;
   });
   app.get(base, async (request, reply) => {
-    const who = signed(deps, request, reply);
+    const who = await signed(deps, request, reply);
     return who ? ok(request, chatView(deps, who)) : reply;
   });
   // Сто реплик кириллицей не помещаются в общий предел тела запроса.
   app.put(base, { ...write, bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const who = signed(deps, request, reply);
+    const who = await signed(deps, request, reply);
     if (!who) return reply;
     const parsed = syncSchema.safeParse(request.body ?? {});
     if (!parsed.success || !who.onHh) {
@@ -127,7 +139,7 @@ function register(app: FastifyInstance, deps: ChatDeps): void {
   });
   app.post(`${base}/seen`, write, async (request, reply) => {
     if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
-    const who = signed(deps, request, reply);
+    const who = await signed(deps, request, reply);
     if (!who) return reply;
     deps.chats.markSeen(who.candidateId, who.applicationId);
     return ok(request, chatView(deps, who));

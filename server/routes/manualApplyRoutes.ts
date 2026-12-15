@@ -95,8 +95,12 @@ const enqueueSchema = z
 type Who = Omit<Signed, 'vacancyId'>;
 
 /** `requireCabinetB640` отклоняет и изменяющий запрос с чужого origin. */
-function signed(deps: Bound, request: FastifyRequest, reply: FastifyReply): Who | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function signed(
+  deps: Bound,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<Who | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -287,7 +291,7 @@ function toItem(
 }
 
 const listQueue: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const open = deps.queue.listOpen(who.candidateId);
   const source = factSource(deps, who.candidateId);
@@ -310,7 +314,7 @@ function openItem(
 }
 
 const readItem: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const item = openItem(deps, request, who.candidateId);
   if (!item) return notFound(request, reply);
@@ -359,7 +363,7 @@ function savedApplication(
 }
 
 const enqueue: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const parsed = enqueueSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
@@ -436,7 +440,7 @@ async function enqueueVacancy(
 }
 
 const markSent: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const { candidateId } = who;
   const item = openItem(deps, request, candidateId);
@@ -455,7 +459,7 @@ const markSent: Handler = async (deps, request, reply) => {
 };
 
 const skip: Handler = async (deps, request, reply) => {
-  const who = signed(deps, request, reply);
+  const who = await signed(deps, request, reply);
   if (!who) return reply;
   const item = openItem(deps, request, who.candidateId);
   if (!item) return notFound(request, reply);

@@ -52,7 +52,7 @@ async function setup() {
   };
   const authService: SessionAuth = {
     ...noSessions,
-    authenticate: (token: string) =>
+    authenticate: async (token: string) =>
       token === flagged ? principal : token === other ? strangerPrincipal : null,
   };
   candidateStore.saveResumeDraft(

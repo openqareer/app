@@ -29,7 +29,7 @@ export function registerCoachTurnStreamRoute(app: FastifyInstance, deps: RouteDe
     '/api/v1/coach/turn/:key/stream',
     { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
     async (request, reply) => {
-      const candidate = authenticateCandidate(
+      const candidate = await authenticateCandidate(
         request,
         reply,
         deps.candidateStore,

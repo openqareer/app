@@ -74,8 +74,12 @@ const letterVariantSchema = z
   .object({ wish: wishSchema.optional(), letter: letterInputSchema.optional() })
   .strict();
 
-function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply): string | null {
-  const principal = requireCabinetB640(request, reply, deps);
+async function candidateOf(
+  deps: BoundDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<string | null> {
+  const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
     sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
@@ -101,7 +105,7 @@ function currentVariants(deps: BoundDeps, subject: TextSubject): TextVariantList
 }
 
 const listVariants: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const parsed = listQuerySchema.safeParse(request.query ?? {});
   if (!parsed.success) {
@@ -142,7 +146,7 @@ function letterPayload(
 }
 
 const createLetterVariant: Handler = async (deps, request, reply) => {
-  const candidateId = candidateOf(deps, request, reply);
+  const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   const vacancyId = (request.params as { id: string }).id;
   const parsed = letterVariantSchema.safeParse(request.body ?? {});

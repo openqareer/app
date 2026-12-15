@@ -50,7 +50,7 @@ async function setup() {
   ]);
   const authService: SessionAuth = {
     ...noSessions,
-    authenticate: (token: string) => sessions.get(token) ?? null,
+    authenticate: async (token: string) => sessions.get(token) ?? null,
   };
   const app = await buildApp({
     config,

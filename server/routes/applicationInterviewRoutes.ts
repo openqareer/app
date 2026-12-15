@@ -119,7 +119,13 @@ function recordInterviewReminder(
 const handleCreateInterview: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   const body = createInterviewSchema.parse(request.body);
@@ -131,7 +137,13 @@ const handleCreateInterview: Handler = async (deps, request, reply) => {
 const handlePatchInterview: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const params = request.params as { id: string; iid: string };
   const body = patchInterviewSchema.parse(request.body);
@@ -183,7 +195,13 @@ function removeOwnInterview(
 const handleDeleteInterview: Handler = async (deps, request, reply) => {
   const { authService, candidateStore, config } = deps;
   if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  const candidate = await authenticateCandidate(
+    request,
+    reply,
+    candidateStore,
+    authService,
+    config,
+  );
   if (!candidate) return undefined;
   const params = request.params as { id: string; iid: string };
   const removal = removeOwnInterview(deps, candidate.id, params);
