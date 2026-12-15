@@ -5,6 +5,7 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { BILLING_PLANS } from './billingPlans';
 import { addCalendarMonth } from './receiptPeriods';
 import type { PaidPlanId } from './robokassaGateway';
+import { countDialogsInMonth } from './consultationDialogs';
 import { ConsultationRepository } from './consultationRepository';
 import { LadderRepository } from './ladderRepository';
 import { readApplicationPeriod, type ApplicationPeriod } from './applicationPeriod';
@@ -200,7 +201,9 @@ export class SqliteBillingRepository {
 
   /** B579: остаток квот за текущий период; кандидат без аккаунта считается Free. */
   getQuotaSummary(candidateId: string, now: string): QuotaSummary {
-    return readQuotaSummary(this.database, candidateId, this.quotaAccount(candidateId, now));
+    return readQuotaSummary(this.database, candidateId, this.quotaAccount(candidateId, now), {
+      coach_turns: countDialogsInMonth(this.database, candidateId, now),
+    });
   }
 
   /** B843: отправленные и приглашённые за период квоты откликов. */

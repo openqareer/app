@@ -26,8 +26,8 @@ const PLAN_ORDER: readonly QuotaPlanId[] = ['free', 'basic', 'pro', 'max'];
  * отклики 2 / 30 / 150 / без лимита, тренировки 0 / 3 / 15 / без лимита, LinkedIn и автоотклики только
  * на Max (у Pro 0). Автоотклики — часть откликов с резюме и письмом.
  *
- * У Max квоты не ведутся (`unlimited`). `coach_turns` без числа: консультация считается диалогами
- * (consultationDialogs.ts). Роли подбора и расчёты подбора лежат в tariffLadder.ts.
+ * У Max квоты не ведутся (`unlimited`). `coach_turns` — диалоги консультанта, а не ходы: лимит берёт
+ * consultationDialogs.ts, расход считает его журнал. Роли подбора и расчёты подбора — в tariffLadder.ts.
  */
 export const TARIFF_QUOTAS: Readonly<
   Record<QuotaPlanId, Readonly<Record<QuotaKey, number | null>>>
@@ -35,21 +35,21 @@ export const TARIFF_QUOTAS: Readonly<
   free: {
     applications: 2,
     auto_applications: 0,
-    coach_turns: null,
+    coach_turns: 3,
     interview_trainings: 0,
     linkedin_drafts: 0,
   },
   basic: {
     applications: 30,
     auto_applications: 0,
-    coach_turns: null,
+    coach_turns: 10,
     interview_trainings: 3,
     linkedin_drafts: 0,
   },
   pro: {
     applications: 150,
     auto_applications: 0,
-    coach_turns: null,
+    coach_turns: 40,
     interview_trainings: 15,
     linkedin_drafts: 0,
   },
@@ -176,9 +176,9 @@ function statusOf(
   candidateId: string,
   account: QuotaAccount,
   key: QuotaKey,
+  used = countQuotaUse(database, candidateId, key, account.period),
 ): QuotaStatus {
   const limit = TARIFF_QUOTAS[account.plan][key];
-  const used = countQuotaUse(database, candidateId, key, account.period);
   return {
     key,
     label: QUOTA_LABELS[key],
@@ -193,12 +193,16 @@ export function readQuotaSummary(
   database: DatabaseSync,
   candidateId: string,
   account: QuotaAccount,
+  /** Расход квот, которые считаются не по `billing_quota_events`. */
+  usedOverrides: Partial<Readonly<Record<QuotaKey, number>>> = {},
 ): QuotaSummary {
   return {
     plan: account.plan,
     unlimited: account.unlimited,
     period: account.period,
-    quotas: QUOTA_KEYS.map((key) => statusOf(database, candidateId, account, key)),
+    quotas: QUOTA_KEYS.map((key) =>
+      statusOf(database, candidateId, account, key, usedOverrides[key]),
+    ),
   };
 }
 
