@@ -261,19 +261,19 @@
       background: var(--career-bg);
       border-radius: 25px;
     }
-    /* Отклик из очереди: кнопка и отметка в один ряд — блок с меню не выше пятой части экрана. */
-    .b640 .ap-send:has(> .ap-w-acts) {
+    /* «Отправить самому»: кнопка и отметка в один ряд — блок с меню не выше пятой части экрана. */
+    .b640 .ap-send.is-own {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       padding-block-start: 0;
     }
-    .b640 .ap-send:has(> .ap-w-acts) > :not(.btn, .ap-w-acts) {
+    .b640 .ap-send.is-own > :not(.btn, .ap-w-acts) {
       grid-column: 1 / -1;
     }
-    .b640 .ap-send .ap-w-acts {
+    .b640 .ap-send.is-own .ap-w-acts {
       display: grid;
     }
-    .b640 .ap-send .ap-w-acts .btn.is-quiet {
+    .b640 .ap-send.is-own .ap-w-acts .btn.is-quiet {
       min-block-size: 50px;
       padding-inline: var(--career-space-2);
     }

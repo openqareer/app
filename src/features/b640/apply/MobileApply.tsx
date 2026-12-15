@@ -302,7 +302,7 @@ export function MobileApply(props: MobileApplyProps) {
       <ActionDock
         kind="auto"
         primary={
-          <div className="ap-send">
+          <div className={props.where ? 'ap-send is-own' : 'ap-send'}>
             {note ? (
               <p className={note.warn ? 'ap-note is-warn' : 'ap-note'}>
                 {note.warn ? <Icon name="warn" /> : null}
