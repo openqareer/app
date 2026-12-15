@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Ежедневная копия базы Matomo, проверка восстановления, хранение 14 дней.
 set -euo pipefail
+umask 077
 cd /opt/openqareer-matomo
+chmod 700 backups
 set -a; . ./.env; set +a
 f="backups/matomo-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
 docker compose exec -T db sh -c 'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --routines matomo' | gzip -9 > "$f.tmp"
