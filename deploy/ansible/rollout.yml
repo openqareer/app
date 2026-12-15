@@ -1,3 +1,5 @@
+- name: Защита от запуска на настоящие узлы
+  ansible.builtin.import_playbook: guard.yml
 # Поочерёдное обновление: выпуск один на все узлы, узлы по одному (serial: 1).
 #   ansible-playbook rollout.yml -e release=<sha> -e checksum=<sha256> [--limit region]
 # Порядок для каждого узла: вывести из трафика → обновить → проверить → вернуть.
@@ -8,7 +10,8 @@
   hosts: localhost
   gather_facts: false
   tasks:
-    - ansible.builtin.assert:
+    - name: Параметры выпуска заданы
+      ansible.builtin.assert:
         that:
           - release is defined and release is match('^[0-9a-f]{40}$')
           - checksum is defined and checksum is match('^[0-9a-f]{64}$')
@@ -44,6 +47,8 @@
         - name: Обновление (openqareer-activate)
           ansible.builtin.command: "/usr/local/bin/openqareer-activate {{ release }} {{ checksum }}"
           changed_when: true
+        - name: Выпуск на узле переключён
+          ansible.builtin.set_fact: { release_switched: true }
         - name: Проверка после обновления
           ansible.builtin.command: sudo -n /usr/local/bin/openqareer-node-status
           register: after
@@ -56,9 +61,11 @@
           when: "'proxy' in node_roles"
           changed_when: true
       rescue:
-        - name: Выпуск на этом узле возвращён на предыдущий
+        - name: Выпуск на этом узле возвращён на предыдущий (только если он был переключён)
           ansible.builtin.command: /usr/local/bin/openqareer-rollback
-          ignore_errors: true
+          when: release_switched | default(false) | bool
+          changed_when: true
+          failed_when: false
         - name: Цепочка остановлена, узел остаётся выведенным до разбора
           ansible.builtin.fail:
             msg: "Обновление {{ inventory_hostname }} не прошло; узел оставлен выведенным из трафика, остальные не тронуты"

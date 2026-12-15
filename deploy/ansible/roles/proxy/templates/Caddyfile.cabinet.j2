@@ -6,6 +6,12 @@
 		trusted_proxies static {{ proxy_trusted_relays | join(' ') }}
 {% endif %}
 	}
+{% if peers_wg | length > 0 %}
+	# Внутренний вход: адрес клиента принимается только от соседей региона по сети узлов.
+	servers {{ wg_address }}:8080 {
+		trusted_proxies static {{ peers_wg | join(' ') }}
+	}
+{% endif %}
 }
 {% if peers_wg | length > 0 %}
 

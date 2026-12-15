@@ -1,3 +1,32 @@
+- name: Конфигурация нашего интерфейса уже есть?
+  ansible.builtin.stat: { path: "/etc/wireguard/{{ wg_interface }}.conf" }
+  register: wg_conf_stat
+- name: Первая строка конфигурации
+  ansible.builtin.command: "head -n 1 /etc/wireguard/{{ wg_interface }}.conf"
+  register: wg_conf_head
+  changed_when: false
+  when: wg_conf_stat.stat.exists
+- name: Интерфейс с этим именем существует?
+  ansible.builtin.command: "ip -o link show {{ wg_interface }}"
+  register: wg_link
+  changed_when: false
+  failed_when: false
+- name: Порт WireGuard занят?
+  ansible.builtin.command: "ss -Hlun 'sport = :{{ wg_port }}'"
+  register: wg_port_use
+  changed_when: false
+- name: Интерфейс и порт свободны либо принадлежат этому описанию (чужие интерфейсы и пиры не трогаем)
+  ansible.builtin.assert:
+    that:
+      - >-
+        (wg_conf_stat.stat.exists and 'Управляется Ansible' in (wg_conf_head.stdout | default('')))
+        or (wg_link.rc != 0 and not wg_conf_stat.stat.exists)
+      - >-
+        (wg_port_use.stdout | trim) == ''
+        or (wg_conf_stat.stat.exists and 'Управляется Ansible' in (wg_conf_head.stdout | default('')) and wg_link.rc == 0)
+    fail_msg: >-
+      Имя интерфейса {{ wg_interface }} или UDP-порт {{ wg_port }} уже заняты не этим описанием.
+      Ничего не изменено: смените wg_interface или wg_port в group_vars либо освободите их.
 - name: Закрытый ключ читается только для шаблона
   ansible.builtin.slurp: { src: /etc/wireguard/private.key }
   register: wg_private_key

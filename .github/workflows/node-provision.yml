@@ -48,10 +48,11 @@ jobs:
         working-directory: deploy/ansible
         run: |
           set -euo pipefail
-          ansible-playbook site.yml --syntax-check
           ansible-playbook -i inventory/ci.yml site.yml --syntax-check
+          ansible-playbook -i inventory/nodes.yml site.yml --syntax-check
+          grep -Eq '^inventory = inventory/ci.yml$' ansible.cfg
           ansible-inventory -i inventory/nodes.yml --list > /dev/null
-          ansible-lint --offline site.yml roles || true
+          ansible-lint --offline site.yml rollout.yml status.yml os-updates.yml roles
 
       - name: First run
         id: first
@@ -99,6 +100,57 @@ jobs:
           systemctl is-enabled openqareer-maintenance.service 2>/dev/null && exit 1 || true
           systemctl is-enabled openqareer-vacancy-mechanics.service
 
+      - name: Safety conditions (real nodes, foreign PostgreSQL, WireGuard, sshd)
+        working-directory: deploy/ansible
+        env:
+          ANSIBLE_FORCE_COLOR: "0"
+          OPENQAREER_SECRETS_DIR: ${{ runner.temp }}/secrets
+        run: |
+          set -uo pipefail
+          expect_fail() { # текст ошибки, команда...
+            local text="$1"; shift
+            out="$("$@" 2>&1)"; rc=$?
+            if [ "$rc" = 0 ] || ! printf '%s' "$out" | grep -Fq -- "$text"; then
+              printf '%s\n' "$out" | tail -20; echo "expected failure with: $text (rc=$rc)" >&2; exit 1
+            fi
+          }
+          # 1. настоящие узлы: без --limit, и без --check/подтверждения, не запускаются; ничего не подключается
+          expect_fail "требует --limit" ansible-playbook -i inventory/nodes.yml site.yml
+          expect_fail "сначала --check --diff" ansible-playbook -i inventory/nodes.yml site.yml --limit ru-1
+          # 9. проверка без изменений на уже приведённом узле: ничего не меняется и не падает
+          ansible-playbook -i inventory/ci.yml site.yml --check --diff 2>&1 | tee "$RUNNER_TEMP/check.log" | tail -4
+          grep -E '^ci-ru-1 +:' "$RUNNER_TEMP/check.log" | grep -Eq 'changed=0 .*failed=0'
+          # 2. PostgreSQL: кластер без метки считается чужим, остановка до изменений
+          sudo mv /var/lib/openqareer/pg-managed /var/lib/openqareer/pg-managed.off
+          expect_fail "созданный не этим описанием" ansible-playbook -i inventory/ci.yml site.yml
+          sudo mv /var/lib/openqareer/pg-managed.off /var/lib/openqareer/pg-managed
+          #    основной узел со standby.signal
+          sudo touch /var/lib/postgresql/16/main/standby.signal
+          expect_fail "это реплика" ansible-playbook -i inventory/ci.yml site.yml
+          sudo rm -f /var/lib/postgresql/16/main/standby.signal
+          # 3. WireGuard: чужой интерфейс с нашим именем и занятый порт — остановка, чужие интерфейсы не тронуты
+          sudo mv /etc/wireguard/oq0.conf /etc/wireguard/oq0.conf.off
+          sudo ip link add oq0 type dummy
+          expect_fail "уже заняты не этим описанием" ansible-playbook -i inventory/ci.yml site.yml
+          sudo ip link del oq0
+          sudo ip link add wgother type dummy
+          sudo ip link show wgother >/dev/null
+          ( sudo python3 -c "import socket,time; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('0.0.0.0',51820)); time.sleep(60)" & ) ; sleep 1
+          expect_fail "уже заняты не этим описанием" ansible-playbook -i inventory/ci.yml site.yml
+          sudo pkill -f "s.bind" || true
+          sudo ip link show wgother >/dev/null    # чужой интерфейс остался
+          sudo ip link del wgother
+          sudo mv /etc/wireguard/oq0.conf.off /etc/wireguard/oq0.conf
+          # 4. sshd: вторая проверка не прошла — прежнее состояние возвращено
+          sudo rm -f /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+          expect_fail "прежнее состояние возвращено" ansible-playbook -i inventory/ci.yml site.yml -e ssh_second_check=false
+          test ! -e /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+          sudo sshd -t
+          ansible-playbook -i inventory/ci.yml site.yml 2>&1 | tail -3
+          test -e /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+          # 7. Caddy: пакет не ставится второй раз; бинарь на месте
+          test "$(dpkg -l caddy | grep -c '^ii')" = 1
+
       - name: No secret value reached the logs
         run: |
           set -euo pipefail
@@ -136,7 +188,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/av"
           "$RUNNER_TEMP/av/bin/pip" install --quiet 'ansible-core>=2.18,<2.19' docker
-          "$RUNNER_TEMP/av/bin/ansible-galaxy" collection install -r deploy/ansible/requirements.yml community.docker
+          "$RUNNER_TEMP/av/bin/ansible-galaxy" collection install -r deploy/ansible/requirements.yml
           echo "$RUNNER_TEMP/av/bin" >> "$GITHUB_PATH"
       - name: Two systemd nodes (network 10.88.0.0/24)
         run: |
@@ -147,11 +199,35 @@ jobs:
           done
           sleep 8
           for n in 91 92; do
-            docker exec ci-node-$n bash -c 'apt-get update -qq && apt-get install -y -qq python3 sudo curl ca-certificates acl >/dev/null'
+            docker exec ci-node-$n bash -c 'apt-get update -qq && apt-get install -y -qq python3 sudo curl ca-certificates acl openssh-server netcat-openbsd >/dev/null'
           done
       - name: Provision both nodes (site.yml)
         working-directory: deploy/ansible
         run: ansible-playbook -i inventory/ci-two.yml site.yml
+      - name: Reboot of a node keeps own rules, SSH access and foreign tables
+        working-directory: deploy/ansible
+        run: |
+          set -euo pipefail
+          # чужая таблица, которую сама поднимает при загрузке своя служба
+          docker exec ci-node-91 bash -c 'cat > /etc/systemd/system/foreign-nft.service <<E
+          [Service]
+          Type=oneshot
+          RemainAfterExit=true
+          ExecStart=/usr/sbin/nft add table inet foreign
+          [Install]
+          WantedBy=multi-user.target
+          E
+          systemctl daemon-reload && systemctl enable --now foreign-nft.service && systemctl enable --now ssh'
+          # повторное применение описания не стирает чужую таблицу
+          ansible-playbook -i inventory/ci-two.yml site.yml --limit ru-91 | tail -3
+          docker exec ci-node-91 nft list table inet foreign >/dev/null
+          docker restart ci-node-91
+          for i in $(seq 1 40); do docker exec ci-node-91 systemctl is-system-running 2>/dev/null | grep -Eq 'running|degraded' && break; sleep 3; done
+          docker exec ci-node-91 nft list table inet openqareer | grep -q 'tcp dport { 3210, 3211, 5432, 8080 } drop'
+          docker exec ci-node-91 nft list table inet foreign >/dev/null
+          for i in $(seq 1 20); do nc -z -w 2 10.88.0.91 22 && break; sleep 2; done
+          nc -z -w 2 10.88.0.91 22
+
       - name: Release 1 on both nodes, one at a time
         working-directory: deploy/ansible
         run: |

@@ -15,7 +15,8 @@
     group: root
     mode: "0644"
   notify: [daemon reload, load firewall]
-- ansible.builtin.meta: flush_handlers
+- name: Применить отложенные перезагрузки служб
+  ansible.builtin.meta: flush_handlers
 - name: Межсетевой экран включён при загрузке
   ansible.builtin.systemd: { name: openqareer-firewall.service, enabled: true, state: started }
   when: firewall_apply | bool

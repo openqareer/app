@@ -3,7 +3,6 @@
   hosts: nodes
   become: true
   gather_facts: false
-  strategy: free
   tasks:
     - name: Состояние
       ansible.builtin.command: /usr/local/bin/openqareer-node-status

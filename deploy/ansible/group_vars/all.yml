@@ -21,7 +21,7 @@ secrets_dir: "{{ lookup('env', 'OPENQAREER_SECRETS_DIR') | default(lookup('env',
 secrets_optional: "{{ ci_mode | default(false) }}"
 
 # --- сеть ---
-wg_interface: wg0
+wg_interface: oq0
 wg_port: 51820
 wg_network: 10.88.0.0/24
 # Интерфейс внутренней сети: у настоящих узлов WireGuard, в тесте на двух узлах — eth0.
@@ -98,7 +98,7 @@ verify_units: >-
 hh_egress_callers: >-
   {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_roles', 'contains', 'collector')
      | map(attribute='ansible_host') | list }}
-# PostgreSQL и внутренний вход доступны только узлам своего региона (по wg0).
+# PostgreSQL и внутренний вход доступны только узлам своего региона (по сети узлов).
 region_peers_wg: >-
   {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_region', 'eq', node_region)
      | map(attribute='wg_address') | list }}
@@ -109,3 +109,12 @@ pg_hba_lines: >-
 
 # Соседи по региону (без самого узла): им доступны внутренний вход и база.
 peers_wg: "{{ region_peers_wg | difference([wg_address]) }}"
+
+# Имена узлов с ролью collector (откуда ходят к коннектору hh.ru).
+hh_egress_callers_hosts: >-
+  {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_roles', 'contains', 'collector')
+     | map(attribute='inventory_hostname') | list }}
+# Вторая проверка доступа к sshd после замены его конфигурации.
+ssh_second_check: >-
+  {{ ('ssh -o BatchMode=yes -o ControlPath=none -o ConnectTimeout=10 ' ~ ansible_user ~ '@' ~ ansible_host ~ ' true')
+     if (ansible_connection | default('ssh')) == 'ssh' else 'sshd -t' }}

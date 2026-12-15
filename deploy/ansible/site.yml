@@ -2,6 +2,8 @@
 #   ansible-playbook site.yml                 все узлы
 #   ansible-playbook site.yml --limit ru-N    один новый узел
 #   ansible-playbook site.yml --check --diff  что изменилось бы (на узлах ничего не меняет)
+- name: Защита от запуска на настоящие узлы
+  ansible.builtin.import_playbook: guard.yml
 - name: Проверка описания до любых изменений на узлах
   hosts: nodes
   gather_facts: false

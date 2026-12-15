@@ -42,7 +42,7 @@ healthy_peer() {
 if [[ "$mode" == on ]]; then
   [[ -f "$PEERS_FILE" ]] || fail "у узла нет соседей: вывод из трафика невозможен"
   peer="$(healthy_peer)" || fail "ни один сосед не отвечает на /health: последний здоровый узел не выводится"
-  wanted="$(printf 'reverse_proxy %s:8080 {\n\theader_up X-Forwarded-For {client_ip}\n}\n' "$peer")"
+  wanted="$(printf 'reverse_proxy %s:8080\n' "$peer")"
 else
   wanted="# serving"
 fi

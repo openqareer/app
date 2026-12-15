@@ -23,10 +23,26 @@
     that: hh_egress_callers | length > 0
     fail_msg: "Нет узла с ролью collector: некому вызывать коннектор"
   when: hh_key_stat.stat.exists
-- name: Ключ ограничен командой fetch.py и адресом вызывающего
+- name: Адрес, с которого узел сбора реально ходит к этому узлу
+  ansible.builtin.command: "ip -4 route get {{ ansible_host }}"
+  delegate_to: "{{ hh_egress_callers_hosts | first }}"
+  register: hh_egress_source
+  changed_when: false
+  when: hh_key_stat.stat.exists and (hh_egress_callers_hosts | length) > 0 and ansible_connection | default('ssh') != 'local'
+- name: from= совпадает с фактическим адресом вызывающего
+  ansible.builtin.assert:
+    that: "(hh_egress_source.stdout | regex_search('src ([0-9.]+)', '\\1') | first) in hh_egress_callers"
+    fail_msg: "Узел сбора ходит с другого адреса, чем в from=. Ничего не изменено."
+  when: hh_egress_source is not skipped and hh_egress_source.stdout is defined
+- name: Новая строка ключа добавляется рядом; прежняя строка не заменяется и не удаляется
   ansible.builtin.lineinfile:
     path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
-    regexp: ' openqareer-hh-egress$'
-    line: 'from="{{ hh_egress_callers | join(",") }}",command="/opt/hh-egress/fetch.py",restrict {{ lookup("ansible.builtin.file", secrets_dir ~ "/hh-egress.pub") | trim }}'
+    regexp: '^from="[^"]*",command="/opt/hh-egress/fetch.py",restrict ssh-ed25519 [A-Za-z0-9+/=]+ openqareer-hh-egress-managed$'
+    line: 'from="{{ hh_egress_callers | join(",") }}",command="/opt/hh-egress/fetch.py",restrict {{ (lookup("ansible.builtin.file", secrets_dir ~ "/hh-egress.pub") | trim).split(" ")[0:2] | join(" ") }} openqareer-hh-egress-managed'
   when: hh_key_stat.stat.exists and ansible_user != 'root'
   no_log: true
+- name: Проверочный запрос с узла сбора (если задана команда hh_egress_probe_command)
+  ansible.builtin.command: "{{ hh_egress_probe_command }}"
+  delegate_to: "{{ hh_egress_callers_hosts | first }}"
+  changed_when: false
+  when: hh_egress_probe_command is defined and hh_key_stat.stat.exists

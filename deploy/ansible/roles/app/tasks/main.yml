@@ -57,19 +57,48 @@
     mode: "0644"
   when: ci_key_stat.stat.exists
   no_log: true
-- name: Для пользователя выкатки ключи читаются только из каталога root
-  ansible.builtin.copy:
-    dest: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
-    content: |
-      Match User {{ deploy_user }}
-        AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
-    owner: root
-    group: root
-    mode: "0644"
-  notify: reload sshd
-- name: Конфигурация sshd цела до перезагрузки службы
-  ansible.builtin.shell: mkdir -p /run/sshd && sshd -t
+- name: Каталог привилегированного разделения sshd
+  ansible.builtin.command: mkdir -p /run/sshd
   changed_when: false
+- name: Замена конфигурации sshd с проверкой и возвратом
+  block:
+    - name: Для пользователя выкатки ключи читаются только из каталога root (проверка sshd -t на временном файле до замены)
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+        content: |
+          Match User {{ deploy_user }}
+            AuthorizedKeysFile /etc/ssh/authorized_keys.d/%u
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+        validate: "sshd -t -f %s"
+      register: sshd_conf
+    - name: Служба sshd перечитала конфигурацию
+      ansible.builtin.systemd: { name: ssh, state: reloaded }
+      when: sshd_conf is changed  # noqa: no-handler
+    - name: Вторая проверка доступа (новое соединение)
+      ansible.builtin.command: "{{ ssh_second_check }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      when: sshd_conf is changed  # noqa: no-handler
+  rescue:
+    - name: Прежняя конфигурация sshd возвращена
+      ansible.builtin.copy:
+        src: "{{ sshd_conf.backup_file }}"
+        dest: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf
+        remote_src: true
+        mode: "0644"
+      when: sshd_conf.backup_file is defined
+    - name: Новый файл убран, если прежнего не было
+      ansible.builtin.file: { path: /etc/ssh/sshd_config.d/50-openqareer-deploy.conf, state: absent }
+      when: sshd_conf.backup_file is not defined
+    - name: Служба sshd перечитала возвращённую конфигурацию
+      ansible.builtin.systemd: { name: ssh, state: reloaded }
+    - name: Остановка
+      ansible.builtin.fail:
+        msg: "Конфигурация sshd не прошла проверку или второе соединение не удалось; прежнее состояние возвращено."
 
 # --- скрипты и юниты из deploy/ ---
 - name: Каталог библиотек
@@ -112,7 +141,8 @@
       - { role: web, src: openqareer-reserve@.service }
       - { role: fit, src: openqareer-vacancy-mechanics.service }
       - { role: collector, src: openqareer-maintenance.service }
-- ansible.builtin.meta: flush_handlers
+- name: Применить отложенные перезагрузки служб
+  ansible.builtin.meta: flush_handlers
 - name: Юниты проходят systemd-analyze verify
   ansible.builtin.command: "systemd-analyze verify {{ item }}"
   loop: "{{ verify_units }}"

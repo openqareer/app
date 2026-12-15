@@ -1,8 +1,39 @@
+- name: Пакет PostgreSQL уже установлен?
+  ansible.builtin.command: "dpkg-query -W -f='${Status}' postgresql-{{ pg_version }}"
+  register: db_pkg
+  changed_when: false
+  failed_when: false
+- name: Метка «кластер создан этим описанием»
+  ansible.builtin.stat: { path: "{{ state_dir }}/pg-managed" }
+  register: db_marker
+- name: Каталог данных кластера
+  ansible.builtin.stat: { path: "/var/lib/postgresql/{{ pg_version }}/main/PG_VERSION" }
+  register: db_data
+- name: Признак реплики
+  ansible.builtin.stat: { path: "/var/lib/postgresql/{{ pg_version }}/main/standby.signal" }
+  register: db_standby_pre
+- name: Чужой кластер не трогается
+  ansible.builtin.assert:
+    that: db_marker.stat.exists or not db_data.stat.exists
+    fail_msg: >-
+      На узле уже есть кластер PostgreSQL {{ pg_version }}, созданный не этим описанием (нет метки {{ state_dir }}/pg-managed).
+      Ничего не изменено. Разберите кластер вручную (кто им пользуется) и только потом принимайте его в описание.
+- name: Основной узел не может быть репликой
+  ansible.builtin.assert:
+    that: (pg_role | default('')) != 'primary' or not db_standby_pre.stat.exists
+    fail_msg: "Узел описан как основной, но в кластере есть standby.signal: это реплика. Ничего не изменено."
 - name: Пакеты PostgreSQL
   ansible.builtin.apt:
     name: ["postgresql-{{ pg_version }}", "postgresql-client-{{ pg_version }}"]
     state: present
     install_recommends: false
+- name: Метка «кластер создан этим описанием» (сразу после установки пакета)
+  ansible.builtin.copy:
+    dest: "{{ state_dir }}/pg-managed"
+    content: "managed by openqareer ansible\n"
+    owner: root
+    group: root
+    mode: "0644"
 - name: Настройки сервера (отдельный файл, штатный postgresql.conf не правится)
   ansible.builtin.template:
     src: 90-openqareer.conf.j2
@@ -29,14 +60,15 @@
   notify: daemon reload
 - name: Кластер запущен и включён
   ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", enabled: true, state: started }
-- ansible.builtin.meta: flush_handlers
+- name: Применить отложенные перезагрузки служб
+  ansible.builtin.meta: flush_handlers
 
 - name: Узел — основной
   when: pg_role == 'primary'
   block:
     - name: Пароли ролей создаются на основном один раз
       ansible.builtin.shell: |
-        set -e
+        set -eo pipefail
         umask 077
         for name in replication app; do
           f="{{ env_dir }}/pg-$name.pass"
@@ -56,7 +88,7 @@
         - { name: app, group: "{{ deploy_user }}", mode: "0640" }
     - name: Роли, база и слот репликации (пароли идут через stdin, не через аргументы)
       ansible.builtin.shell: |
-        set -e
+        set -eo pipefail
         q () { sudo -u postgres psql -v ON_ERROR_STOP=1 -tA -c "$1"; }
         has () { [ "$(q "$1")" = 1 ]; }
         sql_with_password () { # $1 роль, $2 файл пароля, $3 опции: пароль только в stdin
@@ -117,7 +149,7 @@
       no_log: true
     - name: Копия с основного (pg_basebackup)
       ansible.builtin.shell: |
-        set -e
+        set -eo pipefail
         systemctl stop postgresql@{{ pg_version }}-main
         rm -rf /var/lib/postgresql/{{ pg_version }}/main
         install -d -o postgres -g postgres -m 0700 /var/lib/postgresql/{{ pg_version }}/main
@@ -128,4 +160,5 @@
         touch {{ state_dir }}/replica-seeded
         systemctl start postgresql@{{ pg_version }}-main
       args: { executable: /bin/bash }
+      changed_when: true
       when: not standby_stat.stat.exists
