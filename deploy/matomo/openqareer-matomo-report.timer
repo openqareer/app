@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenQareer B864 сводка Matomo, 09:30 МСК (06:30 UTC)
+
+[Timer]
+# По понедельникам скрипт сам присылает итог недели вместо дневной сводки.
+OnCalendar=*-*-* 06:30:00 UTC
+Persistent=false
+Unit=openqareer-matomo-report.service
+
+[Install]
+WantedBy=timers.target
