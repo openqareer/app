@@ -23,7 +23,7 @@ function isPromiseLike(_checker: ts.TypeChecker, type: ts.Type): boolean {
 }
 
 const ACCESS_CALL =
-  /^(require|authenticate|authorize|signedIn|isSignedIn|candidateOf|signedInCandidate|billingPrincipal|accountContext|candidateId|principalOf|resolveUser|hasAdmin|hasAutomation|hasPaid|youtubeEnabled|isUsernameTaken|getAccount|getUser|listUsers|getAdminPermission|getCandidate|listCareerPartner|getAssignedCareerPartner|isEnabled|hasPendingSetup|isLocked|readChallenge|consumeChallenge|passwordMatches)/iu;
+  /^(require|authenticate|authorize|signedIn|isSignedIn|candidateOf|signedInCandidate|billingPrincipal|accountContext|candidateId|principalOf|resolveUser|hasAdmin|hasAutomation|hasPaid|youtubeEnabled|isUsernameTaken|getAccount|getUser|listUsers|getAdminPermission|getCandidate|listCareerPartner|getAssignedCareerPartner|isEnabled|hasPendingSetup|isLocked|readChallenge|consumeChallenge|passwordMatches|takeChallenge|recordUse|findByCredentialId|credentialIdsOf|passkeyProven)/iu;
 
 /**
  * Откуда взялся Promise: вызов проверки доступа или метода `authService`, либо

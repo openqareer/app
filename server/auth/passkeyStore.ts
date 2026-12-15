@@ -1,7 +1,4 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
-import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
-import { PASSKEY_SCHEMA } from './passkeySchema';
 
 const CHALLENGE_MS = 5 * 60_000;
 const TOKEN_PATTERN = /^oqp_[A-Za-z0-9_-]{40,}$/u;
@@ -36,14 +33,61 @@ export interface NewPasskey {
   readonly deviceLabel: string | null;
 }
 
-interface PasskeyRow {
-  id: string;
-  user_id: string;
-  username: string;
-  credential_id: string;
-  public_key: Uint8Array;
-  sign_count: number;
-  transports_json: string;
+export interface PasskeyRow {
+  readonly id: string;
+  readonly user_id: string;
+  readonly username: string;
+  readonly credential_id: string;
+  readonly public_key: Uint8Array;
+  readonly sign_count: number;
+  readonly transports_json: string;
+}
+
+export interface PasskeyListRow {
+  readonly id: string;
+  readonly device_label: string | null;
+  readonly created_at: string;
+  readonly last_used_at: string | null;
+}
+
+export interface ChallengeRow {
+  readonly user_id: string | null;
+  readonly purpose: PasskeyPurpose;
+  readonly challenge: string;
+  readonly expires_at: string;
+}
+
+export interface NewPasskeyRow {
+  readonly id: string;
+  readonly userId: string;
+  readonly key: NewPasskey;
+  readonly createdAt: string;
+}
+
+/**
+ * Хранение ключей доступа (B859): SQLite и PostgreSQL за одним интерфейсом и одним контрактным
+ * набором. Одноразовость держат условные операции: `takeChallenge` и `recordUse` атомарны.
+ */
+export interface PasskeyPersistence {
+  /** Чистит истёкшие вызовы и добавляет новый — одной операцией. */
+  createChallenge(
+    tokenHash: string,
+    userId: string | null,
+    purpose: PasskeyPurpose,
+    challenge: string,
+    expiresAt: string,
+    now: string,
+  ): Promise<void>;
+  /** Удаляет и отдаёт вызов: из двух одновременных запросов строку получит один. */
+  takeChallenge(tokenHash: string): Promise<ChallengeRow | null>;
+  /** `false`, если такой `credential_id` уже есть. */
+  addKey(row: NewPasskeyRow): Promise<boolean>;
+  list(userId: string): Promise<PasskeyListRow[]>;
+  credentialRows(userId: string): Promise<Array<{ credential_id: string; transports_json: string }>>;
+  findByCredentialId(credentialId: string): Promise<PasskeyRow | null>;
+  recordUse(id: string, previousCount: number, newCount: number, now: string): Promise<boolean>;
+  remove(userId: string, id: string): Promise<boolean>;
+  close(): Promise<void>;
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -61,100 +105,51 @@ function parseTransports(json: string): string[] {
 
 /** B755: ключи доступа пользователя и одноразовые вызовы (5 минут, в базе только отпечаток токена). */
 export class PasskeyStore {
-  private readonly database: DatabaseSync;
+  constructor(private readonly storage: PasskeyPersistence) {}
 
-  constructor(options: { readonly databasePath: string }) {
-    this.database = new DatabaseSync(options.databasePath);
-    this.database.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-    applySqliteBusyTimeout(this.database);
-    this.database.exec(PASSKEY_SCHEMA);
-  }
-
-  close(): void {
-    this.database.close();
+  close(): Promise<void> {
+    return this.storage.close();
   }
 
   /** Вызов для регистрации (с пользователем) или входа (`userId = null`); клиенту уходит только токен. */
-  createChallenge(
+  async createChallenge(
     purpose: PasskeyPurpose,
     userId: string | null,
     challenge: string,
     now: Date,
-  ): string {
+  ): Promise<string> {
     const token = `oqp_${randomBytes(32).toString('base64url')}`;
-    this.database
-      .prepare('DELETE FROM passkey_challenges WHERE expires_at <= ?')
-      .run(now.toISOString());
-    this.database
-      .prepare(
-        'INSERT INTO passkey_challenges (token_hash, user_id, purpose, challenge, expires_at) VALUES (?, ?, ?, ?, ?)',
-      )
-      .run(
-        hashToken(token),
-        userId,
-        purpose,
-        challenge,
-        new Date(now.getTime() + CHALLENGE_MS).toISOString(),
-      );
+    await this.storage.createChallenge(
+      hashToken(token),
+      userId,
+      purpose,
+      challenge,
+      new Date(now.getTime() + CHALLENGE_MS).toISOString(),
+      now.toISOString(),
+    );
     return token;
   }
 
   /** Вызов отдаётся один раз: строка удаляется при чтении, просроченный и чужой по назначению не отдаётся. */
-  takeChallenge(
+  async takeChallenge(
     token: string,
     purpose: PasskeyPurpose,
     now: Date,
-  ): { readonly userId: string | null; readonly challenge: string } | null {
+  ): Promise<{ readonly userId: string | null; readonly challenge: string } | null> {
     if (!TOKEN_PATTERN.test(token)) return null;
-    const row = this.database
-      .prepare(
-        'DELETE FROM passkey_challenges WHERE token_hash = ? RETURNING user_id, purpose, challenge, expires_at',
-      )
-      .get(hashToken(token)) as
-      | { user_id: string | null; purpose: PasskeyPurpose; challenge: string; expires_at: string }
-      | undefined;
+    const row = await this.storage.takeChallenge(hashToken(token));
     if (!row || row.purpose !== purpose || row.expires_at <= now.toISOString()) return null;
     return { userId: row.user_id, challenge: row.challenge };
   }
 
-  add(userId: string, key: NewPasskey, now: Date): string | null {
+  async add(userId: string, key: NewPasskey, now: Date): Promise<string | null> {
     const id = randomUUID();
-    try {
-      this.database
-        .prepare(
-          `INSERT INTO user_passkeys
-             (id, user_id, credential_id, public_key, sign_count, transports_json, backed_up, device_label, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          id,
-          userId,
-          key.credentialId,
-          key.publicKey,
-          key.signCount,
-          JSON.stringify(key.transports),
-          key.backedUp ? 1 : 0,
-          key.deviceLabel,
-          now.toISOString(),
-        );
-      return id;
-    } catch (error) {
-      if (error instanceof Error && /UNIQUE/u.test(error.message)) return null;
-      throw error;
-    }
+    const added = await this.storage.addKey({ id, userId, key, createdAt: now.toISOString() });
+    return added ? id : null;
   }
 
-  list(userId: string): PasskeySummary[] {
-    const rows = this.database
-      .prepare(
-        'SELECT id, device_label, created_at, last_used_at FROM user_passkeys WHERE user_id = ? ORDER BY created_at DESC, id',
-      )
-      .all(userId) as Array<{
-      id: string;
-      device_label: string | null;
-      created_at: string;
-      last_used_at: string | null;
-    }>;
+  async list(userId: string): Promise<PasskeySummary[]> {
+    const rows = await this.storage.list(userId);
     return rows.map((row) => ({
       id: row.id,
       deviceLabel: row.device_label,
@@ -163,26 +158,18 @@ export class PasskeyStore {
     }));
   }
 
-  credentialIdsOf(
+  async credentialIdsOf(
     userId: string,
-  ): Array<{ readonly id: string; readonly transports: readonly string[] }> {
-    const rows = this.database
-      .prepare('SELECT credential_id, transports_json FROM user_passkeys WHERE user_id = ?')
-      .all(userId) as Array<{ credential_id: string; transports_json: string }>;
+  ): Promise<Array<{ readonly id: string; readonly transports: readonly string[] }>> {
+    const rows = await this.storage.credentialRows(userId);
     return rows.map((row) => ({
       id: row.credential_id,
       transports: parseTransports(row.transports_json),
     }));
   }
 
-  findByCredentialId(credentialId: string): StoredPasskey | null {
-    const row = this.database
-      .prepare(
-        `SELECT p.id, p.user_id, u.username, p.credential_id, p.public_key, p.sign_count, p.transports_json
-         FROM user_passkeys p JOIN users u ON u.id = p.user_id
-         WHERE p.credential_id = ?`,
-      )
-      .get(credentialId) as PasskeyRow | undefined;
+  async findByCredentialId(credentialId: string): Promise<StoredPasskey | null> {
+    const row = await this.storage.findByCredentialId(credentialId);
     return row
       ? {
           id: row.id,
@@ -190,27 +177,19 @@ export class PasskeyStore {
           username: row.username,
           credentialId: row.credential_id,
           publicKey: Uint8Array.from(row.public_key),
-          signCount: row.sign_count,
+          signCount: Number(row.sign_count),
           transports: parseTransports(row.transports_json),
         }
       : null;
   }
 
   /** Счётчик меняется только с того значения, что мы прочли: две одновременные проверки одного ключа не проходят обе. */
-  recordUse(id: string, previousCount: number, newCount: number, now: Date): boolean {
-    const result = this.database
-      .prepare(
-        'UPDATE user_passkeys SET sign_count = ?, last_used_at = ? WHERE id = ? AND sign_count = ?',
-      )
-      .run(newCount, now.toISOString(), id, previousCount);
-    return Number(result.changes) === 1;
+  recordUse(id: string, previousCount: number, newCount: number, now: Date): Promise<boolean> {
+    return this.storage.recordUse(id, previousCount, newCount, now.toISOString());
   }
 
   /** Удаляет ключ только у владельца; чужой или несуществующий — `false`. */
-  remove(userId: string, id: string): boolean {
-    const result = this.database
-      .prepare('DELETE FROM user_passkeys WHERE id = ? AND user_id = ?')
-      .run(id, userId);
-    return Number(result.changes) === 1;
+  remove(userId: string, id: string): Promise<boolean> {
+    return this.storage.remove(userId, id);
   }
 }
