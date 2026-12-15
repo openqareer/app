@@ -38,11 +38,12 @@ fn posting_of(url: &str) -> Option<(String, String)> {
 
 /// The answer must be about this very posting of this company.
 fn form_of(company: &str, id: &str, answer: &Value) -> Option<String> {
-    let same = answer["id"].as_str() == Some(id)
-        && answer["company"]["identifier"]
-            .as_str()
-            .is_some_and(|name| name.eq_ignore_ascii_case(company));
-    let uuid = answer["uuid"].as_str().filter(|_| same)?;
+    // The form page refuses a company written in other letter cases than the board's own.
+    let company = answer["company"]["identifier"]
+        .as_str()
+        .filter(|name| name.eq_ignore_ascii_case(company))
+        .filter(|_| answer["id"].as_str() == Some(id))?;
+    let uuid = answer["uuid"].as_str()?;
     Some(format!(
         "https://{HOST}/oneclick-ui/company/{company}/publication/{uuid}"
     ))
@@ -106,7 +107,10 @@ mod tests {
     #[test]
     fn an_answer_about_another_posting_or_company_gives_no_form() {
         let answer = |id: &str, company: &str| json!({ "id": id, "uuid": "u", "company": { "identifier": company } });
-        assert!(form_of("Acme", "7", &answer("7", "ACME")).is_some());
+        assert_eq!(
+            form_of("acme", "7", &answer("7", "AcMe")).as_deref(),
+            Some("https://jobs.smartrecruiters.com/oneclick-ui/company/AcMe/publication/u")
+        );
         assert!(form_of("Acme", "7", &answer("8", "Acme")).is_none());
         assert!(form_of("Acme", "7", &answer("7", "Other")).is_none());
     }

@@ -18,6 +18,7 @@ describe('адрес формы работодателя', () => {
     'https://apply.workable.com/acme/j/1/apply/',
     'https://acme.recruitee.com/o/dev/c/new',
     'https://acme.teamtailor.com/jobs/1/applications/new',
+    'https://acme.na.teamtailor.com/jobs/1/applications/new',
     'https://acme.pinpointhq.com/postings/1/applications/new',
     'https://acme.breezy.hr/p/0123456789ab-dev/apply',
     'https://acme.bamboohr.com/careers/90',
@@ -33,6 +34,9 @@ describe('адрес формы работодателя', () => {
     for (const url of [
       'https://jobs.smartrecruiters.com.evil.example/acme/1',
       'https://evilbreezy.hr/p/0123456789ab-dev/apply',
+      'https://a.b.na.teamtailor.com/jobs/1',
+      'https://acme.evil.teamtailor.com/jobs/1',
+      'https://acme.na.teamtailor.com.evil.example/jobs/1',
       'https://acme.bamboohr.com.evil.example/careers/90',
     ]) {
       expect(atsAddressOf(target('site', url), null)).toBeNull();
