@@ -4,6 +4,8 @@ import { usersDatabasePathOf } from '../../data/databaseOwners';
 import type { CandidateStore } from '../../data/candidateStore';
 import { createUserRegionService } from './userRegionService';
 import { ensureUserRegionSchema, SqliteUserRegionStore } from './userRegionStore';
+import { createCities } from '../../vacancies/vacancyCountry/cityCountry';
+import { sqliteCities } from '../../vacancies/vacancyCountry/sqliteCities';
 import { profileCountryOf, signalsFromRequest, type IpCountryResolver } from './userRegionSignals';
 
 export interface UserRegionRuntimeDeps {
@@ -16,6 +18,14 @@ export interface UserRegionRuntimeDeps {
 }
 
 const SELECTED_CLUSTERS_LIMIT = 200;
+
+function openReadOnly(path: string): DatabaseSync | null {
+  try {
+    return new DatabaseSync(path, { readOnly: true });
+  } catch {
+    return null; // базы с городами нет: останутся названия стран
+  }
+}
 
 function selectedClusterIds(database: DatabaseSync, candidateId: string): string[] {
   const ids = new Set<string>();
@@ -97,8 +107,10 @@ async function evaluateSafely(
 ): Promise<void> {
   if (!trigger.candidateId) return;
   let database: DatabaseSync | null = null;
+  let citiesDatabase: DatabaseSync | null = null;
   try {
-    database = new DatabaseSync(usersDatabasePathOf(deps.config));
+    const usersPath = usersDatabasePathOf(deps.config);
+    database = new DatabaseSync(usersPath);
     database.exec('PRAGMA foreign_keys = ON;');
     const hasCandidates = database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'candidates'").get();
     if (!hasCandidates) return; // таблицы кандидатов в этой базе нет: считать не для кого
@@ -116,7 +128,12 @@ async function evaluateSafely(
       email: trigger.email ?? null,
       ipCountryOf: deps.ipCountryOf,
     });
-    const profileCountry = profileCountryOf(profileLocationOf(deps, trigger.candidateId));
+    // Таблицу городов пишет обслуживание в основную базу; если пользователи в другой, читаем её оттуда.
+    if (usersPath !== deps.config.databasePath) citiesDatabase = openReadOnly(deps.config.databasePath);
+    const profileCountry = profileCountryOf(
+      profileLocationOf(deps, trigger.candidateId),
+      createCities(sqliteCities(citiesDatabase ?? database)),
+    );
     await service.evaluate(
       trigger.candidateId,
       { ...base, profileCountry, vacancyCurrencies: vacancyCurrencies(deps, database, trigger.candidateId) },
@@ -126,10 +143,12 @@ async function evaluateSafely(
   } catch (error) {
     request?.log.warn({ err: error }, 'user-region-evaluation-failed');
   } finally {
-    try {
-      database?.close();
-    } catch {
-      /* соединение уже закрыто */
+    for (const connection of [database, citiesDatabase]) {
+      try {
+        connection?.close();
+      } catch {
+        /* соединение уже закрыто */
+      }
     }
   }
 }

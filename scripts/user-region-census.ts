@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { SealedText } from '../server/data/sealedText';
 import { SqliteResumeRepository } from '../server/data/sqliteResumeRepository';
+import { createCities } from '../server/vacancies/vacancyCountry/cityCountry';
+import { sqliteCities } from '../server/vacancies/vacancyCountry/sqliteCities';
 import { emailDomainOf, profileCountryOf } from '../server/auth/userRegion/userRegionSignals';
 import type { RegionSignals } from '../shared/userRegionScale';
 import { censusOf, maskedCensus } from './userRegionCensus';
@@ -21,6 +23,7 @@ function keyFromEnvironment(): Buffer {
 const readErrors = { count: 0 };
 
 function* accounts(database: DatabaseSync, resumes: SqliteResumeRepository): Generator<RegionSignals> {
+  const cities = createCities(sqliteCities(database));
   const rows = database
     .prepare("SELECT email, candidate_id FROM users WHERE role = 'candidate' AND is_test = 0 AND candidate_id IS NOT NULL")
     .all() as Array<{ email: string | null; candidate_id: string }>;
@@ -32,7 +35,7 @@ function* accounts(database: DatabaseSync, resumes: SqliteResumeRepository): Gen
       readErrors.count += 1;
       location = null;
     }
-    yield { emailDomain: emailDomainOf(row.email), profileCountry: profileCountryOf(location) };
+    yield { emailDomain: emailDomainOf(row.email), profileCountry: profileCountryOf(location, cities) };
   }
 }
 

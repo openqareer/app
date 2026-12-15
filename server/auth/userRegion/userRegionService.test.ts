@@ -2,6 +2,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { createUserRegionService } from './userRegionService';
 import { ensureUserRegionSchema, SqliteUserRegionStore } from './userRegionStore';
+import { writeCityTable } from '../../vacancies/vacancyCountry/bundledCities';
+import { createCities } from '../../vacancies/vacancyCountry/cityCountry';
+import { sqliteCities } from '../../vacancies/vacancyCountry/sqliteCities';
 import { signalsFromRequest, profileCountryOf, emailDomainOf } from './userRegionSignals';
 
 function setup() {
@@ -38,8 +41,13 @@ describe('signalsFromRequest', () => {
 
 describe('profileCountryOf', () => {
   it('находит страну по городу из профиля', () => {
+    const database = new DatabaseSync(':memory:');
+    writeCityTable(database); // как у обслуживания: словарь городов лежит в таблице базы
+    const cities = createCities(sqliteCities(database));
+    expect(profileCountryOf('Berlin, Germany', cities)).toBe('DE');
+    expect(profileCountryOf('Москва', cities)).toBe('RU');
+    expect(profileCountryOf('Москва')).toBeNull(); // без таблицы городов — только названия стран
     expect(profileCountryOf('Berlin, Germany')).toBe('DE');
-    expect(profileCountryOf('Москва')).toBe('RU');
     expect(profileCountryOf('')).toBeNull();
     expect(profileCountryOf(null)).toBeNull();
   });

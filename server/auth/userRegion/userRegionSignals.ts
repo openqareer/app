@@ -1,6 +1,5 @@
 import type { RegionSignals } from '../../../shared/userRegionScale';
-import { bundledCities } from '../../vacancies/vacancyCountry/bundledCities';
-import { createCities, type Cities } from '../../vacancies/vacancyCountry/cityCountry';
+import type { Cities } from '../../vacancies/vacancyCountry/cityCountry';
 
 /**
  * B861: признаки из запроса и профиля. Сырые значения живут только в памяти этого вызова;
@@ -63,10 +62,13 @@ const COUNTRY_WORDS: ReadonlyMap<string, string> = new Map([
   ['uae', 'AE'], ['оаэ', 'AE'], ['israel', 'IL'], ['израиль', 'IL'],
 ]);
 
-let cities: Cities | null = null;
 
 /** Страна по строке местоположения из резюме («Берлин, Германия»); не нашли — null. */
-export function profileCountryOf(location: string | null | undefined): string | null {
+export function profileCountryOf(
+  location: string | null | undefined,
+  /** Словарь городов из таблицы базы (его пишет обслуживание); без него — только названия стран. */
+  cities: Cities | null = null,
+): string | null {
   const text = location?.trim();
   if (!text) return null;
   const parts = text.split(/[,;/|]/u).map((part) => part.trim()).filter(Boolean);
@@ -74,7 +76,7 @@ export function profileCountryOf(location: string | null | undefined): string | 
     const word = COUNTRY_WORDS.get(part.toLowerCase());
     if (word) return word;
   }
-  cities ??= createCities(bundledCities());
+  if (!cities) return null;
   for (const part of parts) {
     const code = cities.country(part);
     if (code) return code.toUpperCase();
