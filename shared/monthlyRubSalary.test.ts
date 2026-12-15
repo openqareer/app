@@ -17,7 +17,8 @@ describe('иностранная сумма 100–999 без периода — 
   });
 
   it('границы правила: меньше 100, от 1000, рубли и указанный период — как прежде', () => {
-    expect(salaryPeriodOf({ from: 70, to: 99, currency: 'USD' }, rates)).toBe('month');
+    // B866: сильная валюта меньше 100 без периода — ставка в час
+    expect(salaryPeriodOf({ from: 70, to: 99, currency: 'USD' }, rates)).toBe('hour');
     expect(salaryPeriodOf({ from: 3_000, to: 4_000, currency: 'EUR' }, rates)).toBe('month');
     expect(salaryPeriodOf({ from: 500, to: 600, currency: 'RUR' }, rates)).toBe('month');
     expect(salaryPeriodOf({ from: 450, to: 600, currency: 'USD', period: 'month' }, rates)).toBe(

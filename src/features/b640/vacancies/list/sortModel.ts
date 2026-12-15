@@ -1,5 +1,5 @@
 import { convertAmount, type CurrencyRates } from '../../../../../shared/currencyRates';
-import { monthlySalary } from '../../../../../shared/monthlyRubSalary';
+import { comparableMonthlySalary } from '../../../../../shared/monthlyRubSalary';
 import {
   compareListed,
   compareListedDate,
@@ -64,7 +64,7 @@ function rowSalary(item: MatchedVacancyItem): MatchedVacancyItem['cluster']['sal
 }
 
 function moneyValue(item: MatchedVacancyItem, rates?: CurrencyRates): number | undefined {
-  const salary = monthlySalary(rowSalary(item), rates);
+  const salary = comparableMonthlySalary(rowSalary(item), rates);
   const amount = salary?.from ?? salary?.to;
   if (amount === undefined || !salary?.currency) return undefined;
   return convertAmount(amount, salary.currency, 'RUB', rates) ?? amount;

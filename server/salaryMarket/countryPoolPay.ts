@@ -43,6 +43,8 @@ export function countryPoolPay(
     const parsed = parseSalaryLabel(label);
     if (!parsed) continue;
     withSalary += 1;
+    // B866: ставки в час в оценку не входят; остальные периоды читаются по размеру, как раньше.
+    if (parsed.period === 'hour') continue;
     if (parsed.from === undefined || parsed.to === undefined || parsed.from >= parsed.to) continue;
     const mid = (parsed.from + parsed.to) / 2;
     const key = `${parsed.sign}|${periodOf(parsed.sign, mid)}`;

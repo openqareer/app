@@ -124,3 +124,29 @@ describe('сортировка по деньгам с оценкой (B803)', ()
     expect(ids(sorted)).toEqual(['e', 's', 'n']);
   });
 });
+
+describe('B866: сортировка «Деньги» сравнивает час, месяц и год по месяцу', () => {
+  const rates = { date: '2026-12-16', rubPerUnit: { USD: 90 } };
+  const money = [
+    makeItem({ id: 'month', title: 'А', salary: { from: 300_000, currency: 'RUR' } }),
+    makeItem({ id: 'hour', title: 'Б', salary: { from: 15, to: 15, currency: 'USD' } }),
+    makeItem({
+      id: 'year',
+      title: 'В',
+      salary: { from: 120_000, currency: 'USD', period: 'year' } as never,
+    }),
+    makeItem({
+      id: 'unknown',
+      title: 'Г',
+      salary: { from: 450, currency: 'USD', period: 'unknown' } as never,
+    }),
+  ];
+  it('15 $ в час ≈ 234 000 ₽ в месяц; год делится на 12; неизвестный период внизу', () => {
+    expect(ids(sortItems(money, { key: 'money', dir: 'desc' }, rates))).toEqual([
+      'year',
+      'month',
+      'hour',
+      'unknown',
+    ]);
+  });
+});

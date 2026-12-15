@@ -492,6 +492,14 @@ html[data-oq-admin] .ps-top-actions .ps-member {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* B866: подпись с периодом длиннее («157 500 — 283 500 $ в год»): на узком экране переносится по пробелам. */
+@media (max-width: 560px) {
+  .ps-job-salary {
+    white-space: normal;
+    max-width: 46vw;
+    overflow-wrap: anywhere;
+  }
+}
 .ps-job .ps-chip {
   grid-column: 1;
   justify-self: start;
