@@ -76,9 +76,11 @@
     that: hh_egress_callers | length > 0
     fail_msg: "Нет узла с ролью collector: некому вызывать коннектор"
   when: hh_key_stat.stat.exists
-- name: Адрес, с которого узел сбора реально ходит к этому узлу
-  ansible.builtin.command: "ip -4 route get {{ ansible_host }}"
-  delegate_to: "{{ hh_egress_callers_hosts | first }}"
+- name: "Адрес, с которого узел сбора реально ходит к этому узлу (чтение, ip route get, имя из ~/.ssh/config)"
+  ansible.builtin.command:
+    argv: [ssh, -o, BatchMode=yes, -o, ConnectTimeout=10, --, "{{ hostvars[hh_egress_callers_hosts | first].ansible_host }}", ip, -4, route, get, "{{ node_address }}"]
+  delegate_to: localhost
+  become: false
   register: hh_egress_source
   changed_when: false
   check_mode: false
@@ -90,8 +92,8 @@
   when: hh_egress_source is not skipped and hh_egress_source.stdout is defined
 - name: Новая строка ключа добавляется рядом; прежняя строка не заменяется и не удаляется
   ansible.builtin.lineinfile:
-    path: "/home/{{ ansible_user }}/.ssh/authorized_keys"
+    path: "/home/{{ login_user }}/.ssh/authorized_keys"
     regexp: '^from="[^"]*",command="/opt/hh-egress/fetch.py",restrict ssh-ed25519 [A-Za-z0-9+/=]+ openqareer-hh-egress-managed$'
     line: 'from="{{ hh_egress_callers | join(",") }}",command="/opt/hh-egress/fetch.py",restrict {{ (lookup("ansible.builtin.file", secrets_dir ~ "/hh-egress.pub") | trim).split(" ")[0:2] | join(" ") }} openqareer-hh-egress-managed'
-  when: hh_key_stat.stat.exists and ansible_user != 'root'
+  when: hh_key_stat.stat.exists and login_user != 'root'
   no_log: true

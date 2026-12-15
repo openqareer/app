@@ -7,17 +7,19 @@
 #
 # node_region     de | ru            — где живут данные пользователей (ru) и сбор (de)
 # node_roles      состав сервисов узла, см. group_vars/all.yml → role_catalog
+# ansible_host    имя из ~/.ssh/config (пользователь и ключ берутся оттуда); node_ip — адрес для настроек
+# roles_paused    роли узла, которые в этом применении не выполняются
 # node_memory_mb  физическая память; лимиты сервисов считаются от неё
 # wg_address      адрес в сети WireGuard 10.88.0.0/24; у каждого узла свой
 # pg_role         primary | replica — только у узлов с ролью database
 all:
-  vars:
-    ansible_user: root
   children:
     nodes:
       hosts:
         de-1:
-          ansible_host: 151.247.208.53
+          # Подключение — по имени из ~/.ssh/config (пользователь и ключ оттуда); адрес для настроек — node_ip.
+          ansible_host: openqareer-de-1
+          node_ip: 151.247.208.53
           node_region: de
           node_roles: [proxy, web, jobs, fit, vacancies_api, collector]
           node_memory_mb: 7918
@@ -28,10 +30,9 @@ all:
           memory_limits_mb: { web: 3072 }
           public_hosts: [openqareer.com]
         ru-1:
-          ansible_host: 192.144.13.153
-          ansible_user: admin
-          # Путь к ключу; сам ключ не в репозитории. Чужие строки authorized_keys роли не трогают.
-          ansible_ssh_private_key_file: ~/.ssh/openqareer-ru-1
+          # Пользователь и ключ берутся из ~/.ssh/config (имя узла). Чужие строки authorized_keys роли не трогают.
+          ansible_host: openqareer-ru-1
+          node_ip: 192.144.13.153
           ansible_become: true
           node_region: ru
           node_roles: [proxy, web, jobs, fit, database, hh_egress, matomo]
@@ -40,10 +41,17 @@ all:
           wg_address: 10.88.0.11
           pg_role: primary
           # Потолки подобраны под 3,9 ГБ; замерить на нагрузке, пока значения оценочные.
-          memory_limits_mb: { web: 900, jobs: 300, fit: 600, matomo: 700 }
+          # Факт на 15.12 (free, docker stats): занято ~1,2 ГБ из 3,9 ГБ; Matomo — два контейнера по 384 МБ (факт 340 МБ);
+          # база пользователей — малая (пользователи региона ru): 512 МБ потолок, shared_buffers 128.
+          memory_limits_mb: { web: 900, jobs: 300, fit: 600, matomo: 768, database: 512 }
+          pg_shared_buffers_mb: 128
+          pg_max_connections: 40
+          pg_effective_cache_size_mb: 384
           public_hosts: [app.openqareer.com]
           # Caddy узла уже обслуживает Matomo со своим сертификатом: Caddyfile и сертификаты
           # не заменяются, пока владелец отдельно не примет переход кабинета (снять флаг).
           adopt_existing_proxy: true
+          # Коннектор hh.ru на узле работает и кормит сбор: в первом применении не трогаем.
+          roles_paused: [hh_egress]
           matomo_host: stats.openqareer.com
           matomo_upstream: 127.0.0.1:8081

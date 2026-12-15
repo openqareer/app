@@ -1,2 +1,8 @@
 dependencies:
   - role: guard
+  - role: prereq
+    vars:
+      prereq_for: hh_egress
+      prereq_after: [common]
+      prereq_paths:
+        - "/etc/openqareer"

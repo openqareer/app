@@ -2,11 +2,18 @@
 #   ansible-playbook site.yml                 все узлы
 #   ansible-playbook site.yml --limit ru-N    один новый узел
 #   ansible-playbook site.yml --check --diff  что изменилось бы (на узлах ничего не меняет)
+#   ansible-playbook site.yml --limit ru-N --tags common,app   только эти роли (см. теги ниже)
+# Теги: common keys wireguard firewall runtime app limits proxy tls hh_egress matomo database.
+# Защита, входные файлы и проверка описания идут с тегом always и выполняются при любых тегах;
+# роль, запущенная отдельно, проверяет свои зависимости (роль prereq).
 - name: Защита от запуска на настоящие узлы
   ansible.builtin.import_playbook: guard.yml
+  tags: always
 - name: Входные файлы и ключи до любых изменений
   ansible.builtin.import_playbook: preflight.yml
+  tags: always
 - name: Проверка описания до любых изменений на узлах
+  tags: always
   hosts: nodes
   gather_facts: false
   run_once: true
@@ -20,6 +27,13 @@
       ansible.builtin.assert:
         that:
           - (groups['nodes'] | map('extract', hostvars, 'wg_address') | list | unique | length) == (groups['nodes'] | length)
+    - name: Имя для ssh и адрес узла имеют допустимый вид (они попадают в команды ssh)
+      ansible.builtin.assert:
+        that:
+          - (hostvars[item].ansible_host | default(item)) is match('^[A-Za-z0-9][A-Za-z0-9._-]*$')
+          - hostvars[item].ansible_connection is defined or hostvars[item].node_address is match('^[0-9]{1,3}(\\.[0-9]{1,3}){3}$')
+        fail_msg: "У узла {{ item }} недопустимое имя ssh или адрес: имя из букв, цифр, точки, дефиса и подчёркивания, адрес IPv4"
+      loop: "{{ groups['nodes'] }}"
     - name: В именах узлов нет порядковых слов
       ansible.builtin.assert:
         that: groups['nodes'] | select('search', '(?i)first|second|primary|secondary|main|backup') | list | length == 0
@@ -29,34 +43,42 @@
   hosts: nodes
   become: true
   gather_facts: true
-  roles: [common, keys]
+  roles:
+    - { role: common, tags: [common] }
+    - { role: keys, tags: [keys] }
 
 - name: Узел
   hosts: nodes
   become: true
   gather_facts: false
   roles:
-    - wireguard
-    - firewall
-    - runtime
-    - app
-    - limits
+    - { role: wireguard, tags: [wireguard] }
+    - { role: firewall, tags: [firewall] }
+    - { role: runtime, tags: [runtime] }
+    - { role: app, tags: [app] }
+    - { role: limits, tags: [limits] }
   tasks:
     - name: Установка Caddy
-      ansible.builtin.include_role: { name: proxy, tasks_from: install }
+      ansible.builtin.include_role: { name: proxy, tasks_from: install, apply: { tags: [proxy] } }
+      tags: [proxy]
       when: "'proxy' in node_roles"
     - name: Сертификаты
-      ansible.builtin.include_role: { name: tls }
+      ansible.builtin.include_role: { name: tls, apply: { tags: [tls] } }
+      tags: [tls]
       when: "'proxy' in node_roles and tls_enabled | bool and not (adopt_existing_proxy | default(false) | bool)"
     - name: Настройка прокси
-      ansible.builtin.include_role: { name: proxy, tasks_from: configure }
+      ansible.builtin.include_role: { name: proxy, tasks_from: configure, apply: { tags: [proxy] } }
+      tags: [proxy]
       when: "'proxy' in node_roles and not (adopt_existing_proxy | default(false) | bool)"
     - name: Выход к hh.ru
-      ansible.builtin.include_role: { name: hh_egress }
-      when: "'hh_egress' in node_roles"
+      ansible.builtin.include_role: { name: hh_egress, apply: { tags: [hh_egress] } }
+      tags: [hh_egress]
+      when: "'hh_egress' in node_roles and 'hh_egress' not in roles_paused"
     - name: Matomo
-      ansible.builtin.include_role: { name: matomo }
+      ansible.builtin.include_role: { name: matomo, apply: { tags: [matomo] } }
+      tags: [matomo]
       when: "'matomo' in node_roles"
     - name: База данных
-      ansible.builtin.include_role: { name: database }
+      ansible.builtin.include_role: { name: database, apply: { tags: [database] } }
+      tags: [database]
       when: "'database' in node_roles"

@@ -28,6 +28,7 @@
       [Service]
       MemoryMax={{ item.mb }}M
       MemorySwapMax=0
+      OOMScoreAdjust={{ item.oom }}
     owner: root
     group: root
     mode: "0644"

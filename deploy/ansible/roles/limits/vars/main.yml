@@ -7,6 +7,6 @@ limit_units:
 limit_targets: >-
   {%- set out = [] -%}
   {%- for role in node_roles if role in limit_units -%}
-  {%- set _ = out.append({'role': role, 'unit': limit_units[role], 'mb': effective_mb[role]}) -%}
+  {%- set _ = out.append({'role': role, 'unit': limit_units[role], 'mb': effective_mb[role], 'oom': oom_score_adjust_by_role.get(role, 0)}) -%}
   {%- endfor -%}
   {{ out }}

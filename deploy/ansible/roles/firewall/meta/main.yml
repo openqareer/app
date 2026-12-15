@@ -1,2 +1,8 @@
 dependencies:
   - role: guard
+  - role: prereq
+    vars:
+      prereq_for: firewall
+      prereq_after: [common]
+      prereq_paths:
+        - "/etc/openqareer"

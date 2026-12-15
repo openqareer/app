@@ -1,2 +1,10 @@
 dependencies:
   - role: guard
+  - role: prereq
+    vars:
+      prereq_for: app
+      prereq_after: [common, runtime]
+      prereq_paths:
+        - "/etc/openqareer"
+        - "/var/lib/openqareer-root"
+        - "{{ node_root }}/node-v{{ node_version }}-linux-x64/bin/node"
