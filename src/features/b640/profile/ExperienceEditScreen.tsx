@@ -47,7 +47,7 @@ import {
   type FactWriter,
 } from './experienceResults';
 import { DescriptionField, ResultsField } from './ExperienceTexts';
-import { statementsOf } from './profileModel';
+import { draftStatementsOf } from './profileModel';
 
 const PROFILE_PATH = buildNodePath('s01');
 
@@ -58,7 +58,7 @@ interface Loaded {
 
 function loadProfile(): Promise<Loaded> {
   forgetSharedRead('resume');
-  return getResumeStudio().then((view) => ({ draft: view.draft, statements: statementsOf(view) }));
+  return getResumeStudio().then((view) => ({ draft: view.draft, statements: draftStatementsOf(view) }));
 }
 
 interface EditorProps {

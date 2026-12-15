@@ -78,6 +78,7 @@ import {
   memoryReviewSchema,
   resumeImportSchema,
 } from './schemas';
+import { draftStatements, type DraftStatement } from '../domain/resumeDraftStatements';
 import { toPublicFootprint } from './footprintPublicView';
 import { withoutForbiddenKeys } from '../data/exportForbiddenKeys';
 
@@ -93,6 +94,8 @@ interface ResumeStudioView {
   projection: ResumeStudioProjection;
   evidenceFreshness: ResumeEvidenceFreshness;
   reader: ResumeReaderProvenance | null;
+  /** Тексты пунктов черновика для экрана профиля: все, кроме отклонённых человеком. */
+  draftStatements: readonly DraftStatement[];
 }
 
 /**
@@ -119,6 +122,7 @@ export function resumeStudioView(
       snapshot.memory,
     ),
     reader: stored?.reader ?? null,
+    draftStatements: draftStatements(stored?.draft ?? null, snapshot.memory),
   };
 }
 

@@ -7,7 +7,7 @@ import {
   missingAchievementKinds,
   type AchievementGroup,
 } from './achievementsModel';
-import { languageRow, recordRows, type LanguageRow, type RecordRow } from './profileModel';
+import { aboutLines, languageRow, recordRows, type LanguageRow, type RecordRow } from './profileModel';
 import { LanguageList, ProfileSection, RecordList, SkillChips } from './ProfileSections';
 
 /** Пустой раздел: «Не указано» и «Добавить» вместо пропуска раздела (B645 s01). */
@@ -95,7 +95,11 @@ export function ProfileLists({ draft, compact = false }: ListsProps) {
     <>
       {about ? (
         <ProfileSection id="sec-about" title="О себе" open={!compact}>
-          <p className="prec-about">{about}</p>
+          {aboutLines(about).map((line, index) => (
+            <p className="prec-about" key={`${index}:${line}`}>
+              {line}
+            </p>
+          ))}
         </ProfileSection>
       ) : null}
       <RecordSection id="sec-education" title="Образование" rows={rows.education} />
