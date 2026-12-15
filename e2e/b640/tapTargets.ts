@@ -28,7 +28,9 @@ export async function expectTapTargets(locator: Locator, name: string): Promise<
         const hit = document.elementFromPoint(x, y + dy);
         if (!owns(element, hit)) {
           const what = hit ? `${hit.tagName}.${String(hit.className).slice(0, 40)}` : 'ничто';
-          bad.push(`«${(element.textContent ?? '').trim().slice(0, 30)}» ${Math.round(rect.width)}×${Math.round(rect.height)}, ${dy > 0 ? '+' : ''}${dy} px → ${what}`);
+          bad.push(
+            `«${(element.textContent ?? '').trim().slice(0, 30)}» ${Math.round(rect.width)}×${Math.round(rect.height)}, ${dy > 0 ? '+' : ''}${dy} px → ${what}`,
+          );
           break;
         }
       }
@@ -60,7 +62,9 @@ export async function expectRowsOneTarget(rows: Locator, name: string): Promise<
       };
       const height = row.getBoundingClientRect().height;
       if (at(box) !== label || at(label) !== label || height < min) {
-        out.push(`«${(label.textContent ?? '').trim().slice(0, 30)}» строка ${Math.round(height)} px, галочка → ${at(box)?.tagName}`);
+        out.push(
+          `«${(label.textContent ?? '').trim().slice(0, 30)}» строка ${Math.round(height)} px, галочка → ${at(box)?.tagName}`,
+        );
       }
     }
     return out;
