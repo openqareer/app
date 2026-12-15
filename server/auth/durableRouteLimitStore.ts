@@ -31,8 +31,8 @@ class DbRouteStore implements FastifyRateLimitStore {
     private readonly namespace: string,
   ) {}
 
-  incr(key: string, callback: Callback, timeWindow: number): void {
-    this.limits.hit(`route:${this.namespace}:${key}`, timeWindow, Date.now()).then(
+  incr(key: string, callback: Callback, timeWindow: number, max: number): void {
+    this.limits.hit(`route:${this.namespace}:${key}`, timeWindow, Date.now(), max).then(
       (hit) => callback(null, { current: hit.count, ttl: hit.resetInMs }),
       (error: unknown) => callback(error instanceof Error ? error : new Error(String(error))),
     );

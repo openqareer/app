@@ -291,20 +291,25 @@ function denyFramingOfAppSignIn(url: string, reply: FastifyReply): void {
   reply.header('Content-Security-Policy', "frame-ancestors 'none'");
 }
 
+function newFastify(config: ServerConfig, logDestination?: { write(line: string): void }) {
+  return Fastify({
+    trustProxy: '127.0.0.1',
+    logger: loggerOptions(config, logDestination),
+    bodyLimit: 256 * 1_024,
+    requestTimeout: 190_000,
+    // Id кластера — ключ источника с полным адресом вакансии (130+ символов);
+    // порог Fastify по умолчанию (100) отвечал 414 на отклик и контакты (PRB-041).
+    maxParamLength: 2_048,
+  });
+}
+
 async function createFastifyBase(
   config: ServerConfig,
   isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
   logDestination?: { write(line: string): void },
   limits?: LimitStore,
 ): Promise<FastifyInstance> {
-  const app = Fastify({
-    trustProxy: '127.0.0.1',
-    logger: loggerOptions(config, logDestination),
-    bodyLimit: 256 * 1_024,
-    requestTimeout: 190_000,
-    // Id кластера — ключ источника с адресом вакансии (130+ символов): порог 100 давал 414 (PRB-041).
-    maxParamLength: 2_048,
-  });
+  const app = newFastify(config, logDestination);
   registerReportedSeoBotObservability(app);
   await app.register(cookie);
   await registerRateLimits(app, isSignedIn, limits);

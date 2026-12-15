@@ -27,10 +27,13 @@ export class MemoryLimitStore implements LimitStore {
     return null;
   }
 
-  async hit(key: string, windowMs: number, now: number): Promise<WindowHit> {
+  async hit(key: string, windowMs: number, now: number, max: number): Promise<WindowHit> {
     const current = this.windows.get(key);
     const fresh = !current || current.startedAt + windowMs <= now;
-    const next = fresh ? { count: 1, startedAt: now } : { count: current.count + 1, startedAt: current.startedAt };
+    const grow = fresh || current.count <= max;
+    const next = fresh
+      ? { count: 1, startedAt: now }
+      : { count: current.count + (grow ? 1 : 0), startedAt: current.startedAt };
     this.windows.set(key, next);
     return { count: next.count, resetInMs: next.startedAt + windowMs - now };
   }

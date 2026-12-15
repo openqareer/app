@@ -11,11 +11,13 @@ CREATE TABLE IF NOT EXISTS limit_events (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS limit_events_key_at ON limit_events(key, at);
+CREATE INDEX IF NOT EXISTS limit_events_at ON limit_events(at);
 CREATE TABLE IF NOT EXISTS limit_windows (
   key TEXT PRIMARY KEY,
   count INTEGER NOT NULL,
   started_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS limit_windows_started ON limit_windows(started_at);
 `;
 
 export class SqliteLimitStore implements LimitStore {
@@ -66,16 +68,26 @@ export class SqliteLimitStore implements LimitStore {
     return null;
   }
 
-  async hit(key: string, windowMs: number, now: number): Promise<WindowHit> {
-    const row = this.database
+  async hit(key: string, windowMs: number, now: number, max: number): Promise<WindowHit> {
+    // Счётчик, перешедший `max`, не растёт и строка не переписывается: WHERE отсекает запись.
+    const written = this.database
       .prepare(
         `INSERT INTO limit_windows (key, count, started_at) VALUES (?, 1, ?)
          ON CONFLICT(key) DO UPDATE SET
            count = CASE WHEN started_at + ? <= ? THEN 1 ELSE count + 1 END,
            started_at = CASE WHEN started_at + ? <= ? THEN ? ELSE started_at END
+         WHERE started_at + ? <= ? OR count <= ?
          RETURNING count, started_at`,
       )
-      .get(key, now, windowMs, now, windowMs, now, now) as { count: number; started_at: number };
+      .get(key, now, windowMs, now, windowMs, now, now, windowMs, now, max) as
+      | { count: number; started_at: number }
+      | undefined;
+    const row =
+      written ??
+      (this.database
+        .prepare('SELECT count, started_at FROM limit_windows WHERE key = ?')
+        .get(key) as { count: number; started_at: number });
+    this.purgeSometimes(now);
     return { count: Number(row.count), resetInMs: Number(row.started_at) + windowMs - now };
   }
 

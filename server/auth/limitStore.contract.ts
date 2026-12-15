@@ -30,12 +30,20 @@ const survivesReopen: Case = async (store) => {
 
 const fixedWindow: Case = async (store) => {
   const t0 = 2_000_000;
-  expect((await store.hit('r', 60_000, t0)).count).toBe(1);
-  expect((await store.hit('r', 60_000, t0 + 1_000)).count).toBe(2);
-  const third = await store.hit('r', 60_000, t0 + 2_000);
+  expect((await store.hit('r', 60_000, t0, 5)).count).toBe(1);
+  expect((await store.hit('r', 60_000, t0 + 1_000, 5)).count).toBe(2);
+  const third = await store.hit('r', 60_000, t0 + 2_000, 5);
   expect(third.count).toBe(3);
   expect(third.resetInMs).toBe(58_000);
-  expect((await store.hit('r', 60_000, t0 + 60_001)).count).toBe(1);
+  expect((await store.hit('r', 60_000, t0 + 60_001, 5)).count).toBe(1);
+};
+
+const cappedAboveMax: Case = async (store) => {
+  const t0 = 3_000_000;
+  const counts: number[] = [];
+  for (let i = 0; i < 6; i += 1) counts.push((await store.hit('cap', 60_000, t0 + i, 2)).count);
+  expect(counts).toEqual([1, 2, 3, 3, 3, 3]);
+  expect((await store.hit('cap', 60_000, t0 + 60_001, 2)).count).toBe(1);
 };
 
 const concurrent: Case = async (store) => {
@@ -57,6 +65,7 @@ const CASES: ReadonlyArray<readonly [string, Case]> = [
   ['несколько ключей: всё или ничего', allOrNothing],
   ['после исчерпания новая запись отклоняется', survivesReopen],
   ['фиксированное окно считает и сбрасывается', fixedWindow],
+  ['счётчик сверх лимита не растёт', cappedAboveMax],
   ['одновременные проверки не превышают лимит', concurrent],
   ['clear обнуляет', clears],
 ];

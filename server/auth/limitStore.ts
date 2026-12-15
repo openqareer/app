@@ -20,8 +20,11 @@ export interface LimitStore {
    * иначе событие `now` записывается на каждый ключ и возвращается `null`.
    */
   checkAndRecord(keys: readonly string[], rule: LimitRule, now: number): Promise<number | null>;
-  /** Фиксированное окно с счётчиком: для маршрутных лимитов `@fastify/rate-limit`. */
-  hit(key: string, windowMs: number, now: number): Promise<WindowHit>;
+  /**
+   * Фиксированное окно со счётчиком для маршрутных лимитов `@fastify/rate-limit`. Когда счётчик
+   * уже перешёл `max`, он не растёт и ничего не пишется: поток запросов сверх лимита не нагружает базу.
+   */
+  hit(key: string, windowMs: number, now: number, max: number): Promise<WindowHit>;
   /** Только для тестов. */
   clear(): Promise<void>;
 }
