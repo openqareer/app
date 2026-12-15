@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { importCandidateResume } from './resumeApi';
+import { importCandidateResume, setResumeReviewHidden } from './resumeApi';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -56,5 +56,37 @@ describe('native resume import API', () => {
     });
 
     expect(imported.connection).toEqual(connection);
+  });
+});
+
+describe('B811: плашка проверки', () => {
+  it('отказ сервера не выдаётся за успешную запись', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: { code: 'resume_required', message: 'Резюме ещё не загружено.' } }), {
+          status: 409,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+
+    await expect(setResumeReviewHidden(true)).rejects.toThrow();
+  });
+
+  it('успешная запись уходит PUT с признаком', async () => {
+    const fetchMock = vi.fn(async (_input: string, init?: RequestInit) => {
+      expect(init?.method).toBe('PUT');
+      expect(JSON.parse(String(init?.body))).toEqual({ hidden: false });
+      return new Response(JSON.stringify({ data: { pending: 1, hidden: false } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await setResumeReviewHidden(false);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

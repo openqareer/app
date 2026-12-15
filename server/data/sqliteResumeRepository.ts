@@ -10,6 +10,7 @@ interface ResumeRow {
   evidence_snapshot_cipher: string;
   created_at: string;
   updated_at: string;
+  review_hidden_at: string | null;
 }
 
 type SealedField = 'draft' | 'evidence-snapshot';
@@ -17,8 +18,6 @@ type SealedField = 'draft' | 'evidence-snapshot';
 interface StoredResumeEnvelope {
   readonly draft: ResumeDraft;
   readonly reader: ResumeReaderProvenance | null;
-  /** Когда кандидат закрыл плашку проверки; новая загрузка файла её открывает снова. */
-  readonly reviewHiddenAt: string | null;
 }
 
 const evidenceSnapshotSchema = z
@@ -51,11 +50,7 @@ const readerSchema = z
   });
 
 const storedResumeEnvelopeSchema = z
-  .object({
-    draft: resumeDraftSchema,
-    reader: readerSchema.nullable(),
-    reviewHiddenAt: z.string().datetime().nullable().optional(),
-  })
+  .object({ draft: resumeDraftSchema, reader: readerSchema.nullable() })
   .strict();
 
 /**
@@ -86,20 +81,22 @@ export class SqliteResumeRepository {
     const written = this.database
       .prepare(
         `INSERT INTO resume_drafts
-          (candidate_id, draft_cipher, evidence_snapshot_cipher, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?)
+          (candidate_id, draft_cipher, evidence_snapshot_cipher, created_at, updated_at, review_hidden_at)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(candidate_id) DO UPDATE SET
            draft_cipher = excluded.draft_cipher,
            evidence_snapshot_cipher = excluded.evidence_snapshot_cipher,
-           updated_at = excluded.updated_at
+           updated_at = excluded.updated_at,
+           review_hidden_at = excluded.review_hidden_at
          RETURNING created_at, updated_at`,
       )
       .get(
         candidateId,
-        this.seal(candidateId, 'draft', { draft: parsedDraft, reader: parsedReader, reviewHiddenAt: parsedHidden }),
+        this.seal(candidateId, 'draft', { draft: parsedDraft, reader: parsedReader }),
         this.seal(candidateId, 'evidence-snapshot', parsedSnapshot),
         now,
         now,
+        parsedHidden,
       ) as Pick<ResumeRow, 'created_at' | 'updated_at'>;
     return {
       draft: parsedDraft,
@@ -114,7 +111,7 @@ export class SqliteResumeRepository {
   get(candidateId: string): StoredResumeDraft | null {
     const row = this.database
       .prepare(
-        `SELECT draft_cipher, evidence_snapshot_cipher, created_at, updated_at
+        `SELECT draft_cipher, evidence_snapshot_cipher, created_at, updated_at, review_hidden_at
          FROM resume_drafts WHERE candidate_id = ?`,
       )
       .get(candidateId) as ResumeRow | undefined;
@@ -126,23 +123,18 @@ export class SqliteResumeRepository {
         this.open(candidateId, 'evidence-snapshot', row.evidence_snapshot_cipher),
       ),
       reader: stored.reader,
-      reviewHiddenAt: stored.reviewHiddenAt,
+      reviewHiddenAt: row.review_hidden_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
   }
 
-  /** Закрытая плашка — часть данных разбора, но не правка резюме: версия черновика не меняется. */
+  /** Закрытая плашка — не правка резюме: версия черновика не меняется, конверт не трогается. */
   setReviewHidden(candidateId: string, hiddenAt: string | null): boolean {
-    const row = this.database
-      .prepare('SELECT draft_cipher FROM resume_drafts WHERE candidate_id = ?')
-      .get(candidateId) as Pick<ResumeRow, 'draft_cipher'> | undefined;
-    if (!row) return false;
-    const stored = readStoredResume(this.open(candidateId, 'draft', row.draft_cipher));
-    this.database
-      .prepare('UPDATE resume_drafts SET draft_cipher = ? WHERE candidate_id = ?')
-      .run(this.seal(candidateId, 'draft', { ...stored, reviewHiddenAt: hiddenAt }), candidateId);
-    return true;
+    const { changes } = this.database
+      .prepare('UPDATE resume_drafts SET review_hidden_at = ? WHERE candidate_id = ?')
+      .run(hiddenAt, candidateId);
+    return Number(changes) > 0;
   }
 
   private seal(candidateId: string, field: SealedField, value: unknown): string {
@@ -166,9 +158,8 @@ export class SqliteResumeRepository {
 /** Rows before B184 stored the bare draft: treating it as unknown avoids a false model claim. */
 function readStoredResume(value: unknown): StoredResumeEnvelope {
   const legacy = resumeDraftSchema.safeParse(value);
-  if (legacy.success) return { draft: legacy.data, reader: null, reviewHiddenAt: null };
-  const envelope = storedResumeEnvelopeSchema.parse(value);
-  return { ...envelope, reviewHiddenAt: envelope.reviewHiddenAt ?? null };
+  if (legacy.success) return { draft: legacy.data, reader: null };
+  return storedResumeEnvelopeSchema.parse(value);
 }
 
 function associatedData(candidateId: string, field: SealedField): string {

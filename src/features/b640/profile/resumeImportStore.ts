@@ -66,10 +66,10 @@ export function hideResumeImport(): void {
   void setResumeReviewHidden(true).catch(() => publish({ step: 'done' }));
 }
 
-/** «Показать» в тосте: скрытый итог разбора возвращается в шапку и на сервере. */
+/** «Показать» в тосте: скрытый итог возвращается в шапку и на сервере; не записалось — остаётся скрытым. */
 export function restoreResumeImport(): void {
   publish({ step: 'done' });
-  void setResumeReviewHidden(false).catch(() => undefined);
+  void setResumeReviewHidden(false).catch(() => publish(IDLE));
 }
 
 /**

@@ -116,3 +116,15 @@ it('B811: сбой записи «Скрыть» возвращает плашк
 
   expect(view!.container.querySelector('.rimp')).not.toBeNull();
 });
+
+it('B811: сбой записи «Показать» возвращает прежнее состояние, а не теряет решение молча', async () => {
+  serverSays({ pending: 1, hidden: false });
+  await open();
+  await press('Скрыть');
+  api.setHidden.mockRejectedValue(new Error('offline'));
+
+  await press('Показать');
+
+  expect(api.setHidden).toHaveBeenLastCalledWith(false);
+  expect(view!.container.querySelector('.rimp')).toBeNull();
+});

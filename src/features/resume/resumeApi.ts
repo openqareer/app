@@ -14,21 +14,23 @@ import type { LinkedInProfileV2 } from '../../../shared/linkedinProfileV2';
  * current dossier on every read, so a fact revoked after the last save comes
  * back as stale evidence instead of surviving inside the document.
  */
-/** «Скрыть» / «Показать» у плашки проверки: решение хранится на сервере, а не во вкладке. */
-export async function setResumeReviewHidden(hidden: boolean): Promise<void> {
-  await apiFetch('/api/v1/candidate/resume/import/review-hidden', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ hidden }),
-  });
-}
-
 export function getResumeStudio(): Promise<ResumeStudioView> {
   return sharedRead(
     RESUME_READ,
     async () => readData<ResumeStudioView>(await apiFetch('/api/v1/candidate/resume')),
     { keepMs: RESUME_READ_KEEP_MS },
   );
+}
+
+/** «Скрыть» / «Показать» у плашки проверки: решение хранится на сервере, а не во вкладке. */
+export async function setResumeReviewHidden(hidden: boolean): Promise<void> {
+  const response = await apiFetch('/api/v1/candidate/resume/import/review-hidden', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hidden }),
+  });
+  // Отказ сервера (409, 5xx) — ошибка: плашка не должна считать решение записанным.
+  await readData<unknown>(response);
 }
 
 /**
