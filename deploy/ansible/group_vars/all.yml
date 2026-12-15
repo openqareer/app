@@ -147,3 +147,6 @@ login_user: >-
   {{ ansible_user if ansible_user is defined else
      (lookup('ansible.builtin.pipe', 'ssh -G ' ~ ansible_host ~ ' | sed -n "s/^user //p"')
       if (ansible_connection | default('ssh')) == 'ssh' else 'root') }}
+
+# Роли узла, которые описаны, но в этом применении не выполняются (например, работающий коннектор hh.ru).
+roles_paused: []
