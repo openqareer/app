@@ -2421,7 +2421,7 @@ export class MultiSourceVacancyEngine {
 
   private persistSourceState(source: VacancySourceConfig, fullRead?: boolean): void {
     const observations = this.observations.get(source.id);
-    const schedule = this.scheduler.exportState()[source.id] ?? null;
+    const schedule = this.scheduler.exportSourceState(source.id);
     this.pool.saveSourceState({
       sourceId: source.id,
       ...(observations ? { observations: { ...observations, schedule } } : {}),

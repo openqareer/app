@@ -381,6 +381,15 @@ export class PoliteScheduler {
     };
   }
 
+  /**
+   * Расписание одной площадки. Запись состояния идёт после каждого опроса, а
+   * `exportState` копирует весь реестр (220 000 площадок) — так росла куча до OOM.
+   */
+  public exportSourceState(sourceId: string): SourceScheduleState | null {
+    const state = this.states.get(sourceId);
+    return state ? { ...state } : null;
+  }
+
   public exportState(): Record<string, SourceScheduleState> {
     const result: Record<string, SourceScheduleState> = {};
     for (const [id, state] of this.states.entries()) {
