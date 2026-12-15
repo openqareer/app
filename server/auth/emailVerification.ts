@@ -1,5 +1,7 @@
 import { createHash, createHmac, randomInt } from 'node:crypto';
 import { deriveKey } from './derivedHmacKey';
+import type { LimitStore } from './limitStore';
+import { MemoryLimitStore } from './memoryLimitStore';
 
 export { EMAIL_VERIFICATION_CUTOVER_AT } from '../data/emailVerificationSchema';
 export const EMAIL_VERIFICATION_TTL_MS = 15 * 60 * 1_000;
@@ -77,35 +79,22 @@ export function isVerificationTestAddress(
 }
 
 export class EmailVerificationRateLimiter {
-  private readonly buckets = new Map<string, number[]>();
+  constructor(private readonly store: LimitStore = new MemoryLimitStore()) {}
 
-  checkAndRecord(email: string, clientIp: string, now: number, accountId?: string): number | null {
-    const buckets = rateLimitBuckets(this.buckets, email, clientIp, accountId, now);
-    const retryAfter = Math.max(0, ...buckets.map(({ timestamps }) =>
-      timestamps.length >= EMAIL_VERIFICATION_MAX_SENDS_PER_HOUR
-        ? Math.max(1, Math.ceil((timestamps[0]! + EMAIL_VERIFICATION_RATE_LIMIT_MS - now) / 1_000))
-        : 0,
-    ));
-    if (retryAfter > 0) return retryAfter;
-    for (const { key, timestamps } of buckets) {
-      timestamps.push(now);
-      if (!this.buckets.has(key) && this.buckets.size >= 5_000) {
-        const oldest = this.buckets.keys().next().value;
-        if (oldest !== undefined) this.buckets.delete(oldest);
-      }
-      this.buckets.set(key, timestamps);
-    }
-    return null;
+  async checkAndRecord(
+    email: string,
+    clientIp: string,
+    now: number,
+    accountId?: string,
+  ): Promise<number | null> {
+    return this.store.checkAndRecord(emailVerificationLimitKeys(email, clientIp, accountId), {
+      max: EMAIL_VERIFICATION_MAX_SENDS_PER_HOUR,
+      windowMs: EMAIL_VERIFICATION_RATE_LIMIT_MS,
+    }, now);
   }
 }
 
-function rateLimitBuckets(
-  source: Map<string, number[]>,
-  email: string,
-  clientIp: string,
-  accountId: string | undefined,
-  now: number,
-): Array<{ key: string; timestamps: number[] }> {
+export function emailVerificationLimitKeys(email: string, clientIp: string, accountId: string | undefined): string[] {
   const normalizedEmail = email.trim().toLowerCase();
   const dimensions = [
     ['email', normalizedEmail],
@@ -113,10 +102,7 @@ function rateLimitBuckets(
     ['pair', normalizedEmail + '\u0000' + clientIp.trim()],
     ...(accountId ? [['account', accountId] as [string, string]] : []),
   ];
-  const cutoff = now - EMAIL_VERIFICATION_RATE_LIMIT_MS;
-  return dimensions.map(([scope, value]) => {
-    const key = scope + ':' + createHash('sha256').update(value).digest('hex');
-    const timestamps = (source.get(key) ?? []).filter((timestamp) => timestamp > cutoff);
-    return { key, timestamps };
-  });
+  return dimensions.map(
+    ([scope, value]) => `verification:${scope}:${createHash('sha256').update(value).digest('hex')}`,
+  );
 }

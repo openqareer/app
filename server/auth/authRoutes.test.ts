@@ -271,7 +271,7 @@ describe('cookie auth routes', () => {
   });
 
   it('returns the same actionable error for an expired reset token', async () => {
-    defaultPasswordResetRequestRateLimiter.reset();
+    await defaultPasswordResetRequestRateLimiter.reset();
     const deliveries: Array<{ email: string; token: string }> = [];
     const app = await createApp(async ({ email, token }) => {
       deliveries.push({ email, token });
@@ -313,12 +313,12 @@ describe('cookie auth routes', () => {
         message: 'Ссылка недействительна. Запросите новую.',
       });
     } finally {
-      defaultPasswordResetRequestRateLimiter.reset();
+      await defaultPasswordResetRequestRateLimiter.reset();
     }
   });
 
   it('returns 429 with Retry-After after the password reset request limit', async () => {
-    defaultPasswordResetRequestRateLimiter.reset();
+    await defaultPasswordResetRequestRateLimiter.reset();
     const app = await createApp();
     try {
       for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -341,7 +341,7 @@ describe('cookie auth routes', () => {
       expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
       expect(limited.json().error).toMatchObject({ code: 'rate_limit_exceeded', retryable: true });
     } finally {
-      defaultPasswordResetRequestRateLimiter.reset();
+      await defaultPasswordResetRequestRateLimiter.reset();
     }
   });
 
@@ -669,7 +669,7 @@ describe('registration without a login field (B139)', () => {
   }
 
   it('returns a retryable 429 with Retry-After when registration is limited with email verification off', async () => {
-    defaultRegistrationLimiter.reset();
+    await defaultRegistrationLimiter.reset();
     const app = await createApp(undefined, undefined, undefined, {}, { release: 'staging' });
     try {
       for (let index = 0; index < 3; index += 1) {
@@ -691,7 +691,7 @@ describe('registration without a login field (B139)', () => {
       expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
       expect(limited.json().error).toMatchObject({ code: 'rate_limit_exceeded', retryable: true });
     } finally {
-      defaultRegistrationLimiter.reset();
+      await defaultRegistrationLimiter.reset();
     }
   });
 

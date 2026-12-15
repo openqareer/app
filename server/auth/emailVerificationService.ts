@@ -1,14 +1,18 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { VerificationWrite } from './userAccountStore';
+import type { UserAccountStore, VerificationWrite } from './userAccountStore';
+import type { LimitStore } from './limitStore';
 import {
   EMAIL_VERIFICATION_CUTOVER_AT,
   EMAIL_VERIFICATION_MAX_ATTEMPTS,
+  EMAIL_VERIFICATION_MAX_SENDS_PER_HOUR,
+  EMAIL_VERIFICATION_RATE_LIMIT_MS,
   EMAIL_VERIFICATION_RESEND_MS,
   EMAIL_VERIFICATION_TTL_MS,
   emailVerificationCodeHash,
   emailVerificationDeliveryFailure,
   EmailVerificationRateLimiter,
+  emailVerificationLimitKeys,
   isVerificationTestAddress,
   newEmailVerificationCode,
   type EmailVerificationDelivery,
@@ -23,6 +27,8 @@ import {
   AuthEmailVerificationRateLimitError,
   AuthEmailVerificationResendTooSoonError,
   AuthAccountEmailChangeNotPendingError,
+  AuthAccountEmailChangeStaleError,
+  AuthEmailTakenError,
 } from './authErrors';
 
 export interface EmailVerificationAccount {
@@ -48,6 +54,9 @@ export interface EmailVerificationServiceOptions {
   readonly fixedCode?: string;
   readonly bypassDomains: readonly string[];
   readonly sendEmail?: (delivery: EmailVerificationDelivery) => Promise<void>;
+  /** Операции записи, которым нужна транзакция (B859): сами они её не открывают. */
+  readonly accounts: UserAccountStore;
+  readonly limits: LimitStore;
 }
 
 interface EmailVerificationRow {
@@ -83,7 +92,8 @@ export class EmailVerificationService {
   private readonly fixedCode?: string;
   private readonly bypassDomains: readonly string[];
   private readonly sendEmail?: EmailVerificationServiceOptions['sendEmail'];
-  private readonly rateLimiter = new EmailVerificationRateLimiter();
+  private readonly rateLimiter: EmailVerificationRateLimiter;
+  private readonly accounts: UserAccountStore;
 
   constructor(options: EmailVerificationServiceOptions) {
     this.database = options.database;
@@ -92,6 +102,8 @@ export class EmailVerificationService {
     this.fixedCode = options.fixedCode;
     this.bypassDomains = options.bypassDomains;
     this.sendEmail = options.sendEmail;
+    this.accounts = options.accounts;
+    this.rateLimiter = new EmailVerificationRateLimiter(options.limits);
     if (this.required && !this.hashKey) {
       throw new Error('email verification hash key is required');
     }
@@ -144,9 +156,9 @@ export class EmailVerificationService {
     };
   }
 
-  reserveInitialSend(account: EmailVerificationAccount, clientIp: string, now = Date.now()): void {
+  async reserveInitialSend(account: EmailVerificationAccount, clientIp: string, now = Date.now()): Promise<void> {
     if (!this.requiresVerification(account) || !account.email) return;
-    this.reserve(account.email, clientIp, now, registrationAccountId(account));
+    await this.reserve(account.email, clientIp, now, registrationAccountId(account));
   }
 
   async sendPrepared(
@@ -201,7 +213,7 @@ export class EmailVerificationService {
     if (previous?.verified_at) return true;
     const retryAfter = resendWaitSeconds(previous?.last_sent_at ?? null, now);
     if (retryAfter > 0) throw new AuthEmailVerificationResendTooSoonError(retryAfter);
-    this.reserve(account.email, clientIp, now, account.candidateId);
+    await this.reserve(account.email, clientIp, now, account.candidateId);
     const code = this.newCode(account.email);
     this.writePending(account.candidateId, code, now);
     this.markSent(account.candidateId, new Date(now).toISOString());
@@ -214,25 +226,38 @@ export class EmailVerificationService {
     }
   }
 
-  prepareAddressChange(
+  /**
+   * Смена неподтверждённой почты (B859): проверки, лимит, новый код и запись адреса —
+   * одна операция хранилища, транзакцию открывает оно.
+   */
+  async prepareAddressChange(
     account: EmailVerificationAccount,
+    userId: string,
     email: string,
     clientIp: string,
     now = Date.now(),
-  ): EmailVerificationDelivery {
-    if (!this.requiresVerification(account) || !account.candidateId) {
-      throw new AuthEmailVerificationNotRequiredError();
-    }
-    const previous = this.read(account.candidateId);
-    if (previous?.verified_at) throw new AuthEmailVerificationNotRequiredError();
-    const retryAfter = resendWaitSeconds(previous?.last_sent_at ?? null, now);
-    if (retryAfter > 0) throw new AuthEmailVerificationResendTooSoonError(retryAfter);
-    this.reserve(email, clientIp, now, account.candidateId);
-    const changedAccount = { ...account, email };
+  ): Promise<EmailVerificationDelivery> {
+    if (!account.candidateId) throw new AuthEmailVerificationNotRequiredError();
     const code = this.newCode(email);
-    this.writePending(account.candidateId, code, now);
-    this.markSent(account.candidateId, new Date(now).toISOString());
-    return this.delivery(changedAccount, code, now);
+    const result = await this.accounts.changeUnverifiedEmail({
+      userId,
+      candidateId: account.candidateId,
+      newEmail: email,
+      required: this.requiresVerification(account),
+      nowMs: now,
+      resendMs: EMAIL_VERIFICATION_RESEND_MS,
+      codeHash: emailVerificationCodeHash(account.candidateId, code, this.requiredHashKey()),
+      expiresAt: new Date(now + EMAIL_VERIFICATION_TTL_MS).toISOString(),
+      limit: {
+        keys: emailVerificationLimitKeys(email, clientIp, account.candidateId),
+        rule: { max: EMAIL_VERIFICATION_MAX_SENDS_PER_HOUR, windowMs: EMAIL_VERIFICATION_RATE_LIMIT_MS },
+      },
+    });
+    if (result.status === 'email_taken') throw new AuthEmailTakenError();
+    if (result.status === 'not_required') throw new AuthEmailVerificationNotRequiredError();
+    if (result.status === 'too_soon') throw new AuthEmailVerificationResendTooSoonError(result.retryAfterSeconds);
+    if (result.status === 'rate_limited') throw new AuthEmailVerificationRateLimitError(result.retryAfterSeconds);
+    return this.delivery({ ...account, email }, code, now);
   }
 
   async requestAccountEmailChange(
@@ -249,7 +274,7 @@ export class EmailVerificationService {
     const previous = this.readAccountEmailChange(account.candidateId);
     const retryAfter = resendWaitSeconds(previous?.last_sent_at ?? null, now);
     if (retryAfter > 0) throw new AuthEmailVerificationResendTooSoonError(retryAfter);
-    this.reserve(newEmail, clientIp, now, account.candidateId);
+    await this.reserve(newEmail, clientIp, now, account.candidateId);
 
     const code = this.newCode(newEmail);
     const request: AccountEmailChangeRow = {
@@ -289,51 +314,29 @@ export class EmailVerificationService {
     };
   }
 
-  verifyAccountEmailChange(
-    candidateId: string,
-    code: string,
-    applyEmail: (request: {
-      userId: string;
-      currentEmail: string | null;
-      newEmail: string;
-    }) => void,
-    now = Date.now(),
-  ): string {
-    this.database.exec('BEGIN IMMEDIATE');
-    let committed = false;
-    try {
-      const request = this.readAccountEmailChange(candidateId);
-      if (!request) throw new AuthAccountEmailChangeNotPendingError();
-      if (Date.parse(request.expires_at) <= now) throw new AuthEmailVerificationExpiredError();
-      if (request.attempts >= EMAIL_VERIFICATION_MAX_ATTEMPTS) {
+  /** Подтверждение смены почты одной операцией хранилища; возвращает новый адрес. */
+  async verifyAccountEmailChange(candidateId: string, code: string, now = Date.now()): Promise<string> {
+    const result = await this.accounts.verifyEmailChange({
+      candidateId,
+      nowMs: now,
+      submittedCodeHash: emailVerificationCodeHash(candidateId, code, this.requiredHashKey()),
+      maxAttempts: EMAIL_VERIFICATION_MAX_ATTEMPTS,
+    });
+    switch (result.status) {
+      case 'ok':
+        return result.newEmail;
+      case 'not_pending':
+        throw new AuthAccountEmailChangeNotPendingError();
+      case 'expired':
+        throw new AuthEmailVerificationExpiredError();
+      case 'locked':
         throw new AuthEmailVerificationLockedError();
-      }
-      if (!this.matches(candidateId, code, request.code_hash)) {
-        const attempts = request.attempts + 1;
-        this.database
-          .prepare('UPDATE account_email_change_requests SET attempts = ? WHERE candidate_id = ?')
-          .run(attempts, candidateId);
-        this.database.exec('COMMIT');
-        committed = true;
-        if (attempts >= EMAIL_VERIFICATION_MAX_ATTEMPTS) {
-          throw new AuthEmailVerificationLockedError();
-        }
-        throw new AuthEmailVerificationInvalidCodeError();
-      }
-      applyEmail({
-        userId: request.user_id,
-        currentEmail: request.current_email,
-        newEmail: request.new_email,
-      });
-      this.database
-        .prepare('DELETE FROM account_email_change_requests WHERE candidate_id = ?')
-        .run(candidateId);
-      this.database.exec('COMMIT');
-      committed = true;
-      return request.new_email;
-    } catch (error) {
-      if (!committed) this.database.exec('ROLLBACK');
-      throw error;
+      case 'stale':
+        throw new AuthAccountEmailChangeStaleError();
+      case 'email_taken':
+        throw new AuthEmailTakenError();
+      case 'invalid_code':
+        throw result.locked ? new AuthEmailVerificationLockedError() : new AuthEmailVerificationInvalidCodeError();
     }
   }
 
@@ -373,8 +376,8 @@ export class EmailVerificationService {
     };
   }
 
-  private reserve(email: string, clientIp: string, now: number, accountId?: string): void {
-    const retryAfter = this.rateLimiter.checkAndRecord(email, clientIp, now, accountId);
+  private async reserve(email: string, clientIp: string, now: number, accountId?: string): Promise<void> {
+    const retryAfter = await this.rateLimiter.checkAndRecord(email, clientIp, now, accountId);
     if (retryAfter !== null) throw new AuthEmailVerificationRateLimitError(retryAfter);
   }
 

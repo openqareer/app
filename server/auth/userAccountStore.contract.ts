@@ -127,6 +127,60 @@ const verificationIsAtomic: Case = async (h) => {
   expect((await h.store.readVerification(winner.candidateId))?.verified).toBe(true);
 };
 
+const passwordChangeDropsSessions: Case = async (h) => {
+  const user = await seedUser(h);
+  const now = new Date();
+  await h.store.createSession({ userId: user.id, tokenHash: 'pw1', expiresAt: new Date(now.getTime() + HOUR_MS), now });
+  await h.store.changePassword({ userId: user.id, salt: 'bmV3c2FsdA==', hash: 'bmV3aGFzaA==', now: now.toISOString() });
+  expect(await h.store.findSessionUser('pw1', now.toISOString())).toBeNull();
+  expect((await h.store.findById(user.id))?.password_hash).toBe('bmV3aGFzaA==');
+};
+
+const resetTokenOnce: Case = async (h) => {
+  const user = await seedUser(h, { email: 'reset@example.com' });
+  const now = new Date();
+  const later = new Date(now.getTime() + HOUR_MS).toISOString();
+  await h.store.replacePasswordResetToken(user.id, 'tok1', later, now.toISOString());
+  await h.store.replacePasswordResetToken(user.id, 'tok2', later, now.toISOString());
+  expect(await h.store.findByResetToken('tok1', now.toISOString())).toBeNull();
+  expect((await h.store.findByResetToken('tok2', now.toISOString()))?.id).toBe(user.id);
+  const password = { userId: user.id, salt: 'c2E=', hash: 'aGE=', now: now.toISOString() };
+  const [first, second] = await Promise.all([
+    h.store.consumePasswordReset('tok2', password),
+    h.store.consumePasswordReset('tok2', password),
+  ]);
+  expect([first, second].filter(Boolean)).toHaveLength(1);
+  expect(await h.store.findByResetToken('tok2', now.toISOString())).toBeNull();
+};
+
+const unverifiedEmailChange: Case = async (h) => {
+  const user = await seedUser(h, { email: 'old@example.com' });
+  const other = await seedUser(h, { email: 'taken@example.com' });
+  const rule = { max: 2, windowMs: HOUR_MS };
+  const base = {
+    userId: user.id, candidateId: user.candidateId, required: true, nowMs: Date.now(),
+    resendMs: 60_000, codeHash: 'ab'.repeat(32), expiresAt: new Date(Date.now() + 900_000).toISOString(),
+  };
+  const input = (newEmail: string, nowMs = base.nowMs) =>
+    ({ ...base, newEmail, nowMs, limit: { keys: ['k:' + user.id], rule } });
+  expect((await h.store.changeUnverifiedEmail(input(other.email!))).status).toBe('email_taken');
+  expect((await h.store.changeUnverifiedEmail({ ...input('new@example.com'), required: false })).status).toBe('not_required');
+  expect((await h.store.changeUnverifiedEmail(input('new@example.com'))).status).toBe('ok');
+  expect((await h.store.findById(user.id))?.email).toBe('new@example.com');
+  expect((await h.store.changeUnverifiedEmail(input('newer@example.com', base.nowMs + 1_000))).status).toBe('too_soon');
+  expect((await h.store.changeUnverifiedEmail(input('newer@example.com', base.nowMs + 70_000))).status).toBe('ok');
+  expect((await h.store.changeUnverifiedEmail(input('third@example.com', base.nowMs + 140_000))).status).toBe('rate_limited');
+  expect((await h.store.findById(user.id))?.email).toBe('newer@example.com');
+};
+
+const emailChangeNotPending: Case = async (h) => {
+  const user = await seedUser(h);
+  const result = await h.store.verifyEmailChange({
+    candidateId: user.candidateId, nowMs: Date.now(), submittedCodeHash: 'ab'.repeat(32), maxAttempts: 5,
+  });
+  expect(result.status).toBe('not_pending');
+};
+
 const CASES: ReadonlyArray<readonly [string, Case]> = [
   ['находит пользователя по имени, id и почте; чужого нет', lookups],
   ['занятое имя не вставляется дважды', duplicates],
@@ -136,6 +190,10 @@ const CASES: ReadonlyArray<readonly [string, Case]> = [
   ['заблокированного пользователя по сессии не находит', blocked],
   ['две одновременные регистрации с одной почтой: одна проходит, вторая «занято»', concurrentSameEmail],
   ['две одновременные регистрации с одним именем: одна проходит, вторая «занято»', concurrentSameUsername],
+  ['смена пароля гасит сессии и меняет хэш', passwordChangeDropsSessions],
+  ['токен сброса пароля: замена и одноразовое использование', resetTokenOnce],
+  ['смена неподтверждённой почты: занято, не требуется, пауза, лимит, успех', unverifiedEmailChange],
+  ['подтверждение смены почты без заявки', emailChangeNotPending],
   ['учётка и строка подтверждения почты пишутся вместе или не пишутся', verificationIsAtomic],
 ];
 

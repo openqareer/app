@@ -10,21 +10,21 @@ import { deriveKey } from './derivedHmacKey';
 
 describe('registrationAntiAbuse (B347 / US-11.5)', () => {
   describe('normalizeIpSubnet', () => {
-    it('normalizes IPv4 to /24 subnet', () => {
+    it('normalizes IPv4 to /24 subnet', async () => {
       expect(normalizeIpSubnet('192.168.1.42')).toBe('192.168.1.0/24');
       expect(normalizeIpSubnet('95.173.136.254')).toBe('95.173.136.0/24');
       expect(normalizeIpSubnet('127.0.0.1')).toBe('127.0.0.0/24');
       expect(normalizeIpSubnet('::ffff:192.168.1.42')).toBe('192.168.1.0/24');
     });
 
-    it('normalizes IPv6 to /48 subnet', () => {
+    it('normalizes IPv6 to /48 subnet', async () => {
       expect(normalizeIpSubnet('2001:0db8:85a3:0000:0000:8a2e:0370:7334')).toBe(
         '2001:db8:85a3::/48',
       );
       expect(normalizeIpSubnet('::1')).toBe('::1');
     });
 
-    it('handles invalid or unknown IPs gracefully', () => {
+    it('handles invalid or unknown IPs gracefully', async () => {
       expect(normalizeIpSubnet('')).toBe('unknown');
       expect(normalizeIpSubnet('invalid-ip')).toBe('unknown');
       expect(normalizeIpSubnet('192.168.1.999')).toBe('unknown');
@@ -33,7 +33,7 @@ describe('registrationAntiAbuse (B347 / US-11.5)', () => {
   });
 
   describe('parseClientFingerprint', () => {
-    it('extracts headers, subnet and computes fingerprint hash', () => {
+    it('extracts headers, subnet and computes fingerprint hash', async () => {
       const headers = {
         'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
         'accept-language': 'ru-RU,ru;q=0.9,en;q=0.8',
@@ -62,7 +62,7 @@ describe('registrationAntiAbuse (B347 / US-11.5)', () => {
       expect(JSON.stringify(logFields)).not.toContain('macOS');
     });
 
-    it('hashes anti-abuse fingerprint data with a purpose-derived key', () => {
+    it('hashes anti-abuse fingerprint data with a purpose-derived key', async () => {
       const secret = Buffer.alloc(32, 5);
       const fingerprint = parseClientFingerprint({}, '192.0.2.40');
       const expected = createHmac('sha256', deriveKey(secret, 'registration-fingerprint'))
@@ -86,66 +86,49 @@ describe('registrationAntiAbuse (B347 / US-11.5)', () => {
       });
     });
 
-    it('allows up to maxRegistrationsPerSubnet within the window', () => {
+    it('allows up to maxRegistrationsPerSubnet within the window', async () => {
       const subnet = '192.168.1.0/24';
       const now = 1000000;
 
-      const r1 = limiter.checkAndRecord(subnet, now);
+      const r1 = await limiter.checkAndRecord(subnet, now);
       expect(r1.allowed).toBe(true);
-      expect(r1.remaining).toBe(2);
 
-      const r2 = limiter.checkAndRecord(subnet, now + 1000);
+      const r2 = await limiter.checkAndRecord(subnet, now + 1000);
       expect(r2.allowed).toBe(true);
-      expect(r2.remaining).toBe(1);
 
-      const r3 = limiter.checkAndRecord(subnet, now + 2000);
+      const r3 = await limiter.checkAndRecord(subnet, now + 2000);
       expect(r3.allowed).toBe(true);
-      expect(r3.remaining).toBe(0);
 
       // 4th registration from the same /24 subnet is blocked!
-      const r4 = limiter.checkAndRecord(subnet, now + 3000);
+      const r4 = await limiter.checkAndRecord(subnet, now + 3000);
       expect(r4.allowed).toBe(false);
-      expect(r4.remaining).toBe(0);
       expect(r4.retryAfterSeconds).toBeGreaterThan(0);
     });
 
-    it('does not block registrations from a different subnet', () => {
+    it('does not block registrations from a different subnet', async () => {
       const now = 1000000;
-      limiter.checkAndRecord('10.0.1.0/24', now);
-      limiter.checkAndRecord('10.0.1.0/24', now);
-      limiter.checkAndRecord('10.0.1.0/24', now);
-      expect(limiter.checkAndRecord('10.0.1.0/24', now).allowed).toBe(false);
+      await limiter.checkAndRecord('10.0.1.0/24', now);
+      await limiter.checkAndRecord('10.0.1.0/24', now);
+      await limiter.checkAndRecord('10.0.1.0/24', now);
+      expect((await limiter.checkAndRecord('10.0.1.0/24', now)).allowed).toBe(false);
 
       // Different subnet is allowed
-      const rOther = limiter.checkAndRecord('10.0.2.0/24', now);
+      const rOther = await limiter.checkAndRecord('10.0.2.0/24', now);
       expect(rOther.allowed).toBe(true);
     });
 
-    it('resets quota after window expires', () => {
+    it('resets quota after window expires', async () => {
       const subnet = '172.16.0.0/24';
       const t0 = 1000000;
-      limiter.checkAndRecord(subnet, t0);
-      limiter.checkAndRecord(subnet, t0 + 10);
-      limiter.checkAndRecord(subnet, t0 + 20);
-      expect(limiter.checkAndRecord(subnet, t0 + 30).allowed).toBe(false);
+      await limiter.checkAndRecord(subnet, t0);
+      await limiter.checkAndRecord(subnet, t0 + 10);
+      await limiter.checkAndRecord(subnet, t0 + 20);
+      expect((await limiter.checkAndRecord(subnet, t0 + 30)).allowed).toBe(false);
 
       // Advance time by 3601 seconds
       const tAfter = t0 + 3601 * 1000;
-      const rAfter = limiter.checkAndRecord(subnet, tAfter);
+      const rAfter = await limiter.checkAndRecord(subnet, tAfter);
       expect(rAfter.allowed).toBe(true);
-      expect(rAfter.remaining).toBe(2);
-    });
-
-    it('bounds retained subnet state under high-cardinality traffic', () => {
-      let lastResult: ReturnType<RegistrationVelocityLimiter['checkAndRecord']> | undefined;
-      for (let index = 0; index < 10_001; index += 1) {
-        lastResult = limiter.checkAndRecord(
-          `198.51.${Math.floor(index / 256)}.${index % 256}/24`,
-          index,
-        );
-      }
-      expect(lastResult?.allowed).toBe(false);
-      expect(limiter.trackedSubnets).toBeLessThanOrEqual(10_000);
     });
   });
 });

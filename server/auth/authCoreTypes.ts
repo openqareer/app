@@ -9,6 +9,8 @@ export const PASSWORD_RESET_HOURS = 1;
 
 export interface AuthServiceOptions {
   databasePath: string;
+  /** Секрет, из которого выводится ключ HMAC для ключей лимитов; общий у всех узлов. */
+  limitKeySecret?: Buffer;
   onPasswordReset?: (input: PasswordResetDelivery) => Promise<void>;
   onPasskeyAdded?: (input: PasskeyAddedDelivery) => Promise<void>;
   candidateStore?: CandidateStore;

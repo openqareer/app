@@ -47,3 +47,13 @@ describe('нет await внутри транзакции', () => {
     expect(found).toEqual([]);
   });
 });
+
+describe('транзакции регистрации и пароля живут только в хранилище (B859)', () => {
+  it('в authService и authServiceCore нет BEGIN и синхронных чтений для транзакций', () => {
+    for (const file of ['server/auth/authService.ts', 'server/auth/authServiceCore.ts']) {
+      const text = readFileSync(file, 'utf8');
+      expect(text, file).not.toMatch(/exec\(\s*['"`]BEGIN/u);
+      expect(text, file).not.toMatch(/sqliteAccounts|findByIdSync|findByEmailSync|findByUsernameSync/u);
+    }
+  });
+});

@@ -96,7 +96,7 @@ describe('B398 email verification', () => {
     expect(await auth.getCandidateTimezone('missing')).toBeNull();
   });
 
-  it('uses the purpose-derived key for verification code hashes', () => {
+  it('uses the purpose-derived key for verification code hashes', async () => {
     const secret = Buffer.alloc(32, 17);
     const message = 'openqareer-email-verification-v1\u0000candidate-b433\u0000123456';
     const expected = createHmac('sha256', deriveKey(secret, 'email-verification-code'))
@@ -109,24 +109,24 @@ describe('B398 email verification', () => {
     );
   });
 
-  it('limits sends independently by email, IP and account', () => {
+  it('limits sends independently by email, IP and account', async () => {
     const byIp = new EmailVerificationRateLimiter();
     for (let index = 0; index < 5; index += 1) {
-      expect(byIp.checkAndRecord('candidate' + index + '@example.com', '192.0.2.10', index)).toBeNull();
+      expect(await byIp.checkAndRecord('candidate' + index + '@example.com', '192.0.2.10', index)).toBeNull();
     }
-    expect(byIp.checkAndRecord('another@example.com', '192.0.2.10', 6)).toBe(3_600);
+    expect(await byIp.checkAndRecord('another@example.com', '192.0.2.10', 6)).toBe(3_600);
 
     const byEmail = new EmailVerificationRateLimiter();
     for (let index = 0; index < 5; index += 1) {
-      expect(byEmail.checkAndRecord('candidate@example.com', '192.0.2.' + index, index)).toBeNull();
+      expect(await byEmail.checkAndRecord('candidate@example.com', '192.0.2.' + index, index)).toBeNull();
     }
-    expect(byEmail.checkAndRecord('candidate@example.com', '192.0.2.20', 6)).toBe(3_600);
+    expect(await byEmail.checkAndRecord('candidate@example.com', '192.0.2.20', 6)).toBe(3_600);
 
     const byAccount = new EmailVerificationRateLimiter();
     for (let index = 0; index < 5; index += 1) {
-      expect(byAccount.checkAndRecord('candidate' + index + '@example.com', '192.0.2.' + index, index, 'candidate-id')).toBeNull();
+      expect(await byAccount.checkAndRecord('candidate' + index + '@example.com', '192.0.2.' + index, index, 'candidate-id')).toBeNull();
     }
-    expect(byAccount.checkAndRecord('last@example.com', '192.0.2.20', 6, 'candidate-id')).toBe(3_600);
+    expect(await byAccount.checkAndRecord('last@example.com', '192.0.2.20', 6, 'candidate-id')).toBe(3_600);
   });
 
   it('requires a separate verification before any enabled profile path changes email', async () => {
