@@ -95,8 +95,8 @@ jobs:
           sudo -u postgres psql -tAc "select pg_is_in_recovery()" | grep -Fx f
           sudo -u postgres psql -tAc "select slot_name from pg_replication_slots" | grep -Fx replica_slot
           sudo visudo -cf /etc/sudoers.d/openqareer-deploy
-          sudo test "$(stat -c %a /etc/wireguard/private.key)" = 600
-          sudo test "$(stat -c %a /etc/openqareer/pg-app.pass)" = 640
+          test "$(sudo stat -c %a /etc/wireguard/private.key)" = 600
+          test "$(sudo stat -c %a /etc/openqareer/pg-app.pass)" = 640
           systemctl is-enabled openqareer-maintenance.service 2>/dev/null && exit 1 || true
           systemctl is-enabled openqareer-vacancy-mechanics.service
 
