@@ -106,10 +106,10 @@ jobs:
           ANSIBLE_FORCE_COLOR: "0"
           OPENQAREER_SECRETS_DIR: ${{ runner.temp }}/secrets
         run: |
-          set -uo pipefail
+          set -euo pipefail
           expect_fail() { # текст ошибки, команда...
             local text="$1"; shift
-            out="$("$@" 2>&1)"; rc=$?
+            out="$("$@" 2>&1)" && rc=0 || rc=$?
             if [ "$rc" = 0 ] || ! printf '%s' "$out" | grep -Fq -- "$text"; then
               printf '%s\n' "$out" | tail -20; echo "expected failure with: $text (rc=$rc)" >&2; exit 1
             fi
