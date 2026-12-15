@@ -52,7 +52,7 @@ const KNOWN_TECH_KEYWORDS = [
   'CTO',
 ];
 
-const GAP = String.raw`[ \t ]*`;
+const GAP = String.raw`[ \t\u00a0]*`;
 const END = String.raw`(?![\p{L}])`;
 const SLASH_UNIT = String.raw`\/${GAP}(hour|hr|month|mo|year|yr|day|week|wk|час|мес(?:яц)?|год|день|нед[а-я]*|смен[а-я]*)${END}`;
 const EN_UNIT = String.raw`(?:per|an?|each|every)[ \t]+(hour|hr|month|mo|year|yr|annum|day|week|wk|shift|diem)${END}`;
@@ -128,7 +128,7 @@ function matchMoney(
   );
   if (!match) return undefined;
   let from = scaled(match[1]!, match[2]);
-  let to = match[3] ? scaled(match[3], match[4]) : undefined;
+  const to = match[3] ? scaled(match[3], match[4]) : undefined;
   if (from === 'million' || to === 'million') return null;
   // «€60-80k»: «k» у верхней границы относится и к нижней.
   if (from !== undefined && to !== undefined && !match[2] && match[4] && from < 1000) from *= 1000;
