@@ -75,7 +75,7 @@ jobs:
           }
           snapshot > "$RUNNER_TEMP/state-before.txt"
           ansible-playbook -i inventory/ci.yml site.yml --check --diff > "$RUNNER_TEMP/check-clean.log" 2>&1 \
-            || { grep -B2 -A12 -E '^fatal' "$RUNNER_TEMP/check-clean.log" | head -80; exit 1; }
+            || { grep -B2 -A12 -E 'fatal|ERROR' "$RUNNER_TEMP/check-clean.log" | head -60; tail -40 "$RUNNER_TEMP/check-clean.log" | cut -c1-300; exit 1; }
           snapshot > "$RUNNER_TEMP/state-after.txt"
           diff "$RUNNER_TEMP/state-before.txt" "$RUNNER_TEMP/state-after.txt" \
             || { echo '--check changed the state of the VM' >&2; exit 1; }
