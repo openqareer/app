@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { AuthService } from '../auth/authService';
 import { AppCodeStore } from '../auth/appCodeStore';
 import { PasskeyStore } from '../auth/passkeyStore';
-import { TwoFactorStore } from '../auth/twoFactorStore';
+import { SqliteTwoFactorPersistence } from '../auth/sqliteTwoFactorPersistence';
 import { FactCorrectionCopies } from '../data/factCorrectionCopies';
 import { SealedText } from '../data/sealedText';
 import type { SqliteCandidateStore } from '../data/sqliteCandidateStore';
@@ -29,7 +29,7 @@ export function openSideTablesForPurgeTest(
 ): void {
   const options = { databasePath, encryptionKey };
   new AuthService({ databasePath }).close();
-  new TwoFactorStore(options).close();
+  void new SqliteTwoFactorPersistence(databasePath).close();
   new PasskeyStore({ databasePath }).close();
   // B755: коды входа в приложение создаются при первом запросе кода.
   new AppCodeStore({ databasePath }).close();
