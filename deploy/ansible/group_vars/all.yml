@@ -100,3 +100,7 @@ hh_egress_callers: >-
 region_peers_wg: >-
   {{ groups['nodes'] | map('extract', hostvars) | selectattr('node_region', 'eq', node_region)
      | map(attribute='wg_address') | list }}
+
+pg_hba_lines: >-
+  {{ region_peers_wg | map('regex_replace', '^(.*)$', 'host replication ' ~ pg_replication_role ~ ' \1/32 scram-sha-256') | list
+     + region_peers_wg | map('regex_replace', '^(.*)$', 'host ' ~ pg_database ~ ' ' ~ pg_application_role ~ ' \1/32 scram-sha-256') | list }}

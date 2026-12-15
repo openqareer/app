@@ -15,11 +15,7 @@
   ansible.builtin.blockinfile:
     path: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
     marker: "# {mark} openqareer (Ansible)"
-    block: |
-{% for address in region_peers_wg %}
-      host replication {{ pg_replication_role }} {{ address }}/32 scram-sha-256
-      host {{ pg_database }} {{ pg_application_role }} {{ address }}/32 scram-sha-256
-{% endfor %}
+    block: "{{ pg_hba_lines | join('\n') }}"
   notify: reload postgresql
 - name: Каталог drop-in PostgreSQL
   ansible.builtin.file: { path: "/etc/systemd/system/postgresql@{{ pg_version }}-main.service.d", state: directory, mode: "0755" }
@@ -72,10 +68,10 @@
           { sql_with_password {{ pg_application_role }} {{ env_dir }}/pg-app.pass "" 2>/dev/null || { echo "role creation failed" >&2; exit 1; }; echo changed; }
         has "select 1 from pg_database where datname='{{ pg_database }}'" ||
           { q "create database {{ pg_database }} owner {{ pg_application_role }}" >/dev/null; echo changed; }
-{% for replica in groups['nodes'] | map('extract', hostvars) | selectattr('pg_role', 'defined') | selectattr('pg_role', 'eq', 'replica') | map(attribute='inventory_hostname') %}
+        {% for replica in groups['nodes'] | map('extract', hostvars) | selectattr('pg_role', 'defined') | selectattr('pg_role', 'eq', 'replica') | map(attribute='inventory_hostname') %}
         has "select 1 from pg_replication_slots where slot_name='slot_{{ replica | replace('-', '_') }}'" ||
           { q "select pg_create_physical_replication_slot('slot_{{ replica | replace('-', '_') }}')" >/dev/null; echo changed; }
-{% endfor %}
+        {% endfor %}
       args: { executable: /bin/bash, chdir: /tmp }
       register: pg_objects
       changed_when: "'changed' in pg_objects.stdout"
