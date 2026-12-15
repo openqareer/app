@@ -51,20 +51,19 @@ describe.each([
   ['sqlite', () => openSqlite()],
   ['memory', () => new MemoryVacancyPoolStore()],
 ] as const)('Workday text in the %s pool (B535)', (_name, open) => {
-  it('lists records without text newest first, skipping excluded and expired ones', () => {
+  it('lists records without text newest first, skipping excluded and expired ones', async () => {
     const store = open();
     store.mergeSourceSlice(SOURCE, [workday(1), workday(2), workday(3), workday(4)]);
     store.mergeSourceSlice(SOURCE, [withWorkdayText(workday(2), 'Loaded text about Python.')]);
     store.markExpired([workday(4).id], new Date().toISOString());
 
-    const ids = store.loadVacanciesWithoutFullText(SOURCE, 5, [workday(3).id]).map((v) => v.id);
+    const load = async (source: string, limit: number, exclude: string[] = []) =>
+      (await store.loadVacanciesWithoutFullText(source, limit, exclude)).map((v) => v.id);
+    const ids = await load(SOURCE, 5, [workday(3).id]);
     expect(ids).toEqual([workday(1).id]);
-    expect(store.loadVacanciesWithoutFullText(SOURCE, 5, []).map((v) => v.id)).toEqual([
-      workday(3).id,
-      workday(1).id,
-    ]);
-    expect(store.loadVacanciesWithoutFullText(SOURCE, 1, [])).toHaveLength(1);
-    expect(store.loadVacanciesWithoutFullText('ats-workday-other', 5, [])).toEqual([]);
+    expect(await load(SOURCE, 5)).toEqual([workday(3).id, workday(1).id]);
+    expect(await load(SOURCE, 1)).toHaveLength(1);
+    expect(await load('ats-workday-other', 5)).toEqual([]);
     const all = [1, 2, 3, 4].map((n) => workday(n).id);
     expect(
       store
@@ -127,27 +126,82 @@ describe('SqliteVacancyPoolStore write transactions (B535)', () => {
   });
 });
 
-it('B761: исключённые id не читаются из базы вместе с текстом записи', () => {
+it('B761: текст читается только у отданных записей, не у исключённых', async () => {
   const store = openSqlite();
   store.mergeSourceSlice(SOURCE, [1, 2, 3, 4, 5, 6].map(workday));
   const database = (store as unknown as { database: DatabaseSync }).database;
   const prepare = database.prepare.bind(database);
-  const read: number[] = [];
+  let payloadReads = 0;
   vi.spyOn(database, 'prepare').mockImplementation((sql: string) => {
     const statement = prepare(sql);
-    const all = statement.all.bind(statement);
-    statement.all = ((...params: never[]) => {
-      const rows = all(...params);
-      read.push(rows.length);
-      return rows;
-    }) as typeof statement.all;
+    if (!sql.startsWith('SELECT payload')) return statement;
+    const get = statement.get.bind(statement);
+    statement.get = ((...params: never[]) => {
+      payloadReads += 1;
+      return get(...params);
+    }) as typeof statement.get;
     return statement;
   });
   // Исчерпавшие попытки копятся по всем площадкам: на проде их тысячи.
   const excluded = [3, 4, 5, 6].map((n) => workday(n).id);
 
-  const ids = store.loadVacanciesWithoutFullText(SOURCE, 1, excluded).map((v) => v.id);
+  const ids = (await store.loadVacanciesWithoutFullText(SOURCE, 1, excluded)).map((v) => v.id);
 
   expect(ids).toEqual([workday(2).id]);
-  expect(read).toEqual([1]);
+  expect(payloadReads).toBe(1);
+});
+
+it('B761: большая площадка читается кусками, между ними цикл получает ход', async () => {
+  const store = openSqlite();
+  const numbers = Array.from({ length: 20 }, (_, index) => index + 1);
+  store.mergeSourceSlice(SOURCE, numbers.map(workday));
+  store.mergeSourceSlice(
+    SOURCE,
+    numbers.filter((n) => n > 2).map((n) => withWorkdayText(workday(n), 'Loaded text.')),
+  );
+  let turns = 0;
+  let running = true;
+  const count = () => {
+    turns += 1;
+    if (running) setImmediate(count);
+  };
+  setImmediate(count);
+  let clock = 0;
+
+  const found = await store.loadVacanciesWithoutFullText(SOURCE, 5, [], () => (clock += 30));
+  running = false;
+
+  expect(found.map((v) => v.id)).toEqual([workday(2).id, workday(1).id]);
+  expect(turns).toBeGreaterThanOrEqual(5);
+});
+
+it('B761: куски разных площадок не складываются в один оборот цикла', async () => {
+  const store = openSqlite();
+  store.mergeSourceSlice(SOURCE, [1, 2, 3].map(workday));
+  let turns = 0;
+  let running = true;
+  const count = () => {
+    turns += 1;
+    if (running) setImmediate(count);
+  };
+  setImmediate(count);
+  const database = (store as unknown as { database: DatabaseSync }).database;
+  const prepare = database.prepare.bind(database);
+  const sliceTurns: number[] = [];
+  vi.spyOn(database, 'prepare').mockImplementation((sql: string) => {
+    if (sql.startsWith('SELECT rowid AS position')) sliceTurns.push(turns);
+    return prepare(sql);
+  });
+  let clock = 0;
+  const slow = () => (clock += 30);
+
+  await Promise.all([
+    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
+    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
+    store.loadVacanciesWithoutFullText(SOURCE, 5, [], slow),
+  ]);
+  running = false;
+
+  expect(sliceTurns.length).toBeGreaterThan(3);
+  expect(new Set(sliceTurns).size).toBe(sliceTurns.length);
 });

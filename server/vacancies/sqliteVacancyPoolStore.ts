@@ -4,6 +4,7 @@ import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolL
 /* eslint-disable max-lines -- pool persistence and its bounded public projection
    share one SQLite transaction boundary. */
 import { readInWorker } from '../data/readInWorker';
+import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import {
@@ -419,6 +420,9 @@ function listingSummaryOf(row: CatalogListingRow): CatalogListingSummary {
 const EXPIRED_HH_CLUSTER_WINDOW = 1_000;
 const EXPIRED_HH_CLUSTER_MAX_WINDOWS = 20;
 const EXPIRED_HH_CLUSTER_BUDGET_MS = 100;
+
+/** B761: дольше этого обход площадки за текстом не держит цикл событий. */
+const TEXT_SCAN_SLICE_MS = 50;
 
 /** B641: the worker polls pending requests every 5 s; a covering partial index skips observations. */
 const SOURCE_SYNC_REQUESTED_INDEX = `CREATE INDEX IF NOT EXISTS vacancy_source_state_requested
@@ -2486,31 +2490,85 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }>;
   }
 
+  /** Обходы за текстом идут по одному: иначе куски K площадок встают в один оборот цикла. */
+  private textScans: Promise<unknown> = Promise.resolve();
+
   /**
-   * Живые записи площадки без дочитанного текста, новые первыми (B535).
-   * Точечный запрос по индексу `source_id`: на проде это до ~1 300 строк.
+   * Живые записи площадки без дочитанного текста, новые первыми (B535). B761: чтобы найти
+   * их, читается текст каждой строки площадки — на медленном диске это секунды, поэтому
+   * обход идёт кусками не дольше `TEXT_SCAN_SLICE_MS` и между ними отдаёт ход циклу.
    */
   loadVacanciesWithoutFullText(
     sourceId: string,
     limit: number,
     excludeIds: readonly string[],
-  ): UnifiedVacancy[] {
+    now: () => number = () => performance.now(),
+  ): Promise<UnifiedVacancy[]> {
+    const scan = this.textScans
+      .then(nextTurn)
+      .then(() => this.scanWithoutFullText(sourceId, limit, excludeIds, now));
+    // Отказ получает вызвавший; очередь следующих обходов он не обрывает.
+    this.textScans = scan.catch(() => undefined);
+    return scan;
+  }
+
+  private async scanWithoutFullText(
+    sourceId: string,
+    limit: number,
+    excludeIds: readonly string[],
+    now: () => number,
+  ): Promise<UnifiedVacancy[]> {
     const boundedLimit = Math.max(1, Math.min(Math.trunc(limit), 100));
-    // B761 (прод 30.11): исключённых — тысячи по всем площадкам. Прибавка их числа к LIMIT
-    // читала столько же текстов записей в память на каждом обходе; отсев — в запросе.
+    const excluded = new Set(excludeIds);
+    let found: readonly UnifiedVacancy[] = [];
+    let below: number | undefined = Number.MAX_SAFE_INTEGER;
+    while (below !== undefined) {
+      const slice = this.readWithoutTextSlice(
+        sourceId,
+        below,
+        boundedLimit - found.length,
+        excluded,
+        now,
+      );
+      found = [...found, ...slice.found];
+      below = slice.next;
+      if (below !== undefined) await nextTurn();
+    }
+    return [...found];
+  }
+
+  /** Кусок обхода ниже `below`; `next` пуст, когда набрано `want` или строки кончились. */
+  private readWithoutTextSlice(
+    sourceId: string,
+    below: number,
+    want: number,
+    excluded: ReadonlySet<string>,
+    now: () => number,
+  ): { found: UnifiedVacancy[]; next?: number } {
     const rows = this.database
       .prepare(
-        `SELECT payload FROM vacancy_pool
-          WHERE source_id = ? AND expired_at IS NULL
-            AND id NOT IN (SELECT value FROM json_each(?))
-            AND length(trim(coalesce(json_extract(payload, '$.fullDescription'), ''))) = 0
-          ORDER BY rowid DESC
-          LIMIT ?`,
+        `SELECT rowid AS position, id,
+                CASE WHEN expired_at IS NULL THEN
+                  length(trim(coalesce(json_extract(payload, '$.fullDescription'), ''))) = 0
+                END AS need
+           FROM vacancy_pool
+          WHERE source_id = ? AND rowid < ?
+          ORDER BY rowid DESC`,
       )
-      .all(sourceId, JSON.stringify(excludeIds), boundedLimit) as Array<{ payload: string }>;
-    return rows
-      .map((row) => parseVacancy(row.payload))
-      .filter((vacancy): vacancy is UnifiedVacancy => vacancy !== undefined);
+      .iterate(sourceId, below) as Iterable<{ position: number; id: string; need: number | null }>;
+    const payload = this.database.prepare('SELECT payload FROM vacancy_pool WHERE rowid = ?');
+    const startedAt = now();
+    const found: UnifiedVacancy[] = [];
+    for (const row of rows) {
+      if (row.need === 1 && !excluded.has(row.id)) {
+        const stored = payload.get(row.position) as { payload: string } | undefined;
+        const vacancy = stored ? parseVacancy(stored.payload) : undefined;
+        if (vacancy) found.push(vacancy);
+        if (found.length >= want) return { found };
+      }
+      if (now() - startedAt >= TEXT_SCAN_SLICE_MS) return { found, next: row.position };
+    }
+    return { found };
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */

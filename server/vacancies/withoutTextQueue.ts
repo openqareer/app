@@ -4,7 +4,11 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 const REFILL = 100;
 
 export interface WithoutTextReader {
-  load(sourceId: string, limit: number, excludeIds: readonly string[]): UnifiedVacancy[];
+  load(
+    sourceId: string,
+    limit: number,
+    excludeIds: readonly string[],
+  ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   /** Те из `ids`, что всё ещё живы и без текста. */
   reload(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
 }
@@ -19,7 +23,11 @@ export class WithoutTextQueue {
 
   constructor(private readonly reader: WithoutTextReader) {}
 
-  take(sourceId: string, limit: number, excludeIds: readonly string[]): UnifiedVacancy[] {
+  async take(
+    sourceId: string,
+    limit: number,
+    excludeIds: readonly string[],
+  ): Promise<UnifiedVacancy[]> {
     const excluded = new Set(excludeIds);
     const queued = (this.ids.get(sourceId) ?? []).filter((id) => !excluded.has(id));
     for (let offset = 0; offset < queued.length; offset += limit) {
@@ -28,7 +36,7 @@ export class WithoutTextQueue {
       this.remember(sourceId, queued.slice(offset + limit));
       return found;
     }
-    const fresh = this.reader.load(sourceId, REFILL, excludeIds);
+    const fresh = await this.reader.load(sourceId, REFILL, excludeIds);
     this.remember(
       sourceId,
       fresh.slice(limit).map((vacancy) => vacancy.id),
