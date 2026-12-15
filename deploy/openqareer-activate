@@ -41,7 +41,13 @@ source "$SLOTS_LIB"
   fail "must run as openqareer-deploy"
 
 # B860: узел без роли collector (ru-N) не имеет юнита обслуживания: его нет — проверять нечего.
-maintenance_installed() { systemctl cat "$MAINTENANCE_SERVICE" >/dev/null 2>&1; }
+# Служба обслуживания нужна, если у узла есть роль collector. Файла ролей нет (de-1 до B860) —
+# прежнее строгое поведение: служба обязательна.
+maintenance_installed() {
+  local roles="${OPENQAREER_ROLES_FILE:-/etc/openqareer/node-roles}"
+  [[ -f "$roles" ]] || return 0
+  grep -Fxq collector "$roles"
+}
 if maintenance_installed; then assert_maintenance_stop_timeout; fi
 
 exec 9>"$RELEASE_ROOT/.deploy.lock"

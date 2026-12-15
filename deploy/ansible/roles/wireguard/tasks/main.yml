@@ -1,57 +1,7 @@
-- name: Конфигурация нашего интерфейса уже есть?
-  ansible.builtin.stat: { path: "/etc/wireguard/{{ wg_interface }}.conf" }
-  register: wg_conf_stat
-- name: Первая строка конфигурации
-  ansible.builtin.command: "head -n 1 /etc/wireguard/{{ wg_interface }}.conf"
-  register: wg_conf_head
-  changed_when: false
-  check_mode: false
-  when: wg_conf_stat.stat.exists
-- name: Интерфейс с этим именем существует?
-  ansible.builtin.command: "ip -o link show {{ wg_interface }}"
-  register: wg_link
-  changed_when: false
-  check_mode: false
-  failed_when: false
-- name: Порт WireGuard занят?
-  ansible.builtin.command: "ss -Hlun 'sport = :{{ wg_port }}'"
-  register: wg_port_use
-  changed_when: false
-  check_mode: false
-- name: Интерфейс и порт свободны либо принадлежат этому описанию (чужие интерфейсы и пиры не трогаем)
-  ansible.builtin.assert:
-    that:
-      - >-
-        (wg_conf_stat.stat.exists and 'Управляется Ansible' in (wg_conf_head.stdout | default('')))
-        or (wg_link.rc != 0 and not wg_conf_stat.stat.exists)
-      - >-
-        (wg_port_use.stdout | trim) == ''
-        or (wg_conf_stat.stat.exists and 'Управляется Ansible' in (wg_conf_head.stdout | default('')) and wg_link.rc == 0)
-    fail_msg: >-
-      Имя интерфейса {{ wg_interface }} или UDP-порт {{ wg_port }} уже заняты не этим описанием.
-      Ничего не изменено: смените wg_interface или wg_port в group_vars либо освободите их.
-- name: Закрытый ключ читается только для шаблона
-  ansible.builtin.slurp: { src: /etc/wireguard/private.key }
-  register: wg_private_key
-  no_log: true
-- name: Конфигурация WireGuard
-  ansible.builtin.template:
-    src: wg0.conf.j2
-    dest: "/etc/wireguard/{{ wg_interface }}.conf"
-    owner: root
-    group: root
-    mode: "0600"
-  no_log: true
-  notify: reload wireguard
-- name: Проверка конфигурации
-  ansible.builtin.command: "wg-quick strip {{ wg_interface }}"
-  register: wg_strip
-  changed_when: false
-  check_mode: false
-  no_log: true
-- name: Интерфейс включён при загрузке и поднят
-  ansible.builtin.systemd:
-    name: "wg-quick@{{ wg_interface }}"
-    enabled: true
-    state: started
-  when: wg_bring_up | bool
+- name: Узел без соседа настраивается без WireGuard
+  ansible.builtin.debug:
+    msg: "В списке нет других узлов: WireGuard не настраивается"
+  when: not (wg_enabled | bool)
+- name: WireGuard
+  ansible.builtin.include_tasks: configure.yml
+  when: wg_enabled | bool

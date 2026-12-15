@@ -120,3 +120,18 @@ hh_egress_callers_hosts: >-
 ssh_second_check: >-
   {{ ('ssh -o BatchMode=yes -o ControlPath=none -o ConnectTimeout=10 -p ' ~ (ansible_port | default(22)) ~ ((' -i ' ~ ansible_ssh_private_key_file) if ansible_ssh_private_key_file is defined else '') ~ ' ' ~ ansible_user ~ '@' ~ ansible_host ~ ' true')
      if (ansible_connection | default('ssh')) == 'ssh' else 'sshd -t' }}
+
+# --- WireGuard включается, только если у узла есть сосед в списке (один узел настраивается без него) ---
+wg_peers_all: "{{ groups['nodes'] | difference([inventory_hostname]) | sort }}"
+wg_enabled: "{{ (wg_peers_all | length) > 0 }}"
+# Входные файлы узла, которые проверяются до первого изменения (preflight.yml).
+preflight_files: >-
+  {{ ([] if secrets_optional | bool else [secrets_dir ~ '/ci-deploy.pub', secrets_dir ~ '/' ~ inventory_hostname ~ '/openqareer.env'])
+     + ([secrets_dir ~ '/hh-egress.pub'] if ('hh_egress' in node_roles and not (secrets_optional | bool)) else [])
+     + ([secrets_dir ~ '/' ~ inventory_hostname ~ '/tls.env']
+        if ('proxy' in node_roles and tls_enabled | bool and not (adopt_existing_proxy | default(false) | bool)) else [])
+     + ((wg_peers_all | difference(ansible_play_hosts_all) | map('regex_replace', '^(.*)$', wg_keys_cache ~ '/\\1.pub') | list)
+        if (wg_enabled | bool and not (wg_skip_unkeyed_peers | default(false) | bool)) else []) }}
+
+# Адрес, по которому узел виден соседям (для WireGuard и правил межсетевого экрана).
+wg_endpoint_or_host: "{{ wg_endpoint | default(ansible_host) }}"

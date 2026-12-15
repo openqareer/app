@@ -61,6 +61,7 @@
   notify: daemon reload
 - name: Кластер запущен и включён
   ansible.builtin.systemd: { name: "postgresql@{{ pg_version }}-main", enabled: true, state: started }
+  when: not ansible_check_mode
 - name: Применить отложенные перезагрузки служб
   ansible.builtin.meta: flush_handlers
 
@@ -71,6 +72,10 @@
       ansible.builtin.shell: |
         set -eo pipefail
         umask 077
+        # Роли уже есть в кластере (например, реплика стала основным): пароли не пересоздаются,
+        # иначе они разойдутся с настоящими.
+        existing="$(sudo -u postgres psql -tAc "select count(*) from pg_roles where rolname in ('{{ pg_replication_role }}','{{ pg_application_role }}')")"
+        [ "$existing" = 2 ] && { echo "existing roles: passwords left as is" >&2; exit 0; }
         for name in replication app; do
           f="{{ env_dir }}/pg-$name.pass"
           [ -s "$f" ] || { head -c 33 /dev/urandom | base64 | tr -d '/+=\n' > "$f"; echo created; }

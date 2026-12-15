@@ -42,9 +42,13 @@
         - name: Узел уже обслуживает выпуск?
           ansible.builtin.stat: { path: "{{ release_root }}/current" }
           register: serving
+        - name: В регионе один узел — вывод из трафика невозможен
+          ansible.builtin.debug:
+            msg: "У {{ inventory_hostname }} нет соседей в регионе: обновление идёт без вывода из трафика; бесперебойность даёт переключение слотов openqareer-activate."
+          when: "'proxy' in node_roles and (peers_wg | length) == 0"
         - name: Вывод из трафика (отказ, если нет здорового соседа; узел без выпуска не выводится)
           ansible.builtin.command: sudo -n /usr/local/bin/openqareer-drain on
-          when: "'proxy' in node_roles and serving.stat.exists"
+          when: "'proxy' in node_roles and (peers_wg | length) > 0 and serving.stat.exists"
           changed_when: true
         - name: Архив выпуска передан
           ansible.builtin.copy:
@@ -67,7 +71,7 @@
           until: after.rc == 0
         - name: Возврат в трафик
           ansible.builtin.command: sudo -n /usr/local/bin/openqareer-drain off
-          when: "'proxy' in node_roles"
+          when: "'proxy' in node_roles and (peers_wg | length) > 0"
           changed_when: true
       rescue:
         - name: Выпуск на этом узле возвращён на предыдущий (только если он был переключён)

@@ -4,6 +4,8 @@
 #   ansible-playbook site.yml --check --diff  что изменилось бы (на узлах ничего не меняет)
 - name: Защита от запуска на настоящие узлы
   ansible.builtin.import_playbook: guard.yml
+- name: Входные файлы и ключи до любых изменений
+  ansible.builtin.import_playbook: preflight.yml
 - name: Проверка описания до любых изменений на узлах
   hosts: nodes
   gather_facts: false

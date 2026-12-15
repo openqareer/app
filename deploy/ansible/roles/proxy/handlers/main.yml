@@ -1,2 +1,4 @@
 - name: reload caddy
   ansible.builtin.systemd: { name: caddy, state: reloaded }
+- name: daemon reload
+  ansible.builtin.systemd: { daemon_reload: true }

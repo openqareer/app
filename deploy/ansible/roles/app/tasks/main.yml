@@ -238,6 +238,7 @@
     name: "{{ item }}"
     enabled: true
   loop: "{{ role_units }}"
+  when: not ansible_check_mode
 
 - name: Роли узла для команды состояния
   ansible.builtin.copy:
@@ -285,4 +286,4 @@
   notify: daemon reload
 - name: Таймер контроля включён
   ansible.builtin.systemd: { name: openqareer-node-alert.timer, enabled: true, state: started, daemon_reload: true }
-  when: not (ci_mode | default(false) | bool)
+  when: (not (ci_mode | default(false) | bool)) and not ansible_check_mode
