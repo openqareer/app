@@ -43,12 +43,13 @@ export type {
 
 const EXPERIENCE_HEADERS = new Set([
   'опыт работы',
+  'профессиональный опыт',
   'experience',
   'work experience',
   'professional experience',
 ]);
-const ABOUT_HEADERS = new Set(['о себе', 'обо мне', 'about me', 'about', 'summary']);
-const INLINE_ONLY_HEADERS = new Set(['знание языков']);
+const ABOUT_HEADERS = new Set(['краткое описание резюме', 'о себе', 'обо мне', 'about me', 'about', 'summary']);
+const INLINE_ONLY_HEADERS = new Set(['знание языков', 'иностранные языки']);
 
 /**
  * A candidate may open a place's description with «О себе …». Inside work
@@ -121,7 +122,7 @@ function parseDocumentSections(text: string): Map<string, string> {
         appendSection(sections, currentHeader, currentLines.join('\n').trim());
       }
       currentHeader = matchedHeader;
-      const isStandalone = trimmed.toLowerCase() === matchedHeader.toLowerCase();
+      const isStandalone = trimmed.toLowerCase().replace(/\s*:$/u, '') === matchedHeader.toLowerCase();
       currentLines = isStandalone ? [] : [rawLine];
     } else {
       currentLines.push(rawLine);
@@ -158,6 +159,7 @@ export function parseResumeContent(rawText: string): ParsedResume {
     sections.get('summary') ||
     sections.get('executive summary') ||
     sections.get('о себе') ||
+    sections.get('краткое описание резюме') ||
     sections.get('обо мне') ||
     sections.get('about me') ||
     sections.get('about');
@@ -166,6 +168,7 @@ export function parseResumeContent(rawText: string): ParsedResume {
   const expRaw =
     sections.get('experience') ||
     sections.get('опыт работы') ||
+    sections.get('профессиональный опыт') ||
     sections.get('work experience') ||
     sections.get('professional experience');
   const experience = extractExperience(expRaw ?? (sections.size <= 2 ? cleanText : ''));
@@ -225,6 +228,7 @@ export function parseResumeContent(rawText: string): ParsedResume {
   const langRaw =
     sections.get('languages') ||
     sections.get('знание языков') ||
+    sections.get('иностранные языки') ||
     sections.get('языки');
   const languages = extractLanguages(langRaw ?? '');
 
@@ -682,8 +686,8 @@ function extractExperience(text: string): ParsedResumeExperience[] {
     }
 
     results.push({
-      title: title ?? 'Специалист',
-      employer: employer ?? 'Компания',
+      title: title ?? '',
+      employer: employer ?? '',
       location,
       startDate: entry.startDate,
       endDate: entry.endDate,

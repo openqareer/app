@@ -3,7 +3,7 @@
  * источник: раньше «London» из места работы становился городом кандидата.
  */
 const BODY_HEADING =
-  /^(?:experience|work experience|professional experience|опыт работы|education|образование|высшее образование)(?![\p{L}])/iu;
+  /^(?:experience|work experience|professional experience|опыт работы|профессиональный опыт|education|образование|высшее образование)(?![\p{L}])/iu;
 const LABELED =
   /(?:Проживает|Город(?: проживания)?|Локация|Место жительства|Location|City)\s*:\s*([^\n|•·]+)/iu;
 const CITIES = new Set([

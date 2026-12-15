@@ -10,7 +10,12 @@ import {
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
 import { modelRegistry, type ProviderId } from './modelRegistry';
 import { HygienicResumeStructurer } from './hygienicResumeStructurer';
-import { mergeResumeFragments, RESUME_CONTINUED_TITLE, splitResumeIntoFragments } from './resumeFragments';
+import {
+  mergeResumeFragments,
+  RESUME_CONTINUED_TITLE,
+  RESUME_ENCLOSING_HEADING,
+  splitResumeIntoFragments,
+} from './resumeFragments';
 import { chainRoutes, MODEL_CHAINS } from './modelChains';
 import { assertOpenRouterModelForPersonalData, isOpenRouterBaseUrl, openRouterRouting } from './openRouterPrivacy';
 
@@ -272,7 +277,8 @@ function hasContent(parsed: ParsedResume): boolean {
 export const RESUME_FRAGMENT_INSTRUCTIONS = `This is one fragment of a longer resume; other fragments are read separately.
 - Extract only what this fragment holds; leave everything else null or empty.
 - If the fragment ends with a job heading that has no dates and no bullets, leave that job out.
-- If the fragment starts with bullets whose job heading is not in it, return them as one experience entry with the title "${RESUME_CONTINUED_TITLE}".`;
+- If the fragment starts with bullets whose job heading is not in it, return them as one experience entry with the title "${RESUME_CONTINUED_TITLE}".
+- A first line "${RESUME_ENCLOSING_HEADING}: …" names the company of the roles whose dates fall within its period. Use it as their employer; never return it as a role of its own. A role dated outside that period does not belong to that company.`;
 
 /**
  * A long resume read in parallel fragments: answer length sets the wait, and one whole answer on

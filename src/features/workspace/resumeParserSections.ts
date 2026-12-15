@@ -130,6 +130,8 @@ function resolveEducationBody(
   return requireHeading ? null : text.trim();
 }
 
+const BARE_YEAR = /^(?:19\d\d|20\d\d)$/u;
+
 function lastYearIn(line: string): string | undefined {
   const matches = [...line.matchAll(/\b(19\d\d|20\d\d)\b/gu)];
   return matches.length > 0 ? matches[matches.length - 1][0] : undefined;
@@ -207,13 +209,14 @@ export function extractEducation(
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/^\b(19\d\d|20\d\d)\b$/u.test(line)) {
+    if (BARE_YEAR.test(line)) {
       pendingYear = line;
       continue;
     }
 
     const inlineEndYear = lastYearIn(line);
-    const next = lines[i + 1];
+    // Years set in a column before the names: the next bare year opens the next entry (B811).
+    const next = pendingYear && BARE_YEAR.test(lines[i + 1] ?? '') ? undefined : lines[i + 1];
     const nextEndYear = next ? lastYearIn(next) : undefined;
 
     const shaped = shapeEducationEntry({
@@ -327,9 +330,9 @@ export function extractRecommendations(text: string): ParsedResumeRecommendation
  */
 function splitInlineLanguages(line: string): string[] {
   return line
-    .replace(/^(?:знание языков|языки|languages)\s+/iu, '')
-    .split(/\s+(?=[А-ЯЁA-Z][а-яёa-z]+\s+[—–-]\s)/u)
-    .map((part) => part.trim())
+    .replace(/^(?:знание языков|иностранные языки|языки|languages)(?:\s*:\s*|\s+)/iu, '')
+    .split(/\s+(?=[А-ЯЁA-Z][а-яёa-z]+\s+[—–-]\s)|[,;]\s*(?=\p{L}+\s*\()/u)
+    .map((part) => part.trim().replace(/^\p{Ll}/u, (letter) => letter.toLocaleUpperCase('ru')))
     .filter(Boolean);
 }
 

@@ -156,7 +156,8 @@ function afterResumeImport(
 
 /**
  * 04.11: a document the rules can read answers at once and the model refines it behind the
- * answer. Rules that found nothing still wait for the model; a native snapshot keeps its receipt.
+ * answer. A native snapshot keeps its receipt. B811: rules that did not read the places of work
+ * (an unusual layout) wait for the model too, or the first answer is a profile with no experience.
  */
 async function readForImport(deps: RouteDeps, body: z.infer<typeof resumeImportSchema>) {
   const structurer = resumeStructurerForCandidate(deps);
@@ -164,9 +165,17 @@ async function readForImport(deps: RouteDeps, body: z.infer<typeof resumeImportS
     return { read: await readResume(body.text, structurer), refineWith: undefined };
   }
   const rules = await readResume(body.text);
-  return carriesProfileSubstance(rules.resume)
+  return carriesProfileSubstance(rules.resume) && readsPlaces(rules.resume)
     ? { read: rules, refineWith: structurer }
     : { read: await readResume(body.text, structurer), refineWith: undefined };
+}
+
+/** Every place of work came out with both its name and the role. */
+function readsPlaces(resume: ReturnType<typeof parseResumeContent>): boolean {
+  return (
+    resume.experience.length > 0 &&
+    resume.experience.every((place) => place.title.trim() !== '' && place.employer.trim() !== '')
+  );
 }
 
 /**

@@ -198,7 +198,7 @@ export function planResumeImport(
 
 function planCandidate(parsed: ParsedResume, prefix: string): ResumeDraft['candidate'] {
   return {
-    fullName: label(parsed.fullName),
+    fullName: label(personName(parsed.fullName)),
     headline: label(parsed.headline),
     about: longText(parsed.about),
     // The same fact `addProfileEvidence` writes, so «Обо мне» names its import (B541).
@@ -215,6 +215,15 @@ function planCandidate(parsed: ParsedResume, prefix: string): ResumeDraft['candi
       linkedinUrl: clamp(parsed.contact.linkedinUrl, 2_000),
     },
   };
+}
+
+/** A name set in capitals in the header is typography, not spelling (B811). */
+function personName(value: string | undefined): string | undefined {
+  const words = value?.trim().split(/\s+/u) ?? [];
+  if (!value || words.length < 2 || value !== value.toLocaleUpperCase('ru')) return value;
+  return value
+    .toLocaleLowerCase('ru')
+    .replace(/(^|[\s-])(\p{L})/gu, (_match, gap: string, letter: string) => gap + letter.toLocaleUpperCase('ru'));
 }
 
 function planCertifications(
