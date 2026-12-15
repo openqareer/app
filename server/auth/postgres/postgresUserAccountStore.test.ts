@@ -11,6 +11,8 @@ import { PostgresLimitStore } from './postgresLimitStore';
 import { AdminAccessStore } from '../adminAccessStore';
 import { describeAdminAccessContract } from '../adminAccessStore.contract';
 import { PostgresAdminAccessPersistence } from './postgresAdminAccessPersistence';
+import { describeAccountOpsContract } from '../accountOpsStore.contract';
+import { PostgresAccountOpsStore } from './postgresAccountOpsStore';
 import { AdminUserStore } from '../adminUserStore';
 import { describeAdminUserContract } from '../adminUserStore.contract';
 import { PostgresAdminUserPersistence } from './postgresAdminUserPersistence';
@@ -129,6 +131,56 @@ describe('PostgreSQL: хранилища пользователей', () => {
         await pool.query("UPDATE users SET blocked_at = '2026-12-16T00:00:00.000Z' WHERE id = $1", [userId]);
       },
       auditActions: async () => (await pool.query<{ action: string }>('SELECT action FROM admin_audit')).map((r) => r.action),
+    };
+  });
+
+  describeAccountOpsContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    return {
+      store: new PostgresAccountOpsStore(pool),
+      addUser: async (seed) => {
+        if (seed.candidateId) {
+          await pool.query(
+            `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+             VALUES ($1, $1, 'synthetic', 'ru-RU', 'now', 'now')`,
+            [seed.candidateId],
+          );
+        }
+        await pool.query(
+          `INSERT INTO users (id, username, role, candidate_id, email, timezone, blocked_at,
+                              password_salt, password_hash, is_test, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, 's', 'h', 0, $8, '2026-01-01T00:00:00.000Z')`,
+          [
+            seed.id,
+            seed.username,
+            seed.candidateId ? 'candidate' : 'admin',
+            seed.candidateId ?? null,
+            seed.email ?? null,
+            seed.timezone ?? null,
+            seed.blocked ? '2026-11-01T00:00:00.000Z' : null,
+            seed.createdAt ?? '2026-01-01T00:00:00.000Z',
+          ],
+        );
+      },
+      addSession: async (seed) => {
+        await pool.query(
+          `INSERT INTO sessions (token_hash, user_id, expires_at, created_at, last_seen_at, device_id_hash, impersonated_by)
+           VALUES ($1, $2, $3, '2026-01-01T00:00:00.000Z', $4, $5, $6)`,
+          [
+            seed.tokenHash,
+            seed.userId,
+            seed.expiresAt ?? '2999-01-01T00:00:00.000Z',
+            seed.lastSeenAt ?? '2026-12-01T00:00:00.000Z',
+            seed.deviceIdHash ?? null,
+            seed.impersonatedBy ?? null,
+          ],
+        );
+      },
+      userBy: async (id) => (await pool.query<Record<string, unknown>>('SELECT * FROM users WHERE id = $1', [id]))[0] ?? null,
+      sessionHashes: async (userId) =>
+        (await pool.query<{ token_hash: string }>('SELECT token_hash FROM sessions WHERE user_id = $1 ORDER BY token_hash', [userId])).map((r) => r.token_hash),
+      auditActions: async () =>
+        (await pool.query<{ action: string }>('SELECT action FROM admin_audit ORDER BY action')).map((r) => r.action),
     };
   });
 

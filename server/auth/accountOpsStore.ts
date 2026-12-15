@@ -1,0 +1,82 @@
+import type { LegalConsentRecord } from './legalConsentStore';
+import type { SessionRow } from './authServiceCoreQueries';
+
+/** Тестовая учётка для посева: пароль уже захеширован, id и дата создания — прежние, если запись была. */
+export interface SeedAccountWrite {
+  readonly id: string;
+  readonly username: string;
+  readonly role: 'candidate' | 'admin';
+  readonly passwordSalt: string;
+  readonly passwordHash: string;
+  readonly candidateId: string | null;
+  readonly createdAt: string;
+  readonly now: string;
+}
+
+export interface ProfileWrite {
+  readonly email: string | null;
+  readonly displayName: string | null;
+  readonly headline: string | null;
+  readonly location: string | null;
+  readonly workMode: string | null;
+  readonly timezone: string | null;
+  readonly now: string;
+}
+
+export interface CandidateContact {
+  readonly candidate_id: string;
+  readonly email: string;
+  readonly display_name: string | null;
+  readonly role: 'candidate' | 'admin';
+  readonly is_test: number;
+  readonly created_at: string;
+}
+
+export interface ConsentWrite {
+  readonly userId: string;
+  readonly versionId: string;
+  readonly documents: readonly string[];
+  readonly acceptedAt?: string;
+  readonly contractEndedAt?: string;
+}
+
+export interface AuditWrite {
+  readonly actorUserId: string;
+  readonly actorUsername: string;
+  readonly action: string;
+  readonly subjectUserId?: string | null;
+  readonly subjectUsername?: string | null;
+  readonly detail?: string | null;
+}
+
+export type RevokeSessionResult = 'revoked' | 'current' | 'not_found';
+
+/**
+ * Остальные записи входа (B859): сессии кандидата, профиль, посев тестовых учёток, согласия и журнал.
+ * SQLite в процессе или PostgreSQL по сети; каждый метод — одна атомарная операция.
+ */
+export interface AccountOpsStore {
+  upsertSeedAccount(seed: SeedAccountWrite): Promise<void>;
+  /** B810: все сессии кандидата — браузер, приложение, вход от имени. */
+  revokeCandidateSessions(candidateId: string): Promise<number>;
+  /** Название пишется один раз: сессия не меняет устройство. */
+  labelSession(tokenHash: string, label: string): Promise<void>;
+  /** B843: пишется один раз; вход администратора за кандидата адреса не оставляет. */
+  recordSessionIp(tokenHash: string, ip: string): Promise<void>;
+  listSessions(userId: string, now: string): Promise<SessionRow[]>;
+  updateProfile(userId: string, profile: ProfileWrite): Promise<void>;
+  revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number>;
+  revokeAccountSession(
+    userId: string,
+    currentTokenHash: string,
+    sessionId: string,
+    now: string,
+  ): Promise<RevokeSessionResult>;
+  candidateTimezone(candidateId: string): Promise<string | null>;
+  candidateContact(candidateId: string): Promise<CandidateContact | null>;
+  recordConsent(input: ConsentWrite): Promise<void>;
+  listConsents(userId: string): Promise<readonly LegalConsentRecord[]>;
+  /** Дата прекращения договора — точка отсчёта опубликованных трёх лет. */
+  stampContractEnd(userId: string, endedAt: string): Promise<void>;
+  recordAudit(entry: AuditWrite): Promise<void>;
+}

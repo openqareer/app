@@ -3,14 +3,8 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { withEffectiveProTrial } from '../billing/proTrial';
 import type { CandidateStore } from '../data/candidateStore';
-import {
-  listConsents,
-  purgeExpiredRetention,
-  recordLegalConsent,
-  stampContractEnd,
-} from './legalConsentStore';
+import { purgeExpiredRetention } from './legalConsentStore';
 import type { LegalConsentRecord, RetentionSweepResult } from './legalConsentStore';
-import { revokeAccountSessionForUser, revokeSessionsOfCandidate } from './revokeAccountSession';
 import type {
   UserRole,
   AuthPrincipal,
@@ -36,24 +30,18 @@ import {
   AuthEmailDomainUnreachableError,
 } from './authErrors';
 import { isReservedUsername } from '../../shared/reservedUsernames';
-import {
-  getUser as adminGetUser,
-  recordAdminAudit,
-} from './adminUserManager';
 import { isValidTimezone } from '../../shared/timezoneUtils';
-import {
-  labelSessionDevice,
-  storeAuthSession,
-  type SessionDeletionLog,
-} from './sessionRepository';
+import type { SessionDeletionLog } from './sessionRepository';
 import { SqliteLimitStore } from './sqliteLimitStore';
 import { SqliteUserAccountStore } from './sqliteUserAccountStore';
 import type { NewRegisteredUser, UserAccountStore } from './userAccountStore';
 import { createAdminAccessMethods } from './adminAccessMethods';
 import { SqliteAdminAccessPersistence } from './sqliteAdminAccessPersistence';
 import { AdminUserStore } from './adminUserStore';
+import type { AccountOpsStore } from './accountOpsStore';
+import { SqliteAccountOpsStore } from './sqliteAccountOpsStore';
 import { SqliteAdminUserPersistence } from './sqliteAdminUserPersistence';
-import { collapseLegacySessions, type SessionRow } from './authServiceCoreQueries';
+import { collapseLegacySessions } from './authServiceCoreQueries';
 import {
   canonicalEmailOrThrow,
   derivePassword,
@@ -116,6 +104,8 @@ export class AuthServiceCore implements SessionAuth {
   protected readonly database: DatabaseSync;
   /** B859: управление пользователями администратором; хранение — SQLite на соединении службы или PostgreSQL. */
   protected readonly adminUsers: AdminUserStore;
+  /** B859: сессии, профиль, согласия и журнал; SQLite на соединении службы или PostgreSQL. */
+  protected readonly accountOps: AccountOpsStore;
   readonly accountStore: UserAccountStore;
   /** Счётчики лимитов до входа: в базе, переживают перезапуск (B859). */
   readonly limitStore: SqliteLimitStore;
@@ -146,6 +136,7 @@ export class AuthServiceCore implements SessionAuth {
       options.adminUsers ?? new SqliteAdminUserPersistence(this.database),
       () => this.candidateDossiers(),
     );
+    this.accountOps = options.accountOps ?? new SqliteAccountOpsStore(this.database);
     this.accountStore = new SqliteUserAccountStore(this.database, this.limitStore);
     Object.assign(
       this,
@@ -260,30 +251,16 @@ export class AuthServiceCore implements SessionAuth {
       const salt = randomBytes(16);
       const passwordHash = await derivePassword(account.password, salt);
       const now = new Date().toISOString();
-      this.database
-        .prepare(
-          `INSERT INTO users
-            (id, username, role, password_salt, password_hash, candidate_id,
-             is_test, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
-           ON CONFLICT(username) DO UPDATE SET
-             role = excluded.role,
-             password_salt = excluded.password_salt,
-             password_hash = excluded.password_hash,
-             candidate_id = excluded.candidate_id,
-             is_test = 1,
-             updated_at = excluded.updated_at`,
-        )
-        .run(
-          existing?.id ?? randomUUID(),
-          username,
-          account.role,
-          salt.toString('base64'),
-          passwordHash.toString('base64'),
-          candidateId,
-          existing?.user_created_at ?? now,
-          now,
-        );
+      await this.accountOps.upsertSeedAccount({
+        id: existing?.id ?? randomUUID(),
+        username,
+        role: account.role,
+        passwordSalt: salt.toString('base64'),
+        passwordHash: passwordHash.toString('base64'),
+        candidateId,
+        createdAt: existing?.user_created_at ?? now,
+        now,
+      });
     }
   }
 
@@ -330,7 +307,7 @@ export class AuthServiceCore implements SessionAuth {
 
   /** B810: закрывает все сессии кандидата, включая вход приложения и вход от имени. */
   async revokeCandidateSessions(candidateId: string): Promise<number> {
-    return revokeSessionsOfCandidate(this.database, candidateId);
+    return this.accountOps.revokeCandidateSessions(candidateId);
   }
 
   /** Новая скользящая сессия пользователя; B401: её же выдаёт вход после кода второго фактора. */
@@ -375,7 +352,7 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   async getUser(userId: string): Promise<AdminUserRecord | null> {
-    const user = adminGetUser(this.database, userId);
+    const user = await this.adminUsers.getUser(userId);
     return user ? withEffectiveProTrial(this.database, user, new Date().toISOString()) : null;
   }
 
@@ -415,7 +392,7 @@ export class AuthServiceCore implements SessionAuth {
     targetUserId: string,
     actorPrincipal?: AuthPrincipal,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string }> {
-    const user = adminGetUser(this.database, targetUserId);
+    const user = await this.adminUsers.getUser(targetUserId);
     if (!user) throw new Error('Пользователь не найден.');
     if (user.blockedAt) throw new AuthUserBlockedError();
 
@@ -427,8 +404,7 @@ export class AuthServiceCore implements SessionAuth {
     const sessionToken = `oqs_${randomBytes(32).toString('base64url')}`;
     const now = new Date();
     const expiresAt = new Date(now.getTime() + SESSION_IDLE_MS);
-    storeAuthSession(
-      this.database,
+    await this.accountStore.createSession(
       {
         userId: user.id,
         tokenHash: hashToken(sessionToken),
@@ -440,7 +416,7 @@ export class AuthServiceCore implements SessionAuth {
     );
 
     if (actorPrincipal) {
-      recordAdminAudit(this.database, {
+      await this.accountOps.recordAudit({
         actorUserId: actorPrincipal.userId,
         actorUsername: actorPrincipal.username,
         action: 'impersonate_user',
@@ -461,7 +437,7 @@ export class AuthServiceCore implements SessionAuth {
     // Договор прекращён — с этой даты идут опубликованные три года хранения
     // записи об акцепте (B195). Само согласие переживает аккаунт: без него
     // доказать принятое было бы нечем.
-    stampContractEnd(this.database, targetUserId, new Date().toISOString());
+    await this.accountOps.stampContractEnd(targetUserId, new Date().toISOString());
   }
 
   async listAudit(query?: AdminAuditQuery): Promise<AdminAuditPage> {
@@ -471,7 +447,7 @@ export class AuthServiceCore implements SessionAuth {
   /** B754: название устройства сессии, если его ещё нет. */
   async labelSession(sessionToken: string, label: string): Promise<void> {
     if (!sessionToken) return;
-    labelSessionDevice(this.database, hashToken(sessionToken), label);
+    await this.accountOps.labelSession(hashToken(sessionToken), label);
   }
 
   async getAccount(sessionToken: string): Promise<AccountSnapshot | null> {
@@ -480,14 +456,7 @@ export class AuthServiceCore implements SessionAuth {
     const user = await this.findUserById(principal.userId);
     if (!user) return null;
     const currentTokenHash = hashToken(sessionToken);
-    const sessions = this.database
-      .prepare(
-        `SELECT token_hash, expires_at, created_at, last_seen_at, device_id_hash, device_label, ip
-         FROM sessions
-         WHERE user_id = ? AND expires_at > ?
-         ORDER BY last_seen_at DESC, created_at DESC`,
-      )
-      .all(user.id, new Date().toISOString()) as unknown as SessionRow[];
+    const sessions = await this.accountOps.listSessions(user.id, new Date().toISOString());
     return {
       username: user.username,
       email: user.email,
@@ -534,24 +503,15 @@ export class AuthServiceCore implements SessionAuth {
           ? input.timezone.trim()
           : null;
     const now = new Date().toISOString();
-    this.database
-      .prepare(
-        `UPDATE users
-         SET email = ?, display_name = ?, headline = ?, location = ?,
-             work_mode = ?, timezone = ?, profile_updated_at = ?, updated_at = ?
-         WHERE id = ?`,
-      )
-      .run(
-        email,
-        normalizeNullable(input.displayName, user.display_name),
-        normalizeNullable(input.headline, user.headline),
-        normalizeNullable(input.location, user.location),
-        input.workMode === undefined ? user.work_mode : input.workMode,
-        nextTimezone,
-        now,
-        now,
-        user.id,
-      );
+    await this.accountOps.updateProfile(user.id, {
+      email,
+      displayName: normalizeNullable(input.displayName, user.display_name),
+      headline: normalizeNullable(input.headline, user.headline),
+      location: normalizeNullable(input.location, user.location),
+      workMode: input.workMode === undefined ? user.work_mode : input.workMode,
+      timezone: nextTimezone,
+      now,
+    });
     return await this.getAccount(sessionToken);
   }
 
@@ -567,7 +527,7 @@ export class AuthServiceCore implements SessionAuth {
     acceptedAt?: string;
     contractEndedAt?: string;
   }): Promise<void> {
-    recordLegalConsent(this.database, input);
+    await this.accountOps.recordConsent(input);
   }
 
   async recordAdminAction(entry: {
@@ -577,7 +537,7 @@ export class AuthServiceCore implements SessionAuth {
     subjectUsername?: string | null;
     detail?: string | null;
   }): Promise<void> {
-    recordAdminAudit(this.database, {
+    await this.accountOps.recordAudit({
       actorUserId: entry.actor.userId,
       actorUsername: entry.actor.username,
       action: entry.action,
@@ -588,8 +548,8 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   /** Записи акцепта одного пользователя (B195). */
-  listConsents(userId: string): readonly LegalConsentRecord[] {
-    return listConsents(this.database, userId);
+  async listConsents(userId: string): Promise<readonly LegalConsentRecord[]> {
+    return this.accountOps.listConsents(userId);
   }
 
   /** Уборка по опубликованной таблице сроков хранения (B195 / PRB-014). */
@@ -690,13 +650,7 @@ export class AuthServiceCore implements SessionAuth {
   async revokeOtherSessions(sessionToken: string): Promise<number | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
-    const result = this.database
-      .prepare(
-        `DELETE FROM sessions
-         WHERE user_id = ? AND token_hash <> ?`,
-      )
-      .run(principal.userId, hashToken(sessionToken));
-    return Number(result.changes);
+    return this.accountOps.revokeOtherSessions(principal.userId, hashToken(sessionToken));
   }
 
   async revokeAccountSession(
@@ -705,11 +659,11 @@ export class AuthServiceCore implements SessionAuth {
   ): Promise<'revoked' | 'current' | 'not_found' | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal) return null;
-    return revokeAccountSessionForUser(
-      this.database,
+    return this.accountOps.revokeAccountSession(
       principal.userId,
       hashToken(sessionToken),
       sessionId,
+      new Date().toISOString(),
     );
   }
 
