@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasRoleFork } from './roleFork';
+import { hasRoleFork, restCompanies } from './roleFork';
 import { searchRoles, termsRows } from './profileAsideModel';
 
 describe('B811: роли после импорта', () => {
@@ -7,6 +7,10 @@ describe('B811: роли после импорта', () => {
     expect(hasRoleFork([{ title: 'HR Director' }, { title: 'Career Consultant' }])).toBe(true);
     expect(hasRoleFork([{ title: 'HR Director' }, { title: 'hr director' }])).toBe(false);
     expect(hasRoleFork([{ title: 'HR' }, { title: 'Должность не указана' }])).toBe(false);
+  });
+
+  it('свёрнутые места называют компанию один раз', () => {
+    expect(restCompanies([{ employer: 'A' }, { employer: '' }, { employer: 'A' }, { employer: 'B' }])).toBe('A, B');
   });
 
   it('«Роль» показывает все роли поиска', () => {

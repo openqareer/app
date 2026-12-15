@@ -56,6 +56,12 @@ beforeEach(() => {
 });
 
 describe('loadRoles', () => {
+  it('B811: статусы проверок закрыты тарифом (402) — роли всё равно читаются', async () => {
+    api.getCheckedRoles.mockRejectedValue(new CoachApiError('Доступно на Pro', 'feature_locked', false));
+    const data = await loadRoles(new AbortController().signal);
+    expect(data.searchTitles).toEqual(['Аналитик']);
+  });
+
   it('B801: подбор ещё считается — роли читаются снова без ошибки на экране', async () => {
     vi.useFakeTimers();
     try {

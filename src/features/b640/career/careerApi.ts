@@ -186,7 +186,8 @@ export async function loadRoles(signal: AbortSignal): Promise<RolesData> {
   const [roles, campaign, checked, demand] = await Promise.all([
     readRolesWhenCounted(signal),
     loadCampaign(),
-    getCheckedRoles(signal),
+    // B811: на Free статусы проверок отвечают 402 — это не повод терять выбор ролей.
+    getCheckedRoles(signal).catch(() => []),
     readDemand(),
   ]);
   const searchTitles = campaign.roles.value;
