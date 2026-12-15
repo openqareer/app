@@ -1,0 +1,20 @@
+# Вторая линия защиты настоящих узлов (первая — callback_plugins/openqareer_guard.py).
+# Подключается зависимостью к каждой роли, поэтому срабатывает в начале каждой меняющей роли.
+- name: Узел из ci_nodes подключается только локально или контейнером CI
+  ansible.builtin.assert:
+    that: (ansible_connection | default('ssh')) in ['local', 'ansible.builtin.local', 'community.docker.docker', 'docker']
+    fail_msg: "{{ inventory_hostname }} в группе ci_nodes, но подключение {{ ansible_connection | default('ssh') }}: ci_nodes допускается только с local или контейнером CI"
+  when: inventory_hostname in (groups['ci_nodes'] | default([]))
+  tags: always
+- name: Настоящие узлы только с --limit на часть списка
+  ansible.builtin.assert:
+    that: (ansible_play_hosts_all | length) < (groups['nodes'] | length)
+    fail_msg: "Запуск на настоящие узлы требует --limit <узел> на часть списка. Без него не запускается."
+  when: inventory_hostname not in (groups['ci_nodes'] | default([]))
+  tags: always
+- name: Применение к настоящим узлам подтверждено, либо это проверка --check
+  ansible.builtin.assert:
+    that: ansible_check_mode or (confirmed_apply | default('no')) == 'yes'
+    fail_msg: "Применение к настоящим узлам: сначала --check --diff, затем -e confirmed_apply=yes после приёмки отчёта."
+  when: inventory_hostname not in (groups['ci_nodes'] | default([]))
+  tags: always

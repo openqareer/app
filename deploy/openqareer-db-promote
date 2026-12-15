@@ -36,7 +36,7 @@ if [[ "$old_answers" == yes ]]; then
   fail "старый основной $old отвечает на порту $PORT. Остановите его (systemctl stop postgresql@$PG_VERSION-main на нём) или отключите от сети, затем повторите: две записывающие базы недопустимы"
 fi
 conninfo="$(psql_local "select setting from pg_settings where name='primary_conninfo'")"
-[[ "$conninfo" == *"host=$old"* ]] || fail "$old не совпадает с primary_conninfo этой реплики ($(printf '%s' "$conninfo" | sed -E 's/password=[^ ]*/password=***/'))"
+grep -Eq "(^| )host=${old//./\\.}( |$)" <<<"$conninfo" || fail "$old не совпадает с primary_conninfo этой реплики ($(printf '%s' "$conninfo" | sed -E 's/password=[^ ]*/password=***/'))"
 if [[ "$dead" != "--old-primary-is-dead=$old" ]]; then
   fail "старый основной $old не отвечает, но это может быть обрыв связи, а не остановка. Остановите его по независимому каналу (консоль провайдера или SSH на него), убедитесь и повторите с --old-primary-is-dead=$old"
 fi

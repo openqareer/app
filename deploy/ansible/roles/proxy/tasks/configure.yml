@@ -6,6 +6,18 @@
     group: root
     mode: "0644"
     force: false
+- name: Каталог drop-in службы Caddy
+  ansible.builtin.file: { path: /etc/systemd/system/caddy.service.d, state: directory, owner: root, group: root, mode: "0755" }
+  when: wg_enabled | bool
+- name: Caddy стартует после интерфейса WireGuard (внутренний вход привязан к его адресу)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/caddy.service.d/20-openqareer-after-wg.conf
+    content: "[Unit]\nAfter=wg-quick@{{ wg_interface }}.service\nWants=wg-quick@{{ wg_interface }}.service\n"
+    owner: root
+    group: root
+    mode: "0644"
+  when: wg_enabled | bool and wg_bring_up | bool
+  notify: daemon reload
 - name: Файл вывода из трафика (пуст, пока узел работает сам)
   ansible.builtin.copy:
     dest: /etc/caddy/openqareer-drain.caddy
@@ -33,3 +45,4 @@
   notify: reload caddy
 - name: Caddy включён
   ansible.builtin.systemd: { name: caddy, enabled: true, state: started }
+  when: not ansible_check_mode

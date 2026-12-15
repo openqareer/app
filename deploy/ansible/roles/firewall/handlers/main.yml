@@ -2,4 +2,4 @@
   ansible.builtin.systemd: { daemon_reload: true }
 - name: load firewall
   ansible.builtin.systemd: { name: openqareer-firewall.service, state: restarted }
-  when: firewall_apply | bool
+  when: (firewall_apply | bool) and not ansible_check_mode
