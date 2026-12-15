@@ -203,7 +203,9 @@
     }
     .b640 .page[data-b640-node='d01'] .dn-task > .dn-check {
       gap: var(--career-space-2);
-      padding: 0;
+      /* Цель нажатия — вся строка (≥ 44): отступы задачи входят в label, вид тот же. */
+      padding: var(--career-space-2) 0;
+      margin-block: calc(-1 * var(--career-space-2));
     }
     .b640 .page[data-b640-node='d01'] .dn-task .dn-text,
     .b640 .page[data-b640-node='d01'] .dn-task .row-sub {

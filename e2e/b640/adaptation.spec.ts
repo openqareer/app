@@ -57,6 +57,14 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(plan).toHaveCSS('padding-top', phone ? '16px' : '32px');
     await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '24px');
     await expectGates(page);
+    if (phone) {
+      // Д4: цель нажатия галочки «Готово: …» — label, не квадрат 20 px (DESIGN.md: ≥ 44).
+      const targets = await plan
+        .locator('.dn-check')
+        .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().height));
+      expect(targets.length).toBeGreaterThan(0);
+      expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
+    }
     await plan.getByRole('checkbox', { name: 'Готово: Своя тестовая среда для команды' }).click();
     await expect.poll(() => calls.plans.length).toBe(1);
 
