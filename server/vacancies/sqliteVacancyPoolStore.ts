@@ -18,6 +18,7 @@ import {
   type PruneLimits,
   type PruneReport,
 } from './poolPruneBatches';
+import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
   CATALOG_LISTINGS_TABLE,
@@ -520,6 +521,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // joined and sorted the entire fresh pool, including every wide payload.
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
+    this.database.exec(VACANCY_POOL_GONE_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
     this.database.exec(CATALOG_TOTALS_TABLE + CATALOG_LISTINGS_TABLE + CATALOG_ENTRIES_TOTAL_TABLE);
@@ -730,12 +732,20 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   /** Снятая запись не пропадает — нужна только для ключа `member` (B247 S5). */
   getVacancyIncludingExpired(id: string): UnifiedVacancy | undefined {
-    return this.readVacancies(`${PAYLOAD_OF} WHERE i.id = ?`, [id])[0];
+    return (
+      this.readVacancies(`${PAYLOAD_OF} WHERE i.id = ?`, [id])[0] ??
+      // B878: вычищенная снятая вакансия — карточка без текста.
+      this.readVacancies('SELECT record AS payload FROM vacancy_pool_gone WHERE id = ?', [id])[0]
+    );
   }
 
   expiredAtOf(id: string): string | undefined {
     const row = this.database
-      .prepare('SELECT expired_at FROM vacancy_pool WHERE id = ?')
+      .prepare(
+        `SELECT expired_at FROM vacancy_pool WHERE id = ?1
+         UNION ALL SELECT expired_at FROM vacancy_pool_gone
+           WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM vacancy_pool WHERE id = ?1)`,
+      )
       .get(id) as { expired_at: string | null } | undefined;
     return row?.expired_at ?? undefined;
   }
@@ -1351,7 +1361,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          id, source_id, published_ms, observed_ms, is_active, is_remote, url, search_text, expired,
          first_seen_ms
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, coalesce(
-         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9), ?4)
+         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9),
+         coalesce((SELECT g.first_seen_ms FROM vacancy_pool_gone g WHERE g.id = ?1), ?4))
        ON CONFLICT(id) DO UPDATE SET
          source_id = excluded.source_id,
          published_ms = excluded.published_ms,

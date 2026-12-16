@@ -30,6 +30,8 @@ import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
+import { expiredPurgeMode } from './vacancies/expiredPurge';
+import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
 import { SqliteLinkedinPoolRepository } from './linkedinPool/sqliteLinkedinPoolRepository';
 import { purgeExpiredRecruiters } from './linkedinPool/companyRecruiterDiscovery';
@@ -483,6 +485,12 @@ try {
   // B761: что держит цикл — минута профиля процессора на старте и через 15 минут, дальше раз в час.
   startCpuProfileLog(log, { atStart: true });
   worker.start();
+  // B878: по умолчанию выключено; включает OPENQAREER_EXPIRED_PURGE=dry|on.
+  scheduleExpiredPurge(
+    semanticDatabase,
+    expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE),
+    log,
+  );
   startDiskTelemetry(config.databasePath, log);
   // B752: разбиение склеенных кластеров — только по флагу и не в такте старта.
   const clusterSplitConfig = readClusterSplitConfig(process.env);
