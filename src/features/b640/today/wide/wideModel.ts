@@ -157,7 +157,8 @@ const TAGS_SHOWN = 2;
 /** «Проектный офис, «Норд Строй» · 8 лет»: два последних места из резюме. */
 export function experienceTags(draft: ResumeDraft | null, now: Date): readonly string[] {
   return (draft?.experience ?? []).slice(0, TAGS_SHOWN).flatMap((place) => {
-    const name = [place.title?.trim(), place.employer ? `«${place.employer.trim()}»` : null]
+    const employer = place.employer?.trim();
+    const name = [place.title?.trim(), employer ? t('«{employer}»', { employer }) : null]
       .filter(Boolean)
       .join(', ');
     if (!name) return [];

@@ -67,7 +67,7 @@ test.describe('B845: «Сегодня» на английском', () => {
   const START = [
     ['start-goal', openStart, '.st-choice'],
     ['start-resume', skipGoal, '.st-drop'],
-    ['start-city', (page: Page) => upload(page, true), '.st-next input'],
+    ['start-city', (page: Page) => upload(page, true), '.st-ask'],
     ['start-done', (page: Page) => upload(page, false), '.st-done'],
   ] as const;
 

@@ -1,3 +1,4 @@
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { placeLabel } from '../../i18n/placeLabel';
 import { convertAmount, type CurrencyRates } from '../../../../shared/currencyRates';
@@ -125,6 +126,9 @@ const RATE_SIGN: Readonly<Record<string, string>> = { USD: '$', EUR: '€', AED:
 /** Курс ЦБ к рублю: доллар и евро всегда, дирхам — когда в нём показываем. */
 function ratesNote(rates: CurrencyRates, target: MoneyCurrency): string {
   const [, month, day] = rates.date.split('-');
+  const shortDay = isRussianInterface()
+    ? `${day}.${month}`
+    : dayMonth(new Date(rates.date), 'short', 'UTC');
   const codes = target === 'AED' ? ['USD', 'EUR', 'AED'] : ['USD', 'EUR'];
   const pairs = codes
     .filter((code) => rates.rubPerUnit[code] !== undefined)
@@ -132,11 +136,11 @@ function ratesNote(rates: CurrencyRates, target: MoneyCurrency): string {
       const rate = new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 1 }).format(
         rates.rubPerUnit[code],
       );
-      return `1 ${RATE_SIGN[code]} = ${rate} ₽`;
+      return t('1 {sign} = {rate} ₽', { sign: RATE_SIGN[code], rate });
     });
   return pairs.length > 0
-    ? t('курс ЦБ на {date}: {pairs}', { date: `${day}.${month}`, pairs: pairs.join(', ') })
-    : t('курс ЦБ на {date}', { date: `${day}.${month}` });
+    ? t('курс ЦБ на {date}: {pairs}', { date: shortDay, pairs: pairs.join(', ') })
+    : t('курс ЦБ на {date}', { date: shortDay });
 }
 
 type ClusterSalary = NonNullable<MatchedVacancyItem['cluster']['salary']>;

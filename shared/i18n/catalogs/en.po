@@ -23,6 +23,16 @@ msgid "«{company}» прислала оффер"
 msgstr "{company} sent an offer"
 
 #. js-lingui-explicit-id
+#: src/features/b640/today/wide/wideModel.ts:161
+msgid "«{employer}»"
+msgstr "{employer}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/afterInterviewModel.ts:72
+msgid "«{role}»"
+msgstr "{role}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/TodayScreen.tsx:202
 #: src/features/b640/today/wide/WideToday.tsx:51
 #: src/features/b640/today/wide/WideToday.tsx:109
@@ -30,21 +40,26 @@ msgid "«Сегодня» не загрузилось."
 msgstr "Today didn’t load."
 
 #. js-lingui-explicit-id
-#: src/features/vacancies/vacancyCompensation.ts:35
+#: src/features/vacancies/vacancyCompensation.ts:119
+msgid "{amounts} ₽"
+msgstr "₽{amounts}"
+
+#. js-lingui-explicit-id
+#: src/features/vacancies/vacancyCompensation.ts:37
 msgid "{amounts} тыс."
 msgstr "{amounts}K"
 
 #. js-lingui-explicit-id
 #: server/domain/roleDigestMarks.ts:105
 #: shared/marketSalaryEstimate.ts:161
-#: src/features/vacancies/vacancyCompensation.ts:34
+#: src/features/vacancies/vacancyCompensation.ts:36
 msgid "{amounts} тыс. {code}"
 msgstr "{amounts}K {code}"
 
 #. js-lingui-explicit-id
 #: server/domain/roleDigestMarks.ts:101
 #: shared/marketSalaryEstimate.ts:157
-#: src/features/vacancies/vacancyCompensation.ts:30
+#: src/features/vacancies/vacancyCompensation.ts:32
 msgid "{amounts} тыс. ₽"
 msgstr "₽{amounts}K"
 
@@ -114,7 +129,7 @@ msgid "{count, plural, one {# вопрос} few {# вопроса} many {# во�
 msgstr "{count, plural, one {# question} other {# questions}} unanswered"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:80
+#: src/features/b640/today/StartDone.tsx:81
 msgid "{count, plural, one {# навык} few {# навыка} many {# навыков} other {# навыка}}"
 msgstr "{count, plural, one {# skill} other {# skills}}"
 
@@ -169,7 +184,7 @@ msgid "{count, plural, one {# событие от компаний} few {# со�
 msgstr "{count, plural, one {# update} other {# updates}} from companies"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:61
+#: src/features/b640/vacancies/format.ts:62
 msgid "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}"
 msgstr "{count, plural, one {job} other {jobs}}"
 
@@ -229,7 +244,7 @@ msgid "{offers, plural, one {# оффер} few {# оффера} many {# оффе
 msgstr "{offers, plural, one {# offer} other {# offers}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:70
+#: src/features/b640/today/StartDone.tsx:71
 msgid "{places, plural, one {# место} few {# места} many {# мест} other {# места}}"
 msgstr "{places, plural, one {# job} other {# jobs}}"
 
@@ -256,7 +271,7 @@ msgstr "{shown} of {total}"
 #. js-lingui-explicit-id
 #: server/domain/roleDigestMarks.ts:104
 #: shared/marketSalaryEstimate.ts:160
-#: src/features/vacancies/vacancyCompensation.ts:32
+#: src/features/vacancies/vacancyCompensation.ts:34
 msgid "{sign}{amounts} тыс."
 msgstr "{sign}{amounts}K"
 
@@ -266,7 +281,7 @@ msgid "{subject}, с {day}"
 msgstr "{subject}, from {day}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:208
+#: src/features/b640/vacancies/format.ts:212
 msgid "{sum} в час"
 msgstr "{sum} per hour"
 
@@ -311,9 +326,15 @@ msgid "{who} · интервью {when}"
 msgstr "{who} · interview {when}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/wide/wideModel.ts:167
+#: src/features/b640/today/wide/wideModel.ts:168
 msgid "{years, plural, one {# год} few {# года} many {# лет} other {# года}}"
 msgstr "{years, plural, one {# year} other {# years}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/vacancies/format.ts:139
+#: src/features/b640/vacancies/list/ratesNote.ts:18
+msgid "1 {sign} = {rate} ₽"
+msgstr "{sign}1 = ₽{rate}"
 
 #. js-lingui-explicit-id
 #: src/features/workspace/documentText.ts:30
@@ -467,17 +488,17 @@ msgid "в архиве"
 msgstr "archived"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:216
+#: src/features/b640/vacancies/format.ts:220
 msgid "В вакансии {original}; {rates}"
 msgstr "Listed as {original}; {rates}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:215
+#: src/features/b640/vacancies/format.ts:219
 msgid "В валюте оценки {original}; {rates}"
 msgstr "Estimated as {original}; {rates}"
 
 #. js-lingui-explicit-id
-#: src/features/vacancies/vacancyCompensation.ts:68
+#: src/features/vacancies/vacancyCompensation.ts:70
 msgid "в год"
 msgstr "per year"
 
@@ -532,7 +553,7 @@ msgid "В своей роли, активно"
 msgstr "In my current role, actively"
 
 #. js-lingui-explicit-id
-#: src/features/vacancies/vacancyCompensation.ts:66
+#: src/features/vacancies/vacancyCompensation.ts:68
 msgid "в час"
 msgstr "per hour"
 
@@ -611,9 +632,9 @@ msgid "Вас приглашают на интервью"
 msgstr "You’re invited to an interview"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:184
+#: src/features/b640/today/StartDone.tsx:185
 msgid "Ваш опыт из резюме"
-msgstr "Your experience from the resume"
+msgstr "Experience from your resume"
 
 #. js-lingui-explicit-id
 #: src/features/today/todayFormat.ts:266
@@ -808,7 +829,7 @@ msgstr "Choose a new role"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:105
-#: src/features/b640/today/StartDone.tsx:194
+#: src/features/b640/today/StartDone.tsx:195
 msgid "Выбрать роль"
 msgstr "Choose a role"
 
@@ -828,12 +849,12 @@ msgid "Где вы ищете работу?"
 msgstr "Where are you looking for work?"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:89
+#: src/features/b640/today/StartDone.tsx:90
 msgid "Где ищете работу"
 msgstr "Where you’re looking"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:130
+#: src/features/b640/today/StartDone.tsx:131
 msgid "Где ищете работу: <b>{where}</b>"
 msgstr "Where you’re looking: <b>{where}</b>"
 
@@ -969,8 +990,8 @@ msgid "до {max} тыс. ₽"
 msgstr "up to ₽{max}K"
 
 #. js-lingui-explicit-id
-#: src/features/vacancies/vacancyCompensation.ts:60
-#: src/features/vacancies/vacancyCompensation.ts:107
+#: src/features/vacancies/vacancyCompensation.ts:62
+#: src/features/vacancies/vacancyCompensation.ts:109
 msgid "до {value}"
 msgstr "up to {value}"
 
@@ -1082,7 +1103,7 @@ msgid "Ещё {count, plural, one {# дело} few {# дела} many {# дел} 
 msgstr "{count, plural, one {# more task} other {# more tasks}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:49
+#: src/features/b640/today/StartDone.tsx:50
 msgid "ещё {left}"
 msgstr "{left} more"
 
@@ -1602,15 +1623,15 @@ msgstr "Who can see this"
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/PromptCards.tsx:213
 msgid "Куда хотите перейти?"
-msgstr "Where do you want to move?"
+msgstr "What do you want to move into?"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:139
+#: src/features/b640/vacancies/format.ts:143
 msgid "курс ЦБ на {date}"
 msgstr "Bank of Russia rate for {date}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:138
+#: src/features/b640/vacancies/format.ts:142
 msgid "курс ЦБ на {date}: {pairs}"
 msgstr "Bank of Russia rate for {date}: {pairs}"
 
@@ -1655,8 +1676,8 @@ msgid "Меняю профессию"
 msgstr "Changing careers"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:69
-#: src/features/b640/today/StartDone.tsx:112
+#: src/features/b640/today/StartDone.tsx:70
+#: src/features/b640/today/StartDone.tsx:113
 #: src/features/b640/today/StartReading.tsx:24
 #: src/features/b640/today/StartReading.tsx:31
 msgid "Места работы"
@@ -1670,7 +1691,7 @@ msgstr "Work experience"
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartScreen.tsx:32
 msgid "Можно уже сейчас"
-msgstr "Available now"
+msgstr "What you can do now"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartReading.tsx:79
@@ -1701,8 +1722,8 @@ msgid "На сегодня дел нет"
 msgstr "Nothing to do today"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:79
-#: src/features/b640/today/StartDone.tsx:113
+#: src/features/b640/today/StartDone.tsx:80
+#: src/features/b640/today/StartDone.tsx:114
 #: src/features/b640/today/StartReading.tsx:25
 #: src/features/b640/today/StartReading.tsx:36
 msgid "Навыки и образование"
@@ -1787,7 +1808,7 @@ msgstr "Back to {label}"
 #: src/features/b640/today/searchModules.tsx:57
 #: src/features/b640/today/wide/DayCards.tsx:37
 msgid "Напишем, как только появятся новые вакансии по вашим ролям."
-msgstr "We’ll write to you as soon as new jobs for your roles appear."
+msgstr "We’ll let you know when there are new jobs for your roles."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/VacanciesBlock.tsx:25
@@ -2092,12 +2113,12 @@ msgstr "Couldn’t save the goal. Try again."
 #. js-lingui-explicit-id
 #: src/features/b640/today/todayModel.ts:115
 #: src/features/b640/vacancies/list/detailMoney.ts:13
-#: src/features/vacancies/vacancyCompensation.ts:44
+#: src/features/vacancies/vacancyCompensation.ts:46
 msgid "не указана"
 msgstr "not listed"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:107
+#: src/features/b640/vacancies/format.ts:108
 msgid "Не указана"
 msgstr "Not listed"
 
@@ -2302,8 +2323,8 @@ msgid "от {min} тыс. ₽"
 msgstr "from ₽{min}K"
 
 #. js-lingui-explicit-id
-#: src/features/vacancies/vacancyCompensation.ts:58
-#: src/features/vacancies/vacancyCompensation.ts:106
+#: src/features/vacancies/vacancyCompensation.ts:60
+#: src/features/vacancies/vacancyCompensation.ts:108
 msgid "от {value}"
 msgstr "from {value}"
 
@@ -2613,7 +2634,7 @@ msgstr "Open the Telegram post"
 #: server/data/notificationPolicy.ts:85
 #: src/features/b640/today/feedModel.ts:48
 #: src/features/b640/today/notificationsModel.ts:23
-#: src/features/b640/today/StartDone.tsx:201
+#: src/features/b640/today/StartDone.tsx:202
 #: src/features/b640/today/wide/WorkingCards.tsx:123
 #: src/features/b640/today/workingModules.tsx:114
 msgid "Открыть профиль"
@@ -2807,7 +2828,7 @@ msgid "Перейти на {plan}"
 msgstr "Upgrade to {plan}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/ratesNote.ts:17
+#: src/features/b640/vacancies/list/ratesNote.ts:21
 msgid "Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈»."
 msgstr "Converted at the Bank of Russia rate for {date}: {pairs}. If there is no rate, the original amount is shown without “≈”."
 
@@ -2919,12 +2940,12 @@ msgid "по возрастанию"
 msgstr "ascending"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:180
+#: src/features/b640/today/StartDone.tsx:181
 msgid "По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями."
 msgstr "We’ll use it to find the roles you fit best, with salaries and jobs."
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:176
+#: src/features/b640/today/StartDone.tsx:177
 msgid "По нему нашли {count, plural, one {# роль} few {# роли} many {# ролей} other {# роли}}, где вы подходите лучше всего, с зарплатой и вакансиями."
 msgstr "We used it to find {count, plural, one {# role} other {# roles}} you fit best, with salaries and jobs."
 
@@ -3114,7 +3135,7 @@ msgid "Показать ещё 20"
 msgstr "Show 20 more"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:194
+#: src/features/b640/today/StartDone.tsx:195
 #: src/features/b640/today/StartReading.tsx:98
 #: src/features/b640/today/wide/PromptCards.tsx:196
 msgid "Показать роли"
@@ -3324,7 +3345,7 @@ msgid "Проверить навыки"
 msgstr "Check skills"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartDone.tsx:201
+#: src/features/b640/today/StartDone.tsx:202
 msgid "Проверить опыт"
 msgstr "Check experience"
 
@@ -3504,7 +3525,7 @@ msgstr "A job, and I know what kind"
 #. js-lingui-explicit-id
 #: src/features/b640/today/startModel.ts:16
 msgid "Работа, пока не знаю кем"
-msgstr "A job, but I don’t know what kind yet"
+msgstr "A job, not sure what yet"
 
 #. js-lingui-explicit-id
 #: shared/candidateStatus.ts:48
@@ -3637,7 +3658,7 @@ msgstr "Tell us about your experience"
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartScreen.tsx:198
 msgid "Расскажу сам"
-msgstr "I’ll tell you myself"
+msgstr "I’ll describe it myself"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/InterviewActions.tsx:63
@@ -3662,7 +3683,7 @@ msgstr "Your results and numbers will go into your resume and cover letters."
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ResumeImportBanner.tsx:65
-#: src/features/b640/today/StartDone.tsx:184
+#: src/features/b640/today/StartDone.tsx:185
 msgid "Резюме прочитано"
 msgstr "We've read your resume"
 
@@ -3822,7 +3843,7 @@ msgid "Сервис не завершил действие. Попробуйте
 msgstr "That didn't go through. Try again."
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:42
+#: src/features/b640/vacancies/format.ts:43
 msgid "сильное"
 msgstr "strong"
 
@@ -3873,7 +3894,7 @@ msgid "Скрыть: {name}"
 msgstr "Hide: {name}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:45
+#: src/features/b640/vacancies/format.ts:46
 msgid "слабое"
 msgstr "weak"
 
@@ -4225,19 +4246,19 @@ msgstr "remote"
 #. js-lingui-explicit-id
 #: shared/remoteScope.ts:215
 #: src/features/b640/today/StartCity.tsx:119
-#: src/features/b640/vacancies/format.ts:107
+#: src/features/b640/vacancies/format.ts:108
 #: src/features/vacancies/vacancyRemoteLabel.ts:34
 msgid "Удалённо"
 msgstr "Remote"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:96
+#: src/features/b640/vacancies/format.ts:97
 msgid "Удалённо · везде"
 msgstr "Remote · anywhere"
 
 #. js-lingui-explicit-id
 #: shared/remoteScope.ts:216
-#: src/features/b640/vacancies/format.ts:96
+#: src/features/b640/vacancies/format.ts:97
 msgid "Удалённо из любой страны"
 msgstr "Remote from any country"
 
@@ -4325,7 +4346,7 @@ msgid "Хабр Карьера"
 msgstr "Habr Career"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:43
+#: src/features/b640/vacancies/format.ts:44
 msgid "хорошее"
 msgstr "good"
 
@@ -4403,7 +4424,7 @@ msgid "Цифровой след: новые находки"
 msgstr "Online presence: new findings"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/format.ts:44
+#: src/features/b640/vacancies/format.ts:45
 msgid "частичное"
 msgstr "partial"
 
@@ -4472,7 +4493,7 @@ msgstr "What you’re looking for"
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartScreen.tsx:66
 msgid "Что вы сейчас ищете?"
-msgstr "What are you looking for now?"
+msgstr "What are you looking for right now?"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/DayCards.tsx:75

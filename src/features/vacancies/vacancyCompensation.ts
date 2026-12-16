@@ -13,6 +13,8 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   gbp: '£',
 };
 
+const ROUBLE: ReadonlySet<string> = new Set(['rub', 'rur', '₽']);
+
 function currencyCode(currency?: string): string {
   return (currency ?? '').trim().toLowerCase();
 }
@@ -27,7 +29,7 @@ function thousandsAmount(amount: number): string {
 /** «450–600 тыс. ₽», «$190–240 тыс.», «5 000 тыс. JPY» — как деньги в макете 4. */
 function withCurrency(amounts: string, currency?: string): string {
   const code = currencyCode(currency);
-  if (code === 'rub' || code === 'rur') return t('{amounts} тыс. ₽', { amounts });
+  if (ROUBLE.has(code)) return t('{amounts} тыс. ₽', { amounts });
   const sign = CURRENCY_SYMBOLS[code];
   if (sign) return t('{sign}{amounts} тыс.', { sign, amounts });
   return code
@@ -114,7 +116,7 @@ export function formatRateAmounts(salary: Salary): string {
   const parts = [salary?.from, salary?.to].filter((value): value is number => value !== undefined);
   const amounts = [...new Set(parts)].map((value) => plain.format(value)).join('–');
   const code = currencyCode(salary?.currency);
-  if (code === 'rub' || code === 'rur') return `${amounts} ₽`;
+  if (ROUBLE.has(code)) return t('{amounts} ₽', { amounts });
   const sign = CURRENCY_SYMBOLS[code];
   if (sign) return `${sign}${amounts}`;
   return code ? `${amounts} ${code.toUpperCase()}` : amounts;

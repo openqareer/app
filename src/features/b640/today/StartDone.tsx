@@ -1,3 +1,4 @@
+import { placeLabel } from '../../i18n/placeLabel';
 import { t } from '../../../../shared/i18n/t';
 import { rich } from '../../i18n/rich';
 import type { ReactNode } from 'react';
@@ -96,7 +97,7 @@ function Read({
 
 /** Нет города в резюме — показываем ответ кандидата из вопроса o03. */
 const whereOf = (draft: ResumeDraft, searchLocations: readonly string[]) =>
-  draft.candidate.contact?.location?.trim() || searchLocations.join(', ');
+  placeLabel(draft.candidate.contact?.location?.trim() || searchLocations.join(', '));
 
 /** g03 на 390: числа плитками и город строкой вместо списка шагов. */
 function ReadTiles({

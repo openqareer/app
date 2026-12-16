@@ -69,6 +69,6 @@ export function afterInterview(
     role: head.row.role,
     when: interviewWhenLong(head.at!, timeZone),
     waiting: others.length,
-    nearest: first ? `${first.employer ?? `«${first.role}»`}, ${lowerFirst(first.next)}` : null,
+    nearest: first ? `${first.employer ?? t('«{role}»', { role: first.role })}, ${lowerFirst(first.next)}` : null,
   };
 }
