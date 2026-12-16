@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { createPgLiteTestPool } from '../../data/postgres/pgLiteTestPool';
 import { createPgNodePool } from '../../data/postgres/pgNodePool';
@@ -29,8 +29,14 @@ const URL_UNDER_TEST = process.env.OQ_TEST_POSTGRES_URL;
 const SECRET = Buffer.alloc(32, 5);
 const pools: PgPool[] = [];
 
+/** Пул живёт один тест: иначе соединения копятся до конца файла и упираемся в max_connections сервера (53300). */
+const CONNECTIONS_PER_TEST_POOL = 3;
+
+afterEach(async () => {
+  await Promise.allSettled(pools.splice(0).map((pool) => pool.end()));
+});
+
 afterAll(async () => {
-  await Promise.allSettled(pools.map((pool) => pool.end()));
   if (lite) await (await lite).close();
 });
 
@@ -53,7 +59,7 @@ async function freshPool(): Promise<PgPool> {
   await admin.end();
   const url = new URL(URL_UNDER_TEST);
   url.searchParams.set('options', `-c search_path=${schema}`);
-  const pool = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [url.toString()], max: 5 });
+  const pool = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [url.toString()], max: CONNECTIONS_PER_TEST_POOL });
   pools.push(pool);
   await migrateAccountSchemaPg(pool);
   return pool;
