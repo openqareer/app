@@ -2,6 +2,8 @@ import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AppCodeStore, CHALLENGE_PATTERN } from '../auth/appCodeStore';
+import { PostgresAppCodePersistence } from '../auth/postgres/postgresAppCodePersistence';
+import { usersPostgresPoolFor } from '../data/postgres/usersPostgresPool';
 import { cabinetB640Enabled } from '../auth/cabinetB640Access';
 import type { ServerConfig } from '../config';
 import type { RouteDeps } from './deps';
@@ -22,7 +24,10 @@ const stores = new WeakMap<RouteDeps['config'], AppCodeStore>();
 function appCodeStoreFor(deps: Pick<RouteDeps, 'config'>): AppCodeStore {
   const existing = stores.get(deps.config);
   if (existing) return existing;
-  const store = new AppCodeStore({ databasePath: deps.config.databasePath });
+  const pool = usersPostgresPoolFor(deps.config);
+  const store = new AppCodeStore(
+    pool ? { persistence: new PostgresAppCodePersistence(pool) } : { databasePath: deps.config.databasePath },
+  );
   stores.set(deps.config, store);
   return store;
 }
@@ -81,7 +86,7 @@ async function postIssue(deps: RouteDeps, request: FastifyRequest, reply: Fastif
       false,
     );
   }
-  const code = appCodeStoreFor(deps).issue(principal.userId, body.data.challenge, new Date());
+  const code = await appCodeStoreFor(deps).issue(principal.userId, body.data.challenge, new Date());
   return { data: { code }, meta: { requestId: request.id } };
 }
 
@@ -99,7 +104,7 @@ async function postExchange(deps: RouteDeps, request: FastifyRequest, reply: Fas
   const body = exchangeSchema.safeParse(request.body);
   if (!body.success) return refuse();
   const now = new Date();
-  const userId = appCodeStoreFor(deps).redeem(body.data.code, body.data.verifier, now);
+  const userId = await appCodeStoreFor(deps).redeem(body.data.code, body.data.verifier, now);
   const issued = userId
     ? ((await deps.authService.issueAppSession?.(userId, clientDeviceId(request))) ?? null)
     : null;
@@ -120,7 +125,7 @@ const limit = { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } };
 /** B755: вход в приложение через системный лист — код на сайте, обмен в приложении. */
 export function registerAppCodeRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.addHook('onClose', async () => {
-    stores.get(deps.config)?.close();
+    await stores.get(deps.config)?.close();
     stores.delete(deps.config);
   });
   app.post('/api/v1/auth/app-code', limit, withDeps(deps, postIssue));

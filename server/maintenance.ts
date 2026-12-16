@@ -25,7 +25,8 @@ import {
 } from './companyDirectory/placement/aggregatorBackfill';
 import { DatabaseSync } from 'node:sqlite';
 import { readServerConfig } from './config';
-import { scheduleSessionPurge } from './auth/sessionPurgeSchedule';
+import { postgresSessionPurge, scheduleSessionPurge, sqliteSessionPurge } from './auth/sessionPurgeSchedule';
+import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
@@ -495,7 +496,11 @@ try {
     }, CLUSTER_SPLIT_START_DELAY_MS);
   }
   // B843: IP входа живёт не дольше сессии.
-  stopJobs.push(scheduleSessionPurge(semanticDatabase, log));
+  // B859: при флаге базы пользователей уборка идёт в PostgreSQL, иначе в SQLite.
+  const usersPool = usersPostgresPoolFor(config);
+  stopJobs.push(
+    scheduleSessionPurge(usersPool ? postgresSessionPurge(usersPool) : sqliteSessionPurge(semanticDatabase), log),
+  );
   // B535: landing numbers are counted here, never on the web server's event loop.
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));
   // CPO 27.10: курсы ЦБ для фильтра «Зарплата», раз в сутки, наружу ходит только этот процесс.

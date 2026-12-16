@@ -222,6 +222,20 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       'CREATE INDEX legal_consents_user ON legal_consents (user_id)',
     ],
   },
+  {
+    version: 7,
+    name: 'app-sign-in-codes',
+    statements: [
+      `CREATE TABLE app_sign_in_codes (
+        code_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        challenge_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`,
+      'CREATE INDEX app_sign_in_codes_expiry ON app_sign_in_codes (expires_at)',
+    ],
+  },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;
