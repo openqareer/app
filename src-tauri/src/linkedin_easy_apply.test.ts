@@ -141,6 +141,18 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
     expect(p.submitted()).toBe(false);
   });
 
+  it('отправку другой вакансии не принимает за свою', () => {
+    const p = page('<dialog open><p>Your application was sent to Globex</p></dialog>', JOB, true);
+    p.doc.title = '(3) IT Director | Acme | LinkedIn';
+    expect(p.step()).toBe('waiting');
+  });
+
+  it('отправку с названием компании этой вакансии принимает', () => {
+    const p = page('<dialog open><p>Your application was sent to Acme!</p></dialog>', JOB, true);
+    p.doc.title = 'IT Director | Acme | LinkedIn';
+    expect(p.step()).toBe('already_sent');
+  });
+
   it('вне LinkedIn и на странице входа ничего не делает', () => {
     expect(page(FORM, 'https://example.com/jobs/view/1/').step()).toBe('off_page');
     expect(page(FORM, 'https://www.linkedin.com/login').step()).toBe('signed_out');

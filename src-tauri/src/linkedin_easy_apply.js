@@ -48,6 +48,23 @@
       return pattern.test(norm(el.textContent));
     };
   };
+  // «Отправлено» верим, только если окно называет эту вакансию: заголовок страницы —
+  // «Должность | Компания | LinkedIn». Заголовок другого вида проверить нечем.
+  var page = document.title
+    .replace(/^\(\d+\)\s*/, '')
+    .split('|')
+    .map(lower);
+  var pageNames = page.length >= 3 ? page.slice(0, 2).filter(Boolean) : [];
+  var isThisSent = function (el) {
+    var text = lower(el.textContent);
+    return (
+      sentText.test(text) &&
+      (!pageNames.length ||
+        pageNames.some(function (name) {
+          return text.indexOf(name) >= 0;
+        }))
+    );
+  };
   // Открытых окон бывает несколько (сообщения): форма отклика — та, где есть ход по шагам.
   var dialog = dialogs.filter(function (el) {
     return !!findButton(
@@ -60,7 +77,7 @@
     var notices = dialogs.filter(function (el) {
       return ![].some.call(el.querySelectorAll('textarea, [contenteditable]'), visible);
     });
-    if (notices.some(has(sentText))) return { code: 'already_sent' };
+    if (notices.some(isThisSent)) return { code: 'already_sent' };
     // Окно отклика уже открыто и ещё грузится: повторно «Easy Apply» не нажимать.
     if (dialogs.some(has(/\bapply to\b/i))) return { code: 'waiting' };
     var open = findButton(document, /^easy apply\b/i);
