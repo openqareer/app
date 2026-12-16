@@ -14,7 +14,7 @@ const dirs: string[] = [];
 
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
-function setup() {
+function setup(moreBoards: readonly string[] = []) {
   const dir = mkdtempSync(join(tmpdir(), 'oq-head-'));
   dirs.push(dir);
   const databasePath = join(dir, 'pool.db');
@@ -32,6 +32,19 @@ function setup() {
     })) as unknown as UnifiedVacancy[],
   );
   store.markExpired(ids, OLD);
+  for (const source of moreBoards) {
+    store.replaceSourceSlice(source, [
+      {
+        id: `${source}:1`,
+        title: source,
+        company: 'Zeta',
+        publishedAt: '2026-11-20T00:00:00.000Z',
+        url: 'https://example.com/z',
+        provenance: { sourceId: source, externalId: '1', observedAt: '2026-11-20T00:00:00.000Z' },
+      } as unknown as UnifiedVacancy,
+    ]);
+    store.markExpired([`${source}:1`], OLD);
+  }
   const database = new DatabaseSync(databasePath);
   const reopened: string[] = [];
   const deps = {
@@ -82,6 +95,31 @@ describe('B878 recheck of vacancies buried by a lying HEAD', () => {
     });
     await recheck.step();
     expect(await recheck.step()).toMatchObject({ unreadBoards: 1, passFinished: true });
+    expect(dates().every((row) => row.at === OLD)).toBe(true);
+  });
+
+  it('resumes after a restart and keeps the day between passes', async () => {
+    const { database, deps } = setup(['ats-pinpoint-zeta']);
+    await createHeadRecheck(database, 'count', deps).step();
+    // «перезапуск»: новый объект над той же базой
+    const resumed = createHeadRecheck(database, 'count', deps);
+    expect(await resumed.step()).toMatchObject({ boards: 2, passFinished: false });
+    expect(await resumed.step()).toMatchObject({ boards: 2, passFinished: true });
+    expect(await createHeadRecheck(database, 'count', deps).step()).toMatchObject({
+      passFinished: false,
+      waitMs: 24 * 60 * 60_000,
+    });
+    // count → on начинает сначала
+    expect(await createHeadRecheck(database, 'on', deps).step()).toMatchObject({ boards: 1 });
+  });
+
+  it('does not trust an empty feed while a page still opens', async () => {
+    const { database, deps, dates } = setup();
+    const recheck = createHeadRecheck(database, 'on', {
+      ...deps,
+      readBoard: async () => new Set(),
+    });
+    expect(await recheck.step()).toMatchObject({ unreadBoards: 1, closed: 0 });
     expect(dates().every((row) => row.at === OLD)).toBe(true);
   });
 });
