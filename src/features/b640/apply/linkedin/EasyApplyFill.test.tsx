@@ -1,6 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { EasyApplyLine, easyApplyAction, easyApplyText, resumeNote } from './EasyApplyFill';
+import {
+  EasyApplyLine,
+  easyApplyAction,
+  easyApplyText,
+  resumeNote,
+  watchesWindow,
+} from './EasyApplyFill';
 
 describe('B641: ответы в форме LinkedIn из .app', () => {
   it('готовая форма — кандидат проверяет её и подтверждает отправку в приложении', () => {
@@ -64,5 +70,22 @@ describe('B868: какой файл резюме уйдёт с откликом'
     expect(easyApplyText({ ...ready, outcome: 'sent' }, true, 'x')).toBe(
       'Отклик отправлен в LinkedIn',
     );
+  });
+});
+
+describe('B868: когда приложение следит за окном LinkedIn', () => {
+  const done = (outcome: 'ready' | 'needs_candidate' | 'sent' | 'failed') =>
+    watchesWindow({ kind: 'done', outcome, text: '' });
+
+  it('форма готова или кандидат дозаполняет её в окне — отправка там будет замечена', () => {
+    expect(done('ready')).toBe(true);
+    expect(done('needs_candidate')).toBe(true);
+  });
+
+  it('отклик отправлен, не заполнился или ещё не начат — следить не за чем', () => {
+    expect(done('sent')).toBe(false);
+    expect(done('failed')).toBe(false);
+    expect(watchesWindow({ kind: 'idle' })).toBe(false);
+    expect(watchesWindow({ kind: 'filling' })).toBe(false);
   });
 });

@@ -51,6 +51,13 @@ export function easyApplyAction(state: EasyApplyState): 'fill' | 'send' {
   return state.kind === 'done' && state.outcome === 'ready' ? 'send' : 'fill';
 }
 
+/** Форма ждёт кандидата в окне: «Submit application» он может нажать прямо там. */
+export function watchesWindow(state: EasyApplyState): boolean {
+  return (
+    state.kind === 'done' && (state.outcome === 'ready' || state.outcome === 'needs_candidate')
+  );
+}
+
 export function EasyApplyLine({ state }: { readonly state: EasyApplyState }) {
   if (state.kind === 'done' && state.outcome !== 'sent') return <ResultLine text={state.text} />;
   if (state.kind === 'error') return <StatusLine state="err" text={state.text} />;
@@ -117,7 +124,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       .catch(() => report(FAILED));
   }
   // «Submit application» есть и в самом окне LinkedIn: нажатое там тоже отмечаем.
-  useSentWatch(action === 'send' ? jobId : null, (appliedAt) => {
+  useSentWatch(watchesWindow(state) ? jobId : null, (appliedAt) => {
     setState({ kind: 'done', outcome: 'sent', text: 'Отклик отправлен в LinkedIn' });
     onSent(appliedAt);
   });
