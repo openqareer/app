@@ -1,4 +1,3 @@
-import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDetailTextSource } from './detailTextSources';
 import { HH_TEXT_PRIORITY_MAX_IDS } from './hhTextPriorityTable';
@@ -63,12 +62,11 @@ export function peekDetailTextPriority(
   limit: number,
   excludeIds: readonly string[],
 ): string[] {
-  registerPoolText(database);
   const rows = database
     .prepare(
       `SELECT q.vacancy_id AS id,
               CASE WHEN p.id IS NOT NULL AND p.expired_at IS NULL
-                AND length(trim(coalesce(json_extract(${poolPayload('p')}, '$.fullDescription'), ''))) = 0
+                AND length(trim(coalesce(json_extract(p.payload, '$.fullDescription'), ''))) = 0
               THEN 1 ELSE 0 END AS need
          FROM detail_text_priority q
          LEFT JOIN vacancy_pool p ON p.id = q.vacancy_id AND p.source_id = q.source_id

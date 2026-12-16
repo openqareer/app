@@ -19,8 +19,6 @@ export const INVARIANT_TESTS = [
   // B878: сверяет таблицы со ссылками людей с CREATE TABLE по всему server/.
   'server/vacancies/expiredPurge.test.ts',
   'server/vacancies/expiredPurgeCoverage.test.ts',
-  // B878: ищет по всему server/ чтения описаний пула в обход распаковки.
-  'server/vacancies/poolText.test.ts',
   'server/routes/accountPurgeCoverage.test.ts',
   'src/features/admin/sourceCountLabel.test.ts',
   'src/features/b640/noSourceMark.test.ts',

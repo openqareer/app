@@ -71,12 +71,6 @@ import {
   VACANCY_SOURCE_SYNC_STARTED_AT_COLUMN,
   MIGRATION_35,
 } from '../data/sqliteSchema';
-import {
-  VACANCY_POOL_TEXT_PACK_COLUMN,
-  poolPayload,
-  registerPoolText,
-  rowPayload,
-} from './poolText';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
@@ -193,7 +187,6 @@ export interface CatalogTotalsSliceOptions {
 
 interface VacancyRow {
   payload: string;
-  textPack?: Uint8Array | null;
 }
 
 interface SourceStateRow {
@@ -271,7 +264,7 @@ const ALIVE = 'i.expired = 0';
 export const SYNC_SLICE_LIMIT = 24;
 const FRESH = `${ALIVE} AND i.published_ms BETWEEN ? AND ?`;
 /** Запись целиком по живой строке индекса. */
-const PAYLOAD_OF = `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool_index i JOIN vacancy_pool p ON p.id = i.id`;
+const PAYLOAD_OF = 'SELECT p.payload FROM vacancy_pool_index i JOIN vacancy_pool p ON p.id = i.id';
 
 /**
  * Наблюдения лежат одним JSON-значением, как `payload` у самой вакансии.
@@ -529,8 +522,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(MIGRATION_23);
     this.ensureSourceStateColumns();
     this.ensureColumn('vacancy_pool', 'expired_at', VACANCY_POOL_EXPIRED_AT_COLUMN);
-    this.ensureColumn('vacancy_pool', 'text_pack', VACANCY_POOL_TEXT_PACK_COLUMN);
-    registerPoolText(this.database);
     this.ensurePoolIndex();
     // Match LIMIT must stop in index order; CASE remote sorting previously
     // joined and sorted the entire fresh pool, including every wide payload.
@@ -624,7 +615,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // проиндексированные строки, и проход был бы квадратным.
     const rows = this.database
       .prepare(
-        `SELECT p.rowid AS rowid, p.id, p.source_id, ${poolPayload('p')} AS payload, p.expired_at
+        `SELECT p.rowid AS rowid, p.id, p.source_id, p.payload, p.expired_at
            FROM vacancy_pool p
           WHERE p.rowid > ?
             AND (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
@@ -683,7 +674,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const upper = from + windowRows;
     const rows = this.database
       .prepare(
-        `SELECT p.rowid AS rowid, p.id, p.source_id, ${poolPayload('p')} AS payload, p.expired_at
+        `SELECT p.rowid AS rowid, p.id, p.source_id, p.payload, p.expired_at
            FROM vacancy_pool p
           WHERE p.rowid > ? AND p.rowid <= ?
             AND (NOT EXISTS (SELECT 1 FROM vacancy_pool_index i WHERE i.id = p.id)
@@ -706,7 +697,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const statement = this.database.prepare(sql);
     const vacancies: UnifiedVacancy[] = [];
     for (const row of statement.iterate(...params) as IterableIterator<VacancyRow>) {
-      const parsed = parseVacancy(rowPayload(row));
+      const parsed = parseVacancy(row.payload);
       // A row we cannot read back is not a vacancy we may serve: dropping it
       // keeps the pool honest instead of surfacing a half-decoded card.
       if (parsed) vacancies.push(parsed);
@@ -1174,7 +1165,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (this.databasePath === ':memory:') return this.readVacancies(query.sql, query.params);
     const reader = (this.matchReader ??= new VacancyMatchReader(this.databasePath));
     const rows = await reader.read(query.sql, query.params);
-    return rows.flatMap((row) => parseVacancy(rowPayload(row)) ?? []);
+    return rows.flatMap((row) => parseVacancy(row.payload) ?? []);
   }
 
   /** Запускает дочерний read-only процесс вне HTTP-обработчика (C44). */
@@ -1371,8 +1362,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          source_id = excluded.source_id,
          published_at = excluded.published_at,
          stored_at = excluded.stored_at,
-         payload = excluded.payload,
-         text_pack = NULL`,
+         payload = excluded.payload`,
     );
   }
 
@@ -1442,7 +1432,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (state.completed === 1) return [];
     const rows = this.database
       .prepare(
-        `SELECT rowid, ${poolPayload()} AS payload, expired_at FROM vacancy_pool
+        `SELECT rowid, payload, expired_at FROM vacancy_pool
           WHERE rowid > ? ORDER BY rowid LIMIT ?`,
       )
       .all(state.cursor_rowid, Math.max(1, Math.trunc(scan))) as unknown as Array<{
@@ -1497,11 +1487,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         .prepare(
           // `+source_id`: with ~800 bound ids the planner otherwise walks the
           // whole source index (458k hh rows on prod, 82 s of a 90 s profile, B761).
-          `SELECT id, ${poolPayload()} AS payload FROM vacancy_pool
+          `SELECT id, payload FROM vacancy_pool
             WHERE +source_id = ? AND id IN (${placeholders})
               AND CASE WHEN json_valid(payload) THEN (
-                length(trim(coalesce(json_extract(${poolPayload()}, '$.description'), ''))) > 0 OR
-                length(trim(coalesce(json_extract(${poolPayload()}, '$.fullDescription'), ''))) > 0 OR
+                length(trim(coalesce(json_extract(payload, '$.description'), ''))) > 0 OR
+                length(trim(coalesce(json_extract(payload, '$.fullDescription'), ''))) > 0 OR
                 json_array_length(payload, '$.responsibilities') > 0 OR
                 json_array_length(payload, '$.qualifications') > 0
               ) ELSE 0 END`,
@@ -2663,16 +2653,14 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare(
         `SELECT rowid AS position, id,
                 CASE WHEN expired_at IS NULL THEN
-                  length(trim(coalesce(json_extract(${poolPayload()}, '$.fullDescription'), ''))) = 0
+                  length(trim(coalesce(json_extract(payload, '$.fullDescription'), ''))) = 0
                 END AS need
            FROM vacancy_pool
           WHERE source_id = ? AND rowid < ?
           ORDER BY rowid DESC`,
       )
       .iterate(sourceId, below) as Iterable<{ position: number; id: string; need: number | null }>;
-    const payload = this.database.prepare(
-      `SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE rowid = ?`,
-    );
+    const payload = this.database.prepare('SELECT payload FROM vacancy_pool WHERE rowid = ?');
     const startedAt = now();
     const found: UnifiedVacancy[] = [];
     for (const row of rows) {
@@ -2690,9 +2678,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
   reloadVacanciesWithoutFullText(sourceId: string, ids: readonly string[]): UnifiedVacancy[] {
     const statement = this.database.prepare(
-      `SELECT ${poolPayload()} AS payload FROM vacancy_pool
+      `SELECT payload FROM vacancy_pool
         WHERE id = ? AND source_id = ? AND expired_at IS NULL
-          AND length(trim(coalesce(json_extract(${poolPayload()}, '$.fullDescription'), ''))) = 0`,
+          AND length(trim(coalesce(json_extract(payload, '$.fullDescription'), ''))) = 0`,
     );
     return ids
       .map((id) => statement.get(id, sourceId) as { payload: string } | undefined)
@@ -2712,7 +2700,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const boundedChunk = Math.max(1, Math.min(Math.trunc(chunk), 1_000));
     const rows = this.database
       .prepare(
-        `SELECT rowid, id, source_id, ${poolPayload()} AS payload, expired_at
+        `SELECT rowid, id, source_id, payload, expired_at
            FROM vacancy_pool
           WHERE rowid > ?
           ORDER BY rowid ASC
@@ -2773,9 +2761,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     toUpdate: ReadonlyArray<{ vacancy: UnifiedVacancy; sourceId: string; isExpired: boolean }>,
   ): void {
     if (toUpdate.length === 0) return;
-    const updatePool = this.database.prepare(
-      'UPDATE vacancy_pool SET payload = ?, text_pack = NULL WHERE id = ?',
-    );
+    const updatePool = this.database.prepare('UPDATE vacancy_pool SET payload = ? WHERE id = ?');
     const index = this.prepareIndexUpsert();
     const projection = this.prepareProjectionUpsert();
 
@@ -3880,7 +3866,7 @@ const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
 const HH_TEXT_MAX_TARGETS = 50;
 const HH_TEXT_TARGET_REFRESH_MS = 60 * 60 * 1_000;
 
-const HH_TEXT_SQL = `coalesce(json_extract(${poolPayload('p')}, '$.fullDescription'), '')`;
+const HH_TEXT_SQL = `coalesce(json_extract(p.payload, '$.fullDescription'), '')`;
 const HH_TEXT_UNREAD = `coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0`;
 const HH_CUT_TEXT = hhCutTextSql(HH_TEXT_SQL);
 /**

@@ -8,7 +8,6 @@
  * а под блокировкой записи идут только изменившиеся строки: миллисекунды,
  * выкат и веб-сервер её не ждут (`schema-migration-eats-health-window`).
  */
-import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { clusterProjectionOf } from './vacancyPoolQuery';
 import { parseVacancy } from './sqliteVacancyPoolStore';
@@ -82,17 +81,12 @@ interface Rewrite {
   readonly projection: string;
 }
 
-function prepareStoredPayload(database: DatabaseSync) {
-  registerPoolText(database);
-  return database.prepare(`SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`);
-}
-
 /**
  * Считает проекции вне транзакции и оставляет только строки, где область по
  * новым правилам другая: повторный проход после смены правил пишет мало.
  */
 function changedProjections(database: DatabaseSync, rows: readonly CandidateRow[]): Rewrite[] {
-  const payloadOf = prepareStoredPayload(database);
+  const payloadOf = database.prepare('SELECT payload FROM vacancy_pool WHERE id = ?');
   return rows.flatMap((row) => {
     const stored = payloadOf.get(row.id) as { payload: string } | undefined;
     const vacancy = stored ? parseVacancy(stored.payload) : undefined;
@@ -109,7 +103,7 @@ function changedProjections(database: DatabaseSync, rows: readonly CandidateRow[
 
 /** Под блокировкой записи — только запись; строку, которую успели переписать, не трогает. */
 function writeProjections(database: DatabaseSync, rewrites: readonly Rewrite[]): number {
-  const payloadOf = prepareStoredPayload(database);
+  const payloadOf = database.prepare('SELECT payload FROM vacancy_pool WHERE id = ?');
   const upsert = database.prepare(
     `INSERT INTO vacancy_cluster_input (id, cluster_json) VALUES (?, ?)
      ON CONFLICT(id) DO UPDATE SET cluster_json = excluded.cluster_json`,

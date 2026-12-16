@@ -1,4 +1,3 @@
-import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import type { UnifiedVacancy, VacancyCluster, VacancyProvenance } from '../domain/unifiedVacancy';
 import { parseVacancy } from './sqliteVacancyPoolStore';
@@ -172,10 +171,7 @@ export function loadMemberVacancies(
   db: DatabaseSync,
   cluster: VacancyCluster,
 ): Map<string, UnifiedVacancy> {
-  registerPoolText(db);
-  const statement = db.prepare(
-    `SELECT ${poolPayload()} AS payload, expired_at FROM vacancy_pool WHERE id = ?`,
-  );
+  const statement = db.prepare('SELECT payload, expired_at FROM vacancy_pool WHERE id = ?');
   const found = new Map<string, UnifiedVacancy>();
   for (const source of cluster.sources) {
     const id = sourceMemberKey(source);
