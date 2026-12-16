@@ -32,7 +32,7 @@ const LABEL: Readonly<Record<ResumeAchievementKind, string>> = {
 const AWARD_KINDS: readonly ResumeAchievementKind[] = ['honor', 'publication', 'patent', 'license'];
 const ORG_KINDS: readonly ResumeAchievementKind[] = ['organization', 'volunteering'];
 const OFFERED_LABEL: Partial<Readonly<Record<ResumeAchievementKind, string>>> = {
-  publication: t('Публикации'),
+  publication: t({ id: 'resume.publications', message: 'Публикации' }),
 };
 
 /** Виды, которые макет предлагает строкой «Ещё можно добавить». */

@@ -93,7 +93,7 @@ function AboutForm({ about, onClose }: FormProps) {
           {t('Сохранить')}
         </Button>
         <button className="btn is-quiet" type="button" onClick={onClose}>
-          {t('Отменить')}
+          {t({ id: 'form.cancel', message: 'Отменить' })}
         </button>
       </div>
     </form>

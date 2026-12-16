@@ -28,6 +28,8 @@ msgid "«{company}» прислала оффер"
 msgstr "{company} sent an offer"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/PlaceAside.tsx:18
+#: src/features/b640/profile/profileModel.ts:160
 #: src/features/b640/today/wide/wideModel.ts:161
 msgid "«{employer}»"
 msgstr "{employer}"
@@ -181,7 +183,7 @@ msgid "{count, plural, one {# категория не проверена} few {#
 msgstr "{count, plural, one {# category not checked} other {# categories not checked}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/profileModel.ts:85
+#: src/features/b640/profile/profileModel.ts:86
 msgid "{count, plural, one {# место} few {# места} many {# мест} other {# места}}"
 msgstr "{count, plural, one {# job} other {# jobs}}"
 
@@ -359,7 +361,7 @@ msgid "{min}–{max} тыс. ₽"
 msgstr "₽{min}–{max}K"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/profileModel.ts:197
+#: src/features/b640/profile/profileModel.ts:205
 msgid "{names} и {last}"
 msgstr "{names} and {last}"
 
@@ -421,7 +423,7 @@ msgid "{sum} в час"
 msgstr "{sum} per hour"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/profileModel.ts:41
+#: src/features/b640/profile/profileModel.ts:42
 msgid "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}"
 msgstr "{teamSize, plural, one {# person} other {# people}}"
 
@@ -519,7 +521,7 @@ msgstr "{who} · interview {when}"
 #: src/features/b640/profile/desktopModel.ts:20
 #: src/features/b640/profile/desktopModel.ts:29
 #: src/features/b640/profile/profileMobileModel.ts:40
-#: src/features/b640/profile/profileModel.ts:91
+#: src/features/b640/profile/profileModel.ts:92
 #: src/features/b640/today/wide/wideModel.ts:168
 msgid "{years, plural, one {# год} few {# года} many {# лет} other {# года}}"
 msgstr "{years, plural, one {# year} other {# years}}"
@@ -889,7 +891,7 @@ msgstr "In the {repo} repository: {what} in {file}, line {line}. Risk: {risk}."
 #. js-lingui-explicit-id
 #: shared/candidateStatus.ts:35
 msgid "В своей роли, активно"
-msgstr "In my current role, actively"
+msgstr "Actively, in my field"
 
 #. js-lingui-explicit-id
 #: server/domain/footprintText.ts:98
@@ -1717,7 +1719,7 @@ msgstr "Add to experience"
 #. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopExperience.tsx:127
 #: src/features/b640/profile/PlaceAside.tsx:77
-#: src/features/b640/profile/ProfileMobileExperience.tsx:89
+#: src/features/b640/profile/ProfileMobileExperience.tsx:93
 msgid "Добавить место работы"
 msgstr "Add a job"
 
@@ -1807,7 +1809,7 @@ msgstr "Job title and level: {company}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/experienceForm.ts:249
-#: src/features/b640/profile/profileModel.ts:61
+#: src/features/b640/profile/profileModel.ts:62
 #: src/features/b640/profile/roleFork.ts:3
 msgid "Должность не указана"
 msgstr "No job title"
@@ -1945,7 +1947,7 @@ msgid "Ещё {more}"
 msgstr "{more} more"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/ProfileMobileExperience.tsx:114
+#: src/features/b640/profile/ProfileMobileExperience.tsx:118
 msgid "ещё {rest}"
 msgstr "{rest} more"
 
@@ -2419,11 +2421,11 @@ msgstr "Change not found."
 #: src/features/b640/profile/IncomeRows.tsx:146
 #: src/features/b640/profile/PlaceAside.tsx:22
 #: src/features/b640/profile/PlaceAside.tsx:54
-#: src/features/b640/profile/ProfileMobileExperience.tsx:55
-#: src/features/b640/profile/ProfileMobileExperience.tsx:114
+#: src/features/b640/profile/ProfileMobileExperience.tsx:59
+#: src/features/b640/profile/ProfileMobileExperience.tsx:118
 #: src/features/b640/profile/QuestionScreen.tsx:170
 msgid "Изменить"
-msgstr "Change"
+msgstr "Edit"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/CityRow.tsx:110
@@ -2434,7 +2436,7 @@ msgstr "Change city"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopExperience.tsx:39
-#: src/features/b640/profile/ProfileMobileExperience.tsx:53
+#: src/features/b640/profile/ProfileMobileExperience.tsx:57
 msgid "Изменить запись: {place}"
 msgstr "Edit entry: {place}"
 
@@ -2871,7 +2873,7 @@ msgstr "Team"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopExperience.tsx:26
-#: src/features/b640/profile/ProfileMobileExperience.tsx:23
+#: src/features/b640/profile/ProfileMobileExperience.tsx:24
 msgid "Команда {team}"
 msgstr "Team of {team}"
 
@@ -3167,7 +3169,7 @@ msgstr "The skill wasn’t removed"
 #. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopRest.tsx:151
 #: src/features/b640/profile/ProfileLists.tsx:111
-#: src/features/b640/profile/ProfileMobileExperience.tsx:102
+#: src/features/b640/profile/ProfileMobileExperience.tsx:106
 msgid "Навыки"
 msgstr "Skills"
 
@@ -3976,7 +3978,7 @@ msgstr "Couldn’t delete it. Select it again."
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopExperience.tsx:54
-#: src/features/b640/profile/ProfileMobileExperience.tsx:45
+#: src/features/b640/profile/ProfileMobileExperience.tsx:49
 msgid "Не указан размер команды"
 msgstr "No team size added"
 
@@ -4374,7 +4376,7 @@ msgstr "The end date is before the start date"
 #: src/features/b640/profile/DesktopPlacePage.tsx:22
 #: src/features/b640/profile/ExperienceEditScreen.tsx:321
 #: src/features/b640/profile/ProfileDesktop.tsx:38
-#: src/features/b640/profile/ProfileMobileExperience.tsx:74
+#: src/features/b640/profile/ProfileMobileExperience.tsx:78
 msgid "Опыт"
 msgstr "Experience"
 
@@ -4484,12 +4486,16 @@ msgid "Ответили"
 msgstr "Replied"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/QuestionScreen.tsx:84
 #: src/features/b640/responses/model/responseRow.ts:162
 #: src/features/b640/today/feedModel.ts:37
 #: src/features/b640/today/feedModel.ts:38
 msgid "Ответить"
 msgstr "Reply"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:84
+msgid "question.answer"
+msgstr "Answer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:411
@@ -4877,15 +4883,9 @@ msgstr "Undone"
 #: src/features/b640/footprint/FindingRow.tsx:110
 #: src/features/b640/footprint/RemoveLink.tsx:35
 #: src/features/b640/profile/AboutEdit.tsx:47
-#: src/features/b640/profile/AboutEdit.tsx:96
-#: src/features/b640/profile/CityRow.tsx:86
-#: src/features/b640/profile/DesktopEducationForm.tsx:43
-#: src/features/b640/profile/DesktopPlaceForm.tsx:69
 #: src/features/b640/profile/EducationEditScreen.tsx:58
 #: src/features/b640/profile/ExperienceDelete.tsx:43
 #: src/features/b640/profile/ExperienceEditScreen.tsx:144
-#: src/features/b640/profile/ExperienceEditScreen.tsx:169
-#: src/features/b640/profile/ExperienceEditScreen.tsx:182
 #: src/features/b640/profile/HistoryScreen.tsx:83
 #: src/features/b640/profile/wide/TimelineRows.tsx:52
 #: src/features/b640/today/wide/StatusCards.tsx:161
@@ -4894,6 +4894,16 @@ msgstr "Undone"
 #: src/features/b640/vacancies/list/useSavedToggle.ts:43
 msgid "Отменить"
 msgstr "Undo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:96
+#: src/features/b640/profile/CityRow.tsx:86
+#: src/features/b640/profile/DesktopEducationForm.tsx:43
+#: src/features/b640/profile/DesktopPlaceForm.tsx:69
+#: src/features/b640/profile/ExperienceEditScreen.tsx:169
+#: src/features/b640/profile/ExperienceEditScreen.tsx:182
+msgid "form.cancel"
+msgstr "Cancel"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/ResultLine.tsx:16
@@ -5658,7 +5668,7 @@ msgstr "Show {count} more"
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ConnectionsScreen.tsx:95
 msgid "Показать ещё {count} · осталось"
-msgstr "Show {count} more · remaining:"
+msgstr "Show {count} more · left:"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/wide/WideHistory.tsx:80
@@ -6136,7 +6146,7 @@ msgstr "Review details"
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/wide/SideCards.tsx:18
 msgid "Проверка"
-msgstr "Check"
+msgstr "What we checked"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:44
@@ -6359,10 +6369,14 @@ msgid "Прошу удалить мои данные"
 msgstr "Request to delete my data"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/achievementsModel.ts:35
 #: src/features/b640/routes/profile.ts:174
 msgid "Публикации"
 msgstr "Published"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:35
+msgid "resume.publications"
+msgstr "Publications"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/achievementsModel.ts:25
@@ -6918,7 +6932,7 @@ msgstr "Today, {name}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/desktopModel.ts:16
-#: src/features/b640/profile/profileModel.ts:30
+#: src/features/b640/profile/profileModel.ts:31
 msgid "сейчас"
 msgstr "present"
 
@@ -7501,7 +7515,7 @@ msgid "Стек:"
 msgstr "Stack:"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/ProfileMobileExperience.tsx:48
+#: src/features/b640/profile/ProfileMobileExperience.tsx:52
 msgid "Стек: {stack}"
 msgstr "Stack: {stack}"
 
@@ -8292,7 +8306,7 @@ msgstr "What to change"
 #. js-lingui-explicit-id
 #: src/features/b640/profile/wide/WideHistory.tsx:15
 msgid "Что сделал OpenQareer"
-msgstr "What OpenQareer did"
+msgstr "By OpenQareer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/FindingsScreen.tsx:88

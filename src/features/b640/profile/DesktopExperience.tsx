@@ -9,7 +9,7 @@ import { PlaceEdit, PlaceNew } from './DesktopPlaceForm';
 import { NEW_ENTRY_ID } from './newExperience';
 import { nextQuestion } from './partTwoModel';
 import type { ProfileIncome } from './profileExtrasApi';
-import { jobRow, splitVisible, draftStatementsOf, type JobRow } from './profileModel';
+import { jobRow, mentionsTeam, splitVisible, draftStatementsOf, type JobRow } from './profileModel';
 
 const JOBS_VISIBLE = 3;
 
@@ -22,7 +22,7 @@ interface JobProps {
 }
 
 function Job({ job, entry, income, asked }: JobProps) {
-  const hasTeam = job.results.some((result) => /команд/iu.test(result));
+  const hasTeam = job.results.some((result) => mentionsTeam(result));
   const results = job.team && !hasTeam ? [...job.results, t('Команда {team}', { team: job.team })] : job.results;
   return (
     <li className={entry.current ? 'is-now' : undefined}>

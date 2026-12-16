@@ -40,7 +40,7 @@ export function EducationInline({ entry }: { readonly entry: ResumeDraft['educat
           {t('Сохранить образование')}
         </Button>
         <Link className="btn is-quiet" to={buildNodePath('s01')}>
-          {t('Отменить')}
+          {t({ id: 'form.cancel', message: 'Отменить' })}
         </Link>
       </div>
     </form>

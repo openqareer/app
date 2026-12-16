@@ -66,7 +66,7 @@ function PlaceForm({ label, busy, error, onSubmit, children, ...fields }: FormPr
           {t('Сохранить место работы')}
         </Button>
         <Link className="btn is-quiet" to={buildNodePath('s01')}>
-          {t('Отменить')}
+          {t({ id: 'form.cancel', message: 'Отменить' })}
         </Link>
       </div>
       {children}

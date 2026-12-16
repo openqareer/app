@@ -81,7 +81,7 @@ function AskActions({ busy, onDecline }: AskActionsProps) {
   return (
     <div className="actions">
       <Button type="submit" variant="primary" icon="check" busy={busy}>
-        {t('Ответить')}
+        {t({ id: 'question.answer', message: 'Ответить' })}
       </Button>
       <Link className="btn is-quiet" to={PROFILE_PATH}>
         <Icon name="clock" />

@@ -1,3 +1,4 @@
+import { isRussianInterface } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
 import { displayYear } from '../../resume/experienceDate';
 import type {
@@ -156,7 +157,7 @@ export function recordRows(draft: ResumeDraft): RecordRows {
         .map((part) => part?.trim())
         .filter(Boolean)
         .join(', ');
-      return record(item.id, who, [item.text ? `«${item.text.trim()}»` : undefined]);
+      return record(item.id, who, [item.text ? t('«{employer}»', { employer: item.text.trim() }) : undefined]);
     }),
   };
 }
@@ -188,11 +189,18 @@ export function splitVisible<T>(items: readonly T[], visible: number): { shown: 
 /** «английский (свободно)» → «английский»: уровень, записанный в скобках, живёт в списке языков, не в строке. */
 const withoutLevel = (name: string): string => name.replace(/\s*\([^)]*\)\s*$/u, '').trim() || name;
 
+/** Русский пишет язык внутри строки со строчной буквы, английский всегда с заглавной. */
+const languageInLine = (name: string): string =>
+  isRussianInterface() ? name.toLocaleLowerCase('ru') : name;
+
+/** Размер команды уже назван в результатах: человек мог писать на любом из языков. */
+export const mentionsTeam = (result: string): boolean => /команд|\bteam\b/iu.test(result);
+
 /** «Русский и английский»: языки из профиля одной строкой, без уровней. */
 export function languagesLine(draft: ResumeDraft): string | null {
   const names = (draft.languages ?? [])
     .map(languageRow)
-    .flatMap((row) => (row ? [withoutLevel(row.name).toLocaleLowerCase('ru')] : []));
+    .flatMap((row) => (row ? [languageInLine(withoutLevel(row.name))] : []));
   if (names.length === 0) return null;
   const line = names.length === 1 ? names[0] : t('{names} и {last}', { names: names.slice(0, -1).join(', '), last: names.at(-1) ?? '' });
   return line.charAt(0).toLocaleUpperCase('ru') + line.slice(1);

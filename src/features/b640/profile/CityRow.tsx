@@ -83,7 +83,7 @@ function CityEditor({ initial, onClose }: EditorProps) {
           {t('Сохранить')}
         </Button>
         <button type="button" className="row-act is-neutral" onClick={onClose}>
-          {t('Отменить')}
+          {t({ id: 'form.cancel', message: 'Отменить' })}
         </button>
       </div>
     </form>

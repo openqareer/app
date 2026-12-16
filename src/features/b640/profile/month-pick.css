@@ -18,7 +18,7 @@
     text-align: start;
     cursor: pointer;
   }
-  .b640 .pf-f > button.pf-pick > span {
+  .b640:lang(ru) .pf-f > button.pf-pick > span {
     text-transform: lowercase;
   }
   .b640 .pf-f > button.pf-pick:disabled {

@@ -166,7 +166,7 @@ export function FormActions({
   return (
     <>
       <Link className="btn is-quiet pf-mob pf-cancel" to={PROFILE_PATH}>
-        {t('Отменить')}
+        {t({ id: 'form.cancel', message: 'Отменить' })}
       </Link>
       <div className="actions m-commit pf-mob pf-mbar">
         <Button type="submit" variant="primary" icon="check" busy={busy}>
@@ -179,7 +179,7 @@ export function FormActions({
         </Button>
         <Link className="btn is-quiet" to={PROFILE_PATH}>
           <Icon name="close" />
-          {t('Отменить')}
+          {t({ id: 'form.cancel', message: 'Отменить' })}
         </Link>
       </div>
     </>

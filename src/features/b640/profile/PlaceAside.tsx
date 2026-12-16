@@ -15,7 +15,7 @@ function OtherPlace({ job, footer }: { readonly job: JobRow; readonly footer?: R
         <div className="grow">
           <b>{job.title}</b>
           <span>
-            {[job.employer && `«${job.employer}»`, job.period].filter(Boolean).join(' · ')}
+            {[job.employer && t('«{employer}»', { employer: job.employer }), job.period].filter(Boolean).join(' · ')}
           </span>
         </div>
         <Link className="btn is-quiet" to={job.editPath}>
