@@ -1,4 +1,5 @@
 import { clusterLocations } from '../../../../../shared/clusterLocations';
+import { groupIds } from '../cityChoice';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import { workFormatLabel, type VacancyWorkFormat } from '../../../../../shared/vacancyWorkFormat';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -256,7 +257,7 @@ export function applyFilters(
       (filters.formats.length === 0 || filters.formats.includes(vacancyFormat(item))) &&
       (context.serverCut === true || !filters.reloc || item.cluster.companyFeatures?.relocation === true) &&
       (context.serverCut === true || (matchesWhere(item, filters.where ?? []) && matchesRemoteFrom(item, filters.remoteFrom))) &&
-      !(filters.hideApplied && context.appliedIds?.has(item.cluster.id)) &&
+      !(filters.hideApplied && groupIds(item.cluster).some((id) => context.appliedIds?.has(id))) &&
       matchesDate(item, filters.date, context.now),
   );
 }
