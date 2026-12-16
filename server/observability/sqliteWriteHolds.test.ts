@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { Worker } from 'node:worker_threads';
 import { afterEach, describe, expect, it } from 'vitest';
 import { watchWriteHolds, type WriteHold } from './sqliteWriteHolds';
 
@@ -132,5 +133,34 @@ describe('watchWriteHolds (PRB-041: holds of 2–4 s stayed unnamed)', () => {
     database.prepare('INSERT INTO secret_notes (body) VALUES (?)').run('x');
 
     expect(holds).toEqual([]);
+  });
+
+  it('names a transaction that waited long for the lock even if it held it briefly (B702)', async () => {
+    const { database, holds } = setup(200);
+    database.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+    const other = new Worker(
+      `
+      const { DatabaseSync } = require('node:sqlite');
+      const { parentPort, workerData } = require('node:worker_threads');
+      const db = new DatabaseSync(workerData.path);
+      db.exec('BEGIN IMMEDIATE');
+      parentPort.postMessage('locked');
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 600);
+      db.exec('COMMIT');
+      db.close();
+      `,
+      { eval: true, workerData: { path: database.location() } },
+    );
+    await new Promise((resolve) => other.once('message', resolve));
+    holds.length = 0;
+
+    database.exec('BEGIN IMMEDIATE');
+    database.prepare('INSERT INTO secret_notes (body) VALUES (?)').run('x');
+    database.exec('COMMIT');
+    await other.terminate();
+
+    expect(holds).toHaveLength(1);
+    expect(holds[0]!.lockWaitMs).toBeGreaterThanOrEqual(200);
+    expect(holds[0]!.heldMs).toBeLessThan(200);
   });
 });

@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { isSqliteBusy } from './sqliteBusyRetry';
 
 /** Runs `BEGIN IMMEDIATE` with a short wait and restores the connection's own wait after it. */
 export function beginImmediateBriefly(database: DatabaseSync, timeoutMs: number): void {
@@ -33,5 +34,17 @@ export function writeBriefly<T>(
   } catch (error) {
     database.exec('ROLLBACK');
     throw error;
+  }
+}
+
+/**
+ * Запись, без которой можно обойтись до следующего раза: не ждёт чужую блокировку вовсе и
+ * пропускается. B702 (прод 16.12): ожидание шло синхронно и держало весь веб 2–3 с.
+ */
+export function writeUnlessBusy(database: DatabaseSync, work: () => void): void {
+  try {
+    writeBriefly(database, work, 0);
+  } catch (error) {
+    if (!isSqliteBusy(error)) throw error;
   }
 }

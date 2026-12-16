@@ -7,6 +7,7 @@ import type {
 } from './candidateStore';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ApplicationMaterialRole, StoredApplicationMaterial } from './sqliteApplicationMaterialsRepository';
+import { writeBriefly } from './sqliteBriefLock';
 import type { SqliteDocumentRepository } from './sqliteDocumentRepository';
 import { CandidateDocumentRetentionError, CandidateStoreConflictError } from './store/errors';
 
@@ -115,7 +116,10 @@ function purgeExpiredDocuments(
 ): number {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new CandidateStoreConflictError();
   const expired = input.documents.listExpired(now, limit);
-  return input.transaction(() => {
+  // Пустая транзакция тоже берёт блокировку записи и ждёт чужую (B702).
+  if (expired.length === 0) return 0;
+  // Занятую базу бросаем сразу: повторяет вызывающий, вне главного потока.
+  return writeBriefly(input.database, () => {
     let purged = 0;
     for (const document of expired) {
       if (input.documents.delete(document.candidateId, document.documentId, now)) {
