@@ -162,6 +162,13 @@
   cursor: pointer;
 }
 
+/* B799: 32 px на вид, 44 px нажатия. */
+.auth-reveal-button::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
 .auth-reveal-button:hover,
 .auth-reveal-button[aria-pressed='true'] {
   color: var(--career-accent, #6fb1fb);
