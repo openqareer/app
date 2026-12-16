@@ -56,7 +56,7 @@ function TooFew({ sampleSize }: { readonly sampleSize: number }) {
   return (
     <EmptyLead
       title="Мало вакансий для разбора"
-      line="Вакансий пока мало, чтобы назвать требования. Посмотрите похожую роль."
+      line="Мало вакансий, чтобы назвать требования. Посмотрите похожую роль."
       cut
       to={buildNodePath('s10')}
       action="Выбрать похожую роль"
