@@ -18,6 +18,9 @@ import {
   type PruneLimits,
   type PruneReport,
 } from './poolPruneBatches';
+import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
+import { freeSpaceCritical } from './diskGuard';
+import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
   CATALOG_LISTINGS_TABLE,
@@ -25,7 +28,7 @@ import {
 } from './catalogTotalsTable';
 import { expireClusterSources } from './clusterExpiry';
 import { CLUSTER_TEXT_PENDING_TABLE } from './clusterTextPendingTable';
-import { HH_STUB_TEXT_CHARS } from './hhStubText';
+import { HH_STUB_TEXT_CHARS, hhCutTextSql } from './hhStubText';
 import {
   DETAIL_TEXT_PRIORITY_TABLE,
   peekDetailTextPriority,
@@ -374,6 +377,8 @@ export type PoolWriteEvent =
 
 export interface SqliteVacancyPoolStoreOptions {
   readonly databasePath: string;
+  /** B878: места меньше порога; по умолчанию — по свободному месту рядом с базой. */
+  readonly diskCritical?: () => boolean;
   readonly matchReader?: MatchRowReader;
   /** Строк на одну транзакцию записи среза; по умолчанию `DEFAULT_POOL_WRITE_CHUNK`. */
   readonly writeChunkSize?: number;
@@ -445,6 +450,7 @@ const SOURCE_SYNC_REQUESTED_INDEX = `CREATE INDEX IF NOT EXISTS vacancy_source_s
 export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly database: DatabaseSync;
   private readonly databasePath: string;
+  private readonly diskCritical: () => boolean;
   /** Newest `stored_at` this process gave each source (see nextSliceTimestamp). */
   private readonly lastSliceAt = new Map<string, number>();
   private matchReader?: MatchRowReader;
@@ -508,6 +514,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (options.databasePath !== ':memory:')
       mkdirSync(dirname(options.databasePath), { recursive: true });
     this.databasePath = options.databasePath;
+    this.diskCritical = options.diskCritical ?? (() => freeSpaceCritical(options.databasePath));
     this.database = new DatabaseSync(options.databasePath);
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database);
@@ -520,6 +527,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // joined and sorted the entire fresh pool, including every wide payload.
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
+    this.database.exec(VACANCY_POOL_GONE_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
     this.database.exec(CATALOG_TOTALS_TABLE + CATALOG_LISTINGS_TABLE + CATALOG_ENTRIES_TOTAL_TABLE);
@@ -730,12 +738,25 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   /** Снятая запись не пропадает — нужна только для ключа `member` (B247 S5). */
   getVacancyIncludingExpired(id: string): UnifiedVacancy | undefined {
-    return this.readVacancies(`${PAYLOAD_OF} WHERE i.id = ?`, [id])[0];
+    return (
+      this.readVacancies(`${PAYLOAD_OF} WHERE i.id = ?`, [id])[0] ??
+      // B878: вычищенная снятая вакансия — карточка без текста.
+      this.readVacancies('SELECT record AS payload FROM vacancy_pool_gone WHERE id = ?', [id])[0]
+    );
+  }
+
+  /** B878: что из улова не писать (`refusedIntake`). */
+  refusedIntake(vacancies: readonly UnifiedVacancy[]): IntakeRefusal {
+    return refusedIntake(this.database, vacancies, this.diskCritical(), this.clock());
   }
 
   expiredAtOf(id: string): string | undefined {
     const row = this.database
-      .prepare('SELECT expired_at FROM vacancy_pool WHERE id = ?')
+      .prepare(
+        `SELECT expired_at FROM vacancy_pool WHERE id = ?1
+         UNION ALL SELECT expired_at FROM vacancy_pool_gone
+           WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM vacancy_pool WHERE id = ?1)`,
+      )
       .get(id) as { expired_at: string | null } | undefined;
     return row?.expired_at ?? undefined;
   }
@@ -1161,7 +1182,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.snapshotReader ??=
       this.matchReader && !(this.matchReader instanceof VacancyMatchReader)
         ? this.matchReader
-        : new VacancyMatchReader(this.databasePath, SNAPSHOT_READ_TIMEOUT_MS, undefined, SNAPSHOT_BUSY_WAIT);
+        : new VacancyMatchReader(
+            this.databasePath,
+            SNAPSHOT_READ_TIMEOUT_MS,
+            undefined,
+            SNAPSHOT_BUSY_WAIT,
+          );
     return this.snapshotReader;
   }
 
@@ -1351,7 +1377,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          id, source_id, published_ms, observed_ms, is_active, is_remote, url, search_text, expired,
          first_seen_ms
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, coalesce(
-         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9), ?4)
+         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9),
+         coalesce((SELECT g.first_seen_ms FROM vacancy_pool_gone g WHERE g.id = ?1), ?4))
        ON CONFLICT(id) DO UPDATE SET
          source_id = excluded.source_id,
          published_ms = excluded.published_ms,
@@ -1595,6 +1622,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       semanticDates: this.prepareSemanticDateSync(),
       projection: this.prepareProjectionUpsert(),
       textPending: this.prepareClusterTextPending(),
+      reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
     };
   }
 
@@ -1613,6 +1641,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     )) {
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
       statements.index.run(...indexColumns(stored, sourceId), 0);
+      // Открытая заново вакансия снова в пуле: карточка закрытой больше не нужна.
+      statements.reopened.run(stored.id);
       statements.semanticDates.run(...semanticDateColumns(stored));
       statements.projection.run(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
@@ -3836,14 +3866,23 @@ const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
 const HH_TEXT_MAX_TARGETS = 50;
 const HH_TEXT_TARGET_REFRESH_MS = 60 * 60 * 1_000;
 
-/** Живая hh-запись, которой нужен текст: не снята, текста нет, работодатель его не скрыл. */
+const HH_TEXT_SQL = `coalesce(json_extract(p.payload, '$.fullDescription'), '')`;
+const HH_TEXT_UNREAD = `coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0`;
+const HH_CUT_TEXT = hhCutTextSql(HH_TEXT_SQL);
+/**
+ * Живая hh-запись, которой нужен текст: не снята, работодатель его не скрыл, текста нет
+ * или он обрезан старым разбором и с тех пор не перечитан (B872).
+ */
 const HH_NEEDS_TEXT = `p.expired_at IS NULL AND
-      length(trim(coalesce(json_extract(p.payload, '$.fullDescription'), ''))) = 0 AND
+      (length(trim(${HH_TEXT_SQL})) = 0 OR (${HH_TEXT_UNREAD} AND ${HH_CUT_TEXT})) AND
       coalesce(json_extract(p.payload, '$.descriptionHidden'), 0) = 0`;
-/** B794: строка подборки с обрывком текста читается ещё раз; общий обход обрывков не трогает. */
+/**
+ * B794: строка подборки с обрывком текста читается ещё раз; общий обход коротких не трогает.
+ * Перечитка обрезанных (B872) сюда не входит: тексты подборок идут раньше неё.
+ */
 const HH_NEEDS_PRIORITY_TEXT = `p.expired_at IS NULL AND
-      coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0 AND
-      length(trim(coalesce(json_extract(p.payload, '$.fullDescription'), ''))) < ${HH_STUB_TEXT_CHARS} AND
+      ${HH_TEXT_UNREAD} AND
+      length(trim(${HH_TEXT_SQL})) < ${HH_STUB_TEXT_CHARS} AND
       coalesce(json_extract(p.payload, '$.descriptionHidden'), 0) = 0`;
 const HH_TEXT_PHASES = ['catalog', 'pool'] as const;
 

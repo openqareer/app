@@ -30,8 +30,39 @@
   if (!/(^|\.)linkedin\.com$/.test(location.hostname)) return { code: 'off_page' };
   if (/\/(login|checkpoint|authwall|uas\/)/.test(location.pathname)) return { code: 'signed_out' };
 
-  var dialog = [].slice.call(document.querySelectorAll('[role="dialog"]')).filter(visible)[0];
+  // Окна LinkedIn — тег <dialog> без role; часть страницы он рисует внутри shadow root.
+  var roots = [document];
+  for (var r = 0; r < roots.length; r++) {
+    [].forEach.call(roots[r].querySelectorAll('*'), function (el) {
+      if (el.shadowRoot) roots.push(el.shadowRoot);
+    });
+  }
+  var dialogs = roots.reduce(function (list, root) {
+    return list.concat(
+      [].slice.call(root.querySelectorAll('dialog, [role="dialog"]')).filter(visible),
+    );
+  }, []);
+  var sentText = /application (was )?sent|your application was sent/i;
+  var has = function (pattern) {
+    return function (el) {
+      return pattern.test(norm(el.textContent));
+    };
+  };
+  // Открытых окон бывает несколько (сообщения): форма отклика — та, где есть ход по шагам.
+  var dialog = dialogs.filter(function (el) {
+    return !!findButton(
+      el,
+      /^(submit application|continue to next step|review your application|next|review|continue)$/i,
+    );
+  })[0];
   if (!dialog) {
+    // Фраза из переписки — не отправка: окно с полем сообщения не в счёт.
+    var notices = dialogs.filter(function (el) {
+      return ![].some.call(el.querySelectorAll('textarea, [contenteditable]'), visible);
+    });
+    if (notices.some(has(sentText))) return { code: 'already_sent' };
+    // Окно отклика уже открыто и ещё грузится: повторно «Easy Apply» не нажимать.
+    if (dialogs.some(has(/\bapply to\b/i))) return { code: 'waiting' };
     var open = findButton(document, /^easy apply\b/i);
     if (open) {
       open.click();
@@ -41,8 +72,6 @@
       return { code: 'already_applied' };
     return { code: 'waiting' };
   }
-  if (/application (was )?sent|your application was sent/i.test(norm(dialog.textContent)))
-    return { code: 'already_sent' };
 
   var YES = /^(yes|да)$/i;
   var NO = /^(no|нет)$/i;

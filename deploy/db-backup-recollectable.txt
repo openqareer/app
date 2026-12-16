@@ -5,6 +5,7 @@
 
 # Пул вакансий, склейка и индексы (≈26 ГБ)
 vacancy_pool
+vacancy_pool_gone
 vacancy_pool_index
 vacancy_cluster_input
 vacancy_cluster_keys

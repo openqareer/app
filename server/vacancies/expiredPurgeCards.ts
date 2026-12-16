@@ -1,0 +1,83 @@
+/**
+ * B878: карточки снятых вакансий — что в них остаётся и когда вакансия,
+ * которую площадка отдаёт снова, принимается обратно.
+ */
+import type { DatabaseSync } from 'node:sqlite';
+import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+
+const DAY_MS = 24 * 60 * 60_000;
+/** Без даты от площадки читатели подставляют время чтения: такая дата не в счёт. */
+const SYNTHETIC_DATE_MS = 60_000;
+/** Отметку «всё ещё отдают» переписываем не чаще: лишняя запись на каждом обходе не нужна. */
+const LISTED_REFRESH_MS = 30 * DAY_MS;
+
+const CARD_FIELDS = [
+  'id',
+  'fingerprint',
+  'title',
+  'company',
+  'location',
+  'url',
+  'publishedAt',
+  'status',
+] as const;
+const PROVENANCE_FIELDS = ['sourceType', 'sourceId', 'externalId', 'sourceUrl', 'observedAt'];
+
+export function cardRecord(payload: string): string {
+  const record = JSON.parse(payload) as Record<string, unknown>;
+  const provenance = (record.provenance ?? {}) as Record<string, unknown>;
+  const pick = (source: Record<string, unknown>, keys: readonly string[]) =>
+    Object.fromEntries(keys.filter((key) => key in source).map((key) => [key, source[key]]));
+  return JSON.stringify({
+    ...pick(record, CARD_FIELDS),
+    // Сравнение склейки ждёт список, а не его отсутствие.
+    requiredSkills: [],
+    provenance: pick(provenance, PROVENANCE_FIELDS),
+  });
+}
+
+/** Работодатель открыл заново: у площадки своя дата позже закрытия. */
+export function reopenedAfter(vacancy: UnifiedVacancy, expiredAt: string): boolean {
+  const published = Date.parse(vacancy.publishedAt);
+  const observed = Date.parse(vacancy.provenance?.observedAt ?? '');
+  if (!(published > Date.parse(expiredAt))) return false;
+  return !(Math.abs(published - observed) <= SYNTHETIC_DATE_MS);
+}
+
+export interface IntakeRefusal {
+  /** Вычищенные и не открытые заново: площадка их показывает, но их нет и не будет. */
+  readonly closed: ReadonlySet<string>;
+  /** Новые на полном диске: их не пишут, но в улове они считаются. */
+  readonly noRoom: ReadonlySet<string>;
+}
+
+/** Что из улова не писать и почему. */
+export function refusedIntake(
+  database: DatabaseSync,
+  vacancies: readonly UnifiedVacancy[],
+  diskCritical: boolean,
+  now: number,
+): IntakeRefusal {
+  const byId = new Map(vacancies.map((vacancy) => [vacancy.id, vacancy]));
+  const unknown = database
+    .prepare(
+      `SELECT j.value AS id, g.expired_at AS expiredAt FROM json_each(?) j
+         LEFT JOIN vacancy_pool_gone g ON g.id = j.value
+        WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = j.value)`,
+    )
+    .all(JSON.stringify([...byId.keys()])) as { id: string; expiredAt: string | null }[];
+  const stillClosed = unknown.filter(
+    (row) => row.expiredAt !== null && !reopenedAfter(byId.get(row.id)!, row.expiredAt),
+  );
+  if (stillClosed.length > 0) {
+    database
+      .prepare(
+        `UPDATE vacancy_pool_gone SET listed_ms = ?1
+          WHERE id IN (SELECT value FROM json_each(?2)) AND coalesce(listed_ms, 0) < ?3`,
+      )
+      .run(now, JSON.stringify(stillClosed.map((row) => row.id)), now - LISTED_REFRESH_MS);
+  }
+  const closed = new Set(stillClosed.map((row) => row.id));
+  const noRoom = diskCritical ? unknown.filter((row) => !closed.has(row.id)) : [];
+  return { closed, noRoom: new Set(noRoom.map((row) => row.id)) };
+}

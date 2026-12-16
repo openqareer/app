@@ -85,8 +85,9 @@ describe('стоимость сведения пула', () => {
       const parses = counter.calls;
 
       expect(clusters.length).toBeGreaterThan(1000);
-      // Квадратичный разбор дал бы миллионы вызовов на этом же пуле.
-      expect(parses).toBeLessThan(size * PARSES_PER_RECORD);
+      // Квадратичный разбор дал бы миллионы вызовов на этом же пуле. Ровно потолок —
+      // каждая запись своим кластером (B873: у всех здесь разные названия и номера).
+      expect(parses).toBeLessThanOrEqual(size * PARSES_PER_RECORD);
     },
     NO_HANG_TIMEOUT_MS,
   );
