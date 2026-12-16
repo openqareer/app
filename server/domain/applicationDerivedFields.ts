@@ -173,7 +173,7 @@ function needsPrepSoon(interview: StoredApplicationInterview | null, now: string
   );
 }
 
-function recordedApplicationStages(
+export function recordedApplicationStages(
   application: StoredApplication,
   events: readonly StoredApplicationEvent[],
 ) {

@@ -20,6 +20,7 @@ import type {
 } from './sqliteCandidateActionRepository';
 import { hasActionsConsent } from './applyMandate';
 import type { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
+import { wasSent, type SentFacts } from '../../shared/applicationSent';
 
 /** Process-local guard matches the single service process; use a shared lock before scaling. */
 const LINKEDIN_CANDIDATES_IN_FLIGHT = new Set<string>();
@@ -28,7 +29,7 @@ export interface CandidateApplicationTracker {
   getApplication(
     candidateId: string,
     applicationId: string,
-  ): { version: number; stage: string } | null;
+  ): ({ version: number; stage: string } & Partial<Omit<SentFacts, 'stage'>>) | null;
   patchApplication(
     candidateId: string,
     applicationId: string,
@@ -495,7 +496,8 @@ export class CandidateActionExecutor {
     if (!this.applicationTracker || !applicationId) return;
     try {
       const application = this.applicationTracker.getApplication(candidateId, applicationId);
-      if (!application || application.stage !== 'saved') return;
+      // B870: подтверждённая отправка поднимает и карточку, убранную в архив до неё.
+      if (!application || wasSent(application as SentFacts)) return;
       this.applicationTracker.patchApplication(candidateId, applicationId, {
         expectedVersion: application.version,
         stage: 'applied',

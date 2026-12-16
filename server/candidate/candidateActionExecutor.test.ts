@@ -528,6 +528,48 @@ describe('CandidateActionExecutor', () => {
     ]);
   });
 
+  it('raises a delivered card from the archive unless it had been sent before (B870)', async () => {
+    const db = new DatabaseSync(':memory:');
+    const patched: string[] = [];
+    const tracker: CandidateApplicationTracker = {
+      getApplication: (_candidateId, applicationId) => ({
+        version: 3,
+        stage: 'archived',
+        appliedAt: applicationId === 'unsent' ? null : '2026-09-20T00:00:00.000Z',
+        archivePreviousStage: 'saved',
+        reachedStages: applicationId === 'unsent' ? ['saved', 'archived'] : ['saved', 'applied', 'archived'],
+      }),
+      patchApplication: (_candidateId, applicationId) => {
+        patched.push(applicationId);
+      },
+      recordApplicationEvent: () => undefined,
+    };
+    const executor = new CandidateActionExecutor({
+      repository: new SqliteCandidateActionRepository(db),
+      runner: {
+        run: async (): Promise<RunnerOutcome> => ({ status: 'delivered', providerStatus: 'hh_response_submitted' }),
+      },
+      sessionResolver: sessionResolver(),
+      consentStore: grantActionConsent(db),
+      applicationTracker: tracker,
+      pause: async () => undefined,
+    });
+
+    await executor.executeBatch({
+      candidateId: 'cand-1',
+      confirmedByCandidate: true,
+      nowIso: daytime,
+      actions: ['unsent', 'sent-before'].map((applicationId, index) => ({
+        platform: 'hh' as const,
+        actionKind: 'hh_apply' as const,
+        applicationId,
+        targetUrl: `https://hh.ru/vacancy/${index + 1}`,
+      })),
+    });
+
+    expect(patched).toEqual(['unsent']);
+  });
+
   it('pauses only this candidate’s LinkedIn actions on a platform restriction and stops the batch', async () => {
     const db = new DatabaseSync(':memory:');
     const repo = new SqliteCandidateActionRepository(db);
