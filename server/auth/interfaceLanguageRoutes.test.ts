@@ -8,14 +8,21 @@ const ORIGIN = 'http://localhost:3000';
 type App = Awaited<ReturnType<typeof createApp>>;
 
 function appWith(options: { english?: readonly string[]; cabinet?: readonly string[] }) {
-  return createApp(undefined, undefined, undefined, {}, {
-    cabinetB640Usernames: options.cabinet ?? ['*'],
-    ...(options.english ? { englishUsernames: options.english } : {}),
-  });
+  return createApp(
+    undefined,
+    undefined,
+    undefined,
+    {},
+    {
+      cabinetB640Usernames: options.cabinet ?? ['*'],
+      ...(options.english ? { englishUsernames: options.english } : {}),
+    },
+  );
 }
 
 async function me(app: App, cookie: string) {
-  return (await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })).json().data;
+  return (await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { cookie } })).json()
+    .data;
 }
 
 function save(app: App, cookie: string, payload: unknown, origin = ORIGIN) {
@@ -56,7 +63,9 @@ describe('B845: язык интерфейса аккаунта', () => {
     const app = await appWith({ english: ['*'] });
     const { cookie } = await login(app, 'candidate.test', PASSWORD);
     expect((await save(app, cookie, { language: 'fr' })).statusCode).toBe(400);
-    expect((await save(app, cookie, { language: 'en' }, 'https://evil.example')).statusCode).toBe(403);
+    expect((await save(app, cookie, { language: 'en' }, 'https://evil.example')).statusCode).toBe(
+      403,
+    );
     expect((await save(app, '', { language: 'en' })).statusCode).toBe(401);
     expect((await me(app, cookie)).interfaceLanguage).toBe('ru');
   });

@@ -55,7 +55,10 @@ describe('B845: язык запроса', () => {
   });
 
   it('двадцать одновременных запросов вперемешку не путают язык', async () => {
-    const languages = Array.from({ length: 20 }, (_, index) => (index % 2 ? 'en' : 'ru') as 'ru' | 'en');
+    const languages = Array.from(
+      { length: 20 },
+      (_, index) => (index % 2 ? 'en' : 'ru') as 'ru' | 'en',
+    );
     const { app, ask } = await harness(languages.length);
     const answers = await Promise.all(languages.map(ask));
     await app.close();

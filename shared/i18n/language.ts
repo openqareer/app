@@ -38,7 +38,9 @@ function languageRanges(header: string): LanguageRange[] {
 }
 
 /** Первый поддерживаемый язык из `Accept-Language` по убыванию веса; нет такого — `null`. */
-export function acceptedInterfaceLanguage(header: string | null | undefined): InterfaceLanguage | null {
+export function acceptedInterfaceLanguage(
+  header: string | null | undefined,
+): InterfaceLanguage | null {
   for (const { tag } of languageRanges(header ?? '')) {
     const language = tag.split('-')[0];
     if (isInterfaceLanguage(language)) return language;

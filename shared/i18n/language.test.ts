@@ -17,7 +17,9 @@ describe('B845: язык интерфейса', () => {
   });
 
   it('выбор человека сильнее браузера и страны', () => {
-    expect(chooseInterfaceLanguage({ chosen: 'ru', acceptLanguage: 'en', country: 'US' })).toBe('ru');
+    expect(chooseInterfaceLanguage({ chosen: 'ru', acceptLanguage: 'en', country: 'US' })).toBe(
+      'ru',
+    );
     expect(chooseInterfaceLanguage({ chosen: 'fr', acceptLanguage: 'en' })).toBe('en');
   });
 
