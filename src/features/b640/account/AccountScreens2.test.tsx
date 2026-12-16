@@ -671,7 +671,7 @@ describe('t03b «Перейти к оплате»', () => {
     expect(pairs).toEqual([
       ['Тариф', 'Standard · 30 откликов в месяц'],
       ['Сумма', '990 ₽'],
-      ['Период', '30 дней от даты оплаты'],
+      ['Период', 'Месяц с даты оплаты'],
     ]);
     expect(button(root, 'Остаться на Free')?.getAttribute('href')).toBe('/app/tariffs');
     expect(api.createCheckout).not.toHaveBeenCalled();
