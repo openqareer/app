@@ -390,7 +390,10 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
         if (source.externalId) ids.add(`${source.sourceId}:${source.externalId}`);
         if (source.sourceUrl) ids.add(`${source.sourceId}:${source.sourceUrl}`);
       }
-      return ![...ids].some((id) => this.rows.has(id));
+      const records = [...ids].flatMap((id) => this.rows.get(id) ?? []);
+      if (records.length === 0) return true;
+      // B752: у кластера без источников от основателя осталась только снятая запись.
+      return cluster.sources.length === 0 && records.every((row) => row.expiredAt !== undefined);
     });
     for (const cluster of orphans) this.clusters.delete(cluster.id);
     this.orphanCursor += page.length - orphans.length;

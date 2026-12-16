@@ -7,6 +7,7 @@ import { readInWorker } from '../data/readInWorker';
 import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
+import { candidateReferencedClusters } from './clusterSplit';
 import {
   prunePoolInBatches,
   prunePoolInBatchesAsync,
@@ -3276,15 +3277,27 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }>;
     if (rows.length === 0) return undefined;
     this.orphanCursor = { phase: 'clusters', rowid: rows[rows.length - 1]!.rowid };
-    const present = this.database.prepare('SELECT 1 FROM vacancy_pool_index WHERE id = ?');
-    const orphans = rows
-      .filter((row) => {
-        const ids = clusterMemberIds(row.id, row.cluster_json);
-        return ids !== null && !ids.some((id) => present.get(id));
-      })
-      .map((row) => row.id);
+    const present = this.database.prepare('SELECT expired FROM vacancy_pool_index WHERE id = ?');
+    const gone: string[] = [];
+    const emptyBuried: string[] = [];
+    for (const row of rows) {
+      const ids = clusterMemberIds(row.id, row.cluster_json);
+      if (ids === null) continue;
+      const records = ids.flatMap((id) => (present.get(id) ?? []) as { expired: number }[]);
+      if (records.length === 0) gone.push(row.id);
+      // B752: у кластера без источников от основателя осталась только снятая запись.
+      else if (records.every((record) => record.expired) && hasNoSources(row.cluster_json))
+        emptyBuried.push(row.id);
+    }
+    const orphans = [...gone, ...this.unreferencedByCandidates(emptyBuried)];
     this.deleteClustersRows(orphans);
     return { inspected: rows.length, removed: orphans.length, passFinished: false };
+  }
+
+  private unreferencedByCandidates(clusterIds: readonly string[]): string[] {
+    if (clusterIds.length === 0) return [];
+    const referenced = candidateReferencedClusters(this.database);
+    return clusterIds.filter((id) => !referenced.has(id));
   }
 
   private removeOrphanEntriesPage(size: number): {
@@ -3714,6 +3727,11 @@ function clusterMemberIds(clusterId: string, clusterJson: string): string[] | nu
     return null;
   }
   return [...ids];
+}
+
+function hasNoSources(clusterJson: string): boolean {
+  // Сюда доходит только JSON, уже разобранный в `clusterMemberIds`.
+  return (JSON.parse(clusterJson) as { sources?: unknown[] }).sources?.length === 0;
 }
 
 export interface HhTextCandidates {
