@@ -69,7 +69,7 @@ export async function expectRowsOneTarget(rows: Locator, name: string): Promise<
         }
       }
       const height = row.getBoundingClientRect().height;
-      if (at(box) !== label || at(label) !== label || height < min) {
+      if ((at(box) !== label && at(box) !== box) || at(label) !== label || height < min) {
         out.push(
           `«${(label.textContent ?? '').trim().slice(0, 30)}» строка ${Math.round(height)} px, галочка → ${at(box)?.tagName}`,
         );

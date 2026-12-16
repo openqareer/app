@@ -15,21 +15,17 @@
     .b640 .page[data-b640-node='n01b'] .btn.is-sm::after {
       content: '';
       position: absolute;
-      inset: -4px 0;
+      /* Отступ считается от внутреннего края рамки (1 px), поэтому с запасом: 36 → 46. */
+      inset: -6px 0;
     }
 
-    /* a02: имя контакта 24 → 44 вверх и вниз. Компания в подписи остаётся над растянутой областью. */
+    /* a02: имя контакта — настоящая цель 44 px: растёт вверх в поле строки (минус 10 сверху), текст на месте.
+       Строка выше на 10 px: снизу под именем стоит ссылка компании, налезать на неё нельзя. */
     .b640 .page[data-b640-node='a02'] .ct-row a.ct-n {
-      position: relative;
-    }
-    .b640 .page[data-b640-node='a02'] .ct-row a.ct-n::after {
-      content: '';
-      position: absolute;
-      inset: -10px 0;
-    }
-    .b640 .page[data-b640-node='a02'] .ct-row a.ct-co {
-      position: relative;
-      z-index: 1;
+      box-sizing: border-box;
+      min-block-size: var(--career-target-min);
+      padding-block: 10px;
+      margin-block-start: -10px;
     }
 
     /* d01: ссылки этапов «Адаптация по шагам» — вся строка этапа. */
@@ -70,6 +66,21 @@
       content: '';
       position: absolute;
       inset: 0;
+      z-index: 0;
+    }
+    /* Само поле над накладкой: нажатие в него идёт в поле, остальная строка — в метку. */
+    .b640
+      .page:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01c'],
+        [data-b640-node='d01f'],
+        [data-b640-node='d00d']
+      )
+      .checks
+      > .check
+      > input[type='checkbox'] {
+      position: relative;
       z-index: 1;
     }
 
@@ -96,8 +107,30 @@
     .b640 .page[data-b640-node='d04'] .exp-rows > .row > .rs-hit {
       display: block;
       position: absolute;
-      inset: 0;
+      inset: -4px 0 0;
+      z-index: 0;
+    }
+    .b640 .page[data-b640-node='d04'] .rs-box {
+      position: relative;
       z-index: 1;
+    }
+    /* d04: общая отметка «Добавить в профиль все подтверждённые» — вся строка, «ⓘ» выше накладки. */
+    .b640 .page[data-b640-node='d04'] .dn-all {
+      position: relative;
+    }
+    .b640 .page[data-b640-node='d04'] .dn-all > input {
+      position: relative;
+      z-index: 1;
+    }
+    .b640 .page[data-b640-node='d04'] .dn-all > label::after {
+      content: '';
+      position: absolute;
+      inset: -12px 0 0;
+      z-index: 0;
+    }
+    .b640 .page[data-b640-node='d04'] .dn-all > :not(input, label) {
+      position: relative;
+      z-index: 2;
     }
 
     /* d02: название цели 40 → 44 вверх и вниз (поля карточки 16 px). */
@@ -118,6 +151,9 @@
       content: '';
       position: absolute;
       inset: 0;
+      z-index: 0;
+    }
+    .b640 .hh-sw > input.sw {
       z-index: 1;
     }
 

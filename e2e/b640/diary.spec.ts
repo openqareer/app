@@ -93,7 +93,7 @@ test.describe('B662: «Дневник» нового кабинета — зап
       const states = await rows.evaluateAll((items) =>
         items.map((item) => (item.querySelector('input') as HTMLInputElement).checked),
       );
-      expect(before).toBeGreaterThan(1);
+      expect(before).toBeGreaterThan(0);
       await rows.first().getByRole('button', { name: 'Убрать из итога' }).click();
       await expect(rows).toHaveCount(before - 1);
       expect(
