@@ -205,6 +205,25 @@ describe('TariffUpgradeFlow', () => {
     expect(host.textContent).toContain('Перейти на Pro');
   });
 
+  it('пока Робокасса не одобрила повторные списания, флажка нет и уходит autoRenew: false', async () => {
+    vi.spyOn(coachApi, 'getSession').mockResolvedValue({
+      username: 'qa.candidate', email: 'verified@example.test', displayName: 'Тестовый кандидат',
+      role: 'candidate', isTest: true, candidateId: 'candidate-b875', emailVerified: true,
+    });
+    vi.spyOn(upgradeApi, 'createCandidateCheckout').mockResolvedValue({ ...renewalCheckout, autoRenew: false });
+    await mount(
+      { kind: 'payment-method', planId: 'basic' },
+      { ...basicSummary, subscription: { ...basicSummary.subscription!, status: 'past_due' } },
+    );
+    await flush();
+    expect(host.querySelector('input[name="auto-renew"]')).toBeNull();
+    clickButton(host, 'Перейти к оплате, 990 ₽');
+    await flush();
+    expect(upgradeApi.createCandidateCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ autoRenew: false }),
+    );
+  });
+
   it('opens payment-method recovery at checkout and preserves recurring consent', async () => {
     vi.spyOn(coachApi, 'getSession').mockResolvedValue({
       username: 'qa.candidate',
@@ -220,6 +239,7 @@ describe('TariffUpgradeFlow', () => {
       { kind: 'payment-method', planId: 'basic' },
       {
         ...basicSummary,
+        recurringApproved: true,
         subscription: { ...basicSummary.subscription!, status: 'past_due' },
       },
     );

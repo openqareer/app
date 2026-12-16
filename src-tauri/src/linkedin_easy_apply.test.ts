@@ -107,6 +107,40 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
     expect(p.submitted()).toBe(false);
   });
 
+  it('видит окно <dialog> без role, как его рисует LinkedIn', () => {
+    const native = FORM.replace(
+      '<div role="dialog" id="dialog" hidden>',
+      '<dialog open id="dialog" hidden>',
+    ).replace(/<\/div>\s*$/, '</dialog>');
+    const p = page(`<dialog open><p>Messaging</p></dialog>${native}`);
+    const codes = p.run();
+    expect(codes.at(-1)).toBe('ready');
+    expect(codes.filter((code) => code === 'opening')).toHaveLength(1);
+    expect(p.value('yr')).toBe('14');
+    expect(p.submitted()).toBe(false);
+  });
+
+  it('видит окно формы внутри shadow root', () => {
+    const p = page(
+      '<button aria-label="Easy Apply to IT Director" id="open">Easy Apply</button><div id="host"></div>',
+    );
+    const root = p.doc.getElementById('host')!.attachShadow({ mode: 'open' });
+    p.doc.getElementById('open')!.addEventListener('click', () => {
+      root.innerHTML = `<dialog open><label for="ph">Mobile phone number</label><input id="ph" required>
+        <button>Submit application</button></dialog>`;
+    });
+    expect(p.run().at(-1)).toBe('ready');
+    expect((root.getElementById('ph') as HTMLInputElement).value).toBe('+7 965 193 6059');
+  });
+
+  it('фразу из окна сообщений не считает отправкой', () => {
+    const chat =
+      '<dialog open><p>Your application was sent</p><div contenteditable="true"></div></dialog>';
+    const p = page(`${chat}${FORM}`, JOB, true);
+    expect(p.step()).toBe('opening');
+    expect(p.submitted()).toBe(false);
+  });
+
   it('вне LinkedIn и на странице входа ничего не делает', () => {
     expect(page(FORM, 'https://example.com/jobs/view/1/').step()).toBe('off_page');
     expect(page(FORM, 'https://www.linkedin.com/login').step()).toBe('signed_out');

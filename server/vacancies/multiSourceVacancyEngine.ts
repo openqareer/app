@@ -2115,9 +2115,9 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const freshFetched = this.intakeOf(source, fetched, readingPartial);
-    logStaleIntake(source, fetched.length, freshFetched.length, readingPartial);
-    const replaceRefused = await this.replaceRefusal(source.id, freshFetched, readingPartial);
+    const { listed, freshFetched } = this.intakeOf(source, fetched, readingPartial);
+    logStaleIntake(source, fetched.length, listed.length, readingPartial);
+    const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
@@ -2174,21 +2174,26 @@ export class MultiSourceVacancyEngine {
   }
 
   /**
-   * Что из улова принимается. B878: вычищенная снятая вакансия не возвращается,
-   * пока площадка её ещё отдаёт; на полном диске не принимаются и новые.
+   * `listed` — что площадка показывает: по нему решается, заменять ли срез.
+   * `freshFetched` — что пишется. B878: вычищенная снятая не возвращается; на
+   * полном диске новые не пишутся, но закрытия у источника идут как обычно.
    */
   private intakeOf(
     source: VacancySourceConfig,
     fetched: readonly UnifiedVacancy[],
     readingPartial: boolean,
-  ): UnifiedVacancy[] {
+  ): { listed: UnifiedVacancy[]; freshFetched: UnifiedVacancy[] } {
     const kept = fetched
       .filter((v) => keptOnIntake(v, source.id, readingPartial))
       .map((v) =>
         v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
       );
-    const refused = this.pool.refusedIds?.(kept);
-    return refused?.size ? kept.filter((v) => !refused.has(v.id)) : kept;
+    const refused = this.pool.refusedIntake?.(kept);
+    const listed = refused?.closed.size ? kept.filter((v) => !refused.closed.has(v.id)) : kept;
+    const freshFetched = refused?.noRoom.size
+      ? listed.filter((v) => !refused.noRoom.has(v.id))
+      : listed;
+    return { listed, freshFetched };
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */

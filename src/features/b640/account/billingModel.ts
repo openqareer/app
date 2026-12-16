@@ -135,6 +135,15 @@ export function checkoutLines(
 
 export const PAY_PARAM = 'pay';
 
+const EARLY_RENEWAL_MS = 7 * 24 * 60 * 60_000;
+
+/** Без автопродления тот же тариф продлевают сами: кнопка появляется за 7 дней до конца. */
+export function renewsByHand(summary: CandidateBillingSummary, now = Date.now()): boolean {
+  const { subscription, currentPlan } = summary;
+  if (currentPlan === 'free' || !subscription || subscription.autoRenew) return false;
+  return Date.parse(subscription.currentPeriodEndsAt) - now <= EARLY_RENEWAL_MS;
+}
+
 /** Адрес подтверждения перед оплатой: деньги списываются только после него, на странице банка. */
 export function payUrl(planId: CandidateBillingPlanId): string {
   return `${buildNodePath('t03')}?${PAY_PARAM}=${planId}`;

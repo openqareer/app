@@ -119,8 +119,11 @@ describe('B811: запись плашки совместима с откатом
     stores.splice(0);
     const database = new DatabaseSync(path);
     database.exec('ALTER TABLE resume_drafts DROP COLUMN review_hidden_at');
+    // Пропуск миграций решает последняя версия: база откатывается целиком, вместе с таблицей
+    // из более поздней миграции.
+    database.exec('DROP TABLE payment_events');
     database
-      .prepare('DELETE FROM schema_migrations WHERE version = ?')
+      .prepare('DELETE FROM schema_migrations WHERE version >= ?')
       .run(MIGRATIONS.indexOf(RESUME_REVIEW_HIDDEN_MIGRATION) + 1);
     database.close();
 
