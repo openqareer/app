@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { readScreen, speakEnglish } from './englishCabinet';
+import { openStart, skipGoal, upload } from './parity/todayStartStates';
 import { note, openCabinet, UNDELIVERED } from './todayFixture';
 import { openWideToday, wideDay, WIDE_QUEUE, type WideMocks } from './todayWideFixture';
 
@@ -63,13 +64,28 @@ test.describe('B845: «Сегодня» на английском', () => {
     });
   }
 
+  const START = [
+    ['start-goal', openStart, '.st-choice'],
+    ['start-resume', skipGoal, '.st-drop'],
+    ['start-city', (page: Page) => upload(page, true), '.st-next input'],
+    ['start-done', (page: Page) => upload(page, false), '.st-done'],
+  ] as const;
+
+  for (const [name, open, ready] of START) {
+    test(`первый вход ${name}`, async ({ page }, testInfo) => {
+      await open(page);
+      await expect(page.locator(ready).first()).toBeVisible({ timeout: 20_000 });
+      await finish(page, '[data-b640-start]', name, testInfo.project.name);
+    });
+  }
+
   test('«Сегодня» не загрузилось', async ({ page }, testInfo) => {
     await openWideToday(page, { statusFailures: 9 });
     await expect(page.getByRole('alert').first()).toBeVisible();
     await finish(page, '[data-b640-node="s03"]', 'failed', testInfo.project.name);
   });
 
-  test('уведомления: лента и панель от колокольчика', async ({ page }, testInfo) => {
+  test('лента уведомлений', async ({ page }, testInfo) => {
     await openCabinet(page, '/app/notifications', {
       hasMore: true,
       notes: [note(1), note(2, { title: 'Письмо ждёт одобрения', kind: 'email_approval' })],

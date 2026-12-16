@@ -933,6 +933,11 @@ msgid "Деньги:"
 msgstr "Salary:"
 
 #. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/filterModel.ts:51
+msgid "дирхамы"
+msgstr "dirhams"
+
+#. js-lingui-explicit-id
 #: src/features/workspace/documentText.ts:13
 msgid "Для этого формата нет текстового извлечения."
 msgstr "Text can’t be extracted from this format."
@@ -1005,6 +1010,11 @@ msgid "Дозаполнить"
 msgstr "Fill in"
 
 #. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/filterModel.ts:49
+msgid "доллары"
+msgstr "US dollars"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:180
 #: src/features/b640/responses/model/responseRow.ts:196
 msgid "доставлен"
@@ -1030,6 +1040,11 @@ msgstr "Another city"
 #: src/features/b640/responses/InterviewActions.tsx:51
 msgid "Другой способ"
 msgstr "Another way"
+
+#. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/filterModel.ts:50
+msgid "евро"
+msgstr "euros"
 
 #. js-lingui-explicit-id
 #: shared/remoteScope.ts:189
@@ -1452,6 +1467,11 @@ msgstr "Skip to content"
 #: src/features/b640/shell/ShellFrame.tsx:209
 msgid "Кабинет"
 msgstr "Workspace"
+
+#. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/filterModel.ts:52
+msgid "Как в вакансии"
+msgstr "As posted"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:112
@@ -3693,6 +3713,11 @@ msgstr "Your target role and similar roles, in Career"
 #: server/domain/candidateStatus.ts:76
 msgid "Рост в роли в «Карьере»"
 msgstr "Growth in your role, in Career"
+
+#. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/filterModel.ts:48
+msgid "рубли"
+msgstr "rubles"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/moneyLines.ts:38
