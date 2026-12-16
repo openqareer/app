@@ -1,5 +1,5 @@
-import { DatabaseSync } from 'node:sqlite';
 import { cabinetB640Enabled, type CabinetB640Config } from '../auth/cabinetB640Access';
+import type { UserDirectory } from '../auth/userDirectory';
 import type { SqliteHhRaiseRepository } from './sqliteHhRaiseRepository';
 
 /** Сколько ждать исхода взятого клиентом задания, прежде чем считать его брошенным. */
@@ -25,14 +25,28 @@ export function queueDueRaises(
   return queued;
 }
 
-/** Флаг кабинета по кандидату: имя входа читается из таблицы пользователей на каждый вызов. */
-export function candidateFlagLookup(
-  database: DatabaseSync,
+/** Предвыборка флага набором: один запрос на проход, между проходами не кэшируется. */
+export async function candidateFlagsFor(
+  directory: UserDirectory,
   config: CabinetB640Config,
-): (candidateId: string) => boolean {
-  const statement = database.prepare("SELECT username FROM users WHERE candidate_id = ? AND role = 'candidate'");
+  candidateIds: readonly string[],
+): Promise<(candidateId: string) => boolean> {
+  const users = candidateIds.length === 0 ? new Map() : await directory.usersOfCandidates(candidateIds);
   return (candidateId) => {
-    const row = statement.get(candidateId) as { username: string } | undefined;
-    return cabinetB640Enabled(config, row?.username);
+    const user = users.get(candidateId);
+    return cabinetB640Enabled(config, user?.role === 'candidate' ? user.username : undefined);
   };
+}
+
+/** Проход по настоящим пользователям: флаги читаются набором для всей выборки. Сбой чтения роняет проход. */
+export async function queueDueRaisesFor(
+  repository: SqliteHhRaiseRepository,
+  now: Date,
+  loadFlags: (candidateIds: readonly string[]) => Promise<(candidateId: string) => boolean>,
+  limit = 50,
+): Promise<number> {
+  repository.releaseStale(new Date(now.getTime() - STALE_RUNNING_MS).toISOString(), now.toISOString());
+  const due = repository.listDue(now.toISOString(), limit);
+  const flagged = await loadFlags(due.map((row) => row.candidateId));
+  return queueDueRaises(repository, now, flagged, limit);
 }

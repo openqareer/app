@@ -846,7 +846,7 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
   listRecentCampaignCandidateIds?(since: string): string[];
 
   completeCandidateWorkspace?(candidateId: string, workspace: CandidateWorkspaceState): CandidateWorkspaceState;
-  getSeoGoalSummary?(days?: number): import('../../shared/seoSummary').SeoGoalSummary;
+  getSeoGoalSummary?(days?: number, testCandidateIds?: ReadonlySet<string>): import('../../shared/seoSummary').SeoGoalSummary;
 
   saveCandidateWorkspace(
     candidateId: string,

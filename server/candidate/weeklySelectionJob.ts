@@ -27,7 +27,9 @@ export function selectionWeek(now: Date): string {
 
 export interface WeeklySelectionJobDeps {
   /** Кандидаты, которым подборка включена. */
-  readonly candidates: () => readonly string[];
+  readonly candidates: () => Promise<readonly string[]> | readonly string[];
+  /** Последняя проверка перед действием: кандидат ещё есть и флаг не выключен. */
+  readonly stillEligible?: (candidateId: string) => Promise<boolean>;
   /** Новые с `since` вакансии в ролях кандидата (id кластеров). */
   readonly freshVacancies: (candidateId: string, since: Date) => Promise<readonly string[]>;
   readonly record: (candidateId: string, input: NotificationEventInput) => void;
@@ -50,13 +52,14 @@ export async function runWeeklySelection(
   let sent = 0;
   let empty = 0;
   let failed = 0;
-  for (const candidateId of deps.candidates()) {
+  for (const candidateId of await deps.candidates()) {
     try {
       const fresh = await deps.freshVacancies(candidateId, since);
       if (fresh.length === 0) {
         empty += 1;
         continue;
       }
+      if (deps.stillEligible && !(await deps.stillEligible(candidateId))) continue;
       deps.record(candidateId, {
         kind: 'new_vacancies_by_role',
         sourceType: 'weekly_selection',

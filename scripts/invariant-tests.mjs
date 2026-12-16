@@ -12,6 +12,7 @@ export const INVARIANT_TESTS = [
   // B859: читают весь server/ по типам; пропущенный await у проверки входа.
   'server/auth/asyncMisuseRepo.test.ts',
   'server/data/noAwaitInTransaction.test.ts',
+  'server/data/usersReadBoundary.test.ts',
   'server/data/candidateExportCoverage.test.ts',
   'server/data/databaseBoundary.test.ts',
   'server/routes/routeTableAccess.test.ts',

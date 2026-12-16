@@ -749,6 +749,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   await registerApiRoutes(app, deps);
   registerErrorHandler(app);
-  await registerStaticDelivery(app, config, serveStatic, isSignedIn, profilePhotoReader(config.databasePath, deps.candidateStore));
+  await registerStaticDelivery(app, config, serveStatic, isSignedIn, profilePhotoReader(config, deps.candidateStore));
   return app;
 }

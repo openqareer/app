@@ -142,6 +142,13 @@ describe('B779: еженедельная задача', () => {
     expect(since).toEqual(['2026-11-16T07:00:00.000Z']);
   });
 
+  it('кандидат, удалённый или отключённый во время прохода, не получает уведомление', async () => {
+    const deps = { ...jobDeps({ alice: ['c1'], bob: ['c2'] }), stillEligible: async (id: string) => id !== 'alice' };
+    const result = await runWeeklySelection(deps, new Date('2026-11-23T07:00:00.000Z'));
+    expect(deps.recorded.map((entry) => entry.candidateId)).toEqual(['bob']);
+    expect(result).toEqual({ sent: 1, empty: 0, failed: 0 });
+  });
+
   it('сбой у одного кандидата не останавливает остальных', async () => {
     const deps = jobDeps({ alice: new Error('engine down'), bob: ['c3'] });
     const result = await runWeeklySelection(deps, new Date('2026-11-23T07:00:00.000Z'));
