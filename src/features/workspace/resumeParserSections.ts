@@ -342,7 +342,9 @@ export function extractRecommendations(text: string): ParsedResumeRecommendation
 function splitInlineLanguages(line: string): string[] {
   return line
     .replace(/^(?:знание языков|иностранные языки|языки|languages)(?:\s*:\s*|\s+)/iu, '')
-    .split(/\s+(?=[А-ЯЁA-Z][а-яёa-z]+\s+[—–-]\s)|[,;]\s*(?=\p{L}+\s*\()/u)
+    .split(
+      /\s+(?=[А-ЯЁA-Z][а-яёa-z]+\s+[—–-]\s)|[,;]\s*(?=\p{L}+\s*\()|[,;]\s*(?=(?!(?:Свободно|Разговорный|Базовый|Родной|Средний|Продвинутый|Начальный|Native|Fluent)(?!\p{L}))\p{Lu}\p{Ll}+\s*(?:[,;(]|$))/u,
+    )
     .map((part) => part.trim().replace(/^\p{Ll}/u, (letter) => letter.toLocaleUpperCase('ru')))
     .filter(Boolean);
 }
