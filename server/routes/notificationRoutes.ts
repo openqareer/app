@@ -321,7 +321,7 @@ async function linkTelegramChat(deps: RouteDeps, request: FastifyRequest): Promi
     chatId,
   );
   if (candidateId)
-    rememberTelegramUsername(deps, request.log, candidateId, update.data.message.from?.username);
+    await rememberTelegramUsername(deps, request.log, candidateId, update.data.message.from?.username);
   if (candidateId && deps.config.telegramBotToken) {
     try {
       await buildNotificationTelegramSender(deps.config.telegramBotToken)({

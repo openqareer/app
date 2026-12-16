@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { candidateFlagLookup } from '../candidate/hhRaiseQueue';
+import { userDirectoryFor } from '../auth/userDirectory';
+import { candidateFlagsFor } from '../candidate/hhRaiseQueue';
 import { SealedText } from '../data/sealedText';
 import {
   normalizeTelegramUsername,
@@ -19,7 +20,9 @@ import { sendError } from './helpers';
  */
 interface Bound {
   readonly store: () => SqliteTelegramUsernameStore;
-  readonly flagged: (candidateId: string) => boolean;
+  readonly flagged: (candidateId: string) => Promise<boolean>;
+  /** Растёт при каждой записи или стирании имени: ждавший флаг вебхук не вернёт имя после отвязки. */
+  readonly generations: Map<string, number>;
   /** Таблица имён уже есть: стирать можно без флага, не создавая её. */
   readonly hasNames: () => boolean;
   readonly close: () => void;
@@ -32,18 +35,18 @@ function bind(deps: RouteDeps): Bound {
   if (existing) return existing;
   let store: SqliteTelegramUsernameStore | null = null;
   let users: DatabaseSync | null = null;
-  let lookup: ((candidateId: string) => boolean) | null = null;
   const bound: Bound = {
     store: () =>
       (store ??= new SqliteTelegramUsernameStore(
         { databasePath: deps.config.databasePath },
         new SealedText(deps.config.dataEncryptionKey),
       )),
-    flagged: (candidateId) => {
+    generations: new Map(),
+    flagged: async (candidateId) => {
       if ((deps.config.cabinetB640Usernames ?? []).length === 0) return false;
       users ??= new DatabaseSync(deps.config.databasePath, { readOnly: true });
-      lookup ??= candidateFlagLookup(users, deps.config);
-      return lookup(candidateId);
+      const flagged = await candidateFlagsFor(userDirectoryFor(deps.config, users), deps.config, [candidateId]);
+      return flagged(candidateId);
     },
     hasNames: () => {
       if (store) return true;
@@ -67,11 +70,20 @@ function logFailure(log: FastifyBaseLogger, candidateId: string, error: unknown)
 }
 
 /** Вебхук: после привязки запомнить имя в Telegram, если оно есть и у кандидата новый кабинет. */
-export function rememberTelegramUsername(deps: RouteDeps, log: FastifyBaseLogger, candidateId: string, raw: unknown): void {
+export async function rememberTelegramUsername(
+  deps: RouteDeps,
+  log: FastifyBaseLogger,
+  candidateId: string,
+  raw: unknown,
+): Promise<void> {
   try {
     const username = normalizeTelegramUsername(raw);
     const bound = bind(deps);
-    if (username && bound.flagged(candidateId)) bound.store().save(candidateId, username);
+    const generation = (bound.generations.get(candidateId) ?? 0) + 1;
+    bound.generations.set(candidateId, generation);
+    const keep = username ? await bound.flagged(candidateId) : false;
+    if (bound.generations.get(candidateId) !== generation) return;
+    if (username && keep) bound.store().save(candidateId, username);
     else if (bound.hasNames()) bound.store().remove(candidateId);
   } catch (error) {
     logFailure(log, candidateId, error);
@@ -80,7 +92,7 @@ export function rememberTelegramUsername(deps: RouteDeps, log: FastifyBaseLogger
 
 /** Отвязка: имя стирается и без флага, если оно когда-то было записано. */
 export function forgetTelegramUsername(deps: RouteDeps, log: FastifyBaseLogger, candidateId: string): void {
-  rememberTelegramUsername(deps, log, candidateId, null);
+  void rememberTelegramUsername(deps, log, candidateId, null);
 }
 
 function readUsername(deps: RouteDeps, log: FastifyBaseLogger, candidateId: string): string | null {

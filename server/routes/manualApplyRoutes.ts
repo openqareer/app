@@ -14,7 +14,8 @@ import {
   SqliteManualApplyRepository,
   type StoredManualApply,
 } from '../candidate/sqliteManualApplyRepository';
-import { candidateFlagLookup } from '../candidate/hhRaiseQueue';
+import { userDirectoryFor } from '../auth/userDirectory';
+import { candidateFlagsFor } from '../candidate/hhRaiseQueue';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { knownAnswers, skillYearAnswers, standardQuestions } from '../domain/manualApplyQuestions';
 import { profileWorkplaces } from '../candidate/profileWorkplaces';
@@ -63,7 +64,7 @@ type Bound = ResumeEditDeps & {
   readonly writeLetter: QueuedLetterWriter;
   readonly inFlight: Map<string, Promise<void>>;
   /** B649: фоновая задача кандидата без флага нового кабинета не берёт. */
-  readonly isFlagged: (candidateId: string) => boolean;
+  readonly flagsFor: (candidateIds: readonly string[]) => Promise<(candidateId: string) => boolean>;
 };
 /** Фону нужен только журнал запроса. */
 type LogContext = Pick<FastifyRequest, 'log'>;
@@ -235,9 +236,10 @@ function startPreparing(
 }
 
 /** Фоновый такт: сбор, прерванный перезапуском, продолжается без участия кандидата. */
-export function resumeStalled(deps: Bound, request: LogContext, now: number): void {
+export async function resumeStalled(deps: Bound, request: LogContext, now: number): Promise<void> {
   const before = new Date(now - STALE_MS).toISOString();
-  const stale = deps.queue.listStale(before, MAX_ATTEMPTS, TICK_LIMIT, deps.isFlagged);
+  const flagged = await deps.flagsFor(deps.queue.staleCandidateIds(before, MAX_ATTEMPTS));
+  const stale = deps.queue.listStale(before, MAX_ATTEMPTS, TICK_LIMIT, flagged);
   for (const { candidateId, item } of stale) {
     if (deps.inFlight.has(flightKey(candidateId, item.vacancyId))) continue;
     if (item.attempts >= MAX_ATTEMPTS) giveUp(deps, request, candidateId, item.vacancyId);
@@ -246,12 +248,15 @@ export function resumeStalled(deps: Bound, request: LogContext, now: number): vo
 }
 
 function startTick(app: FastifyInstance, deps: Bound): void {
+  let running = false;
   const timer = setInterval(() => {
-    try {
-      resumeStalled(deps, app, Date.now());
-    } catch (error) {
-      app.log.warn({ err: error }, 'manual-apply-tick-failed');
-    }
+    if (running) return;
+    running = true;
+    void resumeStalled(deps, app, Date.now())
+      .catch((error: unknown) => app.log.warn({ err: error }, 'manual-apply-tick-failed'))
+      .finally(() => {
+        running = false;
+      });
   }, TICK_MS);
   timer.unref();
   app.addHook('onClose', async () => clearInterval(timer));
@@ -491,7 +496,7 @@ export function registerManualApplyRoutes(
     forms: new SqliteQuestionnaireRepository(database, key),
     writeLetter,
     inFlight: new Map(),
-    isFlagged: (candidateId) => candidateFlagLookup(database, deps.config)(candidateId),
+    flagsFor: (ids) => candidateFlagsFor(userDirectoryFor(deps.config, database), deps.config, ids),
   };
   const write = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
   startTick(app, bound);

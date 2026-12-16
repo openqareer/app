@@ -1,7 +1,8 @@
 import { buildApp } from './app';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { candidateFlagLookup, queueDueRaises } from './candidate/hhRaiseQueue';
+import { candidateFlagsFor, queueDueRaisesFor } from './candidate/hhRaiseQueue';
+import { userDirectoryFor } from './auth/userDirectory';
 import { SqliteHhRaiseRepository } from './candidate/sqliteHhRaiseRepository';
 import { captureCpuProfileOnSignal } from './observability/cpuProfileOnSignal';
 import { readServerConfig } from './config';
@@ -265,6 +266,7 @@ const smmConfig = process.env.OPENQAREER_SMM_ENABLED === '1' ? readSmmConfig(pro
 const smmAssistant = smmConfig
   ? startSmmAssistant({
       databasePath: config.databasePath,
+      users: (database) => userDirectoryFor(config, database),
       config: smmConfig,
       getResumeCandidate: (candidateId) => candidateStore.getResumeCandidate(candidateId),
       log: (event, detail = {}) =>
@@ -611,14 +613,11 @@ try {
   // Включается OPENQAREER_HH_AUTO_RAISE=1 после первого живого подъёма, показанного оркестратору.
   if (process.env.OPENQAREER_HH_AUTO_RAISE === '1') {
     const hhRaiseRepository = new SqliteHhRaiseRepository({ databasePath: config.databasePath });
-    const hhRaiseFlag = candidateFlagLookup(
-      new DatabaseSync(config.databasePath, { readOnly: true }),
-      config,
-    );
+    const hhRaiseUsers = userDirectoryFor(config, new DatabaseSync(config.databasePath, { readOnly: true }));
     hhRaiseQueueTimer = setInterval(
-      webStep('web:hh-raise-queue', () => {
+      webStep('web:hh-raise-queue', async () => {
         try {
-          queueDueRaises(hhRaiseRepository, new Date(), hhRaiseFlag);
+          await queueDueRaisesFor(hhRaiseRepository, new Date(), (ids) => candidateFlagsFor(hhRaiseUsers, config, ids));
         } catch (error) {
           app.log.error(
             { errorName: error instanceof Error ? error.name : 'UnknownError' },

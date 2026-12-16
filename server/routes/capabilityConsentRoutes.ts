@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import { userDirectoryFor } from '../auth/userDirectory';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -177,6 +179,17 @@ async function handlePostConsent(
   };
 }
 
+/** Сбой чтения пользователей роняет отзыв согласия целиком: «не нашли кандидата» не должно оставить аудиты. */
+async function candidateIdOfUser(deps: RouteDeps, userId: string): Promise<string | undefined> {
+  const path = deps.config.databasePath;
+  const database = new DatabaseSync(path, { readOnly: path !== ':memory:' });
+  try {
+    return await userDirectoryFor(deps.config, database).candidateIdOfUser(userId);
+  } finally {
+    database.close();
+  }
+}
+
 async function handleDeleteConsent(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -207,7 +220,7 @@ async function handleDeleteConsent(
 
   if (capability === 'digital_footprint') {
     cancelFootprintRunForUser(userId);
-    deps.candidateReputationRepo?.deleteFootprintAuditsByUserId(userId);
+    deps.candidateReputationRepo?.deleteFootprintAuditsByUserId(userId, await candidateIdOfUser(deps, userId));
   }
   const consent = deps.capabilityConsentStore.revokeConsent(userId, capability);
   return {

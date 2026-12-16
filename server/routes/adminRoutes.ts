@@ -1,3 +1,5 @@
+import { PostgresUserDirectory } from '../auth/postgres/postgresUserDirectory';
+import { usersPostgresPoolFor } from '../data/postgres/usersPostgresPool';
 import { readPreparedSeoSources } from '../seo/preparedSeoSources';
 import { registerAdminAccountCreateRoutes } from './adminAccountCreateRoutes';
 import { forgetMemberNetwork } from './networkIndexFeed';
@@ -452,7 +454,9 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps)
       return sendError(reply, request, 503, 'unavailable', 'Сводка временно недоступна.', true);
     }
     reply.header('Cache-Control', 'no-store');
-    return { data: { ...deps.candidateStore.getSeoGoalSummary(days),
+    const usersPool = usersPostgresPoolFor(deps.config);
+    const testIds = usersPool ? await new PostgresUserDirectory(usersPool).testCandidateIds() : undefined;
+    return { data: { ...deps.candidateStore.getSeoGoalSummary(days, testIds),
       searchProviders: readPreparedSeoSources(deps.config.seoSummarySnapshotFile) }, meta: { requestId: request.id } };
   });
   registerAdminPermissionRoutes(app, deps);

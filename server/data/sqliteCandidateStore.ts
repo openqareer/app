@@ -722,7 +722,8 @@ export class SqliteCandidateStore implements CandidateStore {
     });
   }
 
-  getSeoGoalSummary = (days = 28) => readSeoGoalSummary(this.database, days);
+  getSeoGoalSummary = (days = 28, testCandidateIds?: ReadonlySet<string>) =>
+    readSeoGoalSummary(this.database, days, new Date(), testCandidateIds);
 
   saveImportWalk: CandidateStore['saveImportWalk'] = (candidateId, walk) =>
     this.conversations.importSources.saveWalk(this.requireCandidate(candidateId).id, walk);

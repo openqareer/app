@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { userDirectoryFor } from '../auth/userDirectory';
+import type { ServerConfig } from '../config';
 import type { FastifyInstance } from 'fastify';
 import { AUTHOR_ACCOUNT, AUTHOR_PHOTO_PATH } from '../../shared/author';
 
@@ -9,7 +11,7 @@ export interface AuthorPhoto {
 }
 
 /** Reads the author's current profile photo; null when the profile has none. */
-export type AuthorPhotoReader = () => AuthorPhoto | null;
+export type AuthorPhotoReader = () => Promise<AuthorPhoto | null>;
 
 interface PhotoStore {
   getResumeCandidate(candidateId: string): { readonly photoMediaId?: string } | null;
@@ -20,16 +22,14 @@ interface PhotoStore {
  * One source for the photo: the account's current profile photo
  * (`resume_drafts.photoMediaId` → `candidate_media`), never a copy in git.
  */
-export function profilePhotoReader(databasePath: string, store: PhotoStore): AuthorPhotoReader {
-  return () => {
+export function profilePhotoReader(config: ServerConfig, store: PhotoStore): AuthorPhotoReader {
+  return async () => {
+    const databasePath = config.databasePath;
     if (databasePath === ':memory:' || !existsSync(databasePath)) return null;
     const database = new DatabaseSync(databasePath, { readOnly: true });
     let candidateId: string | undefined;
     try {
-      const row = database
-        .prepare('SELECT candidate_id FROM users WHERE username = ?')
-        .get(AUTHOR_ACCOUNT) as { candidate_id: string | null } | undefined;
-      candidateId = row?.candidate_id ?? undefined;
+      candidateId = (await userDirectoryFor(config, database).userByUsername(AUTHOR_ACCOUNT))?.candidateId ?? undefined;
     } finally {
       database.close();
     }
@@ -48,11 +48,11 @@ export function registerAuthorRoutes(
   let cached: { at: number; photo: AuthorPhoto | null } | undefined;
 
   // The author page itself is the prerendered `author.html`, served by the runtime document router.
-  app.get(AUTHOR_PHOTO_PATH, (request, reply) => {
+  app.get(AUTHOR_PHOTO_PATH, async (request, reply) => {
     const now = Date.now();
     if (!cached || now - cached.at > PHOTO_TTL_MS) {
       try {
-        cached = { at: now, photo: options.readPhoto?.() ?? null };
+        cached = { at: now, photo: (await options.readPhoto?.()) ?? null };
       } catch (error) {
         request.log.error({ err: error }, 'author photo read failed');
         cached = { at: now, photo: null };

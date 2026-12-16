@@ -386,8 +386,8 @@ describe('очередь «отправить вручную»', () => {
     run('UPDATE manual_apply_queue SET attempts = 3');
     age();
     tick();
+    await vi.waitFor(() => expect(run('SELECT COUNT(*) AS n FROM billing_quota_events')[0]!.n).toBe(0));
     expect(inputs).toHaveLength(2);
-    expect(run('SELECT COUNT(*) AS n FROM billing_quota_events')[0]!.n).toBe(0);
   });
 
   it('попытку сбора получает один процесс', () => {

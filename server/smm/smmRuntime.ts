@@ -1,3 +1,4 @@
+import type { UserDirectory } from '../auth/userDirectory';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { ResumeCandidateInput } from '../domain/resumeDraft';
@@ -52,32 +53,44 @@ export function ownerBriefFrom(resume: ResumeCandidateInput | null): string {
 
 export interface SmmRuntimeDeps {
   readonly databasePath: string;
+  /** Чтение пользователей: по умолчанию SQLite на соединении помощника, при флаге PostgreSQL. */
+  readonly users: (database: DatabaseSync) => UserDirectory;
   readonly config: SmmRuntimeConfig;
   readonly getResumeCandidate: (candidateId: string) => ResumeCandidateInput | null;
   readonly log: (event: string, detail?: Record<string, unknown>) => void;
 }
 
-/** Бриф владельца из его профиля; перечитывается раз в час. */
-function cachedOwnerBrief(database: DatabaseSync, deps: SmmRuntimeDeps): () => string {
+const BRIEF_RETRY_MS = 60_000;
+
+/**
+ * Бриф владельца из его профиля; перечитывается раз в час, в фоне: агенту нужна строка сразу. Сбой чтения
+ * пользователей пишется в журнал и оставляет прежний бриф, а не пустой.
+ */
+function cachedOwnerBrief(users: UserDirectory, deps: SmmRuntimeDeps): () => string {
   let brief = { text: '', at: 0 };
-  return (): string => {
-    if (Date.now() - brief.at < BRIEF_TTL_MS) return brief.text;
+  let refreshing = false;
+  const refresh = async () => {
+    refreshing = true;
     try {
-      const row = database
-        .prepare('SELECT candidate_id FROM users WHERE username = ?')
-        .get(deps.config.ownerUsername) as { candidate_id: string | null } | undefined;
+      const user = await users.userByUsername(deps.config.ownerUsername);
       brief = {
-        text: row?.candidate_id ? ownerBriefFrom(deps.getResumeCandidate(row.candidate_id)) : '',
+        text: user?.candidateId ? ownerBriefFrom(deps.getResumeCandidate(user.candidateId)) : '',
         at: Date.now(),
       };
     } catch (error) {
-      deps.log('smm-owner-brief-failed', {
-        error: error instanceof Error ? error.name : 'unknown',
-      });
-      brief = { text: '', at: Date.now() };
+      deps.log('smm-owner-brief-failed', { error: error instanceof Error ? error.name : 'unknown' });
+      // Прежний бриф остаётся; повтор через минуту, а не через час.
+      brief = { ...brief, at: Date.now() - BRIEF_TTL_MS + BRIEF_RETRY_MS };
+    } finally {
+      refreshing = false;
     }
+  };
+  const read = (): string => {
+    if (!refreshing && Date.now() - brief.at >= BRIEF_TTL_MS) void refresh();
     return brief.text;
   };
+  void refresh();
+  return read;
 }
 
 /** Запущенный SMM: обновления своего чата он получает с общего вебхука бота (B732). */
@@ -100,7 +113,7 @@ export function startSmmAssistant(deps: SmmRuntimeDeps): SmmAssistant {
   database.exec('PRAGMA journal_mode = WAL;');
   applySqliteBusyTimeout(database);
   const store = new SmmStore(database);
-  const ownerBrief = cachedOwnerBrief(database, deps);
+  const ownerBrief = cachedOwnerBrief(deps.users(database), deps);
   const model = createSmmModel({
     openRouterKey: deps.config.openRouterKey,
     geminiKey: deps.config.geminiKey,
