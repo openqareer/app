@@ -112,7 +112,9 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
       <section className="lead" aria-labelledby="mt-title">
         <h2 className="lead-title is-long" id="mt-title">Первая встреча с руководителем</h2>
         {meeting?.heldOn ? <p className="lead-sub">{dayLabel(meeting.heldOn)}</p> : null}
-        <div className="actions">
+        {/* B821: при правке итогов внизу закреплена «Сохранить итоги», вторую закреплённую кнопку не ставим:
+            без `.actions` кнопка стоит в содержимом обычной (иначе она оказывалась под закреплённой). */}
+        <div className={mobile && editing ? 'dn-kpi' : 'actions'}>
           <Link className="btn is-primary" to={buildNodePath('d02k')}>
             <Icon name="target" />
             Сделать цели и KPI

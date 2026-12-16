@@ -187,5 +187,32 @@
       padding-block: 8px;
       margin-block: -8px calc(var(--career-space-4) - 8px);
     }
+    /* d01c: при правке итогов «Сделать цели и KPI» стоит в содержимом (`.dn-kpi`, не закреплена). */
+    .b640 .page[data-b640-node='d01c'] .lead > .dn-kpi {
+      margin-block: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='d01c'] .lead > .dn-kpi > .btn {
+      inline-size: 100%;
+      min-block-size: var(--career-target-min);
+      justify-content: center;
+    }
+
+    /* s07: название вакансии — настоящая цель не ниже 44 px. Название начинается в 13 px от верха строки:
+       запас 13 px берём из поля строки (минус 13 сверху), однострочная строка выше на 8 px, двухстрочные не меняются,
+       на чужую строку область не заходит. display не меняем (inline-flex), текст прижат вниз. */
+    .b640 .vt-row a.vt-toggle {
+      box-sizing: border-box;
+      padding-block-start: 13px;
+      margin-block-start: -13px;
+      min-block-size: var(--career-target-min);
+      align-items: flex-end;
+    }
+
+    /* o01c: переключатель автооткликов 51×31 → область нажатия 47 px по высоте (запас от внутреннего края рамки). */
+    .b640 .ot-wrap .ot-auto .sw::before {
+      content: '';
+      position: absolute;
+      inset: -9px -2px;
+    }
   }
 }
