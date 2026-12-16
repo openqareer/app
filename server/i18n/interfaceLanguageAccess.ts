@@ -1,0 +1,67 @@
+import type { FastifyRequest } from 'fastify';
+import { cabinetB640Enabled, usernameListed } from '../auth/cabinetB640Access';
+import type { AuthPrincipal, SessionAuth } from '../auth/authTypes';
+import { currentIpCountryResolver } from '../auth/userRegion/ipCountrySchedule';
+import type { ServerConfig } from '../config';
+import {
+  chooseInterfaceLanguage,
+  LANGUAGE_COOKIE,
+  SOURCE_LANGUAGE,
+  type InterfaceLanguage,
+} from '../../shared/i18n/language';
+
+type LanguageConfig = Pick<ServerConfig, 'cabinetB640Usernames' | 'englishUsernames'>;
+
+/**
+ * B845: английский виден только именам из `OPENQAREER_ENGLISH_USERNAMES` (по умолчанию никому),
+ * пока не переведён весь кабинет, и только в новом кабинете: прежний не переводится.
+ */
+export function interfaceLanguageEnabled(config: LanguageConfig, username: string): boolean {
+  return usernameListed(config.englishUsernames, username) && cabinetB640Enabled(config, username);
+}
+
+/** Язык аккаунта; `null` — выбирать ему не дано. Кто не выбирал, остаётся на русском. */
+export function accountInterfaceLanguage(
+  config: LanguageConfig,
+  principal: Pick<AuthPrincipal, 'username' | 'interfaceLanguage'>,
+): InterfaceLanguage | null {
+  if (!interfaceLanguageEnabled(config, principal.username)) return null;
+  return principal.interfaceLanguage ?? SOURCE_LANGUAGE;
+}
+
+function countryOf(request: FastifyRequest): string | null {
+  try {
+    return currentIpCountryResolver()?.(request.ip) ?? null;
+  } catch {
+    return null; // страна — последний признак, без неё язык всё равно определён
+  }
+}
+
+interface RegistrationDeps {
+  readonly config: LanguageConfig;
+  readonly authService: Pick<SessionAuth, 'saveInterfaceLanguage'>;
+}
+
+/**
+ * Язык нового аккаунта: выбор гостя, затем браузер, затем страна. Страна нигде не сохраняется.
+ * Сбой записи регистрацию не роняет: аккаунт останется русским, выбрать язык можно в кабинете.
+ */
+export async function withRegisteredLanguage(
+  deps: RegistrationDeps,
+  request: FastifyRequest,
+  principal: AuthPrincipal,
+): Promise<AuthPrincipal> {
+  if (!interfaceLanguageEnabled(deps.config, principal.username)) return principal;
+  const interfaceLanguage = chooseInterfaceLanguage({
+    chosen: request.cookies[LANGUAGE_COOKIE],
+    acceptLanguage: request.headers['accept-language'],
+    country: countryOf(request),
+  });
+  try {
+    await deps.authService.saveInterfaceLanguage?.(principal.userId, interfaceLanguage);
+    return { ...principal, interfaceLanguage };
+  } catch (error) {
+    request.log.warn({ err: error }, 'interface-language-save-failed');
+    return principal;
+  }
+}

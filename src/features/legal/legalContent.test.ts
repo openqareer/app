@@ -238,7 +238,20 @@ describe('B861: определение региона учётной запис�
   });
 
   it('редакция пакета поднята вместе с текстом', () => {
-    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.9-2026-12-16');
+    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.10-2026-12-16');
+  });
+});
+
+describe('B881: раздел соглашения об оплате', () => {
+  const paid = LEGAL_CONTENT.terms.find((section) => section.heading === '6. Платные планы');
+  const paragraphs = paid?.blocks.map((block) => (block.kind === 'paragraph' ? block.text : ''));
+
+  it('содержит утверждённый 16.12 текст дословно, прежние абзацы на месте', () => {
+    expect(paragraphs).toHaveLength(4);
+    expect(paragraphs?.[0]).toMatch(/^Часть возможностей сервиса/u);
+    expect(paragraphs?.slice(3)).toEqual([
+      'Если вы согласились на автопродление, следующий период оплачивается автоматически по цене вашего плана. Отключить автопродление можно в кабинете в любой момент. Оплаченный период сохранится до конца.',
+    ]);
   });
 });
 

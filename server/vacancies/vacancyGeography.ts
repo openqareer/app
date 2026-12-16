@@ -1,3 +1,5 @@
+import type { ClusterPlace } from '../domain/unifiedVacancy';
+import { locationInputs } from './clusterLocationInputs';
 import type { CandidateRegion } from '../../src/features/workspace/candidateRegions';
 import type { OrderableMatch } from '../../shared/vacancyMatchOrder';
 import { compareMatchedVacancies } from '../../shared/vacancyMatchOrder';
@@ -255,15 +257,17 @@ export function isOutsideGeography(
     readonly canonicalLocation?: string;
     readonly isRemote?: boolean;
     readonly companyFeatures?: { readonly country?: string };
+    readonly places?: readonly ClusterPlace[];
   },
   regions: readonly CandidateRegion[],
 ): boolean {
   if (regions.length === 0 || cluster.isRemote) return false;
-  const region = regionOfVacancy({
-    location: cluster.canonicalLocation,
-    country: cluster.companyFeatures?.country,
+  const wanted = new Set<PlaceRegion>(regions);
+  // B879: вне рынков — только когда вне все города вакансии.
+  return locationInputs(cluster).every((input) => {
+    const region = regionOfVacancy(input);
+    return Boolean(region) && !wanted.has(region as PlaceRegion);
   });
-  return Boolean(region) && !new Set<PlaceRegion>(regions).has(region as PlaceRegion);
 }
 
 /**

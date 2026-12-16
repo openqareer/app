@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../../shared/i18n/language';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { PgPool } from '../../data/postgres/pgPool';
 import type {
@@ -90,6 +91,10 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
          work_mode = $5, timezone = $6, profile_updated_at = $7, updated_at = $7 WHERE id = $8`,
       [profile.email, profile.displayName, profile.headline, profile.location, profile.workMode, profile.timezone, profile.now, userId],
     );
+  }
+
+  async saveInterfaceLanguage(userId: string, language: InterfaceLanguage, now: string): Promise<void> {
+    await this.pool.query('UPDATE users SET interface_language = $1, updated_at = $2 WHERE id = $3', [language, now, userId]);
   }
 
   async revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number> {

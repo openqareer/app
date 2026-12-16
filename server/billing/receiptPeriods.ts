@@ -1,3 +1,5 @@
+import { BILLING_PLANS } from './billingPlans';
+import { purchaseBase, type PaidTerm } from './planCredit';
 import type { BillingInvoice } from './sqliteBillingRepository';
 
 export interface ReceiptPeriod {
@@ -7,7 +9,7 @@ export interface ReceiptPeriod {
 
 type PaidInvoice = Pick<
   BillingInvoice,
-  'invoiceId' | 'paidAt' | 'renewalPeriodEnd' | 'recurringParentInvoiceId'
+  'invoiceId' | 'paidAt' | 'planId' | 'renewalPeriodEnd' | 'recurringParentInvoiceId'
 >;
 
 export function addCalendarMonth(isoDate: string): string {
@@ -29,13 +31,32 @@ export function receiptPeriods(invoices: readonly PaidInvoice[]): ReadonlyMap<nu
   const chain = invoices
     .flatMap((invoice) => (invoice.paidAt ? [{ ...invoice, paidAt: invoice.paidAt }] : []))
     .sort((a, b) => Date.parse(a.paidAt) - Date.parse(b.paidAt) || a.invoiceId - b.invoiceId);
-  let paidUntil: string | null = null;
+  let term: PaidTerm | null = null;
   for (const invoice of chain) {
-    const from: string | null =
-      invoice.recurringParentInvoiceId === null ? paidUntil : invoice.renewalPeriodEnd;
-    const start: string = from && Date.parse(from) > Date.parse(invoice.paidAt) ? from : invoice.paidAt;
-    paidUntil = addCalendarMonth(start);
-    periods.set(invoice.invoiceId, { start, end: paidUntil });
+    const period = periodOf(invoice, term);
+    periods.set(invoice.invoiceId, period);
+    // Вторая, более дешёвая оплата действующий тариф не меняет — и следующие сроки от неё не считаются.
+    if (!isCheaperWhileActive(invoice, term)) term = { planId: invoice.planId, endsAt: period.end };
   }
   return periods;
+}
+
+type DatedInvoice = PaidInvoice & { readonly paidAt: string };
+
+const isCheaperWhileActive = (invoice: DatedInvoice, term: PaidTerm | null): boolean =>
+  term !== null &&
+  Date.parse(term.endsAt) > Date.parse(invoice.paidAt) &&
+  BILLING_PLANS[invoice.planId].amountKopecks < BILLING_PLANS[term.planId].amountKopecks;
+
+function periodOf(invoice: DatedInvoice, term: PaidTerm | null): ReceiptPeriod {
+  const later = (from: string | null) =>
+    from && Date.parse(from) > Date.parse(invoice.paidAt) ? from : invoice.paidAt;
+  if (invoice.recurringParentInvoiceId !== null) {
+    const start = later(invoice.renewalPeriodEnd);
+    return { start, end: addCalendarMonth(start) };
+  }
+  const base = purchaseBase(invoice.planId, term, invoice.paidAt);
+  // При повышении остаток пересчитан внутрь нового тарифа: его период идёт с дня оплаты.
+  const upgraded = term !== null && base !== term.endsAt && base !== invoice.paidAt;
+  return { start: upgraded ? invoice.paidAt : later(base), end: addCalendarMonth(base) };
 }

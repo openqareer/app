@@ -1,3 +1,4 @@
+import { silenceCaseTwin } from './caseTwinBoards';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -40,6 +41,7 @@ import {
   sourceMemberKey,
   vacancyClusterLookup,
 } from './vacancyDeduplicator';
+import { withRuntimePlaces } from './clusterPlaces';
 import { clusterOfRecord } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
@@ -593,6 +595,7 @@ export class MultiSourceVacancyEngine {
       this.rememberRight(src);
       this.configureSourcePoliteness(src);
     }
+    for (const id of this.sources.keys()) silenceCaseTwin(this.sources, id);
     this.fetcher = options?.fetcher;
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
@@ -955,6 +958,7 @@ export class MultiSourceVacancyEngine {
 
   public addOrUpdateSource(source: VacancySourceConfig): void {
     this.sources.set(source.id, { ...source });
+    silenceCaseTwin(this.sources, source.id);
     this.rememberRight(source);
     this.configureSourcePoliteness(source);
   }
@@ -2836,11 +2840,15 @@ export class MultiSourceVacancyEngine {
     return functions?.length ? { ...candidate, semanticRoleFunctions: functions } : candidate;
   }
 
+  private clusterWithPlaces(records: UnifiedVacancy[]): VacancyCluster[] {
+    return withRuntimePlaces(clusterVacancies(records), records);
+  }
+
   public getMatchedVacancies(candidate: CandidateMatchProfile): MatchedVacancyItem[] {
     const effective = this.withResolvedSemanticFunctions(candidate);
     const clusters =
       typeof this.pool.queryMatchCandidates === 'function'
-        ? clusterVacancies(this.pool.queryMatchCandidates(effective)).filter(
+        ? this.clusterWithPlaces(this.pool.queryMatchCandidates(effective)).filter(
             (c) => c.status === 'active',
           )
         : this.getActiveClusters();
@@ -2873,7 +2881,9 @@ export class MultiSourceVacancyEngine {
     const clusters = await runStepsYielding(clusterVacancySteps(candidates), {
       section: 'engine:cluster',
     });
-    const active = clusters.filter((cluster) => cluster.status === 'active');
+    const active = withRuntimePlaces(clusters, candidates).filter(
+      (cluster) => cluster.status === 'active',
+    );
     const matched = await mapYielding(active, (cluster) => ({
       cluster,
       explanation: matchCandidateWithVacancy(effective, cluster),

@@ -1,0 +1,44 @@
+name: Audit main
+
+# B884: a vulnerability already in main no longer stops other PRs, so once an hour main is
+# audited and one issue labelled audit-main is opened, updated or closed.
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: Audit main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: audit-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Audit and sync the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/audit-main-issue.mjs > body.md
+          gh label create audit-main --force --color D93F0B --description "Vulnerable dependency already in main" >/dev/null
+          issue="$(gh issue list --label audit-main --state open --json number --jq '.[0].number // empty')"
+          if [ ! -s body.md ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "В main больше нет уязвимостей high и critical."
+          elif [ -z "$issue" ]; then
+            gh issue create --label audit-main --title "Уязвимость в зависимостях main" --body-file body.md
+          elif [ "$(gh issue view "$issue" --json body --jq .body | tr -d '\r')" != "$(cat body.md)" ]; then
+            gh issue edit "$issue" --body-file body.md
+            gh issue comment "$issue" --body "Список уязвимостей в main изменился, см. описание задачи."
+          fi
