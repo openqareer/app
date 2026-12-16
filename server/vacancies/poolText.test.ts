@@ -91,3 +91,30 @@ describe('нет чтения описаний пула в обход распа
     expect(offenders(bare)).toEqual([]);
   });
 });
+
+describe('пул пишет описания сжатыми (B878)', () => {
+  const vacancy = {
+    ...RECORD,
+    company: 'Acme',
+    url: 'https://example.com/1',
+    publishedAt: new Date().toISOString(),
+    status: 'active' as const,
+    provenance: { sourceId: 'ats-x-acme' },
+  } as unknown as Parameters<SqliteVacancyPoolStore['mergeSourceSlice']>[1][number];
+
+  it('приём кладёт текст в text_pack, чтение отдаёт его целиком', () => {
+    const databasePath = join(directory, 'write.sqlite');
+    const store = new SqliteVacancyPoolStore({ databasePath });
+    store.mergeSourceSlice('ats-x-acme', [vacancy]);
+    const read = store.getVacancy(vacancy.id);
+    store.close();
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    const row = database
+      .prepare('SELECT payload, octet_length(text_pack) AS packed FROM vacancy_pool')
+      .get() as { payload: string; packed: number };
+    database.close();
+    expect(row.packed).toBeGreaterThan(0);
+    expect(JSON.parse(row.payload)).toMatchObject({ description: '', fullDescription: '' });
+    expect(read).toMatchObject({ description: LONG, fullDescription: LONG });
+  });
+});

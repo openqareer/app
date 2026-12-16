@@ -76,6 +76,7 @@ import {
   poolPayload,
   registerPoolText,
   rowPayload,
+  packPayload,
 } from './poolText';
 import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
@@ -1365,14 +1366,14 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    */
   private prepareUpsert() {
     return this.database.prepare(
-      `INSERT INTO vacancy_pool (id, source_id, published_at, stored_at, payload)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO vacancy_pool (id, source_id, published_at, stored_at, payload, text_pack)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          source_id = excluded.source_id,
          published_at = excluded.published_at,
          stored_at = excluded.stored_at,
          payload = excluded.payload,
-         text_pack = NULL`,
+         text_pack = excluded.text_pack`,
     );
   }
 
@@ -1524,7 +1525,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       const selected = unique.slice(offset, offset + bindLimit);
       const rows = this.database
         .prepare(
-          `SELECT id, octet_length(payload) AS bytes FROM vacancy_pool
+          `SELECT id, octet_length(payload) + coalesce(octet_length(text_pack), 0) AS bytes
+           FROM vacancy_pool
             WHERE id IN (${selected.map(() => '?').join(', ')})`,
         )
         .all(...selected) as Array<{ id: string; bytes: number }>;
@@ -1645,11 +1647,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): number {
     const startedAt = performance.now();
     let written = 0;
-    for (const { previous, stored, payload, projection } of this.refreshChangedRows(
+    for (const { previous, stored, payload, textPack, projection } of this.refreshChangedRows(
       sourceId,
       prepared,
     )) {
-      statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
+      statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload, textPack);
       statements.index.run(...indexColumns(stored, sourceId), 0);
       // Открытая заново вакансия снова в пуле: карточка закрытой больше не нужна.
       statements.reopened.run(stored.id);
@@ -2774,14 +2776,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): void {
     if (toUpdate.length === 0) return;
     const updatePool = this.database.prepare(
-      'UPDATE vacancy_pool SET payload = ?, text_pack = NULL WHERE id = ?',
+      'UPDATE vacancy_pool SET payload = ?, text_pack = ? WHERE id = ?',
     );
     const index = this.prepareIndexUpsert();
     const projection = this.prepareProjectionUpsert();
 
     this.inTransaction(() => {
       for (const item of toUpdate) {
-        updatePool.run(JSON.stringify(item.vacancy), item.vacancy.id);
+        const packed = packPayload(JSON.stringify(item.vacancy));
+        updatePool.run(packed.payload, packed.textPack, item.vacancy.id);
         index.run(...indexColumns(item.vacancy, item.sourceId), item.isExpired ? 1 : 0);
         projection.run(item.vacancy.id, JSON.stringify(clusterProjectionOf(item.vacancy)));
       }
@@ -3925,6 +3928,7 @@ interface PreparedUpsertRow {
   readonly previous: UnifiedVacancy | undefined;
   readonly stored: UnifiedVacancy;
   readonly payload: string;
+  readonly textPack: Uint8Array | null;
   readonly projection: string;
   /** Stored payload length when the snapshot was read; undefined for a new row. */
   readonly bytes: number | undefined;
@@ -3952,7 +3956,7 @@ function mergeUpsertRows(
       vacancy,
       previous,
       stored,
-      payload: JSON.stringify(stored),
+      ...packPayload(JSON.stringify(stored)),
       projection: JSON.stringify(clusterProjectionOf(stored)),
       bytes: bytes.get(vacancy.id),
     };
