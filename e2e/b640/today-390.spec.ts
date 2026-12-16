@@ -160,7 +160,9 @@ test.describe('B838: «Сегодня» на 390', () => {
   test('o01 → o02: цель, затем способы дать опыт; кнопка над меню', async ({ page }) => {
     await openToday(page, 'job_search', false);
     // Новый пользователь: опыта в профиле нет, иначе после цели открывается «Сегодня» (B877).
-    await page.route(`${API}/resume`, (route) => route.fulfill({ json: { data: { draft: null } } }));
+    await page.route(`${API}/resume`, (route) =>
+      route.fulfill({ json: { data: { draft: null } } }),
+    );
     await expect(page.getByRole('heading', { name: 'Что вы сейчас ищете?' })).toBeVisible();
     const first = await measure(page);
     expect(first.card?.radius).toBe('16px');
