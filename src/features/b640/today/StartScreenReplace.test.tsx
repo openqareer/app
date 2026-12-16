@@ -38,7 +38,7 @@ const button = (name: string) =>
 async function upload(profileDraft: object): Promise<File> {
   profile.draft = profileDraft;
   view = mount(<StartScreen onGoalSaved={vi.fn()} onFinish={vi.fn()} />);
-  click(button('Пропустить'));
+  await act(async () => click(button('Пропустить')));
   const input = view.container.querySelector<HTMLInputElement>('input[type="file"]')!;
   const file = new File(['x'], 'resume.pdf', { type: 'application/pdf' });
   Object.defineProperty(input, 'files', { configurable: true, value: [file] });

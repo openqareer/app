@@ -95,8 +95,8 @@ export async function extractPdfResume(
 
   if (file.size > MAX_PDF_BYTES) {
     throw new Error(
-      t('PDF больше {LOCAL_PDF_MAX_BYTES} МБ. Сохраните более компактную копию.', {
-        LOCAL_PDF_MAX_BYTES: megabytes(LOCAL_PDF_MAX_BYTES),
+      t('PDF больше {limit} МБ. Сохраните более компактную копию.', {
+        limit: megabytes(LOCAL_PDF_MAX_BYTES),
       }),
     );
   }

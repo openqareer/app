@@ -18,7 +18,8 @@ export type ResumeImportState =
   | { readonly step: 'idle'; readonly review?: true }
   /** `draft` — первый ответ разбора, пока сервер дочитывает резюме (макет o03). */
   | { readonly step: 'reading'; readonly draft?: ResumeDraft }
-  | { readonly step: 'done' }
+  /** `quiet` — итог есть, а плашки нет: проверять нечего или её закрыли (B877). */
+  | { readonly step: 'done'; readonly quiet?: true }
   | { readonly step: 'error'; readonly message: string };
 
 const POLL_MS = 4_000;
@@ -59,7 +60,8 @@ export function resetResumeImport(): void {
 
 /** Итог разбора ждёт кандидата: загрузка в этой вкладке или места, которые сервер считает непроверенными. */
 export const isResultWaiting = (current: ResumeImportState): boolean =>
-  current.step === 'done' || (current.step === 'idle' && current.review === true);
+  (current.step === 'done' && !current.quiet) ||
+  (current.step === 'idle' && current.review === true);
 
 /** «Скрыть»: плашка уходит сразу, решение записывается на сервер; не записалось — плашка остаётся. */
 export function hideResumeImport(): void {
@@ -76,11 +78,15 @@ export function restoreResumeImport(): void {
 /**
  * Состояние плашки с сервера: непроверенные места и не закрыта — плашка есть (в том числе после
  * перезагрузки и на другом устройстве); всё решено, закрыта или резюме не из файла — плашки нет.
+ * Итог загрузки в этой вкладке не стирается: без него «Сегодня» снова просит резюме (B877).
  */
 export function applyImportReview(review: ResumeImportReview | null | undefined): void {
   const waiting = !!review && review.pending > 0 && !review.hidden;
-  if (waiting && state.step === 'idle' && !state.review) publish({ step: 'idle', review: true });
-  if (!waiting && isResultWaiting(state)) publish(IDLE);
+  if (state.step === 'done' && waiting === !!state.quiet) {
+    publish(waiting ? { step: 'done' } : { step: 'done', quiet: true });
+  }
+  if (state.step !== 'idle' || waiting === !!state.review) return;
+  publish(waiting ? { step: 'idle', review: true } : IDLE);
 }
 
 function failureText(reason: unknown): string {

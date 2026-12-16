@@ -44,16 +44,20 @@ export function reopenedAfter(vacancy: UnifiedVacancy, expiredAt: string): boole
   return !(Math.abs(published - observed) <= SYNTHETIC_DATE_MS);
 }
 
-/**
- * Что из улова не писать: вычищенные, которые не открыли заново, а на полном
- * диске — всё, чего в пуле ещё нет.
- */
+export interface IntakeRefusal {
+  /** Вычищенные и не открытые заново: площадка их показывает, но их нет и не будет. */
+  readonly closed: ReadonlySet<string>;
+  /** Новые на полном диске: их не пишут, но в улове они считаются. */
+  readonly noRoom: ReadonlySet<string>;
+}
+
+/** Что из улова не писать и почему. */
 export function refusedIntake(
   database: DatabaseSync,
   vacancies: readonly UnifiedVacancy[],
   diskCritical: boolean,
   now: number,
-): ReadonlySet<string> {
+): IntakeRefusal {
   const byId = new Map(vacancies.map((vacancy) => [vacancy.id, vacancy]));
   const unknown = database
     .prepare(
@@ -73,5 +77,7 @@ export function refusedIntake(
       )
       .run(now, JSON.stringify(stillClosed.map((row) => row.id)), now - LISTED_REFRESH_MS);
   }
-  return new Set((diskCritical ? unknown : stillClosed).map((row) => row.id));
+  const closed = new Set(stillClosed.map((row) => row.id));
+  const noRoom = diskCritical ? unknown.filter((row) => !closed.has(row.id)) : [];
+  return { closed, noRoom: new Set(noRoom.map((row) => row.id)) };
 }

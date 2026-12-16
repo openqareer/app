@@ -88,6 +88,7 @@ import { SqliteTitleParseStore } from './vacancies/titleParse/sqliteTitleParseSt
 import { SqliteCandidateCompanyWantsRepository } from './data/sqliteCandidateCompanyWantsRepository';
 import { registerCandidateCompanyRoutes } from './routes/candidateCompanyRoutes';
 import type { RobokassaGateway } from './billing/robokassaGateway';
+import { createPaymentJournal } from './billing/paymentJournal';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { registerBillingRoutes } from './billing/billingRoutes';
 import { registerQuotaRoutes } from './billing/quotaRoutes';
@@ -572,7 +573,7 @@ function createBillingRouteDependencies(
   options: BuildAppOptions,
   config: ServerConfig,
   candidateStore: RouteDeps['candidateStore'],
-): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository'> {
+): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository' | 'paymentJournal'> {
   const robokassaGateway = options.robokassaGateway
     ?? (config.robokassa ? createRobokassaGateway(config.robokassa) : undefined);
   const billingRepository = options.billingRepository
@@ -583,6 +584,9 @@ function createBillingRouteDependencies(
   return {
     ...(robokassaGateway ? { robokassaGateway } : {}),
     ...(billingRepository ? { billingRepository } : {}),
+    ...(config.databasePath === ':memory:'
+      ? {}
+      : { paymentJournal: createPaymentJournal({ databasePath: config.databasePath, telegram: config }) }),
   };
 }
 
@@ -623,6 +627,38 @@ function registerBillingRenewalScheduler(
     timer.unref();
   });
   return () => { if (timer) clearInterval(timer); };
+}
+
+/** Фоновые дела оплаты: продления и сообщения владельцу. */
+function registerBillingTimers(
+  app: FastifyInstance,
+  config: ServerConfig,
+  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway' | 'paymentJournal'>,
+): () => void {
+  const stopRenewals = registerBillingRenewalScheduler(app, config, deps);
+  const stopAlerts = registerPaymentAlerts(app, deps);
+  return () => {
+    stopRenewals();
+    stopAlerts();
+  };
+}
+
+/** B875: досылка сообщений об оплатах и поиск брошенных счетов. */
+function registerPaymentAlerts(app: FastifyInstance, deps: Pick<RouteDeps, 'paymentJournal'>): () => void {
+  const journal = deps.paymentJournal;
+  if (!journal) return () => undefined;
+  journal.reportTo((error) =>
+    app.log.error({ errorName: error instanceof Error ? error.message.slice(0, 80) : 'UnknownError' }, 'payment_alert_failed'),
+  );
+  let timer: NodeJS.Timeout | undefined;
+  app.addHook('onReady', async () => {
+    timer = setInterval(() => void journal.tick(), 60_000);
+    timer.unref();
+  });
+  return () => {
+    if (timer) clearInterval(timer);
+    journal.close();
+  };
 }
 
 /** d01: шаги плана из «Что от вас ждут» на цепочке и таймауте Vertex письма. */
@@ -737,9 +773,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const ownedMarketSalaryEstimates = attachMarketSalaryStore(deps, options);
   const isSignedIn = signedInCheck(config, deps.authService, candidateStore);
   const app = await createFastifyBase(config, isSignedIn, logDestination, deps.authService.limitStore);
-  const stopBillingScheduler = registerBillingRenewalScheduler(app, config, deps);
+  const stopBillingTimers = registerBillingTimers(app, config, deps);
   app.addHook('onClose', () => {
-    stopBillingScheduler();
+    stopBillingTimers();
     deps.vacancyMechanics?.close();
     if (!options.bulkLlmRuntime) deps.bulkLlmRuntime?.close();
     services.titleParseStore.close();

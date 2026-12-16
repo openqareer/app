@@ -135,24 +135,29 @@ function ReadTiles({
   );
 }
 
-function Head({ found }: { readonly found: string }) {
+interface HeadProps {
+  readonly title: string;
+  readonly found: string;
+}
+
+function Head({ title, found }: HeadProps) {
   return (
     <>
-      <h2 id="st-next-t">{t('Ваш опыт из резюме')}</h2>
+      <h2 id="st-next-t">{title}</h2>
       <p>{found}</p>
     </>
   );
 }
 
 /** g03 на 390: значок слева от заголовка и пояснения. */
-function PhoneHead({ found }: { readonly found: string }) {
+function PhoneHead(props: HeadProps) {
   return (
     <div className="st-head">
       <span className="st-head-i">
         <Icon name="file" />
       </span>
       <div>
-        <Head found={found} />
+        <Head {...props} />
       </div>
     </div>
   );
@@ -174,19 +179,26 @@ export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
         )
       : t('По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.');
   const read = draft.state === 'ready' ? draft.data : null;
+  // B877: у резюме без мест работы нет «вашего опыта» — дальше роль и профиль.
+  const noPlaces = read !== null && read.experience.length === 0;
+  const head = { title: noPlaces ? t('Резюме прочитано') : t('Ваш опыт из резюме'), found };
   return (
     <section className="st-card st-next st-done" aria-labelledby="st-next-t" aria-live="polite">
-      {narrow ? <PhoneHead found={found} /> : <Head found={found} />}
+      {narrow ? <PhoneHead {...head} /> : <Head {...head} />}
       {read && narrow ? (
         <ReadTiles draft={read} searchLocations={searchLocations} onFinish={onFinish} />
       ) : null}
       {read && !narrow ? <Read draft={read} searchLocations={searchLocations} /> : null}
       <div className="st-act">
         <Link className="btn is-primary" to={buildNodePath('s10')} onClick={onFinish}>
-          {t('Показать роли')}
+          {noPlaces ? t('Выбрать роль') : t('Показать роли')}
         </Link>
-        <Link className="btn is-quiet" to={buildNodePath('p04')} onClick={onFinish}>
-{t('Проверить опыт')}
+        <Link
+          className="btn is-quiet"
+          to={buildNodePath(noPlaces ? 's01' : 'p04')}
+          onClick={onFinish}
+        >
+          {noPlaces ? t('Открыть профиль') : t('Проверить опыт')}
           {narrow ? <Icon name="right" /> : null}
         </Link>
       </div>

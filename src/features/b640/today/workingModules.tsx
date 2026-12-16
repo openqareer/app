@@ -5,7 +5,7 @@ import type { CareerDiaryAdaptationView } from '../../../../shared/careerDiaryCa
 import type { CareerDiaryWorkplace } from '../../../../shared/careerDiary';
 import { addResultLine, getAdaptation, getOverview } from '../adaptation/adaptationApi';
 import { dayLabel } from '../adaptation/adaptationModel';
-import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
+import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { BlockError, BlockSkeleton, LeadActions, type ScreenAction } from './parts';
 import { useLoad } from './useLoad';
@@ -14,10 +14,6 @@ import { meetingWhen, nextMeeting } from './workingModel';
 const PLAN: ScreenAction = { label: t('Открыть план'), icon: 'path', path: buildNodePath('d01') };
 const PLAN_DAYS = 90;
 const WORKING_CACHE = 'today:working-day';
-const RESULT_TIP = t(
-  'Результат вы называете сами: в профиле он встаёт под это место работы и остаётся редактируемым.',
-);
-
 interface WorkingDay {
   readonly workplace: CareerDiaryWorkplace;
   readonly view: CareerDiaryAdaptationView;
@@ -40,13 +36,17 @@ export function OnboardingPlanModule({ title }: { readonly title: string }) {
   return (
     <section className="lead" aria-labelledby="today-plan">
       <h2 className="lead-title" id="today-plan">
-        {inPlan ? (
-          rich(t('День <n>{day}</n> из <n>{total}</n>', { day: data.view.dayNumber, total: PLAN_DAYS }), {
- n: (text) => <span className="num">{text}</span>,
-})
-        ) : (
-          title
-        )}
+        {inPlan
+          ? rich(
+              t('День <n>{day}</n> из <n>{total}</n>', {
+                day: data.view.dayNumber,
+                total: PLAN_DAYS,
+              }),
+              {
+                n: (text) => <span className="num">{text}</span>,
+              },
+            )
+          : title}
       </h2>
       {data ? (
         <p className="lead-sub">
@@ -174,7 +174,6 @@ export function RecordResultModule({ title }: { readonly title: string }) {
     <section className="mod" aria-labelledby="today-result-title">
       <h3 className="mod-title" id="today-result-title">
         {title}
-        <InfoTip label={t('Как посчитано')} text={RESULT_TIP} />
       </h3>
       <ResultForm workplaceId={day.data.workplace.id} />
     </section>

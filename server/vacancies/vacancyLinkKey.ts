@@ -58,6 +58,18 @@ export function strippedUrlKey(url: string): string {
     .toLowerCase();
 }
 
+/** Сайт, в ссылке которого есть номер: под ним разные ссылки — разные записи. */
+function numberedSite(key: string): string | undefined {
+  const found = /^https?:\/\/([^/?#]+)([^]*)$/u.exec(key);
+  return found && /\d/u.test(found[2]!) ? found[1] : undefined;
+}
+
+export function isOtherNumberOnSameSite(a: string, b: string): boolean {
+  if (a === b) return false;
+  const site = numberedSite(a);
+  return site !== undefined && site === numberedSite(b);
+}
+
 /** Пара «доска + номер вакансии на ней». */
 export interface BoardNumber {
   readonly sourceId: string;

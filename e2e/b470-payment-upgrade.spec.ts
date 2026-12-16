@@ -96,7 +96,11 @@ test('B470: Standard/Pro checkout follows verified invoice status on desktop and
   await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   await page.route('**/health', (route) => route.fulfill({ status: 200, body: 'fixture' }));
   await mockSignedInCabinet(page, {
-    billing: { initialPlan: 'free', checkoutStatuses: ['processing', 'paid', 'failed'] },
+    billing: {
+      initialPlan: 'free',
+      recurringApproved: true,
+      checkoutStatuses: ['processing', 'paid', 'failed'],
+    },
   });
   await page.goto('/app', { waitUntil: 'domcontentloaded' });
   await openTariffs(page);

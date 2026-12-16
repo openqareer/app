@@ -1,0 +1,93 @@
+import type { Page } from '@playwright/test';
+import { messages } from '../../shared/i18n/catalogs/en';
+
+/** Должности, компании и темы из общих моков: данные человека, а не интерфейс. */
+const DATA: Readonly<Record<string, string>> = {
+  'Операционный директор': 'Chief Operating Officer',
+  'Руководитель проектного офиса': 'Head of PMO',
+  'Руководитель платформы': 'Head of Platform',
+  'Северный Терминал': 'North Terminal',
+  'Сфера Софт': 'Sfera Soft',
+  'Карта Технологии': 'Karta Technologies',
+  'о запуске учётной системы': 'Launching an ERP system',
+  'Управление продуктом': 'Product',
+  'Продакт-менеджер': 'Product manager',
+  'Планирование релизов': 'Release planning',
+  'Работа с заказчиком': 'Client work',
+  'Исследования пользователей': 'User research',
+  'A/B-тесты': 'A/B testing',
+};
+
+function catalogTexts(): Record<string, string> {
+  const plain = Object.entries(messages as Record<string, unknown>).flatMap(([key, value]) =>
+    Array.isArray(value) && value.length === 1 && typeof value[0] === 'string'
+      ? [[key, value[0]] as const]
+      : [],
+  );
+  return { ...Object.fromEntries(plain), ...DATA };
+}
+
+/**
+ * B845: кабинет на английском поверх общих моков. Ответы сервера лишаются кириллицы: подпись
+ * из словаря приходит переведённой, данные человека — латиницей. Русская буква, которая после
+ * этого осталась на экране, — непереведённый текст интерфейса.
+ */
+export async function speakEnglish(page: Page): Promise<void> {
+  await page.addInitScript((texts) => {
+    const latin = 'a b v g d e zh z i y k l m n o p r s t u f kh ts ch sh shch  y  e yu ya'.split(
+      ' ',
+    );
+    const letter = (char: string) => {
+      const lower = char.toLowerCase();
+      const out = lower === 'ё' ? 'e' : (latin[lower.charCodeAt(0) - 1072] ?? char);
+      return lower === char ? out : out.charAt(0).toUpperCase() + out.slice(1);
+    };
+    const translated = (value: unknown): unknown => {
+      if (typeof value === 'string')
+        return texts[value] ?? value.replace(/[а-яё]/giu, (char) => letter(char));
+      if (Array.isArray(value)) return value.map(translated);
+      if (!value || typeof value !== 'object') return value;
+      const entries = Object.entries(value).map(([key, item]) => [key, translated(item)]);
+      const copy = Object.fromEntries(entries) as Record<string, unknown>;
+      return 'username' in copy ? { ...copy, interfaceLanguage: 'en' } : copy;
+    };
+    const original = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      if (!response.headers.get('content-type')?.includes('json')) return response;
+      const body: unknown = await response.json();
+      return new Response(JSON.stringify(translated(body)), {
+        status: response.status,
+        headers: response.headers,
+      });
+    };
+  }, catalogTexts());
+}
+
+/** Видимый текст, подписи для чтения с экрана, обрезанные надписи и прокрутка вбок. */
+export async function readScreen(page: Page, root: string) {
+  return page.locator(root).evaluate((element) => {
+    const all = [element as HTMLElement, ...element.querySelectorAll<HTMLElement>('*')].filter(
+      (item) => item.getClientRects().length > 0,
+    );
+    return {
+      text: (element as HTMLElement).innerText,
+      labels: all
+        .flatMap((item) =>
+          ['aria-label', 'title', 'placeholder'].map((name) => item.getAttribute(name) ?? ''),
+        )
+        .filter(Boolean)
+        .join('\n'),
+      clipped: all
+        .filter((item) => item.childElementCount === 0 && !item.closest('.vh'))
+        .filter(
+          (item) =>
+            getComputedStyle(item).overflowX !== 'visible' &&
+            item.scrollWidth > item.clientWidth + 1 &&
+            item.matches('h1, h2, h3, b, span, a, button, p, label'),
+        )
+        .map((item) => item.innerText),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+}
