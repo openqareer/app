@@ -18,6 +18,19 @@ export function rememberCity(vacancyId: string): void {
   picked.add(vacancyId);
 }
 
+type Places = NonNullable<Cluster['places']>;
+
+/** Города по id записи: если запись другого города не прочиталась, выбор на экране остаётся. */
+const seenPlaces = new Map<string, Places>();
+
+export function rememberPlaces(places: Places | undefined): void {
+  for (const place of places ?? []) seenPlaces.set(place.vacancyId, places!);
+}
+
+export function placesOf(vacancyId: string): Places | undefined {
+  return seenPlaces.get(vacancyId);
+}
+
 export function groupIds(cluster: Cluster): readonly string[] {
   const others = (cluster.places ?? []).map((place) => place.vacancyId);
   return [cluster.id, ...others.filter((id) => id !== cluster.id)];

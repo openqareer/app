@@ -15,7 +15,8 @@ export type MenuView = 'list' | 'hide' | 'applied';
 export interface RowMenuActions {
   readonly want: () => Promise<void>;
   readonly hide: (reason: SkipReasonId) => Promise<void>;
-  readonly applied: (occurredAt: string) => Promise<void>;
+  /** `vacancyId` — город, куда ушёл бы отклик (B879); без него — запись самой строки. */
+  readonly applied: (occurredAt: string, vacancyId?: string) => Promise<void>;
 }
 
 export interface RowMenuProps {
@@ -217,14 +218,15 @@ function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runne
   );
 }
 
-function AppliedView({ uid, runner, actions, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; onBack: () => void }) {
+function AppliedView({ uid, runner, actions, cluster, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; cluster: MatchedVacancyItem['cluster']; onBack: () => void }) {
+  const applyId = useApplyTarget(cluster);
   const [text, setText] = useState(todayField);
   const [badDate, setBadDate] = useState(false);
   const wide = useWideList();
   const save = () => {
     const iso = parseShortDate(text);
     setBadDate(iso === null);
-    if (iso !== null) runner.run(() => actions.applied(iso));
+    if (iso !== null) runner.run(() => actions.applied(iso, applyId));
   };
   return (
     <>
@@ -279,7 +281,7 @@ export function RowMenu({ item, initialView, actions, onClose }: RowMenuProps) {
         <span className="grab" aria-hidden="true" />
         {view === 'list' ? <ListView item={item} runner={runner} actions={actions} onView={setView} /> : null}
         {view === 'hide' ? <HideView uid={uid} runner={runner} actions={actions} onBack={back} /> : null}
-        {view === 'applied' ? <AppliedView uid={uid} runner={runner} actions={actions} onBack={back} /> : null}
+        {view === 'applied' ? <AppliedView cluster={item.cluster} uid={uid} runner={runner} actions={actions} onBack={back} /> : null}
       </div>
     </>
   );

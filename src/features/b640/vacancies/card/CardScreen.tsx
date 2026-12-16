@@ -31,7 +31,14 @@ import { useSave } from './useSave';
 import { useVacancyFit, type VacancyFitState } from './useVacancyFit';
 import { VacancyText, type TextShape } from './VacancyText';
 import { appliedOn } from '../vacancyLinks';
-import { preferredVacancyId, replaceAddress, useSearchLocations } from '../cityChoice';
+import {
+  placesOf,
+  preferredVacancyId,
+  rememberPlaces,
+  replaceAddress,
+  useSearchLocations,
+} from '../cityChoice';
+import { CityPick } from './CityPick';
 import { WaysBlock } from './WaysBlock';
 import { applyWays, sourceLinkOf, type ApplyWay, type ComposeAction } from './waysModel';
 
@@ -341,6 +348,7 @@ function LoadedCard({ vacancyId, item, data }: LoadedCardProps) {
  */
 function useCityRecord(vacancyId: string, data: CardData): boolean {
   const cluster = data.item?.cluster;
+  rememberPlaces(cluster?.places);
   const several = cluster?.places !== undefined;
   const locations = useSearchLocations(several);
   const known = cluster && several && locations !== undefined && !data.links.loading;
@@ -349,6 +357,16 @@ function useCityRecord(vacancyId: string, data: CardData): boolean {
     if (target && target !== vacancyId) replaceAddress(buildNodePath('v04', { vacancyId: target }));
   }, [target, vacancyId]);
   return !several || target === vacancyId;
+}
+
+/** B879: запись этого города не открылась — остальные города остаются на выбор. */
+function OtherCity({ vacancyId, data }: { readonly vacancyId: string; readonly data: CardData }) {
+  const places = data.item || data.load === 'loading' ? undefined : placesOf(vacancyId);
+  return places ? (
+    <p className="ls-state">
+      <CityPick vacancyId={vacancyId} places={places} />
+    </p>
+  ) : null;
 }
 
 /** Карточка вакансии (узел v04): совпадение, деньги, способы отклика, компания и знакомые. */
@@ -368,6 +386,7 @@ export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
     return (
       <Page wide>
         <DesktopNotice data={data.item ? { ...data, load: 'loading' } : data} />
+        <OtherCity vacancyId={vacancyId} data={data} />
       </Page>
     );
   }
@@ -376,6 +395,7 @@ export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
       <StepTabs vacancyId={vacancyId} />
       <Page>
         <Notice data={data.item ? { ...data, load: 'loading' } : data} />
+        <OtherCity vacancyId={vacancyId} data={data} />
       </Page>
     </>
   );
