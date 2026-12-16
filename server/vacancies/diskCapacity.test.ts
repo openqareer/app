@@ -56,3 +56,18 @@ describe('startDiskTelemetry', () => {
     });
   });
 });
+
+describe('startDiskTelemetry readings', () => {
+  it('hands every reading to the caller', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'oq-disk-read-'));
+    const dbPath = join(dir, 'openqareer.db');
+    writeFileSync(dbPath, 'x');
+    const onReading = vi.fn(async () => undefined);
+    const stop = startDiskTelemetry(dbPath, { info: vi.fn(), warn: vi.fn() }, 60_000, onReading);
+    stop();
+    rmSync(dir, { recursive: true, force: true });
+    expect(onReading).toHaveBeenCalledWith(
+      expect.objectContaining({ diskFreeMb: expect.any(Number) }),
+    );
+  });
+});
