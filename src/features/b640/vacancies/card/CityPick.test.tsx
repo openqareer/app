@@ -6,9 +6,6 @@ import { rowGeoCities } from '../format';
 import { makeItem } from '../list/fixtures';
 import { CityPick } from './CityPick';
 
-const navigate = vi.fn();
-vi.mock('../../shell/ShellContext', () => ({ useShell: () => ({ navigate }) }));
-
 const PLACES = [
   { city: 'Москва', location: 'Москва', vacancyId: 'cluster-a' },
   { city: 'Казань', location: 'Казань', vacancyId: 'cluster-b' },
@@ -22,23 +19,29 @@ const choose = (select: HTMLSelectElement, value: string) =>
   });
 
 describe('B879: выбор города на карточке', () => {
-  it('без выбранного — «3 города»; выбор открывает запись этого города', () => {
+  it('называет город открытой записи и «ещё N»', () => {
     const view = mount(<CityPick vacancyId="cluster-a" places={PLACES} />);
-    const text = () => view.container.querySelector('.v4-city-t')!.textContent;
-    expect(text()).toBe('3 города');
+    expect(view.container.querySelector('.v4-city-t')!.textContent).toBe('Москва и ещё 2');
     const select = view.container.querySelector('select')!;
     expect(select.getAttribute('aria-label')).toBe('Город вакансии');
-    expect([...select.options].filter((o) => !o.disabled).map((o) => o.textContent)).toEqual([
-      'Казань',
-      'Москва',
-      'Тверь',
-    ]);
-    choose(select, 'cluster-b');
-    expect(navigate).toHaveBeenCalledWith('/app/vacancies/cluster-b');
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Казань', 'Москва', 'Тверь']);
+    expect(select.value).toBe('cluster-a');
     view.unmount();
-    const next = mount(<CityPick vacancyId="cluster-b" places={PLACES} />);
-    expect(next.container.querySelector('.v4-city-t')!.textContent).toBe('Казань');
-    next.unmount();
+  });
+
+  it('смена города меняет адрес на месте: шага в истории нет, откуда пришли — помнится', () => {
+    window.history.replaceState({ b640: 'из списка' }, '', '/app/vacancies/cluster-a');
+    const length = window.history.length;
+    const moved = vi.fn();
+    window.addEventListener('popstate', moved);
+    const view = mount(<CityPick vacancyId="cluster-a" places={PLACES} />);
+    choose(view.container.querySelector('select')!, 'cluster-b');
+    expect(window.location.pathname).toBe('/app/vacancies/cluster-b');
+    expect(window.history.length).toBe(length);
+    expect(window.history.state).toEqual({ b640: 'из списка' });
+    expect(moved).toHaveBeenCalledTimes(1);
+    window.removeEventListener('popstate', moved);
+    view.unmount();
   });
 });
 

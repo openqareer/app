@@ -10,6 +10,7 @@ import { DetailRow } from './DetailRow';
 import { CURRENCY_OPTIONS } from './filterModel';
 import { useWideList } from './useWideList';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
+import { groupApplication } from '../cityChoice';
 import { appliedOn } from '../vacancyLinks';
 import { RowBoundary } from './RowBoundary';
 import { VacancyRow, type RowEnv, type RowPick } from './VacancyRow';
@@ -112,7 +113,7 @@ function rowsOf(item: MatchedVacancyItem, props: VacancyTableProps): ReactNode[]
   const id = item.cluster.id;
   const title = item.cluster.canonicalTitle;
   const open = openId === id;
-  const application = props.byCluster.get(id);
+  const application = groupApplication(props.byCluster, item.cluster);
   const row = (
     <RowBoundary key={id} title={title}>
       <VacancyRow

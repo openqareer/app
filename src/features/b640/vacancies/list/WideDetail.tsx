@@ -7,6 +7,7 @@ import { readVacancyFit } from '../../../vacancies/vacancyFitApi';
 import { getVacancyConnectionCircles } from '../../../vacancies/vacancyLetterApi';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { pressApply } from '../../apply/applyIntent';
+import { useApplyTarget } from './useApplyTarget';
 import { Link } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { AppliedLink } from '../card/AppliedLink';
@@ -163,6 +164,7 @@ export function WideDetail({ item, env, responseId, actions }: WideDetailProps) 
   const { cluster } = item;
   const read = useRowRead(cluster.id);
   const [hiding, setHiding] = useState(false);
+  const applyId = useApplyTarget(cluster);
   return (
     <section className="vw-more" id={`vacancy-details-${cluster.id}`} aria-label={`Сводка: ${cluster.canonicalTitle} · ${cluster.canonicalCompany ?? ''}`}>
       <Lines item={item} env={env} read={read} />
@@ -171,7 +173,7 @@ export function WideDetail({ item, env, responseId, actions }: WideDetailProps) 
         {responseId ? (
           <AppliedLink responseId={responseId} className="btn is-primary vw-lg" />
         ) : (
-          <Link className="btn is-primary vw-lg" to={buildNodePath('o02', { responseId: cluster.id })} onClick={() => pressApply(cluster.id)}>
+          <Link className="btn is-primary vw-lg" to={buildNodePath('o02', { responseId: applyId })} onClick={() => pressApply(applyId)}>
             Откликнуться
           </Link>
         )}

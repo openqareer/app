@@ -1,4 +1,5 @@
 import { pressApply } from '../../apply/applyIntent';
+import { useApplyTarget } from './useApplyTarget';
 import { useEffect, useId, useState } from 'react';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -126,9 +127,11 @@ function MoneyScale({ item, env }: { item: MatchedVacancyItem; env: RowEnv }) {
 }
 
 /** Макет v06b (M9-2): «Откликнуться» и «Открыть» в самой раскрытой строке на всех ширинах. */
-function RowActions({ vacancyId, responseId }: { vacancyId: string; responseId?: string | undefined }) {
+function RowActions({ cluster, responseId }: { cluster: MatchedVacancyItem['cluster']; responseId?: string | undefined }) {
+  const vacancyId = cluster.id;
+  const applyId = useApplyTarget(cluster);
   const apply = (
-    <Link className="btn is-primary" to={buildNodePath('o02', { responseId: vacancyId })} onClick={() => pressApply(vacancyId)}>
+    <Link className="btn is-primary" to={buildNodePath('o02', { responseId: applyId })} onClick={() => pressApply(applyId)}>
       <Icon name="responses" />
       Откликнуться
     </Link>
@@ -201,7 +204,7 @@ function SummaryRow({ item, env, responseId }: DetailRowProps) {
               Знакомый: {friend}
             </p>
           ) : null}
-          <RowActions vacancyId={cluster.id} responseId={responseId} />
+          <RowActions cluster={cluster} responseId={responseId} />
         </section>
       </td>
     </tr>

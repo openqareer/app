@@ -7,6 +7,7 @@ import { OWN_VACANCY_ID_PREFIX } from '../../../../../shared/b640OwnVacancy';
 import { Link, useToast } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { pluralRu, type MoneyCurrency } from '../format';
+import { groupIds, savedEntry } from '../cityChoice';
 import { isSaved, useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
 import { CountTitle, LoadErrors, LoadingLine } from './ListParts';
 import { SERVER_SORT, nextSort, sortItems, type SortState } from './sortModel';
@@ -56,7 +57,7 @@ function useSavedItems(
       sortItems(
         pool.matched.filter(
           (item) =>
-            isSaved(links.byCluster.get(item.cluster.id)) && !hiddenIds.has(item.cluster.id),
+            isSaved(savedEntry(links.byCluster, item.cluster)) && !hiddenIds.has(item.cluster.id),
         ),
         sortState,
         rates,
@@ -100,7 +101,7 @@ function useSavedRows(
   rates: ReturnType<typeof useCurrencyRates>,
 ) {
   const poolIds = useMemo(
-    () => new Set(pool.matched.map((item) => item.cluster.id)),
+    () => new Set(pool.matched.flatMap((item) => groupIds(item.cluster))),
     [pool.matched],
   );
   const poolDone = !pool.loading && pool.reading !== true && !pool.failed && !links.loading;

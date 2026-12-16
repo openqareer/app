@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react';
+import type { ApplicationView } from '../../applications/applicationsApi';
+import { getDecisionProfile } from '../../coach/coachApi';
+import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
+
+/**
+ * B879: одна вакансия в нескольких городах — у каждого города своя запись (`places`). Здесь
+ * решается, в какую из них идёт отклик и чья отметка стоит на общей строке.
+ */
+type Cluster = MatchedVacancyItem['cluster'];
+type Links = ReadonlyMap<string, ApplicationView>;
+
+/** Города, выбранные человеком в этом сеансе; последний выбор — в конце. */
+const picked = new Set<string>();
+
+export function rememberCity(vacancyId: string): void {
+  picked.delete(vacancyId);
+  picked.add(vacancyId);
+}
+
+export function groupIds(cluster: Cluster): readonly string[] {
+  const others = (cluster.places ?? []).map((place) => place.vacancyId);
+  return [cluster.id, ...others.filter((id) => id !== cluster.id)];
+}
+
+function entryWhere(
+  byCluster: Links,
+  cluster: Cluster,
+  matches: (application: ApplicationView) => boolean,
+): ApplicationView | undefined {
+  for (const id of groupIds(cluster)) {
+    const application = byCluster.get(id);
+    if (application && matches(application)) return application;
+  }
+  return undefined;
+}
+
+const sent = (application: ApplicationView): boolean =>
+  application.stage !== 'saved' && application.stage !== 'archived';
+
+const starred = (application: ApplicationView): boolean =>
+  application.stage === 'saved' && application.starred === true;
+
+/** Отметка строки: отклик в любом городе, затем «сохранено», затем своя запись. */
+export function groupApplication(byCluster: Links, cluster: Cluster): ApplicationView | undefined {
+  return (
+    entryWhere(byCluster, cluster, sent) ??
+    entryWhere(byCluster, cluster, starred) ??
+    byCluster.get(cluster.id)
+  );
+}
+
+/** Карточка, которую меняет «Сохранить»: своя, иначе сохранённая в другом городе. */
+export function savedEntry(byCluster: Links, cluster: Cluster): ApplicationView | undefined {
+  const own = byCluster.get(cluster.id);
+  if (own && (sent(own) || starred(own))) return own;
+  return entryWhere(byCluster, cluster, starred) ?? own;
+}
+
+const fold = (city: string): string => city.trim().toLocaleLowerCase('ru-RU').replaceAll('ё', 'е');
+
+/**
+ * Запись по умолчанию: выбор человека, затем город отправленного отклика, затем город из
+ * географии кандидата, иначе сама запись.
+ */
+export function preferredVacancyId(
+  cluster: Cluster,
+  byCluster: Links,
+  searchLocations: readonly string[],
+): string {
+  const places = cluster.places;
+  if (!places) return cluster.id;
+  const ids = groupIds(cluster);
+  const chosen = [...picked].reverse().find((id) => ids.includes(id));
+  if (chosen) return chosen;
+  const applied = ids.find((id) => {
+    const application = byCluster.get(id);
+    return application !== undefined && sent(application);
+  });
+  if (applied) return applied;
+  for (const location of searchLocations) {
+    const found = places.find((place) => fold(place.city) === fold(location));
+    if (found) return found.vacancyId;
+  }
+  return cluster.id;
+}
+
+/** География кандидата; `undefined` — ещё читается. Без городов профиль не читается вовсе. */
+export function useSearchLocations(enabled: boolean): readonly string[] | undefined {
+  const [locations, setLocations] = useState<readonly string[]>();
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let alive = true;
+    getDecisionProfile().then(
+      (profile) => alive && setLocations(profile?.searchLocations ?? []),
+      () => alive && setLocations([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  return locations;
+}
+
+/** Другой город — та же страница: адрес меняется на месте, «Назад» ведёт в список. */
+export function replaceAddress(path: string): void {
+  window.history.replaceState(window.history.state, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+}
