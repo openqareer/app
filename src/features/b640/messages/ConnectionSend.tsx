@@ -52,10 +52,7 @@ export function ConnectionSend({ state, sentLabel, resumeVacancyId }: Connection
       >
         Скопировать и открыть LinkedIn
       </button>
-      <p className="ln-send-s">
-        Письмо собрано из вашего опыта, его можно поправить. Отправьте его в LinkedIn и нажмите «
-        {sentLabel}».
-      </p>
+      <p className="ln-send-s">Поправьте письмо, отправьте в LinkedIn и нажмите «{sentLabel}».</p>
       <div className="ln-send-acts">
         <Button variant="quiet" disabled={!ready || pending} onClick={state.markWritten}>
           {sentLabel}
