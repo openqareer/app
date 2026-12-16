@@ -10,7 +10,8 @@
 
 use crate::connector_session::{
     append_connector_diagnostic, eval_json, is_session_window_on_screen, is_transient_eval_error,
-    open_session_window, pace_linkedin_navigation, session_window_label, SessionWindowRequest,
+    open_session_window, pace_linkedin_navigation, session_route_is_stale, session_window_label,
+    SessionWindowRequest,
 };
 use crate::hh_apply::wait_for;
 use crate::hh_resume_edit::{field_text, HhResumeEditReport as EditReport};
@@ -135,8 +136,11 @@ pub fn editable_sections(app: &AppHandle) -> Vec<&'static str> {
 /// The candidate's LinkedIn window, built off screen when there is none yet.
 async fn session_webview(app: &AppHandle) -> Result<Webview, &'static str> {
     let label = session_window_label("linkedin").ok_or("session_window_not_opened")?;
-    if let Some(window) = app.get_webview(label) {
-        return Ok(window);
+    let proxy = crate::session_proxy(app, PROFILE_URL).await;
+    if !session_route_is_stale(app, label, proxy.as_ref()) {
+        if let Some(window) = app.get_webview(label) {
+            return Ok(window);
+        }
     }
     tokio::time::sleep(pace_linkedin_navigation(app)).await;
     let page = SessionWindowRequest {
@@ -146,7 +150,7 @@ async fn session_webview(app: &AppHandle) -> Result<Webview, &'static str> {
         session_key: None,
         background: true,
     };
-    if !open_session_window(app, &page, None).await.opened {
+    if !open_session_window(app, &page, proxy).await.opened {
         return Err("session_window_not_opened");
     }
     app.get_webview(label).ok_or("session_window_not_opened")

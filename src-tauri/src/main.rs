@@ -632,6 +632,16 @@ async fn save_resume_pdf(app: AppHandle, path: String) -> Result<bool, String> {
     }
 }
 
+/// The tunnel's proxy for a window on this address, when the tunnel is up.
+pub(crate) async fn session_proxy(app: &AppHandle, url: &str) -> Option<Url> {
+    let state = app.state::<AppState>();
+    if !should_route_through_tunnel(url, state.tunnel.is_running().await) {
+        return None;
+    }
+    let status = state.tunnel.get_status().await;
+    Url::parse(&format!("http://{}", status.local_http_endpoint)).ok()
+}
+
 /// Opens the platform's own sign-in page in a window this application owns.
 /// `window.open` is a silent no-op inside the Tauri webview, which is why the
 /// previous flow claimed a window was open while nothing appeared (B149).
@@ -639,14 +649,8 @@ async fn save_resume_pdf(app: AppHandle, path: String) -> Result<bool, String> {
 async fn open_connector_session(
     app: AppHandle,
     request: SessionWindowRequest,
-    state: State<'_, AppState>,
 ) -> Result<SessionWindowReport, String> {
-    let proxy = if should_route_through_tunnel(&request.url, state.tunnel.is_running().await) {
-        let status = state.tunnel.get_status().await;
-        Url::parse(&format!("http://{}", status.local_http_endpoint)).ok()
-    } else {
-        None
-    };
+    let proxy = session_proxy(&app, &request.url).await;
     Ok(open_session_window(&app, &request, proxy).await)
 }
 

@@ -3,7 +3,11 @@ import {
   isTauriEnvironment,
 } from '../../../../services/desktop/desktopBridge';
 import { getConnections } from '../../../coach/coachApi';
-import { openConnectorSession } from '../../../connections/connectorSession';
+import {
+  logConnectorDiagnostic,
+  openConnectorSession,
+} from '../../../connections/connectorSession';
+import { withLinkedInRoute } from '../../../connections/linkedinProtectedRoute';
 
 /**
  * B802: «Применить» в приложении. Пишет приложение, в окне LinkedIn кандидата и только по его
@@ -50,9 +54,11 @@ export async function applyLinkedinAbout(input: {
   readonly was: string;
 }): Promise<string | null> {
   try {
-    const report = await invokeDesktopCommand<EditReport>('run_linkedin_edit', {
-      request: { section: 'about', ...input },
-    });
+    const report = await withLinkedInRoute(() =>
+      invokeDesktopCommand<EditReport>('run_linkedin_edit', {
+        request: { section: 'about', ...input },
+      }),
+    );
     if (!report) return 'desktop_unavailable';
     return report.outcome === 'applied' ? null : (report.failureCode ?? 'unknown');
   } catch {
@@ -118,5 +124,12 @@ export function applyFailure(code: string): ApplyFailure {
 
 /** Окно LinkedIn по нажатию кандидата: вход и проверки проходит он сам. */
 export async function showLinkedinToCandidate(next: 'login' | 'open'): Promise<void> {
-  await openConnectorSession('linkedin', next === 'login' ? LOGIN_URL : FEED_URL);
+  try {
+    await withLinkedInRoute(() =>
+      openConnectorSession('linkedin', next === 'login' ? LOGIN_URL : FEED_URL),
+    );
+  } catch {
+    // No empty window: the failure line with its way forward stays on screen.
+    logConnectorDiagnostic('linkedin-edit', 'window_not_opened');
+  }
 }

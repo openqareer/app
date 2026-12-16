@@ -6,8 +6,8 @@
 
 use crate::connector_session::{
     append_connector_diagnostic, eval_json, is_allowed_session_url, is_transient_eval_error,
-    open_session_window, pace_linkedin_navigation, read_fresh_session_page, session_window_label,
-    show_session_window, SessionWindowRequest,
+    open_session_window, pace_linkedin_navigation, read_fresh_session_page, session_route_is_stale,
+    session_window_label, show_session_window, SessionWindowRequest,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -269,9 +269,10 @@ pub async fn run_easy_apply(
     };
     // B841: after a restart there is no LinkedIn window. It opens here, under the guard,
     // so a second press cannot move it while answers are being filled.
-    if app.get_webview(label).is_none() {
+    let proxy = crate::session_proxy(app, &page.url).await;
+    if app.get_webview(label).is_none() || session_route_is_stale(app, label, proxy.as_ref()) {
         tokio::time::sleep(pace_linkedin_navigation(app)).await;
-        if !open_session_window(app, &page, None).await.opened {
+        if !open_session_window(app, &page, proxy).await.opened {
             return Ok(EasyApplyReport::failed("session_window_not_opened"));
         }
     } else {
