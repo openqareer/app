@@ -5,6 +5,7 @@ import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLett
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
 import { pluralRu } from '../../responses/model/responseRow';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
+import { useSentWatch } from './sentWatch';
 import { linkedinJobId, type EasyApplyPayload } from './easyApplyModel';
 
 export type EasyApplyState =
@@ -115,6 +116,11 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       .then(report)
       .catch(() => report(FAILED));
   }
+  // «Submit application» есть и в самом окне LinkedIn: нажатое там тоже отмечаем.
+  useSentWatch(action === 'send' ? jobId : null, () => {
+    setState({ kind: 'done', outcome: 'sent', text: 'Отклик отправлен в LinkedIn' });
+    onSent();
+  });
   const busy = state.kind === 'filling' || state.kind === 'sending';
   const button = jobId ? (
     <Button

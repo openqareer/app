@@ -72,6 +72,20 @@
       /^(submit application|continue to next step|review your application|next|review|continue)$/i,
     );
   })[0];
+  // Только смотрим, не нажал ли кандидат «Submit application» сам: ни полей, ни кнопок.
+  if (ACT.watch) {
+    var marked = [].slice.call(document.querySelectorAll('span, p, li, div')).some(function (el) {
+      return (
+        !el.children.length &&
+        visible(el) &&
+        /^(application submitted|applied( \d+ \w+ ago)?)$/i.test(norm(el.textContent))
+      );
+    });
+    var closed = dialogs.filter(function (el) {
+      return ![].some.call(el.querySelectorAll('textarea, [contenteditable]'), visible);
+    });
+    return { code: !dialog && (marked || closed.some(isThisSent)) ? 'already_sent' : 'waiting' };
+  }
   if (!dialog) {
     // Фраза из переписки — не отправка: окно с полем сообщения не в счёт.
     var notices = dialogs.filter(function (el) {

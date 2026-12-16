@@ -75,6 +75,9 @@ pub struct EasyApplyRequest {
     pub submit: bool,
     #[serde(default)]
     pub resume: Option<EasyApplyResume>,
+    /// Only looks whether the candidate pressed «Submit application» in the window itself.
+    #[serde(default)]
+    pub watch: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -144,6 +147,9 @@ pub fn validate_request(request: &EasyApplyRequest) -> Result<(), String> {
     if !request.resume.as_ref().is_none_or(resume_ok) {
         return Err("invalid_resume".into());
     }
+    if request.watch && request.submit {
+        return Err("invalid_watch".into());
+    }
     if fields_ok && answers_ok {
         Ok(())
     } else {
@@ -161,6 +167,7 @@ pub fn step_script(request: &EasyApplyRequest) -> String {
         "answers": request.answers,
         "submit": request.submit,
         "resume": request.resume,
+        "watch": request.watch,
     });
     SCRIPT.replacen(ACT_MARK, &act.to_string(), 1)
 }
@@ -335,12 +342,53 @@ async fn drive(
     }
 }
 
+/// `ready` — the window still waits for the candidate; `failed` — there is nothing to watch.
+fn watched(raw: &str) -> EasyApplyReport {
+    match serde_json::from_str::<StepAnswer>(raw) {
+        Ok(answer) if answer.code == "already_sent" => sent(),
+        Ok(answer) if matches!(answer.code.as_str(), "waiting" | "off_page") => EasyApplyReport {
+            outcome: "ready".into(),
+            ..sent()
+        },
+        _ => EasyApplyReport::failed("watch_ended"),
+    }
+}
+
+/// One look at the open window: nothing is opened, reloaded, filled or pressed.
+async fn watch_once(app: &AppHandle, request: &EasyApplyRequest) -> EasyApplyReport {
+    let window = session_window_label("linkedin").and_then(|label| app.get_webview(label));
+    let Some(window) = window.filter(|window| {
+        window
+            .url()
+            .is_ok_and(|url| is_job_page(url.as_str(), &request.job_id))
+    }) else {
+        return EasyApplyReport::failed("watch_ended");
+    };
+    let report = match eval_json(&window, &step_script(request)).await {
+        Ok(raw) => watched(&raw),
+        Err(error) if is_transient_eval_error(&error) => watched(r#"{"code":"waiting"}"#),
+        Err(_) => EasyApplyReport::failed("watch_ended"),
+    };
+    if report.outcome == "sent" {
+        let _ = append_connector_diagnostic(
+            app,
+            "linkedin-easy-apply",
+            "result",
+            Some("sent_in_window"),
+        );
+    }
+    report
+}
+
 /// Opens the vacancy in the candidate's LinkedIn window on screen and fills the form.
 pub async fn run_easy_apply(
     app: &AppHandle,
     request: EasyApplyRequest,
 ) -> Result<EasyApplyReport, String> {
     validate_request(&request)?;
+    if request.watch {
+        return Ok(watch_once(app, &request).await);
+    }
     let Some(_running) = Guard::take() else {
         return Ok(EasyApplyReport::failed("apply_running"));
     };
@@ -397,7 +445,21 @@ mod tests {
             }],
             submit: false,
             resume: None,
+            watch: false,
         }
+    }
+
+    #[test]
+    fn watching_only_reports_what_the_window_shows() {
+        assert_eq!(watched(r#"{"code":"already_sent"}"#).outcome, "sent");
+        assert_eq!(watched(r#"{"code":"waiting"}"#).outcome, "ready");
+        assert_eq!(watched(r#"{"code":"signed_out"}"#).outcome, "failed");
+        let both = EasyApplyRequest {
+            watch: true,
+            submit: true,
+            ..request("1")
+        };
+        assert_eq!(validate_request(&both), Err("invalid_watch".into()));
     }
 
     #[test]

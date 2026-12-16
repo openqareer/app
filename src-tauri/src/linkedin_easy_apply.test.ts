@@ -275,3 +275,26 @@ describe('B868: резюме под вакансию в форме Easy Apply', 
     expect(p.submitted()).toBe(false);
   });
 });
+
+describe('B868: наблюдение за окном после «ready»', () => {
+  const watch = (html: string) => page(html, JOB, false, { watch: true });
+
+  it('готовую форму не трогает', () => {
+    const p = watch('<dialog open><button id="submit">Submit application</button></dialog>');
+    expect(p.step()).toBe('waiting');
+    expect(p.submitted()).toBe(false);
+  });
+
+  it('видит, что кандидат отправил: окно об отправке или пометка на вакансии', () => {
+    expect(watch('<dialog open><p>Your application was sent to Acme</p></dialog>').step()).toBe(
+      'already_sent',
+    );
+    expect(watch('<span>Application submitted</span>').step()).toBe('already_sent');
+    expect(watch('<span>Applied 1 minute ago</span>').step()).toBe('already_sent');
+  });
+
+  it('«people applied» на странице вакансии отправкой не считает', () => {
+    const p = watch('<span>Over 100 people applied</span><button>Easy Apply</button>');
+    expect(p.step()).toBe('waiting');
+  });
+});

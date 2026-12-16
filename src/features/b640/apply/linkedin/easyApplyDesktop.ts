@@ -30,3 +30,15 @@ export async function runEasyApplyInSession(
   if (!report) throw new Error('desktop_unavailable');
   return report;
 }
+
+/**
+ * Только смотрит в открытое окно: ушёл ли отклик. Ничего не заполняет, не нажимает и не
+ * поднимает канал — без окна отвечает `failed`.
+ */
+export async function checkEasyApplySent(jobId: string): Promise<EasyApplyReport> {
+  const report = await invokeDesktopCommand<EasyApplyReport>('run_linkedin_easy_apply', {
+    request: { jobId, fields: [], answers: [], watch: true },
+  });
+  if (!report) throw new Error('desktop_unavailable');
+  return report;
+}
