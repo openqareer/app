@@ -450,6 +450,8 @@ export interface MockSignedInCabinetOptions extends MockRoleSkillAssessmentOptio
     readonly subscriptionStatus?: 'active' | 'past_due' | 'canceled' | 'expired';
     readonly autoRenew?: boolean;
     readonly checkoutStatuses?: readonly FixtureCheckoutStatus[];
+    /** B883: Робокасса одобрила автоплатежи. */
+    readonly recurringApproved?: boolean;
   };
   readonly automationQueue?: readonly AutomationQueueFixtureItem[];
   readonly automationQueueBehavior?: {
@@ -1759,6 +1761,7 @@ export async function mockSignedInCabinet(
       return route.fulfill({
         json: {
           data: {
+            recurringApproved: options.billing?.recurringApproved === true,
             currentPlan,
             subscription,
             plans: [
