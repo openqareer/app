@@ -4,7 +4,7 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { fitTierWord, rowMoneyView, rowDate, rowFormat, rowGeo, type MoneyCurrency } from '../format';
+import { fitTierWord, rowMoneyView, rowDate, rowFormat, rowGeoCities, type MoneyCurrency } from '../format';
 import { appliedOn, isSaved } from '../vacancyLinks';
 import { NO_COMPANY, companyNodePath } from '../companyPath';
 import { RowMenu, type MenuView, type RowMenuActions } from './RowMenu';
@@ -193,7 +193,7 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
       <div className="vt-co-u">
         <CompanyCell item={item} application={application} />
         <span className="vt-geo-u">
-          <NarrowGeo item={item} geo={rowGeo(item)} />
+          <NarrowGeo item={item} geo={rowGeoCities(item)} />
         </span>
       </div>
     </td>
@@ -215,7 +215,7 @@ function NarrowGeo({ item, geo }: { item: MatchedVacancyItem; geo: string }) {
 export function VacancyRow(props: VacancyRowProps) {
   const { item, env, application, open, pick } = props;
   const { cluster } = item;
-  const geo = rowGeo(item);
+  const geo = rowGeoCities(item);
   const pending = vacancyFitMark(item.explanation.fitView).kind === 'pending';
   const wide = useWideList();
   const done = Boolean(appliedOn(application));
