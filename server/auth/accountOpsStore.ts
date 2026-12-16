@@ -86,6 +86,8 @@ export interface AccountOpsStore {
   listConsents(userId: string): Promise<readonly LegalConsentRecord[]>;
   /** Дата прекращения договора — точка отсчёта опубликованных трёх лет. */
   stampContractEnd(userId: string, endedAt: string): Promise<void>;
+  /** То же для пользователя карточки кандидата: зовётся до удаления, пока связь с пользователем цела. */
+  stampContractEndByCandidate(candidateId: string, endedAt: string): Promise<void>;
   recordAudit(entry: AuditWrite): Promise<void>;
   /** Уборка по опубликованной таблице сроков хранения (B195 / PRB-014): акцепты, согласия на возможности, журнал. */
   purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult>;

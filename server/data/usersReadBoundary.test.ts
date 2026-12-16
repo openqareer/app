@@ -13,6 +13,7 @@ const SQL = /\b(?:FROM|JOIN|INTO|UPDATE)\s+users\b/iu;
 /** Хранилища входа и сам UserDirectory: это и есть реализации на своей базе. */
 const STORES = [
   'server/auth/userDirectory.ts',
+  'server/auth/exportIdentity.ts',
   'server/auth/sqliteAccountOpsStore.ts',
   'server/auth/sqliteAccountSecurityOps.ts',
   'server/auth/sqliteAdminAccessPersistence.ts',
@@ -28,9 +29,6 @@ const STORES = [
 
 /** Остаётся до следующих частей шага 6; каждая строка должна исчезнуть вместе со своей частью. */
 const PENDING: Readonly<Record<string, string>> = {
-  'server/data/accountExport.ts': '5c-3: выгрузка данных кандидата',
-  'server/data/passkeyExport.ts': '5c-3: ключи входа в выгрузке',
-  'server/data/candidateRowPurge.ts': '5c-3: дата конца договора при удалении',
   'server/billing/sqliteBillingRepository.ts': '5d: биллинг и пробный Pro',
   'server/data/seoGoalRepository.ts': 'ветка SQLite; при флаге тестовые учётки приходят из UserDirectory',
   'scripts/count-email-collisions.mjs': 'разовый отчёт по SQLite',

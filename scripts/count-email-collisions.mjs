@@ -4,6 +4,7 @@
 // Адреса не печатаются. Правила — копия canonicalizeEmail (server/auth/emailNormalization.ts),
 // их сверяет тест scripts/count-email-collisions.test.ts.
 import { DatabaseSync } from 'node:sqlite';
+import { requireSqliteUsers } from './requireSqliteUsers.mjs';
 
 const DOMAIN_SYNONYMS = { 'googlemail.com': 'gmail.com', 'ya.ru': 'yandex.ru', 'yandex.by': 'yandex.ru' };
 
@@ -38,6 +39,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error('usage: count-email-collisions.mjs <путь к базе SQLite>');
     process.exit(2);
   }
+  requireSqliteUsers();
   const database = new DatabaseSync(path, { readOnly: true });
   console.log(countCollisionGroups(database));
   database.close();

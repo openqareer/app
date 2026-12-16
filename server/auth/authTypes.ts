@@ -203,6 +203,8 @@ export interface AdminUserUpdateInput {
 }
 
 export interface SessionAuth {
+  /** B859: порядок удаления аккаунта кандидата — дата конца договора, данные, пользователь. */
+  eraseCandidateAccount(candidateId: string, purge: () => unknown): Promise<void>;
   /** Счётчики лимитов до входа; без него маршруты считают в памяти процесса. */
   readonly limitStore?: LimitStore;
   register(

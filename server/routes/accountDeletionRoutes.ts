@@ -5,7 +5,7 @@ import type {
 } from '../auth/accountDeletionStore';
 import type { AutomationPausePort } from '../candidate/automationPausePort';
 import { requireCabinetB640 } from './cabinetB640Flag';
-import { purgeCandidateAccount } from './candidateRoutes';
+import { purgeCandidateAccount } from './candidateAccountData';
 import type { RouteDeps } from './deps';
 import { requireAdminMutation } from './adminAuth';
 import { authenticateSession, clearSessionCookie, sendError, withDeps } from './helpers';
@@ -114,7 +114,8 @@ const cancelByAdmin: Handler = async (deps, request, reply) => {
 
 export interface SweepInput {
   readonly store: Pick<SqliteAccountDeletionStore, 'listDue' | 'get' | 'remove' | 'postpone'>;
-  readonly purge: (candidateId: string) => void;
+  /** `stillDue` перечитывает запрос прямо перед стиранием: стирание может ждать базу пользователей. */
+  readonly purge: (candidateId: string, stillDue: () => boolean) => unknown;
   readonly now: Date;
   readonly onError?: (candidateId: string, error: unknown) => void;
 }
@@ -126,18 +127,24 @@ const RETRY_AFTER_MS = 60 * 60 * 1_000;
  * «Вернуть аккаунт» мог успеть между выборкой и стиранием (два процесса при
  * выкате). Неудачный откладывается на час и не держит остальных.
  */
-export function sweepAccountDeletions({ store, purge, now, onError }: SweepInput): number {
+export async function sweepAccountDeletions({ store, purge, now, onError }: SweepInput): Promise<number> {
   let purged = 0;
-  for (const due of store.listDue(now, SWEEP_BATCH)) {
-    const current = store.get(due.candidateId);
-    if (!current || new Date(current.purgeAfter).getTime() > now.getTime()) continue;
+  for (const { candidateId } of store.listDue(now, SWEEP_BATCH)) {
+    let due = true;
+    const stillDue = () => {
+      const current = store.get(candidateId);
+      due = current !== null && new Date(current.purgeAfter).getTime() <= now.getTime();
+      return due;
+    };
+    if (!stillDue()) continue;
     try {
-      purge(due.candidateId);
-      store.remove(due.candidateId);
+      await purge(candidateId, stillDue);
+      if (!due) continue;
+      store.remove(candidateId);
       purged += 1;
     } catch (error) {
-      store.postpone(due.candidateId, new Date(now.getTime() + RETRY_AFTER_MS));
-      onError?.(due.candidateId, error);
+      store.postpone(candidateId, new Date(now.getTime() + RETRY_AFTER_MS));
+      onError?.(candidateId, error);
     }
   }
   return purged;
@@ -145,22 +152,31 @@ export function sweepAccountDeletions({ store, purge, now, onError }: SweepInput
 
 function startSweep(app: FastifyInstance, deps: Bound): void {
   let timer: NodeJS.Timeout | undefined;
-  const run = () => {
-    const purged = sweepAccountDeletions({
-      store: deps.deletions,
-      purge: (candidateId) => purgeCandidateAccount(deps, candidateId, app.log),
-      now: new Date(),
-      onError: (_candidateId, error) =>
-        app.log.error(
-          { errorName: error instanceof Error ? error.name : 'UnknownError' },
-          'account-deletion-purge-failed',
-        ),
-    });
-    if (purged > 0) app.log.info({ purged }, 'account-deletion-purge-completed');
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const purged = await sweepAccountDeletions({
+        store: deps.deletions,
+        purge: (candidateId, stillDue) => purgeCandidateAccount(deps, candidateId, app.log, stillDue),
+        now: new Date(),
+        onError: (_candidateId, error) =>
+          app.log.error(
+            { errorName: error instanceof Error ? error.name : 'UnknownError' },
+            'account-deletion-purge-failed',
+          ),
+      });
+      if (purged > 0) app.log.info({ purged }, 'account-deletion-purge-completed');
+    } finally {
+      running = false;
+    }
   };
   app.addHook('onReady', async () => {
-    run();
-    timer = setInterval(run, SWEEP_EVERY_MS);
+    await run();
+    timer = setInterval(() => {
+      void run().catch(() => app.log.error('account-deletion-sweep-failed'));
+    }, SWEEP_EVERY_MS);
     timer.unref();
   });
   app.addHook('onClose', async () => {

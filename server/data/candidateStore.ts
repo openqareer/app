@@ -153,7 +153,7 @@ export interface CandidateExport extends CandidateSnapshot {
   tracker: import('./trackerExport').TrackerExport;
   notifications: import('./notificationExport').NotificationExport;
   /** B755: ключи доступа — название устройства и даты, без ключей. */
-  passkeys: import('./passkeyExport').ExportedPasskey[];
+  passkeys: import('../auth/exportIdentity').ExportedPasskey[];
   profileHistory: import('./profileHistoryExport').ProfileHistoryExport;
   /** B738 · 4: черновики, посты ленты, варианты текстов и LinkedIn. */
   content: import('./contentExport').ContentExport;
@@ -905,7 +905,11 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
     candidateId: string,
     interviewId: string,
   ): CandidateInterviewSubject | null;
-  exportCandidate(candidateId: string): CandidateExport;
+  /**
+   * `identity` передают при пользователях на PostgreSQL (B859); без него учётная запись читается из SQLite.
+   * `null` — пользователя нет.
+   */
+  exportCandidate(candidateId: string, identity?: import('../auth/exportIdentity').ExportIdentity | null): CandidateExport;
   deleteCandidate(candidateId: string): boolean;
   /** PRB-055: the last list of a candidate between processes; absent where nothing outlives one. */
   readonly sealedMatchedLists?: import('./sealedMatchedListStore').SealedMatchedListStore;

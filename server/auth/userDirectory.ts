@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ServerConfig } from '../config';
 import { usersPostgresPoolFor } from '../data/postgres/usersPostgresPool';
+import { type ExportIdentity, readSqliteExportIdentity } from './exportIdentity';
 import { PostgresUserDirectory } from './postgres/postgresUserDirectory';
 
 export interface DirectoryUser {
@@ -21,6 +22,8 @@ export interface UserDirectory {
   userByUsername(username: string): Promise<DirectoryUser | undefined>;
   candidateIdOfUser(userId: string): Promise<string | undefined>;
   testCandidateIds(): Promise<ReadonlySet<string>>;
+  /** Учётная запись для выгрузки данных кандидата; без секретов. */
+  exportIdentity(candidateId: string): Promise<ExportIdentity | null>;
 }
 
 interface UserRow {
@@ -64,6 +67,10 @@ export class SqliteUserDirectory implements UserDirectory {
       | { candidate_id: string | null }
       | undefined;
     return row?.candidate_id ?? undefined;
+  }
+
+  async exportIdentity(candidateId: string): Promise<ExportIdentity | null> {
+    return readSqliteExportIdentity(this.database, candidateId);
   }
 
   async testCandidateIds(): Promise<ReadonlySet<string>> {

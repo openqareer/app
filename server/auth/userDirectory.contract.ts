@@ -5,9 +5,13 @@ export interface UserDirectoryHarness {
   readonly directory: UserDirectory;
   readonly addUser: (user: { id: string; username: string; candidateId?: string; isTest?: boolean }) => Promise<void>;
   readonly removeUser: (id: string) => Promise<void>;
+  /** Заявка на смену почты и один ключ входа пользователя. */
+  readonly addAccountData: (userId: string, candidateId: string) => Promise<void>;
 }
 
 /** B859: один набор проверок чтения пользователей на обеих базах. */
+export const AT = '2026-12-16T00:00:00.000Z';
+
 export function describeUserDirectoryContract(name: string, setup: () => Promise<UserDirectoryHarness>): void {
   describe(`B859: UserDirectory (${name})`, () => {
     it('одним запросом отдаёт пользователей набора кандидатов; кандидата без пользователя нет', async () => {
@@ -26,6 +30,19 @@ export function describeUserDirectoryContract(name: string, setup: () => Promise
       expect((await directory.usersOfCandidates(['c1'])).size).toBe(1);
       await removeUser('u1');
       expect((await directory.usersOfCandidates(['c1'])).size).toBe(0);
+    });
+
+    it('отдаёт для выгрузки запись пользователя, заявку на смену почты и ключи входа без секретов', async () => {
+      const { directory, addUser, addAccountData } = await setup();
+      await addUser({ id: 'u1', username: 'anna', candidateId: 'c1' });
+      await addAccountData('u1', 'c1');
+      expect(await directory.exportIdentity('c1')).toEqual({
+        userId: 'u1',
+        user: { username: 'anna', createdAt: AT, updatedAt: AT },
+        pendingEmailChange: { currentEmail: 'a@example.com', newEmail: 'b@example.com', expiresAt: AT, lastSentAt: AT },
+        passkeys: [{ deviceLabel: 'Mac', createdAt: AT, lastUsedAt: null }],
+      });
+      expect(await directory.exportIdentity('c-gone')).toBeNull();
     });
 
     it('находит по имени входа и по id пользователя, называет тестовых кандидатов', async () => {

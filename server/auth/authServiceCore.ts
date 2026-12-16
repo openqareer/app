@@ -166,6 +166,17 @@ export class AuthServiceCore implements SessionAuth {
     this.limitPurge.start();
   }
 
+  /**
+   * Удаление аккаунта кандидата: сначала дата конца договора, затем данные (`purge`), затем пользователь.
+   * Пользователь уходит последним, поэтому после сбоя на любом шаге удаление повторяется целиком.
+   * `purge` возвращает `false`, если удалять уже нельзя (аккаунт вернули).
+   */
+  async eraseCandidateAccount(candidateId: string, purge: () => unknown): Promise<void> {
+    await this.accountOps.stampContractEndByCandidate(candidateId, new Date().toISOString());
+    if (purge() === false) return;
+    await this.accountOps.forgetCandidate(candidateId);
+  }
+
   /** Карточка кандидата живёт в своём хранилище: роль «кандидат» создаёт её, удаление пользователя убирает. */
   private candidateDossiers() {
     const candidates = (): CandidateStore => {
@@ -188,10 +199,9 @@ export class AuthServiceCore implements SessionAuth {
         candidates().deleteCandidate(candidateId);
         await this.accountOps.forgetCandidate(candidateId);
       },
-      remove: async (candidateId: string) => {
-        candidates().deleteCandidate(candidateId);
-        await this.accountOps.forgetCandidate(candidateId);
-      },
+      // Ответ deleteCandidate не важен: при повторе данных уже нет, а пользователя всё равно надо удалить.
+      remove: (candidateId: string) =>
+        this.eraseCandidateAccount(candidateId, () => void candidates().deleteCandidate(candidateId)),
     };
   }
 
