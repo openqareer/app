@@ -1,0 +1,43 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { messages as english } from '../../shared/i18n/catalogs/en';
+import { SOURCE_LANGUAGE, type InterfaceLanguage } from '../../shared/i18n/language';
+import { createTranslator, setTranslatorSource } from '../../shared/i18n/t';
+
+interface LanguageContext {
+  language: InterfaceLanguage;
+}
+
+const translators = { ru: createTranslator('ru'), en: createTranslator('en', english) } as const;
+const current = new AsyncLocalStorage<LanguageContext>();
+const contexts = new WeakMap<FastifyRequest, LanguageContext>();
+
+/** Язык, на котором `t()` отвечает в этом запросе. */
+export function requestLanguage(): InterfaceLanguage {
+  return current.getStore()?.language ?? SOURCE_LANGUAGE;
+}
+
+/** Язык становится известен вместе с сессией; до этого запрос русский. */
+export function setRequestLanguage(request: FastifyRequest, language: InterfaceLanguage): void {
+  const context = contexts.get(request);
+  if (context) context.language = language;
+}
+
+/**
+ * B845: один процесс отвечает на двух языках одновременно, поэтому язык живёт в контексте
+ * запроса, а не в модуле. Второй вход — после чтения тела: разбор тела продолжается из событий
+ * сокета и может потерять контекст, открытый в `onRequest`.
+ */
+export function registerRequestLanguage(app: FastifyInstance): void {
+  setTranslatorSource(() => translators[requestLanguage()]);
+  app.addHook('onRequest', (request, _reply, done) => {
+    const context: LanguageContext = { language: SOURCE_LANGUAGE };
+    contexts.set(request, context);
+    current.run(context, done);
+  });
+  app.addHook('preValidation', (request, _reply, done) => {
+    const context = contexts.get(request);
+    if (context) current.run(context, done);
+    else done();
+  });
+}

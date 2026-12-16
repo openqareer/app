@@ -245,8 +245,12 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
-      # Whole tree: same bar, minus the dated exceptions listed in the script.
+      # Whole tree: same bar, minus the dated exceptions listed in the script, and
+      # only for advisories the change adds (B884). The base is the target branch,
+      # not merge_group.base_sha: that one holds the unmerged PRs ahead in the queue.
       - name: Audit all dependencies
+        env:
+          AUDIT_BASE: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.ref || github.event.merge_group.base_ref || 'main' }}
         run: node scripts/audit-gate.mjs
 
       - name: Lint and check adopted formatting baseline

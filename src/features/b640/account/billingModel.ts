@@ -129,7 +129,7 @@ export function checkoutLines(
   return [
     ['Тариф', `${tierOf(planId).name} · ${applicationsLine(planId)}`],
     ['Сумма', planPrice(summary, planId) ?? ''],
-    ['Период', '30 дней от даты оплаты'],
+    ['Период', 'Месяц с даты оплаты'],
   ];
 }
 

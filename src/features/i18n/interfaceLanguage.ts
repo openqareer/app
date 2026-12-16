@@ -1,0 +1,64 @@
+import {
+  isInterfaceLanguage,
+  SOURCE_LANGUAGE,
+  type InterfaceLanguage,
+} from '../../../shared/i18n/language';
+
+/** Подсказка до ответа `/auth/me`: словарь нужен раньше, чем исполнятся модули кабинета. */
+export const INTERFACE_LANGUAGE_KEY = 'oq_interface_language';
+
+/** Язык, с которым загружен кабинет этой страницы; `null` — кабинет ещё не загружали. */
+let loadedLanguage: InterfaceLanguage | null = null;
+
+function rememberedLanguage(): InterfaceLanguage {
+  try {
+    const saved = window.localStorage.getItem(INTERFACE_LANGUAGE_KEY);
+    return isInterfaceLanguage(saved) ? saved : SOURCE_LANGUAGE;
+  } catch {
+    return SOURCE_LANGUAGE;
+  }
+}
+
+function rememberLanguage(language: InterfaceLanguage): void {
+  try {
+    if (language === SOURCE_LANGUAGE) window.localStorage.removeItem(INTERFACE_LANGUAGE_KEY);
+    else window.localStorage.setItem(INTERFACE_LANGUAGE_KEY, language);
+  } catch {
+    // Хранилище закрыто: страница остаётся на русском.
+  }
+}
+
+async function applyDictionary(language: InterfaceLanguage): Promise<void> {
+  try {
+    const { activateEnglish } = await import('./englishDictionary');
+    activateEnglish();
+    document.documentElement.lang = language;
+  } catch {
+    // Словарь не загрузился: русский текст лучше пустого экрана.
+  }
+}
+
+/** Готовит язык до загрузки кабинета; для русского ждать нечего — `null`. */
+export function prepareInterfaceLanguage(): Promise<void> | null {
+  loadedLanguage = rememberedLanguage();
+  return loadedLanguage === SOURCE_LANGUAGE ? null : applyDictionary(loadedLanguage);
+}
+
+/** Человек вышел: следующему на этом устройстве чужой язык не достаётся. */
+export function forgetInterfaceLanguage(): void {
+  rememberLanguage(SOURCE_LANGUAGE);
+}
+
+/**
+ * Сверяет язык страницы с языком аккаунта. Тексты модулей вычислены при загрузке, поэтому другой
+ * язык — это перезагрузка; `true` — она началась. Если подсказка не сохранилась, перезагрузка
+ * ничего бы не изменила и повторялась бы без конца.
+ */
+export function syncInterfaceLanguage(accountLanguage: InterfaceLanguage | undefined): boolean {
+  const language = accountLanguage ?? SOURCE_LANGUAGE;
+  rememberLanguage(language);
+  if (loadedLanguage === null || loadedLanguage === language) return false;
+  if (rememberedLanguage() !== language) return false;
+  window.location.reload();
+  return true;
+}

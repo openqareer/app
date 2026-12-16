@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import { createHash, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { CandidateIdentity } from '../data/candidateStore';
@@ -25,6 +26,7 @@ export interface UserRow {
   location: string | null;
   work_mode: AccountSnapshot['profile']['workMode'];
   timezone: string | null;
+  interface_language: InterfaceLanguage | null;
   blocked_at: string | null;
   profile_updated_at: string | null;
 }
@@ -64,6 +66,7 @@ export function principalFromRow(row: UserRow): AuthPrincipal {
     displayName: row.display_name,
     role: row.role,
     isTest: row.is_test === 1,
+    interfaceLanguage: row.interface_language,
     candidate:
       row.candidate_id && row.data_class && row.locale && row.candidate_created_at
         ? {

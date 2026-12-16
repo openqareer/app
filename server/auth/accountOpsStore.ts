@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { LegalConsentRecord, RetentionSweepResult } from './legalConsentStore';
 import type { SessionRow } from './authServiceCoreQueries';
 
@@ -73,6 +74,8 @@ export interface AccountOpsStore {
   recordSessionIp(tokenHash: string, ip: string): Promise<void>;
   listSessions(userId: string, now: string): Promise<SessionRow[]>;
   updateProfile(userId: string, profile: ProfileWrite): Promise<void>;
+  /** B845: отдельно от профиля — правка профиля в другой вкладке выбор языка не затирает. */
+  saveInterfaceLanguage(userId: string, language: InterfaceLanguage, now: string): Promise<void>;
   revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number>;
   revokeAccountSession(
     userId: string,

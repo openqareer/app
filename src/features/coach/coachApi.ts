@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../../shared/i18n/language';
 import { shareInFlight } from './shareInFlight';
 import type { ProfileItemOperation, ProfileItemSection } from '../../../shared/profileItemRevision';
 import type { ExperienceRevisionField } from '../../../shared/experienceRevisionField';
@@ -80,6 +81,8 @@ export interface AuthUser {
   candidateId: string | null;
   /** B649: что включено этому аккаунту; старый сервер поля не присылает. */
   features?: AuthUserFeatures;
+  /** B845: язык интерфейса; поля нет, пока выбор языка аккаунту не открыт. */
+  interfaceLanguage?: InterfaceLanguage;
   sessionToken?: string;
   emailVerified?: boolean;
   emailVerificationEmailSent?: boolean;

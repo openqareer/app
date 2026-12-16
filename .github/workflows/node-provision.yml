@@ -267,9 +267,12 @@ jobs:
       - name: Two systemd nodes (network 10.88.0.0/24)
         run: |
           docker network create --subnet 10.88.0.0/24 oqnet
+          # Образа нет в зеркалах официальной библиотеки, поэтому до трёх попыток с Docker Hub.
+          image=jrei/systemd-ubuntu:24.04
+          for attempt in 1 2 3; do docker pull -q "$image" && break; sleep 15; done
           for n in 91 92; do
             docker run -d --name ci-node-$n --hostname ru-$n --privileged --network oqnet --ip 10.88.0.$n \
-              --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw jrei/systemd-ubuntu:24.04
+              --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw "$image"
           done
           sleep 8
           for n in 91 92; do
