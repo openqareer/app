@@ -138,16 +138,48 @@ describe('SemanticBackfill (B267 S2)', () => {
     const afterRestart = new SemanticBackfill(database);
     const first = afterRestart.step(10);
     const second = afterRestart.step(10);
-    const final = afterRestart.step(10);
 
-    expect([first.backfilled, second.backfilled, final.backfilled]).toEqual([5, 0, 0]);
-    expect([first.poolRowsScanned, second.poolRowsScanned, final.poolRowsScanned]).toEqual([
-      10, 10, 5,
-    ]);
-    expect(final.passFinished).toBe(true);
+    expect([first.backfilled, second.backfilled]).toEqual([5, 0]);
+    // B761: обход идёт с v10, а не с начала — второй шаг уже заканчивает круг.
+    expect([first.poolRowsScanned, second.poolRowsScanned]).toEqual([10, 5]);
+    expect(second.passFinished).toBe(true);
     expect(database.prepare('SELECT count(DISTINCT id) AS n FROM vacancy_semantic').get()).toEqual({
       n: 25,
     });
+  });
+
+  it('после перезапуска обход продолжает с сохранённого места, а не с начала (B761)', () => {
+    const database = poolDatabase();
+    for (let index = 0; index < 35; index += 1)
+      addVacancy(database, `v${String(index).padStart(2, '0')}`, 'Software Engineer');
+    const beforeRestart = new SemanticBackfill(database);
+    beforeRestart.step(10);
+    beforeRestart.step(10);
+
+    const afterRestart = new SemanticBackfill(database);
+    afterRestart.step(10);
+    const last = afterRestart.step(10);
+
+    // v00…v19 пройдены до перезапуска: остались окно v20…v29 и хвост из пяти.
+    expect([last.poolRowsScanned, last.passFinished]).toEqual([5, true]);
+  });
+
+  it('разовые правки повторяются на новом выпуске, а не на каждом запуске (B761)', () => {
+    const database = poolDatabase();
+    const wrongModelRow = () =>
+      database
+        .prepare(
+          `INSERT OR REPLACE INTO title_parse (title_key, sample_title, functions, level_rank, role_label, parsed_by, model, taxonomy_version, priority, parsed_at)
+           VALUES ('руководитель группы разработки', 'Руководитель группы разработки', '["it"]', 4, NULL, 'model', 'm', 1, 0, 0)`,
+        )
+        .run();
+    new SemanticBackfill(database, undefined, undefined, 'release-1').step(100);
+    wrongModelRow();
+
+    const sameRelease = new SemanticBackfill(database, undefined, undefined, 'release-1');
+    expect(sameRelease.step(100).ontologyCorrected).toBe(0);
+    const nextRelease = new SemanticBackfill(database, undefined, undefined, 'release-2');
+    expect(nextRelease.step(100).ontologyCorrected).toBe(1);
   });
 
   it('берёт разбор из кеша, если название уже разобрано', () => {

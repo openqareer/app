@@ -8,6 +8,7 @@ import { nextTurn } from '../data/chunkedRows';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import { candidateReferencedClusters } from './clusterSplit';
+import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
 import {
   prunePoolInBatches,
   prunePoolInBatchesAsync,
@@ -475,7 +476,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** Курсор прохода записей без кластера (B763), как у сирот — в памяти процесса. */
   private unclusteredCursor: UnclusteredCatchUpCursor | undefined;
   private readonly bucketSizeCap: number;
-  private orphanCursor: { phase: 'clusters' | 'entries'; rowid: number } = {
+  private orphanState: PassCursor<OrphanCursor> | undefined;
+  private orphanCursor: OrphanCursor = {
     phase: 'clusters',
     rowid: 0,
   };
@@ -3255,6 +3257,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     passFinished: boolean;
   } {
     const size = Math.max(1, Math.min(Math.trunc(chunk), 2_000));
+    this.restoreOrphanCursor();
     if (this.orphanCursor.phase === 'clusters') {
       const step = this.removeOrphanClustersPage(size);
       if (step) return step;
@@ -3314,6 +3317,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .all(this.orphanCursor.rowid, size) as Array<{ rowid: number; id: string; orphan: number }>;
     if (entries.length === 0) {
       this.orphanCursor = { phase: 'clusters', rowid: 0 };
+      this.saveOrphanCursor();
       return { inspected: 0, removed: 0, passFinished: true };
     }
     this.orphanCursor = { phase: 'entries', rowid: entries[entries.length - 1]!.rowid };
@@ -3322,10 +3326,27 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return { inspected: entries.length, removed: orphans.length, passFinished: false };
   }
 
+  /** B761: круг идёт часами, перезапуски чаще — место прохода лежит в базе. */
+  private restoreOrphanCursor(): void {
+    if (this.orphanState) return;
+    this.orphanState = createPassCursor(this.database, {
+      name: 'orphan-clusters',
+      version: '1',
+      accepts: isOrphanCursor,
+    });
+    this.orphanCursor = this.orphanState.load() ?? this.orphanCursor;
+  }
+
+  private saveOrphanCursor(): void {
+    this.orphanState?.save(this.orphanCursor);
+  }
+
+  /** Удаления порции и место за ней — одной транзакцией. */
   private deleteClustersRows(clusterIds: readonly string[]): void {
-    if (clusterIds.length === 0) return;
+    if (clusterIds.length === 0) return this.saveOrphanCursor();
     this.inTransaction(() => {
       for (const id of clusterIds) this.deleteClusterRows(id);
+      this.saveOrphanCursor();
     });
   }
 
@@ -3732,6 +3753,18 @@ function clusterMemberIds(clusterId: string, clusterJson: string): string[] | nu
 function hasNoSources(clusterJson: string): boolean {
   // Сюда доходит только JSON, уже разобранный в `clusterMemberIds`.
   return (JSON.parse(clusterJson) as { sources?: unknown[] }).sources?.length === 0;
+}
+
+interface OrphanCursor {
+  phase: 'clusters' | 'entries';
+  rowid: number;
+}
+
+function isOrphanCursor(value: unknown): value is OrphanCursor {
+  const cursor = value as Partial<OrphanCursor> | null;
+  return (
+    (cursor?.phase === 'clusters' || cursor?.phase === 'entries') && Number.isFinite(cursor.rowid)
+  );
 }
 
 export interface HhTextCandidates {
