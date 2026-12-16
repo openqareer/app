@@ -128,6 +128,7 @@ function beginLetterPitchRequest(input: {
   readonly tone: PitchTone;
   readonly language: 'auto' | PitchLanguage;
   readonly recipient?: VacancyPitchPayload['recipient'];
+  readonly regenerate: boolean;
   readonly requestSequence: { current: number };
   readonly setPitch: (pitch: VacancyPitchResult | null) => void;
   readonly setWorkplaces: (workplaces: readonly CandidateWorkplaceForLetter[]) => void;
@@ -145,6 +146,7 @@ function beginLetterPitchRequest(input: {
     tone: input.tone,
     ...(input.language === 'auto' ? {} : { language: input.language }),
     ...(input.recipient ? { recipient: input.recipient } : {}),
+    ...(input.regenerate ? { regenerate: true } : {}),
   };
   void requestVacancyPitch(input.vacancyId, payload)
     .then((result) => {
@@ -179,6 +181,8 @@ interface PitchRequestInput {
   readonly vacancyId: string;
   readonly circle: ConnectionCircleNumber;
   readonly requestKey: number;
+  /** «Пересобрать» нажали после прошлого запроса; читается один раз. */
+  readonly takeRegenerate: () => boolean;
   readonly path?: ConnectionCirclePath;
   readonly tone: PitchTone;
   readonly language: 'auto' | PitchLanguage;
@@ -207,6 +211,7 @@ function runPitchRequestEffect(
     tone: input.tone,
     language: input.language,
     recipient,
+    regenerate: input.takeRegenerate(),
     requestSequence,
     setPitch: input.setPitch,
     setWorkplaces: input.setWorkplaces,
@@ -234,8 +239,22 @@ function usePitchRequestEffect(input: PitchRequestInput): void {
 
 type PitchGenerationInput = Omit<
   PitchRequestInput,
-  'requestKey' | 'setPitch' | 'setText' | 'setLoading' | 'setError'
+  'requestKey' | 'takeRegenerate' | 'setPitch' | 'setText' | 'setLoading' | 'setError'
 >;
+
+/** B869: сервер отдаёт уже написанное письмо, пока кандидат сам не попросит новое. */
+function useRegenerateAsk() {
+  const asked = useRef(false);
+  const askRegenerate = useCallback(() => {
+    asked.current = true;
+  }, []);
+  const takeRegenerate = useCallback(() => {
+    const value = asked.current;
+    asked.current = false;
+    return value;
+  }, []);
+  return { askRegenerate, takeRegenerate };
+}
 
 function usePitchGeneration(input: PitchGenerationInput): PitchRequestState {
   const [pitch, setPitch] = useState<VacancyPitchResult | null>(null);
@@ -243,10 +262,12 @@ function usePitchGeneration(input: PitchGenerationInput): PitchRequestState {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const { takeRegenerate, askRegenerate } = useRegenerateAsk();
   const requestInput = useMemo(
     () => ({
       ...input,
       requestKey: retryKey,
+      takeRegenerate,
       setPitch,
       setText,
       setLoading,
@@ -265,7 +286,10 @@ function usePitchGeneration(input: PitchGenerationInput): PitchRequestState {
     ],
   );
   usePitchRequestEffect(requestInput);
-  const retry = useCallback(() => setRetryKey((current) => current + 1), []);
+  const retry = useCallback(() => {
+    askRegenerate();
+    setRetryKey((current) => current + 1);
+  }, [askRegenerate]);
   return { pitch, text, setText, loading, error, retry };
 }
 
