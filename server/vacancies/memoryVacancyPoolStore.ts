@@ -1,4 +1,5 @@
 import { hhTextNeedsRead } from './hhStubText';
+import { isHhCutText } from './hhStubText';
 import { hasDetailText } from './detailTextPriority';
 import { confirmsLiveness, freshnessAnchorMs, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
 import { sourceMemberKey } from './vacancyDeduplicator';
@@ -643,7 +644,8 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
         (row) =>
           row.sourceId === HH_SEARCH_SOURCE_ID &&
           row.expiredAt === undefined &&
-          !row.vacancy.fullDescription?.trim(),
+          (!row.vacancy.fullDescription?.trim() ||
+            (!row.vacancy.descriptionShort && isHhCutText(row.vacancy.fullDescription))),
       )
       .sort((a, b) => Date.parse(b.vacancy.publishedAt) - Date.parse(a.vacancy.publishedAt));
     const offset = Number(cursor ?? 0) || 0;
