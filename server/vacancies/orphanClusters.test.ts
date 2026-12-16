@@ -101,6 +101,30 @@ describe.each([
     expect(store.getCluster!(`cluster-${buriedOnly.id}`)).toBeDefined();
   });
 
+  it('removes a cluster left without sources once its founder record is taken down (B752)', () => {
+    const store = open();
+    const live = vacancy('src-a', '1');
+    const buried = vacancy('src-a', '2');
+    store.mergeSourceSlice('src-a', [live, buried]);
+    store.markExpired([buried.id], new Date().toISOString());
+    store.saveClusters([
+      { ...clusterOf(live), sources: [], vacanciesCount: 0 },
+      { ...clusterOf(buried), sources: [], vacanciesCount: 0 },
+    ]);
+
+    let removed = 0;
+    for (let step = 0; step < 10; step += 1) {
+      const result = store.removeOrphanClustersStep!(10);
+      removed += result.removed;
+      if (result.passFinished) break;
+    }
+
+    expect(removed).toBe(1);
+    expect(store.getCluster!(`cluster-${buried.id}`)).toBeUndefined();
+    // Живая запись основателя: пустой кластер ещё может наполниться.
+    expect(store.getCluster!(`cluster-${live.id}`)).toBeDefined();
+  });
+
   it('finishes a pass and starts over from the beginning', () => {
     const store = open();
     store.saveClusters([clusterOf(vacancy('src-a', '1'))]);
@@ -110,6 +134,20 @@ describe.each([
 });
 
 describe('SqliteVacancyPoolStore orphan catalog entries', () => {
+  it('keeps an empty cluster a candidate still refers to (B752)', () => {
+    const store = openSqlite();
+    const buried = vacancy('src-a', '1');
+    store.mergeSourceSlice('src-a', [buried]);
+    store.markExpired([buried.id], new Date().toISOString());
+    store.saveClusters([{ ...clusterOf(buried), sources: [], vacanciesCount: 0 }]);
+    const database = (store as unknown as { database: { exec(sql: string): void } }).database;
+    database.exec('CREATE TABLE vacancy_skips (cluster_id TEXT NOT NULL)');
+    database.exec(`INSERT INTO vacancy_skips VALUES ('cluster-src-a:1')`);
+
+    expect(store.removeOrphanClustersStep(50)).toMatchObject({ inspected: 1, removed: 0 });
+    expect(store.getCluster(`cluster-${buried.id}`)).toBeDefined();
+  });
+
   it('removes a card whose cluster is already gone', () => {
     const store = openSqlite();
     const kept = vacancy('src-a', '1');
