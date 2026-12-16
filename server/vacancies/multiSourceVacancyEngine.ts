@@ -40,6 +40,7 @@ import {
   sourceMemberKey,
   vacancyClusterLookup,
 } from './vacancyDeduplicator';
+import { withRuntimePlaces } from './clusterPlaces';
 import { clusterOfRecord } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
@@ -2815,11 +2816,15 @@ export class MultiSourceVacancyEngine {
     return functions?.length ? { ...candidate, semanticRoleFunctions: functions } : candidate;
   }
 
+  private clusterWithPlaces(records: UnifiedVacancy[]): VacancyCluster[] {
+    return withRuntimePlaces(clusterVacancies(records), records);
+  }
+
   public getMatchedVacancies(candidate: CandidateMatchProfile): MatchedVacancyItem[] {
     const effective = this.withResolvedSemanticFunctions(candidate);
     const clusters =
       typeof this.pool.queryMatchCandidates === 'function'
-        ? clusterVacancies(this.pool.queryMatchCandidates(effective)).filter(
+        ? this.clusterWithPlaces(this.pool.queryMatchCandidates(effective)).filter(
             (c) => c.status === 'active',
           )
         : this.getActiveClusters();
@@ -2852,7 +2857,9 @@ export class MultiSourceVacancyEngine {
     const clusters = await runStepsYielding(clusterVacancySteps(candidates), {
       section: 'engine:cluster',
     });
-    const active = clusters.filter((cluster) => cluster.status === 'active');
+    const active = withRuntimePlaces(clusters, candidates).filter(
+      (cluster) => cluster.status === 'active',
+    );
     const matched = await mapYielding(active, (cluster) => ({
       cluster,
       explanation: matchCandidateWithVacancy(effective, cluster),
