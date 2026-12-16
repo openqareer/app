@@ -2126,12 +2126,13 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const readFresh = fetched
-      .filter((v) => keptOnIntake(v, source.id, readingPartial))
-      .map((v) =>
-        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-      );
-    const freshFetched = this.withoutPurged(readFresh);
+    const freshFetched = this.withoutPurged(
+      fetched
+        .filter((v) => keptOnIntake(v, source.id, readingPartial))
+        .map((v) =>
+          v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
+        ),
+    );
     logStaleIntake(source, fetched.length, freshFetched.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, freshFetched, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
