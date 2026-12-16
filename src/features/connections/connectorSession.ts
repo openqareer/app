@@ -174,6 +174,21 @@ export async function showConnectorSession(platform: ConnectionPlatform): Promis
   return true;
 }
 
+/**
+ * Whether the person was shown the desktop window and it was not hidden since
+ * (a minimised window counts). A window built off screen does not.
+ */
+export async function isConnectorSessionOnScreen(platform: ConnectionPlatform): Promise<boolean> {
+  if (!isTauriEnvironment()) return false;
+  try {
+    return (
+      (await invokeDesktopCommand<boolean>('is_connector_session_on_screen', { platform })) === true
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function isConnectorSessionOpen(platform: ConnectionPlatform): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   if (isTauriEnvironment()) {

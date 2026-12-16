@@ -1,4 +1,5 @@
 import {
+  getTunnelStatus,
   probeNetworkStatus,
   startTunnel,
   stopTunnel,
@@ -8,12 +9,10 @@ import {
   type TunnelStatusReport,
 } from '../../services/desktop/desktopBridge';
 import { apiFetch } from '../coach/apiClient';
+import { isConnectorSessionOnScreen } from './connectorSession';
 
 export type ProtectedRouteErrorCode =
-  | 'session_expired'
-  | 'bootstrap_unavailable'
-  | 'bootstrap_invalid'
-  | 'tunnel_start_failed';
+  'session_expired' | 'bootstrap_unavailable' | 'bootstrap_invalid' | 'tunnel_start_failed';
 
 /**
  * Says which boundary refused, in the candidate's words. One sentence for four
@@ -45,10 +44,64 @@ interface ProtectedRouteDependencies {
   readonly probeNetwork?: () => Promise<NetworkEnvironmentStatus | null>;
   readonly fetchBootstrap?: () => Promise<Response>;
   readonly startTunnel?: (config: TunnelConfig) => Promise<TunnelStatusReport>;
+  readonly tunnelStatus?: () => Promise<TunnelStatusReport | null>;
 }
 
 interface ProtectedRouteEndDependencies {
   readonly stopTunnel?: () => Promise<TunnelStatusReport | null>;
+  readonly isWindowOnScreen?: () => Promise<boolean>;
+}
+
+/**
+ * One tunnel serves every LinkedIn operation of the app (B868): each raise is
+ * counted, a second user joins the running sidecar instead of restarting it,
+ * and the last release stops it — but not under a LinkedIn window the person has
+ * on screen: it may hold an unsent application. A hidden window keeps nothing,
+ * the next operation rebuilds it for its own route.
+ */
+const WINDOW_CHECK_MS = 5_000;
+let holders = 0;
+let raised = false;
+let windowWatch: ReturnType<typeof setTimeout> | undefined;
+let queue: Promise<unknown> = Promise.resolve();
+
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+export function resetProtectedRouteForTests(): void {
+  clearTimeout(windowWatch);
+  windowWatch = undefined;
+  holders = 0;
+  raised = false;
+  queue = Promise.resolve();
+}
+
+async function stopUnlessWindowOpen(dependencies: ProtectedRouteEndDependencies): Promise<void> {
+  const isWindowOnScreen =
+    dependencies.isWindowOnScreen ?? (() => isConnectorSessionOnScreen('linkedin'));
+  if (await isWindowOnScreen().catch(() => false)) {
+    watchWindow(dependencies);
+    return;
+  }
+  raised = false;
+  try {
+    await (dependencies.stopTunnel ?? stopTunnel)();
+  } catch {
+    // Nothing the candidate can act on: the session is closing either way.
+  }
+}
+
+function watchWindow(dependencies: ProtectedRouteEndDependencies): void {
+  if (windowWatch) return;
+  windowWatch = setTimeout(() => {
+    windowWatch = undefined;
+    void inTurn(async () => {
+      if (holders === 0) await stopUnlessWindowOpen(dependencies);
+    });
+  }, WINDOW_CHECK_MS);
 }
 
 /**
@@ -57,13 +110,25 @@ interface ProtectedRouteEndDependencies {
  * needed it and only ended with the application (PRB-010). Closing a session is
  * never allowed to fail because the tunnel refused to stop.
  */
-export async function endLinkedInProtectedRoute(
+export function endLinkedInProtectedRoute(
   dependencies: ProtectedRouteEndDependencies = {},
 ): Promise<void> {
+  return inTurn(async () => {
+    holders = Math.max(0, holders - 1);
+    if (holders === 0) await stopUnlessWindowOpen(dependencies);
+  });
+}
+
+/** Route, work, release — the work does not start when the route is refused. */
+export async function withLinkedInRoute<T>(
+  work: () => Promise<T>,
+  dependencies: ProtectedRouteDependencies & ProtectedRouteEndDependencies = {},
+): Promise<T> {
+  const route = await startLinkedInProtectedRoute(dependencies);
   try {
-    await (dependencies.stopTunnel ?? stopTunnel)();
-  } catch {
-    // Nothing the candidate can act on: the session is closing either way.
+    return await work();
+  } finally {
+    if (route.tunnelActive) await endLinkedInProtectedRoute(dependencies);
   }
 }
 
@@ -82,9 +147,27 @@ export interface ProtectedRouteResult {
  * An absent measurement is not a working direct route: when the probe reports
  * nothing, the protected route is raised instead of shortcutting past it (B167).
  */
-export async function startLinkedInProtectedRoute(
+export function startLinkedInProtectedRoute(
   dependencies: ProtectedRouteDependencies = {},
 ): Promise<ProtectedRouteResult> {
+  return inTurn(async () => {
+    if (raised) {
+      const status = await (dependencies.tunnelStatus ?? getTunnelStatus)();
+      if (status?.state === 'running') {
+        holders += 1;
+        return { probe: null, tunnelActive: true };
+      }
+    }
+    const result = await raiseRoute(dependencies);
+    if (result.tunnelActive) {
+      raised = true;
+      holders += 1;
+    }
+    return result;
+  });
+}
+
+async function raiseRoute(dependencies: ProtectedRouteDependencies): Promise<ProtectedRouteResult> {
   const probe = await (dependencies.probeNetwork ?? probeNetworkStatus)();
   if (probe?.linkedin.accessible) {
     return { probe: probe.linkedin, tunnelActive: false };

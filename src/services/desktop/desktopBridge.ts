@@ -106,6 +106,11 @@ export async function probeNetworkStatus(): Promise<NetworkEnvironmentStatus | n
   return invokeTauri<NetworkEnvironmentStatus>('probe_network_status');
 }
 
+/** `null` when there is no desktop runtime to ask. */
+export async function getTunnelStatus(): Promise<TunnelStatusReport | null> {
+  return invokeTauri<TunnelStatusReport>('get_tunnel_status');
+}
+
 export async function startTunnel(config: TunnelConfig): Promise<TunnelStatusReport> {
   const result = await invokeTauri<TunnelStatusReport>('start_tunnel', { config });
   if (result) return result;

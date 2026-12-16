@@ -56,7 +56,7 @@ use automation_worker::{execute_candidate_action_safely, LocalActionRequest, Loc
 use connector_session::{
     bind_candidate_account, clear_linkedin_pool_profile, close_managed_session_window,
     close_orphaned_session_windows, close_session_window, inspect_session_page,
-    inspect_session_page_for, is_managed_session_window_open, is_session_window_open,
+    inspect_session_page_for, is_managed_session_window_open, is_session_window_on_screen, is_session_window_open,
     open_session_window, park_session_window, read_linkedin_pool_session_cookies,
     read_session_page, reset_session_window, resize_session_window, resize_session_window_for,
     should_route_through_tunnel, show_session_window, CandidateSessionAccount, PoolSessionCookie,
@@ -632,6 +632,16 @@ async fn save_resume_pdf(app: AppHandle, path: String) -> Result<bool, String> {
     }
 }
 
+/// The tunnel's proxy for a window on this address, when the tunnel is up.
+pub(crate) async fn session_proxy(app: &AppHandle, url: &str) -> Option<Url> {
+    let state = app.state::<AppState>();
+    if !should_route_through_tunnel(url, state.tunnel.is_running().await) {
+        return None;
+    }
+    let status = state.tunnel.get_status().await;
+    Url::parse(&format!("http://{}", status.local_http_endpoint)).ok()
+}
+
 /// Opens the platform's own sign-in page in a window this application owns.
 /// `window.open` is a silent no-op inside the Tauri webview, which is why the
 /// previous flow claimed a window was open while nothing appeared (B149).
@@ -639,14 +649,8 @@ async fn save_resume_pdf(app: AppHandle, path: String) -> Result<bool, String> {
 async fn open_connector_session(
     app: AppHandle,
     request: SessionWindowRequest,
-    state: State<'_, AppState>,
 ) -> Result<SessionWindowReport, String> {
-    let proxy = if should_route_through_tunnel(&request.url, state.tunnel.is_running().await) {
-        let status = state.tunnel.get_status().await;
-        Url::parse(&format!("http://{}", status.local_http_endpoint)).ok()
-    } else {
-        None
-    };
+    let proxy = session_proxy(&app, &request.url).await;
     Ok(open_session_window(&app, &request, proxy).await)
 }
 
@@ -681,6 +685,12 @@ fn export_pool_session(
 #[tauri::command]
 async fn clear_pool_session_profile(session_key: String, app: AppHandle) -> Result<(), String> {
     clear_linkedin_pool_profile(&app, &session_key).await
+}
+
+/// Whether the person has the platform's window: built off screen or parked does not count.
+#[tauri::command]
+fn is_connector_session_on_screen(app: AppHandle, platform: String) -> bool {
+    is_session_window_on_screen(&app, &platform)
 }
 
 /// Whether the platform's window is still on screen.
@@ -957,6 +967,7 @@ fn main() {
             export_pool_session,
             clear_pool_session_profile,
             is_connector_session_open,
+            is_connector_session_on_screen,
             show_connector_session,
             close_connector_session,
             reset_connector_session,

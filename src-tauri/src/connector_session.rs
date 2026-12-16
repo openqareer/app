@@ -8,7 +8,7 @@
 
 use crate::linkedin_read_guard::{is_detail_page, is_people_search_page, LinkedInReadGuardState};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{create_dir_all, remove_dir_all, symlink_metadata};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -116,7 +116,11 @@ pub struct PoolSessionCookie {
 /// is hidden again. `is_visible` would not do, a minimised window or a hidden
 /// application answers `false` while the person is still signing in.
 #[derive(Default)]
-pub struct SessionWindowsOnScreen(Mutex<HashSet<String>>);
+pub struct SessionWindowsOnScreen(
+    Mutex<HashSet<String>>,
+    /// Labels of windows built with a proxy, and which one.
+    Mutex<HashMap<String, Url>>,
+);
 
 impl SessionWindowsOnScreen {
     fn set(&self, label: &str, shown: bool) {
@@ -134,6 +138,31 @@ impl SessionWindowsOnScreen {
             .unwrap_or_else(|poison| poison.into_inner())
             .contains(label)
     }
+
+    /// A webview keeps the proxy it was built with for its whole life.
+    fn set_route(&self, label: &str, proxy: Option<&Url>) {
+        let mut routes = self.1.lock().unwrap_or_else(|poison| poison.into_inner());
+        match proxy {
+            Some(proxy) => routes.insert(label.to_string(), proxy.clone()),
+            None => routes.remove(label),
+        };
+    }
+
+    fn route_differs(&self, label: &str, proxy: Option<&Url>) -> bool {
+        self.1
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .get(label)
+            != proxy
+    }
+}
+
+/// The candidate's window exists but was built for another route (B868).
+pub(crate) fn session_route_is_stale(app: &AppHandle, label: &str, proxy: Option<&Url>) -> bool {
+    app.get_webview(label).is_some()
+        && app
+            .state::<SessionWindowsOnScreen>()
+            .route_differs(label, proxy)
 }
 
 /// Whether a person was shown this window and it was not hidden since.
@@ -764,6 +793,17 @@ pub async fn open_session_window(
         };
     }
 
+    if session_route_is_stale(app, &label, proxy_url.as_ref())
+        && !(close_session_window_by_label(app, &label)
+            && await_managed_window_closed(app, &label).await)
+    {
+        return SessionWindowReport {
+            opened: false,
+            label: label.to_string(),
+            reason: Some("window_close_failed".to_string()),
+        };
+    }
+
     if let Some(existing) = app.get_webview(&label) {
         if !existing.url().is_ok_and(|current| current == url) {
             if request.platform == "linkedin" && request.session_key.is_none() {
@@ -893,6 +933,8 @@ pub async fn open_session_window(
         };
     }
 
+    app.state::<SessionWindowsOnScreen>()
+        .set_route(&label, proxy_url.as_ref());
     if let Some(proxy) = proxy_url {
         builder = builder.proxy_url(proxy);
     }
@@ -1118,6 +1160,7 @@ async fn open_hidden_session_window(app: &AppHandle, platform: &str, label: &str
         return false;
     };
     let allowed = platform.to_string();
+    app.state::<SessionWindowsOnScreen>().set_route(label, None);
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
         .title(format!("OpenQareer · {}", platform_name(platform)))
         .data_directory(data_directory)
@@ -2629,6 +2672,19 @@ mod tests {
         assert!(!shown.contains("connector-linkedin"));
         shown.set("connector-hh", false);
         assert!(!shown.contains("connector-hh"));
+    }
+
+    #[test]
+    fn a_window_built_without_the_route_is_rebuilt_once_it_is_up() {
+        let windows = SessionWindowsOnScreen::default();
+        let proxy = Url::parse("http://127.0.0.1:10886").expect("url");
+        windows.set_route("connector-linkedin", None);
+        assert!(!windows.route_differs("connector-linkedin", None));
+        assert!(windows.route_differs("connector-linkedin", Some(&proxy)));
+        windows.set_route("connector-linkedin", Some(&proxy));
+        assert!(!windows.route_differs("connector-linkedin", Some(&proxy)));
+        // The route went away: a window left pointing at it loads nothing.
+        assert!(windows.route_differs("connector-linkedin", None));
     }
 
     #[test]

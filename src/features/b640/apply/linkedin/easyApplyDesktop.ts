@@ -1,4 +1,5 @@
 import { invokeDesktopCommand } from '../../../../services/desktop/desktopBridge';
+import { withLinkedInRoute } from '../../../connections/linkedinProtectedRoute';
 import type { EasyApplyPayload } from './easyApplyModel';
 
 export interface EasyApplyReport {
@@ -16,9 +17,11 @@ export async function runEasyApplyInSession(
   jobId: string,
   payload: EasyApplyPayload & { readonly submit: boolean },
 ): Promise<EasyApplyReport> {
-  const report = await invokeDesktopCommand<EasyApplyReport>('run_linkedin_easy_apply', {
-    request: { jobId, ...payload },
-  });
+  const report = await withLinkedInRoute(() =>
+    invokeDesktopCommand<EasyApplyReport>('run_linkedin_easy_apply', {
+      request: { jobId, ...payload },
+    }),
+  );
   if (!report) throw new Error('desktop_unavailable');
   return report;
 }
