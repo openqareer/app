@@ -214,7 +214,7 @@ test.describe('B642: «Чей голос» после расшифровки ф�
     const narrow = true; // 390 и 1440 по макету g24u (B849)
     await expect(
       page.getByRole('heading', {
-        name: narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит',
+        name: narrow ? 'Отметьте, кто говорит' : 'Запись загружена. Отметьте, кто говорит',
       }),
     ).toBeVisible();
     const voices = narrow
