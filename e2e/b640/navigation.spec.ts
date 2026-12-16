@@ -56,7 +56,8 @@ async function arrangeList(page: Page) {
   // На телефоне строка сама открывает экран вакансии (макет B821): раскрытия нет.
   if ((page.viewportSize()?.width ?? 0) < 768) {
     await toggle.scrollIntoViewIfNeeded();
-    await expectTapTargets(page.locator(`${ROWS} .vt-toggle`).nth(30), 's07: название вакансии');
+    // B821: название вакансии — цель ≥ 44 px у каждой строки, в том числе у однострочных названий.
+    await expectTapTargets(page.locator(`${ROWS} .vt-toggle`), 's07: названия вакансий');
     const title = (await toggle.getAttribute('title')) ?? '';
     const scroll = await page.evaluate(() => window.scrollY);
     return { toggle, apply: toggle, open: toggle, title, scroll };

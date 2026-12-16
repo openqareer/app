@@ -86,6 +86,22 @@ test.describe('B663: «Дневник» — адаптация', () => {
     const meeting = page.locator('[data-b640-node="d01c"]');
     await expect(meeting.locator('.fact')).toHaveCount(6);
     await expect(meeting).toHaveCSS('padding-top', phone ? '12px' : '8px');
+    if (phone) {
+      // B821: «Изменить итоги» открывает форму с закреплённой «Сохранить итоги»; «Сделать цели и KPI»
+      // не должна оказаться под ней: обе кнопки попадают в себя при любой прокрутке.
+      await meeting.getByRole('button', { name: 'Изменить итоги' }).click();
+      await expect(meeting.getByRole('button', { name: 'Сохранить итоги' })).toBeVisible();
+      await expectTapTargets(
+        meeting.getByRole('button', { name: 'Сохранить итоги' }),
+        'd01c: «Сохранить итоги»',
+      );
+      await expectTapTargets(
+        meeting.getByRole('link', { name: 'Сделать цели и KPI' }),
+        'd01c: «Сделать цели и KPI»',
+      );
+      await page.goto('/app/diary/adaptation/manager-meeting');
+      await expect(meeting.locator('.fact')).toHaveCount(6);
+    }
     // Главная кнопка d01c: на 390 — капсула во всю ширину над таб-баром (макет B821),
     // на 1440 — под датой, левый край — край заголовка. Ширина зависит от шрифта, числом не сверяем.
     const kpi = await meeting.getByRole('link', { name: 'Сделать цели и KPI' }).boundingBox();

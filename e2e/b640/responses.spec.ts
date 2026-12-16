@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '../fixtures/test';
 import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
+import { expectTapTargets } from './tapTargets';
 import {
   mockResponses,
   RESUME_ASK,
@@ -132,6 +133,13 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     const mock = await open(page, '/app/responses/a-silent', 'o01c');
     const detail = page.locator('#otklik-a-silent');
     await expect(detail.getByLabel('Напоминание')).toHaveValue(/Маркет Софт/u);
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      // B821: переключатель автооткликов — цель ≥ 44 px.
+      await expectTapTargets(
+        page.locator('.ot-auto .sw:visible'),
+        'o01c: переключатель автооткликов',
+      );
+    }
     await detail.getByRole('button', { name: 'Я напомнил' }).click();
     await expect(detail.getByText('Отмечено: вы напомнили о себе')).toBeVisible();
     expect(mock.calls.some((call) => call.includes('follow_up_sent'))).toBe(true);
