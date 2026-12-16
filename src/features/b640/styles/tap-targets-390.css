@@ -187,28 +187,20 @@
       padding-block: 8px;
       margin-block: -8px calc(var(--career-space-4) - 8px);
     }
-    /* d01c: в режиме «Изменить итоги» внизу закреплена «Сохранить итоги»; «Сделать цели и KPI»
-       не должна лежать под ней, поэтому в этом режиме стоит в содержимом обычной кнопкой. */
-    div.b640
-      div.b640
-      .page[data-b640-node='d01c']:has(form .actions.m-commit)
-      .lead
-      > .actions
-      > .btn.is-primary.is-primary.is-primary {
-      position: static;
-      inset: auto;
-      z-index: auto;
+    /* d01c: при правке итогов «Сделать цели и KPI» стоит в содержимом (`.dn-kpi`, не закреплена). */
+    .b640 .page[data-b640-node='d01c'] .lead > .dn-kpi {
+      margin-block: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='d01c'] .lead > .dn-kpi > .btn {
       inline-size: 100%;
-      margin-block: var(--career-space-3) 0;
-      box-shadow: none;
+      min-block-size: var(--career-target-min);
+      justify-content: center;
     }
 
-    /* s07: название вакансии — настоящая цель не ниже 44 px: растёт вверх в поле строки (минус 20 сверху),
-       текст и ссылка компании под ним остаются на месте, внизу налезать на ссылку компании нельзя. */
+    /* s07: название вакансии — настоящая цель не ниже 44 px внутри своей строки (строка выше ровно на недостающее). */
     .b640 .vt-row a.vt-toggle {
       box-sizing: border-box;
-      padding-block-start: 20px;
-      margin-block-start: -20px;
+      min-block-size: var(--career-target-min);
     }
 
     /* o01c: переключатель автооткликов 51×31 → область нажатия 47 px по высоте (запас от внутреннего края рамки). */
