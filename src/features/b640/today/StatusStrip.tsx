@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
 import { useState } from 'react';
 import type { CandidateStatusToday } from '../../../../shared/candidateStatus';
 import { apiErrorMessage } from '../../coach/apiClient';
@@ -29,16 +31,20 @@ interface UndoStripProps {
   readonly onRevert: () => void;
 }
 
+function statusLine(title: string) {
+  return rich(t('Статус: <b>{title}</b>', { title }), { b: (text) => <strong>{text}</strong> });
+}
+
 function UndoStrip({ title, busy, error, onRevert }: UndoStripProps) {
   return (
     <>
-      <section className="undo col-wide" aria-label="Статус сменён">
+      <section className="undo col-wide" aria-label={t('Статус сменён')}>
         <Icon name="swap" />
         <p>
-          Статус: <strong>{title}</strong>
+          {statusLine(title)}
         </p>
         <Button variant="quiet" size="sm" icon="undo" busy={busy} onClick={onRevert}>
-          Вернуть прежний
+          {t('Вернуть прежний')}
         </Button>
       </section>
       {error ? (
@@ -54,11 +60,11 @@ function StatusRow({ title, funnel }: { readonly title: string; readonly funnel:
   return (
     <p className="s5-prog col-wide">
       <span>
-        Статус: <strong>{title}</strong>
+        {statusLine(title)}
       </span>
       {funnel ? <span className="num">{funnel}</span> : null}
       <Link className="row-act is-sm" to={buildNodePath('s02')}>
-        Сменить
+        {t('Сменить')}
       </Link>
     </p>
   );
@@ -86,7 +92,7 @@ export function StatusStrip({
     } catch (reason) {
       setRevert({
         step: 'error',
-        message: apiErrorMessage(reason, 'Не удалось вернуть прежний статус.'),
+        message: apiErrorMessage(reason, t('Не удалось вернуть прежний статус.')),
       });
     }
   }
@@ -107,7 +113,7 @@ export function StatusStrip({
       {withoutRow ? null : <StatusRow title={revertedTitle ?? status.title} funnel={funnel} />}
       {revertedTitle ? (
         <div className="col-wide">
-          <ResultLine text={`Статус возвращён: ${revertedTitle}`} />
+          <ResultLine text={t('Статус возвращён: {revertedTitle}', { revertedTitle })} />
         </div>
       ) : null}
     </>

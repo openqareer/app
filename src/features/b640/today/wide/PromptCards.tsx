@@ -1,8 +1,8 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { getRoleHypotheses } from '../../../coach/coachApi';
 import { apiErrorMessage } from '../../../coach/apiClient';
 import { getResumeStudio } from '../../../resume/resumeApi';
-import { pluralRu } from '../../../../../shared/pluralRu';
 import { addOwnRole, loadSelectionTotal } from '../../career/careerApi';
 import { Button, StatusLine, useIsMobile } from '../../kit';
 import { changeStatus } from '../../profile/statusChoice';
@@ -41,7 +41,7 @@ function Shell({
 function Skip({ onSkip }: { readonly onSkip: () => void }) {
   return (
     <Button variant="quiet" onClick={onSkip}>
-      Пропустить
+      {t('Пропустить')}
     </Button>
   );
 }
@@ -58,7 +58,7 @@ function useSave(save: (value: string) => Promise<void>) {
     try {
       await save(text);
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не сохранилось. Попробуйте ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не сохранилось. Попробуйте ещё раз.')));
       setBusy(false);
     }
   };
@@ -131,8 +131,11 @@ function useRoleTotal(role: string): number | null {
 
 function showLabel(total: number | null): string {
   return total
-    ? `Показать ${pluralRu(total, ['вакансию', 'вакансии', 'вакансий'])}`
-    : 'Показать вакансии';
+    ? t(
+        'Показать {total, plural, one {# вакансию} few {# вакансии} many {# вакансий} other {# вакансии}}',
+        { total },
+      )
+    : t('Показать вакансии');
 }
 
 function RolePrompt({ onSkip, onDone }: PromptProps) {
@@ -145,16 +148,19 @@ function RolePrompt({ onSkip, onDone }: PromptProps) {
     navigate(buildNodePath('s07'));
   });
   return (
-    <Shell title="Какую роль ищете?" text="Покажем вакансии по ней и зарплату в вашем городе.">
+    <Shell
+      title={t('Какую роль ищете?')}
+      text={t('Покажем вакансии по ней и зарплату в вашем городе.')}
+    >
       <FieldForm
         id="td-role"
-        label="Роль"
+        label={t('Роль')}
         value={role}
         onChange={setRole}
         submitLabel={showLabel(total)}
         save={save}
       >
-        <Go to={buildNodePath('s10')} label="Помочь выбрать" />
+        <Go to={buildNodePath('s10')} label={t('Помочь выбрать')} />
         <Skip onSkip={onSkip} />
       </FieldForm>
     </Shell>
@@ -169,14 +175,16 @@ function RolesPrompt({ onSkip }: PromptProps) {
   const count = roles.state === 'ready' ? roles.data.length : 0;
   const tags = draft.state === 'ready' ? experienceTags(draft.data, new Date()) : [];
   const mobile = useIsMobile();
-  const found = pluralRu(count, ['роль', 'роли', 'ролей']);
+  const found = t('{count, plural, one {# роль} few {# роли} many {# ролей} other {# роли}}', {
+    count,
+  });
   const text = count
     ? mobile
-      ? `Нашли ${found} по вашему опыту.`
-      : `По вашему опыту нашли ${found} с зарплатой и числом вакансий.`
-    : 'По вашему опыту подберём роли с зарплатой и числом вакансий.';
+      ? t('Нашли {found} по вашему опыту.', { found })
+      : t('По вашему опыту нашли {found} с зарплатой и числом вакансий.', { found })
+    : t('По вашему опыту подберём роли с зарплатой и числом вакансий.');
   return (
-    <Shell title="Посмотрите, кем вы можете работать" text={text}>
+    <Shell title={t('Посмотрите, кем вы можете работать')} text={text}>
       {tags.length > 0 ? (
         <ul className="td-tags">
           {tags.map((tag) => (
@@ -185,7 +193,7 @@ function RolesPrompt({ onSkip }: PromptProps) {
         </ul>
       ) : null}
       <div className="td-acts td-form-acts">
-        <Go kind="primary" to={buildNodePath('s10')} label="Показать роли" />
+        <Go kind="primary" to={buildNodePath('s10')} label={t('Показать роли')} />
         <Skip onSkip={onSkip} />
       </div>
     </Shell>
@@ -202,19 +210,21 @@ function SwitchPrompt({ onSkip, onDone }: PromptProps) {
   });
   return (
     <Shell
-      title="Куда хотите перейти?"
-      text="Покажем, что из опыта уже подходит и чего не хватает. Подберём вакансии в промежуточной роли."
+      title={t('Куда хотите перейти?')}
+      text={t(
+        'Покажем, что из опыта уже подходит и чего не хватает. Подберём вакансии в промежуточной роли.',
+      )}
     >
       <FieldForm
         id="td-new-role"
-        label="Новая роль"
-        placeholder="Например, продакт-менеджер"
+        label={t('Новая роль')}
+        placeholder={t('Например, продакт-менеджер')}
         value={role}
         onChange={setRole}
-        submitLabel="Выбрать новую роль"
+        submitLabel={t('Выбрать новую роль')}
         save={save}
       >
-        <Go to={buildNodePath('s10')} label="Помочь выбрать" />
+        <Go to={buildNodePath('s10')} label={t('Помочь выбрать')} />
         <Skip onSkip={onSkip} />
       </FieldForm>
     </Shell>
@@ -230,16 +240,16 @@ function GoalPrompt({ onSkip }: PromptProps) {
   });
   return (
     <Shell
-      title="Какую должность хотите через год?"
-      text="Сравним с вашей ролью и соберём план на 90 дней в «Дневнике»."
+      title={t('Какую должность хотите через год?')}
+      text={t('Сравним с вашей ролью и соберём план на 90 дней в «Дневнике».')}
     >
       <FieldForm
         id="td-goal"
-        label="Цель"
-        placeholder="Например, операционный директор"
+        label={t('Цель')}
+        placeholder={t('Например, операционный директор')}
         value={goal}
         onChange={setGoal}
-        submitLabel="Поставить цель"
+        submitLabel={t('Поставить цель')}
         save={save}
       >
         <Skip onSkip={onSkip} />

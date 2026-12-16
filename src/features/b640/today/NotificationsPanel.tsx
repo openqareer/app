@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useMemo, useRef } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
@@ -37,7 +38,7 @@ function Rows({ title, items, now, onOpen }: RowsProps) {
               >
                 <span className="np-t">
                   {unread ? <span className="np-dot" aria-hidden="true" /> : null}
-                  {unread ? <span className="vh">Новое. </span> : null}
+                  {unread ? <span className="vh">{t('Новое.')} </span> : null}
                   {item.title}
                 </span>
                 <span className="np-time">{notificationWhen(item.createdAt, now, TIME_ZONE)}</span>
@@ -52,7 +53,7 @@ function Rows({ title, items, now, onOpen }: RowsProps) {
 
 function Chips({ feed }: { readonly feed: Feed }) {
   return (
-    <div className="chips np-chips" role="group" aria-label="Показать">
+    <div className="chips np-chips" role="group" aria-label={t('Показать')}>
       {FEED_FILTERS.map((filter) => (
         <button
           className="chip"
@@ -69,19 +70,20 @@ function Chips({ feed }: { readonly feed: Feed }) {
 }
 
 function PanelBody({ feed, now }: { readonly feed: Feed; readonly now: Date }) {
-  if (feed.status === 'loading') return <BlockSkeleton label="Загружаем уведомления" rows={4} />;
+  if (feed.status === 'loading')
+    return <BlockSkeleton label={t('Загружаем уведомления')} rows={4} />;
   if (feed.status === 'error') return <BlockError text={LOAD_ERROR} onRetry={feed.retry} />;
   const nothingNew = feed.unreadCount === 0 && feed.pinned.length === 0 && feed.filter === 'all';
-  if (nothingNew) return <p className="np-empty-t">Новых уведомлений нет</p>;
+  if (nothingNew) return <p className="np-empty-t">{t('Новых уведомлений нет')}</p>;
   const groups = groupNotifications(feed.items.slice(0, PANEL_ROWS), now, TIME_ZONE);
   const open = (item: B640Notification) => void feed.markRead(item);
   return (
     <>
       <Pinned feed={feed} />
       <Chips feed={feed} />
-      {feed.items.length === 0 ? <p className="np-empty-t">Новых уведомлений нет</p> : null}
-      <Rows title="Сегодня" items={groups.today} now={now} onOpen={open} />
-      <Rows title="Раньше" items={groups.earlier} now={now} onOpen={open} />
+      {feed.items.length === 0 ? <p className="np-empty-t">{t('Новых уведомлений нет')}</p> : null}
+      <Rows title={t('Сегодня')} items={groups.today} now={now} onOpen={open} />
+      <Rows title={t('Раньше')} items={groups.earlier} now={now} onOpen={open} />
     </>
   );
 }
@@ -114,14 +116,18 @@ export function NotificationsPanel({ onClose }: NotificationsPanelProps) {
     >
       <div className="np-head">
         <h2 className="np-title" id="np-title">
-          Уведомления
+          {t('Уведомления')}
         </h2>
         {feed.unreadCount > 0 ? (
           <Button variant="quiet" size="sm" icon="check" onClick={() => void feed.markAllRead()}>
-            Отметить всё прочитанным
+            {t('Отметить всё прочитанным')}
           </Button>
         ) : null}
-        <Link className="icon-btn" to={buildNodePath('n02')} aria-label="Настройки уведомлений">
+        <Link
+          className="icon-btn"
+          to={buildNodePath('n02')}
+          aria-label={t('Настройки уведомлений')}
+        >
           <Icon name="settings" />
         </Link>
       </div>
@@ -132,7 +138,7 @@ export function NotificationsPanel({ onClose }: NotificationsPanelProps) {
       <div className="np-foot">
         <Link className="btn is-quiet" to={buildNodePath('n01b')}>
           <Icon name="list" />
-          Все уведомления
+          {t('Все уведомления')}
         </Link>
       </div>
     </div>

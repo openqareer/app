@@ -24,7 +24,7 @@ import type { ReasonedCareerAction } from '../next-action/careerActionPolicy';
  */
 
 function formatHm(iso: string, timezone?: string): string {
-  return new Intl.DateTimeFormat('ru-RU', {
+  return new Intl.DateTimeFormat(interfaceLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     ...(timezone ? { timeZone: timezone } : {}),
@@ -33,7 +33,7 @@ function formatHm(iso: string, timezone?: string): string {
 
 function formatWeekdayTime(iso: string, timezone?: string): string {
   const date = new Date(iso);
-  const weekday = new Intl.DateTimeFormat('ru-RU', {
+  const weekday = new Intl.DateTimeFormat(interfaceLocale(), {
     weekday: 'long',
     ...(isDateOnlyInstant(iso) ? { timeZone: 'UTC' } : timezone ? { timeZone: timezone } : {}),
   }).format(date);
@@ -341,7 +341,7 @@ export interface ReturningDigestItem {
 
 export function formatInterviewDate(iso: string): string {
   const date = new Date(iso);
-  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(date);
+  return new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'long' }).format(date);
 }
 
 export function buildReturningDigestItems(input: {
@@ -399,7 +399,7 @@ export function queueDateLabel(
     return kind === 'candidate_turn' || kind === 'linkedin_post' ? 'ждёт вас' : 'срок не указан';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'срок не указан';
-  const dateLabel = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit' }).format(
+  const dateLabel = new Intl.DateTimeFormat(interfaceLocale(), { day: '2-digit', month: '2-digit' }).format(
     date,
   );
   const delta = date.getTime() - now;

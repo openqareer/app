@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { pressSend } from '../apply/applyIntent';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
@@ -49,7 +50,7 @@ export function BlockError({
       text={text}
       action={
         <Button size="sm" icon="repeat" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -73,7 +74,11 @@ export function LeadActions({
   return (
     <div className="actions">
       {primary ? (
-        <Link className={quiet ? 'btn' : 'btn is-primary'} to={primary.path} onClick={() => pressSend(primary, primary.path)}>
+        <Link
+          className={quiet ? 'btn' : 'btn is-primary'}
+          to={primary.path}
+          onClick={() => pressSend(primary, primary.path)}
+        >
           <Icon name={primary.icon} />
           {primary.label}
         </Link>

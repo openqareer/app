@@ -1,9 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { ResumeDraft } from '../../../resume/resumeTypes';
 import type { TodayQueueItem } from '../../../today/todayApi';
 import { isPersonName } from '../../../today/todayFormat';
-import { pluralRu } from '../../../../../shared/pluralRu';
 import type { CandidateStatusId } from '../../../../../shared/candidateStatus';
 import { buildNodePath } from '../../routes';
 import { leadText, queueAction } from '../todayModel';
@@ -33,8 +33,8 @@ function companyOf(item: TodayQueueItem): string | null {
 
 /** Компания не названа — отклик называется по должности. */
 function responseTitle(company: string | null, role: string): string {
-  if (company) return `Отклик в «${company}»`;
-  return role.trim() ? `Отклик на «${role.trim()}»` : 'Отклик';
+  if (company) return t('Отклик в «{company}»', { company });
+  return role.trim() ? t('Отклик на «{role}»', { role: role.trim() }) : t('Отклик');
 }
 
 /** Отклик с письмом: черновик или одобренное; остальные дела называются как в очереди. */
@@ -50,17 +50,17 @@ export function wideLead(item: TodayQueueItem): WideLead {
   const title = responseTitle(companyOf(item), item.title);
   if (step === 'draft') {
     return {
-      title: `${title} почти готов`,
-      text: 'Письмо и резюме собраны под вакансию. Проверьте их и откликнитесь.',
-      label: 'Проверить и откликнуться',
+      title: t('{title} почти готов', { title }),
+      text: t('Письмо и резюме собраны под вакансию. Проверьте их и откликнитесь.'),
+      label: t('Проверить и откликнуться'),
       path: action.path,
     };
   }
   if (step === 'approved') {
     return {
-      title: `${title} готов`,
-      text: 'Письмо и резюме одобрены.',
-      label: 'Откликнуться',
+      title: t('{title} готов', { title }),
+      text: t('Письмо и резюме одобрены.'),
+      label: t('Откликнуться'),
       path: action.path,
     };
   }
@@ -69,7 +69,9 @@ export function wideLead(item: TodayQueueItem): WideLead {
 }
 
 function postTitle(title: string): string {
-  return /^(о|об|про)\s/u.test(title) ? `Пост ${title}` : `Пост «${title}»`;
+  return /^(о|об|про)\s/u.test(title)
+    ? t('Пост {title}', { title })
+    : t('Пост «{title}»', { title });
 }
 
 export function wideRow(item: TodayQueueItem, index: number): WideRow {
@@ -81,12 +83,18 @@ export function wideRow(item: TodayQueueItem, index: number): WideRow {
     return {
       ...base,
       title: responseTitle(companyOf(item), item.title),
-      sub: step === 'draft' ? 'Письмо и резюме готовы к проверке' : 'Письмо и резюме одобрены',
-      label: step === 'draft' ? 'Проверить' : 'Откликнуться',
+      sub:
+        step === 'draft' ? t('Письмо и резюме готовы к проверке') : t('Письмо и резюме одобрены'),
+      label: step === 'draft' ? t('Проверить') : t('Откликнуться'),
     };
   }
   if (item.kind === 'linkedin_post') {
-    return { ...base, title: postTitle(item.title), sub: 'Черновик готов', label: 'Открыть пост' };
+    return {
+      ...base,
+      title: postTitle(item.title),
+      sub: t('Черновик готов'),
+      label: t('Открыть пост'),
+    };
   }
   return { ...base, title: action.title, sub: action.sub, label: action.label };
 }
@@ -154,7 +162,11 @@ export function experienceTags(draft: ResumeDraft | null, now: Date): readonly s
       .join(', ');
     if (!name) return [];
     const years = yearsBetween(place.startDate, place.current ? undefined : place.endDate, now);
-    return [years > 0 ? `${name} · ${pluralRu(years, ['год', 'года', 'лет'])}` : name];
+    return [
+      years > 0
+        ? `${name} · ${t('{years, plural, one {# год} few {# года} many {# лет} other {# года}}', { years })}`
+        : name,
+    ];
   });
 }
 

@@ -1,5 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
 import type { ReactNode } from 'react';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { getRoleHypotheses } from '../../coach/coachApi';
 import { getResumeStudio } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
@@ -45,7 +46,7 @@ function Tags({ shown, total }: { readonly shown: readonly string[]; readonly to
           {tag}
         </li>
       ))}
-      {left > 0 ? <li className="tag">ещё {left}</li> : null}
+      {left > 0 ? <li className="tag">{t('ещё {left}', { left })}</li> : null}
     </ul>
   );
 }
@@ -64,20 +65,28 @@ function Read({
   return (
     <ol className="st-steps">
       {places > 0 ? (
-        <Step title="Места работы" state={pluralRu(places, ['место', 'места', 'мест'])}>
+        <Step
+          title={t('Места работы')}
+          state={t('{places, plural, one {# место} few {# места} many {# мест} other {# места}}', {
+            places,
+          })}
+        >
           <Tags shown={experienceTags(draft, new Date())} total={places} />
         </Step>
       ) : null}
       {skills.length > 0 ? (
         <Step
-          title="Навыки и образование"
-          state={pluralRu(skills.length, ['навык', 'навыка', 'навыков'])}
+          title={t('Навыки и образование')}
+          state={t(
+            '{count, plural, one {# навык} few {# навыка} many {# навыков} other {# навыка}}',
+            { count: skills.length },
+          )}
         >
           <Tags shown={skills.slice(0, SKILLS_SHOWN)} total={skills.length} />
         </Step>
       ) : null}
       {where ? (
-        <Step title="Где ищете работу">
+        <Step title={t('Где ищете работу')}>
           <div className="st-step-s">{where}</div>
         </Step>
       ) : null}
@@ -100,8 +109,8 @@ function ReadTiles({
   readonly onFinish: () => void;
 }) {
   const tiles = [
-    { label: 'Места работы', value: draft.experience.length },
-    { label: 'Навыки и образование', value: draft.skills?.length ?? 0 },
+    { label: t('Места работы'), value: draft.experience.length },
+    { label: t('Навыки и образование'), value: draft.skills?.length ?? 0 },
   ].filter((tile) => tile.value > 0);
   const where = whereOf(draft, searchLocations);
   return (
@@ -118,7 +127,7 @@ function ReadTiles({
         <p className="st-where">
           <Icon name="pin" />
           <span>
-            Где ищете работу: <b>{where}</b>
+            {rich(t('Где ищете работу: <b>{where}</b>', { where }), { b: (text) => <b>{text}</b> })}
           </span>
         </p>
       ) : null}
@@ -129,7 +138,7 @@ function ReadTiles({
 function Head({ found }: { readonly found: string }) {
   return (
     <>
-      <h2 id="st-next-t">Ваш опыт из резюме</h2>
+      <h2 id="st-next-t">{t('Ваш опыт из резюме')}</h2>
       <p>{found}</p>
     </>
   );
@@ -159,8 +168,11 @@ export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
     conditions.state === 'ready' ? conditions.data.conditions.geography.selected : [];
   const found =
     count > 0
-      ? `По нему нашли ${pluralRu(count, ['роль', 'роли', 'ролей'])}, где вы подходите лучше всего, с зарплатой и вакансиями.`
-      : 'По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.';
+      ? t(
+          'По нему нашли {count, plural, one {# роль} few {# роли} many {# ролей} other {# роли}}, где вы подходите лучше всего, с зарплатой и вакансиями.',
+          { count },
+        )
+      : t('По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.');
   const read = draft.state === 'ready' ? draft.data : null;
   return (
     <section className="st-card st-next st-done" aria-labelledby="st-next-t" aria-live="polite">
@@ -171,10 +183,10 @@ export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
       {read && !narrow ? <Read draft={read} searchLocations={searchLocations} /> : null}
       <div className="st-act">
         <Link className="btn is-primary" to={buildNodePath('s10')} onClick={onFinish}>
-          Показать роли
+          {t('Показать роли')}
         </Link>
         <Link className="btn is-quiet" to={buildNodePath('p04')} onClick={onFinish}>
-          Проверить опыт
+{t('Проверить опыт')}
           {narrow ? <Icon name="right" /> : null}
         </Link>
       </div>

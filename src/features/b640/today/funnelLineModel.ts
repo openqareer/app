@@ -1,14 +1,11 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ApplicationView } from '../../applications/applicationsApi';
 import { applicationReachedStage } from '../../applications/pipelineAnalytics';
 import { wasSent } from '../responses/model/sentState';
-import { longDate, pluralRu } from '../responses/model/responseRow';
+import { longDate } from '../responses/model/responseRow';
 
 function sentAt(application: ApplicationView): number {
   return new Date(application.appliedAt ?? application.createdAt).getTime();
-}
-
-function count(value: number, forms: readonly [string, string, string]): string {
-  return `${value} ${pluralRu(value, forms)}`;
 }
 
 /**
@@ -31,8 +28,16 @@ export function funnelLine(
     (item) => applicationReachedStage(item, 'interview') || applicationReachedStage(item, 'offer'),
   ).length;
   return [
-    `С ${longDate(start)}: ${count(sent.length, ['отклик', 'отклика', 'откликов'])}`,
-    count(interviews, ['интервью', 'интервью', 'интервью']),
-    count(offers, ['оффер', 'оффера', 'офферов']),
+    t(
+      'С {date}: {count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}',
+      { date: longDate(start), count: sent.length },
+    ),
+    t(
+      '{interviews, plural, one {# интервью} few {# интервью} many {# интервью} other {# интервью}}',
+      { interviews },
+    ),
+    t('{offers, plural, one {# оффер} few {# оффера} many {# офферов} other {# оффера}}', {
+      offers,
+    }),
   ].join(' → ');
 }

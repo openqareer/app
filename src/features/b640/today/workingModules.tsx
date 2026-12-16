@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
 import { useState, type FormEvent } from 'react';
 import type { CareerDiaryAdaptationView } from '../../../../shared/careerDiaryCards';
 import type { CareerDiaryWorkplace } from '../../../../shared/careerDiary';
@@ -9,11 +11,12 @@ import { BlockError, BlockSkeleton, LeadActions, type ScreenAction } from './par
 import { useLoad } from './useLoad';
 import { meetingWhen, nextMeeting } from './workingModel';
 
-const PLAN: ScreenAction = { label: 'Открыть план', icon: 'path', path: buildNodePath('d01') };
+const PLAN: ScreenAction = { label: t('Открыть план'), icon: 'path', path: buildNodePath('d01') };
 const PLAN_DAYS = 90;
 const WORKING_CACHE = 'today:working-day';
-const RESULT_TIP =
-  'Результат вы называете сами: в профиле он встаёт под это место работы и остаётся редактируемым.';
+const RESULT_TIP = t(
+  'Результат вы называете сами: в профиле он встаёт под это место работы и остаётся редактируемым.',
+);
 
 interface WorkingDay {
   readonly workplace: CareerDiaryWorkplace;
@@ -31,24 +34,26 @@ async function loadWorkingDay(): Promise<WorkingDay | null> {
 /** s03d «Работаю»: день плана из 90 и место работы. */
 export function OnboardingPlanModule({ title }: { readonly title: string }) {
   const day = useLoad(loadWorkingDay, WORKING_CACHE);
-  if (day.state === 'loading') return <BlockSkeleton label="Загружаем план" />;
+  if (day.state === 'loading') return <BlockSkeleton label={t('Загружаем план')} />;
   const data = day.state === 'ready' ? day.data : null;
   const inPlan = data && data.view.dayNumber >= 1 && data.view.dayNumber <= PLAN_DAYS;
   return (
     <section className="lead" aria-labelledby="today-plan">
       <h2 className="lead-title" id="today-plan">
         {inPlan ? (
-          <>
-            День <span className="num">{data.view.dayNumber}</span> из{' '}
-            <span className="num">{PLAN_DAYS}</span>
-          </>
+          rich(t('День <n>{day}</n> из <n>{total}</n>', { day: data.view.dayNumber, total: PLAN_DAYS }), {
+ n: (text) => <span className="num">{text}</span>,
+})
         ) : (
           title
         )}
       </h2>
       {data ? (
         <p className="lead-sub">
-          {data.workplace.company}, с {dayLabel(data.workplace.startDate)}
+          {t('{company}, с {day}', {
+            company: data.workplace.company,
+            day: dayLabel(data.workplace.startDate),
+          })}
         </p>
       ) : null}
       <LeadActions primary={PLAN} />
@@ -68,15 +73,15 @@ export function NextMeetingModule({ title }: { readonly title: string }) {
         {title}
       </h3>
       <dl className="kv">
-        <dt>Что</dt>
+        <dt>{t('Что')}</dt>
         <dd>{meeting.what}</dd>
-        <dt>Когда</dt>
+        <dt>{t('Когда')}</dt>
         <dd className="num">{meetingWhen(meeting.at)}</dd>
       </dl>
       <div className="actions">
         <Link className="btn" to={buildNodePath('d01c')}>
           <Icon name="clipboard" />
-          Подготовить
+          {t('Подготовить')}
         </Link>
       </div>
     </section>
@@ -102,11 +107,11 @@ function ResultActions({
       {state ? <StatusLine state={state.ok ? 'ok' : 'err'} text={state.text} /> : null}
       <div className="actions">
         <Button icon="plus" type="submit" busy={busy} disabled={disabled}>
-          Записать в профиль
+          {t('Записать в профиль')}
         </Button>
         {state?.ok ? (
           <Link className="row-act" to={buildNodePath('s01')}>
-            Открыть профиль
+            {t('Открыть профиль')}
             <Icon name="right" />
           </Link>
         ) : null}
@@ -127,12 +132,12 @@ function ResultForm({ workplaceId }: { readonly workplaceId: string }) {
     try {
       await addResultLine(workplaceId, line.trim());
       setLine('');
-      setState({ ok: true, text: 'Записано в профиль' });
+      setState({ ok: true, text: t('Записано в профиль') });
     } catch (error) {
       const text =
         error instanceof Error && error.message
           ? error.message
-          : 'Не записалось, попробуйте ещё раз';
+          : t('Не записалось, попробуйте ещё раз');
       setState({ ok: false, text });
     } finally {
       setBusy(false);
@@ -142,13 +147,13 @@ function ResultForm({ workplaceId }: { readonly workplaceId: string }) {
     <form onSubmit={(event) => void submit(event)}>
       <div className="why-field">
         <label className="vh" htmlFor="today-result">
-          Результат
+          {t('Результат')}
         </label>
         <input
           id="today-result"
           type="text"
           maxLength={240}
-          placeholder="Например: запустила еженедельный релиз"
+          placeholder={t('Например: запустила еженедельный релиз')}
           value={line}
           onChange={(event) => setLine(event.currentTarget.value)}
         />
@@ -163,13 +168,13 @@ export function RecordResultModule({ title }: { readonly title: string }) {
   const day = useLoad(loadWorkingDay, WORKING_CACHE);
   if (day.state === 'loading') return null;
   if (day.state === 'error')
-    return <BlockError text="Не удалось загрузить план." onRetry={day.retry} />;
+    return <BlockError text={t('Не удалось загрузить план.')} onRetry={day.retry} />;
   if (!day.data) return null;
   return (
     <section className="mod" aria-labelledby="today-result-title">
       <h3 className="mod-title" id="today-result-title">
         {title}
-        <InfoTip label="Как посчитано" text={RESULT_TIP} />
+        <InfoTip label={t('Как посчитано')} text={RESULT_TIP} />
       </h3>
       <ResultForm workplaceId={day.data.workplace.id} />
     </section>

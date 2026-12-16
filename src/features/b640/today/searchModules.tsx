@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { pressSend } from '../apply/applyIntent';
 import { Button, Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -13,7 +14,7 @@ import {
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const VACANCIES_ACTION = {
-  label: 'Смотреть вакансии',
+  label: t('Смотреть вакансии'),
   icon: 'search',
   path: buildNodePath('s07'),
 } as const;
@@ -26,12 +27,12 @@ function TodayDayFallback({ today }: { readonly today: TodayDay }) {
   if (today.failed) {
     return (
       <BlockError
-        text="Не удалось загрузить дела на сегодня."
+        text={t('Не удалось загрузить дела на сегодня.')}
         onRetry={() => void today.refresh()}
       />
     );
   }
-  return <BlockSkeleton label="Загружаем дела на сегодня" />;
+  return <BlockSkeleton label={t('Загружаем дела на сегодня')} />;
 }
 
 /** Главное дело дня при «Ищу работу»: первая строка очереди. */
@@ -50,9 +51,11 @@ export function NextActionModule({
     return (
       <section className="lead is-idle" aria-labelledby="today-next">
         <h2 className="lead-title" id="today-next">
-          На сегодня дел нет
+          {t('На сегодня дел нет')}
         </h2>
-        <p className="lead-sub">Напишем, как только появятся новые вакансии по вашим ролям.</p>
+        <p className="lead-sub">
+          {t('Напишем, как только появятся новые вакансии по вашим ролям.')}
+        </p>
         <LeadActions>
           <ActionLink action={VACANCIES_ACTION} />
         </LeadActions>
@@ -84,7 +87,12 @@ function ActionRow({ action }: { readonly action: TodayAction }) {
         <div className="row-title">{action.title}</div>
         {action.sub ? <div className="row-sub">{action.sub}</div> : null}
       </div>
-      <Link className="btn ev-act" to={action.path} aria-label={action.label} onClick={() => pressSend(action, action.path)}>
+      <Link
+        className="btn ev-act"
+        to={action.path}
+        aria-label={action.label}
+        onClick={() => pressSend(action, action.path)}
+      >
         <Icon name={action.icon} />
         <span className="ev-lbl">
           <span className="ev-full">{action.label}</span>
@@ -122,13 +130,13 @@ export function MoreActionsModule({ today }: { readonly today: TodayDay }) {
             busy={today.queueRemainderLoading}
             onClick={() => void today.loadQueueRemainder()}
           >
-            {`Показать ещё ${Math.min(20, left)}`}
+            {t('Показать ещё {count}', { count: Math.min(20, left) })}
           </Button>
         </div>
       ) : null}
       {today.queueRemainderFailed ? (
         <BlockError
-          text="Не удалось загрузить остальные дела."
+          text={t('Не удалось загрузить остальные дела.')}
           onRetry={() => void today.loadQueueRemainder()}
         />
       ) : null}
@@ -150,7 +158,7 @@ export function ApplicationsModule({ today }: { readonly today: TodayDay }) {
       </h3>
       {summary.text ? <p className="mod-text">{summary.text}</p> : null}
       <Link className="row-act" to={buildNodePath('o01')}>
-        Открыть «Отклики»
+        {t('Открыть «Отклики»')}
       </Link>
     </section>
   );
@@ -165,7 +173,7 @@ export function ProfileQuestionModule({ title }: { readonly title: string }) {
       <div className="actions">
         <Link className="btn" to={buildNodePath('p09')}>
           <Icon name="target" />
-          Уточнить профиль
+          {t('Уточнить профиль')}
         </Link>
       </div>
     </section>

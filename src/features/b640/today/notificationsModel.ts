@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type {
   CandidateNotification,
   NotificationEventKind,
@@ -13,25 +13,25 @@ export interface NotificationAction {
 
 /** Подпись кнопки и раздел нового кабинета по виду события. */
 const KIND_ACTION: Record<NotificationEventKind, NotificationAction> = {
-  email_approval: { label: 'Проверить письмо', path: buildNodePath('o01') },
-  post_approval: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  interview_reminder: { label: 'Подготовиться', path: buildNodePath('o01') },
-  new_vacancies_by_role: { label: 'Смотреть вакансии', path: buildNodePath('s07') },
-  employer_opened_letter: { label: 'Открыть отклик', path: buildNodePath('o01') },
-  consultant_edits: { label: 'Посмотреть правки', path: buildNodePath('p06') },
-  footprint_findings: { label: 'Посмотреть находку', path: buildNodePath('p02') },
-  import_completed: { label: 'Открыть профиль', path: buildNodePath('s01') },
-  employer_reply: { label: 'Открыть отклик', path: buildNodePath('o01') },
-  delivery_error: { label: 'Открыть отклик', path: buildNodePath('o01') },
-  post_reminder: { label: 'Открыть пост', path: buildNodePath('a03b') },
+  email_approval: { label: t('Проверить письмо'), path: buildNodePath('o01') },
+  post_approval: { label: t('Открыть пост'), path: buildNodePath('a03b') },
+  interview_reminder: { label: t('Подготовиться'), path: buildNodePath('o01') },
+  new_vacancies_by_role: { label: t('Смотреть вакансии'), path: buildNodePath('s07') },
+  employer_opened_letter: { label: t('Открыть отклик'), path: buildNodePath('o01') },
+  consultant_edits: { label: t('Посмотреть правки'), path: buildNodePath('p06') },
+  footprint_findings: { label: t('Посмотреть находку'), path: buildNodePath('p02') },
+  import_completed: { label: t('Открыть профиль'), path: buildNodePath('s01') },
+  employer_reply: { label: t('Открыть отклик'), path: buildNodePath('o01') },
+  delivery_error: { label: t('Открыть отклик'), path: buildNodePath('o01') },
+  post_reminder: { label: t('Открыть пост'), path: buildNodePath('a03b') },
   // Прежняя лента не знает отклик интервью (и выше тоже): «Отклики», а не чужое интервью.
-  interview_debrief: { label: 'Разобрать', path: buildNodePath('o01') },
+  interview_debrief: { label: t('Разобрать'), path: buildNodePath('o01') },
 };
 
-const HH_LOGIN_ACTION: NotificationAction = { label: 'Войти снова', path: buildNodePath('n03') };
+const HH_LOGIN_ACTION: NotificationAction = { label: t('Войти снова'), path: buildNodePath('n03') };
 
 export const COMMENT_ACTION: NotificationAction = {
-  label: 'Открыть комментарий',
+  label: t('Открыть комментарий'),
   path: buildNodePath('a05'),
 };
 
@@ -76,9 +76,13 @@ export function notificationWhen(createdAt: string, now: Date, timeZone: string)
   const options: Intl.DateTimeFormatOptions = isSameDay(createdAt, now, timeZone)
     ? { hour: '2-digit', minute: '2-digit', timeZone }
     : { day: 'numeric', month: 'long', timeZone };
-  return new Intl.DateTimeFormat('ru-RU', options).format(date);
+  return new Intl.DateTimeFormat(interfaceLocale(), options).format(date);
 }
 
 export function unreadHeading(unreadCount: number): string {
-  return unreadCount > 0 ? pluralRu(unreadCount, ['новое', 'новых', 'новых']) : 'Новых нет';
+  return unreadCount > 0
+    ? t('{unreadCount, plural, one {# новое} few {# новых} many {# новых} other {# новых}}', {
+        unreadCount,
+      })
+    : t('Новых нет');
 }

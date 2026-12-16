@@ -1,6 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { CandidateStatusToday, TodayStatusModule } from '../../../../shared/candidateStatus';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { useTodayDay, type TodayDay } from './useTodayDay';
 import type { B640Node } from '../routes';
 import { BlockError, BlockSkeleton, LeadQuietContext } from './parts';
@@ -37,7 +37,10 @@ import { readStartSkipped, rememberStartSkipped, startFlowAtEntry } from './star
 function weeklyTitle(today: TodayDay, fallback: string): string {
   const count = today.snapshot?.digest.newVacancies ?? 0;
   return count > 0
-    ? pluralRu(count, ['новая вакансия', 'новые вакансии', 'новых вакансий'])
+    ? t(
+        '{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новые вакансии}}',
+        { count },
+      )
     : fallback;
 }
 
@@ -194,9 +197,9 @@ function pageClass(wide: boolean, twoColumns: boolean): string {
 
 /** Чтение статуса в составе v2: загрузка и ошибка карточками макета. */
 function WideRead({ status }: { readonly status: Load<CandidateStatusToday> }) {
-  if (status.state === 'loading') return <LoadingCard label="Загружаем «Сегодня»" />;
+  if (status.state === 'loading') return <LoadingCard label={t('Загружаем «Сегодня»')} />;
   if (status.state !== 'error') return null;
-  return <ErrorCard text="«Сегодня» не загрузилось." onRetry={status.retry} />;
+  return <ErrorCard text={t('«Сегодня» не загрузилось.')} onRetry={status.retry} />;
 }
 
 /** То же от 768 до 1099 px. */
@@ -205,9 +208,9 @@ function NarrowRead({ status }: { readonly status: Load<CandidateStatusToday> })
   return (
     <div className="col">
       {status.state === 'loading' ? (
-        <BlockSkeleton label="Загружаем «Сегодня»" rows={3} />
+        <BlockSkeleton label={t('Загружаем «Сегодня»')} rows={3} />
       ) : (
-        <BlockError text="Не удалось загрузить «Сегодня»." onRetry={status.retry} />
+        <BlockError text={t('Не удалось загрузить «Сегодня».')} onRetry={status.retry} />
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { pressSend } from '../apply/applyIntent';
 import { Icon } from '../kit/Icon';
 import { Link } from '../shell/Link';
@@ -44,7 +45,7 @@ export function ResponseEventsBlock({ events }: { readonly events: readonly Resp
   return (
     <section className="re-today" aria-labelledby="re-today-t">
       <h2 className="vh" id="re-today-t">
-        События откликов
+        {t('События откликов')}
       </h2>
       <ul className="re-list">
         {events.map((event, index) => (

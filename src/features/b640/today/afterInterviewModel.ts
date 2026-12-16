@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { isDateOnlyInstant } from '../../../../shared/interviewDate';
 import type { ApplicationView } from '../../applications/applicationsApi';
 import type { ResponseRow } from '../responses/model/responseRow';
@@ -33,12 +34,12 @@ function lastPast(application: ApplicationView, now: Date): string | null {
 export function interviewWhenLong(value: string, timeZone?: string): string {
   const date = new Date(value);
   if (isDateOnlyInstant(value)) {
-    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return date.toLocaleDateString(interfaceLocale(), { day: 'numeric', month: 'long', timeZone: 'UTC' });
   }
   const zone = timeZone ? { timeZone } : {};
-  const day = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...zone });
-  const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', ...zone });
-  return `${day} в ${time}`;
+  const day = date.toLocaleDateString(interfaceLocale(), { day: 'numeric', month: 'long', ...zone });
+  const time = date.toLocaleTimeString(interfaceLocale(), { hour: '2-digit', minute: '2-digit', ...zone });
+  return t('{day} в {time}', { day, time });
 }
 
 function lowerFirst(text: string): string {
