@@ -1,3 +1,4 @@
+import { silenceCaseTwin } from './caseTwinBoards';
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { SliceRecounts } from './sliceRecounts';
@@ -594,6 +595,7 @@ export class MultiSourceVacancyEngine {
       this.rememberRight(src);
       this.configureSourcePoliteness(src);
     }
+    for (const id of this.sources.keys()) silenceCaseTwin(this.sources, id);
     this.fetcher = options?.fetcher;
     this.pool = options?.pool ?? new MemoryVacancyPoolStore();
     this.robots = options?.robots;
@@ -956,6 +958,7 @@ export class MultiSourceVacancyEngine {
 
   public addOrUpdateSource(source: VacancySourceConfig): void {
     this.sources.set(source.id, { ...source });
+    silenceCaseTwin(this.sources, source.id);
     this.rememberRight(source);
     this.configureSourcePoliteness(source);
   }
