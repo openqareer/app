@@ -491,6 +491,7 @@ try {
     semanticDatabase,
     expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE),
     log,
+    config.usersDatabase?.kind === 'postgres',
   );
   // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
   startDiskTelemetry(

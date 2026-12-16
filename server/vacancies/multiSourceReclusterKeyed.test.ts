@@ -94,7 +94,7 @@ describe('recluster mode keyed (B230)', () => {
     const readings = new Map([['alpha', [vacancy('alpha', 'a1'), vacancy('alpha', 'a2')]]]);
     const { pool, engine } = build(readings);
     await engine.syncDue();
-    pool.refusedIds = (ids) => new Set(ids.filter((id) => id === 'alpha:a1'));
+    pool.refusedIds = () => new Set(['alpha:a1']);
     pool.replaceSourceSlice('alpha', [vacancy('alpha', 'a2')]);
 
     await engine.syncSource('alpha');

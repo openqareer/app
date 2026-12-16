@@ -281,7 +281,7 @@ export interface VacancyPoolStore {
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
   /** B878: id, которые из улова не пишут: вычищенные, а на полном диске и новые. */
-  refusedIds?(ids: readonly string[]): ReadonlySet<string>;
+  refusedIds?(vacancies: readonly UnifiedVacancy[]): ReadonlySet<string>;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
   clusterIdForMemberKey?(key: string): string | undefined;
   catalogProjectionReady?(): boolean;

@@ -2199,7 +2199,7 @@ export class MultiSourceVacancyEngine {
       .map((v) =>
         v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
       );
-    const refused = this.pool.refusedIds?.(kept.map((v) => v.id));
+    const refused = this.pool.refusedIds?.(kept);
     return refused?.size ? kept.filter((v) => !refused.has(v.id)) : kept;
   }
 

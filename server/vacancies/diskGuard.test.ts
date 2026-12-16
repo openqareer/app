@@ -41,9 +41,11 @@ describe('B878 disk guard', () => {
       provenance: { sourceId: 'alpha', observedAt: new Date().toISOString() },
     };
     store.replaceSourceSlice('alpha', [known as never]);
-    expect(store.refusedIds(['alpha:1', 'alpha:2']).size).toBe(0);
+    expect(store.refusedIds([known, { ...known, id: 'alpha:2' }] as never).size).toBe(0);
     critical = true;
-    expect([...store.refusedIds(['alpha:1', 'alpha:2'])]).toEqual(['alpha:2']);
+    expect([...store.refusedIds([known, { ...known, id: 'alpha:2' }] as never)]).toEqual([
+      'alpha:2',
+    ]);
     store.close();
     rmSync(dir, { recursive: true, force: true });
   });

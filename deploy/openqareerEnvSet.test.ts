@@ -228,3 +228,14 @@ describe('openqareer-env-set: ключи Робокассы (B875)', () => {
     expect(readFileSync(path, 'utf8')).not.toContain('ROBOKASSA');
   });
 });
+
+describe('openqareer-env-set: чистка снятых вакансий (B878)', () => {
+  it('принимает только off, dry и on', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'dry', 'on']) {
+      expect(run(`OPENQAREER_EXPIRED_PURGE=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_EXPIRED_PURGE=yes\n', file)).toThrow(/unexpected shape/u);
+  });
+});

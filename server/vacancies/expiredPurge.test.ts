@@ -23,7 +23,7 @@ function vacancy(n: number): UnifiedVacancy {
     company: 'Acme',
     publishedAt: '2026-09-20T00:00:00.000Z',
     description: 'long text '.repeat(50),
-    sourceUrl: `https://example.com/${n}`,
+    url: `https://example.com/${n}`,
     provenance: { sourceId: SOURCE, externalId: String(n), observedAt: '2026-09-20T00:00:00.000Z' },
   } as unknown as UnifiedVacancy;
 }
@@ -38,6 +38,8 @@ function setup(count = 3) {
     Array.from({ length: count }, (_, i) => vacancy(i + 1)),
   );
   const database = new DatabaseSync(databasePath);
+  for (const [table, column] of PEOPLE_REFERENCES)
+    database.exec(`CREATE TABLE IF NOT EXISTS ${table} (${column} TEXT)`);
   const rows = () =>
     (database.prepare('SELECT id FROM vacancy_pool ORDER BY id').all() as { id: string }[]).map(
       (row) => row.id,
@@ -82,7 +84,7 @@ describe('B878 purge of long-expired vacancies', () => {
     const card = store.getVacancyIncludingExpired(id);
     expect(card?.title).toBe('Engineer 1');
     expect(card?.description).toBeUndefined();
-    expect([...store.refusedIds([id, `${SOURCE}:2`])]).toEqual([id]);
+    expect([...store.refusedIds([vacancy(1), vacancy(2)])]).toEqual([id]);
   });
 
   it('walks the pool window by window and resumes where it stopped', async () => {
@@ -119,6 +121,84 @@ describe('B878 purge of long-expired vacancies', () => {
     store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], OLD);
     await purge().step();
     expect(rows()).toEqual([`${SOURCE}:2`, `${SOURCE}:3`]);
+  });
+
+  it('keeps only what the closed-vacancy page needs in the card', async () => {
+    const { store, database, purge } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    await purge().step();
+    const { record } = database.prepare('SELECT record FROM vacancy_pool_gone').get() as {
+      record: string;
+    };
+    expect(Object.keys(JSON.parse(record)).sort()).toEqual(
+      expect.arrayContaining(['company', 'id', 'provenance', 'publishedAt', 'title', 'url']),
+    );
+    expect(record).not.toContain('long text');
+  });
+
+  it('takes back a vacancy the employer reopened, with its first-seen date', async () => {
+    const { store, database, purge } = setup();
+    const id = `${SOURCE}:1`;
+    database.prepare('UPDATE vacancy_pool_index SET first_seen_ms = 1000 WHERE id = ?').run(id);
+    store.markExpired([id], OLD);
+    await purge().step();
+    const served = (publishedAt: string) => ({ ...vacancy(1), publishedAt });
+    const synthetic = {
+      ...served('2026-12-05T00:00:00.000Z'),
+      provenance: { ...vacancy(1).provenance, observedAt: '2026-12-05T00:00:00.000Z' },
+    };
+    expect([...store.refusedIds([synthetic])]).toEqual([id]);
+    expect([...store.refusedIds([served('2026-09-20T00:00:00.000Z')])]).toEqual([id]);
+
+    const reopened = served('2026-12-05T00:00:00.000Z');
+    expect(store.refusedIds([reopened]).size).toBe(0);
+    store.mergeSourceSlice(SOURCE, [reopened]);
+    expect(store.getVacancy(id)).toBeDefined();
+    expect(store.expiredAtOf(id)).toBeUndefined();
+    expect(database.prepare('SELECT 1 FROM vacancy_pool_gone').get()).toBeUndefined();
+    const row = database
+      .prepare('SELECT first_seen_ms AS ms FROM vacancy_pool_index WHERE id = ?')
+      .get(id) as { ms: number };
+    expect(row.ms).toBe(1000);
+  });
+
+  it('drops a card after 180 days unless a person still refers to it', async () => {
+    const { store, database, purge } = setup();
+    store.markExpired([`${SOURCE}:1`, `${SOURCE}:2`], OLD);
+    await purge().step();
+    database.prepare('INSERT INTO applications (cluster_id) VALUES (?)').run(`cluster-${SOURCE}:2`);
+    await createExpiredPurge(database, { mode: 'on', now: () => NOW + 200 * 86_400_000 }).step();
+    expect(database.prepare('SELECT id FROM vacancy_pool_gone').all()).toEqual([
+      { id: `${SOURCE}:2` },
+    ]);
+  });
+
+  it('rechecks people references under the write lock', async () => {
+    const { store, database, rows } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    const beforeRemove = () =>
+      database
+        .prepare('INSERT INTO applications (cluster_id) VALUES (?)')
+        .run(`cluster-${SOURCE}:1`);
+    await createExpiredPurge(database, { mode: 'on', now: () => NOW, beforeRemove }).step();
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('refuses to delete when people data is not in SQLite', async () => {
+    const { store, database, rows } = setup();
+    store.markExpired([`${SOURCE}:1`], OLD);
+    const purge = createExpiredPurge(database, { mode: 'on', peopleElsewhere: true });
+    await expect(purge.step()).rejects.toThrow('not in SQLite');
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('refuses to delete without a reference table and names it in dry mode', async () => {
+    const { store, database, rows, purge } = setup();
+    database.exec('DROP TABLE applications');
+    store.markExpired([`${SOURCE}:1`], OLD);
+    await expect(purge().step()).rejects.toThrow('applications');
+    expect(rows()).toHaveLength(3);
+    expect((await purge('dry').step()).missingTables).toEqual(['applications']);
   });
 
   it('names only tables and columns that the server creates', () => {

@@ -14,19 +14,29 @@ export function scheduleExpiredPurge(
     info(context: Record<string, unknown>, message: string): void;
     error(context: Record<string, unknown>, message: string): void;
   },
+  peopleElsewhere = false,
 ): void {
   if (mode === 'off') return;
-  const purge = createExpiredPurge(database, { mode });
+  const purge = createExpiredPurge(database, { mode, peopleElsewhere });
   const run = async (): Promise<void> => {
     let delay = BETWEEN_STEPS_MS;
     try {
       const { passFinished, ...tally } = await purge.step();
       if (passFinished) {
+        if (tally.missingTables.length > 0 || peopleElsewhere)
+          log.error(
+            { missingTables: tally.missingTables, peopleElsewhere },
+            'expired-purge-references-incomplete',
+          );
         log.info({ mode, ...tally }, 'expired-purge-pass');
         delay = BETWEEN_PASSES_MS;
       }
     } catch (error: unknown) {
-      log.error({ errorName: (error as Error).name }, 'expired-purge-failed');
+      const { name, message } = error as Error;
+      log.error(
+        { errorName: name, reason: name === 'ExpiredPurgeRefused' ? message : undefined },
+        'expired-purge-failed',
+      );
       delay = BETWEEN_PASSES_MS / 24;
     }
     setTimeout(() => void run(), delay).unref();

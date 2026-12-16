@@ -18,6 +18,7 @@ import {
   type PruneLimits,
   type PruneReport,
 } from './poolPruneBatches';
+import { refusedIntake } from './expiredPurgeCards';
 import { freeSpaceCritical } from './diskGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
@@ -744,21 +745,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
-  /**
-   * B878: что из улова не писать — снятые и уже вычищенные, а на полном диске
-   * всё, чего в пуле ещё нет.
-   */
-  refusedIds(ids: readonly string[]): ReadonlySet<string> {
-    const source = this.diskCritical()
-      ? 'json_each(?) j'
-      : 'json_each(?) j JOIN vacancy_pool_gone g ON g.id = j.value';
-    const rows = this.database
-      .prepare(
-        `SELECT j.value AS id FROM ${source}
-          WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = j.value)`,
-      )
-      .all(JSON.stringify(ids)) as { id: string }[];
-    return new Set(rows.map((row) => row.id));
+  /** B878: что из улова не писать (`refusedIntake`). */
+  refusedIds(vacancies: readonly UnifiedVacancy[]): ReadonlySet<string> {
+    return refusedIntake(this.database, vacancies, this.diskCritical(), this.clock());
   }
 
   expiredAtOf(id: string): string | undefined {
@@ -1388,7 +1377,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          id, source_id, published_ms, observed_ms, is_active, is_remote, url, search_text, expired,
          first_seen_ms
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, coalesce(
-         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9), ?4)
+         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9),
+         coalesce((SELECT g.first_seen_ms FROM vacancy_pool_gone g WHERE g.id = ?1), ?4))
        ON CONFLICT(id) DO UPDATE SET
          source_id = excluded.source_id,
          published_ms = excluded.published_ms,
@@ -1632,6 +1622,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       semanticDates: this.prepareSemanticDateSync(),
       projection: this.prepareProjectionUpsert(),
       textPending: this.prepareClusterTextPending(),
+      reopened: this.database.prepare('DELETE FROM vacancy_pool_gone WHERE id = ?'),
     };
   }
 
@@ -1650,6 +1641,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     )) {
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
       statements.index.run(...indexColumns(stored, sourceId), 0);
+      // Открытая заново вакансия снова в пуле: карточка закрытой больше не нужна.
+      statements.reopened.run(stored.id);
       statements.semanticDates.run(...semanticDateColumns(stored));
       statements.projection.run(stored.id, projection);
       if (gainedFullText(previous, stored)) statements.textPending.run(stored.id, Date.now());
