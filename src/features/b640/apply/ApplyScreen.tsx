@@ -53,6 +53,7 @@ import { VacancyColumn, VacancyText } from './VacancyColumn';
 import { AtsSendStep } from './ats/AtsSendStep';
 import { canSendAts, type AtsApplyControls } from './ats/useAtsApply';
 import { useAtsFlow, type AtsFlow } from './ats/useAtsFlow';
+import { UnsavedMark } from './markSent';
 import { ManualSendStep } from './ManualSendStep';
 import { contactOf } from './model/applyContact';
 import { LetterFacts } from './LetterFacts';
@@ -166,6 +167,7 @@ function AtsSendBody({
         ) : (
           <NeedsLetter onLetter={() => setStep('letter')} />
         )}
+        <UnsavedMark mark={ats.kept} />
       </div>
       <div className="col" />
     </>

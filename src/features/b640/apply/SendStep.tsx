@@ -1,4 +1,6 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { wasSent } from '../../../../shared/applicationSent';
+import { deliverMark, UnsavedMark, useKeptMark } from './markSent';
 import { listApplications, patchApplication } from '../../applications/applicationsApi';
 import { recordVacancyApplication } from '../../coach/coachApi';
 import { apiErrorMessage } from '../../coach/apiClient';
@@ -81,18 +83,35 @@ export async function markApplied({
   sourceType,
   applicationId,
 }: MarkInput): Promise<void> {
-  if (head.url) {
-    await recordVacancyApplication({
-      clusterId: vacancyId,
-      status: 'applied',
-      vacancy: { title: head.title, company: head.company, url: head.url, source: sourceType },
-    });
-    return;
-  }
-  const card = (await listApplications()).find((item) => item.id === applicationId);
-  if (!card) throw new Error('application_missing');
-  if (card.stage !== 'saved') return;
-  await patchApplication(card.id, { expectedVersion: card.version, stage: 'applied' });
+  await deliverMark(async () => {
+    if (head.url) {
+      await recordVacancyApplication({
+        clusterId: vacancyId,
+        status: 'applied',
+        vacancy: { title: head.title, company: head.company, url: head.url, source: sourceType },
+      });
+      return;
+    }
+    const card = (await listApplications()).find((item) => item.id === applicationId);
+    if (!card) throw new Error('application_missing');
+    // B870: убранная в архив до отправки карточка тоже становится откликом.
+    if (wasSent(card)) return;
+    await patchApplication(card.id, { expectedVersion: card.version, stage: 'applied' });
+  });
+}
+
+/** B870: отклик из приложения ушёл, а отметка не прошла — это видно под шагом. */
+function MarkedHhSend({
+  mark,
+  ...step
+}: Omit<ComponentProps<typeof HhSendStep>, 'onSent'> & { readonly mark: () => Promise<void> }) {
+  const kept = useKeptMark(mark);
+  return (
+    <>
+      <HhSendStep {...step} onSent={kept.run} />
+      <UnsavedMark mark={kept} />
+    </>
+  );
 }
 
 /** «одобрено 18.11» — дата одобрения письма. */
@@ -231,14 +250,14 @@ export function SendStep(props: SendStepProps) {
   if (!approved || !hhVacancyId) return <WebSendStep {...props} />;
   const applicationId = approved.applicationId;
   return (
-    <HhSendStep
+    <MarkedHhSend
       vacancyId={vacancyId}
       hhVacancyId={hhVacancyId}
       head={head}
       applicationId={applicationId}
       approvedLabel={approvedLabel(approved.approvedAt)}
       letterText={letterText}
-      onSent={() => markApplied({ vacancyId, head, sourceType, applicationId })}
+      mark={() => markApplied({ vacancyId, head, sourceType, applicationId })}
       onLetter={props.onLetter}
       onResume={props.onResume}
       form={props.form}
