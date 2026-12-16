@@ -1,8 +1,8 @@
 import { profilePhotoReader } from './routes/authorRoutes';
 import { queuePrecomputedSelectionFit } from './routes/precomputedSelectionFit';
 import { warmRoleSnapshots } from './routes/roleSnapshotWarm';
-import { openedListQuery } from './routes/lastOpenedList';
 import { warmMatchedList } from './routes/matchedListWarm';
+import { firstScreenFilters } from './routes/b640MatchedVacancyRoutes';
 import { rebuildCampaignRoles } from './vacancies/rebuildCampaignRoles';
 import { backfillRoleTitlesRu } from './routes/careerRoleTitleRuBackfill';
 import { registerEventLoopWatch } from './observability/eventLoopWatch';
@@ -539,11 +539,17 @@ function withPrecomputedFit<T extends RouteDeps>(deps: T): T {
   deps.matchedPoolPrecompute?.setListWarmer?.(async (candidateId, log) => {
     // List first (B702, prod 24.11): the roles took 97 s of the 2 min before the switch, and the first
     // list opened the stored results itself. «Карьера» has its own stored snapshots since 19.11.
-    // B702: the list the candidate opened last, not the default one: one build per candidate.
-    await warmMatchedList(deps, candidateId, log, openedListQuery(candidateId) ?? {});
+    // B702: the list the screen reads first, not the default one: one build per candidate.
+    await warmMatchedList(deps, candidateId, log, warmedListQuery(deps, candidateId));
     await warmRoleSnapshots(deps, candidateId, log);
   });
   return deps;
+}
+
+/** B702: with the new cabinet in use the screen reads the first-screen list; without it, the default one. */
+function warmedListQuery(deps: RouteDeps, candidateId: string): unknown {
+  if ((deps.config.cabinetB640Usernames ?? []).length === 0) return {};
+  return firstScreenFilters(deps, candidateId) ?? {};
 }
 
 /** Лестница 03.12: подбор читает роли со срезом по тарифу кандидата (только при включённом биллинге). */

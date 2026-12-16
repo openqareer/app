@@ -346,7 +346,10 @@ async function readViewsAhead(
   if (landedAll.length === 0) return { rows: 0, views: known.value };
   // B702 (prod 16.12: 183 rows, 12-17 s on the reader): a reader takes a page of them, the rest follow behind.
   const landed = reader.foreground ? landedAll.slice(0, FOREGROUND_LANDED_READ_LIMIT) : landedAll;
-  if (landed.length < landedAll.length) void readLandedBehind(key, reader, landedAll.slice(landed.length));
+  // A refresh of this key rereads every scored row, the tail included: no second read of the same rows.
+  if (landed.length < landedAll.length && !refreshingFitViews.has(key)) {
+    void readLandedBehind(key, reader, landedAll.slice(landed.length));
+  }
   const read = await reader.readYielding(landed);
   // A background refresh may have written while this read yielded; its views stay.
   const views = new Map([...(fitViewsCache.peek(key)?.value ?? known.value), ...read]);
@@ -420,9 +423,10 @@ async function refreshFitViews(
     }
     fitViewsCache.write(key, views);
     reader.keep(key, views);
-  } catch {
+  } catch (error) {
     // Прежний порядок остаётся в силе, а следующее чтение после окна
-    // попробует пересчёт снова: отказ фона не должен ронять список.
+    // попробует пересчёт снова: отказ фона не должен ронять список, но виден в журнале.
+    reader.onBehindFailed(error, items.length);
   } finally {
     refreshingFitViews.delete(key);
   }

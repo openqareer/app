@@ -131,6 +131,55 @@ describe('B702: a reader of the list does not wait for the percents that landed 
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('while a refresh of the key rereads every row, the tail is not read a second time beside it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const pool = names(FOREGROUND_LANDED_READ_LIMIT * 3).map(item);
+    const scored: Record<string, number> = { r0: 1 };
+    const fit = () => withVacancyFitOrder(deps({ scored, stamp: 'twice' }), 'twice', FIT);
+    await fit().prepare(pool);
+    for (const id of names(pool.length)) scored[id] = 7;
+    vi.setSystemTime(Date.now() + 2 * 60_000);
+    targetReads.length = 0;
+
+    await fit().prepare(pool);
+    vi.useRealTimers();
+    await turns(pool.length * 2);
+
+    // A page read by the reader, then the refresh over every scored row; the tail is inside it.
+    expect(targetReads).toHaveLength(FOREGROUND_LANDED_READ_LIMIT + pool.length);
+  });
+
+  it('a refresh that fails is written to the log, not swallowed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const pool = names(8).map(item);
+    const scored: Record<string, number> = { r0: 1 };
+    const warn = vi.fn();
+    let reads = 0;
+    const scenario = () =>
+      deps({
+        scored,
+        stamp: 'refresh-fails',
+        view: (input) => {
+          // The reader's own read of r5 passes; the refresh reads it again and fails.
+          if (input.vacancyId === 'r5' && (reads += 1) >= 2) throw new Error('database is locked');
+          return ready(scored[input.vacancyId] ?? 1);
+        },
+      });
+    await withVacancyFitOrder(scenario(), 'refresh-fails', FIT, { warn } as never).prepare(pool);
+    for (const id of names(8)) scored[id] = 3;
+    vi.setSystemTime(Date.now() + 2 * 60_000);
+    reads = 0;
+
+    await withVacancyFitOrder(scenario(), 'refresh-fails', FIT, { warn } as never).prepare(pool);
+    vi.useRealTimers();
+    await turns(20);
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ errorName: 'Error' }),
+      'fit-views-behind-failed',
+    );
+  });
+
   it('does not wait for a prepare that is already running when it has views to order by', async () => {
     const pool = names(40).map(item);
     const scored: Record<string, number> = { r0: 1 };

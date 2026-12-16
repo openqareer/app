@@ -17,11 +17,23 @@ const ROWS: PoolRow[] = [
 async function setup() {
   const logLines: string[] = [];
   const closed = new Set<string>();
+  const closedRead: { mode: 'now' | 'hang' | 'fail'; calls: number; release: Array<() => void> } = {
+    mode: 'now',
+    calls: 0,
+    release: [],
+  };
   let rows = ROWS;
   const harness = await createB640Harness({
     pool: () => rows.map(poolItem),
     logLines,
-    engine: { closedSelectionAsync: async () => new Set(closed) },
+    engine: {
+      closedSelectionAsync: async () => {
+        closedRead.calls += 1;
+        if (closedRead.mode === 'fail') throw new Error('database is locked');
+        if (closedRead.mode === 'hang') await new Promise<void>((resolve) => closedRead.release.push(resolve));
+        return new Set(closed);
+      },
+    },
   });
   closers.push(harness.close);
   const served = () =>
@@ -37,7 +49,7 @@ async function setup() {
   const backgroundTurns = async () => {
     for (let turn = 0; turn < 40; turn += 1) await new Promise((resolve) => setImmediate(resolve));
   };
-  return { harness, closed, served, ids, backgroundTurns, setRows: (next: PoolRow[]) => (rows = next) };
+  return { harness, closed, closedRead, logLines, served, ids, backgroundTurns, setRows: (next: PoolRow[]) => (rows = next) };
 }
 
 const pastWindow = () => {
@@ -50,6 +62,9 @@ describe('B702: the old list answers, but only for what the candidate has not de
     const { ids, closed, served, backgroundTurns } = await setup();
     expect((await ids()).ids).toContain('cluster-2');
     closed.add('2');
+    // The next read learns it behind its answer; the old list that answers later no longer shows it.
+    await ids();
+    await backgroundTurns();
     pastWindow();
 
     const stale = await ids();
@@ -59,6 +74,37 @@ describe('B702: the old list answers, but only for what the candidate has not de
     expect(stale.ids).toHaveLength(2);
     expect(stale.total).toBe(2);
     await backgroundTurns();
+  });
+
+  it('a slow read of the closed vacancies does not hold back a list that is ready', async () => {
+    const { ids, closedRead, backgroundTurns } = await setup();
+    await ids();
+    closedRead.mode = 'hang';
+    pastWindow();
+
+    const answered = await Promise.race([
+      ids().then(() => 'answered'),
+      new Promise((resolve) => setTimeout(() => resolve('waited'), 3_000)),
+    ]);
+
+    expect(answered).toBe('answered');
+    closedRead.release.splice(0).forEach((release) => release());
+    await backgroundTurns();
+  });
+
+  it('a failed read of the closed vacancies is logged, the list still answers with the set it knew', async () => {
+    const { harness, ids, closedRead, logLines, backgroundTurns } = await setup();
+    await ids();
+    closedRead.mode = 'fail';
+    pastWindow();
+
+    const response = await harness.get(URL_LIST, 'flagged.test');
+    await backgroundTurns();
+
+    expect(response.statusCode).toBe(200);
+    expect(
+      logLines.some((line) => (JSON.parse(line) as { msg?: string }).msg === 'closed-selection-refresh-failed'),
+    ).toBe(true);
   });
 
   it('a vacancy the candidate hides is gone on the next read: that read waits for its own list', async () => {
