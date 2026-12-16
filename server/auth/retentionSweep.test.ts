@@ -53,7 +53,7 @@ describe('B195 — the sweeper keeps only what the policy promises', () => {
 
     await auth.deleteUserByAdmin(user.principal.userId, admin);
 
-    expect(auth.listConsents(user.principal.userId)).toEqual([
+    expect(await auth.listConsents(user.principal.userId)).toEqual([
       expect.objectContaining({
         versionId: 'legal-v1.0-2026-08-30',
         contractEndedAt: expect.any(String),
@@ -76,13 +76,13 @@ describe('B195 — the sweeper keeps only what the policy promises', () => {
       consents: 0,
       securityLog: 0,
     });
-    expect(auth.listConsents(user.principal.userId)).toHaveLength(1);
+    expect(await auth.listConsents(user.principal.userId)).toHaveLength(1);
 
     expect(auth.purgeExpiredRetention('2026-09-05T00:00:00.000Z')).toEqual({
       consents: 1,
       securityLog: 0,
     });
-    expect(auth.listConsents(user.principal.userId)).toHaveLength(0);
+    expect(await auth.listConsents(user.principal.userId)).toHaveLength(0);
   });
 
   it('never removes a consent of a live account — the contract has not ended', async () => {
@@ -96,7 +96,7 @@ describe('B195 — the sweeper keeps only what the policy promises', () => {
     });
 
     expect(auth.purgeExpiredRetention('2026-09-05T00:00:00.000Z').consents).toBe(0);
-    expect(auth.listConsents(user.principal.userId)).toHaveLength(1);
+    expect(await auth.listConsents(user.principal.userId)).toHaveLength(1);
   });
 
   it('removes security-log records older than the published twelve months', async () => {
@@ -130,7 +130,7 @@ describe('B195 — consents orphaned before the sweeper existed', () => {
     // Отматываем отметку так, будто аккаунт удалили до появления уборщика.
     auth.purgeExpiredRetention('2026-09-04T00:00:00.000Z');
 
-    expect(auth.listConsents(userId)).toEqual([
+    expect(await auth.listConsents(userId)).toEqual([
       expect.objectContaining({ contractEndedAt: expect.any(String) }),
     ]);
   });
@@ -150,7 +150,7 @@ describe('B195 — a consent row whose document list cannot be read', () => {
     database.prepare('UPDATE legal_consents SET documents = ?').run('{не json');
     database.close();
 
-    expect(auth.listConsents(user.principal.userId)).toEqual([
+    expect(await auth.listConsents(user.principal.userId)).toEqual([
       expect.objectContaining({ documents: [] }),
     ]);
   });
@@ -183,6 +183,6 @@ describe('B195 — the sweeper called the way the server calls it', () => {
     database.prepare('UPDATE legal_consents SET documents = ?').run('{"terms":true}');
     database.close();
 
-    expect(auth.listConsents(user.principal.userId)[0].documents).toEqual([]);
+    expect((await auth.listConsents(user.principal.userId))[0]?.documents).toEqual([]);
   });
 });

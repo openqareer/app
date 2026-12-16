@@ -15,6 +15,8 @@ export interface AdminUserSeed {
 export interface AdminAccessHarness {
   readonly store: AdminAccessStore;
   readonly addUser: (seed: AdminUserSeed) => Promise<void>;
+  /** Блокирует пользователя после закрепления (в обход службы): проверка снятия закрепления. */
+  readonly blockUser: (userId: string) => Promise<void>;
   /** Записи журнала администратора по действию. */
   readonly auditActions: () => Promise<string[]>;
 }
@@ -113,6 +115,23 @@ export function describeAdminAccessContract(label: string, setup: () => Promise<
         'assign_candidate_to_partner',
         'unassign_candidate_from_partner',
       ]);
+    });
+
+    it('removes an assignment even when the partner or the candidate is blocked (only the row is required)', async () => {
+      const { store, addUser, blockUser, auditActions } = await setup();
+      await addUser({ id: 'a1', username: 'root', role: 'admin' });
+      await addUser({ id: 'p1', username: 'partner', role: 'CareerPartner' });
+      await addUser({ id: 'c1', username: 'cand-1', role: 'candidate' });
+      await addUser({ id: 'c2', username: 'cand-2', role: 'candidate' });
+      const actor = principal('a1', 'root');
+      await store.assignCandidateToPartner('p1', 'c1', actor);
+      await store.assignCandidateToPartner('p1', 'c2', actor);
+      await blockUser('c1');
+      expect(await store.removeCandidateFromPartner('p1', 'c1', actor)).toBe(true);
+      await blockUser('p1');
+      expect(await store.removeCandidateFromPartner('p1', 'c2', actor)).toBe(true);
+      expect(await store.removeCandidateFromPartner('p1', 'c2', actor)).toBe(false);
+      expect((await auditActions()).filter((a) => a === 'unassign_candidate_from_partner')).toHaveLength(2);
     });
 
     it('does not assign to a non-partner, a blocked candidate or a missing user', async () => {

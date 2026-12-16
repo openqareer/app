@@ -30,7 +30,6 @@ import {
   normalizeUsername,
 } from './authServiceCore';
 import { hashToken } from './authCoreUtils';
-import { recordSessionIp } from './sessionRepository';
 import type {
   AppSignInDelivery,
   AccountProfileUpdate,
@@ -115,32 +114,11 @@ export class AuthService extends AuthServiceCore {
   }
 
   async getCandidateTimezone(candidateId: string): Promise<string | null> {
-    const row = this.database
-      .prepare(
-        `SELECT timezone FROM users WHERE candidate_id = ? AND role = 'candidate'
-         ORDER BY created_at DESC LIMIT 1`,
-      )
-      .get(candidateId) as { timezone: string | null } | undefined;
-    return row?.timezone ?? null;
+    return this.accountOps.candidateTimezone(candidateId);
   }
 
   async getCandidateEmail(candidateId: string): Promise<string | null> {
-    const row = this.database
-      .prepare(
-        `SELECT candidate_id, email, display_name, role, is_test, created_at
-       FROM users WHERE candidate_id = ? AND role = 'candidate' AND blocked_at IS NULL AND email IS NOT NULL
-       ORDER BY created_at DESC LIMIT 1`,
-      )
-      .get(candidateId) as
-      | {
-          candidate_id: string;
-          email: string;
-          display_name: string | null;
-          role: 'candidate' | 'admin';
-          is_test: number;
-          created_at: string;
-        }
-      | undefined;
+    const row = await this.accountOps.candidateContact(candidateId);
     if (!row) return null;
     const status = this.emailVerification.status({
       candidateId: row.candidate_id,
@@ -426,7 +404,7 @@ export class AuthService extends AuthServiceCore {
   /** B843: IP новой сессии. */
   async recordSessionIp(sessionToken: string, ip: string): Promise<void> {
     if (!sessionToken) return;
-    recordSessionIp(this.database, hashToken(sessionToken), ip);
+    await this.accountOps.recordSessionIp(hashToken(sessionToken), ip);
   }
 
   async issueAppSession(

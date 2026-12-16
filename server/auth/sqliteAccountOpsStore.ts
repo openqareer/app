@@ -1,0 +1,127 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type {
+  AccountOpsStore,
+  AuditWrite,
+  CandidateContact,
+  ConsentWrite,
+  ProfileWrite,
+  RevokeSessionResult,
+  SeedAccountWrite,
+} from './accountOpsStore';
+import { recordAdminAudit } from './adminUserManager';
+import type { SessionRow } from './authServiceCoreQueries';
+import { listConsents, recordLegalConsent, stampContractEnd, type LegalConsentRecord } from './legalConsentStore';
+import { revokeAccountSessionForUser, revokeSessionsOfCandidate } from './revokeAccountSession';
+import { labelSessionDevice, recordSessionIp } from './sessionRepository';
+
+/** SQLite-реализация на соединении службы входа: тело каждой операции синхронное, поэтому она атомарна. */
+export class SqliteAccountOpsStore implements AccountOpsStore {
+  constructor(private readonly database: DatabaseSync) {}
+
+  async upsertSeedAccount(seed: SeedAccountWrite): Promise<void> {
+    this.database
+      .prepare(
+        `INSERT INTO users
+          (id, username, role, password_salt, password_hash, candidate_id, is_test, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+         ON CONFLICT(username) DO UPDATE SET
+           role = excluded.role, password_salt = excluded.password_salt, password_hash = excluded.password_hash,
+           candidate_id = excluded.candidate_id, is_test = 1, updated_at = excluded.updated_at`,
+      )
+      .run(seed.id, seed.username, seed.role, seed.passwordSalt, seed.passwordHash, seed.candidateId, seed.createdAt, seed.now);
+  }
+
+  async revokeCandidateSessions(candidateId: string): Promise<number> {
+    return revokeSessionsOfCandidate(this.database, candidateId);
+  }
+
+  async labelSession(tokenHash: string, label: string): Promise<void> {
+    labelSessionDevice(this.database, tokenHash, label);
+  }
+
+  async recordSessionIp(tokenHash: string, ip: string): Promise<void> {
+    recordSessionIp(this.database, tokenHash, ip);
+  }
+
+  async listSessions(userId: string, now: string): Promise<SessionRow[]> {
+    return this.database
+      .prepare(
+        `SELECT token_hash, expires_at, created_at, last_seen_at, device_id_hash, device_label, ip
+         FROM sessions WHERE user_id = ? AND expires_at > ?
+         ORDER BY last_seen_at DESC, created_at DESC`,
+      )
+      .all(userId, now) as unknown as SessionRow[];
+  }
+
+  async updateProfile(userId: string, profile: ProfileWrite): Promise<void> {
+    this.database
+      .prepare(
+        `UPDATE users SET email = ?, display_name = ?, headline = ?, location = ?,
+           work_mode = ?, timezone = ?, profile_updated_at = ?, updated_at = ? WHERE id = ?`,
+      )
+      .run(
+        profile.email,
+        profile.displayName,
+        profile.headline,
+        profile.location,
+        profile.workMode,
+        profile.timezone,
+        profile.now,
+        profile.now,
+        userId,
+      );
+  }
+
+  async revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number> {
+    const result = this.database
+      .prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?')
+      .run(userId, keepTokenHash);
+    return Number(result.changes);
+  }
+
+  async revokeAccountSession(
+    userId: string,
+    currentTokenHash: string,
+    sessionId: string,
+  ): Promise<RevokeSessionResult> {
+    return revokeAccountSessionForUser(this.database, userId, currentTokenHash, sessionId);
+  }
+
+  async candidateTimezone(candidateId: string): Promise<string | null> {
+    const row = this.database
+      .prepare(
+        `SELECT timezone FROM users WHERE candidate_id = ? AND role = 'candidate'
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(candidateId) as { timezone: string | null } | undefined;
+    return row?.timezone ?? null;
+  }
+
+  async candidateContact(candidateId: string): Promise<CandidateContact | null> {
+    return (
+      (this.database
+        .prepare(
+          `SELECT candidate_id, email, display_name, role, is_test, created_at
+           FROM users WHERE candidate_id = ? AND role = 'candidate' AND blocked_at IS NULL AND email IS NOT NULL
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .get(candidateId) as CandidateContact | undefined) ?? null
+    );
+  }
+
+  async recordConsent(input: ConsentWrite): Promise<void> {
+    recordLegalConsent(this.database, { ...input });
+  }
+
+  async listConsents(userId: string): Promise<readonly LegalConsentRecord[]> {
+    return listConsents(this.database, userId);
+  }
+
+  async stampContractEnd(userId: string, endedAt: string): Promise<void> {
+    stampContractEnd(this.database, userId, endedAt);
+  }
+
+  async recordAudit(entry: AuditWrite): Promise<void> {
+    recordAdminAudit(this.database, entry);
+  }
+}
