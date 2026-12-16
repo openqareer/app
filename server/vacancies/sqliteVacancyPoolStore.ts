@@ -25,7 +25,7 @@ import {
 } from './catalogTotalsTable';
 import { expireClusterSources } from './clusterExpiry';
 import { CLUSTER_TEXT_PENDING_TABLE } from './clusterTextPendingTable';
-import { HH_STUB_TEXT_CHARS } from './hhStubText';
+import { HH_STUB_TEXT_CHARS, hhCutTextSql } from './hhStubText';
 import {
   DETAIL_TEXT_PRIORITY_TABLE,
   peekDetailTextPriority,
@@ -1161,7 +1161,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.snapshotReader ??=
       this.matchReader && !(this.matchReader instanceof VacancyMatchReader)
         ? this.matchReader
-        : new VacancyMatchReader(this.databasePath, SNAPSHOT_READ_TIMEOUT_MS, undefined, SNAPSHOT_BUSY_WAIT);
+        : new VacancyMatchReader(
+            this.databasePath,
+            SNAPSHOT_READ_TIMEOUT_MS,
+            undefined,
+            SNAPSHOT_BUSY_WAIT,
+          );
     return this.snapshotReader;
   }
 
@@ -3836,14 +3841,23 @@ const HH_TEXT_TARGET_TTL_MS = 14 * 24 * 60 * 60 * 1_000;
 const HH_TEXT_MAX_TARGETS = 50;
 const HH_TEXT_TARGET_REFRESH_MS = 60 * 60 * 1_000;
 
-/** Живая hh-запись, которой нужен текст: не снята, текста нет, работодатель его не скрыл. */
+const HH_TEXT_SQL = `coalesce(json_extract(p.payload, '$.fullDescription'), '')`;
+const HH_TEXT_UNREAD = `coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0`;
+const HH_CUT_TEXT = hhCutTextSql(HH_TEXT_SQL);
+/**
+ * Живая hh-запись, которой нужен текст: не снята, работодатель его не скрыл, текста нет
+ * или он обрезан старым разбором и с тех пор не перечитан (B872).
+ */
 const HH_NEEDS_TEXT = `p.expired_at IS NULL AND
-      length(trim(coalesce(json_extract(p.payload, '$.fullDescription'), ''))) = 0 AND
+      (length(trim(${HH_TEXT_SQL})) = 0 OR (${HH_TEXT_UNREAD} AND ${HH_CUT_TEXT})) AND
       coalesce(json_extract(p.payload, '$.descriptionHidden'), 0) = 0`;
-/** B794: строка подборки с обрывком текста читается ещё раз; общий обход обрывков не трогает. */
+/**
+ * B794: строка подборки с обрывком текста читается ещё раз; общий обход коротких не трогает.
+ * Перечитка обрезанных (B872) сюда не входит: тексты подборок идут раньше неё.
+ */
 const HH_NEEDS_PRIORITY_TEXT = `p.expired_at IS NULL AND
-      coalesce(json_extract(p.payload, '$.descriptionShort'), 0) = 0 AND
-      length(trim(coalesce(json_extract(p.payload, '$.fullDescription'), ''))) < ${HH_STUB_TEXT_CHARS} AND
+      ${HH_TEXT_UNREAD} AND
+      length(trim(${HH_TEXT_SQL})) < ${HH_STUB_TEXT_CHARS} AND
       coalesce(json_extract(p.payload, '$.descriptionHidden'), 0) = 0`;
 const HH_TEXT_PHASES = ['catalog', 'pool'] as const;
 
