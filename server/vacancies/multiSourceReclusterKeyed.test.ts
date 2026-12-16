@@ -90,6 +90,20 @@ describe('recluster mode keyed (B230)', () => {
     pool.close();
   });
 
+  it('does not bring back a purged vacancy the source still lists', async () => {
+    const readings = new Map([['alpha', [vacancy('alpha', 'a1'), vacancy('alpha', 'a2')]]]);
+    const { pool, engine } = build(readings);
+    await engine.syncDue();
+    pool.refusedIds = () => new Set(['alpha:a1']);
+    pool.replaceSourceSlice('alpha', [vacancy('alpha', 'a2')]);
+
+    await engine.syncSource('alpha');
+
+    expect(pool.getVacancyIncludingExpired('alpha:a1')).toBeUndefined();
+    expect(pool.getVacancy('alpha:a2')).toBeDefined();
+    pool.close();
+  });
+
   it('replacing a source slice detaches gone records instead of rebuilding', async () => {
     const readings = new Map<string, UnifiedVacancy[]>([
       ['alpha', [vacancy('alpha', 'a1'), vacancy('alpha', 'a2')]],

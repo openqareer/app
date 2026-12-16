@@ -2115,11 +2115,7 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const freshFetched = fetched
-      .filter((v) => keptOnIntake(v, source.id, readingPartial))
-      .map((v) =>
-        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-      );
+    const freshFetched = this.intakeOf(source, fetched, readingPartial);
     logStaleIntake(source, fetched.length, freshFetched.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, freshFetched, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
@@ -2175,6 +2171,24 @@ export class MultiSourceVacancyEngine {
     }
     this.poolChangedSinceRecluster = true;
     return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
+  }
+
+  /**
+   * Что из улова принимается. B878: вычищенная снятая вакансия не возвращается,
+   * пока площадка её ещё отдаёт; на полном диске не принимаются и новые.
+   */
+  private intakeOf(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    readingPartial: boolean,
+  ): UnifiedVacancy[] {
+    const kept = fetched
+      .filter((v) => keptOnIntake(v, source.id, readingPartial))
+      .map((v) =>
+        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
+      );
+    const refused = this.pool.refusedIds?.(kept);
+    return refused?.size ? kept.filter((v) => !refused.has(v.id)) : kept;
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */

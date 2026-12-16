@@ -12,6 +12,7 @@ import { politeFetch } from './hostLimiter';
 import { publicApiCounter } from '../freehire/freehireRepoCheck';
 import { DirectAtsDiscovery, DIRECT_ATS_FRESH_MS } from './directAtsDiscovery';
 import { directoryWindowEnd, orderByVacancies, readPendingPage, vacancyCounts, writeDiscovery, type HostCheck, type PendingCompany } from './siteDiscovery';
+import { freeSpaceCritical } from '../../vacancies/diskGuard';
 
 interface Log {
   info(details: Record<string, unknown>, message: string): void;
@@ -146,6 +147,8 @@ export function scheduleSiteDiscovery(database: DatabaseSync, log: Log): () => v
   };
   const run = async () => {
     try {
+      // B878: на полном диске справочник не растёт.
+      if (freeSpaceCritical(database.location())) return next(IDLE_MS);
       const result = await runSiteDiscoveryTick(database, polite, new Date(), queue, undefined, direct);
       if (result.checked > 0) log.info({ ...result }, 'site-discovery-tick');
       next(result.checked === 0 ? IDLE_MS : BETWEEN_MS);

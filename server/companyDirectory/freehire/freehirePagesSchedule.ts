@@ -23,6 +23,7 @@ import {
 import { FreehirePagesClient, FreehirePagesLimitError } from './freehirePagesClient';
 import type { FreehirePageCard } from './freehirePages';
 import { ensureFreehirePageFailureSchema } from './freehirePageFailureSchema';
+import { freeSpaceCritical } from '../../vacancies/diskGuard';
 
 interface Log {
   info(details: Record<string, unknown>, message: string): void;
@@ -801,6 +802,8 @@ export function runFreehirePagesLoop(
   const run = async () => {
     try {
       const started = Date.now();
+      // B878: на полном диске страницы не читаются.
+      if (freeSpaceCritical(database.location())) return next(FAILED_MS);
       const { read, state } = await runPagesTick(database, client, pass);
       if (read > 0 && Date.now() - loggedAt >= HOUR_MS) loggedAt = Date.now();
       logTick(log, read, state, client, Date.now() - started, read > 0 && loggedAt >= started);
