@@ -10,6 +10,8 @@ export interface VacancyApplicationInput {
   readonly clusterId: string;
   readonly status: VacancyApplicationStatus;
   readonly vacancy: VacancyApplicationSnapshot;
+  /** Когда отклик ушёл, если не сейчас. */
+  readonly appliedAt?: string;
 }
 
 interface ApplicationRow {
@@ -46,7 +48,7 @@ export class SqliteVacancyApplicationRepository {
       vacancy: existing?.status === 'applied' ? existing.vacancy : input.vacancy,
       openedAt: existing?.openedAt ?? now,
       appliedAt:
-        existing?.appliedAt ?? (input.status === 'applied' ? now : null),
+        existing?.appliedAt ?? (input.status === 'applied' ? (input.appliedAt ?? now) : null),
       confirmedBy: null,
     };
     const stored: VacancyApplication = {
