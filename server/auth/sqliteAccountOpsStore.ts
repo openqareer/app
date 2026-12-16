@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { DatabaseSync } from 'node:sqlite';
 import { writeBriefly } from '../data/sqliteBriefLock';
 import { BACKGROUND_BUSY_RETRY_MS, retryOnSqliteBusy } from '../data/sqliteBusyRetry';
@@ -88,6 +89,12 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
         profile.now,
         userId,
       );
+  }
+
+  async saveInterfaceLanguage(userId: string, language: InterfaceLanguage, now: string): Promise<void> {
+    this.database
+      .prepare('UPDATE users SET interface_language = ?, updated_at = ? WHERE id = ?')
+      .run(language, now, userId);
   }
 
   async revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number> {

@@ -4,6 +4,7 @@ import { labelDevice, startSession } from './sessionDevice';
 import type { RouteDeps } from './deps';
 import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import { rememberRegistrationCurrency } from '../candidate/registrationMoneyCurrency';
+import { withRegisteredLanguage } from '../i18n/interfaceLanguageAccess';
 import { registerAppCodeRoutes } from './appCodeRoutes';
 import { registerPasskeyLoginRoutes } from './passkeyLoginRoutes';
 import { registerPasskeyAccountRoutes } from './passkeyRoutes';
@@ -123,7 +124,7 @@ async function handleRegister(deps: RouteDeps, request: FastifyRequest, reply: F
     rememberRegistrationCurrency(deps.config.databasePath, request, authenticated.principal.candidate?.id);
     return reply.code(201).send({
       data: {
-        ...publicPrincipal(authenticated.principal, deps.config),
+        ...publicPrincipal(await withRegisteredLanguage(deps, request, authenticated.principal), deps.config),
         sessionToken: authenticated.sessionToken,
       },
       meta: { requestId: request.id },

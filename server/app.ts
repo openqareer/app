@@ -43,6 +43,7 @@ import { UploadStaging } from './data/uploadStaging';
 import { DOCUMENT_MAX_BYTES } from '../shared/fileLimits';
 import { registerAdminRoutes } from './routes/adminRoutes';
 import { registerAuthRoutes } from './routes/authRoutes';
+import { registerInterfaceLanguageRoutes } from './routes/interfaceLanguageRoutes';
 import { registerCandidateRoutes } from './routes/candidateRoutes';
 import { registerCareerCommandRoutes } from './routes/careerCommandRoutes';
 import { registerCoachRoutes } from './routes/coachRoutes';
@@ -51,6 +52,7 @@ import { registerVacancyRoutes } from './routes/vacancyRoutes';
 import { registerCompanyRoutes } from './routes/companiesRoute';
 import { registerVacancyCatalogRoutes } from './routes/vacancyCatalogRoutes';
 import { registerDesktopDownloadRoutes } from './routes/desktopDownloadRoutes';
+import { registerRequestLanguage } from './i18n/requestLanguage';
 import { registerErrorHandler, registerStaticDelivery } from './routes/runtime';
 import { SqliteRecruiterContactsRepository } from './data/sqliteRecruiterContactsRepository';
 import { SqliteCandidateReputationRepository } from './data/sqliteCandidateReputationRepository';
@@ -313,6 +315,7 @@ async function createFastifyBase(
 ): Promise<FastifyInstance> {
   const app = newFastify(config, logDestination);
   registerReportedSeoBotObservability(app);
+  registerRequestLanguage(app);
   await app.register(cookie);
   await registerRateLimits(app, isSignedIn, limits);
   registerBillingFormParser(app);
@@ -377,6 +380,7 @@ async function registerApiRoutes(
   await registerBulkLlmSpendRoutes(app, deps);
   await registerVacancyFitRoutes(app, deps);
   await registerAuthRoutes(app, deps);
+  registerInterfaceLanguageRoutes(app, deps);
   await registerConnectorRoutes(app, deps);
   await registerCandidateRoutes(app, deps);
   await registerVacancyRoutes(app, deps);

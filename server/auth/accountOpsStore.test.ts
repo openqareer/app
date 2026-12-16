@@ -7,7 +7,7 @@ describeAccountOpsContract('SQLite', async () => {
   database.exec(`
     CREATE TABLE users (
       id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, role TEXT NOT NULL, role_override TEXT, is_test INTEGER NOT NULL DEFAULT 0,
-      candidate_id TEXT, email TEXT, display_name TEXT, headline TEXT, location TEXT, work_mode TEXT, timezone TEXT,
+      candidate_id TEXT, email TEXT, display_name TEXT, headline TEXT, location TEXT, work_mode TEXT, timezone TEXT, interface_language TEXT,
       blocked_at TEXT, profile_updated_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
       password_hash TEXT NOT NULL DEFAULT 'h', password_salt TEXT NOT NULL DEFAULT 's'
     );
