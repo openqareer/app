@@ -2,6 +2,7 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import type { LookupFunction } from 'node:net';
 import { Agent, type Dispatcher } from 'undici';
 import { isPublicAddress as defaultIsPublicAddress, isPublicHost } from './publicHost';
+import { inStage } from '../vacancies/syncStages';
 
 /**
  * Единый выход к хостам, которые задаёт внешний сайт (доски вакансий, SSRF):
@@ -24,14 +25,20 @@ export function isPublicHttpsUrl(url: URL): boolean {
   return url.protocol === 'https:' && isPublicHost(url);
 }
 
-function checkedLookup(resolve: ResolveAll, isPublic: (address: string) => boolean): LookupFunction {
+function checkedLookup(
+  resolve: ResolveAll,
+  isPublic: (address: string) => boolean,
+): LookupFunction {
   return (hostname, options, callback) => {
     resolve(hostname).then(
       (addresses) => {
         if (addresses.length === 0 || !addresses.every(({ address }) => isPublic(address))) {
           callback(new Error(REJECTED), '', 0);
         } else if (options.all) {
-          callback(null, addresses.map((entry) => ({ ...entry })));
+          callback(
+            null,
+            addresses.map((entry) => ({ ...entry })),
+          );
         } else {
           callback(null, addresses[0]!.address, addresses[0]!.family);
         }
@@ -64,7 +71,7 @@ function createGuard(allowUrl: (url: URL) => boolean): Guard {
     const wrapped = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : input);
       if (!allowUrl(url)) throw new Error(REJECTED);
-      return fetchImpl(input, { ...init, dispatcher } as RequestInit);
+      return inStage('network', () => fetchImpl(input, { ...init, dispatcher } as RequestInit));
     }) as typeof fetch;
     guarded.set(fetchImpl, wrapped);
     guarded.set(wrapped, wrapped);

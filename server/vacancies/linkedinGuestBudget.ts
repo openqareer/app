@@ -1,3 +1,4 @@
+import { inStage } from './syncStages';
 /**
  * B622: один бюджет гостевых запросов LinkedIn на процесс для трёх
  * потребителей — резолвер org_id (B621), каналы компаний и общий гостевой
@@ -120,7 +121,7 @@ class SharedGuestBudget implements LinkedinGuestBudget {
       this.waiters = [...this.waiters, { consumer, resolve, reject }];
     });
     void this.pump();
-    return granted;
+    return inStage('queue_linkedin', () => granted);
   }
 
   markRateLimited(): void {

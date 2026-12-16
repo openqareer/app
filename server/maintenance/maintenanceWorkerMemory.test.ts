@@ -37,4 +37,27 @@ describe('maintenance memory line', () => {
       'maintenance-memory',
     );
   });
+
+  it('names where the running syncs wait and which heap space grows (B761)', async () => {
+    const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const engine = {
+      poolSize: 3,
+      runningSummary: () => ({
+        byStage: { queue_ats: 350 },
+        byProvider: {},
+        byAge: {},
+        queued: {},
+      }),
+    };
+    const worker = new MaintenanceWorker({ engine: engine as never, log });
+    await worker.reportMemory();
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        running: expect.objectContaining({ byStage: { queue_ats: 350 } }),
+        largeObjectSpaceMb: expect.any(Number),
+        arrayBuffersMb: expect.any(Number),
+      }),
+      'maintenance-memory',
+    );
+  });
 });
