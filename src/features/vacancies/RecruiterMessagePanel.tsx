@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowSquareOut, Check, CircleNotch, Copy, X } from '@phosphor-icons/react';
 import { requestVacancyPitch } from './vacancyPitchApi';
 
@@ -112,8 +112,12 @@ function useRecruiterMessage(contact: RecruiterMessageContact) {
   const [message, setMessage] = useState('');
   const [evidenceCount, setEvidenceCount] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
+  /** «Повторить» нажали: читается один раз, другому контакту не переносится. */
+  const asked = useRef(false);
 
   useEffect(() => {
+    const regenerate = asked.current;
+    asked.current = false;
     let active = true;
     setLoading(true);
     setError(null);
@@ -123,6 +127,8 @@ function useRecruiterMessage(contact: RecruiterMessageContact) {
         name: contact.fullName,
         role: contact.roleTitle,
       },
+      // B869: повтор по кнопке — новый текст, а не уже написанный.
+      ...(regenerate ? { regenerate: true } : {}),
     })
       .then((res) => {
         if (!active) return;
@@ -143,7 +149,10 @@ function useRecruiterMessage(contact: RecruiterMessageContact) {
     };
   }, [contact.vacancyId, contact.fullName, contact.roleTitle, retryKey]);
 
-  const retry = useCallback(() => setRetryKey((current) => current + 1), []);
+  const retry = useCallback(() => {
+    asked.current = true;
+    setRetryKey((current) => current + 1);
+  }, []);
   return { loading, error, message, evidenceCount, retry };
 }
 

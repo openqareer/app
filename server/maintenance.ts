@@ -30,6 +30,7 @@ import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
+import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
@@ -491,7 +492,17 @@ try {
     expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE),
     log,
   );
-  startDiskTelemetry(config.databasePath, log);
+  // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
+  startDiskTelemetry(
+    config.databasePath,
+    log,
+    undefined,
+    createDiskSpaceAlert({
+      database: semanticDatabase,
+      log,
+      notify: (text) => notifyOwner(config, text),
+    }),
+  );
   // B752: разбиение склеенных кластеров — только по флагу и не в такте старта.
   const clusterSplitConfig = readClusterSplitConfig(process.env);
   if (clusterSplitConfig.enabled) {

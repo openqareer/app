@@ -1,4 +1,5 @@
 import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
+import { createPlatformPacer } from './pacedPlatforms';
 import { parseRssJobFeed } from '../connectors/rssFeedParser';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
@@ -11031,7 +11032,7 @@ async function fetchAtsHtmlBoard(
     if ((provider === 'careerplug' || provider === 'hrmos' || provider === 'gohire' || provider === 'freshteam' || provider === 'careerspage' || provider === 'onlyfy' || provider === 'luxoft') && page > 1) pageUrl.searchParams.set('page', String(page));
     let html: string;
     try {
-      if (provider === 'gohire') await paceWorkstreamRequest(deps);
+      if (provider === 'gohire') await paceWorkstreamRequest(pageUrl.toString(), deps);
       if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
       html = await fetchAtsHtmlPage(pageUrl.toString(), deps);
       listingHtml = html;
@@ -11102,7 +11103,7 @@ async function fetchAtsHtmlBoard(
         viterbitNewDetails += 1;
       }
       try {
-        if (provider === 'gohire') await paceWorkstreamRequest(deps);
+        if (provider === 'gohire') await paceWorkstreamRequest(link.url, deps);
         if (provider === 'onlyfy') await paceOnlyfyRequest(deps);
         const html = await fetchAtsHtmlPage(link.url, deps);
         const posting = readJsonLdPostings(html)[0] ??
@@ -11833,20 +11834,7 @@ function taleoDescriptionFromHtml(html: string): string {
 }
 
 
-let workstreamRequestQueue: Promise<void> = Promise.resolve();
-let workstreamNextRequestAt = 0;
-
-async function paceWorkstreamRequest(deps: MultiSourceFetcherDeps): Promise<void> {
-  const now = deps.now ?? Date.now;
-  const sleep = deps.sleep ?? defaultSleep;
-  const queued = workstreamRequestQueue.then(async () => {
-    const delay = Math.max(0, workstreamNextRequestAt - now());
-    if (delay > 0) await sleep(delay);
-    workstreamNextRequestAt = now() + 1_000;
-  });
-  workstreamRequestQueue = queued.then(() => undefined, () => undefined);
-  await queued;
-}
+const paceWorkstreamRequest = createPlatformPacer();
 
 let recruiterflowNextRequestAt = 0;
 let recruiterflowRequestQueue = Promise.resolve();
@@ -11879,7 +11867,7 @@ async function paceCovetoRequest(deps: MultiSourceFetcherDeps): Promise<void> {
 }
 
 async function fetchWorkstreamHtml(url: string, deps: MultiSourceFetcherDeps): Promise<string> {
-  await paceWorkstreamRequest(deps);
+  await paceWorkstreamRequest(url, deps);
   return fetchAtsHtmlPage(url, deps);
 }
 
@@ -12273,7 +12261,7 @@ async function fetchPandapeBoard(
   let last = false;
 
   for (let pageNumber = 1; pageNumber <= 500; pageNumber += 1) {
-    await paceWorkstreamRequest(deps);
+    await paceWorkstreamRequest(listingUrl, deps);
     const form = new URLSearchParams({ PageNumber: String(pageNumber), PageSize: '20' });
     const result = await withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
       const response = await fetch(listingUrl, {
@@ -12337,7 +12325,7 @@ async function fetchPandapeBoard(
     while (cursor < selected.length) {
       const { index, card } = selected[cursor++]!;
       try {
-        await paceWorkstreamRequest(deps);
+        await paceWorkstreamRequest(card.url, deps);
         const html = await fetchAtsHtmlPage(card.url, deps);
         const posting = readJsonLdPostings(html)[0];
         let description = posting?.description || '';

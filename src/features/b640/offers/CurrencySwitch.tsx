@@ -21,7 +21,7 @@ function rateNumber(value: number): string {
 function ratesTip(rates: CurrencyRates | null): string {
   const usd = rates?.rubPerUnit.USD;
   const eur = rates?.rubPerUnit.EUR;
-  if (!rates || !usd || !eur) return 'Курса ЦБ пока нет — суммы показаны как в вакансии, без «≈».';
+  if (!rates || !usd || !eur) return 'Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».';
   const [, month, day] = rates.date.slice(0, 10).split('-');
   return `Курс ЦБ на ${day}.${month}: 1 $ = ${rateNumber(usd)} ₽, 1 € = ${rateNumber(eur)} ₽. Нет курса: исходная сумма без «≈»`;
 }
