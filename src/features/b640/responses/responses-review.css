@@ -87,6 +87,10 @@
     block-size: 100%;
     background: var(--career-accent);
   }
+  /* B799: без первого шага кнопка идёт сразу за заголовком и не должна к нему прилипать. */
+  .b640 .rv-lead > .rv-card-h + * {
+    margin-block-start: var(--career-space-4);
+  }
   .b640 .rv-lead > .rv-h {
     margin-block-start: var(--career-space-4);
     color: var(--career-text-dim);
