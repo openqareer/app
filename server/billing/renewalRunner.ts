@@ -17,6 +17,8 @@ interface RenewalRunInput {
   limit?: number;
   emailVerificationRequired?: boolean;
   sendReminder?: (input: RenewalReminderSenderInput) => Promise<void>;
+  /** Сверка нашла оплату, которой подписка уже не ждала: сообщить владельцу. */
+  onSecondPayment?: (invoiceId: number) => void;
 }
 
 interface RenewalRunReport {
@@ -32,7 +34,7 @@ interface RenewalRunReport {
 export async function runDueBillingRenewals(input: RenewalRunInput): Promise<RenewalRunReport> {
   const now = input.now ?? new Date().toISOString();
   const reminders = input.sendReminder ? await sendDueReminders(input, now) : { sent: 0, failed: 0 };
-  const reconciliation = await reconcileProcessingRenewals(input.repository, input.gateway, now, input.limit ?? 100);
+  const reconciliation = await reconcileProcessingRenewals(input, now);
   const charges = await startDueRenewals(input, now);
   return {
     ...charges,
@@ -44,10 +46,8 @@ export async function runDueBillingRenewals(input: RenewalRunInput): Promise<Ren
 }
 
 async function reconcileProcessingRenewals(
-  repository: SqliteBillingRepository,
-  gateway: RobokassaGateway,
+  { repository, gateway, limit = 100, onSecondPayment }: RenewalRunInput,
   now: string,
-  limit: number,
 ): Promise<{ reconciled: number; unknown: number }> {
   const updatedBefore = new Date(Date.parse(now) - 5 * 60_000).toISOString();
   const invoices = repository.listProcessingRenewals(updatedBefore, limit);
@@ -65,11 +65,12 @@ async function reconcileProcessingRenewals(
           reconciled += 1;
           continue;
         }
-        repository.applySuccessfulInvoice({
+        const applied = repository.applySuccessfulInvoice({
           invoiceId: invoice.invoiceId,
           paymentMethod: status.paymentMethod,
           paidAt: now,
         });
+        if (applied === 'applied_overlap') onSecondPayment?.(invoice.invoiceId);
         reconciled += 1;
       } else if (status.state === 'failed') {
         repository.markRenewalFailed(invoice.invoiceId, 'provider_charge_failed', now);

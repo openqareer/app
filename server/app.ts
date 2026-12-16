@@ -589,7 +589,7 @@ function createBillingRouteDependencies(
 function registerBillingRenewalScheduler(
   app: FastifyInstance,
   config: ServerConfig,
-  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway'>,
+  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway' | 'paymentJournal'>,
 ): () => void {
   const repository = deps.billingRepository;
   const gateway = deps.robokassaGateway;
@@ -606,6 +606,7 @@ function registerBillingRenewalScheduler(
         repository,
         gateway,
         emailVerificationRequired: config.emailVerificationRequired,
+        onSecondPayment: (invoiceId) => deps.paymentJournal?.record({ kind: 'second_payment', invoiceId }),
         ...(config.accountEmail
           ? { sendReminder: (reminder) => sendBillingRenewalReminder(config.accountEmail!, reminder) }
           : {}),
