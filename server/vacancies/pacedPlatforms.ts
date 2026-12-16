@@ -15,6 +15,8 @@ const PACED_PLATFORMS = [
 ] as const;
 
 const INTERVAL_MS = 1_000;
+/** Незнакомый адрес (свой домен, переезд) не заводит очередь на каждую ссылку. */
+const UNKNOWN_PLATFORM = 'unknown';
 
 /**
  * Волна начинается раз в 5 минут, очередь за это время пропускает 300 запросов;
@@ -39,7 +41,7 @@ export function createPlatformPacer(): PlatformPacer {
   const tails = new Map<string, Promise<void>>();
   const nextAt = new Map<string, number>();
   return async (url, clock) => {
-    const platform = pacedPlatformOf(url) ?? url;
+    const platform = pacedPlatformOf(url) ?? UNKNOWN_PLATFORM;
     const now = clock.now ?? Date.now;
     const sleep =
       clock.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));

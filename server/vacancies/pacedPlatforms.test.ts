@@ -40,6 +40,16 @@ describe('B761 paced platforms', () => {
     expect(sleeps).toEqual([1_000]);
   });
 
+  it('paces every unknown address in one shared queue, whatever the path', async () => {
+    let clock = 0;
+    const pace = createPlatformPacer();
+    const deps = { now: () => clock, sleep: async (ms: number) => void (clock += ms) };
+    await pace('https://jobs.example.com/a', deps);
+    await pace('https://jobs.example.com/b', deps);
+    await pace('https://other.example.org/c', deps);
+    expect(clock).toBe(2_000);
+  });
+
   it('marks the wait as a paced queue', async () => {
     const pace = createPlatformPacer();
     const record: SyncRecord = { provider: 'ats_pandape', startedAtMs: 0, stage: 'other' };
