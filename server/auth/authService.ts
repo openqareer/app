@@ -103,15 +103,20 @@ export class AuthService extends AuthServiceCore {
     this.emailVerification = new EmailVerificationService({
       accounts: this.accountStore,
       limits: this.limitStore,
-      store: options.emailVerificationStore ?? new SqliteEmailVerificationStore(this.database),
+      store:
+        options.storage?.emailVerificationStore ??
+        options.emailVerificationStore ??
+        new SqliteEmailVerificationStore(this.database),
       required: options.emailVerificationRequired ?? false,
       hashKey: options.emailVerificationHashKey,
       fixedCode: options.emailVerificationFixedCode,
       bypassDomains: options.emailMxCheckBypassDomains ?? DEFAULT_MX_CHECK_BYPASS_DOMAINS,
       sendEmail: options.onEmailVerification,
     });
-    this.database.exec(MIGRATION_39);
-    this.database.exec(MIGRATION_40);
+    if (!options.storage) {
+      this.database.exec(MIGRATION_39);
+      this.database.exec(MIGRATION_40);
+    }
   }
 
   async getCandidateTimezone(candidateId: string): Promise<string | null> {
@@ -243,6 +248,7 @@ export class AuthService extends AuthServiceCore {
     const passwordHash = await derivePassword(password, salt);
     const candidate = candidateStore.createCandidate({ dataClass: 'personal', locale: 'ru-RU' });
     try {
+      await this.accountOps.mirrorCandidate({ id: candidate.id, dataClass: 'personal', locale: 'ru-RU' });
       const plan = identity.email
         ? this.emailVerification.planNewAccount(
             this.registrationAccount(candidate.id, identity, now, profile.emailVerified),
@@ -265,6 +271,7 @@ export class AuthService extends AuthServiceCore {
       return plan?.delivery;
     } catch (error) {
       candidateStore.deleteCandidate(candidate.id);
+      await this.accountOps.forgetCandidate(candidate.id).catch(() => undefined);
       if (error instanceof AccountConflictError) {
         throw error.field === 'username' ? new AuthUsernameTakenError() : new AuthEmailTakenError();
       }

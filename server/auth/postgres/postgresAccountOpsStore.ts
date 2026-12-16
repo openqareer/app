@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { PgPool } from '../../data/postgres/pgPool';
 import type {
   AccountOpsStore,
@@ -10,7 +10,9 @@ import type {
   SeedAccountWrite,
 } from '../accountOpsStore';
 import type { SessionRow } from '../authServiceCoreQueries';
-import type { LegalConsentRecord } from '../legalConsentStore';
+import { retentionCutoffFor } from '../../domain/dataRetention';
+import { DEFAULT_ON_CAPABILITIES } from '../../../src/features/legal/capabilityConsents';
+import type { LegalConsentRecord, RetentionSweepResult } from '../legalConsentStore';
 
 /** Документы хранятся строкой JSON; повреждённая строка не роняет чтение. */
 function parseDocuments(raw: string): readonly string[] {
@@ -25,6 +27,19 @@ function parseDocuments(raw: string): readonly string[] {
 /** PostgreSQL-реализация: одна операция — один запрос или одна транзакция на одном соединении. */
 export class PostgresAccountOpsStore implements AccountOpsStore {
   constructor(private readonly pool: PgPool) {}
+
+  async mirrorCandidate(candidate: { id: string; dataClass: 'synthetic' | 'personal'; locale: 'ru-RU' | 'en-US' }): Promise<void> {
+    const now = new Date().toISOString();
+    await this.pool.query(
+      `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $5) ON CONFLICT (id) DO NOTHING`,
+      [candidate.id, createHash('sha256').update(`candidate-mirror:${candidate.id}`).digest('hex'), candidate.dataClass, candidate.locale, now],
+    );
+  }
+
+  async forgetCandidate(candidateId: string): Promise<void> {
+    await this.pool.query('DELETE FROM candidates WHERE id = $1', [candidateId]);
+  }
 
   async upsertSeedAccount(seed: SeedAccountWrite): Promise<void> {
     await this.pool.query(
@@ -185,5 +200,45 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
         new Date().toISOString(),
       ],
     );
+  }
+
+  async purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult> {
+    const consentCutoff = retentionCutoffFor('записи об акцепте юридических документов', now);
+    const auditCutoff = retentionCutoffFor('журналы безопасности', now);
+    return this.pool.transaction(async (tx) => {
+      // Аккаунты, удалённые до уборщика: отметка ставится в момент первой уборки.
+      await tx.query(
+        `UPDATE legal_consents SET contract_ended_at = $1
+         WHERE contract_ended_at IS NULL AND user_id NOT IN (SELECT id FROM users)`,
+        [now],
+      );
+      let consents = 0;
+      if (consentCutoff) {
+        const removed = await tx.query(
+          `DELETE FROM legal_consents WHERE id IN (
+             SELECT id FROM legal_consents
+             WHERE contract_ended_at IS NOT NULL AND contract_ended_at < $1 LIMIT $2
+           ) RETURNING id`,
+          [consentCutoff, limit],
+        );
+        consents = removed.length;
+        await tx.query(
+          `DELETE FROM candidate_capability_consents WHERE id IN (
+             SELECT id FROM candidate_capability_consents
+             WHERE revoked_at IS NOT NULL AND revoked_at < $1 AND NOT (capability = ANY (SELECT jsonb_array_elements_text($3::jsonb))) LIMIT $2
+           )`,
+          [consentCutoff, limit, JSON.stringify(DEFAULT_ON_CAPABILITIES)],
+        );
+      }
+      let securityLog = 0;
+      if (auditCutoff) {
+        const removed = await tx.query(
+          'DELETE FROM admin_audit WHERE id IN (SELECT id FROM admin_audit WHERE created_at < $1 LIMIT $2) RETURNING id',
+          [auditCutoff, limit],
+        );
+        securityLog = removed.length;
+      }
+      return { consents, securityLog };
+    });
   }
 }

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines-per-function -- контрактный набор: один describe со списком случаев */
 import { describe, expect, it } from 'vitest';
 import type { AccountEmailChangeRow, EmailVerificationStore } from './emailVerificationStore';
 

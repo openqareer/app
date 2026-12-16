@@ -3,7 +3,6 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { withEffectiveProTrial } from '../billing/proTrial';
 import type { CandidateStore } from '../data/candidateStore';
-import { purgeExpiredRetention } from './legalConsentStore';
 import type { LegalConsentRecord, RetentionSweepResult } from './legalConsentStore';
 import type {
   UserRole,
@@ -33,6 +32,7 @@ import { isReservedUsername } from '../../shared/reservedUsernames';
 import { isValidTimezone } from '../../shared/timezoneUtils';
 import type { SessionDeletionLog } from './sessionRepository';
 import { SqliteLimitStore } from './sqliteLimitStore';
+import type { LimitStore } from './limitStore';
 import { SqliteUserAccountStore } from './sqliteUserAccountStore';
 import type { NewRegisteredUser, UserAccountStore } from './userAccountStore';
 import { createAdminAccessMethods } from './adminAccessMethods';
@@ -108,7 +108,8 @@ export class AuthServiceCore implements SessionAuth {
   protected readonly accountOps: AccountOpsStore;
   readonly accountStore: UserAccountStore;
   /** Счётчики лимитов до входа: в базе, переживают перезапуск (B859). */
-  readonly limitStore: SqliteLimitStore;
+  readonly limitStore: LimitStore;
+  private readonly limitPurge: { start(): void; stop(): void };
   private readonly onPasswordReset?: AuthServiceOptions['onPasswordReset'];
   private readonly onPasskeyAdded?: AuthServiceOptions['onPasskeyAdded'];
   protected readonly checkEmailDomain: ReturnType<typeof createEmailDomainChecker>;
@@ -130,21 +131,35 @@ export class AuthServiceCore implements SessionAuth {
       defensive: true,
     });
     // Секрет ключей лимитов общий у всех узлов; без него (тесты) счётчики живут до перезапуска.
-    this.limitStore = new SqliteLimitStore(this.database, options.limitKeySecret ?? randomBytes(32));
-    this.limitStore.startPurging();
-    this.adminUsers = new AdminUserStore(
-      options.adminUsers ?? new SqliteAdminUserPersistence(this.database),
-      () => this.candidateDossiers(),
-    );
-    this.accountOps = options.accountOps ?? new SqliteAccountOpsStore(this.database);
-    this.accountStore = new SqliteUserAccountStore(this.database, this.limitStore);
-    Object.assign(
-      this,
-      createAdminAccessMethods(options.adminAccess ?? new SqliteAdminAccessPersistence(this.database)),
-    );
-    this.database.exec('PRAGMA journal_mode = WAL;');
-    applySqliteBusyTimeout(this.database, SQLITE_HTTP_BUSY_TIMEOUT_MS);
-    migrateAccountSchema(this.database);
+    const storage = options.storage;
+    if (storage) {
+      // Весь вход на PostgreSQL: соединение SQLite остаётся только для чтения пробного периода Pro.
+      this.limitStore = storage.limitStore;
+      this.limitPurge = storage.purge;
+      this.accountStore = storage.accountStore;
+      this.accountOps = storage.accountOps;
+      this.adminUsers = new AdminUserStore(storage.adminUsers, () => this.candidateDossiers());
+      Object.assign(this, createAdminAccessMethods(storage.adminAccess));
+      applySqliteBusyTimeout(this.database, SQLITE_HTTP_BUSY_TIMEOUT_MS);
+    } else {
+      const sqliteLimits = new SqliteLimitStore(this.database, options.limitKeySecret ?? randomBytes(32));
+      this.limitStore = sqliteLimits;
+      this.limitPurge = { start: () => sqliteLimits.startPurging(), stop: () => sqliteLimits.stopPurging() };
+      this.adminUsers = new AdminUserStore(
+        options.adminUsers ?? new SqliteAdminUserPersistence(this.database),
+        () => this.candidateDossiers(),
+      );
+      this.accountOps = options.accountOps ?? new SqliteAccountOpsStore(this.database);
+      this.accountStore = new SqliteUserAccountStore(this.database, sqliteLimits);
+      Object.assign(
+        this,
+        createAdminAccessMethods(options.adminAccess ?? new SqliteAdminAccessPersistence(this.database)),
+      );
+      this.database.exec('PRAGMA journal_mode = WAL;');
+      applySqliteBusyTimeout(this.database, SQLITE_HTTP_BUSY_TIMEOUT_MS);
+      migrateAccountSchema(this.database);
+    }
+    this.limitPurge.start();
   }
 
   /** Карточка кандидата живёт в своём хранилище: роль «кандидат» создаёт её, удаление пользователя убирает. */
@@ -154,9 +169,19 @@ export class AuthServiceCore implements SessionAuth {
       return this.candidateStore;
     };
     return {
-      create: async () => candidates().createCandidate({ dataClass: 'personal', locale: 'ru-RU' }).id,
-      discard: async (candidateId: string) => void candidates().deleteCandidate(candidateId),
-      remove: async (candidateId: string) => void candidates().deleteCandidate(candidateId),
+      create: async () => {
+        const candidate = candidates().createCandidate({ dataClass: 'personal', locale: 'ru-RU' });
+        await this.accountOps.mirrorCandidate({ id: candidate.id, dataClass: 'personal', locale: 'ru-RU' });
+        return candidate.id;
+      },
+      discard: async (candidateId: string) => {
+        candidates().deleteCandidate(candidateId);
+        await this.accountOps.forgetCandidate(candidateId);
+      },
+      remove: async (candidateId: string) => {
+        candidates().deleteCandidate(candidateId);
+        await this.accountOps.forgetCandidate(candidateId);
+      },
     };
   }
 
@@ -184,6 +209,7 @@ export class AuthServiceCore implements SessionAuth {
     const candidate = candidateStore.createCandidate({ dataClass: 'personal', locale: 'ru-RU' });
     const now = new Date().toISOString();
     try {
+      await this.accountOps.mirrorCandidate({ id: candidate.id, dataClass: 'personal', locale: 'ru-RU' });
       await this.accountStore.insertRegistered(
         this.newRegisteredUser(
           username,
@@ -198,6 +224,7 @@ export class AuthServiceCore implements SessionAuth {
       );
     } catch (error) {
       candidateStore.deleteCandidate(candidate.id);
+      await this.accountOps.forgetCandidate(candidate.id).catch(() => undefined);
       if ((await this.findUser(username))) throw new AuthUsernameTakenError();
       if (email && (await this.findUserByEmail(email))) throw new AuthEmailTakenError();
       throw error;
@@ -247,6 +274,7 @@ export class AuthServiceCore implements SessionAuth {
           dataClass: 'synthetic',
           locale: 'ru-RU',
         }).id;
+        await this.accountOps.mirrorCandidate({ id: candidateId, dataClass: 'synthetic', locale: 'ru-RU' });
       }
       const salt = randomBytes(16);
       const passwordHash = await derivePassword(account.password, salt);
@@ -553,8 +581,8 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   /** Уборка по опубликованной таблице сроков хранения (B195 / PRB-014). */
-  purgeExpiredRetention(now: string = new Date().toISOString(), limit = 500): RetentionSweepResult {
-    return purgeExpiredRetention(this.database, now, limit);
+  async purgeExpiredRetention(now: string = new Date().toISOString(), limit = 500): Promise<RetentionSweepResult> {
+    return this.accountOps.purgeExpiredRetention(now, limit);
   }
 
   async changePassword(
@@ -668,7 +696,7 @@ export class AuthServiceCore implements SessionAuth {
   }
 
   close(): void {
-    this.limitStore.stopPurging();
+    this.limitPurge.stop();
     this.database.close();
   }
 

@@ -109,6 +109,22 @@ export function describeAccountOpsContract(label: string, setup: () => Promise<A
       expect(await store.listConsents('nobody')).toEqual([]);
     });
 
+    it('purges consents three years after the contract ended and audit older than the published term, not before', async () => {
+      const { store, addUser, auditActions } = await setup();
+      await addUser({ id: 'u1', username: 'anna' });
+      await store.recordConsent({ userId: 'u1', versionId: 'v1', documents: ['terms'], contractEndedAt: '2026-06-01T00:00:00.000Z' });
+      await store.recordConsent({ userId: 'u1', versionId: 'v2', documents: ['terms'] });
+      await store.recordConsent({ userId: 'gone', versionId: 'v1', documents: ['terms'], acceptedAt: '2026-01-01T00:00:00.000Z' });
+      await store.recordAudit({ actorUserId: 'a1', actorUsername: 'root', action: 'check' });
+      expect(await store.purgeExpiredRetention('2027-01-01T00:00:00.000Z', 500)).toEqual({ consents: 0, securityLog: 0 });
+      expect(await store.listConsents('u1')).toHaveLength(2);
+      const swept = await store.purgeExpiredRetention('2040-01-01T00:00:00.000Z', 500);
+      expect(swept.consents).toBe(2);
+      expect(swept.securityLog).toBe(1);
+      expect(await auditActions()).toEqual([]);
+      expect(await store.listConsents('u1')).toHaveLength(1);
+    });
+
     it('writes the admin audit', async () => {
       const { store, auditActions } = await setup();
       await store.recordAudit({ actorUserId: 'a1', actorUsername: 'root', action: 'impersonate_user', subjectUserId: 'u1', subjectUsername: 'anna', detail: 'x' });

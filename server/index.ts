@@ -45,6 +45,7 @@ import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { readSmmConfig, startSmmAssistant } from './smm/smmRuntime';
 import { AuthService } from './auth/authService';
 import { usersDatabasePathOf } from './data/databaseOwners';
+import { authStorageFor } from './auth/authStorage';
 import { buildEmailVerificationSender } from './auth/emailVerificationEmail';
 import { buildAppSignInNotifier } from './auth/appSignInEmail';
 import { buildPasskeyAddedNotifier } from './auth/passkeyAddedEmail';
@@ -91,8 +92,11 @@ const candidateStore = new SqliteCandidateStore({
   encryptionKey: config.dataEncryptionKey,
   snapshotForeignCommitGraceMs: FOREIGN_COMMIT_GRACE_MS,
 });
+// B859: при `OPENQAREER_USERS_DB=postgres` вход целиком на PostgreSQL; её недоступность останавливает запуск.
+const authStorage = await authStorageFor(config, config.dataEncryptionKey);
 const authService = new AuthService({
   databasePath: usersDatabasePathOf(config),
+  ...(authStorage ? { storage: authStorage } : {}),
   emailMxCheckBypassDomains: config.emailMxCheckBypassDomains,
   emailVerificationRequired: config.emailVerificationRequired,
   emailVerificationHashKey: config.dataEncryptionKey,
@@ -420,9 +424,9 @@ function runDocumentRetentionPurge(): void {
  * Числа берутся из `RETENTION_POLICIES`, то есть из того же места, что и текст
  * политики.
  */
-function runRetentionSweep(): void {
+async function runRetentionSweep(): Promise<void> {
   try {
-    const purged = authService.purgeExpiredRetention(new Date().toISOString());
+    const purged = await authService.purgeExpiredRetention(new Date().toISOString());
     if (purged.consents > 0 || purged.securityLog > 0) {
       app.log.info(purged, 'retention-sweep-completed');
     }

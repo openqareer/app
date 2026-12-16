@@ -10,13 +10,28 @@ import type {
 } from './accountOpsStore';
 import { recordAdminAudit } from './adminUserManager';
 import type { SessionRow } from './authServiceCoreQueries';
-import { listConsents, recordLegalConsent, stampContractEnd, type LegalConsentRecord } from './legalConsentStore';
+import {
+  listConsents,
+  purgeExpiredRetention,
+  recordLegalConsent,
+  stampContractEnd,
+  type LegalConsentRecord,
+  type RetentionSweepResult,
+} from './legalConsentStore';
 import { revokeAccountSessionForUser, revokeSessionsOfCandidate } from './revokeAccountSession';
 import { labelSessionDevice, recordSessionIp } from './sessionRepository';
 
 /** SQLite-реализация на соединении службы входа: тело каждой операции синхронное, поэтому она атомарна. */
 export class SqliteAccountOpsStore implements AccountOpsStore {
   constructor(private readonly database: DatabaseSync) {}
+
+  async mirrorCandidate(): Promise<void> {
+    // Кандидаты и пользователи в одной базе SQLite: запись уже есть.
+  }
+
+  async forgetCandidate(): Promise<void> {
+    // Хранилище кандидатов удаляет свою строку, пользователь уходит каскадом.
+  }
 
   async upsertSeedAccount(seed: SeedAccountWrite): Promise<void> {
     this.database
@@ -123,5 +138,9 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
 
   async recordAudit(entry: AuditWrite): Promise<void> {
     recordAdminAudit(this.database, entry);
+  }
+
+  async purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult> {
+    return purgeExpiredRetention(this.database, now, limit);
   }
 }
