@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_RESUME_DRAFT } from './domain/resumeDraft';
+import type { VacancyCluster } from './domain/unifiedVacancy';
 import type { CoverLetterWriter } from './providers/coverLetterWriter';
 import { cluster, seedResume } from './testHelpers/letterApprovalHarness';
 import { createApp, login } from './testHelpers/vacancyPitchHarness';
@@ -19,8 +20,10 @@ async function stand(withNumber = false, resumeGoes = false) {
       return { body, stage: 'openai:gpt-test' };
     },
   };
-  const { app, candidates } = await createApp([cluster], { coverLetterWriter: writer });
-  const made = { app, candidates, ...(await login(app)) };
+  const { app, candidates, multiSourceEngine } = await createApp([cluster], {
+    coverLetterWriter: writer,
+  });
+  const made = { app, candidates, multiSourceEngine, ...(await login(app)) };
   seedResume(made.candidates, made.candidateId, 'Head of Platform', [FACT]);
   const open = async (payload: Record<string, unknown> = {}) => {
     const response = await made.app.inject({
@@ -30,7 +33,11 @@ async function stand(withNumber = false, resumeGoes = false) {
       payload: { tone: 'executive', ...payload },
     });
     expect(response.statusCode).toBe(200);
-    return response.json().data as { emailPitch: { body: string }; candidateWorkplaces: unknown[]; profileHash: string };
+    return response.json().data as {
+      emailPitch: { body: string };
+      candidateWorkplaces: unknown[];
+      profileHash: string;
+    };
   };
   return { ...made, open, calls: () => calls };
 }
@@ -69,16 +76,82 @@ describe('первое готовое письмо вакансии', () => {
     expect(calls()).toBe(3);
   });
 
-  it('профиль дополнили, но факты письма верны — текст прежний', async () => {
+  it('подтверждённый факт изменили — письмо собирается заново, отпечаток нынешний', async () => {
     const { open, calls, candidates, candidateId } = await stand(true);
     const first = await open();
-    candidates.changeMemory(candidateId, BULLET, { action: 'correct', statement: `${FACT} за год` });
-
+    candidates.changeMemory(candidateId, BULLET, {
+      action: 'correct',
+      statement: `${FACT} за год`,
+    });
     const second = await open();
-    expect(second.emailPitch.body).toBe(first.emailPitch.body);
-    // Одобрение сверяет отпечаток: у годного письма он нынешний, иначе откажет без причины.
+
+    expect(second.emailPitch.body).toContain('второй');
     expect(second.profileHash).not.toBe(first.profileHash);
+    expect(calls()).toBe(2);
+  });
+
+  it('имя в профиле сменилось — письмо собирается заново', async () => {
+    const { open, calls, candidates, candidateId } = await stand();
+    await open();
+    const draft = candidates.getSnapshot(candidateId).resume!.draft;
+    candidates.saveResumeDraft(
+      candidateId,
+      { ...draft, candidate: { ...draft.candidate, fullName: 'Алексей Примеров' } },
+      [],
+    );
+    await open();
+    await open();
+
+    expect(calls()).toBe(2);
+  });
+
+  it('текст вакансии изменился — письмо собирается заново', async () => {
+    const { open, calls, multiSourceEngine } = await stand();
+    await open();
+    (multiSourceEngine as unknown as { clusters: VacancyCluster[] }).clusters = [
+      { ...cluster, descriptionSummary: 'Теперь нужен опыт управления платформой данных.' },
+    ];
+
+    expect((await open()).emailPitch.body).toContain('второй');
+    expect(calls()).toBe(2);
+  });
+
+  it('неподтверждённая догадка консультанта письмо не трогает', async () => {
+    const { open, calls, candidates, candidateId } = await stand();
+    const first = await open();
+    candidates.importResumeEvidence(candidateId, {
+      sourceLabel: 'test',
+      entries: [{ memoryId: 'mem-guess', domain: 'skill', statement: 'Возможно, знает Kafka' }],
+    } as never);
+
+    expect((await open()).emailPitch.body).toBe(first.emailPitch.body);
     expect(calls()).toBe(1);
+  });
+
+  it('правка руками остаётся, даже когда профиль изменился и письмо собрано заново', async () => {
+    const { open, app, cookie, candidates, candidateId } = await stand(true);
+    await open();
+    const url = '/api/v1/candidate/vacancies/cluster-99/letter-draft';
+    const headers = { cookie, origin: 'http://localhost:3000' };
+    const saved = await app.inject({
+      method: 'PUT',
+      url,
+      headers,
+      payload: { body: 'Моя правка письма.' },
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    candidates.changeMemory(candidateId, BULLET, {
+      action: 'correct',
+      statement: `${FACT} за год`,
+    });
+    await open();
+
+    const kept = await app.inject({
+      method: 'GET',
+      url: '/api/v1/candidate/vacancies/cluster-99/letter-approvals/latest',
+      headers,
+    });
+    expect(kept.json().data.draft.body).toBe('Моя правка письма.');
   });
 
   it('резюме убрали — письмо «резюме приложено» не отдаётся', async () => {
@@ -93,7 +166,10 @@ describe('первое готовое письмо вакансии', () => {
   it('факт письма перестал быть верным — письмо пишется заново', async () => {
     const { open, calls, candidates, candidateId } = await stand(true);
     await open();
-    candidates.changeMemory(candidateId, BULLET, { action: 'correct', statement: 'CSAT вырос с 25% до 85%' });
+    candidates.changeMemory(candidateId, BULLET, {
+      action: 'correct',
+      statement: 'CSAT вырос с 25% до 85%',
+    });
 
     expect((await open()).emailPitch.body).toContain('второй');
     expect(calls()).toBe(2);

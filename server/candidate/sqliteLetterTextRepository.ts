@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { SealedText } from '../data/sealedText';
-import type { LetterFactMark } from '../domain/letterFreshness';
 import { TEXT_VARIANT_SCHEMA } from './sqliteTextVariantRepository';
 
-/** Ответ экрану письма, каким его показали кандидату, и профиль, с которым он написан. */
+/** Ответ экрану письма, каким его показали кандидату. */
 export interface StoredLetterText {
   readonly body: string;
   readonly data: Readonly<Record<string, unknown>>;
-  readonly mark: LetterFactMark;
 }
 
 const KIND = 'letter_text';
@@ -56,7 +54,7 @@ export class SqliteLetterTextRepository {
       const scope = this.scope(candidateId, subjectId, row.id);
       const payload = JSON.parse(this.sealedText.open(row.payload_cipher, scope)) as Pick<
         StoredLetterText,
-        'data' | 'mark'
+        'data'
       >;
       return { body: this.sealedText.open(row.text_cipher, scope), ...payload };
     } catch {
@@ -67,7 +65,7 @@ export class SqliteLetterTextRepository {
   save(candidateId: string, subjectId: string, letter: StoredLetterText): void {
     const id = this.row(candidateId, subjectId)?.id ?? randomUUID();
     const scope = this.scope(candidateId, subjectId, id);
-    const payload = JSON.stringify({ data: letter.data, mark: letter.mark });
+    const payload = JSON.stringify({ data: letter.data });
     this.database
       .prepare(
         `INSERT INTO text_variants
