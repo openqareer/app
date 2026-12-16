@@ -93,6 +93,8 @@ pub struct EasyApplyReport {
     pub resume_file: Option<String>,
     /// That file is the approved one, uploaded by this run.
     pub resume_ours: bool,
+    /// When LinkedIn says the application had already been submitted.
+    pub applied_at: Option<String>,
 }
 
 impl EasyApplyReport {
@@ -103,6 +105,7 @@ impl EasyApplyReport {
             missing: 0,
             resume_file: None,
             resume_ours: false,
+            applied_at: None,
         }
     }
 }
@@ -203,6 +206,16 @@ struct StepAnswer {
     resume_file: Option<String>,
     #[serde(default)]
     resume_ours: bool,
+    #[serde(default)]
+    applied_at: Option<String>,
+}
+
+/// LinkedIn already holds this application: the cabinet records it, with LinkedIn's date.
+fn applied_before(at: Option<String>) -> EasyApplyReport {
+    EasyApplyReport {
+        applied_at: at.filter(|at| at.len() <= 40),
+        ..sent()
+    }
 }
 
 /// The file the form was last seen with: later steps and notices may not show it.
@@ -247,6 +260,7 @@ fn sent() -> EasyApplyReport {
         missing: 0,
         resume_file: None,
         resume_ours: false,
+        applied_at: None,
     }
 }
 
@@ -259,13 +273,15 @@ fn step_of(raw: &str, submit: bool) -> Step {
         "waiting" | "off_page" => Step::Again,
         "opening" | "next" => Step::Advanced,
         "submitting" if submit => Step::Advanced,
-        "already_sent" | "already_applied" if submit => Step::Done(sent()),
+        "already_sent" if submit => Step::Done(sent()),
+        "applied_before" => Step::Done(applied_before(answer.applied_at)),
         "ready" => Step::Done(EasyApplyReport {
             outcome: "ready".into(),
             failure_code: None,
             missing: 0,
             resume_file: None,
             resume_ours: false,
+            applied_at: None,
         }),
         "needs_candidate" => Step::Done(EasyApplyReport {
             outcome: "needs_candidate".into(),
@@ -273,6 +289,7 @@ fn step_of(raw: &str, submit: bool) -> Step {
             missing: answer.missing,
             resume_file: None,
             resume_ours: false,
+            applied_at: None,
         }),
         code => Step::Done(EasyApplyReport::failed(code)),
     }
@@ -346,6 +363,7 @@ async fn drive(
 fn watched(raw: &str) -> EasyApplyReport {
     match serde_json::from_str::<StepAnswer>(raw) {
         Ok(answer) if answer.code == "already_sent" => sent(),
+        Ok(answer) if answer.code == "applied_before" => applied_before(answer.applied_at),
         Ok(answer) if matches!(answer.code.as_str(), "waiting" | "off_page") => EasyApplyReport {
             outcome: "ready".into(),
             ..sent()
@@ -447,6 +465,20 @@ mod tests {
             resume: None,
             watch: false,
         }
+    }
+
+    #[test]
+    fn an_application_linkedin_already_holds_is_reported_with_its_date() {
+        let raw = r#"{"code":"applied_before","appliedAt":"2026-12-16T19:58:00.000Z"}"#;
+        let Step::Done(report) = step_of(raw, false) else {
+            panic!("applied_before ends the run");
+        };
+        assert_eq!(report.outcome, "sent");
+        assert_eq!(
+            report.applied_at.as_deref(),
+            Some("2026-12-16T19:58:00.000Z")
+        );
+        assert_eq!(watched(raw), report);
     }
 
     #[test]

@@ -80,7 +80,7 @@ interface EasyApplyFillProps {
   readonly payload: () => EasyApplyPayload;
   readonly primary: boolean;
   /** LinkedIn принял отклик: отметить его отправленным. */
-  readonly onSent: () => void;
+  readonly onSent: (appliedAt?: string) => void;
 }
 
 const FAILED: EasyApplyReport = { outcome: 'failed', failureCode: null, missing: 0 };
@@ -105,7 +105,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
         outcome: value.outcome,
         text: easyApplyText(value, submit, resumeNote(value, Boolean(resume.approved))),
       });
-      if (value.outcome === 'sent') onSent();
+      if (value.outcome === 'sent') onSent(value.appliedAt ?? undefined);
     };
     const answers = payload();
     // При отправке прикладываем файл, только если кандидат видел его принятым.
@@ -117,9 +117,9 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       .catch(() => report(FAILED));
   }
   // «Submit application» есть и в самом окне LinkedIn: нажатое там тоже отмечаем.
-  useSentWatch(action === 'send' ? jobId : null, () => {
+  useSentWatch(action === 'send' ? jobId : null, (appliedAt) => {
     setState({ kind: 'done', outcome: 'sent', text: 'Отклик отправлен в LinkedIn' });
-    onSent();
+    onSent(appliedAt);
   });
   const busy = state.kind === 'filling' || state.kind === 'sending';
   const button = jobId ? (

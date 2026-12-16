@@ -72,19 +72,37 @@
       /^(submit application|continue to next step|review your application|next|review|continue)$/i,
     );
   })[0];
+  // «Application status — Application submitted» бывает только у этой вакансии, в отличие от
+  // пометок «Applied» в списке соседних. Время LinkedIn пишет рядом: «23 minutes ago».
+  var appliedBefore = function () {
+    var mark = [].slice
+      .call(document.querySelectorAll('span, p, h3, h4, div'))
+      .filter(function (el) {
+        return (
+          !el.children.length &&
+          visible(el) &&
+          /^application submitted$/i.test(norm(el.textContent))
+        );
+      })[0];
+    if (!mark) return null;
+    var UNIT = { second: 1e3, minute: 6e4, hour: 36e5, day: 864e5, week: 6048e5, month: 2592e6 };
+    var ago = /(\d+)\s*(second|minute|hour|day|week|month)s?\s*ago/i.exec(
+      norm((mark.closest('li') || mark.parentElement).textContent),
+    );
+    var answer = { code: 'applied_before' };
+    if (ago)
+      answer.appliedAt = new Date(Date.now() - ago[1] * UNIT[ago[2].toLowerCase()]).toISOString();
+    return answer;
+  };
+
   // Только смотрим, не нажал ли кандидат «Submit application» сам: ни полей, ни кнопок.
   if (ACT.watch) {
-    var marked = [].slice.call(document.querySelectorAll('span, p, li, div')).some(function (el) {
-      return (
-        !el.children.length &&
-        visible(el) &&
-        /^(application submitted|applied( \d+ \w+ ago)?)$/i.test(norm(el.textContent))
-      );
-    });
+    if (dialog) return { code: 'waiting' };
     var closed = dialogs.filter(function (el) {
       return ![].some.call(el.querySelectorAll('textarea, [contenteditable]'), visible);
     });
-    return { code: !dialog && (marked || closed.some(isThisSent)) ? 'already_sent' : 'waiting' };
+    if (closed.some(isThisSent)) return { code: 'already_sent' };
+    return appliedBefore() || { code: 'waiting' };
   }
   if (!dialog) {
     // Фраза из переписки — не отправка: окно с полем сообщения не в счёт.
@@ -99,8 +117,8 @@
       open.click();
       return { code: 'opening' };
     }
-    if (/\bapplied\b|application submitted/i.test(norm(document.body.textContent).slice(0, 20000)))
-      return { code: 'already_applied' };
+    var before = appliedBefore();
+    if (before) return before;
     return { code: 'waiting' };
   }
 

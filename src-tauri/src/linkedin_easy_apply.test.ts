@@ -63,7 +63,9 @@ function page(html: string, url = JOB, submit = false, extra: object = {}) {
   const script = SCRIPT.replace('__OQ_EASY_APPLY__', () =>
     JSON.stringify({ ...ACT, ...extra, submit }),
   );
-  let answer: { code: string; resumeFile?: string; resumeOurs?: boolean } = { code: '' };
+  let answer: { code: string; resumeFile?: string; resumeOurs?: boolean; appliedAt?: string } = {
+    code: '',
+  };
   const step = () => {
     answer = window.eval(script) as typeof answer;
     return answer.code;
@@ -285,16 +287,28 @@ describe('B868: наблюдение за окном после «ready»', () =
     expect(p.submitted()).toBe(false);
   });
 
-  it('видит, что кандидат отправил: окно об отправке или пометка на вакансии', () => {
+  it('видит, что кандидат отправил: окно об отправке или статус на вакансии', () => {
     expect(watch('<dialog open><p>Your application was sent to Acme</p></dialog>').step()).toBe(
       'already_sent',
     );
-    expect(watch('<span>Application submitted</span>').step()).toBe('already_sent');
-    expect(watch('<span>Applied 1 minute ago</span>').step()).toBe('already_sent');
+    expect(watch('<span>Application submitted</span>').step()).toBe('applied_before');
   });
 
-  it('«people applied» на странице вакансии отправкой не считает', () => {
-    const p = watch('<span>Over 100 people applied</span><button>Easy Apply</button>');
+  it('«people applied» и пометки соседних вакансий отправкой не считает', () => {
+    const p = watch(
+      '<span>Over 100 people applied</span><span>Applied 2 days ago</span><button>Easy Apply</button>',
+    );
     expect(p.step()).toBe('waiting');
+  });
+
+  it('вакансия с «Application submitted»: отдаёт дату LinkedIn и ничего не нажимает', () => {
+    const p = page(
+      '<ul><li><span>Application submitted</span><span>23 minutes ago</span></li></ul>',
+    );
+    const before = Date.now();
+    expect(p.step()).toBe('applied_before');
+    const at = Date.parse(p.last().appliedAt!);
+    expect(before - at).toBeGreaterThanOrEqual(23 * 60_000 - 2_000);
+    expect(before - at).toBeLessThan(24 * 60_000);
   });
 });

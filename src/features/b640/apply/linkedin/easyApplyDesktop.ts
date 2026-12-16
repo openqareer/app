@@ -15,6 +15,8 @@ export interface EasyApplyReport {
   readonly resumeFile?: string | null;
   /** Это одобренный кандидатом файл, загруженный в форму сейчас. */
   readonly resumeOurs?: boolean;
+  /** Дата отправки по LinkedIn, когда отклик там уже есть. */
+  readonly appliedAt?: string | null;
 }
 
 /** Ответы в форме Easy Apply в окне LinkedIn приложения; `submit` — только по нажатию кандидата. */

@@ -188,9 +188,9 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
 export function useClosing(vacancyId: string) {
   const { navigate } = useShell();
   const [closing, setClosing] = useState<Closing>({ kind: 'idle' });
-  function close(how: 'sent' | 'skip') {
+  function close(how: 'sent' | 'skip', appliedAt?: string) {
     setClosing({ kind: how === 'sent' ? 'sending' : 'skipping' });
-    closeManualApply(vacancyId, how)
+    closeManualApply(vacancyId, how, appliedAt)
       .then(() => {
         if (how === 'skip') navigate(buildNodePath('o01'));
         else setClosing({ kind: 'sent' });
@@ -242,7 +242,7 @@ export function OpenVacancy({ url }: { readonly url: string | null }) {
 export function useAnswers(
   target: { readonly url: string | null; readonly vacancyId: string },
   questionnaire: QuestionnaireState,
-  close: (how: 'sent') => void,
+  close: (how: 'sent', appliedAt?: string) => void,
   approved: EasyApplyResumeSource['approved'],
 ) {
   const questions = questionnaire.form?.questions ?? [];
@@ -251,7 +251,7 @@ export function useAnswers(
     url: target.url,
     payload: () => easyApplyPayload(questions, questionnaire.draft),
     primary: ready.missingRequired === 0,
-    onSent: () => close('sent'),
+    onSent: (appliedAt) => close('sent', appliedAt),
     resume: { vacancyId: target.vacancyId, approved },
   });
   return { questions, ready, easy };

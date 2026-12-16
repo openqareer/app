@@ -93,6 +93,15 @@ const enqueueSchema = z
   })
   .strict();
 
+/** Дата отправки, которую назвала площадка: отклик ушёл раньше, чем о нём узнали. */
+const sentSchema = z.object({ appliedAt: z.string().datetime().optional() });
+
+/** Нечитаемая дата или дата из будущего — отмечаем нынешним временем. */
+function sentAt(body: unknown, now = Date.now()): string {
+  const given = sentSchema.safeParse(body ?? {}).data?.appliedAt;
+  return given && Date.parse(given) <= now ? given : new Date(now).toISOString();
+}
+
 type Who = Omit<Signed, 'vacancyId'>;
 
 /** `requireCabinetB640` отклоняет и изменяющий запрос с чужого origin. */
@@ -420,6 +429,7 @@ async function enqueueVacancy(
   }
   const application = savedApplication(deps, candidateId, vacancyId, facts, known);
   if (application.stage !== 'saved') {
+    // prettier-ignore
     return sendError(reply, request, 409, 'already_applied', 'Отклик уже отправлен.', false, undefined, {
       applicationId: application.id,
     });
@@ -452,12 +462,13 @@ const markSent: Handler = async (deps, request, reply) => {
   if (!item) return notFound(request, reply);
   const { vacancyId, title, company, url, source } = item;
   const vacancy = { title, company, url, source };
+  const at = sentAt(request.body);
   deps.candidateStore.recordVacancyApplication(candidateId, {
+    appliedAt: at,
     clusterId: vacancyId,
     status: 'applied',
     vacancy: snapshotWithDescription(deps.multiSourceEngine, vacancyId, vacancy) ?? vacancy,
   });
-  const at = new Date().toISOString();
   deps.forms.markSubmitted(candidateId, vacancyId, at);
   deps.queue.close(candidateId, vacancyId, 'sent', at);
   return { data: { applicationId: item.applicationId }, meta: { requestId: request.id } };
