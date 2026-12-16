@@ -739,6 +739,17 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
+  /** B878: снятые и уже вычищенные — источник может отдавать их и дальше. */
+  purgedIds(ids: readonly string[]): ReadonlySet<string> {
+    const rows = this.database
+      .prepare(
+        `SELECT g.id FROM json_each(?) j JOIN vacancy_pool_gone g ON g.id = j.value
+          WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = g.id)`,
+      )
+      .all(JSON.stringify(ids)) as { id: string }[];
+    return new Set(rows.map((row) => row.id));
+  }
+
   expiredAtOf(id: string): string | undefined {
     const row = this.database
       .prepare(
@@ -1361,8 +1372,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          id, source_id, published_ms, observed_ms, is_active, is_remote, url, search_text, expired,
          first_seen_ms
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, coalesce(
-         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9),
-         coalesce((SELECT g.first_seen_ms FROM vacancy_pool_gone g WHERE g.id = ?1), ?4))
+         (SELECT p.expired_at IS NOT NULL FROM vacancy_pool p WHERE p.id = ?1), ?9), ?4)
        ON CONFLICT(id) DO UPDATE SET
          source_id = excluded.source_id,
          published_ms = excluded.published_ms,

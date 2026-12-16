@@ -8,7 +8,9 @@ import { createPassCursor } from '../maintenance/passCursor';
 import { peopleReferencedIds } from './expiredPurgeReferences';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 
-export const EXPIRED_PURGE_AGE_DAYS = 30;
+export const EXPIRED_PURGE_AGE_DAYS = 7;
+/** Примеры пробного прогона: по одному на окно, чтобы были из разных мест пула. */
+const EXAMPLES = 20;
 const WINDOW_ROWS = 2_000;
 const CHUNK_ROWS = 100;
 const WRITE_BUDGET_MS = 100;
@@ -29,7 +31,9 @@ export interface ExpiredPurgeTally {
   readonly referenced: number;
   /** Удалены (в пробном режиме — были бы удалены). */
   readonly removed: number;
-  readonly payloadBytes: number;
+  /** Текст удаляемых строк: запись вакансии и поисковый текст, без индексов. */
+  readonly textBytes: number;
+  readonly examples: readonly string[];
 }
 
 export interface ExpiredPurgeStep extends ExpiredPurgeTally {
@@ -40,24 +44,34 @@ interface PassState extends ExpiredPurgeTally {
   readonly after: number;
 }
 
-const START: PassState = { after: 0, expired: 0, referenced: 0, removed: 0, payloadBytes: 0 };
+const START: PassState = {
+  after: 0,
+  expired: 0,
+  referenced: 0,
+  removed: 0,
+  textBytes: 0,
+  examples: [],
+};
 
 const isPassState = (value: unknown): value is PassState =>
   typeof value === 'object' &&
   value !== null &&
-  Object.keys(START).every((key) => Number.isFinite((value as Record<string, unknown>)[key]));
+  Object.entries(START).every(([key, initial]) => {
+    const stored = (value as Record<string, unknown>)[key];
+    return Array.isArray(initial) ? Array.isArray(stored) : Number.isFinite(stored);
+  });
 
 interface IndexRow {
   readonly row: number;
   readonly id: string;
   readonly expired: number;
-  readonly firstSeenMs: number | null;
+  readonly searchBytes: number | null;
 }
 
 interface Candidate {
   readonly id: string;
   readonly expiredAt: string;
-  readonly firstSeenMs: number | null;
+  readonly searchBytes: number | null;
   readonly payload: string;
 }
 
@@ -76,7 +90,7 @@ export interface ExpiredPurge {
 function statements(database: DatabaseSync) {
   return {
     window: database.prepare(
-      `SELECT rowid AS row, id, expired, first_seen_ms AS firstSeenMs FROM vacancy_pool_index
+      `SELECT rowid AS row, id, expired, octet_length(search_text) AS searchBytes FROM vacancy_pool_index
         WHERE rowid > ? ORDER BY rowid LIMIT ?`,
     ),
     read: database.prepare(
@@ -84,8 +98,7 @@ function statements(database: DatabaseSync) {
         WHERE id = ? AND expired_at IS NOT NULL AND expired_at < ?`,
     ),
     keep: database.prepare(
-      `INSERT OR REPLACE INTO vacancy_pool_gone (id, expired_at, first_seen_ms, record)
-       VALUES (?, ?, ?, ?)`,
+      'INSERT OR REPLACE INTO vacancy_pool_gone (id, expired_at, record) VALUES (?, ?, ?)',
     ),
     stillGone: database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ? AND expired_at = ?'),
     drops: [
@@ -114,7 +127,7 @@ function removeChunk(
       done += 1;
       // Между чтением и записью вакансия могла вернуться.
       if (sql.stillGone.get(item.id, item.expiredAt) !== undefined) {
-        sql.keep.run(item.id, item.expiredAt, item.firstSeenMs, cardRecord(item.payload));
+        sql.keep.run(item.id, item.expiredAt, cardRecord(item.payload));
         for (const drop of sql.drops) drop.run(item.id);
       }
       if (performance.now() - lockedAt >= WRITE_BUDGET_MS) break;
@@ -133,7 +146,7 @@ function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): 
     .flatMap((row) => {
       const found = sql.read.get(row.id, cutoff) as
         { payload: string; expiredAt: string } | undefined;
-      return found ? [{ ...found, id: row.id, firstSeenMs: row.firstSeenMs }] : [];
+      return found ? [{ ...found, id: row.id, searchBytes: row.searchBytes }] : [];
     });
 }
 
@@ -146,9 +159,16 @@ function addTally(
     expired: state.expired + old.length,
     referenced: state.referenced + old.length - removable.length,
     removed: state.removed + removable.length,
-    payloadBytes:
-      state.payloadBytes +
-      removable.reduce((sum, item) => sum + Buffer.byteLength(item.payload), 0),
+    textBytes:
+      state.textBytes +
+      removable.reduce(
+        (sum, item) => sum + Buffer.byteLength(item.payload) + (item.searchBytes ?? 0),
+        0,
+      ),
+    examples: [
+      ...state.examples,
+      ...removable.slice(0, 1).map((item) => `${item.id} снята ${item.expiredAt}`),
+    ].slice(0, EXAMPLES),
   };
 }
 

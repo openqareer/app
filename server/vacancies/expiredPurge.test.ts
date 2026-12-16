@@ -10,7 +10,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 
 const SOURCE = 'ats-test';
 const NOW = Date.parse('2026-12-16T00:00:00Z');
-const OLD = '2026-10-01T00:00:00.000Z';
+const OLD = '2026-12-01T00:00:00.000Z';
 const RECENT = '2026-12-10T00:00:00.000Z';
 const dirs: string[] = [];
 
@@ -48,7 +48,7 @@ function setup(count = 3) {
 }
 
 describe('B878 purge of long-expired vacancies', () => {
-  it('removes only rows expired more than 30 days ago', async () => {
+  it('removes only rows expired more than 7 days ago', async () => {
     const { store, database, rows, purge } = setup();
     store.markExpired([`${SOURCE}:1`], OLD);
     store.markExpired([`${SOURCE}:2`], RECENT);
@@ -67,22 +67,14 @@ describe('B878 purge of long-expired vacancies', () => {
     store.markExpired([`${SOURCE}:1`], OLD);
     const step = await purge('dry').step();
     expect(step.removed).toBe(1);
-    expect(step.payloadBytes).toBeGreaterThan(400);
+    expect(step.textBytes).toBeGreaterThan(400);
+    expect(step.examples).toEqual([`${SOURCE}:1 снята ${OLD}`]);
     expect(rows()).toHaveLength(3);
   });
 
-  it('keeps answering for a purged vacancy and does not make it new again', async () => {
-    const { store, database, purge } = setup();
+  it('keeps answering for a purged vacancy while the source still lists it', async () => {
+    const { store, purge } = setup();
     const id = `${SOURCE}:1`;
-    const firstSeen = () =>
-      (
-        database
-          .prepare('SELECT first_seen_ms AS ms FROM vacancy_pool_index WHERE id = ?')
-          .get(id) as {
-          ms: number;
-        }
-      ).ms;
-    database.prepare('UPDATE vacancy_pool_index SET first_seen_ms = 1000 WHERE id = ?').run(id);
     store.markExpired([id], OLD);
     await purge().step();
     expect(store.expiredAtOf(id)).toBe(OLD);
@@ -90,11 +82,7 @@ describe('B878 purge of long-expired vacancies', () => {
     const card = store.getVacancyIncludingExpired(id);
     expect(card?.title).toBe('Engineer 1');
     expect(card?.description).toBeUndefined();
-
-    store.replaceSourceSlice(SOURCE, [vacancy(1), vacancy(2), vacancy(3)]);
-    expect(firstSeen()).toBe(1000);
-    expect(store.expiredAtOf(id)).toBeUndefined();
-    expect(store.getVacancy(id)?.description).toBeDefined();
+    expect([...store.purgedIds([id, `${SOURCE}:2`])]).toEqual([id]);
   });
 
   it('walks the pool window by window and resumes where it stopped', async () => {

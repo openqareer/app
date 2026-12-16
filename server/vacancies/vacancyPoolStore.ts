@@ -280,6 +280,8 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B878: id вычищенных снятых вакансий — их заново не пишут. */
+  purgedIds?(ids: readonly string[]): ReadonlySet<string>;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
   clusterIdForMemberKey?(key: string): string | undefined;
   catalogProjectionReady?(): boolean;
