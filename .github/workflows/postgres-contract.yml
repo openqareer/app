@@ -22,7 +22,8 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        # Официальное зеркало Docker Hub: вход на auth.docker.io отказывал и ронял очередь (B884).
+        image: public.ecr.aws/docker/library/postgres:16@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
         env:
           POSTGRES_USER: oq
           POSTGRES_PASSWORD: oq

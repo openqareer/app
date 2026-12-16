@@ -40,6 +40,8 @@ export interface MatchedVacancyPlaceFacet {
   readonly country?: string;
   readonly isRemote?: boolean;
   readonly region?: CandidateRegion;
+  /** B879: другие города тех же вакансий; в узле дерева вакансия считается один раз. */
+  readonly also?: readonly string[];
   readonly count: number;
 }
 

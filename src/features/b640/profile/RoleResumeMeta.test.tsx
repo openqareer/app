@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { click, mount, type Mounted } from '../kit/testDom';
@@ -16,9 +16,21 @@ const draft = {
 vi.mock('../../resume/resumeApi', () => ({
   getResumeStudio: async () => ({ draft: null }),
 }));
+vi.mock('./roleResume', () => ({ roleResumeFromProfile: () => ({}) }));
+
+/** Число страниц приходит по команде теста; без неё запрос висит. */
+const pending: ((count: number) => void)[] = [];
+vi.mock('./roleResumeApi', () => ({
+  roleResumePages: () => new Promise<number>((resolve) => pending.push(resolve)),
+}));
+
+const pagesArrive = () => act(async () => pending.splice(0).forEach((resolve) => resolve(2)));
 
 let view: Mounted | null = null;
-afterEach(() => view?.unmount());
+afterEach(() => {
+  view?.unmount();
+  pending.length = 0;
+});
 
 function render(items: RoleLanguagesState['items'], save = vi.fn(async () => undefined)) {
   view = mount(<ResumeMeta title="CTO" draft={draft} choices={{ items, save }} as="p" />);
@@ -68,5 +80,41 @@ describe('B854: строка языков резюме под роль', () => {
     );
 
     expect(view.container.textContent).toBe('Английский и французский');
+  });
+});
+
+/** Как на экране: после сохранения у роли появляется свой список, и число страниц читается заново. */
+function Saving() {
+  const [items, setItems] = useState<NonNullable<RoleLanguagesState['items']>>([]);
+  const save = async (title: string) => setItems([{ title, languages: ['Русский'] }]);
+  return <ResumeMeta title="CTO" draft={draft} choices={{ items, save }} as="p" />;
+}
+
+describe('B799: кнопка языков не пересоздаётся, когда приходит число страниц', () => {
+  it('открытый выбор языков остаётся открытым, кнопка та же', async () => {
+    render([]);
+    const trigger = button(/изменить языки/u)!;
+    click(trigger);
+    await act(async () => undefined);
+    await pagesArrive();
+
+    expect(document.body.textContent).toContain('2 страницы');
+    expect(document.querySelector('.rr-lang-list')).not.toBeNull();
+    expect(button(/изменить языки/u)).toBe(trigger);
+  });
+
+  it('после «Сохранить» фокус остаётся на кнопке языков', async () => {
+    view = mount(<Saving />);
+    await act(async () => undefined);
+    await pagesArrive();
+    const trigger = button(/изменить языки/u)!;
+    trigger.focus();
+    click(trigger);
+    click(document.querySelectorAll<HTMLInputElement>('.rr-lang-list input')[1]!);
+    await act(async () => click(button(/^Сохранить$/u)));
+    await pagesArrive();
+
+    expect(button(/изменить языки/u)).toBe(trigger);
+    expect(document.activeElement).toBe(trigger);
   });
 });

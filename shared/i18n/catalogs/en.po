@@ -184,7 +184,7 @@ msgid "Загрузить KPI"
 msgstr "Upload KPIs"
 
 #. js-lingui-explicit-id
-#: src/features/b640/shell/ResumeImportBanner.tsx:82
+#: src/features/b640/shell/ResumeImportBanner.tsx:83
 msgid "Загрузить снова"
 msgstr "Upload again"
 
@@ -710,7 +710,7 @@ msgid "Пробное интервью"
 msgstr "Practice interview"
 
 #. js-lingui-explicit-id
-#: src/features/b640/shell/ResumeImportBanner.tsx:68
+#: src/features/b640/shell/ResumeImportBanner.tsx:69
 msgid "Проверить факты"
 msgstr "Review details"
 
@@ -857,7 +857,7 @@ msgid "Результаты и деньги попадут в резюме и п
 msgstr "Your results and numbers will go into your resume and cover letters."
 
 #. js-lingui-explicit-id
-#: src/features/b640/shell/ResumeImportBanner.tsx:64
+#: src/features/b640/shell/ResumeImportBanner.tsx:65
 msgid "Резюме прочитано"
 msgstr "We've read your resume"
 
@@ -1035,7 +1035,7 @@ msgid "Цифровой след"
 msgstr "Online presence"
 
 #. js-lingui-explicit-id
-#: src/features/b640/shell/ResumeImportBanner.tsx:60
+#: src/features/b640/shell/ResumeImportBanner.tsx:61
 msgid "Читаем резюме…"
 msgstr "Reading your resume…"
 

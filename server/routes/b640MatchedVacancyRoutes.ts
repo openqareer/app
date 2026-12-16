@@ -34,6 +34,7 @@ import type { RouteDeps } from './deps';
 import { withFilteredDates, type FacetsSource } from './matchedVacancyPart';
 import { withOrderedPercents, withShownPageFitViews, withWantedCompanyOrder } from './matchedVacancyFit';
 import { engineListReads, readMatchedList, withoutClosedFromOldList } from './matchedVacancyList';
+import { withCardPlaceItems } from '../vacancies/clusterPlaces';
 import { fitWorkIds, prepareMatchedRead, startFitWork, startShownPageFit, withMarketSalary } from './matchedVacancyRoutes';
 import { createListPages } from './b640ListPages';
 import { readB640Sealed } from './b640SealedAnswer';
@@ -186,6 +187,12 @@ interface PageSpent {
   readonly liveMs: number;
 }
 
+/** B879: города строк страницы; снятые записи — те же, что отсеивает список. */
+function withPlaces<T extends MatchedVacancyItem>(deps: RouteDeps, rows: readonly T[]): T[] {
+  const closed = engineListReads(deps.multiSourceEngine).closedNow?.();
+  return withCardPlaceItems(deps.multiSourceEngine, rows, closed);
+}
+
 /** Строки страницы с уровнями, разбором и деньгами; `liveMs` — разбор показанных строк. */
 async function shownPage(
   deps: RouteDeps,
@@ -199,7 +206,9 @@ async function shownPage(
   const liveStartedAt = performance.now();
   const live = await withShownPageFitViews(deps, candidateId, levels);
   const liveMs = performance.now() - liveStartedAt;
-  const data = withMarketSalary(deps, withOrderedPercents(live, rows.slice(query.offset)));
+  const priced = withMarketSalary(deps, withOrderedPercents(live, rows.slice(query.offset)));
+  // B879: города — по всем участникам кластера, только для показанных строк.
+  const data = withPlaces(deps, priced);
   return { shown, live, data, liveMs };
 }
 
@@ -306,7 +315,8 @@ async function sealedAnswer(
   const shown = slice.rows.map(trim);
   const levels = addStoredVacancyLevels(shown, context.targetLevel, (key) => deps.titleParseStore.getByKey(key));
   const live = await withShownPageFitViews(deps, candidateId, levels);
-  const data = withMarketSalary(deps, withOrderedPercents(live, slice.rows));
+  const priced = withMarketSalary(deps, withOrderedPercents(live, slice.rows));
+  const data = withPlaces(deps, priced);
   const fitLimit = selectionFitLimit(candidatePlan(deps, candidateId));
   startShownPageFit(backgroundDeps, candidateId, live, query.offset, fitLimit, request);
   request.log.info({ rows: slice.total, offset: query.offset }, 'b640-matched-served-sealed');
