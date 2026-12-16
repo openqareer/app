@@ -72,13 +72,13 @@ describe('B195 — the sweeper keeps only what the policy promises', () => {
       contractEndedAt: '2023-09-04T00:00:00.000Z',
     });
 
-    expect(auth.purgeExpiredRetention('2026-09-03T00:00:00.000Z')).toEqual({
+    expect(await auth.purgeExpiredRetention('2026-09-03T00:00:00.000Z')).toEqual({
       consents: 0,
       securityLog: 0,
     });
     expect(await auth.listConsents(user.principal.userId)).toHaveLength(1);
 
-    expect(auth.purgeExpiredRetention('2026-09-05T00:00:00.000Z')).toEqual({
+    expect(await auth.purgeExpiredRetention('2026-09-05T00:00:00.000Z')).toEqual({
       consents: 1,
       securityLog: 0,
     });
@@ -95,7 +95,7 @@ describe('B195 — the sweeper keeps only what the policy promises', () => {
       acceptedAt: '2015-01-01T00:00:00.000Z',
     });
 
-    expect(auth.purgeExpiredRetention('2026-09-05T00:00:00.000Z').consents).toBe(0);
+    expect((await auth.purgeExpiredRetention('2026-09-05T00:00:00.000Z')).consents).toBe(0);
     expect(await auth.listConsents(user.principal.userId)).toHaveLength(1);
   });
 
@@ -106,10 +106,10 @@ describe('B195 — the sweeper keeps only what the policy promises', () => {
     await auth.setUserBlocked(user.principal.userId, true, admin);
 
     expect((await auth.listAudit()).records.length).toBeGreaterThan(0);
-    expect(auth.purgeExpiredRetention('2026-09-04T00:00:00.000Z').securityLog).toBe(0);
+    expect((await auth.purgeExpiredRetention('2026-09-04T00:00:00.000Z')).securityLog).toBe(0);
 
     const wellAfter = new Date(Date.now() + 400 * 24 * 60 * 60 * 1_000).toISOString();
-    expect(auth.purgeExpiredRetention(wellAfter).securityLog).toBeGreaterThan(0);
+    expect((await auth.purgeExpiredRetention(wellAfter)).securityLog).toBeGreaterThan(0);
     expect((await auth.listAudit()).records).toHaveLength(0);
   });
 });
@@ -128,7 +128,7 @@ describe('B195 — consents orphaned before the sweeper existed', () => {
     const admin = await createAdmin(auth, candidates);
     await auth.deleteUserByAdmin(userId, admin);
     // Отматываем отметку так, будто аккаунт удалили до появления уборщика.
-    auth.purgeExpiredRetention('2026-09-04T00:00:00.000Z');
+    await auth.purgeExpiredRetention('2026-09-04T00:00:00.000Z');
 
     expect(await auth.listConsents(userId)).toEqual([
       expect.objectContaining({ contractEndedAt: expect.any(String) }),
@@ -167,7 +167,7 @@ describe('B195 — the sweeper called the way the server calls it', () => {
       contractEndedAt: '2000-01-01T00:00:00.000Z',
     });
 
-    expect(auth.purgeExpiredRetention()).toEqual({ consents: 1, securityLog: 0 });
+    expect(await auth.purgeExpiredRetention()).toEqual({ consents: 1, securityLog: 0 });
   });
 
   it('reads a document list that is valid JSON but not a list', async () => {

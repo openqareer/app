@@ -1,9 +1,5 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { PGlite } from '@electric-sql/pglite';
-import { createPgLiteTestPool } from '../../data/postgres/pgLiteTestPool';
-import { createPgNodePool } from '../../data/postgres/pgNodePool';
-import { DEFAULT_PG_LIMITS, type PgPool } from '../../data/postgres/pgPool';
 import { describeLimitStoreContract } from '../limitStore.contract';
 import { describeUserAccountStoreContract } from '../userAccountStore.contract';
 import { migrateAccountSchemaPg } from './pgAccountSchema';
@@ -11,6 +7,8 @@ import { PostgresLimitStore } from './postgresLimitStore';
 import { AdminAccessStore } from '../adminAccessStore';
 import { describeAdminAccessContract } from '../adminAccessStore.contract';
 import { PostgresAdminAccessPersistence } from './postgresAdminAccessPersistence';
+import { describeEmailVerificationContract } from '../emailVerificationStore.contract';
+import { PostgresEmailVerificationStore } from './postgresEmailVerificationStore';
 import { describeAccountOpsContract } from '../accountOpsStore.contract';
 import { PostgresAccountOpsStore } from './postgresAccountOpsStore';
 import { AdminUserStore } from '../adminUserStore';
@@ -22,48 +20,16 @@ import { PostgresPasskeyPersistence } from './postgresPasskeyPersistence';
 import { PostgresTwoFactorPersistence } from './postgresTwoFactorPersistence';
 import { TwoFactorStore } from '../twoFactorStore';
 import { describeTwoFactorContract } from '../twoFactorStore.contract';
+import { closePgLite, closePgTestPools, freshPgPool } from './pgTestPool';
 import { FIND_BY_EMAIL_SQL, PostgresUserAccountStore } from './postgresUserAccountStore';
 
 /** Один контрактный набор на обеих базах. В CI — настоящий PostgreSQL 16, без `OQ_TEST_POSTGRES_URL` — PGlite. */
-const URL_UNDER_TEST = process.env.OQ_TEST_POSTGRES_URL;
 const SECRET = Buffer.alloc(32, 5);
-const pools: PgPool[] = [];
 
-/** Пул живёт один тест: иначе соединения копятся до конца файла и упираемся в max_connections сервера (53300). */
-const CONNECTIONS_PER_TEST_POOL = 3;
+afterEach(closePgTestPools);
+afterAll(closePgLite);
 
-afterEach(async () => {
-  await Promise.allSettled(pools.splice(0).map((pool) => pool.end()));
-});
-
-afterAll(async () => {
-  if (lite) await (await lite).close();
-});
-
-let lite: Promise<PGlite> | null = null;
-
-async function freshPool(): Promise<PgPool> {
-  const schema = `t_${randomBytes(5).toString('hex')}`;
-  if (!URL_UNDER_TEST) {
-    // Локально: PostgreSQL в процессе, один экземпляр на файл, своя схема на каждый набор.
-    lite ??= PGlite.create();
-    const db = await lite;
-    await db.exec(`CREATE SCHEMA ${schema}; SET search_path TO ${schema};`);
-    const pool = createPgLiteTestPool(db);
-    await migrateAccountSchemaPg(pool);
-    return pool;
-  }
-  // В CI: настоящий сервер, свои схема и соединения на каждый набор.
-  const admin = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [URL_UNDER_TEST], max: 1 });
-  await admin.query(`CREATE SCHEMA ${schema}`);
-  await admin.end();
-  const url = new URL(URL_UNDER_TEST);
-  url.searchParams.set('options', `-c search_path=${schema}`);
-  const pool = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [url.toString()], max: CONNECTIONS_PER_TEST_POOL });
-  pools.push(pool);
-  await migrateAccountSchemaPg(pool);
-  return pool;
-}
+const freshPool = freshPgPool;
 
 describe('PostgreSQL: хранилища пользователей', () => {
   describeUserAccountStoreContract('PostgreSQL', async () => {
@@ -137,6 +103,25 @@ describe('PostgreSQL: хранилища пользователей', () => {
         await pool.query("UPDATE users SET blocked_at = '2026-12-16T00:00:00.000Z' WHERE id = $1", [userId]);
       },
       auditActions: async () => (await pool.query<{ action: string }>('SELECT action FROM admin_audit')).map((r) => r.action),
+    };
+  });
+
+  describeEmailVerificationContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    return {
+      store: new PostgresEmailVerificationStore(pool),
+      addCandidate: async (candidateId, userId) => {
+        await pool.query(
+          `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+           VALUES ($1, $1, 'synthetic', 'ru-RU', 'now', 'now')`,
+          [candidateId],
+        );
+        await pool.query(
+          `INSERT INTO users (id, username, role, candidate_id, password_salt, password_hash, is_test, created_at, updated_at)
+           VALUES ($1, $1, 'candidate', $2, 's', 'h', 0, 'now', 'now')`,
+          [userId, candidateId],
+        );
+      },
     };
   });
 

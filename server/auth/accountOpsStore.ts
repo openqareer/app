@@ -1,4 +1,4 @@
-import type { LegalConsentRecord } from './legalConsentStore';
+import type { LegalConsentRecord, RetentionSweepResult } from './legalConsentStore';
 import type { SessionRow } from './authServiceCoreQueries';
 
 /** Тестовая учётка для посева: пароль уже захеширован, id и дата создания — прежние, если запись была. */
@@ -56,6 +56,14 @@ export type RevokeSessionResult = 'revoked' | 'current' | 'not_found';
  * SQLite в процессе или PostgreSQL по сети; каждый метод — одна атомарная операция.
  */
 export interface AccountOpsStore {
+  /**
+   * Запись о кандидате рядом с пользователями. Данные кандидата живут в своём хранилище; пользователь
+   * ссылается на запись по id (и из неё берутся класс данных и язык). SQLite: записи уже в той же базе,
+   * ничего не делает. PostgreSQL: создаёт запись, если её нет.
+   */
+  mirrorCandidate(candidate: { id: string; dataClass: 'synthetic' | 'personal'; locale: 'ru-RU' | 'en-US' }): Promise<void>;
+  /** Убирает запись о кандидате вместе с пользователем (каскадом); SQLite — ничего: удаляет хранилище кандидатов. */
+  forgetCandidate(candidateId: string): Promise<void>;
   upsertSeedAccount(seed: SeedAccountWrite): Promise<void>;
   /** B810: все сессии кандидата — браузер, приложение, вход от имени. */
   revokeCandidateSessions(candidateId: string): Promise<number>;
@@ -79,4 +87,6 @@ export interface AccountOpsStore {
   /** Дата прекращения договора — точка отсчёта опубликованных трёх лет. */
   stampContractEnd(userId: string, endedAt: string): Promise<void>;
   recordAudit(entry: AuditWrite): Promise<void>;
+  /** Уборка по опубликованной таблице сроков хранения (B195 / PRB-014): акцепты, согласия на возможности, журнал. */
+  purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult>;
 }
