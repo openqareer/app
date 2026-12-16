@@ -110,7 +110,7 @@ export function GapStrip({ kind }: { kind: 'profile' | 'role' }) {
     return (
       <section className="vw-card vw-state sk-strip" aria-label="Роль не выбрана">
         <b>Выберите роль, и посчитаем совпадение</b>
-        <p>Пока показываем вакансии по опыту без процента</p>
+        <p>Вакансии по опыту показаны без процента</p>
         <Link className="btn is-line" to={buildNodePath('s10')}>
           Выбрать роль
         </Link>
