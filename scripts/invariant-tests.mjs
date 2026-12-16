@@ -18,6 +18,7 @@ export const INVARIANT_TESTS = [
   'server/routes/routeTableAccess.test.ts',
   // B878: сверяет таблицы со ссылками людей с CREATE TABLE по всему server/.
   'server/vacancies/expiredPurge.test.ts',
+  'server/vacancies/expiredPurgeCoverage.test.ts',
   'server/routes/accountPurgeCoverage.test.ts',
   'src/features/admin/sourceCountLabel.test.ts',
   'src/features/b640/noSourceMark.test.ts',
