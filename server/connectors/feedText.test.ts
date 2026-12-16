@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeFeedEntities, htmlToFeedText, unwrapCdata } from './feedText';
+import { decodeFeedEntities, htmlToFeedText, joinSplitListItems, unwrapCdata } from './feedText';
 
 describe('feed text (B164)', () => {
   it('returns text that carries no CDATA wrapper unchanged', () => {
@@ -86,5 +86,26 @@ describe('htmlToFeedText: пункты с абзацем внутри', () => {
 
   it('вложенный список не оставляет пустого маркера', () => {
     expect(htmlToFeedText('<ul><li><ul><li>Первый</li></ul></li></ul>')).toBe('- Первый');
+  });
+});
+
+/** B869: до 25.11 маркер пункта сохранялся отдельным абзацем — на hh таких вакансий 48 тыс. */
+describe('list items stored apart from their text (B869)', () => {
+  it('puts the text of an item back on the marker line', () => {
+    const stored = 'Обязанности:\n-\n\nОперационное управление;\n\n-\n\nКонтроль задач.\n\nТребования:\n-\n\nОпыт от 3 лет.';
+    expect(joinSplitListItems(stored)).toBe(
+      'Обязанности:\n- Операционное управление;\n\n- Контроль задач.\n\nТребования:\n- Опыт от 3 лет.',
+    );
+  });
+
+  it('drops an empty item before a heading and at the end of the text', () => {
+    expect(joinSplitListItems('- Отпуск.\n-\n\nТребования:\n- Опыт.\n-')).toBe(
+      '- Отпуск.\n\nТребования:\n- Опыт.',
+    );
+  });
+
+  it('keeps a text whose items are whole', () => {
+    const whole = 'Условия:\n- Оформление по ТК РФ;\n- ДМС.\n\nОклад - по договорённости.';
+    expect(joinSplitListItems(whole)).toBe(whole);
   });
 });

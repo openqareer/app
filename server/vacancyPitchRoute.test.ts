@@ -795,7 +795,7 @@ describe('GET /api/v1/candidate/vacancies/:id/detail (B266)', () => {
   it('дочитывает полное описание hh только по запросу «Подробнее» и сохраняет его', async () => {
     const hhCluster = { ...cluster, id: 'cluster-src-hh-search:9001' };
     const loader: VacancyDescriptionLoader = {
-      load: vi.fn().mockResolvedValue('Полный текст hh-вакансии'),
+      load: vi.fn().mockResolvedValue('Полный текст hh-вакансии:\n-\n\nP&L.'),
     };
     const { app, poolStore } = await createApp([hhCluster], { descriptionLoader: loader });
     poolStore.mergeSourceSlice('src-hh-search', [
@@ -826,12 +826,13 @@ describe('GET /api/v1/candidate/vacancies/:id/detail (B266)', () => {
     });
 
     expect(response.json().data).toMatchObject({
-      description: 'Полный текст hh-вакансии',
+      // B869: пункт собирается при чтении, сохранённый текст не меняется.
+      description: 'Полный текст hh-вакансии:\n- P&L.',
       truncated: false,
     });
     expect(loader.load).toHaveBeenCalledTimes(1);
     expect(poolStore.getVacancy('src-hh-search:9001')?.fullDescription).toBe(
-      'Полный текст hh-вакансии',
+      'Полный текст hh-вакансии:\n-\n\nP&L.',
     );
   });
 

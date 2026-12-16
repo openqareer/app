@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { isStructuredRecordStatement } from '../../../../shared/profileRecord';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { getCandidate } from '../../coach/candidateSnapshotApi';
 import { changeMemory, type CandidateMemory } from '../../coach/coachApi';
@@ -132,7 +133,10 @@ export function LetterFacts({ ids, onRebuild }: LetterFactsProps) {
   const { state, reload } = useAsync(load, 'Факты не загрузились.');
   const { error, corrected, change } = useFactChange(reload);
   const memory = state.data?.memory ?? [];
-  const facts = ids.flatMap((id) => memory.filter((item) => item.id === id));
+  // B869: запись о месте работы — не утверждение, проверять в ней нечего.
+  const facts = ids
+    .flatMap((id) => memory.filter((item) => item.id === id))
+    .filter((item) => !isStructuredRecordStatement(item.statement));
   if (state.status === 'error' && ids.length > 0 && facts.length === 0) {
     return <LoadFailed text={state.error} onRetry={reload} />;
   }
