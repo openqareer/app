@@ -77,27 +77,30 @@ describe('B845: язык интерфейса аккаунта', () => {
     [undefined, undefined, undefined, 'ru'],
     [undefined, undefined, 'kk-KZ,ru-KZ,en-KZ', 'ru'],
     [undefined, undefined, 'de-DE,en-DE,ru-DE', 'en'],
-  ])('новый аккаунт: браузер %s, выбор гостя %s, .app %s → %s', async (accept, cookie, system, expected) => {
-    const app = await appWith({ english: ['*'] });
-    const response = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/register',
-      headers: {
-        origin: ORIGIN,
-        ...(accept ? { 'accept-language': accept } : {}),
-        ...(cookie ? { cookie } : {}),
-        ...(system ? { 'x-openqareer-languages': system } : {}),
-      },
-      payload: {
-        email: 'new.person@example.com',
-        password: 'new-person-password-1',
-        displayName: 'Новый Человек',
-        legalConsent: { versionId: LEGAL_PACK_VERSION_ID },
-      },
-    });
-    expect(response.statusCode).toBe(201);
-    expect(response.json().data.interfaceLanguage).toBe(expected);
-    const session = response.cookies.map((item) => `${item.name}=${item.value}`).join('; ');
-    expect((await me(app, session)).interfaceLanguage).toBe(expected);
-  });
+  ])(
+    'новый аккаунт: браузер %s, выбор гостя %s, .app %s → %s',
+    async (accept, cookie, system, expected) => {
+      const app = await appWith({ english: ['*'] });
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/register',
+        headers: {
+          origin: ORIGIN,
+          ...(accept ? { 'accept-language': accept } : {}),
+          ...(cookie ? { cookie } : {}),
+          ...(system ? { 'x-openqareer-languages': system } : {}),
+        },
+        payload: {
+          email: 'new.person@example.com',
+          password: 'new-person-password-1',
+          displayName: 'Новый Человек',
+          legalConsent: { versionId: LEGAL_PACK_VERSION_ID },
+        },
+      });
+      expect(response.statusCode).toBe(201);
+      expect(response.json().data.interfaceLanguage).toBe(expected);
+      const session = response.cookies.map((item) => `${item.name}=${item.value}`).join('; ');
+      expect((await me(app, session)).interfaceLanguage).toBe(expected);
+    },
+  );
 });

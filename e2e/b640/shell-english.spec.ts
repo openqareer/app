@@ -12,7 +12,8 @@ const PATHS = [
   '/app/vacancies',
   '/app/responses',
   '/app/diary',
-  '/app/settings',
+  '/app/account',
+  '/app/account/connections',
   '/app/notifications',
   '/app/tariffs',
 ];
@@ -82,6 +83,7 @@ test.describe('B845: оболочка кабинета на английском
     for (const path of PATHS) {
       await go(page, path);
       await expect(page.locator('[data-b640-node]').first()).toBeVisible();
+      await expect(page.locator('[data-b640-node="not-found"]'), path).toHaveCount(0);
       const shell = await readShell(page);
       expect(shell.text.join('\n'), path).not.toMatch(CYRILLIC);
       expect(shell.labels.join('\n'), path).not.toMatch(CYRILLIC);

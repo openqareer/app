@@ -44,6 +44,8 @@ function insideFunction(node) {
 
 /** Сообщения файла: ключ, русский текст, место и стоит ли вызов на уровне модуля. */
 export function messagesIn(filename, code) {
+  // Разбор всего дерева долгий, а `t()` зовут немногие файлы.
+  if (!code.includes('i18n/t')) return [];
   const kind = filename.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, true, kind);
   const name = translatorName(source);
