@@ -18,7 +18,7 @@ import {
   type PruneLimits,
   type PruneReport,
 } from './poolPruneBatches';
-import { refusedIntake } from './expiredPurgeCards';
+import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
 import { freeSpaceCritical } from './diskGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
@@ -746,7 +746,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B878: что из улова не писать (`refusedIntake`). */
-  refusedIds(vacancies: readonly UnifiedVacancy[]): ReadonlySet<string> {
+  refusedIntake(vacancies: readonly UnifiedVacancy[]): IntakeRefusal {
     return refusedIntake(this.database, vacancies, this.diskCritical(), this.clock());
   }
 
