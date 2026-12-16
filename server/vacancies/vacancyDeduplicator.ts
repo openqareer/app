@@ -12,6 +12,13 @@ import type {
 } from '../domain/unifiedVacancy';
 import { createHash } from 'node:crypto';
 import { normalizeTextForComparison } from './vacancyFingerprint';
+import {
+  boardNumberOf,
+  membersHoldOtherNumber,
+  normalizeUrl,
+  sourcesHoldOtherNumber,
+  type BoardNumber,
+} from './vacancyLinkKey';
 import { runSteps, type Steps } from './yieldingSteps';
 
 const ATS_URL_REGEX =
@@ -70,22 +77,13 @@ function normalizeRoleTitle(title: string): string {
     .replace(/\b(back[- ]?end|бэкенд)\b/gi, 'backend');
 }
 
+export { normalizeUrl };
+
 export function extractAtsLink(text?: string): string | null {
   if (!text) return null;
   const match = ATS_URL_REGEX.exec(text);
   if (!match) return null;
-  return match[1]
-    .replace(/[?#].*$/, '')
-    .replace(/\/$/, '')
-    .toLowerCase();
-}
-
-export function normalizeUrl(url: string): string {
-  return url
-    .trim()
-    .replace(/[?#].*$/, '')
-    .replace(/\/$/, '')
-    .toLowerCase();
+  return normalizeUrl(match[1]!);
 }
 
 function tokenize(text: string): Set<string> {
@@ -165,11 +163,17 @@ export interface PreparedVacancy {
   readonly companyTokens: Set<string>;
   readonly roleTitleTokens: Set<string>;
   readonly normalizedTitle: string;
+  /** Доска и номер самой записи; у представителя кластера их много, поэтому пусто. */
+  readonly record?: BoardNumber;
+  /** B873: держит ли эта сторона другой номер той же доски. */
+  readonly holdsOtherNumber?: (record: BoardNumber) => boolean;
 }
 
 export function prepareVacancy(vacancy: UnifiedVacancy): PreparedVacancy {
   const company = cleanCompanyName(vacancy.company);
   return {
+    record: boardNumberOf(vacancy.provenance),
+    holdsOtherNumber: (record) => sourcesHoldOtherNumber([vacancy.provenance], record),
     fingerprint: vacancy.fingerprint,
     textKey: vacancyTextKey(vacancy) ?? null,
     url: normalizeUrl(vacancy.url),
@@ -181,10 +185,22 @@ export function prepareVacancy(vacancy: UnifiedVacancy): PreparedVacancy {
   };
 }
 
+function sameLink(a: PreparedVacancy, b: PreparedVacancy): boolean {
+  if (a.url && a.url === b.url) return true;
+  return Boolean(a.atsLink && a.atsLink === b.atsLink);
+}
+
+/**
+ * B873: под этой ссылкой уже другой номер той же доски — значит, она ведёт не на одну
+ * вакансию (страница компании, список), и по ней не объединяют.
+ */
+function isSharedLink(a: PreparedVacancy, b: PreparedVacancy): boolean {
+  return Boolean(a.record && b.holdsOtherNumber?.(a.record));
+}
+
 export function isDuplicatePrepared(a: PreparedVacancy, b: PreparedVacancy): boolean {
   if (a.fingerprint === b.fingerprint) return true;
-  if (a.url && b.url && a.url === b.url) return true;
-  if (a.atsLink && b.atsLink && a.atsLink === b.atsLink) return true;
+  if (sameLink(a, b) && !isSharedLink(a, b)) return true;
   if (a.textKey && b.textKey && a.textKey === b.textKey) return true;
 
   if (!a.company || !b.company) return false;
@@ -603,6 +619,7 @@ export async function clusterVacanciesAsync(
 export function prepareCluster(cluster: VacancyCluster): PreparedVacancy {
   const company = cleanCompanyName(cluster.canonicalCompany);
   return {
+    holdsOtherNumber: (record) => sourcesHoldOtherNumber(cluster.sources, record),
     fingerprint: cluster.id,
     textKey: cluster.textKey ?? null,
     url: normalizeUrl(cluster.primaryUrl),
@@ -925,9 +942,11 @@ export function parseRepresentative(
   try {
     const raw = JSON.parse(serialized) as SerializedRepresentative;
     if (!raw || typeof raw.f !== 'string') return undefined;
+    const members = new Set(raw.m ?? []);
     return {
       clusterId,
       prepared: {
+        holdsOtherNumber: (record) => membersHoldOtherNumber(members, record),
         fingerprint: raw.f,
         url: raw.u ?? '',
         atsLink: raw.a ?? null,
@@ -937,7 +956,7 @@ export function parseRepresentative(
         companyTokens: new Set(raw.ct ?? []),
         roleTitleTokens: new Set(raw.tt ?? []),
       },
-      members: new Set(raw.m ?? []),
+      members,
     };
   } catch {
     return undefined;
