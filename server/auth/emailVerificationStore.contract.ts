@@ -47,9 +47,20 @@ export function describeEmailVerificationContract(label: string, setup: () => Pr
       expect(results.map(Number).sort()).toEqual([1, 2]);
       for (let i = 0; i < 6; i += 1) await store.addFailedAttempt('c1');
       expect((await store.read('c1'))?.attempts).toBe(5);
+      // Попытки исчерпаны: даже верный код больше не подтверждает адрес.
+      expect(await store.confirm('c1', '2026-12-16T00:10:00.000Z', 'h1')).toBe(false);
+      expect((await store.read('c1'))?.verified_at).toBeNull();
+    });
+
+    it('confirms once, and only with the same code, before the expiry', async () => {
+      const { store, addCandidate } = await setup();
+      await addCandidate('c1', 'u1');
+      await store.writePending('c1', 'h1', '2026-12-16T01:00:00.000Z');
+      expect(await store.confirm('c1', '2026-12-16T00:10:00.000Z', 'other')).toBe(false);
+      expect(await store.confirm('c1', '2026-12-16T01:00:01.000Z', 'h1')).toBe(false);
       const confirmed = await Promise.all([
-        store.confirm('c1', '2026-12-16T00:10:00.000Z'),
-        store.confirm('c1', '2026-12-16T00:11:00.000Z'),
+        store.confirm('c1', '2026-12-16T00:10:00.000Z', 'h1'),
+        store.confirm('c1', '2026-12-16T00:11:00.000Z', 'h1'),
       ]);
       expect(confirmed.filter(Boolean)).toHaveLength(1);
       expect(await store.addFailedAttempt('c1')).toBeNull();

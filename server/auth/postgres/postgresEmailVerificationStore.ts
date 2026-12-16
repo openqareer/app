@@ -1,3 +1,4 @@
+import { EMAIL_VERIFICATION_MAX_ATTEMPTS } from '../emailVerification';
 import type { PgPool } from '../../data/postgres/pgPool';
 import type {
   AccountEmailChangeRow,
@@ -5,7 +6,6 @@ import type {
   EmailVerificationStore,
 } from '../emailVerificationStore';
 
-const MAX_STORED_ATTEMPTS = 5;
 
 /** PostgreSQL-реализация: одна операция — один запрос; число попыток растёт атомарно в самой базе. */
 export class PostgresEmailVerificationStore implements EmailVerificationStore {
@@ -69,17 +69,19 @@ export class PostgresEmailVerificationStore implements EmailVerificationStore {
 
   async addFailedAttempt(candidateId: string): Promise<number | null> {
     const rows = await this.pool.query<{ attempts: number }>(
-      `UPDATE email_verifications SET attempts = LEAST(attempts + 1, ${MAX_STORED_ATTEMPTS})
+      `UPDATE email_verifications SET attempts = LEAST(attempts + 1, ${EMAIL_VERIFICATION_MAX_ATTEMPTS})
        WHERE candidate_id = $1 AND verified_at IS NULL RETURNING attempts`,
       [candidateId],
     );
     return rows[0] ? Number(rows[0].attempts) : null;
   }
 
-  async confirm(candidateId: string, verifiedAt: string): Promise<boolean> {
+  async confirm(candidateId: string, verifiedAt: string, codeHash: string): Promise<boolean> {
     const rows = await this.pool.query(
-      'UPDATE email_verifications SET verified_at = $1 WHERE candidate_id = $2 AND verified_at IS NULL RETURNING candidate_id',
-      [verifiedAt, candidateId],
+      `UPDATE email_verifications SET verified_at = $1
+       WHERE candidate_id = $2 AND verified_at IS NULL AND code_hash = $3 AND attempts < $4 AND expires_at > $1
+       RETURNING candidate_id`,
+      [verifiedAt, candidateId, codeHash, EMAIL_VERIFICATION_MAX_ATTEMPTS],
     );
     return rows.length > 0;
   }

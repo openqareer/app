@@ -33,6 +33,4 @@ export async function freshPgPool(): Promise<PgPool> {
 
 export async function closePgTestPools(): Promise<void> {
   await Promise.allSettled(pools.splice(0).map((pool) => pool.end()));
-  if (lite) await (await lite).close();
-  lite = null;
 }

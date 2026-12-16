@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { PgPool } from '../../data/postgres/pgPool';
 import type {
   AccountOpsStore,
@@ -33,7 +33,7 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
     await this.pool.query(
       `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $5) ON CONFLICT (id) DO NOTHING`,
-      [candidate.id, createHash('sha256').update(`candidate-mirror:${candidate.id}`).digest('hex'), candidate.dataClass, candidate.locale, now],
+      [candidate.id, randomBytes(32).toString('hex'), candidate.dataClass, candidate.locale, now],
     );
   }
 

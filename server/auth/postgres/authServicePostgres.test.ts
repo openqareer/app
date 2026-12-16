@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { SqliteCandidateStore } from '../../data/sqliteCandidateStore';
 import { AuthService } from '../authService';
 import { createPostgresAuthStorage } from '../authStorage';
@@ -14,11 +14,11 @@ import { closePgTestPools, freshPgPool } from './pgTestPool';
  */
 const directories: string[] = [];
 const services: AuthService[] = [];
-afterEach(() => {
+afterEach(async () => {
   services.splice(0).forEach((service) => service.close());
+  await closePgTestPools();
   directories.splice(0).forEach((directory) => rmSync(directory, { recursive: true, force: true }));
 });
-afterAll(closePgTestPools);
 
 async function setup() {
   const directory = mkdtempSync(join(tmpdir(), 'openqareer-auth-pg-'));

@@ -55,11 +55,17 @@ export function createPostgresAuthStorage(pool: PgPool, limitKeySecret: Buffer):
   };
 }
 
+/** Только код ошибки: текст драйвера может содержать хост и имя пользователя. */
+function errorCodeOf(cause: unknown): string {
+  const code = (cause as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : cause instanceof Error ? cause.name : 'неизвестно';
+}
+
 export class UsersDatabaseUnavailableError extends Error {
   constructor(cause: unknown) {
     super(
       'OPENQAREER_USERS_DB=postgres, но база пользователей PostgreSQL недоступна: сервер не запускается, ' +
-        `возврата на SQLite нет. Причина: ${cause instanceof Error ? cause.message : String(cause)}`,
+        `возврата на SQLite нет. Причина: ${errorCodeOf(cause)}`,
     );
     this.name = 'UsersDatabaseUnavailableError';
   }

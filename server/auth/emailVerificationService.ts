@@ -179,7 +179,12 @@ export class EmailVerificationService {
       }
       throw new AuthEmailVerificationInvalidCodeError();
     }
-    await this.store.confirm(candidateId, new Date(now).toISOString());
+    if (await this.store.confirm(candidateId, new Date(now).toISOString(), row.code_hash)) return;
+    // Условие не выполнилось: параллельный запрос успел подтвердить, исчерпать попытки или код сменился.
+    const current = await this.store.read(candidateId);
+    if (current?.verified_at) return;
+    if (current && current.attempts >= EMAIL_VERIFICATION_MAX_ATTEMPTS) throw new AuthEmailVerificationLockedError();
+    throw new AuthEmailVerificationExpiredError();
   }
 
   async resend(account: EmailVerificationAccount, clientIp: string, now = Date.now()): Promise<boolean> {

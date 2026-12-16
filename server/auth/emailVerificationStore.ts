@@ -1,3 +1,4 @@
+import { EMAIL_VERIFICATION_MAX_ATTEMPTS } from './emailVerification';
 import type { DatabaseSync } from 'node:sqlite';
 
 export interface EmailVerificationRow {
@@ -35,7 +36,11 @@ export interface EmailVerificationStore {
   /** Прибавляет неверную попытку, пока адрес не подтверждён; новое число или `null`, если строки нет. */
   addFailedAttempt(candidateId: string): Promise<number | null>;
   /** Ставит подтверждение один раз; `false`, если уже подтверждено или строки нет. */
-  confirm(candidateId: string, verifiedAt: string): Promise<boolean>;
+  /**
+   * Подтверждает адрес одним условным UPDATE: только если код тот же, срок не вышел и попытки не исчерпаны
+   * (счётчик мог вырасти между чтением строки и этим вызовом). `false` — не подтверждено.
+   */
+  confirm(candidateId: string, verifiedAt: string, codeHash: string): Promise<boolean>;
   readAccountEmailChange(candidateId: string): Promise<AccountEmailChangeRow | undefined>;
   writeAccountEmailChange(request: AccountEmailChangeRow): Promise<void>;
   deleteAccountEmailChange(candidateId: string): Promise<void>;
@@ -107,17 +112,20 @@ export class SqliteEmailVerificationStore implements EmailVerificationStore {
   async addFailedAttempt(candidateId: string): Promise<number | null> {
     const row = this.database
       .prepare(
-        `UPDATE email_verifications SET attempts = MIN(attempts + 1, 5)
+        `UPDATE email_verifications SET attempts = MIN(attempts + 1, ${EMAIL_VERIFICATION_MAX_ATTEMPTS})
          WHERE candidate_id = ? AND verified_at IS NULL RETURNING attempts`,
       )
       .get(candidateId) as { attempts: number } | undefined;
     return row?.attempts ?? null;
   }
 
-  async confirm(candidateId: string, verifiedAt: string): Promise<boolean> {
+  async confirm(candidateId: string, verifiedAt: string, codeHash: string): Promise<boolean> {
     const result = this.database
-      .prepare('UPDATE email_verifications SET verified_at = ? WHERE candidate_id = ? AND verified_at IS NULL')
-      .run(verifiedAt, candidateId);
+      .prepare(
+        `UPDATE email_verifications SET verified_at = ?
+         WHERE candidate_id = ? AND verified_at IS NULL AND code_hash = ? AND attempts < ? AND expires_at > ?`,
+      )
+      .run(verifiedAt, candidateId, codeHash, EMAIL_VERIFICATION_MAX_ATTEMPTS, verifiedAt);
     return Number(result.changes) > 0;
   }
 
