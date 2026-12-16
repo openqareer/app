@@ -5,6 +5,12 @@ export type InterfaceLanguage = (typeof INTERFACE_LANGUAGES)[number];
 /** Русский текст стоит в коде и служит ключом словаря, поэтому он же и запасной язык. */
 export const SOURCE_LANGUAGE: InterfaceLanguage = 'ru';
 
+/** Язык назван на нём самом: человек находит свой, не зная текущего. */
+export const INTERFACE_LANGUAGE_NAMES: Readonly<Record<InterfaceLanguage, string>> = {
+  ru: 'Русский',
+  en: 'English',
+};
+
 /** Выбор гостя; ставят страницы сайта на своём языке (B874). */
 export const LANGUAGE_COOKIE = 'oq_lang';
 
