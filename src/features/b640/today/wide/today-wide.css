@@ -268,6 +268,11 @@
       text-decoration: underline;
       white-space: nowrap;
     }
+    /* Общий фон наведения у тихой кнопки светлый: на тёмном тосте подпись пропадала (B799). */
+    .b640 .td-page .td-toast .btn:hover,
+    .b640 .td-page .td-toast .btn:active {
+      background: transparent;
+    }
     .b640 .td-ways {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));

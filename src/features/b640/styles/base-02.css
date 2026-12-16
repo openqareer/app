@@ -418,6 +418,8 @@
     color: var(--career-accent); font-size: var(--career-text-xs); font-weight: 600; text-decoration: none;
   }
   .b640 .resp-next .ico { inline-size: var(--career-icon-sm); block-size: var(--career-icon-sm); }
+  /* B799: в макете поле и кнопка лежат прямо в .mod (зазор 12); в коде их обнимает форма. */
+  .b640 .mod > form:has(> .why-field) { display: grid; gap: var(--career-space-3); }
   .b640 .why-field { display: grid; gap: var(--career-space-2); }
   .b640 .why-field input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--career-target-min); padding-inline: var(--career-space-3); border-radius: var(--career-radius-ctl); border: var(--career-border-width) solid color-mix(in srgb, var(--career-text-dim) 70%, var(--career-bg-elevated)); background: var(--career-bg); color: var(--career-text); font: inherit; font-size: var(--career-text-sm); }
   .b640 .why-field small { color: var(--career-text-dim); font-size: var(--career-text-xs); }
