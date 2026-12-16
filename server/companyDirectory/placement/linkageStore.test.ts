@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, StatementSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { VACANCY_CLUSTER_INPUT_TABLE, VACANCY_POOL_INDEX_TABLE } from '../../data/sqliteSchema';
 import { AggregatorCompanyBackfill } from './aggregatorBackfill';
@@ -120,6 +120,28 @@ describe('B761 linkage index outside the heap', () => {
     const db = openDb(10, join(dir, 'main.db'));
     writeFileSync(join(dir, 'main-linkage.sqlite'), 'not a database');
     runPass(new AggregatorCompanyBackfill(db, { chunk: 10 }));
+    expect(links(db)).toEqual(EXPECTED);
+  });
+
+  it('drops the file when a page fails half way and builds it again', () => {
+    // Сбой на второй странице: первая уже записана, и файл сам не пересоздаётся.
+    const db = openDb(2_100);
+    const backfill = new AggregatorCompanyBackfill(db, { chunk: 10 });
+    const { run } = StatementSync.prototype;
+    let inserts = 0;
+    StatementSync.prototype.run = function (this: StatementSync, ...args: unknown[]) {
+      if (this.sourceSQL.startsWith('INSERT INTO names') && ++inserts === 2_050) {
+        throw new Error('database or disk is full');
+      }
+      return Reflect.apply(run, this, args);
+    } as typeof run;
+    try {
+      backfill.step();
+      expect(() => backfill.step()).toThrow('disk is full');
+    } finally {
+      StatementSync.prototype.run = run;
+    }
+    runPass(backfill);
     expect(links(db)).toEqual(EXPECTED);
   });
 });
