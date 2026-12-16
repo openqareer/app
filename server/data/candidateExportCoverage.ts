@@ -178,6 +178,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   billing_events: { export: 'account' },
   billing_subscriptions: { export: 'account' },
   billing_pro_trials: { export: 'account' },
+  payment_events: { internal: 'журнал уведомлений владельцу: вид события и номер счёта; сами счета — в выгрузке' },
   billing_reminders: { internal: 'очередь писем-напоминаний об оплате: попытки и аренда, без содержимого кандидата' },
   candidate_workspaces: { export: 'account' },
   candidate_visits: { export: 'account' },

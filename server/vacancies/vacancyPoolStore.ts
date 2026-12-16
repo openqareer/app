@@ -8,6 +8,7 @@ import type { SourceObservations } from './sourceHealthVerdict';
 import type { SalaryStats } from './catalogSalaryStats';
 import type { CandidateMatchProfile } from './vacancyMatcher';
 import type { FunctionCode } from '../../shared/roleTaxonomy';
+import type { IntakeRefusal } from './expiredPurgeCards';
 import type {
   ClusterProjection,
   FreshnessWindow,
@@ -280,6 +281,8 @@ export interface VacancyPoolStore {
   getVacancyIncludingExpired?(id: string): UnifiedVacancy | undefined;
   /** Когда запись сняли — дата для «Вакансия закрыта» (C5). */
   expiredAtOf?(id: string): string | undefined;
+  /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
+  refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
   clusterIdForMemberKey?(key: string): string | undefined;
   catalogProjectionReady?(): boolean;

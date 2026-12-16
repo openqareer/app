@@ -77,9 +77,9 @@ export const MANDATORY_NOTIFICATION_EVENTS: readonly AccountNotificationEvent[] 
   {
     id: 'mand-payments',
     index: 6,
-    title: 'Платежи: письмо за 2 дня до списания, чек',
+    title: 'Платежи: чек',
     iconName: 'Wallet',
-    timing: 'Письмо за 2 дня до списания и чек после успешной оплаты.',
+    timing: 'Чек после успешной оплаты.',
     reason: 'Обязательное уведомление по закону и правилам сервиса.',
     app: true,
     telegram: false,

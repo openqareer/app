@@ -10,6 +10,7 @@ import { exactOntologyTitleKeys, rulesParse } from './rulesParse';
 import { freehireItFunction } from './freehireClassify/classify';
 import { MISSING_START, readMissingRows, type MissingCursor } from './missingRows';
 import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
+import { freeSpaceCritical } from '../diskGuard';
 
 /**
  * Фоновое наполнение смыслового индекса правилами (B267 S2, план §4 фаза 1).
@@ -33,6 +34,17 @@ export interface SemanticBackfillReport {
   /** Модельные разборы, исправленные точным вариантом онтологии (раз за процесс). */
   readonly ontologyCorrected: number;
 }
+
+const PAUSED_REPORT: SemanticBackfillReport = {
+  scanned: 0,
+  poolRowsScanned: 0,
+  backfilled: 0,
+  newKeys: 0,
+  pruned: 0,
+  passFinished: true,
+  relabeled: 0,
+  ontologyCorrected: 0,
+};
 
 /** B761: докуда дошли обходы разметки; переживает перезапуск процесса. */
 interface WalkState {
@@ -178,6 +190,8 @@ export class SemanticBackfill {
    * LIMIT по совпадениям на размеченном пуле обходил бы весь индекс за шаг.
    */
   step(chunk: number): SemanticBackfillReport {
+    // B878: на полном диске разбор стоит; «проход окончен», чтобы такт не крутился вхолостую.
+    if (freeSpaceCritical(this.database.location())) return PAUSED_REPORT;
     // B641 10.11: первый шаг после старта держал цикл 7,6 с; стадии медленного
     // шага уходят в журнал, чтобы найти виновника на проде.
     const stages: Record<string, number> = {};

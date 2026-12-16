@@ -48,7 +48,7 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     name: 'Standard',
     sub: 'Материалы и подготовка',
     price: formatTariffPrice(TARIFF_PRICES.basic.RUB, 'RUB'),
-    term: 'в месяц, автопродление',
+    term: 'в месяц',
     promise: 'Материалы под вакансию, путь к людям в компании и тренировки к интервью уже готовы.',
     vol: [
       'Резюме и письма под вакансии: 30 в месяц',
@@ -69,7 +69,7 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     name: 'Pro',
     sub: 'Все роли и собеседования',
     price: formatTariffPrice(TARIFF_PRICES.pro.RUB, 'RUB'),
-    term: 'в месяц, автопродление',
+    term: 'в месяц',
     next: true,
     promise: 'Подбор по всем ролям, больше откликов и тренировок.',
     vol: [
@@ -86,7 +86,7 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     name: 'Max',
     sub: 'Без лимитов',
     price: formatTariffPrice(TARIFF_PRICES.max.RUB, 'RUB'),
-    term: 'в месяц, автопродление',
+    term: 'в месяц',
     promise: 'Всё из Pro без лимитов на отклики, тренировки и консультанта.',
     vol: [
       'Всё из Pro',

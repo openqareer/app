@@ -11,8 +11,20 @@ const OTHER_WAYS: readonly { icon: IconName; title: string; to: () => string }[]
   { icon: 'mic', title: 'Расскажу сам', to: () => CONSULTANT_PATH },
 ];
 
-/** «Опыта нет» (макет G8, e01): файл, площадки или разговор; «Загрузить резюме» над меню. */
-export function ProfileMobileEmpty() {
+function OtherWays() {
+  return OTHER_WAYS.map((way) => (
+    <Link key={way.title} className="pf-m-way" to={way.to()}>
+      <Icon name={way.icon} />
+      {way.title}
+    </Link>
+  ));
+}
+
+/**
+ * «Опыта нет» (макет G8, e01): файл, площадки или разговор; «Загрузить резюме» над меню.
+ * `read` — резюме уже разобрано: главной кнопкой загрузка не возвращается (B877).
+ */
+export function ProfileMobileEmpty({ read = false }: { readonly read?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const { state, choose, run, cancel } = useUpload();
   const busy = state.step === 'checking' || state.step === 'reading';
@@ -36,12 +48,7 @@ export function ProfileMobileEmpty() {
           Проверить записи
         </Link>
       ) : null}
-      {OTHER_WAYS.map((way) => (
-        <Link key={way.title} className="pf-m-way" to={way.to()}>
-          <Icon name={way.icon} />
-          {way.title}
-        </Link>
-      ))}
+      <OtherWays />
       <input
         ref={input}
         className="vh"
@@ -51,10 +58,12 @@ export function ProfileMobileEmpty() {
         tabIndex={-1}
         onChange={onFile}
       />
-      <button type="button" className="btn is-primary pf-m-pin" disabled={busy} onClick={pick}>
-        <Icon name="file" />
-        Загрузить резюме
-      </button>
+      {read ? null : (
+        <button type="button" className="btn is-primary pf-m-pin" disabled={busy} onClick={pick}>
+          <Icon name="file" />
+          Загрузить резюме
+        </button>
+      )}
       <ReplaceDialog
         state={state}
         onCancel={cancel}

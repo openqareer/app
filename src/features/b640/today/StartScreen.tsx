@@ -1,5 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
+import { getResumeStudio } from '../../resume/resumeApi';
+import { forgetSharedRead } from '../../resume/sharedRead';
 import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { changeStatus } from '../profile/statusChoice';
 import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
@@ -213,20 +215,44 @@ function ImportError({ message, onRetry }: { message: string; onRetry: () => voi
   );
 }
 
-function useStartState(onGoalSaved: () => void) {
-  const [step, setStep] = useState<'goal' | 'experience'>('goal');
+/**
+ * B877: резюме могли разобрать до этого шага (профиль, вкладка рядом, перезагрузка) — это знает
+ * сервер, и второй раз файл не просим. `parsed` — профиль прочитан из файла.
+ */
+async function resumeOnServer(): Promise<{ readonly places: boolean; readonly parsed: boolean }> {
+  forgetSharedRead('resume');
+  try {
+    const { draft, reader } = await getResumeStudio();
+    return { places: !!draft?.experience.length, parsed: !!reader };
+  } catch {
+    return { places: false, parsed: false };
+  }
+}
+
+function useStartState(onGoalSaved: () => void, onFinish: () => void) {
+  const [step, setStep] = useState<'goal' | 'experience' | 'read'>('goal');
   const [goal, setGoal] = useState<CandidateStatusId>(DEFAULT_GOAL);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const upload = useUpload();
+
+  const skipGoal = async () => {
+    setBusy(true);
+    const resume = await resumeOnServer();
+    setBusy(false);
+    if (resume.parsed && resume.places) return onFinish();
+    setStep(resume.parsed ? 'read' : 'experience');
+  };
 
   const saveGoal = async () => {
     setBusy(true);
     setError(null);
     try {
       await changeStatus({ status: goal, targetProfession: '' }, {});
+      const resume = await resumeOnServer();
+      if (resume.places) return onFinish();
       onGoalSaved();
-      setStep('experience');
+      setStep(resume.parsed ? 'read' : 'experience');
     } catch {
       setError('Не удалось сохранить цель. Попробуйте ещё раз.');
     } finally {
@@ -239,7 +265,7 @@ function useStartState(onGoalSaved: () => void) {
     event.target.value = '';
     if (file) void upload.choose(file);
   };
-  return { step, setStep, goal, setGoal, busy, error, upload, saveGoal, onFile };
+  return { step, setStep, goal, setGoal, busy, error, upload, saveGoal, skipGoal, onFile };
 }
 
 /** Макет today-start.html «Опыт уже есть: заменить?». */
@@ -256,9 +282,11 @@ function StartReplace({ upload }: { readonly upload: ReturnType<typeof useUpload
 
 /** Макет today-start.html (o01 → o02 → o03 → g03): первый день, когда дел ещё нет. */
 export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
-  const state = useStartState(onGoalSaved);
+  const state = useStartState(onGoalSaved, onFinish);
   const resume = useResumeImport();
   const narrow = useNarrowScreen();
+  // Разбор увиден здесь: «Скрыть» на плашке не должен вернуть шаг загрузки (B877).
+  if (resume.step === 'done' && state.step !== 'read') state.setStep('read');
   let body;
   const startOver = () => {
     state.upload.cancel();
@@ -266,16 +294,17 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   };
   if (resume.step === 'reading') {
     body = <ReadingStep draft={resume.draft} onFinish={onFinish} onRestart={startOver} />;
-  } else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
-  else if (resume.step === 'error') {
+  } else if (resume.step === 'error') {
     body = <ImportError message={resume.message} onRetry={startOver} />;
+  } else if (resume.step === 'done' || state.step === 'read') {
+    body = <DoneStep onFinish={onFinish} />;
   } else if (state.step === 'goal') {
     body = (
       <GoalStep
         goal={state.goal}
         onPick={state.setGoal}
         onSave={() => void state.saveGoal()}
-        onSkip={() => state.setStep('experience')}
+        onSkip={() => void state.skipGoal()}
         error={state.error}
         busy={state.busy}
       />

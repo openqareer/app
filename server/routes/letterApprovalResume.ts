@@ -174,6 +174,8 @@ function approvedVersion(
   const relevance = vacancyRelevance(deps, candidateId, cluster);
   const fit = (slice: TargetedResumeSlice) => withVacancyResidence(fitVacancyResume(slice, relevance), cluster);
   const { title, requirements } = versionTarget(cluster);
+  const company = cluster.canonicalCompany.trim().slice(0, 300);
+  const target = { vacancyId: cluster.id, ...(company ? { vacancyCompany: company } : {}) };
   const draft = buildVersionContent(master, title, requirements, 'draft', tailor, translate, fit);
   // Разбор появился или обновился после прежней версии: она собирается заново, уже по нему.
   const versionId = stableVersionId(candidateId, cluster.id, master.revision, draft.snapshot);
@@ -181,7 +183,7 @@ function approvedVersion(
     candidateId,
     versionId,
     master.revision,
-    { ...draft, vacancyId: cluster.id },
+    { ...draft, ...target },
   );
   const version = created.status === 'id_conflict'
     ? candidateStore.getResumeVersion(candidateId, versionId)
@@ -193,7 +195,7 @@ function approvedVersion(
     versionId,
     version.revision,
     master.revision,
-    { ...buildVersionContent(master, title, requirements, 'approved', tailor, translate, fit), vacancyId: cluster.id },
+    { ...buildVersionContent(master, title, requirements, 'approved', tailor, translate, fit), ...target },
   );
   return approved.status === 'updated' ? approved.version : version;
 }

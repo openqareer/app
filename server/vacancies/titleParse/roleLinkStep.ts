@@ -8,6 +8,7 @@ import { rulesParse } from './rulesParse';
 import { describeFailure } from './titleFreeze';
 import { notExcludedVacancyIdSql } from '../freehire/paidProcessingGate';
 import { readInWorker } from '../../data/readInWorker';
+import { freeSpaceCritical } from '../diskGuard';
 
 /**
  * Связь названия с ролью словаря (владелец 04.11): правила, затем модель на неизвестных с закрытым
@@ -284,6 +285,8 @@ export class RoleLinkStep {
   }
 
   async run(): Promise<RoleLinkReport> {
+    // B878: на полном диске связи не пишутся.
+    if (freeSpaceCritical(this.database.location())) return EMPTY_REPORT;
     if (this.now() < this.nextCallAt || this.modelRoom() <= 0) return EMPTY_REPORT;
     if (!this.prepared) {
       this.cleanUp();
