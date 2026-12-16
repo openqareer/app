@@ -340,6 +340,13 @@
 }
 @layer b640.sections {
   @media (max-width: 767px) {
+    /* Длинная ошибка не сжимается в столбик: кнопка уходит под текст (B799). */
+    .b640 [data-b640-start] .re-line {
+      flex-wrap: wrap;
+    }
+    .b640 [data-b640-start] .re-line > span {
+      flex: 1 1 14rem;
+    }
     .b640 [data-b640-start] .re-line .btn {
       padding-inline: var(--career-space-4);
     }
