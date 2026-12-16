@@ -79,8 +79,9 @@ export function prepareCatalogProjectionStatements(db: DatabaseSync): CatalogPro
 export function writeCatalogEntry(
   cluster: VacancyCluster,
   statements: CatalogProjectionStatements,
+  // Пул считает строку до блокировки записи (B702) и передаёт готовой.
+  entry = catalogEntryRowOfCluster(cluster),
 ): void {
-  const entry = catalogEntryRowOfCluster(cluster);
   if (!entry || statements.addressGivenAway.get(entry.key, entry.path, cluster.id)) {
     // An unaddressable role is intentionally absent from the public catalog,
     // but still marked as inspected so it cannot hold the backfill open.

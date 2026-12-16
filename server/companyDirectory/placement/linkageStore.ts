@@ -84,6 +84,19 @@ export class LinkageStore {
       companyKey: string;
       companyName: string;
     }[];
+    // Любой сбой сборки выбрасывает файл: иначе открытая транзакция держала бы BEGIN до перезапуска.
+    try {
+      this.writePage(rows, rows.length < pageSize);
+    } catch (error) {
+      this.recreate();
+      throw error;
+    }
+  }
+
+  private writePage(
+    rows: readonly { companyKey: string; companyName: string }[],
+    last: boolean,
+  ): void {
     this.db.exec('BEGIN');
     for (const row of rows) {
       const name = nameKey(row.companyName);
@@ -91,7 +104,7 @@ export class LinkageStore {
     }
     this.db.exec('COMMIT');
     this.buildCursor = rows.at(-1)?.companyKey ?? this.buildCursor ?? '';
-    if (rows.length === pageSize) return;
+    if (!last) return;
     this.db.prepare(`INSERT INTO meta (key, value) VALUES ('built', ?)`).run(VERSION);
     this.builtIndex = true;
     this.buildCursor = undefined;

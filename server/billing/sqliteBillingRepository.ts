@@ -168,6 +168,18 @@ export class SqliteBillingRepository {
     ).run(now, invoiceId);
   }
 
+  /** Неоплаченный счёт на то же самое, у которого уже есть ссылка: человек вернулся доплатить. */
+  findOpenCheckout(userId: string, planId: string, amountKopecks: number, testMode: boolean): BillingInvoice | null {
+    const row = this.database.prepare(
+      `SELECT * FROM billing_invoices
+       WHERE user_id = ? AND plan_id = ? AND amount_kopecks = ? AND test_mode = ?
+         AND status = 'pending' AND auto_renew_opt_in = 0 AND payment_url IS NOT NULL
+         AND recurring_parent_invoice_id IS NULL
+       ORDER BY invoice_id DESC LIMIT 1`,
+    ).get(userId, planId, amountKopecks, testMode ? 1 : 0) as InvoiceRow | undefined;
+    return row ? toInvoice(row) : null;
+  }
+
   getInvoice(invoiceId: number): BillingInvoice | null {
     const row = this.database.prepare(
       'SELECT * FROM billing_invoices WHERE invoice_id = ?',

@@ -23,7 +23,7 @@ export function CompanyAbout({ facts }: { readonly facts: CompanyFacts }) {
           ))}
         </dl>
       ) : (
-        <p className="row-sub">О компании на платформе пока нет данных.</p>
+        <p className="row-sub">Данных о компании нет.</p>
       )}
     </section>
   );

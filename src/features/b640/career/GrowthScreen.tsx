@@ -63,7 +63,9 @@ function Steps({ data }: { readonly data: Ready }) {
         ) : null}
       </div>
       {data.steps.length === 0 ? (
-        <p className="cr-sum">Шагов к цели пока нет: их берём из плана 90 дней и целей дневника.</p>
+        <p className="cr-sum">
+          Шагов к цели нет. Они берутся из плана на 90 дней и целей дневника.
+        </p>
       ) : (
         <ol className="steps cr-steps">
           {data.steps.map((step, index) => {

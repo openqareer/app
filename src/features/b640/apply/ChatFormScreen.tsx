@@ -208,7 +208,7 @@ function NoChatForm({ applicationId }: { readonly applicationId: string }) {
     <div className="col">
       <section className="lead" aria-labelledby="tt-title">
         <h2 className="lead-title" id="tt-title">
-          Анкеты в чате hh.ru пока нет
+          В чате hh.ru нет анкеты
         </h2>
         <div className="actions">
           <Link className="btn" to={buildNodePath('o01c', { responseId: applicationId })}>
