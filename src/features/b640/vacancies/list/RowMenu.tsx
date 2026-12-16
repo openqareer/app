@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { applyPath, useApplyTarget } from './useApplyTarget';
 import type { SkipReasonId } from '../../../../../shared/skipReasons';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon, Link, type IconName } from '../../kit';
-import { buildNodePath } from '../../routes';
 import { safeHttpUrl } from '../format';
 import { HIDE_REASONS } from '../skipApi';
 import { parseShortDate } from '../vacancyLinks';
@@ -143,6 +143,7 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
   const [copied, setCopied] = useState(false);
   const wide = useWideList();
   const { cluster } = item;
+  const applyId = useApplyTarget(cluster);
   const href = safeHttpUrl(cluster.primaryUrl);
   const copy = () =>
     runner.run(async () => {
@@ -168,7 +169,7 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
         ) : null}
         {href ? <MenuButton icon={copied ? 'check' : 'copy'} label={copied ? 'Ссылка скопирована' : 'Скопировать ссылку'} onClick={copy} /> : null}
         <li>
-          <Link className="va-mi" to={buildNodePath('o02', { responseId: cluster.id })}>
+          <Link className="va-mi" to={applyPath(cluster, applyId)}>
             <Icon name="mail" />
             Подготовить письмо
           </Link>

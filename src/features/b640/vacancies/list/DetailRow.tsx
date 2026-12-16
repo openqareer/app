@@ -1,5 +1,5 @@
 import { pressApply } from '../../apply/applyIntent';
-import { useApplyTarget } from './useApplyTarget';
+import { applyPath, useApplyTarget } from './useApplyTarget';
 import { useEffect, useId, useState } from 'react';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -131,7 +131,7 @@ function RowActions({ cluster, responseId }: { cluster: MatchedVacancyItem['clus
   const vacancyId = cluster.id;
   const applyId = useApplyTarget(cluster);
   const apply = (
-    <Link className="btn is-primary" to={buildNodePath('o02', { responseId: applyId })} onClick={() => pressApply(applyId)}>
+    <Link className="btn is-primary" to={applyPath(cluster, applyId)} onClick={() => applyId && pressApply(applyId)}>
       <Icon name="responses" />
       Откликнуться
     </Link>

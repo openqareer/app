@@ -54,4 +54,17 @@ describe('B879: отметки общей строки', () => {
     expect(groupApplication(byCluster, vacancy)?.id).toBe('app-saved');
     expect(savedEntry(byCluster, vacancy)?.id).toBe('app-saved');
   });
+
+  it('отклик в своей записи не прячет звезду другого города', () => {
+    const vacancy = cluster('t');
+    const byCluster = new Map([
+      ['cluster-t0', entry('applied')],
+      ['cluster-t1', entry('saved', true)],
+    ]);
+    expect(groupApplication(byCluster, vacancy)?.stage).toBe('applied');
+    expect(savedEntry(byCluster, vacancy)?.stage).toBe('saved');
+    // Открытый отклик остаётся открытым, даже если раньше выбирали другой город.
+    rememberCity('cluster-t2');
+    expect(preferredVacancyId(vacancy, byCluster, [])).toBe('cluster-t0');
+  });
 });

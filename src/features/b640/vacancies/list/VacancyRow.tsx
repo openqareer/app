@@ -30,6 +30,8 @@ export interface VacancyRowProps {
   readonly item: MatchedVacancyItem;
   readonly env: RowEnv;
   readonly application?: ApplicationView;
+  /** B879: звезда строки с несколькими городами; отметка отклика может быть из другого города. */
+  readonly saved?: boolean;
   readonly wanted: boolean;
   readonly open: boolean;
   readonly menuView: MenuView | null;
@@ -130,7 +132,7 @@ export function CompanyCell({ item, application }: { item: MatchedVacancyItem; a
 function Actions(props: VacancyRowProps) {
   const { item, application, menuView } = props;
   const phone = useNarrowScreen();
-  const saved = isSaved(application);
+  const saved = props.saved ?? isSaved(application);
   const favLabel = saved ? 'Убрать из сохранённых' : 'Сохранить вакансию';
   const name = `${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`;
   const menuId = `va-m-${item.cluster.id}`;

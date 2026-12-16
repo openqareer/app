@@ -52,16 +52,15 @@ export function groupApplication(byCluster: Links, cluster: Cluster): Applicatio
 
 /** Карточка, которую меняет «Сохранить»: своя, иначе сохранённая в другом городе. */
 export function savedEntry(byCluster: Links, cluster: Cluster): ApplicationView | undefined {
-  const own = byCluster.get(cluster.id);
-  if (own && (sent(own) || starred(own))) return own;
-  return entryWhere(byCluster, cluster, starred) ?? own;
+  // Своя запись идёт первой в `groupIds`: сначала её звезда, потом звезда другого города.
+  return entryWhere(byCluster, cluster, starred) ?? byCluster.get(cluster.id);
 }
 
 const fold = (city: string): string => city.trim().toLocaleLowerCase('ru-RU').replaceAll('ё', 'е');
 
 /**
- * Запись по умолчанию: выбор человека, затем город отправленного отклика, затем город из
- * географии кандидата, иначе сама запись.
+ * Запись по умолчанию: открытая запись с откликом; иначе выбор человека, затем город отклика,
+ * затем город из географии кандидата, иначе сама запись.
  */
 export function preferredVacancyId(
   cluster: Cluster,
@@ -71,6 +70,9 @@ export function preferredVacancyId(
   const places = cluster.places;
   if (!places) return cluster.id;
   const ids = groupIds(cluster);
+  const own = byCluster.get(cluster.id);
+  // Открыли сам отклик (из «Откликов»): прежний выбор города его не уводит.
+  if (own && sent(own)) return cluster.id;
   const chosen = [...picked].reverse().find((id) => ids.includes(id));
   if (chosen) return chosen;
   const applied = ids.find((id) => {

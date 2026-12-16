@@ -7,9 +7,8 @@ import { readVacancyFit } from '../../../vacancies/vacancyFitApi';
 import { getVacancyConnectionCircles } from '../../../vacancies/vacancyLetterApi';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { pressApply } from '../../apply/applyIntent';
-import { useApplyTarget } from './useApplyTarget';
+import { applyPath, useApplyTarget } from './useApplyTarget';
 import { Link } from '../../kit';
-import { buildNodePath } from '../../routes';
 import { AppliedLink } from '../card/AppliedLink';
 import type { Expectation } from '../card/moneyScale';
 import { rowMoneyView } from '../format';
@@ -173,7 +172,7 @@ export function WideDetail({ item, env, responseId, actions }: WideDetailProps) 
         {responseId ? (
           <AppliedLink responseId={responseId} className="btn is-primary vw-lg" />
         ) : (
-          <Link className="btn is-primary vw-lg" to={buildNodePath('o02', { responseId: applyId })} onClick={() => pressApply(applyId)}>
+          <Link className="btn is-primary vw-lg" to={applyPath(cluster, applyId)} onClick={() => applyId && pressApply(applyId)}>
             Откликнуться
           </Link>
         )}
