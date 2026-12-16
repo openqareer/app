@@ -23,8 +23,9 @@ export type VacancyFitMark =
 /** Owner 29.10: a row without a percent says only «мало требований» or «нет профиля». */
 function noneCaption(
   view: VacancyFitView | undefined,
-): 'нет профиля' | 'мало требований' | 'текст скрыт' {
+): 'нет профиля' | 'мало требований' | 'текст скрыт' | 'откройте вакансию' {
   if (view?.textHidden) return 'текст скрыт';
+  if (view?.onOpen && view.state === 'not_requested') return 'откройте вакансию';
   return view?.result?.reason === 'no_eligible_facts' ? 'нет профиля' : 'мало требований';
 }
 
@@ -40,7 +41,8 @@ export function vacancyFitMark(view: VacancyFitView | undefined): VacancyFitMark
       ariaLabel: `Совпадение ${percent} %, по ${total} требованиям`,
     };
   }
-  if (vacancyFitStage(view) === 'counting')
+  // B877: a row nobody will count in the background never says «считаем».
+  if (vacancyFitStage(view) === 'counting' && !(view?.onOpen && view.state === 'not_requested'))
     return { kind: 'pending', ariaLabel: 'Совпадение считается' };
   const caption = noneCaption(view);
   return { kind: 'none', caption, ariaLabel: `Процента нет: ${caption}` };

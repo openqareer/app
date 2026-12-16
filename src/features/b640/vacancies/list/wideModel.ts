@@ -9,6 +9,7 @@ import { isoRowDate, pluralRu, rowDate } from '../format';
 const NONE_HINT: Readonly<Record<string, string>> = {
   'нет профиля': 'добавьте опыт',
   'текст скрыт': 'откройте вакансию',
+  'откройте вакансию': 'посчитаем совпадение',
 };
 
 export function noFitLines(item: MatchedVacancyItem): { title: string; hint: string } {
