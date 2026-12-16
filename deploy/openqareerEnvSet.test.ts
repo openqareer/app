@@ -187,3 +187,44 @@ describe('openqareer-env-set: агент разбора ссылок (B817)', ()
     expect(readFileSync(file, 'utf8')).toBe('');
   });
 });
+
+describe('openqareer-env-set: ключи Робокассы (B875)', () => {
+  const file = () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(path, 'OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+    return path;
+  };
+
+  it.each([
+    ['MERCHANT_LOGIN', 'openqareer'],
+    ['PASSWORD_1', 'Abcdef1234567890'],
+    ['PASSWORD_2', 'Zyxwvu0987654321'],
+    ['HASH_ALGORITHM', 'SHA256'],
+    ['VAT', 'none'],
+    ['PAYMENT_METHOD', 'full_payment'],
+    ['TAX_SYSTEM', 'usn_income'],
+    ['PAYMENT_METHODS', 'BankCard,SBP,SberPay,TinkoffPay'],
+    ['RECURRING_APPROVED', 'false'],
+  ])('ставит %s и не печатает значение', (name, value) => {
+    const path = file();
+    const key = `OPENQAREER_ROBOKASSA_${name}`;
+    expect(run(`${key}=${value}\n`, path)).not.toContain(`=${value}`);
+    expect(readFileSync(path, 'utf8')).toContain(`${key}=${value}\n`);
+  });
+
+  it.each([
+    ['TEST_MODE', 'true'],
+    ['TEST_PASSWORD_1', 'Abcdef1234567890'],
+    ['TEST_PASSWORD_2', 'Abcdef1234567890'],
+    ['PASSWORD_1', 'short'],
+    ['PASSWORD_2', 'has space inside'],
+    ['HASH_ALGORITHM', 'sha256'],
+    ['VAT', 'nds'],
+    ['PAYMENT_METHODS', 'BankCard,'],
+    ['RECURRING_APPROVED', 'yes'],
+  ])('отвергает %s=%s', (name, value) => {
+    const path = file();
+    expect(() => run(`OPENQAREER_ROBOKASSA_${name}=${value}\n`, path)).toThrow();
+    expect(readFileSync(path, 'utf8')).not.toContain('ROBOKASSA');
+  });
+});

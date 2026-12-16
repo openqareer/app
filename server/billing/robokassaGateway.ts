@@ -43,6 +43,8 @@ export interface RobokassaResultSignatureInput {
 
 export interface RobokassaGateway {
   readonly testMode: boolean;
+  /** Робокасса одобрила повторные списания: без этого счёт с автопродлением не заводится. */
+  readonly recurringApproved: boolean;
   createCheckout(input: BillingCheckoutInput): Promise<BillingCheckoutResult>;
   createRecurringCharge(input: BillingRecurringChargeInput): Promise<BillingRecurringChargeResult>;
   getRecurringChargeStatus(input: { invoiceId: number; testMode: boolean }): Promise<BillingRecurringChargeStatus>;

@@ -71,6 +71,7 @@ async function createBillingApp() {
   };
   const gateway: RobokassaGateway = {
     testMode: true,
+    recurringApproved: true,
     createCheckout: vi.fn(async (input) => ({
       invoiceId: input.invoiceId,
       paymentUrl: `https://auth.robokassa.ru/Merchant/Invoice/${input.invoiceId}`,

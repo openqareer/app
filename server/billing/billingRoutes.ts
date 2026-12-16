@@ -57,6 +57,14 @@ function checkoutResourceUrl(invoiceId: number): string {
   return `/api/v1/candidate/billing/checkouts/${invoiceId}`;
 }
 
+/** Уже существующий счёт: тот же ответ, что и при повторе ключа. */
+function sendCheckout(request: FastifyRequest, reply: FastifyReply, invoice: BillingInvoice) {
+  return reply
+    .code(200)
+    .header('Location', checkoutResourceUrl(invoice.invoiceId))
+    .send({ data: checkoutView(invoice), meta: { requestId: request.id } });
+}
+
 function checkoutConflict(
   repository: NonNullable<RouteDeps['billingRepository']>,
   userId: string,
@@ -276,7 +284,21 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
       true,
     );
   }
+  if (checkout.autoRenew && !gateway.recurringApproved) {
+    return sendError(
+      reply,
+      request,
+      409,
+      'billing_auto_renew_unavailable',
+      'Автопродление пока недоступно. Оплатите тариф на месяц.',
+      false,
+    );
+  }
   const plan = BILLING_PLANS[checkout.planId];
+  if (!checkout.autoRenew && !repository.hasCheckoutForIdempotencyKey(principal.userId, idempotencyKey)) {
+    const open = repository.findOpenCheckout(principal.userId, plan.id, plan.amountKopecks, gateway.testMode);
+    if (open) return sendCheckout(request, reply, open);
+  }
   const conflict = checkoutConflict(repository, principal.userId, idempotencyKey, plan.id);
   if (conflict)
     return sendError(reply, request, 409, conflict.code, conflict.message, conflict.retryable);
@@ -331,10 +353,7 @@ async function respondToCheckoutReservation(
         false,
       );
     }
-    return reply
-      .code(200)
-      .header('Location', checkoutResourceUrl(reservation.invoice.invoiceId))
-      .send({ data: checkoutView(reservation.invoice), meta: { requestId: request.id } });
+    return sendCheckout(request, reply, reservation.invoice);
   }
 
   return createReservedCheckout(deps, request, reply, principal, plan, reservation.invoice);
@@ -467,7 +486,11 @@ async function handleRobokassaResult(
     paymentMethod: null,
     paidAt: new Date().toISOString(),
   });
-  if (result === 'not_pending') return callbackText(reply, 409, 'invoice is not payable');
+  if (result === 'not_pending') {
+    // Подпись верна — деньги получены, а тариф не включён: это разбирают руками.
+    request.log.error({ invoiceId, status: invoice.status }, 'billing_result_paid_but_not_payable');
+    return callbackText(reply, 409, 'invoice is not payable');
+  }
   if (result === 'not_found') return callbackText(reply, 404, 'unknown invoice');
   request.log.info({ invoiceId, result }, 'billing_result_applied');
   return callbackText(reply, 200, `OK${invoiceId}`);

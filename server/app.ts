@@ -570,7 +570,7 @@ function createBillingRouteDependencies(
   candidateStore: RouteDeps['candidateStore'],
 ): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository'> {
   const robokassaGateway = options.robokassaGateway
-    ?? (config.robokassa?.recurringApproved ? createRobokassaGateway(config.robokassa) : undefined);
+    ?? (config.robokassa ? createRobokassaGateway(config.robokassa) : undefined);
   const billingRepository = options.billingRepository
     ?? (config.databasePath === ':memory:'
       ? undefined
