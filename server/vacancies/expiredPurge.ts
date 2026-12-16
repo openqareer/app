@@ -1,0 +1,263 @@
+/**
+ * B878: тяжёлые строки давно снятых вакансий занимают четверть пула. Проход идёт
+ * окнами по индексу пула, удаляет короткими транзакциями и помнит место.
+ * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
+ */
+import type { DatabaseSync } from 'node:sqlite';
+import { createPassCursor } from '../maintenance/passCursor';
+import { cardRecord } from './expiredPurgeCards';
+import {
+  directlyReferenced,
+  missingReferenceTables,
+  peopleReferencedIds,
+} from './expiredPurgeReferences';
+import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
+
+export const EXPIRED_PURGE_AGE_DAYS = 7;
+/** Примеры пробного прогона: по одному на окно, чтобы были из разных мест пула. */
+const EXAMPLES = 20;
+const WINDOW_ROWS = 2_000;
+const CHUNK_ROWS = 100;
+const WRITE_BUDGET_MS = 100;
+const DAY_MS = 24 * 60 * 60_000;
+/** Карточка снятой вакансии живёт столько после закрытия и после последнего показа площадкой. */
+export const CARD_KEEP_DAYS = 180;
+
+export type ExpiredPurgeMode = 'off' | 'dry' | 'on';
+
+export function expiredPurgeMode(value: string | undefined): ExpiredPurgeMode {
+  return value === 'on' || value === 'dry' ? value : 'off';
+}
+
+export interface ExpiredPurgeTally {
+  /** Снятые дольше порога. */
+  readonly expired: number;
+  /** Из них оставлены: на них ссылается что-то у людей. */
+  readonly referenced: number;
+  /** Удалены (в пробном режиме — были бы удалены). */
+  readonly removed: number;
+  /** Текст удаляемых строк: запись вакансии и поисковый текст, без индексов. */
+  readonly textBytes: number;
+  readonly examples: readonly string[];
+}
+
+export interface ExpiredPurgeStep extends ExpiredPurgeTally {
+  readonly passFinished: boolean;
+  /** Таблиц со ссылками людей нет в базе: в `on` это отказ. */
+  readonly missingTables: readonly string[];
+}
+
+interface PassState extends ExpiredPurgeTally {
+  readonly after: number;
+}
+
+const START: PassState = {
+  after: 0,
+  expired: 0,
+  referenced: 0,
+  removed: 0,
+  textBytes: 0,
+  examples: [],
+};
+
+const isPassState = (value: unknown): value is PassState =>
+  typeof value === 'object' &&
+  value !== null &&
+  Object.entries(START).every(([key, initial]) => {
+    const stored = (value as Record<string, unknown>)[key];
+    return Array.isArray(initial) ? Array.isArray(stored) : Number.isFinite(stored);
+  });
+
+interface IndexRow {
+  readonly row: number;
+  readonly id: string;
+  readonly expired: number;
+  readonly searchBytes: number | null;
+  readonly firstSeenMs: number | null;
+}
+
+interface Candidate {
+  readonly id: string;
+  readonly expiredAt: string;
+  readonly searchBytes: number | null;
+  readonly payload: string;
+  readonly firstSeenMs: number | null;
+}
+
+/** Без полной картины ссылок людей удалять нельзя. */
+export class ExpiredPurgeRefused extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'ExpiredPurgeRefused';
+  }
+}
+
+export interface ExpiredPurge {
+  /** Одно окно индекса. После `passFinished` следующий вызов начинает сначала. */
+  step(): Promise<ExpiredPurgeStep>;
+}
+
+function statements(database: DatabaseSync) {
+  return {
+    window: database.prepare(
+      `SELECT rowid AS row, id, expired, octet_length(search_text) AS searchBytes,
+              first_seen_ms AS firstSeenMs FROM vacancy_pool_index
+        WHERE rowid > ? ORDER BY rowid LIMIT ?`,
+    ),
+    read: database.prepare(
+      `SELECT payload, expired_at AS expiredAt FROM vacancy_pool
+        WHERE id = ? AND expired_at IS NOT NULL AND expired_at < ?`,
+    ),
+    keep: database.prepare(
+      `INSERT OR REPLACE INTO vacancy_pool_gone (id, expired_at, first_seen_ms, record)
+       VALUES (?, ?, ?, ?)`,
+    ),
+    stillGone: database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ? AND expired_at = ?'),
+    drops: [
+      'DELETE FROM vacancy_semantic WHERE id = ?',
+      'DELETE FROM vacancy_company WHERE vacancy_id = ?',
+      'DELETE FROM vacancy_cluster_input WHERE id = ?',
+      'DELETE FROM vacancy_pool_index WHERE id = ?',
+      'DELETE FROM vacancy_pool WHERE id = ?',
+    ].map((sql) => database.prepare(sql)),
+  };
+}
+
+type Statements = ReturnType<typeof statements>;
+
+/** Одна короткая транзакция; возвращает, сколько кандидатов разобрала. */
+function removeChunk(
+  database: DatabaseSync,
+  sql: Statements,
+  candidates: readonly Candidate[],
+): number {
+  database.exec('BEGIN IMMEDIATE');
+  const lockedAt = performance.now();
+  let done = 0;
+  try {
+    const chunk = candidates.slice(0, CHUNK_ROWS);
+    // Пока шло чтение, человек мог сослаться на вакансию.
+    const taken = directlyReferenced(
+      database,
+      chunk.map((item) => item.id),
+    );
+    for (const item of chunk) {
+      done += 1;
+      // Между чтением и записью вакансия могла вернуться.
+      if (!taken.has(item.id) && sql.stillGone.get(item.id, item.expiredAt) !== undefined) {
+        sql.keep.run(item.id, item.expiredAt, item.firstSeenMs, cardRecord(item.payload));
+        for (const drop of sql.drops) drop.run(item.id);
+      }
+      if (performance.now() - lockedAt >= WRITE_BUDGET_MS) break;
+    }
+    database.exec('COMMIT');
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+  return done;
+}
+
+function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): Candidate[] {
+  return rows
+    .filter((row) => row.expired === 1)
+    .flatMap((row) => {
+      const found = sql.read.get(row.id, cutoff) as
+        { payload: string; expiredAt: string } | undefined;
+      return found
+        ? [{ ...found, id: row.id, searchBytes: row.searchBytes, firstSeenMs: row.firstSeenMs }]
+        : [];
+    });
+}
+
+function addTally(
+  state: PassState,
+  old: readonly Candidate[],
+  removable: readonly Candidate[],
+): ExpiredPurgeTally {
+  return {
+    expired: state.expired + old.length,
+    referenced: state.referenced + old.length - removable.length,
+    removed: state.removed + removable.length,
+    textBytes:
+      state.textBytes +
+      removable.reduce(
+        (sum, item) => sum + Buffer.byteLength(item.payload) + (item.searchBytes ?? 0),
+        0,
+      ),
+    examples: [
+      ...state.examples,
+      ...removable.slice(0, 1).map((item) => `${item.id} снята ${item.expiredAt}`),
+    ].slice(0, EXAMPLES),
+  };
+}
+
+function refuseBlindRemoval(
+  peopleElsewhere: boolean | undefined,
+  missingTables: readonly string[],
+): void {
+  if (peopleElsewhere) throw new ExpiredPurgeRefused('people data is not in SQLite');
+  if (missingTables.length > 0)
+    throw new ExpiredPurgeRefused(`reference tables are missing: ${missingTables.join(', ')}`);
+}
+
+/** Карточки старше срока, на которые никто не ссылается. */
+function dropOldCards(database: DatabaseSync, now: number): void {
+  const cutoffMs = now - CARD_KEEP_DAYS * DAY_MS;
+  const old = database
+    .prepare('SELECT id FROM vacancy_pool_gone WHERE expired_at < ? AND coalesce(listed_ms, 0) < ?')
+    .all(new Date(cutoffMs).toISOString(), cutoffMs) as { id: string }[];
+  if (old.length === 0) return;
+  const referenced = peopleReferencedIds(database);
+  const drop = database.prepare(
+    'DELETE FROM vacancy_pool_gone WHERE id IN (SELECT value FROM json_each(?))',
+  );
+  const ids = old.map((row) => row.id).filter((id) => !referenced.has(id));
+  for (let offset = 0; offset < ids.length; offset += CHUNK_ROWS)
+    drop.run(JSON.stringify(ids.slice(offset, offset + CHUNK_ROWS)));
+}
+
+export function createExpiredPurge(
+  database: DatabaseSync,
+  options: {
+    readonly mode: Exclude<ExpiredPurgeMode, 'off'>;
+    readonly now?: () => number;
+    readonly windowRows?: number;
+    /** B859: данные людей уже не в этой базе — ссылок здесь не увидеть. */
+    readonly peopleElsewhere?: boolean;
+    /** Только для тестов: между отбором и удалением. */
+    readonly beforeRemove?: () => void;
+  },
+): ExpiredPurge {
+  const { mode, now = Date.now, windowRows = WINDOW_ROWS } = options;
+  database.exec(VACANCY_POOL_GONE_TABLE);
+  const cursor = createPassCursor(database, {
+    name: `expired-purge-${mode}`,
+    version: '1',
+    accepts: isPassState,
+  });
+  const sql = statements(database);
+
+  return {
+    async step() {
+      const missingTables = missingReferenceTables(database);
+      if (mode === 'on') refuseBlindRemoval(options.peopleElsewhere, missingTables);
+      const state = cursor.load() ?? START;
+      const rows = sql.window.all(state.after, windowRows) as unknown as IndexRow[];
+      const cutoff = new Date(now() - EXPIRED_PURGE_AGE_DAYS * DAY_MS).toISOString();
+      const old = expiredIn(sql, rows, cutoff);
+      const referenced = old.length > 0 ? peopleReferencedIds(database) : new Set<string>();
+      let pending = old.filter((item) => !referenced.has(item.id));
+      const tally = addTally(state, old, pending);
+      options.beforeRemove?.();
+      while (mode === 'on' && pending.length > 0) {
+        pending = pending.slice(removeChunk(database, sql, pending));
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      const passFinished = rows.length < windowRows;
+      cursor.save(passFinished ? START : { ...tally, after: rows.at(-1)!.row });
+      if (passFinished && mode === 'on') dropOldCards(database, now());
+      return { ...tally, missingTables, passFinished };
+    },
+  };
+}

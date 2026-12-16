@@ -16,26 +16,43 @@ const bodySchema = z.object({ language: z.enum(INTERFACE_LANGUAGES) }).strict();
 
 type LanguageRouteDeps = Pick<RouteDeps, 'config' | 'authService'>;
 
-async function handleSaveLanguage(deps: LanguageRouteDeps, request: FastifyRequest, reply: FastifyReply) {
+async function handleSaveLanguage(
+  deps: LanguageRouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
     return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
   }
-  if (!interfaceLanguageEnabled(deps.config, principal.username) || !deps.authService.saveInterfaceLanguage) {
+  if (
+    !interfaceLanguageEnabled(deps.config, principal.username) ||
+    !deps.authService.saveInterfaceLanguage
+  ) {
     return sendError(reply, request, 404, 'route_not_found', 'Такого API-маршрута нет.', false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const body = bodySchema.safeParse(request.body);
   if (!body.success) {
-    return sendError(reply, request, 400, 'invalid_interface_language', 'Настройка не сохранилась.', false);
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_interface_language',
+      'Настройка не сохранилась.',
+      false,
+    );
   }
   await deps.authService.saveInterfaceLanguage(principal.userId, body.data.language);
   return { data: { language: body.data.language }, meta: { requestId: request.id } };
 }
 
 /** B845: язык интерфейса аккаунта — n06 «Приложение»; без флага маршрута для человека нет. */
-export function registerInterfaceLanguageRoutes(app: FastifyInstance, deps: LanguageRouteDeps): void {
+export function registerInterfaceLanguageRoutes(
+  app: FastifyInstance,
+  deps: LanguageRouteDeps,
+): void {
   app.put(
     '/api/v1/account/interface-language',
     { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },

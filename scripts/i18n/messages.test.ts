@@ -9,10 +9,19 @@ const messages = (code: string, file = 'src/a.tsx') =>
 describe('B845: извлечение сообщений', () => {
   it('читает строку и пару «ключ — текст» вместе с местом', () => {
     expect(
-      messages("const A = t('Тема');\nfunction b() { return t({ id: 'apply.verb', message: 'Откликнуться' }); }"),
+      messages(
+        "const A = t('Тема');\nfunction b() { return t({ id: 'apply.verb', message: 'Откликнуться' }); }",
+      ),
     ).toEqual([
       { id: 'Тема', message: 'Тема', line: 2, column: 10, moduleLevel: true, file: 'src/a.tsx' },
-      { id: 'apply.verb', message: 'Откликнуться', line: 3, column: 22, moduleLevel: false, file: 'src/a.tsx' },
+      {
+        id: 'apply.verb',
+        message: 'Откликнуться',
+        line: 3,
+        column: 22,
+        moduleLevel: false,
+        file: 'src/a.tsx',
+      },
     ]);
   });
 
@@ -29,27 +38,44 @@ describe('B845: извлечение сообщений', () => {
 
 describe('B845: проверка словаря', () => {
   it('находит подстановки внутри форм числа', () => {
-    expect(placeholders('{count, plural, one {# вакансия в {city}} other {# вакансий}}')).toEqual(['city', 'count']);
+    expect(placeholders('{count, plural, one {# вакансия в {city}} other {# вакансий}}')).toEqual([
+      'city',
+      'count',
+    ]);
     expect(placeholders('Тема')).toEqual([]);
   });
 
   it('полный словарь проходит', () => {
-    expect(catalogProblems(messages("t('Привет, {name}');"), { 'Привет, {name}': { translation: 'Hi, {name}' } })).toEqual([]);
+    expect(
+      catalogProblems(messages("t('Привет, {name}');"), {
+        'Привет, {name}': { translation: 'Hi, {name}' },
+      }),
+    ).toEqual([]);
   });
 
   it.each([
     ["t('Тема');", {}, /нет в словаре/u],
     ["t('Тема');", { Тема: { translation: '' } }, /без перевода/u],
-    ["t('Привет, {name}');", { 'Привет, {name}': { translation: 'Hi, {nmae}' } }, /подстановки \[nmae\] вместо \[name\]/u],
+    [
+      "t('Привет, {name}');",
+      { 'Привет, {name}': { translation: 'Hi, {nmae}' } },
+      /подстановки \[nmae\] вместо \[name\]/u,
+    ],
     ['', { Тема: { translation: 'Theme' } }, /не в коде/u],
-    ["t({ id: 'a', message: 'Один' }); t({ id: 'a', message: 'Два' });", { a: { translation: 'One' } }, /два разных/u],
+    [
+      "t({ id: 'a', message: 'Один' }); t({ id: 'a', message: 'Два' });",
+      { a: { translation: 'One' } },
+      /два разных/u,
+    ],
   ])('%s со словарём %j', (code, catalog, problem) => {
     expect(catalogProblems(messages(code), catalog).join('\n')).toMatch(problem);
   });
 
   it('t() на уровне модуля запрещён там, где язык известен только в запросе', () => {
     const catalog = { Тема: { translation: 'Theme' } };
-    expect(catalogProblems(messages("const A = t('Тема');", 'server/a.ts'), catalog)).toHaveLength(1);
+    expect(catalogProblems(messages("const A = t('Тема');", 'server/a.ts'), catalog)).toHaveLength(
+      1,
+    );
     expect(catalogProblems(messages("const A = t('Тема');", 'src/a.ts'), catalog)).toEqual([]);
   });
 });

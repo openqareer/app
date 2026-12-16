@@ -4,9 +4,7 @@ import { extractor } from './scripts/i18n/messages.mjs';
 export default {
   sourceLocale: 'ru',
   locales: ['en'],
-  catalogs: [
-    { path: 'shared/i18n/catalogs/{locale}', include: ['src', 'server', 'shared'] },
-  ],
+  catalogs: [{ path: 'shared/i18n/catalogs/{locale}', include: ['src', 'server', 'shared'] }],
   extractors: [extractor],
   compileNamespace: 'ts',
 };

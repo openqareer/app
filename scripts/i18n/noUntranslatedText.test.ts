@@ -13,10 +13,12 @@ function reports(code: string): number {
 }
 
 describe('B845: русский текст вне t()', () => {
-  it.each(["const a = 'Тема';", 'const a = `Счёт ${n}`;', 'const a = <p>Тема</p>;', "t(key, { name: 'Анна' });"])(
-    'отклоняет %s',
-    (code) => expect(reports(code)).toBe(1),
-  );
+  it.each([
+    "const a = 'Тема';",
+    'const a = `Счёт ${n}`;',
+    'const a = <p>Тема</p>;',
+    "t(key, { name: 'Анна' });",
+  ])('отклоняет %s', (code) => expect(reports(code)).toBe(1));
 
   it.each([
     "t('Тема');",

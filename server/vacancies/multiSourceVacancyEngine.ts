@@ -20,7 +20,6 @@ import type { ChipCounts } from './catalogChips';
 import type { CatalogChipQuery } from './vacancyPoolStore';
 import type { SalaryStats } from './catalogSalaryStats';
 import { compareMatchedVacancies } from '../../shared/vacancyMatchOrder';
-import { extractSkillsFromText } from '../connectors/telegramChannelParser';
 import type {
   UnifiedVacancy,
   VacancyCluster,
@@ -122,7 +121,8 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
-import { hhTextNeedsRead, isHhStubText } from './hhStubText';
+import { hhTextNeedsRead } from './hhStubText';
+import { withLoadedText } from './hhLoadedText';
 import { isHhSource } from '../../shared/hhVacancySource';
 import { hasDetailText } from './detailTextPriority';
 import { WithoutTextQueue, type WithoutTextReader } from './withoutTextQueue';
@@ -1555,7 +1555,7 @@ export class MultiSourceVacancyEngine {
     if (
       this.persistedDescriptionIds.has(id) ||
       // 01.11: дочитанный текст без навыков — тоже готов; иначе он запрашивался каждый раз.
-      // B794: обрывок («Обязанности:») читается ещё раз, один раз на вакансию.
+      // B794, B872: обрывок («Обязанности:») читается ещё раз, один раз на вакансию.
       !hhTextNeedsRead(existing)
     ) {
       return Promise.resolve({ vacancy: existing, unavailable: false, status: 'cached' });
@@ -1847,19 +1847,7 @@ export class MultiSourceVacancyEngine {
       return { vacancy, unavailable: true, status: 'failed' };
     }
 
-    const existingSkills = vacancy.requiredSkills ?? [];
-    // Работодатели на hh часто не заполняют «Ключевые навыки»: тогда требования
-    // берутся из текста описания тем же словарём, что у ленты Telegram (B304).
-    const pageSkills =
-      loadedSkills.length > 0 ? [...loadedSkills] : extractSkillsFromText(fullDescription ?? '');
-    const skillsToSave = existingSkills.length > 0 ? existingSkills : pageSkills;
-
-    const updated: UnifiedVacancy = {
-      ...vacancy,
-      ...(fullDescription ? { fullDescription } : {}),
-      requiredSkills: skillsToSave,
-      ...(fullDescription && isHhStubText(fullDescription) ? { descriptionShort: true } : {}),
-    };
+    const updated = withLoadedText(vacancy, fullDescription, loadedSkills);
     try {
       this.pool.mergeSourceSlice(vacancy.provenance.sourceId, [updated]);
     } catch {
@@ -2127,11 +2115,7 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const freshFetched = fetched
-      .filter((v) => keptOnIntake(v, source.id, readingPartial))
-      .map((v) =>
-        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-      );
+    const freshFetched = this.intakeOf(source, fetched, readingPartial);
     logStaleIntake(source, fetched.length, freshFetched.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, freshFetched, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
@@ -2187,6 +2171,24 @@ export class MultiSourceVacancyEngine {
     }
     this.poolChangedSinceRecluster = true;
     return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
+  }
+
+  /**
+   * Что из улова принимается. B878: вычищенная снятая вакансия не возвращается,
+   * пока площадка её ещё отдаёт; на полном диске не принимаются и новые.
+   */
+  private intakeOf(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    readingPartial: boolean,
+  ): UnifiedVacancy[] {
+    const kept = fetched
+      .filter((v) => keptOnIntake(v, source.id, readingPartial))
+      .map((v) =>
+        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
+      );
+    const refused = this.pool.refusedIds?.(kept);
+    return refused?.size ? kept.filter((v) => !refused.has(v.id)) : kept;
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */

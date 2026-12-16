@@ -20,7 +20,10 @@ describe('B845: словари сходятся с кодом (исправит�
     const translations = Object.fromEntries(
       Object.entries(entries).map(([id, entry]) => [id, entry.translation ?? '']),
     );
-    const compiled = createCompiledCatalog(language, translations, { strict: true, namespace: 'ts' });
+    const compiled = createCompiledCatalog(language, translations, {
+      strict: true,
+      namespace: 'ts',
+    });
     expect(compiled.errors).toEqual([]);
     expect(readFileSync(`shared/i18n/catalogs/${language}.ts`, 'utf8')).toBe(compiled.source);
   });

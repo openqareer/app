@@ -1,5 +1,5 @@
 import { leanFitView } from '../vacancies/leanMatchedPage';
-import { admitBackgroundFit, enqueueTicketed } from './fitCalculationGate';
+import { admitBackgroundFit, countsOnOpenOnly, enqueueTicketed } from './fitCalculationGate';
 import { requeueStaleRows, type FitOrderLog } from './matchedVacancyFitQueue';
 
 export { requestFitForShownPage, vacanciesAwaitingFit, STALE_REFIT_LIMIT } from './matchedVacancyFitQueue';
@@ -518,13 +518,14 @@ export async function withShownPageFitViews(
   const context = createVacancyFitContextReader(deps, candidateId);
   const geoBlocks = createGeoBlocker(deps, candidateId);
   const known = freshOrderViews(deps, candidateId);
+  const onOpen = countsOnOpenOnly(deps, candidateId);
   return mapYielding(items, (item) => {
     const ready = known.get(item.cluster.id);
     if (ready?.state === 'ready') return { ...item, explanation: explain(item.explanation, shape(ready)) };
     const target = readVacancyFitTarget(deps, item.cluster.id);
     if (!target) return item;
     const view = runtime.view(context(target, []));
-    const fitView = shape(
+    const shaped = shape(
       geoBlocks(
         target,
         textStillLoading(
@@ -536,6 +537,7 @@ export async function withShownPageFitViews(
         ),
       ),
     );
+    const fitView = onOpen && shaped.state === 'not_requested' ? { ...shaped, onOpen: true as const } : shaped;
     return { ...item, explanation: explain(item.explanation, fitView) };
   });
 }
