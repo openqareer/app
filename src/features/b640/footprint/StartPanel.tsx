@@ -104,6 +104,35 @@ function useSelection(data: FootprintData, groups: readonly PlanGroup[]) {
   return [selected, setSelected] as const;
 }
 
+/** Согласие на проверку: без него поиск не начать (F1б). */
+function Consent({
+  agreed,
+  onChange,
+}: {
+  readonly agreed: boolean;
+  readonly onChange: (agreed: boolean) => void;
+}) {
+  return (
+    <div className="fp-consent">
+      <div className="check">
+        <input
+          id="fp-consent"
+          type="checkbox"
+          checked={agreed}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <label htmlFor="fp-consent">
+          {t('Разрешаю проверить, что обо мне видно в открытом доступе')}
+        </label>
+        <InfoTip
+          label={t('Что ищем и что не делаем')}
+          text={t('Ищем только по данным, которые вы отметили. Не пишем от вашего имени.')}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** F1: что ищем, согласие и «Начать поиск». Без галочки согласия кнопка недоступна (F1б). */
 export function StartPanel({ data, onStarted }: StartPanelProps) {
   const groups = useMemo(() => planGroups(data.plan), [data.plan]);
@@ -134,23 +163,7 @@ export function StartPanel({ data, onStarted }: StartPanelProps) {
         <SearchFields groups={groups} selected={selected}
           onToggle={(key) => setSelected((set) => toggled(set, key))} />
       ) : null}
-      <div className="fp-consent">
-        <div className="check">
-          <input
-            id="fp-consent"
-            type="checkbox"
-            checked={agreed}
-            onChange={(event) => setAgreed(event.target.checked)}
-          />
-          <label htmlFor="fp-consent">
-            {t('Разрешаю проверить, что обо мне видно в открытом доступе')}
-          </label>
-          <InfoTip
-            label={t('Что ищем и что не делаем')}
-            text={t('Ищем только по данным, которые вы отметили. Не пишем от вашего имени.')}
-          />
-        </div>
-      </div>
+      <Consent agreed={agreed} onChange={setAgreed} />
       {search.error ? <StatusLine state="err" text={search.error} /> : null}
       <div className="actions fp-go">
         <Button variant="primary" busy={search.busy || checking}
