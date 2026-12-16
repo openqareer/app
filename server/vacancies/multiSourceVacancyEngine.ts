@@ -2126,13 +2126,7 @@ export class MultiSourceVacancyEngine {
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
-    const freshFetched = this.withoutPurged(
-      fetched
-        .filter((v) => keptOnIntake(v, source.id, readingPartial))
-        .map((v) =>
-          v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
-        ),
-    );
+    const freshFetched = this.intakeOf(source, fetched, readingPartial);
     logStaleIntake(source, fetched.length, freshFetched.length, readingPartial);
     const replaceRefused = await this.replaceRefusal(source.id, freshFetched, readingPartial);
     const partial = readingPartial || replaceRefused !== undefined;
@@ -2190,10 +2184,22 @@ export class MultiSourceVacancyEngine {
     return { kept: freshFetched.length, ...(replaceRefused ? { replaceRefused } : {}) };
   }
 
-  /** B878: вычищенная снятая вакансия не возвращается, пока площадка её ещё отдаёт. */
-  private withoutPurged(vacancies: UnifiedVacancy[]): UnifiedVacancy[] {
-    const purged = this.pool.purgedIds?.(vacancies.map((v) => v.id));
-    return purged?.size ? vacancies.filter((v) => !purged.has(v.id)) : vacancies;
+  /**
+   * Что из улова принимается. B878: вычищенная снятая вакансия не возвращается,
+   * пока площадка её ещё отдаёт.
+   */
+  private intakeOf(
+    source: VacancySourceConfig,
+    fetched: readonly UnifiedVacancy[],
+    readingPartial: boolean,
+  ): UnifiedVacancy[] {
+    const kept = fetched
+      .filter((v) => keptOnIntake(v, source.id, readingPartial))
+      .map((v) =>
+        v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
+      );
+    const purged = this.pool.purgedIds?.(kept.map((v) => v.id));
+    return purged?.size ? kept.filter((v) => !purged.has(v.id)) : kept;
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */
