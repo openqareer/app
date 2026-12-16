@@ -5,7 +5,7 @@ import {
   absorbCluster,
   ClusterIndex,
   createClusterFromVacancy,
-  isDuplicatePrepared,
+  findDuplicate,
   legacyMemberKeyOf,
   memberKeysOf,
   mergeVacancyIntoCluster,
@@ -194,12 +194,9 @@ class KeyedSession {
     const legacy = this.legacyPosition(vacancy);
     if (legacy !== undefined) return legacy;
     const candidate = prepareVacancy(vacancy);
-    return this.index
-      .candidates(candidate)
-      .find(
-        (position) =>
-          !this.absorbed.has(position) && isDuplicatePrepared(candidate, this.prepared[position]!),
-      );
+    return findDuplicate(candidate, this.index.candidates(candidate), (position) =>
+      this.absorbed.has(position) ? undefined : this.prepared[position],
+    );
   }
 
   /** Голый внешний id старых строк (B752): совпадение засчитано, только если площадка та же. */
