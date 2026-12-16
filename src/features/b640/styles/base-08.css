@@ -308,10 +308,6 @@
   }
   @media (max-width: 767px) { .b640 main .actions.pf-desk.pf-desk.pf-desk.pf-desk { display: none; } }
   .b640 .pf-form .pf-f textarea { field-sizing: fixed; }
-  /* B799: на телефоне поле растёт по тексту, иначе строка видна наполовину. */
-  @media (max-width: 767px) {
-    .b640 .pf-form .pf-f textarea { field-sizing: content; min-block-size: 98px; }
-  }
   .b640 .pf-form .pf-per > .pf-per-err { grid-column: 1 / -1; grid-row: 2; }
   .b640 .pf-form .pf-per > .pf-sw { grid-row: 1; grid-column: 3; }
   @media (max-width: 767px) {
@@ -320,6 +316,11 @@
   }
   div.b640:has(.pf-form) .crumbs { max-inline-size: calc(40rem + var(--career-space-10) * 2); }
   .b640 #career-main .pf-form .pf-f textarea { field-sizing: fixed; }
+  /* B799: на телефоне поле растёт по тексту, иначе строка видна наполовину. */
+  @media (max-width: 767px) {
+    .b640 #career-main .pf-form .pf-f textarea { field-sizing: content; min-block-size: 98px; }
+    .b640 #career-main .pf-form .pf-f textarea#rs { min-block-size: 84px; }
+  }
   .b640 .pf-three { grid-template-columns: minmax(0, 1fr) auto auto; }
   .b640 .pf-three > .pf-f:last-child > label { white-space: nowrap; }
   @media (max-width: 767px) { .b640 .pf-three { grid-template-columns: minmax(0, 1fr); } }
