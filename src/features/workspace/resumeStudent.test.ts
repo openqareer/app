@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { splitPeriod } from './resumeEducationPeriod';
 import { parseResumeContent } from './resumeParser';
 
 /** B811: резюме студента. Все люди и учебные заведения в примерах вымышленные. */
@@ -198,5 +199,11 @@ describe('B811: резюме с опытом', () => {
   it('должность вне списка слов читается как раньше', () => {
     const text = WORKER.replace('Казань\nРуководитель отдела закупок', 'Кладовщик-приёмщик');
     expect(parseResumeContent(text).targetRole).toBe('Кладовщик-приёмщик');
+  });
+});
+
+describe('B811: длинная строка из файла не вешает разбор', () => {
+  it('строка длиннее строки об учёбе не разбирается на период', () => {
+    expect(splitPeriod(`${'а'.repeat(400)} 2019 — 2022`).found).toBe(false);
   });
 });

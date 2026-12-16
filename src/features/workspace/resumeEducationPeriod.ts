@@ -12,6 +12,8 @@ const RANGE = new RegExp(
 const YEAR_AFTER = new RegExp(`\\s*[,(—–-]\\s*${MONTH}${YEAR}\\)?$`, 'iu');
 const YEAR_BEFORE = new RegExp(`^${MONTH}${YEAR}\\s*[,—–-]\\s*`, 'iu');
 const EDGES = /^[\s,;:·|—–-]+|[\s,;:·|—–-]+$/gu;
+/** Строка об учёбе короче; на длинной строке из файла поиск периода растёт квадратично. */
+const MAX_LINE = 300;
 
 export interface EducationPeriod {
   /** Строка без периода и повисших запятых и тире. */
@@ -23,6 +25,7 @@ export interface EducationPeriod {
 }
 
 export function splitPeriod(value: string): EducationPeriod {
+  if (value.length > MAX_LINE) return { text: value, found: false };
   const range = RANGE.exec(value);
   const single = range ? null : (YEAR_AFTER.exec(value) ?? YEAR_BEFORE.exec(value));
   const match = range ?? single;

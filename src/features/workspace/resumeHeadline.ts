@@ -15,7 +15,7 @@ const ENTRY_ROLE_WORDS =
 
 /** «Псков», «г. Великие Луки», «London, United Kingdom» — место, а не должность. */
 function isPlaceLine(line: string): boolean {
-  const first = line.split(/\s*[,|•·]\s*/u)[0]?.trim() ?? '';
+  const first = line.split(/[,|•·]/u)[0]?.trim() ?? '';
   if (/^(?:г\.|город\s)\s*\p{Lu}/u.test(first)) return true;
   return CITIES.has(first.toLocaleLowerCase('ru-RU'));
 }
@@ -25,6 +25,7 @@ function isPlaceLine(line: string): boolean {
  * студента ею становились город, вуз или факультет. С опытом должность может быть любой.
  */
 export function readsAsHeadline(line: string, hasExperience: boolean): boolean {
-  if (isPlaceLine(line)) return false;
+  // Заголовок длиннее не бывает; длинную строку из файла дальше не разбираем.
+  if (line.length >= 150 || isPlaceLine(line)) return false;
   return hasExperience || ROLE_TITLE_WORDS.test(line) || ENTRY_ROLE_WORDS.test(line);
 }
