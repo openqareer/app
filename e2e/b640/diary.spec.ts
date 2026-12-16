@@ -3,6 +3,7 @@ import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { CURRENT_WEEK, mockDiary, type DiaryCalls } from './diaryFixture';
 import { expectGates } from './gates';
+import { expectRowsOneTarget } from './tapTargets';
 
 const SHOTS = process.env.B640_SHOTS;
 
@@ -82,6 +83,25 @@ test.describe('B662: «Дневник» нового кабинета — зап
       /^План на неделю/u,
     ]);
     await expectGates(page);
+    if ((page.viewportSize()?.width ?? 1440) < 768) {
+      // B821: строка «Что получилось» — одна цель, а «Убрать из итога» лежит выше накладки метки.
+      const rows = screen
+        .locator('.dn-fs', { hasText: 'Что получилось' })
+        .locator('li.check:has(input[type=checkbox])');
+      await expectRowsOneTarget(rows, 'd00d: что получилось');
+      const before = await rows.count();
+      const states = await rows.evaluateAll((items) =>
+        items.map((item) => (item.querySelector('input') as HTMLInputElement).checked),
+      );
+      expect(before).toBeGreaterThan(0);
+      await rows.first().getByRole('button', { name: 'Убрать из итога' }).click();
+      await expect(rows).toHaveCount(before - 1);
+      expect(
+        await rows.evaluateAll((items) =>
+          items.map((item) => (item.querySelector('input') as HTMLInputElement).checked),
+        ),
+      ).toEqual(states.slice(1));
+    }
     // «Что мешает»: 120 px на 1440 по макету diary.html v2; на 390 — 98 px по макету B821.
     const mobile = (page.viewportSize()?.width ?? 1440) < 768;
     const blockers = screen.locator('#wk-bad');

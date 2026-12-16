@@ -4,6 +4,7 @@ import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { mockAdaptation, type AdaptationCalls } from './adaptationFixture';
 import { DUTIES, openStart, STEPS } from './adaptationStartFixture';
 import { expectGates } from './gates';
+import { expectRowsOneTarget, expectTapTargets } from './tapTargets';
 
 const SHOTS = process.env.B640_SHOTS;
 
@@ -65,6 +66,10 @@ test.describe('B663: «Дневник» — адаптация', () => {
       expect(targets.length).toBeGreaterThan(0);
       expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
     }
+    if (phone) {
+      // B821: ссылки этапов — цель ≥ 44 px.
+      await expectTapTargets(plan.locator('.rows a.row-title'), 'd01: этапы');
+    }
     await plan.getByRole('checkbox', { name: 'Готово: Своя тестовая среда для команды' }).click();
     await expect.poll(() => calls.plans.length).toBe(1);
 
@@ -73,6 +78,7 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(step.getByRole('heading', { name: 'Уточнить у HR' })).toBeVisible();
     await expect(step).toHaveCSS('padding-top', phone ? '8px' : '8px');
     await expectGates(page);
+    if (phone) await expectRowsOneTarget(step.locator('.checks > .check'), 'd01a: задачи');
     await step.getByLabel('Скрыть резюме на hh.ru').click();
     await expect.poll(() => calls.plans.length).toBe(2);
 
@@ -93,6 +99,7 @@ test.describe('B663: «Дневник» — адаптация', () => {
       expect(kpi?.y ?? 0).toBeGreaterThan(title?.y ?? Infinity);
       expect(kpi?.y ?? Infinity).toBeLessThan(prep?.y ?? 0);
     }
+    if (phone) await expectRowsOneTarget(meeting.locator('.checks > .check'), 'd01c: подготовка');
     await expectGates(page);
 
     await page.goto('/app/diary/adaptation/people');
@@ -225,6 +232,21 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(results.locator('.tag.part')).toHaveText('отстаёт');
     await expect(results.getByRole('button', { name: 'Скопировать' })).toHaveCount(1);
     await expectGates(page);
+    if (narrow) await expectTapTargets(results.locator('input.rs-box'), 'd04: галочки');
+    if (narrow) {
+      // «ⓘ» у общей отметки нажимается (не закрыта накладкой метки), накладка метки не уходит выше строки.
+      const tip = results.locator('.dn-all button');
+      await expect(tip).toHaveCount(1);
+      const hit = await tip.evaluate((button) => {
+        const rect = button.getBoundingClientRect();
+        const at = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return at !== null && button.contains(at);
+      });
+      expect(hit, 'd04: «ⓘ» не закрыта накладкой').toBe(true);
+    }
     await results.getByRole('button', { name: 'Подготовить разговор' }).click();
     await expect(page.locator('.b640 aside.panel-col')).toBeVisible();
   });

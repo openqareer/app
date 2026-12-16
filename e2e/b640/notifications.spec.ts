@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
+import { expectTapTargets } from './tapTargets';
 
 const SHOTS = process.env.B640_SHOTS;
 const API = '**/api/v1/candidate';
@@ -115,6 +116,10 @@ test.describe('B671: лента уведомлений', () => {
       '/app/responses/app-2',
     );
     await expectGates(page);
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      // B821: кнопки is-sm — цель нажатия не меньше 44 px.
+      await expectTapTargets(screen.locator('.btn.is-sm'), 'n01b: кнопки');
+    }
     const retry = pinned.getByRole('link', { name: 'Повторить' });
     await expect(retry.locator('svg')).toHaveCount(1);
     await retry.click();

@@ -23,15 +23,20 @@ function RowBox({
   const card = pick.cards.find((entry) => entry.id === item.goalId);
   const free = Boolean(card) && !card?.details.transfer;
   return (
-    <input
-      className="rs-box"
-      type="checkbox"
-      id={`rs-${item.goalId}`}
-      aria-label={`В профиль: ${item.title}`}
-      disabled={!free}
-      checked={card?.details.transfer ? true : free && !pick.skipped.has(item.goalId)}
-      onChange={(event) => pick.toggle(item.goalId, event.target.checked)}
-    />
+    <>
+      <input
+        className="rs-box"
+        type="checkbox"
+        id={`rs-${item.goalId}`}
+        aria-label={`В профиль: ${item.title}`}
+        disabled={!free}
+        checked={card?.details.transfer ? true : free && !pick.skipped.has(item.goalId)}
+        onChange={(event) => pick.toggle(item.goalId, event.target.checked)}
+      />
+      {/* B821: на 390 вся строка — цель нажатия галочки (adaptation-390: tap-targets-390.css); шире скрыта. */}
+      {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- пустая область нажатия; у поля свой aria-label */}
+      <label className="rs-hit" htmlFor={`rs-${item.goalId}`} aria-hidden="true" />
+    </>
   );
 }
 

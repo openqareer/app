@@ -5,5 +5,6 @@ import './base';
 import './kit.css';
 import './shell.css';
 import './shell-390-measure.css';
+import './tap-targets-390.css';
 import './strategy.css';
 import '../fit-tones.css';

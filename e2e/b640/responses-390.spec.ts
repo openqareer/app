@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '../fixtures/test';
 import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
+import { expectTapTargets } from './tapTargets';
 import { expectLastActionReachable } from './lastActionReachable';
 import {
   application,
@@ -95,6 +96,7 @@ test.describe('B843: «Отклики» на 390', () => {
     const box = (await cell.boundingBox())!;
     expect(box.width).toBe(358);
     expect(box.height).toBeGreaterThanOrEqual(62);
+    await expectTapTargets(page.locator('.ot-own .row-act'), 'o01c: «Добавить отклик»');
     const add = (await page.locator('.ot-own .row-act').boundingBox())!;
     expect([add.x, add.width]).toEqual([box.x, box.width]);
     const numbers = page.getByRole('region', { name: 'Отклики в цифрах' });

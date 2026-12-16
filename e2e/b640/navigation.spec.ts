@@ -1,3 +1,4 @@
+import { expectTapTargets } from './tapTargets';
 import { expect, test, type Page } from '../fixtures/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { mockResponses } from './responsesFixture';
@@ -55,6 +56,7 @@ async function arrangeList(page: Page) {
   // На телефоне строка сама открывает экран вакансии (макет B821): раскрытия нет.
   if ((page.viewportSize()?.width ?? 0) < 768) {
     await toggle.scrollIntoViewIfNeeded();
+    await expectTapTargets(page.locator(`${ROWS} .vt-toggle`).nth(30), 's07: название вакансии');
     const title = (await toggle.getAttribute('title')) ?? '';
     const scroll = await page.evaluate(() => window.scrollY);
     return { toggle, apply: toggle, open: toggle, title, scroll };
