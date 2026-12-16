@@ -6,24 +6,24 @@
     .b640 .sec-tabs:has(~ .kept-slot .page.ot-open) {
       display: none;
     }
-    /* Вкладки раздела — сегменты в одной капсуле. Отбор по подписи: список остаётся в дереве
+    /* Вкладки раздела — сегменты в одной капсуле. Отбор по разделу: список остаётся в дереве
        и под другими разделами. */
-    .b640 .sec-tabs[aria-label='Разделы откликов'] {
+    .b640 .sec-tabs[data-tab-set='responses'] {
       padding: var(--career-space-1) var(--career-space-4) 0;
     }
     /* У раскрытого отклика и «Причины отказа» вкладки внутри страницы: поля уже даёт она. */
-    .b640 .page > .sec-tabs[aria-label='Разделы откликов'] {
+    .b640 .page > .sec-tabs[data-tab-set='responses'] {
       margin: 0;
       padding-inline: 0;
     }
-    .b640 .sec-tabs[aria-label='Разделы откликов'] .sec-tabs-in {
+    .b640 .sec-tabs[data-tab-set='responses'] .sec-tabs-in {
       gap: 0;
       padding: 2px;
       border: var(--career-border-width) solid var(--career-m-rim);
       border-radius: calc(var(--career-radius-ctl) + 2px);
       background: var(--career-surface);
     }
-    .b640 .sec-tabs[aria-label='Разделы откликов'] a {
+    .b640 .sec-tabs[data-tab-set='responses'] a {
       flex: 1 1 0;
       justify-content: center;
       gap: var(--career-space-1);
@@ -35,14 +35,14 @@
       font-size: var(--career-text-xs);
       white-space: nowrap;
     }
-    .b640 .sec-tabs[aria-label='Разделы откликов'] a[aria-current='page'] {
+    .b640 .sec-tabs[data-tab-set='responses'] a[aria-current='page'] {
       background: var(--career-bg-elevated);
       color: var(--career-text);
       box-shadow:
         0 1px 3px oklch(20% 0.02 var(--hue) / 0.16),
         inset 0 0 0 var(--career-border-width) var(--career-m-rim);
     }
-    .b640 .sec-tabs[aria-label='Разделы откликов'] a .n.only-desk {
+    .b640 .sec-tabs[data-tab-set='responses'] a .n.only-desk {
       display: inline;
       margin: 0;
     }

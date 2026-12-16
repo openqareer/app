@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { IconName } from '../kit/Icon';
 import { buildNodePath, type B640Nav } from '../routes';
 
@@ -20,15 +21,15 @@ const item = (
 
 /** Рейл 1440 и 1176: шесть разделов по ходу работы. */
 export const RAIL_ITEMS: readonly NavItem[] = [
-  item('today', 'Сегодня', 'today', 's03'),
-  item('profile', 'Профиль', 'profile', 's01'),
-  item('career', 'Карьера', 'career', 's09'),
-  item('vacancies', 'Вакансии', 'vacancies', 's07'),
-  item('responses', 'Отклики', 'responses', 'o01'),
-  item('diary', 'Дневник', 'diary', 'd00', 'Карьерный дневник'),
+  item('today', t('Сегодня'), 'today', 's03'),
+  item('profile', t('Профиль'), 'profile', 's01'),
+  item('career', t('Карьера'), 'career', 's09'),
+  item('vacancies', t('Вакансии'), 'vacancies', 's07'),
+  item('responses', t({ id: 'nav.responses', message: 'Отклики' }), 'responses', 'o01'),
+  item('diary', t('Дневник'), 'diary', 'd00', t('Карьерный дневник')),
 ];
 
-export const RAIL_ACCOUNT: NavItem = item('settings', 'Аккаунт', 'settings', 'n03');
+export const RAIL_ACCOUNT: NavItem = item('settings', t('Аккаунт'), 'settings', 'n03');
 
 /** Нижняя навигация 390: четыре раздела и «Ещё». */
 export const BOTTOM_ITEMS: readonly NavItem[] = RAIL_ITEMS.filter((entry) =>
@@ -52,11 +53,11 @@ export const DEAL_CODES: ReadonlySet<string> = new Set([
 
 /** Меню «Ещё» на 390. */
 export const MORE_ITEMS: readonly NavItem[] = [
-  item('career', 'Карьера', 'career', 's09'),
-  item('diary', 'Карьерный дневник', 'diary', 'd00'),
-  item('bell', 'Уведомления', 'bell', 'n01b'),
-  item('tariffs', 'Тарифы', 'wallet', 't01'),
-  item('settings', 'Аккаунт', 'user', 'n00'),
+  item('career', t('Карьера'), 'career', 's09'),
+  item('diary', t('Карьерный дневник'), 'diary', 'd00'),
+  item('bell', t('Уведомления'), 'bell', 'n01b'),
+  item('tariffs', t('Тарифы'), 'wallet', 't01'),
+  item('settings', t('Аккаунт'), 'user', 'n00'),
 ];
 
 export const NOTIFICATIONS_PATH = buildNodePath('n01b');
@@ -64,17 +65,17 @@ export const TARIFFS_PATH = buildNodePath('t01');
 export const CONSULTANT_PATH = buildNodePath('k01');
 
 /** «Назад к …»: раздел в дательном падеже; для прочих звеньев — «Назад: подпись». */
-const DATIVE: Readonly<Record<string, string>> = {
-  Отклики: 'откликам',
-  Профиль: 'профилю',
-  Вакансии: 'вакансиям',
-  Карьера: 'карьере',
-  Аккаунт: 'аккаунту',
-  'ИИ-консультант': 'ИИ-консультанту',
-  Дневник: 'дневнику',
-  'Цифровой след': 'цифровому следу',
-};
+const BACK_TO: ReadonlyMap<string, string> = new Map([
+  [t('Отклики'), t('Назад к откликам')],
+  [t('Профиль'), t('Назад к профилю')],
+  [t('Вакансии'), t('Назад к вакансиям')],
+  [t('Карьера'), t('Назад к карьере')],
+  [t('Аккаунт'), t('Назад к аккаунту')],
+  [t('ИИ-консультант'), t('Назад к ИИ-консультанту')],
+  [t('Дневник'), t('Назад к дневнику')],
+  [t('Цифровой след'), t('Назад к цифровому следу')],
+]);
 
 export function backLabel(label: string): string {
-  return DATIVE[label] ? `Назад к ${DATIVE[label]}` : `Назад: ${label}`;
+  return BACK_TO.get(label) ?? t('Назад: {label}', { label });
 }

@@ -95,7 +95,13 @@ function PanelHead({ titleId, conversation, back, onNew, newBusy, onClose }: Pan
       )}
       <div className="head-acts">
         {onNew ? <NewButton onNew={onNew} busy={newBusy} /> : null}
-        <button className="icon-btn" type="button" aria-label="Свернуть" onClick={onClose}>
+        <button
+          className="icon-btn"
+          type="button"
+          data-panel-close=""
+          aria-label="Свернуть"
+          onClick={onClose}
+        >
           <Icon name="close" />
         </button>
       </div>

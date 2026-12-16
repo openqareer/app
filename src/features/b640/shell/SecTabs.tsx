@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { B640TabSetId } from '../routes';
 import { Link } from './Link';
 
 export interface SecTab {
@@ -12,6 +13,8 @@ export interface SecTab {
 export interface SecTabsProps {
   /** Подпись навигации для чтения с экрана: «Разделы профиля». */
   readonly label: string;
+  /** Раздел вкладок: по нему их отбирают стили, подпись зависит от языка. */
+  readonly set?: B640TabSetId;
   readonly tabs: readonly SecTab[];
   readonly className?: string;
 }
@@ -23,7 +26,7 @@ const FADE_ROOM = 40;
  * Вкладки раздела над страницей. На 390 строка прокручивается: текущая вкладка
  * видна целиком, у края, за которым есть ещё вкладки, — затухание.
  */
-export function SecTabs({ label, tabs, className }: SecTabsProps) {
+export function SecTabs({ label, set, tabs, className }: SecTabsProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const currentPath = tabs.find((tab) => tab.current)?.path;
 
@@ -61,7 +64,11 @@ export function SecTabs({ label, tabs, className }: SecTabsProps) {
   }, [currentPath]);
 
   return (
-    <nav className={className ? `${className} sec-tabs` : 'sec-tabs'} aria-label={label}>
+    <nav
+      className={className ? `${className} sec-tabs` : 'sec-tabs'}
+      aria-label={label}
+      data-tab-set={set}
+    >
       <div className="sec-tabs-in" ref={rowRef}>
         {tabs.map((tab) => (
           <Link key={tab.path} to={tab.path} aria-current={tab.current ? 'page' : undefined}>

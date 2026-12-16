@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect } from 'react';
 import {
   hideResumeImport,
@@ -20,7 +21,7 @@ const RESULT = 'p06';
 
 function Dismiss() {
   return (
-    <button type="button" className="icon-btn" aria-label="Скрыть" onClick={resetResumeImport}>
+    <button type="button" className="icon-btn" aria-label={t('Скрыть')} onClick={resetResumeImport}>
       <Icon name="close" />
     </button>
   );
@@ -32,13 +33,13 @@ function HideResult() {
   const hide = () => {
     hideResumeImport();
     toast.show({
-      text: 'Итог разбора скрыт. Факты остались в профиле',
-      undo: { label: 'Показать', onUndo: restoreResumeImport },
+      text: t('Итог разбора скрыт. Факты остались в профиле'),
+      undo: { label: t('Показать'), onUndo: restoreResumeImport },
     });
   };
   return (
     <button type="button" className="btn is-quiet" onClick={hide}>
-      Скрыть
+      {t('Скрыть')}
     </button>
   );
 }
@@ -56,15 +57,15 @@ export function ResumeImportBanner({ node }: { readonly node: string | null }) {
   if ((state.step === 'idle' && !waiting) || node === OWN_STATUS || seen) return null;
   return (
     <div className="rimp">
-      {state.step === 'reading' ? <StatusLine state="wait" text="Читаем резюме…" /> : null}
+      {state.step === 'reading' ? <StatusLine state="wait" text={t('Читаем резюме…')} /> : null}
       {waiting ? (
         <StatusLine
           state="ok"
-          text="Резюме прочитано"
+          text={t('Резюме прочитано')}
           action={
             <>
               <Link className="btn is-quiet" to={buildNodePath(RESULT)}>
-                Проверить факты
+                {t('Проверить факты')}
               </Link>
               <HideResult />
             </>
@@ -78,7 +79,7 @@ export function ResumeImportBanner({ node }: { readonly node: string | null }) {
           action={
             <>
               <Link className="row-act" to={buildNodePath(OWN_STATUS)}>
-                Загрузить снова
+                {t('Загрузить снова')}
               </Link>
               <Dismiss />
             </>

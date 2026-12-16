@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { B640TabSet, NodeRow } from './types';
 
 /** Узлы раздела «account»: правит только карточка этого раздела. */
@@ -8,7 +9,7 @@ export const ACCOUNT_ROWS: readonly NodeRow[] = [
     'account',
     'settings',
     '/app/account',
-    'Аккаунт',
+    t('Аккаунт'),
     'list',
     { parent: 's03' },
   ],
@@ -18,7 +19,7 @@ export const ACCOUNT_ROWS: readonly NodeRow[] = [
     'account',
     'settings',
     '/app/account/connections',
-    'Подключения',
+    t('Подключения'),
     'settings',
     { parent: 'n00', tabs: 'account' },
   ],
@@ -28,7 +29,7 @@ export const ACCOUNT_ROWS: readonly NodeRow[] = [
     'account',
     'settings',
     '/app/account/notifications',
-    'Уведомления',
+    t('Уведомления'),
     'settings',
     { parent: 'n00', tabs: 'account' },
   ],
@@ -38,7 +39,7 @@ export const ACCOUNT_ROWS: readonly NodeRow[] = [
     'account',
     'settings',
     '/app/account/security',
-    'Вход и безопасность',
+    t('Вход и безопасность'),
     'settings',
     { parent: 'n00', tabs: 'account' },
   ],
@@ -48,9 +49,9 @@ export const ACCOUNT_ROWS: readonly NodeRow[] = [
     'account',
     'settings',
     '/app/account/data',
-    'Согласия и данные',
+    t('Согласия и данные'),
     'settings',
-    { parent: 'n00', tabs: 'account', crumb: 'Согласия и данные' },
+    { parent: 'n00', tabs: 'account', crumb: t('Согласия и данные') },
   ],
   [
     't03',
@@ -58,9 +59,9 @@ export const ACCOUNT_ROWS: readonly NodeRow[] = [
     'account',
     'tariffs',
     '/app/account/billing',
-    'Подписка',
+    t('Подписка'),
     'settings',
-    { parent: 'n00', tabs: 'account', crumb: 'Подписка и оплата' },
+    { parent: 'n00', tabs: 'account', crumb: t('Подписка и оплата') },
   ],
   [
     'n06',
@@ -68,24 +69,24 @@ export const ACCOUNT_ROWS: readonly NodeRow[] = [
     'account',
     'settings',
     '/app/account/app',
-    'Приложение',
+    t('Приложение'),
     'settings',
     { parent: 'n00', tabs: 'account' },
   ],
-  ['t01', 't01-tarify', 'account', 'tariffs', '/app/tariffs', 'Тарифы', 'focus'],
+  ['t01', 't01-tarify', 'account', 'tariffs', '/app/tariffs', t('Тарифы'), 'focus'],
 ];
 
 /** Вкладки раздела над страницей. */
 export const ACCOUNT_TABS: B640TabSet = {
-  label: 'Разделы аккаунта',
+  label: t('Разделы аккаунта'),
   className: 'tabs acct-tabs',
   mobileHub: 'n00',
   tabs: [
-    { label: 'Подключения', code: 'n03' },
-    { label: 'Уведомления', code: 'n02' },
-    { label: 'Вход и безопасность', code: 'n04' },
-    { label: 'Согласия и данные', code: 'n05' },
-    { label: 'Подписка', code: 't03' },
-    { label: 'Приложение', code: 'n06' },
+    { label: t('Подключения'), code: 'n03' },
+    { label: t('Уведомления'), code: 'n02' },
+    { label: t('Вход и безопасность'), code: 'n04' },
+    { label: t('Согласия и данные'), code: 'n05' },
+    { label: t('Подписка'), code: 't03' },
+    { label: t('Приложение'), code: 'n06' },
   ],
 };

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { bindSectionCacheOwner } from '../shell/sectionCache';
 import { logout, type AuthUser } from '../coach/coachApi';
@@ -159,11 +160,12 @@ function CabinetRoot() {
       data-theme={theme}
       data-active={navOfTrail(journey?.trail) ?? node?.nav ?? undefined}
       data-template={node?.template ?? 'focus'}
+      data-tab-set={node?.tabs}
       data-tabs={node?.tabs ? B640_TAB_SETS[node.tabs].label : undefined}
       {...screenData}
     >
       <a className="skip" href="#career-main">
-        К содержанию
+        {t('К содержанию')}
       </a>
       <ShellFrame />
       <ToastHost />

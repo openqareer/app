@@ -6,3 +6,1062 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:133
+msgid "{feature}: доступно на тарифе {plan} и выше."
+msgstr "{feature}: available on {plan} and higher."
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/FeatureGate.tsx:35
+msgid "{feature}: на тарифе {plan}"
+msgstr "{feature}: available on {plan}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/PagedList.tsx:21
+msgid "{shown} из {total}"
+msgstr "{shown} of {total}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Rail.tsx:35
+msgid "OpenQareer, Сегодня"
+msgstr "OpenQareer, Today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ShellFrame.tsx:144
+msgid "account.initial"
+msgstr "A"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:155
+msgid "Адаптация"
+msgstr "Onboarding"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:98
+msgid "Адаптация на новом месте"
+msgstr "Onboarding in a new job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:12
+#: src/features/b640/shell/navigation.ts:32
+#: src/features/b640/shell/navigation.ts:60
+#: src/features/b640/shell/navigation.ts:73
+msgid "Аккаунт"
+msgstr "Account"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:135
+msgid "В подборке останутся вакансии, куда вы готовы идти."
+msgstr "You'll only see jobs you'd actually take."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:12
+#: src/features/b640/routes/vacancies.ts:22
+#: src/features/b640/routes/vacancies.ts:42
+#: src/features/b640/routes/vacancies.ts:52
+#: src/features/b640/shell/navigation.ts:27
+#: src/features/b640/shell/navigation.ts:71
+msgid "Вакансии"
+msgstr "Jobs"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:87
+msgid "Вакансии подберутся под них, число видно сразу."
+msgstr "Your job matches will follow them, and you'll see how many there are right away."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:32
+msgid "Вакансия"
+msgstr "Job"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:104
+msgid "Ведение аккаунта и оптимизация профиля LinkedIn"
+msgstr "LinkedIn profile and account management"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:161
+msgid "Возвращайтесь сюда за ответами"
+msgstr "Check back here for replies"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:100
+msgid "Вопросы к собеседованиям"
+msgstr "Interview questions"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:24
+msgid "Воронка"
+msgstr "Funnel"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/today.ts:13
+msgid "Все уведомления"
+msgstr "All notifications"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:42
+#: src/features/b640/routes/account.ts:87
+msgid "Вход и безопасность"
+msgstr "Sign-in and security"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:47
+#: src/features/b640/hints/hintSteps.ts:107
+msgid "Выберите роль для поиска"
+msgstr "Choose a target role"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/SectionHint.tsx:144
+msgid "Готово"
+msgstr "Done"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/SectionHint.tsx:144
+msgid "Далее"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:6
+#: src/features/b640/routes/diary.ts:13
+#: src/features/b640/routes/diary.ts:23
+#: src/features/b640/routes/diary.ts:33
+#: src/features/b640/routes/diary.ts:43
+#: src/features/b640/routes/diary.ts:53
+#: src/features/b640/routes/diary.ts:63
+#: src/features/b640/routes/diary.ts:73
+#: src/features/b640/routes/diary.ts:83
+#: src/features/b640/routes/diary.ts:93
+#: src/features/b640/routes/diary.ts:103
+#: src/features/b640/routes/diary.ts:113
+#: src/features/b640/routes/diary.ts:123
+#: src/features/b640/routes/diary.ts:133
+#: src/features/b640/routes/diary.ts:143
+#: src/features/b640/shell/navigation.ts:29
+#: src/features/b640/shell/navigation.ts:75
+msgid "Дневник"
+msgstr "Journal"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:85
+msgid "До выхода"
+msgstr "Before you start"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:80
+msgid "Добавьте место работы"
+msgstr "Add a job to your profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:41
+msgid "Добавьте опыт в профиль"
+msgstr "Add your work experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/BottomNav.tsx:132
+msgid "Ещё"
+msgstr "More"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/BottomNav.tsx:140
+msgid "Ещё разделы"
+msgstr "More sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:214
+msgid "Журнал"
+msgstr "Activity log"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ScreenLoading.tsx:18
+msgid "Загружаем отклик…"
+msgstr "Loading application…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:45
+msgid "Загрузить KPI"
+msgstr "Upload KPIs"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ResumeImportBanner.tsx:82
+msgid "Загрузить снова"
+msgstr "Upload again"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:132
+msgid "Загрузка записи"
+msgstr "Upload a recording"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:134
+msgid "Задайте город, формат и деньги"
+msgstr "Set your city, work setup, and salary"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:65
+msgid "Закройте дела из списка"
+msgstr "Work through your list"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/Dialog.tsx:53
+msgid "Закрыть"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:153
+msgid "Записи"
+msgstr "Entries"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:122
+msgid "Запись интервью"
+msgstr "Interview recording"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/consultant.ts:12
+#: src/features/b640/routes/consultant.ts:21
+#: src/features/b640/shell/navigation.ts:74
+#: src/features/b640/shell/panels.tsx:51
+#: src/features/b640/shell/Topbar.tsx:119
+msgid "ИИ-консультант"
+msgstr "AI coach"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Topbar.tsx:92
+msgid "ИИ-консультант: открыть"
+msgstr "Open AI coach"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Topbar.tsx:92
+msgid "ИИ-консультант: открыть. Есть предложение"
+msgstr "Open AI coach. New suggestion"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Topbar.tsx:91
+msgid "ИИ-консультант: свернуть"
+msgstr "Close AI coach"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:82
+#: src/features/b640/routes/responses.ts:144
+msgid "Интервью"
+msgstr "Interviews"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:94
+#: src/features/b640/routes/profile.ts:226
+msgid "История"
+msgstr "History"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/consultant.ts:23
+msgid "История разговоров"
+msgstr "Conversation history"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:15
+msgid "Итог недели"
+msgstr "Weekly summary"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ResumeImportBanner.tsx:36
+msgid "Итог разбора скрыт. Факты остались в профиле"
+msgstr "Results hidden. The details are still in your profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:145
+#: src/features/b640/routes/diary.ts:156
+msgid "Итоги"
+msgstr "Results"
+
+#. js-lingui-explicit-id
+#: src/features/b640/CabinetB640.tsx:168
+msgid "К содержанию"
+msgstr "Skip to content"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ShellFrame.tsx:209
+msgid "Кабинет"
+msgstr "Workspace"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:115
+msgid "Карта людей"
+msgstr "People map"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/career.ts:6
+#: src/features/b640/routes/career.ts:7
+#: src/features/b640/routes/career.ts:8
+#: src/features/b640/routes/career.ts:9
+#: src/features/b640/routes/career.ts:16
+#: src/features/b640/routes/career.ts:26
+#: src/features/b640/shell/navigation.ts:26
+#: src/features/b640/shell/navigation.ts:56
+#: src/features/b640/shell/navigation.ts:72
+msgid "Карьера"
+msgstr "Career"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:29
+#: src/features/b640/shell/navigation.ts:57
+msgid "Карьерный дневник"
+msgstr "Career journal"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:74
+msgid "Компании"
+msgstr "Companies"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:44
+msgid "Компании и люди"
+msgstr "Companies and people"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:62
+msgid "Компания"
+msgstr "Company"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Topbar.tsx:174
+msgid "Кто видит"
+msgstr "Who can see this"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:184
+msgid "Лента"
+msgstr "Feed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:54
+msgid "Место работы"
+msgstr "Work experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:104
+#: src/features/b640/routes/profile.ts:204
+#: src/features/b640/routes/profile.ts:223
+msgid "Мои связи"
+msgstr "My connections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:222
+msgid "Мой опыт"
+msgstr "My experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/Composer.tsx:74
+msgid "Надиктовать"
+msgstr "Dictate"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:120
+msgid "Нажмите «Вакансии» у роли и увидите, что на неё есть сейчас."
+msgstr "Select Jobs next to a role to see what's open now."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:93
+msgid "Нажмите «Изменить»: результаты и деньги попадут в резюме и письма."
+msgstr "Select Edit to add results and numbers. They'll go into your resume and cover letters."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:140
+msgid "Нажмите на процент"
+msgstr "Select the match percentage"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ShellFrame.tsx:111
+msgid "Назад к «Сегодня»"
+msgstr "Back to Today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:73
+msgid "Назад к аккаунту"
+msgstr "Back to Account"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:71
+msgid "Назад к вакансиям"
+msgstr "Back to Jobs"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:75
+msgid "Назад к дневнику"
+msgstr "Back to Journal"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:74
+msgid "Назад к ИИ-консультанту"
+msgstr "Back to AI coach"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:72
+msgid "Назад к карьере"
+msgstr "Back to Career"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:69
+msgid "Назад к откликам"
+msgstr "Back to Applications"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:70
+msgid "Назад к профилю"
+msgstr "Back to Profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:76
+msgid "Назад к цифровому следу"
+msgstr "Back to Online presence"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:80
+msgid "Назад: {label}"
+msgstr "Back to {label}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:144
+msgid "Находка"
+msgstr "Finding"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/PagedList.tsx:18
+msgid "Не удалось загрузить. Нажмите ещё раз."
+msgstr "Couldn't load. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/i18n/englishDictionary.ts:10
+msgid "Не удалось связаться с сервисом. Проверьте соединение и повторите."
+msgstr "Couldn't reach OpenQareer. Check your connection and try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/Composer.tsx:91
+msgid "Нет доступа к микрофону"
+msgstr "No microphone access"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:35
+msgid "Новая цель"
+msgstr "New goal"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/BottomNav.tsx:95
+msgid "новых"
+msgstr "new"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:64
+msgid "Образование"
+msgstr "Education"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:135
+msgid "Обустройство"
+msgstr "Settling in"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ShellFrame.tsx:209
+msgid "Общие компоненты"
+msgstr "Shared components"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:99
+msgid "Опыт добавится оттуда, и вы увидите, что в профиле LinkedIn поправить."
+msgstr "We'll add your experience from there and show you what to fix in your LinkedIn profile."
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/Composer.tsx:74
+msgid "Остановить диктовку"
+msgstr "Stop dictation"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:42
+#: src/features/b640/shell/ScreenLoading.tsx:16
+msgid "Отклик"
+msgstr "Application"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:156
+msgid "Отклик появится здесь со статусом, и вы увидите ответ работодателя."
+msgstr "You'll see its status and the employer's reply here."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:168
+msgid "Отклик уйдёт работодателю, а статус обновится в строке."
+msgstr "It goes to the employer, and the status updates in your list."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:60
+msgid "Отклик уйдёт с готовым письмом и резюме."
+msgstr "Your application goes out with a cover letter and resume."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:12
+#: src/features/b640/routes/responses.ts:22
+#: src/features/b640/routes/responses.ts:142
+#: src/features/b640/shell/navigation.ts:69
+#: src/features/b640/shell/ShellFrame.tsx:216
+#: src/features/b640/shell/ShellFrame.tsx:217
+msgid "Отклики"
+msgstr "Applications"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:28
+msgid "nav.responses"
+msgstr "Applied"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:146
+msgid "Откликнитесь из строки"
+msgstr "Apply from the list"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:155
+msgid "Откликнитесь на вакансию"
+msgstr "Apply for a job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:113
+msgid "Откройте вакансии по роли"
+msgstr "Open jobs for a role"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:71
+msgid "Откройте новую вакансию"
+msgstr "Open a new job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/panels.tsx:72
+msgid "Открываем ИИ-консультанта…"
+msgstr "Opening AI coach…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ShellFrame.tsx:153
+msgid "Открыть «Сегодня»"
+msgstr "Open Today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:34
+msgid "Откуда взять опыт"
+msgstr "Import your experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/ResultLine.tsx:16
+msgid "action.undo"
+msgstr "Undo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/Composer.tsx:50
+msgid "Отправить"
+msgstr "Send"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:74
+msgid "Оффер"
+msgstr "Offer"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:62
+#: src/features/b640/routes/responses.ts:72
+#: src/features/b640/routes/responses.ts:145
+msgid "Офферы"
+msgstr "Offers"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:105
+msgid "Первая встреча с руководителем"
+msgstr "First meeting with your manager"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:95
+msgid "Первые две недели"
+msgstr "First two weeks"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/FeatureGate.tsx:40
+msgid "Перейти на {plan}"
+msgstr "Upgrade to {plan}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:42
+msgid "Письма и подбор вакансий станут точнее."
+msgstr "Your cover letters and job matches will be more accurate."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:52
+msgid "Письмо"
+msgstr "Cover letter"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:147
+msgid "Письмо и резюме соберутся под вакансию, отклик появится в «Откликах»."
+msgstr "We'll tailor your cover letter and resume. You'll find the application in Applications."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:75
+msgid "План 30-60-90"
+msgstr "30-60-90 plan"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:72
+msgid "Подборка"
+msgstr "Matches"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:84
+msgid "Подготовка к интервью"
+msgstr "Interview prep"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:53
+msgid "Подготовьтесь к интервью"
+msgstr "Prepare for your interview"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:22
+#: src/features/b640/routes/account.ts:85
+msgid "Подключения"
+msgstr "Connected accounts"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:98
+msgid "Подключите LinkedIn"
+msgstr "Connect LinkedIn"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:62
+#: src/features/b640/routes/account.ts:89
+msgid "Подписка"
+msgstr "Subscription"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:64
+msgid "Подписка и оплата"
+msgstr "Subscription and billing"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:126
+msgid "Подтверждённые навыки работодатель увидит в вашем резюме."
+msgstr "Employers will see your verified skills on your resume."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:173
+msgid "Позвали на интервью? Откройте подготовку"
+msgstr "Got an interview? Open your prep"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ResumeImportBanner.tsx:37
+msgid "Показать"
+msgstr "Show"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/PagedList.tsx:68
+msgid "Показать ещё {count}"
+msgstr "Show {count} more"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:54
+#: src/features/b640/hints/hintSteps.ts:174
+msgid "Получите вопросы и пробное интервью."
+msgstr "You'll get questions and a practice interview."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:48
+#: src/features/b640/hints/hintSteps.ts:108
+msgid "Получите подборку вакансий с деньгами и совпадением."
+msgstr "You'll get job matches with salary and match percentage."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:114
+msgid "Получите подборку с деньгами и процентом совпадения."
+msgstr "You'll get job matches with salary and match percentage."
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:103
+msgid "Помощь в торге по офферу"
+msgstr "Offer negotiation help"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:92
+msgid "Поправьте место работы"
+msgstr "Edit your work experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ChunkBoundary.tsx:41
+msgid "Попробовать снова"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:164
+msgid "Посты"
+msgstr "Posts"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:72
+#: src/features/b640/routes/account.ts:90
+msgid "Приложение"
+msgstr "App"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:92
+msgid "Пробное интервью"
+msgstr "Practice interview"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ResumeImportBanner.tsx:68
+msgid "Проверить факты"
+msgstr "Review details"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:44
+msgid "Проверка записей"
+msgstr "Review imported details"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:125
+msgid "Проверка на 30-й день"
+msgstr "30-day check-in"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:101
+#: src/features/b640/routes/career.ts:18
+#: src/features/b640/routes/career.ts:40
+msgid "Проверка навыков"
+msgstr "Skill checks"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:59
+msgid "Проверьте письмо и откликнитесь"
+msgstr "Review your cover letter and apply"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:167
+msgid "Проверьте письмо и отправьте"
+msgstr "Review your cover letter and send it"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:86
+msgid "Проверьте роли и город"
+msgstr "Check your target roles and city"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:55
+msgid "Проверьте, как мы поняли"
+msgstr "Check what we understood"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:125
+msgid "Пройдите проверку навыков"
+msgstr "Take a skill check"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:12
+#: src/features/b640/routes/profile.ts:32
+#: src/features/b640/routes/profile.ts:42
+#: src/features/b640/routes/profile.ts:52
+#: src/features/b640/routes/profile.ts:62
+#: src/features/b640/routes/profile.ts:72
+#: src/features/b640/routes/profile.ts:82
+#: src/features/b640/routes/profile.ts:92
+#: src/features/b640/routes/profile.ts:102
+#: src/features/b640/routes/profile.ts:112
+#: src/features/b640/routes/profile.ts:122
+#: src/features/b640/routes/profile.ts:132
+#: src/features/b640/routes/profile.ts:142
+#: src/features/b640/routes/profile.ts:152
+#: src/features/b640/routes/profile.ts:162
+#: src/features/b640/routes/profile.ts:172
+#: src/features/b640/routes/profile.ts:182
+#: src/features/b640/routes/profile.ts:192
+#: src/features/b640/routes/profile.ts:202
+#: src/features/b640/routes/profile.ts:212
+#: src/features/b640/shell/navigation.ts:25
+#: src/features/b640/shell/navigation.ts:70
+msgid "Профиль"
+msgstr "Profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:174
+msgid "Публикации"
+msgstr "Published"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Crumbs.tsx:20
+#: src/features/b640/shell/Crumbs.tsx:35
+#: src/features/b640/shell/Crumbs.tsx:60
+#: src/features/b640/shell/Crumbs.tsx:82
+msgid "Путь"
+msgstr "Breadcrumb"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:112
+msgid "Разбор интервью"
+msgstr "Interview review"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:34
+msgid "Разбор отказов"
+msgstr "Rejection review"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:32
+msgid "Разбор откликов"
+msgstr "Application review"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:102
+msgid "Разбор прохождения интервью"
+msgstr "Interview review"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/BottomNav.tsx:119
+#: src/features/b640/shell/Rail.tsx:33
+msgid "Разделы"
+msgstr "Sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:81
+msgid "Разделы аккаунта"
+msgstr "Account sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:70
+msgid "Разделы вакансий"
+msgstr "Job sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:151
+msgid "Разделы дневника"
+msgstr "Journal sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/career.ts:37
+msgid "Разделы карьеры"
+msgstr "Career sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:140
+msgid "Разделы откликов"
+msgstr "Application sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:220
+msgid "Разделы профиля"
+msgstr "Profile sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:81
+msgid "Результаты и деньги попадут в резюме и письма."
+msgstr "Your results and numbers will go into your resume and cover letters."
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ResumeImportBanner.tsx:64
+msgid "Резюме прочитано"
+msgstr "We've read your resume"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/career.ts:28
+#: src/features/b640/routes/career.ts:41
+msgid "Релокация"
+msgstr "Relocation"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/career.ts:39
+msgid "Роли"
+msgstr "Target roles"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/panels.tsx:59
+msgid "Свернуть"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:134
+msgid "Сводка"
+msgstr "Summary"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/today.ts:6
+#: src/features/b640/shell/navigation.ts:24
+msgid "Сегодня"
+msgstr "Today"
+
+#. js-lingui-explicit-id
+#: src/features/i18n/englishDictionary.ts:11
+msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
+msgstr "We got an unexpected response. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/i18n/englishDictionary.ts:13
+msgid "Сервис не завершил действие. Попробуйте ещё раз."
+msgstr "That didn't go through. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/SectionHint.tsx:140
+#: src/features/b640/shell/ResumeImportBanner.tsx:24
+#: src/features/b640/shell/ResumeImportBanner.tsx:42
+msgid "Скрыть"
+msgstr "Hide"
+
+#. js-lingui-explicit-id
+#: src/features/b640/kit/Composer.tsx:194
+msgid "Слушаю…"
+msgstr "Listening…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:52
+#: src/features/b640/routes/account.ts:54
+#: src/features/b640/routes/account.ts:88
+msgid "Согласия и данные"
+msgstr "Consent and data"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:24
+#: src/features/b640/routes/vacancies.ts:73
+msgid "Сохранённые"
+msgstr "Saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:119
+msgid "Сравните деньги по ролям"
+msgstr "Compare salaries by role"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:22
+msgid "Статус"
+msgstr "Status"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:162
+msgid "Статус каждого отклика обновится в его строке."
+msgstr "Each application's status updates in the list."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:24
+msgid "Статус поиска"
+msgstr "Job search status"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ShellFrame.tsx:151
+msgid "Такой страницы нет"
+msgstr "Page not found"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:76
+#: src/features/b640/shell/navigation.ts:59
+#: src/features/b640/shell/Topbar.tsx:124
+msgid "Тарифы"
+msgstr "Plans"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:66
+msgid "У каждой строки готовое действие: откликнуться или открыть пост."
+msgstr "Each item is ready to act on: apply for a job or open a post."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/account.ts:32
+#: src/features/b640/routes/account.ts:86
+#: src/features/b640/shell/navigation.ts:58
+#: src/features/b640/shell/Topbar.tsx:63
+msgid "Уведомления"
+msgstr "Notifications"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Topbar.tsx:63
+msgid "Уведомления, есть важное"
+msgstr "Notifications, including important ones"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Topbar.tsx:66
+msgid "Уведомления, новых: {count}"
+msgstr "Notifications, {count} new"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/Topbar.tsx:65
+msgid "Уведомления, новых: {count}, есть важное"
+msgstr "Notifications, {count} new, including important ones"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:72
+msgid "Увидите деньги и совпадение с профилем и откликнетесь из строки."
+msgstr "You'll see the salary and how well it matches your profile, and you can apply from the list."
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/hintSteps.ts:141
+msgid "Увидите, что совпало с вашим опытом и чего не хватает."
+msgstr "You'll see what matches your experience and what's missing."
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:84
+msgid "Уточнение профиля"
+msgstr "Profile questions"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:74
+msgid "Фото"
+msgstr "Photo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/vacancies.ts:54
+msgid "Хочу в компанию"
+msgstr "Target companies"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:97
+msgid "Хочу в компанию: поиск связей для рекомендаций"
+msgstr "Finding people who can refer you to target companies"
+
+#. js-lingui-explicit-id
+#: server/billing/tariffFeatures.ts:99
+msgid "Цели и KPI в карьерном дневнике"
+msgstr "Goals and KPIs in your career journal"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:25
+#: src/features/b640/routes/diary.ts:154
+msgid "Цели и показатели"
+msgstr "Goals and metrics"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/diary.ts:65
+msgid "Цель"
+msgstr "Goal"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:76
+msgid "Цифровой след"
+msgstr "Online presence"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ResumeImportBanner.tsx:60
+msgid "Читаем резюме…"
+msgstr "Reading your resume…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/routes/profile.ts:114
+#: src/features/b640/routes/profile.ts:124
+#: src/features/b640/routes/profile.ts:224
+msgid "Что о вас в сети"
+msgstr "Online presence"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/ChunkBoundary.tsx:39
+msgid "Что-то пошло не так"
+msgstr "Something went wrong"
+
+#. js-lingui-explicit-id
+#: src/features/b640/hints/SectionHint.tsx:130
+msgid "Шаг {step} из {total}"
+msgstr "Step {step} of {total}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/FeatureGate.tsx:37
+msgid "Эта функция открывается на тарифе {plan} и выше."
+msgstr "This feature is available on {plan} and higher."
+
+#. js-lingui-explicit-id
+#: src/features/i18n/englishDictionary.ts:12
+msgid "Эта функция пока недоступна. Попробуйте позже."
+msgstr "This feature isn't available yet. Try again later."

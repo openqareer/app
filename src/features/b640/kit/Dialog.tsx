@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
@@ -45,7 +46,13 @@ function DialogHead({ id, title, titleExtra, subtitle, extraInTitle, onClose }: 
         <h2 id={id}>{title}</h2>
       )}
       {extraInTitle ? null : titleExtra}
-      <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
+      <button
+        className="icon-btn"
+        type="button"
+        data-dialog-close=""
+        aria-label={t('Закрыть')}
+        onClick={onClose}
+      >
         <Icon name="close" />
       </button>
     </div>

@@ -62,11 +62,13 @@ describe('B845: язык интерфейса аккаунта', () => {
   });
 
   it.each([
-    ['en-US,en;q=0.9', undefined, 'en'],
-    ['ru-RU,ru;q=0.9', undefined, 'ru'],
-    ['en-US', 'oq_lang=ru', 'ru'],
-    [undefined, undefined, 'ru'],
-  ])('новый аккаунт: браузер %s, выбор гостя %s → %s', async (accept, cookie, expected) => {
+    ['en-US,en;q=0.9', undefined, undefined, 'en'],
+    ['ru-RU,ru;q=0.9', undefined, undefined, 'ru'],
+    ['en-US', 'oq_lang=ru', undefined, 'ru'],
+    [undefined, undefined, undefined, 'ru'],
+    [undefined, undefined, 'kk-KZ,ru-KZ,en-KZ', 'ru'],
+    [undefined, undefined, 'de-DE,en-DE,ru-DE', 'en'],
+  ])('новый аккаунт: браузер %s, выбор гостя %s, .app %s → %s', async (accept, cookie, system, expected) => {
     const app = await appWith({ english: ['*'] });
     const response = await app.inject({
       method: 'POST',
@@ -75,6 +77,7 @@ describe('B845: язык интерфейса аккаунта', () => {
         origin: ORIGIN,
         ...(accept ? { 'accept-language': accept } : {}),
         ...(cookie ? { cookie } : {}),
+        ...(system ? { 'x-openqareer-languages': system } : {}),
       },
       payload: {
         email: 'new.person@example.com',

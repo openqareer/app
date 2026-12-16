@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon } from '../kit/Icon';
 import { Link } from './Link';
 import { backLabel } from './navigation';
@@ -16,7 +17,7 @@ function ContextTrail({
   readonly contextSlot: (slot: HTMLElement | null) => void;
 }) {
   return (
-    <nav className="crumbs only-desk has-ctx" aria-label="Путь">
+    <nav className="crumbs only-desk has-ctx" aria-label={t('Путь')}>
       <ol>
         <li>
           {first.path ? <Link to={first.path}>{first.label}</Link> : <span>{first.label}</span>}
@@ -31,7 +32,7 @@ function ContextTrail({
 function BackTrail({ previous }: { readonly previous: Crumb }) {
   if (!previous.path) return null;
   return (
-    <nav className="crumbs only-desk" aria-label="Путь">
+    <nav className="crumbs only-desk" aria-label={t('Путь')}>
       <Link className="crumb-back" to={previous.path}>
         <Icon name="back" />
         {backLabel(previous.label)}
@@ -56,7 +57,7 @@ export function Crumbs({
   if (contextSlot) return <ContextTrail first={trail[0]} contextSlot={contextSlot} />;
   if (trail.length === 2) return <BackTrail previous={trail[0]} />;
   return (
-    <nav className="crumbs only-desk" aria-label="Путь">
+    <nav className="crumbs only-desk" aria-label={t('Путь')}>
       <ol>
         {trail.map((crumb, index) => (
           <li key={`${index}-${crumb.label}`}>
@@ -78,7 +79,7 @@ export function Crumbs({
 /** Одна ссылка «← название» на 1440 и 1176, вместо пути (макеты v2). На 390 «Назад» стоит в шапке. */
 export function BackLink({ label, path }: { readonly label: string; readonly path: string }) {
   return (
-    <nav className="crumbs only-desk b5-back" aria-label="Путь">
+    <nav className="crumbs only-desk b5-back" aria-label={t('Путь')}>
       <Link className="crumb-back" to={path}>
         <Icon name="back" />
         {label}

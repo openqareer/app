@@ -10,7 +10,7 @@ export const INTERFACE_LANGUAGE_KEY = 'oq_interface_language';
 /** Язык, с которым загружен кабинет этой страницы; `null` — кабинет ещё не загружали. */
 let loadedLanguage: InterfaceLanguage | null = null;
 
-function rememberedLanguage(): InterfaceLanguage {
+export function rememberedLanguage(): InterfaceLanguage {
   try {
     const saved = window.localStorage.getItem(INTERFACE_LANGUAGE_KEY);
     return isInterfaceLanguage(saved) ? saved : SOURCE_LANGUAGE;
@@ -59,6 +59,8 @@ export function syncInterfaceLanguage(accountLanguage: InterfaceLanguage | undef
   rememberLanguage(language);
   if (loadedLanguage === null || loadedLanguage === language) return false;
   if (rememberedLanguage() !== language) return false;
+  // Подписи пройденного пути лежат в истории вкладки на прежнем языке.
+  window.history.replaceState(null, '');
   window.location.reload();
   return true;
 }
