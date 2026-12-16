@@ -1,3 +1,5 @@
+import { formatTariffPrice, TARIFF_PRICES } from '../../../shared/tariffPrices';
+
 export type TariffTierId = 'free' | 'go' | 'pro' | 'max';
 
 export interface TariffLevel {
@@ -45,7 +47,7 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     id: 'go',
     name: 'Standard',
     sub: 'Материалы и подготовка',
-    price: '990 ₽',
+    price: formatTariffPrice(TARIFF_PRICES.basic.RUB, 'RUB'),
     term: 'в месяц, автопродление',
     promise: 'Материалы под вакансию, путь к людям в компании и тренировки к интервью уже готовы.',
     vol: [
@@ -66,7 +68,7 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     id: 'pro',
     name: 'Pro',
     sub: 'Все роли и собеседования',
-    price: '2 400 ₽',
+    price: formatTariffPrice(TARIFF_PRICES.pro.RUB, 'RUB'),
     term: 'в месяц, автопродление',
     next: true,
     promise: 'Подбор по всем ролям, больше откликов и тренировок.',
@@ -83,7 +85,7 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     id: 'max',
     name: 'Max',
     sub: 'Без лимитов',
-    price: '5 900 ₽',
+    price: formatTariffPrice(TARIFF_PRICES.max.RUB, 'RUB'),
     term: 'в месяц, автопродление',
     promise: 'Всё из Pro без лимитов на отклики, тренировки и консультанта.',
     vol: [
