@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import {
+import { type CandidateBillingPlanId,
   cancelCandidateBillingRenewal,
   getCandidateBillingReceipts,
   getCandidateBillingSummary,
@@ -16,13 +16,16 @@ import { useScreenChrome, useShell } from '../shell/ShellContext';
 import {
   isPaidPlan,
   PAY_PARAM,
+  payUrl,
   planPrice,
   receiptLine,
   renewalLine,
+  renewsByHand,
   subscriptionLine,
   tierOf,
 } from './billingModel';
 import { CheckoutScreen } from './CheckoutScreen';
+import { PaymentReturn } from './PaymentReturn';
 import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 
@@ -166,6 +169,11 @@ function Subscription({ billing, load }: PartProps) {
             <span className="set-v">{subscriptionLine(summary)}</span>
           </div>
           <div className="set-r">
+            {renewsByHand(summary) ? (
+              <Link className="btn is-sm is-primary" to={payUrl(summary.currentPlan as CandidateBillingPlanId)}>
+                Продлить
+              </Link>
+            ) : null}
             <Link className="btn is-sm" to={TARIFFS_PATH}>
               Сменить тариф
             </Link>
@@ -329,6 +337,7 @@ export function BillingScreen({ node }: { readonly node: B640Node }) {
   return (
     <SettingsPage node={node} heading="Подписка и оплата" busy={load.state === 'loading'}>
       {load.state === 'error' ? <SectionError text="Раздел не загрузился" onRetry={load.retry} /> : null}
+      {load.state === 'ready' ? <PaymentReturn search={search} onPaid={load.retry} /> : null}
       {load.state === 'ready' ? <Ready billing={load.data} load={load} /> : null}
     </SettingsPage>
   );

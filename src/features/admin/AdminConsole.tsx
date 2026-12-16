@@ -7,6 +7,7 @@ import {
   Briefcase,
   Broadcast,
   Buildings,
+  CreditCard,
   LinkedinLogo,
   GearSix,
   SignIn,
@@ -27,6 +28,7 @@ import {
 } from './adminApi';
 import { AdminVacancySourcesView } from './AdminVacancySourcesView';
 import { AdminCoverageView } from './AdminCoverageView';
+import { AdminPaymentsView } from './AdminPaymentsView';
 import { useAdminCoverage } from './useAdminCoverage';
 import { useAdminCompanies } from './useAdminCompanies';
 import { AdminCompaniesSection } from './AdminCompaniesSection';
@@ -96,12 +98,15 @@ function useVacancySourcesPage() {
   return { state, refresh: () => void load(), sync };
 }
 
+type AdminTab = 'users' | 'vacancies' | 'sources' | 'coverage' | 'payments' | 'audit' | 'linkedin' | 'seo';
+
+// eslint-disable-next-line max-lines-per-function -- список разделов консоли, по кнопке на раздел
 function AdminNav({
   activeTab,
   onSelectTab,
 }: {
-  activeTab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo';
-  onSelectTab: (tab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo') => void;
+  activeTab: AdminTab;
+  onSelectTab: (tab: AdminTab) => void;
 }) {
   return (
     <nav className="admin-nav" aria-label="Разделы администратора">
@@ -125,6 +130,9 @@ function AdminNav({
       </button>
       <button type="button" className={`admin-nav-item ${activeTab === 'coverage' ? 'is-active' : ''}`} onClick={() => onSelectTab('coverage')}>
         <Buildings size={16} aria-hidden="true" /> Покрытие компаний</button>
+      <button type="button" className={`admin-nav-item ${activeTab === 'payments' ? 'is-active' : ''}`} onClick={() => onSelectTab('payments')}>
+        <CreditCard size={16} aria-hidden="true" /> Оплаты
+      </button>
       <button
         type="button"
         className={`admin-nav-item ${activeTab === 'audit' ? 'is-active' : ''}`}
@@ -194,11 +202,11 @@ function AdminCoverageTab() {
   return <AdminCoverageView {...coverage} companies={<AdminCompaniesSection model={companies} />} />;
 }
 
-function getInitialAdminTab(): 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo' {
+function getInitialAdminTab(): AdminTab {
   if (typeof window === 'undefined') return 'users';
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  if (tab === 'vacancies' || tab === 'sources' || tab === 'coverage' || tab === 'audit' || tab === 'linkedin' || tab === 'seo') return tab;
+  if (tab === 'vacancies' || tab === 'sources' || tab === 'coverage' || tab === 'payments' || tab === 'audit' || tab === 'linkedin' || tab === 'seo') return tab;
   if (params.get('vacancyId')) return 'vacancies';
   return 'users';
 }
@@ -213,7 +221,7 @@ export function AdminConsole({
   const isCareerPartner = session?.role === 'CareerPartner';
   const isAuthorized = isAdmin || isCareerPartner;
   const [activeTab, setActiveTab] = useState<
-    'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo'
+    AdminTab
   >(getInitialAdminTab);
 
   useEffect(() => {
@@ -224,7 +232,7 @@ export function AdminConsole({
     if (!sessionPending && !isAuthorized) onUnauthorized?.();
   }, [isAuthorized, onUnauthorized, sessionPending]);
 
-  const handleSelectTab = (tab: 'users' | 'vacancies' | 'sources' | 'coverage' | 'audit' | 'linkedin' | 'seo') => {
+  const handleSelectTab = (tab: AdminTab) => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -273,6 +281,7 @@ export function AdminConsole({
           {activeTab === 'vacancies' && <AdminVacanciesView />}
           {activeTab === 'sources' && <AdminVacancySourcesTab />}
           {activeTab === 'coverage' && <AdminCoverageTab />}
+          {activeTab === 'payments' && <AdminPaymentsView />}
           {activeTab === 'audit' && (
             <>
               <AdminBulkLlmSpend />
