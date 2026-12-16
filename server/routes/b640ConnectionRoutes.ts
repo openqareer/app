@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -45,7 +46,7 @@ async function listConnections(
       request,
       400,
       'invalid_query',
-      'Неверные параметры списка связей.',
+      t('Неверные параметры списка связей.'),
       false,
     );
   const repository = connectionRepository(background, request, reply);

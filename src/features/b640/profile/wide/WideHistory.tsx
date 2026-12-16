@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ProfileTimelinePage, ProfileTimelineView } from '../../../resume/profileHistoryApi';
 import { Button, Link, SegControl } from '../../kit';
 import { buildNodePath, type B640Node } from '../../routes';
@@ -9,14 +10,14 @@ import './history-wide.css';
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const VIEWS = [
-  { value: 'all', label: 'Всё' },
-  { value: 'edits', label: 'Правки профиля' },
-  { value: 'actions', label: 'Что сделал OpenQareer' },
+  { value: 'all', label: t('Всё') },
+  { value: 'edits', label: t('Правки профиля') },
+  { value: 'actions', label: t('Что сделал OpenQareer') },
 ] as const;
 const EMPTY: Record<ProfileTimelineView, string> = {
-  all: 'Правок пока нет',
-  edits: 'Правок пока нет',
-  actions: 'Действий пока нет',
+  all: t('Правок пока нет'),
+  edits: t('Правок пока нет'),
+  actions: t('Действий пока нет'),
 };
 
 interface DayProps {
@@ -48,7 +49,7 @@ function Nothing({ view }: { readonly view: ProfileTimelineView }) {
       {view === 'actions' ? null : (
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('s01')}>
-            Открыть профиль
+            {t('Открыть профиль')}
           </Link>
         </div>
       )}
@@ -76,12 +77,12 @@ function List({ data, feed }: ListProps) {
       {left > 0 ? (
         <div className="hx-w-rest">
           <Button busy={feed.busy} onClick={() => void feed.more()}>
-            {`Показать ещё ${Math.min(data.pageSize, left)}`}
+            {t('Показать ещё {pageSize}', { pageSize: Math.min(data.pageSize, left) })}
           </Button>
         </div>
       ) : null}
       {feed.moreFailed ? (
-        <BlockError text="Не удалось загрузить ещё." onRetry={() => void feed.more()} />
+        <BlockError text={t('Не удалось загрузить ещё.')} onRetry={() => void feed.more()} />
       ) : null}
     </>
   );
@@ -96,21 +97,21 @@ export function WideHistory({ node }: { readonly node: B640Node }) {
     <div className="page" data-b640-node={node.code} data-b640-section={node.section}>
       <section className="hx-w" aria-labelledby="hx-title">
         <h2 className="vh" id="hx-title">
-          История
+          {t('История')}
         </h2>
         {counts ? <p className="hx-w-count">{timelineCounts(counts)}</p> : null}
         {counts ? (
           <SegControl
-            label="Что показать"
+            label={t('Что показать')}
             name="history-view"
             value={feed.view}
             options={VIEWS}
             onChange={feed.choose}
           />
         ) : null}
-        {timeline.state === 'loading' ? <BlockSkeleton label="Загружаем историю" rows={4} /> : null}
+        {timeline.state === 'loading' ? <BlockSkeleton label={t('Загружаем историю')} rows={4} /> : null}
         {timeline.state === 'error' ? (
-          <BlockError text="Не удалось загрузить историю." onRetry={() => feed.choose(feed.view)} />
+          <BlockError text={t('Не удалось загрузить историю.')} onRetry={() => feed.choose(feed.view)} />
         ) : null}
         {timeline.state === 'ready' ? <List data={timeline.data} feed={feed} /> : null}
       </section>

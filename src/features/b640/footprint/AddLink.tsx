@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { Icon } from '../kit';
 import { LINK_MAX, normalizeLink } from './addLinkModel';
@@ -15,7 +16,7 @@ interface LinkFieldProps {
 function LinkField({ value, busy, error, onChange, onSubmit }: LinkFieldProps) {
   return (
     <form className="field" noValidate onSubmit={(event) => void onSubmit(event)}>
-      <label htmlFor="fp-link">Ссылка</label>
+      <label htmlFor="fp-link">{t('Ссылка')}</label>
       <input
         id="fp-link"
         type="url"
@@ -49,21 +50,21 @@ export function useAddLink(onSaved?: () => void) {
     if (busy || !value.trim()) return;
     const link = normalizeLink(value);
     if (!link) {
-      setError('Это не адрес страницы');
+      setError(t('Это не адрес страницы'));
       return;
     }
     setBusy(true);
     setError(null);
     try {
       if ((await saveLink(link)) === 'full') {
-        setError('В профиле уже 20 ссылок');
+        setError(t('В профиле уже 20 ссылок'));
         return;
       }
       setValue('');
       onSaved?.();
     } catch (reason) {
-      reportFailure('ссылка для поиска не сохранилась', reason);
-      setError('Ссылка не сохранилась');
+      reportFailure('addLink', reason);
+      setError(t('Ссылка не сохранилась'));
     } finally {
       setBusy(false);
     }
@@ -89,7 +90,7 @@ export function AddLink() {
     >
       <summary className="skill-chip is-add">
         <Icon name="plus" />
-        Добавить ссылку
+        {t('Добавить ссылку')}
       </summary>
       <LinkField value={value} busy={busy} error={error} onChange={change} onSubmit={submit} />
     </details>

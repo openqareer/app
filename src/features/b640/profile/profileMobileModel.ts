@@ -1,9 +1,8 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { t } from '../../../../shared/i18n/t';
 import { displayYear } from '../../resume/experienceDate';
 import type { ResumeExperienceInput } from '../../resume/resumeTypes';
 import { desktopYears } from './desktopModel';
 
-const YEARS: [string, string, string] = ['год', 'года', 'лет'];
 /** Сколько ролей, резюме и версий видно на 390 до «Ещё N» (макет G8). */
 export const MOBILE_SHOWN = 2;
 
@@ -38,7 +37,7 @@ export function totalYears(experience: readonly ResumeExperienceInput[], now: Da
   const ends = experience.map((entry) => endYear(entry, now)).filter(Boolean);
   if (starts.length === 0 || ends.length === 0) return '';
   const length = Math.max(...ends) - Math.min(...starts);
-  return length > 0 ? pluralRu(length, YEARS) : '';
+  return length > 0 ? t('{years, plural, one {# год} few {# года} many {# лет} other {# года}}', { years: length }) : '';
 }
 
 /** Навыки, помещающиеся в строку; остальные — под «ещё N». Первый виден всегда. */

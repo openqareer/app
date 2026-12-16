@@ -1,6 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { B640Connection } from '../../../../shared/b640Connections';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { initialsFor } from '../../shell/accountIdentity';
 import { Link, useIsMobile } from '../kit';
 import { MessageDraft } from '../messages/MessageDraft';
@@ -29,7 +29,7 @@ function RowName({ person }: { readonly person: B640Connection }) {
       <div className="row-title">
         {person.fullName}
         <span className={person.circle === 1 ? 'tag ln-chip-m ok' : 'tag ln-chip-m'}>
-          {`${person.circle} круг`}
+          {t('{circle} круг', { circle: person.circle })}
         </span>
       </div>
       <div className="row-sub" title={note}>
@@ -53,7 +53,7 @@ function RowAction({ person, draft }: RowProps) {
     const tag = statusTag({ state: 'written', at: sentAt });
     return <span className={tag.cls}>{tag.text}</span>;
   }
-  const label = person.circle === 1 ? 'Написать' : 'Попросить представить';
+  const label = person.circle === 1 ? t('Написать') : t('Попросить представить');
   return (
     <button
       className={'btn is-line'}
@@ -94,7 +94,7 @@ function Row(props: RowProps) {
               mobile
                 ? undefined
                 : {
-                    sentLabel: 'Отметить отправленным',
+                    sentLabel: t('Отметить отправленным'),
                     connection: { company: person.companyName },
                   }
             }
@@ -116,7 +116,7 @@ function CompanyHead({ group }: { readonly group: ConnectionGroup }) {
           className="btn is-quiet ln-co-v num"
           to={buildNodePath('v10b', { companyId: group.page.key })}
         >
-          {pluralRu(group.page.vacancies, ['вакансия', 'вакансии', 'вакансий'])}
+          {t('{vacancies, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}', { vacancies: group.page.vacancies })}
         </Link>
       ) : null}
     </div>
@@ -139,7 +139,7 @@ export function ConnectionRows({ groups }: { readonly groups: readonly Connectio
   // Одно залитое действие на экране: пока открыт черновик, оно в нём.
   const leadId = openId ? null : groups[0]?.people[0]?.id;
   return (
-    <ul className="ln-list" aria-label="Связи по компаниям">
+    <ul className="ln-list" aria-label={t('Связи по компаниям')}>
       {groups.map((group) => (
         <li className="ln-co" key={group.company}>
           <CompanyHead group={group} />

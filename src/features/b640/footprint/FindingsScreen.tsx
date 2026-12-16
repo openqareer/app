@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { FootprintRiskCategory, FootprintRiskItem } from '../../../../shared/footprintRisk';
 import { Icon, InfoTip, Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
@@ -33,7 +34,7 @@ function LeadHead({
       <h2 className="lead-title is-long" id="pf-t">
         {title}
       </h2>
-      {checked ? <InfoTip label="Пояснение" text={`Проверено ${checked}.`} /> : null}
+      {checked ? <InfoTip label={t('Пояснение')} text={t('Проверено {checked}.', { checked })} /> : null}
     </div>
   );
 }
@@ -84,7 +85,7 @@ function Review({
         </div>
       ) : null}
       <h3 className="pf-sub" id="fp-acc-t">
-        Что увидит работодатель
+        {t('Что увидит работодатель')}
       </h3>
       <div className="fp-accs" role="group" aria-labelledby="fp-acc-t">
         {categories.map((category, index) => (
@@ -110,23 +111,25 @@ function NothingRisky({ data, reload }: ViewProps) {
   return (
     <section className="lead" aria-labelledby="pf-t">
       <LeadHead
-        title="В проверенных источниках ничего не нашли"
+        title={t('В проверенных источниках ничего не нашли')}
         checkedAt={data.summary.checkedAt}
       />
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('f01')}>
           <Icon name="search" />
-          Искать со ссылками
+          {t('Искать со ссылками')}
         </Link>
       </div>
       <p className="pf-done fp-zero" role="status">
         <Icon name="checkc" />
-        Рискового не нашли: {checked}{' '}
-        {checked === 1 ? 'категория' : checked < 5 ? 'категории' : 'категорий'}
+        {t(
+          'Рискового не нашли: {checked, plural, one {# категория} few {# категории} many {# категорий} other {# категории}}',
+          { checked },
+        )}
       </p>
       {useful.length > 0 ? (
         <>
-          <h3 className="pf-sub">Полезное · {useful.length}</h3>
+          <h3 className="pf-sub">{t('Полезное · {count}', { count: useful.length })}</h3>
           <FindingList items={useful} showLevel profileOnly onChanged={reload} />
         </>
       ) : null}

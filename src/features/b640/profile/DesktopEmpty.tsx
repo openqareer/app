@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, type ChangeEvent } from 'react';
 import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { Icon, Link, type IconName } from '../kit';
@@ -6,9 +7,9 @@ import { CONSULTANT_PATH } from '../shell/navigation';
 import { ReplaceDialog, UploadStatus, useUpload } from './SourcesScreen';
 
 const OTHER_WAYS: readonly { icon: IconName; title: string; to: () => string }[] = [
-  { icon: 'brief2', title: 'Импортировать из hh.ru', to: () => buildNodePath('a11') },
-  { icon: 'linkedin', title: 'Импортировать из LinkedIn', to: () => buildNodePath('a03') },
-  { icon: 'mic', title: 'Расскажу сам', to: () => CONSULTANT_PATH },
+  { icon: 'brief2', title: t('Импортировать из hh.ru'), to: () => buildNodePath('a11') },
+  { icon: 'linkedin', title: t('Импортировать из LinkedIn'), to: () => buildNodePath('a03') },
+  { icon: 'mic', title: t('Расскажу сам'), to: () => CONSULTANT_PATH },
 ];
 
 function OtherWays() {
@@ -43,9 +44,9 @@ export function DesktopEmpty() {
   return (
     <section className="card" aria-labelledby="mx-empty">
       <h2 id="mx-empty" className="q-title">
-        Добавьте опыт, чтобы увидеть, кем вы можете работать
+        {t('Добавьте опыт, чтобы увидеть, кем вы можете работать')}
       </h2>
-      <p className="money-sub">По опыту покажем подходящие роли, зарплаты и вакансии.</p>
+      <p className="money-sub">{t('По опыту покажем подходящие роли, зарплаты и вакансии.')}</p>
       <div className="drop mt4">
         <button
           type="button"
@@ -54,14 +55,14 @@ export function DesktopEmpty() {
           onClick={() => input.current?.click()}
         >
           <Icon name="file" />
-          Загрузить резюме
+          {t('Загрузить резюме')}
         </button>
-        <p>PDF или DOCX, до 10 МБ</p>
+        <p>{t('PDF или DOCX, до 10 МБ')}</p>
       </div>
       <UploadStatus state={state} />
       {state.step === 'done' ? (
         <Link className="btn is-quiet" to={buildNodePath('p06')}>
-          Проверить записи
+          {t('Проверить записи')}
         </Link>
       ) : null}
       <OtherWays />

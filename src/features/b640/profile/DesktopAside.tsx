@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { getConnections, type CandidateConnection } from '../../coach/coachApi';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
@@ -22,7 +23,7 @@ function VersionRows({ versions }: { readonly versions: ProfileVersions }) {
   const more = versions.total - items.length;
   return (
     <>
-      <h3 className="plus-h">Под вакансии · {versions.total}</h3>
+      <h3 className="plus-h">{t('Под вакансии · {total}', { total: versions.total })}</h3>
       <ul className="uv">
         {items.map((item) => (
           <li key={item.id}>
@@ -37,16 +38,16 @@ function VersionRows({ versions }: { readonly versions: ProfileVersions }) {
                   ? buildNodePath('v04', { vacancyId: item.vacancyId })
                   : buildNodePath('o01')
               }
-              aria-label={`Открыть: ${item.title}`}
+              aria-label={t('Открыть: {title}', { title: item.title })}
             >
-              Открыть
+              {t('Открыть')}
             </Link>
           </li>
         ))}
       </ul>
       {more > 0 ? (
         <Link className="btn is-quiet" to={buildNodePath('o01')}>
-          {`Ещё ${more}`}
+          {t('Ещё {more}', { more })}
         </Link>
       ) : null}
     </>
@@ -62,12 +63,12 @@ interface ResumesProps {
 function Resumes({ draft, terms }: ResumesProps) {
   const versions = useLoad(loadVersions);
   const roles = terms.state === 'ready' ? terms.data.roles : [];
-  const titles = roles.length > 0 ? roles : [headLine(draft) || 'Резюме'];
+  const titles = roles.length > 0 ? roles : [headLine(draft) || t('Резюме')];
   const choices = useRoleLanguages();
   return (
     <section className="card o13-rr" aria-labelledby="mx-rr">
       <div className="sec-h">
-        <h2 id="mx-rr">Готовые резюме</h2>
+        <h2 id="mx-rr">{t('Готовые резюме')}</h2>
       </div>
       {titles.map((title) => (
         <div className="rr" key={title}>
@@ -87,10 +88,10 @@ function Resumes({ draft, terms }: ResumesProps) {
       ))}
       <Link className="btn is-quiet" to={CONSULTANT_PATH}>
         <Icon name="sparkle" />
-        Улучшить с ИИ-консультантом
+        {t('Улучшить с ИИ-консультантом')}
       </Link>
       {versions.state === 'error' ? (
-        <BlockError text="Резюме под вакансии не загрузились" onRetry={versions.retry} />
+        <BlockError text={t('Резюме под вакансии не загрузились')} onRetry={versions.retry} />
       ) : null}
       {versions.state === 'ready' ? <VersionRows versions={versions.data} /> : null}
     </section>
@@ -121,8 +122,8 @@ function Source({ logo, title, done, doneTo, connectTo }: SourceProps) {
           <Icon name="checkc" />
         </Link>
       ) : (
-        <Link className="btn is-line" to={connectTo} aria-label={`Подключить: ${title}`}>
-          Подключить
+        <Link className="btn is-line" to={connectTo} aria-label={t('Подключить: {title}', { title })}>
+          {t('Подключить')}
         </Link>
       )}
     </li>
@@ -134,11 +135,11 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
   const load = useLoad(readConnections);
   const connections = load.state === 'ready' ? load.data : [];
   const read = (platform: 'hh' | 'linkedin') =>
-    importedDay(connections, platform) === undefined ? null : 'перенесено';
+    importedDay(connections, platform) === undefined ? null : t('перенесено');
   return (
     <section className="card" aria-labelledby="mx-src">
       <h2 id="mx-src" className="q-title">
-        Откуда опыт
+        {t('Откуда опыт')}
       </h2>
       <ul className="srcs">
         <Source
@@ -150,8 +151,8 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
         />
         <Source
           logo={<Icon name="file" />}
-          title="Файл резюме"
-          done={view.reader ? 'прочитан' : null}
+          title={t('Файл резюме')}
+          done={view.reader ? t('прочитан') : null}
           doneTo={buildNodePath('p06')}
           connectTo={buildNodePath('p04')}
         />
@@ -165,7 +166,7 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
       </ul>
       <Link className="btn is-quiet" to={buildNodePath('p04')}>
         <Icon name="upload" />
-        Загрузить другой файл
+        {t('Загрузить другой файл')}
       </Link>
     </section>
   );

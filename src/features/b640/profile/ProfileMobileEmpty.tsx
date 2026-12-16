@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, type ChangeEvent } from 'react';
 import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { Icon, Link, type IconName } from '../kit';
@@ -6,9 +7,9 @@ import { CONSULTANT_PATH } from '../shell/navigation';
 import { ReplaceDialog, UploadStatus, useUpload } from './SourcesScreen';
 
 const OTHER_WAYS: readonly { icon: IconName; title: string; to: () => string }[] = [
-  { icon: 'brief2', title: 'Импортировать из hh.ru', to: () => buildNodePath('a11') },
-  { icon: 'linkedin', title: 'Импортировать из LinkedIn', to: () => buildNodePath('a03') },
-  { icon: 'mic', title: 'Расскажу сам', to: () => CONSULTANT_PATH },
+  { icon: 'brief2', title: t('Импортировать из hh.ru'), to: () => buildNodePath('a11') },
+  { icon: 'linkedin', title: t('Импортировать из LinkedIn'), to: () => buildNodePath('a03') },
+  { icon: 'mic', title: t('Расскажу сам'), to: () => CONSULTANT_PATH },
 ];
 
 function OtherWays() {
@@ -38,14 +39,14 @@ export function ProfileMobileEmpty({ read = false }: { readonly read?: boolean }
 
   return (
     <section className="pf-m-card pf-m-empty" aria-labelledby="pf-empty">
-      <h2 id="pf-empty">Добавьте опыт</h2>
+      <h2 id="pf-empty">{t('Добавьте опыт')}</h2>
       <button type="button" className="pf-m-drop" disabled={busy} onClick={pick}>
-        PDF или DOCX, до 10 МБ
+        {t('PDF или DOCX, до 10 МБ')}
       </button>
       <UploadStatus state={state} />
       {state.step === 'done' ? (
         <Link className="pf-m-link" to={buildNodePath('p06')}>
-          Проверить записи
+          {t('Проверить записи')}
         </Link>
       ) : null}
       <OtherWays />
@@ -61,7 +62,7 @@ export function ProfileMobileEmpty({ read = false }: { readonly read?: boolean }
       {read ? null : (
         <button type="button" className="btn is-primary pf-m-pin" disabled={busy} onClick={pick}>
           <Icon name="file" />
-          Загрузить резюме
+          {t('Загрузить резюме')}
         </button>
       )}
       <ReplaceDialog

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { registerFootprintAddedLinkRoute } from './footprintAddedLinkRoute';
 import { registerFootprintRemovalRoutes } from './footprintRemovalRoutes';
 import { registerFootprintRiskRoutes } from './footprintRiskRoutes';
@@ -231,24 +232,56 @@ async function handleStartFootprintAudit(
   if (!candidate) return undefined;
   if (!CAPABILITY_CONSENTS_APPROVED) {
     return sendError(
-      reply, request, 409, 'consent_text_not_approved',
-      'Скоро: ждёт утверждения текста согласия.', false,
+      reply,
+      request,
+      409,
+      'consent_text_not_approved',
+      t('Скоро: ждёт утверждения текста согласия.'),
+      false,
     );
   }
   const session = await authenticateSession(request, deps.authService, deps.config);
   if (!session?.candidate || session.candidate.id !== candidate.id) {
-    return sendError(reply, request, 403, 'candidate_session_required', 'Нужна сессия кандидата.', false);
+    return sendError(
+      reply,
+      request,
+      403,
+      'candidate_session_required',
+      t('Нужна сессия кандидата.'),
+      false,
+    );
   }
   const userId = session.userId;
   if (!isConsentCurrent(deps, userId, candidate.id)) {
-    return sendError(reply, request, 409, 'digital_footprint_consent_required', 'Сначала выдайте согласие на цифровой след.', false);
+    return sendError(
+      reply,
+      request,
+      409,
+      'digital_footprint_consent_required',
+      t('Сначала выдайте согласие на цифровой след.'),
+      false,
+    );
   }
   if (!deps.candidateReputationRepo) {
-    return sendError(reply, request, 503, 'footprint_storage_unavailable', 'Сохранение результата временно недоступно.', true);
+    return sendError(
+      reply,
+      request,
+      503,
+      'footprint_storage_unavailable',
+      t('Сохранение результата временно недоступно.'),
+      true,
+    );
   }
   const parsed = startFootprintSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_request', 'Подтвердите, что выбранные данные ваши, и выберите запросы.', false);
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_request',
+      t('Подтвердите, что выбранные данные ваши, и выберите запросы.'),
+      false,
+    );
   }
   const selected = validateSelectedQueryIds(
     deps,
@@ -258,10 +291,24 @@ async function handleStartFootprintAudit(
     await youtubeEnabled(deps, request),
   );
   if (!selected.valid) {
-    return sendError(reply, request, 409, 'query_plan_changed', 'План проверки изменился. Обновите страницу.', false);
+    return sendError(
+      reply,
+      request,
+      409,
+      'query_plan_changed',
+      t('План проверки изменился. Обновите страницу.'),
+      false,
+    );
   }
   if (selected.unavailable) {
-    return sendError(reply, request, 409, 'source_not_connected', 'Один из выбранных источников не подключён.', false);
+    return sendError(
+      reply,
+      request,
+      409,
+      'source_not_connected',
+      t('Один из выбранных источников не подключён.'),
+      false,
+    );
   }
   return launchFootprintRun(
     deps, request, reply, candidate.id, userId, selected.ids,
@@ -301,7 +348,14 @@ async function launchFootprintRun(
       .send({ data: await forViewer(deps, request, { audit }), meta: { requestId: request.id } });
   } catch (error) {
     if (error instanceof FootprintConsentRequiredError) {
-      return sendError(reply, request, 409, 'digital_footprint_consent_required', 'Согласие было отозвано. Обновите страницу.', false);
+      return sendError(
+        reply,
+        request,
+        409,
+        'digital_footprint_consent_required',
+        t('Согласие было отозвано. Обновите страницу.'),
+        false,
+      );
     }
     if (error instanceof FootprintQueryPlanError) {
       return sendError(reply, request, 400, 'invalid_query_plan', error.message, false);
@@ -323,17 +377,38 @@ async function handleReviewFootprintFinding(
   );
   const decision = reviewSchema.safeParse(request.body);
   if (!findingId.success || !decision.success) {
-    return sendError(reply, request, 400, 'invalid_review', 'Выберите одно из действий для находки.', false);
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_review',
+      t('Выберите одно из действий для находки.'),
+      false,
+    );
   }
   const latest = deps.candidateReputationRepo?.getLatestFootprintAudit(candidate.id);
   if (!latest || latest.state === 'pending') {
-    return sendError(reply, request, 409, 'audit_not_complete', 'Находки можно отметить после проверки.', false);
+    return sendError(
+      reply,
+      request,
+      409,
+      'audit_not_complete',
+      t('Находки можно отметить после проверки.'),
+      false,
+    );
   }
   const audit = deps.candidateReputationRepo?.updateFootprintFindingReview(
     candidate.id, findingId.data, decision.data.review,
   );
   if (!audit)
-    return sendError(reply, request, 404, 'finding_not_found', 'Находка больше недоступна.', false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'finding_not_found',
+      t('Находка больше недоступна.'),
+      false,
+    );
   return { data: await forViewer(deps, request, { audit }), meta: { requestId: request.id } };
 }
 
@@ -346,7 +421,14 @@ async function handleDeleteFootprintFindings(
   const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
   if (!candidate) return undefined;
   if (!deps.candidateReputationRepo) {
-    return sendError(reply, request, 503, 'footprint_storage_unavailable', 'Удаление результатов временно недоступно.', true);
+    return sendError(
+      reply,
+      request,
+      503,
+      'footprint_storage_unavailable',
+      t('Удаление результатов временно недоступно.'),
+      true,
+    );
   }
   cancelFootprintRunForCandidate(candidate.id);
   deps.candidateReputationRepo.deleteFootprintAuditsByCandidateId(candidate.id);

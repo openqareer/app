@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { saveResumeStudioDraft } from '../../resume/resumeApi';
@@ -23,9 +24,9 @@ function useDelete(entry: ResumeExperienceInput) {
   async function undo(index: number) {
     try {
       await write(insertEntry(await freshDraft(), entry, index));
-      toast.show({ text: 'Место работы возвращено' });
+      toast.show({ text: t('Место работы возвращено') });
     } catch {
-      toast.show({ text: 'Не удалось вернуть место работы' });
+      toast.show({ text: t('Не удалось вернуть место работы') });
     }
   }
 
@@ -38,12 +39,12 @@ function useDelete(entry: ResumeExperienceInput) {
       const index = draft.experience.findIndex((item) => item.id === entry.id);
       await write(removeEntry(draft, entry.id));
       toast.show({
-        text: 'Место работы удалено',
-        undo: { label: 'Отменить', onUndo: () => void undo(index) },
+        text: t('Место работы удалено'),
+        undo: { label: t('Отменить'), onUndo: () => void undo(index) },
       });
       navigate(buildNodePath('s01'));
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось удалить. Нажмите ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не удалось удалить. Нажмите ещё раз.')));
       setBusy(false);
     }
   }
@@ -63,7 +64,7 @@ export function ExperienceDelete({ entry }: { readonly entry: ResumeExperienceIn
         onClick={() => void remove()}
       >
         <Icon name="trash" />
-        Удалить место работы
+        {t('Удалить место работы')}
       </button>
       {error ? <StatusLine state="err" text={error} /> : null}
     </div>

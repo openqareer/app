@@ -1,10 +1,14 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { messages } from '../../shared/i18n/catalogs/en';
+
+const CYRILLIC = /[а-яё]/iu;
 
 /** Должности, компании и темы из общих моков: данные человека, а не интерфейс. */
 const DATA: Readonly<Record<string, string>> = {
   // Места переводит сам кабинет, а исход доставки он читает из записанного ответа площадки.
   Москва: 'Москва',
+  Русский: 'Русский',
+  Английский: 'Английский',
   'Не доставлено: нужен вход в hh.ru': 'Не доставлено: нужен вход в hh.ru',
   'Операционный директор': 'Chief Operating Officer',
   'Руководитель проектного офиса': 'Head of PMO',
@@ -65,6 +69,15 @@ export async function speakEnglish(page: Page): Promise<void> {
       });
     };
   }, catalogTexts());
+}
+
+/** Экран раздела без русского текста, обрезанных надписей и прокрутки вбок. */
+export async function expectEnglish(page: Page, root: string): Promise<void> {
+  const screen = await readScreen(page, root);
+  expect(screen.text).not.toMatch(CYRILLIC);
+  expect(screen.labels).not.toMatch(CYRILLIC);
+  expect(screen.clipped).toEqual([]);
+  expect(screen.overflow).toBeLessThanOrEqual(0);
 }
 
 /** Видимый текст, подписи для чтения с экрана, обрезанные надписи и прокрутка вбок. */

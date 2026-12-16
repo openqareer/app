@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { CITY_NAMES } from '../../../../shared/locationGazetteer';
 import { MEMORY_TEXT_MAX } from '../../../../shared/factCorrection';
 import type { CandidateMemory } from '../../coach/coachApi';
@@ -70,7 +71,7 @@ export function formOf(
   };
 }
 
-const MONTH_FORMAT = new Intl.DateTimeFormat('ru-RU', {
+const MONTH_FORMAT = new Intl.DateTimeFormat(interfaceLocale(), {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
@@ -99,20 +100,20 @@ function cityError(form: ExperienceForm, original: ResumeExperienceInput): strin
   if (!city || city === (original.location ?? '').trim()) return undefined;
   return CITY_KEYS.has(city.toLocaleLowerCase('ru'))
     ? undefined
-    : 'Нет в справочнике — выберите из списка';
+    : t('Нет в справочнике — выберите из списка');
 }
 
 function periodError(form: ExperienceForm, original: ResumeExperienceInput): string | undefined {
   // Начало, записанное словами («весна 2020»), остаётся как есть: требовать месяц незачем.
   const worded = Boolean(original.startDate?.trim()) && !monthInputValue(original.startDate);
-  if (!form.start && !worded) return 'Укажите начало';
-  return !form.current && form.end && form.end < form.start ? 'Окончание раньше начала' : undefined;
+  if (!form.start && !worded) return t('Укажите начало');
+  return !form.current && form.end && form.end < form.start ? t('Окончание раньше начала') : undefined;
 }
 
 function teamError(form: ExperienceForm): string | undefined {
   const text = form.teamSize.trim();
   if (!text) return undefined;
-  return /^\d+$/u.test(text) && Number(text) <= MAX_TEAM_SIZE ? undefined : 'Только число';
+  return /^\d+$/u.test(text) && Number(text) <= MAX_TEAM_SIZE ? undefined : t('Только число');
 }
 
 /** Кандидат переписал «Что делали»; прежний текст, даже длинный, не трогаем. */
@@ -123,7 +124,7 @@ export function editedDescription(initial: ExperienceForm, form: ExperienceForm)
 
 function descriptionError(initial: ExperienceForm, form: ExperienceForm): string | undefined {
   const length = editedDescription(initial, form)?.length ?? 0;
-  return length > MEMORY_TEXT_MAX ? `Не длиннее 1000 знаков, сейчас ${length}` : undefined;
+  return length > MEMORY_TEXT_MAX ? t('Не длиннее 1000 знаков, сейчас {count}', { count: length }) : undefined;
 }
 
 function onlySkillsRemoved(initial: ExperienceForm, form: ExperienceForm): boolean {
@@ -140,8 +141,8 @@ export function validateForm(
   // B809: убрать навык можно и из записи, где импорт не дал компанию или начало.
   if (onlySkillsRemoved(initial, form)) return {};
   const errors: ExperienceFormErrors = {
-    employer: form.employer.trim() ? undefined : 'Укажите компанию',
-    title: form.title.trim() ? undefined : 'Укажите должность',
+    employer: form.employer.trim() ? undefined : t('Укажите компанию'),
+    title: form.title.trim() ? undefined : t('Укажите должность'),
     period: periodError(form, original),
     city: cityError(form, original),
     teamSize: teamError(form),
@@ -245,7 +246,7 @@ export interface ReviewRow {
 export function reviewRows(draft: ResumeDraft, memory: readonly CandidateMemory[]): ReviewRow[] {
   return draft.experience.map((entry) => ({
     id: entry.id,
-    title: entry.title?.trim() || 'Должность не указана',
+    title: entry.title?.trim() || t('Должность не указана'),
     employer: entry.employer?.trim() ?? '',
     period: periodLabel(entry),
     team: teamLabel(entry.teamSize),

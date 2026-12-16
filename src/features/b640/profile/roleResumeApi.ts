@@ -1,8 +1,9 @@
+import { t } from '../../../../shared/i18n/t';
 import { apiFetch } from '../../coach/apiClient';
 import type { RoleResumeLanguagesView } from '../../../../shared/b640RoleResumeLanguages';
 import type { BuilderResume } from '../../../../shared/resumeBuilder/model';
 
-const FAILED = 'Не удалось собрать файл. Попробуйте ещё раз.';
+const FAILED = t('Не удалось собрать файл. Попробуйте ещё раз.');
 
 /** PDF резюме под роль строгим шаблоном; фото в шапке — по настройке «Фото в резюме». */
 export async function roleResumePdf(resume: BuilderResume): Promise<Blob> {

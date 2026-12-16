@@ -1,10 +1,11 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { dayMonth } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import type { ProfileHistoryItem } from '../../resume/profileHistoryApi';
 
 export function historyHeading(total: number): string {
   return total > 0
-    ? pluralRu(total, ['правка профиля', 'правки профиля', 'правок профиля'])
-    : 'Правок пока нет';
+    ? t('{total, plural, one {# правка профиля} few {# правки профиля} many {# правок профиля} other {# правки профиля}}', { total })
+    : t('Правок пока нет');
 }
 
 /** Разделы журнала вне профиля: статус, фото и доход правят на своих экранах. */
@@ -63,7 +64,6 @@ export function historyDays(
   timeZone: string,
 ): HistoryDay[] {
   const key = new Intl.DateTimeFormat('en-CA', { timeZone });
-  const label = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone });
   const days: HistoryDay[] = [];
   for (const entry of entries) {
     const date = new Date(entry.createdAt);
@@ -74,7 +74,7 @@ export function historyDays(
     } else {
       days.push({
         key: dayKey,
-        label: dayKey === 'unknown' ? 'Дата неизвестна' : label.format(date),
+        label: dayKey === 'unknown' ? t('Дата неизвестна') : dayMonth(date, 'long', timeZone),
         rows: [rowOf(entry)],
       });
     }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { PROFILE_CHANGED } from './profileChanged';
 import { useRef, useState, type FormEvent } from 'react';
 import type {
@@ -125,9 +126,9 @@ function useSave(props: EditorProps, savedText: string) {
   async function undo() {
     try {
       await undoEntry(entry, saved.current);
-      toast.show({ text: 'Правка отменена' });
+      toast.show({ text: t('Правка отменена') });
     } catch {
-      toast.show({ text: 'Не удалось отменить правку' });
+      toast.show({ text: t('Не удалось отменить правку') });
     }
   }
 
@@ -140,12 +141,12 @@ function useSave(props: EditorProps, savedText: string) {
         saved.current = [...saved.current, outcome];
       });
       window.dispatchEvent(new Event(PROFILE_CHANGED));
-      toast.show({ text: savedText, undo: { label: 'Отменить', onUndo: () => void undo() } });
+      toast.show({ text: savedText, undo: { label: t('Отменить'), onUndo: () => void undo() } });
       const similar = saved.current.flatMap(({ proposals }) => proposals);
       if (similar.length === 0) navigate(PROFILE_PATH);
       else setPending(similar);
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не удалось сохранить. Нажмите ещё раз.')));
       setBusy(false);
     }
   }
@@ -156,7 +157,7 @@ function useSave(props: EditorProps, savedText: string) {
 /** Кнопки формы: на 390 — закреплённая полоса, на широком окне — под формой. */
 export function FormActions({
   busy,
-  mobileLabel = 'Сохранить',
+  mobileLabel = t('Сохранить'),
 }: {
   readonly busy: boolean;
   /** Подпись закреплённой кнопки на 390 по макету. */
@@ -165,7 +166,7 @@ export function FormActions({
   return (
     <>
       <Link className="btn is-quiet pf-mob pf-cancel" to={PROFILE_PATH}>
-        Отменить
+        {t('Отменить')}
       </Link>
       <div className="actions m-commit pf-mob pf-mbar">
         <Button type="submit" variant="primary" icon="check" busy={busy}>
@@ -174,11 +175,11 @@ export function FormActions({
       </div>
       <div className="actions pf-desk">
         <Button type="submit" variant="primary" icon="check" busy={busy}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
         <Link className="btn is-quiet" to={PROFILE_PATH}>
           <Icon name="close" />
-          Отменить
+          {t('Отменить')}
         </Link>
       </div>
     </>
@@ -192,7 +193,7 @@ function NameFields({ form, errors, onChange }: FieldsProps) {
     <TextField
       key="co"
       id="co"
-      label="Компания"
+      label={t('Компания')}
       value={form.employer}
       error={errors.employer}
       onChange={(employer) => onChange({ employer })}
@@ -202,7 +203,7 @@ function NameFields({ form, errors, onChange }: FieldsProps) {
     <TextField
       key="po"
       id="po"
-      label="Должность"
+      label={t('Должность')}
       value={form.title}
       error={errors.title}
       onChange={(title) => onChange({ title })}
@@ -212,7 +213,7 @@ function NameFields({ form, errors, onChange }: FieldsProps) {
 }
 
 /** Поля, проверка и сохранение правки: общие для экрана на 390 и формы в «Опыте». */
-export function useEditor(props: EditorProps, savedText = 'Сохранено') {
+export function useEditor(props: EditorProps, savedText = t('Сохранено')) {
   const { entry, initial } = props;
   const [form, setForm] = useState<ExperienceForm>(initial);
   const [errors, setErrors] = useState<ExperienceFormErrors>({});
@@ -246,7 +247,7 @@ function Editor({ current, ...props }: EditorProps & { readonly current: boolean
   return (
     <form
       className="pf-form"
-      aria-label="Правка места работы"
+      aria-label={t('Правка места работы')}
       noValidate
       onSubmit={(event) => void submitAll(event)}
     >
@@ -263,7 +264,7 @@ function Editor({ current, ...props }: EditorProps & { readonly current: boolean
       <IncomeField income={income} />
       {income.error ? <StatusLine state="err" text={income.error} /> : null}
       {error ? <StatusLine state="err" text={error} /> : null}
-      <FormActions mobileLabel="Сохранить место работы" busy={busy || income.busy} />
+      <FormActions mobileLabel={t('Сохранить место работы')} busy={busy || income.busy} />
       {mobile ? <ExperienceDelete entry={entry} /> : null}
     </form>
   );
@@ -277,7 +278,7 @@ export function Similar({ proposals }: { readonly proposals: readonly FactCorrec
       <div className="actions">
         <Link className="btn" to={PROFILE_PATH}>
           <Icon name="back" />
-          Открыть профиль
+          {t('Открыть профиль')}
         </Link>
       </div>
     </>
@@ -287,11 +288,11 @@ export function Similar({ proposals }: { readonly proposals: readonly FactCorrec
 function Missing() {
   return (
     <>
-      <p className="mod-text">Такой записи в профиле нет</p>
+      <p className="mod-text">{t('Такой записи в профиле нет')}</p>
       <div className="actions">
         <Link className="btn" to={PROFILE_PATH}>
           <Icon name="back" />
-          Открыть профиль
+          {t('Открыть профиль')}
         </Link>
       </div>
     </>
@@ -317,14 +318,16 @@ function MobileEditPage({ node, draft, entry }: MobileEditProps) {
         <ProfileTabsInline />
         <section className="pf-m-card pf-m-edit" aria-labelledby="pf-m-exp">
           <div className="pf-m-eh">
-            <h2 id="pf-m-exp">Опыт</h2>
+            <h2 id="pf-m-exp">{t('Опыт')}</h2>
             {draft.state === 'ready' && draft.data.draft ? (
               <span className="num">{totalYears(draft.data.draft.experience, new Date())}</span>
             ) : null}
           </div>
-          {draft.state === 'loading' ? <BlockSkeleton label="Загружаем запись" rows={3} /> : null}
+          {draft.state === 'loading' ? (
+            <BlockSkeleton label={t('Загружаем запись')} rows={3} />
+          ) : null}
           {draft.state === 'error' ? (
-            <BlockError text="Не удалось загрузить запись." onRetry={draft.retry} />
+            <BlockError text={t('Не удалось загрузить запись.')} onRetry={draft.retry} />
           ) : null}
           {draft.state === 'ready' && entry ? (
             <Editor
@@ -366,11 +369,13 @@ export function ExperienceEditScreen({ node, entryId }: ExperienceEditProps) {
       <div className="col">
         <section className="lead" aria-labelledby="pf-t">
           <h2 className="lead-title is-long" id="pf-t">
-            Правка места работы
+            {t('Правка места работы')}
           </h2>
-          {draft.state === 'loading' ? <BlockSkeleton label="Загружаем запись" rows={3} /> : null}
+          {draft.state === 'loading' ? (
+            <BlockSkeleton label={t('Загружаем запись')} rows={3} />
+          ) : null}
           {draft.state === 'error' ? (
-            <BlockError text="Не удалось загрузить запись." onRetry={draft.retry} />
+            <BlockError text={t('Не удалось загрузить запись.')} onRetry={draft.retry} />
           ) : null}
           {draft.state === 'ready' && entry ? (
             <Editor

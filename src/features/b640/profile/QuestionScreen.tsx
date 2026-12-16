@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { saveResumeStudioDraft } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
@@ -55,7 +56,7 @@ function AskField({ label, value, error, onChange }: AskFieldProps) {
         id="tm9"
         type="text"
         inputMode="numeric"
-        placeholder="примерно, например 9"
+        placeholder={t('примерно, например 9')}
         value={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? 'tm9-e' : undefined}
@@ -80,22 +81,22 @@ function AskActions({ busy, onDecline }: AskActionsProps) {
   return (
     <div className="actions">
       <Button type="submit" variant="primary" icon="check" busy={busy}>
-        Ответить
+        {t('Ответить')}
       </Button>
       <Link className="btn is-quiet" to={PROFILE_PATH}>
         <Icon name="clock" />
-        Не сейчас
+        {t('Не сейчас')}
       </Link>
       <Button variant="quiet" icon="eyeoff" disabled={busy} onClick={onDecline}>
-        Не хочу указывать
+        {t('Не хочу указывать')}
       </Button>
     </div>
   );
 }
 
 function answeredWith({ entryId, employer }: ProfileQuestion, size: number): Answered {
-  const place = employer ? ` в «${employer}»` : '';
-  return { entryId, text: `Записано: команда${place} — ${teamLabel(size)}` };
+  const place = employer ? t(' в «{employer}»', { employer }) : '';
+  return { entryId, text: t('Записано: команда{place} — {team}', { place, team: teamLabel(size) }) };
 }
 
 function Ask({ question, onAnswered, onDeclined }: AskProps) {
@@ -111,7 +112,7 @@ function Ask({ question, onAnswered, onDeclined }: AskProps) {
       await saveAnswer(question.entryId, answer);
       onSaved();
     } catch {
-      setError('Ответ не сохранился');
+      setError(t('Ответ не сохранился'));
       setBusy(false);
     }
   }
@@ -120,7 +121,7 @@ function Ask({ question, onAnswered, onDeclined }: AskProps) {
     event.preventDefault();
     const size = teamAnswer(text);
     if (busy) return;
-    if (size === null) setError('Только число');
+    if (size === null) setError(t('Только число'));
     else void send({ teamSize: size }, () => onAnswered(answeredWith(question, size)));
   }
 
@@ -143,11 +144,11 @@ function Ask({ question, onAnswered, onDeclined }: AskProps) {
 function NoQuestions() {
   return (
     <>
-      <p className="mod-text">Вопросов о профиле сейчас нет</p>
+      <p className="mod-text">{t('Вопросов о профиле сейчас нет')}</p>
       <div className="actions">
         <Link className="btn" to={PROFILE_PATH}>
           <Icon name="back" />
-          Открыть профиль
+          {t('Открыть профиль')}
         </Link>
       </div>
     </>
@@ -166,18 +167,18 @@ export function QuestionScreen({ node }: { readonly node: B640Node }) {
           <Icon name="checkc" />
           {answered.text}
           <Link className="row-act" to={buildNodePath('p07', { entryId: answered.entryId })}>
-            Изменить
+            {t('Изменить')}
           </Link>
         </p>
       ) : null}
       <div className="col">
         <section className="lead" aria-labelledby="pf-t">
           <h2 className="lead-title is-long" id="pf-t">
-            Уточнение профиля: один вопрос
+            {t('Уточнение профиля: один вопрос')}
           </h2>
-          {draft.state === 'loading' ? <BlockSkeleton label="Загружаем вопрос" /> : null}
+          {draft.state === 'loading' ? <BlockSkeleton label={t('Загружаем вопрос')} /> : null}
           {draft.state === 'error' ? (
-            <BlockError text="Не удалось загрузить вопрос." onRetry={draft.retry} />
+            <BlockError text={t('Не удалось загрузить вопрос.')} onRetry={draft.retry} />
           ) : null}
           {draft.state === 'ready' && question && question.entryId !== answered?.entryId ? (
             <Ask

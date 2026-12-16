@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { monthInputValue } from '../../resume/experienceDate';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 
@@ -27,9 +28,9 @@ export function educationFormOf(entry: Education): EducationForm {
 }
 
 export function validateEducation(form: EducationForm): EducationFormErrors {
-  if (!form.institution.trim()) return { institution: 'Укажите учебное заведение' };
+  if (!form.institution.trim()) return { institution: t('Укажите учебное заведение') };
   if (!form.studying && form.start && form.end && form.end < form.start) {
-    return { period: 'Окончание раньше начала' };
+    return { period: t('Окончание раньше начала') };
   }
   return {};
 }

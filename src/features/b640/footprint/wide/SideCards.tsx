@@ -1,5 +1,5 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { FootprintNetworkStatus } from '../../../../../shared/footprintRisk';
-import { pluralRu } from '../../../../../shared/pluralRu';
 import { Button, Icon, Link, useIsMobile, type IconName } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { useAddLink } from '../AddLink';
@@ -15,8 +15,8 @@ export function CheckCard({ data }: { readonly data: FootprintData }) {
   return (
     <section className="fp-card" aria-labelledby="fp-w-check">
       <div className="fp-w-h">
-        <h2 id="fp-w-check">Проверка</h2>
-        <span className="num">{`${done} из ${total}`}</span>
+        <h2 id="fp-w-check">{t('Проверка')}</h2>
+        <span className="num">{t('{done} из {total}', { done, total })}</span>
       </div>
       <ul className="fp-w-cats">
         {data.summary.categories.map((category) => (
@@ -26,12 +26,12 @@ export function CheckCard({ data }: { readonly data: FootprintData }) {
             <span className="fp-w-r">
               {category.count > 0
                 ? [findingsWord(category.count), category.levelLabel].filter(Boolean).join(' · ')
-                : 'нет находок'}
+                : t('нет находок')}
             </span>
           </li>
         ))}
       </ul>
-      <progress className="fp-w-bar" aria-label="Проверено источников" max={total} value={done} />
+      <progress className="fp-w-bar" aria-label={t('Проверено источников')} max={total} value={done} />
     </section>
   );
 }
@@ -45,7 +45,7 @@ export function NetworksCard({
   return (
     <section className="fp-card" aria-labelledby="fp-w-nets">
       <div className="fp-w-h">
-        <h2 id="fp-w-nets">Соцсети</h2>
+        <h2 id="fp-w-nets">{t('Соцсети')}</h2>
       </div>
       <ul className="fp-w-rows">
         {networks.map((item) => (
@@ -64,9 +64,9 @@ export function NetworksCard({
                 href={item.url}
                 rel="noopener noreferrer"
                 target="_blank"
-                aria-label={`Открыть ${item.label}, откроется в новой вкладке`}
+                aria-label={t('Открыть {site}, откроется в новой вкладке', { site: item.label })}
               >
-                Открыть
+                {t('Открыть')}
               </a>
             ) : null}
           </li>
@@ -81,7 +81,7 @@ function NewLink() {
   return (
     <form className="fp-w-add" noValidate onSubmit={(event) => void submit(event)}>
       <label className="vh" htmlFor="fp-w-link">
-        Ссылка на страницу о вас
+        {t('Ссылка на страницу о вас')}
       </label>
       <input
         id="fp-w-link"
@@ -96,7 +96,7 @@ function NewLink() {
         onChange={(event) => change(event.target.value)}
       />
       <Button type="submit" busy={busy}>
-        Добавить ссылку
+        {t('Добавить ссылку')}
       </Button>
       {error ? (
         <small className="is-err" id="fp-w-link-e" role="alert">
@@ -112,17 +112,19 @@ function NewLink() {
 export function LinksCard({ plan }: { readonly plan: readonly PlanItem[] }) {
   const links = [...new Set(plan.flatMap((item) => item.profileLink ?? []))];
   const mobile = useIsMobile();
-  const word = pluralRu(LINKS_MAX, ['ссылки', 'ссылок', 'ссылок']).replace(/^\d+\s/u, '');
   return (
     <section className="fp-card" aria-labelledby="fp-w-links">
       <div className="fp-w-h">
-        <h2 id="fp-w-links">Где ещё искать</h2>
-        <span className="num">{`${links.length} из ${LINKS_MAX} ${word}`}</span>
+        <h2 id="fp-w-links">{t('Где ещё искать')}</h2>
+        <span className="num">{t(
+          '{limit, plural, one {{count} из # ссылки} few {{count} из # ссылок} many {{count} из # ссылок} other {{count} из # ссылок}}',
+          { count: links.length, limit: LINKS_MAX },
+        )}</span>
       </div>
       <p className="fp-w-note">
-        {mobile ? null : 'Увидите то же, что найдёт работодатель по вашему имени '}
+        {mobile ? null : t('Увидите то же, что найдёт работодатель по вашему имени ')}
         <Link className="fp-w-change" to={buildNodePath('f01')}>
-          Изменить
+          {t('Изменить')}
         </Link>
       </p>
       {links.length > 0 ? (

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Fragment, useState } from 'react';
 import type { FootprintRiskItem, FootprintRiskSummary } from '../../../../shared/footprintRisk';
 import { Button, Icon, InfoTip, Link, PagedList, StatusLine, useIsMobile } from '../kit';
@@ -49,7 +50,7 @@ function Categories({ summary }: { readonly summary: FootprintRiskSummary }) {
   return (
     <>
       <h3 className="pf-sub" id="fp-sum-t">
-        Что увидит работодатель
+        {t('Что увидит работодатель')}
       </h3>
       <ul className="fp-cats" aria-labelledby="fp-sum-t">
         {shown.map((category) => (
@@ -82,19 +83,19 @@ function SummaryLead({ data, reload }: ViewProps) {
         <h2 className="lead-title is-long" id="fp-title">
           {summary.headline}
         </h2>
-        {checked ? <InfoTip label="Пояснение" text={`Проверено ${checked}.`} /> : null}
+        {checked ? <InfoTip label={t('Пояснение')} text={t('Проверено {checked}.', { checked })} /> : null}
       </div>
       {summary.items.length > 0 ? (
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('f03')}>
-            {`Разобрать ${findingsWord(summary.items.length)}`}
+            {t('Разобрать {count}', { count: findingsWord(summary.items.length) })}
           </Link>
         </div>
       ) : null}
       <Categories summary={summary} />
       {summary.items.length > 0 ? (
         <>
-          <h3 className="pf-sub">Находки</h3>
+          <h3 className="pf-sub">{t('Находки')}</h3>
           <FindingList items={summary.items} showLevel onChanged={reload} />
         </>
       ) : null}
@@ -109,20 +110,20 @@ function ChecksModule({ data, reload }: ViewProps) {
   return (
     <section className="mod" aria-labelledby="fp-sum">
       <h3 className="mod-title" id="fp-sum">
-        Проверки и запросы
+        {t('Проверки и запросы')}
       </h3>
       {checked || status.requests.length > 0 || data.summary.networks?.length ? (
         <dl className="kv">
           {checked ? (
             <>
-              <dt>Последняя проверка</dt>
+              <dt>{t('Последняя проверка')}</dt>
               <dd>{[checked, status.lastCheck].filter(Boolean).join(' · ')}</dd>
             </>
           ) : null}
           {status.requests.map((request) => (
             <Fragment key={request.id}>
-              <dt>Жалоба отправлена</dt>
-              <dd>{`${request.title} — сайту ${request.date}`}</dd>
+              <dt>{t('Жалоба отправлена')}</dt>
+              <dd>{t('{title} — сайту {date}', { title: request.title, date: request.date })}</dd>
             </Fragment>
           ))}
           <NetworkRows networks={data.summary.networks} />
@@ -135,11 +136,11 @@ function ChecksModule({ data, reload }: ViewProps) {
           busy={repeat.busy}
           onClick={() => void repeat.start(repeatIds(data))}
         >
-          Проверить снова
+          {t('Проверить снова')}
         </Button>
         <Link className="row-act" to={buildNodePath('p04')}>
           <Icon name="plus" />
-          Добавить опыт
+          {t('Добавить опыт')}
         </Link>
       </div>
     </section>
@@ -156,7 +157,7 @@ export function useRevokeConsent(reload: () => void) {
       await revokeAccountCapabilityConsent('digital_footprint');
       reload();
     } catch (reason) {
-      reportFailure('согласие не отозвано', reason);
+      reportFailure('revokeConsent', reason);
       setError(true);
     } finally {
       setBusy(false);
@@ -174,7 +175,7 @@ function ConsentModule({ data, reload }: ViewProps) {
   return (
     <section className="mod" aria-labelledby="fp-cons">
       <h3 className="mod-title" id="fp-cons">
-        Ищем только с вашего согласия
+        {t('Ищем только с вашего согласия')}
       </h3>
       <details
         className="revoke"
@@ -182,18 +183,18 @@ function ConsentModule({ data, reload }: ViewProps) {
         onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
       >
         <summary>
-          {since ? `Согласие дано ${since} · ` : 'Согласие дано · '}
-          <span className="row-act">Отозвать</span>
+          {since ? t('Согласие дано {since}', { since }) : t('Согласие дано')}{' · '}
+          <span className="row-act">{t('Отозвать')}</span>
         </summary>
-        <div className="revoke-box" role="group" aria-label="Отозвать согласие?">
-          <p className="revoke-q">Отозвать согласие? Проверки и находки удалятся.</p>
-          {error ? <StatusLine state="err" text="Не удалось отозвать. Повторите." /> : null}
+        <div className="revoke-box" role="group" aria-label={t('Отозвать согласие?')}>
+          <p className="revoke-q">{t('Отозвать согласие? Проверки и находки удалятся.')}</p>
+          {error ? <StatusLine state="err" text={t('Не удалось отозвать. Повторите.')} /> : null}
           <div className="actions">
             <Button variant="danger" busy={busy} onClick={() => void revoke()}>
-              Отозвать
+              {t('Отозвать')}
             </Button>
             <Button variant="quiet" onClick={() => setOpen(false)}>
-              Оставить
+              {t('Оставить')}
             </Button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { saveResumeStudioDraft } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
@@ -26,7 +27,7 @@ interface FieldProps {
 function CityField({ city, busy, failed, onCity }: FieldProps) {
   return (
     <div className="field">
-      <label htmlFor="city-input">Город</label>
+      <label htmlFor="city-input">{t('Город')}</label>
       <input
         id="city-input"
         type="text"
@@ -41,7 +42,7 @@ function CityField({ city, busy, failed, onCity }: FieldProps) {
       {failed ? (
         <small className="is-err" id="city-input-e" role="alert">
           <Icon name="warn" />
-          Город не сохранился
+          {t('Город не сохранился')}
         </small>
       ) : null}
     </div>
@@ -72,17 +73,17 @@ function CityEditor({ initial, onClose }: EditorProps) {
   return (
     <form
       className="phead-cedit"
-      aria-label="Город"
+      aria-label={t('Город')}
       noValidate
       onSubmit={(event) => void submit(event)}
     >
       <CityField city={city} busy={busy} failed={failed} onCity={setCity} />
       <div className="cc-acts">
         <Button type="submit" variant="primary" icon="check" disabled={busy}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
         <button type="button" className="row-act is-neutral" onClick={onClose}>
-          Отменить
+          {t('Отменить')}
         </button>
       </div>
     </form>
@@ -106,24 +107,24 @@ export function CityRow({
       <button
         type="button"
         className="pf-m-city"
-        aria-label={city ? 'Изменить город' : undefined}
+        aria-label={city ? t('Изменить город') : undefined}
         onClick={() => setEditing(true)}
       >
         <Icon name="pin" />
-        {city ? livesIn(city) : 'Указать город'}
+        {city ? livesIn(city) : t('Указать город')}
       </button>
     );
   }
   return (
     <p className={city ? 'phead-city' : 'phead-city is-ask'}>
-      <span>{city ? livesIn(city) : 'Где вы ищете работу?'}</span>
+      <span>{city ? livesIn(city) : t('Где вы ищете работу?')}</span>
       <button
         type="button"
         className="row-act"
-        aria-label={city ? 'Изменить город' : undefined}
+        aria-label={city ? t('Изменить город') : undefined}
         onClick={() => setEditing(true)}
       >
-        {city ? 'Изменить' : 'Указать город'}
+        {city ? t('Изменить') : t('Указать город')}
       </button>
     </p>
   );

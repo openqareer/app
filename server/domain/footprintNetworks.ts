@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { CandidateFootprintAudit } from '../../shared/candidateFootprint';
 import type { FootprintNetworkStatus } from '../../shared/footprintRisk';
 import { isPlatformServiceUrl, networkOf } from '../osint/footprintOwnership';
@@ -25,9 +26,9 @@ function notChecked(network: Network, label: string, url: string | null, reason:
 function youtubeReason(audit: CandidateFootprintAudit | null, link: string | undefined, nick: string | undefined): string {
   const status = audit?.adapterStatuses.find((entry) => entry.adapterId === 'youtube');
   if (status?.state === 'source_error' || status?.state === 'not_connected') {
-    return 'YouTube не ответил, проверьте снова позже';
+    return t('YouTube не ответил, проверьте снова позже');
   }
-  return link || nick ? 'В последнюю проверку не входил' : 'Нет ника или ссылки на канал';
+  return link || nick ? t('В последнюю проверку не входил') : t('Нет ника или ссылки на канал');
 }
 
 /** Сеть проверена в последнем запуске: «найдено» со страницей или «не найдено», с датой. */

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { CandidateFootprintFinding } from '../../shared/candidateFootprint';
@@ -35,7 +36,7 @@ async function loadFinding(
       request,
       401,
       'unauthorized',
-      'Нужна действующая сессия кандидата.',
+      t('Нужна действующая сессия кандидата.'),
       false,
     );
     return null;
@@ -46,7 +47,7 @@ async function loadFinding(
     ? audit?.findings.find((entry) => entry.id === findingId.data)
     : undefined;
   if (!audit || audit.state !== 'completed' || !finding) {
-    void sendError(reply, request, 404, 'finding_not_found', 'Находка больше недоступна.', false);
+    void sendError(reply, request, 404, 'finding_not_found', t('Находка больше недоступна.'), false);
     return null;
   }
   return { candidateId: principal.candidate.id, finding };
@@ -99,7 +100,7 @@ async function handleRecheck(
       request,
       409,
       'finding_without_url',
-      'У этой находки нет адреса для проверки.',
+      t('У этой находки нет адреса для проверки.'),
       false,
     );
   }
@@ -122,7 +123,7 @@ async function handleRefusal(
   if (!context) return reply;
   const body = refusalSchema.safeParse(request.body);
   if (!body.success) {
-    return sendError(reply, request, 400, 'invalid_refusal', 'Впишите ответ сайта.', false);
+    return sendError(reply, request, 400, 'invalid_refusal', t('Впишите ответ сайта.'), false);
   }
   return saveRemoval(deps, request, context, {
     ...context.finding.removal,

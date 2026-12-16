@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { factCorrectionRevertSchema, factCorrectionSchema } from '../../shared/factCorrection';
 import { FactCorrectionNotSavedError } from '../data/factCorrectionMethods';
@@ -15,11 +16,11 @@ const BASE = '/api/v1/candidate/fact-corrections';
 
 function failure(error: unknown, request: FastifyRequest, reply: FastifyReply) {
   if (error instanceof CandidateStoreConflictError) {
-    const words = 'Запись изменилась. Откройте её снова.';
+    const words = t('Запись изменилась. Откройте её снова.');
     return sendError(reply, request, 409, 'fact_correction_stale', words, false);
   }
   if (error instanceof FactCorrectionNotSavedError) {
-    const words = 'Исправить не получилось, запись прежняя.';
+    const words = t('Исправить не получилось, запись прежняя.');
     return sendError(reply, request, 500, 'fact_correction_not_saved', words, true);
   }
   throw error;
@@ -33,12 +34,12 @@ async function candidateOf(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (principal.candidate) return principal.candidate.id;
-  sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+  sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
   return null;
 }
 
 const invalid = (request: FastifyRequest, reply: FastifyReply) =>
-  sendError(reply, request, 400, 'invalid_fact_correction', 'Правка не прошла проверку.', false);
+  sendError(reply, request, 400, 'invalid_fact_correction', t('Правка не прошла проверку.'), false);
 
 async function handleCorrect(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const candidateId = await candidateOf(deps, request, reply);

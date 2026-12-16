@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { t } from '../../../../../shared/i18n/t';
 import type { FootprintRiskSummary } from '../../../../../shared/footprintRisk';
 import { Link, useIsMobile } from '../../kit';
 import { buildNodePath, type B640Node } from '../../routes';
@@ -17,8 +17,8 @@ import './footprint-wide.css';
  */
 function headline(summary: FootprintRiskSummary, toRemove: number, short: boolean): string | null {
   if (toRemove === 0) return summary.headline;
-  const found = `Нашли ${pluralRu(summary.total, ['упоминание', 'упоминания', 'упоминаний'])}`;
-  return short ? found : `${found}. ${toRemove} стоит убрать до откликов`;
+  const found = t('Нашли {total, plural, one {# упоминание} few {# упоминания} many {# упоминаний} other {# упоминания}}', { total: summary.total });
+  return short ? found : t('{found}. {toRemove} стоит убрать до откликов', { found, toRemove });
 }
 
 function Lead({ summary }: { readonly summary: FootprintRiskSummary }) {
@@ -45,7 +45,7 @@ function Lead({ summary }: { readonly summary: FootprintRiskSummary }) {
           </ul>
           <div className={mobile ? 'actions' : 'fp-w-acts'}>
             <Link className="btn is-primary" to={buildNodePath('f03')}>
-              {`Разобрать ${findingsWord(summary.items.length)}`}
+              {t('Разобрать {count}', { count: findingsWord(summary.items.length) })}
             </Link>
           </div>
         </>
@@ -72,7 +72,7 @@ export function WideSummary({ node, data, reload }: WideSummaryProps) {
           {items.length > 0 ? (
             <section className="fp-card" aria-labelledby="fp-w-finds">
               <div className="fp-w-h">
-                <h2 id="fp-w-finds">Находки</h2>
+                <h2 id="fp-w-finds">{t('Находки')}</h2>
                 <span className="num">{items.length}</span>
               </div>
               <WideFindings.Provider value>

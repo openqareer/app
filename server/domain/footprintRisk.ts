@@ -4,10 +4,11 @@ import type {
   CandidateFootprintFinding,
 } from '../../shared/candidateFootprint';
 import type { ConsistencyDiscrepancy } from '../../shared/candidateReputation';
-import { pluralRu } from '../../shared/pluralRu';
+import { t } from '../../shared/i18n/t';
+import { footprintText } from './footprintText';
 import {
-  FOOTPRINT_CATEGORY_TITLES,
-  FOOTPRINT_LEVEL_LABELS,
+  footprintCategoryTitle,
+  footprintLevelLabel,
   FOOTPRINT_RISK_CATEGORIES,
   FOOTPRINT_RISK_LEVELS,
   type FootprintHiddenItem,
@@ -27,23 +28,31 @@ import { profileAddRefusal } from '../../shared/footprintChecklist';
  * ищет и не пишет. Наружу уходят только заголовок, описание и ссылка находки —
  * без инструмента, запроса и квитанций.
  */
+/** Подписи — функции: язык становится известен только при ответе. */
+interface RuleAction {
+  readonly kind: FootprintRiskAction['kind'];
+  readonly label: () => string;
+}
+
+const spoken = ({ kind, label }: RuleAction): FootprintRiskAction => ({ kind, label: label() });
+
 export interface Rule {
   readonly category: FootprintRiskCategoryId;
   readonly level: FootprintRiskLevel;
-  readonly action: FootprintRiskAction;
+  readonly action: RuleAction;
   /** Почему такой уровень — вторая половина строки «Риск» (B645 f03b). */
-  readonly reason: string;
+  readonly reason: () => string;
   /** Что видно на странице — только там, где это следует из вида находки. */
-  readonly seen?: string;
+  readonly seen?: () => string;
 }
 
-const CLOSE: FootprintRiskAction = { kind: 'close_account', label: 'Закрыть аккаунты' };
-const CHECK: FootprintRiskAction = { kind: 'check_now', label: 'Проверить' };
-const HIDE: FootprintRiskAction = { kind: 'hide', label: 'Скрыть' };
-const ADD: FootprintRiskAction = { kind: 'add_to_profile', label: 'В профиль' };
-const FIX: FootprintRiskAction = { kind: 'ask_to_fix', label: 'Попросить исправить' };
-const CONFIRM: FootprintRiskAction = { kind: 'confirm_owner', label: 'Проверить' };
-const NOT_MINE: FootprintRiskAction = { kind: 'not_mine', label: 'Это не моё' };
+const CLOSE: RuleAction = { kind: 'close_account', label: () => t('Закрыть аккаунты') };
+const CHECK: RuleAction = { kind: 'check_now', label: () => t('Проверить') };
+const HIDE: RuleAction = { kind: 'hide', label: () => t('Скрыть') };
+const ADD: RuleAction = { kind: 'add_to_profile', label: () => t('В профиль') };
+const FIX: RuleAction = { kind: 'ask_to_fix', label: () => t('Попросить исправить') };
+const CONFIRM: RuleAction = { kind: 'confirm_owner', label: () => t('Проверить') };
+const NOT_MINE: RuleAction = { kind: 'not_mine', label: () => t('Это не моё') };
 /** «Проверить» ждёт кандидата и в «стоит убрать» не идёт (B645 p02). */
 const REVIEW_KINDS: ReadonlySet<string> = new Set([CHECK.kind, CONFIRM.kind]);
 
@@ -52,32 +61,32 @@ const NEEDS_CHECK: Rule = {
   category: 'needs_check',
   level: 'low',
   action: CHECK,
-  reason: 'совпадение по имени не подтверждено',
+  reason: () => t('совпадение по имени не подтверждено'),
 };
 const STALE: Rule = {
   category: 'stale_profile',
   level: 'low',
   action: HIDE,
-  reason: 'старая копия страницы ещё открыта',
+  reason: () => t('старая копия страницы ещё открыта'),
 };
-const STALE_ACCOUNT: Rule = { ...STALE, reason: 'заброшенный профиль ещё открыт' };
+const STALE_ACCOUNT: Rule = { ...STALE, reason: () => t('заброшенный профиль ещё открыт') };
 const USEFUL: Rule = {
   category: 'useful_evidence',
   level: 'useful',
   action: ADD,
-  reason: 'подтверждает ваш опыт',
+  reason: () => t('подтверждает ваш опыт'),
 };
 const OWNER_UNKNOWN: Rule = {
   category: 'needs_check',
   level: 'low',
   action: CONFIRM,
-  reason: 'страницу находят по нику, чья она — неизвестно',
+  reason: () => t('страницу находят по нику, чья она — неизвестно'),
 };
 const SECRET: Rule = {
   ...NEEDS_CHECK,
   level: 'important',
-  reason: 'в открытом коде виден ключ доступа',
-  seen: 'Ключ доступа в открытом коде',
+  reason: () => t('в открытом коде виден ключ доступа'),
+  seen: () => t('Ключ доступа в открытом коде'),
 };
 /** B382: полезное, которое сервер в профиль не примет (профиль площадки), — только «Это не моё». */
 const USEFUL_ONLY: Rule = { ...USEFUL, action: NOT_MINE };
@@ -86,12 +95,12 @@ const BROKER: Rule = {
   category: 'personal_data',
   level: 'important',
   action: HIDE,
-  reason: 'база контактов показывает вашу почту или телефон',
-  seen: 'Почта или телефон',
+  reason: () => t('база контактов показывает вашу почту или телефон'),
+  seen: () => t('Почта или телефон'),
 };
 
 /** B645 f03b: у базы контактов заголовок страницы длинный и чужой — называем, что там лежит. */
-const BROKER_TITLE = 'Почта и телефон в базе контактов';
+const brokerTitle = (): string => t('Почта и телефон в базе контактов');
 
 /** Поиск по нику: находит открытую страницу, но не знает, чья она. */
 const NICK_SEARCH = new Set(['sherlock', 'maigret']);
@@ -121,16 +130,16 @@ export function ruleFor(finding: CandidateFootprintFinding): Rule {
         category: 'personal_data',
         level: 'high',
         action: CLOSE,
-        reason: 'старые аккаунты на эту почту ещё открыты',
-        seen: 'Ваша почта',
+        reason: () => t('старые аккаунты на эту почту ещё открыты'),
+        seen: () => t('Ваша почта'),
       };
     case 'metadata':
       return {
         category: 'personal_data',
         level: 'low',
         action: HIDE,
-        reason: 'в файле остались служебные данные',
-        seen: 'Служебные данные файла',
+        reason: () => t('в файле остались служебные данные'),
+        seen: () => t('Служебные данные файла'),
       };
     case 'secret':
       return SECRET;
@@ -272,19 +281,19 @@ function findingItem(finding: CandidateFootprintFinding): FootprintRiskItem {
     id: finding.id,
     category: rule.category,
     level: rule.level,
-    levelLabel: FOOTPRINT_LEVEL_LABELS[rule.level],
-    levelReason: rule.reason,
-    ...(rule.seen ? { seen: rule.seen } : {}),
-    title: rule === BROKER ? BROKER_TITLE : cleanTitle(finding.title) || 'Находка',
+    levelLabel: footprintLevelLabel(rule.level),
+    levelReason: rule.reason(),
+    ...(rule.seen ? { seen: rule.seen() } : {}),
+    title: rule === BROKER ? brokerTitle() : cleanTitle(footprintText(finding.title)) || t('Находка'),
     // База контактов: «Где» — одна строка с адресом, текст страницы повторяет заголовок.
     detail:
       rule === BROKER
         ? (pageAddress(safeUrl(finding.url)) ?? '')
-        : detailWithAddress(cleanDetail(finding.detail), safeUrl(finding.url)),
+        : detailWithAddress(cleanDetail(footprintText(finding.detail)), safeUrl(finding.url)),
     url: safeUrl(finding.url),
     observedAt: finding.observedAt || null,
     resolved,
-    action: resolved ? null : rule.action,
+    action: resolved ? null : spoken(rule.action),
     findingId: finding.id,
     mismatch: null,
     ...(finding.removal ? { removal: finding.removal } : {}),
@@ -326,6 +335,8 @@ function mismatchItem(
   discrepancy: ConsistencyDiscrepancy,
   findings: readonly CandidateFootprintFinding[],
 ): FootprintRiskItem {
+  const field = footprintText(discrepancy.field);
+  const value = footprintText(discrepancy.externalValue);
   const linked = linkedFinding(discrepancy.externalSource, findings);
   const url = safeUrl(discrepancy.externalSource) ?? safeUrl(linked?.url);
   const level: FootprintRiskLevel = discrepancy.severity === 'critical' ? 'high' : 'low';
@@ -333,20 +344,19 @@ function mismatchItem(
     id: `mismatch:${discrepancy.id}`,
     category: 'resume_mismatch',
     level,
-    levelLabel: FOOTPRINT_LEVEL_LABELS[level],
-    levelReason: 'расходится с резюме',
-    title:
-      cleanTitle(`${discrepancy.field}: «${discrepancy.externalValue}»`) || 'Расхождение с резюме',
-    detail: cleanDetail(discrepancy.suggestion),
+    levelLabel: footprintLevelLabel(level),
+    levelReason: t('расходится с резюме'),
+    title: cleanTitle(t('{field}: «{value}»', { field, value })) || t('Расхождение с резюме'),
+    detail: cleanDetail(footprintText(discrepancy.suggestion)),
     url,
     observedAt: linked?.observedAt ?? null,
     resolved: false,
-    action: FIX,
+    action: spoken(FIX),
     findingId: linked?.id ?? null,
     mismatch: {
-      field: cleanTitle(discrepancy.field),
-      profileValue: discrepancy.candidateValue,
-      foundValue: cleanTitle(discrepancy.externalValue),
+      field: cleanTitle(field),
+      profileValue: footprintText(discrepancy.candidateValue),
+      foundValue: cleanTitle(value),
     },
   };
 }
@@ -371,10 +381,10 @@ function categoryOf(
   const level = own[0]?.level ?? null;
   return {
     id,
-    title: FOOTPRINT_CATEGORY_TITLES[id],
+    title: footprintCategoryTitle(id),
     count: own.length,
     level,
-    levelLabel: level ? FOOTPRINT_LEVEL_LABELS[level] : null,
+    levelLabel: level ? footprintLevelLabel(level) : null,
     where: own
       .slice(0, WHERE_TITLES)
       .map((item) => item.title)
@@ -384,10 +394,19 @@ function categoryOf(
 
 /** «Стоит убрать» — только находки с действием удаления; страницы «Проверить» ждут кандидата (B645 p02). */
 function headlineOf(total: number, toRemove: number, unconfirmed: number): string {
-  if (total === 0) return 'Ничего рискового';
-  const found = pluralRu(total, ['находка', 'находки', 'находок']);
-  if (toRemove > 0) return `${found}, ${toRemove} стоит убрать`;
-  return unconfirmed > 0 ? found : `${found}, ничего рискового`;
+  if (total === 0) return t('Ничего рискового');
+  if (toRemove > 0) {
+    return t(
+      '{total, plural, one {# находка} few {# находки} many {# находок} other {# находки}}, {toRemove} стоит убрать',
+      { total, toRemove },
+    );
+  }
+  return unconfirmed > 0
+    ? t('{total, plural, one {# находка} few {# находки} many {# находок} other {# находки}}', { total })
+    : t(
+        '{total, plural, one {# находка} few {# находки} many {# находок} other {# находки}}, ничего рискового',
+        { total },
+      );
 }
 
 const STATE: Record<CandidateFootprintAudit['state'], FootprintRiskState> = {

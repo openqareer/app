@@ -1,8 +1,10 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { isRussianInterface, dayMonth } from '../../../../shared/i18n/dates';
+import { placeLabel } from '../../i18n/placeLabel';
+import { cityIn } from './cityCases';
+import { t } from '../../../../shared/i18n/t';
 import { displayYear } from '../../resume/experienceDate';
 import type { ResumeExperienceInput } from '../../resume/resumeTypes';
 
-const YEARS: [string, string, string] = ['год', 'года', 'лет'];
 
 function endYear(entry: ResumeExperienceInput, now: Date): number {
   return entry.current ? now.getFullYear() : Number(displayYear(entry.endDate));
@@ -11,11 +13,11 @@ function endYear(entry: ResumeExperienceInput, now: Date): number {
 /** «2018 – сейчас · 8 лет», «2011–2018 · 7 лет» (макет g08). */
 export function desktopYears(entry: ResumeExperienceInput, now: Date): string {
   const from = displayYear(entry.startDate);
-  const to = entry.current ? 'сейчас' : displayYear(entry.endDate);
+  const to = entry.current ? t('сейчас') : displayYear(entry.endDate);
   const dash = entry.current ? ' – ' : '–';
   const range = from && to && from !== to ? `${from}${dash}${to}` : from || to;
   const length = Number(from) && endYear(entry, now) ? endYear(entry, now) - Number(from) : 0;
-  return [range, length > 0 ? pluralRu(length, YEARS) : ''].filter(Boolean).join(' · ');
+  return [range, length > 0 ? t('{years, plural, one {# год} few {# года} many {# лет} other {# года}}', { years: length }) : ''].filter(Boolean).join(' · ');
 }
 
 /** Стаж в заголовке «Опыт»: от первого года начала до последнего года работы. */
@@ -24,72 +26,26 @@ export function desktopTotalYears(experience: readonly ResumeExperienceInput[], 
   const ends = experience.map((entry) => endYear(entry, now)).filter(Boolean);
   if (starts.length === 0 || ends.length === 0) return '';
   const length = Math.max(...ends) - Math.min(...starts);
-  return length > 0 ? pluralRu(length, YEARS) : '';
+  return length > 0 ? t('{years, plural, one {# год} few {# года} many {# лет} other {# года}}', { years: length }) : '';
 }
 
-/** Предложный падеж известных городов; для остальных остаётся как введён. */
-const CITY_IN: Readonly<Record<string, string>> = {
-  Москва: 'Москве',
-  'Санкт-Петербург': 'Санкт-Петербурге',
-  Новосибирск: 'Новосибирске',
-  Екатеринбург: 'Екатеринбурге',
-  Казань: 'Казани',
-  'Нижний Новгород': 'Нижнем Новгороде',
-  Челябинск: 'Челябинске',
-  Самара: 'Самаре',
-  Омск: 'Омске',
-  'Ростов-на-Дону': 'Ростове-на-Дону',
-  Уфа: 'Уфе',
-  Красноярск: 'Красноярске',
-  Воронеж: 'Воронеже',
-  Пермь: 'Перми',
-  Волгоград: 'Волгограде',
-  Краснодар: 'Краснодаре',
-  Саратов: 'Саратове',
-  Тюмень: 'Тюмени',
-  Тольятти: 'Тольятти',
-  Ижевск: 'Ижевске',
-  Иркутск: 'Иркутске',
-  Ульяновск: 'Ульяновске',
-  Хабаровск: 'Хабаровске',
-  Ярославль: 'Ярославле',
-  Владивосток: 'Владивостоке',
-  Томск: 'Томске',
-  Оренбург: 'Оренбурге',
-  Кемерово: 'Кемерове',
-  Рязань: 'Рязани',
-  Астрахань: 'Астрахани',
-  Пенза: 'Пензе',
-  Липецк: 'Липецке',
-  Тула: 'Туле',
-  Калининград: 'Калининграде',
-  Сочи: 'Сочи',
-  Минск: 'Минске',
-  Алматы: 'Алматы',
-  Астана: 'Астане',
-  Ташкент: 'Ташкенте',
-  Тбилиси: 'Тбилиси',
-  Ереван: 'Ереване',
-  Белград: 'Белграде',
-  Дубай: 'Дубае',
-};
-
-export function cityIn(city: string): string | null {
-  return CITY_IN[city] ?? null;
+/** Город после «в»: по-русски в предложном падеже, на другом языке — его имя там. */
+export function cityAfterIn(city: string): string {
+  return isRussianInterface() ? (cityIn(city) ?? city) : placeLabel(city);
 }
 
 /** «Живу в Москве»; город вне списка остаётся как есть: «Живу в Dubai». */
 export function livesIn(city: string): string {
-  return `Живу в ${cityIn(city) ?? city}`;
+  return t('Живу в {city}', { city: cityAfterIn(city) });
 }
 
 const CEFR_RU: Readonly<Record<string, string>> = {
-  A1: 'начальный',
-  A2: 'базовый',
-  B1: 'средний',
-  B2: 'выше среднего',
-  C1: 'продвинутый',
-  C2: 'свободный',
+  A1: t('начальный'),
+  A2: t('базовый'),
+  B1: t('средний'),
+  B2: t('выше среднего'),
+  C1: t('продвинутый'),
+  C2: t('свободный'),
 };
 
 /** «B1, средний»; без уровня подписи нет. */
@@ -109,5 +65,6 @@ export function shortDay(iso: string, now: Date): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const day = SHORT_DAY.format(date);
-  return day === SHORT_DAY.format(now) ? 'сегодня' : day;
+  if (day === SHORT_DAY.format(now)) return t('сегодня');
+  return isRussianInterface() ? day : dayMonth(date, 'short', 'Europe/Moscow');
 }

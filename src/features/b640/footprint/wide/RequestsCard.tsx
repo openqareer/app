@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import type { FootprintHiddenItem } from '../../../../../shared/footprintRisk';
 import { Button, Link, StatusLine } from '../../kit';
@@ -48,24 +49,24 @@ function HiddenEntry({ item }: { readonly item: FootprintHiddenItem }) {
       await reviewCandidateFootprintFinding(item.findingId, 'unreviewed');
       announceFootprintChanged();
     } catch (reason) {
-      reportFailure('скрытая находка не вернулась', reason);
+      reportFailure('restoreFinding', reason);
       setFailed(true);
       setBusy(false);
     }
   }
 
   return (
-    <Entry title={item.title} sub={dayMonth(item.hiddenAt)} tag="скрыт" tone="ok">
+    <Entry title={item.title} sub={dayMonth(item.hiddenAt)} tag={t('скрыт')} tone="ok">
       <button
         className="row-act fp-w-restore"
         type="button"
         disabled={busy}
-        aria-label={`Вернуть ${item.title}`}
+        aria-label={t('Вернуть {title}', { title: item.title })}
         onClick={() => void restore()}
       >
-        Вернуть
+        {t('Вернуть')}
       </button>
-      {failed ? <StatusLine state="err" text="Не удалось вернуть. Повторите." /> : null}
+      {failed ? <StatusLine state="err" text={t('Не удалось вернуть. Повторите.')} /> : null}
     </Entry>
   );
 }
@@ -82,8 +83,8 @@ function Entries({ data }: { readonly data: FootprintData }) {
         <Entry
           key={request.id}
           title={request.title}
-          sub={`Жалоба отправлена ${request.date}`}
-          tag="на рассмотрении"
+          sub={t('Жалоба отправлена {date}', { date: request.date })}
+          tag={t('на рассмотрении')}
           tone="wn"
         />
       ))}
@@ -94,7 +95,7 @@ function Entries({ data }: { readonly data: FootprintData }) {
             key={item.id}
             title={item.title}
             sub={dayMonth(item.removal?.checkedAt ?? null)}
-            tag="удалено"
+            tag={t('удалено')}
             tone="ok"
           />
         ))}
@@ -103,8 +104,8 @@ function Entries({ data }: { readonly data: FootprintData }) {
       ))}
       {checked ? (
         <Entry
-          title="Прошлая проверка"
-          sub={[`${findingsWord(items.length)}, разобрано ${resolved}`, lastCheck]
+          title={t('Прошлая проверка')}
+          sub={[t('{count}, разобрано {resolved}', { count: findingsWord(items.length), resolved }), lastCheck]
             .filter(Boolean)
             .join(' · ')}
           tag={checked}
@@ -112,9 +113,9 @@ function Entries({ data }: { readonly data: FootprintData }) {
         />
       ) : null}
       <Entry
-        title="Ищем только с вашего согласия"
+        title={t('Ищем только с вашего согласия')}
         sub={searchedBy(data.plan, data.audit?.selectedQueryIds ?? [])}
-        tag={since ? `дано ${since}` : null}
+        tag={since ? t('дано {since}', { since }) : null}
         tone="ok"
       />
     </ul>
@@ -131,17 +132,17 @@ interface RevokeAskProps {
 
 function RevokeAsk({ consent, onKeep }: RevokeAskProps) {
   return (
-    <div className="fp-w-ask" role="group" aria-label="Отозвать согласие?">
+    <div className="fp-w-ask" role="group" aria-label={t('Отозвать согласие?')}>
       <p>
-        <b>Отозвать согласие?</b> Проверки и находки удалятся.
+        <b>{t('Отозвать согласие?')}</b> {t('Проверки и находки удалятся.')}
       </p>
-      {consent.error ? <StatusLine state="err" text="Не удалось отозвать. Повторите." /> : null}
+      {consent.error ? <StatusLine state="err" text={t('Не удалось отозвать. Повторите.')} /> : null}
       <div className="fp-w-acts">
         <Button variant="danger" busy={consent.busy} onClick={() => void consent.revoke()}>
-          Отозвать
+          {t('Отозвать')}
         </Button>
         <button className="btn is-quiet" type="button" ref={takeFocus} onClick={onKeep}>
-          Оставить
+          {t('Оставить')}
         </button>
       </div>
     </div>
@@ -163,7 +164,7 @@ export function RequestsCard({
   return (
     <section className="fp-card" aria-labelledby="fp-w-req">
       <div className="fp-w-h">
-        <h2 id="fp-w-req">Проверки и запросы</h2>
+        <h2 id="fp-w-req">{t('Проверки и запросы')}</h2>
       </div>
       <Entries data={data} />
       {repeat.error ? <StatusLine state="err" text={repeat.error} /> : null}
@@ -172,10 +173,10 @@ export function RequestsCard({
       ) : (
         <div className="fp-w-acts is-row">
           <Button busy={repeat.busy} onClick={() => void repeat.start(repeatIds(data))}>
-            Проверить снова
+            {t('Проверить снова')}
           </Button>
           <Link className="btn is-quiet" to={buildNodePath('p04')}>
-            Добавить опыт
+            {t('Добавить опыт')}
           </Link>
           <button
             className="btn is-quiet is-danger-text"
@@ -183,7 +184,7 @@ export function RequestsCard({
             ref={asking === false ? takeFocus : undefined}
             onClick={() => setAsking(true)}
           >
-            Отозвать согласие
+            {t('Отозвать согласие')}
           </button>
         </div>
       )}

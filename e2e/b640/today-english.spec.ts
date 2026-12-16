@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '../fixtures/test';
-import { readScreen, speakEnglish } from './englishCabinet';
+import { expectEnglish, speakEnglish } from './englishCabinet';
 import { openStart, skipGoal, upload } from './parity/todayStartStates';
 import { note, openCabinet, UNDELIVERED } from './todayFixture';
 import { openWideToday, wideDay, WIDE_QUEUE, type WideMocks } from './todayWideFixture';
@@ -7,7 +7,6 @@ import { openWideToday, wideDay, WIDE_QUEUE, type WideMocks } from './todayWideF
 const SHOTS = process.env.B640_SHOTS;
 /** Тот же проход по-русски — вторая половина пары снимков. */
 const RUSSIAN = process.env.B640_SHOTS_LANG === 'ru';
-const CYRILLIC = /[а-яё]/iu;
 
 const interview = {
   ...UNDELIVERED,
@@ -31,14 +30,6 @@ const STATES: readonly (readonly [string, WideMocks])[] = [
   ['working', { status: 'working' }],
   ['prod-day', { day: undefined, prodDay: true }],
 ];
-
-async function expectEnglish(page: Page, root: string): Promise<void> {
-  const screen = await readScreen(page, root);
-  expect(screen.text).not.toMatch(CYRILLIC);
-  expect(screen.labels).not.toMatch(CYRILLIC);
-  expect(screen.clipped).toEqual([]);
-  expect(screen.overflow).toBeLessThanOrEqual(0);
-}
 
 async function finish(page: Page, root: string, name: string, project: string): Promise<void> {
   await expect(page.locator('.b640 .ls-skel')).toHaveCount(0);

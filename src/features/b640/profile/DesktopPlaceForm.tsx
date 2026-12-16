@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { ResumeExperienceInput } from '../../resume/resumeTypes';
 import { Button, Link } from '../kit';
@@ -19,7 +20,7 @@ import { DescriptionField, ResultsField } from './ExperienceTexts';
 import { SaveFailed } from './SaveFailed';
 import './my-experience-sheets.css';
 
-const SAVED = 'Место работы сохранено';
+const SAVED = t('Место работы сохранено');
 
 interface FormProps extends FieldsProps {
   readonly label: string;
@@ -37,14 +38,14 @@ function PlaceForm({ label, busy, error, onSubmit, children, ...fields }: FormPr
       <div className="pf-two">
         <TextField
           id="po"
-          label="Должность"
+          label={t('Должность')}
           value={form.title}
           error={errors.title}
           onChange={(title) => onChange({ title })}
         />
         <TextField
           id="co"
-          label="Компания"
+          label={t('Компания')}
           value={form.employer}
           error={errors.employer}
           onChange={(employer) => onChange({ employer })}
@@ -59,13 +60,13 @@ function PlaceForm({ label, busy, error, onSubmit, children, ...fields }: FormPr
       <DescriptionField {...fields} />
       <ResultsField form={form} onChange={onChange} />
       <SkillsField form={form} onChange={onChange} addButton />
-      {error ? <SaveFailed text="Место работы не сохранилось." /> : null}
+      {error ? <SaveFailed text={t('Место работы не сохранилось.')} /> : null}
       <div className="mx-place-acts">
         <Button type="submit" variant="primary" busy={busy}>
-          Сохранить место работы
+          {t('Сохранить место работы')}
         </Button>
         <Link className="btn is-quiet" to={buildNodePath('s01')}>
-          Отменить
+          {t('Отменить')}
         </Link>
       </div>
       {children}
@@ -85,7 +86,7 @@ export function PlaceEdit({ entry, statements }: EditProps) {
   if (pending.length > 0) return <Similar proposals={pending} />;
   return (
     <PlaceForm
-      label={`Правка: ${opened.entry.title}`}
+      label={t('Правка: {title}', { title: opened.entry.title })}
       form={form}
       errors={errors}
       onChange={change}
@@ -102,7 +103,7 @@ export function PlaceNew() {
   const { form, errors, busy, error, change, submit } = useNewEntry(SAVED);
   return (
     <PlaceForm
-      label="Новое место работы"
+      label={t('Новое место работы')}
       form={form}
       errors={errors}
       onChange={change}

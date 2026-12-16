@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CandidateStoreConflictError } from '../data/sqliteCandidateStore';
@@ -41,7 +42,7 @@ const handleAddManualExperienceFact: Handler = async (deps, request, reply) => {
       request,
       409,
       'experience_fact_conflict',
-      'Позиция опыта изменилась. Обновите профиль и повторите.',
+      t('Позиция опыта изменилась. Обновите профиль и повторите.'),
       true,
     );
   }
@@ -76,7 +77,7 @@ const handleAnswerEmployerName: Handler = async (deps, request, reply) => {
       request,
       409,
       'employer_name_conflict',
-      'Место работы изменилось. Обновите профиль и повторите.',
+      t('Место работы изменилось. Обновите профиль и повторите.'),
       true,
     );
   }

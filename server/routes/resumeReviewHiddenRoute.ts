@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { importReviewState } from '../domain/resumeImportReview';
@@ -17,10 +18,24 @@ export function registerResumeReviewHiddenRoute(app: FastifyInstance, deps: Rout
       if (!candidate) return undefined;
       const body = bodySchema.safeParse(request.body);
       if (!body.success) {
-        return sendError(reply, request, 400, 'invalid_review_hidden', 'Ожидается hidden: true или false.', false);
+        return sendError(
+          reply,
+          request,
+          400,
+          'invalid_review_hidden',
+          t('Ожидается hidden: true или false.'),
+          false,
+        );
       }
       if (!candidateStore.setResumeReviewHidden(candidate.id, body.data.hidden)) {
-        return sendError(reply, request, 409, 'resume_required', 'Резюме ещё не загружено.', false);
+        return sendError(
+          reply,
+          request,
+          409,
+          'resume_required',
+          t('Резюме ещё не загружено.'),
+          false,
+        );
       }
       const { resume, memory } = candidateStore.getSnapshot(candidate.id);
       return { data: importReviewState(resume, memory, candidateStore.resumeReviewHiddenAt(candidate.id)), meta: { requestId: request.id } };

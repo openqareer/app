@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -28,7 +29,7 @@ export type VariantControlsState = Pick<
 /** Листание вариантов «‹ 2 из 3 ›»; у единственного текста листать нечего. */
 export function VariantSwitch({
   variants,
-  label = 'Варианты письма',
+  label = t('Варианты письма'),
 }: {
   readonly variants: VariantControlsState;
   readonly label?: string;
@@ -40,17 +41,17 @@ export function VariantSwitch({
       <button
         className="icon-btn"
         type="button"
-        aria-label="Предыдущий вариант"
+        aria-label={t('Предыдущий вариант')}
         disabled={variants.locked || index === 0}
         onClick={() => variants.select(index - 1)}
       >
         <Icon name="left" />
       </button>
-      <span className="num">{`${index + 1} из ${total}`}</span>
+      <span className="num">{t('{done} из {total}', { done: index + 1, total })}</span>
       <button
         className="icon-btn"
         type="button"
-        aria-label="Следующий вариант"
+        aria-label={t('Следующий вариант')}
         disabled={variants.locked || index >= total - 1}
         onClick={() => variants.select(index + 1)}
       >
@@ -141,7 +142,7 @@ function OwnWish({
   return (
     <div className="va-pop-f">
       <label className="va-pop-l" htmlFor={id}>
-        Своё пожелание
+        {t('Своё пожелание')}
       </label>
       <textarea
         className="alt-wish"
@@ -154,7 +155,7 @@ function OwnWish({
       />
       {counter ? (
         <span className="s num">
-          {value.length} из {VARIANT_WISH_MAX_LENGTH}
+          {t('{count} из {VARIANT_WISH_MAX_LENGTH}', { count: value.length, VARIANT_WISH_MAX_LENGTH })}
         </span>
       ) : null}
     </div>
@@ -182,13 +183,13 @@ export function WishPop({ popId, variants, phoneWish, counter }: WishProps) {
       tabIndex={-1}
     >
       <h3 className="va-pop-t" id={`${popId}-t`}>
-        Что поменять
+        {t('Что поменять')}
       </h3>
       <WishChips labelledBy={`${popId}-t`} chips={chips} onToggle={toggle} />
       <OwnWish
         id={`${popId}-w`}
         value={text}
-        placeholder={phone ? 'Например, упомянуть 1С:ERP' : 'Например, начать с результата'}
+        placeholder={phone ? t('Например, упомянуть 1С:ERP') : t('Например, начать с результата')}
         counter={counter}
         onChange={setText}
       />
@@ -199,9 +200,9 @@ export function WishPop({ popId, variants, phoneWish, counter }: WishProps) {
           busy={variants.busy}
           onClick={() => variants.create({ chips, text: text.trim() })}
         >
-          {phone ? 'Сделать вариант' : 'Переписать с ИИ'}
+          {phone ? t('Сделать вариант') : t('Переписать с ИИ')}
         </Button>
-        <Button onClick={() => variants.setWishOpen(false)}>Отмена</Button>
+        <Button onClick={() => variants.setWishOpen(false)}>{t('Отмена')}</Button>
       </div>
     </div>
   );
@@ -254,7 +255,7 @@ export function VariantButton({
         {label ?? (
           <>
             <Icon name="refresh" />
-            Переписать с ИИ · <span className="num">{variants.remaining}</span>
+            {t('Переписать с ИИ')} · <span className="num">{variants.remaining}</span>
           </>
         )}
       </button>

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   connectNativeOnly,
@@ -193,7 +194,7 @@ export const handleImportStructuredResume: Handler = async (deps, request, reply
       request,
       422,
       'resume_without_facts',
-      'В профиле не нашлось ни одного факта для резюме.',
+      t('В профиле не нашлось ни одного факта для резюме.'),
       false,
     );
   }

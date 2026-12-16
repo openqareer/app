@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { t } from '../../../../shared/i18n/t';
 import { displayYear } from '../../resume/experienceDate';
 import type {
   ResumeDraft,
@@ -27,7 +27,7 @@ export function draftStatementsOf(view: ResumeStudioView): ReadonlyMap<string, s
 
 function yearsRange(start: string | undefined, end: string | undefined, current: boolean): string {
   const from = displayYear(start);
-  const to = current ? 'сейчас' : displayYear(end);
+  const to = current ? t('сейчас') : displayYear(end);
   if (from && to && from !== to) return `${from} — ${to}`;
   return from || to;
 }
@@ -38,7 +38,7 @@ export function periodLabel(entry: ResumeExperienceInput): string {
 }
 
 export function teamLabel(teamSize: number | undefined): string | null {
-  return teamSize && teamSize > 0 ? pluralRu(teamSize, ['человек', 'человека', 'человек']) : null;
+  return teamSize && teamSize > 0 ? t('{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}', { teamSize }) : null;
 }
 
 export interface JobRow {
@@ -58,7 +58,7 @@ export function jobRow(
 ): JobRow {
   return {
     id: entry.id,
-    title: entry.title?.trim() || 'Должность не указана',
+    title: entry.title?.trim() || t('Должность не указана'),
     employer: entry.employer?.trim() ?? '',
     period: periodLabel(entry),
     team: teamLabel(entry.teamSize),
@@ -82,13 +82,13 @@ export function aboutLines(about: string): readonly string[] {
 /** «12 лет · 5 мест»: стаж от первого года начала до последнего года работы. */
 export function experienceSummary(experience: readonly ResumeExperienceInput[], now: Date): string {
   if (experience.length === 0) return '';
-  const places = pluralRu(experience.length, ['место', 'места', 'мест']);
+  const places = t('{count, plural, one {# место} few {# места} many {# мест} other {# места}}', { count: experience.length });
   const starts = experience.map((entry) => Number(displayYear(entry.startDate))).filter(Boolean);
   const ends = experience
     .map((entry) => (entry.current ? now.getFullYear() : Number(displayYear(entry.endDate))))
     .filter(Boolean);
   const years = starts.length && ends.length ? Math.max(...ends) - Math.min(...starts) : 0;
-  return years > 0 ? `${pluralRu(years, ['год', 'года', 'лет'])} · ${places}` : places;
+  return years > 0 ? `${t('{years, plural, one {# год} few {# года} many {# лет} other {# года}}', { years })} · ${places}` : places;
 }
 
 /** Строка под именем: «Руководитель группы разработки»; город — своей строкой (B641, s01g). */
@@ -194,6 +194,6 @@ export function languagesLine(draft: ResumeDraft): string | null {
     .map(languageRow)
     .flatMap((row) => (row ? [withoutLevel(row.name).toLocaleLowerCase('ru')] : []));
   if (names.length === 0) return null;
-  const line = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
+  const line = names.length === 1 ? names[0] : t('{names} и {last}', { names: names.slice(0, -1).join(', '), last: names.at(-1) ?? '' });
   return line.charAt(0).toLocaleUpperCase('ru') + line.slice(1);
 }

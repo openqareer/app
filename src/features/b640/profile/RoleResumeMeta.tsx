@@ -1,5 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { getResumeStudio } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { languagesLine } from './profileModel';
@@ -8,8 +8,6 @@ import { RoleLanguagesButton } from './RoleLanguagesButton';
 import { roleResumeFromProfile } from './roleResume';
 import { roleResumePages } from './roleResumeApi';
 import type { RoleLanguagesState } from './useRoleLanguages';
-
-const PAGES: [string, string, string] = ['страница', 'страницы', 'страниц'];
 
 /** Число страниц PDF под роль: приходит после показа экрана, при сбое строки о страницах нет. */
 function useRoleResumePages(title: string, chosen: readonly string[] | null): number | null {
@@ -47,7 +45,7 @@ interface ResumeMetaProps {
 export function ResumeMeta({ title, draft, choices, as: Tag, className }: ResumeMetaProps) {
   const chosen = choices.items ? chosenLanguages(choices.items, title) : null;
   const count = useRoleResumePages(title, chosen);
-  const pages = count === null ? null : pluralRu(count, PAGES);
+  const pages = count === null ? null : t('{count, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}', { count });
   const view = withRoleLanguages({ draft } as Parameters<typeof withRoleLanguages>[0], chosen);
   const languages = choices.items && view.draft ? languagesLine(view.draft) : null;
   if (!languages && !pages) return null;

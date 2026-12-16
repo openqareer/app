@@ -1,3 +1,5 @@
+import { isRussianInterface } from './i18n/dates';
+
 /**
  * Словарь языков: источники (LinkedIn, hh) пишут язык по-английски («english»), кандидат
  * видит его по-русски. Нет в словаре — название как есть.
@@ -26,8 +28,13 @@ const LANGUAGE_NAMES_RU: Readonly<Record<string, string>> = {
   romanian: 'Румынский',
 };
 
+/** Название языка для экрана: по-русски из словаря, на других языках — по-английски. */
 export function languageNameRu(name: string): string {
   const trimmed = name.trim();
+  if (!isRussianInterface()) {
+    const key = languageKey(trimmed);
+    return key ? `${key[0]!.toLocaleUpperCase('en')}${key.slice(1)}` : trimmed;
+  }
   return LANGUAGE_NAMES_RU[trimmed.toLocaleLowerCase('en')] ?? trimmed;
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   MAX_TEXT_VARIANTS,
@@ -85,9 +86,9 @@ function useRunner(failText: string) {
 export const noticeOf = (copied: boolean, opened: boolean): string =>
   [
     copied
-      ? 'Текст скопирован — отправьте в LinkedIn.'
-      : 'Текст не скопировался — выделите и скопируйте его.',
-    opened ? null : 'Адреса профиля нет.',
+      ? t('Текст скопирован — отправьте в LinkedIn.')
+      : t('Текст не скопировался — выделите и скопируйте его.'),
+    opened ? null : t('Адреса профиля нет.'),
   ]
     .filter(Boolean)
     .join(' ');
@@ -166,7 +167,7 @@ function useDiscard({ message, runner, unwanted, onClose }: DiscardInput) {
     void run(async () => {
       await discardB640ContactMessage(message.id);
       if (alive.current) onClose();
-    }, 'Черновик не убран.');
+    }, t('Черновик не убран.'));
   };
 }
 
@@ -178,7 +179,9 @@ export function useContactMessage({ target, kind, recipientName, onSent, onClose
   const [message, setMessage] = useState<B640ContactMessage | null>(null);
   const [draftText, setDraftText] = useState('');
   const [text, setText] = useState('');
-  const runner = useRunner(`Не получилось подготовить сообщение: ${recipientName}.`);
+  const runner = useRunner(
+    t('Не получилось подготовить сообщение: {recipientName}.', { recipientName }),
+  );
   const { alive, run } = runner;
   const started = useRef(false);
   const unwanted = useRef(false);

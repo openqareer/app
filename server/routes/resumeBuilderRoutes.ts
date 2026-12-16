@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
@@ -93,7 +94,7 @@ const handleKeywords: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_vacancy',
-      'Вставьте ссылку на вакансию или её текст.',
+      t('Вставьте ссылку на вакансию или её текст.'),
       false,
     );
   }
@@ -139,7 +140,7 @@ const handleExport = async (deps: ExportDeps, request: FastifyRequest, reply: Fa
       request,
       400,
       'invalid_resume',
-      'Резюме не прошло проверку полей.',
+      t('Резюме не прошло проверку полей.'),
       false,
     );
   }
@@ -162,7 +163,7 @@ const handleExport = async (deps: ExportDeps, request: FastifyRequest, reply: Fa
       request,
       500,
       'resume_export_failed',
-      'Не удалось собрать файл. Попробуйте ещё раз.',
+      t('Не удалось собрать файл. Попробуйте ещё раз.'),
       true,
     );
   }
@@ -187,7 +188,7 @@ const handlePages = async (deps: ExportDeps, request: FastifyRequest, reply: Fas
       request,
       400,
       'invalid_resume',
-      'Резюме не прошло проверку полей.',
+      t('Резюме не прошло проверку полей.'),
       false,
     );
   }
@@ -208,7 +209,7 @@ const handlePages = async (deps: ExportDeps, request: FastifyRequest, reply: Fas
       request,
       500,
       'resume_export_failed',
-      'Не удалось посчитать страницы.',
+      t('Не удалось посчитать страницы.'),
       true,
     );
   }
