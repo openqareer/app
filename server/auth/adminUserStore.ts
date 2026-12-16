@@ -1,3 +1,4 @@
+import { reportAuthError } from './authErrorLog';
 import { randomBytes, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import type {
@@ -82,7 +83,9 @@ export class AdminUserStore {
       if (!applied && candidateId) await dossiers.discard(candidateId);
       return record;
     } catch (error) {
-      if (candidateId) await dossiers.discard(candidateId).catch(() => undefined);
+      if (candidateId) await dossiers
+          .discard(candidateId)
+          .catch((discardError: unknown) => reportAuthError('auth-discard-candidate-failed', discardError));
       throw error;
     }
   }

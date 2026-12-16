@@ -35,7 +35,6 @@ export interface EmailVerificationStore {
   restore(candidateId: string, row: EmailVerificationRow | undefined): Promise<void>;
   /** Прибавляет неверную попытку, пока адрес не подтверждён; новое число или `null`, если строки нет. */
   addFailedAttempt(candidateId: string): Promise<number | null>;
-  /** Ставит подтверждение один раз; `false`, если уже подтверждено или строки нет. */
   /**
    * Подтверждает адрес одним условным UPDATE: только если код тот же, срок не вышел и попытки не исчерпаны
    * (счётчик мог вырасти между чтением строки и этим вызовом). `false` — не подтверждено.

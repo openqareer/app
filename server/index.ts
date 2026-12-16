@@ -46,6 +46,8 @@ import { readSmmConfig, startSmmAssistant } from './smm/smmRuntime';
 import { AuthService } from './auth/authService';
 import { usersDatabasePathOf } from './data/databaseOwners';
 import { authStorageFor } from './auth/authStorage';
+import { setAuthErrorSink } from './auth/authErrorLog';
+import { purgeExpiredCapabilityConsents } from './auth/capabilityConsentStore';
 import { buildEmailVerificationSender } from './auth/emailVerificationEmail';
 import { buildAppSignInNotifier } from './auth/appSignInEmail';
 import { buildPasskeyAddedNotifier } from './auth/passkeyAddedEmail';
@@ -96,7 +98,20 @@ const candidateStore = new SqliteCandidateStore({
 const authStorage = await authStorageFor(config, config.dataEncryptionKey);
 const authService = new AuthService({
   databasePath: usersDatabasePathOf(config),
-  ...(authStorage ? { storage: authStorage } : {}),
+  ...(authStorage
+    ? {
+        storage: authStorage,
+        capabilityConsentPurge: (cutoff: string, limit: number) => {
+          const database = new DatabaseSync(config.databasePath);
+          try {
+            applySqliteBusyTimeout(database);
+            return purgeExpiredCapabilityConsents(database, cutoff, limit);
+          } finally {
+            database.close();
+          }
+        },
+      }
+    : {}),
   emailMxCheckBypassDomains: config.emailMxCheckBypassDomains,
   emailVerificationRequired: config.emailVerificationRequired,
   emailVerificationHashKey: config.dataEncryptionKey,
@@ -348,6 +363,7 @@ const app = await buildApp({
   }),
   serveStatic: process.env.NODE_ENV === 'production',
 });
+setAuthErrorSink((event, code) => app.log.warn({ code }, event));
 matchedPoolPrecompute.setLogger(app.log);
 authService.setLogger(app.log);
 

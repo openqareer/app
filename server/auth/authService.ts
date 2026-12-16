@@ -1,3 +1,4 @@
+import { reportAuthError } from './authErrorLog';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { CandidateStore } from '../data/candidateStore';
 import { MIGRATION_39, MIGRATION_40 } from '../data/sqliteSchema';
@@ -271,7 +272,9 @@ export class AuthService extends AuthServiceCore {
       return plan?.delivery;
     } catch (error) {
       candidateStore.deleteCandidate(candidate.id);
-      await this.accountOps.forgetCandidate(candidate.id).catch(() => undefined);
+      await this.accountOps
+        .forgetCandidate(candidate.id)
+        .catch((forgetError: unknown) => reportAuthError('auth-forget-candidate-failed', forgetError));
       if (error instanceof AccountConflictError) {
         throw error.field === 'username' ? new AuthUsernameTakenError() : new AuthEmailTakenError();
       }

@@ -19,6 +19,8 @@ export interface AuthServiceOptions {
   readonly adminUsers?: AdminUserPersistence;
   /** B859: весь вход целиком на одной базе; задаёт все остальные хранилища сразу, смешивать нельзя. */
   readonly storage?: AuthStorage;
+  /** При `storage` согласия на возможности остаются в SQLite: их срок убирает эта функция (число удалённых). */
+  readonly capabilityConsentPurge?: (cutoffIso: string, limit: number) => number;
   /** B859: сессии, профиль, согласия и журнал; по умолчанию — SQLite на соединении службы входа. */
   readonly accountOps?: AccountOpsStore;
   /** B859: строки подтверждения почты; по умолчанию — SQLite на соединении службы входа. */

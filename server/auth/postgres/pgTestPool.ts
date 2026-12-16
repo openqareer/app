@@ -6,6 +6,8 @@ import { DEFAULT_PG_LIMITS, type PgPool } from '../../data/postgres/pgPool';
 import { migrateAccountSchemaPg } from './pgAccountSchema';
 
 /** Пул для проверок на PostgreSQL: в CI настоящий сервер (`OQ_TEST_POSTGRES_URL`), локально PGlite. */
+/** Пулы одного теста: 3 соединения на пул, закрываются в `afterEach` (иначе 53300 в CI). */
+const CONNECTIONS_PER_TEST_POOL = 3;
 const URL_UNDER_TEST = process.env.OQ_TEST_POSTGRES_URL;
 const pools: PgPool[] = [];
 let lite: Promise<PGlite> | null = null;
@@ -25,7 +27,7 @@ export async function freshPgPool(): Promise<PgPool> {
   await admin.end();
   const url = new URL(URL_UNDER_TEST);
   url.searchParams.set('options', `-c search_path=${schema}`);
-  const pool = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [url.toString()], max: 5 });
+  const pool = createPgNodePool({ ...DEFAULT_PG_LIMITS, urls: [url.toString()], max: CONNECTIONS_PER_TEST_POOL });
   pools.push(pool);
   await migrateAccountSchemaPg(pool);
   return pool;
@@ -33,4 +35,9 @@ export async function freshPgPool(): Promise<PgPool> {
 
 export async function closePgTestPools(): Promise<void> {
   await Promise.allSettled(pools.splice(0).map((pool) => pool.end()));
+}
+
+export async function closePgLite(): Promise<void> {
+  if (lite) await (await lite).close();
+  lite = null;
 }

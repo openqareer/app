@@ -11,7 +11,6 @@ import type {
 } from '../accountOpsStore';
 import type { SessionRow } from '../authServiceCoreQueries';
 import { retentionCutoffFor } from '../../domain/dataRetention';
-import { DEFAULT_ON_CAPABILITIES } from '../../../src/features/legal/capabilityConsents';
 import type { LegalConsentRecord, RetentionSweepResult } from '../legalConsentStore';
 
 /** Документы хранятся строкой JSON; повреждённая строка не роняет чтение. */
@@ -222,13 +221,7 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
           [consentCutoff, limit],
         );
         consents = removed.length;
-        await tx.query(
-          `DELETE FROM candidate_capability_consents WHERE id IN (
-             SELECT id FROM candidate_capability_consents
-             WHERE revoked_at IS NOT NULL AND revoked_at < $1 AND NOT (capability = ANY (SELECT jsonb_array_elements_text($3::jsonb))) LIMIT $2
-           )`,
-          [consentCutoff, limit, JSON.stringify(DEFAULT_ON_CAPABILITIES)],
-        );
+        // Согласия на возможности лежат в SQLite у данных кандидатов: их уборка идёт там (`capabilityConsentPurge`).
       }
       let securityLog = 0;
       if (auditCutoff) {

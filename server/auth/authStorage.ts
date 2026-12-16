@@ -1,4 +1,5 @@
 import type { ServerConfig } from '../config';
+import { errorCodeOf, reportAuthError } from './authErrorLog';
 import { usersPostgresPoolFor } from '../data/postgres/usersPostgresPool';
 import type { PgPool } from '../data/postgres/pgPool';
 import type { AccountOpsStore } from './accountOpsStore';
@@ -44,7 +45,7 @@ export function createPostgresAuthStorage(pool: PgPool, limitKeySecret: Buffer):
     emailVerificationStore: new PostgresEmailVerificationStore(pool),
     purge: {
       start: () => {
-        timer ??= setInterval(() => void limits.purgeExpired().catch(() => undefined), LIMIT_PURGE_INTERVAL_MS);
+        timer ??= setInterval(() => void limits.purgeExpired().catch((error: unknown) => reportAuthError('auth-limit-purge-failed', error)), LIMIT_PURGE_INTERVAL_MS);
         timer.unref();
       },
       stop: () => {
@@ -53,12 +54,6 @@ export function createPostgresAuthStorage(pool: PgPool, limitKeySecret: Buffer):
       },
     },
   };
-}
-
-/** Только код ошибки: текст драйвера может содержать хост и имя пользователя. */
-function errorCodeOf(cause: unknown): string {
-  const code = (cause as { code?: unknown } | null)?.code;
-  return typeof code === 'string' ? code : cause instanceof Error ? cause.name : 'неизвестно';
 }
 
 export class UsersDatabaseUnavailableError extends Error {

@@ -2,11 +2,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { SqliteCandidateStore } from '../../data/sqliteCandidateStore';
 import { AuthService } from '../authService';
 import { createPostgresAuthStorage } from '../authStorage';
-import { closePgTestPools, freshPgPool } from './pgTestPool';
+import { closePgLite, closePgTestPools, freshPgPool } from './pgTestPool';
+
+afterAll(closePgLite);
 
 /**
  * B859: весь вход на PostgreSQL (флаг включён). Одна служба, один набор хранилищ: учётки, сессии,
@@ -80,5 +82,48 @@ describe('B859: AuthService на PostgreSQL', () => {
     await auth.deleteUserByAdmin(candidate.userId, results[0]?.status === 'fulfilled' ? a : b);
     expect(await auth.getUser(candidate.userId)).toBeNull();
     expect(Number((await pool.query<{ n: number }>("SELECT COUNT(*)::int AS n FROM candidates WHERE id = $1", [candidate.candidate?.id ?? ''])) [0]?.n)).toBe(0);
+  });
+
+  it('does not leave an orphan candidate card when the record next to users cannot be written', async () => {
+    const { pool, databasePath, candidates } = await setup();
+    const storage = createPostgresAuthStorage(pool, Buffer.alloc(32, 5));
+    const failing = Object.assign(Object.create(storage.accountOps) as typeof storage.accountOps, {
+      mirrorCandidate: async () => {
+        throw new Error('postgres is down');
+      },
+    });
+    const auth = new AuthService({ databasePath, candidateStore: candidates, storage: { ...storage, accountOps: failing } });
+    services.push(auth);
+    const admin = (await auth.login('root.a', 'password-for-tests-a'))!.principal;
+    const countCards = () => {
+      const sqlite = new DatabaseSync(databasePath);
+      try {
+        return (sqlite.prepare('SELECT COUNT(*) AS n FROM candidates').get() as { n: number }).n;
+      } finally {
+        sqlite.close();
+      }
+    };
+    const before = countCards();
+    const target = (await auth.listUsers({ role: 'admin', limit: 10, offset: 0 })).users.find((u) => u.username === 'root.b')!;
+    await expect(auth.setUserRole(target.id, 'candidate', admin)).rejects.toThrow('postgres is down');
+    expect(countCards()).toBe(before);
+  });
+
+  it('removes expired capability consents where they live (SQLite) when the login is on PostgreSQL', async () => {
+    const { pool, databasePath, candidates } = await setup();
+    const purged: Array<[string, number]> = [];
+    const auth = new AuthService({
+      databasePath,
+      candidateStore: candidates,
+      storage: createPostgresAuthStorage(pool, Buffer.alloc(32, 5)),
+      capabilityConsentPurge: (cutoff, limit) => {
+        purged.push([cutoff, limit]);
+        return 0;
+      },
+    });
+    services.push(auth);
+    await auth.purgeExpiredRetention('2040-01-01T00:00:00.000Z', 50);
+    expect(purged).toHaveLength(1);
+    expect(purged[0]?.[1]).toBe(50);
   });
 });

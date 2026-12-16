@@ -1,3 +1,5 @@
+import { reportAuthError } from './authErrorLog';
+import { retentionCutoffFor } from '../domain/dataRetention';
 import { migrateAccountSchema } from './accountSchemaMigrations';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -109,6 +111,7 @@ export class AuthServiceCore implements SessionAuth {
   readonly accountStore: UserAccountStore;
   /** Счётчики лимитов до входа: в базе, переживают перезапуск (B859). */
   readonly limitStore: LimitStore;
+  private readonly capabilityConsentPurge: ((cutoffIso: string, limit: number) => number) | undefined;
   private readonly limitPurge: { start(): void; stop(): void };
   private readonly onPasswordReset?: AuthServiceOptions['onPasswordReset'];
   private readonly onPasskeyAdded?: AuthServiceOptions['onPasskeyAdded'];
@@ -132,6 +135,7 @@ export class AuthServiceCore implements SessionAuth {
     });
     // Секрет ключей лимитов общий у всех узлов; без него (тесты) счётчики живут до перезапуска.
     const storage = options.storage;
+    this.capabilityConsentPurge = storage ? options.capabilityConsentPurge : undefined;
     if (storage) {
       // Весь вход на PostgreSQL: соединение SQLite остаётся только для чтения пробного периода Pro.
       this.limitStore = storage.limitStore;
@@ -171,7 +175,13 @@ export class AuthServiceCore implements SessionAuth {
     return {
       create: async () => {
         const candidate = candidates().createCandidate({ dataClass: 'personal', locale: 'ru-RU' });
-        await this.accountOps.mirrorCandidate({ id: candidate.id, dataClass: 'personal', locale: 'ru-RU' });
+        try {
+          await this.accountOps.mirrorCandidate({ id: candidate.id, dataClass: 'personal', locale: 'ru-RU' });
+        } catch (error) {
+          // Запись не легла рядом с пользователями: карточку в хранилище кандидатов не оставляем сиротой.
+          candidates().deleteCandidate(candidate.id);
+          throw error;
+        }
         return candidate.id;
       },
       discard: async (candidateId: string) => {
@@ -224,7 +234,9 @@ export class AuthServiceCore implements SessionAuth {
       );
     } catch (error) {
       candidateStore.deleteCandidate(candidate.id);
-      await this.accountOps.forgetCandidate(candidate.id).catch(() => undefined);
+      await this.accountOps
+        .forgetCandidate(candidate.id)
+        .catch((forgetError: unknown) => reportAuthError('auth-forget-candidate-failed', forgetError));
       if ((await this.findUser(username))) throw new AuthUsernameTakenError();
       if (email && (await this.findUserByEmail(email))) throw new AuthEmailTakenError();
       throw error;
@@ -582,7 +594,10 @@ export class AuthServiceCore implements SessionAuth {
 
   /** Уборка по опубликованной таблице сроков хранения (B195 / PRB-014). */
   async purgeExpiredRetention(now: string = new Date().toISOString(), limit = 500): Promise<RetentionSweepResult> {
-    return this.accountOps.purgeExpiredRetention(now, limit);
+    const result = await this.accountOps.purgeExpiredRetention(now, limit);
+    const cutoff = retentionCutoffFor('записи об акцепте юридических документов', now);
+    if (this.capabilityConsentPurge && cutoff) this.capabilityConsentPurge(cutoff, limit);
+    return result;
   }
 
   async changePassword(
