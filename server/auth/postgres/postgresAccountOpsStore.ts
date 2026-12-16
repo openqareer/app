@@ -197,6 +197,14 @@ export class PostgresAccountOpsStore implements AccountOpsStore {
     );
   }
 
+  async clearContractEndByCandidate(candidateId: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE legal_consents SET contract_ended_at = NULL
+       WHERE user_id IN (SELECT id FROM users WHERE candidate_id = $1)`,
+      [candidateId],
+    );
+  }
+
   async recordAudit(entry: AuditWrite): Promise<void> {
     await this.pool.query(
       `INSERT INTO admin_audit (id, actor_user_id, actor_username, action, subject_user_id, subject_username, detail, created_at)

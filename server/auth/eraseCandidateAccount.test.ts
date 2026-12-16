@@ -16,6 +16,7 @@ function authWith(steps: string[], fail?: string) {
   };
   const accountOps = {
     stampContractEndByCandidate: () => record('stamp'),
+    clearContractEndByCandidate: () => record('clear'),
     forgetCandidate: () => record('forget'),
   } as unknown as AccountOpsStore;
   const directory = mkdtempSync(join(tmpdir(), 'oq-erase-'));
@@ -55,5 +56,11 @@ describe('B859: порядок удаления аккаунта кандида�
     const dossiers = (auth as unknown as { candidateDossiers(): { remove(id: string): Promise<void> } }).candidateDossiers();
     await dossiers.remove('c1');
     expect(steps).toEqual(['stamp', 'forget']);
+  });
+
+  it('стирание отменилось после даты: дата снимается, пользователь остаётся', async () => {
+    const steps: string[] = [];
+    await authWith(steps).eraseCandidateAccount('c1', () => false);
+    expect(steps).toEqual(['stamp', 'clear']);
   });
 });
