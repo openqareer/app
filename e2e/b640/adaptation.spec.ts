@@ -233,6 +233,20 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(results.getByRole('button', { name: 'Скопировать' })).toHaveCount(1);
     await expectGates(page);
     if (narrow) await expectTapTargets(results.locator('input.rs-box'), 'd04: галочки');
+    if (narrow) {
+      // «ⓘ» у общей отметки нажимается (не закрыта накладкой метки), накладка метки не уходит выше строки.
+      const tip = results.locator('.dn-all button');
+      await expect(tip).toHaveCount(1);
+      const hit = await tip.evaluate((button) => {
+        const rect = button.getBoundingClientRect();
+        const at = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return at !== null && button.contains(at);
+      });
+      expect(hit, 'd04: «ⓘ» не закрыта накладкой').toBe(true);
+    }
     await results.getByRole('button', { name: 'Подготовить разговор' }).click();
     await expect(page.locator('.b640 aside.panel-col')).toBeVisible();
   });

@@ -110,6 +110,10 @@
       inset: -4px 0 0;
       z-index: 0;
     }
+    /* Первая строка без верхнего отступа: центр галочки в 12 px от края, запас сверху — до 10 px. */
+    .b640 .page[data-b640-node='d04'] .exp-rows > .row:first-child > .rs-hit {
+      inset-block-start: -10px;
+    }
     .b640 .page[data-b640-node='d04'] .rs-box {
       position: relative;
       z-index: 1;
@@ -125,7 +129,8 @@
     .b640 .page[data-b640-node='d04'] .dn-all > label::after {
       content: '';
       position: absolute;
-      inset: -12px 0 0;
+      /* Снизу 6 px свободны: там запас метки первой строки итога. */
+      inset: -12px 0 6px;
       z-index: 0;
     }
     .b640 .page[data-b640-node='d04'] .dn-all > :not(input, label) {
