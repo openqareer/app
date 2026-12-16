@@ -31,7 +31,6 @@ import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
-import { freeSpaceCritical } from './vacancies/diskGuard';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
 import { SqliteLinkedinPoolRepository } from './linkedinPool/sqliteLinkedinPoolRepository';
@@ -336,7 +335,6 @@ const worker = new MaintenanceWorker({
   log,
   // B759: полная чистка пула не чаще раза в 6 ч, сколько бы рестартов ни было.
   storePassMark: createStorePassMark(semanticDatabase),
-  derivedPaused: () => freeSpaceCritical(config.databasePath),
   // Откат малой партии связи с ролью: OPENQAREER_ROLE_LINK_OFF=1 останавливает вызовы модели.
   ...(titleBulkRuntime.client && process.env.OPENQAREER_ROLE_LINK_OFF !== '1'
     ? { roleLink: new RoleLinkStep(semanticDatabase, titleBulkRuntime.client, log) }

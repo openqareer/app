@@ -232,7 +232,6 @@ export class MaintenanceWorker {
   private readonly titleParse?: TitleParseStep;
   private readonly titleModel?: TitleModelStep;
   private readonly roleLink?: RoleLinkStep;
-  private readonly derivedPaused: () => boolean;
   private readonly placements?: PlacementBackfillTicker;
   private readonly aggregatorCompanies?: AggregatorCompanyTicker;
   private placementTurn = 0;
@@ -273,7 +272,6 @@ export class MaintenanceWorker {
     titleParse?: TitleParseStep;
     titleModel?: TitleModelStep;
     roleLink?: RoleLinkStep;
-    derivedPaused?: () => boolean;
     placements?: PlacementBackfillTicker;
     aggregatorCompanies?: AggregatorCompanyTicker;
     careersPrune?: CareersPruneTicker;
@@ -288,7 +286,6 @@ export class MaintenanceWorker {
     this.titleParse = options.titleParse;
     this.titleModel = options.titleModel;
     this.roleLink = options.roleLink;
-    this.derivedPaused = options.derivedPaused ?? (() => false);
     this.placements = options.placements;
     this.aggregatorCompanies = options.aggregatorCompanies;
     this.careersPrune = options.careersPrune;
@@ -556,11 +553,12 @@ export class MaintenanceWorker {
   }
 
   /**
-   * Один шаг разметки пула правилами (B267 S2). Heartbeat раз в пять минут — объём
-   * просмотренных строк индекса, итог — число уникальных названий для S4.
+   * Один шаг разметки пула правилами (B267 S2). Отдельный heartbeat раз в
+   * пять минут показывает объём просмотренных индексных строк, включая уже
+   * размеченные окна; итог сообщает число уникальных названий для S4.
    */
   runTitleParseStep(): void {
-    if (this.stopped || !this.titleParse || this.derivedPaused()) return;
+    if (this.stopped || !this.titleParse) return;
     try {
       const startedAt = Date.now();
       const report = this.stepThroughLabelled(this.titleParse, startedAt);
@@ -645,7 +643,7 @@ export class MaintenanceWorker {
 
   /** Периодический снимок окон S2, даже если все строки в них уже размечены. */
   reportTitleParseProgress(): void {
-    if (this.stopped || !this.titleParse || this.derivedPaused()) return;
+    if (this.stopped || !this.titleParse) return;
     const now = Date.now();
     if (now - this.lastTitleParseProgressAt < TITLE_PARSE_PROGRESS_INTERVAL_MS) return;
     this.log.info(
@@ -661,7 +659,7 @@ export class MaintenanceWorker {
 
   /** Малая партия связи с ролью: одна пачка за такт, пока не упрётся в потолок. */
   async runRoleLinkStep(): Promise<void> {
-    if (this.stopped || !this.roleLink || this.roleLinkRunning || this.derivedPaused()) return;
+    if (this.stopped || !this.roleLink || this.roleLinkRunning) return;
     this.roleLinkRunning = true;
     try {
       const report = await this.roleLink.run();
