@@ -33,7 +33,8 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { withFilteredDates, type FacetsSource } from './matchedVacancyPart';
 import { withOrderedPercents, withShownPageFitViews, withWantedCompanyOrder } from './matchedVacancyFit';
-import { engineListReads, readMatchedList } from './matchedVacancyList';
+import { rememberOpenedList } from './lastOpenedList';
+import { engineListReads, readMatchedList, withoutClosedFromOldList } from './matchedVacancyList';
 import { fitWorkIds, prepareMatchedRead, startFitWork, startShownPageFit, withMarketSalary } from './matchedVacancyRoutes';
 import { createListPages } from './b640ListPages';
 import { readB640Sealed } from './b640SealedAnswer';
@@ -128,6 +129,7 @@ async function readList(
   const startedAt = performance.now();
   const order = savedOrder(deps, candidateId);
   const filters = listFilters(deps, candidateId, query, order);
+  rememberOpenedList(candidateId, filters);
   const read = await prepareMatchedRead(deps, candidateId, context.targetRoles, order, request.log);
   const snapshotAt = performance.now();
   const snapshot = await readMatchedSnapshot(
@@ -139,23 +141,22 @@ async function readList(
     context.geography,
     snapshotWaitMs === undefined ? {} : { waitMs: snapshotWaitMs },
   );
-  const { registry: sourceRegistry } = cachedMatchedSourceRegistry(deps.multiSourceEngine);
   const listAt = performance.now();
-  const { list, served } = await readMatchedList(
-    {
-      ...context,
-      candidateStore: deps.candidateStore,
-      titleParseStore: deps.titleParseStore,
-      candidateId,
-      snapshot,
-      filters,
-      sourceRegistry,
-      order: read.order,
-      seal: sealsMainView(filters),
-      ...engineListReads(deps.multiSourceEngine),
-    },
-    request.log,
-  );
+  const listReads = engineListReads(deps.multiSourceEngine);
+  const input = {
+    ...context,
+    candidateStore: deps.candidateStore,
+    titleParseStore: deps.titleParseStore,
+    candidateId,
+    snapshot,
+    filters,
+    sourceRegistry: cachedMatchedSourceRegistry(deps.multiSourceEngine).registry,
+    order: read.order,
+    seal: sealsMainView(filters),
+    ...listReads,
+  };
+  const { list: held, served } = await readMatchedList(input, request.log);
+  const list = served === 'built' ? held : await withoutClosedFromOldList(held, listReads.closed);
   const timing: ListReadTiming = {
     served,
     setupMs: roundMs(snapshotAt - startedAt),

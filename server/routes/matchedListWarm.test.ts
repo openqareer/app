@@ -5,6 +5,7 @@ import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { apps, config, noSessions, stores, successProvider } from '../appTestHarness';
 import { MatchedPoolPrecompute } from '../vacancies/matchedPoolPrecompute';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
+import { forgetOpenedListsForTests, rememberOpenedList } from './lastOpenedList';
 
 function pool(size: number): MatchedVacancyItem[] {
   return Array.from({ length: size }, (_, index) => ({
@@ -78,7 +79,7 @@ async function warmedApp() {
     const timings = lines.map((line) => JSON.parse(line)).filter((line) => line.msg === 'matched-vacancies-timing');
     return timings.at(-1) as { listServed: string; prepareMs: number; listMs: number };
   };
-  return { precompute, read, lines };
+  return { precompute, read, lines, candidateId: candidate.id };
 }
 
 describe('the list is built ahead of the reader (PRB-041)', () => {
@@ -128,3 +129,37 @@ describe('the list is built ahead of the reader (PRB-041)', () => {
     expect(warmed.phasesMs.prepareRoleTurns).toEqual(expect.any(Number));
   });
 });
+
+describe('B702: the pass warms the list the candidate opened, instead of a second one', () => {
+  afterEach(() => forgetOpenedListsForTests());
+
+  it('with an opened list on record, the first read of it finds it ready', async () => {
+    const { precompute, read, candidateId } = await warmedApp();
+    rememberOpenedList(
+      candidateId,
+      { role: ['Инженер данных'], offset: 0 } as never,
+    );
+
+    await precompute.run();
+
+    expect(await read('offset=0&role=Инженер данных')).toMatchObject({ listServed: 'fresh', prepareMs: 0, listMs: 0 });
+  });
+
+  it('builds one list per candidate in a pass, not the default and the opened one', async () => {
+    const { precompute, lines, candidateId } = await warmedApp();
+    rememberOpenedList(
+      candidateId,
+      { role: ['Инженер данных'], offset: 0 } as never,
+    );
+    precompute.setLogger({
+      info: (fields, message) => lines.push(JSON.stringify({ ...fields, msg: message })),
+      error: (fields, message) => lines.push(JSON.stringify({ ...fields, msg: message })),
+    });
+
+    await precompute.run();
+
+    const warmed = lines.map((line) => JSON.parse(line)).filter((line) => line.msg === 'matched-list-warmed');
+    expect(warmed).toHaveLength(1);
+  });
+});
+

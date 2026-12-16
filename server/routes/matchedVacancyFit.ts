@@ -168,6 +168,8 @@ export function withWantedCompanyOrder(
 
 /** Rows read on one list request when their percent landed after the order snapshot. */
 export const LANDED_FIT_READ_LIMIT = 200;
+/** B702: of those, the rows a reader who waits for the answer reads himself; the rest are read behind. */
+export const FOREGROUND_LANDED_READ_LIMIT = 24;
 
 /**
  * 01.11 (prod 589377dc): the order came from a snapshot up to a window old, so percents the sweep
@@ -188,9 +190,13 @@ export function viewsLandedSince(
 }
 
 interface FitViewReader {
+  /** A read answers a reader who waits for it; a background build has no one waiting. */
+  readonly foreground: boolean;
   scoredIds(items: readonly MatchedVacancyItem[]): string[];
   read(ids: readonly string[]): Map<string, VacancyFitView>;
   readYielding(ids: readonly string[]): Promise<Map<string, VacancyFitView>>;
+  /** B702: a failure of the read behind a reader goes to the log, the order stays as it was. */
+  onBehindFailed(error: unknown, rows: number): void;
   /** B702 part 2: the percents of the previous process under this key. */
   restore(key: string): FitViews | undefined;
   /** Keeps them for the next one, at most once per `SEAL_VIEWS_EVERY_MS`. */
@@ -237,6 +243,14 @@ async function keepFitViews(
   }
 }
 
+const behindFailureLogger =
+  (log: FitOrderLog | undefined) =>
+  (error: unknown, rows: number): void =>
+    log?.warn(
+      { errorName: error instanceof Error ? error.name : 'UnknownError', rows },
+      'fit-views-behind-failed',
+    );
+
 function createFitViewReader(
   deps: RouteDeps,
   candidateId: string,
@@ -275,6 +289,8 @@ function createFitViewReader(
     return new Map(present.map((row) => [row.id, row.view]));
   };
   return {
+    foreground: use === 'read',
+    onBehindFailed: behindFailureLogger(log),
     // Точный разбор дорог (отпечатки всех фактов, проверка результата, полный
     // текст вакансии) — только для вакансий с сохранённым результатом.
     scoredIds(items) {
@@ -294,7 +310,12 @@ function prepareFitViews(
   items: readonly MatchedVacancyItem[],
 ): Promise<PreparedFitViews> {
   const running = preparingFitViews.get(key);
-  if (running) return running;
+  if (running) {
+    // B702 (prod 16.12: 17 s): a reader with views to order by does not wait for another read of
+    // them; a read with none still joins it.
+    const known = reader.foreground ? fitViewsCache.peek(key) : undefined;
+    return known ? Promise.resolve({ rows: 0, views: known.value }) : running;
+  }
   const work = readViewsAhead(key, reader, items).finally(() => preparingFitViews.delete(key));
   preparingFitViews.set(key, work);
   return work;
@@ -321,13 +342,38 @@ async function readViewsAhead(
     return { rows: views.size, views };
   }
   if (known.stale) void refreshFitViews(key, reader, items);
-  const landed = viewsLandedSince(known.value, reader.scoredIds(items));
-  if (landed.length === 0) return { rows: 0, views: known.value };
+  const landedAll = viewsLandedSince(known.value, reader.scoredIds(items));
+  if (landedAll.length === 0) return { rows: 0, views: known.value };
+  // B702 (prod 16.12: 183 rows, 12-17 s on the reader): a reader takes a page of them, the rest follow behind.
+  const landed = reader.foreground ? landedAll.slice(0, FOREGROUND_LANDED_READ_LIMIT) : landedAll;
+  if (landed.length < landedAll.length) void readLandedBehind(key, reader, landedAll.slice(landed.length));
   const read = await reader.readYielding(landed);
   // A background refresh may have written while this read yielded; its views stay.
   const views = new Map([...(fitViewsCache.peek(key)?.value ?? known.value), ...read]);
   fitViewsCache.write(key, views);
   return { rows: read.size, views };
+}
+
+const catchingUpFitViews = new Set<string>();
+
+/** The landed rows a reader did not wait for: one read per key, in slices, into the same cache entry. */
+async function readLandedBehind(key: string, reader: FitViewReader, ids: readonly string[]): Promise<void> {
+  if (catchingUpFitViews.has(key)) return;
+  catchingUpFitViews.add(key);
+  try {
+    for (let start = 0; start < ids.length; start += FIT_REFRESH_SLICE) {
+      await yieldToEventLoop();
+      const read = await reader.readYielding(ids.slice(start, start + FIT_REFRESH_SLICE));
+      const held = fitViewsCache.peek(key);
+      // A profile change replaced the entry: these rows belong to the other stamp.
+      if (!held) return;
+      fitViewsCache.write(key, new Map([...held.value, ...read]));
+    }
+  } catch (error) {
+    reader.onBehindFailed(error, ids.length);
+  } finally {
+    catchingUpFitViews.delete(key);
+  }
 }
 
 const HH_CLUSTER_PREFIX = 'cluster-src-hh-search:';
@@ -528,8 +574,12 @@ export function withOrderedPercents(
  */
 function freshOrderViews(deps: RouteDeps, candidateId: string): FitViews {
   const known = fitViewsCache.peek(`${candidateId}|${fitProfileStamp(deps, candidateId)}`);
-  return known && !known.stale ? known.value : new Map();
+  // B702 (prod 16.12: 16 s): past the window the same profile's ready percents still stand.
+  return known && known.ageMs < ORDER_VIEWS_PAGE_MAX_AGE_MS ? known.value : new Map();
 }
+
+/** How long past its window the order's views may still stand in for reading a shown row. */
+const ORDER_VIEWS_PAGE_MAX_AGE_MS = 10 * 60_000;
 
 /** The lean row: the fit view and the requirement count, no point lists or summary sentence. */
 function explanationWithLeanFitView(explanation: Explanation, fitView: VacancyFitView): Explanation {

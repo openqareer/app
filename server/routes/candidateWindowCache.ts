@@ -20,11 +20,12 @@ export function createCandidateWindowCache<V>(
       entries.set(candidateOf(key), { key, at: now(), value });
       return value;
     },
-    /** Значение того же ключа любой давности: `stale` — окно вышло, пора пересчитать. */
-    peek(key: string): { value: V; stale: boolean } | undefined {
+    /** Значение того же ключа любой давности: `stale` — окно вышло, пора пересчитать; `ageMs` — сколько оно лежит. */
+    peek(key: string): { value: V; stale: boolean; ageMs: number } | undefined {
       const entry = entries.get(candidateOf(key));
       if (!entry || entry.key !== key) return undefined;
-      return { value: entry.value, stale: now() - entry.at >= windowMs };
+      const ageMs = now() - entry.at;
+      return { value: entry.value, stale: ageMs >= windowMs, ageMs };
     },
     write(key: string, value: V): void {
       entries.set(candidateOf(key), { key, at: now(), value });

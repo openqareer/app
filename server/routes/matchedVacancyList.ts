@@ -477,6 +477,19 @@ export async function readMatchedList(
 }
 
 /**
+ * B702: an old list answers while a new one is built behind it, and a vacancy taken off its site
+ * meanwhile must not come back from it. The list is the same object when nothing closed.
+ */
+export async function withoutClosedFromOldList(
+  list: MatchedList,
+  closed: MatchedListInput['closed'],
+): Promise<MatchedList> {
+  const set = (await closed?.()) ?? NOTHING_CLOSED;
+  const filtered = withoutClosedRows(list.filtered, set);
+  return filtered === list.filtered ? list : { ...list, filtered };
+}
+
+/**
  * PRB-041 (prod 04.11): a reader back after a break waited 8-12 s on 1800 rows for the list this
  * builds. The background pass builds it first, under the address the read will look for.
  */

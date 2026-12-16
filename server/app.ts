@@ -1,6 +1,7 @@
 import { profilePhotoReader } from './routes/authorRoutes';
 import { queuePrecomputedSelectionFit } from './routes/precomputedSelectionFit';
 import { warmRoleSnapshots } from './routes/roleSnapshotWarm';
+import { openedListQuery } from './routes/lastOpenedList';
 import { warmMatchedList } from './routes/matchedListWarm';
 import { rebuildCampaignRoles } from './vacancies/rebuildCampaignRoles';
 import { backfillRoleTitlesRu } from './routes/careerRoleTitleRuBackfill';
@@ -538,7 +539,8 @@ function withPrecomputedFit<T extends RouteDeps>(deps: T): T {
   deps.matchedPoolPrecompute?.setListWarmer?.(async (candidateId, log) => {
     // List first (B702, prod 24.11): the roles took 97 s of the 2 min before the switch, and the first
     // list opened the stored results itself. «Карьера» has its own stored snapshots since 19.11.
-    await warmMatchedList(deps, candidateId, log);
+    // B702: the list the candidate opened last, not the default one: one build per candidate.
+    await warmMatchedList(deps, candidateId, log, openedListQuery(candidateId) ?? {});
     await warmRoleSnapshots(deps, candidateId, log);
   });
   return deps;
