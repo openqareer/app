@@ -96,6 +96,17 @@ export function describeAccountOpsContract(label: string, setup: () => Promise<A
       expect(await store.candidateContact('cand-3')).toBeNull();
     });
 
+    it('ставит дату конца договора по карточке кандидата только его пользователю и только один раз', async () => {
+      const { store, addUser } = await setup();
+      await addUser({ id: 'u1', username: 'anna', candidateId: 'cand-1' });
+      await addUser({ id: 'u2', username: 'boris', candidateId: 'cand-2' });
+      for (const userId of ['u1', 'u2']) await store.recordConsent({ userId, versionId: 'v1', documents: ['terms'], acceptedAt: NOW });
+      await store.stampContractEndByCandidate('cand-1', NOW);
+      await store.stampContractEndByCandidate('cand-1', '2027-01-01T00:00:00.000Z');
+      expect((await store.listConsents('u1'))[0]?.contractEndedAt).toBe(NOW);
+      expect((await store.listConsents('u2'))[0]?.contractEndedAt).toBeNull();
+    });
+
     it('records consents, lists them oldest first, stamps the contract end once; keeps a damaged list readable', async () => {
       const { store } = await setup();
       await store.recordConsent({ userId: 'u1', versionId: 'v2', documents: ['terms', 'privacy'], acceptedAt: '2026-02-01T00:00:00.000Z' });

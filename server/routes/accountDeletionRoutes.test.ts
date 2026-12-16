@@ -21,7 +21,7 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-async function setup() {
+async function setup(overrides: Partial<SessionAuth> = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'oq-deletion-'));
   const config = {
     ...baseConfig,
@@ -48,6 +48,7 @@ async function setup() {
   const authService: SessionAuth = {
     ...noSessions,
     authenticate: async (token: string) => sessions.get(token) ?? null,
+    ...overrides,
   };
   const app = await buildApp({
     config,
@@ -61,7 +62,7 @@ async function setup() {
     () => candidateStore.close(),
     () => app.close(),
   );
-  return app;
+  return Object.assign(app, { testDatabasePath: config.databasePath });
 }
 
 function call(app: App, method: 'GET' | 'POST' | 'DELETE', url: string, token?: string) {
@@ -128,13 +129,28 @@ describe('account deletion routes (B689)', () => {
   });
 });
 
+describe('B859: удаление, когда база пользователей не ответила', () => {
+  it('оставляет просроченный запрос на удаление, чтобы обход довёл его до конца', async () => {
+    const app = await setup({
+      eraseCandidateAccount: async (_candidateId, purge) => {
+        purge();
+        throw new Error('users database down');
+      },
+    });
+    const response = await call(app, 'DELETE', '/api/v1/candidate/me', 'token-plain');
+    expect(response.statusCode).toBe(500);
+    const store = new SqliteAccountDeletionStore(new DatabaseSync(app.testDatabasePath));
+    expect(store.listDue(new Date(Date.now() + 1_000), 10)).toHaveLength(1);
+  });
+});
+
 describe('sweepAccountDeletions', () => {
   it('purges accounts whose deadline passed and forgets their requests', async () => {
     const store = new SqliteAccountDeletionStore(new DatabaseSync(':memory:'));
     store.schedule('cand-due', new Date('2026-11-01T00:00:00.000Z'), null);
     store.schedule('cand-wait', new Date('2026-11-19T00:00:00.000Z'), null);
     const purged: string[] = [];
-    const count = sweepAccountDeletions({
+    const count = await sweepAccountDeletions({
       store,
       purge: (candidateId) => purged.push(candidateId),
       now: new Date('2026-12-02T00:00:00.000Z'),
@@ -145,11 +161,11 @@ describe('sweepAccountDeletions', () => {
     expect(store.get('cand-wait')).not.toBeNull();
   });
 
-  it('postpones a failed purge by an hour, so the next sweep retries it', () => {
+  it('postpones a failed purge by an hour, so the next sweep retries it', async () => {
     const store = new SqliteAccountDeletionStore(new DatabaseSync(':memory:'));
     store.schedule('cand-due', new Date('2026-11-01T00:00:00.000Z'), null);
     const failures: string[] = [];
-    const count = sweepAccountDeletions({
+    const count = await sweepAccountDeletions({
       store,
       purge: () => {
         throw new Error('disk');
@@ -162,7 +178,7 @@ describe('sweepAccountDeletions', () => {
     expect(store.get('cand-due')?.purgeAfter).toBe('2026-12-02T01:00:00.000Z');
   });
 
-  it('skips a request the candidate cancelled after the listing', () => {
+  it('skips a request the candidate cancelled after the listing', async () => {
     const store = new SqliteAccountDeletionStore(new DatabaseSync(':memory:'));
     store.schedule('cand-due', new Date('2026-11-01T00:00:00.000Z'), null);
     const purged: string[] = [];
@@ -174,12 +190,28 @@ describe('sweepAccountDeletions', () => {
       get: () => null,
     };
     expect(
-      sweepAccountDeletions({
+      await sweepAccountDeletions({
         store: racing,
         purge: (id) => purged.push(id),
         now: new Date('2026-12-02T00:00:00.000Z'),
       }),
     ).toBe(0);
     expect(purged).toEqual([]);
+  });
+
+  it('keeps the request when the candidate restores the account while the purge waits for the users database', async () => {
+    const store = new SqliteAccountDeletionStore(new DatabaseSync(':memory:'));
+    store.schedule('cand-due', new Date('2026-11-01T00:00:00.000Z'), null);
+    const erased: string[] = [];
+    const count = await sweepAccountDeletions({
+      store,
+      purge: async (candidateId, stillDue) => {
+        store.remove(candidateId);
+        if (stillDue()) erased.push(candidateId);
+      },
+      now: new Date('2026-12-02T00:00:00.000Z'),
+    });
+    expect(count).toBe(0);
+    expect(erased).toEqual([]);
   });
 });

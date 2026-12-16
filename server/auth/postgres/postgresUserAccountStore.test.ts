@@ -86,8 +86,21 @@ describe('PostgreSQL: хранилища пользователей', () => {
         }
         await pool.query(
           `INSERT INTO users (id, username, role, password_salt, password_hash, is_test, candidate_id, created_at, updated_at)
-           VALUES ($1, $2, $3, 's', 'h', $4, $5, 'now', 'now')`,
+           VALUES ($1, $2, $3, 's', 'h', $4, $5, '2026-12-16T00:00:00.000Z', '2026-12-16T00:00:00.000Z')`,
           [user.id, user.username, user.candidateId ? 'candidate' : 'admin', user.isTest ? 1 : 0, user.candidateId ?? null],
+        );
+      },
+      addAccountData: async (userId, candidateId) => {
+        const at = '2026-12-16T00:00:00.000Z';
+        await pool.query(
+          `INSERT INTO account_email_change_requests (candidate_id, user_id, current_email, new_email, code_hash, expires_at, last_sent_at)
+           VALUES ($1, $2, 'a@example.com', 'b@example.com', 'h', $3, $3)`,
+          [candidateId, userId, at],
+        );
+        await pool.query(
+          `INSERT INTO user_passkeys (id, user_id, credential_id, public_key, device_label, created_at)
+           VALUES ('k1', $1, 'cred', '\\x00', 'Mac', $2)`,
+          [userId, at],
         );
       },
       removeUser: async (id) => void (await pool.query('DELETE FROM users WHERE id = $1', [id])),

@@ -4,6 +4,7 @@ import { type CandidateStatusChange, SqliteCandidateStatusRepository } from '../
 import { SqliteTelegramUsernameStore } from '../notifications/telegramUsernameStore';
 import { tableExists } from './exportTableReader';
 import { SealedText } from './sealedText';
+import type { ExportIdentity } from '../auth/exportIdentity';
 import { answeredWorkspace } from '../domain/workspacePlaceholder';
 
 /**
@@ -126,13 +127,6 @@ function readSettings(database: DatabaseSync, candidateId: string) {
       'SELECT last_visited_at AS lastVisitedAt, previous_visited_at AS previousVisitedAt FROM candidate_visits WHERE candidate_id = ?',
       candidateId,
     ),
-    pendingEmailChange: one(
-      database,
-      'account_email_change_requests',
-      `SELECT current_email AS currentEmail, new_email AS newEmail, expires_at AS expiresAt, last_sent_at AS lastSentAt
-       FROM account_email_change_requests WHERE candidate_id = ?`,
-      candidateId,
-    ),
     region: parsedSignals(one(
       database,
       'user_region_assessments',
@@ -161,19 +155,17 @@ function readSettings(database: DatabaseSync, candidateId: string) {
   };
 }
 
-export function exportAccount(sources: AccountExportSources, candidateId: string): AccountExport {
+export function exportAccount(
+  sources: AccountExportSources,
+  candidateId: string,
+  identity: ExportIdentity | null,
+): AccountExport {
   const { database } = sources;
-  const user = one(
-    database,
-    'users',
-    'SELECT id, username, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE candidate_id = ?',
-    candidateId,
-  );
-  const userId = typeof user?.id === 'string' ? user.id : null;
-  const { id: _id, ...shownUser } = user ?? {};
+  const userId = identity?.userId ?? null;
   const payments = readPayments(database, userId);
   return {
-    user: user ? shownUser : null,
+    user: identity ? { ...identity.user } : null,
+    pendingEmailChange: identity?.pendingEmailChange ? { ...identity.pendingEmailChange } : null,
     payments: {
       ...payments,
       planRequests: rows(

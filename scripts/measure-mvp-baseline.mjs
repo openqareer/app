@@ -17,6 +17,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeMvpBaseline } from './mvpBaseline.mjs';
+import { requireSqliteUsers } from './requireSqliteUsers.mjs';
 
 /**
  * Извлекает строковое значение аргумента командной строки вида --key value или --key=value.
@@ -85,6 +86,7 @@ export function resolveOutputPath(customOutput, capturedAt) {
  * Главная точка выполнения CLI.
  */
 export async function main() {
+  requireSqliteUsers();
   const args = parseArgs(process.argv.slice(2));
 
   if (!args.db) {

@@ -55,6 +55,9 @@ const noSessions: SessionAuth = {
   async login() {
     return null;
   },
+  async eraseCandidateAccount(_candidateId: string, purge: () => unknown) {
+    purge();
+  },
   async isUsernameTaken() {
     return false;
   },

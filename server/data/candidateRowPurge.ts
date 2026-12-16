@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { stampContractEnd } from '../auth/legalConsentStore';
+import { stampContractEndByCandidate } from '../auth/legalConsentStore';
 
 /**
  * B739: таблицы со строками кандидата, которые не уходят каскадом от `candidates` (нет внешнего
@@ -50,10 +50,7 @@ function tableExists(database: DatabaseSync, table: string): boolean {
  */
 export function purgeCandidateRows(database: DatabaseSync, candidateId: string, now = new Date()): void {
   if (tableExists(database, 'legal_consents') && tableExists(database, 'users')) {
-    const users = database.prepare('SELECT id FROM users WHERE candidate_id = ?').all(candidateId) as Array<{
-      id: string;
-    }>;
-    for (const { id } of users) stampContractEnd(database, id, now.toISOString());
+    stampContractEndByCandidate(database, candidateId, now.toISOString());
   }
   for (const table of PURGED_BY_CANDIDATE_ID) {
     if (tableExists(database, table)) {
