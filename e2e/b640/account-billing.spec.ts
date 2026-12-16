@@ -372,11 +372,18 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     await expect(page).toHaveURL(/\/app\/tariffs$/u);
   });
 
-  test('B883: согласие на автосписание снято по умолчанию, отмеченное уходит в счёт', async ({ page }) => {
-    await mockSignedInCabinet(page, { cabinetB640: true, billing: { initialPlan: 'free', recurringApproved: true } });
+  test('B883: согласие на автосписание снято по умолчанию, отмеченное уходит в счёт', async ({
+    page,
+  }) => {
+    await mockSignedInCabinet(page, {
+      cabinetB640: true,
+      billing: { initialPlan: 'free', recurringApproved: true },
+    });
     await page.goto('/app/account/billing?pay=pro', { waitUntil: 'domcontentloaded' });
     const pay = page.locator('[data-b640-view="checkout"]');
-    const consent = pay.getByRole('checkbox', { name: /Согласен на автоматическое списание 2\s400\s₽ раз в месяц/u });
+    const consent = pay.getByRole('checkbox', {
+      name: /Согласен на автоматическое списание 2\s400\s₽ раз в месяц/u,
+    });
     await expect(consent).not.toBeChecked({ timeout: 15_000 });
     await expectGates(page);
     await consent.focus();
