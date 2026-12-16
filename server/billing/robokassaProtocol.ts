@@ -35,6 +35,7 @@ export function createRobokassaGateway(
 ): RobokassaGateway {
   return {
     testMode: config.testMode,
+    recurringApproved: config.recurringApproved,
     createCheckout: (input) => createCheckout(config, fetchImpl, input),
     createRecurringCharge: (input) => createRecurringCharge(config, fetchImpl, input),
     getRecurringChargeStatus: (input) => getRecurringChargeStatus(config, fetchImpl, input),
