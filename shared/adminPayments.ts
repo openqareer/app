@@ -35,7 +35,7 @@ export const PAYMENT_PROBLEM_TEXT: Readonly<Record<PaymentProblem, string>> = {
   unknown_invoice: 'Уведомление об оплате с неизвестным номером счёта',
   amount_mismatch: 'Сумма в уведомлении не совпала со счётом',
   not_payable: 'Деньги получены, тариф не включён: счёт уже не оплачивается или аккаунт удалён. Разобрать вручную',
-  second_payment: 'Вторая оплата подряд: тариф старше по цене сохранён, разобрать вручную (вернуть деньги или продлить)',
+  second_payment: 'Вторая оплата подряд: тариф не понижен, разобрать вручную (вернуть деньги, если оплата лишняя)',
 };
 
 export const PAYMENT_PLAN_TITLE: Readonly<Record<AdminPaymentRow['planId'], string>> = {

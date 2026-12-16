@@ -52,7 +52,9 @@ function periodOf(invoice: DatedInvoice, term: PaidTerm | null): ReceiptPeriod {
   const later = (from: string | null) =>
     from && Date.parse(from) > Date.parse(invoice.paidAt) ? from : invoice.paidAt;
   if (invoice.recurringParentInvoiceId !== null) {
-    const start = later(invoice.renewalPeriodEnd);
+    // Если срок уже сдвинула ручная оплата, лишнее списание покупает месяц после него (B882).
+    const moved = term && invoice.renewalPeriodEnd && term.endsAt > invoice.renewalPeriodEnd;
+    const start = later(moved ? term.endsAt : invoice.renewalPeriodEnd);
     return { start, end: addCalendarMonth(start) };
   }
   const base = purchaseBase(invoice.planId, term, invoice.paidAt);

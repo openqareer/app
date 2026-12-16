@@ -236,6 +236,15 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       'CREATE INDEX app_sign_in_codes_expiry ON app_sign_in_codes (expires_at)',
     ],
   },
+  {
+    // Версия 8 — за B859 (billing); мигратор применяет каждую недостающую, порядок слияния неважен.
+    version: 9,
+    name: 'interface-language',
+    statements: [
+      // B845: NULL — человек не выбирал, интерфейс остаётся русским.
+      `ALTER TABLE users ADD COLUMN interface_language TEXT CHECK (interface_language IN ('ru', 'en'))`,
+    ],
+  },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;
