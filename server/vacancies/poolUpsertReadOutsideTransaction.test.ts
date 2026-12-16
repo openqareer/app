@@ -38,7 +38,8 @@ function watchPayloadReads(store: SqliteVacancyPoolStore, afterRead: (db: Databa
   const prepare = database.prepare.bind(database);
   database.prepare = ((sql: string) => {
     const statement = prepare(sql);
-    if (!/SELECT id, payload FROM vacancy_pool/u.test(sql)) return statement;
+    if (!/SELECT id, coalesce\(\(SELECT[^]*AS payload FROM vacancy_pool/u.test(sql))
+      return statement;
     const all = statement.all.bind(statement);
     statement.all = ((...params: Parameters<StatementSync['all']>) => {
       inTransaction.push(database.isTransaction);

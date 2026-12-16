@@ -14,6 +14,7 @@
  * A cluster with Himalayas in it, or with unknown sources, does not enter
  * (owner's decision 04.11: their terms forbid passing jobs to search engines).
  */
+import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { PRIVATE_EMPLOYER } from '../../shared/privateEmployer';
 import { hasPostingLocation } from '../vacancies/vacancyCatalogPage';
@@ -50,8 +51,8 @@ export interface CardRolloutReport {
 
 /** The first non-empty of the texts the page picks (`catalogSummarySourceText`). */
 const TEXT_LENGTH_SQL = `length(coalesce(
-  nullif(trim(json_extract(p.payload, '$.fullDescription')), ''),
-  nullif(trim(json_extract(p.payload, '$.description')), ''),
+  nullif(trim(json_extract(${poolPayload('p')}, '$.fullDescription')), ''),
+  nullif(trim(json_extract(${poolPayload('p')}, '$.description')), ''),
   trim(e.summary)))`;
 
 /** The card lost its text: no catalog entry, or the pool row expired and the snippet is too short. */
@@ -113,6 +114,7 @@ export interface CandidateRow {
 }
 
 function candidates(database: DatabaseSync, now: Date): CandidateRow[] {
+  registerPoolText(database);
   const restricted = SEARCH_RESTRICTED_JSON_NEEDLES.map(() => 'instr(c.cluster_json, ?) > 0').join(
     ' OR ',
   );
