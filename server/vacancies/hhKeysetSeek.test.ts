@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
-import { registerPoolText } from './poolText';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const HH = 'src-hh-search';
@@ -69,7 +68,6 @@ function walkPlans(store: SqliteVacancyPoolStore, path: string, cursor: string):
   const statements = prepare.mock.calls.map(([sql]) => sql).filter((sql) => sql.includes('need'));
   prepare.mockRestore();
   const reader = new DatabaseSync(path, { readOnly: true });
-  registerPoolText(reader);
   try {
     return statements.map((sql) =>
       reader

@@ -35,7 +35,7 @@ function database(cards: readonly Card[]): DatabaseSync {
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
   db.exec(VACANCY_CLUSTERS_TABLE);
   db.exec('CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, expired INTEGER NOT NULL)');
-  db.exec('CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL, text_pack BLOB)');
+  db.exec('CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
   for (const card of cards) {
     const posted = NOW.getTime() - (card.posted ?? 1) * DAY;
     const seen = NOW.getTime() - (card.seen ?? 0) * DAY;

@@ -9,7 +9,7 @@ export interface StoredHhSampleQuery {
   readonly params: SQLInputValue[];
 }
 
-const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload, p.text_pack AS textPack FROM selected s
+const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload FROM selected s
     JOIN vacancy_pool p ON p.id = s.id
     ORDER BY s.published_ms DESC, s.id ASC`;
 

@@ -3,7 +3,6 @@
  * окнами по индексу пула, удаляет короткими транзакциями и помнит место.
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  */
-import { poolPayload, registerPoolText } from './poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 import { cardRecord } from './expiredPurgeCards';
@@ -102,7 +101,6 @@ export interface ExpiredPurge {
 }
 
 function statements(database: DatabaseSync) {
-  registerPoolText(database);
   return {
     window: database.prepare(
       `SELECT rowid AS row, id, expired, octet_length(search_text) AS searchBytes,
@@ -110,7 +108,7 @@ function statements(database: DatabaseSync) {
         WHERE rowid > ? ORDER BY rowid LIMIT ?`,
     ),
     read: database.prepare(
-      `SELECT ${poolPayload()} AS payload, expired_at AS expiredAt FROM vacancy_pool
+      `SELECT payload, expired_at AS expiredAt FROM vacancy_pool
         WHERE id = ? AND expired_at IS NOT NULL AND expired_at < ?`,
     ),
     keep: database.prepare(
