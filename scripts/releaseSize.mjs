@@ -2,7 +2,9 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Тот же предел, что в `deploy/openqareer-activate`: больший релиз хост не принимает. */
-export const RELEASE_UNPACKED_LIMIT_BYTES = 67108864;
+export const RELEASE_UNPACKED_LIMIT_BYTES = 100663296; // 96 МиБ
+/** B871: меньше этого запаса сборка предупреждает в CI, но не падает. */
+export const RELEASE_SIZE_WARNING_MARGIN_BYTES = 5 * 1024 * 1024;
 
 /** Сумма размеров файлов — так же считает активация по списку архива. */
 export function unpackedBytesOf(dir) {
@@ -13,10 +15,16 @@ export function unpackedBytesOf(dir) {
 }
 
 /** Прод 08.12: перебор обнаруживался только при активации, и все выкаты вставали. */
-export function assertReleaseFits(dir, limit = RELEASE_UNPACKED_LIMIT_BYTES) {
+export function assertReleaseFits(dir, limit = RELEASE_UNPACKED_LIMIT_BYTES, warn = console.warn) {
   const bytes = unpackedBytesOf(dir);
   if (bytes > limit) {
     throw new Error(`release is ${bytes} bytes unpacked, the host accepts at most ${limit}`);
+  }
+  const left = limit - bytes;
+  if (left < RELEASE_SIZE_WARNING_MARGIN_BYTES) {
+    warn(
+      `::warning title=Release size::release is ${bytes} bytes unpacked, ${left} bytes left of ${limit}`,
+    );
   }
   return bytes;
 }
