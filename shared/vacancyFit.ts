@@ -21,6 +21,8 @@ export interface VacancyFitView {
   readonly failure?: VacancyFitFailure;
   /** 02.11: hh answered «работодатель ограничил доступ» twice; no text, so no percent. */
   readonly textHidden?: true;
+  /** B877: фоном эту строку не считают (Free, лестница 03.12) — процент появится, когда вакансию откроют. */
+  readonly onOpen?: true;
   /** List payload only: requirement text and verdict, no quotes, so the card lists match the percent. */
   readonly points?: readonly VacancyFitPoint[];
   /**

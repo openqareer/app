@@ -303,6 +303,35 @@ describe('readSkillGap (строка навыков в «Вакансиях», s
   });
 });
 
+describe('B702: полоса и строка навыков не спрашивают все роли поиска разом', () => {
+  const roles = Array.from({ length: 14 }, (_, index) => `Роль ${index + 1}`);
+  const answer = (role: string, state: string) => ({ state, roleTitle: role, skills: [{ name: 'X' }] });
+
+  beforeEach(() => api.getRoleSkillDemand.mockResolvedValue({ state: 'ready', roles: [] }));
+
+  it('готовая роль среди первых трёх — остальные не спрашиваются', async () => {
+    api.getCurrentRoleSkillAssessment.mockImplementation(async (role: string) =>
+      answer(role, role === 'Роль 2' ? 'ready' : 'run'),
+    );
+    expect(await readSkillGap(roles)).toEqual({ gap: 1, role: 'Роль 2' });
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(3);
+  });
+
+  it('готовая дальше по списку — идём тройками до неё, не больше трёх сразу', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    api.getCurrentRoleSkillAssessment.mockImplementation(async (role: string) => {
+      peak = Math.max(peak, (inFlight += 1));
+      await Promise.resolve();
+      inFlight -= 1;
+      return answer(role, role === 'Роль 8' ? 'ready' : role === 'Роль 1' ? 'result' : 'run');
+    });
+    expect(await readSkillGap(roles)).toEqual({ gap: 1, role: 'Роль 8' });
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(9);
+    expect(peak).toBe(3);
+  });
+});
+
 describe('loadSkillRoles (выбор роли на C04)', () => {
   it('B726: на выбор только роли, проверку которых можно открыть; непрочитанная роль остаётся', async () => {
     api.getCandidateCampaign.mockResolvedValue(
