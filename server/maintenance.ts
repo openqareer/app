@@ -1,3 +1,5 @@
+import { poolRepackMode } from './vacancies/poolRepack';
+import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { ReviewTicker } from './companyDirectory/readingRules/reviewTicker';
 import { ReviewAgent } from './companyDirectory/readingRules/reviewAgent';
 import { DEFAULT_LIMITS } from './companyDirectory/readingRules/reviewBudget';
@@ -493,6 +495,8 @@ try {
     log,
     config.usersDatabase?.kind === 'postgres',
   );
+  // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
+  schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
   startDiskTelemetry(
     config.databasePath,
