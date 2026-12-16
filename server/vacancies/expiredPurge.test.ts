@@ -82,7 +82,7 @@ describe('B878 purge of long-expired vacancies', () => {
     const card = store.getVacancyIncludingExpired(id);
     expect(card?.title).toBe('Engineer 1');
     expect(card?.description).toBeUndefined();
-    expect([...store.purgedIds([id, `${SOURCE}:2`])]).toEqual([id]);
+    expect([...store.refusedIds([id, `${SOURCE}:2`])]).toEqual([id]);
   });
 
   it('walks the pool window by window and resumes where it stopped', async () => {

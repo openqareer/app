@@ -2186,7 +2186,7 @@ export class MultiSourceVacancyEngine {
 
   /**
    * Что из улова принимается. B878: вычищенная снятая вакансия не возвращается,
-   * пока площадка её ещё отдаёт.
+   * пока площадка её ещё отдаёт; на полном диске не принимаются и новые.
    */
   private intakeOf(
     source: VacancySourceConfig,
@@ -2198,8 +2198,8 @@ export class MultiSourceVacancyEngine {
       .map((v) =>
         v.provenance ? { ...v, provenance: { ...v.provenance, sourceName: source.name } } : v,
       );
-    const purged = this.pool.purgedIds?.(kept.map((v) => v.id));
-    return purged?.size ? kept.filter((v) => !purged.has(v.id)) : kept;
+    const refused = this.pool.refusedIds?.(kept.map((v) => v.id));
+    return refused?.size ? kept.filter((v) => !refused.has(v.id)) : kept;
   }
 
   /** B761: срез площадки считается в потоке чтения, если хранилище это умеет. */

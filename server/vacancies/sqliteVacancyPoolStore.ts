@@ -18,6 +18,7 @@ import {
   type PruneLimits,
   type PruneReport,
 } from './poolPruneBatches';
+import { freeSpaceCritical } from './diskGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
@@ -375,6 +376,8 @@ export type PoolWriteEvent =
 
 export interface SqliteVacancyPoolStoreOptions {
   readonly databasePath: string;
+  /** B878: места меньше порога; по умолчанию — по свободному месту рядом с базой. */
+  readonly diskCritical?: () => boolean;
   readonly matchReader?: MatchRowReader;
   /** Строк на одну транзакцию записи среза; по умолчанию `DEFAULT_POOL_WRITE_CHUNK`. */
   readonly writeChunkSize?: number;
@@ -446,6 +449,7 @@ const SOURCE_SYNC_REQUESTED_INDEX = `CREATE INDEX IF NOT EXISTS vacancy_source_s
 export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly database: DatabaseSync;
   private readonly databasePath: string;
+  private readonly diskCritical: () => boolean;
   /** Newest `stored_at` this process gave each source (see nextSliceTimestamp). */
   private readonly lastSliceAt = new Map<string, number>();
   private matchReader?: MatchRowReader;
@@ -509,6 +513,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (options.databasePath !== ':memory:')
       mkdirSync(dirname(options.databasePath), { recursive: true });
     this.databasePath = options.databasePath;
+    this.diskCritical = options.diskCritical ?? (() => freeSpaceCritical(options.databasePath));
     this.database = new DatabaseSync(options.databasePath);
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database);
@@ -739,12 +744,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
   }
 
-  /** B878: снятые и уже вычищенные — источник может отдавать их и дальше. */
-  purgedIds(ids: readonly string[]): ReadonlySet<string> {
+  /**
+   * B878: что из улова не писать — снятые и уже вычищенные, а на полном диске
+   * всё, чего в пуле ещё нет.
+   */
+  refusedIds(ids: readonly string[]): ReadonlySet<string> {
+    const source = this.diskCritical()
+      ? 'json_each(?) j'
+      : 'json_each(?) j JOIN vacancy_pool_gone g ON g.id = j.value';
     const rows = this.database
       .prepare(
-        `SELECT g.id FROM json_each(?) j JOIN vacancy_pool_gone g ON g.id = j.value
-          WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = g.id)`,
+        `SELECT j.value AS id FROM ${source}
+          WHERE NOT EXISTS (SELECT 1 FROM vacancy_pool p WHERE p.id = j.value)`,
       )
       .all(JSON.stringify(ids)) as { id: string }[];
     return new Set(rows.map((row) => row.id));
@@ -1182,7 +1193,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.snapshotReader ??=
       this.matchReader && !(this.matchReader instanceof VacancyMatchReader)
         ? this.matchReader
-        : new VacancyMatchReader(this.databasePath, SNAPSHOT_READ_TIMEOUT_MS, undefined, SNAPSHOT_BUSY_WAIT);
+        : new VacancyMatchReader(
+            this.databasePath,
+            SNAPSHOT_READ_TIMEOUT_MS,
+            undefined,
+            SNAPSHOT_BUSY_WAIT,
+          );
     return this.snapshotReader;
   }
 

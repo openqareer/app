@@ -9,6 +9,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { importRepoChunk, readRepoFile, type RepoBoard } from './freehireRepoImport';
 import { loadDirectoryIndex, type DirectoryIndex } from './freehireImport';
 import { checkRepoBoards, publicApiCounter } from './freehireRepoCheck';
+import { freeSpaceCritical } from '../../vacancies/diskGuard';
 
 interface Log {
   info(details: Record<string, unknown>, message: string): void;
@@ -68,6 +69,8 @@ export function scheduleFreehireRepo(database: DatabaseSync, log: Log, env: Node
   };
   const run = async () => {
     try {
+      // B878: на полном диске справочник не растёт.
+      if (freeSpaceCritical(database.location())) return next(IDLE_MS);
       rows ??= readRepoFile();
       const started = Date.now();
       if (readOffset(database) < rows.length) index ??= loadDirectoryIndex(database);
