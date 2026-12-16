@@ -3,7 +3,7 @@ import type { CareerDiaryAdaptationView } from '../../../../shared/careerDiaryCa
 import type { CareerDiaryWorkplace } from '../../../../shared/careerDiary';
 import { addResultLine, getAdaptation, getOverview } from '../adaptation/adaptationApi';
 import { dayLabel } from '../adaptation/adaptationModel';
-import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
+import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { BlockError, BlockSkeleton, LeadActions, type ScreenAction } from './parts';
 import { useLoad } from './useLoad';
@@ -12,9 +12,6 @@ import { meetingWhen, nextMeeting } from './workingModel';
 const PLAN: ScreenAction = { label: 'Открыть план', icon: 'path', path: buildNodePath('d01') };
 const PLAN_DAYS = 90;
 const WORKING_CACHE = 'today:working-day';
-const RESULT_TIP =
-  'Результат вы называете сами: в профиле он встаёт под это место работы и остаётся редактируемым.';
-
 interface WorkingDay {
   readonly workplace: CareerDiaryWorkplace;
   readonly view: CareerDiaryAdaptationView;
@@ -169,7 +166,6 @@ export function RecordResultModule({ title }: { readonly title: string }) {
     <section className="mod" aria-labelledby="today-result-title">
       <h3 className="mod-title" id="today-result-title">
         {title}
-        <InfoTip label="Как посчитано" text={RESULT_TIP} />
       </h3>
       <ResultForm workplaceId={day.data.workplace.id} />
     </section>

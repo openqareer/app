@@ -14,11 +14,13 @@ import { createHash } from 'node:crypto';
 import { normalizeTextForComparison } from './vacancyFingerprint';
 import {
   boardNumberOf,
+  isOtherNumberOnSameSite,
   membersHoldOtherNumber,
   normalizeUrl,
   sourcesHoldOtherNumber,
   type BoardNumber,
 } from './vacancyLinkKey';
+import { titleCore } from './vacancyTitleCore';
 import { runSteps, type Steps } from './yieldingSteps';
 
 const ATS_URL_REGEX =
@@ -167,12 +169,15 @@ export interface PreparedVacancy {
   readonly record?: BoardNumber;
   /** B873: держит ли эта сторона другой номер той же доски. */
   readonly holdsOtherNumber?: (record: BoardNumber) => boolean;
+  /** B873: название без города, пола и графика (`titleCore`); у старых представителей нет. */
+  readonly core?: string;
 }
 
 export function prepareVacancy(vacancy: UnifiedVacancy): PreparedVacancy {
   const company = cleanCompanyName(vacancy.company);
   return {
     record: boardNumberOf(vacancy.provenance),
+    core: titleCore(vacancy.title, vacancy.location),
     holdsOtherNumber: (record) => sourcesHoldOtherNumber([vacancy.provenance], record),
     fingerprint: vacancy.fingerprint,
     textKey: vacancyTextKey(vacancy) ?? null,
@@ -198,12 +203,22 @@ function isSharedLink(a: PreparedVacancy, b: PreparedVacancy): boolean {
   return Boolean(a.record && b.holdsOtherNumber?.(a.record));
 }
 
+/**
+ * B873: разные номера одной доски или одного сайта с разными названиями — разные вакансии.
+ * Одно название под разными номерами (другой город) остаётся одной карточкой до B879.
+ */
+function isOtherVacancy(a: PreparedVacancy, b: PreparedVacancy): boolean {
+  if (!a.core || !b.core || a.core === b.core) return false;
+  if (a.normalizedTitle === b.normalizedTitle) return false;
+  return isSharedLink(a, b) || isOtherNumberOnSameSite(a.url, b.url);
+}
+
 export function isDuplicatePrepared(a: PreparedVacancy, b: PreparedVacancy): boolean {
   if (a.fingerprint === b.fingerprint) return true;
   if (sameLink(a, b) && !isSharedLink(a, b)) return true;
   if (a.textKey && b.textKey && a.textKey === b.textKey) return true;
 
-  if (!a.company || !b.company) return false;
+  if (!a.company || !b.company || isOtherVacancy(a, b)) return false;
 
   const exactCompany =
     a.company === b.company || a.company.includes(b.company) || b.company.includes(a.company);
@@ -215,6 +230,30 @@ export function isDuplicatePrepared(a: PreparedVacancy, b: PreparedVacancy): boo
 
   return (
     a.normalizedTitle.includes(b.normalizedTitle) || b.normalizedTitle.includes(a.normalizedTitle)
+  );
+}
+
+/**
+ * Из подходящих кластеров первым берётся тот, где та же ссылка или то же название
+ * (B873): иначе запись уходит к первому похожему варианту, а не к своему.
+ */
+export function findDuplicate(
+  candidate: PreparedVacancy,
+  positions: readonly number[],
+  at: (position: number) => PreparedVacancy | undefined,
+): number | undefined {
+  const matches = (position: number) => {
+    const other = at(position);
+    return other !== undefined && isDuplicatePrepared(candidate, other);
+  };
+  const isOwn = (position: number) => {
+    const other = at(position);
+    if (!other) return false;
+    if (candidate.core && candidate.core === other.core) return true;
+    return other.fingerprint === candidate.fingerprint || sameLink(candidate, other);
+  };
+  return (
+    positions.find((position) => isOwn(position) && matches(position)) ?? positions.find(matches)
   );
 }
 
@@ -560,9 +599,11 @@ function addVacancyToClusterIndex(
   index: ClusterIndex,
 ): void {
   const candidate = prepareVacancy(vacancy);
-  const match = index
-    .candidates(candidate)
-    .find((position) => isDuplicatePrepared(candidate, prepared[position]!));
+  const match = findDuplicate(
+    candidate,
+    index.candidates(candidate),
+    (position) => prepared[position],
+  );
 
   if (match !== undefined) {
     mergeVacancyIntoCluster(clusters[match]!, vacancy);
@@ -620,6 +661,7 @@ export function prepareCluster(cluster: VacancyCluster): PreparedVacancy {
   const company = cleanCompanyName(cluster.canonicalCompany);
   return {
     holdsOtherNumber: (record) => sourcesHoldOtherNumber(cluster.sources, record),
+    core: titleCore(cluster.canonicalTitle, cluster.canonicalLocation),
     fingerprint: cluster.id,
     textKey: cluster.textKey ?? null,
     url: normalizeUrl(cluster.primaryUrl),
@@ -681,9 +723,11 @@ export class IncrementalClusterBuilder {
         continue;
       }
       const candidate = prepareVacancy(vacancy);
-      const match = this.index
-        .candidates(candidate)
-        .find((position) => isDuplicatePrepared(candidate, this.prepared[position]!));
+      const match = findDuplicate(
+        candidate,
+        this.index.candidates(candidate),
+        (position) => this.prepared[position],
+      );
 
       if (match !== undefined) {
         mergeVacancyIntoCluster(this.clusters[match]!, vacancy);
@@ -916,6 +960,8 @@ interface SerializedRepresentative {
   readonly ct: readonly string[];
   readonly tt: readonly string[];
   readonly m: readonly string[];
+  /** `titleCore` названия кластера (B873). */
+  readonly k?: string;
 }
 
 export function serializeRepresentative(cluster: VacancyCluster): string {
@@ -931,6 +977,7 @@ export function serializeRepresentative(cluster: VacancyCluster): string {
     ct: Array.from(prepared.companyTokens),
     tt: Array.from(prepared.roleTitleTokens),
     m: Array.from(members),
+    ...(prepared.core ? { k: prepared.core } : {}),
   };
   return JSON.stringify(serialized);
 }
@@ -947,6 +994,7 @@ export function parseRepresentative(
       clusterId,
       prepared: {
         holdsOtherNumber: (record) => membersHoldOtherNumber(members, record),
+        ...(raw.k ? { core: raw.k } : {}),
         fingerprint: raw.f,
         url: raw.u ?? '',
         atsLink: raw.a ?? null,
