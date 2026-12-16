@@ -787,6 +787,13 @@ function addPaidMonth(
   ).run(end, subscription.auto_renew === 1 ? end : null, invoice.invoiceId, paidAt, subscription.user_id);
 }
 
+function termCurrency(database: DatabaseSync, invoiceId: number): PriceCurrency {
+  const row = database
+    .prepare('SELECT price_currency AS currency FROM billing_invoices WHERE invoice_id = ?')
+    .get(invoiceId) as { currency: PriceCurrency } | undefined;
+  return row?.currency ?? 'RUB';
+}
+
 function savePaidSubscription(
   database: DatabaseSync,
   invoice: BillingInvoice,
@@ -798,7 +805,11 @@ function savePaidSubscription(
   if (invoice.userId === null) throw new Error('billing_invoice_user_missing');
   if (subscription) {
     const isRenewal = invoice.recurringParentInvoiceId !== null;
-    const term = { planId: subscription.plan_id, endsAt: subscription.current_period_ends_at };
+    const term = {
+      planId: subscription.plan_id,
+      endsAt: subscription.current_period_ends_at,
+      currency: termCurrency(database, subscription.last_invoice_id),
+    };
     const rolloverBase = isRenewal
       ? Math.max(Date.parse(input.paidAt), Date.parse(invoice.renewalPeriodEnd ?? input.paidAt))
       : Date.parse(purchaseBase(invoice.planId, term, input.paidAt));

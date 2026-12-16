@@ -1,4 +1,4 @@
-import { BILLING_PLANS } from './billingPlans';
+import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 import type { PaidPlanId } from './robokassaGateway';
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -7,6 +7,8 @@ const DAY_MS = 24 * 60 * 60_000;
 export interface PaidTerm {
   readonly planId: PaidPlanId;
   readonly endsAt: string;
+  /** Валюта, в которой человек видел цену этого срока: остаток пересчитывается по её ценам. */
+  readonly currency: PriceCurrency;
 }
 
 /**
@@ -18,8 +20,8 @@ export function purchaseBase(planId: PaidPlanId, current: PaidTerm | null, paidA
   const paid = Date.parse(paidAt);
   const left = current ? Date.parse(current.endsAt) - paid : 0;
   if (!current || left <= 0) return paidAt;
-  const price = BILLING_PLANS[planId].amountKopecks;
-  const oldPrice = BILLING_PLANS[current.planId].amountKopecks;
+  const price = TARIFF_PRICES[planId][current.currency];
+  const oldPrice = TARIFF_PRICES[current.planId][current.currency];
   if (price <= oldPrice) return current.endsAt;
   const days = Math.ceil((left * oldPrice) / price / DAY_MS);
   return new Date(paid + days * DAY_MS).toISOString();
