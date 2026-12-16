@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, ResultLine, StatusLine } from '../../kit';
+import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
+import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
 import { pluralRu } from '../../responses/model/responseRow';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
 import { linkedinJobId, type EasyApplyPayload } from './easyApplyModel';
@@ -15,11 +17,25 @@ export type EasyApplyState =
 
 const WINDOW = 'в окне LinkedIn';
 
+/** Какой файл резюме уйдёт: наш одобренный или тот, что оставил LinkedIn. */
+export function resumeNote(
+  report: Pick<EasyApplyReport, 'resumeFile' | 'resumeOurs'>,
+  approved: boolean,
+): string {
+  if (!report.resumeFile) return `Какой файл резюме уйдёт, проверьте ${WINDOW}`;
+  if (report.resumeOurs) return `Резюме в форме — «${report.resumeFile}», одобренное вами`;
+  return approved
+    ? `LinkedIn приложит «${report.resumeFile}», а не одобренное вами резюме`
+    : `Резюме под вакансию не одобрено: LinkedIn приложит «${report.resumeFile}»`;
+}
+
 /** Что текст говорит кандидату; `sending` — ответ на «Отправить в LinkedIn». */
-export function easyApplyText(report: EasyApplyReport, sending = false): string {
+export function easyApplyText(report: EasyApplyReport, sending = false, resume = ''): string {
   if (report.outcome === 'sent') return 'Отклик отправлен в LinkedIn';
   if (report.outcome === 'ready')
-    return `Ответы в форме LinkedIn. Проверьте их ${WINDOW} и нажмите «Отправить в LinkedIn»`;
+    return resume
+      ? `Ответы в форме LinkedIn. ${resume}. Проверьте всё ${WINDOW} и нажмите «Отправить в LinkedIn»`
+      : `Ответы в форме LinkedIn. Проверьте их ${WINDOW} и нажмите «Отправить в LinkedIn»`;
   if (report.outcome === 'needs_candidate') {
     const noun = pluralRu(report.missing, ['вопрос', 'вопроса', 'вопросов']);
     return `Ответы в форме LinkedIn. Осталось ${report.missing} ${noun} — ответьте ${WINDOW} и отправьте`;
@@ -40,7 +56,25 @@ export function EasyApplyLine({ state }: { readonly state: EasyApplyState }) {
   return null;
 }
 
+/** Резюме, одобренное кандидатом вместе с письмом. */
+export interface EasyApplyResumeSource {
+  readonly vacancyId: string;
+  readonly approved: ApprovedVacancyLetterResult['resume'] | null;
+}
+
+/** Одобренное резюме файлом; не собралось — отклик идёт без него, и кабинет скажет, что уйдёт. */
+async function approvedFile({ vacancyId, approved }: EasyApplyResumeSource) {
+  if (!approved) return null;
+  try {
+    const { fullName } = await loadAtsFacts();
+    return await loadAtsResume(vacancyId, approved, fullName ?? '');
+  } catch {
+    return null;
+  }
+}
+
 interface EasyApplyFillProps {
+  readonly resume: EasyApplyResumeSource;
   readonly url: string | null;
   readonly payload: () => EasyApplyPayload;
   readonly primary: boolean;
@@ -54,21 +88,30 @@ const FAILED: EasyApplyReport = { outcome: 'failed', failureCode: null, missing:
  * B641: «Ответить в LinkedIn» — в .app ответы попадают в форму Easy Apply; когда форма готова,
  * «Отправить в LinkedIn» нажимает в ней «Submit application» по подтверждению кандидата.
  */
-export function useEasyApplyFill({ url, payload, primary, onSent }: EasyApplyFillProps) {
+export function useEasyApplyFill(props: EasyApplyFillProps) {
+  const { url, payload, primary, onSent, resume } = props;
   const [state, setState] = useState<EasyApplyState>({ kind: 'idle' });
+  // Приложил ли LinkedIn наш файл при заполнении: только тогда отправка требует именно его.
+  const [attached, setAttached] = useState(false);
   const jobId = isTauriEnvironment() ? linkedinJobId(url) : null;
   const action = easyApplyAction(state);
   function run(id: string, submit: boolean) {
     setState({ kind: submit ? 'sending' : 'filling' });
     const report = (value: EasyApplyReport) => {
+      if (!submit) setAttached(Boolean(value.resumeOurs));
       setState({
         kind: value.outcome === 'failed' ? 'error' : 'done',
         outcome: value.outcome,
-        text: easyApplyText(value, submit),
+        text: easyApplyText(value, submit, resumeNote(value, Boolean(resume.approved))),
       });
       if (value.outcome === 'sent') onSent();
     };
-    runEasyApplyInSession(id, { ...payload(), submit })
+    const answers = payload();
+    // При отправке прикладываем файл, только если кандидат видел его принятым.
+    (submit && !attached ? Promise.resolve(null) : approvedFile(resume))
+      .then((file) =>
+        runEasyApplyInSession(id, { ...answers, submit, ...(file ? { resume: file } : {}) }),
+      )
       .then(report)
       .catch(() => report(FAILED));
   }

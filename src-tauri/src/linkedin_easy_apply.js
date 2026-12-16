@@ -90,6 +90,87 @@
     return { code: 'waiting' };
   }
 
+  // Память шагов живёт в странице: окно формы одно, а вызовов скрипта много.
+  var memo = window.__oqEasyApply || (window.__oqEasyApply = { waits: 0 });
+  var fileText = /\.(pdf|docx?)$/i;
+  // Имя выбранного файла резюме: на шаге выбора — у отмеченной карточки, на проверке — единственное.
+  var shownResume = function () {
+    var names = [].slice.call(dialog.querySelectorAll('*')).filter(function (el) {
+      return !el.children.length && visible(el) && fileText.test(norm(el.textContent));
+    });
+    var radioOf = function (el) {
+      for (var at = el; at && at !== dialog; at = at.parentElement) {
+        var radio = at.querySelectorAll('input[type="radio"], [role="radio"]');
+        if (radio.length === 1) return radio[0];
+        if (radio.length > 1) return null;
+      }
+      return null;
+    };
+    var chosen = names.filter(function (el) {
+      var radio = radioOf(el);
+      return radio && (radio.checked || radio.getAttribute('aria-checked') === 'true');
+    });
+    if (!chosen.length && names.length === 1 && !radioOf(names[0])) chosen = names;
+    return chosen.length ? norm(chosen[0].textContent) : '';
+  };
+  var seen = shownResume();
+  if (seen) memo.file = seen;
+  var ours = function () {
+    return !!(ACT.resume && memo.uploaded && memo.file === ACT.resume.name);
+  };
+  var reply = function (answer) {
+    if (memo.file) answer.resumeFile = memo.file;
+    answer.resumeOurs = ours();
+    return answer;
+  };
+
+  // Одобренное резюме кандидата — в поле файла резюме; повторно в той же странице не загружаем.
+  if (ACT.resume) {
+    var upload = [].slice.call(dialog.querySelectorAll('input[type="file"]')).filter(function (el) {
+      var label = el.id && dialog.querySelector('label[for="' + el.id + '"]');
+      var about = lower(
+        (el.id || '') + ' ' + (el.name || '') + ' ' + ((label && label.textContent) || ''),
+      );
+      return /resume|\bcv\b|резюме/.test(about) && !/cover/.test(about);
+    })[0];
+    if (upload && !memo.uploaded) {
+      try {
+        var binary = atob(ACT.resume.base64);
+        var bytes = new Uint8Array(binary.length);
+        for (var b = 0; b < binary.length; b++) bytes[b] = binary.charCodeAt(b);
+        var transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], ACT.resume.name, { type: ACT.resume.type }));
+        upload.files = transfer.files;
+        upload.dispatchEvent(new Event('input', { bubbles: true }));
+        upload.dispatchEvent(new Event('change', { bubbles: true }));
+        memo.uploaded = true;
+        return reply({ code: 'waiting' });
+      } catch (_) {
+        memo.uploaded = false;
+      }
+    }
+    // LinkedIn показывает загруженный файл не сразу; дольше нескольких проверок не ждём.
+    if (upload && memo.uploaded && memo.file !== ACT.resume.name && memo.waits < 8) {
+      memo.waits += 1;
+      return reply({ code: 'waiting' });
+    }
+  }
+
+  // «Follow …» кандидат не отмечал: снимаем до отправки.
+  var follow = [].slice
+    .call(dialog.querySelectorAll('input[type="checkbox"]'))
+    .filter(function (el) {
+      var label = el.id && dialog.querySelector('label[for="' + el.id + '"]');
+      return (
+        el.checked &&
+        (/follow-company/.test(el.id || '') || /^follow\b/i.test(norm(label && label.textContent)))
+      );
+    })[0];
+  if (follow) {
+    follow.click();
+    return reply({ code: 'waiting' });
+  }
+
   var YES = /^(yes|да)$/i;
   var NO = /^(no|нет)$/i;
   var byKey = function (key) {
@@ -214,7 +295,7 @@
       }
     });
 
-  if (changed) return { code: 'waiting' };
+  if (changed) return reply({ code: 'waiting' });
 
   var missing = [].slice
     .call(dialog.querySelectorAll('input, textarea, select'))
@@ -243,22 +324,24 @@
     names[key] = true;
     return true;
   }).length;
-  if (count > 0) return { code: 'needs_candidate', missing: count };
+  if (count > 0) return reply({ code: 'needs_candidate', missing: count });
 
   var submit = findButton(dialog, /^submit application\b/i);
   // Отправка — только когда кандидат сам нажал «Отправить в LinkedIn» в приложении.
   if (submit && ACT.submit === true) {
+    // Кандидату обещан его файл: с другим не отправляем.
+    if (ACT.resume && !ours()) return reply({ code: 'resume_lost' });
     submit.click();
-    return { code: 'submitting' };
+    return reply({ code: 'submitting' });
   }
-  if (submit) return { code: 'ready' };
+  if (submit) return reply({ code: 'ready' });
   var next = findButton(
     dialog,
     /^(continue to next step|review your application|next|review|continue)$/i,
   );
   if (next) {
     next.click();
-    return { code: 'next' };
+    return reply({ code: 'next' });
   }
-  return { code: 'waiting' };
+  return reply({ code: 'waiting' });
 })();

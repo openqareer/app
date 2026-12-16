@@ -1,4 +1,5 @@
 import { invokeDesktopCommand } from '../../../../services/desktop/desktopBridge';
+import type { AtsFile } from '../ats/atsFormTypes';
 import { withLinkedInRoute } from '../../../connections/linkedinProtectedRoute';
 import type { EasyApplyPayload } from './easyApplyModel';
 
@@ -10,12 +11,16 @@ export interface EasyApplyReport {
   readonly outcome: 'ready' | 'sent' | 'needs_candidate' | 'failed';
   readonly failureCode: string | null;
   readonly missing: number;
+  /** Файл резюме, который форма показывает выбранным. */
+  readonly resumeFile?: string | null;
+  /** Это одобренный кандидатом файл, загруженный в форму сейчас. */
+  readonly resumeOurs?: boolean;
 }
 
 /** Ответы в форме Easy Apply в окне LinkedIn приложения; `submit` — только по нажатию кандидата. */
 export async function runEasyApplyInSession(
   jobId: string,
-  payload: EasyApplyPayload & { readonly submit: boolean },
+  payload: EasyApplyPayload & { readonly submit: boolean; readonly resume?: AtsFile },
 ): Promise<EasyApplyReport> {
   const report = await withLinkedInRoute(() =>
     invokeDesktopCommand<EasyApplyReport>('run_linkedin_easy_apply', {

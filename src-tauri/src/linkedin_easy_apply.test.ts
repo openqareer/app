@@ -42,7 +42,7 @@ const FORM = `
   </section>
 </div>`;
 
-function page(html: string, url = JOB, submit = false) {
+function page(html: string, url = JOB, submit = false, extra: object = {}) {
   const { window } = new JSDOM(`<body>${html}</body>`, { url, runScripts: 'outside-only' });
   window.Element.prototype.getClientRects = function (this: Element) {
     return (this.closest('[hidden]') ? [] : [{}]) as unknown as DOMRectList;
@@ -60,11 +60,17 @@ function page(html: string, url = JOB, submit = false) {
     submitted = true;
     doc.getElementById('s3')!.textContent = 'Your application was sent to Acme';
   });
-  const script = SCRIPT.replace('__OQ_EASY_APPLY__', () => JSON.stringify({ ...ACT, submit }));
-  const step = () => (window.eval(script) as { code: string; missing?: number }).code;
+  const script = SCRIPT.replace('__OQ_EASY_APPLY__', () =>
+    JSON.stringify({ ...ACT, ...extra, submit }),
+  );
+  let answer: { code: string; resumeFile?: string; resumeOurs?: boolean } = { code: '' };
+  const step = () => {
+    answer = window.eval(script) as typeof answer;
+    return answer.code;
+  };
   const run = () => {
     const codes: string[] = [];
-    for (let i = 0; i < 12; i += 1) {
+    for (let i = 0; i < 24; i += 1) {
       const code = step();
       codes.push(code);
       if (!['opening', 'next', 'waiting', 'submitting'].includes(code)) break;
@@ -72,7 +78,7 @@ function page(html: string, url = JOB, submit = false) {
     return codes;
   };
   const value = (id: string) => (doc.getElementById(id) as HTMLInputElement).value;
-  return { run, step, value, doc, submitted: () => submitted, window };
+  return { run, step, value, doc, submitted: () => submitted, window, last: () => answer };
 }
 
 describe('B641: ответы в форме Easy Apply в окне LinkedIn приложения', () => {
@@ -182,5 +188,90 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
     ]) {
       expect(SCRIPT.includes(call), call).toBe(false);
     }
+  });
+});
+
+const FILE = { name: 'Alexey Denisov.pdf', type: 'application/pdf', base64: btoa('%PDF-1.7 ours') };
+const OLD = 'Alexey Denisov LinkedIn Profile.pdf';
+
+const card = (name: string, checked: boolean) =>
+  `<div class="card"><h3>${name}</h3><input type="radio" name="cv" ${checked ? 'checked' : ''}></div>`;
+
+const RESUME_FORM = `
+<button aria-label="Easy Apply" id="open">Easy Apply</button>
+<dialog open id="dialog" hidden>
+  <section id="s1">
+    <div id="cards">${card(OLD, true)}</div>
+    <label for="jobs-resume-upload">Upload resume</label><input type="file" id="jobs-resume-upload" hidden>
+    <button aria-label="Continue to next step" id="n1">Next</button>
+  </section>
+  <section id="s3" hidden>
+    <p id="review"></p>
+    <input type="checkbox" id="follow-company-checkbox" checked><label for="follow-company-checkbox">Follow Smart Bricks to stay up to date</label>
+    <button aria-label="Submit application" id="submit">Submit application</button>
+  </section>
+</dialog>`;
+
+function resumePage({ accepts = true, submit = false, resume = FILE as typeof FILE | null } = {}) {
+  const p = page(RESUME_FORM, JOB, submit, resume ? { resume } : {});
+  // jsdom не умеет класть файлы в поле: ставим их сами, как это делает браузер.
+  const picked: File[] = [];
+  const input = p.doc.getElementById('jobs-resume-upload') as HTMLInputElement;
+  Object.defineProperty(input, 'files', {
+    get: () => picked,
+    set: (list: File[]) => picked.splice(0, picked.length, ...list),
+  });
+  p.window.DataTransfer = class {
+    files: File[] = [];
+    items = { add: (file: File) => this.files.push(file) };
+  } as unknown as typeof DataTransfer;
+  let uploads = 0;
+  input.addEventListener('change', () => {
+    uploads += 1;
+    if (!accepts) return;
+    p.doc.getElementById('cards')!.innerHTML = card(picked[0]!.name, true) + card(OLD, false);
+  });
+  p.doc.getElementById('n1')!.addEventListener('click', () => {
+    const radios = [...p.doc.querySelectorAll<HTMLInputElement>('#cards input')];
+    const chosen = radios.find((radio) => radio.checked)!;
+    p.doc.getElementById('review')!.textContent =
+      chosen.parentElement!.querySelector('h3')!.textContent;
+    p.doc.getElementById('s1')!.hidden = true;
+    p.doc.getElementById('s3')!.hidden = false;
+  });
+  const followed = () =>
+    (p.doc.getElementById('follow-company-checkbox') as HTMLInputElement).checked;
+  return { ...p, picked, followed, uploads: () => uploads };
+}
+
+describe('B868: резюме под вакансию в форме Easy Apply', () => {
+  it('прикладывает одобренный файл один раз и снимает «Follow»', () => {
+    const p = resumePage();
+    expect(p.run().at(-1)).toBe('ready');
+    expect(p.uploads()).toBe(1);
+    expect(p.picked[0]!.name).toBe(FILE.name);
+    expect(p.last()).toMatchObject({ resumeFile: FILE.name, resumeOurs: true });
+    expect(p.followed()).toBe(false);
+    expect(p.submitted()).toBe(false);
+  });
+
+  it('LinkedIn не принял файл — называет тот, что уйдёт, и за наш не выдаёт', () => {
+    const p = resumePage({ accepts: false });
+    expect(p.run().at(-1)).toBe('ready');
+    expect(p.last()).toMatchObject({ resumeFile: OLD, resumeOurs: false });
+  });
+
+  it('без одобренного файла ничего не прикладывает и называет файл LinkedIn', () => {
+    const p = resumePage({ resume: null });
+    expect(p.run().at(-1)).toBe('ready');
+    expect(p.uploads()).toBe(0);
+    expect(p.last()).toMatchObject({ resumeFile: OLD, resumeOurs: false });
+    expect(p.followed()).toBe(false);
+  });
+
+  it('по «Отправить» с нашим файлом не отправляет, если файл не встал', () => {
+    const p = resumePage({ accepts: false, submit: true });
+    expect(p.run().at(-1)).toBe('resume_lost');
+    expect(p.submitted()).toBe(false);
   });
 });
