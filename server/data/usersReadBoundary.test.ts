@@ -30,6 +30,7 @@ const STORES = [
 /** Остаётся до следующих частей шага 6; каждая строка должна исчезнуть вместе со своей частью. */
 const PENDING: Readonly<Record<string, string>> = {
   'server/billing/sqliteBillingRepository.ts': '5d: биллинг и пробный Pro',
+  'server/billing/paymentEventStore.ts': 'B875: журнал оплат рядом со счетами, переезжает вместе с биллингом (5d)',
   'server/data/seoGoalRepository.ts': 'ветка SQLite; при флаге тестовые учётки приходят из UserDirectory',
   'scripts/count-email-collisions.mjs': 'разовый отчёт по SQLite',
   'scripts/count-orphan-candidate-rows.ts': 'разовый отчёт по SQLite',

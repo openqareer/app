@@ -14,6 +14,9 @@ import {
   type QuotaConsumeResult, type QuotaKey, type QuotaSummary,
 } from './tariffQuotas';
 
+/** Столько свежий неоплаченный счёт запирает создание другого. */
+export const OPEN_CHECKOUT_MS = 30 * 60_000;
+
 export interface BillingInvoice {
   invoiceId: number;
   userId: string | null;
@@ -65,7 +68,7 @@ export type ReserveCheckoutResult =
   | { kind: 'in_progress'; invoice: BillingInvoice }
   | { kind: 'conflict' };
 
-export type ApplyPaymentResult = 'applied' | 'duplicate' | 'not_pending' | 'not_found';
+export type ApplyPaymentResult = 'applied' | 'duplicate' | 'not_pending' | 'not_found' | 'applied_overlap';
 export type ReserveRenewalResult =
   | { kind: 'created'; invoice: BillingInvoice }
   | { kind: 'already_reserved' }
@@ -175,8 +178,10 @@ export class SqliteBillingRepository {
        WHERE user_id = ? AND plan_id = ? AND amount_kopecks = ? AND test_mode = ?
          AND status = 'pending' AND auto_renew_opt_in = 0 AND payment_url IS NOT NULL
          AND recurring_parent_invoice_id IS NULL
+         -- Счёт, выставленный до последней оплаты, не предлагаем: его оплата выглядела бы второй.
+         AND created_at > COALESCE((SELECT MAX(paid_at) FROM billing_invoices WHERE user_id = ?), '')
        ORDER BY invoice_id DESC LIMIT 1`,
-    ).get(userId, planId, amountKopecks, testMode ? 1 : 0) as InvoiceRow | undefined;
+    ).get(userId, planId, amountKopecks, testMode ? 1 : 0, userId) as InvoiceRow | undefined;
     return row ? toInvoice(row) : null;
   }
 
@@ -365,11 +370,18 @@ export class SqliteBillingRepository {
     }
   }
 
-  hasUnresolvedPayment(userId: string): boolean {
-    return this.database.prepare(
-      `SELECT 1 FROM billing_invoices
-       WHERE user_id = ? AND status IN ('pending', 'processing') LIMIT 1`,
-    ).get(userId) !== undefined;
+  /**
+   * Платёж, который ещё может прийти и запирает новый счёт: списание в пути или разовый счёт моложе
+   * 30 минут. Более старый брошенный счёт не мешает, но остаётся оплачиваемым.
+   */
+  openPayment(userId: string, now: string): BillingInvoice | null {
+    const row = this.database.prepare(
+      `SELECT * FROM billing_invoices
+       WHERE user_id = ? AND (status = 'processing' OR (status = 'pending'
+         AND (recurring_parent_invoice_id IS NOT NULL OR created_at > ?)))
+       ORDER BY invoice_id DESC LIMIT 1`,
+    ).get(userId, new Date(Date.parse(now) - OPEN_CHECKOUT_MS).toISOString()) as InvoiceRow | undefined;
+    return row ? toInvoice(row) : null;
   }
 
   listReceipts(userId: string, input: { cursor?: number; limit: number }): BillingInvoice[] {
@@ -586,6 +598,7 @@ export class SqliteBillingRepository {
         ? new Date(Math.max(Date.parse(invoice.renewalPeriodEnd), Date.parse(input.paidAt))).toISOString()
         : input.paidAt;
       const periodEnd = addCalendarMonth(periodStart);
+      const overlap = invoice.recurringParentInvoiceId === null && this.paidSince(invoice, subscription, input.paidAt);
       this.database.prepare(
         `UPDATE billing_invoices
          SET status = 'paid', payment_method = ?, paid_at = ?, updated_at = ?
@@ -597,13 +610,23 @@ export class SqliteBillingRepository {
          ) VALUES (?, ?, NULL, 'payment.confirmed', ?, ?, ?)`
       ).run(randomUUID(), invoice.userId, invoice.invoiceId, input.paidAt,
         invoice.recurringParentInvoiceId === null ? 'initial_payment' : 'renewal_payment');
-      savePaidSubscription(this.database, invoice, subscription, input, periodStart, periodEnd);
+      // Оплачены два счёта: тариф старше по цене остаётся, вторую оплату разбирают руками.
+      const cheaper = overlap && subscription !== undefined &&
+        BILLING_PLANS[invoice.planId].amountKopecks < BILLING_PLANS[subscription.plan_id].amountKopecks;
+      if (!cheaper) savePaidSubscription(this.database, invoice, subscription, input, periodStart, periodEnd);
       this.database.exec('COMMIT');
-      return 'applied';
+      return overlap ? 'applied_overlap' : 'applied';
     } catch (error) {
       this.database.exec('ROLLBACK');
       throw error;
     }
+  }
+
+  /** Пока этот счёт лежал неоплаченным, действующую подписку уже оплатили другим. */
+  private paidSince(invoice: BillingInvoice, subscription: SubscriptionRow | undefined, paidAt: string): boolean {
+    if (!subscription || subscription.current_period_ends_at <= paidAt) return false;
+    const last = this.getInvoice(subscription.last_invoice_id);
+    return Boolean(last?.paidAt && last.paidAt > invoice.createdAt);
   }
 
   close(): void { this.database.close(); }

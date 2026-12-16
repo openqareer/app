@@ -11,6 +11,7 @@ import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { checkoutLines, safePaymentUrl, tierOf } from './billingModel';
+import { forgetCheckout, paymentSettled, rememberCheckout, usePaymentWatch } from './paymentWatch';
 import { ErrorLine } from './parts';
 import { emailConfirmed } from './model';
 
@@ -47,6 +48,7 @@ function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: Candidat
     try {
       const next = await action();
       setCheckout(next);
+      if (kind === 'start' && !paymentSettled(next)) rememberCheckout(next.invoiceId);
       if (next.status === 'paid') onPaid(next);
       else if (next.status === 'failed') setProblem('declined');
       else if (kind === 'check') setProblem('waiting');
@@ -58,6 +60,16 @@ function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: Candidat
       setBusy(false);
     }
   }
+  // Страница банка открыта в другой вкладке: здесь итог появляется сам.
+  const awaiting = checkout && !paymentSettled(checkout) && checkout.paymentUrl ? checkout.invoiceId : null;
+  usePaymentWatch(awaiting, (next) => {
+    if (!paymentSettled(next)) return;
+    setCheckout(next);
+    forgetCheckout();
+    if (next.status === 'paid') return onPaid(next);
+    setProblem('declined');
+    setKey(crypto.randomUUID());
+  });
   return {
     checkout,
     busy,

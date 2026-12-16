@@ -56,6 +56,7 @@ export function TariffMobileView({
 
   return (
     <MobileHomeView
+      autoRenew={subscription?.autoRenew === true}
       activeTierId={activeTierId}
       billingPanel={billingPanel}
       onGoLevel={(id) => setCurrentView(`lvl-${id}`)}
@@ -65,11 +66,13 @@ export function TariffMobileView({
 }
 
 function MobileHomeView({
+  autoRenew,
   activeTierId,
   billingPanel,
   onGoLevel,
   onGoCompare,
 }: {
+  readonly autoRenew: boolean;
   readonly activeTierId: TariffTierId;
   readonly billingPanel?: ReactNode;
   readonly onGoLevel: (id: TariffTierId) => void;
@@ -80,8 +83,8 @@ function MobileHomeView({
       <div className="career-tariffs-head">
         <h2 className="career-tariffs-title">Тарифы</h2>
         <p className="career-tariffs-lead">
-          Платный тариф подключается после подтверждения оплаты. Возврат на Free отключает
-          автопродление.
+          Платный тариф подключается после подтверждения оплаты.
+          {autoRenew ? ' Возврат на Free отключает автопродление.' : ''}
         </p>
       </div>
 
