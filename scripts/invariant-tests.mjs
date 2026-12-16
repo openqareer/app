@@ -14,6 +14,8 @@ export const INVARIANT_TESTS = [
   'server/data/noAwaitInTransaction.test.ts',
   'server/data/usersReadBoundary.test.ts',
   'server/data/candidateExportCoverage.test.ts',
+  // B878: ни один ADD COLUMN на большой таблице во всём server/.
+  'server/data/bigTableAlter.test.ts',
   'server/data/databaseBoundary.test.ts',
   'server/routes/routeTableAccess.test.ts',
   // B878: сверяет таблицы со ссылками людей с CREATE TABLE по всему server/.
