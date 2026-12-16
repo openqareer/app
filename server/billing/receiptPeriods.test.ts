@@ -5,6 +5,7 @@ const paid = (invoiceId: number, paidAt: string, renewalPeriodEnd: string | null
   invoiceId,
   paidAt,
   renewalPeriodEnd,
+  planId: 'pro' as const,
   recurringParentInvoiceId: renewalPeriodEnd ? 1 : null,
 });
 
