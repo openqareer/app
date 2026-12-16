@@ -21,6 +21,7 @@ import { registerAdminCompanyEditRoutes } from './adminCompanyEditRoutes';
 import { registerAdminCompanyCleanupRoutes } from './adminCompanyCleanupRoutes';
 import { registerAdminPermissionRoutes } from './adminPermissions';
 import { registerAdminPartnerRoutes } from './adminPartnerRoutes';
+import { registerAdminPaymentRoutes } from './adminPaymentRoutes';
 import { toAdminSourceSchedule } from '../vacancies/adminSourceSchedule';
 import { adminSourceWindow, buildAdminSourcePage } from '../vacancies/adminSourcePage';
 import { buildAdminVacancyPage } from '../vacancies/adminVacancyPage';
@@ -477,6 +478,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: RouteDeps)
 
   registerVacancyList(app, deps);
   registerAdminCoverageRoutes(app, deps);
+  registerAdminPaymentRoutes(app, deps);
   registerAdminUserRegionRoutes(app, deps);
   registerAdminCompaniesRoutes(app, deps);
   registerAdminCompanyEditRoutes(app, deps);

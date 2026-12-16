@@ -278,7 +278,7 @@ const BLOCKED: ReadonlyArray<{
   {
     state: 'malo-vakansij',
     current: { state: 'too_few_vacancies', roleTitle: ROLE, sampleSize: 3, threshold: 20 },
-    title: 'Для этой роли проверки пока нет',
+    title: 'Для этой роли нет проверки',
     action: 'Выбрать другую роль',
   },
   {

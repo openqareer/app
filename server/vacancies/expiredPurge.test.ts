@@ -84,7 +84,7 @@ describe('B878 purge of long-expired vacancies', () => {
     const card = store.getVacancyIncludingExpired(id);
     expect(card?.title).toBe('Engineer 1');
     expect(card?.description).toBeUndefined();
-    expect([...store.refusedIds([vacancy(1), vacancy(2)])]).toEqual([id]);
+    expect([...store.refusedIntake([vacancy(1), vacancy(2)]).closed]).toEqual([id]);
   });
 
   it('walks the pool window by window and resumes where it stopped', async () => {
@@ -147,11 +147,11 @@ describe('B878 purge of long-expired vacancies', () => {
       ...served('2026-12-05T00:00:00.000Z'),
       provenance: { ...vacancy(1).provenance, observedAt: '2026-12-05T00:00:00.000Z' },
     };
-    expect([...store.refusedIds([synthetic])]).toEqual([id]);
-    expect([...store.refusedIds([served('2026-09-20T00:00:00.000Z')])]).toEqual([id]);
+    expect([...store.refusedIntake([synthetic]).closed]).toEqual([id]);
+    expect([...store.refusedIntake([served('2026-09-20T00:00:00.000Z')]).closed]).toEqual([id]);
 
     const reopened = served('2026-12-05T00:00:00.000Z');
-    expect(store.refusedIds([reopened]).size).toBe(0);
+    expect(store.refusedIntake([reopened]).closed.size).toBe(0);
     store.mergeSourceSlice(SOURCE, [reopened]);
     expect(store.getVacancy(id)).toBeDefined();
     expect(store.expiredAtOf(id)).toBeUndefined();

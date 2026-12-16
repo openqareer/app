@@ -223,6 +223,7 @@ function contentOf(version: StoredResumeVersion): ResumeVersionContent {
     status: version.status,
     snapshot: version.snapshot,
     ...(version.vacancyId ? { vacancyId: version.vacancyId } : {}),
+    ...(version.vacancyCompany ? { vacancyCompany: version.vacancyCompany } : {}),
   };
 }
 

@@ -19,6 +19,8 @@ export interface CandidateBillingSubscription {
 }
 
 export interface CandidateBillingSummary {
+  /** Робокасса одобрила повторные списания; без этого автопродление не предлагается. */
+  readonly recurringApproved?: boolean;
   readonly currentPlan: CandidateCurrentPlanId;
   readonly subscription: CandidateBillingSubscription | null;
   readonly plans: readonly CandidateBillingPlan[];

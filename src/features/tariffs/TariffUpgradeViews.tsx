@@ -335,7 +335,9 @@ function CheckoutView({
           <span>Способ оплаты и данные карты вводятся только на странице Robokassa.</span>
         </p>
         <ReceiptDestination email={state.accountEmail} />
-        <RenewalConsent plan={plan} checked={state.autoRenew} onChange={state.onSetAutoRenew} />
+        {summary.recurringApproved ? (
+          <RenewalConsent plan={plan} checked={state.autoRenew} onChange={state.onSetAutoRenew} />
+        ) : null}
         {state.view === 'creating' ? <FlowLoading message="Создаём заказ." /> : null}
         {state.message ? (
           <p className="career-upgrade-error" role="alert">
@@ -356,7 +358,7 @@ function CheckoutView({
           </button>
         </div>
       </section>
-      <OrderSummary plan={plan} autoRenew={state.autoRenew} />
+      <OrderSummary plan={plan} autoRenew={state.autoRenew && summary.recurringApproved === true} />
     </div>
   );
 }

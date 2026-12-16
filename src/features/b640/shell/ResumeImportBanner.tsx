@@ -53,7 +53,8 @@ export function ResumeImportBanner({ node }: { readonly node: string | null }) {
   useEffect(() => {
     if (seen) resetResumeImport();
   }, [seen]);
-  if ((state.step === 'idle' && !waiting) || node === OWN_STATUS || seen) return null;
+  const nothingToSay = !waiting && (state.step === 'idle' || state.step === 'done');
+  if (nothingToSay || node === OWN_STATUS || seen) return null;
   return (
     <div className="rimp">
       {state.step === 'reading' ? <StatusLine state="wait" text="Читаем резюме…" /> : null}
