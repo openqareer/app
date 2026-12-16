@@ -24,7 +24,7 @@ export function blockedLine(
   label: (title: string) => string = (title) => title,
 ): string | null {
   if (current.state === 'role_not_selected') return 'Сначала выберите роль поиска.';
-  if (current.state === 'too_few_vacancies') return 'Для этой роли проверки пока нет';
+  if (current.state === 'too_few_vacancies') return 'Для этой роли нет проверки';
   if (current.state === 'insufficient_requirements')
     return current.collecting
       ? `Требования роли «${label(current.roleTitle)}» ещё собираются из вакансий.`
@@ -38,7 +38,7 @@ function PhoneBlocked({ current }: { readonly current: RoleSkillAssessmentCurren
     return <BlockedCard title="Сначала выберите роль поиска" action="Выбрать роль" />;
   if (current.state === 'insufficient_requirements' && current.collecting)
     return <BlockedCard title="Требования роли ещё собираются" busy />;
-  return <BlockedCard title="Для этой роли проверки пока нет" action="Выбрать другую роль" />;
+  return <BlockedCard title="Для этой роли нет проверки" action="Выбрать другую роль" />;
 }
 
 /** Выбор роли на месте: другие роли поиска, иначе — выбор роли поиска в «Карьере». */
