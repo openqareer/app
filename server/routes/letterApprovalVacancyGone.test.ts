@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setup } from '../testHelpers/letterApprovalHarness';
+import { removeVacancy, setup } from '../testHelpers/letterApprovalHarness';
 
 /** B878: закрытую вакансию чистка удаляет совсем — то, что человек собрал под неё, остаётся. */
 describe('вакансия удалена из пула', () => {
@@ -12,7 +12,7 @@ describe('вакансия удалена из пула', () => {
       vacancyCompany: 'CloudScale Inc',
     });
 
-    stand.removeVacancy();
+    removeVacancy(stand.engine);
 
     const opened = await stand.call('GET', `/api/v1/candidate/resume/versions/${version!.id}`);
     expect(opened.statusCode).toBe(200);
