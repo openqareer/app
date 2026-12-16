@@ -316,6 +316,11 @@
   }
   div.b640:has(.pf-form) .crumbs { max-inline-size: calc(40rem + var(--career-space-10) * 2); }
   .b640 #career-main .pf-form .pf-f textarea { field-sizing: fixed; }
+  /* B799: на телефоне поле растёт по тексту, иначе строка видна наполовину. */
+  @media (max-width: 767px) {
+    .b640 #career-main .pf-form .pf-f textarea { field-sizing: content; min-block-size: 98px; }
+    .b640 #career-main .pf-form .pf-f textarea#rs { min-block-size: 84px; }
+  }
   .b640 .pf-three { grid-template-columns: minmax(0, 1fr) auto auto; }
   .b640 .pf-three > .pf-f:last-child > label { white-space: nowrap; }
   @media (max-width: 767px) { .b640 .pf-three { grid-template-columns: minmax(0, 1fr); } }
@@ -553,6 +558,8 @@
     padding: var(--career-space-4) var(--career-dlg-pad) var(--career-dlg-pad);
     background: var(--career-surface);
   }
+  /* B883: тело без подвала обрезается по скруглению окна, иначе прилипшие кнопки рисуют прямые углы. */
+  .b640 .pf-dialog > .pf-db:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
   .b640 .pf-dialog.v4-text-dlg { block-size: fit-content; max-block-size: calc(100dvh - var(--career-space-8)); grid-template-rows: auto auto minmax(0, 1fr); }
   .b640 .np-foot { padding: var(--career-dlg-pad); }
   @media (max-width: 767px) {

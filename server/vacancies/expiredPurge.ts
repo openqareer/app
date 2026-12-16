@@ -3,9 +3,11 @@
  * окнами по индексу пула, удаляет короткими транзакциями и помнит место.
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  */
+import { isUnverifiedHeadExpiry } from './headFalseExpiry';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 import { cardRecord } from './expiredPurgeCards';
+import type { PurgeStage } from './expiredPurgeFailure';
 import {
   directlyReferenced,
   missingReferenceTables,
@@ -93,6 +95,8 @@ export class ExpiredPurgeRefused extends Error {
 }
 
 export interface ExpiredPurge {
+  /** Где был проход, когда упал. */
+  stage(): PurgeStage;
   /** Одно окно индекса. После `passFinished` следующий вызов начинает сначала. */
   step(): Promise<ExpiredPurgeStep>;
 }
@@ -164,7 +168,7 @@ function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): 
     .flatMap((row) => {
       const found = sql.read.get(row.id, cutoff) as
         { payload: string; expiredAt: string } | undefined;
-      return found
+      return found && !isUnverifiedHeadExpiry(row.id, found.expiredAt)
         ? [{ ...found, id: row.id, searchBytes: row.searchBytes, firstSeenMs: row.firstSeenMs }]
         : [];
     });
@@ -238,24 +242,33 @@ export function createExpiredPurge(
   });
   const sql = statements(database);
 
+  let stage: PurgeStage = 'references';
   return {
+    stage: () => stage,
     async step() {
+      stage = 'references';
       const missingTables = missingReferenceTables(database);
       if (mode === 'on') refuseBlindRemoval(options.peopleElsewhere, missingTables);
+      stage = 'cursor-read';
       const state = cursor.load() ?? START;
+      stage = 'read';
       const rows = sql.window.all(state.after, windowRows) as unknown as IndexRow[];
       const cutoff = new Date(now() - EXPIRED_PURGE_AGE_DAYS * DAY_MS).toISOString();
       const old = expiredIn(sql, rows, cutoff);
+      stage = 'people';
       const referenced = old.length > 0 ? peopleReferencedIds(database) : new Set<string>();
       let pending = old.filter((item) => !referenced.has(item.id));
       const tally = addTally(state, old, pending);
       options.beforeRemove?.();
+      stage = 'remove';
       while (mode === 'on' && pending.length > 0) {
         pending = pending.slice(removeChunk(database, sql, pending));
         await new Promise((resolve) => setImmediate(resolve));
       }
       const passFinished = rows.length < windowRows;
+      stage = 'cursor-save';
       cursor.save(passFinished ? START : { ...tally, after: rows.at(-1)!.row });
+      stage = 'cards';
       if (passFinished && mode === 'on') dropOldCards(database, now());
       return { ...tally, missingTables, passFinished };
     },

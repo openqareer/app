@@ -20,6 +20,8 @@ export interface AuthRouteTestOptions {
   readonly logDestination?: { write(line: string): void };
   /** B649: имена входа, которым включён новый кабинет. */
   readonly cabinetB640Usernames?: readonly string[];
+  /** B845: имена входа, которым доступен английский интерфейс. */
+  readonly englishUsernames?: readonly string[];
 }
 
 afterEach(async () => {
@@ -123,6 +125,7 @@ function createTestConfig(
     ...(testOptions.cabinetB640Usernames
       ? { cabinetB640Usernames: testOptions.cabinetB640Usernames }
       : {}),
+    ...(testOptions.englishUsernames ? { englishUsernames: testOptions.englishUsernames } : {}),
     emailVerificationRequired: authOptions.emailVerificationRequired ?? false,
     allowedOrigins: ['http://localhost:3000'],
     seedAccounts: [],

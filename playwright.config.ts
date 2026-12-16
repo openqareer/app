@@ -55,6 +55,8 @@ export default defineConfig({
           },
         }
       : {}),
+    // B845: хром Playwright по умолчанию en-US, а интерфейс выбирает язык по браузеру.
+    locale: 'ru-RU',
     baseURL: `http://127.0.0.1:${port}`,
     reducedMotion: 'reduce',
     screenshot: 'only-on-failure',

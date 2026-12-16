@@ -10,6 +10,13 @@ import { SegControl } from '../kit/SegControl';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import type { B640Theme } from '../theme';
+import {
+  INTERFACE_LANGUAGE_NAMES,
+  INTERFACE_LANGUAGES,
+  type InterfaceLanguage,
+} from '../../../../shared/i18n/language';
+import { syncInterfaceLanguage } from '../../i18n/interfaceLanguage';
+import { saveInterfaceLanguage } from './interfaceLanguageApi';
 import type { AppMoneyCurrency } from '../../../../shared/b640AppPreferences';
 import { DeviceSettingsSection, WebAppSection } from './DeviceSettingsSection';
 import { getAppPreferences, saveAppPreferences } from './appPreferencesApi';
@@ -58,8 +65,40 @@ function ThemeRow() {
   );
 }
 
-/** Язык интерфейса один — русский: текстом, а не списком, где нечего выбрать (B774). */
+const LANGUAGES = INTERFACE_LANGUAGES.map((value) => ({ value, label: INTERFACE_LANGUAGE_NAMES[value] }));
+
+/** B845: другой язык — это другие тексты модулей, поэтому после сохранения страница загружается заново. */
+function LanguageSwitchRow({ saved }: { readonly saved: InterfaceLanguage }) {
+  const [current, setCurrent] = useState(saved);
+  const [failed, setFailed] = useState(false);
+  async function choose(language: InterfaceLanguage) {
+    setFailed(false);
+    setCurrent(language);
+    try {
+      await saveInterfaceLanguage(language);
+      syncInterfaceLanguage(language);
+    } catch {
+      setCurrent(saved);
+      setFailed(true);
+    }
+  }
+  return (
+    <li className="set-row is-stack">
+      <div className="set-l">
+        <span className="set-t">Язык</span>
+        {failed ? <ErrorLine text="Не сохранилось" /> : null}
+      </div>
+      <div className="set-r">
+        <SegControl label="Язык" name="b640-language" variant="sec-seg" value={current} options={LANGUAGES} onChange={(value) => void choose(value)} />
+      </div>
+    </li>
+  );
+}
+
+/** Пока выбор языка аккаунту не открыт, язык один — русский: текстом, а не списком (B774). */
 function LanguageRow() {
+  const { interfaceLanguage } = useShell().session;
+  if (interfaceLanguage) return <LanguageSwitchRow saved={interfaceLanguage} />;
   return (
     <li className="set-row apx-lang">
       <div className="set-l">
