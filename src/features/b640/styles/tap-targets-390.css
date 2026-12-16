@@ -197,9 +197,13 @@
       justify-content: center;
     }
 
-    /* s07: название вакансии — настоящая цель не ниже 44 px внутри своей строки (строка выше ровно на недостающее). */
+    /* s07: название вакансии — настоящая цель не ниже 44 px. Название начинается в 13 px от верха строки:
+       запас 13 px берём из поля строки (минус 13 сверху), однострочная строка выше на 7 px, на чужую строку область не заходит. */
     .b640 .vt-row a.vt-toggle {
+      display: inline-block;
       box-sizing: border-box;
+      padding-block-start: 13px;
+      margin-block-start: -13px;
       min-block-size: var(--career-target-min);
     }
 
