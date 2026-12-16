@@ -1,0 +1,36 @@
+import { setupI18n, type I18n, type Messages } from '@lingui/core';
+import { compileMessage } from '@lingui/message-utils/compileMessage';
+import { SOURCE_LANGUAGE, type InterfaceLanguage } from './language';
+
+/** Омонимам нужен свой ключ: «Отклик» — и заявка, и действие. */
+export interface KeyedMessage {
+  readonly id: string;
+  readonly message: string;
+}
+
+export type MessageValues = Readonly<Record<string, unknown>>;
+
+export function createTranslator(language: InterfaceLanguage, messages: Messages = {}): I18n {
+  const translator = setupI18n({ locale: language, messages: { [language]: messages } });
+  // Русский источник собирается на ходу: ему словарь не нужен.
+  translator.setMessagesCompiler(compileMessage);
+  return translator;
+}
+
+const source = createTranslator(SOURCE_LANGUAGE);
+let currentTranslator: () => I18n = () => source;
+
+/** Кто отвечает за язык: в браузере он один на страницу, на сервере — свой у каждого запроса. */
+export function setTranslatorSource(resolve: (() => I18n) | null): void {
+  currentTranslator = resolve ?? (() => source);
+}
+
+/**
+ * B845: текст интерфейса. Русская строка — и источник, и ключ словаря; числа — по ICU:
+ * `t('{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}', { count })`.
+ * Первый аргумент — только литерал: его читает `npm run i18n:extract`.
+ */
+export function t(message: string | KeyedMessage, values?: MessageValues): string {
+  const { id, message: text } = typeof message === 'string' ? { id: message, message } : message;
+  return currentTranslator()._(id, values, { message: text });
+}

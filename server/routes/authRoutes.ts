@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { labelDevice, startSession } from './sessionDevice';
 import type { RouteDeps } from './deps';
 import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
+import { withRegisteredLanguage } from '../i18n/interfaceLanguageAccess';
 import { registerAppCodeRoutes } from './appCodeRoutes';
 import { registerPasskeyLoginRoutes } from './passkeyLoginRoutes';
 import { registerPasskeyAccountRoutes } from './passkeyRoutes';
@@ -119,9 +120,10 @@ async function handleRegister(deps: RouteDeps, request: FastifyRequest, reply: F
     });
     await startSession(deps, request, reply, authenticated.sessionToken);
     evaluateRegionAfterSignIn(deps, request, authenticated.principal, body.email);
+    const principal = await withRegisteredLanguage(deps, request, authenticated.principal);
     return reply.code(201).send({
       data: {
-        ...publicPrincipal(authenticated.principal, deps.config),
+        ...publicPrincipal(principal, deps.config),
         sessionToken: authenticated.sessionToken,
       },
       meta: { requestId: request.id },

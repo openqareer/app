@@ -96,6 +96,17 @@ export function describeAccountOpsContract(label: string, setup: () => Promise<A
       expect(await store.candidateContact('cand-3')).toBeNull();
     });
 
+    it('B845: язык интерфейса пуст до выбора, пишется отдельно и правкой профиля не стирается', async () => {
+      const { store, addUser, userBy } = await setup();
+      await addUser({ id: 'u1', username: 'anna', candidateId: 'cand-1' });
+      await addUser({ id: 'u2', username: 'boris', candidateId: 'cand-2' });
+      expect((await userBy('u1'))?.interface_language).toBeNull();
+      await store.saveInterfaceLanguage('u1', 'en', NOW);
+      await store.updateProfile('u1', { email: null, displayName: 'Анна', headline: null, location: null, workMode: null, timezone: null, now: NOW });
+      expect(await userBy('u1')).toMatchObject({ interface_language: 'en', display_name: 'Анна' });
+      expect((await userBy('u2'))?.interface_language).toBeNull();
+    });
+
     it('ставит дату конца договора по карточке кандидата только его пользователю и только один раз', async () => {
       const { store, addUser } = await setup();
       await addUser({ id: 'u1', username: 'anna', candidateId: 'cand-1' });

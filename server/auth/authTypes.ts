@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { LimitStore } from './limitStore';
 import type { CandidateIdentity, CandidateStore } from '../data/candidateStore';
 import type {
@@ -43,6 +44,8 @@ export interface AuthPrincipal {
   displayName: string | null;
   role: UserRole;
   isTest: boolean;
+  /** B845: язык интерфейса; `null` — человек ещё не выбирал. */
+  interfaceLanguage?: InterfaceLanguage | null;
   candidate: CandidateIdentity | null;
   emailVerified?: boolean;
   emailVerificationEmailSent?: boolean;
@@ -270,6 +273,7 @@ export interface SessionAuth {
     sessionToken: string,
     code: string,
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
+  saveInterfaceLanguage?(userId: string, language: InterfaceLanguage): Promise<void>;
   getAccount?(sessionToken: string): Promise<AccountSnapshot | null>;
   labelSession?(sessionToken: string, label: string): Promise<void>;
   recordSessionIp?(sessionToken: string, ip: string): Promise<void>;

@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import { reportAuthError } from './authErrorLog';
 import { retentionCutoffFor } from '../domain/dataRetention';
 import { migrateAccountSchema } from './accountSchemaMigrations';
@@ -354,6 +355,10 @@ export class AuthServiceCore implements SessionAuth {
 
   private deletionDue = (candidateId: string | null): string | null =>
     candidateId ? (this.deletionGate?.(candidateId) ?? null) : null;
+
+  async saveInterfaceLanguage(userId: string, language: InterfaceLanguage): Promise<void> {
+    await this.accountOps.saveInterfaceLanguage(userId, language, new Date().toISOString());
+  }
 
   /** B810: закрывает все сессии кандидата, включая вход приложения и вход от имени. */
   async revokeCandidateSessions(candidateId: string): Promise<number> {
