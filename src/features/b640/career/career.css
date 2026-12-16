@@ -1147,7 +1147,8 @@
     color: var(--career-bg);
     font-size: var(--career-text-xs);
   }
-  .b640 .sk-toast .btn.is-quiet {
+  /* B799: с `div` весит больше «.skm .btn.is-quiet», иначе на 390 акцент на тёмной плашке (2,4:1). */
+  .b640 div.sk-toast .btn.is-quiet {
     min-block-size: var(--career-target-min);
     margin-inline-start: auto;
     color: var(--career-bg);
