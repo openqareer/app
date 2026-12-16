@@ -75,3 +75,18 @@ describe('письмо не зависит от знакомых', () => {
     expect(api.pitch).not.toHaveBeenCalled();
   });
 });
+
+describe('B869: новый текст — только по действию кандидата', () => {
+  it('открытие берёт написанное, «пересобрать» просит новое, смена тона после этого — снова написанное', async () => {
+    api.circles.mockRejectedValue(OUTSIDE);
+    api.pitch.mockResolvedValue(PITCH);
+    const get = await mount(3);
+    expect(api.pitch).toHaveBeenLastCalledWith(ID, { tone: 'executive' });
+
+    await act(async () => get().draft.retry());
+    expect(api.pitch).toHaveBeenLastCalledWith(ID, { tone: 'executive', regenerate: true });
+
+    await act(async () => get().setTone('technical'));
+    expect(api.pitch).toHaveBeenLastCalledWith(ID, { tone: 'technical' });
+  });
+});

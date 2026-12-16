@@ -34,6 +34,8 @@ import { currentMaster, masterProjectionOf } from './resumeMaster';
 import { latestLetterApproval, APPROVED_LETTER_PREFIX, handleReadLetterApproval, handleReadPreviousLetterApproval } from './letterApprovalRead';
 import { letterVacancyTexts, registerLetterDraftRoutes, type LetterDraftDeps } from './letterDraftRoutes';
 import { SqliteLetterDraftRepository } from '../candidate/sqliteLetterDraftRepository';
+import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
+import { keepReadyLetter, readReadyLetter, readyLetterKey, type ReadyLetterDeps } from './readyLetter';
 import { letterFactMark, letterFactSource, type LetterFactMark } from '../domain/letterFreshness';
 import { candidateCompanyKey } from '../domain/candidateCompanies';
 import { wantedCompanyKeys } from '../domain/wantedCompanyOrder';
@@ -68,6 +70,8 @@ const vacancyPitchInputSchema = z
     language: z.enum(['en', 'ru']).optional(),
     /** Saved, candidate-owned cover letter for an application card (B251). */
     applicationId: z.string().trim().min(1).max(200).optional(),
+    /** B869: кандидат просит новый текст; без этого отдаётся уже написанный. */
+    regenerate: z.boolean().optional(),
     recipient: z
       .object({
         name: z.string().trim().min(1).max(200).optional(),
@@ -508,7 +512,11 @@ function pitchData(result: PitchResult) {
 }
 
 /** Письмо отклика из очереди «отправить вручную» (B787): первое письмо к вакансии, без экрана. */
-const writeQueuedLetter: QueuedLetterWriter = async (deps, request, candidateId, vacancyId) => {
+const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => async (deps, request, candidateId, vacancyId) => {
+  // Показанное кандидату письмо очередь берёт как есть. Своё она не запоминает: пока его не видели,
+  // смена профиля пересобирает его по-прежнему.
+  const ready = readReadyLetter(letters, candidateId, vacancyId, readyLetterKey(vacancyId, {})) as ReturnType<typeof pitchData> | null;
+  if (ready) return { text: ready.emailPitch.body, pitch: ready };
   const loaded = await deps.multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
   const cluster = deps.multiSourceEngine.getActiveCluster(vacancyId);
   const poolVacancy = loaded.vacancy ?? deps.multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId));
@@ -525,7 +533,7 @@ const writeQueuedLetter: QueuedLetterWriter = async (deps, request, candidateId,
 /** Тон экрана письма по умолчанию: только такое письмо собирается в очереди заранее. */
 const DEFAULT_LETTER_TONE = 'executive';
 
-type PitchDeps = RouteDeps & { readonly manualApply: ManualApplyService };
+type PitchDeps = ReadyLetterDeps & { readonly manualApply: ManualApplyService };
 
 /** Письмо, уже собранное для очереди: второй раз модель не зовём. */
 async function queuedPitch(
@@ -539,6 +547,23 @@ async function queuedPitch(
   return deps.manualApply.preparedPitch(candidateId, (request.params as { id: string }).id);
 }
 
+/** B869: уже написанное письмо, затем письмо очереди; модель зовётся, только если нет обоих. */
+async function writtenLetter(
+  deps: PitchDeps,
+  request: FastifyRequest,
+  access: NonNullable<Awaited<ReturnType<typeof readPitchAccess>>>,
+) {
+  if (access.body?.regenerate) return null;
+  const { candidateId } = access;
+  const vacancyId = (request.params as { id: string }).id;
+  const key = readyLetterKey(vacancyId, access.body);
+  const ready = await retryOnSqliteBusy(() => readReadyLetter(deps, candidateId, vacancyId, key));
+  if (ready) return ready;
+  const queued = await queuedPitch(deps, request, access);
+  if (queued) await retryOnSqliteBusy(() => keepReadyLetter(deps, candidateId, vacancyId, key, queued as object));
+  return queued;
+}
+
 const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyRequest, reply: FastifyReply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const access = await retryOnSqliteBusy(() => readPitchAccess(deps, request, reply));
@@ -548,8 +573,8 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
     const vacancyId = (request.params as { id: string }).id;
     if (await retryOnSqliteBusy(() => refuseWhenSent(deps, request, reply, access.candidateId, vacancyId))) return undefined;
   }
-  const queued = await queuedPitch(deps, request, access);
-  if (queued) return { data: queued, meta: { requestId: request.id } };
+  const written = await writtenLetter(deps, request, access);
+  if (written) return { data: written, meta: { requestId: request.id } };
   const prepared = await prepareVacancyPitch(deps, request, reply, access);
   if (!prepared) return undefined;
   const { candidateId, body, vacancy } = prepared;
@@ -564,7 +589,10 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
     await retryOnSqliteBusy(() =>
       saveGeneratedCoverLetter(deps.candidateStore, candidateId, applicationId, result.atsCoverLetter));
   }
-  return { data: pitchData(result), meta: { requestId: request.id } };
+  const data = pitchData(result);
+  const { id: vacancyId } = request.params as { id: string };
+  await retryOnSqliteBusy(() => keepReadyLetter(deps, candidateId, vacancyId, readyLetterKey(vacancyId, body), data));
+  return { data, meta: { requestId: request.id } };
 };
 
 const LETTER_GENERATION_FAILED = 'Не удалось подготовить письмо. Попробуйте ещё раз.';
@@ -772,11 +800,12 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   };
   registerResumeEditRoutes(app, editDeps);
   registerLetterDraftRoutes(app, editDeps);
-  const manualApply = registerManualApplyRoutes(app, editDeps, database, writeQueuedLetter);
+  const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
+  const manualApply = registerManualApplyRoutes(app, editDeps, database, queuedLetterWriter({ ...deps, letterTexts }));
   app.post(
     '/api/v1/candidate/vacancies/:id/pitch',
     { config: { rateLimit: { max: 60, timeWindow: '1 hour' } } },
-    withDeps({ ...deps, manualApply }, handleGenerateVacancyPitch),
+    withDeps({ ...deps, manualApply, letterTexts }, handleGenerateVacancyPitch),
   );
   app.post(
     '/api/v1/candidate/vacancies/:id/letter-approvals',
