@@ -7,6 +7,12 @@ import {
   withLinkedInRoute,
 } from './linkedinProtectedRoute';
 
+// The app holds a LinkedIn window the person was never shown.
+vi.mock('./connectorSession', () => ({
+  isConnectorSessionOpen: vi.fn(async () => true),
+  isConnectorSessionOnScreen: vi.fn(async () => false),
+}));
+
 const blocked = {
   linkedin: { platform: 'linkedin', target_url: 'https://www.linkedin.com', accessible: false },
 } as never;
@@ -35,7 +41,7 @@ function world() {
         running = false;
         return null;
       }),
-      isWindowOpen: vi.fn(async () => windowOpen),
+      isWindowOnScreen: vi.fn(async () => windowOpen),
     },
   };
 }
@@ -80,6 +86,14 @@ describe('the route shared by LinkedIn operations', () => {
     expect(w.calls).toEqual(['start']);
     await endLinkedInProtectedRoute(w.end);
     expect(w.calls).toEqual(['start', 'stop']);
+  });
+
+  it('a hidden window does not keep the route: one stop, no timer', async () => {
+    const w = world();
+    await startLinkedInProtectedRoute(w.start);
+    await endLinkedInProtectedRoute({ stopTunnel: w.end.stopTunnel });
+    expect(w.end.stopTunnel).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('runs route, work and release in order, also when the work fails', async () => {

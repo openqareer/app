@@ -9,7 +9,7 @@ import {
   type TunnelStatusReport,
 } from '../../services/desktop/desktopBridge';
 import { apiFetch } from '../coach/apiClient';
-import { isConnectorSessionOpen } from './connectorSession';
+import { isConnectorSessionOnScreen } from './connectorSession';
 
 export type ProtectedRouteErrorCode =
   'session_expired' | 'bootstrap_unavailable' | 'bootstrap_invalid' | 'tunnel_start_failed';
@@ -49,14 +49,15 @@ interface ProtectedRouteDependencies {
 
 interface ProtectedRouteEndDependencies {
   readonly stopTunnel?: () => Promise<TunnelStatusReport | null>;
-  readonly isWindowOpen?: () => Promise<boolean>;
+  readonly isWindowOnScreen?: () => Promise<boolean>;
 }
 
 /**
  * One tunnel serves every LinkedIn operation of the app (B868): each raise is
  * counted, a second user joins the running sidecar instead of restarting it,
- * and the last release stops it — but not under an open LinkedIn window, which
- * was built to go through it and may hold an unsent application.
+ * and the last release stops it — but not under a LinkedIn window the person has
+ * on screen: it may hold an unsent application. A hidden window keeps nothing,
+ * the next operation rebuilds it for its own route.
  */
 const WINDOW_CHECK_MS = 5_000;
 let holders = 0;
@@ -79,8 +80,9 @@ export function resetProtectedRouteForTests(): void {
 }
 
 async function stopUnlessWindowOpen(dependencies: ProtectedRouteEndDependencies): Promise<void> {
-  const isWindowOpen = dependencies.isWindowOpen ?? (() => isConnectorSessionOpen('linkedin'));
-  if (await isWindowOpen().catch(() => false)) {
+  const isWindowOnScreen =
+    dependencies.isWindowOnScreen ?? (() => isConnectorSessionOnScreen('linkedin'));
+  if (await isWindowOnScreen().catch(() => false)) {
     watchWindow(dependencies);
     return;
   }
