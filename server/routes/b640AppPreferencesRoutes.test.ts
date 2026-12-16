@@ -1,5 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_DECISION_PROFILE } from '../../shared/workPreferences';
+import { SqliteAppPreferencesStore } from '../candidate/sqliteAppPreferencesStore';
+import { exportAccount } from '../data/accountExport';
 import { createB640Harness } from '../testHelpers/b640VacancyHarness';
 
 const URL = '/api/v1/candidate/b640/app-preferences';
@@ -51,6 +54,84 @@ describe('B593: настройки приложения кабинета', () =>
     const left = db.prepare('SELECT COUNT(*) AS n FROM candidate_app_preferences').get() as { n: number };
     db.close();
     expect(left.n).toBe(0);
+  });
+
+  describe('B880: валюта по умолчанию', () => {
+    async function withDefault(currency: 'USD' | 'EUR') {
+      const env = await setup();
+      const id = env.candidateIds['flagged.test'];
+      const store = new SqliteAppPreferencesStore({ databasePath: env.databasePath });
+      store.setDefaultMoneyCurrency(id, currency, new Date().toISOString());
+      store.close();
+      const conditions = (salaryCurrency: string, salaryFloor?: number) =>
+        env.candidates.decisionProfileRepo.put(
+          id,
+          { ...DEFAULT_DECISION_PROFILE, salaryCurrency, ...(salaryFloor ? { salaryFloor } : {}) },
+          new Date().toISOString(),
+        );
+      const shown = async () => (await env.get(URL, 'flagged.test')).json().data.moneyCurrency;
+      return { ...env, id, conditions, shown };
+    }
+
+    it('показывает валюту страны, а названную в условиях поиска — раньше неё', async () => {
+      const { conditions, shown } = await withDefault('USD');
+      expect(await shown()).toBe('USD');
+      conditions('RUB');
+      expect(await shown()).toBe('USD');
+      conditions('RUB', 250_000);
+      expect(await shown()).toBe('RUB');
+    });
+
+    it('выбор человека главнее и не перезаписывает значение по стране', async () => {
+      const { put, conditions, shown, id, databasePath } = await withDefault('USD');
+      conditions('EUR', 4_000);
+      expect((await put({ moneyCurrency: 'RUB' }, 'flagged.test')).json().data.moneyCurrency).toBe('RUB');
+      expect(await shown()).toBe('RUB');
+      const db = new DatabaseSync(databasePath);
+      const row = db
+        .prepare('SELECT money_currency AS chosen, default_money_currency AS byCountry FROM candidate_app_preferences WHERE candidate_id = ?')
+        .get(id);
+      db.close();
+      expect({ ...row }).toEqual({ chosen: 'RUB', byCountry: 'USD' });
+    });
+
+    it('сохранение темы отвечает той же валютой, что и чтение', async () => {
+      const { put } = await withDefault('EUR');
+      expect((await put({ theme: 'dark' }, 'flagged.test')).json().data.moneyCurrency).toBe('EUR');
+    });
+
+    it('старый аккаунт без значения отвечает как раньше, даже с валютой в условиях', async () => {
+      const { get, candidates, candidateIds } = await setup();
+      candidates.decisionProfileRepo.put(
+        candidateIds['flagged.test'],
+        { ...DEFAULT_DECISION_PROFILE, salaryCurrency: 'EUR', salaryFloor: 4_000 },
+        new Date().toISOString(),
+      );
+      expect((await get(URL, 'flagged.test')).json().data.moneyCurrency).toBeNull();
+    });
+
+    it('значение по стране пишется один раз', async () => {
+      const { id, databasePath, shown } = await withDefault('USD');
+      const store = new SqliteAppPreferencesStore({ databasePath });
+      store.setDefaultMoneyCurrency(id, 'EUR', new Date().toISOString());
+      store.close();
+      expect(await shown()).toBe('USD');
+    });
+
+    it('попадает в выгрузку и уходит вместе с аккаунтом', async () => {
+      const { id, candidates, databasePath } = await withDefault('USD');
+      const db = new DatabaseSync(databasePath);
+      const exported = exportAccount(
+        { store: candidates, database: db, encryptionKey: Buffer.alloc(32, 8) },
+        id,
+        null,
+      );
+      expect(exported.appPreferences).toMatchObject({ defaultMoneyCurrency: 'USD' });
+      candidates.deleteCandidate(id);
+      const left = db.prepare('SELECT COUNT(*) AS n FROM candidate_app_preferences').get() as { n: number };
+      db.close();
+      expect(left.n).toBe(0);
+    });
   });
 
   it('refuses unknown values and fields', async () => {
