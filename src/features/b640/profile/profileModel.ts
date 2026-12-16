@@ -185,11 +185,14 @@ export function splitVisible<T>(items: readonly T[], visible: number): { shown: 
   return { shown: items.slice(0, visible), rest: items.slice(visible) };
 }
 
-/** «Русский и английский»: языки из профиля одной строкой. */
+/** «английский (свободно)» → «английский»: уровень, записанный в скобках, живёт в списке языков, не в строке. */
+const withoutLevel = (name: string): string => name.replace(/\s*\([^)]*\)\s*$/u, '').trim() || name;
+
+/** «Русский и английский»: языки из профиля одной строкой, без уровней. */
 export function languagesLine(draft: ResumeDraft): string | null {
   const names = (draft.languages ?? [])
     .map(languageRow)
-    .flatMap((row) => (row ? [row.name.toLocaleLowerCase('ru')] : []));
+    .flatMap((row) => (row ? [withoutLevel(row.name).toLocaleLowerCase('ru')] : []));
   if (names.length === 0) return null;
   const line = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
   return line.charAt(0).toLocaleUpperCase('ru') + line.slice(1);
