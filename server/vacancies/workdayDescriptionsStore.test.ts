@@ -134,7 +134,7 @@ it('B761: текст читается только у отданных запи�
   let payloadReads = 0;
   vi.spyOn(database, 'prepare').mockImplementation((sql: string) => {
     const statement = prepare(sql);
-    if (!sql.startsWith('SELECT payload')) return statement;
+    if (!sql.startsWith('SELECT CASE WHEN text_pack')) return statement;
     const get = statement.get.bind(statement);
     statement.get = ((...params: never[]) => {
       payloadReads += 1;

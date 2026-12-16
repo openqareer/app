@@ -38,7 +38,8 @@ function captureSnapshotReads(store: SqliteVacancyPoolStore) {
   const prepare = database.prepare.bind(database);
   database.prepare = ((sql: string) => {
     const statement = prepare(sql);
-    if (!/^\s*SELECT id, payload FROM vacancy_pool/u.test(sql)) return statement;
+    if (!/^\s*SELECT id, CASE WHEN text_pack[^]*AS payload FROM vacancy_pool/u.test(sql))
+      return statement;
     const all = statement.all.bind(statement);
     statement.all = ((...params: unknown[]) => {
       reads.push({ sql, params });
