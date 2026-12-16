@@ -1,3 +1,4 @@
+import { joinSplitListItems } from '../connectors/feedText';
 import { vacancyBrief } from '../domain/vacancyBrief';
 import { roleTitleRu } from '../vacancies/roleTitleRu';
 import { loadDetailText } from './vacancyDetailText';
@@ -688,7 +689,7 @@ const handleVacancyDetail: Handler = async (deps, request, reply) => {
   return {
     data: {
       id: clusterId,
-      description: description || clusterSummary,
+      description: joinSplitListItems(description || clusterSummary),
       // B446-g4: страница подборки обрезает выжимку ради веса — карточка берёт её здесь.
       summary: clusterSummary,
       truncated,
