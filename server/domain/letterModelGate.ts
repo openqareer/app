@@ -7,6 +7,7 @@
  */
 import { withWrittenAmounts } from './writtenAmounts';
 import { letterPlaceCheck, residenceClaims } from './letterPlaces';
+import { missesVerbWithPosition } from './letterGrammar';
 import { distortedWords } from './letterWordDistortion';
 import { belongsToSentence, ownedLines, type OwnedLine } from './letterNumberOwner';
 
@@ -31,7 +32,7 @@ export interface LetterGateSources {
   readonly resumeAttached?: boolean;
 }
 
-export type LetterGateRule = 'number' | 'name' | 'resume' | 'cyrillic' | 'distorted' | 'recipient' | 'place';
+export type LetterGateRule = 'number' | 'name' | 'resume' | 'cyrillic' | 'distorted' | 'recipient' | 'place' | 'grammar';
 
 export interface LetterGateViolation {
   readonly rule: LetterGateRule;
@@ -429,17 +430,20 @@ export function reviewLetterBody(body: string, sources: LetterGateSources): Lett
   const distorted = sentences
     .filter((sentence) => distortedWords(sentence, sourceTexts).length > 0)
     .map((sentence) => ({ rule: 'distorted' as const, sentence }));
+  const ungrammatical = sources.language === 'ru'
+    ? sentences.filter(missesVerbWithPosition).map((sentence) => ({ rule: 'grammar' as const, sentence }))
+    : [];
   const companies = companyNames(sources);
   const cyrillic = isLatinLetter(body)
     ? sentences.filter((sentence) => hasForeignCyrillic(sentence, companies)).map((sentence) => ({ rule: 'cyrillic' as const, sentence }))
     : [];
   if (sources.resumeAttached === false) {
     const promised = sentences.filter((sentence) => RESUME_NOTE.test(sentence));
-    return [...checked, ...greeted, ...distorted, ...cyrillic, ...promised.map((sentence) => ({ rule: 'resume' as const, sentence }))];
+    return [...checked, ...greeted, ...distorted, ...ungrammatical, ...cyrillic, ...promised.map((sentence) => ({ rule: 'resume' as const, sentence }))];
   }
   return RESUME_NOTE.test(body)
-    ? [...checked, ...greeted, ...distorted, ...cyrillic]
-    : [...checked, ...greeted, ...distorted, ...cyrillic, { rule: 'resume', sentence: sentences.at(-1) ?? '' }];
+    ? [...checked, ...greeted, ...distorted, ...ungrammatical, ...cyrillic]
+    : [...checked, ...greeted, ...distorted, ...ungrammatical, ...cyrillic, { rule: 'resume', sentence: sentences.at(-1) ?? '' }];
 }
 
 function quantityKey(item: Quantity): string {

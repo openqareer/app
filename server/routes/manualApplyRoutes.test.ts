@@ -197,6 +197,21 @@ describe('очередь «отправить вручную»', () => {
     expect(inputs).toHaveLength(2);
   });
 
+  it('имя сменилось — экран письма получает новое письмо, а не прежнее из очереди', async () => {
+    const { call, inputs, candidates, candidateId } = await setup({ resume: true });
+    seedResume(candidates, candidateId, 'Head of Platform', ['CSAT вырос с 23% до 68%']);
+    await call('POST', QUEUE, put);
+    await prepared(call);
+    const draft = candidates.getSnapshot(candidateId).resume!.draft;
+    candidates.saveResumeDraft(
+      candidateId,
+      { ...draft, candidate: { ...draft.candidate, fullName: 'Алексей Примеров' } },
+      [],
+    );
+    await call('POST', PITCH, { tone: 'executive' });
+    expect(inputs).toHaveLength(2);
+  });
+
   it('одобренное письмо с опровергнутым числом очередь не отдаёт', async () => {
     const { call, candidates, candidateId } = await setup();
     candidates.importResumeEvidence(candidateId, {
