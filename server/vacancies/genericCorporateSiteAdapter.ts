@@ -25,6 +25,16 @@ import { hasScriptPageSigns } from './scriptPageSigns';
 import type { RenderScriptPage } from './scriptPageRenderer';
 
 const CORPORATE_FETCH_TIMEOUT_MS = 15_000;
+/** B761: срок на запрос вместе с телом; крупная доска или страница читается дольше заголовков. */
+const CORPORATE_READ_TIMEOUT_MS = 45_000;
+
+/** JSON доски под одним сроком на запрос и тело; `null` — доска ответила отказом. */
+function fetchAtsJson(url: string, init?: RequestInit): ReturnType<Response['json']> {
+  return withRequestTimeout(CORPORATE_READ_TIMEOUT_MS, async (signal) => {
+    const res = await fetch(url, { ...init, signal });
+    return res.ok ? res.json() : null;
+  });
+}
 
 const BROWSER_HEADERS: Record<string, string> = {
   'User-Agent':
@@ -303,13 +313,12 @@ async function fetchWorkdayAts(
   source: VacancySourceConfig,
   observedAt: string,
 ): Promise<UnifiedVacancy[]> {
-  const wdRes = await fetch(ats.endpointUrl, {
+  const json = await fetchAtsJson(ats.endpointUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: 0, searchText: '' }),
   });
-  if (!wdRes.ok) return [];
-  const json = await wdRes.json();
+  if (!json) return [];
   const postings = json.jobPostings || [];
   if (!Array.isArray(postings) || postings.length === 0) return [];
   return postings.map((job: Record<string, unknown>) => {
@@ -344,9 +353,8 @@ async function fetchGreenhouseAts(
   observedAt: string,
 ): Promise<UnifiedVacancy[]> {
   const ghUrl = ats.endpointUrl.includes('?') ? ats.endpointUrl : `${ats.endpointUrl}?content=true`;
-  const ghRes = await fetch(ghUrl);
-  if (!ghRes.ok) return [];
-  const json = await ghRes.json();
+  const json = await fetchAtsJson(ghUrl);
+  if (!json) return [];
   const jobs = json.jobs || [];
   if (!Array.isArray(jobs) || jobs.length === 0) return [];
   return jobs.map((job: Record<string, unknown>) => {
@@ -380,9 +388,8 @@ async function fetchAshbyAts(
   source: VacancySourceConfig,
   observedAt: string,
 ): Promise<UnifiedVacancy[]> {
-  const ashbyRes = await fetch(ats.endpointUrl);
-  if (!ashbyRes.ok) return [];
-  const json = await ashbyRes.json();
+  const json = await fetchAtsJson(ats.endpointUrl);
+  if (!json) return [];
   const jobs = json.jobs || [];
   if (!Array.isArray(jobs) || jobs.length === 0) return [];
   return jobs.map((job: Record<string, unknown>) => {
@@ -414,9 +421,7 @@ async function fetchLeverAts(
   source: VacancySourceConfig,
   observedAt: string,
 ): Promise<UnifiedVacancy[]> {
-  const leverRes = await fetch(ats.endpointUrl);
-  if (!leverRes.ok) return [];
-  const jobs = await leverRes.json();
+  const jobs = await fetchAtsJson(ats.endpointUrl);
   if (!Array.isArray(jobs) || jobs.length === 0) return [];
   return jobs.map((job: Record<string, unknown>) => {
     const title = cleanText(String(job.text || ''));
@@ -461,9 +466,8 @@ async function fetchWorkableAts(
   source: VacancySourceConfig,
   observedAt: string,
 ): Promise<UnifiedVacancy[]> {
-  const workableRes = await fetch(ats.endpointUrl);
-  if (!workableRes.ok) return [];
-  const json = await workableRes.json();
+  const json = await fetchAtsJson(ats.endpointUrl);
+  if (!json) return [];
   const jobs = json.jobs || [];
   if (!Array.isArray(jobs) || jobs.length === 0) return [];
   return jobs.map((job: Record<string, unknown>) => {
@@ -496,9 +500,8 @@ async function fetchRecruiteeAts(
   source: VacancySourceConfig,
   observedAt: string,
 ): Promise<UnifiedVacancy[]> {
-  const res = await fetch(ats.endpointUrl);
-  if (!res.ok) return [];
-  const json = await res.json();
+  const json = await fetchAtsJson(ats.endpointUrl);
+  if (!json) return [];
   const offers = json.offers || [];
   if (!Array.isArray(offers) || offers.length === 0) return [];
   return offers.map((job: Record<string, unknown>) => {
@@ -530,11 +533,10 @@ async function fetchRecruiteeAts(
 
 async function fetchSmartRecruitersDetail(orgId: string, extId: string): Promise<string> {
   try {
-    const res = await fetch(
+    const json = await fetchAtsJson(
       `https://api.smartrecruiters.com/v1/companies/${orgId}/postings/${extId}`,
     );
-    if (!res.ok) return '';
-    const json = await res.json();
+    if (!json) return '';
     const sections =
       json.jobAd && typeof json.jobAd === 'object'
         ? (json.jobAd.sections as Record<string, unknown>)
@@ -559,9 +561,8 @@ async function fetchSmartRecruitersAts(
   source: VacancySourceConfig,
   observedAt: string,
 ): Promise<UnifiedVacancy[]> {
-  const srRes = await fetch(ats.endpointUrl);
-  if (!srRes.ok) return [];
-  const json = await srRes.json();
+  const json = await fetchAtsJson(ats.endpointUrl);
+  if (!json) return [];
   const content = json.content || [];
   if (!Array.isArray(content) || content.length === 0) return [];
   const results: UnifiedVacancy[] = [];
@@ -710,10 +711,12 @@ async function fetchCorporateHtml(
 ): Promise<string> {
   if (!(await isPublicTarget(targetUrl))) return '';
   try {
-    const res = await withRequestTimeout(CORPORATE_FETCH_TIMEOUT_MS, async (signal) => {
-      return fetchPublicHops(targetUrl, { headers: BROWSER_HEADERS, signal });
+    // Тело читается под тем же сроком: после снятия таймера оборвать его нечем.
+    const page = await withRequestTimeout(CORPORATE_READ_TIMEOUT_MS, async (signal) => {
+      const res = await fetchPublicHops(targetUrl, { headers: BROWSER_HEADERS, signal });
+      return res.ok ? { html: await readBoundedText(res, MAX_CORPORATE_HTML_BYTES) } : null;
     });
-    if (res.ok) return await readBoundedText(res, MAX_CORPORATE_HTML_BYTES);
+    if (page) return page.html;
     if (fetchStealth) {
       const stealthRes = await fetchStealth(targetUrl, { headers: BROWSER_HEADERS });
       if (stealthRes.status >= 200 && stealthRes.status < 300) return stealthRes.body;

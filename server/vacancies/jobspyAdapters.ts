@@ -1,3 +1,4 @@
+import { withRequestTimeout } from './requestTimeout';
 import { publicFetch, publicWebFetch } from '../connectors/publicFetch';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { htmlToFeedText } from '../connectors/feedText';
@@ -609,6 +610,8 @@ async function executeHeadlessObscuraFetch(
   return { status: 200, body, usedStealth: true };
 }
 
+const STEALTH_DIRECT_TIMEOUT_MS = 45_000;
+
 /**
  * Two-phase fetch strategy: tries direct HTTP first; when blocked by Cloudflare 403 challenge,
  * falls back to Obscura stealth runner.
@@ -620,13 +623,14 @@ export async function fetchWithStealthFallback(
 ): Promise<StealthFetchResult> {
   const httpFetch =
     deps.httpFetch ??
-    (async (u, init) => {
+    ((u: string, init: RequestInit) => {
       const send = u.startsWith('https:') ? publicFetch : publicWebFetch;
-      const res = await send(u, init);
-      return {
-        status: res.status,
-        text: () => res.text(),
-      };
+      // B761: срок на запрос вместе с телом.
+      return withRequestTimeout(STEALTH_DIRECT_TIMEOUT_MS, async (signal) => {
+        const res = await send(u, { ...init, signal });
+        const body = await res.text();
+        return { status: res.status, text: async () => body };
+      });
     });
 
   const directRes = await httpFetch(url, buildDirectRequestInit(options));
