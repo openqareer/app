@@ -40,6 +40,9 @@ describeAdminAccessContract('SQLite', async () => {
           seed.username,
         );
     },
+    blockUser: async (userId) => {
+      database.prepare('UPDATE users SET blocked_at = ? WHERE id = ?').run('2026-12-16T00:00:00.000Z', userId);
+    },
     auditActions: async () =>
       (database.prepare('SELECT action FROM admin_audit').all() as Array<{ action: string }>).map((r) => r.action),
   };

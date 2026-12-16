@@ -99,13 +99,14 @@ export class PostgresAdminAccessPersistence implements AdminAccessPersistence {
 
   async remove(partnerUserId: string, candidateUserId: string, actor: Actor): Promise<boolean> {
     return this.pool.transaction(async (tx) => {
-      const { partner, candidate } = await this.pair(tx, partnerUserId, candidateUserId);
+      // Снятие требует только строки закрепления: заблокированных партнёра и кандидата это не касается.
       const rows = await tx.query(
         'DELETE FROM career_partner_assignments WHERE partner_user_id = $1 AND candidate_user_id = $2 RETURNING partner_user_id',
-        [partner.id, candidate.id],
+        [partnerUserId, candidateUserId],
       );
       if (rows.length === 0) return false;
-      await this.audit(tx, actor, 'unassign_candidate_from_partner', candidate.id, candidate.username, JSON.stringify({ partnerUserId: partner.id }));
+      const candidate = await this.user(tx, candidateUserId);
+      await this.audit(tx, actor, 'unassign_candidate_from_partner', candidateUserId, candidate?.username ?? null, JSON.stringify({ partnerUserId }));
       return true;
     });
   }
