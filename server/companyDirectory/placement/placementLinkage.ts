@@ -19,7 +19,7 @@ export interface LinkageIndex {
   readonly byKey: { has(key: string): boolean };
   readonly byBoard: { get(key: string): string | undefined };
   /** nameKey → компания; `null` — имя носят несколько компаний. */
-  readonly byName: ReadonlyMap<string, string | null>;
+  readonly byName: Pick<ReadonlyMap<string, string | null>, 'get'>;
 }
 
 export type EmployerLink = { readonly companyKey: string; readonly how: 'ats_board' | 'company_key' };
@@ -77,7 +77,10 @@ export function linkEmployerSource(sourceId: string, index: LinkageIndex): Emplo
 }
 
 /** Точное совпадение nameKey; имя нескольких компаний остаётся без связи. */
-export function linkByEmployerName(name: string | null | undefined, index: LinkageIndex): NameLink {
+export function linkByEmployerName(
+  name: string | null | undefined,
+  index: Pick<LinkageIndex, 'byName'>,
+): NameLink {
   const key = nameKey(name ?? '');
   if (!key) return { status: 'unlinked' };
   const hit = index.byName.get(key);

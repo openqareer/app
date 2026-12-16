@@ -1,17 +1,16 @@
 /**
  * B643-8: `vacancy_company` for aggregator, hh and LinkedIn search rows. The
- * directory index is read in pages (165k companies, B644), then the live pool
+ * name index is built in pages into a side file (B761), then the live pool
  * is walked by id cursor in short transactions. A pass rewrites only rows
  * whose link changed; after the end it pauses 6 h and starts over, which also
  * covers rows taken in since the last pass. Rollback: OPENQAREER_AGGREGATOR_COMPANY_OFF=1.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { buildLinkageIndex, type DirectoryRow, type LinkageIndex } from './placementLinkage';
+import { LinkageStore } from './linkageStore';
 import { linkAggregatorRow } from './aggregatorLinkage';
 import { PLACEMENT_TABLES } from './placementSchema';
 import { recordCompanyPlacements } from './placementWriter';
 import { resolveCompanyFromAggregator, updateCompanySiteFromAggregator } from './aggregatorCompanyResolve';
-import { nameKey } from '../freehire/freehireImport';
 import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
 
 export interface AggregatorBackfillReport {
@@ -26,7 +25,8 @@ export interface AggregatorBackfillReport {
   readonly ms: number;
 }
 
-const DIRECTORY_PAGE = 5_000;
+/** Страница индекса имён: ≈25 мс записи, чтобы тик не выходил за свои 100 мс. */
+const DIRECTORY_PAGE = 2_000;
 const DEFAULT_CHUNK = 200;
 export const AGGREGATOR_TICK_BUDGET_MS = 100;
 /**
@@ -66,11 +66,7 @@ export interface AggregatorBackfillOptions {
 }
 
 export class AggregatorCompanyBackfill {
-  private directory: DirectoryRow[] = [];
-  private directoryCursor: string | undefined = '';
-  private index: LinkageIndex | undefined;
-  private names = new Map<string, string>();
-  private hhEmployers = new Map<string, string>();
+  private readonly linkage: LinkageStore;
   private cursor = '';
   private linkedTotal = 0;
   private changedTotal = 0;
@@ -86,6 +82,7 @@ export class AggregatorCompanyBackfill {
     this.now = options.now ?? Date.now;
     this.autoResolve = options.autoResolve ?? (process.env.OPENQAREER_AGGREGATOR_AUTO_RESOLVE === '1');
     db.exec(PLACEMENT_TABLES);
+    this.linkage = new LinkageStore(db);
     this.state = createPassCursor(db, { name: 'aggregator-company', version: '1', accepts: isPassState });
     const saved = this.state.load();
     if (!saved) return;
@@ -104,7 +101,7 @@ export class AggregatorCompanyBackfill {
   /** One page of the directory or one chunk of the pool. */
   step(): AggregatorBackfillReport {
     const startedAt = this.now();
-    if (!this.index) return this.readDirectoryPage(startedAt);
+    if (!this.linkage.built) return this.buildIndexPage(startedAt);
     const rows = this.db
       .prepare(
         `SELECT i.id, i.source_id, json_extract(c.cluster_json,'$.company') AS company,
@@ -121,32 +118,17 @@ export class AggregatorCompanyBackfill {
     return report;
   }
 
-  private readDirectoryPage(startedAt: number): AggregatorBackfillReport {
-    const page = this.db
-      .prepare(
-        `SELECT company_key AS companyKey, company_name AS companyName, website_url AS websiteUrl,
-                ats_provider AS atsProvider, ats_slug AS atsSlug
-           FROM company_directory WHERE company_key > ? ORDER BY company_key LIMIT ?`,
-      )
-      .all(this.directoryCursor ?? '', DIRECTORY_PAGE) as unknown as DirectoryRow[];
-    this.directory.push(...page);
-    this.directoryCursor = page.at(-1)?.companyKey ?? this.directoryCursor;
-    if (page.length < DIRECTORY_PAGE) {
-      this.index = buildLinkageIndex(this.directory);
-      this.names = new Map(this.directory.map((row) => [row.companyKey, row.companyName]));
-      this.hhEmployers = this.readHhEmployers();
-      this.directory = [];
-    }
+  private buildIndexPage(startedAt: number): AggregatorBackfillReport {
+    this.linkage.buildPage(DIRECTORY_PAGE);
     return { done: false, processed: 0, linked: 0, unlinked: 0, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, scannedTotal: this.scannedTotal, ms: this.now() - startedAt };
   }
 
   /** B643: hh employer id → company, from links on company sites (`hh:<id>` placements). */
-  private readHhEmployers(): Map<string, string> {
-    const rows = this.db
-      .prepare(`SELECT substr(placement_id, 4) AS employerId, company_key AS companyKey FROM company_placement
-                 WHERE placement_id LIKE 'hh:%' AND company_key IS NOT NULL`)
-      .all() as unknown as { employerId: string; companyKey: string }[];
-    return new Map(rows.map((row) => [row.employerId, row.companyKey]));
+  private hhEmployerCompany(employerId: string): string | undefined {
+    const row = this.db
+      .prepare('SELECT company_key AS companyKey FROM company_placement WHERE placement_id = ? AND company_key IS NOT NULL')
+      .get(`hh:${employerId}`) as { companyKey: string } | undefined;
+    return row?.companyKey;
   }
 
   private handleLinkedRow(
@@ -167,13 +149,11 @@ export class AggregatorCompanyBackfill {
         hhEmployerIds: [String(row.employer)],
         discoveredBy: 'aggregator_site',
       }, nowMs);
-      this.hhEmployers.set(String(row.employer), link.companyKey);
     }
   }
 
   private handleUnlinkedRow(
     row: PoolRow,
-    index: LinkageIndex,
     nowMs: number,
   ): import('./aggregatorCompanyResolve').AutoResolvedCompany | null {
     if (!this.autoResolve) return null;
@@ -190,12 +170,7 @@ export class AggregatorCompanyBackfill {
       nowMs,
     );
     if (!auto) return null;
-    this.names.set(auto.companyKey, row.company!);
-    (index.byKey as Set<string>).add(auto.companyKey);
-    (index.byName as Map<string, string | null>).set(nameKey(row.company!), auto.companyKey);
-    if (row.employer !== null && row.employer !== undefined) {
-      this.hhEmployers.set(String(row.employer), auto.companyKey);
-    }
+    this.linkage.remember(row.company!, auto.companyKey);
     return auto;
   }
 
@@ -234,7 +209,6 @@ export class AggregatorCompanyBackfill {
 
   /** Связывает одну строку пула; `true` — у неё есть компания. */
   private rowWriter(): (row: PoolRow, nowMs: number) => boolean {
-    const index = this.index!;
     const upsert = this.db.prepare(
       `INSERT INTO vacancy_company (vacancy_id, company_key, match_how, linked_at) VALUES (?, ?, ?, ?)
        ON CONFLICT(vacancy_id) DO UPDATE SET company_key = excluded.company_key, match_how = excluded.match_how, linked_at = excluded.linked_at
@@ -242,18 +216,18 @@ export class AggregatorCompanyBackfill {
     );
     const drop = this.db.prepare(`DELETE FROM vacancy_company WHERE vacancy_id = ?`);
     return (row, nowMs) => {
-      const employerCompanyKey = row.employer === null ? undefined : this.hhEmployers.get(String(row.employer));
+      const employerCompanyKey = row.employer === null ? undefined : this.hhEmployerCompany(String(row.employer));
       const link = linkAggregatorRow(
         { sourceId: row.source_id, company: row.company, employerIsPerson: row.person === 1, employerCompanyKey },
-        index,
-        (key) => this.names.get(key),
+        this.linkage.index,
+        (key) => this.linkage.directoryName(key),
       );
       if (link.status === 'linked') {
         this.changedTotal += Number(upsert.run(row.id, link.companyKey, link.how, nowMs).changes);
         this.handleLinkedRow(row, link, nowMs);
         return true;
       }
-      const auto = this.handleUnlinkedRow(row, index, nowMs);
+      const auto = this.handleUnlinkedRow(row, nowMs);
       this.changedTotal += Number(
         (auto ? upsert.run(row.id, auto.companyKey, auto.how, nowMs) : drop.run(row.id)).changes,
       );
@@ -264,10 +238,7 @@ export class AggregatorCompanyBackfill {
   /** The next pass rereads the directory: companies added meanwhile take part. */
   private reset(): void {
     this.cursor = '';
-    this.directoryCursor = '';
-    this.index = undefined;
-    this.names = new Map();
-    this.hhEmployers = new Map();
+    this.linkage.invalidate();
     this.linkedTotal = 0;
     this.changedTotal = 0;
     this.scannedTotal = 0;

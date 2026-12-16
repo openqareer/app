@@ -49,7 +49,7 @@ export function isGenericEmployerName(name: string): boolean {
 
 export function linkAggregatorRow(
   row: AggregatorRow,
-  index: LinkageIndex,
+  index: Pick<LinkageIndex, 'byName'>,
   directoryName: (companyKey: string) => string | undefined,
 ): AggregatorLink {
   const { kind } = sourceKind(row.sourceId);
