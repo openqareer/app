@@ -148,6 +148,22 @@ describe('SqliteVacancyPoolStore orphan catalog entries', () => {
     expect(store.getCluster(`cluster-${buried.id}`)).toBeDefined();
   });
 
+  it('resumes the pass after a restart instead of starting over (B761)', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'orphan-clusters-'));
+    directories.push(directory);
+    const databasePath = join(directory, 'pool.db');
+    const records = ['1', '2', '3'].map((id) => vacancy('src-a', id));
+    const first = new SqliteVacancyPoolStore({ databasePath });
+    first.mergeSourceSlice('src-a', records);
+    first.saveClusters(records.map((record) => clusterOf(record)));
+    expect(first.removeOrphanClustersStep(2)).toMatchObject({ inspected: 2 });
+    first.close();
+
+    const restarted = new SqliteVacancyPoolStore({ databasePath });
+    stores.push(restarted);
+    expect(restarted.removeOrphanClustersStep(10)).toMatchObject({ inspected: 1 });
+  });
+
   it('removes a card whose cluster is already gone', () => {
     const store = openSqlite();
     const kept = vacancy('src-a', '1');
