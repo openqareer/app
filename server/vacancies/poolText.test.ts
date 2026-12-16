@@ -46,6 +46,9 @@ describe('сжатые описания пула (B878)', () => {
       vacancyId: RECORD.id,
       count: 1,
     });
+    expect(warn.mock.calls[0]?.[0]).not.toContain('Новое');
+    rowPayload({ payload: newer, textPack: new Uint8Array([1, 2, 3]) });
+    expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
   });
 
