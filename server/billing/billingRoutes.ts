@@ -46,16 +46,26 @@ function accountCurrency(
   );
 }
 
-/** Сумма нового счёта; `null` — долларовую цену сейчас не перевести в рубли. */
+/**
+ * Сумма счёта; `null` — долларовую цену сейчас не перевести в рубли. Без курса повтор по
+ * уже выставленному счёту берёт его сумму.
+ */
 function checkoutQuote(
   deps: RouteDeps,
   request: FastifyRequest,
   principal: AuthPrincipal,
   planId: PaidPlanId,
+  idempotencyKey: string,
 ): PriceQuote | null {
   const now = new Date().toISOString();
   const currency = accountCurrency(deps, request, principal, now);
-  if (deps.regionalPricing) return deps.regionalPricing.quote(planId, currency, now);
+  if (deps.regionalPricing) {
+    return (
+      deps.regionalPricing.quote(planId, currency, now) ??
+      deps.billingRepository?.checkoutPriceByKey(principal.userId, idempotencyKey) ??
+      null
+    );
+  }
   const priceMinor = TARIFF_PRICES[planId].RUB;
   return { currency: 'RUB', priceMinor, amountKopecks: priceMinor, fxRate: null, fxRateDate: null };
 }
@@ -396,7 +406,7 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
     );
   }
   const plan = BILLING_PLANS[checkout.planId];
-  const price = checkoutQuote(deps, request, principal, plan.id);
+  const price = checkoutQuote(deps, request, principal, plan.id, idempotencyKey);
   if (!price) return rateUnavailable(request, reply);
   const early = answerBeforeReserve(request, reply, repository, {
     userId: principal.userId, plan, idempotencyKey, autoRenew: checkout.autoRenew, testMode: gateway.testMode, price,

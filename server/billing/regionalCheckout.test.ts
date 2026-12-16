@@ -162,6 +162,29 @@ describe('B881: оплата из-за рубежа', () => {
     expect(repeat.json().data.invoiceId).toBe(first.invoiceId);
   });
 
+  it('новый ключ после смены курса возвращает ту же неоплаченную ссылку', async () => {
+    const { checkout, rate, invoices } = await usaApp();
+    rate(83.36);
+    const first = (await checkout('usd-checkout-4')).json().data;
+    rate(84);
+
+    const again = (await checkout('usd-checkout-5')).json().data;
+
+    expect(again.invoiceId).toBe(first.invoiceId);
+    expect(invoices).toHaveLength(1);
+  });
+
+  it('курс пропал — повтор с тем же ключом всё равно отдаёт ссылку', async () => {
+    const { checkout, rate, database } = await usaApp();
+    rate(83.36);
+    const first = (await checkout('usd-checkout-6')).json().data;
+    database.exec('DELETE FROM currency_rates');
+
+    const repeat = await checkout('usd-checkout-6');
+
+    expect(repeat.json().data.invoiceId).toBe(first.invoiceId);
+  });
+
   it('курса нет — счёта нет, обычная ошибка', async () => {
     const { checkout, invoices } = await usaApp();
 

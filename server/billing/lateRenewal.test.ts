@@ -144,6 +144,26 @@ describe('B882: списание за старый тариф после пов�
 });
 
 describe('B881: автосписание долларовой подписки', () => {
+  const at90 = () => ({
+    currency: 'USD' as const, priceMinor: 1_900, amountKopecks: 171_000, fxRate: 90, fxRateDate: '2026-12-10',
+  });
+
+  it('курс вернулся через неделю после конца срока — молча не списываем', async () => {
+    const charges: number[] = [];
+    const { repository, gateway } = dollarSubscriber(charges);
+
+    await runDueBillingRenewals({ repository, gateway, now: after(8 * 24 * 60), quote: at90 });
+
+    expect(charges).toEqual([]);
+  });
+
+  it('без курса долларовые подписки не занимают очередь рублёвых', () => {
+    const { repository } = dollarSubscriber([]);
+
+    expect(repository.listDueSubscriptions(END, 100)).toHaveLength(1);
+    expect(repository.listDueSubscriptions(END, 100, { dollarsFrom: null })).toEqual([]);
+  });
+
   it('сумма на дату списания по курсу, человеку обещаны те же доллары; нет курса — списание ждёт', async () => {
     const charges: number[] = [];
     const { repository, database, gateway } = dollarSubscriber(charges);

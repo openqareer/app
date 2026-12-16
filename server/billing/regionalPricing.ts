@@ -39,6 +39,9 @@ const MAX_RATE_DATE_AGE_MS = 16 * DAY_MS;
 /** Ошибка источника не должна выставить $19 за 10 рублей. */
 const MAX_DAILY_MOVE = 0.2;
 const MAX_MOVE_DAYS = 5;
+/** Рублей за доллар вне этих границ — ошибка источника, в том числе в самом первом курсе. */
+const MIN_PLAUSIBLE_RATE = 40;
+const MAX_PLAUSIBLE_RATE = 250;
 
 interface RateRow {
   rate: number;
@@ -52,6 +55,7 @@ interface GuardRow {
   jumpRate: number | null;
   jumpAlerted: number;
   lowAlerted: number;
+  staleAlerted: number;
 }
 
 export interface RegionalPricingOptions {
@@ -114,6 +118,14 @@ export class RegionalPricing {
     const guard = this.guard();
     if (!guard) return [];
     const alerts: PricingAlert[] = [];
+    if (!this.storedRate(now) && !guard.staleAlerted) {
+      alerts.push({
+        text:
+          'Оплата в долларах остановлена: курс доллара не обновляется или выглядит неверным. ' +
+          'Проверьте загрузку курса ЦБ.',
+        sent: () => this.markAlerted('stale_alerted'),
+      });
+    }
     if (guard.jumpRate !== null && !guard.jumpAlerted) {
       alerts.push({
         text:
@@ -143,7 +155,7 @@ export class RegionalPricing {
     ];
   }
 
-  private markAlerted(column: 'jump_alerted' | 'low_alerted', value = true): void {
+  private markAlerted(column: 'jump_alerted' | 'low_alerted' | 'stale_alerted', value = true): void {
     this.database
       .prepare(`UPDATE billing_fx_guard SET ${column} = ? WHERE code = 'USD'`)
       .run(value ? 1 : 0);
@@ -153,7 +165,7 @@ export class RegionalPricing {
     const row = this.database
       .prepare(
         `SELECT rate, accepted_at AS acceptedAt, jump_rate AS jumpRate, jump_alerted AS jumpAlerted,
-           low_alerted AS lowAlerted FROM billing_fx_guard WHERE code = 'USD'`,
+           low_alerted AS lowAlerted, stale_alerted AS staleAlerted FROM billing_fx_guard WHERE code = 'USD'`,
       )
       .get() as GuardRow | undefined;
     return row ?? null;
@@ -170,7 +182,7 @@ export class RegionalPricing {
          FROM currency_rates WHERE code = 'USD'`,
       )
       .get() as RateRow | undefined;
-    if (!row || !(row.rate > 0)) return null;
+    if (!row || !(row.rate >= MIN_PLAUSIBLE_RATE && row.rate <= MAX_PLAUSIBLE_RATE)) return null;
     const at = Date.parse(now);
     const fresh =
       at - Date.parse(row.fetchedAt) <= MAX_FETCH_AGE_MS &&
@@ -184,7 +196,11 @@ export class RegionalPricing {
     const previous = this.guard();
     if (previous) {
       const days = Math.ceil((Date.parse(now) - Date.parse(previous.acceptedAt)) / DAY_MS);
-      const allowed = MAX_DAILY_MOVE * Math.min(Math.max(days, 1), MAX_MOVE_DAYS);
+      // После замеченного скачка допуск не растёт: иначе ошибочный курс прошёл бы через пару дней.
+      const allowed =
+        previous.jumpRate === null
+          ? MAX_DAILY_MOVE * Math.min(Math.max(days, 1), MAX_MOVE_DAYS)
+          : MAX_DAILY_MOVE;
       const move = Math.max(next.rate / previous.rate, previous.rate / next.rate) - 1;
       if (move > allowed) {
         this.database
@@ -197,7 +213,8 @@ export class RegionalPricing {
       .prepare(
         `INSERT INTO billing_fx_guard (code, rate, accepted_at) VALUES ('USD', ?, ?)
          ON CONFLICT (code) DO UPDATE SET
-           rate = excluded.rate, accepted_at = excluded.accepted_at, jump_rate = NULL, jump_alerted = 0`,
+           rate = excluded.rate, accepted_at = excluded.accepted_at, jump_rate = NULL,
+           jump_alerted = 0, stale_alerted = 0`,
       )
       .run(next.rate, now);
     return next;

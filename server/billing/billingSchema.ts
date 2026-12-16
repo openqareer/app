@@ -119,6 +119,7 @@ CREATE TABLE billing_fx_guard (
   accepted_at TEXT NOT NULL,
   jump_rate REAL,
   jump_alerted INTEGER NOT NULL DEFAULT 0,
-  low_alerted INTEGER NOT NULL DEFAULT 0
+  low_alerted INTEGER NOT NULL DEFAULT 0,
+  stale_alerted INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 `;

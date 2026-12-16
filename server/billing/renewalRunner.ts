@@ -26,6 +26,9 @@ interface RenewalRunInput {
   quote?: (planId: BillingSubscription['planId'], currency: PriceCurrency, now: string) => PriceQuote | null;
 }
 
+/** Долларовое списание ждёт курс, но не бесконечно: позже этого деньги молча не снимаем. */
+const MAX_LATE_DOLLAR_CHARGE_MS = 7 * 86_400_000;
+
 interface RenewalRunReport {
   scanned: number;
   initiated: number;
@@ -139,7 +142,11 @@ async function startDueRenewals(input: RenewalRunInput, now: string): Promise<{
   failed: number;
   outcomeUnknown: number;
 }> {
-  const subscriptions = input.repository.listDueSubscriptions(now, input.limit ?? 100);
+  const subscriptions = input.repository.listDueSubscriptions(now, input.limit ?? 100, {
+    dollarsFrom: input.quote?.('basic', 'USD', now)
+      ? new Date(Date.parse(now) - MAX_LATE_DOLLAR_CHARGE_MS).toISOString()
+      : null,
+  });
   let initiated = 0;
   let failed = 0;
   let outcomeUnknown = 0;

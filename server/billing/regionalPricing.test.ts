@@ -108,7 +108,7 @@ describe('B881: рублёвая сумма долларовой цены', () =
     const { pricing, rate } = setup();
     rate(83.36);
     pricing.quote('basic', 'USD', NOW);
-    rate(10, daysLater(1));
+    rate(50, daysLater(1));
     expect(pricing.quote('basic', 'USD', daysLater(1))).toBeNull();
     expect(pricing.quote('basic', 'USD', daysLater(1))).toBeNull();
     const [alert] = pricing.pendingAlerts(daysLater(1));
@@ -118,6 +118,37 @@ describe('B881: рублёвая сумма долларовой цены', () =
     // Курс вернулся — снова продаём.
     rate(84, daysLater(2));
     expect(pricing.quote('basic', 'USD', daysLater(2))).not.toBeNull();
+  });
+
+  it('после скачка ждать бесполезно: через несколько дней тот же курс не проходит', () => {
+    const { pricing, rate } = setup();
+    rate(83.36);
+    pricing.quote('basic', 'USD', NOW);
+    for (const day of [1, 2, 5]) {
+      rate(110, daysLater(day));
+      expect(pricing.quote('basic', 'USD', daysLater(day))).toBeNull();
+    }
+  });
+
+  it('невозможный курс не принимается, даже если он первый', () => {
+    const { pricing, rate } = setup();
+    for (const wrong of [8.3, 8336]) {
+      rate(wrong);
+      expect(pricing.quote('basic', 'USD', NOW)).toBeNull();
+    }
+  });
+
+  it('курс перестал обновляться — владельцу одно сообщение, после обновления снова можно', () => {
+    const { pricing, rate } = setup();
+    rate(83.36);
+    pricing.quote('basic', 'USD', NOW);
+    const [alert] = pricing.pendingAlerts(daysLater(4));
+    expect(alert?.text).toContain('не обновляется');
+    alert?.sent();
+    expect(pricing.pendingAlerts(daysLater(5))).toEqual([]);
+    rate(84, daysLater(6));
+    expect(pricing.pendingAlerts(daysLater(6))).toEqual([]);
+    expect(pricing.pendingAlerts(daysLater(11))).toHaveLength(1);
   });
 
   it('доллар в рублях ниже российской цены: одно сообщение, пока не вернётся', () => {

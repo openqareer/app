@@ -6,7 +6,7 @@ import { purchaseBase } from './planCredit';
 import { addCalendarMonth } from './receiptPeriods';
 import type { PaidPlanId } from './robokassaGateway';
 import { BILLING_PLANS } from './billingPlans';
-import type { InvoicePrice } from './regionalPricing';
+import type { InvoicePrice, PriceQuote } from './regionalPricing';
 import { LEGAL_PACK_VERSION_ID } from '../../shared/legalRegistry';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 import { countDialogsInMonth } from './consultationDialogs';
@@ -195,14 +195,12 @@ export class SqliteBillingRepository {
       `SELECT * FROM billing_invoices
        WHERE user_id = ? AND plan_id = ? AND price_currency = ? AND test_mode = ?
          AND COALESCE(price_minor, amount_kopecks) = ?
-         -- Долларовый счёт по вчерашнему курсу показал бы в форме другую сумму.
-         AND fx_rate IS ?
          AND status = 'pending' AND auto_renew_opt_in = 0 AND payment_url IS NOT NULL
          AND recurring_parent_invoice_id IS NULL
          -- Счёт, выставленный до последней оплаты, не предлагаем: его оплата выглядела бы второй.
          AND created_at > COALESCE((SELECT MAX(paid_at) FROM billing_invoices WHERE user_id = ?), '')
        ORDER BY invoice_id DESC LIMIT 1`,
-    ).get(userId, planId, price.currency, testMode ? 1 : 0, price.priceMinor, price.fxRate, userId) as InvoiceRow | undefined;
+    ).get(userId, planId, price.currency, testMode ? 1 : 0, price.priceMinor, userId) as InvoiceRow | undefined;
     return row ? toInvoice(row) : null;
   }
 
@@ -421,7 +419,26 @@ export class SqliteBillingRepository {
     return rows.map(toInvoice);
   }
 
-  listDueSubscriptions(now: string, limit: number): BillingSubscription[] {
+  /** Сумма уже выставленного по этому ключу счёта: повтор запроса работает и без курса. */
+  checkoutPriceByKey(userId: string, idempotencyKey: string): PriceQuote | null {
+    const row = this.database.prepare(
+      'SELECT * FROM billing_invoices WHERE user_id = ? AND idempotency_key = ?',
+    ).get(userId, idempotencyKey) as InvoiceRow | undefined;
+    if (!row) return null;
+    const { priceCurrency: currency, priceMinor, amountKopecks, fxRate, fxRateDate } = toInvoice(row);
+    return { currency, priceMinor, amountKopecks, fxRate, fxRateDate };
+  }
+
+  /**
+   * `dollarsFrom` — для долларовых подписок: `null`, пока курса нет (они не занимают очередь
+   * рублёвых), иначе самый ранний конец срока, за который ещё не поздно списать.
+   */
+  listDueSubscriptions(
+    now: string,
+    limit: number,
+    options: { readonly dollarsFrom?: string | null } = {},
+  ): BillingSubscription[] {
+    const dollarsFrom = options.dollarsFrom === undefined ? '' : options.dollarsFrom;
     const rows = this.database.prepare(
       `SELECT s.* FROM billing_subscriptions AS s
        WHERE s.status = 'active' AND s.auto_renew = 1
@@ -431,8 +448,12 @@ export class SqliteBillingRepository {
            WHERE i.user_id = s.user_id AND i.renewal_period_end = s.current_period_ends_at
              AND i.status IN ('pending', 'processing')
          )
+         AND (s.current_period_ends_at >= ? OR NOT EXISTS (
+           SELECT 1 FROM billing_invoices AS last
+           WHERE last.invoice_id = s.last_invoice_id AND last.price_currency != 'RUB'
+         ))
        ORDER BY s.next_charge_at, s.user_id LIMIT ?`,
-    ).all(now, limit) as unknown as SubscriptionRow[];
+    ).all(now, dollarsFrom ?? '9999', limit) as unknown as SubscriptionRow[];
     return rows.map(toSubscription);
   }
 
