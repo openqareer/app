@@ -61,7 +61,12 @@ function placeInCountry(place: MatchedVacancyPlaceFacet, aliases: ReadonlySet<st
 export function countryVacancyCount(sample: CountryVacancySample, countryCode: string): number {
   const aliases = countryAliases(countryCode);
   return sample.places
-    .filter((place) => placeInCountry(place, aliases))
+    .filter(
+      (place) =>
+        placeInCountry(place, aliases) ||
+        // B879: другие города той же вакансии; страна и регион записи относятся к основному.
+        (place.also ?? []).some((location) => placeInCountry({ location, count: 0 }, aliases)),
+    )
     .reduce((sum, place) => sum + place.count, 0);
 }
 
