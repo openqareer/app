@@ -94,3 +94,31 @@ BEGIN
   SELECT RAISE(ABORT, 'billing_events_are_immutable');
 END;
 `;
+
+/**
+ * B881: в какой валюте человек видел цену, по какому курсу выставлен рублёвый счёт и под какой
+ * редакцией документов. `price_minor` пуст у старых счетов: цена равна `amount_kopecks`.
+ */
+export const MIGRATION_BILLING_PRICE = `
+ALTER TABLE billing_invoices ADD COLUMN price_currency TEXT NOT NULL DEFAULT 'RUB'
+  CHECK (price_currency IN ('RUB', 'USD'));
+ALTER TABLE billing_invoices ADD COLUMN price_minor INTEGER;
+ALTER TABLE billing_invoices ADD COLUMN fx_rate REAL;
+ALTER TABLE billing_invoices ADD COLUMN fx_rate_date TEXT;
+ALTER TABLE billing_invoices ADD COLUMN legal_version TEXT;
+
+CREATE TABLE billing_price_currency (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  currency TEXT NOT NULL CHECK (currency IN ('RUB', 'USD')),
+  locked_at TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE billing_fx_guard (
+  code TEXT PRIMARY KEY,
+  rate REAL NOT NULL,
+  accepted_at TEXT NOT NULL,
+  jump_rate REAL,
+  jump_alerted INTEGER NOT NULL DEFAULT 0,
+  low_alerted INTEGER NOT NULL DEFAULT 0
+) STRICT;
+`;

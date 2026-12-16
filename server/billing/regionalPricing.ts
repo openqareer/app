@@ -1,0 +1,250 @@
+/**
+ * B881: цена в валюте региона. Счёт всегда в рублях: долларовая цена умножается на курс ЦБ
+ * на момент создания счёта. Здесь же — какой валюта у аккаунта и когда курсу нельзя верить.
+ */
+import { DatabaseSync } from 'node:sqlite';
+import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
+import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
+import type { PaidPlanId } from './robokassaGateway';
+
+/** Показ и счёт в валюте региона включаются вместе с ценами на экранах. */
+export const REGION_PRICING_ENABLED = false;
+
+export interface InvoicePrice {
+  readonly currency: PriceCurrency;
+  readonly priceMinor: number;
+  readonly fxRate: number | null;
+  readonly fxRateDate: string | null;
+}
+
+export interface PriceQuote extends InvoicePrice {
+  readonly amountKopecks: number;
+}
+
+export interface PricedAccount {
+  readonly userId: string;
+  readonly candidateId: string | null;
+}
+
+export interface PricingAlert {
+  readonly text: string;
+  /** Отмечает, что владелец это получил; до того сообщение остаётся в очереди. */
+  readonly sent: () => void;
+}
+
+const DAY_MS = 86_400_000;
+/** Курс забирают раз в сутки; в праздники ЦБ дата курса не меняется до двух недель. */
+const MAX_FETCH_AGE_MS = 3 * DAY_MS;
+const MAX_RATE_DATE_AGE_MS = 16 * DAY_MS;
+/** Ошибка источника не должна выставить $19 за 10 рублей. */
+const MAX_DAILY_MOVE = 0.2;
+const MAX_MOVE_DAYS = 5;
+
+interface RateRow {
+  rate: number;
+  date: string;
+  fetchedAt: string;
+}
+
+interface GuardRow {
+  rate: number;
+  acceptedAt: string;
+  jumpRate: number | null;
+  jumpAlerted: number;
+  lowAlerted: number;
+}
+
+export interface RegionalPricingOptions {
+  readonly databasePath: string;
+  readonly enabled?: boolean;
+  readonly ipCountryOf?: (ip: string) => string | null;
+}
+
+export class RegionalPricing {
+  private readonly database: DatabaseSync;
+  readonly enabled: boolean;
+  private readonly ipCountryOf: (ip: string) => string | null;
+
+  constructor(options: RegionalPricingOptions) {
+    this.database = new DatabaseSync(options.databasePath, {
+      timeout: 5_000,
+      enableForeignKeyConstraints: true,
+      defensive: true,
+    });
+    applySqliteBusyTimeout(this.database);
+    this.enabled = options.enabled ?? REGION_PRICING_ENABLED;
+    this.ipCountryOf = options.ipCountryOf ?? (() => null);
+  }
+
+  close(): void {
+    this.database.close();
+  }
+
+  /** `null` — долларовую цену сейчас не выставить: курса нет, он старый или скакнул. */
+  quote(planId: PaidPlanId, currency: PriceCurrency, now: string): PriceQuote | null {
+    const priceMinor = TARIFF_PRICES[planId][currency];
+    if (currency === 'RUB') {
+      return { currency, priceMinor, amountKopecks: priceMinor, fxRate: null, fxRateDate: null };
+    }
+    const rate = this.trustedRate(now);
+    if (!rate) return null;
+    // Центы × рублей за доллар = копейки.
+    const amountKopecks = Math.round(priceMinor * rate.rate);
+    return { currency, priceMinor, amountKopecks, fxRate: rate.rate, fxRateDate: rate.date };
+  }
+
+  /**
+   * Порядок: оплаченный срок, регион аккаунта (B861), запомненная валюта, страна по IP.
+   * Найденное по IP запоминается, чтобы поездка не меняла цену.
+   */
+  currencyFor(account: PricedAccount, ip: string | null, now: string): PriceCurrency {
+    if (!this.enabled) return 'RUB';
+    return (
+      this.paidTermCurrency(account.userId, now) ??
+      this.regionCurrency(account.candidateId) ??
+      this.lockedCurrency(account.userId) ??
+      this.lockByIp(account.userId, ip, now)
+    );
+  }
+
+  /** Сообщения владельцу о курсе: по одному на случай, пока курс не вернётся. */
+  pendingAlerts(now: string): PricingAlert[] {
+    if (!this.enabled) return [];
+    const rate = this.trustedRate(now);
+    const guard = this.guard();
+    if (!guard) return [];
+    const alerts: PricingAlert[] = [];
+    if (guard.jumpRate !== null && !guard.jumpAlerted) {
+      alerts.push({
+        text:
+          `Оплата в долларах остановлена: курс доллара ${guard.jumpRate} ₽ вместо ${guard.rate} ₽. ` +
+          'Проверьте источник курса.',
+        sent: () => this.markAlerted('jump_alerted'),
+      });
+    }
+    if (rate) alerts.push(...this.lowPriceAlert(rate.rate, guard));
+    return alerts;
+  }
+
+  private lowPriceAlert(rate: number, guard: GuardRow): PricingAlert[] {
+    const below = Object.values(TARIFF_PRICES).some(
+      (price) => Math.round(price.USD * rate) < price.RUB,
+    );
+    if (!below) {
+      if (guard.lowAlerted) this.markAlerted('low_alerted', false);
+      return [];
+    }
+    if (guard.lowAlerted) return [];
+    return [
+      {
+        text: `Долларовая цена в рублях стала ниже российской: курс ${rate} ₽. Цены не меняются сами.`,
+        sent: () => this.markAlerted('low_alerted'),
+      },
+    ];
+  }
+
+  private markAlerted(column: 'jump_alerted' | 'low_alerted', value = true): void {
+    this.database
+      .prepare(`UPDATE billing_fx_guard SET ${column} = ? WHERE code = 'USD'`)
+      .run(value ? 1 : 0);
+  }
+
+  private guard(): GuardRow | null {
+    const row = this.database
+      .prepare(
+        `SELECT rate, accepted_at AS acceptedAt, jump_rate AS jumpRate, jump_alerted AS jumpAlerted,
+           low_alerted AS lowAlerted FROM billing_fx_guard WHERE code = 'USD'`,
+      )
+      .get() as GuardRow | undefined;
+    return row ?? null;
+  }
+
+  private storedRate(now: string): RateRow | null {
+    const exists = this.database
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'currency_rates'")
+      .get();
+    if (!exists) return null;
+    const row = this.database
+      .prepare(
+        `SELECT rub_per_unit AS rate, rate_date AS date, fetched_at AS fetchedAt
+         FROM currency_rates WHERE code = 'USD'`,
+      )
+      .get() as RateRow | undefined;
+    if (!row || !(row.rate > 0)) return null;
+    const at = Date.parse(now);
+    const fresh =
+      at - Date.parse(row.fetchedAt) <= MAX_FETCH_AGE_MS &&
+      at - Date.parse(`${row.date}T00:00:00.000Z`) <= MAX_RATE_DATE_AGE_MS;
+    return fresh ? row : null;
+  }
+
+  private trustedRate(now: string): RateRow | null {
+    const next = this.storedRate(now);
+    if (!next) return null;
+    const previous = this.guard();
+    if (previous) {
+      const days = Math.ceil((Date.parse(now) - Date.parse(previous.acceptedAt)) / DAY_MS);
+      const allowed = MAX_DAILY_MOVE * Math.min(Math.max(days, 1), MAX_MOVE_DAYS);
+      const move = Math.max(next.rate / previous.rate, previous.rate / next.rate) - 1;
+      if (move > allowed) {
+        this.database
+          .prepare("UPDATE billing_fx_guard SET jump_rate = ? WHERE code = 'USD'")
+          .run(next.rate);
+        return null;
+      }
+    }
+    this.database
+      .prepare(
+        `INSERT INTO billing_fx_guard (code, rate, accepted_at) VALUES ('USD', ?, ?)
+         ON CONFLICT (code) DO UPDATE SET
+           rate = excluded.rate, accepted_at = excluded.accepted_at, jump_rate = NULL, jump_alerted = 0`,
+      )
+      .run(next.rate, now);
+    return next;
+  }
+
+  private paidTermCurrency(userId: string, now: string): PriceCurrency | null {
+    const row = this.database
+      .prepare(
+        `SELECT i.price_currency AS currency FROM billing_subscriptions AS s
+         JOIN billing_invoices AS i ON i.invoice_id = s.last_invoice_id
+         WHERE s.user_id = ? AND s.status != 'expired' AND s.current_period_ends_at > ?`,
+      )
+      .get(userId, now) as { currency: PriceCurrency } | undefined;
+    return row?.currency ?? null;
+  }
+
+  private regionCurrency(candidateId: string | null): PriceCurrency | null {
+    if (!candidateId) return null;
+    const exists = this.database
+      .prepare(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_region_assessments'",
+      )
+      .get();
+    if (!exists) return null;
+    const row = this.database
+      .prepare('SELECT region FROM user_region_assessments WHERE candidate_id = ?')
+      .get(candidateId) as { region: 'ru' | 'eu' } | undefined;
+    if (!row) return null;
+    return row.region === 'ru' ? 'RUB' : 'USD';
+  }
+
+  private lockedCurrency(userId: string): PriceCurrency | null {
+    const row = this.database
+      .prepare('SELECT currency FROM billing_price_currency WHERE user_id = ?')
+      .get(userId) as { currency: PriceCurrency } | undefined;
+    return row?.currency ?? null;
+  }
+
+  private lockByIp(userId: string, ip: string | null, now: string): PriceCurrency {
+    const country = ip ? this.ipCountryOf(ip) : null;
+    if (!country) return 'RUB';
+    const currency: PriceCurrency = country === 'RU' ? 'RUB' : 'USD';
+    this.database
+      .prepare(
+        `INSERT OR IGNORE INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)`,
+      )
+      .run(userId, currency, now);
+    return currency;
+  }
+}

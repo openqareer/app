@@ -17,6 +17,8 @@ export interface PaymentAlert {
   readonly attempts: number;
   readonly planId: PaidPlanId | null;
   readonly amountKopecks: number | null;
+  readonly priceCurrency: 'RUB' | 'USD' | null;
+  readonly priceMinor: number | null;
   readonly username: string | null;
 }
 
@@ -120,7 +122,8 @@ export class PaymentEventStore {
     return this.database
       .prepare(
         `SELECT e.event_id AS eventId, e.kind, e.reason, e.invoice_id AS invoiceId, e.attempts,
-           i.plan_id AS planId, i.amount_kopecks AS amountKopecks, u.username
+           i.plan_id AS planId, i.amount_kopecks AS amountKopecks,
+           i.price_currency AS priceCurrency, i.price_minor AS priceMinor, u.username
          FROM payment_events AS e
          LEFT JOIN billing_invoices AS i ON i.invoice_id = e.invoice_id
          LEFT JOIN users AS u ON u.id = i.user_id
@@ -157,6 +160,7 @@ export class PaymentEventStore {
       .prepare(
         `SELECT i.invoice_id AS invoiceId, i.created_at AS createdAt, u.username, i.plan_id AS planId,
            i.amount_kopecks AS amountKopecks, i.status,
+           i.price_currency AS priceCurrency, i.price_minor AS priceMinor,
            (SELECT CASE e.kind WHEN 'result_rejected' THEN e.reason ELSE e.kind END
             FROM payment_events AS e
             WHERE e.invoice_id = i.invoice_id AND e.kind NOT IN ('created', 'paid')
