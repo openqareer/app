@@ -1601,7 +1601,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await profile(p, '/app/profile/connections', mockConnections);
-      await p.getByRole('button', { name: /^(Написать|Message)$/u }).first().click();
+      await p.getByRole('button', { name: /^(Написать|Message):/u }).first().click();
       await p.waitForTimeout(500);
     },
   },

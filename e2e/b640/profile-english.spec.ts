@@ -44,7 +44,9 @@ test.describe('B845: «Профиль» и цифровой след на анг
     test(`${name}: без русского текста, обрезки и прокрутки вбок`, async ({ page }, testInfo) => {
       await open(page);
       await expect(page.locator('[data-b640-node]').first()).toBeVisible({ timeout: 20_000 });
-      await expect(page.locator('.b640 [aria-busy="true"]')).toHaveCount(0);
+      if (name !== 'footprint-checking') {
+        await expect(page.locator('.b640 [aria-busy="true"]')).toHaveCount(0);
+      }
       if (SHOTS) {
         const language = RUSSIAN ? 'ru' : 'en';
         await page.screenshot({

@@ -1,5 +1,6 @@
 import { dayMonth } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
+import { placeLabel } from '../../i18n/placeLabel';
 import type { ProfileHistoryItem } from '../../resume/profileHistoryApi';
 
 export function historyHeading(total: number): string {
@@ -47,11 +48,12 @@ export interface HistoryDay {
 }
 
 export function rowOf(entry: ProfileHistoryItem): HistoryRow {
+  const value = (text: string) => (entry.label === t('Город') ? placeLabel(text) : text);
   return {
     id: entry.id,
     what: entry.label,
-    was: entry.previousText.trim() || '—',
-    now: entry.appliedText.trim() || '—',
+    was: value(entry.previousText.trim()) || '—',
+    now: value(entry.appliedText.trim()) || '—',
     reverted: entry.revertedAt !== null,
     revertable: canRevert(entry),
     reappliable: canReapply(entry),
