@@ -195,6 +195,16 @@ describe('B200 · проба по сети', () => {
     expect(methods).toEqual(['HEAD', 'GET']);
   });
 
+  // pinpoint и paylocity отвечают на HEAD 404, а на GET той же открытой вакансии — 200 (16.12).
+  it.each([404, 410])('не верит %i на HEAD без запроса страницы', async (refusal) => {
+    const probe = createHttpLinkProbe({
+      fetchImpl: async (_url, init) =>
+        new Response(null, { status: init?.method === 'HEAD' ? refusal : 200 }),
+    });
+
+    expect(await probe('https://example.test/v1')).toEqual({ status: 200 });
+  });
+
   it('называет причину, когда ответа нет вовсе', async () => {
     const probe = createHttpLinkProbe({
       fetchImpl: async () => {

@@ -255,6 +255,8 @@ const LINK_PROBE_TIMEOUT_MS = 8_000;
 
 /** Ответы, которыми площадка говорит «этот метод я не принимаю». */
 const HEAD_NOT_SUPPORTED = new Set([405, 501]);
+/** 404/410 на HEAD — ещё не «снято»: часть площадок отдаёт так открытую вакансию. */
+const HEAD_NEEDS_PAGE = new Set([...HEAD_NOT_SUPPORTED, 404, 410]);
 
 export interface HttpLinkProbeOptions {
   readonly fetchImpl?: typeof fetch;
@@ -344,7 +346,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
     try {
       if (!ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
-        if (!HEAD_NOT_SUPPORTED.has(head.status)) return outcomeOf(head);
+        if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
       }
       const page = await ask(url, 'GET');
       const outcome = outcomeOf(page);
