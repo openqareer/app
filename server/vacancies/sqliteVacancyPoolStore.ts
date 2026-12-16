@@ -165,6 +165,8 @@ const CATALOG_LISTINGS_SQL = `SELECT place_slug, max(place_label) AS place_label
 const CATALOG_TOTALS_SLICE_PAUSE_MS = 50;
 /** Prod 19.11: the coldest selection seen took 45 s; the snapshot waits, no request does. */
 const SNAPSHOT_READ_TIMEOUT_MS = 120_000;
+/** B702: snapshot builds wait for a place of the reader instead of failing at once. */
+const SNAPSHOT_BUSY_WAIT = { waitMs: 60_000, maxWaiting: 32 } as const;
 
 export interface CatalogTotalsSliceOptions {
   readonly sliceRows?: number;
@@ -1150,7 +1152,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.snapshotReader ??=
       this.matchReader && !(this.matchReader instanceof VacancyMatchReader)
         ? this.matchReader
-        : new VacancyMatchReader(this.databasePath, SNAPSHOT_READ_TIMEOUT_MS);
+        : new VacancyMatchReader(this.databasePath, SNAPSHOT_READ_TIMEOUT_MS, undefined, SNAPSHOT_BUSY_WAIT);
     return this.snapshotReader;
   }
 
