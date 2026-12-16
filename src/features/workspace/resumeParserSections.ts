@@ -1,3 +1,4 @@
+import { splitPeriod, type EducationPeriod } from './resumeEducationPeriod';
 import { isNotASkill } from '../../../shared/notASkill';
 import type { CefrLevel } from '../resume/resumeTypes';
 import {
@@ -186,14 +187,7 @@ function shapeEducationEntry(input: {
   };
 }
 
-export function extractEducation(
-  text: string,
-  options: { requireHeading?: boolean } = {},
-): ParsedResumeEducation[] {
-  const raw = resolveEducationBody(text, options.requireHeading === true);
-  if (raw === null) {
-    return [];
-  }
+function educationLines(raw: string): string[] {
   // hh.ru prints the level of education in its own column — `Высшее` is not the
   // name of a school and must not become one, nor the degree of the school
   // above it, so it is dropped before the lines are paired up (B178).
@@ -203,9 +197,46 @@ export function extractEducation(
     .filter(Boolean)
     .map((l) => (EDUCATION_LEVELS.has(l.toLowerCase().replace(/[.:]+$/u, '')) ? l : stripEducationLevel(l)))
     .filter((l) => !EDUCATION_LEVELS.has(l.toLowerCase().replace(/[.:]+$/u, '')));
+  return lines;
+}
+
+/** Период под вузом без дат — его; иначе он открывает следующую запись. */
+function closesLastEntry(entries: ParsedResumeEducation[], period: EducationPeriod): boolean {
+  const last = entries[entries.length - 1];
+  if (!last || last.startDate || last.endDate) return false;
+  entries[entries.length - 1] = { ...last, startDate: period.startDate, endDate: period.endDate };
+  return true;
+}
+
+/** Период из названия, степени или строки выше — в даты записи, а не в её слова. */
+function datedEducation(
+  entry: ParsedResumeEducation,
+  above: EducationPeriod | undefined,
+): ParsedResumeEducation {
+  const degree = splitPeriod(entry.qualification ?? '');
+  const period = above ?? (degree.found ? degree : undefined);
+  if (!period) return entry;
+  return {
+    institution: entry.institution,
+    qualification: degree.text || undefined,
+    startDate: period.startDate,
+    endDate: period.endDate,
+  };
+}
+
+export function extractEducation(
+  text: string,
+  options: { requireHeading?: boolean } = {},
+): ParsedResumeEducation[] {
+  const raw = resolveEducationBody(text, options.requireHeading === true);
+  if (raw === null) {
+    return [];
+  }
+  const lines = educationLines(raw);
   const result: ParsedResumeEducation[] = [];
 
   let pendingYear: string | undefined;
+  let pendingPeriod: EducationPeriod | undefined;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -214,13 +245,23 @@ export function extractEducation(
       continue;
     }
 
-    const inlineEndYear = lastYearIn(line);
+    const own = splitPeriod(line);
+    if (own.found && own.text === '') {
+      if (!closesLastEntry(result, own)) pendingPeriod = own;
+      continue;
+    }
+
+    // Период уже снят со строки: искать в ней год выпуска нечего.
+    const inlineEndYear = own.found ? undefined : lastYearIn(line);
     // Years set in a column before the names: the next bare year opens the next entry (B811).
-    const next = pendingYear && BARE_YEAR.test(lines[i + 1] ?? '') ? undefined : lines[i + 1];
+    const opensNext =
+      (pendingYear && BARE_YEAR.test(lines[i + 1] ?? '')) ||
+      ((pendingPeriod || own.found) && splitPeriod(lines[i + 1] ?? '').found);
+    const next = opensNext ? undefined : lines[i + 1];
     const nextEndYear = next ? lastYearIn(next) : undefined;
 
     const shaped = shapeEducationEntry({
-      line,
+      line: own.text,
       next,
       inlineEndYear,
       nextEndYear,
@@ -230,17 +271,14 @@ export function extractEducation(
     if (shaped.consumedNext) {
       i++;
     }
+    const entry = datedEducation(
+      { institution, qualification, endDate },
+      own.found ? own : pendingPeriod,
+    );
     pendingYear = undefined;
+    pendingPeriod = undefined;
 
-    if (!readsAsInstitution(institution)) {
-      continue;
-    }
-
-    result.push({
-      institution,
-      qualification,
-      endDate,
-    });
+    if (readsAsInstitution(entry.institution)) result.push(entry);
   }
   return result;
 }
