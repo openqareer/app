@@ -104,6 +104,13 @@ describe('list items stored apart from their text (B869)', () => {
     );
   });
 
+  it('takes linear time on a long run of blanks after a marker', () => {
+    const hostile = `Задачи:${'\n-'.concat(' '.repeat(50_000), 'x').repeat(4)}`;
+    const started = performance.now();
+    joinSplitListItems(hostile);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
   it('keeps a text whose items are whole', () => {
     const whole = 'Условия:\n- Оформление по ТК РФ;\n- ДМС.\n\nОклад - по договорённости.';
     expect(joinSplitListItems(whole)).toBe(whole);
