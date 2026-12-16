@@ -553,6 +553,8 @@
     padding: var(--career-space-4) var(--career-dlg-pad) var(--career-dlg-pad);
     background: var(--career-surface);
   }
+  /* B883: тело без подвала обрезается по скруглению окна, иначе прилипшие кнопки рисуют прямые углы. */
+  .b640 .pf-dialog > .pf-db:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
   .b640 .pf-dialog.v4-text-dlg { block-size: fit-content; max-block-size: calc(100dvh - var(--career-space-8)); grid-template-rows: auto auto minmax(0, 1fr); }
   .b640 .np-foot { padding: var(--career-dlg-pad); }
   @media (max-width: 767px) {

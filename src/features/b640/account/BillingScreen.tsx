@@ -111,7 +111,6 @@ function RenewalConfirm({ open, line, busy, failed, onConfirm, onClose }: Confir
 /** Автопродление выключается с подтверждением: включить его обратно можно только новой оплатой. */
 function Renewal({ billing, load }: PartProps) {
   const [asking, setAsking] = useState(false);
-  const mobile = useIsMobile();
   const { busy, failed, run } = useRequest();
   const { subscription, currentPlan } = billing.summary;
   if (!subscription) return null;
@@ -122,8 +121,8 @@ function Renewal({ billing, load }: PartProps) {
       load.retry();
     });
   const line = renewalLine(billing.summary);
-  // g38p: на телефоне рядом с датой списания стоит сумма.
-  const price = mobile && subscription.autoRenew && subscription.nextChargeAt
+  // B883: рядом с датой списания стоит сумма.
+  const price = subscription.autoRenew && subscription.nextChargeAt
     ? planPrice(billing.summary, currentPlan)
     : null;
   return (

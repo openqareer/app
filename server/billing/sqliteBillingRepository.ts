@@ -3,6 +3,7 @@ import { hasActiveProTrial, readProTrial, type ProTrialState } from './proTrial'
 import { randomUUID } from 'node:crypto';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { BILLING_PLANS } from './billingPlans';
+import { purchaseBase } from './planCredit';
 import { addCalendarMonth } from './receiptPeriods';
 import type { PaidPlanId } from './robokassaGateway';
 import { countDialogsInMonth } from './consultationDialogs';
@@ -705,11 +706,10 @@ function savePaidSubscription(
   if (invoice.userId === null) throw new Error('billing_invoice_user_missing');
   if (subscription) {
     const isRenewal = invoice.recurringParentInvoiceId !== null;
-    const rolloverBase = Math.max(
-      Date.parse(input.paidAt),
-      isRenewal ? Date.parse(invoice.renewalPeriodEnd ?? input.paidAt)
-        : Date.parse(subscription.current_period_ends_at),
-    );
+    const term = { planId: subscription.plan_id, endsAt: subscription.current_period_ends_at };
+    const rolloverBase = isRenewal
+      ? Math.max(Date.parse(input.paidAt), Date.parse(invoice.renewalPeriodEnd ?? input.paidAt))
+      : Date.parse(purchaseBase(invoice.planId, term, input.paidAt));
     const nextPeriodStart = isRenewal
       ? new Date(rolloverBase).toISOString()
       : input.paidAt;

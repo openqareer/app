@@ -541,7 +541,7 @@ describe('t03 «Подписка и оплата»', () => {
     ]);
     expect(rows).toEqual([
       ['Pro', '2 400 ₽ в месяц · до 14 декабря'],
-      ['Автопродление', 'Следующее списание 15 декабря'],
+      ['Автопродление', 'Следующее списание 15 декабря, 2 400 ₽'],
       ['Pro', '15 ноября · 2 400 ₽'],
       ['Живой консультант', '5 000 ₽ в час'],
     ]);
@@ -567,6 +567,11 @@ describe('t03 «Подписка и оплата»', () => {
     const input = root.querySelector('input[aria-label="Автопродление"]') as HTMLInputElement;
     expect([input.checked, input.disabled]).toEqual([false, true]);
     expect(root.querySelectorAll('.set-row .set-v')[1].textContent).toBe('Pro действует до 14 декабря');
+  });
+
+  it('B883: с автопродлением строка называет дату и сумму следующего списания', async () => {
+    const root = await open(<BillingScreen node={node('t03')} />);
+    expect(n(root.querySelectorAll('.set-row .set-v')[1].textContent)).toBe('Следующее списание 15 декабря, 2 400 ₽');
   });
 
   it('Free: «Платежей нет» и путь к тарифам; автопродления нет', async () => {
@@ -624,6 +629,39 @@ describe('t03b «Перейти к оплате»', () => {
     createdAt: '2026-11-17T10:00:00.000Z',
   });
 
+  const approved = { ...free, recurringApproved: true };
+  const box = (root: HTMLElement) => root.querySelector('.pay-consent input') as HTMLInputElement | null;
+
+  it('B883: пока автоплатежи не одобрены, согласия нет, а строка о соглашении есть', async () => {
+    api.getSummary.mockResolvedValue(free);
+    const root = await open(<BillingScreen node={node('t03')} />, '?pay=pro');
+    expect(box(root)).toBeNull();
+    expect(root.querySelector('.pay-terms a')?.getAttribute('href')).toBe('/legal/terms');
+  });
+
+  it('B883: согласие снято по умолчанию; с ним уходит autoRenew: true и новый ключ счёта', async () => {
+    api.getSummary.mockResolvedValue(approved);
+    api.createCheckout
+      .mockRejectedValueOnce(new Error('сеть'))
+      .mockResolvedValue(checkout('pending', 'https://auth.robokassa.ru/pay'));
+    const root = await open(<BillingScreen node={node('t03')} />, '?pay=pro');
+    expect(n(root.querySelector('.pay-consent')?.textContent)).toBe(
+      'Согласен на автоматическое списание 2 400 ₽ раз в месяц. Отключить можно в любой момент в разделе «Подписка и оплата».',
+    );
+    expect(box(root)?.checked).toBe(false);
+    click(button(root, 'Перейти к оплате'));
+    await settle();
+    click(box(root));
+    await settle();
+    click(button(root, 'Перейти к оплате'));
+    await settle();
+    const [off, on] = api.createCheckout.mock.calls.map((call) => call[0]);
+    expect([off.autoRenew, on.autoRenew]).toEqual([false, true]);
+    expect(on.idempotencyKey).not.toBe(off.idempotencyKey);
+    // Счёт уже выставлен с этим выбором: менять его нельзя.
+    expect(box(root)?.disabled).toBe(true);
+  });
+
   it('счёт не создаётся, пока не нажато «Перейти к оплате»; автопродление не включается', async () => {
     api.getSummary.mockResolvedValue(free);
     api.createCheckout.mockResolvedValue(checkout('pending', 'https://auth.robokassa.ru/Merchant/Index?InvoiceID=731'));
@@ -633,7 +671,7 @@ describe('t03b «Перейти к оплате»', () => {
     expect(pairs).toEqual([
       ['Тариф', 'Standard · 30 откликов в месяц'],
       ['Сумма', '990 ₽'],
-      ['Период', '30 дней от даты оплаты'],
+      ['Период', 'Месяц с даты оплаты'],
     ]);
     expect(button(root, 'Остаться на Free')?.getAttribute('href')).toBe('/app/tariffs');
     expect(api.createCheckout).not.toHaveBeenCalled();
