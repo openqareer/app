@@ -1754,6 +1754,22 @@ export class MultiSourceVacancyEngine {
     return restored;
   }
 
+  /** B878: id из полного чтения доски без записи в пул; `undefined` — прочесть нечем. */
+  public async readBoardIds(sourceId: string): Promise<ReadonlySet<string> | undefined> {
+    const source = this.sources.get(sourceId);
+    if (!source?.enabled || !this.fetcher) return undefined;
+    const reading = await this.fetcher(source);
+    if (!Array.isArray(reading) && reading.partial) return undefined;
+    const vacancies = Array.isArray(reading) ? reading : reading.vacancies;
+    return new Set(vacancies.map((vacancy) => vacancy.id));
+  }
+
+  /** B878: ошибочно снятые возвращаются и считаются виденными, иначе их уберёт «не видели». */
+  public reopenFalselyGone(ids: readonly string[]): void {
+    this.reinstateVacancies(ids);
+    this.pool.markSeen?.(ids, Date.now());
+  }
+
   private retireGone(id: string): void {
     const vacancy = this.pool.getVacancy(id);
     if (!vacancy) return;
