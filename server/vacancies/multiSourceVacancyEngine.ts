@@ -44,6 +44,7 @@ import {
 import { clusterOfRecord } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
+import { admitPaced } from './pacedPlatforms';
 import { ReadingStopped, STOP_READING_GRACE_MS, untilStopped } from './stopReading';
 import {
   DEFAULT_LINK_SAMPLE,
@@ -2551,9 +2552,14 @@ export class MultiSourceVacancyEngine {
       .filter((source) => nowMs - lastSyncMs(source) >= DEAD_SOURCE_RECHECK_MS)
       .slice(0, DEAD_SOURCE_RECHECKS_PER_TICK);
     // B628: источник, который ещё опрашивается прошлой волной, места не занимает.
-    const ready = due.filter(
-      (source) =>
-        !deadIds.has(source.id) && !this.holdSource(source) && !this.running.has(source.id),
+    // B761: у площадок с темпом в работе не больше, чем успевает их очередь.
+    const ready = admitPaced(
+      due.filter(
+        (source) =>
+          !deadIds.has(source.id) && !this.holdSource(source) && !this.running.has(source.id),
+      ),
+      [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
+      (source) => source.targetUrl,
     );
     const companyLane = pickCompanyLane(
       ready.filter((source) => tierOf(source) === 1),
