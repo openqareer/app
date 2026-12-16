@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { SERVER_MINIFY } from './serverMinify.mjs';
 import { writeFingerprints } from './maintenanceFingerprint.mjs';
 import { assertReleaseFits } from './releaseSize.mjs';
+import { REACT_PRODUCTION } from './reactProduction.mjs';
 
 const release = process.env.VITE_OPENQAREER_RELEASE || 'local';
 
@@ -23,6 +24,7 @@ const shared = {
     ].join('\n'),
   },
   external: ['playwright', 'playwright-core', 'fsevents', 'chromium-bidi'],
+  plugins: [REACT_PRODUCTION],
 };
 
 // HTTP, pool maintenance and isolated bounded fit worker share one release artifact.

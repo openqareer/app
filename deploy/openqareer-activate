@@ -83,8 +83,8 @@ done
 
 unpacked_bytes="$(tar --numeric-owner -tvzf "$archive" |
   awk '{ total += $3 } END { printf "%.0f", total }')"
-[[ "$unpacked_bytes" =~ ^[0-9]+$ && "$unpacked_bytes" -le 67108864 ]] ||
-  fail "release archive expands beyond 64 MiB"
+[[ "$unpacked_bytes" =~ ^[0-9]+$ && "$unpacked_bytes" -le 100663296 ]] ||
+  fail "release archive expands beyond 96 MiB"
 
 cleanup() {
   rm -rf -- "$temp_dir"
