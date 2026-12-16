@@ -223,6 +223,8 @@ export interface VacancySourceConfig {
   lastErrorMessage?: string;
   itemsFoundTotal: number;
   itemsActiveTotal: number;
+  /** B761: срез ещё считается в потоке чтения; числа выше — старые и не показываются. */
+  countsPending?: boolean;
   /** Администратор попросил обслуживатель выполнить внеплановый опрос (B231). */
   syncRequestedAt?: string;
   /** Обслуживатель уже выполняет отмеченный ручной опрос (B231). */

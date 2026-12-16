@@ -250,6 +250,7 @@ export interface AdminVacancySource {
   lastErrorMessage?: string;
   itemsFoundTotal: number;
   itemsActiveTotal: number;
+  countsPending?: boolean;
   manualSync?: {
     status: 'ready' | 'queued' | 'running';
     requestedAt?: string;

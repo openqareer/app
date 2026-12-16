@@ -45,6 +45,33 @@ describe('watchWriteHolds (PRB-041: holds of 2–4 s stayed unnamed)', () => {
     expect(JSON.stringify(holds[0])).not.toContain('private text');
   });
 
+  it('splits a held transaction into write groups, the COMMIT and the WAL (B761)', () => {
+    const { database, holds } = setup();
+    database.exec('PRAGMA journal_mode = WAL');
+    database.exec('CREATE TABLE cluster_keys (key TEXT PRIMARY KEY)');
+    holds.length = 0;
+
+    database.exec('BEGIN IMMEDIATE');
+    database.prepare('INSERT INTO secret_notes (body) VALUES (?)').run('private text');
+    const key = database.prepare('INSERT INTO cluster_keys (key) VALUES (?)');
+    key.run('a');
+    key.run('b');
+    database.exec('COMMIT');
+
+    const hold = holds.at(-1)!;
+    expect(hold.groups).toEqual({
+      secret_notes: { writes: 1, ms: expect.any(Number) },
+      cluster_keys: { writes: 2, ms: expect.any(Number) },
+    });
+    expect(hold.commitMs).toBeGreaterThanOrEqual(0);
+    expect(['INSERT INTO secret_notes', 'INSERT INTO cluster_keys']).toContain(
+      hold.slowestWrite?.statement,
+    );
+    expect(hold.walBytesBefore).toBeGreaterThan(0);
+    expect(hold.walBytesAfter).toBeGreaterThanOrEqual(hold.walBytesBefore!);
+    expect(JSON.stringify(hold)).not.toContain('private text');
+  });
+
   it('reports a write outside a transaction, whose time may include the wait for the lock', () => {
     const { database, holds } = setup();
 

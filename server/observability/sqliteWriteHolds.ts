@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { DatabaseSync, StatementSync } from 'node:sqlite';
 
 /** Контракт записи пула — 100 мс на транзакцию; пишем то, что заметно другому процессу. */
@@ -13,8 +14,22 @@ export interface WriteHold {
   readonly writes: number;
   /** Запись без BEGIN IMMEDIATE: её время нельзя отделить от ожидания блокировки. */
   readonly waitIncluded: boolean;
+  /** B761: записи транзакции по таблицам — число и миллисекунды. */
+  readonly groups: Readonly<Record<string, WriteGroup>>;
+  /** Самая долгая запись транзакции. */
+  readonly slowestWrite?: { readonly statement: string; readonly ms: number };
+  /** Время COMMIT: в нём fsync и автоматический checkpoint. */
+  readonly commitMs?: number;
+  /** Размер файла `-wal` при взятии блокировки и после неё. */
+  readonly walBytesBefore?: number;
+  readonly walBytesAfter?: number;
   /** Кто держал; сборка минифицирована, имена восстанавливаются по карте. */
   readonly frames: readonly string[];
+}
+
+export interface WriteGroup {
+  readonly writes: number;
+  readonly ms: number;
 }
 
 const WRITE_STATEMENT =
@@ -46,6 +61,43 @@ interface OpenTransaction {
   readonly lockedAt: number | null;
   readonly statement: string | null;
   readonly writes: number;
+  readonly groups: Readonly<Record<string, WriteGroup>>;
+  readonly slowestWrite?: { readonly statement: string; readonly ms: number };
+  readonly walBytesBefore?: number;
+}
+
+/** Один `stat` на транзакцию записи — микросекунды; у базы в памяти файла нет. */
+function walBytes(database: DatabaseSync): number | undefined {
+  const path = database.location();
+  return path ? statSync(`${path}-wal`, { throwIfNoEntry: false })?.size : undefined;
+}
+
+function withWrite(current: OpenTransaction, statement: string, ms: number): OpenTransaction {
+  const table = statement.slice(statement.lastIndexOf(' ') + 1);
+  const group = current.groups[table] ?? { writes: 0, ms: 0 };
+  return {
+    ...current,
+    statement: current.statement ?? statement,
+    writes: current.writes + 1,
+    groups: { ...current.groups, [table]: { writes: group.writes + 1, ms: group.ms + ms } },
+    slowestWrite:
+      current.slowestWrite && current.slowestWrite.ms >= ms
+        ? current.slowestWrite
+        : { statement, ms },
+  };
+}
+
+function roundedPhases(transaction: OpenTransaction) {
+  const { groups, slowestWrite } = transaction;
+  return {
+    groups: Object.fromEntries(
+      Object.entries(groups).map(([table, g]) => [
+        table,
+        { writes: g.writes, ms: Math.round(g.ms) },
+      ]),
+    ),
+    ...(slowestWrite ? { slowestWrite: { ...slowestWrite, ms: Math.round(slowestWrite.ms) } } : {}),
+  };
 }
 
 class WriteHoldTracker {
@@ -65,45 +117,60 @@ class WriteHoldTracker {
         lockedAt: immediate ? at : null,
         statement: null,
         writes: 0,
+        groups: {},
+        walBytesBefore: walBytes(database),
       });
       return;
     }
     const label = writeLabel(sql);
     if (label) this.noteWrite(database, label, startedAt);
-    this.closeIfEnded(database, at);
+    const commit = /^\s*(?:COMMIT|END)\b/iu.test(sql);
+    this.closeIfEnded(database, at, commit ? at - startedAt : undefined);
   }
 
   noteWrite(database: DatabaseSync, label: string, startedAt: number): void {
+    const ms = performance.now() - startedAt;
     const current = this.open.get(database);
     if (!current) {
       this.report({
-        heldMs: performance.now() - startedAt,
+        heldMs: ms,
         lockWaitMs: 0,
         statement: label,
         writes: 1,
         waitIncluded: true,
+        ...roundedPhases(
+          withWrite(
+            { lockWaitMs: 0, lockedAt: null, statement: null, writes: 0, groups: {} },
+            label,
+            ms,
+          ),
+        ),
       });
       return;
     }
     this.open.set(database, {
-      ...current,
+      ...withWrite(current, label, ms),
       lockedAt: current.lockedAt ?? startedAt,
-      statement: current.statement ?? label,
-      writes: current.writes + 1,
     });
   }
 
-  private closeIfEnded(database: DatabaseSync, at: number): void {
+  private closeIfEnded(database: DatabaseSync, at: number, commitMs?: number): void {
     const current = this.open.get(database);
     if (!current || database.isTransaction) return;
     this.open.delete(database);
     if (current.lockedAt === null || current.statement === null) return;
+    const heldMs = at - current.lockedAt;
+    if (heldMs < this.thresholdMs) return;
     this.report({
-      heldMs: at - current.lockedAt,
+      heldMs,
       lockWaitMs: current.lockWaitMs,
       statement: current.statement,
       writes: current.writes,
       waitIncluded: false,
+      ...roundedPhases(current),
+      ...(commitMs === undefined ? {} : { commitMs: Math.round(commitMs) }),
+      walBytesBefore: current.walBytesBefore,
+      walBytesAfter: walBytes(database),
     });
   }
 
