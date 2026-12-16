@@ -1,5 +1,6 @@
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
+import { SliceRecounts } from './sliceRecounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
 import type { HhTextRateController } from './hhTextRate';
@@ -595,6 +596,21 @@ export class MultiSourceVacancyEngine {
     this.restoreSourceStates();
   }
 
+  private sliceRecounts: SliceRecounts | undefined;
+
+  /** B761: в потоке чтения, если хранилище это умеет; хранилище в памяти считает сразу. */
+  private recountSlice(source: VacancySourceConfig): void {
+    const count = this.pool.countSourceSliceAsync?.bind(this.pool);
+    if (!count) {
+      const slice = this.pool.countSourceSlice(source.id);
+      source.itemsFoundTotal = slice.total;
+      source.itemsActiveTotal = slice.active;
+      return;
+    }
+    this.sliceRecounts ??= new SliceRecounts(count, (id) => this.sources.get(id));
+    this.sliceRecounts.request(source);
+  }
+
   private configureSourcePoliteness(source: VacancySourceConfig): void {
     this.scheduler.setRobotsPolicy(source.id, { verdict: 'allowed' });
     if (source.lastSyncAt) {
@@ -645,11 +661,8 @@ export class MultiSourceVacancyEngine {
       // not healthy (disabled, failing) never refreshes it while its rows
       // expire, so the admin kept showing 41 271 for an empty slice
       // (2026-11-03). One indexed point count per such source, not per start.
-      if (state.lastStatus !== 'healthy' && state.itemsFoundTotal > 0) {
-        const slice = this.pool.countSourceSlice(source.id);
-        source.itemsFoundTotal = slice.total;
-        source.itemsActiveTotal = slice.active;
-      }
+      delete source.countsPending;
+      if (state.lastStatus !== 'healthy' && state.itemsFoundTotal > 0) this.recountSlice(source);
       source.syncRequestedAt = state.syncRequestedAt;
       source.syncStartedAt = state.syncStartedAt;
       if (state.observations) {
