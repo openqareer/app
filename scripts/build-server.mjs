@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
 import { SERVER_MINIFY } from './serverMinify.mjs';
+import { writePositions } from './bundlePositions.mjs';
 import { writeFingerprints } from './maintenanceFingerprint.mjs';
 import { assertReleaseFits } from './releaseSize.mjs';
 
@@ -34,7 +35,15 @@ const web = await build({
   outfile: 'dist/server.mjs',
   metafile: true,
 });
-await build({ ...shared, entryPoints: ['server/maintenance.ts'], outfile: 'dist/maintenance.mjs' });
+await build({
+  ...shared,
+  entryPoints: ['server/maintenance.ts'],
+  outfile: 'dist/maintenance.mjs',
+  // B761: места для профиля кучи; карта без текстов исходников, в релиз идёт таблица.
+  sourcemap: 'external',
+  sourcesContent: false,
+});
+writePositions('dist/maintenance.mjs');
 // B643: site render runs on its own event loop; maintenance.mjs spawns it from the same directory.
 // Прод 10.12: чтения веб-таймеров лендинга и карт сайта — в своём потоке, рядом с server.mjs.
 await build({

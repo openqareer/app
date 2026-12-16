@@ -1,4 +1,5 @@
 import { UnclusteredCatchUp, type RunUnclusteredCatchUp } from './unclusteredCatchUpStep';
+import { engineFigures, memorySpaces, type MeasuredEngine } from './memoryFigures';
 import type { RoleLinkStep } from '../vacancies/titleParse/roleLinkStep';
 import type { PlacementBackfillTicker } from '../companyDirectory/placement/placementBackfill';
 import type { CareersPruneTicker } from '../companyDirectory/siteDiscovery/careersPrune';
@@ -34,9 +35,8 @@ export interface MaintenanceLog {
 }
 
 /** Ровно то, что обслуживатель просит у движка — остальное ему не нужно. */
-export interface MaintenanceEngine extends SelectionLivenessEngine {
+export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngine {
   getSources(): VacancySourceConfig[];
-  memoryStats?(): Record<string, number>;
   restoreAsync(
     nowMs?: number,
     chunkSize?: number,
@@ -747,10 +747,10 @@ export class MaintenanceWorker {
       {
         heapUsedMb: Math.round(heap.heapUsedBytes / (1024 * 1024)),
         heapLimitMb: Math.round(heap.heapLimitBytes / (1024 * 1024)),
-        rssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+        ...memorySpaces(),
         poolSize,
         ingestPaused: this.memoryGuard.isPaused,
-        collections: { ...this.engine.memoryStats?.(), inFlight: this.inFlight.size },
+        ...engineFigures(this.engine, this.inFlight.size),
       },
       'maintenance-memory',
     );

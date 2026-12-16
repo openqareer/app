@@ -2,6 +2,14 @@ import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
 import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
+import {
+  inStage,
+  providerOfSource,
+  runTracked,
+  summarizeRunning,
+  type RunningSummary,
+  type SyncRecord,
+} from './syncStages';
 import type { HhTextRateController } from './hhTextRate';
 /* eslint-disable max-lines -- source synchronization and membership lifecycle
    are intentionally kept together so replacement, expiry and reclustering share
@@ -506,6 +514,7 @@ export class MultiSourceVacancyEngine {
   private readonly pool: VacancyPoolStore;
   /** In-flight syncs, so a slow source cannot be started twice at once. */
   private running: Map<string, Promise<SourceSyncOutcome>> = new Map();
+  private readonly syncRecords = new Map<string, SyncRecord>();
   /** Что опросы установили про каждую площадку — вход живости и доверия (B200). */
   private observations: Map<string, SourceObservations> = new Map();
   /** Право читать площадку из реестра B199; без записи право не установлено. */
@@ -809,6 +818,11 @@ export class MultiSourceVacancyEngine {
       robotsOrigins: robots?.origins ?? 0,
       robotsChars: robots?.chars ?? 0,
     };
+  }
+
+  /** B761: где стоят опросы в работе — числами, для журнала обслуживания. */
+  public runningSummary(nowMs: number = Date.now()): RunningSummary {
+    return summarizeRunning(this.syncRecords.values(), nowMs);
   }
 
   public getSources(): VacancySourceConfig[] {
@@ -1938,8 +1952,16 @@ export class MultiSourceVacancyEngine {
   ): Promise<SourceSyncOutcome> {
     const inFlight = this.running.get(sourceId);
     if (inFlight) return inFlight;
-    const started = this.runSync(sourceId, query, nowMs).finally(() => {
+    const source = this.sources.get(sourceId);
+    const record: SyncRecord = {
+      provider: providerOfSource(sourceId, source?.type ?? 'unknown'),
+      startedAtMs: Date.now(),
+      stage: 'other',
+    };
+    this.syncRecords.set(sourceId, record);
+    const started = runTracked(record, () => this.runSync(sourceId, query, nowMs)).finally(() => {
       this.running.delete(sourceId);
+      this.syncRecords.delete(sourceId);
     });
     this.running.set(sourceId, started);
     return started;
@@ -1980,12 +2002,8 @@ export class MultiSourceVacancyEngine {
       nowMs,
     });
 
-    const { kept, replaceRefused } = await this.acceptReading(
-      source,
-      fetched,
-      nowMs,
-      partial,
-      dropObservedBefore,
+    const { kept, replaceRefused } = await inStage('write', () =>
+      this.acceptReading(source, fetched, nowMs, partial, dropObservedBefore),
     );
     if (kept > 0) this.workdayDescriptions?.wake(source.id);
     return {

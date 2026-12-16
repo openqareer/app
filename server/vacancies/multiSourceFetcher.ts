@@ -229,7 +229,7 @@ export function paceTelegramRequest(
   telegramPacingQueue = new Promise<void>((resolve) => {
     release = resolve;
   });
-  return prior.then(() => sleep(paceMs).then(release));
+  return inStage('queue_telegram', () => prior.then(() => sleep(paceMs).then(release)));
 }
 
 async function fetchTelegramChannel(
@@ -2946,7 +2946,7 @@ async function withFriendworkRequest<T>(request: () => Promise<T>): Promise<T> {
   const previous = friendworkRequestTail;
   let release: () => void = () => {};
   friendworkRequestTail = new Promise<void>((resolve) => { release = resolve; });
-  await previous;
+  await inStage('queue_site', () => previous);
   try {
     return await request();
   } finally {
@@ -5052,7 +5052,7 @@ async function withNjoynRequest<T>(
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });
   njoynRequestTails.set(board, previous.then(() => gate));
-  await previous;
+  await inStage('queue_site', () => previous);
   try {
     const wait = Math.max(0, (njoynNextRequestAt.get(board) ?? 0) - Date.now());
     if (wait > 0) await (deps.sleep ?? defaultSleep)(wait);
@@ -14203,6 +14203,7 @@ async function fetchLinkedinGuestSource(
 
 export const BAYT_PAGES_PER_SYNC = 5;
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
+import { inStage } from './syncStages';
 export const BAYT_DELAY_MS = 1_000;
 
 function baytRequestUrl(targetUrl: string, query?: string, page = 1): string {
@@ -14511,7 +14512,8 @@ export function buildMultiSourceFetcher(
   crawlCoordinator?: HhCrawlCoordinator,
   deps: MultiSourceFetcherDeps = {},
 ): SourceFetcher {
-  const sleep = deps.sleep ?? defaultSleep;
+  const rawSleep = deps.sleep ?? defaultSleep;
+  const sleep = (ms: number) => inStage('pause', () => rawSleep(ms));
   const now = deps.now ?? Date.now;
   const linkedinBudget = deps.linkedinBudget ?? createLinkedinGuestBudget({ sleep, now });
   return async (source, options) => {

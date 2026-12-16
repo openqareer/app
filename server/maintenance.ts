@@ -55,6 +55,7 @@ import { startEventLoopDelayLog } from './maintenance/eventLoopDelayLog';
 import { recordStepStall, startStepTimingLog } from './maintenance/stepTiming';
 import { startCpuProfileLog } from './maintenance/cpuProfileTop';
 import { startStallProfile } from './maintenance/stallProfile';
+import { startHeapProfile } from './maintenance/heapProfile';
 import { recordEventLoopStall } from './vacancies/freehire/atsFuse';
 import { RoleLinkStep } from './vacancies/titleParse/roleLinkStep';
 import { SemanticBackfill } from './vacancies/titleParse/semanticBackfill';
@@ -117,6 +118,9 @@ watchWriteHolds((hold) =>
   log.warn({ ...hold, heldMs: Math.round(hold.heldMs) }, 'write-lock-held-long'),
 );
 watchSlowStatements((statement) => log.warn({ ...statement }, 'sqlite-slow-statement'));
+// B761: временно, до разбора держателя памяти — снимается отдельным PR. До сборки
+// движка, чтобы в профиль попала база процесса.
+await startHeapProfile(log);
 const linkedinExecutorConfig = readExecutorConfigOrDisable();
 // Один бюджет гостевого LinkedIn на процесс: каналы компаний, общий поиск и
 // резолвер org_id (B621) делят его по долям, 429 — пауза всем (B622).
