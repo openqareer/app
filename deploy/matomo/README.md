@@ -36,3 +36,17 @@ dump до обновления (`gunzip -c backups/matomo-<метка>.sql.gz | 
 ссылка на db-ip.com), цели 1–9, сегменты, панель «Главная», сохранённый отчёт на почту без расписания.
 Цели воронки кабинета ловят событие `oq_funnel` с действиями `signup_completed`, `resume_uploaded`, `role_selected`,
 `vacancy_opened`, `application_sent`, `tariff_chosen`, `payment_succeeded`.
+
+## Утренняя сводка в Telegram (B864)
+
+Раз в день в 09:30 МСК владельцу приходит сводка: посетители и визиты за вчера с сравнением с тем же днём неделей раньше, три главных источника, шаги воронки (регистрация, резюме, отклик, оплата), ссылка на панель. По понедельникам вместо дневной — итог недели. Только агрегаты, без персональных данных.
+
+- Работает на de-1: с ru-1 Telegram недоступен, бот владельца (`OPENQAREER_TELEGRAM_*` в `/etc/openqareer/openqareer.env`) уже там.
+- Читает Matomo по HTTPS пользователем `reports` (только просмотр, сайт 1). Токен лежит в отдельном `/etc/openqareer/matomo-report.env` (0600 root, `OPENQAREER_MATOMO_REPORT_TOKEN`), не в env приложения; уходит в теле POST и в журнал не пишется.
+- Если Matomo не ответил или отчёт вернул ошибку, приходит сообщение «Сводку получить не удалось», а не нули. Ноль визитов пишется как «За период визитов нет».
+- Установка: `deploy/matomo/bootstrap-matomo-report.sh` на de-1 (копирует скрипт и юниты; таймер включает только при наличии файла токена). Проверка без отправки: `node /usr/local/lib/openqareer/matomoReport.mjs --dry-run` (печатает сообщение, токен не печатается).
+- Откат: `systemctl disable --now openqareer-matomo-report.timer`, удалить юниты и скрипт.
+
+## Почта Matomo (B864)
+
+Matomo на ru-1 шлёт письма через SMTP Resend (`smtp.resend.com:465`, ssl, логин `resend`). Пароль — отдельный ключ Resend «только отправка», ограниченный доменом openqareer.com; общий ключ приложения на ru-1 не хранится. Ключ записан только в `config.ini.php` Matomo (0600) и в `~/.openqareer/openqareer.env` владельца (`OPENQAREER_MATOMO_SMTP_KEY`). Отправитель задаётся в `[General] noreply_email_address`; из консоли Matomo отправитель надо указывать явно.
