@@ -9,6 +9,7 @@ import { isChiefInformationTitle } from './chiefInformationTitle';
 import { exactOntologyTitleKeys, rulesParse } from './rulesParse';
 import { freehireItFunction } from './freehireClassify/classify';
 import { MISSING_START, readMissingRows, type MissingCursor } from './missingRows';
+import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
 
 /**
  * Фоновое наполнение смыслового индекса правилами (B267 S2, план §4 фаза 1).
@@ -31,6 +32,30 @@ export interface SemanticBackfillReport {
   readonly relabeled: number;
   /** Модельные разборы, исправленные точным вариантом онтологии (раз за процесс). */
   readonly ontologyCorrected: number;
+}
+
+/** B761: докуда дошли обходы разметки; переживает перезапуск процесса. */
+interface WalkState {
+  readonly cursor: string;
+  readonly gradeCursor: string;
+  readonly relabelCursor: number;
+  readonly relabelDone: boolean;
+  readonly pruneCursor: number;
+  readonly prunedSincePass: number;
+}
+
+function isWalkState(value: unknown): value is WalkState {
+  const state = value as Partial<WalkState> | null;
+  return (
+    typeof state?.cursor === 'string' &&
+    typeof state.gradeCursor === 'string' &&
+    typeof state.relabelDone === 'boolean' &&
+    [state.relabelCursor, state.pruneCursor, state.prunedSincePass].every(Number.isFinite)
+  );
+}
+
+function isDoneMark(value: unknown): value is { done: true } {
+  return (value as { done?: unknown } | null)?.done === true;
 }
 
 interface PoolRow {
@@ -93,14 +118,58 @@ export class SemanticBackfill {
   private correctionPhase: 'exact' | 'scan' = 'exact';
   private correctionOffset = 0;
   private readonly exactCorrected = new Set<string>();
+  private readonly walk: PassCursor<WalkState>;
+  private readonly corrections: PassCursor<{ done: true }>;
+  private savedWalk: string | undefined;
 
   constructor(
     database: DatabaseSync,
     private readonly onGradeError?: (reason: string) => void,
     private readonly onSlowStep?: (stages: Readonly<Record<string, number>>) => void,
+    /** Разовые правки повторяются на новом выпуске: правила меняются только с ним. */
+    rulesRelease = 'local',
   ) {
     this.database = database;
     this.database.exec(MIGRATION_35);
+    this.walk = createPassCursor(database, {
+      name: 'title-parse-walk',
+      version: String(TAXONOMY_VERSION),
+      accepts: isWalkState,
+    });
+    this.corrections = createPassCursor(database, {
+      name: 'title-parse-corrections',
+      version: `${rulesRelease}:${TAXONOMY_VERSION}`,
+      accepts: isDoneMark,
+    });
+    this.ontologyCorrectionDone = this.corrections.load() !== undefined;
+    this.restoreWalk(this.walk.load());
+  }
+
+  private restoreWalk(saved: WalkState | undefined): void {
+    if (!saved) return;
+    this.cursor = saved.cursor;
+    this.gradeCursor = saved.gradeCursor;
+    this.relabelCursor = saved.relabelCursor;
+    this.relabelDone = saved.relabelDone;
+    this.pruneCursor = saved.pruneCursor;
+    this.prunedSincePass = saved.prunedSincePass;
+    this.savedWalk = JSON.stringify(saved);
+  }
+
+  /** Пишет только изменившееся: пустой шаг не открывает транзакцию. */
+  private saveWalk(cursor: string): void {
+    const state: WalkState = {
+      cursor,
+      gradeCursor: this.gradeCursor,
+      relabelCursor: this.relabelCursor,
+      relabelDone: this.relabelDone,
+      pruneCursor: this.pruneCursor,
+      prunedSincePass: this.prunedSincePass,
+    };
+    const json = JSON.stringify(state);
+    if (json === this.savedWalk) return;
+    this.walk.save(state);
+    this.savedWalk = json;
   }
 
   /**
@@ -125,17 +194,21 @@ export class SemanticBackfill {
     const caughtUp = timed('catchUp', () => this.catchUpMissing(chunk));
     const windowEnd = timed('windowEnd', () => this.windowEnd(chunk));
     const rows = timed('readWindow', () => this.readWindow(windowEnd));
-    const written = timed('writeChunk', () => this.writeChunk(rows));
+    const nextCursor = windowEnd ?? '';
+    const written = timed('writeChunk', () =>
+      this.writeChunk(rows, () => this.saveWalk(nextCursor)),
+    );
     const backfilled = written.backfilled + caughtUp.backfilled;
     const newKeys = written.newKeys + caughtUp.newKeys;
     const poolRowsScanned =
       windowEnd === null ? timed('countRemaining', () => this.countRemainingRows()) : chunk;
     const passFinished = windowEnd === null;
-    this.cursor = windowEnd ?? '';
+    this.cursor = nextCursor;
     this.prunedSincePass += timed('prune', () => this.pruneOrphans());
     const pruned = passFinished ? this.prunedSincePass : 0;
     if (passFinished) this.prunedSincePass = 0;
     timed('grade', () => this.gradeStep());
+    this.saveWalk(this.cursor);
     const totalMs = Object.values(stages).reduce((sum, ms) => sum + ms, 0);
     if (totalMs >= SLOW_STEP_MS) this.onSlowStep?.({ ...stages, totalMs });
     return {
@@ -168,6 +241,7 @@ export class SemanticBackfill {
       const batch = this.nextCorrectionBatch();
       if (batch === undefined) {
         this.ontologyCorrectionDone = true;
+        this.corrections.save({ done: true });
         break;
       }
       const corrections = batch.filter((correction) => !this.exactCorrected.has(correction.key));
@@ -513,9 +587,10 @@ export class SemanticBackfill {
    * базу и ждёт блокировку синхронно, поэтому в транзакции остаются только
    * вставки — миллисекунды, а не сотни миллисекунд разбора.
    */
-  private writeChunk(rows: readonly PoolRow[]): { backfilled: number; newKeys: number } {
-    if (rows.length === 0) return { backfilled: 0, newKeys: 0 };
-    const { resolved, newKeys } = this.resolveTitles(rows);
+  private insertTitles(
+    resolved: ReturnType<SemanticBackfill['resolveTitles']>['resolved'],
+    newKeys: ReturnType<SemanticBackfill['resolveTitles']>['newKeys'],
+  ): void {
     const insertKey = this.database.prepare(
       `INSERT INTO title_parse
          (title_key, sample_title, functions, level_rank, role_label, parsed_by, model, taxonomy_version, priority, parsed_at)
@@ -531,34 +606,48 @@ export class SemanticBackfill {
        VALUES (?, ?, 0, 0)`,
     );
     const now = Date.now();
+    for (const key of newKeys) {
+      const functions = JSON.stringify(key.parsed.functions);
+      insertKey.run(
+        key.titleKey,
+        key.title,
+        functions,
+        key.parsed.levelRank,
+        TAXONOMY_VERSION,
+        now,
+      );
+      enqueueModel.run(key.titleKey, isUncertain(key.parsed) ? 1 : 0);
+    }
+    for (const { row, titleKey, parsed } of resolved) {
+      for (const code of parsed.functions) {
+        insertSemantic.run(
+          row.id,
+          code,
+          parsed.levelRank,
+          titleKey,
+          row.published_ms,
+          row.is_remote,
+        );
+      }
+    }
+  }
+
+  /** `saveCursor` пишется той же транзакцией, что и строки порции. */
+  private writeChunk(
+    rows: readonly PoolRow[],
+    saveCursor?: () => void,
+  ): { backfilled: number; newKeys: number } {
+    if (rows.length === 0) return { backfilled: 0, newKeys: 0 };
+    const { resolved, newKeys } = this.resolveTitles(rows);
     this.database.exec('BEGIN');
     try {
-      for (const key of newKeys) {
-        insertKey.run(
-          key.titleKey,
-          key.title,
-          JSON.stringify(key.parsed.functions),
-          key.parsed.levelRank,
-          TAXONOMY_VERSION,
-          now,
-        );
-        enqueueModel.run(key.titleKey, isUncertain(key.parsed) ? 1 : 0);
-      }
-      for (const { row, titleKey, parsed } of resolved) {
-        for (const code of parsed.functions) {
-          insertSemantic.run(
-            row.id,
-            code,
-            parsed.levelRank,
-            titleKey,
-            row.published_ms,
-            row.is_remote,
-          );
-        }
-      }
+      this.insertTitles(resolved, newKeys);
+      saveCursor?.();
       this.database.exec('COMMIT');
     } catch (error) {
       this.database.exec('ROLLBACK');
+      // Отметка могла уйти вместе с откатом: следующий шаг запишет её заново.
+      this.savedWalk = undefined;
       throw error;
     }
     return { backfilled: rows.length, newKeys: newKeys.length };

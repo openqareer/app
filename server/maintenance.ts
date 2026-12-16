@@ -337,6 +337,7 @@ const worker = new MaintenanceWorker({
     semanticDatabase,
     (reason) => log.error({ reason }, 'title-grade-step-failed'),
     (stages) => log.info({ ...stages }, 'title-parse-slow-step'),
+    config.release,
   ),
   ...(titleModelParser
     ? {

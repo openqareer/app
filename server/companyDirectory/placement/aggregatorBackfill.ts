@@ -12,6 +12,7 @@ import { PLACEMENT_TABLES } from './placementSchema';
 import { recordCompanyPlacements } from './placementWriter';
 import { resolveCompanyFromAggregator, updateCompanySiteFromAggregator } from './aggregatorCompanyResolve';
 import { nameKey } from '../freehire/freehireImport';
+import { createPassCursor, type PassCursor } from '../../maintenance/passCursor';
 
 export interface AggregatorBackfillReport {
   readonly done: boolean;
@@ -20,6 +21,8 @@ export interface AggregatorBackfillReport {
   readonly unlinked: number;
   readonly linkedTotal: number;
   readonly changedTotal: number;
+  /** B761: строк пула просмотрено за весь проход, включая до перезапусков. */
+  readonly scannedTotal: number;
   readonly ms: number;
 }
 
@@ -33,6 +36,26 @@ export const AGGREGATOR_TICK_BUDGET_MS = 100;
  */
 export const AGGREGATOR_WRITE_BUDGET_MS = 40;
 export const AGGREGATOR_PASS_PAUSE_MS = 6 * 60 * 60_000;
+/** Проход идёт часами: без промежуточной строки в журнале о нём ничего не известно. */
+const AGGREGATOR_PROGRESS_MS = 10 * 60_000;
+
+interface PassState {
+  readonly cursor: string;
+  readonly linked: number;
+  readonly changed: number;
+  readonly scanned: number;
+  /** Когда закончен прошлый проход; `null` — проход идёт. */
+  readonly finishedAtMs: number | null;
+}
+
+function isPassState(value: unknown): value is PassState {
+  const state = value as Partial<PassState> | null;
+  return (
+    typeof state?.cursor === 'string' &&
+    [state.linked, state.changed, state.scanned].every(Number.isFinite) &&
+    (state.finishedAtMs === null || Number.isFinite(state.finishedAtMs))
+  );
+}
 
 interface PoolRow { id: string; source_id: string; company: string | null; person: number | null; employer: string | number | null; site: string | null }
 
@@ -51,6 +74,9 @@ export class AggregatorCompanyBackfill {
   private cursor = '';
   private linkedTotal = 0;
   private changedTotal = 0;
+  private scannedTotal = 0;
+  private finishedAtMs: number | null = null;
+  private readonly state: PassCursor<PassState>;
   private readonly chunk: number;
   private readonly now: () => number;
   private readonly autoResolve: boolean;
@@ -60,6 +86,19 @@ export class AggregatorCompanyBackfill {
     this.now = options.now ?? Date.now;
     this.autoResolve = options.autoResolve ?? (process.env.OPENQAREER_AGGREGATOR_AUTO_RESOLVE === '1');
     db.exec(PLACEMENT_TABLES);
+    this.state = createPassCursor(db, { name: 'aggregator-company', version: '1', accepts: isPassState });
+    const saved = this.state.load();
+    if (!saved) return;
+    this.cursor = saved.cursor;
+    this.linkedTotal = saved.linked;
+    this.changedTotal = saved.changed;
+    this.scannedTotal = saved.scanned;
+    this.finishedAtMs = saved.finishedAtMs;
+  }
+
+  /** Раньше этого времени новый проход не начинать: пауза после прошлого. */
+  get resumeAtMs(): number {
+    return this.finishedAtMs === null ? 0 : this.finishedAtMs + AGGREGATOR_PASS_PAUSE_MS;
   }
 
   /** One page of the directory or one chunk of the pool. */
@@ -76,10 +115,8 @@ export class AggregatorCompanyBackfill {
           WHERE i.id > ? AND i.expired = 0 ORDER BY i.id LIMIT ?`,
       )
       .all(this.cursor, this.chunk) as unknown as PoolRow[];
-    const { linked, unlinked, processed } = this.write(rows);
-    if (processed > 0) this.cursor = rows[processed - 1]!.id;
-    const done = rows.length < this.chunk && processed === rows.length;
-    const report = { done, processed, linked, unlinked, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, ms: this.now() - startedAt };
+    const { linked, unlinked, processed, done } = this.write(rows, rows.length < this.chunk);
+    const report = { done, processed, linked, unlinked, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, scannedTotal: this.scannedTotal, ms: this.now() - startedAt };
     if (done) this.reset();
     return report;
   }
@@ -100,7 +137,7 @@ export class AggregatorCompanyBackfill {
       this.hhEmployers = this.readHhEmployers();
       this.directory = [];
     }
-    return { done: false, processed: 0, linked: 0, unlinked: 0, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, ms: this.now() - startedAt };
+    return { done: false, processed: 0, linked: 0, unlinked: 0, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, scannedTotal: this.scannedTotal, ms: this.now() - startedAt };
   }
 
   /** B643: hh employer id → company, from links on company sites (`hh:<id>` placements). */
@@ -162,7 +199,41 @@ export class AggregatorCompanyBackfill {
     return auto;
   }
 
-  private write(rows: readonly PoolRow[]): { linked: number; unlinked: number; processed: number } {
+  /** Порция и курсор за ней пишутся одной транзакцией. */
+  private write(rows: readonly PoolRow[], lastPage: boolean): { linked: number; unlinked: number; processed: number; done: boolean } {
+    const writeRow = this.rowWriter();
+    const nowMs = this.now();
+    let linked = 0;
+    let processed = 0;
+    let done = false;
+    let cursor = this.cursor;
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const row of rows) {
+        if (processed > 0 && this.now() - nowMs >= AGGREGATOR_WRITE_BUDGET_MS) break;
+        processed += 1;
+        if (writeRow(row, nowMs)) linked += 1;
+      }
+      cursor = processed > 0 ? rows[processed - 1]!.id : cursor;
+      done = lastPage && processed === rows.length;
+      this.state.save(
+        done
+          ? { cursor: '', linked: 0, changed: 0, scanned: 0, finishedAtMs: nowMs }
+          : { cursor, linked: this.linkedTotal + linked, changed: this.changedTotal, scanned: this.scannedTotal + processed, finishedAtMs: null },
+      );
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+    this.cursor = cursor;
+    this.linkedTotal += linked;
+    this.scannedTotal += processed;
+    return { linked, unlinked: processed - linked, processed, done };
+  }
+
+  /** Связывает одну строку пула; `true` — у неё есть компания. */
+  private rowWriter(): (row: PoolRow, nowMs: number) => boolean {
     const index = this.index!;
     const upsert = this.db.prepare(
       `INSERT INTO vacancy_company (vacancy_id, company_key, match_how, linked_at) VALUES (?, ?, ?, ?)
@@ -170,43 +241,24 @@ export class AggregatorCompanyBackfill {
        WHERE vacancy_company.company_key <> excluded.company_key OR vacancy_company.match_how <> excluded.match_how`,
     );
     const drop = this.db.prepare(`DELETE FROM vacancy_company WHERE vacancy_id = ?`);
-    const nowMs = this.now();
-    let linked = 0;
-    let unlinked = 0;
-    let processed = 0;
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
-      for (const row of rows) {
-        if (processed > 0 && this.now() - nowMs >= AGGREGATOR_WRITE_BUDGET_MS) break;
-        processed += 1;
-        const employerCompanyKey = row.employer === null ? undefined : this.hhEmployers.get(String(row.employer));
-        const link = linkAggregatorRow(
-          { sourceId: row.source_id, company: row.company, employerIsPerson: row.person === 1, employerCompanyKey },
-          index,
-          (key) => this.names.get(key),
-        );
-        if (link.status === 'linked') {
-          linked += 1;
-          this.changedTotal += Number(upsert.run(row.id, link.companyKey, link.how, nowMs).changes);
-          this.handleLinkedRow(row, link, nowMs);
-          continue;
-        }
-        const auto = this.handleUnlinkedRow(row, index, nowMs);
-        if (auto) {
-          linked += 1;
-          this.changedTotal += Number(upsert.run(row.id, auto.companyKey, auto.how, nowMs).changes);
-        } else {
-          unlinked += 1;
-          this.changedTotal += Number(drop.run(row.id).changes);
-        }
+    return (row, nowMs) => {
+      const employerCompanyKey = row.employer === null ? undefined : this.hhEmployers.get(String(row.employer));
+      const link = linkAggregatorRow(
+        { sourceId: row.source_id, company: row.company, employerIsPerson: row.person === 1, employerCompanyKey },
+        index,
+        (key) => this.names.get(key),
+      );
+      if (link.status === 'linked') {
+        this.changedTotal += Number(upsert.run(row.id, link.companyKey, link.how, nowMs).changes);
+        this.handleLinkedRow(row, link, nowMs);
+        return true;
       }
-      this.db.exec('COMMIT');
-    } catch (error) {
-      this.db.exec('ROLLBACK');
-      throw error;
-    }
-    this.linkedTotal += linked;
-    return { linked, unlinked, processed };
+      const auto = this.handleUnlinkedRow(row, index, nowMs);
+      this.changedTotal += Number(
+        (auto ? upsert.run(row.id, auto.companyKey, auto.how, nowMs) : drop.run(row.id)).changes,
+      );
+      return Boolean(auto);
+    };
   }
 
   /** The next pass rereads the directory: companies added meanwhile take part. */
@@ -218,27 +270,36 @@ export class AggregatorCompanyBackfill {
     this.hhEmployers = new Map();
     this.linkedTotal = 0;
     this.changedTotal = 0;
+    this.scannedTotal = 0;
   }
 }
 
 export class AggregatorCompanyTicker {
-  private nextPassAt = 0;
+  private nextPassAt: number;
+  private reportedAt: number;
 
   constructor(
-    private readonly backfill: Pick<AggregatorCompanyBackfill, 'step'>,
+    private readonly backfill: Pick<AggregatorCompanyBackfill, 'step'> & { readonly resumeAtMs?: number },
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.nextPassAt = backfill.resumeAtMs ?? 0;
+    this.reportedAt = now();
+  }
 
   tick(): AggregatorBackfillReport | undefined {
     const startedAt = this.now();
     if (startedAt < this.nextPassAt) return undefined;
+    let report: AggregatorBackfillReport | undefined;
     while (this.now() - startedAt < AGGREGATOR_TICK_BUDGET_MS) {
-      const report = this.backfill.step();
+      report = this.backfill.step();
       if (report.done) {
         this.nextPassAt = this.now() + AGGREGATOR_PASS_PAUSE_MS;
+        this.reportedAt = this.now();
         return report;
       }
     }
-    return undefined;
+    if (this.now() - this.reportedAt < AGGREGATOR_PROGRESS_MS) return undefined;
+    this.reportedAt = this.now();
+    return report;
   }
 }
