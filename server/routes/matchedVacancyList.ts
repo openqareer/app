@@ -132,16 +132,65 @@ export interface MatchedList {
   readonly phasesMs: ListPhasesMs;
 }
 
+interface ClosedKnown {
+  last: ReadonlySet<string> | undefined;
+  refreshing: boolean;
+}
+/** The last set of closed vacancies each engine answered (B702); one engine per process on prod. */
+const closedKnown = new WeakMap<object, ClosedKnown>();
+const closedKnownOf = (engine: object): ClosedKnown => {
+  const known = closedKnown.get(engine) ?? { last: undefined, refreshing: false };
+  closedKnown.set(engine, known);
+  return known;
+};
+
+interface ClosedLog {
+  warn(fields: Record<string, unknown>, message: string): void;
+}
+
 /** Чтения движка для сборки списка: итоги каталога и снятые вакансии (B797); заглушки тестов — без них. */
 export function engineListReads(
   engine: RouteDeps['multiSourceEngine'],
-): Pick<MatchedListInput, 'closed' | 'catalogTotals'> {
-  return {
-    ...(typeof engine.closedSelectionAsync === 'function'
-      ? { closed: () => engine.closedSelectionAsync() }
+): Pick<MatchedListInput, 'closed' | 'catalogTotals'> & {
+  /** The set known now; a newer one is read behind (B702). */
+  readonly closedNow?: (log?: ClosedLog) => ReadonlySet<string>;
+} {
+  const known = closedKnownOf(engine);
+  const readClosed =
+    typeof engine.closedSelectionAsync === 'function'
+      ? () => Promise.resolve(engine.closedSelectionAsync())
       : typeof engine.closedSelection === 'function'
-        ? { closed: () => engine.closedSelection() }
-        : {}),
+        ? () => Promise.resolve(engine.closedSelection())
+        : undefined;
+  const closed = readClosed
+    ? async () => {
+        const set = await readClosed();
+        known.last = set;
+        return set;
+      }
+    : undefined;
+  return {
+    ...(closed ? { closed } : {}),
+    ...(closed
+      ? {
+          closedNow: (log?: ClosedLog) => {
+            if (!known.refreshing) {
+              known.refreshing = true;
+              closed()
+                .catch((error: unknown) =>
+                  log?.warn(
+                    { errorName: error instanceof Error ? error.name : 'UnknownError' },
+                    'closed-selection-refresh-failed',
+                  ),
+                )
+                .finally(() => {
+                  known.refreshing = false;
+                });
+            }
+            return known.last ?? NOTHING_CLOSED;
+          },
+        }
+      : {}),
     ...(typeof engine.getCatalogTotals === 'function'
       ? { catalogTotals: () => engine.getCatalogTotals() }
       : {}),
@@ -474,6 +523,21 @@ export async function readMatchedList(
     },
   );
   return { list: value, served };
+}
+
+/**
+ * B702: an old list answers while a new one is built behind it, and a vacancy taken off its site
+ * meanwhile must not come back from it. The list is the same object when nothing closed.
+ */
+export function withoutClosedFromOldList(
+  list: MatchedList,
+  closedNow: ((log?: ClosedLog) => ReadonlySet<string>) | undefined,
+  log?: ClosedLog,
+): MatchedList {
+  // B702 (prod 16.12: 2.9 s to read it cold): the set known now answers at once, a newer one is read behind.
+  const set = closedNow?.(log) ?? NOTHING_CLOSED;
+  const filtered = withoutClosedRows(list.filtered, set);
+  return filtered === list.filtered ? list : { ...list, filtered };
 }
 
 /**

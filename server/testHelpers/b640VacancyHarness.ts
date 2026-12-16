@@ -9,6 +9,7 @@ import type { ServerConfig } from '../config';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
+import type { MatchedPoolPrecompute } from '../vacancies/matchedPoolPrecompute';
 
 export interface PoolRow {
   readonly id: string;
@@ -81,6 +82,8 @@ export interface HarnessOptions {
   readonly interviewAnswerJudge?: import('../providers/interviewAnswerJudge').InterviewAnswerJudge;
   /** Подставной автор черновиков LinkedIn: тесты не зовут модель. */
   readonly linkedinDraftWriter?: { writeDraft(input: unknown): Promise<{ text: string }> };
+  /** B702: фоновый проход, как на проде: строится по базе и движку этого стенда. */
+  readonly precompute?: (parts: { candidateStore: SqliteCandidateStore; engine: unknown }) => MatchedPoolPrecompute;
   /** Подставной переписчик фактов (B645: тексты профиля LinkedIn): тесты не зовут модель. */
   readonly experienceFactRewriter?: unknown;
 }
@@ -118,16 +121,16 @@ export async function createB640Harness(options: HarnessOptions) {
     cabinetB640Usernames: ['flagged.test', 'other.test'], interviewRecordingEnabled: options.interviewRecording ?? true,
     ...(options.billing ? { billingEnforcement: true } : {}), ...(options.providerCredentials && { providerCredentials: options.providerCredentials }),
   } as ServerConfig;
-  let poolReads = 0;
-  let poolHangs = false;
+  let poolReads = 0, poolHangs = false;
   const engine = {
     getMatchedVacanciesAsync: async () => (poolReads += 1, poolHangs ? new Promise<never>(() => undefined) : options.pool()),
     restore: () => ({ clusters: 0, sources: 0 }),
     ...options.engine,
   };
+  const matchedPoolPrecompute = options.precompute?.({ candidateStore: candidates, engine });
   const app = await buildApp({
     config, coachProvider: successProvider, candidateStore: candidates, authService: auth,
-    multiSourceVacancyEngine: engine as never, serveStatic: false, ...(options.recordingTranscriber ? { recordingTranscriber: options.recordingTranscriber } : {}), ...(options.interviewDebriefWriter ? { interviewDebriefWriter: options.interviewDebriefWriter } : {}), ...(options.interviewAnswerJudge ? { interviewAnswerJudge: options.interviewAnswerJudge } : {}), linkedinDraftWriter: options.linkedinDraftWriter as never, ...(options.experienceFactRewriter ? { experienceFactRewriter: options.experienceFactRewriter as never } : {}), ...(options.coverLetterWriter && { coverLetterWriter: options.coverLetterWriter }), ...(options.contactMessageWriter && { contactMessageWriter: options.contactMessageWriter }),
+    multiSourceVacancyEngine: engine as never, serveStatic: false, ...(matchedPoolPrecompute ? { matchedPoolPrecompute } : {}), ...(options.recordingTranscriber ? { recordingTranscriber: options.recordingTranscriber } : {}), ...(options.interviewDebriefWriter ? { interviewDebriefWriter: options.interviewDebriefWriter } : {}), ...(options.interviewAnswerJudge ? { interviewAnswerJudge: options.interviewAnswerJudge } : {}), linkedinDraftWriter: options.linkedinDraftWriter as never, ...(options.experienceFactRewriter ? { experienceFactRewriter: options.experienceFactRewriter as never } : {}), ...(options.coverLetterWriter && { coverLetterWriter: options.coverLetterWriter }), ...(options.contactMessageWriter && { contactMessageWriter: options.contactMessageWriter }),
     ...(options.logLines ? { logDestination: { write: (line: string) => { options.logLines?.push(line); } } } : {}),
   });
   const get = (url: string, user?: HarnessUser) =>
@@ -138,5 +141,5 @@ export async function createB640Harness(options: HarnessOptions) {
     await app.close(); auth.close(); candidates.close();
     rmSync(directory, { recursive: true, force: true });
   };
-  return { app, get, post, candidates, candidateIds, tokens, databasePath, poolReads: () => poolReads, hangPool: (hangs: boolean) => { poolHangs = hangs; }, close };
+  return { app, get, post, matchedPoolPrecompute, candidates, candidateIds, tokens, databasePath, poolReads: () => poolReads, hangPool: (hangs: boolean) => { poolHangs = hangs; }, close };
 }

@@ -33,7 +33,7 @@ import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { withFilteredDates, type FacetsSource } from './matchedVacancyPart';
 import { withOrderedPercents, withShownPageFitViews, withWantedCompanyOrder } from './matchedVacancyFit';
-import { engineListReads, readMatchedList } from './matchedVacancyList';
+import { engineListReads, readMatchedList, withoutClosedFromOldList } from './matchedVacancyList';
 import { fitWorkIds, prepareMatchedRead, startFitWork, startShownPageFit, withMarketSalary } from './matchedVacancyRoutes';
 import { createListPages } from './b640ListPages';
 import { readB640Sealed } from './b640SealedAnswer';
@@ -139,23 +139,22 @@ async function readList(
     context.geography,
     snapshotWaitMs === undefined ? {} : { waitMs: snapshotWaitMs },
   );
-  const { registry: sourceRegistry } = cachedMatchedSourceRegistry(deps.multiSourceEngine);
   const listAt = performance.now();
-  const { list, served } = await readMatchedList(
-    {
-      ...context,
-      candidateStore: deps.candidateStore,
-      titleParseStore: deps.titleParseStore,
-      candidateId,
-      snapshot,
-      filters,
-      sourceRegistry,
-      order: read.order,
-      seal: sealsMainView(filters),
-      ...engineListReads(deps.multiSourceEngine),
-    },
-    request.log,
-  );
+  const listReads = engineListReads(deps.multiSourceEngine);
+  const input = {
+    ...context,
+    candidateStore: deps.candidateStore,
+    titleParseStore: deps.titleParseStore,
+    candidateId,
+    snapshot,
+    filters,
+    sourceRegistry: cachedMatchedSourceRegistry(deps.multiSourceEngine).registry,
+    order: read.order,
+    seal: sealsMainView(filters),
+    ...listReads,
+  };
+  const { list: held, served } = await readMatchedList(input, request.log);
+  const list = served === 'built' ? held : withoutClosedFromOldList(held, listReads.closedNow, request.log);
   const timing: ListReadTiming = {
     served,
     setupMs: roundMs(snapshotAt - startedAt),
@@ -398,6 +397,20 @@ function withCampaignRoles(parsed: Query, { campaign }: B640ListContext): ListQu
   if (!asked || query.role?.length) return { query, roles: undefined };
   const roles = campaign.roles.origin === 'default' ? [] : [...campaign.roles.value];
   return { query: roles.length > 0 ? { ...query, role: roles } : query, roles: { roles } };
+}
+
+/**
+ * B702 (prod 16.12): the first read of the screen is always the same: the campaign roles the server
+ * names and, when the profile asks for it, relocation help. The background pass builds exactly this
+ * list, from the same two steps the route takes (`withCampaignRoles`, `listFilters`), so the screen's
+ * request finds it ready after any restart. `undefined`: nothing to read for an empty profile.
+ */
+export function firstScreenFilters(deps: RouteDeps, candidateId: string): MatchedVacancyFilters | undefined {
+  const context = readB640ListContext(deps, candidateId);
+  if (profileIsEmpty(context)) return undefined;
+  const parsed = querySchema.parse({ roles: 'campaign', relocationHelp: '1' });
+  const { query } = withCampaignRoles(parsed, context);
+  return listFilters(deps, candidateId, query, savedOrder(deps, candidateId));
 }
 
 const getMatchedVacancies = async (
