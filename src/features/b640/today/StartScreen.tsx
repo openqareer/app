@@ -1,5 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
+import { getResumeStudio } from '../../resume/resumeApi';
+import { forgetSharedRead } from '../../resume/sharedRead';
 import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { changeStatus } from '../profile/statusChoice';
 import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
@@ -213,7 +215,17 @@ function ImportError({ message, onRetry }: { message: string; onRetry: () => voi
   );
 }
 
-function useStartState(onGoalSaved: () => void) {
+/** B877: резюме могли разобрать до выбора цели (профиль, вкладка рядом) — второй раз не просим. */
+async function experienceKnown(): Promise<boolean> {
+  forgetSharedRead('resume');
+  try {
+    return (await getResumeStudio()).draft?.experience.length ? true : false;
+  } catch {
+    return false;
+  }
+}
+
+function useStartState(onGoalSaved: () => void, onFinish: () => void) {
   const [step, setStep] = useState<'goal' | 'experience'>('goal');
   const [goal, setGoal] = useState<CandidateStatusId>(DEFAULT_GOAL);
   const [busy, setBusy] = useState(false);
@@ -225,6 +237,7 @@ function useStartState(onGoalSaved: () => void) {
     setError(null);
     try {
       await changeStatus({ status: goal, targetProfession: '' }, {});
+      if (await experienceKnown()) return onFinish();
       onGoalSaved();
       setStep('experience');
     } catch {
@@ -256,7 +269,7 @@ function StartReplace({ upload }: { readonly upload: ReturnType<typeof useUpload
 
 /** Макет today-start.html (o01 → o02 → o03 → g03): первый день, когда дел ещё нет. */
 export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
-  const state = useStartState(onGoalSaved);
+  const state = useStartState(onGoalSaved, onFinish);
   const resume = useResumeImport();
   const narrow = useNarrowScreen();
   let body;
