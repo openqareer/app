@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import {
   classifyPdfDocument,
@@ -89,12 +90,14 @@ export async function extractPdfResume(
   dependencies: PdfResumeDependencies = {},
 ): Promise<ExtractedPdfResume> {
   if (!isPdfFile(file)) {
-    throw new Error('Выберите PDF-файл.');
+    throw new Error(t('Выберите PDF-файл.'));
   }
 
   if (file.size > MAX_PDF_BYTES) {
     throw new Error(
-      `PDF больше ${megabytes(LOCAL_PDF_MAX_BYTES)} МБ. Сохраните более компактную копию.`,
+      t('PDF больше {LOCAL_PDF_MAX_BYTES} МБ. Сохраните более компактную копию.', {
+        LOCAL_PDF_MAX_BYTES: megabytes(LOCAL_PDF_MAX_BYTES),
+      }),
     );
   }
 
@@ -121,7 +124,7 @@ export function importFromInspection(
   if (inspection.pageCount > MAX_PDF_PAGES) {
     throw new PdfResumeImportError(
       'too_many_pages',
-      'В PDF больше 40 страниц. Выберите именно резюме.',
+      t('В PDF больше 40 страниц. Выберите именно резюме.'),
       inspection,
     );
   }
@@ -144,7 +147,9 @@ export function importFromInspection(
   if (text.length < 80) {
     throw new PdfResumeImportError(
       'insufficient_text',
-      'В PDF слишком мало читаемого текста. Используйте PDF с текстовым слоем или запасной ввод.',
+      t(
+        'В PDF слишком мало читаемого текста. Используйте PDF с текстовым слоем или запасной ввод.',
+      ),
       inspection,
     );
   }
@@ -167,7 +172,7 @@ async function extractWithPdfJsFallback(
   if (document.numPages > MAX_PDF_PAGES) {
     throw new PdfResumeImportError(
       'too_many_pages',
-      'В PDF больше 40 страниц. Выберите именно резюме.',
+      t('В PDF больше 40 страниц. Выберите именно резюме.'),
     );
   }
   const extracted = await extractPdfJsPages(
@@ -287,14 +292,16 @@ function assertFallbackImportable(
   if (inspection.route === 'manual_review') {
     throw new PdfResumeImportError(
       'manual_review_required',
-      'Структуру PDF не удалось надёжно прочитать. Нужен другой файл или ручная проверка.',
+      t('Структуру PDF не удалось надёжно прочитать. Нужен другой файл или ручная проверка.'),
       inspection,
     );
   }
   if (text.length < 80) {
     throw new PdfResumeImportError(
       'insufficient_text',
-      'В PDF слишком мало читаемого текста. Используйте PDF с текстовым слоем или запасной ввод.',
+      t(
+        'В PDF слишком мало читаемого текста. Используйте PDF с текстовым слоем или запасной ввод.',
+      ),
       inspection,
     );
   }
@@ -467,7 +474,7 @@ function isPdfFile(file: File): boolean {
 }
 
 function formatPageList(pages: number[]): string {
-  if (pages.length === 0) return 'с нераспознанным содержимым';
+  if (pages.length === 0) return t('с нераспознанным содержимым');
   return [...new Set(pages)].sort((a, b) => a - b).join(', ');
 }
 
@@ -477,10 +484,10 @@ function ocrRequiredMessage(
 ): string {
   const pageList = formatPageList(pages);
   return kind === 'scanned'
-    ? `Это скан: нужен OCR для страниц ${pageList}. ` +
-        'Исходный файл не был принят как полное резюме.'
-    : `Часть PDF читается, но для страниц ${pageList} нужен OCR. ` +
-        'Частичный текст не был принят как полное резюме.';
+    ? t('Это скан: нужен OCR для страниц {pageList}. ', { pageList }) +
+        t('Исходный файл не был принят как полное резюме.')
+    : t('Часть PDF читается, но для страниц {pageList} нужен OCR. ', { pageList }) +
+        t('Частичный текст не был принят как полное резюме.');
 }
 
 function finiteNumber(value: unknown): number {

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
 
@@ -12,7 +13,7 @@ export function AppliedLink({
   return (
     <Link className={className} to={buildNodePath('o01c', { responseId })}>
       <Icon name="check" />
-      Откликнулся
+      {t('Откликнулся')}
     </Link>
   );
 }

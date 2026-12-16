@@ -1,3 +1,4 @@
+import { t } from './i18n/t';
 /**
  * Формат работы вакансии (B446-g4): один разбор для фильтра «Формат», колонки «Гео»
  * и статуса строки 390. Сервер считает его до того, как страница подборки обрежет
@@ -23,13 +24,8 @@ export function detectVacancyWorkFormat(input: {
   return OFFICE.test(context) ? 'office' : 'unknown';
 }
 
-const LABELS: Readonly<Record<VacancyWorkFormat, string | undefined>> = {
-  hybrid: 'гибрид',
-  office: 'офис',
-  remote: 'удалённо',
-  unknown: undefined,
-};
-
 export function workFormatLabel(format: VacancyWorkFormat): string | undefined {
-  return LABELS[format];
+  if (format === 'hybrid') return t('гибрид');
+  if (format === 'office') return t('офис');
+  return format === 'remote' ? t('удалённо') : undefined;
 }

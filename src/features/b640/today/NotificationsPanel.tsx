@@ -88,10 +88,8 @@ function PanelBody({ feed, now }: { readonly feed: Feed; readonly now: Date }) {
   );
 }
 
-/** n01 и n01c: панель от колокольчика на 1440 и 1176; Esc и «Все уведомления» закрывают её. */
-export function NotificationsPanel({ onClose }: NotificationsPanelProps) {
-  const feed = useFeed();
-  const now = useMemo(() => new Date(), []);
+/** Закрывает по Esc; закрытая панель отдаёт фокус колокольчику, который её открыл. */
+function usePanelFocus(onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
@@ -101,10 +99,17 @@ export function NotificationsPanel({ onClose }: NotificationsPanelProps) {
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      // Закрытая панель отдаёт фокус колокольчику, который её открыл.
       document.querySelector<HTMLElement>(`[aria-controls="${NOTIFICATIONS_PANEL_ID}"]`)?.focus();
     };
   }, [onClose]);
+  return ref;
+}
+
+/** n01 и n01c: панель от колокольчика на 1440 и 1176; Esc и «Все уведомления» закрывают её. */
+export function NotificationsPanel({ onClose }: NotificationsPanelProps) {
+  const feed = useFeed();
+  const now = useMemo(() => new Date(), []);
+  const ref = usePanelFocus(onClose);
   return (
     <div
       className="np-pop only-desk"

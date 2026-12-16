@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { readEarlyOr } from '../../shell/earlyRead';
-import {
-  readSectionCache,
-  sectionCacheRevision,
-  writeSectionCache,
-} from '../../shell/sectionCache';
+import { readSectionCache, sectionCacheRevision, writeSectionCache } from '../../shell/sectionCache';
 
 export type LoadState<T> =
   | { readonly state: 'loading' }

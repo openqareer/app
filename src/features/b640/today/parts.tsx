@@ -74,11 +74,7 @@ export function LeadActions({
   return (
     <div className="actions">
       {primary ? (
-        <Link
-          className={quiet ? 'btn' : 'btn is-primary'}
-          to={primary.path}
-          onClick={() => pressSend(primary, primary.path)}
-        >
+        <Link className={quiet ? 'btn' : 'btn is-primary'} to={primary.path} onClick={() => pressSend(primary, primary.path)}>
           <Icon name={primary.icon} />
           {primary.label}
         </Link>

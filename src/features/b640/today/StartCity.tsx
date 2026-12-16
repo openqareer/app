@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { loadConditions, saveConditions, type ConditionsData } from '../career/conditionsApi';
+import { placeLabel } from '../../i18n/placeLabel';
 import { Button, Icon, StatusLine } from '../kit';
 import { CITY_CHOICES, hasCity, toggleCity, toggleRemote } from './startCityModel';
 import { useLoad } from './useLoad';
@@ -108,7 +109,7 @@ function Chips({ answer }: { readonly answer: ReturnType<typeof useCityAnswer> }
       {[...CITY_CHOICES, ...own].map((city) => (
         <Chip
           key={city}
-          label={city}
+          label={placeLabel(city)}
           disabled={off}
           pressed={conditions ? hasCity(conditions, city) : false}
           onClick={() => conditions && void save(toggleCity(conditions, city))}

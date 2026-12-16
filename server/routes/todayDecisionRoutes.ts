@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -46,7 +47,7 @@ function registerTodayDecisionSelectionRoute(app: FastifyInstance, deps: RouteDe
       return reply.code(409).send({
         error: {
           code: 'decision_stale',
-          message: 'Задача уже изменилась. Обновите очередь дня.',
+          message: t('Задача уже изменилась. Обновите очередь дня.'),
         },
       });
     const selection = { ...body, updatedAt: new Date().toISOString() };

@@ -1,3 +1,4 @@
+import { placeLabel } from '../../i18n/placeLabel';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type {
   CandidateStatusId,
@@ -111,7 +112,7 @@ export function leadText(item: TodayQueueItem): string | null {
   const salary = item.salary ? formatStatedCompensation(item.salary) : null;
   // Вакансия уже в заголовке («Ваш ход: …», «Новая вакансия: …») — второй раз её не пишем.
   const title = queueActionTitle(item).includes(item.title) ? null : item.title.trim();
-  const parts = [title, item.location?.trim(), salary === 'не указана' ? null : salary];
+  const parts = [title, item.location?.trim(), salary === t('не указана') ? null : salary];
   const text = parts.filter(Boolean).join(' · ');
   return text || null;
 }
@@ -205,7 +206,7 @@ export function vacancyRow(item: MatchedVacancyItem): VacancyRow {
   return {
     id: cluster.id,
     title: cluster.canonicalTitle,
-    sub: [cluster.canonicalCompany, cluster.canonicalLocation].filter(Boolean).join(' · '),
+    sub: [cluster.canonicalCompany, placeLabel(cluster.canonicalLocation ?? '')].filter(Boolean).join(' · '),
     salary: formatStatedCompensation(cluster.salary),
     fit: typeof percent === 'number' ? Math.round(percent) : null,
     path: buildNodePath('v04', { vacancyId: cluster.id }),

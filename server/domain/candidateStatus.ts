@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import {
   candidateStatusTitle,
   TARGET_PROFESSION_MAX_LENGTH,
@@ -33,72 +34,72 @@ interface StatusEffects {
   readonly modules: readonly TodayStatusModule[];
 }
 
-const EFFECTS: Readonly<Record<CandidateStatusId, StatusEffects>> = {
+/** Тексты собираются на каждый запрос: у каждого свой язык. */
+const statusEffects = (): Readonly<Record<CandidateStatusId, StatusEffects>> => ({
   looking: {
-    todayLead: 'Новые вакансии за неделю',
-    career: 'Цена вашей роли на рынке — в «Карьере»',
+    todayLead: t('Новые вакансии за неделю'),
+    career: t('Цена вашей роли на рынке — в «Карьере»'),
     modules: [
-      { key: 'weekly_vacancies', title: 'Новое за неделю' },
-      { key: 'applications_summary', title: 'Ваши отклики' },
+      { key: 'weekly_vacancies', title: t('Новое за неделю') },
+      { key: 'applications_summary', title: t('Ваши отклики') },
     ],
   },
   job_search: {
-    todayLead: 'Следующее действие по откликам и интервью',
-    career: 'Роль поиска и соседние роли — в «Карьере»',
+    todayLead: t('Следующее действие по откликам и интервью'),
+    career: t('Роль поиска и соседние роли — в «Карьере»'),
     modules: [
-      { key: 'next_action', title: 'Следующее действие' },
-      { key: 'applications_summary', title: 'Ваши отклики' },
-      { key: 'profile_question', title: 'Один вопрос о профиле' },
+      { key: 'next_action', title: t('Следующее действие') },
+      { key: 'applications_summary', title: t('Ваши отклики') },
+      { key: 'profile_question', title: t('Один вопрос о профиле') },
     ],
   },
   choosing_role: {
-    todayLead: 'Роли по вашему опыту',
-    career: 'Сравнение ролей и проверка навыков — в «Карьере»',
+    todayLead: t('Роли по вашему опыту'),
+    career: t('Сравнение ролей и проверка навыков — в «Карьере»'),
     modules: [
-      { key: 'role_options', title: 'Роли по вашему опыту' },
-      { key: 'role_vacancies', title: 'Вакансии по этой роли' },
+      { key: 'role_options', title: t('Роли по вашему опыту') },
+      { key: 'role_vacancies', title: t('Вакансии по этой роли') },
     ],
   },
   changing_profession: {
-    todayLead: 'Что подходит и чего не хватает',
-    career: 'Путь в профессию в «Карьере»',
+    todayLead: t('Что подходит и чего не хватает'),
+    career: t('Путь в профессию в «Карьере»'),
     modules: [
-      { key: 'profession_fit', title: 'Что подходит и чего не хватает' },
-      { key: 'profession_reason', title: 'Почему вы меняете профессию' },
-      { key: 'profile_question', title: 'Один вопрос о профиле' },
-      { key: 'applications_summary', title: 'Ваши отклики' },
+      { key: 'profession_fit', title: t('Что подходит и чего не хватает') },
+      { key: 'profession_reason', title: t('Почему вы меняете профессию') },
+      { key: 'profile_question', title: t('Один вопрос о профиле') },
+      { key: 'applications_summary', title: t('Ваши отклики') },
     ],
   },
   working: {
-    todayLead: 'План 30-60-90 и цели',
-    career: 'Рост в роли в «Карьере»',
+    todayLead: t('План 30-60-90 и цели'),
+    career: t('Рост в роли в «Карьере»'),
     modules: [
-      { key: 'onboarding_plan', title: 'План на первые 90 дней' },
-      { key: 'next_meeting', title: 'Ближайшая встреча' },
-      { key: 'record_result', title: 'В профиль: результат' },
+      { key: 'onboarding_plan', title: t('План на первые 90 дней') },
+      { key: 'next_meeting', title: t('Ближайшая встреча') },
+      { key: 'record_result', title: t('В профиль: результат') },
     ],
   },
-};
+});
 
 /** Ничего не удаляется и не скрывается при любой смене статуса. */
-const STAYS: readonly string[] = [
-  'Ваши отклики и сохранённые вакансии',
-  'Профиль, проверки навыков и история изменений',
-  'Меню и все разделы',
+const staysList = (): readonly string[] => [
+  t('Ваши отклики и сохранённые вакансии'),
+  t('Профиль, проверки навыков и история изменений'),
+  t('Меню и все разделы'),
 ];
-
-const PAUSE_AUTO_APPLY_LABEL = 'Поставить автоотклики на паузу';
-const WEEKLY_SELECTION_LABEL = 'Присылать подборку в своей роли раз в неделю';
 
 function sameChoice(from: StatusChoice, to: StatusChoice): boolean {
   return from.status === to.status && from.targetProfession === to.targetProfession;
 }
 
 function appearsFor(to: StatusChoice): readonly string[] {
-  const effects = EFFECTS[to.status];
-  const base = [`${effects.todayLead} — на «Сегодня»`, effects.career];
+  const effects = statusEffects()[to.status];
+  const base = [t('{lead} — на «Сегодня»', { lead: effects.todayLead }), effects.career];
   return to.status === 'changing_profession'
-    ? [...base, `Вакансии новой профессии${to.targetProfession ? `: ${to.targetProfession}` : ''}`]
+    ? [...base, to.targetProfession
+? t('Вакансии новой профессии: {profession}', { profession: to.targetProfession })
+: t('Вакансии новой профессии')]
     : base;
 }
 
@@ -108,12 +109,12 @@ function optionsFor(
 ): readonly StatusChangeOption[] {
   const weekly: StatusChangeOption = {
     key: 'weeklySelection',
-    label: WEEKLY_SELECTION_LABEL,
+    label: t('Присылать подборку в своей роли раз в неделю'),
     checked: context.weeklySelection === true,
   };
   if (context.autoApplyPaused) return [weekly];
   return [
-    { key: 'pauseAutoApply', label: PAUSE_AUTO_APPLY_LABEL, checked: to.status === 'working' },
+    { key: 'pauseAutoApply', label: t('Поставить автоотклики на паузу'), checked: to.status === 'working' },
     weekly,
   ];
 }
@@ -135,8 +136,8 @@ export function buildStatusPreview(
     leaves:
       unchanged || sameStatus
         ? []
-        : [`С первого места на «Сегодня» уйдёт: ${lowerFirst(EFFECTS[from.status].todayLead)}`],
-    stays: STAYS,
+        : [t('С первого места на «Сегодня» уйдёт: {lead}', { lead: lowerFirst(statusEffects()[from.status].todayLead) })],
+    stays: staysList(),
     options: unchanged ? [] : optionsFor(to, context),
   };
 }
@@ -155,7 +156,7 @@ export function shouldPauseAutoApply(
 }
 
 export function todayModulesFor(status: CandidateStatusId): readonly TodayStatusModule[] {
-  return EFFECTS[status].modules;
+  return statusEffects()[status].modules;
 }
 
 const DAY_MS = 86_400_000;

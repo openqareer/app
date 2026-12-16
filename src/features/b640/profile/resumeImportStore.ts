@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useSyncExternalStore } from 'react';
 import { dropSectionCache, SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { CoachApiError } from '../../coach/apiClient';
@@ -90,7 +91,7 @@ function failureText(reason: unknown): string {
   // Ошибки чтения DOCX тоже написаны для кандидата.
   return reason instanceof Error && reason.message.includes('DOCX')
     ? reason.message
-    : 'Не удалось прочитать резюме.';
+    : t('Не удалось прочитать резюме.');
 }
 
 /**

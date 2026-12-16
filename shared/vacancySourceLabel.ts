@@ -1,3 +1,4 @@
+import { t } from './i18n/t';
 /**
  * Как называется источник вакансии на экране.
  *
@@ -13,15 +14,15 @@ export interface NamedVacancySource {
   readonly sourceName?: string;
 }
 
-const SOURCE_TYPE_LABELS: Record<string, string> = {
+const sourceTypeLabels = (): Record<string, string> => ({
   hh: 'hh.ru',
   remotive: 'Remotive',
-  telegram: 'Telegram-каналы',
-  trudvsem: 'ТрудВсем',
-  rss: 'RSS-лента',
-  json_api: 'Открытый API',
-  html: 'Страница вакансий',
-};
+  telegram: t('Telegram-каналы'),
+  trudvsem: t('ТрудВсем'),
+  rss: t('RSS-лента'),
+  json_api: t('Открытый API'),
+  html: t('Страница вакансий'),
+});
 
 /**
  * B446-r (A8), Д2: пометка в скобках («Himalayas (JSON API)», «hh.ru (страница
@@ -38,7 +39,7 @@ export function vacancySourceDisplayName(name: string): string {
 export function vacancySourceLabel(source: NamedVacancySource): string {
   const name = source.sourceName ? vacancySourceDisplayName(source.sourceName) : '';
   if (name) return name;
-  return SOURCE_TYPE_LABELS[source.sourceType] ?? source.sourceType;
+  return sourceTypeLabels()[source.sourceType] ?? source.sourceType;
 }
 
 /** Названия источников кластера без повторов: «rss, rss» — это не два источника. */

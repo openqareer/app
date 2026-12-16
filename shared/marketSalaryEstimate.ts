@@ -11,6 +11,7 @@
  * converted: a group keeps its dominant currency and other currencies are
  * left out of it. Its dominant period wins the same way (B803).
  */
+import { interfaceLocale, t } from './i18n/t';
 import { normalizeCityLabel } from './cityLabel';
 import { isCountryName } from './placeNames';
 
@@ -149,15 +150,21 @@ const CURRENCY_SIGN: Readonly<Record<string, string>> = {
 
 function thousands(value: number): string {
   const maximumFractionDigits = value < DECIMAL_BELOW ? 1 : 0;
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits }).format(value / 1_000);
+  return new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits }).format(value / 1_000);
+}
+
+function withCode(amounts: string, code: string): string {
+  if (code === 'RUR' || code === 'RUB') return t('{amounts} тыс. ₽', { amounts });
+  const sign = CURRENCY_SIGN[code];
+  return sign
+    ? t('{sign}{amounts} тыс.', { sign, amounts })
+    : t('{amounts} тыс. {code}', { amounts, code });
 }
 
 /** «500 тыс. ₽», «$6 тыс.»: одна сумма месяца без «≈». */
 export function formatSalaryAmount(amount: number, currency: string): string {
   const code = currency.toUpperCase();
-  if (code === 'RUR' || code === 'RUB') return `${thousands(amount)} тыс. ₽`;
-  const sign = CURRENCY_SIGN[code];
-  return sign ? `${sign}${thousands(amount)} тыс.` : `${thousands(amount)} тыс. ${code}`;
+  return withCode(thousands(amount), code);
 }
 
 /** «≈ 480–560 тыс. ₽», «≈ $150–190 тыс.» */
@@ -168,15 +175,13 @@ export function formatMarketSalaryRange(estimate: {
 }): string {
   const code = estimate.currency.toUpperCase();
   const range = `${thousands(estimate.low)}–${thousands(estimate.high)}`;
-  if (code === 'RUR' || code === 'RUB') return `≈ ${range} тыс. ₽`;
-  const sign = CURRENCY_SIGN[code];
-  return sign ? `≈ ${sign}${range} тыс.` : `≈ ${range} тыс. ${code}`;
+  return `≈ ${withCode(range, code)}`;
 }
 
 function cutDate(iso: string): string | undefined {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return undefined;
-  return new Intl.DateTimeFormat('ru-RU', {
+  return new Intl.DateTimeFormat(interfaceLocale(), {
     day: '2-digit',
     month: '2-digit',
     timeZone: 'Europe/Moscow',
@@ -186,5 +191,5 @@ function cutDate(iso: string): string | undefined {
 /** «Оценка OpenQareer, 05.10»: источники не показываем, дата расчёта есть всегда. */
 export function marketSalaryLabel(computedAt: string): string {
   const date = cutDate(computedAt);
-  return date ? `Оценка OpenQareer, ${date}` : 'Оценка OpenQareer';
+  return date ? t('Оценка OpenQareer, {date}', { date }) : t('Оценка OpenQareer');
 }

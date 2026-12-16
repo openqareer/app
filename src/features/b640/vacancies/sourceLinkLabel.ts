@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { vacancyBoardName } from '../../../../shared/vacancyBoards';
 import { platformOf } from '../responses/model/platform';
 
@@ -74,7 +75,7 @@ export function sourceLinkTarget(input: SourceLinkInput): SourceLinkTarget {
 
 export function sourceLinkLabel(input: SourceLinkInput): string {
   const target = sourceLinkTarget(input);
-  if (target.kind === 'telegram') return 'Открыть пост в Telegram';
-  if (target.kind === 'employer') return 'Открыть на сайте работодателя';
-  return target.name ? `Открыть на ${target.name}` : 'Открыть вакансию';
+  if (target.kind === 'telegram') return t('Открыть пост в Telegram');
+  if (target.kind === 'employer') return t('Открыть на сайте работодателя');
+  return target.name ? t('Открыть на {name}', { name: target.name }) : t('Открыть вакансию');
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { catalogSnapshotLabel } from '../vacancies/VacanciesScreenSummary';
 import type { ProposedRole } from '../../../shared/roleProposals';
 import type {
@@ -26,13 +27,13 @@ export interface RoleDecisions {
 const EXTRA_SOURCE_LABELS: Readonly<Record<string, string>> = {
   hh_search: 'hh.ru',
   linkedin: 'LinkedIn',
-  career_site: 'сайты компаний',
-  habr: 'Хабр Карьера',
+  career_site: t('сайты компаний'),
+  habr: t('Хабр Карьера'),
   indeed: 'Indeed',
   workday: 'Workday',
 };
 
-const SKILLS_SECTION = 'Профиль, Навыки';
+const SKILLS_SECTION = t('Профиль, Навыки');
 
 function sourceLabel(source: string): string {
   return EXTRA_SOURCE_LABELS[source] ?? vacancySourceLabel({ sourceType: source });
@@ -69,10 +70,12 @@ function determineRoleStatus(proposed: ProposedRole, decisions: RoleDecisions): 
 }
 
 function determineNextAction(status: RoleStatus, vacancyCount: number): RoleNextAction {
-  if (status === 'open_for_search') return { label: 'Открыть вакансии', action: 'open_vacancies' };
-  if (vacancyCount < MIN_WAGE_SAMPLE) return { label: 'Мало данных', action: 'few_data' };
-  if (status === 'skills_checked') return { label: 'Дозаполнить', action: 'fill_with_consultant' };
-  return { label: 'Проверить навыки', action: 'check_skills' };
+  if (status === 'open_for_search')
+    return { label: t('Открыть вакансии'), action: 'open_vacancies' };
+  if (vacancyCount < MIN_WAGE_SAMPLE) return { label: t('Мало данных'), action: 'few_data' };
+  if (status === 'skills_checked')
+    return { label: t('Дозаполнить'), action: 'fill_with_consultant' };
+  return { label: t('Проверить навыки'), action: 'check_skills' };
 }
 
 interface RoleEvidence {
@@ -125,7 +128,14 @@ function readEvidence(proposed: ProposedRole): RoleEvidence {
       missingItems: requirements
         .filter((req) => !matched.has(skillKey(req)))
         .map((req) => ({ text: req, isWarning: true, linkSection: SKILLS_SECTION })),
-      requirementsNote: `Сверка с требованиями ${formatVacancyCount(conf.sampleSize)}${date ? `, ${date}` : ''}.`,
+      requirementsNote: date
+        ? t('Сверка с требованиями {vacancies}, {date}.', {
+            vacancies: formatVacancyCount(conf.sampleSize),
+            date,
+          })
+        : t('Сверка с требованиями {vacancies}.', {
+            vacancies: formatVacancyCount(conf.sampleSize),
+          }),
     };
   }
   const count = conf.state === 'too-few' ? conf.sampleSize : 0;
@@ -137,8 +147,11 @@ function readEvidence(proposed: ProposedRole): RoleEvidence {
     missingItems: [],
     requirementsNote:
       count > 0
-        ? `Требования не сверены: найдено только ${formatVacancyCount(count)}, нужно от ${MIN_WAGE_SAMPLE}.`
-        : 'Требования не сверены: вакансий роли пока не найдено.',
+        ? t('Требования не сверены: найдено только {vacancies}, нужно от {needed}.', {
+            vacancies: formatVacancyCount(count),
+            needed: MIN_WAGE_SAMPLE,
+          })
+        : t('Требования не сверены: вакансий роли пока не найдено.'),
   };
 }
 
@@ -178,7 +191,10 @@ function wageOf(proposed: ProposedRole, vacancyCount: number) {
   });
   const note =
     fork.isCalculated && wage && wage.sampleSize < vacancyCount
-      ? `вилка по ${wage.sampleSize} ${wage.sampleSize % 10 === 1 && wage.sampleSize % 100 !== 11 ? 'вакансии' : 'вакансиям'} с зарплатой`
+      ? t(
+          'вилка по {count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}} с зарплатой',
+          { count: wage.sampleSize },
+        )
       : null;
   return { fork, note };
 }
@@ -192,10 +208,15 @@ function hypothesisNoteOf(proposed: ProposedRole, vacancyCount: number): string 
   if (proposed.origin === 'market' && vacancyCount > 0) {
     // Причина рыночной роли — совпавшие навыки кандидата (28.10), не довод консультанта.
     const basis = proposed.reason?.trim() ? `; ${withoutPeriod(proposed.reason)}` : '';
-    return `Гипотеза по рынку: ${formatVacancyCount(vacancyCount)} с этим названием в функциях вашего опыта${basis}. Подходит ли она вам, пока не проверено.`;
+    return t(
+      'Гипотеза по рынку: {vacancies} с этим названием в функциях вашего опыта{basis}. Подходит ли она вам, пока не проверено.',
+      { vacancies: formatVacancyCount(vacancyCount), basis },
+    );
   }
   if (proposed.reason?.trim()) {
-    return `Гипотеза консультанта: ${withoutPeriod(proposed.reason)}. Это вывод из профиля, пока не проверенный.`;
+    return t('Гипотеза консультанта: {reason}. Это вывод из профиля, пока не проверенный.', {
+      reason: withoutPeriod(proposed.reason),
+    });
   }
   return undefined;
 }
@@ -228,7 +249,9 @@ export function mapProposedRoleToCareerRole(
     skillCheckBenefit:
       status === 'hypothesis'
         ? // Подборка уже идёт по роли (26.10): проверка подтверждает навыки, а не открывает поиск.
-          'Роль перейдёт в «Навыки проверены», а подтверждённые навыки войдут в сопоставление с вакансиями.'
+          t(
+            'Роль перейдёт в «Навыки проверены», а подтверждённые навыки войдут в сопоставление с вакансиями.',
+          )
         : undefined,
     nextAction: determineNextAction(status, evidence.vacancyCount),
     hypothesisNote: hypothesisNoteOf(proposed, evidence.vacancyCount),

@@ -1,5 +1,5 @@
+import { t } from '../../shared/i18n/t';
 import type { CandidateStatusId } from '../../shared/candidateStatus';
-import { pluralRu } from '../../shared/pluralRu';
 import type { StatusSignal, StatusSignalAnswer, StatusSignalKind } from '../../shared/statusSignal';
 import { revertDeadline } from './candidateStatus';
 
@@ -122,12 +122,20 @@ function startedSearch(input: SignalInput): StatusSignal | null {
       !within(item.appliedAt, input.now, SEARCH_WINDOW_DAYS) &&
       within(item.appliedAt, input.now, SEARCH_WINDOW_DAYS + SEARCH_BASELINE_DAYS),
   ).length;
-  const count = pluralRu(manual.length, ['отклик', 'отклика', 'откликов']);
-  const facts = [`${count} за неделю, раньше ${earlier}`];
-  if (recent.every((item) => !item.automatic)) facts.push('Отправили сами, не автооткликами');
+  const facts = [
+    t(
+      '{count, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} за неделю, раньше {earlier}',
+      { count: manual.length, earlier },
+    ),
+  ];
+  if (recent.every((item) => !item.automatic)) facts.push(t('Отправили сами, не автооткликами'));
   return {
     kind: 'started_search',
-    question: { before: 'Похоже, вы ', accent: 'начали искать работу', after: '. Верно?' },
+    question: {
+      before: t('Похоже, вы '),
+      accent: t('начали искать работу'),
+      after: t('. Верно?'),
+    },
     facts,
     suggest: { status: 'job_search', targetProfession: null },
   };
@@ -187,18 +195,24 @@ function changingProfession(input: SignalInput): StatusSignal | null {
   const label = input.functionLabels[direction.code];
   const skips = input.roleFamilySkips.filter((at) => within(at, input.now, PROFESSION_WINDOW_DAYS));
   const facts = [
-    `За 3 недели сохранили ${pluralRu(direction.saves.length, ['вакансию', 'вакансии', 'вакансий'])} этого направления`,
-    direction.manual.length > 0 ? `Откликнулись на ${direction.manual.length} из них` : null,
+    t(
+      'За 3 недели сохранили {count, plural, one {# вакансию} few {# вакансии} many {# вакансий} other {# вакансии}} этого направления',
+      { count: direction.saves.length },
+    ),
+    direction.manual.length > 0 ? t('Откликнулись на {count} из них', { count: direction.manual.length }) : null,
     skips.length > 0
-      ? `Пропустили ${pluralRu(skips.length, ['вакансию', 'вакансии', 'вакансий'])} с причиной «не та роль»`
+      ? t(
+          'Пропустили {count, plural, one {# вакансию} few {# вакансии} many {# вакансий} other {# вакансии}} с причиной «не та роль»',
+          { count: skips.length },
+        )
       : null,
   ].filter((fact): fact is string => fact !== null);
   return {
     kind: 'changing_profession',
     question: {
-      before: 'Смотрите вакансии по направлению ',
+      before: t('Смотрите вакансии по направлению '),
       accent: label,
-      after: '. Хотите сменить профессию?',
+      after: t('. Хотите сменить профессию?'),
     },
     facts: facts.slice(0, MAX_FACTS),
     suggest: { status: 'changing_profession', targetProfession: label },

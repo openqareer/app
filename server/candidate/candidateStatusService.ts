@@ -1,6 +1,9 @@
+import { inLanguage } from '../i18n/requestLanguage';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import {
-  CANDIDATE_STATUS_OPTIONS,
+  candidateStatusOptions,
   candidateStatusLabel,
   candidateStatusTitle,
   DEFAULT_CANDIDATE_STATUS,
@@ -38,13 +41,13 @@ export interface CandidateStatusDeps {
 
 export class StatusUnchangedError extends Error {
   constructor() {
-    super('Этот статус уже выбран.');
+    super(t('Этот статус уже выбран.'));
   }
 }
 
 export class StatusRevertUnavailableError extends Error {
   constructor() {
-    super('Вернуть прежний статус можно до конца дня, в который вы его сменили.');
+    super(t('Вернуть прежний статус можно до конца дня, в который вы его сменили.'));
   }
 }
 
@@ -56,6 +59,11 @@ function choiceOf(change: CandidateStatusChange | null): StatusChoice {
 
 function titleOf(choice: StatusChoice): string {
   return candidateStatusTitle(choice.status, choice.targetProfession);
+}
+
+/** В журнал пишем по-русски: язык интерфейса кандидат может сменить, запись останется. */
+function journalTitle(choice: StatusChoice): string {
+  return inLanguage(SOURCE_LANGUAGE, () => titleOf(choice));
 }
 
 function revertOf(change: CandidateStatusChange | null, now: Date): CandidateStatusRevert | null {
@@ -85,7 +93,7 @@ export function readCandidateStatus(
       since: latest?.createdAt ?? null,
       chosen: latest !== null,
     },
-    statuses: CANDIDATE_STATUS_OPTIONS,
+    statuses: candidateStatusOptions(),
     history: history.map((change) => ({
       id: change.id,
       status: change.status,
@@ -177,8 +185,8 @@ export function changeCandidateStatus(
       section: STATUS_HISTORY_SECTION,
       itemId: null,
       label: STATUS_HISTORY_LABEL,
-      previous: titleOf(from),
-      applied: titleOf(to),
+      previous: journalTitle(from),
+      applied: journalTitle(to),
       commandId: null,
       createdAt,
     });
@@ -217,8 +225,8 @@ export function revertCandidateStatus(
     section: STATUS_HISTORY_SECTION,
     itemId: null,
     label: STATUS_REVERT_LABEL,
-    previous: titleOf(choiceOf(latest)),
-    applied: titleOf({
+    previous: journalTitle(choiceOf(latest)),
+    applied: journalTitle({
       status: latest.previousStatus,
       targetProfession: latest.previousTargetProfession,
     }),

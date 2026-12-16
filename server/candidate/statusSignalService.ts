@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { CandidateStatusId } from '../../shared/candidateStatus';
 import type {
@@ -32,13 +33,13 @@ export interface StatusSignalDeps {
 
 export class SignalNotActiveError extends Error {
   constructor() {
-    super('Этот вопрос уже неактуален.');
+    super(t('Этот вопрос уже неактуален.'));
   }
 }
 
 export class SignalUndoUnavailableError extends Error {
   constructor() {
-    super('Отменить ответ можно до конца дня, в который вы ответили.');
+    super(t('Отменить ответ можно до конца дня, в который вы ответили.'));
   }
 }
 

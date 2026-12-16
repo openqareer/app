@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { BookmarkSimple } from '@phosphor-icons/react';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
@@ -17,7 +18,17 @@ export function WideRole({ item, application, wanted, pick }: VacancyRowProps) {
   return (
     <td className="vt-c vt-role">
       <div className="vw-rl">
-        {pick ? <input className="vz-ck" type="checkbox" checked={pick.checked} aria-label={`Скрыть: ${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`} onChange={pick.onToggle} /> : null}
+        {pick ? (
+          <input
+            className="vz-ck"
+            type="checkbox"
+            checked={pick.checked}
+            aria-label={t('Скрыть: {name}', {
+              name: `${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`,
+            })}
+            onChange={pick.onToggle}
+          />
+        ) : null}
         <div className="vw-rt">
           <h3>
             <Link to={buildNodePath('v04', { vacancyId: cluster.id })} title={cluster.canonicalTitle}>
@@ -32,12 +43,12 @@ export function WideRole({ item, application, wanted, pick }: VacancyRowProps) {
               {applied ? (
                 <span className="vw-pill">
                   <Icon name="check" />
-                  Откликнулись {appliedAt}
+                  {t('Откликнулись {date}', { date: appliedAt })}
                 </span>
               ) : null}
               {wanted ? (
                 <Link className="vw-pill is-off" to={buildNodePath('o08')}>
-                  Хочу в компанию
+                  {t('Хочу в компанию')}
                 </Link>
               ) : null}
               {pick ? <span className="vz-why">{pick.reason}</span> : null}
@@ -58,7 +69,7 @@ export function WideFit({ item, env }: { item: MatchedVacancyItem; env: RowEnv }
         <b className={`fit vt-tone is-${mark.tier} num`}>
           {mark.percent}
           <span className="vw-pc"> %</span>
-          <span className="vh"> совпадение, {fitTierWord(mark.tier)}</span>
+          <span className="vh"> {t('совпадение, {tier}', { tier: fitTierWord(mark.tier) })}</span>
           <span className="vw-lv" aria-hidden="true">
             {[1, 2, 3, 4].map((tick) => (
               <i key={tick} className={tick <= fitTicks(mark.percent) ? 'on' : ''} />
@@ -70,7 +81,11 @@ export function WideFit({ item, env }: { item: MatchedVacancyItem; env: RowEnv }
     );
   }
   const lines = noFitLines(item);
-  const link = env.noRole ? { to: buildNodePath('s10'), text: 'Выберите роль' } : lines.title === 'нет профиля' ? { to: buildNodePath('p04'), text: lines.hint } : null;
+  const link = env.noRole
+    ? { to: buildNodePath('s10'), text: t('Выберите роль') }
+    : lines.title === t('нет профиля')
+      ? { to: buildNodePath('p04'), text: lines.hint }
+      : null;
   return (
     <span className="vw-fit is-none">
       <b>{lines.title}</b>
@@ -88,7 +103,9 @@ export function WideGeo({ item }: { item: MatchedVacancyItem }) {
     <>
       {place}
       {sub ? <small>{sub}</small> : null}
-      {item.cluster.companyFeatures?.relocation ? <span className="vw-reloc">помогают с переездом</span> : null}
+      {item.cluster.companyFeatures?.relocation ? (
+        <span className="vw-reloc">{t('помогают с переездом')}</span>
+      ) : null}
     </>
   );
 }
@@ -103,8 +120,8 @@ export function SaveButton({ saved, name, onToggle }: { saved: boolean; name: st
       className="vw-ib vw-save"
       type="button"
       aria-pressed={saved}
-      aria-label={`${saved ? 'Сохранено' : 'Сохранить'}: ${name}`}
-      title={saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
+      aria-label={`${saved ? t('Сохранено') : t('Сохранить')}: ${name}`}
+      title={saved ? t('Убрать из сохранённых') : t('Сохранить вакансию')}
       onClick={onToggle}
     >
       <BookmarkSimple className="ico" weight={saved ? 'fill' : 'regular'} aria-hidden="true" />
@@ -120,13 +137,17 @@ export function WideActions(props: VacancyRowProps) {
   const saved = isSaved(application);
   const menuId = `va-m-${cluster.id}`;
   return (
-    <div className={`va vw-acts${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>
+    <div
+      className={`va vw-acts${menuView ? ' has-m' : ''}`}
+      role="group"
+      aria-label={t('Действия: {name}', { name })}
+    >
       <SaveButton saved={saved} name={name} onToggle={props.onToggleSaved} />
       <button
         className="vw-ib va-more"
         type="button"
-        aria-label={`Ещё: не подходит, скрыть, поделиться. ${name}`}
-        title="Ещё действия"
+        aria-label={t('Ещё: не подходит, скрыть, поделиться. {name}', { name })}
+        title={t('Ещё действия')}
         aria-expanded={menuView !== null}
         aria-controls={menuView ? menuId : undefined}
         onClick={() => (menuView ? props.onCloseMenu() : props.onMenu('list'))}
@@ -138,7 +159,7 @@ export function WideActions(props: VacancyRowProps) {
         type="button"
         aria-expanded={open}
         aria-controls={open ? `vacancy-details-${cluster.id}` : undefined}
-        aria-label={`${open ? 'Свернуть' : 'Раскрыть'}: ${name}`}
+        aria-label={`${open ? t('Свернуть') : t('Раскрыть')}: ${name}`}
         onClick={props.onToggleOpen}
       >
         <Icon name="down" />

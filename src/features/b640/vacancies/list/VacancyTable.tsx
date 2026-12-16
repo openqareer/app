@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import { ownSlots } from './ownPlace';
@@ -47,7 +48,10 @@ export interface VacancyTableProps {
 }
 
 /** Подписи шапки на широком экране по макету v2: две колонки объединены с соседними. */
-const WIDE_LABEL: Partial<Record<SortKey, string>> = { role: 'Вакансия', geo: 'Город и формат' };
+const WIDE_LABEL: Partial<Record<SortKey, string>> = {
+  role: t('Вакансия'),
+  geo: t('Город и формат'),
+};
 
 /** Валюта денег в шапке колонки «Деньги». */
 export interface CurrencyPick {
@@ -58,7 +62,11 @@ export interface CurrencyPick {
 function CurrencySelect({ value, onChange }: CurrencyPick) {
   return (
     <span className="vw-cur">
-      <select aria-label="Валюта денег" value={value} onChange={(event) => onChange(event.target.value as MoneyCurrency)}>
+      <select
+        aria-label={t('Валюта денег')}
+        value={value}
+        onChange={(event) => onChange(event.target.value as MoneyCurrency)}
+      >
         {CURRENCY_OPTIONS.map((option) => (
           <option key={option.code} value={option.code}>
             {option.code === 'ORIG' ? option.label.toLowerCase() : option.label}
@@ -86,7 +94,11 @@ function SortHead({
   const wide = useWideList();
   const on = sort.key === column.key;
   const aria = on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
-  const hint = on ? (sort.dir === 'desc' ? 'по убыванию' : 'по возрастанию') : 'сортировать';
+  const hint = on
+    ? sort.dir === 'desc'
+      ? t('по убыванию')
+      : t('по возрастанию')
+    : t('сортировать');
   const arrow = on ? `vt-arr${sort.dir === 'asc' ? ' is-asc' : ''}` : 'vt-arr is-idle';
   return (
     <th scope="col" className={`vt-th vt-${column.key}`} aria-sort={aria}>
@@ -96,7 +108,9 @@ function SortHead({
           <Icon name={on ? 'down' : wide ? 'sortasc' : 'swap'} className={arrow} />
         </button>
         {column.key === 'money' && wide && currency ? <CurrencySelect {...currency} /> : null}
-        {column.key === 'money' && tip && !wide ? <InfoTip label="Как пересчитаны деньги" text={tip} /> : null}
+        {column.key === 'money' && tip && !wide ? (
+          <InfoTip label={t('Как пересчитаны деньги')} text={tip} />
+        ) : null}
       </div>
     </th>
   );
@@ -157,14 +171,14 @@ export function VacancyTable(props: VacancyTableProps) {
   return (
     <div className="vt-scroll">
       <table className="vt">
-        <caption className="vh">Вакансии: таблица с сортировкой по столбцам</caption>
+        <caption className="vh">{t('Вакансии: таблица с сортировкой по столбцам')}</caption>
         <thead>
           <tr>
             {SORT_COLUMNS.map((column) => (
               <SortHead key={column.key} column={column} sort={props.sort} onSort={props.onSort} tip={props.moneyTip} currency={props.currency} />
             ))}
             <th scope="col" className="vt-th vt-acts-h">
-              <span className="vh">Действия</span>
+              <span className="vh">{t('Действия')}</span>
             </th>
           </tr>
         </thead>

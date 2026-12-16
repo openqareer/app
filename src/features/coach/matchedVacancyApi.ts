@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { isVacancySort, type VacancySort } from '../../../shared/vacancySort';
 import { withLadderText } from '../tariffs/ladderRefusals';
 import type { MatchedVacancyFacets } from '../../../shared/matchedVacancyFacets';
@@ -124,7 +125,7 @@ export async function readMatchedPage(response: Response): Promise<MatchedVacanc
     };
   };
   if (!Array.isArray(envelope.data)) {
-    throw new CoachApiErrorClass('Ответ сервиса не разобран.', 'malformed_response', false);
+    throw new CoachApiErrorClass(t('Ответ сервиса не разобран.'), 'malformed_response', false);
   }
   const items = envelope.data as MatchedVacancyItem[];
   const total = typeof envelope.meta?.total === 'number' ? envelope.meta.total : items.length;

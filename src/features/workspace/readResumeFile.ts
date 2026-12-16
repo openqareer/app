@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { extractTextDocument } from './documentText';
 import { extractPdfResume } from './pdfResume';
 
@@ -19,8 +20,10 @@ const isPdf = (file: File) =>
 
 /** Почему файл не берём ещё до чтения; `null` — берём. */
 export function resumeFileRefusal(file: File): string | null {
-  if (!isPdf(file) && !isDocx(file)) return 'Выберите файл PDF или DOCX.';
-  return file.size > MAX_FILE_BYTES ? 'Файл больше 10 МБ. Выберите файл меньшего размера.' : null;
+  if (!isPdf(file) && !isDocx(file)) return t('Выберите файл PDF или DOCX.');
+  return file.size > MAX_FILE_BYTES
+    ? t('Файл больше 10 МБ. Выберите файл меньшего размера.')
+    : null;
 }
 
 /** PDF и DOCX читаются в браузере; на сервер идёт только извлечённый текст. */

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { vacancySourceDisplayName } from '../../../../../shared/vacancySourceLabel';
 
 /** Как площадка называется для кандидата. Внутренние коды источников на экран не выходят. */
@@ -14,16 +15,16 @@ const KNOWN: readonly (readonly [RegExp, string])[] = [
   [/^linkedin/u, 'LinkedIn'],
   [/^telegram/u, 'Telegram'],
   [/^remotive$/u, 'Remotive'],
-  [/^trudvsem$/u, 'ТрудВсем'],
+  [/^trudvsem$/u, t('ТрудВсем')],
   [/^himalayas/u, 'Himalayas'],
 ];
 /** Коды freehire «src-fh-…»: из них площадки вакансий — эти, остальные — карьерные сайты компаний. */
 const FREEHIRE = /^fh[-._](.+)$/u;
 const FREEHIRE_PLATFORMS: ReadonlyMap<string, string> = new Map([
   ['getmatch', 'Getmatch'],
-  ['habr-career', 'Хабр Карьера'],
+  ['habr-career', t('Хабр Карьера')],
 ]);
-const SITE: Platform = { label: 'сайт компании', site: true };
+const SITE: Platform = { label: t('сайт компании'), site: true };
 /**
  * Внутренние обозначения источника: доска работодателя (`ats-ashby-snowflake`), тип чтения
  * (`json_api`, `rss`, `html`), ручная карточка. Всё это для кандидата — «сайт компании».
