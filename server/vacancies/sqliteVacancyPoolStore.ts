@@ -122,15 +122,21 @@ import {
 } from './vacancyCatalogProjection';
 import { roleLabelFromTitle, type CatalogListingSummary } from './vacancyCatalogFacets';
 import {
-  clusterKeys,
   companyMatchName,
   companyNameTokens,
   parseRepresentative,
   serializeRepresentative,
   sourceMemberKey,
+  type ClusterKey,
   type ClusterRepresentative,
   type VacancyClusterLookup,
 } from './vacancyDeduplicator';
+import {
+  clusterKeyDiff,
+  prepareClusterWrite,
+  type ClusterKeyDiff,
+  type PreparedCluster,
+} from './clusterWritePreparation';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { SalaryStats } from './catalogSalaryStats';
 import { readCatalogSalaryStats } from './catalogSalaryStatsStore';
@@ -2740,8 +2746,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   saveClusters(clusters: VacancyCluster[]): void {
     if (clusters.length === 0) return;
-    const writeCluster = this.clusterWriter();
-    this.writeInPortions(clusters, writeCluster);
+    const writer = this.clusterWriter();
+    this.writeInPortions(clusters, writer.prepare, writer.write);
   }
 
   /** Поглотивший кластер и удаление поглощённых идут одной транзакцией: читатель не видит запись дважды. */
@@ -2749,30 +2755,65 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (merges.length === 0) return;
     // Слияния идут сразу за записью партии: зазор нужен и между этими двумя вызовами.
     this.clusterWritePause?.();
-    const writeCluster = this.clusterWriter();
-    this.writeInPortions(merges, ({ kept, goneIds }) => {
-      writeCluster(kept);
-      for (const id of goneIds) this.deleteClusterRows(id);
-    });
+    const writer = this.clusterWriter();
+    this.writeInPortions(
+      merges,
+      ({ kept, goneIds }) => ({ kept: writer.prepare(kept), goneIds }),
+      ({ kept, goneIds }) => {
+        writer.write(kept);
+        for (const id of goneIds) {
+          this.deleteClusterRows(id);
+          writer.touched(id);
+        }
+      },
+    );
   }
 
-  /** Строка кластера, его запись в каталоге и ключи: неделимая единица записи. */
-  private clusterWriter(): (cluster: VacancyCluster) => void {
+  /**
+   * Строка кластера, его запись в каталоге и ключи: неделимая единица записи. `prepare` зовётся
+   * до блокировки и делает всё, что не запись; `write` — внутри транзакции (B702).
+   */
+  private clusterWriter() {
     const upsert = this.prepareClusterUpsert();
+    const catalog = prepareCatalogProjectionStatements(this.database);
+    const keys = this.prepareClusterKeyStatements();
+    // Читает прежнюю строку целиком (страницы переполнения), не поднимая её в кучу: иначе
+    // их читает с диска сам UPSERT, уже под блокировкой (1,3–1,9 с на 23 МБ).
+    const warm = this.database.prepare(
+      'SELECT instr(cluster_json, char(1)) FROM vacancy_clusters WHERE id = ?',
+    );
+    const dataVersion = this.database.prepare('PRAGMA data_version');
+    const version = () => (dataVersion.get() as { data_version: number }).data_version;
     const now = Date.now();
-    return (cluster) => {
-      upsert.run(
-        cluster.id,
-        cluster.id,
-        cluster.canonicalTitle,
-        cluster.canonicalCompany,
-        JSON.stringify(cluster),
-        cluster.vacanciesCount,
-        now,
-        serializeRepresentative(cluster),
-      );
-      this.upsertCatalogEntry(cluster);
-      this.writeClusterKeys(cluster);
+    // Свои записи `data_version` не меняют: записанный в этом вызове кластер перечитывается.
+    const written = new Set<string>();
+    return {
+      prepare: (cluster: VacancyCluster): PreparedCluster => {
+        const before = version();
+        warm.get(cluster.id);
+        const stored = keys.existing.all(cluster.id) as unknown as ClusterKey[];
+        return prepareClusterWrite(cluster, stored, before);
+      },
+      write: (prepared: PreparedCluster): void => {
+        const { cluster } = prepared;
+        const stale = written.has(cluster.id) || version() !== prepared.version;
+        upsert.run(
+          cluster.id,
+          cluster.id,
+          cluster.canonicalTitle,
+          cluster.canonicalCompany,
+          prepared.json,
+          cluster.vacanciesCount,
+          now,
+          prepared.representative,
+        );
+        writeCatalogEntry(cluster, catalog, prepared.entry);
+        this.writeClusterKeys(cluster, keys, stale ? undefined : prepared.keys);
+        written.add(cluster.id);
+      },
+      touched: (clusterId: string): void => {
+        written.add(clusterId);
+      },
     };
   }
 
@@ -2788,17 +2829,32 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * другого перехода нет. Элемент не делится, так что тяжёлый кластер один может
    * превысить бюджет.
    */
-  private writeInPortions<T>(items: readonly T[], write: (item: T) => void): void {
+  private writeInPortions<T, P>(
+    items: readonly T[],
+    prepare: (item: T) => P,
+    write: (prepared: P) => void,
+  ): void {
     let position = 0;
+    let ready: P[] = [];
     while (position < items.length) {
       if (position > 0) this.clusterWritePause?.();
+      // Готовим до блокировки: столько, сколько успеваем за тот же бюджет.
+      const preparingSince = performance.now();
+      while (
+        position + ready.length < items.length &&
+        (ready.length === 0 || performance.now() - preparingSince < this.writeBudgetMs)
+      )
+        ready = [...ready, prepare(items[position + ready.length]!)];
+      let done = 0;
       this.inTransaction(() => {
         const startedAt = performance.now();
         do {
-          write(items[position]!);
-          position += 1;
-        } while (position < items.length && performance.now() - startedAt < this.writeBudgetMs);
+          write(ready[done]!);
+          done += 1;
+        } while (done < ready.length && performance.now() - startedAt < this.writeBudgetMs);
       });
+      position += done;
+      ready = ready.slice(done);
     }
   }
 
@@ -2824,19 +2880,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private writeClusterKeys(
     cluster: VacancyCluster,
     statements = this.prepareClusterKeyStatements(),
+    ready?: ClusterKeyDiff,
   ): void {
-    const wanted = new Map<string, { kind: string; key: string }>();
-    for (const { kind, key } of clusterKeys(cluster))
-      wanted.set(`${kind}\u0000${key}`, { kind, key });
-    const stored = statements.existing.all(cluster.id) as Array<{ kind: string; key: string }>;
-    const kept = new Set<string>();
-    for (const { kind, key } of stored) {
-      const id = `${kind}\u0000${key}`;
-      if (wanted.has(id)) kept.add(id);
-      else statements.remove.run(cluster.id, kind, key);
-    }
-    for (const [id, { kind, key }] of wanted)
-      if (!kept.has(id)) statements.insert.run(kind, key, cluster.id);
+    const diff =
+      ready ??
+      clusterKeyDiff(cluster, statements.existing.all(cluster.id) as unknown as ClusterKey[]);
+    for (const { kind, key } of diff.remove) statements.remove.run(cluster.id, kind, key);
+    for (const { kind, key } of diff.insert) statements.insert.run(kind, key, cluster.id);
   }
 
   private deleteClusterKeys(clusterId: string): void {

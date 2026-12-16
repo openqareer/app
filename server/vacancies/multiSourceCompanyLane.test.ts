@@ -70,3 +70,25 @@ describe('B628 — зависший канал не занимает полос�
     expect(new Set(synced).size).toBe(30);
   });
 });
+
+describe('B761 — площадка с темпом один запрос в секунду', () => {
+  it('в работе не больше, чем успевает очередь, хотя волны идут дальше', async () => {
+    const boards = Array.from({ length: 40 }, (_, i) =>
+      source(`pd-${i}`, `t${i}.pandape.infojobs.com.br`, 1),
+    );
+    const started: string[] = [];
+    const engine = new MultiSourceVacancyEngine({
+      sources: boards,
+      fetcher: (s) => {
+        started.push(s.id);
+        return new Promise(() => undefined);
+      },
+      companyLaneSourceTimeoutMs: 20,
+    } as ConstructorParameters<typeof MultiSourceVacancyEngine>[0]);
+
+    await engine.syncDue();
+    await engine.syncDue();
+
+    expect(started).toHaveLength(12);
+  });
+});

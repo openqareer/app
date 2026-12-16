@@ -29,7 +29,7 @@ const TITLES: Readonly<Record<LetterResumePreview['kind'], string>> = {
   targeted: 'Резюме под эту вакансию',
   master: 'Ваше общее резюме',
   general: 'Ваше общее резюме',
-  none: 'Резюме пока не из чего собрать',
+  none: 'Резюме не из чего собрать',
 };
 const KIND_TIPS: Readonly<Partial<Record<LetterResumePreview['kind'], string>>> = {
   general: 'Файл резюме, который вы загрузили.',

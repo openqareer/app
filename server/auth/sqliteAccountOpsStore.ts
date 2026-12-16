@@ -1,5 +1,7 @@
 import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { DatabaseSync } from 'node:sqlite';
+import { writeBriefly } from '../data/sqliteBriefLock';
+import { BACKGROUND_BUSY_RETRY_MS, retryOnSqliteBusy } from '../data/sqliteBusyRetry';
 import type {
   AccountOpsStore,
   AuditWrite,
@@ -153,6 +155,10 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
   }
 
   async purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult> {
-    return purgeExpiredRetention(this.database, now, limit);
+    // Уборка стартует вместе с вебом, пока обслуживание пишет: ждём вне потока (B702).
+    return retryOnSqliteBusy(
+      () => writeBriefly(this.database, () => purgeExpiredRetention(this.database, now, limit)),
+      { delaysMs: BACKGROUND_BUSY_RETRY_MS },
+    );
   }
 }

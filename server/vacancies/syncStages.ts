@@ -14,7 +14,8 @@ export type SyncStage =
   | 'queue_linkedin'
   | 'queue_freehire'
   | 'queue_site'
-  | 'queue_telegram';
+  | 'queue_telegram'
+  | 'queue_paced';
 
 export interface SyncRecord {
   readonly provider: string;

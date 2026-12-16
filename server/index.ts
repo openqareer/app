@@ -76,8 +76,11 @@ import { playwrightModuleSpecifier } from './linkedinPool/playwrightModule';
 import { FOREIGN_COMMIT_GRACE_MS } from './data/sqliteSnapshotMemo';
 import { MatchedPoolPrecompute } from './vacancies/matchedPoolPrecompute';
 import { labelledTimer } from './observability/backgroundSteps';
+import { watchWriteHolds } from './observability/sqliteWriteHolds';
+import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { backfillApplicationDescriptions } from './data/applicationDescriptionBackfill';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
+import { BACKGROUND_BUSY_RETRY_MS, retryOnSqliteBusy } from './data/sqliteBusyRetry';
 import { SealedText } from './data/sealedText';
 import { snapshotWithFullerDescription } from './routes/applicationVacancyText';
 import { openVacancyDemandStore } from './vacancies/vacancyDemandStore';
@@ -90,6 +93,15 @@ if (process.argv.includes('--user-region-census')) {
 }
 
 const config = readServerConfig(process.env);
+// B702: веб ждёт чужую блокировку синхронно; журнал называет, кто и сколько. Ставится до
+// открытия хранилищ: наблюдатель видит только запросы, подготовленные после него.
+const writeWaitLog = createJsonLineLog(undefined, { pid: process.pid, process: 'web' });
+watchWriteHolds((hold) =>
+  writeWaitLog.warn(
+    { ...hold, heldMs: Math.round(hold.heldMs), lockWaitMs: Math.round(hold.lockWaitMs) },
+    'web-write-held-or-waited',
+  ),
+);
 const candidateStore = new SqliteCandidateStore({
   databasePath: config.databasePath,
   encryptionKey: config.dataEncryptionKey,
@@ -422,9 +434,12 @@ function runRecruiterIntelligence(): void {
 // Опросы площадок, живость ссылок и проекция каталога с B230 живут в
 // `server/maintenance.ts`: у HTTP-процесса нет ни таймеров, ни памяти на них.
 
-function runDocumentRetentionPurge(): void {
+async function runDocumentRetentionPurge(): Promise<void> {
   try {
-    const purged = candidateStore.purgeExpiredDocuments(new Date().toISOString(), 100);
+    const purged = await retryOnSqliteBusy(
+      () => candidateStore.purgeExpiredDocuments(new Date().toISOString(), 100),
+      { delaysMs: BACKGROUND_BUSY_RETRY_MS },
+    );
     if (purged > 0) {
       app.log.info({ purged }, 'document-retention-purge-completed');
     }
