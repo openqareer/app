@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { applySqliteBusyTimeout } from './sqliteBusyTimeout';
+import { writeBriefly } from './sqliteBriefLock';
+import { isSqliteBusy } from './sqliteBusyRetry';
 import { MIGRATION_45 } from './notificationSchema';
 import { widenNotificationKinds } from './notificationKindMigration';
 import { MIGRATION_46 } from './notificationDeliverySchema';
@@ -601,44 +603,68 @@ export class SqliteNotificationRepository {
     deferDeliveryUntil(this.database, { candidateId, notificationId, channel, until, now });
   }
 
+  /**
+   * B702: опрос идёт раз в 15 с на главном потоке веба. Без работы он не берёт блокировку
+   * записи, а занятую не ждёт: пустой ответ, следующий опрос заберёт.
+   */
   claimDueDeliveries(now: string, limit: number): ClaimedNotificationDelivery[] {
     const batchSize = Math.max(1, Math.min(100, Math.trunc(limit)));
     const staleAt = new Date(Date.parse(now) - 10 * 60 * 1_000).toISOString();
-    this.database.exec('BEGIN IMMEDIATE');
-    try {
-      this.database.prepare(
-        `UPDATE candidate_notification_deliveries SET status = 'pending', next_attempt_at = ?, updated_at = ?
-         WHERE status = 'sending' AND updated_at <= ?`,
-      ).run(now, now, staleAt);
-      const rows = this.database.prepare(
-        `SELECT d.notification_id, d.candidate_id, d.channel, d.attempts,
-                n.id, n.event_kind, n.source_type, n.source_id, n.created_at, n.expires_at, n.read_at
-         FROM candidate_notification_deliveries d
-         JOIN candidate_notifications n ON n.id = d.notification_id AND n.candidate_id = d.candidate_id
-         WHERE d.status = 'pending' AND d.next_attempt_at <= ? AND n.expires_at > ?
-         ORDER BY d.next_attempt_at, d.notification_id, d.channel LIMIT ?`,
-      ).all(now, now, batchSize) as unknown as DeliveryRow[];
-      const claimed: DeliveryRow[] = [];
-      for (const row of rows) {
-        const updated = this.database.prepare(
-          `UPDATE candidate_notification_deliveries SET status = 'sending', attempts = attempts + 1, updated_at = ?
-           WHERE notification_id = ? AND channel = ? AND status = 'pending'`,
-        ).run(now, row.notification_id, row.channel);
-        if (Number(updated.changes) > 0) claimed.push(row);
-      }
-      this.database.exec('COMMIT');
-      return claimed.map((row) => ({
+    if (!this.hasClaimWork(now, staleAt)) return [];
+    // Расшифровка текста уведомления — после COMMIT, не под блокировкой.
+    return this.claimRows(now, staleAt, batchSize).map((row) => ({
       candidateId: row.candidate_id,
       notificationId: row.notification_id,
       channel: row.channel,
       attempt: row.attempts + 1,
       notification: this.toItem(row),
       source: { type: row.source_type ?? '', id: row.source_id },
-      }));
+    }));
+  }
+
+  private claimRows(now: string, staleAt: string, batchSize: number): DeliveryRow[] {
+    try {
+      return writeBriefly(this.database, () => this.claimInTransaction(now, staleAt, batchSize));
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (isSqliteBusy(error)) return [];
       throw error;
     }
+  }
+
+  private hasClaimWork(now: string, staleAt: string): boolean {
+    const row = this.database
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM candidate_notification_deliveries
+                         WHERE status = 'sending' AND updated_at <= ?)
+             OR EXISTS (SELECT 1 FROM candidate_notification_deliveries
+                         WHERE status = 'pending' AND next_attempt_at <= ?) AS work`,
+      )
+      .get(staleAt, now) as { work: number };
+    return row.work === 1;
+  }
+
+  private claimInTransaction(now: string, staleAt: string, batchSize: number): DeliveryRow[] {
+    this.database.prepare(
+      `UPDATE candidate_notification_deliveries SET status = 'pending', next_attempt_at = ?, updated_at = ?
+       WHERE status = 'sending' AND updated_at <= ?`,
+    ).run(now, now, staleAt);
+    const rows = this.database.prepare(
+      `SELECT d.notification_id, d.candidate_id, d.channel, d.attempts,
+              n.id, n.event_kind, n.source_type, n.source_id, n.created_at, n.expires_at, n.read_at
+       FROM candidate_notification_deliveries d
+       JOIN candidate_notifications n ON n.id = d.notification_id AND n.candidate_id = d.candidate_id
+       WHERE d.status = 'pending' AND d.next_attempt_at <= ? AND n.expires_at > ?
+       ORDER BY d.next_attempt_at, d.notification_id, d.channel LIMIT ?`,
+    ).all(now, now, batchSize) as unknown as DeliveryRow[];
+    const claimed: DeliveryRow[] = [];
+    for (const row of rows) {
+      const updated = this.database.prepare(
+        `UPDATE candidate_notification_deliveries SET status = 'sending', attempts = attempts + 1, updated_at = ?
+         WHERE notification_id = ? AND channel = ? AND status = 'pending'`,
+      ).run(now, row.notification_id, row.channel);
+      if (Number(updated.changes) > 0) claimed.push(row);
+    }
+    return claimed;
   }
 
   completeDelivery(

@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { normalizeUrl, sourceMemberKey } from './vacancyDeduplicator';
+import { strippedUrlKey } from './vacancyLinkKey';
 import { toCatalogEntry } from './vacancyCatalogPage';
 import { hasCrossSourceIdCollision, sameVacancyTitle } from './vacancyIdentity';
 
@@ -79,10 +80,15 @@ export function outsideOwner(
       `SELECT c.cluster_json AS json FROM vacancy_cluster_keys k
          JOIN vacancy_clusters c ON c.id = k.cluster_id
          JOIN catalog_entries e ON e.cluster_id = c.id
-        WHERE k.kind = 'url' AND k.key = ? AND e.source_url = ? AND e.status = 'active'
+        WHERE k.kind = 'url' AND k.key IN (?, ?) AND e.source_url = ? AND e.status = 'active'
         ORDER BY e.title = ? DESC, e.last_seen_ms DESC, c.id LIMIT 5`,
     )
-    .all(normalizeUrl(page.source_url), page.source_url, page.title) as { json: string }[];
+    .all(
+      normalizeUrl(page.source_url),
+      strippedUrlKey(page.source_url),
+      page.source_url,
+      page.title,
+    ) as { json: string }[];
   return rows
     .map((row) => JSON.parse(row.json) as VacancyCluster)
     .find(

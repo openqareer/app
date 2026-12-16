@@ -1,3 +1,4 @@
+import { russianStemMatcher } from './requirementStems';
 import { managementSkillMatcher } from '../connectors/managementSkillsDictionary';
 import { parseResumeMonth } from './resumeMonth';
 import type {
@@ -155,6 +156,7 @@ function keywordEvidenceForRequirement(
 ): AtsKeywordEvidence {
   const normalizedRequirement = normalizeText(requirement);
   const dictionaryPattern = managementSkillMatcher(requirement);
+  const stems = dictionaryPattern ? null : russianStemMatcher(requirement);
   const seen = new Set<string>();
   const matches = factSources.flatMap((fact) => {
     const normalizedFact = normalizeText(fact.text);
@@ -164,8 +166,9 @@ function keywordEvidenceForRequirement(
     if (seen.has(identity)) return [];
     const matchesFact = dictionaryPattern
       ? dictionaryPattern.test(fact.text)
-      : normalizedFact.includes(normalizedRequirement) &&
-        boundaryFact.includes(boundaryRequirement);
+      : (normalizedFact.includes(normalizedRequirement) &&
+          boundaryFact.includes(boundaryRequirement)) ||
+        Boolean(stems?.(fact.text));
     if (!matchesFact) return [];
     seen.add(identity);
     return [{ field: fact.field, text: evidenceText(fact.text) }];

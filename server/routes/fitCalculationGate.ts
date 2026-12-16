@@ -30,6 +30,14 @@ function ladderOf(deps: GateDeps) {
   return deps.config?.billingEnforcement === true ? deps.billingRepository?.ladder : undefined;
 }
 
+/** Free без безлимита: фоном не считает, процент — только по открытой карточке. */
+export function countsOnOpenOnly(deps: GateDeps, candidateId: string): boolean {
+  const ladder = ladderOf(deps);
+  if (!ladder) return false;
+  const account = ladder.account(candidateId, new Date().toISOString());
+  return account.plan === 'free' && !account.unlimited;
+}
+
 const BUSY: FitRefusal = {
   status: 503,
   code: 'fit_busy',
