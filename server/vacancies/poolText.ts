@@ -15,6 +15,7 @@ const PACKED_FIELDS = ['description', 'fullDescription'] as const;
 /** Короче этого сжатие не окупает заголовок и колонку. */
 const PACK_FROM_BYTES = 512;
 const FUNCTION_NAME = 'oq_pool_payload';
+const BROKEN_REPORT_EVERY = 1_000;
 const registered = new WeakSet<DatabaseSync>();
 
 export interface PackedPayload {
@@ -42,10 +43,27 @@ export function unpackPayload(payload: string, textPack: Uint8Array): string {
     const texts = JSON.parse(zstdDecompressSync(textPack).toString()) as Record<string, unknown>;
     const restored = Object.entries(texts).filter(([field]) => !record[field]);
     return JSON.stringify({ ...record, ...Object.fromEntries(restored) });
-  } catch {
+  } catch (error: unknown) {
     // Испорченный пакет не прячет вакансию: остаётся всё, кроме описания.
+    reportBrokenPack(payload, error);
     return payload;
   }
+}
+
+let brokenPacks = 0;
+
+/** Первый случай и каждый тысячный: чтение идёт страницами, журнал не должен захлебнуться. */
+function reportBrokenPack(payload: string, error: unknown): void {
+  brokenPacks += 1;
+  if (brokenPacks % BROKEN_REPORT_EVERY !== 1) return;
+  console.warn(
+    JSON.stringify({
+      event: 'vacancy-pool-text-pack-broken',
+      count: brokenPacks,
+      vacancyId: /^\{"id":"([^"]{1,200})"/u.exec(payload)?.[1],
+      code: (error as { code?: string }).code ?? (error as Error).name,
+    }),
+  );
 }
 
 /** Функцию SQLite нужно объявить на каждом соединении, читающем пул. */

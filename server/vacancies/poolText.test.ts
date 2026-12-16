@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { packPayload, poolPayload, registerPoolText, rowPayload } from './poolText';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -39,7 +39,14 @@ describe('сжатые описания пула (B878)', () => {
       description: 'Новое',
       fullDescription: LONG,
     });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(rowPayload({ payload: newer, textPack: new Uint8Array([1, 2, 3]) })).toBe(newer);
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+      event: 'vacancy-pool-text-pack-broken',
+      vacancyId: RECORD.id,
+      count: 1,
+    });
+    warn.mockRestore();
   });
 
   it('json_extract видит описание и в сжатой, и в обычной строке', () => {
@@ -83,6 +90,14 @@ describe('нет чтения описаний пула в обход распа
     expect(
       offenders(/json_extract\(\s*(?:\w+\.)?payload\s*,\s*'\$\.(?:full)?[dD]escription'/),
     ).toEqual([]);
+  });
+
+  it('кто пишет payload пула, пишет и text_pack', () => {
+    // Смена названия компании не трогает описания: пакет остаётся верным.
+    const keepsTexts = ['companyDirectory/curation/renameApply.ts'];
+    const alone =
+      /(?:UPDATE|INSERT INTO) vacancy_pool\b(?!_)(?:(?!text_pack)[^`'"])*\bpayload\b(?:(?!text_pack)[^`])*[`"]/;
+    expect(offenders(alone).filter((path) => !keepsTexts.includes(path))).toEqual([]);
   });
 
   it('SELECT payload из vacancy_pool идёт вместе с text_pack', () => {
