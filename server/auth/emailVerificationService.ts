@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { AccountEmailChangeRow, EmailVerificationStore } from './emailVerificationStore';
 import type { UserAccountStore, VerificationWrite } from './userAccountStore';
 import type { LimitStore } from './limitStore';
 import {
@@ -48,7 +48,7 @@ export interface EmailVerificationStatus {
 }
 
 export interface EmailVerificationServiceOptions {
-  readonly database: DatabaseSync;
+  readonly store: EmailVerificationStore;
   readonly required: boolean;
   readonly hashKey?: Buffer;
   readonly fixedCode?: string;
@@ -59,26 +59,6 @@ export interface EmailVerificationServiceOptions {
   readonly limits: LimitStore;
 }
 
-interface EmailVerificationRow {
-  readonly candidate_id: string;
-  readonly code_hash: string | null;
-  readonly expires_at: string | null;
-  readonly attempts: number;
-  readonly last_sent_at: string | null;
-  readonly verified_at: string | null;
-}
-
-interface AccountEmailChangeRow {
-  readonly candidate_id: string;
-  readonly user_id: string;
-  readonly current_email: string | null;
-  readonly new_email: string;
-  readonly code_hash: string;
-  readonly expires_at: string;
-  readonly attempts: number;
-  readonly last_sent_at: string;
-}
-
 export interface PendingAccountEmailChange {
   readonly email: string;
   readonly expiresAt: string;
@@ -86,7 +66,7 @@ export interface PendingAccountEmailChange {
 }
 
 export class EmailVerificationService {
-  private readonly database: DatabaseSync;
+  private readonly store: EmailVerificationStore;
   private readonly required: boolean;
   private readonly hashKey?: Buffer;
   private readonly fixedCode?: string;
@@ -96,7 +76,7 @@ export class EmailVerificationService {
   private readonly accounts: UserAccountStore;
 
   constructor(options: EmailVerificationServiceOptions) {
-    this.database = options.database;
+    this.store = options.store;
     this.required = options.required;
     this.hashKey = options.hashKey;
     this.fixedCode = options.fixedCode;
@@ -115,10 +95,10 @@ export class EmailVerificationService {
     return Date.parse(account.createdAt) >= Date.parse(EMAIL_VERIFICATION_CUTOVER_AT);
   }
 
-  status(account: EmailVerificationAccount, now = Date.now()): EmailVerificationStatus {
+  async status(account: EmailVerificationAccount, now = Date.now()): Promise<EmailVerificationStatus> {
     if (!this.required) return {};
     if (!this.requiresVerification(account)) return { emailVerified: true };
-    const row = this.read(account.candidateId);
+    const row = account.candidateId ? await this.store.read(account.candidateId) : undefined;
     if (row?.verified_at) return { emailVerified: true };
     const retryAfter = resendWaitSeconds(row?.last_sent_at ?? null, now);
     return {
@@ -166,12 +146,12 @@ export class EmailVerificationService {
     now = Date.now(),
     onDeliveryFailure?: (failure: EmailVerificationDeliveryFailure) => void,
   ): Promise<boolean> {
-    this.markSent(delivery.candidateId, new Date(now).toISOString());
+    await this.store.markSent(delivery.candidateId, new Date(now).toISOString());
     try {
       await this.send(delivery);
       return true;
     } catch (error) {
-      this.clearPending(delivery.candidateId);
+      await this.store.clearPending(delivery.candidateId);
       if (this.hashKey && onDeliveryFailure) {
         try {
           onDeliveryFailure(emailVerificationDeliveryFailure(delivery.email, error, this.hashKey));
@@ -183,8 +163,8 @@ export class EmailVerificationService {
     }
   }
 
-  verify(candidateId: string, code: string, now = Date.now()): void {
-    const row = this.read(candidateId);
+  async verify(candidateId: string, code: string, now = Date.now()): Promise<void> {
+    const row = await this.store.read(candidateId);
     if (row?.verified_at) return;
     if (!row?.expires_at || Date.parse(row.expires_at) <= now || !row.code_hash) {
       throw new AuthEmailVerificationExpiredError();
@@ -193,35 +173,30 @@ export class EmailVerificationService {
       throw new AuthEmailVerificationLockedError();
     }
     if (!this.matches(candidateId, code, row.code_hash)) {
-      const attempts = row.attempts + 1;
-      this.database
-        .prepare('UPDATE email_verifications SET attempts = ? WHERE candidate_id = ? AND verified_at IS NULL')
-        .run(attempts, candidateId);
+      const attempts = (await this.store.addFailedAttempt(candidateId)) ?? row.attempts + 1;
       if (attempts >= EMAIL_VERIFICATION_MAX_ATTEMPTS) {
         throw new AuthEmailVerificationLockedError();
       }
       throw new AuthEmailVerificationInvalidCodeError();
     }
-    this.database
-      .prepare('UPDATE email_verifications SET verified_at = ? WHERE candidate_id = ? AND verified_at IS NULL')
-      .run(new Date(now).toISOString(), candidateId);
+    await this.store.confirm(candidateId, new Date(now).toISOString());
   }
 
   async resend(account: EmailVerificationAccount, clientIp: string, now = Date.now()): Promise<boolean> {
     if (!this.requiresVerification(account) || !account.candidateId || !account.email) return true;
-    const previous = this.read(account.candidateId);
+    const previous = await this.store.read(account.candidateId);
     if (previous?.verified_at) return true;
     const retryAfter = resendWaitSeconds(previous?.last_sent_at ?? null, now);
     if (retryAfter > 0) throw new AuthEmailVerificationResendTooSoonError(retryAfter);
     await this.reserve(account.email, clientIp, now, account.candidateId);
     const code = this.newCode(account.email);
-    this.writePending(account.candidateId, code, now);
-    this.markSent(account.candidateId, new Date(now).toISOString());
+    await this.writePending(account.candidateId, code, now);
+    await this.store.markSent(account.candidateId, new Date(now).toISOString());
     try {
       await this.send(this.delivery(account, code, now));
       return true;
     } catch (error) {
-      this.restore(account.candidateId, previous);
+      await this.store.restore(account.candidateId, previous);
       throw error;
     }
   }
@@ -271,7 +246,7 @@ export class EmailVerificationService {
     if (!this.required || !this.hashKey || !account.candidateId) {
       throw new AuthEmailVerificationNotRequiredError();
     }
-    const previous = this.readAccountEmailChange(account.candidateId);
+    const previous = await this.store.readAccountEmailChange(account.candidateId);
     const retryAfter = resendWaitSeconds(previous?.last_sent_at ?? null, now);
     if (retryAfter > 0) throw new AuthEmailVerificationResendTooSoonError(retryAfter);
     await this.reserve(newEmail, clientIp, now, account.candidateId);
@@ -287,11 +262,11 @@ export class EmailVerificationService {
       attempts: 0,
       last_sent_at: new Date(now).toISOString(),
     };
-    this.writeAccountEmailChange(request);
+    await this.store.writeAccountEmailChange(request);
     try {
       await this.send(this.delivery({ ...account, email: newEmail }, code, now));
     } catch {
-      this.restoreAccountEmailChange(account.candidateId, previous);
+      await this.restoreAccountEmailChange(account.candidateId, previous);
       throw new AuthEmailVerificationDeliveryError();
     }
     return {
@@ -301,11 +276,11 @@ export class EmailVerificationService {
     };
   }
 
-  pendingAccountEmailChange(
+  async pendingAccountEmailChange(
     candidateId: string,
     now = Date.now(),
-  ): PendingAccountEmailChange | null {
-    const request = this.readAccountEmailChange(candidateId);
+  ): Promise<PendingAccountEmailChange | null> {
+    const request = await this.store.readAccountEmailChange(candidateId);
     if (!request || Date.parse(request.expires_at) <= now) return null;
     return {
       email: request.new_email,
@@ -340,8 +315,8 @@ export class EmailVerificationService {
     }
   }
 
-  invalidateAddressChange(candidateId: string): void {
-    this.clearPending(candidateId);
+  async invalidateAddressChange(candidateId: string): Promise<void> {
+    await this.store.clearPending(candidateId);
   }
 
   private newCode(email: string): string {
@@ -381,113 +356,14 @@ export class EmailVerificationService {
     if (retryAfter !== null) throw new AuthEmailVerificationRateLimitError(retryAfter);
   }
 
-  private writePending(candidateId: string, code: string, now: number): void {
+  private async writePending(candidateId: string, code: string, now: number): Promise<void> {
     const codeHash = emailVerificationCodeHash(candidateId, code, this.requiredHashKey());
-    this.database
-      .prepare(
-        `INSERT INTO email_verifications
-          (candidate_id, code_hash, expires_at, attempts, last_sent_at, verified_at)
-         VALUES (?, ?, ?, 0, NULL, NULL)
-         ON CONFLICT(candidate_id) DO UPDATE SET
-           code_hash = excluded.code_hash, expires_at = excluded.expires_at,
-           attempts = 0, last_sent_at = NULL, verified_at = NULL`,
-      )
-      .run(candidateId, codeHash, new Date(now + EMAIL_VERIFICATION_TTL_MS).toISOString());
+    await this.store.writePending(candidateId, codeHash, new Date(now + EMAIL_VERIFICATION_TTL_MS).toISOString());
   }
 
-  private markVerified(candidateId: string, verifiedAt: string): void {
-    this.database
-      .prepare(
-        `INSERT INTO email_verifications
-          (candidate_id, code_hash, expires_at, attempts, last_sent_at, verified_at)
-         VALUES (?, NULL, NULL, 0, NULL, ?)
-         ON CONFLICT(candidate_id) DO UPDATE SET
-           code_hash = NULL, expires_at = NULL, attempts = 0,
-           last_sent_at = NULL, verified_at = excluded.verified_at`,
-      )
-      .run(candidateId, verifiedAt);
-  }
-
-  private markSent(candidateId: string, lastSentAt: string): void {
-    this.database
-      .prepare('UPDATE email_verifications SET last_sent_at = ? WHERE candidate_id = ?')
-      .run(lastSentAt, candidateId);
-  }
-
-  private clearPending(candidateId: string): void {
-    this.database
-      .prepare(
-        `UPDATE email_verifications SET code_hash = NULL, expires_at = NULL,
-         attempts = 0, last_sent_at = NULL, verified_at = NULL WHERE candidate_id = ?`,
-      )
-      .run(candidateId);
-  }
-
-  private restore(candidateId: string, row: EmailVerificationRow | undefined): void {
-    if (!row) {
-      this.database.prepare('DELETE FROM email_verifications WHERE candidate_id = ?').run(candidateId);
-      return;
-    }
-    this.database
-      .prepare(
-        `UPDATE email_verifications SET code_hash = ?, expires_at = ?, attempts = ?,
-         last_sent_at = ?, verified_at = ? WHERE candidate_id = ?`,
-      )
-      .run(row.code_hash, row.expires_at, row.attempts, row.last_sent_at, row.verified_at, candidateId);
-  }
-
-  private read(candidateId: string | null): EmailVerificationRow | undefined {
-    if (!candidateId) return undefined;
-    return this.database
-      .prepare('SELECT candidate_id, code_hash, expires_at, attempts, last_sent_at, verified_at FROM email_verifications WHERE candidate_id = ?')
-      .get(candidateId) as EmailVerificationRow | undefined;
-  }
-
-  private readAccountEmailChange(candidateId: string): AccountEmailChangeRow | undefined {
-    return this.database
-      .prepare(
-        `SELECT candidate_id, user_id, current_email, new_email, code_hash, expires_at,
-                attempts, last_sent_at
-         FROM account_email_change_requests WHERE candidate_id = ?`,
-      )
-      .get(candidateId) as AccountEmailChangeRow | undefined;
-  }
-
-  private writeAccountEmailChange(request: AccountEmailChangeRow): void {
-    this.database
-      .prepare(
-        `INSERT INTO account_email_change_requests
-          (candidate_id, user_id, current_email, new_email, code_hash, expires_at, attempts, last_sent_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(candidate_id) DO UPDATE SET
-          user_id = excluded.user_id, current_email = excluded.current_email,
-          new_email = excluded.new_email, code_hash = excluded.code_hash,
-          expires_at = excluded.expires_at, attempts = excluded.attempts,
-          last_sent_at = excluded.last_sent_at`,
-      )
-      .run(
-        request.candidate_id,
-        request.user_id,
-        request.current_email,
-        request.new_email,
-        request.code_hash,
-        request.expires_at,
-        request.attempts,
-        request.last_sent_at,
-      );
-  }
-
-  private restoreAccountEmailChange(
-    candidateId: string,
-    previous: AccountEmailChangeRow | undefined,
-  ): void {
-    if (previous) {
-      this.writeAccountEmailChange(previous);
-      return;
-    }
-    this.database
-      .prepare('DELETE FROM account_email_change_requests WHERE candidate_id = ?')
-      .run(candidateId);
+  private async restoreAccountEmailChange(candidateId: string, previous: AccountEmailChangeRow | undefined): Promise<void> {
+    if (previous) await this.store.writeAccountEmailChange(previous);
+    else await this.store.deleteAccountEmailChange(candidateId);
   }
 
   private matches(candidateId: string, code: string, storedHash: string): boolean {

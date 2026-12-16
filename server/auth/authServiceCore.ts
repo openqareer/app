@@ -324,7 +324,7 @@ export class AuthServiceCore implements SessionAuth {
       { userId: user.id, tokenHash: hashToken(sessionToken), expiresAt, now, clientDeviceId },
       this.sessionLog,
     );
-    return { principal: this.principalForRow(user), sessionToken };
+    return { principal: await this.principalForRow(user), sessionToken };
   }
 
   async authenticate(sessionToken: string): Promise<AuthPrincipal | null> {
@@ -339,7 +339,7 @@ export class AuthServiceCore implements SessionAuth {
     }
     const slidTo = new Date(Date.now() + SESSION_IDLE_MS).toISOString();
     await this.accountStore.slideSession(tokenHash, now, slidTo);
-    const principal = this.principalForRow(found.user);
+    const principal = await this.principalForRow(found.user);
     return found.impersonatedBy ? { ...principal, impersonatedBy: found.impersonatedBy } : principal;
   }
 
@@ -427,7 +427,7 @@ export class AuthServiceCore implements SessionAuth {
     }
 
     return {
-      principal: this.principalForRow(userRow),
+      principal: await this.principalForRow(userRow),
       sessionToken,
     };
   }
@@ -672,7 +672,7 @@ export class AuthServiceCore implements SessionAuth {
     this.database.close();
   }
 
-  protected principalForRow(row: UserRow): AuthPrincipal {
+  protected async principalForRow(row: UserRow): Promise<AuthPrincipal> {
     return principalFromRow(row);
   }
 

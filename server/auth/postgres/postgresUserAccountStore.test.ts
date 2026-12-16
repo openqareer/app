@@ -11,6 +11,8 @@ import { PostgresLimitStore } from './postgresLimitStore';
 import { AdminAccessStore } from '../adminAccessStore';
 import { describeAdminAccessContract } from '../adminAccessStore.contract';
 import { PostgresAdminAccessPersistence } from './postgresAdminAccessPersistence';
+import { describeEmailVerificationContract } from '../emailVerificationStore.contract';
+import { PostgresEmailVerificationStore } from './postgresEmailVerificationStore';
 import { describeAccountOpsContract } from '../accountOpsStore.contract';
 import { PostgresAccountOpsStore } from './postgresAccountOpsStore';
 import { AdminUserStore } from '../adminUserStore';
@@ -137,6 +139,25 @@ describe('PostgreSQL: хранилища пользователей', () => {
         await pool.query("UPDATE users SET blocked_at = '2026-12-16T00:00:00.000Z' WHERE id = $1", [userId]);
       },
       auditActions: async () => (await pool.query<{ action: string }>('SELECT action FROM admin_audit')).map((r) => r.action),
+    };
+  });
+
+  describeEmailVerificationContract('PostgreSQL', async () => {
+    const pool = await freshPool();
+    return {
+      store: new PostgresEmailVerificationStore(pool),
+      addCandidate: async (candidateId, userId) => {
+        await pool.query(
+          `INSERT INTO candidates (id, token_hash, data_class, locale, created_at, updated_at)
+           VALUES ($1, $1, 'synthetic', 'ru-RU', 'now', 'now')`,
+          [candidateId],
+        );
+        await pool.query(
+          `INSERT INTO users (id, username, role, candidate_id, password_salt, password_hash, is_test, created_at, updated_at)
+           VALUES ($1, $1, 'candidate', $2, 's', 'h', 0, 'now', 'now')`,
+          [userId, candidateId],
+        );
+      },
     };
   });
 

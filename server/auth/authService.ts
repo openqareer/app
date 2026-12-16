@@ -11,6 +11,7 @@ import {
   AuthEmailVerificationNotRequiredError,
 } from './authErrors';
 import { EmailVerificationService } from './emailVerificationService';
+import { SqliteEmailVerificationStore } from './emailVerificationStore';
 import type {
   EmailVerificationAccount,
   EmailVerificationStatus,
@@ -102,7 +103,7 @@ export class AuthService extends AuthServiceCore {
     this.emailVerification = new EmailVerificationService({
       accounts: this.accountStore,
       limits: this.limitStore,
-      database: this.database,
+      store: options.emailVerificationStore ?? new SqliteEmailVerificationStore(this.database),
       required: options.emailVerificationRequired ?? false,
       hashKey: options.emailVerificationHashKey,
       fixedCode: options.emailVerificationFixedCode,
@@ -120,7 +121,7 @@ export class AuthService extends AuthServiceCore {
   async getCandidateEmail(candidateId: string): Promise<string | null> {
     const row = await this.accountOps.candidateContact(candidateId);
     if (!row) return null;
-    const status = this.emailVerification.status({
+    const status = await this.emailVerification.status({
       candidateId: row.candidate_id,
       createdAt: row.created_at,
       displayName: row.display_name,
@@ -142,7 +143,7 @@ export class AuthService extends AuthServiceCore {
     this.assertEmailChangeRequiresVerification(user.email, input.email);
     const updated = await super.updateAccount(sessionToken, input);
     if (updated && user.candidate_id && this.emailChanged(user.email, updated.email)) {
-      this.emailVerification.invalidateAddressChange(user.candidate_id);
+      await this.emailVerification.invalidateAddressChange(user.candidate_id);
     }
     return updated;
   }
@@ -158,7 +159,7 @@ export class AuthService extends AuthServiceCore {
     }
     const updated = await super.updateUserByAdmin(targetUserId, input, actorPrincipal);
     if (user?.candidate_id && this.emailChanged(user.email, updated.email)) {
-      this.emailVerification.invalidateAddressChange(user.candidate_id);
+      await this.emailVerification.invalidateAddressChange(user.candidate_id);
     }
     return updated;
   }
@@ -297,7 +298,7 @@ export class AuthService extends AuthServiceCore {
     const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
     if (principal.emailVerified === false) {
-      this.emailVerification.verify(principal.candidate.id, code);
+      await this.emailVerification.verify(principal.candidate.id, code);
     }
     const verified = await this.authenticate(sessionToken);
     return verified ? { principal: verified, sessionToken } : null;
@@ -377,7 +378,7 @@ export class AuthService extends AuthServiceCore {
   ): Promise<PendingAccountEmailChange | null> {
     const principal = await this.authenticate(sessionToken);
     if (!principal?.candidate) return null;
-    return this.emailVerification.pendingAccountEmailChange(principal.candidate.id);
+    return await this.emailVerification.pendingAccountEmailChange(principal.candidate.id);
   }
 
   async verifyAccountEmailChange(
@@ -473,7 +474,7 @@ export class AuthService extends AuthServiceCore {
       : true;
     const refreshed = await this.findUserById(row.id);
     return refreshed
-      ? { principal: this.principalForRow(refreshed), emailVerificationEmailSent }
+      ? { principal: await this.principalForRow(refreshed), emailVerificationEmailSent }
       : null;
   }
 
@@ -488,9 +489,9 @@ export class AuthService extends AuthServiceCore {
     };
   }
 
-  protected override principalForRow(row: UserRow): AuthPrincipal {
+  protected override async principalForRow(row: UserRow): Promise<AuthPrincipal> {
     const account = this.verificationAccount(row);
-    const status: EmailVerificationStatus = this.emailVerification.status(account);
-    return { ...super.principalForRow(row), ...status };
+    const status: EmailVerificationStatus = await this.emailVerification.status(account);
+    return { ...(await super.principalForRow(row)), ...status };
   }
 }

@@ -1,6 +1,7 @@
 import type { AdminAccessPersistence } from './adminAccessStore';
 import type { AdminUserPersistence } from './adminUserStore';
 import type { AccountOpsStore } from './accountOpsStore';
+import type { EmailVerificationStore } from './emailVerificationStore';
 import type { CandidateStore } from '../data/candidateStore';
 import type { PasskeyAddedDelivery, PasswordResetDelivery } from './authTypes';
 import type { EmailDomainDnsFailure, EmailDomainResolver } from './emailDomainCheck';
@@ -17,6 +18,8 @@ export interface AuthServiceOptions {
   readonly adminUsers?: AdminUserPersistence;
   /** B859: сессии, профиль, согласия и журнал; по умолчанию — SQLite на соединении службы входа. */
   readonly accountOps?: AccountOpsStore;
+  /** B859: строки подтверждения почты; по умолчанию — SQLite на соединении службы входа. */
+  readonly emailVerificationStore?: EmailVerificationStore;
   databasePath: string;
   /** Секрет, из которого выводится ключ HMAC для ключей лимитов; общий у всех узлов. */
   limitKeySecret?: Buffer;
