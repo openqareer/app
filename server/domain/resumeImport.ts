@@ -1,3 +1,4 @@
+import { latestFirst } from './resumeExperienceOrder';
 import type { ParsedResume } from '../../src/features/workspace/resumeParser';
 import { mergeLinkedInLanguageLevels } from '../../shared/linkedinProfileV2';
 import { isNotASkill } from '../../shared/notASkill';
@@ -223,7 +224,10 @@ function personName(value: string | undefined): string | undefined {
   if (!value || words.length < 2 || value !== value.toLocaleUpperCase('ru')) return value;
   return value
     .toLocaleLowerCase('ru')
-    .replace(/(^|[\s-])(\p{L})/gu, (_match, gap: string, letter: string) => gap + letter.toLocaleUpperCase('ru'));
+    .replace(
+      /(^|[\s-])(\p{L})/gu,
+      (_match, gap: string, letter: string) => gap + letter.toLocaleUpperCase('ru'),
+    );
 }
 
 function planCertifications(
@@ -418,8 +422,10 @@ function planExperience(
   prefix: string,
   evidence: ResumeImportEvidence[],
 ): ResumeDraft['experience'] {
-  return parsed.experience
-    .filter((role) => role.title.trim().length > 0 || role.employer.trim().length > 0)
+  const named = parsed.experience.filter(
+    (role) => role.title.trim().length > 0 || role.employer.trim().length > 0,
+  );
+  return latestFirst(named)
     .slice(0, MAX_EXPERIENCE)
     .map((role, index) => {
       const chronologyMemoryId = `${prefix}-exp-${index + 1}`;

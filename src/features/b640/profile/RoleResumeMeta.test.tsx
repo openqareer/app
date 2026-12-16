@@ -55,4 +55,18 @@ describe('B854: строка языков резюме под роль', () => {
     click(boxes()[1]!);
     expect(button(/^Сохранить$/u)?.disabled).toBe(true);
   });
+
+  it('B811: под названием резюме только названия языков, уровень остаётся в списке языков', () => {
+    const leveled = {
+      languages: [
+        { id: '1', name: 'английский (свободно)' },
+        { id: '2', name: 'французский (разговорный)' },
+      ],
+    } as unknown as ResumeDraft;
+    view = mount(
+      <ResumeMeta title="CTO" draft={leveled} choices={{ items: [], save: vi.fn() }} as="p" />,
+    );
+
+    expect(view.container.textContent).toBe('Английский и французский');
+  });
 });
