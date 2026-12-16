@@ -344,11 +344,15 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
 
   return async (url: string): Promise<LinkProbeOutcome> => {
     try {
+      let refused: Response | undefined;
       if (!ATS_PAGE_HOST.test(new URL(url).hostname)) {
         const head = await ask(url, 'HEAD');
         if (!HEAD_NEEDS_PAGE.has(head.status)) return outcomeOf(head);
+        if (!HEAD_NOT_SUPPORTED.has(head.status)) refused = head;
       }
       const page = await ask(url, 'GET');
+      // Отказ HEAD отменяет только сама страница: переход (на «не найдено») его не отменяет.
+      if (refused && page.status >= 300 && page.status < 400) return outcomeOf(refused);
       const outcome = outcomeOf(page);
       try {
         const pageSignal = page.ok && page.headers.get('content-type')?.includes('text/html')
