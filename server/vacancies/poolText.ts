@@ -26,6 +26,7 @@ const PACKED_FIELDS = ['description', 'fullDescription'] as const;
 /** Короче этого сжатие не окупает заголовок и колонку. */
 const PACK_FROM_BYTES = 512;
 const FUNCTION_NAME = 'oq_pool_payload';
+const BROKEN_REPORT_EVERY_MS = 60_000;
 const registered = new WeakSet<DatabaseSync>();
 
 export interface PackedPayload {
@@ -53,10 +54,30 @@ export function unpackPayload(payload: string, textPack: Uint8Array): string {
     const texts = JSON.parse(zstdDecompressSync(textPack).toString()) as Record<string, unknown>;
     const restored = Object.entries(texts).filter(([field]) => !record[field]);
     return JSON.stringify({ ...record, ...Object.fromEntries(restored) });
-  } catch {
+  } catch (error: unknown) {
     // Испорченный пакет не прячет вакансию: остаётся всё, кроме описания.
+    reportBrokenPack(payload, error);
     return payload;
   }
+}
+
+let brokenPacks = 0;
+let brokenReportedAt = -BROKEN_REPORT_EVERY_MS;
+
+/** Не чаще раза в минуту, со счётчиком: чтение идёт страницами, журнал не должен захлебнуться. */
+function reportBrokenPack(payload: string, error: unknown): void {
+  brokenPacks += 1;
+  const now = performance.now();
+  if (now - brokenReportedAt < BROKEN_REPORT_EVERY_MS) return;
+  brokenReportedAt = now;
+  console.warn(
+    JSON.stringify({
+      event: 'vacancy-pool-text-pack-broken',
+      count: brokenPacks,
+      vacancyId: /^\{"id":"([^"]{1,200})"/u.exec(payload)?.[1],
+      code: (error as { code?: string }).code ?? (error as Error).name,
+    }),
+  );
 }
 
 /**
