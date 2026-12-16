@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { writeUnlessBusy } from '../data/sqliteBriefLock';
 import type { UserRow } from './authCoreUtils';
 import { SqliteLimitStore } from './sqliteLimitStore';
 import * as ops from './sqliteAccountSecurityOps';
@@ -140,9 +141,12 @@ export class SqliteUserAccountStore implements UserAccountStore {
   }
 
   async slideSession(tokenHash: string, lastSeenAt: string, expiresAt: string): Promise<void> {
-    this.database
-      .prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?')
-      .run(lastSeenAt, expiresAt, tokenHash);
+    // Сдвиг идёт на каждом запросе: занятую базу не ждём, срок сдвинет следующий запрос.
+    writeUnlessBusy(this.database, () => {
+      this.database
+        .prepare('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?')
+        .run(lastSeenAt, expiresAt, tokenHash);
+    });
   }
 
   async createSession(

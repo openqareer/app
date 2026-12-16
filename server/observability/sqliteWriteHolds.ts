@@ -160,7 +160,8 @@ class WriteHoldTracker {
     this.open.delete(database);
     if (current.lockedAt === null || current.statement === null) return;
     const heldMs = at - current.lockedAt;
-    if (heldMs < this.thresholdMs) return;
+    // B702: долгое ожидание чужой блокировки стоит потока не меньше долгого удержания.
+    if (heldMs < this.thresholdMs && current.lockWaitMs < this.thresholdMs) return;
     this.report({
       heldMs,
       lockWaitMs: current.lockWaitMs,
@@ -175,7 +176,8 @@ class WriteHoldTracker {
   }
 
   private report(hold: Omit<WriteHold, 'frames'>): void {
-    if (hold.heldMs >= this.thresholdMs) this.onHold({ ...hold, frames: callerFrames() });
+    if (Math.max(hold.heldMs, hold.lockWaitMs) >= this.thresholdMs)
+      this.onHold({ ...hold, frames: callerFrames() });
   }
 }
 
