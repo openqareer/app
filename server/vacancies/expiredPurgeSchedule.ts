@@ -1,9 +1,11 @@
 /** B878: порция за порцией с паузой; пройдя пул, ждёт сутки. */
 import { createExpiredPurge, type ExpiredPurgeMode } from './expiredPurge';
+import { isBusy, purgeFailure } from './expiredPurgeFailure';
 import type { DatabaseSync } from 'node:sqlite';
 
 const BETWEEN_STEPS_MS = 2_000;
 const BETWEEN_PASSES_MS = 24 * 60 * 60_000;
+const AFTER_BUSY_MS = 60_000;
 /** Старт обслуживания занят своими проходами. */
 const FIRST_STEP_MS = 10 * 60_000;
 
@@ -33,11 +35,12 @@ export function scheduleExpiredPurge(
       }
     } catch (error: unknown) {
       const { name, message } = error as Error;
+      const failure = purgeFailure(error, purge.stage());
       log.error(
-        { errorName: name, reason: name === 'ExpiredPurgeRefused' ? message : undefined },
+        { ...failure, reason: name === 'ExpiredPurgeRefused' ? message : undefined },
         'expired-purge-failed',
       );
-      delay = BETWEEN_PASSES_MS / 24;
+      delay = isBusy(failure) ? AFTER_BUSY_MS : BETWEEN_PASSES_MS / 24;
     }
     setTimeout(() => void run(), delay).unref();
   };
