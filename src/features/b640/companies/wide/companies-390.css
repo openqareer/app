@@ -140,6 +140,10 @@
       margin-block-start: calc(var(--career-space-3) * -1);
       padding-inline: var(--career-space-1);
     }
+    /* B799: «не сохранилась» встаёт строкой под кнопками, а не колонкой вместо названия. */
+    .b640 .cow-head > .cow-head-acts ~ * {
+      grid-column: 1 / -1;
+    }
     .b640 .cow-head-acts {
       grid-column: 1 / -1;
       display: flex;

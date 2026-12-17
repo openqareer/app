@@ -20,6 +20,7 @@ import {
 } from '../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { useOnReveal } from '../kit/screenActive';
+import { savedEntry } from './cityChoice';
 
 type Cluster = MatchedVacancyItem['cluster'];
 
@@ -209,7 +210,9 @@ export function useVacancyLinks(): VacancyLinks {
 
   const toggleSaved = useCallback(
     (cluster: Cluster) =>
-      write(cluster.id, () => persistSaved(cluster.id, vacancySnapshot(cluster), byCluster.get(cluster.id))),
+      write(cluster.id, () =>
+        persistSaved(cluster.id, vacancySnapshot(cluster), savedEntry(byCluster, cluster)),
+      ),
     [byCluster, write],
   );
   const toggleOwnSaved = useCallback(

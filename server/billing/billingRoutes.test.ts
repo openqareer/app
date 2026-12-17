@@ -477,7 +477,8 @@ describe('candidate billing HTTP contract', () => {
           email: 'billing.candidate@example.test',
           timezone: 'Europe/Moscow',
           planId: 'basic',
-          amountKopecks: 99_000,
+          currency: 'RUB',
+          priceMinor: 99_000,
         }),
       );
       await runDueBillingRenewals({ repository, gateway, now: reminderAt, sendReminder });

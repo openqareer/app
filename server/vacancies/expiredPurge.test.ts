@@ -216,3 +216,16 @@ describe('B878 purge of long-expired vacancies', () => {
     }
   });
 });
+
+describe('B878 purge holds vacancies buried by a lying HEAD', () => {
+  it.each(['ats-pinpoint-acme:1', 'ats-paylocity-acme:1', 'ats-talentlyft-acme:1'])(
+    'keeps %s until it is rechecked with GET',
+    async (id) => {
+      const { store, database, purge } = setup(0);
+      store.replaceSourceSlice(id.split(':')[0]!, [{ ...vacancy(1), id }]);
+      store.markExpired([id], OLD);
+      expect((await purge().step()).removed).toBe(0);
+      expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
+    },
+  );
+});

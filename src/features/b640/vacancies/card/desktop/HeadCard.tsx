@@ -7,6 +7,7 @@ import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import { NO_COMPANY } from '../../companyPath';
 import { isoRowDate, rowDate, rowFormat, rowGeo } from '../../format';
+import { CityPick } from '../CityPick';
 import { onlyArea } from '../Head';
 import type { useSave } from '../useSave';
 import type { ComposeAction } from '../waysModel';
@@ -100,11 +101,23 @@ function Applied({ application }: { readonly application: ApplicationView }) {
 }
 
 /** «Москва, гибрид · 27.11»; у удалёнки с чужими странами — «Удалённо · только …». */
-function placeLine(item: MatchedVacancyItem, countryRisk: boolean): string {
+function PlaceLine({ item, countryRisk }: { item: MatchedVacancyItem; countryRisk: boolean }) {
   const area = countryRisk ? onlyArea(rowGeo(item)) : rowGeo(item);
   const geo = isEuOnly(item.cluster.remoteScope) ? 'Удалённо · только из ЕС' : area;
-  const format = geo.startsWith(t('Удалённо')) ? '' : rowFormat(item).toLocaleLowerCase('ru');
-  return [[geo, format].filter(Boolean).join(', '), rowDate(item)].filter(Boolean).join(' · ');
+  const remote = isEuOnly(item.cluster.remoteScope) || geo.startsWith(t('Удалённо'));
+  const format = remote ? '' : rowFormat(item).toLocaleLowerCase('ru');
+  const date = rowDate(item);
+  const places = remote ? undefined : item.cluster.places;
+  if (!places) {
+    return <>{[[geo, format].filter(Boolean).join(', '), date].filter(Boolean).join(' · ')}</>;
+  }
+  return (
+    <>
+      <CityPick vacancyId={item.cluster.id} places={places} />
+      {format ? `, ${format}` : ''}
+      {date ? ` · ${date}` : ''}
+    </>
+  );
 }
 
 export interface HeadCardProps {
@@ -157,7 +170,7 @@ export function HeadCard(props: HeadCardProps) {
           <p className="vc2-co">
             {companyPath ? <Link to={companyPath}>{company}</Link> : company}
             {' · '}
-            {placeLine(item, risk !== undefined)}
+            <PlaceLine item={item} countryRisk={risk !== undefined} />
           </p>
         </div>
         {props.phoneMoney === undefined ? tools : <TopbarSlot>{tools}</TopbarSlot>}

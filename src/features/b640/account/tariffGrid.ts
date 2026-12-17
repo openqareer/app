@@ -1,3 +1,4 @@
+import { TARIFF_PRICES } from '../../../../shared/tariffPrices';
 import type {
   CandidateBillingSummary,
   CandidateCurrentPlanId,
@@ -79,21 +80,21 @@ export const TARIFF_GRID: readonly TariffGridTier[] = [
   },
   {
     id: 'basic',
-    priceRub: 990,
+    priceRub: TARIFF_PRICES.basic.RUB / 100,
     name: 'Standard',
     lead: 'Подбирает по трём ролям, готовит отклики, тренирует интервью',
     rows: rowsFor(1),
   },
   {
     id: 'pro',
-    priceRub: 2400,
+    priceRub: TARIFF_PRICES.pro.RUB / 100,
     name: 'Pro',
     lead: 'Работает по всем ролям, больше откликов и тренировок',
     rows: rowsFor(2),
   },
   {
     id: 'max',
-    priceRub: 5900,
+    priceRub: TARIFF_PRICES.max.RUB / 100,
     name: 'Max',
     lead: 'Без лимитов и автоотклики (скоро)',
     rows: rowsFor(3),

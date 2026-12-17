@@ -16,11 +16,15 @@ export const INVARIANT_TESTS = [
   'server/data/noAwaitInTransaction.test.ts',
   'server/data/usersReadBoundary.test.ts',
   'server/data/candidateExportCoverage.test.ts',
+  // B878: ни один ADD COLUMN на большой таблице во всём server/.
+  'server/data/bigTableAlter.test.ts',
   'server/data/databaseBoundary.test.ts',
   'server/routes/routeTableAccess.test.ts',
   // B878: сверяет таблицы со ссылками людей с CREATE TABLE по всему server/.
   'server/vacancies/expiredPurge.test.ts',
   'server/vacancies/expiredPurgeCoverage.test.ts',
+  // B878: ищет по всему server/ чтения описаний пула в обход распаковки.
+  'server/vacancies/poolText.test.ts',
   'server/routes/accountPurgeCoverage.test.ts',
   'src/features/admin/sourceCountLabel.test.ts',
   'src/features/b640/noSourceMark.test.ts',

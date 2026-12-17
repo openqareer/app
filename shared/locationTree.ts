@@ -30,6 +30,8 @@ export interface VacancyPlaceInput {
   readonly isRemote?: boolean;
   /** B446-r: сколько вакансий стоит за местом (сводка сервера); нет — одна. */
   readonly count?: number;
+  /** B879: другие города той же вакансии. */
+  readonly also?: readonly string[];
 }
 
 export interface LocationPath {
@@ -132,7 +134,8 @@ interface MutableNode {
   children: Map<string, MutableNode>;
 }
 
-function addPath(root: Map<string, MutableNode>, path: LocationPath, weight = 1) {
+/** `seen` — узлы, уже посчитанные для этого места: города одной вакансии страну не удваивают. */
+function addPath(root: Map<string, MutableNode>, path: LocationPath, weight: number, seen: Set<string>) {
   const labels = [path.country, path.region, path.city].filter(Boolean) as string[];
   const kinds: LocationNodeKind[] = ['country', 'region', 'city'];
   let level = root;
@@ -149,7 +152,8 @@ function addPath(root: Map<string, MutableNode>, path: LocationPath, weight = 1)
       count: 0,
       children: new Map(),
     };
-    node.count += weight;
+    if (!seen.has(key)) node.count += weight;
+    seen.add(key);
     level.set(key, node);
     level = node.children;
     parentKey = key;
@@ -189,8 +193,12 @@ export function buildLocationTree(places: readonly VacancyPlaceInput[]): Locatio
   for (const place of places) {
     const weight = place.count ?? 1;
     if (place.isRemote) remote += weight;
-    const path = parseVacancyLocation(place);
-    if (path) addPath(root, path, weight);
+    const seen = new Set<string>();
+    const others = (place.also ?? []).map((location) => ({ location }));
+    for (const input of [place, ...others]) {
+      const path = parseVacancyLocation(input);
+      if (path) addPath(root, path, weight, seen);
+    }
   }
   const nodes = new Map<string, LocationTreeNode>();
   return { remote, countries: freeze(root, nodes), nodes };

@@ -10,7 +10,7 @@ import { useToast } from '../kit/Toast';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
-import { checkoutLines, safePaymentUrl, tierOf } from './billingModel';
+import { checkoutLines, planPrice, safePaymentUrl, tierOf } from './billingModel';
 import { forgetCheckout, paymentSettled, rememberCheckout, usePaymentWatch } from './paymentWatch';
 import { ErrorLine } from './parts';
 import { emailConfirmed } from './model';
@@ -33,7 +33,7 @@ const PROBLEM_TEXT: Readonly<Record<Exclude<Problem, 'declined' | null>, string>
 
 /**
  * Счёт на оплату. Создаётся только по нажатию «Перейти к оплате»; деньги списывает банк на
- * своей странице. Автопродление не включается: согласия на повторные списания макет не берёт.
+ * своей странице. Автопродление включается только отмеченным согласием на повторные списания.
  */
 function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: CandidateCheckout) => void) {
   // Ключ счёта живёт до отказа: отклонённый счёт повторяется уже с новым ключом.
@@ -41,6 +41,15 @@ function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: Candidat
   const [checkout, setCheckout] = useState<CandidateCheckout | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
+  const [autoRenew, setAutoRenew] = useState(false);
+
+  // Другой выбор — другой счёт: прежний ключ сервер принял бы за повтор с иными условиями.
+  function chooseAutoRenew(next: boolean) {
+    setAutoRenew(next);
+    setCheckout(null);
+    setProblem(null);
+    setKey(crypto.randomUUID());
+  }
 
   async function run(kind: 'start' | 'check', action: () => Promise<CandidateCheckout>) {
     setBusy(true);
@@ -74,7 +83,9 @@ function useCheckout(planId: CandidateBillingPlanId, onPaid: (checkout: Candidat
     checkout,
     busy,
     problem,
-    start: () => void run('start', () => createCandidateCheckout({ planId, autoRenew: false, idempotencyKey: key })),
+    autoRenew,
+    chooseAutoRenew,
+    start: () => void run('start', () => createCandidateCheckout({ planId, autoRenew, idempotencyKey: key })),
     check: () => checkout && void run('check', () => getCandidateCheckout(checkout.invoiceId)),
   };
 }
@@ -88,6 +99,30 @@ function Declined() {
         <p className="c12-alert-s">Деньги не списаны.</p>
       </div>
     </div>
+  );
+}
+
+interface ConsentProps {
+  readonly flow: ReturnType<typeof useCheckout>;
+  readonly price: string;
+}
+
+/** Согласие на повторные списания: по умолчанию снято; после выставления счёта выбор закреплён. */
+function RenewalConsent({ flow, price }: ConsentProps) {
+  const fixed = flow.checkout !== null && flow.checkout.status !== 'failed';
+  return (
+    <label className="pay-consent">
+      <input
+        type="checkbox"
+        checked={flow.autoRenew}
+        disabled={flow.busy || fixed}
+        onChange={(event) => flow.chooseAutoRenew(event.currentTarget.checked)}
+      />
+      <span>
+        Согласен на автоматическое списание {price} раз в месяц. Отключить можно в любой момент в разделе «Подписка и
+        оплата».
+      </span>
+    </label>
   );
 }
 
@@ -159,6 +194,13 @@ export function CheckoutScreen({ node, summary, planId, onPaid }: CheckoutScreen
               </Fragment>
             ))}
           </dl>
+          {summary.recurringApproved ? <RenewalConsent flow={flow} price={planPrice(summary, planId) ?? ''} /> : null}
+          <p className="pay-terms">
+            Оплачивая, вы принимаете{' '}
+            <a href="/legal/terms" target="_blank" rel="noopener noreferrer">
+              пользовательское соглашение
+            </a>
+          </p>
           {problem === 'declined' ? <Declined /> : null}
           {problem && problem !== 'declined' ? <ErrorLine text={PROBLEM_TEXT[problem]} /> : null}
           {verified ? null : (
