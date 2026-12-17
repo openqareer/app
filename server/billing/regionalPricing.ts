@@ -163,7 +163,10 @@ export class RegionalPricing {
     ];
   }
 
-  private markAlerted(column: 'jump_alerted' | 'low_alerted' | 'stale_alerted', value = true): void {
+  private markAlerted(
+    column: 'jump_alerted' | 'low_alerted' | 'stale_alerted',
+    value = true,
+  ): void {
     this.database
       .prepare(`UPDATE billing_fx_guard SET ${column} = ? WHERE code = 'USD'`)
       .run(value ? 1 : 0);
