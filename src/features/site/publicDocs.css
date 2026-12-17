@@ -350,3 +350,8 @@
   align-items: center;
   margin-top: 24px;
 }
+
+/* B874: кнопка под вводным абзацем переведённой главной. */
+.pg-hero .pg-lead + p {
+  margin-top: 24px;
+}

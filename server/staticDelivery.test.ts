@@ -390,7 +390,33 @@ describe('static release delivery', () => {
 });
 
 describe('B874: страницы на других языках', () => {
-  const files = ['de/index.html', 'de/tariffs.html', 'en/legal-terms.html'];
+  const files = [
+    'de/index.html',
+    'de/tariffs.html',
+    'en/legal-terms.html',
+    'en/blog.html',
+    'en/blog-ghost-jobs.html',
+    'en/not-found.html',
+  ];
+
+  it('отдаёт статью и раздел статей языка', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/en/blog', '/en/blog/ghost-jobs']) {
+      const response = await app.inject({ url, headers: { accept: 'text/html' } });
+      expect(response.statusCode, url).toBe(200);
+    }
+    await app.close();
+  });
+
+  it('неизвестный адрес под префиксом языка отдаёт 404 на этом языке', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/en/nope', '/en/blog/nope', '/en/vacancies']) {
+      const response = await app.inject({ url, headers: { accept: 'text/html' } });
+      expect(response.statusCode, url).toBe(404);
+      expect(response.body, url).toContain('en/not-found.html');
+    }
+    await app.close();
+  });
 
   it('отдаёт собранный документ языка', async () => {
     const app = await createStaticApp({ files });
