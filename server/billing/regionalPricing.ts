@@ -10,7 +10,7 @@ import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { PaidPlanId } from './robokassaGateway';
 
 /** Показ и счёт в валюте региона включаются вместе с ценами на экранах. */
-export const REGION_PRICING_ENABLED = false;
+export const REGION_PRICING_ENABLED = true;
 
 export interface InvoicePrice {
   readonly currency: PriceCurrency;
