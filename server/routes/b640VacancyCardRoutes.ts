@@ -6,6 +6,8 @@ import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepositor
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { withHhAttempt } from '../vacancies/hhAttemptHold';
 import { withRemoteScope } from '../vacancies/clusterRemoteScope';
+import { engineListReads } from './matchedVacancyList';
+import { withCardPlaceItems } from '../vacancies/clusterPlaces';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { matchCandidateWithVacancy } from '../vacancies/vacancyMatcher';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
@@ -44,7 +46,9 @@ function cardItem(deps: CardDeps, candidateId: string, clusterId: string): Vacan
     },
     cluster,
   );
-  const [item] = withMarketSalary(deps, [{ cluster, explanation }]);
+  const [priced] = withMarketSalary(deps, [{ cluster, explanation }]);
+  const closed = engineListReads(deps.multiSourceEngine).closedNow?.();
+  const [item] = priced ? withCardPlaceItems(deps.multiSourceEngine, [priced], closed) : [];
   return (
     item && {
       ...item,

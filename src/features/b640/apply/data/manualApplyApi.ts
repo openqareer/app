@@ -34,12 +34,16 @@ export async function getManualApply(
 }
 
 /** «Отправлено» и «Не откликаюсь»: отклик уходит из очереди. */
-export async function closeManualApply(vacancyId: string, how: 'sent' | 'skip'): Promise<void> {
+export async function closeManualApply(
+  vacancyId: string,
+  how: 'sent' | 'skip',
+  appliedAt?: string,
+): Promise<void> {
   const post = async () => {
     const response = await apiFetch(`${itemPath(vacancyId)}/${how}`, {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: '{}',
+      body: JSON.stringify(appliedAt ? { appliedAt } : {}),
     });
     await readDataObject<{ readonly applicationId: string }>(response);
   };

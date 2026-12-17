@@ -43,6 +43,7 @@ import { UploadStaging } from './data/uploadStaging';
 import { DOCUMENT_MAX_BYTES } from '../shared/fileLimits';
 import { registerAdminRoutes } from './routes/adminRoutes';
 import { registerAuthRoutes } from './routes/authRoutes';
+import { registerInterfaceLanguageRoutes } from './routes/interfaceLanguageRoutes';
 import { registerCandidateRoutes } from './routes/candidateRoutes';
 import { registerCareerCommandRoutes } from './routes/careerCommandRoutes';
 import { registerCoachRoutes } from './routes/coachRoutes';
@@ -51,6 +52,7 @@ import { registerVacancyRoutes } from './routes/vacancyRoutes';
 import { registerCompanyRoutes } from './routes/companiesRoute';
 import { registerVacancyCatalogRoutes } from './routes/vacancyCatalogRoutes';
 import { registerDesktopDownloadRoutes } from './routes/desktopDownloadRoutes';
+import { registerRequestLanguage } from './i18n/requestLanguage';
 import { registerErrorHandler, registerStaticDelivery } from './routes/runtime';
 import { SqliteRecruiterContactsRepository } from './data/sqliteRecruiterContactsRepository';
 import { SqliteCandidateReputationRepository } from './data/sqliteCandidateReputationRepository';
@@ -87,6 +89,9 @@ import { SqliteCandidateCompanyWantsRepository } from './data/sqliteCandidateCom
 import { registerCandidateCompanyRoutes } from './routes/candidateCompanyRoutes';
 import type { RobokassaGateway } from './billing/robokassaGateway';
 import { createPaymentJournal } from './billing/paymentJournal';
+import { RegionalPricing } from './billing/regionalPricing';
+import { currentIpCountryResolver } from './auth/userRegion/ipCountrySchedule';
+import { notifyOwner } from './notifications/ownerTelegram';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { registerBillingRoutes } from './billing/billingRoutes';
 import { registerQuotaRoutes } from './billing/quotaRoutes';
@@ -118,6 +123,8 @@ interface BuildAppOptions {
   authService: SessionAuth;
   robokassaGateway?: RobokassaGateway;
   billingRepository?: SqliteBillingRepository;
+  /** B881: цена в валюте региона; по умолчанию выключена до появления её на экранах. */
+  regionPricing?: boolean;
   serveStatic?: boolean;
   searchVacancies?: (input: { text: string; perPage?: number }) => Promise<HhVacancySample>;
   /** Срез из собственного обхода hh; по умолчанию — пул движка вакансий (29.10). */
@@ -313,6 +320,7 @@ async function createFastifyBase(
 ): Promise<FastifyInstance> {
   const app = newFastify(config, logDestination);
   registerReportedSeoBotObservability(app);
+  registerRequestLanguage(app);
   await app.register(cookie);
   await registerRateLimits(app, isSignedIn, limits);
   registerBillingFormParser(app);
@@ -377,6 +385,7 @@ async function registerApiRoutes(
   await registerBulkLlmSpendRoutes(app, deps);
   await registerVacancyFitRoutes(app, deps);
   await registerAuthRoutes(app, deps);
+  registerInterfaceLanguageRoutes(app, deps);
   await registerConnectorRoutes(app, deps);
   await registerCandidateRoutes(app, deps);
   await registerVacancyRoutes(app, deps);
@@ -569,7 +578,7 @@ function createBillingRouteDependencies(
   options: BuildAppOptions,
   config: ServerConfig,
   candidateStore: RouteDeps['candidateStore'],
-): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository' | 'paymentJournal'> {
+): Pick<RouteDeps, 'robokassaGateway' | 'billingRepository' | 'paymentJournal' | 'regionalPricing'> {
   const robokassaGateway = options.robokassaGateway
     ?? (config.robokassa ? createRobokassaGateway(config.robokassa) : undefined);
   const billingRepository = options.billingRepository
@@ -582,14 +591,21 @@ function createBillingRouteDependencies(
     ...(billingRepository ? { billingRepository } : {}),
     ...(config.databasePath === ':memory:'
       ? {}
-      : { paymentJournal: createPaymentJournal({ databasePath: config.databasePath, telegram: config }) }),
+      : {
+          paymentJournal: createPaymentJournal({ databasePath: config.databasePath, telegram: config }),
+          regionalPricing: new RegionalPricing({
+            databasePath: config.databasePath,
+            ...(options.regionPricing === undefined ? {} : { enabled: options.regionPricing }),
+            ipCountryOf: (ip) => currentIpCountryResolver()?.(ip) ?? null,
+          }),
+        }),
   };
 }
 
 function registerBillingRenewalScheduler(
   app: FastifyInstance,
   config: ServerConfig,
-  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway'>,
+  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing'>,
 ): () => void {
   const repository = deps.billingRepository;
   const gateway = deps.robokassaGateway;
@@ -606,6 +622,10 @@ function registerBillingRenewalScheduler(
         repository,
         gateway,
         emailVerificationRequired: config.emailVerificationRequired,
+        onSecondPayment: (invoiceId) => deps.paymentJournal?.record({ kind: 'second_payment', invoiceId }),
+        ...(deps.regionalPricing
+          ? { quote: (planId, currency, at) => deps.regionalPricing!.quote(planId, currency, at) }
+          : {}),
         ...(config.accountEmail
           ? { sendReminder: (reminder) => sendBillingRenewalReminder(config.accountEmail!, reminder) }
           : {}),
@@ -629,13 +649,43 @@ function registerBillingRenewalScheduler(
 function registerBillingTimers(
   app: FastifyInstance,
   config: ServerConfig,
-  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway' | 'paymentJournal'>,
+  deps: Pick<RouteDeps, 'billingRepository' | 'robokassaGateway' | 'paymentJournal' | 'regionalPricing'>,
 ): () => void {
   const stopRenewals = registerBillingRenewalScheduler(app, config, deps);
   const stopAlerts = registerPaymentAlerts(app, deps);
+  const stopRateAlerts = registerRateAlerts(app, config, deps);
   return () => {
     stopRenewals();
     stopAlerts();
+    stopRateAlerts();
+  };
+}
+
+/** B881: курсу нельзя верить или доллар подешевел — одно сообщение владельцу. */
+function registerRateAlerts(
+  app: FastifyInstance,
+  config: ServerConfig,
+  deps: Pick<RouteDeps, 'regionalPricing'>,
+): () => void {
+  const pricing = deps.regionalPricing;
+  if (!pricing) return () => undefined;
+  let timer: NodeJS.Timeout | undefined;
+  const run = async () => {
+    try {
+      for (const alert of pricing.pendingAlerts(new Date().toISOString())) {
+        if ((await notifyOwner(config, alert.text)).status === 'sent') alert.sent();
+      }
+    } catch (error) {
+      app.log.error({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'billing_rate_alert_failed');
+    }
+  };
+  app.addHook('onReady', async () => {
+    timer = setInterval(() => void run(), 60 * 60_000);
+    timer.unref();
+  });
+  return () => {
+    if (timer) clearInterval(timer);
+    pricing.close();
   };
 }
 

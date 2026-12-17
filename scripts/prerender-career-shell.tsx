@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { transform } from 'esbuild';
@@ -49,6 +50,13 @@ import { LegalDocumentPage, legalDocumentTitle } from '../src/features/legal/Leg
 import { buildLlmsFullTxt, buildLlmsTxt } from '../shared/aeoSurface';
 import { CATALOG_STYLE, CATALOG_STYLESHEET_PATH } from '../server/vacancies/vacancyCatalogDocument';
 import { publicPages } from '../shared/publicPages';
+import {
+  LOCALIZABLE_PATHS,
+  localizedSitemapPaths,
+  SOURCE_SITE_LANGUAGE,
+} from '../shared/siteLanguages';
+import { SitePathContext } from '../src/features/site/siteLanguageContext';
+import { applyLanguageHead } from '../shared/siteLanguageHead';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
 import { interviewSitemapUrls } from '../server/seo/sitemapXml';
 import {
@@ -175,6 +183,7 @@ export function buildSitemap(): string {
     dated('/tools/relocation'),
     dated('/tools/salary-calculator'),
     ...LEGAL_DOCS.map((doc) => dated(legalPath(doc.slug), LEGAL_PACK_PUBLISHED_AT)),
+    ...localizedSitemapPaths().map((path) => dated(path)),
   ];
   const body = urls
     .map(
@@ -401,7 +410,7 @@ async function writeHelpPages(
     deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[0]), docStyles)).replace(
       EMPTY_ROOT,
       bootstrapRoot(
-        renderToStaticMarkup(<FaqPage onNavigate={() => {}} stats={landingTokenStats()} />),
+        renderAt('/faq', <FaqPage onNavigate={() => {}} stats={landingTokenStats()} />),
       ),
     ),
   );
@@ -409,21 +418,21 @@ async function writeHelpPages(
     `${distDirectory}/tariffs.html`,
     deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[1]), docStyles)).replace(
       EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<TariffsPage onNavigate={() => {}} />)),
+      bootstrapRoot(renderAt('/tariffs', <TariffsPage onNavigate={() => {}} />)),
     ),
   );
   await writeFile(
     `${distDirectory}/support.html`,
     deferEntryScript(helpHead(html, HELP_PAGES[2])).replace(
       EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<SupportPage onNavigate={() => {}} />)),
+      bootstrapRoot(renderAt('/support', <SupportPage onNavigate={() => {}} />)),
     ),
   );
   await writeFile(
     `${distDirectory}/about.html`,
     deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[3]), docStyles)).replace(
       EMPTY_ROOT,
-      bootstrapRoot(renderToStaticMarkup(<AboutPage onNavigate={() => {}} />)),
+      bootstrapRoot(renderAt('/about', <AboutPage onNavigate={() => {}} />)),
     ),
   );
   await writeFile(
@@ -672,7 +681,8 @@ async function writeAuthPages(html: string, distDirectory: string, hints: string
       .replace(
         EMPTY_ROOT,
         bootstrapRoot(
-          renderToStaticMarkup(
+          renderAt(
+            page.path,
             <div className="ps ps-auth">
               <PublicHeader onNavigate={() => {}} signedIn={false} />
               {page.path === '/login' ? (
@@ -729,6 +739,31 @@ const OG_BY_FILE: Readonly<Record<string, OgImageName>> = {
   'salary-market.html': 'salaries',
 };
 
+/** Пререндер страницы, которая знает свой адрес: по нему переключатель находит пару. */
+function renderAt(path: string, element: React.ReactElement): string {
+  return renderToStaticMarkup(
+    <SitePathContext.Provider value={path}>{element}</SitePathContext.Provider>,
+  );
+}
+
+/** B874: русские страницы с переводом получают hreflang, когда открыт хотя бы ещё один язык. */
+async function applyRussianAlternates(indexPath: string, distDirectory: string): Promise<void> {
+  for (const path of LOCALIZABLE_PATHS) {
+    const file = russianDocumentFile(path);
+    const target = file === 'index.html' ? indexPath : `${distDirectory}/${file}`;
+    // Вход и регистрация пишутся только при сборке с манифестом.
+    if (!existsSync(target)) continue;
+    const html = await readFile(target, 'utf8');
+    const withAlternates = applyLanguageHead(html, { path, code: SOURCE_SITE_LANGUAGE });
+    if (withAlternates !== html) await writeFile(target, withAlternates);
+  }
+}
+
+function russianDocumentFile(path: string): string {
+  if (path === '/') return 'index.html';
+  return `${path.slice(1).replace('/', '-')}.html`;
+}
+
 /** SEO-03/04: font preload and the page's own share image, applied to the written documents. */
 async function applySeoHead(indexPath: string, distDirectory: string): Promise<void> {
   const files = await onestFiles(distDirectory);
@@ -754,6 +789,28 @@ async function writeServerTemplates(
   await writeSalaryTemplate(html, distDirectory);
   await writeNotFoundPage(html, distDirectory);
   await applySeoHead(indexPath, distDirectory);
+  await applyRussianAlternates(indexPath, distDirectory);
+}
+
+/**
+ * Each legal document is its own indexed page with its own first paint, so a
+ * crawler reads the text rather than the workspace bootstrap (B173).
+ */
+async function writeLegalPages(html: string, distDirectory: string): Promise<void> {
+  for (const doc of LEGAL_DOCS) {
+    await writeFile(
+      `${distDirectory}/${legalDocumentFileName(doc.slug)}`,
+      deferEntryScript(legalHead(html, doc.slug, doc.description)).replace(
+        EMPTY_ROOT,
+        bootstrapRoot(
+          renderAt(
+            legalPath(doc.slug),
+            <LegalDocumentPage slug={doc.slug} onNavigate={() => {}} />,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /** What App.tsx's loadLandingPage imports: the stylesheet chunk and the page. */
@@ -778,7 +835,7 @@ export async function prerenderShells(
     withPageStyles(html, pageModuleHints(manifest, LANDING_CHUNKS)).replace(
       EMPTY_ROOT,
       bootstrapRoot(
-        renderToStaticMarkup(<LandingPage onNavigate={() => {}} stats={landingTokenStats()} />),
+        renderAt('/', <LandingPage onNavigate={() => {}} stats={landingTokenStats()} />),
       ),
     ),
   );
@@ -791,19 +848,7 @@ export async function prerenderShells(
       bootstrapRoot(renderToStaticMarkup(<AdminConsole sessionPending />), { inert: true }),
     ),
   );
-  // Each legal document is its own indexed page with its own first paint, so a
-  // crawler reads the text rather than the workspace bootstrap (B173).
-  for (const doc of LEGAL_DOCS) {
-    await writeFile(
-      `${distDirectory}/${legalDocumentFileName(doc.slug)}`,
-      deferEntryScript(legalHead(html, doc.slug, doc.description)).replace(
-        EMPTY_ROOT,
-        bootstrapRoot(
-          renderToStaticMarkup(<LegalDocumentPage slug={doc.slug} onNavigate={() => {}} />),
-        ),
-      ),
-    );
-  }
+  await writeLegalPages(html, distDirectory);
   await writeHelpPages(html, distDirectory, manifest);
   await writeToolPages(html, distDirectory, manifest);
   await writeServerTemplates(html, indexPath, distDirectory);

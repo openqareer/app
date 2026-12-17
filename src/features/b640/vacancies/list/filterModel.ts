@@ -1,3 +1,5 @@
+import { clusterLocations } from '../../../../../shared/clusterLocations';
+import { groupIds } from '../cityChoice';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import { workFormatLabel, type VacancyWorkFormat } from '../../../../../shared/vacancyWorkFormat';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -197,7 +199,7 @@ function matchesDate(item: MatchedVacancyItem, date: DateId, now: Date): boolean
 function matchesLocations(item: MatchedVacancyItem, locations: readonly string[]): boolean {
   if (locations.length === 0) return true;
   if (item.cluster.isRemote && locations.includes(REMOTE_LOCATION)) return true;
-  return locations.includes(item.cluster.canonicalLocation?.trim() ?? '');
+  return clusterLocations(item.cluster).some((place) => locations.includes(place));
 }
 
 function salaryState(filters: ListFilters, currency: MoneyCurrency): VacanciesScreenState {
@@ -255,7 +257,7 @@ export function applyFilters(
       (filters.formats.length === 0 || filters.formats.includes(vacancyFormat(item))) &&
       (context.serverCut === true || !filters.reloc || item.cluster.companyFeatures?.relocation === true) &&
       (context.serverCut === true || (matchesWhere(item, filters.where ?? []) && matchesRemoteFrom(item, filters.remoteFrom))) &&
-      !(filters.hideApplied && context.appliedIds?.has(item.cluster.id)) &&
+      !(filters.hideApplied && groupIds(item.cluster).some((id) => context.appliedIds?.has(id))) &&
       matchesDate(item, filters.date, context.now),
   );
 }

@@ -16,6 +16,8 @@ import {
 import { SiteLink } from './SiteLink';
 import { preloadAuthPages } from './authPagesLoader';
 import { PublicToolsMenu, openInShell } from './PublicToolsMenu';
+import { SiteLanguageSwitcher } from './SiteLanguageSwitcher';
+import { SiteLanguageSuggestion } from './SiteLanguageSuggestion';
 
 export interface PublicChromeProps {
   readonly onNavigate: (path: string) => void;
@@ -142,37 +144,42 @@ function useMenu() {
 export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
   const { open, setOpen, button } = useMenu();
   return (
-    <header className="ps-top">
-      <div className="ps-wrap ps-top-row">
-        <SiteLink to="/" className="ps-brand" onNavigate={onNavigate} aria-label={BRAND_LABEL}>
-          <BrandMark variant="lockup" size={26} />
-        </SiteLink>
-        <nav className="ps-nav" aria-label="Разделы">
-          <NavLinks where="nav" onNavigate={onNavigate} current={current} />
-        </nav>
-        <div className="ps-top-actions">
-          <HeaderActions onNavigate={onNavigate} />
-          <button
-            ref={button}
-            type="button"
-            className="ps-menu-btn"
-            aria-label={MENU_LABEL}
-            aria-expanded={open}
-            aria-controls={MENU_ID}
-            data-ps-menu=""
-            onClick={() => setOpen((value) => !value)}
-          >
-            <List size={22} aria-hidden="true" />
-          </button>
+    <>
+      <SiteLanguageSuggestion />
+      <header className="ps-top">
+        <div className="ps-wrap ps-top-row">
+          <SiteLink to="/" className="ps-brand" onNavigate={onNavigate} aria-label={BRAND_LABEL}>
+            <BrandMark variant="lockup" size={26} />
+          </SiteLink>
+          <nav className="ps-nav" aria-label="Разделы">
+            <NavLinks where="nav" onNavigate={onNavigate} current={current} />
+          </nav>
+          <div className="ps-top-actions">
+            <SiteLanguageSwitcher where="bar" />
+            <HeaderActions onNavigate={onNavigate} />
+            <button
+              ref={button}
+              type="button"
+              className="ps-menu-btn"
+              aria-label={MENU_LABEL}
+              aria-expanded={open}
+              aria-controls={MENU_ID}
+              data-ps-menu=""
+              onClick={() => setOpen((value) => !value)}
+            >
+              <List size={22} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      </div>
-      <nav className="ps-menu" id={MENU_ID} aria-label="Разделы" hidden={!open}>
-        {/* Drawn when opened: server-rendered pages copy the nav in with
+        <nav className="ps-menu" id={MENU_ID} aria-label="Разделы" hidden={!open}>
+          {/* Drawn when opened: server-rendered pages copy the nav in with
             oq-chrome-2.js, and /salaries keeps to a 20 KB budget. */}
-        {open ? <NavLinks where="menu" onNavigate={onNavigate} current={current} /> : null}
-        <MenuLogin onNavigate={onNavigate} />
-      </nav>
-    </header>
+          {open ? <NavLinks where="menu" onNavigate={onNavigate} current={current} /> : null}
+          {open ? <SiteLanguageSwitcher where="menu" /> : null}
+          <MenuLogin onNavigate={onNavigate} />
+        </nav>
+      </header>
+    </>
   );
 }
 

@@ -388,3 +388,28 @@ describe('static release delivery', () => {
     expect(response.body).toContain('not found document');
   });
 });
+
+describe('B874: страницы на других языках', () => {
+  const files = ['de/index.html', 'de/tariffs.html', 'en/legal-terms.html'];
+
+  it('отдаёт собранный документ языка', async () => {
+    const app = await createStaticApp({ files });
+    for (const [url, file] of [
+      ['/de', 'de/index.html'],
+      ['/de/tariffs/', 'de/tariffs.html'],
+      ['/en/legal/terms?utm=1', 'en/legal-terms.html'],
+    ]) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(200);
+      expect(response.body).toBe(`contents of ${file}`);
+    }
+  });
+
+  it('отвечает 404, пока перевода страницы нет', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/fr', '/de/faq', '/de/vacancies', '/en/..%2Findex']) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(404);
+    }
+  });
+});

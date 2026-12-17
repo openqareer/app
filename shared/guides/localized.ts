@@ -1,0 +1,46 @@
+/**
+ * B874/B885: статьи и материалы на других языках. Формат — тот же `Guide`, что у
+ * русских, плюс язык. Адрес местный: `/<язык>/blog/<slug>` и
+ * `/<язык>/guides/<slug>`, slug — на языке статьи, латиницей через дефис.
+ *
+ * Чтобы добавить статью: файл `shared/blog/<язык>/<имя>.ts` с `LocalizedGuide`
+ * и строка в `LOCALIZED_ARTICLES`. Ссылки внутри статьи — на страницы, которые
+ * есть на этом языке (`LOCALIZABLE_PATHS`) или на регистрацию; русские каталог,
+ * зарплаты и инструменты из переведённой статьи не называются.
+ */
+import {
+  localizedPath,
+  openSiteLanguages,
+  SITE_LANGUAGES,
+  type SiteLanguage,
+  type SiteLanguageCode,
+} from '../siteLanguages';
+import type { Guide } from './types';
+
+export type TranslatedLanguageCode = Exclude<SiteLanguageCode, 'ru'>;
+export type ArticleKind = 'blog' | 'guides';
+
+export interface LocalizedGuide extends Guide {
+  readonly language: TranslatedLanguageCode;
+  readonly kind: ArticleKind;
+  /**
+   * Slug русской статьи, если это та же статья для другого рынка: по нему
+   * строятся взаимные `hreflang`. Переписанная под рынок или новая тема — без него.
+   */
+  readonly translationOf?: string;
+}
+
+export const LOCALIZED_ARTICLES: readonly LocalizedGuide[] = [];
+
+export function localizedArticlePath(article: LocalizedGuide): string {
+  return localizedPath(`/${article.kind}/${article.slug}`, article.language);
+}
+
+/** Статьи открытых языков: только они попадают в поиск и карту сайта. */
+export function publishedLocalizedArticles(
+  articles: readonly LocalizedGuide[] = LOCALIZED_ARTICLES,
+  languages: readonly SiteLanguage[] = SITE_LANGUAGES,
+): readonly LocalizedGuide[] {
+  const open = new Set(openSiteLanguages(languages).map((language) => language.code));
+  return articles.filter((article) => open.has(article.language));
+}
