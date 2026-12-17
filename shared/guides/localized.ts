@@ -12,6 +12,7 @@ import { EN_POSTS } from '../blog/en';
 import { PT_BR_POSTS } from '../blog/pt-br';
 import { ES_POSTS } from '../blog/es';
 import { DE_POSTS } from '../blog/de';
+import { FR_POSTS } from '../blog/fr';
 import {
   localizedPath,
   openSiteLanguages,
@@ -39,6 +40,7 @@ export const LOCALIZED_ARTICLES: readonly LocalizedGuide[] = [
   ...PT_BR_POSTS,
   ...ES_POSTS,
   ...DE_POSTS,
+  ...FR_POSTS,
 ];
 
 export function localizedArticlePath(article: LocalizedGuide): string {
