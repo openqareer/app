@@ -56,6 +56,7 @@ describe('b640 profile: запись опыта', () => {
       employer: 'Финтех Лаб',
       period: '2021 — сейчас',
       team: '9 человек',
+      teamSize: 9,
       results: ['Релиз раз в 3 дня вместо 2 недель', 'Перевела платформу на Kubernetes'],
       stack: 'Go, Kotlin',
       editPath: '/app/profile/experience/e1',

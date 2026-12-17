@@ -8,6 +8,7 @@ import type {
   ResumeStudioView,
 } from '../../resume/resumeTypes';
 import { buildNodePath } from '../routes';
+import { teamSizeFromWorkplaceText } from '../../../../shared/workplaceTeamSize';
 import { languageNameRu } from '../../../../shared/languageNames';
 
 /** Текст факта по его id: результаты места работы хранятся ссылками на факты. */
@@ -48,6 +49,7 @@ export interface JobRow {
   readonly employer: string;
   readonly period: string;
   readonly team: string | null;
+  readonly teamSize: number | null;
   readonly results: readonly string[];
   readonly stack: string;
   readonly editPath: string;
@@ -63,6 +65,7 @@ export function jobRow(
     employer: entry.employer?.trim() ?? '',
     period: periodLabel(entry),
     team: teamLabel(entry.teamSize),
+    teamSize: entry.teamSize ?? null,
     results: entry.bulletMemoryIds.flatMap((id) => {
       const text = statements.get(id)?.trim();
       return text ? [text] : [];
@@ -193,8 +196,30 @@ const withoutLevel = (name: string): string => name.replace(/\s*\([^)]*\)\s*$/u,
 const languageInLine = (name: string): string =>
   isRussianInterface() ? name.toLocaleLowerCase('ru') : name;
 
-/** Размер команды уже назван в результатах: человек мог писать на любом из языков. */
-export const mentionsTeam = (result: string): boolean => /команд|\bteam\b/iu.test(result);
+const mentionsTeam = (result: string): boolean =>
+  /команд|\bteam\b|équipe|equipo|equipe/iu.test(result);
+
+/**
+ * Этот размер команды человек уже написал сам, на каком бы языке ни писал. Сверяется число:
+ * «Собрал команду» размера не называет, а «Команда 40 человек» и «Team of 40 people» — одно и то же.
+ */
+function namesTeamSize(result: string, size: number): boolean {
+  if (teamSizeFromWorkplaceText(result) === size) return true;
+  return mentionsTeam(result) && new RegExp(`(?<!\\d)${size}(?!\\d)`, 'u').test(result);
+}
+
+/** Строка «Команда 40 человек» под местом работы; `null` — размера нет или он уже в результатах. */
+export function teamLineOf(job: JobRow): string | null {
+  if (!job.team || !job.teamSize) return null;
+  const size = job.teamSize;
+  return job.results.some((result) => namesTeamSize(result, size))
+    ? null
+    : t('Команда {team}', { team: job.team });
+}
+
+/** На 1440 по-русски строку прячет любое упоминание команды: так утверждён макет. */
+export const toldAboutTeam = (job: JobRow): boolean =>
+  isRussianInterface() && job.results.some(mentionsTeam);
 
 /** «Русский и английский»: языки из профиля одной строкой, без уровней. */
 export function languagesLine(draft: ResumeDraft): string | null {

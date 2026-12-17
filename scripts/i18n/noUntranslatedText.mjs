@@ -42,6 +42,9 @@ export const noUntranslatedText = {
  */
 export const TRANSLATED_FILES = [
   'server/billing/tariffFeatures.ts',
+  'server/domain/{candidateStatus,footprintRisk,footprintText,profileHistoryText}.ts',
+  'server/orchestration/candidateActions.ts',
+  'shared/{candidateStatus,footprintRisk}.ts',
   'src/features/b640/CabinetB640.tsx',
   'src/features/b640/routes.ts',
   'src/features/b640/routes/*.ts',

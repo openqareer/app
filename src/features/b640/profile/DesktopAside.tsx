@@ -1,4 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
+import { importOrder } from '../../i18n/importOrder';
 import { getConnections, type CandidateConnection } from '../../coach/coachApi';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
@@ -136,19 +137,32 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
   const connections = load.state === 'ready' ? load.data : [];
   const read = (platform: 'hh' | 'linkedin') =>
     importedDay(connections, platform) === undefined ? null : t('перенесено');
+  const hh = (
+    <Source
+      logo="hh"
+      title="hh.ru"
+      done={read('hh')}
+      doneTo={buildNodePath('a11')}
+      connectTo={buildNodePath('a11')}
+    />
+  );
+  const linkedin = (
+    <Source
+      logo="in"
+      title="LinkedIn"
+      done={read('linkedin')}
+      doneTo={buildNodePath('a03')}
+      connectTo={buildNodePath('a03')}
+    />
+  );
+  const [first, last] = importOrder(hh, linkedin);
   return (
     <section className="card" aria-labelledby="mx-src">
       <h2 id="mx-src" className="q-title">
         {t('Откуда опыт')}
       </h2>
       <ul className="srcs">
-        <Source
-          logo="hh"
-          title="hh.ru"
-          done={read('hh')}
-          doneTo={buildNodePath('a11')}
-          connectTo={buildNodePath('a11')}
-        />
+        {first}
         <Source
           logo={<Icon name="file" />}
           title={t('Файл резюме')}
@@ -156,13 +170,7 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
           doneTo={buildNodePath('p06')}
           connectTo={buildNodePath('p04')}
         />
-        <Source
-          logo="in"
-          title="LinkedIn"
-          done={read('linkedin')}
-          doneTo={buildNodePath('a03')}
-          connectTo={buildNodePath('a03')}
-        />
+        {last}
       </ul>
       <Link className="btn is-quiet" to={buildNodePath('p04')}>
         <Icon name="upload" />

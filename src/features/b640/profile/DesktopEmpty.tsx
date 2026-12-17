@@ -1,14 +1,23 @@
 import { t } from '../../../../shared/i18n/t';
 import { useRef, type ChangeEvent } from 'react';
+import { importOrder } from '../../i18n/importOrder';
 import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { Icon, Link, type IconName } from '../kit';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { ReplaceDialog, UploadStatus, useUpload } from './SourcesScreen';
 
-const OTHER_WAYS: readonly { icon: IconName; title: string; to: () => string }[] = [
-  { icon: 'brief2', title: t('Импортировать из hh.ru'), to: () => buildNodePath('a11') },
-  { icon: 'linkedin', title: t('Импортировать из LinkedIn'), to: () => buildNodePath('a03') },
+interface Way {
+  readonly icon: IconName;
+  readonly title: string;
+  readonly to: () => string;
+}
+
+const OTHER_WAYS: readonly Way[] = [
+  ...importOrder<Way>(
+    { icon: 'brief2', title: t('Импортировать из hh.ru'), to: () => buildNodePath('a11') },
+    { icon: 'linkedin', title: t('Импортировать из LinkedIn'), to: () => buildNodePath('a03') },
+  ),
   { icon: 'mic', title: t('Расскажу сам'), to: () => CONSULTANT_PATH },
 ];
 

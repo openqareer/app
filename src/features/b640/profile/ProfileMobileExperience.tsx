@@ -1,4 +1,3 @@
-import { isRussianInterface } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
@@ -8,7 +7,7 @@ import { MobileGroup } from './MobileCells';
 import { NEW_ENTRY_ID } from './newExperience';
 import { nextQuestion } from './partTwoModel';
 import { cloudSkills, jobYears, totalYears } from './profileMobileModel';
-import { jobRow, mentionsTeam, draftStatementsOf, type JobRow } from './profileModel';
+import { jobRow, teamLineOf, draftStatementsOf, type JobRow } from './profileModel';
 import { SkillChips } from './ProfileSections';
 
 interface JobProps {
@@ -21,12 +20,8 @@ interface JobProps {
 
 /** Место работы в ленте: свёрнуто до должности, нынешнее раскрыто. */
 function TimelineJob({ job, years, first, gap }: JobProps) {
-  const teamLine = job.team ? t('Команда {team}', { team: job.team }) : '';
-  const told = isRussianInterface()
-    ? job.results.includes(teamLine)
-    : job.results.some(mentionsTeam);
-  const bullets =
-    teamLine && !told ? [...job.results, teamLine] : job.results;
+  const teamLine = teamLineOf(job);
+  const bullets = teamLine ? [...job.results, teamLine] : job.results;
   return (
     <li className={first ? 'pf-m-tl is-now' : 'pf-m-tl'}>
       <details open={first}>

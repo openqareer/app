@@ -58,6 +58,16 @@ test.describe('B845: «Профиль» и цифровой след на анг
     });
   }
 
+  test('размер команды назван один раз, LinkedIn стоит раньше hh.ru', async ({ page }) => {
+    await parity('profile#obychnyj')(page);
+    const screen = page.locator('[data-testid="cabinet-b640"]');
+    if (RUSSIAN) return;
+    await expect(screen.getByText('Team of 40 people', { exact: true })).toHaveCount(1);
+    const text = (await screen.innerText()).split('Where your experience comes from').at(-1) ?? '';
+    expect(text.indexOf('LinkedIn')).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf('LinkedIn')).toBeLessThan(text.indexOf('hh.ru'));
+  });
+
   test('подпись фильтра контактов длиннее на треть остаётся в карточке', async ({ page }) => {
     await parity('profile-links#svyazi')(page);
     const filter = page.locator('.ln-chip-pool');

@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useId } from 'react';
 import type { MatchedVacancyItem } from '../../../../coach/cabinetTypes';
 import type { ApplicationView } from '../../../../applications/applicationsApi';
@@ -102,7 +103,7 @@ function Applied({ application }: { readonly application: ApplicationView }) {
 function placeLine(item: MatchedVacancyItem, countryRisk: boolean): string {
   const area = countryRisk ? onlyArea(rowGeo(item)) : rowGeo(item);
   const geo = isEuOnly(item.cluster.remoteScope) ? 'Удалённо · только из ЕС' : area;
-  const format = geo.startsWith('Удалённо') ? '' : rowFormat(item).toLocaleLowerCase('ru');
+  const format = geo.startsWith(t('Удалённо')) ? '' : rowFormat(item).toLocaleLowerCase('ru');
   return [[geo, format].filter(Boolean).join(', '), rowDate(item)].filter(Boolean).join(' · ');
 }
 

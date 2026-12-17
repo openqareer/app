@@ -1,4 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
+import { importOrder } from '../../i18n/importOrder';
 import { useState } from 'react';
 import { getConnections, type CandidateConnection } from '../../coach/coachApi';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
@@ -85,27 +86,34 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
   const connections = load.state === 'ready' ? load.data : [];
   const hh = importedDay(connections, 'hh') !== undefined;
   const linkedin = importedDay(connections, 'linkedin') !== undefined;
+  const hhCell = (
+    <Cell
+      to={buildNodePath('a11')}
+      title="hh.ru"
+      value={hh ? t('перенесено') : null}
+      chevron={!hh}
+    />
+  );
+  const linkedinCell = (
+    <Cell
+      to={buildNodePath('a03')}
+      title="LinkedIn"
+      value={linkedin ? t('перенесено') : null}
+      chevron={!linkedin}
+    />
+  );
+  const [first, last] = importOrder(hhCell, linkedinCell);
   return (
     <MobileGroup title={t('Откуда опыт')}>
       <ul className="pf-m-list">
-        <Cell
-          to={buildNodePath('a11')}
-          title="hh.ru"
-          value={hh ? t('перенесено') : null}
-          chevron={!hh}
-        />
+        {first}
         <Cell
           to={buildNodePath(view.reader ? 'p06' : 'p04')}
           title={t('Файл резюме')}
           value={view.reader ? t('прочитан') : null}
           label={view.reader ? t('Файл резюме прочитан: как мы прочитали') : undefined}
         />
-        <Cell
-          to={buildNodePath('a03')}
-          title="LinkedIn"
-          value={linkedin ? t('перенесено') : null}
-          chevron={!linkedin}
-        />
+        {last}
       </ul>
     </MobileGroup>
   );
