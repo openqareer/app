@@ -33,6 +33,7 @@ export const USERS_TABLES: readonly string[] = [
   'billing_events',
   'billing_invoices',
   'billing_ladder_events',
+  'billing_price_currency',
   'billing_pro_trials',
   'payment_events',
   'billing_quota_events',

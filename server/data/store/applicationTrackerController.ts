@@ -105,7 +105,12 @@ export class ApplicationTrackerController {
     return this.transaction(() => {
       const stored = this.legacyApplications.record(candidateId, input);
       if (input.status === 'applied') {
-        this.applications.recordLegacyApplied(candidateId, input.clusterId, input.vacancy);
+        this.applications.recordLegacyApplied(
+          candidateId,
+          input.clusterId,
+          input.vacancy,
+          input.appliedAt,
+        );
       }
       return stored;
     });

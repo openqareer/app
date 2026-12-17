@@ -11,7 +11,8 @@ import { DetailRow } from './DetailRow';
 import { CURRENCY_OPTIONS } from './filterModel';
 import { useWideList } from './useWideList';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
-import { appliedOn } from '../vacancyLinks';
+import { groupApplication, savedEntry } from '../cityChoice';
+import { appliedOn, isSaved } from '../vacancyLinks';
 import { RowBoundary } from './RowBoundary';
 import { VacancyRow, type RowEnv, type RowPick } from './VacancyRow';
 import type { MenuView, RowMenuActions } from './RowMenu';
@@ -126,13 +127,14 @@ function rowsOf(item: MatchedVacancyItem, props: VacancyTableProps): ReactNode[]
   const id = item.cluster.id;
   const title = item.cluster.canonicalTitle;
   const open = openId === id;
-  const application = props.byCluster.get(id);
+  const application = groupApplication(props.byCluster, item.cluster);
   const row = (
     <RowBoundary key={id} title={title}>
       <VacancyRow
         item={item}
         env={env}
         application={application}
+        saved={isSaved(savedEntry(props.byCluster, item.cluster))}
         wanted={props.wantedKeys.has(companyLookupKey(item.cluster.canonicalCompany ?? ''))}
         open={open}
         menuView={menu?.id === id ? menu.view : null}

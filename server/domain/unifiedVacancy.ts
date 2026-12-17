@@ -109,6 +109,14 @@ export interface VacancyCompanyFeatures {
   readonly atsBoardUrl?: string;
 }
 
+/** B879: город кластера и id строки его записи — отклик, письмо и процент берутся по нему. */
+export interface ClusterPlace {
+  readonly city: string;
+  /** Место записи, как его назвала площадка: по нему идут фильтры. */
+  readonly location: string;
+  readonly vacancyId: string;
+}
+
 export interface VacancyCluster {
   id: string;
   canonicalTitle: string;
@@ -121,6 +129,8 @@ export interface VacancyCluster {
   /** `canonicalCompany` — имя частного лица по признаку площадки (INC-023). */
   employerIsPerson?: boolean;
   canonicalLocation?: string;
+  /** B879: два и более города одной вакансии; считается на чтении, в базу не пишется. */
+  places?: readonly ClusterPlace[];
   isRemote: boolean;
   /** Откуда можно работать на удалёнке: `global` или коды стран и блоков (03.11). */
   remoteScope?: string;

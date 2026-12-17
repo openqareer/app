@@ -1,8 +1,10 @@
 import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef } from 'react';
 import type { OwnVacancy } from '../../../../../shared/b640OwnVacancy';
+import type { ApplicationView } from '../../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { useToast } from '../../kit';
+import { savedEntry } from '../cityChoice';
 import { isSaved, type VacancyLinks } from '../vacancyLinks';
 
 const FAILED = t('Не удалось изменить сохранённые. Попробуйте ещё раз.');
@@ -21,7 +23,7 @@ function reasonText(reason: unknown): string {
 /** Переключить отметку; убранную из сохранённых вакансию возвращает «Отменить» в тосте (g17z). */
 function useToggleWithUndo<L extends Pick<VacancyLinks, 'byCluster'>, T>(
   links: L,
-  idOf: (item: T) => string,
+  entryOf: (links: L, item: T) => ApplicationView | undefined,
   toggle: (links: L, item: T) => Promise<unknown>,
 ): (item: T) => void {
   const toast = useToast();
@@ -31,7 +33,7 @@ function useToggleWithUndo<L extends Pick<VacancyLinks, 'byCluster'>, T>(
   }, [links]);
   return useCallback(
     (item) => {
-      const wasSaved = isSaved(links.byCluster.get(idOf(item)));
+      const wasSaved = isSaved(entryOf(links, item));
       const fail = (reason: unknown) => toast.show({ text: reasonText(reason) });
       toggle(links, item)
         .then(() => {
@@ -47,22 +49,23 @@ function useToggleWithUndo<L extends Pick<VacancyLinks, 'byCluster'>, T>(
         })
         .catch(fail);
     },
-    [links, toast, idOf, toggle],
+    [links, toast, entryOf, toggle],
   );
 }
 
-const clusterIdOf = (item: MatchedVacancyItem) => item.cluster.id;
+const clusterEntry = (links: VacancyLinks, item: MatchedVacancyItem) =>
+  savedEntry(links.byCluster, item.cluster);
 const toggleCluster = (links: VacancyLinks, item: MatchedVacancyItem) => links.toggleSaved(item.cluster);
 
 /** ☆ в строке подборки. */
 export function useSavedToggle(links: VacancyLinks): (item: MatchedVacancyItem) => void {
-  return useToggleWithUndo(links, clusterIdOf, toggleCluster);
+  return useToggleWithUndo(links, clusterEntry, toggleCluster);
 }
 
-const ownIdOf = (item: OwnVacancy) => item.id;
+const ownEntry = (links: OwnLinks, item: OwnVacancy) => links.byCluster.get(item.id);
 const toggleOwn = (links: OwnLinks, item: OwnVacancy) => links.toggleOwnSaved(item);
 
 /** ☆ у своей вакансии (B843). */
 export function useOwnSavedToggle(links: OwnLinks | undefined): (item: OwnVacancy) => void {
-  return useToggleWithUndo(links ?? NO_LINKS, ownIdOf, toggleOwn);
+  return useToggleWithUndo(links ?? NO_LINKS, ownEntry, toggleOwn);
 }

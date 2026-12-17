@@ -1,3 +1,5 @@
+import type { ClusterPlace } from '../domain/unifiedVacancy';
+import { locationInputs } from './clusterLocationInputs';
 import type { CandidateRegion } from '../../src/features/workspace/candidateRegions';
 import {
   locationPathKeys,
@@ -79,6 +81,7 @@ interface GeographyItem {
     readonly isRemote?: boolean;
     readonly remoteScope?: string;
     readonly companyFeatures?: { readonly country?: string };
+    readonly places?: readonly ClusterPlace[];
   };
 }
 
@@ -91,11 +94,7 @@ function remoteWithinReach(item: GeographyItem, geography: CareerGeography): boo
 export function withinCareerGeography(item: GeographyItem, geography: CareerGeography): boolean {
   if (remoteWithinReach(item, geography)) return true;
   if (geography.places.length === 0) return false;
-  return matchesLocationSelection(
-    {
-      location: item.cluster.canonicalLocation?.trim() ?? '',
-      country: item.cluster.companyFeatures?.country,
-    },
-    geography.places,
+  return locationInputs(item.cluster).some((input) =>
+    matchesLocationSelection(input, geography.places),
   );
 }

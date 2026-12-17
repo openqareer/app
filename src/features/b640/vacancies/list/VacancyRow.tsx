@@ -5,7 +5,7 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { fitTierWord, rowMoneyView, rowDate, rowFormat, rowGeo, type MoneyCurrency } from '../format';
+import { fitTierWord, rowMoneyView, rowDate, rowFormat, rowGeoCities, type MoneyCurrency } from '../format';
 import { appliedOn, isSaved } from '../vacancyLinks';
 import { NO_COMPANY, companyNodePath } from '../companyPath';
 import { RowMenu, type MenuView, type RowMenuActions } from './RowMenu';
@@ -31,6 +31,8 @@ export interface VacancyRowProps {
   readonly item: MatchedVacancyItem;
   readonly env: RowEnv;
   readonly application?: ApplicationView;
+  /** B879: звезда строки с несколькими городами; отметка отклика может быть из другого города. */
+  readonly saved?: boolean;
   readonly wanted: boolean;
   readonly open: boolean;
   readonly menuView: MenuView | null;
@@ -136,7 +138,7 @@ export function CompanyCell({ item, application }: { item: MatchedVacancyItem; a
 function Actions(props: VacancyRowProps) {
   const { item, application, menuView } = props;
   const phone = useNarrowScreen();
-  const saved = isSaved(application);
+  const saved = props.saved ?? isSaved(application);
   const favLabel = saved ? t('Убрать из сохранённых') : t('Сохранить вакансию');
   const name = `${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`;
   const menuId = `va-m-${item.cluster.id}`;
@@ -228,7 +230,7 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
       <div className="vt-co-u">
         <CompanyCell item={item} application={application} />
         <span className="vt-geo-u">
-          <NarrowGeo item={item} geo={rowGeo(item)} />
+          <NarrowGeo item={item} geo={rowGeoCities(item)} />
         </span>
       </div>
     </td>
@@ -250,7 +252,7 @@ function NarrowGeo({ item, geo }: { item: MatchedVacancyItem; geo: string }) {
 export function VacancyRow(props: VacancyRowProps) {
   const { item, env, application, open, pick } = props;
   const { cluster } = item;
-  const geo = rowGeo(item);
+  const geo = rowGeoCities(item);
   const pending = vacancyFitMark(item.explanation.fitView).kind === 'pending';
   const wide = useWideList();
   const done = Boolean(appliedOn(application));
