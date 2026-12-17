@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { packPayload, poolPayload, registerPoolText, rowPayload } from './poolText';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -33,6 +33,7 @@ describe('сжатые описания пула (B878)', () => {
   });
 
   it('непустое описание в payload новее пакета; испорченный пакет не прячет запись', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { textPack } = packPayload(JSON.stringify(RECORD));
     const newer = JSON.stringify({ ...RECORD, description: 'Новое', fullDescription: '' });
     expect(JSON.parse(rowPayload({ payload: newer, textPack }))).toMatchObject({
@@ -40,6 +41,15 @@ describe('сжатые описания пула (B878)', () => {
       fullDescription: LONG,
     });
     expect(rowPayload({ payload: newer, textPack: new Uint8Array([1, 2, 3]) })).toBe(newer);
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+      event: 'vacancy-pool-text-pack-broken',
+      vacancyId: RECORD.id,
+      count: 1,
+    });
+    expect(warn.mock.calls[0]?.[0]).not.toContain('Новое');
+    rowPayload({ payload: newer, textPack: new Uint8Array([1, 2, 3]) });
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it('json_extract видит описание и в сжатой, и в обычной строке', () => {
@@ -72,6 +82,36 @@ describe('сжатые описания пула (B878)', () => {
     database.close();
     expect(rows).toEqual([{ text: LONG }, { text: LONG }]);
     expect([afterRename, afterDelete]).toEqual([{ n: 1 }, { n: 0 }]);
+  });
+});
+
+describe('пул пишет описания сжатыми (B878)', () => {
+  const vacancy = {
+    ...RECORD,
+    company: 'Acme',
+    url: 'https://example.com/1',
+    publishedAt: new Date().toISOString(),
+    status: 'active' as const,
+    provenance: { sourceId: 'ats-x-acme' },
+  } as unknown as Parameters<SqliteVacancyPoolStore['mergeSourceSlice']>[1][number];
+
+  it('приём кладёт текст в пакет, чтение отдаёт его целиком', () => {
+    const databasePath = join(directory, 'write.sqlite');
+    const store = new SqliteVacancyPoolStore({ databasePath });
+    store.mergeSourceSlice('ats-x-acme', [vacancy]);
+    const read = store.getVacancy(vacancy.id);
+    store.close();
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    const row = database
+      .prepare(
+        `SELECT p.payload, octet_length(t.pack) AS packed
+           FROM vacancy_pool p JOIN vacancy_pool_text t ON t.id = p.id`,
+      )
+      .get() as { payload: string; packed: number };
+    database.close();
+    expect(row.packed).toBeGreaterThan(0);
+    expect(JSON.parse(row.payload)).toMatchObject({ description: '', fullDescription: '' });
+    expect(read).toMatchObject({ description: LONG, fullDescription: LONG });
   });
 });
 
