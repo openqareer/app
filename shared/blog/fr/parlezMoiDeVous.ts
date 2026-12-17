@@ -29,7 +29,7 @@ export const FR_PARLEZ_MOI_DE_VOUS: LocalizedGuide = {
   primaryAction: {
     label: 'S’entraîner à un entretien avec l’IA',
     href: '/signup',
-    note: 'Dans les offres payantes. L’exercice ne prédit pas le résultat de l’entretien.',
+    note: 'Avec les formules payantes. L’exercice ne prédit pas le résultat de l’entretien.',
     signedIn: true,
   },
   sections: [

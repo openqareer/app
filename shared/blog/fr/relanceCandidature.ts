@@ -46,7 +46,7 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Modèle à adapter',
-          text: 'Objet : Suivi de ma candidature au poste de [intitulé]. Bonjour Madame [Nom], j’ai postulé le [date] au poste de [intitulé]. Ce poste m’intéresse toujours ; pouvez-vous me dire où en est le recrutement ? Je reste disponible pour tout complément. Cordialement',
+          text: 'Objet : Suivi de ma candidature au poste de [intitulé]. Bonjour Madame/Monsieur [Nom], j’ai postulé le [date] au poste de [intitulé]. Ce poste m’intéresse toujours ; pouvez-vous me dire où en est le recrutement ? Je reste disponible pour tout complément. Cordialement',
           why: 'Le rappel, une question simple, aucun reproche.',
         },
       ],
@@ -68,7 +68,7 @@ export const FR_RELANCE_CANDIDATURE: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Après une dizaine de lignes, on voit si un type d’offre reste muet ou toutes.',
+          text: 'Après une dizaine de lignes, on voit si le silence concerne un seul type d’offre ou toutes.',
         },
       ],
       action: {

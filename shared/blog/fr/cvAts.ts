@@ -103,7 +103,7 @@ export const FR_CV_ATS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Les pourcentages précis publiés par les vendeurs de modèles citent rarement une étude. Chaque entreprise règle son outil à sa façon. Le texte blanc caché rempli de mots-clés devient visible une fois analysé.',
+          text: 'Les pourcentages précis publiés par les vendeurs de modèles citent rarement une étude. Chaque entreprise règle son outil à sa façon. Le texte blanc caché rempli de mots-clés peut devenir visible une fois le fichier analysé.',
         },
       ],
     },
