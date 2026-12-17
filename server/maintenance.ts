@@ -1,3 +1,6 @@
+import { headRecheckMode } from './vacancies/headRecheck';
+import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
+import { createHttpLinkProbe } from './vacancies/linkLivenessProbe';
 import { ReviewTicker } from './companyDirectory/readingRules/reviewTicker';
 import { ReviewAgent } from './companyDirectory/readingRules/reviewAgent';
 import { DEFAULT_LIMITS } from './companyDirectory/readingRules/reviewBudget';
@@ -492,6 +495,17 @@ try {
     expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE),
     log,
     config.usersDatabase?.kind === 'postgres',
+  );
+  // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
+  scheduleHeadRecheck(
+    semanticDatabase,
+    headRecheckMode(process.env.OPENQAREER_HEAD_RECHECK),
+    {
+      readBoard: (sourceId) => composed.engine.readBoardIds(sourceId),
+      probe: createHttpLinkProbe(),
+      reopen: (ids) => composed.engine.reopenFalselyGone(ids),
+    },
+    log,
   );
   // B878: порог 15 и 8 ГБ свободных — сообщение владельцу, раз в сутки.
   startDiskTelemetry(

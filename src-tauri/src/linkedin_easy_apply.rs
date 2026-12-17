@@ -30,6 +30,13 @@ const POLL: Duration = Duration::from_millis(700);
 /// A person does not press «Next» the instant a step draws.
 const STEP_PAUSE: Duration = Duration::from_millis(1_500);
 const MAX_STEPS: usize = 12;
+/// A PDF or Word resume of a few megabytes, base64-encoded.
+const MAX_RESUME_BASE64: usize = 7 * 1024 * 1024;
+const RESUME_TYPES: [&str; 3] = [
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -47,6 +54,16 @@ pub struct EasyApplyAnswer {
     pub value: String,
 }
 
+/// The resume the candidate approved for this vacancy, attached to the form's file field.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EasyApplyResume {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub base64: String,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EasyApplyRequest {
@@ -56,6 +73,11 @@ pub struct EasyApplyRequest {
     /// The candidate pressed «Отправить в LinkedIn»: the script presses «Submit application».
     #[serde(default)]
     pub submit: bool,
+    #[serde(default)]
+    pub resume: Option<EasyApplyResume>,
+    /// Only looks whether the candidate pressed «Submit application» in the window itself.
+    #[serde(default)]
+    pub watch: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -67,6 +89,12 @@ pub struct EasyApplyReport {
     pub failure_code: Option<String>,
     /// Required fields the candidate still fills on the current step.
     pub missing: u32,
+    /// The resume file the form shows as chosen, when it shows one.
+    pub resume_file: Option<String>,
+    /// That file is the approved one, uploaded by this run.
+    pub resume_ours: bool,
+    /// When LinkedIn says the application had already been submitted.
+    pub applied_at: Option<String>,
 }
 
 impl EasyApplyReport {
@@ -75,12 +103,29 @@ impl EasyApplyReport {
             outcome: "failed".into(),
             failure_code: Some(code.into()),
             missing: 0,
+            resume_file: None,
+            resume_ours: false,
+            applied_at: None,
         }
     }
 }
 
 fn bounded(text: &str, limit: usize) -> bool {
     !text.trim().is_empty() && text.chars().count() <= limit
+}
+
+fn resume_ok(resume: &EasyApplyResume) -> bool {
+    bounded(&resume.name, MAX_TEXT_CHARS)
+        && [".pdf", ".doc", ".docx"]
+            .iter()
+            .any(|end| resume.name.to_ascii_lowercase().ends_with(end))
+        && RESUME_TYPES.contains(&resume.kind.as_str())
+        && !resume.base64.is_empty()
+        && resume.base64.len() <= MAX_RESUME_BASE64
+        && resume
+            .base64
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
 }
 
 pub fn validate_request(request: &EasyApplyRequest) -> Result<(), String> {
@@ -102,6 +147,12 @@ pub fn validate_request(request: &EasyApplyRequest) -> Result<(), String> {
         && request.answers.iter().all(|answer| {
             bounded(&answer.text, MAX_TEXT_CHARS) && bounded(&answer.value, MAX_VALUE_CHARS)
         });
+    if !request.resume.as_ref().is_none_or(resume_ok) {
+        return Err("invalid_resume".into());
+    }
+    if request.watch && request.submit {
+        return Err("invalid_watch".into());
+    }
     if fields_ok && answers_ok {
         Ok(())
     } else {
@@ -118,6 +169,8 @@ pub fn step_script(request: &EasyApplyRequest) -> String {
         "fields": request.fields,
         "answers": request.answers,
         "submit": request.submit,
+        "resume": request.resume,
+        "watch": request.watch,
     });
     SCRIPT.replacen(ACT_MARK, &act.to_string(), 1)
 }
@@ -144,10 +197,52 @@ fn is_job_page(url: &str, job_id: &str) -> bool {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct StepAnswer {
     code: String,
     #[serde(default)]
     missing: u32,
+    #[serde(default)]
+    resume_file: Option<String>,
+    #[serde(default)]
+    resume_ours: bool,
+    #[serde(default)]
+    applied_at: Option<String>,
+}
+
+/// LinkedIn already holds this application: the cabinet records it, with LinkedIn's date.
+fn applied_before(at: Option<String>) -> EasyApplyReport {
+    EasyApplyReport {
+        applied_at: at.filter(|at| at.len() <= 40),
+        ..sent()
+    }
+}
+
+/// The file the form was last seen with: later steps and notices may not show it.
+#[derive(Debug, Default)]
+struct SeenResume {
+    file: Option<String>,
+    ours: bool,
+}
+
+impl SeenResume {
+    fn note(&mut self, raw: &str) {
+        let Ok(answer) = serde_json::from_str::<StepAnswer>(raw) else {
+            return;
+        };
+        if let Some(file) = answer.resume_file {
+            self.file = Some(file.chars().take(MAX_TEXT_CHARS).collect());
+            self.ours = answer.resume_ours;
+        }
+    }
+
+    fn into_report(self, report: EasyApplyReport) -> EasyApplyReport {
+        EasyApplyReport {
+            resume_file: self.file,
+            resume_ours: self.ours,
+            ..report
+        }
+    }
 }
 
 /// Where a step of the script leaves the run.
@@ -163,6 +258,9 @@ fn sent() -> EasyApplyReport {
         outcome: "sent".into(),
         failure_code: None,
         missing: 0,
+        resume_file: None,
+        resume_ours: false,
+        applied_at: None,
     }
 }
 
@@ -175,16 +273,23 @@ fn step_of(raw: &str, submit: bool) -> Step {
         "waiting" | "off_page" => Step::Again,
         "opening" | "next" => Step::Advanced,
         "submitting" if submit => Step::Advanced,
-        "already_sent" | "already_applied" if submit => Step::Done(sent()),
+        "already_sent" if submit => Step::Done(sent()),
+        "applied_before" => Step::Done(applied_before(answer.applied_at)),
         "ready" => Step::Done(EasyApplyReport {
             outcome: "ready".into(),
             failure_code: None,
             missing: 0,
+            resume_file: None,
+            resume_ours: false,
+            applied_at: None,
         }),
         "needs_candidate" => Step::Done(EasyApplyReport {
             outcome: "needs_candidate".into(),
             failure_code: None,
             missing: answer.missing,
+            resume_file: None,
+            resume_ours: false,
+            applied_at: None,
         }),
         code => Step::Done(EasyApplyReport::failed(code)),
     }
@@ -217,6 +322,7 @@ async fn drive(
 ) -> EasyApplyReport {
     let deadline = tokio::time::Instant::now() + RUN_WAIT;
     let mut steps = 0;
+    let mut resume = SeenResume::default();
     loop {
         let on_job = window
             .url()
@@ -225,12 +331,15 @@ async fn drive(
             return EasyApplyReport::failed("target_redirect_rejected");
         }
         let step = match eval_json(window, script).await {
-            Ok(raw) => step_of(&raw, submit),
+            Ok(raw) => {
+                resume.note(&raw);
+                step_of(&raw, submit)
+            }
             Err(error) if is_transient_eval_error(&error) => Step::Again,
             Err(_) => Step::Done(EasyApplyReport::failed("script_error")),
         };
         match step {
-            Step::Done(report) => return report,
+            Step::Done(report) => return resume.into_report(report),
             Step::Advanced => {
                 steps += 1;
                 if steps > MAX_STEPS {
@@ -250,12 +359,54 @@ async fn drive(
     }
 }
 
+/// `ready` — the window still waits for the candidate; `failed` — there is nothing to watch.
+fn watched(raw: &str) -> EasyApplyReport {
+    match serde_json::from_str::<StepAnswer>(raw) {
+        Ok(answer) if answer.code == "already_sent" => sent(),
+        Ok(answer) if answer.code == "applied_before" => applied_before(answer.applied_at),
+        Ok(answer) if matches!(answer.code.as_str(), "waiting" | "off_page") => EasyApplyReport {
+            outcome: "ready".into(),
+            ..sent()
+        },
+        _ => EasyApplyReport::failed("watch_ended"),
+    }
+}
+
+/// One look at the open window: nothing is opened, reloaded, filled or pressed.
+async fn watch_once(app: &AppHandle, request: &EasyApplyRequest) -> EasyApplyReport {
+    let window = session_window_label("linkedin").and_then(|label| app.get_webview(label));
+    let Some(window) = window.filter(|window| {
+        window
+            .url()
+            .is_ok_and(|url| is_job_page(url.as_str(), &request.job_id))
+    }) else {
+        return EasyApplyReport::failed("watch_ended");
+    };
+    let report = match eval_json(&window, &step_script(request)).await {
+        Ok(raw) => watched(&raw),
+        Err(error) if is_transient_eval_error(&error) => watched(r#"{"code":"waiting"}"#),
+        Err(_) => EasyApplyReport::failed("watch_ended"),
+    };
+    if report.outcome == "sent" {
+        let _ = append_connector_diagnostic(
+            app,
+            "linkedin-easy-apply",
+            "result",
+            Some("sent_in_window"),
+        );
+    }
+    report
+}
+
 /// Opens the vacancy in the candidate's LinkedIn window on screen and fills the form.
 pub async fn run_easy_apply(
     app: &AppHandle,
     request: EasyApplyRequest,
 ) -> Result<EasyApplyReport, String> {
     validate_request(&request)?;
+    if request.watch {
+        return Ok(watch_once(app, &request).await);
+    }
     let Some(_running) = Guard::take() else {
         return Ok(EasyApplyReport::failed("apply_running"));
     };
@@ -311,7 +462,67 @@ mod tests {
                 value: "Because".into(),
             }],
             submit: false,
+            resume: None,
+            watch: false,
         }
+    }
+
+    #[test]
+    fn an_application_linkedin_already_holds_is_reported_with_its_date() {
+        let raw = r#"{"code":"applied_before","appliedAt":"2026-12-16T19:58:00.000Z"}"#;
+        let Step::Done(report) = step_of(raw, false) else {
+            panic!("applied_before ends the run");
+        };
+        assert_eq!(report.outcome, "sent");
+        assert_eq!(
+            report.applied_at.as_deref(),
+            Some("2026-12-16T19:58:00.000Z")
+        );
+        assert_eq!(watched(raw), report);
+    }
+
+    #[test]
+    fn watching_only_reports_what_the_window_shows() {
+        assert_eq!(watched(r#"{"code":"already_sent"}"#).outcome, "sent");
+        assert_eq!(watched(r#"{"code":"waiting"}"#).outcome, "ready");
+        assert_eq!(watched(r#"{"code":"signed_out"}"#).outcome, "failed");
+        let both = EasyApplyRequest {
+            watch: true,
+            submit: true,
+            ..request("1")
+        };
+        assert_eq!(validate_request(&both), Err("invalid_watch".into()));
+    }
+
+    #[test]
+    fn takes_only_a_bounded_document_as_the_resume() {
+        let with = |name: &str, kind: &str, base64: &str| EasyApplyRequest {
+            resume: Some(EasyApplyResume {
+                name: name.into(),
+                kind: kind.into(),
+                base64: base64.into(),
+            }),
+            ..request("1")
+        };
+        assert!(validate_request(&with("A.pdf", "application/pdf", "JVBERg==")).is_ok());
+        for bad in [
+            with("A.exe", "application/pdf", "JVBERg=="),
+            with("A.pdf", "text/html", "JVBERg=="),
+            with("A.pdf", "application/pdf", ""),
+            with("A.pdf", "application/pdf", "\"};x"),
+        ] {
+            assert_eq!(validate_request(&bad), Err("invalid_resume".into()));
+        }
+    }
+
+    #[test]
+    fn the_report_names_the_resume_the_form_was_last_seen_with() {
+        let mut seen = SeenResume::default();
+        seen.note(r#"{"code":"next","resumeFile":"A.pdf","resumeOurs":true}"#);
+        seen.note(r#"{"code":"ready","resumeOurs":false}"#);
+        let report = seen.into_report(sent());
+        assert_eq!(report.resume_file.as_deref(), Some("A.pdf"));
+        assert!(report.resume_ours);
     }
 
     #[test]

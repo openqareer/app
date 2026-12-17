@@ -14,6 +14,8 @@ import {
 import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
 import type { PaidPlanId } from './robokassaGateway';
+import type { PriceQuote } from './regionalPricing';
+import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 
 const checkoutSchema = z
   .object({
@@ -28,6 +30,57 @@ const cursorSchema = z
   })
   .strict();
 const invoiceParamsSchema = z.object({ invoiceId: z.coerce.number().int().positive() }).strict();
+
+function accountCurrency(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  principal: AuthPrincipal,
+  now: string,
+): PriceCurrency {
+  return (
+    deps.regionalPricing?.currencyFor(
+      { userId: principal.userId, candidateId: principal.candidate?.id ?? null },
+      request.ip,
+      now,
+    ) ?? 'RUB'
+  );
+}
+
+/**
+ * Сумма счёта; `null` — долларовую цену сейчас не перевести в рубли. Без курса повтор по
+ * уже выставленному счёту берёт его сумму.
+ */
+function checkoutQuote(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  principal: AuthPrincipal,
+  planId: PaidPlanId,
+  idempotencyKey: string,
+): PriceQuote | null {
+  const now = new Date().toISOString();
+  const currency = accountCurrency(deps, request, principal, now);
+  if (deps.regionalPricing) {
+    return (
+      deps.regionalPricing.quote(planId, currency, now) ??
+      deps.billingRepository?.checkoutPriceByKey(principal.userId, idempotencyKey) ??
+      null
+    );
+  }
+  const priceMinor = TARIFF_PRICES[planId].RUB;
+  return { currency: 'RUB', priceMinor, amountKopecks: priceMinor, fxRate: null, fxRateDate: null };
+}
+
+function rateUnavailable(request: FastifyRequest, reply: FastifyReply) {
+  request.log.error('billing_fx_rate_unavailable');
+  return sendError(
+    reply,
+    request,
+    503,
+    'billing_checkout_failed',
+    'Не удалось создать ссылку на оплату.',
+    true,
+  );
+}
 
 async function billingPrincipal(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await authenticateSession(request, deps.authService, deps.config);
@@ -48,6 +101,8 @@ function checkoutView(invoice: BillingInvoice) {
     planId: invoice.planId,
     amountKopecks: invoice.amountKopecks,
     currency: 'RUB' as const,
+    priceCurrency: invoice.priceCurrency,
+    priceMinor: invoice.priceMinor,
     status: invoice.status,
     autoRenew: invoice.autoRenewOptIn,
     paymentUrl: invoice.paymentUrl,
@@ -168,7 +223,7 @@ async function saveProviderCheckout(
         ? ((await deps.authService.getUser?.(principal.userId))?.email ?? null)
         : null,
     planId: plan.id,
-    amountKopecks: plan.amountKopecks,
+    amountKopecks: invoice.amountKopecks,
     autoRenew: invoice.autoRenewOptIn,
   });
   if (created.invoiceId !== invoice.invoiceId || !isRobokassaPaymentUrl(created.paymentUrl)) {
@@ -202,6 +257,7 @@ async function handleGetBillingSummary(
     new Date().toISOString(),
   );
   const currentPlan = deps.billingRepository.getEffectivePlan(principal.userId, new Date().toISOString());
+  const priceCurrency = accountCurrency(deps, request, principal, new Date().toISOString());
   return reply.send({
     data: {
       currentPlan,
@@ -215,7 +271,13 @@ async function handleGetBillingSummary(
             autoRenew: subscription.autoRenew,
           }
         : null,
-      plans: Object.values(BILLING_PLANS),
+      // Цена для показа — в валюте аккаунта; `amountKopecks` остаётся рублёвой ценой тарифа.
+      priceCurrency,
+      plans: Object.values(BILLING_PLANS).map((plan) => ({
+        ...plan,
+        priceCurrency,
+        priceMinor: TARIFF_PRICES[plan.id][priceCurrency],
+      })),
     },
     meta: { requestId: request.id },
   });
@@ -296,6 +358,7 @@ function answerBeforeReserve(
     readonly idempotencyKey: string;
     readonly autoRenew: boolean;
     readonly testMode: boolean;
+    readonly price: PriceQuote;
   },
 ): FastifyReply | null {
   const { userId, plan } = input;
@@ -303,7 +366,7 @@ function answerBeforeReserve(
   const now = new Date();
   let refusal = planRefusal(repository, userId, plan.id, now);
   if (!refusal && !input.autoRenew) {
-    const open = repository.findOpenCheckout(userId, plan.id, plan.amountKopecks, input.testMode);
+    const open = repository.findOpenCheckout(userId, plan.id, input.price, input.testMode);
     if (open) return sendCheckout(request, reply, open);
   }
   refusal ??= unresolvedRefusal(repository, userId, now);
@@ -343,14 +406,17 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
     );
   }
   const plan = BILLING_PLANS[checkout.planId];
+  const price = checkoutQuote(deps, request, principal, plan.id, idempotencyKey);
+  if (!price) return rateUnavailable(request, reply);
   const early = answerBeforeReserve(request, reply, repository, {
-    userId: principal.userId, plan, idempotencyKey, autoRenew: checkout.autoRenew, testMode: gateway.testMode,
+    userId: principal.userId, plan, idempotencyKey, autoRenew: checkout.autoRenew, testMode: gateway.testMode, price,
   });
   if (early) return early;
   const reservation = repository.reserveCheckout({
     userId: principal.userId,
     planId: plan.id,
-    amountKopecks: plan.amountKopecks,
+    amountKopecks: price.amountKopecks,
+    price,
     autoRenewOptIn: checkout.autoRenew,
     idempotencyKey,
     testMode: gateway.testMode,
@@ -438,6 +504,8 @@ async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, repl
       planId: invoice.planId,
       amountKopecks: invoice.amountKopecks,
       currency: 'RUB' as const,
+      priceCurrency: invoice.priceCurrency,
+      priceMinor: invoice.priceMinor,
       paidAt: invoice.paidAt,
       paymentMethod: invoice.paymentMethod,
       receiptUrl: invoice.receiptUrl,

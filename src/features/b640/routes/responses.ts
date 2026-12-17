@@ -99,7 +99,7 @@ export const RESPONSES_ROWS: readonly NodeRow[] = [
     'interview',
     'responses',
     '/app/responses/:responseId/interview/practice',
-    'System Design',
+    t('Тренировка'),
     'focus',
     { parent: 'i01' },
   ],

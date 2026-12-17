@@ -2,10 +2,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { hasActiveProTrial, readProTrial, type ProTrialState } from './proTrial';
 import { randomUUID } from 'node:crypto';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
-import { BILLING_PLANS } from './billingPlans';
 import { purchaseBase } from './planCredit';
 import { addCalendarMonth } from './receiptPeriods';
 import type { PaidPlanId } from './robokassaGateway';
+import { BILLING_PLANS } from './billingPlans';
+import type { InvoicePrice, PriceQuote } from './regionalPricing';
+import { LEGAL_PACK_VERSION_ID } from '../../shared/legalRegistry';
+import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 import { countDialogsInMonth } from './consultationDialogs';
 import { ConsultationRepository } from './consultationRepository';
 import { LadderRepository } from './ladderRepository';
@@ -22,7 +25,14 @@ export interface BillingInvoice {
   invoiceId: number;
   userId: string | null;
   planId: PaidPlanId;
+  /** Всегда рубли: это сумма счёта Робокассы и чека. */
   amountKopecks: number;
+  /** Что видел человек. */
+  priceCurrency: PriceCurrency;
+  priceMinor: number;
+  fxRate: number | null;
+  fxRateDate: string | null;
+  legalVersion: string | null;
   idempotencyKey: string;
   status: 'pending' | 'processing' | 'paid' | 'failed';
   autoRenewOptIn: boolean;
@@ -60,7 +70,8 @@ export interface BillingRenewalReminder {
   timezone: string | null;
   planId: PaidPlanId;
   periodEnd: string;
-  amountKopecks: number;
+  currency: PriceCurrency;
+  priceMinor: number;
 }
 
 export type ReserveCheckoutResult =
@@ -83,6 +94,8 @@ interface InvoiceRow {
   renewal_period_end: string | null; receipt_url: string | null; receipt_status: string | null;
   fiscal_document_number: string | null; fiscal_date: string | null; created_at: string;
   paid_at: string | null; updated_at: string;
+  price_currency: PriceCurrency; price_minor: number | null; fx_rate: number | null;
+  fx_rate_date: string | null; legal_version: string | null;
 }
 
 interface SubscriptionRow {
@@ -98,6 +111,7 @@ interface ReminderRow {
   timezone: string | null;
   plan_id: PaidPlanId;
   period_end: string;
+  price_currency: PriceCurrency;
 }
 
 export class SqliteBillingRepository {
@@ -122,8 +136,9 @@ export class SqliteBillingRepository {
 
   reserveCheckout(input: {
     userId: string; planId: PaidPlanId; amountKopecks: number; idempotencyKey: string;
-    autoRenewOptIn: boolean; testMode: boolean; now: string;
+    autoRenewOptIn: boolean; testMode: boolean; now: string; price?: InvoicePrice;
   }): ReserveCheckoutResult {
+    const price = input.price ?? rublePrice(input.amountKopecks);
     this.database.exec('BEGIN IMMEDIATE');
     try {
       const existing = this.database.prepare(
@@ -132,8 +147,8 @@ export class SqliteBillingRepository {
       if (existing) {
         const invoice = toInvoice(existing);
         this.database.exec('COMMIT');
-        if (invoice.planId !== input.planId || invoice.amountKopecks !== input.amountKopecks
-          || invoice.autoRenewOptIn !== input.autoRenewOptIn) {
+        if (invoice.planId !== input.planId || invoice.priceCurrency !== price.currency
+          || invoice.priceMinor !== price.priceMinor || invoice.autoRenewOptIn !== input.autoRenewOptIn) {
           return { kind: 'conflict' };
         }
         return invoice.paymentUrl || invoice.status !== 'pending'
@@ -143,11 +158,13 @@ export class SqliteBillingRepository {
       const result = this.database.prepare(
         `INSERT INTO billing_invoices (
            user_id, plan_id, amount_kopecks, idempotency_key, status, auto_renew_opt_in,
-           test_mode, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?)`,
+           test_mode, created_at, updated_at, price_currency, price_minor, fx_rate, fx_rate_date,
+           legal_version
+         ) VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(input.userId, input.planId, input.amountKopecks, input.idempotencyKey,
         input.autoRenewOptIn ? 1 : 0,
-        input.testMode ? 1 : 0, input.now, input.now);
+        input.testMode ? 1 : 0, input.now, input.now,
+        price.currency, price.priceMinor, price.fxRate, price.fxRateDate, LEGAL_PACK_VERSION_ID);
       const invoice = this.getInvoice(Number(result.lastInsertRowid));
       if (!invoice) throw new Error('billing_invoice_insert_failed');
       this.database.exec('COMMIT');
@@ -173,16 +190,17 @@ export class SqliteBillingRepository {
   }
 
   /** Неоплаченный счёт на то же самое, у которого уже есть ссылка: человек вернулся доплатить. */
-  findOpenCheckout(userId: string, planId: string, amountKopecks: number, testMode: boolean): BillingInvoice | null {
+  findOpenCheckout(userId: string, planId: string, price: InvoicePrice, testMode: boolean): BillingInvoice | null {
     const row = this.database.prepare(
       `SELECT * FROM billing_invoices
-       WHERE user_id = ? AND plan_id = ? AND amount_kopecks = ? AND test_mode = ?
+       WHERE user_id = ? AND plan_id = ? AND price_currency = ? AND test_mode = ?
+         AND COALESCE(price_minor, amount_kopecks) = ?
          AND status = 'pending' AND auto_renew_opt_in = 0 AND payment_url IS NOT NULL
          AND recurring_parent_invoice_id IS NULL
          -- Счёт, выставленный до последней оплаты, не предлагаем: его оплата выглядела бы второй.
          AND created_at > COALESCE((SELECT MAX(paid_at) FROM billing_invoices WHERE user_id = ?), '')
        ORDER BY invoice_id DESC LIMIT 1`,
-    ).get(userId, planId, amountKopecks, testMode ? 1 : 0, userId) as InvoiceRow | undefined;
+    ).get(userId, planId, price.currency, testMode ? 1 : 0, price.priceMinor, userId) as InvoiceRow | undefined;
     return row ? toInvoice(row) : null;
   }
 
@@ -401,7 +419,26 @@ export class SqliteBillingRepository {
     return rows.map(toInvoice);
   }
 
-  listDueSubscriptions(now: string, limit: number): BillingSubscription[] {
+  /** Сумма уже выставленного по этому ключу счёта: повтор запроса работает и без курса. */
+  checkoutPriceByKey(userId: string, idempotencyKey: string): PriceQuote | null {
+    const row = this.database.prepare(
+      'SELECT * FROM billing_invoices WHERE user_id = ? AND idempotency_key = ?',
+    ).get(userId, idempotencyKey) as InvoiceRow | undefined;
+    if (!row) return null;
+    const { priceCurrency: currency, priceMinor, amountKopecks, fxRate, fxRateDate } = toInvoice(row);
+    return { currency, priceMinor, amountKopecks, fxRate, fxRateDate };
+  }
+
+  /**
+   * `dollarsFrom` — для долларовых подписок: `null`, пока курса нет (они не занимают очередь
+   * рублёвых), иначе самый ранний конец срока, за который ещё не поздно списать.
+   */
+  listDueSubscriptions(
+    now: string,
+    limit: number,
+    options: { readonly dollarsFrom?: string | null } = {},
+  ): BillingSubscription[] {
+    const dollarsFrom = options.dollarsFrom === undefined ? '' : options.dollarsFrom;
     const rows = this.database.prepare(
       `SELECT s.* FROM billing_subscriptions AS s
        WHERE s.status = 'active' AND s.auto_renew = 1
@@ -411,8 +448,12 @@ export class SqliteBillingRepository {
            WHERE i.user_id = s.user_id AND i.renewal_period_end = s.current_period_ends_at
              AND i.status IN ('pending', 'processing')
          )
+         AND (s.current_period_ends_at >= ? OR NOT EXISTS (
+           SELECT 1 FROM billing_invoices AS last
+           WHERE last.invoice_id = s.last_invoice_id AND last.price_currency != 'RUB'
+         ))
        ORDER BY s.next_charge_at, s.user_id LIMIT ?`,
-    ).all(now, limit) as unknown as SubscriptionRow[];
+    ).all(now, dollarsFrom ?? '9999', limit) as unknown as SubscriptionRow[];
     return rows.map(toSubscription);
   }
 
@@ -452,7 +493,8 @@ export class SqliteBillingRepository {
           timezone: row.timezone,
           planId: row.plan_id,
           periodEnd: row.period_end,
-          amountKopecks: BILLING_PLANS[row.plan_id].amountKopecks,
+          currency: row.price_currency,
+          priceMinor: TARIFF_PRICES[row.plan_id][row.price_currency],
         });
       }
       this.database.exec('COMMIT');
@@ -476,8 +518,9 @@ export class SqliteBillingRepository {
 
   reserveRenewal(input: {
     userId: string; planId: PaidPlanId; amountKopecks: number; parentInvoiceId: number;
-    periodEnd: string; testMode: boolean; now: string;
+    periodEnd: string; testMode: boolean; now: string; price?: InvoicePrice;
   }): ReserveRenewalResult {
+    const price = input.price ?? rublePrice(input.amountKopecks);
     this.database.exec('BEGIN IMMEDIATE');
     try {
       const subscription = this.database.prepare(
@@ -486,6 +529,12 @@ export class SqliteBillingRepository {
            AND current_period_ends_at = ? AND next_charge_at <= ? AND auto_renew = 1 AND status = 'active'`,
       ).get(input.userId, input.planId, input.parentInvoiceId, input.periodEnd, input.now) as SubscriptionRow | undefined;
       if (!subscription) {
+        this.database.exec('COMMIT');
+        return { kind: 'not_due' };
+      }
+      // Человек прямо сейчас на странице оплаты (например, повышает тариф): списание подождёт.
+      const checkout = this.openPayment(input.userId, input.now);
+      if (checkout && checkout.recurringParentInvoiceId === null) {
         this.database.exec('COMMIT');
         return { kind: 'not_due' };
       }
@@ -500,10 +549,13 @@ export class SqliteBillingRepository {
       const inserted = this.database.prepare(
         `INSERT INTO billing_invoices (
            user_id, plan_id, amount_kopecks, idempotency_key, status, auto_renew_opt_in, test_mode,
-           recurring_parent_invoice_id, renewal_period_end, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, 'pending', 1, ?, ?, ?, ?, ?)`,
+           recurring_parent_invoice_id, renewal_period_end, created_at, updated_at,
+           price_currency, price_minor, fx_rate, fx_rate_date, legal_version
+         ) VALUES (?, ?, ?, ?, 'pending', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+           (SELECT legal_version FROM billing_invoices WHERE invoice_id = ?))`,
       ).run(input.userId, input.planId, input.amountKopecks, idempotencyKey,
-        input.testMode ? 1 : 0, input.parentInvoiceId, input.periodEnd, input.now, input.now);
+        input.testMode ? 1 : 0, input.parentInvoiceId, input.periodEnd, input.now, input.now,
+        price.currency, price.priceMinor, price.fxRate, price.fxRateDate, input.parentInvoiceId);
       const invoice = this.getInvoice(Number(inserted.lastInsertRowid));
       if (!invoice) throw new Error('billing_renewal_invoice_insert_failed');
       this.database.exec('COMMIT');
@@ -537,8 +589,8 @@ export class SqliteBillingRepository {
       this.database.prepare(
         `UPDATE billing_subscriptions
          SET status = 'past_due', last_failure_code = ?, updated_at = ?
-         WHERE user_id = ? AND last_invoice_id != ?`,
-      ).run(failureCode.slice(0, 80), now, invoice.userId, invoiceId);
+         WHERE user_id = ? AND last_invoice_id != ? AND parent_invoice_id = ?`,
+      ).run(failureCode.slice(0, 80), now, invoice.userId, invoiceId, invoice.recurringParentInvoiceId);
       this.database.prepare(
         `INSERT INTO billing_events (
            event_id, user_id, actor_user_id, event_type, invoice_id, occurred_at, detail_code
@@ -599,7 +651,11 @@ export class SqliteBillingRepository {
         ? new Date(Math.max(Date.parse(invoice.renewalPeriodEnd), Date.parse(input.paidAt))).toISOString()
         : input.paidAt;
       const periodEnd = addCalendarMonth(periodStart);
-      const overlap = invoice.recurringParentInvoiceId === null && this.paidSince(invoice, subscription, input.paidAt);
+      // Списание по подписке, которую уже заменила новая покупка (B882).
+      const stale = invoice.recurringParentInvoiceId !== null && subscription !== undefined &&
+        subscription.parent_invoice_id !== invoice.recurringParentInvoiceId;
+      const overlap = stale ||
+        (invoice.recurringParentInvoiceId === null && this.paidSince(invoice, subscription, input.paidAt));
       this.database.prepare(
         `UPDATE billing_invoices
          SET status = 'paid', payment_method = ?, paid_at = ?, updated_at = ?
@@ -613,8 +669,15 @@ export class SqliteBillingRepository {
         invoice.recurringParentInvoiceId === null ? 'initial_payment' : 'renewal_payment');
       // Оплачены два счёта: тариф старше по цене остаётся, вторую оплату разбирают руками.
       const cheaper = overlap && subscription !== undefined &&
+        subscription.current_period_ends_at > input.paidAt &&
         BILLING_PLANS[invoice.planId].amountKopecks < BILLING_PLANS[subscription.plan_id].amountKopecks;
-      if (!cheaper) savePaidSubscription(this.database, invoice, subscription, input, periodStart, periodEnd);
+      if (stale && subscription?.plan_id === invoice.planId) {
+        addPaidMonth(this.database, invoice, subscription, input.paidAt);
+      } else if (!cheaper) {
+        savePaidSubscription(this.database, invoice, subscription, input, periodStart, periodEnd);
+        // Согласие на списания давали на прежнюю подписку: на другой тариф его не переносим.
+        if (stale) stopAutoRenew(this.database, invoice.userId);
+      }
       this.database.exec('COMMIT');
       return overlap ? 'applied_overlap' : 'applied';
     } catch (error) {
@@ -643,9 +706,10 @@ function dueReminderRows(
   const verificationFilter = input.emailVerificationRequired ? 'AND v.verified_at IS NOT NULL' : '';
   return database.prepare(
     `SELECT s.user_id, users.email, users.timezone, s.plan_id,
-            s.current_period_ends_at AS period_end
+            s.current_period_ends_at AS period_end, last.price_currency
      FROM billing_subscriptions AS s
      JOIN users ON users.id = s.user_id
+     JOIN billing_invoices AS last ON last.invoice_id = s.last_invoice_id
      ${verificationJoin}
      WHERE s.status = 'active' AND s.auto_renew = 1
        AND s.next_charge_at > ? AND s.next_charge_at <= ?
@@ -661,10 +725,16 @@ function dueReminderRows(
   ).all(input.now, input.dueBefore, input.now, input.limit) as unknown as ReminderRow[];
 }
 
+function rublePrice(amountKopecks: number): InvoicePrice {
+  return { currency: 'RUB', priceMinor: amountKopecks, fxRate: null, fxRateDate: null };
+}
+
 function toInvoice(row: InvoiceRow): BillingInvoice {
   return {
     invoiceId: row.invoice_id, userId: row.user_id, planId: row.plan_id,
     amountKopecks: row.amount_kopecks, idempotencyKey: row.idempotency_key,
+    priceCurrency: row.price_currency, priceMinor: row.price_minor ?? row.amount_kopecks,
+    fxRate: row.fx_rate, fxRateDate: row.fx_rate_date, legalVersion: row.legal_version,
     status: row.status, autoRenewOptIn: row.auto_renew_opt_in === 1,
     paymentUrl: row.payment_url, paymentMethod: row.payment_method,
     testMode: row.test_mode === 1, recurringParentInvoiceId: row.recurring_parent_invoice_id,
@@ -695,6 +765,35 @@ function claimBillingReminder(
   return result.changes === 1;
 }
 
+function stopAutoRenew(database: DatabaseSync, userId: string): void {
+  database.prepare(
+    'UPDATE billing_subscriptions SET auto_renew = 0, next_charge_at = NULL WHERE user_id = ?',
+  ).run(userId);
+}
+
+/** Лишняя оплата того же тарифа: ещё месяц к концу срока, подписка и её автопродление прежние. */
+function addPaidMonth(
+  database: DatabaseSync,
+  invoice: BillingInvoice,
+  subscription: SubscriptionRow,
+  paidAt: string,
+): void {
+  const from = subscription.current_period_ends_at > paidAt ? subscription.current_period_ends_at : paidAt;
+  const end = addCalendarMonth(from);
+  database.prepare(
+    `UPDATE billing_subscriptions
+     SET status = 'active', current_period_ends_at = ?, next_charge_at = ?, last_invoice_id = ?, updated_at = ?
+     WHERE user_id = ?`,
+  ).run(end, subscription.auto_renew === 1 ? end : null, invoice.invoiceId, paidAt, subscription.user_id);
+}
+
+function termCurrency(database: DatabaseSync, invoiceId: number): PriceCurrency {
+  const row = database
+    .prepare('SELECT price_currency AS currency FROM billing_invoices WHERE invoice_id = ?')
+    .get(invoiceId) as { currency: PriceCurrency } | undefined;
+  return row?.currency ?? 'RUB';
+}
+
 function savePaidSubscription(
   database: DatabaseSync,
   invoice: BillingInvoice,
@@ -706,7 +805,11 @@ function savePaidSubscription(
   if (invoice.userId === null) throw new Error('billing_invoice_user_missing');
   if (subscription) {
     const isRenewal = invoice.recurringParentInvoiceId !== null;
-    const term = { planId: subscription.plan_id, endsAt: subscription.current_period_ends_at };
+    const term = {
+      planId: subscription.plan_id,
+      endsAt: subscription.current_period_ends_at,
+      currency: termCurrency(database, subscription.last_invoice_id),
+    };
     const rolloverBase = isRenewal
       ? Math.max(Date.parse(input.paidAt), Date.parse(invoice.renewalPeriodEnd ?? input.paidAt))
       : Date.parse(purchaseBase(invoice.planId, term, input.paidAt));

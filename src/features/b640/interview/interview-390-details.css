@@ -141,7 +141,10 @@
     .b640 .page[data-b640-section='interview'] .ir-consent .actions > .is-primary {
       justify-self: stretch;
     }
-    .b640 .page[data-b640-section='interview'][data-b640-node='i04b'] [aria-labelledby='ia-after'] .btn {
+    .b640
+      .page[data-b640-section='interview'][data-b640-node='i04b']
+      [aria-labelledby='ia-after']
+      .btn {
       margin-inline: 0;
     }
   }
@@ -189,6 +192,13 @@
     }
     .b640 .page[data-b640-section='interview'] .iv-notes textarea {
       min-block-size: 5.25rem;
+    }
+
+    /* B799: «Ваши заметки» в разборе видны целиком, прежняя высота — наименьшая. */
+    div.b640 #career-main .page[data-b640-node='i04'] .iv-notes textarea#db-note {
+      field-sizing: content;
+      block-size: auto;
+      min-block-size: 98px;
     }
   }
 }
