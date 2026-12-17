@@ -37,6 +37,12 @@ function countryOf(request: FastifyRequest): string | null {
   }
 }
 
+/** `.app` регистрирует мимо браузера и присылает языки системы своим заголовком. */
+function appLanguages(request: FastifyRequest): string | undefined {
+  const value = request.headers['x-openqareer-languages'];
+  return Array.isArray(value) ? value[0] : value;
+}
+
 interface RegistrationDeps {
   readonly config: LanguageConfig;
   readonly authService: Pick<SessionAuth, 'saveInterfaceLanguage'>;
@@ -54,7 +60,7 @@ export async function withRegisteredLanguage(
   if (!interfaceLanguageEnabled(deps.config, principal.username)) return principal;
   const interfaceLanguage = chooseInterfaceLanguage({
     chosen: request.cookies[LANGUAGE_COOKIE],
-    acceptLanguage: request.headers['accept-language'],
+    acceptLanguage: appLanguages(request) ?? request.headers['accept-language'],
     country: countryOf(request),
   });
   try {

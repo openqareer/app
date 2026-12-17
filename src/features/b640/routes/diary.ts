@@ -1,17 +1,18 @@
+import { t } from '../../../../shared/i18n/t';
 import type { B640TabSet, NodeRow } from './types';
 
 /** Узлы раздела «diary»: правит только карточка этого раздела. */
 export const DIARY_ROWS: readonly NodeRow[] = [
-  ['d00', 'd00-zapisi', 'diary', 'diary', '/app/diary', 'Дневник', 'list', { tabs: 'diary' }],
+  ['d00', 'd00-zapisi', 'diary', 'diary', '/app/diary', t('Дневник'), 'list', { tabs: 'diary' }],
   [
     'd00d',
     'd00d-itog-nedeli',
     'diary',
     'diary',
     '/app/diary/week',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd00', crumb: 'Итог недели' },
+    { parent: 'd00', crumb: t('Итог недели') },
   ],
   [
     'd02',
@@ -19,9 +20,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'diary',
     'diary',
     '/app/diary/goals',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { tabs: 'diary', parent: 'd00', crumb: 'Цели и показатели' },
+    { tabs: 'diary', parent: 'd00', crumb: t('Цели и показатели') },
   ],
   [
     'd02b',
@@ -29,9 +30,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'diary',
     'diary',
     '/app/diary/goals/new',
-    'Дневник',
+    t('Дневник'),
     'focus',
-    { parent: 'd02', crumb: 'Новая цель' },
+    { parent: 'd02', crumb: t('Новая цель') },
   ],
   [
     'd02k',
@@ -39,9 +40,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'diary',
     'diary',
     '/app/diary/goals/import',
-    'Дневник',
+    t('Дневник'),
     'focus',
-    { parent: 'd02', crumb: 'Загрузить KPI' },
+    { parent: 'd02', crumb: t('Загрузить KPI') },
   ],
   [
     'd02l',
@@ -49,9 +50,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'diary',
     'diary',
     '/app/diary/goals/import/review',
-    'Дневник',
+    t('Дневник'),
     'focus',
-    { parent: 'd02k', crumb: 'Проверьте, как мы поняли' },
+    { parent: 'd02k', crumb: t('Проверьте, как мы поняли') },
   ],
   [
     'd02a',
@@ -59,9 +60,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'diary',
     'diary',
     '/app/diary/goals/:goalId',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd02', crumb: 'Цель' },
+    { parent: 'd02', crumb: t('Цель') },
   ],
   [
     'd01',
@@ -69,9 +70,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/adaptation',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { tabs: 'diary', parent: 'd00', crumb: 'План 30-60-90' },
+    { tabs: 'diary', parent: 'd00', crumb: t('План 30-60-90') },
   ],
   [
     'd01a',
@@ -79,9 +80,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/adaptation/before-start',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd01', crumb: 'До выхода' },
+    { parent: 'd01', crumb: t('До выхода') },
   ],
   [
     'd01b',
@@ -89,9 +90,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/adaptation/first-weeks',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd01', crumb: 'Первые две недели' },
+    { parent: 'd01', crumb: t('Первые две недели') },
   ],
   [
     'd01c',
@@ -99,9 +100,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/adaptation/manager-meeting',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd01', crumb: 'Первая встреча с руководителем' },
+    { parent: 'd01', crumb: t('Первая встреча с руководителем') },
   ],
   [
     'd01d',
@@ -109,9 +110,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/adaptation/people',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd01', crumb: 'Карта людей' },
+    { parent: 'd01', crumb: t('Карта людей') },
   ],
   [
     'd01e',
@@ -119,9 +120,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/adaptation/day-30',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd01', crumb: 'Проверка на 30-й день' },
+    { parent: 'd01', crumb: t('Проверка на 30-й день') },
   ],
   [
     'd01f',
@@ -129,9 +130,9 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/adaptation/settling',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { parent: 'd01', crumb: 'Обустройство' },
+    { parent: 'd01', crumb: t('Обустройство') },
   ],
   [
     'd04',
@@ -139,19 +140,19 @@ export const DIARY_ROWS: readonly NodeRow[] = [
     'adaptation',
     'diary',
     '/app/diary/results',
-    'Дневник',
+    t('Дневник'),
     'object',
-    { tabs: 'diary', crumb: 'Итоги' },
+    { tabs: 'diary', crumb: t('Итоги') },
   ],
 ];
 
 /** Вкладки раздела над страницей. */
 export const DIARY_TABS: B640TabSet = {
-  label: 'Разделы дневника',
+  label: t('Разделы дневника'),
   tabs: [
-    { label: 'Записи', code: 'd00' },
-    { label: 'Цели и показатели', code: 'd02' },
-    { label: 'Адаптация', code: 'd01' },
-    { label: 'Итоги', code: 'd04' },
+    { label: t('Записи'), code: 'd00' },
+    { label: t('Цели и показатели'), code: 'd02' },
+    { label: t('Адаптация'), code: 'd01' },
+    { label: t('Итоги'), code: 'd04' },
   ],
 };

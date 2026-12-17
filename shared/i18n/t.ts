@@ -25,6 +25,13 @@ export function setTranslatorSource(resolve: (() => I18n) | null): void {
   currentTranslator = resolve ?? (() => source);
 }
 
+const LOCALES: Readonly<Record<InterfaceLanguage, string>> = { ru: 'ru-RU', en: 'en-US' };
+
+/** Запись чисел и дат на языке интерфейса: для `Intl`. */
+export function interfaceLocale(): string {
+  return LOCALES[currentTranslator().locale as InterfaceLanguage];
+}
+
 /**
  * B845: текст интерфейса. Русская строка — и источник, и ключ словаря; числа — по ICU:
  * `t('{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}', { count })`.

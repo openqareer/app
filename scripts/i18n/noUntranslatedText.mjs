@@ -37,7 +37,15 @@ export const noUntranslatedText = {
 };
 
 /**
- * Разделы, переведённые целиком. Пока пусто: экраны переводятся после чистки интерфейса
- * и приёмки владельцем. Раздел добавляется сюда в том же PR, что и его перевод.
+ * Файлы, переведённые целиком. Раздел добавляется сюда в том же PR, что и его перевод.
+ * Из общих частей остались поле даты (свой вид даты у каждого языка) и витрина `/app/kit`.
  */
-export const TRANSLATED_FILES = [];
+export const TRANSLATED_FILES = [
+  'server/billing/tariffFeatures.ts',
+  'src/features/b640/CabinetB640.tsx',
+  'src/features/b640/routes.ts',
+  'src/features/b640/routes/*.ts',
+  'src/features/b640/shell/*.{ts,tsx}',
+  'src/features/b640/hints/*.{ts,tsx}',
+  'src/features/b640/kit/{ActionDock,Button,Composer,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',
+];

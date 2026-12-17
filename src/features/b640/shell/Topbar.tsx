@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { MouseEvent } from 'react';
 import { Icon } from '../kit/Icon';
 import { InfoTip } from '../kit/InfoTip';
@@ -58,8 +59,15 @@ function usePanelToggle(enabled: boolean) {
   };
 }
 
+function bellLabel(count: number, critical: boolean): string {
+  if (!count) return critical ? t('Уведомления, есть важное') : t('Уведомления');
+  return critical
+    ? t('Уведомления, новых: {count}, есть важное', { count })
+    : t('Уведомления, новых: {count}', { count });
+}
+
 function Bell({ className, active, count, critical, opensPanel = false }: BellProps) {
-  const label = `Уведомления${count ? `, новых: ${count}` : ''}${critical ? ', есть важное' : ''}`;
+  const label = bellLabel(count, critical);
   const toggle = usePanelToggle(opensPanel && NOTIFICATIONS_PANEL !== null);
   return (
     <Link
@@ -80,8 +88,8 @@ function Bell({ className, active, count, critical, opensPanel = false }: BellPr
 }
 
 function coachLabel(open: boolean, dot: boolean): string {
-  if (open) return 'ИИ-консультант: свернуть';
-  return dot ? 'ИИ-консультант: открыть. Есть предложение' : 'ИИ-консультант: открыть';
+  if (open) return t('ИИ-консультант: свернуть');
+  return dot ? t('ИИ-консультант: открыть. Есть предложение') : t('ИИ-консультант: открыть');
 }
 
 /** Кнопка консультанта: адрес остаётся у ссылки (новая вкладка), нажатие открывает панель. */
@@ -108,12 +116,12 @@ function TopActions({ bell, tariffs }: { readonly bell: BellState; readonly tari
       {coach.open ? null : (
         <Link className="btn is-quiet btn-panel" to={CONSULTANT_PATH} onClick={coach.toggle}>
           <Icon name="chat" />
-          ИИ-консультант
+          {t('ИИ-консультант')}
         </Link>
       )}
       <Link className="btn is-quiet" to={TARIFFS_PATH} aria-current={tariffs ? 'page' : undefined}>
         <Icon name="wallet" />
-        Тарифы
+        {t('Тарифы')}
       </Link>
     </div>
   );
@@ -163,7 +171,7 @@ export function Topbar({
         {title}
         {titleTip ? (
           <span className="top-tip">
-            <InfoTip label="Кто видит" text={titleTip} />
+            <InfoTip label={t('Кто видит')} text={titleTip} />
           </span>
         ) : null}
       </h1>

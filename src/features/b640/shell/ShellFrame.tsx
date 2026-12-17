@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   B640_HOME_PATH,
@@ -28,7 +29,7 @@ import { useImportReviewSync } from '../profile/importReviewSync';
 import { ResumeImportBanner } from './ResumeImportBanner';
 import { isReturning } from './scrollMemory';
 import { CONTEXT_NODES, ScreenLoading } from './ScreenLoading';
-import { SecTabs, type SecTab } from './SecTabs';
+import { SecTabs, type SecTabsProps } from './SecTabs';
 import { useShell } from './ShellContext';
 import { Topbar } from './Topbar';
 import { useBellCount } from './useBellCount';
@@ -45,7 +46,7 @@ function pathOrNull(code: string, params: Readonly<Record<string, string>>): str
 }
 
 interface PathOrTabsProps {
-  readonly tabs: { label: string; className?: string; tabs: SecTab[] } | null;
+  readonly tabs: SecTabsProps | null;
   readonly back: { readonly label: string; readonly path: string } | undefined;
   readonly trail: readonly Crumb[];
   /** На экране есть шапка контекста: в путь встаёт её место. */
@@ -55,7 +56,7 @@ interface PathOrTabsProps {
 /** Над экраном: вкладки раздела; без них — ссылка «← название», если экран её просит, иначе путь из крошек. */
 function PathOrTabs({ tabs, back, trail, context }: PathOrTabsProps) {
   const { setCtxSlot } = useShell();
-  if (tabs) return <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} />;
+  if (tabs) return <SecTabs {...tabs} />;
   if (back) return <BackLink label={back.label} path={back.path} />;
   return <Crumbs trail={trail} contextSlot={context ? setCtxSlot : undefined} />;
 }
@@ -78,10 +79,7 @@ function trailOf(
   });
 }
 
-function tabsOf(
-  match: B640Match,
-  counts: TabCounts,
-): { label: string; className?: string; tabs: SecTab[] } | null {
+function tabsOf(match: B640Match, counts: TabCounts): SecTabsProps | null {
   const { node } = match;
   if (!node.tabs) return null;
   const tabSet = B640_TAB_SETS[node.tabs];
@@ -93,7 +91,7 @@ function tabsOf(
     if (tab.onlyWhenCurrent && !current) return [];
     return path ? [{ label: tab.label, path, current, count }] : [];
   });
-  return { label: tabSet.label, className: tabSet.className, tabs };
+  return { set: node.tabs, label: tabSet.label, className: tabSet.className, tabs };
 }
 
 function mobileBackOf(match: B640Match, trail: readonly Crumb[]) {
@@ -110,7 +108,7 @@ function mobileBackOf(match: B640Match, trail: readonly Crumb[]) {
 }
 
 /** Куда ведёт «Назад» на переходе без своего родителя (Карьера, Дневник, Аккаунт, Тарифы). */
-const HOME_BACK = { path: B640_HOME_PATH, label: 'Назад к «Сегодня»' } as const;
+const HOME_BACK = { path: B640_HOME_PATH, label: t('Назад к «Сегодня»') } as const;
 
 type TopbarMode = 'large' | 'root' | 'bare' | 'back';
 
@@ -143,16 +141,16 @@ function useScrolled(): boolean {
 
 function initialOf(session: { displayName?: string | null; username: string }): string {
   const name = session.displayName ?? session.username;
-  return name.trim().charAt(0).toUpperCase() || 'А';
+  return name.trim().charAt(0).toUpperCase() || t({ id: 'account.initial', message: 'А' });
 }
 
 function NotFound() {
   return (
     <div className="page" data-b640-node="not-found">
       <section className="b640-stub" aria-labelledby="b640-not-found">
-        <h2 id="b640-not-found">Такой страницы нет</h2>
+        <h2 id="b640-not-found">{t('Такой страницы нет')}</h2>
         <Link className="btn is-primary" to={B640_HOME_PATH}>
-          Открыть «Сегодня»
+          {t('Открыть «Сегодня»')}
         </Link>
       </section>
     </div>
@@ -208,15 +206,15 @@ function hintOf(code: string | undefined) {
 
 /** Заголовок шапки: заголовок экрана, витрина или заголовок узла. Панель его не меняет. */
 function titleOf(own: string | undefined, isKit: boolean, node?: string) {
-  return own ?? (isKit ? 'Общие компоненты' : (node ?? 'Кабинет'));
+  return own ?? (isKit ? t('Общие компоненты') : (node ?? t('Кабинет')));
 }
 
 /** 390 (макеты g24, g25): интервью и офферы подписаны разделом, вкладки называют экран. */
 function useDealTitle(code: string | undefined, title: string): string {
   const narrow = useNarrowScreen();
   // Макеты offers.html: и на 1440 в шапке «Офферов» — название раздела.
-  if (code?.startsWith('o06')) return 'Отклики';
-  return narrow && code && DEAL_CODES.has(code) ? 'Отклики' : title;
+  if (code?.startsWith('o06')) return t('Отклики');
+  return narrow && code && DEAL_CODES.has(code) ? t('Отклики') : title;
 }
 
 /** Вкладки раздела с их числами. */

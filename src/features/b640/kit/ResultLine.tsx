@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
 
@@ -9,7 +10,11 @@ export interface ResultLineProps {
 }
 
 /** Результат на месте действия: `p.res-row[role=status]`, высота ≤ 40 px. */
-export function ResultLine({ text, onUndo, undoLabel = 'Отменить' }: ResultLineProps) {
+export function ResultLine({
+  text,
+  onUndo,
+  undoLabel = t({ id: 'action.undo', message: 'Отменить' }),
+}: ResultLineProps) {
   return (
     <p className="res-row" role="status">
       <Icon name="checkc" />

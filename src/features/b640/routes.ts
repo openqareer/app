@@ -124,10 +124,10 @@ export function matchNode(path: string): B640Match | null {
 /** Адрес узла; параметр без значения — ошибка вызывающего кода. */
 export function buildNodePath(code: string, params: Readonly<Record<string, string>> = {}): string {
   const node = NODE_BY_CODE.get(code);
-  if (!node) throw new Error(`B640: нет узла ${code}`);
+  if (!node) throw new Error(`B640: no node ${code}`);
   return node.path.replace(/:([A-Za-z]+)/gu, (_, name: string) => {
     const value = params[name];
-    if (!value) throw new Error(`B640: узлу ${code} нужен параметр ${name}`);
+    if (!value) throw new Error(`B640: node ${code} needs parameter ${name}`);
     return encodeURIComponent(value);
   });
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon } from '../kit/Icon';
 import { B640_HOME_PATH, type B640Nav } from '../routes';
 import { BrandMark } from './BrandMark';
@@ -29,9 +30,9 @@ function RailLink({
 /** Рейл 1440 и 1176: знак, шесть разделов, «Аккаунт» у нижнего края окна. */
 export function Rail({ active }: { readonly active: B640Nav | null }) {
   return (
-    <nav className="rail" aria-label="Разделы">
+    <nav className="rail" aria-label={t('Разделы')}>
       <div className="rail-top">
-        <Link className="brand" to={B640_HOME_PATH} aria-label="OpenQareer, Сегодня">
+        <Link className="brand" to={B640_HOME_PATH} aria-label={t('OpenQareer, Сегодня')}>
           <BrandMark />
         </Link>
         {RAIL_ITEMS.map((item) => (

@@ -47,6 +47,7 @@ mod recording_macos_mic;
 mod recording_upload;
 mod session_token_store;
 mod sidecar_lifecycle;
+mod system_languages;
 mod tunnel_manager;
 mod window_theme;
 #[cfg(windows)]
@@ -993,6 +994,7 @@ fn main() {
             app_sign_in::desktop_open_sign_in,
             device_settings::get_device_settings,
             device_settings::save_device_settings,
+            system_languages::system_languages,
             window_theme::save_window_theme,
             recording::recording_permissions,
             recording::recording_request_permissions,

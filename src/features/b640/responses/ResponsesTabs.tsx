@@ -15,5 +15,5 @@ export function ResponsesTabs() {
     path: buildNodePath(tab.code, { ...tab.params }),
     current: tab.code === 'o01',
   }));
-  return <SecTabs label={RESPONSES_TABS.label} tabs={tabs} />;
+  return <SecTabs set="responses" label={RESPONSES_TABS.label} tabs={tabs} />;
 }

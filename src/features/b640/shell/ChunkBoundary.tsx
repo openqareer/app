@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Component, createElement, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Button } from '../kit/Button';
 import { retryChunk, type RetryableChunk } from './chunk';
@@ -35,9 +36,9 @@ function ChunkFailure({ chunk, onRecovered }: FailureProps) {
   };
   return (
     <section className="b640-stub" role="alert">
-      <h2>Что-то пошло не так</h2>
+      <h2>{t('Что-то пошло не так')}</h2>
       <Button variant="primary" busy={busy} onClick={() => void retry()}>
-        Попробовать снова
+        {t('Попробовать снова')}
       </Button>
     </section>
   );

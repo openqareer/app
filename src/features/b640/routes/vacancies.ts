@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { B640TabSet, NodeRow } from './types';
 
 /** Узлы раздела «vacancies»: правит только карточка этого раздела. */
@@ -8,7 +9,7 @@ export const VACANCIES_ROWS: readonly NodeRow[] = [
     'vacancies',
     'vacancies',
     '/app/vacancies',
-    'Вакансии',
+    t('Вакансии'),
     'list',
     { tabs: 'vacancies' },
   ],
@@ -18,9 +19,9 @@ export const VACANCIES_ROWS: readonly NodeRow[] = [
     'vacancies',
     'vacancies',
     '/app/vacancies/saved',
-    'Вакансии',
+    t('Вакансии'),
     'list',
-    { tabs: 'vacancies', crumb: 'Сохранённые' },
+    { tabs: 'vacancies', crumb: t('Сохранённые') },
   ],
   [
     'v04',
@@ -28,7 +29,7 @@ export const VACANCIES_ROWS: readonly NodeRow[] = [
     'vacancies',
     'vacancies',
     '/app/vacancies/:vacancyId',
-    'Вакансия',
+    t('Вакансия'),
     'object',
     { parent: 's07' },
   ],
@@ -38,9 +39,9 @@ export const VACANCIES_ROWS: readonly NodeRow[] = [
     'companies',
     'vacancies',
     '/app/vacancies/companies',
-    'Вакансии',
+    t('Вакансии'),
     'list',
-    { tabs: 'vacancies', parent: 's07', crumb: 'Компании и люди' },
+    { tabs: 'vacancies', parent: 's07', crumb: t('Компании и люди') },
   ],
   [
     'o08',
@@ -48,9 +49,9 @@ export const VACANCIES_ROWS: readonly NodeRow[] = [
     'companies',
     'vacancies',
     '/app/vacancies/companies/wanted',
-    'Вакансии',
+    t('Вакансии'),
     'list',
-    { tabs: 'vacancies', parent: 'v10', crumb: 'Хочу в компанию', tabOf: 'v10' },
+    { tabs: 'vacancies', parent: 'v10', crumb: t('Хочу в компанию'), tabOf: 'v10' },
   ],
   [
     'v10b',
@@ -58,7 +59,7 @@ export const VACANCIES_ROWS: readonly NodeRow[] = [
     'companies',
     'vacancies',
     '/app/vacancies/companies/:companyId',
-    'Компания',
+    t('Компания'),
     'object',
     { parent: 'v10' },
   ],
@@ -66,10 +67,10 @@ export const VACANCIES_ROWS: readonly NodeRow[] = [
 
 /** Вкладки раздела над страницей. */
 export const VACANCIES_TABS: B640TabSet = {
-  label: 'Разделы вакансий',
+  label: t('Разделы вакансий'),
   tabs: [
-    { label: 'Подборка', code: 's07' },
-    { label: 'Сохранённые', code: 'v06s' },
-    { label: 'Компании', code: 'v10' },
+    { label: t('Подборка'), code: 's07' },
+    { label: t('Сохранённые'), code: 'v06s' },
+    { label: t('Компании'), code: 'v10' },
   ],
 };
