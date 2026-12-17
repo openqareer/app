@@ -789,6 +789,25 @@ function closeOwnedCandidateRepos(
   if (!options.accountDeletionStore) deps.accountDeletionStore?.close();
 }
 
+/** Страницы сайта: цена на них — в валюте того, кто смотрит. */
+function registerPages(
+  app: FastifyInstance,
+  config: ServerConfig,
+  deps: RouteDeps,
+  serveStatic: boolean,
+  isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
+): Promise<void> {
+  const pricing = deps.regionalPricing;
+  return registerStaticDelivery(
+    app,
+    config,
+    serveStatic,
+    isSignedIn,
+    profilePhotoReader(config, deps.candidateStore),
+    pricing && createPageCurrency({ pricing, authService: deps.authService, config }),
+  );
+}
+
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const {
     config,
@@ -836,16 +855,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   await registerApiRoutes(app, deps);
   registerErrorHandler(app);
-  const pageCurrency = deps.regionalPricing
-    ? createPageCurrency({ pricing: deps.regionalPricing, authService: deps.authService, config })
-    : undefined;
-  await registerStaticDelivery(
-    app,
-    config,
-    serveStatic,
-    isSignedIn,
-    profilePhotoReader(config, deps.candidateStore),
-    pageCurrency,
-  );
+  await registerPages(app, config, deps, serveStatic, isSignedIn);
   return app;
 }
