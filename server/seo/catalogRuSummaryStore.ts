@@ -6,6 +6,7 @@
  * reads one row per card page. Candidates are the cards that can be indexed
  * (a known salary, employer, role, seen within 14 days), newest first.
  */
+import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import { CARD_SEEN_WITHIN_DAYS } from './catalogIndexing';
 import {
@@ -193,12 +194,13 @@ export class CatalogRuSummaryStore {
 
   /** The text the card page shows: the pool row's full text, its description, else the snippet. */
   sourceText(candidate: Pick<CatalogRuSummaryCandidate, 'clusterId' | 'snippet'>): string {
+    registerPoolText(this.database);
     const poolId = poolIdOf(candidate.clusterId);
     const row = poolId
       ? // Only a live row, as the page's `getVacancy` reads: an expired one leaves the page on the snippet.
         (this.database
           .prepare(
-            `SELECT p.payload FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
+            `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool p JOIN vacancy_pool_index i ON i.id = p.id
               WHERE p.id = ? AND i.expired = 0`,
           )
           .get(poolId) as { payload: string } | undefined)

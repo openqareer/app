@@ -3,7 +3,7 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { fitTierWord, isoRowDate, rowFormat, rowGeo } from '../format';
+import { fitTierWord, isoRowDate, rowFormat, rowGeoCities } from '../format';
 import { appliedOn, isSaved } from '../vacancyLinks';
 import { RowMenu } from './RowMenu';
 import { fitTicks, noFitLines, wideDate } from './wideModel';
@@ -80,7 +80,7 @@ export function WideFit({ item, env }: { item: MatchedVacancyItem; env: RowEnv }
 }
 
 export function WideGeo({ item }: { item: MatchedVacancyItem }) {
-  const geo = rowGeo(item);
+  const geo = rowGeoCities(item);
   const [place, ...scope] = geo.split(' · ');
   const format = rowFormat(item);
   const sub = scope.length > 0 ? scope.join(' · ') : format.toLowerCase() === geo.toLowerCase() ? '' : format.toLowerCase();
@@ -117,7 +117,7 @@ export function WideActions(props: VacancyRowProps) {
   const { item, application, menuView, open } = props;
   const { cluster } = item;
   const name = `${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`;
-  const saved = isSaved(application);
+  const saved = props.saved ?? isSaved(application);
   const menuId = `va-m-${cluster.id}`;
   return (
     <div className={`va vw-acts${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>

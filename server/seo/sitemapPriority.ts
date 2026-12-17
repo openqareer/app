@@ -7,6 +7,7 @@
  * pages stay whole.
  */
 import {
+  LANGUAGES_SITEMAP,
   LISTINGS_SITEMAP,
   STATIC_SITEMAP,
   file,
@@ -21,7 +22,7 @@ export const PRIORITY_VACANCY_LISTINGS = 150;
 const VACANCY_LISTING = /^\/vacancies\/[^/]+/u;
 
 function isStatic(name: string): boolean {
-  return name === STATIC_SITEMAP;
+  return name === STATIC_SITEMAP || name === LANGUAGES_SITEMAP;
 }
 
 function isListings(name: string): boolean {

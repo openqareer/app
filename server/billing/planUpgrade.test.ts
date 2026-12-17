@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthService } from '../auth/authService';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
+import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 import { BILLING_PLANS } from './billingPlans';
 import { receiptPeriods } from './receiptPeriods';
 import type { PaidPlanId } from './robokassaGateway';
@@ -30,9 +31,10 @@ function billingWithUser() {
        VALUES ('u1', 'u1', 'candidate', 's', 'h', ?, 0, 'now', 'now')`,
     )
     .run(candidate.id);
-  const pay = (planId: PaidPlanId, at: string) => {
+  const pay = (planId: PaidPlanId, at: string, currency: PriceCurrency = 'RUB') => {
     const reserved = repository.reserveCheckout({
       userId: 'u1', planId, amountKopecks: BILLING_PLANS[planId].amountKopecks, idempotencyKey: `${planId}-${at}`,
+      price: { currency, priceMinor: TARIFF_PRICES[planId][currency], fxRate: null, fxRateDate: null },
       autoRenewOptIn: false, testMode: true, now: at,
     });
     if (reserved.kind !== 'created') throw new Error(reserved.kind);
@@ -54,6 +56,18 @@ describe('B875: остаток срока при смене тарифа', () =>
     const { pay, end, receiptEnd } = billingWithUser();
     pay('basic', START);
     expect(pay(planId, START).result).toBe('applied');
+    expect(end(START)).toBe(expected);
+    expect(receiptEnd()).toBe(expected);
+  });
+
+  it.each([
+    // 30 дней Standard в Pro: по рублям 990/2400 — 13 суток, по долларам 19/39 — 15.
+    ['RUB', '2026-12-23T10:00:00.000Z'],
+    ['USD', '2026-12-25T10:00:00.000Z'],
+  ] as const)('остаток пересчитан по ценам валюты действующего срока: %s', (currency, expected) => {
+    const { pay, end, receiptEnd } = billingWithUser();
+    pay('basic', START, currency);
+    pay('pro', START, currency);
     expect(end(START)).toBe(expected);
     expect(receiptEnd()).toBe(expected);
   });

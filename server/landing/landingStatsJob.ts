@@ -6,6 +6,7 @@
  * server's event loop. The result is one row in `landing_stats`; the web
  * server reads that row by primary key.
  */
+import { poolPayload, registerPoolText } from '../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   LANDING_FEED_ROWS,
@@ -249,7 +250,10 @@ export function computeLandingStats(
     database.prepare(hh ? RECENT_HH_SQL : RECENT_ABROAD_SQL).all(CANDIDATE_ROWS) as {
       id: string;
     }[];
-  const readPayload = database.prepare('SELECT payload FROM vacancy_pool WHERE id = ?');
+  registerPoolText(database);
+  const readPayload = database.prepare(
+    `SELECT ${poolPayload()} AS payload FROM vacancy_pool WHERE id = ?`,
+  );
   const load = (rows: { id: string }[]) => {
     const payloads: PoolPayload[] = [];
     for (const { id } of rows) {

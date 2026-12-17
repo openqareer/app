@@ -1,4 +1,5 @@
 import {
+  foreignPriceMark,
   PAYMENT_PLAN_TITLE,
   PAYMENT_PROBLEM_TEXT,
   type AdminPaymentsOverview,
@@ -11,9 +12,10 @@ export function paymentAlertText(alert: PaymentAlert): string {
   if (alert.reason === 'bad_signature' && alert.invoiceId === null) {
     return `${PAYMENT_PROBLEM_TEXT.bad_signature}: ${alert.attempts} за 10 минут`;
   }
+  const mark = foreignPriceMark(alert.priceCurrency, alert.priceMinor);
   const details = [
     alert.planId ? PAYMENT_PLAN_TITLE[alert.planId] : null,
-    alert.amountKopecks === null ? null : `${alert.amountKopecks / 100} ₽`,
+    alert.amountKopecks === null ? null : `${alert.amountKopecks / 100} ₽${mark ? ` (${mark})` : ''}`,
     alert.username ?? 'аккаунт удалён',
     `счёт ${alert.invoiceId}`,
   ].filter(Boolean);

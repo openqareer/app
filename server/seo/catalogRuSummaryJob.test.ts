@@ -18,6 +18,7 @@ import {
   type CatalogRuSummaryLimits,
 } from './catalogRuSummaryJob';
 import { CatalogRuSummaryStore, SUMMARY_RECHECK_MS } from './catalogRuSummaryStore';
+import { VACANCY_POOL_TEXT_TABLE } from '../vacancies/poolText';
 
 const NOW = Date.parse('2026-11-03T10:00:00Z');
 const DAY = 86_400_000;
@@ -114,6 +115,7 @@ function job(client: ReturnType<typeof fakeClient>, now = NOW, spend = noSpend) 
 beforeEach(() => {
   database = new DatabaseSync(':memory:');
   database.exec(MIGRATION_23 + VACANCY_POOL_INDEX_TABLE + VACANCY_CATALOG_ENTRIES_TABLE);
+  database.exec(VACANCY_POOL_TEXT_TABLE);
   store = new CatalogRuSummaryStore(database);
   store.ensureTable();
 });

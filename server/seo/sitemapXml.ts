@@ -5,6 +5,7 @@
  * pages, place/role listings, and the narrow set of indexable vacancy cards
  * (`catalogIndexing`). Deep catalog pages are not listed anywhere.
  */
+import { localizedSitemapPaths, type SiteLanguage } from '../../shared/siteLanguages';
 import { SITE_ORIGIN } from '../../shared/aeoSurface';
 import {
   INTERVIEW_EVIDENCE,
@@ -22,6 +23,8 @@ import { publicPages, type PublicPage } from '../../shared/publicPages';
 export const SITEMAP_FILE_URL_LIMIT = 10_000;
 
 export const STATIC_SITEMAP = 'static-1.xml';
+/** B874: страницы на других языках; файла нет, пока ни один язык не открыт. */
+export const LANGUAGES_SITEMAP = 'languages-1.xml';
 export const LISTINGS_SITEMAP = 'listings-1.xml';
 
 export function jobsSitemapName(index: number): string {
@@ -143,10 +146,11 @@ export function buildSitemapFiles(input: {
   readonly listings: readonly SitemapUrl[];
   readonly jobs: readonly SitemapUrl[];
   readonly extraPages?: readonly PublicPage[];
+  readonly languages?: readonly SiteLanguage[];
 }): SitemapFile[] {
-  const files = [
-    file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages)),
-  ];
+  const files = [file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages))];
+  const translated = localizedSitemapPaths(input.languages).map((path) => ({ path }));
+  if (translated.length) files.push(file(LANGUAGES_SITEMAP, translated));
   for (let start = 0; start < input.listings.length; start += SITEMAP_FILE_URL_LIMIT) {
     const chunk = input.listings.slice(start, start + SITEMAP_FILE_URL_LIMIT);
     files.push(file(listingsSitemapName(start / SITEMAP_FILE_URL_LIMIT + 1), chunk));
