@@ -25,7 +25,14 @@ export function setTranslatorSource(resolve: (() => I18n) | null): void {
   currentTranslator = resolve ?? (() => source);
 }
 
-const LOCALES: Readonly<Record<InterfaceLanguage, string>> = { ru: 'ru-RU', en: 'en-US' };
+const LOCALES: Readonly<Record<InterfaceLanguage, string>> = {
+  ru: 'ru-RU',
+  en: 'en-US',
+  de: 'de-DE',
+  es: 'es-ES',
+  'pt-BR': 'pt-BR',
+  fr: 'fr-FR',
+};
 
 /** Запись чисел и дат на языке интерфейса: для `Intl`. */
 export function interfaceLocale(): string {

@@ -333,6 +333,27 @@
     }
   }
 
+  /* Список языков (B845): переносится на новую строку, выбранный — с рамкой акцента. */
+  .b640 .page[data-b640-node='n06'] .apx-langs {
+    flex-wrap: wrap;
+    gap: var(--career-space-2);
+    overflow: visible;
+  }
+  .b640 .page[data-b640-node='n06'] .apx-langs > .chip {
+    block-size: auto;
+    min-block-size: var(--career-target-min);
+    padding-inline: var(--career-space-3);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .page[data-b640-node='n06'] .apx-langs > .chip[aria-pressed='true'] {
+    border-color: var(--career-accent);
+    background: var(--career-accent-soft);
+    font-weight: 600;
+  }
+  .b640 .page[data-b640-node='n06'] .apx-langs > .chip::before {
+    content: none;
+  }
+
   /* n06 «Приложение» на 1440 (account.html): значение текстом и кнопка «Другой часовой пояс»; список лежит под ней. */
   @media (min-width: 768px) {
     .b640 .page[data-b640-node='n06'] .apx-tz {

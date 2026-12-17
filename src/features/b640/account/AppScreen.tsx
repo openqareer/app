@@ -10,16 +10,13 @@ import { SegControl } from '../kit/SegControl';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import type { B640Theme } from '../theme';
-import {
-  INTERFACE_LANGUAGE_NAMES,
-  INTERFACE_LANGUAGES,
-  type InterfaceLanguage,
-} from '../../../../shared/i18n/language';
+import { CABINET_LANGUAGES, type CabinetLanguage } from '../../../../shared/i18n/language';
 import { syncInterfaceLanguage } from '../../i18n/interfaceLanguage';
 import { saveInterfaceLanguage } from './interfaceLanguageApi';
 import type { AppMoneyCurrency } from '../../../../shared/b640AppPreferences';
 import { DeviceSettingsSection, WebAppSection } from './DeviceSettingsSection';
 import { getAppPreferences, saveAppPreferences } from './appPreferencesApi';
+import { LanguageList } from './LanguageList';
 import { ErrorLine, SettingsPage, useLoad } from './parts';
 
 /** Пояс в списке n06 так, как в макете: «Москва, UTC+3». */
@@ -65,13 +62,12 @@ function ThemeRow() {
   );
 }
 
-const LANGUAGES = INTERFACE_LANGUAGES.map((value) => ({ value, label: INTERFACE_LANGUAGE_NAMES[value] }));
-
 /** B845: другой язык — это другие тексты модулей, поэтому после сохранения страница загружается заново. */
-function LanguageSwitchRow({ saved }: { readonly saved: InterfaceLanguage }) {
+function LanguageSwitchRow({ saved }: { readonly saved: CabinetLanguage }) {
+  const labelId = useId();
   const [current, setCurrent] = useState(saved);
   const [failed, setFailed] = useState(false);
-  async function choose(language: InterfaceLanguage) {
+  async function choose(language: CabinetLanguage) {
     setFailed(false);
     setCurrent(language);
     try {
@@ -85,11 +81,11 @@ function LanguageSwitchRow({ saved }: { readonly saved: InterfaceLanguage }) {
   return (
     <li className="set-row is-stack">
       <div className="set-l">
-        <span className="set-t">Язык</span>
+        <span className="set-t" id={labelId}>Язык</span>
         {failed ? <ErrorLine text="Не сохранилось" /> : null}
       </div>
       <div className="set-r">
-        <SegControl label="Язык" name="b640-language" variant="sec-seg" value={current} options={LANGUAGES} onChange={(value) => void choose(value)} />
+        <LanguageList labelId={labelId} languages={CABINET_LANGUAGES} value={current} onChoose={(value) => void choose(value)} />
       </div>
     </li>
   );

@@ -4,16 +4,18 @@ import type { AuthPrincipal, SessionAuth } from '../auth/authTypes';
 import { currentIpCountryResolver } from '../auth/userRegion/ipCountrySchedule';
 import type { ServerConfig } from '../config';
 import {
+  CABINET_LANGUAGES,
   chooseInterfaceLanguage,
+  isCabinetLanguage,
   LANGUAGE_COOKIE,
   SOURCE_LANGUAGE,
-  type InterfaceLanguage,
+  type CabinetLanguage,
 } from '../../shared/i18n/language';
 
 type LanguageConfig = Pick<ServerConfig, 'cabinetB640Usernames' | 'englishUsernames'>;
 
 /**
- * B845: английский виден только именам из `OPENQAREER_ENGLISH_USERNAMES` (по умолчанию никому),
+ * B845: выбор языка виден только именам из `OPENQAREER_ENGLISH_USERNAMES` (по умолчанию никому),
  * пока не переведён весь кабинет, и только в новом кабинете: прежний не переводится.
  */
 export function interfaceLanguageEnabled(config: LanguageConfig, username: string): boolean {
@@ -24,9 +26,10 @@ export function interfaceLanguageEnabled(config: LanguageConfig, username: strin
 export function accountInterfaceLanguage(
   config: LanguageConfig,
   principal: Pick<AuthPrincipal, 'username' | 'interfaceLanguage'>,
-): InterfaceLanguage | null {
+): CabinetLanguage | null {
   if (!interfaceLanguageEnabled(config, principal.username)) return null;
-  return principal.interfaceLanguage ?? SOURCE_LANGUAGE;
+  const chosen = principal.interfaceLanguage;
+  return isCabinetLanguage(chosen) ? chosen : SOURCE_LANGUAGE;
 }
 
 function countryOf(request: FastifyRequest): string | null {
@@ -58,11 +61,14 @@ export async function withRegisteredLanguage(
   principal: AuthPrincipal,
 ): Promise<AuthPrincipal> {
   if (!interfaceLanguageEnabled(deps.config, principal.username)) return principal;
-  const interfaceLanguage = chooseInterfaceLanguage({
-    chosen: request.cookies[LANGUAGE_COOKIE],
-    acceptLanguage: appLanguages(request) ?? request.headers['accept-language'],
-    country: countryOf(request),
-  });
+  const interfaceLanguage = chooseInterfaceLanguage(
+    {
+      chosen: request.cookies[LANGUAGE_COOKIE],
+      acceptLanguage: appLanguages(request) ?? request.headers['accept-language'],
+      country: countryOf(request),
+    },
+    CABINET_LANGUAGES,
+  );
   try {
     await deps.authService.saveInterfaceLanguage?.(principal.userId, interfaceLanguage);
     return { ...principal, interfaceLanguage };

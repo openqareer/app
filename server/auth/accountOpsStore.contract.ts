@@ -105,6 +105,8 @@ export function describeAccountOpsContract(label: string, setup: () => Promise<A
       await store.updateProfile('u1', { email: null, displayName: 'Анна', headline: null, location: null, workMode: null, timezone: null, now: NOW });
       expect(await userBy('u1')).toMatchObject({ interface_language: 'en', display_name: 'Анна' });
       expect((await userBy('u2'))?.interface_language).toBeNull();
+      await store.saveInterfaceLanguage('u2', 'pt-BR', NOW);
+      expect((await userBy('u2'))?.interface_language).toBe('pt-BR');
     });
 
     it('ставит дату конца договора по карточке кандидата только его пользователю и только один раз', async () => {

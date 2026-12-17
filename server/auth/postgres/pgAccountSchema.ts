@@ -245,6 +245,14 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       `ALTER TABLE users ADD COLUMN interface_language TEXT CHECK (interface_language IN ('ru', 'en'))`,
     ],
   },
+  {
+    version: 10,
+    name: 'interface-language-open-list',
+    statements: [
+      // B845: языков стало шесть; список проверяет маршрут, и новый язык схему не трогает.
+      'ALTER TABLE users DROP CONSTRAINT IF EXISTS users_interface_language_check',
+    ],
+  },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;
