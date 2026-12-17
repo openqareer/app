@@ -1,3 +1,4 @@
+import { useDisplayCurrency } from './priceCurrency';
 import type { ReactNode } from 'react';
 import { CaretDown, Check, CheckCircle, Minus, Sparkle, TrendUp } from '@phosphor-icons/react';
 import {
@@ -24,6 +25,7 @@ export function TariffCard({
   billingPanel,
   onSelectTier,
 }: TariffCardProps) {
+  useDisplayCurrency();
   const isActive = level.id === activeTierId;
   return (
     <details
