@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { InterfaceLanguage } from '../../../../shared/i18n/language';
+import { createTranslator, setTranslatorSource } from '../../../../shared/i18n/t';
+import { languageNameRu } from '../../../../shared/languageNames';
 import { statusHistoryLines } from './statusHistory';
 
 const item = (id: string, title: string, since: string) => ({
@@ -8,7 +11,23 @@ const item = (id: string, title: string, since: string) => ({
   since,
 });
 
+afterEach(() => setTranslatorSource(null));
+const speak = (language: InterfaceLanguage) => {
+  const translator = createTranslator(language);
+  setTranslatorSource(() => translator);
+};
+
 describe('statusHistoryLines', () => {
+  it('B845: порядок дня и месяца и названия языков задаёт язык интерфейса', () => {
+    const history = [
+      item('2', 'Ищу работу', '2026-11-30T09:00:00.000Z'),
+      item('1', 'Работаю', '2026-11-26T09:00:00.000Z'),
+    ];
+    const period = () => statusHistoryLines(history)[1]?.period.replace(/\s+/gu, ' ');
+    speak('en');
+    expect([period(), languageNameRu('немецкий')]).toEqual(['November 26 – 30', 'German']);
+  });
+
   it('текущий статус — «с даты», прежние — отрезком до следующей смены', () => {
     expect(
       statusHistoryLines([

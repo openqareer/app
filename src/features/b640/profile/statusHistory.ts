@@ -1,5 +1,5 @@
 import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
-import { t } from '../../../../shared/i18n/t';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type { CandidateStatusHistoryItem } from '../../../../shared/candidateStatus';
 
 export interface StatusHistoryLine {
@@ -9,12 +9,18 @@ export interface StatusHistoryLine {
 }
 
 function range(from: Date, to: Date): string {
+  if (!isRussianInterface()) {
+    return new Intl.DateTimeFormat(interfaceLocale(), {
+      day: 'numeric',
+      month: 'long',
+    }).formatRange(from, to);
+  }
   const start = dayMonth(from);
   const end = dayMonth(to);
   if (start === end) return start;
   const sameMonth = from.getMonth() === to.getMonth() && from.getFullYear() === to.getFullYear();
   if (!sameMonth) return `${start} – ${end}`;
-  return isRussianInterface() ? `${from.getDate()}–${end}` : `${start}–${to.getDate()}`;
+  return `${from.getDate()}–${end}`;
 }
 
 /** История приходит от новой смены к старой: прежний статус длился до следующей. */

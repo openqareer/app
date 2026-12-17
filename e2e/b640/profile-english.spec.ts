@@ -57,4 +57,14 @@ test.describe('B845: «Профиль» и цифровой след на анг
       if (!RUSSIAN) await expectEnglish(page, '[data-testid="cabinet-b640"]');
     });
   }
+
+  test('подпись фильтра контактов длиннее на треть остаётся в карточке', async ({ page }) => {
+    await parity('profile-links#svyazi')(page);
+    const filter = page.locator('.ln-chip-pool');
+    await filter.evaluate((button) => {
+      button.textContent = 'Nur Unternehmen aus der Auswahl passender Stellen';
+    });
+    const own = await filter.boundingBox();
+    expect(own!.x + own!.width).toBeLessThanOrEqual(page.viewportSize()!.width - 32 + 1);
+  });
 });
