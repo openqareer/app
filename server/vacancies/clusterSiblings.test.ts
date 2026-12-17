@@ -1,8 +1,10 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
+import { backfillCityPlaces, refreshDirtyCities } from './cityPlacesTable';
 import { withCardPlaceItems } from './clusterPlaces';
 import { withoutClosedRows } from './closedRows';
 import { filterMatchedVacancies, matchedVacanciesQuerySchema } from './matchedVacancyFilters';
@@ -55,37 +57,73 @@ afterEach(() => {
   for (const close of closers.splice(0)) close();
 });
 
-function openStore(): SqliteVacancyPoolStore {
+function openStore() {
   const directory = mkdtempSync(join(tmpdir(), 'cluster-siblings-'));
-  const store = new SqliteVacancyPoolStore({ databasePath: join(directory, 'pool.db') });
+  const databasePath = join(directory, 'pool.db');
+  const store = new SqliteVacancyPoolStore({ databasePath });
+  const database = new DatabaseSync(databasePath);
   closers.push(() => {
+    database.close();
     store.close();
     rmSync(directory, { recursive: true, force: true });
   });
   const records = [VIDNOE, BELORETSK, ALONE, ARCHIVED];
   store.replaceSourceSlice(SOURCE, records);
-  store.saveClusters([clusterOf([VIDNOE, BELORETSK, ARCHIVED]), clusterOf([ALONE])]);
-  return store;
+  // Склейка названа не так, как вакансия из строки (случай Мечела на проде).
+  const mixed = clusterOf([VIDNOE, BELORETSK, ARCHIVED]);
+  store.saveClusters([
+    { ...mixed, canonicalTitle: 'Ведущий специалист по закупкам' },
+    clusterOf([ALONE]),
+  ]);
+  return { store, database };
 }
 
 const named = (rows: readonly { id: string }[]) => rows.map((row) => row.id).sort();
 
-describe('B879: соседи по склейке одним чтением', () => {
-  it('отдаёт участников и саму запись; одиночную и архивную не читает', async () => {
-    const store = openStore();
+describe('B879: готовые города склейки', () => {
+  it('изменившуюся склейку помечают триггеры; одиночная строк не получает', async () => {
+    const { store, database } = openStore();
     const seeds = [VIDNOE.id, ALONE.id];
+    expect(store.clusterSiblings(seeds)).toEqual([]);
+
+    refreshDirtyCities(database, 10);
+
     expect(named(store.clusterSiblings(seeds))).toEqual([VIDNOE.id, BELORETSK.id]);
     expect(named(await store.clusterSiblingsAsync(seeds))).toEqual([VIDNOE.id, BELORETSK.id]);
     expect(named(store.clusterSiblings([ALONE.id], [ALONE.id]))).toEqual([ALONE.id]);
-    // Каждая запись читается один раз, сколько бы участников склейки ни спросили.
-    expect(named(store.clusterSiblings([VIDNOE.id, BELORETSK.id]))).toEqual([
-      VIDNOE.id,
-      BELORETSK.id,
-    ]);
+    expect(database.prepare('SELECT COUNT(*) AS n FROM vacancy_city_places').get()).toEqual({
+      n: 1,
+    });
+  });
+
+  it('старые склейки заполняются порциями, снятая запись пересчитывает свою', () => {
+    const { store, database } = openStore();
+    database.exec('DELETE FROM vacancy_city_dirty');
+    while (!backfillCityPlaces(database, 1));
+    expect(named(store.clusterSiblings([VIDNOE.id]))).toEqual([VIDNOE.id, BELORETSK.id]);
+
+    database
+      .prepare('UPDATE vacancy_pool_index SET expired = 1 WHERE id = ?')
+      .run(BELORETSK.id);
+    refreshDirtyCities(database, 10);
+    expect(store.clusterSiblings([VIDNOE.id])).toEqual([]);
+
+    // Запись вернулась — город возвращается, хотя в `members` её уже не было.
+    database.prepare('UPDATE vacancy_pool_index SET expired = 0 WHERE id = ?').run(BELORETSK.id);
+    refreshDirtyCities(database, 10);
+    expect(named(store.clusterSiblings([VIDNOE.id]))).toEqual([VIDNOE.id, BELORETSK.id]);
+
+    // Сменился город записи — склейка пересчитана.
+    database
+      .prepare("UPDATE vacancy_pool SET payload = json_set(payload, '$.location', 'Тверь') WHERE id = ?")
+      .run(BELORETSK.id);
+    refreshDirtyCities(database, 10);
+    expect(store.clusterSiblings([VIDNOE.id]).map((row) => row.location)).toContain('Тверь');
   });
 
   it('город участника, не прошедшего отбор, есть в подборке, и фильтр по нему находит', async () => {
-    const store = openStore();
+    const { store, database } = openStore();
+    refreshDirtyCities(database, 10);
     vi.spyOn(store, 'queryMatchCandidatesAsync').mockResolvedValue([VIDNOE]);
     const engine = new MultiSourceVacancyEngine({ sources: [], pool: store });
 

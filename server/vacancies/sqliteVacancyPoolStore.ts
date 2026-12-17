@@ -4,6 +4,7 @@ import {
   parseClusterSiblings,
   type ClusterSibling,
 } from './clusterSiblingsQuery';
+import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
@@ -555,6 +556,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         SELECTION_LIVENESS_TABLE,
     );
     this.database.exec(VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES);
+    this.database.exec(CITY_PLACES_SCHEMA);
     // `vacancy_semantic` (B267 S2/S3): тот же файл наполняет обслуживатель,
     // но собственное соединение пула должно видеть таблицу и вне прод-файла
     // (например, `:memory:` в тестах, где второго соединения не будет).
