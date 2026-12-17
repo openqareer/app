@@ -91,6 +91,11 @@ export interface AccountOpsStore {
   stampContractEnd(userId: string, endedAt: string): Promise<void>;
   /** То же для пользователя карточки кандидата: зовётся до удаления, пока связь с пользователем цела. */
   stampContractEndByCandidate(candidateId: string, endedAt: string): Promise<void>;
+  /**
+   * Аккаунт вернулся: дата конца договора снимается, иначе уборка по сроку сотрёт согласия живого
+   * пользователя. Дату ставит только удаление, поэтому у живого аккаунта законной даты не бывает.
+   */
+  clearContractEndByCandidate(candidateId: string): Promise<void>;
   recordAudit(entry: AuditWrite): Promise<void>;
   /** Уборка по опубликованной таблице сроков хранения (B195 / PRB-014): акцепты, согласия на возможности, журнал. */
   purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult>;

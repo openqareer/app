@@ -129,6 +129,15 @@ describe('account deletion routes (B689)', () => {
   });
 });
 
+describe('B859: возвращённый аккаунт', () => {
+  it('снимает дату конца договора по «Вернуть аккаунт»', async () => {
+    const cleared: string[] = [];
+    const app = await setup({ restoreContract: async (candidateId) => void cleared.push(candidateId) });
+    expect((await call(app, 'DELETE', DELETION, 'token-flagged')).statusCode).toBe(204);
+    expect(cleared).toHaveLength(1);
+  });
+});
+
 describe('B859: удаление, когда база пользователей не ответила', () => {
   it('оставляет просроченный запрос на удаление, чтобы обход довёл его до конца', async () => {
     const app = await setup({
