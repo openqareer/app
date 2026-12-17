@@ -18,7 +18,7 @@ const PATHS = [
   '/app/tariffs',
 ];
 
-async function openEnglish(page: Page): Promise<void> {
+async function openEnglish(page: Page, interfaceLanguage: 'ru' | 'en' = 'en'): Promise<void> {
   await mockSignedInCabinet(page, {
     cabinetB640: true,
     initialSession: {
@@ -28,11 +28,13 @@ async function openEnglish(page: Page): Promise<void> {
       role: 'candidate',
       emailVerified: true,
       features: { cabinetB640: true },
-      interfaceLanguage: 'en',
+      interfaceLanguage,
     },
   });
   await page.goto('/app', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 15_000 });
+  await expect(page.locator('html')).toHaveAttribute('lang', interfaceLanguage, {
+    timeout: 15_000,
+  });
   await expect(page.getByTestId('cabinet-b640')).toBeVisible({ timeout: 15_000 });
 }
 
@@ -108,5 +110,27 @@ test.describe('B845: оболочка кабинета на английском
       'AAccount',
     ]);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/en-more-mobile-390.png` });
+  });
+
+  test('список языков: стрелки язык не меняют, нажатие сохраняет; русскому словарь не грузится', async ({
+    page,
+  }) => {
+    const loaded: string[] = [];
+    page.on('request', (request) => loaded.push(new URL(request.url()).pathname));
+    await openEnglish(page, 'ru');
+    await go(page, '/app/account/app');
+    const list = page.getByRole('group', { name: 'Язык' });
+    const russian = list.getByRole('button', { name: 'Русский' });
+    const english = list.getByRole('button', { name: 'English' });
+    await expect(russian).toHaveAttribute('aria-pressed', 'true');
+    expect((await english.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await russian.focus();
+    await page.keyboard.press('ArrowRight');
+    expect(loaded.filter((path) => path.includes('interface-language'))).toEqual([]);
+    expect(loaded.filter((path) => /dictionar|\/en-[\w-]+\.js/iu.test(path))).toEqual([]);
+
+    const saved = page.waitForRequest('**/api/v1/account/interface-language');
+    await english.click();
+    expect((await saved).postDataJSON()).toEqual({ language: 'en' });
   });
 });

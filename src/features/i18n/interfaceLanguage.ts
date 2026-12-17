@@ -1,25 +1,26 @@
 import {
-  isInterfaceLanguage,
+  isCabinetLanguage,
   SOURCE_LANGUAGE,
-  type InterfaceLanguage,
+  type CabinetLanguage,
+  type TranslatedLanguage,
 } from '../../../shared/i18n/language';
 
 /** Подсказка до ответа `/auth/me`: словарь нужен раньше, чем исполнятся модули кабинета. */
 export const INTERFACE_LANGUAGE_KEY = 'oq_interface_language';
 
 /** Язык, с которым загружен кабинет этой страницы; `null` — кабинет ещё не загружали. */
-let loadedLanguage: InterfaceLanguage | null = null;
+let loadedLanguage: CabinetLanguage | null = null;
 
-export function rememberedLanguage(): InterfaceLanguage {
+export function rememberedLanguage(): CabinetLanguage {
   try {
     const saved = window.localStorage.getItem(INTERFACE_LANGUAGE_KEY);
-    return isInterfaceLanguage(saved) ? saved : SOURCE_LANGUAGE;
+    return isCabinetLanguage(saved) ? saved : SOURCE_LANGUAGE;
   } catch {
     return SOURCE_LANGUAGE;
   }
 }
 
-function rememberLanguage(language: InterfaceLanguage): void {
+function rememberLanguage(language: CabinetLanguage): void {
   try {
     if (language === SOURCE_LANGUAGE) window.localStorage.removeItem(INTERFACE_LANGUAGE_KEY);
     else window.localStorage.setItem(INTERFACE_LANGUAGE_KEY, language);
@@ -28,10 +29,14 @@ function rememberLanguage(language: InterfaceLanguage): void {
   }
 }
 
-async function applyDictionary(language: InterfaceLanguage): Promise<void> {
+async function applyDictionary(language: TranslatedLanguage): Promise<void> {
   try {
-    const { activateEnglish } = await import('./englishDictionary');
-    activateEnglish();
+    const [{ activateDictionary }, { DICTIONARIES }] = await Promise.all([
+      import('./activateDictionary'),
+      import('./dictionaries'),
+    ]);
+    const { messages } = await DICTIONARIES[language]();
+    activateDictionary(language, messages);
     document.documentElement.lang = language;
   } catch {
     // Словарь не загрузился: русский текст лучше пустого экрана.
@@ -54,7 +59,7 @@ export function forgetInterfaceLanguage(): void {
  * язык — это перезагрузка; `true` — она началась. Если подсказка не сохранилась, перезагрузка
  * ничего бы не изменила и повторялась бы без конца.
  */
-export function syncInterfaceLanguage(accountLanguage: InterfaceLanguage | undefined): boolean {
+export function syncInterfaceLanguage(accountLanguage: CabinetLanguage | undefined): boolean {
   const language = accountLanguage ?? SOURCE_LANGUAGE;
   rememberLanguage(language);
   if (loadedLanguage === null || loadedLanguage === language) return false;
