@@ -4,6 +4,8 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
+import { decideRegionChange, scoreUserRegion } from '../../shared/userRegionScale';
+import { signalsFromRequest } from '../auth/userRegion/userRegionSignals';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { PaidPlanId } from './robokassaGateway';
 
@@ -100,7 +102,7 @@ export class RegionalPricing {
   }
 
   /**
-   * Порядок: оплаченный срок, регион аккаунта (B861), запомненная валюта, страна по IP.
+   * Порядок: оплаченный срок, регион аккаунта (B861), запомненная валюта, оценка по запросу.
    * Найденное по IP запоминается, чтобы поездка не меняла цену.
    */
   currencyFor(
@@ -108,6 +110,7 @@ export class RegionalPricing {
     ip: string | null,
     now: string,
     remembered: PriceCurrency | null = null,
+    acceptLanguage: string | null = null,
   ): PriceCurrency {
     if (!this.enabled) return 'RUB';
     return (
@@ -115,7 +118,7 @@ export class RegionalPricing {
       this.regionCurrency(account.candidateId) ??
       this.lockedCurrency(account.userId) ??
       // Увиденное гостем на сайте не меняется от регистрации в другой стране.
-      this.lock(account, remembered ?? this.currencyByIp(ip), now)
+      this.lock(account, remembered ?? this.guestCurrency(ip, acceptLanguage, now), now)
     );
   }
 
@@ -264,11 +267,16 @@ export class RegionalPricing {
     return row?.currency ?? null;
   }
 
-  /** `null` — страну определить нечем: показываем рубли и ничего не запоминаем. */
-  currencyByIp(ip: string | null): PriceCurrency | null {
-    const country = ip ? this.ipCountryOf(ip) : null;
-    if (!country) return null;
-    return country === 'RU' ? 'RUB' : 'USD';
+  /**
+   * То же правило, что у аккаунта (B861): язык браузера и страна. Нет языка — только страна.
+   * `null` — страну определить нечем: показываем рубли и ничего не запоминаем.
+   */
+  guestCurrency(ip: string | null, acceptLanguage: string | null, now: string): PriceCurrency | null {
+    const signals = signalsFromRequest({ ip, acceptLanguage, ipCountryOf: this.ipCountryOf });
+    if (!signals.ipCountry) return null;
+    if (!signals.language) return signals.ipCountry === 'RU' ? 'RUB' : 'USD';
+    const { region } = decideRegionChange(null, scoreUserRegion(signals), now);
+    return region === 'ru' ? 'RUB' : 'USD';
   }
 
   private lock(account: PricedAccount, currency: PriceCurrency | null, now: string): PriceCurrency {
