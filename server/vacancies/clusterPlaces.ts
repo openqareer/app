@@ -7,6 +7,7 @@ import '../../shared/geo/serverGeoDirectory';
 import { parseVacancyLocation } from '../../shared/locationTree';
 import { sameCompany, sameTitle } from '../domain/applyTarget/sameVacancy';
 import type { UnifiedVacancy, VacancyCluster, ClusterPlace } from '../domain/unifiedVacancy';
+import type { ClusterSibling } from './clusterSiblingsQuery';
 import { sourceMemberKey } from './vacancyDeduplicator';
 
 const ROW_PREFIX = 'cluster-';
@@ -15,24 +16,47 @@ const MAX_MEMBERS = 100;
 const NOTHING_CLOSED: ReadonlySet<string> = new Set();
 
 export interface PlaceEngine {
-  getActiveCluster(id: string): VacancyCluster | undefined;
-  getVacancy?(id: string): UnifiedVacancy | undefined;
+  /** Участники склеек этих записей и сами записи `own` — одним чтением. */
+  clusterSiblings?(seeds: readonly string[], own?: readonly string[]): readonly ClusterSibling[];
+}
+
+type PlaceRecord = Pick<UnifiedVacancy, 'id' | 'title' | 'company'> & {
+  readonly location?: string | null;
+};
+
+/** Разных строк мест в пуле немного, а разбор одной — десятки микросекунд. */
+const MAX_CACHED_CITIES = 5_000;
+const cities = new Map<string, string | undefined>();
+
+function cityOf(location: string): string | undefined {
+  if (cities.has(location)) return cities.get(location);
+  const city = parseVacancyLocation({ location })?.city;
+  if (cities.size >= MAX_CACHED_CITIES) cities.clear();
+  cities.set(location, city);
+  return city;
 }
 
 /** Города записей по порядку, по одной записи на город; меньше двух городов — `undefined`. */
-export function placesOfRecords(records: readonly UnifiedVacancy[]): ClusterPlace[] | undefined {
+export function placesOfRecords(records: readonly PlaceRecord[]): ClusterPlace[] | undefined {
   const places = new Map<string, ClusterPlace>();
   for (const record of records) {
     const location = record.location?.trim();
-    const city = location ? parseVacancyLocation({ location })?.city : undefined;
-    if (!location || !city || places.has(city)) continue;
-    places.set(city, { city, location, vacancyId: ROW_PREFIX + record.id });
+    const city = location ? cityOf(location) : undefined;
+    if (!location || !city) continue;
+    const vacancyId = ROW_PREFIX + record.id;
+    const known = places.get(city);
+    places.set(
+      city,
+      known
+        ? { ...known, spare: [...(known.spare ?? []), vacancyId] }
+        : { city, location, vacancyId },
+    );
   }
   return places.size > 1 ? [...places.values()] : undefined;
 }
 
 /** Участник с другой должностью или работодателем — ошибка склейки, его город не наш. */
-function sameOpening(cluster: VacancyCluster, record: UnifiedVacancy): boolean {
+function sameOpening(cluster: VacancyCluster, record: PlaceRecord): boolean {
   return (
     sameTitle(cluster.canonicalTitle, record.title) &&
     sameCompany(cluster.canonicalCompany, record.company)
@@ -51,55 +75,104 @@ function withPlaces(cluster: VacancyCluster, places: ClusterPlace[] | undefined)
   return places ? { ...rest, places } : rest;
 }
 
-/** Кластеры, только что сведённые из записей подборки: участники уже в памяти. */
+function seedsOf(cluster: VacancyCluster): string[] {
+  return [...new Set(memberIds(cluster))];
+}
+
+function bySeed(siblings: readonly ClusterSibling[]): Map<string, ClusterSibling[]> {
+  const grouped = new Map<string, ClusterSibling[]>();
+  for (const sibling of siblings) {
+    for (const seed of sibling.seeds) {
+      const rows = grouped.get(seed);
+      if (rows) rows.push(sibling);
+      else grouped.set(seed, [sibling]);
+    }
+  }
+  return grouped;
+}
+
+/** Сначала участники кластера в своём порядке, затем названные раньше и остальные соседи по id. */
+function membersOf(
+  cluster: VacancyCluster,
+  seeds: readonly string[],
+  own: (id: string) => PlaceRecord | undefined,
+  siblings: ReadonlyMap<string, readonly ClusterSibling[]>,
+  named: readonly string[] = [],
+): PlaceRecord[] {
+  const found = new Map<string, PlaceRecord>();
+  for (const seed of seeds) {
+    for (const row of siblings.get(seed) ?? []) found.set(row.id, row);
+  }
+  const first = new Set([...seeds, ...named]);
+  const rest = [...found.keys()].filter((id) => !first.has(id)).sort();
+  return [...first, ...rest].slice(0, MAX_MEMBERS).flatMap((id) => {
+    const record = own(id) ?? found.get(id);
+    return record && sameOpening(cluster, record) ? [record] : [];
+  });
+}
+
+/** Записи кластеров, по которым нужно искать соседей по сохранённым склейкам. */
+export function clusterSeeds(clusters: readonly VacancyCluster[]): string[] {
+  return [...new Set(clusters.flatMap(memberIds))];
+}
+
+/**
+ * Кластеры, только что сведённые из записей подборки. Города называются по всем участникам
+ * сохранённой склейки, а не только по прошедшим отбор профиля: по ним же ищет фильтр.
+ */
 export function withRuntimePlaces(
   clusters: readonly VacancyCluster[],
   records: readonly UnifiedVacancy[],
+  siblings: readonly ClusterSibling[] = [],
 ): VacancyCluster[] {
+  const grouped = bySeed(siblings);
   let byId: Map<string, UnifiedVacancy> | undefined;
   return clusters.map((cluster) => {
-    if (cluster.sources.length < 2) return cluster;
+    const seeds = seedsOf(cluster);
+    if (cluster.sources.length < 2 && !seeds.some((id) => grouped.has(id))) return cluster;
     byId ??= new Map(records.map((record) => [record.id, record]));
-    const members = [...new Set(memberIds(cluster))].flatMap((id) => {
-      const record = byId?.get(id);
-      return record && sameOpening(cluster, record) ? [record] : [];
-    });
-    const places = placesOfRecords(members);
+    const places = placesOfRecords(membersOf(cluster, seeds, (id) => byId?.get(id), grouped));
     return places ? { ...cluster, places } : cluster;
   });
 }
 
 /**
- * Города показанной строки или карточки — по всем участникам сохранённого кластера, а не только
- * по тем, что прошли отбор профиля. Удалённые из пула (B878) и снятые с площадки записи
+ * Города показанных строк и карточки — тот же набор участников, что у фильтра, прочитанный
+ * заново одним запросом: удалённые из пула (B878), архивные и снятые с площадки записи
  * (`closed`, тот же набор, что отсеивает строки списка) не называются.
  */
-export function withCardPlaces(
-  engine: PlaceEngine,
-  cluster: VacancyCluster,
-  closed: ReadonlySet<string> = NOTHING_CLOSED,
-): VacancyCluster {
-  const stored = engine.getActiveCluster?.(cluster.id);
-  if (!cluster.places && cluster.sources.length < 2 && (stored?.sources.length ?? 0) < 2) {
-    return cluster;
-  }
-  const ids = new Set([
-    ...memberIds(cluster),
-    ...(stored ? memberIds(stored) : []),
-    ...(cluster.places ?? []).map((place) => place.vacancyId.slice(ROW_PREFIX.length)),
-  ]);
-  const members = [...ids].slice(0, MAX_MEMBERS).flatMap((id) => {
-    const record = engine.getVacancy?.(id);
-    const open = record?.status === 'active' && !closed.has(id);
-    return open && sameOpening(cluster, record) ? [record] : [];
-  });
-  return withPlaces(cluster, placesOfRecords(members));
-}
-
 export function withCardPlaceItems<T extends { readonly cluster: VacancyCluster }>(
   engine: PlaceEngine,
   items: readonly T[],
-  closed?: ReadonlySet<string>,
+  closed: ReadonlySet<string> = NOTHING_CLOSED,
 ): T[] {
-  return items.map((item) => ({ ...item, cluster: withCardPlaces(engine, item.cluster, closed) }));
+  if (!engine.clusterSiblings) return [...items];
+  const wanted = items.map(({ cluster }) => {
+    const seeds = seedsOf(cluster);
+    const named = (cluster.places ?? []).map((place) => place.vacancyId.slice(ROW_PREFIX.length));
+    const own = cluster.places || cluster.sources.length > 1 ? [...seeds, ...named] : [];
+    return { seeds, named, own };
+  });
+  const rows = engine
+    .clusterSiblings(
+      [...new Set(wanted.flatMap((row) => row.seeds))],
+      [...new Set(wanted.flatMap((row) => row.own))],
+    )
+    .filter((row) => !closed.has(row.id));
+  const grouped = bySeed(rows);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return items.map((item, index) => {
+    const { seeds, named } = wanted[index]!;
+    const members = membersOf(item.cluster, seeds, (id) => byId.get(id), grouped, named);
+    const places = placesOfRecords(members)?.map(({ spare: _spare, ...place }) => place);
+    return { ...item, cluster: withPlaces(item.cluster, places) };
+  });
+}
+
+export function withCardPlaces(
+  engine: PlaceEngine,
+  cluster: VacancyCluster,
+  closed?: ReadonlySet<string>,
+): VacancyCluster {
+  return withCardPlaceItems(engine, [{ cluster }], closed)[0]!.cluster;
 }

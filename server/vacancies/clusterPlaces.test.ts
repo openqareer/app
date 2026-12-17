@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildLocationTree } from '../../shared/locationTree';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
+import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { withinCareerGeography } from './careerGeography';
 import { withCardPlaces, withRuntimePlaces, type PlaceEngine } from './clusterPlaces';
 import { filterMatchedVacancies, matchedVacanciesQuerySchema } from './matchedVacancyFilters';
@@ -39,10 +40,10 @@ const KAZAN = record(2, 'Казань');
 const SPB = record(3, 'Санкт-Петербург');
 
 function engineOf(records: readonly UnifiedVacancy[], stored: VacancyCluster): PlaceEngine {
-  return {
-    getActiveCluster: () => stored,
-    getVacancy: (id: string) => records.find((item) => item.id === id),
-  };
+  const pool = new MemoryVacancyPoolStore();
+  pool.mergeSourceSlice('src-hh-search', records);
+  pool.saveClusters([stored]);
+  return { clusterSiblings: (seeds, own) => pool.clusterSiblings(seeds, own) };
 }
 
 const item = (cluster: VacancyCluster): MatchedVacancyItem =>
