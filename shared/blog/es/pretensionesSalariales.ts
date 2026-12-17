@@ -73,13 +73,13 @@ export const ES_PRETENSIONES_SALARIALES: LocalizedGuide = {
         {
           kind: 'example',
           title: 'En el formulario o la primera llamada',
-          text: 'Mi expectativa está entre [cifra] y [cifra] brutos anuales. Puedo ajustarla según las funciones y las condiciones.',
+          text: 'Mi expectativa está entre [cifra] y [cifra] brutos anuales (en México: mensuales, brutos o netos). Puedo ajustarla según las funciones y las condiciones.',
           why: 'Da un rango, aclara el periodo y deja margen.',
         },
         {
           kind: 'example',
           title: 'Si prefieres oír antes su presupuesto',
-          text: 'Me gustaría entender mejor el puesto. ¿Tenéis ya una banda salarial definida?',
+          text: 'Me gustaría entender mejor el puesto. ¿Hay ya una banda salarial definida para el puesto?',
           why: 'Devuelve la pregunta con cortesía. Si insisten, da tu rango.',
         },
       ],

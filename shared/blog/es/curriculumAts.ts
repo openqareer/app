@@ -58,7 +58,7 @@ export const ES_CURRICULUM_ATS: LocalizedGuide = {
     },
     {
       id: 'formato',
-      title: 'Un formato que no da problemas',
+      title: 'Un formato que reduce problemas',
       symptom: 'Tu plantilla tiene barra lateral, iconos y barras de nivel.',
       blocks: [
         {
@@ -103,7 +103,7 @@ export const ES_CURRICULUM_ATS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Desconfía de los porcentajes exactos que publican quienes venden plantillas: rara vez citan un estudio. Cada empresa configura su sistema. El texto blanco escondido con palabras clave tampoco ayuda, porque al procesarlo se vuelve visible.',
+          text: 'Desconfía de los porcentajes exactos que publican quienes venden plantillas: rara vez citan un estudio. Cada empresa configura su sistema. El texto blanco escondido con palabras clave tampoco ayuda, porque al procesarlo puede volverse visible.',
         },
       ],
     },
