@@ -103,7 +103,7 @@ export const PT_BR_CURRICULO_ATS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Desconfie de porcentagens precisas divulgadas por quem vende modelos, pois raramente citam um estudo. Cada empresa configura o sistema à sua maneira. Texto branco escondido com palavras-chave também não ajuda: depois da leitura ele aparece para o recrutador.',
+          text: 'Desconfie de porcentagens precisas divulgadas por quem vende modelos, pois raramente citam um estudo. Cada empresa configura o sistema à sua maneira. Texto branco escondido com palavras-chave também não ajuda: depois da leitura ele pode aparecer para o recrutador.',
         },
       ],
     },
