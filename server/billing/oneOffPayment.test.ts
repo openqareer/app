@@ -190,6 +190,16 @@ describe('B875: разовая оплата без автоплатежей', ()
     });
   });
 
+  it('ссылка старше 30 минут предлагается снова и второго счёта не создаёт', async () => {
+    const { checkout, robokassaCalls, age } = await paymentApp();
+    const first = await checkout('checkout-once-001');
+    age();
+    const back = await checkout('checkout-once-002');
+    expect(back.statusCode).toBe(200);
+    expect(back.json().data.invoiceId).toBe(first.json().data.invoiceId);
+    expect(robokassaCalls).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['сначала дорогой', [2, 1]],
     ['сначала дешёвый', [1, 2]],

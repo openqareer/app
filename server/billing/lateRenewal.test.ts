@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AuthService } from '../auth/authService';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 import { BILLING_PLANS } from './billingPlans';
+import { sqliteBillingStore } from './billingStore';
 import { receiptPeriods } from './receiptPeriods';
 import { runDueBillingRenewals } from './renewalRunner';
 import type { RobokassaGateway, PaidPlanId } from './robokassaGateway';
@@ -138,7 +139,7 @@ describe('B882: списание за старый тариф после пов�
       testMode: true,
       getRecurringChargeStatus: async () => ({ state: 'paid', amountKopecks: 99_000, paymentMethod: null }),
     } as unknown as RobokassaGateway;
-    await runDueBillingRenewals({ repository, gateway, now: after(10), onSecondPayment: (id) => flagged.push(id) });
+    await runDueBillingRenewals({ repository: sqliteBillingStore(repository), gateway, now: after(10), onSecondPayment: (id) => flagged.push(id) });
     expect(flagged).toEqual([renewal]);
   });
 });
@@ -152,7 +153,7 @@ describe('B881: автосписание долларовой подписки',
     const charges: number[] = [];
     const { repository, gateway } = dollarSubscriber(charges);
 
-    await runDueBillingRenewals({ repository, gateway, now: after(8 * 24 * 60), quote: at90 });
+    await runDueBillingRenewals({ repository: sqliteBillingStore(repository), gateway, now: after(8 * 24 * 60), quote: at90 });
 
     expect(charges).toEqual([]);
   });
@@ -172,9 +173,9 @@ describe('B881: автосписание долларовой подписки',
         ? null
         : { currency: 'USD' as const, priceMinor: 1_900, amountKopecks: 1_900 * rate, fxRate: rate, fxRateDate: '2026-12-10' };
 
-    await runDueBillingRenewals({ repository, gateway, now: END, quote: quote(null) });
+    await runDueBillingRenewals({ repository: sqliteBillingStore(repository), gateway, now: END, quote: quote(null) });
     expect(charges).toEqual([]);
-    await runDueBillingRenewals({ repository, gateway, now: END, quote: quote(90) });
+    await runDueBillingRenewals({ repository: sqliteBillingStore(repository), gateway, now: END, quote: quote(90) });
 
     expect(charges).toEqual([171_000]);
     expect(

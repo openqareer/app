@@ -16,6 +16,7 @@ import type { MultiSourceVacancyEngine } from '../vacancies/multiSourceVacancyEn
 import type { VacancyIntelligenceService } from '../vacancies/vacancyIntelligenceService';
 import type { RobokassaGateway } from '../billing/robokassaGateway';
 import type { PaymentJournal } from '../billing/paymentJournal';
+import type { BillingStore } from '../billing/billingStore';
 import type { SqliteBillingRepository } from '../billing/sqliteBillingRepository';
 
 export interface RuntimeMemoryReport {
@@ -55,6 +56,8 @@ export interface RouteDeps {
   /** Disabled until merchant credentials and recurring approval are configured. */
   robokassaGateway?: RobokassaGateway;
   billingRepository?: SqliteBillingRepository;
+  /** B859: деньги там же, где пользователи. Квоты пока читают SQLite напрямую (`billingRepository`). */
+  billingStore?: BillingStore;
   regionalPricing?: RegionalPricing;
   paymentJournal?: PaymentJournal;
   /** Настройки веера обхода hh.ru: набор ролей выбирает владелец (B214). */

@@ -21,10 +21,15 @@ export interface CheckoutInput {
   readonly now: string;
   /** B881: что видел человек; без него — рубли, цена равна сумме счёта. */
   readonly price?: InvoicePrice;
+  /** Правило по действующей подписке; проверяется там же, где создаётся счёт, чтобы оплата не вклинилась. */
+  readonly refuses?: (subscription: BillingSubscription | null) => boolean;
 }
 
 /** `unresolved` — у пользователя уже есть неподтверждённый платёж: второй счёт не создаётся. */
-export type CheckoutReservation = ReserveCheckoutResult | { readonly kind: 'unresolved' };
+export type CheckoutReservation =
+  | ReserveCheckoutResult
+  | { readonly kind: 'unresolved' }
+  | { readonly kind: 'refused' };
 
 export interface RenewalInput {
   readonly userId: string;
@@ -98,11 +103,13 @@ export interface BillingStore {
 export function sqliteBillingStore(repository: SqliteBillingRepository): BillingStore {
   return {
     // Проверка и вставка идут в одном синхронном проходе: между ними другой запрос не вклинится.
-    reserveCheckout: async (input) =>
-      !repository.hasCheckoutForIdempotencyKey(input.userId, input.idempotencyKey) &&
-      repository.openPayment(input.userId, input.now)
-        ? { kind: 'unresolved' }
-        : repository.reserveCheckout(input),
+    reserveCheckout: async (input) => {
+      if (!repository.hasCheckoutForIdempotencyKey(input.userId, input.idempotencyKey)) {
+        if (input.refuses?.(repository.getSubscription(input.userId, input.now))) return { kind: 'refused' };
+        if (repository.openPayment(input.userId, input.now)) return { kind: 'unresolved' };
+      }
+      return repository.reserveCheckout(input);
+    },
     setCheckoutUrl: async (invoiceId, url, now) => repository.setCheckoutUrl(invoiceId, url, now),
     markCheckoutFailed: async (invoiceId, now) => repository.markCheckoutFailed(invoiceId, now),
     getInvoice: async (invoiceId) => repository.getInvoice(invoiceId),

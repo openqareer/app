@@ -65,6 +65,20 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
       expect(different.map((r) => r.kind).sort()).toEqual(['created', 'unresolved']);
     });
 
+    it('правило по подписке проверяется при создании счёта; повтор своего ключа его не проходит заново', async () => {
+      const { store } = await ready();
+      await paid(store);
+      const seen: Array<string | undefined> = [];
+      const refuses = (subscription: { planId: string } | null) => {
+        seen.push(subscription?.planId);
+        return true;
+      };
+      expect((await store.reserveCheckout(checkout({ idempotencyKey: 'key-2', refuses }))).kind).toBe('refused');
+      expect(await store.hasCheckoutForIdempotencyKey('u1', 'key-2')).toBe(false);
+      expect((await store.reserveCheckout(checkout({ refuses }))).kind).not.toBe('refused');
+      expect(seen).toEqual(['pro']);
+    });
+
     it('тот же ключ с другим тарифом — конфликт; ссылка переводит повтор в existing', async () => {
       const { store } = await ready();
       const first = await store.reserveCheckout(checkout());

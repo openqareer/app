@@ -1,4 +1,5 @@
-import type { SqliteBillingRepository, BillingSubscription } from './sqliteBillingRepository';
+import type { BillingStore } from './billingStore';
+import type { BillingSubscription } from './sqliteBillingRepository';
 import type { RobokassaGateway } from './robokassaGateway';
 import type { PriceQuote } from './regionalPricing';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
@@ -14,7 +15,7 @@ export interface RenewalReminderSenderInput {
 }
 
 interface RenewalRunInput {
-  repository: SqliteBillingRepository;
+  repository: BillingStore;
   gateway: RobokassaGateway;
   now?: string;
   limit?: number;
@@ -58,7 +59,7 @@ async function reconcileProcessingRenewals(
   now: string,
 ): Promise<{ reconciled: number; unknown: number }> {
   const updatedBefore = new Date(Date.parse(now) - 5 * 60_000).toISOString();
-  const invoices = repository.listProcessingRenewals(updatedBefore, limit);
+  const invoices = await repository.listProcessingRenewals(updatedBefore, limit);
   let reconciled = 0;
   let unknown = 0;
   for (const invoice of invoices) {
@@ -69,11 +70,11 @@ async function reconcileProcessingRenewals(
       });
       if (status.state === 'paid') {
         if (status.amountKopecks !== invoice.amountKopecks) {
-          repository.markRenewalFailed(invoice.invoiceId, 'provider_amount_mismatch', now);
+          await repository.markRenewalFailed(invoice.invoiceId, 'provider_amount_mismatch', now);
           reconciled += 1;
           continue;
         }
-        const applied = repository.applySuccessfulInvoice({
+        const applied = await repository.applySuccessfulInvoice({
           invoiceId: invoice.invoiceId,
           paymentMethod: status.paymentMethod,
           paidAt: now,
@@ -81,17 +82,17 @@ async function reconcileProcessingRenewals(
         if (applied === 'applied_overlap') onSecondPayment?.(invoice.invoiceId);
         reconciled += 1;
       } else if (status.state === 'failed') {
-        repository.markRenewalFailed(invoice.invoiceId, 'provider_charge_failed', now);
+        await repository.markRenewalFailed(invoice.invoiceId, 'provider_charge_failed', now);
         reconciled += 1;
       } else if (status.state === 'unknown') {
         unknown += 1;
-        repository.markRenewalStatusChecked(invoice.invoiceId, now);
+        await repository.markRenewalStatusChecked(invoice.invoiceId, now);
       } else {
-        repository.markRenewalStatusChecked(invoice.invoiceId, now);
+        await repository.markRenewalStatusChecked(invoice.invoiceId, now);
       }
     } catch {
       unknown += 1;
-      repository.markRenewalStatusChecked(invoice.invoiceId, now);
+      await repository.markRenewalStatusChecked(invoice.invoiceId, now);
     }
   }
   return { reconciled, unknown };
@@ -101,7 +102,7 @@ async function sendDueReminders(
   input: RenewalRunInput,
   now: string,
 ): Promise<{ sent: number; failed: number }> {
-  const reminders = input.repository.claimDueRenewalReminders({
+  const reminders = await input.repository.claimDueRenewalReminders({
     now,
     dueBefore: new Date(Date.parse(now) + 2 * 24 * 60 * 60 * 1_000).toISOString(),
     limit: input.limit ?? 100,
@@ -111,7 +112,7 @@ async function sendDueReminders(
   let failed = 0;
   for (const reminder of reminders) {
     const success = await deliverReminder(input, reminder);
-    input.repository.finishRenewalReminder({
+    await input.repository.finishRenewalReminder({
       userId: reminder.userId,
       periodEnd: reminder.periodEnd,
       success,
@@ -142,7 +143,7 @@ async function startDueRenewals(input: RenewalRunInput, now: string): Promise<{
   failed: number;
   outcomeUnknown: number;
 }> {
-  const subscriptions = input.repository.listDueSubscriptions(now, input.limit ?? 100, {
+  const subscriptions = await input.repository.listDueSubscriptions(now, input.limit ?? 100, {
     dollarsFrom: input.quote?.('basic', 'USD', now)
       ? new Date(Date.parse(now) - MAX_LATE_DOLLAR_CHARGE_MS).toISOString()
       : null,
@@ -159,12 +160,12 @@ async function startDueRenewals(input: RenewalRunInput, now: string): Promise<{
   return { scanned: subscriptions.length, initiated, failed, outcomeUnknown };
 }
 
-function renewalPrice(
+async function renewalPrice(
   { repository, quote }: RenewalRunInput,
   subscription: BillingSubscription,
   now: string,
-): PriceQuote | null {
-  const currency = repository.getInvoice(subscription.lastInvoiceId)?.priceCurrency ?? 'RUB';
+): Promise<PriceQuote | null> {
+  const currency = (await repository.getInvoice(subscription.lastInvoiceId))?.priceCurrency ?? 'RUB';
   if (quote) return quote(subscription.planId, currency, now);
   if (currency !== 'RUB') return null;
   const priceMinor = TARIFF_PRICES[subscription.planId].RUB;
@@ -177,9 +178,9 @@ async function startOneRenewal(
   now: string,
 ): Promise<'initiated' | 'failed' | 'outcome_unknown' | 'skipped'> {
   const { repository, gateway } = input;
-  const price = renewalPrice(input, subscription, now);
+  const price = await renewalPrice(input, subscription, now);
   if (!price) return 'skipped';
-  const reserved = repository.reserveRenewal({
+  const reserved = await repository.reserveRenewal({
     userId: subscription.userId,
     planId: subscription.planId,
     amountKopecks: price.amountKopecks,
@@ -199,23 +200,23 @@ async function startOneRenewal(
       amountKopecks: reserved.invoice.amountKopecks,
     });
     if (!response.accepted) {
-      repository.markRenewalFailed(
+      await repository.markRenewalFailed(
         reserved.invoice.invoiceId, 'provider_rejected', new Date().toISOString(),
       );
       return 'failed';
     }
     if (response.invoiceId !== reserved.invoice.invoiceId) {
-      repository.markRenewalProcessing(
+      await repository.markRenewalProcessing(
         reserved.invoice.invoiceId, 'provider_outcome_unknown', new Date().toISOString(),
       );
       return 'outcome_unknown';
     }
-    repository.markRenewalProcessing(
+    await repository.markRenewalProcessing(
       reserved.invoice.invoiceId, 'provider_operation_created', new Date().toISOString(),
     );
     return 'initiated';
   } catch {
-    repository.markRenewalProcessing(
+    await repository.markRenewalProcessing(
       reserved.invoice.invoiceId, 'provider_outcome_unknown', new Date().toISOString(),
     );
     return 'outcome_unknown';

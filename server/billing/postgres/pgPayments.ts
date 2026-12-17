@@ -13,6 +13,7 @@ import {
   rublePrice,
 } from '../sqliteBillingRepository';
 import { type InvoiceRow, type SubscriptionRow, toInvoice, toSubscription } from './billingRows';
+import { readSubscription } from './pgPlanReads';
 
 /**
  * Все изменения денег одного пользователя идут по очереди: сначала замок его строки, потом счета.
@@ -124,6 +125,7 @@ export function reserveCheckout(pool: PgPool, input: CheckoutInput): Promise<Che
     await lockUser(tx, input.userId);
     const existing = await invoiceByKey(tx, input.userId, input.idempotencyKey);
     if (existing) return replayOf(existing, input);
+    if (input.refuses?.(await readSubscription(tx, input.userId, input.now))) return { kind: 'refused' as const };
     if (await readOpenPayment(tx, input.userId, input.now)) return { kind: 'unresolved' as const };
     const invoice = await insertInvoice(tx, {
       user_id: input.userId,
