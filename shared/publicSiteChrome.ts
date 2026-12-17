@@ -10,7 +10,7 @@ import {
   openSiteLanguages,
   switchTarget,
   SITE_LANGUAGES,
-  SOURCE_SITE_LANGUAGE,
+  splitSitePath,
   siteLanguage,
   type SiteLanguage,
 } from './siteLanguages';
@@ -164,19 +164,21 @@ const HEADER_ACTIONS_HTML =
  */
 export function renderLanguageSwitcherHtml(
   languages: readonly SiteLanguage[] = SITE_LANGUAGES,
+  path = '/vacancies',
 ): string {
   const open = openSiteLanguages(languages);
   if (open.length < 2) return '';
-  const current = siteLanguage(SOURCE_SITE_LANGUAGE, languages);
+  const current = siteLanguage(splitSitePath(path).code, languages);
   const links = open
     .map(
       (language) =>
-        `<a href="${switchTarget('/vacancies', language.code, languages)}" lang="${language.htmlLang}"` +
+        `<a href="${switchTarget(path, language.code, languages)}" lang="${language.htmlLang}"` +
         `${language.code === current.code ? ' aria-current="true"' : ''}>${language.name}</a>`,
     )
     .join('');
   return (
-    `<details class="ps-lang is-bar"><summary aria-label="${current.switcherLabel}: ${current.name}">` +
+    `<details class="ps-lang is-bar" data-label="${current.switcherLabel}">` +
+    `<summary aria-label="${current.switcherLabel}: ${current.name}">` +
     `${current.name}</summary><div class="ps-lang-list">${links}</div></details>` +
     '<script src="/assets/oq-lang-1.js" defer></script>'
   );

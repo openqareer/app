@@ -24,6 +24,8 @@ import {
   CALC_TITLE,
   SalaryCalculatorPage,
 } from '../src/features/site/SalaryCalculatorPage';
+import { localizedArticleSitemapPaths } from '../shared/guides/localizedRoutes';
+import { writeLocalizedPages } from './prerender-localized';
 import { LoginPage, SignupPage } from '../src/features/site/AuthPages';
 import { LandingPage } from '../src/features/site/LandingPage';
 import { PublicHeader, PublicFooter } from '../src/features/site/PublicSiteChrome';
@@ -183,7 +185,7 @@ export function buildSitemap(): string {
     dated('/tools/relocation'),
     dated('/tools/salary-calculator'),
     ...LEGAL_DOCS.map((doc) => dated(legalPath(doc.slug), LEGAL_PACK_PUBLISHED_AT)),
-    ...localizedSitemapPaths().map((path) => dated(path)),
+    ...[...localizedSitemapPaths(), ...localizedArticleSitemapPaths()].map((path) => dated(path)),
   ];
   const body = urls
     .map(
@@ -852,6 +854,10 @@ export async function prerenderShells(
   await writeHelpPages(html, distDirectory, manifest);
   await writeToolPages(html, distDirectory, manifest);
   await writeServerTemplates(html, indexPath, distDirectory);
+  await writeLocalizedPages(html, distDirectory, {
+    docStyles: pageAssets(manifest, 'publicDocsRoute'),
+    articleStyles: `<link rel="stylesheet" href="${await writeServerPageStyles(distDirectory)}">`,
+  });
   await writeAuthPages(html, distDirectory, manifest ? authResourceHints(manifest) : '');
 
   // Карту сайта отдаёт сервер из живого пула (B209, срез 2), поэтому файла в

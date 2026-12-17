@@ -30,6 +30,12 @@ describe('applyLanguageHead', () => {
     expect(html.match(/rel="canonical"/gu)).toHaveLength(1);
   });
 
+  it('переведённой странице ставит свой og:url', () => {
+    const page = PAGE.replace('</head>', '<meta property="og:url" content="x"></head>');
+    const html = applyLanguageHead(page, { path: '/tariffs', code: 'de' });
+    expect(html).toContain('og:url" content="https://openqareer.com/de/tariffs"');
+  });
+
   it('открытым языкам даёт взаимные hreflang на обеих сторонах', () => {
     const languages = withOpen('en');
     for (const code of ['ru', 'en'] as const) {
@@ -52,6 +58,7 @@ describe('карта сайта по языкам', () => {
 
   it('берёт открытые языки без входа и регистрации', () => {
     const file = files(withOpen('en')).find((item) => item.name === 'languages-1.xml');
-    expect(file?.urls?.map((url) => url.path)).toEqual(['/en', '/en/tariffs']);
+    const paths = file?.urls?.map((url) => url.path) ?? [];
+    expect(paths.filter((path) => !path.startsWith('/en/blog'))).toEqual(['/en', '/en/tariffs']);
   });
 });
