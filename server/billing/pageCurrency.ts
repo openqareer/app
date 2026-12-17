@@ -16,10 +16,7 @@ const YEAR_SECONDS = 365 * 24 * 60 * 60;
 /** Кроме известных по именам: всё, что собирает страницы или строит по ним превью. */
 const ANY_ROBOT = /bot\b|bot\/|crawl|spider|slurp|preview|facebookexternalhit|headless/iu;
 
-export type PageCurrency = (
-  request: FastifyRequest,
-  reply: FastifyReply,
-) => Promise<PriceCurrency>;
+export type PageCurrency = (request: FastifyRequest, reply: FastifyReply) => Promise<PriceCurrency>;
 
 /**
  * Подпись: валюту выбирает сервер по стране, а не сам гость правкой cookie — рублёвая цена

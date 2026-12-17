@@ -49,12 +49,19 @@ describe('B881: цена в кабинете', () => {
 
   it('рубли и ответ без валюты показываются как раньше', () => {
     expect(foreignPrice({ amountKopecks: 99_000 })).toBeNull();
-    expect(foreignPrice({ amountKopecks: 99_000, priceCurrency: 'RUB', priceMinor: 99_000 })).toBeNull();
+    expect(
+      foreignPrice({ amountKopecks: 99_000, priceCurrency: 'RUB', priceMinor: 99_000 }),
+    ).toBeNull();
     expect(tierPrice(TARIFF_GRID[1]!, 'RUB')).toMatch(/990\s₽/u);
   });
 
   it('таблица тарифов старого кабинета следует за валютой', () => {
-    expect(TARIFF_LEVELS.map((level) => level.price)).toEqual(['0 ₽', '990 ₽', '2 400 ₽', '5 900 ₽']);
+    expect(TARIFF_LEVELS.map((level) => level.price)).toEqual([
+      '0 ₽',
+      '990 ₽',
+      '2 400 ₽',
+      '5 900 ₽',
+    ]);
     setDisplayCurrency('USD');
     expect(TARIFF_LEVELS.map((level) => level.price)).toEqual(['$0', '$19', '$39', '$79']);
   });

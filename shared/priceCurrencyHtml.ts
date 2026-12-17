@@ -11,10 +11,7 @@ const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 
 /** Перед суммой не должно быть цифры, даже через пробел: «240 000 ₽» и «1 990 ₽» — чужие. */
 const shownAmount = (rub: number) =>
-  new RegExp(
-    `(?<!\\d)(?<!\\d[ \\u00a0\\u202f])${escaped(formatTariffPrice(rub, 'RUB'))}`,
-    'gu',
-  );
+  new RegExp(`(?<!\\d)(?<!\\d[ \\u00a0\\u202f])${escaped(formatTariffPrice(rub, 'RUB'))}`, 'gu');
 
 /** В разметке для поисковиков цена записана и строкой, и числом. */
 const rubleOffer = (rub: number) =>
