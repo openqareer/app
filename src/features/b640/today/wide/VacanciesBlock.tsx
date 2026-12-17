@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useMemo } from 'react';
 import { Link } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -6,22 +7,24 @@ import { useVacancyLinks } from '../../vacancies/vacancyLinks';
 import { TableBlock } from '../../vacancies/list/TableBlock';
 import { useRowInteractions } from '../../vacancies/list/useRowInteractions';
 import { useVacancyList, type VacancyList } from '../../vacancies/list/useVacancyList';
-import { pluralRu } from '../../../../../shared/pluralRu';
 import { CalmCard, ErrorCard, Go, LoadingCard } from './cards';
 import { freshRows } from './wideModel';
 
 function allLabel(list: VacancyList): string {
-  if (!list.countKnown || list.count === 0) return 'Все вакансии';
-  return `Все ${pluralRu(list.count, ['вакансия', 'вакансии', 'вакансий'])}`;
+  if (!list.countKnown || list.count === 0) return t('Все вакансии');
+  return t(
+    'Все {count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}',
+    { count: list.count },
+  );
 }
 
 function Empty() {
   return (
     <CalmCard
-      title="Подходящих вакансий пока нет"
-      text="Напишем, когда появятся. Можно расширить условия поиска."
+      title={t('Подходящих вакансий пока нет')}
+      text={t('Напишем, когда появятся. Можно расширить условия поиска.')}
     >
-      <Go kind="line" to={conditionsPath()} label="Изменить условия" />
+      <Go kind="line" to={conditionsPath()} label={t('Изменить условия')} />
     </CalmCard>
   );
 }
@@ -33,10 +36,11 @@ export function VacanciesBlock() {
   const list = useVacancyList(links, rows.hiddenIds);
   const { pool } = list;
   const items = useMemo(() => freshRows(list.all, new Date()), [list.all]);
-  if (pool.matched.length === 0 && pool.loading) return <LoadingCard label="Загружаем вакансии" />;
+  if (pool.matched.length === 0 && pool.loading)
+    return <LoadingCard label={t('Загружаем вакансии')} />;
   if (pool.matched.length === 0 && pool.failed) {
     return (
-      <ErrorCard text="Не удалось загрузить вакансии." onRetry={() => void pool.refresh?.()} />
+      <ErrorCard text={t('Не удалось загрузить вакансии.')} onRetry={() => void pool.refresh?.()} />
     );
   }
   if (items.length === 0) return <Empty />;
@@ -44,7 +48,7 @@ export function VacanciesBlock() {
   return (
     <section className="td-vacancies" aria-labelledby="td-vac-t">
       <div className="td-sec-h">
-        <h2 id="td-vac-t">Новые вакансии по вашим ролям</h2>
+        <h2 id="td-vac-t">{t('Новые вакансии по вашим ролям')}</h2>
         <Link className="btn is-quiet" to={buildNodePath('s07')}>
           {allLabel(list)}
         </Link>

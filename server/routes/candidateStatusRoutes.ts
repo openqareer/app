@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { readRoleSnapshot } from './roleSkillAssessmentRoutes';
 import { startWeeklySelectionJob } from './weeklySelectionSchedule';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -72,7 +73,7 @@ async function signedIn(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return { candidate: principal.candidate, userId: principal.userId };
@@ -84,7 +85,7 @@ async function accountTimezone(deps: BoundDeps, userId: string): Promise<string>
 }
 
 function invalidStatus(request: FastifyRequest, reply: FastifyReply): FastifyReply {
-  return sendError(reply, request, 400, 'invalid_status', 'Выберите один из пяти статусов.', false);
+  return sendError(reply, request, 400, 'invalid_status', t('Выберите один из пяти статусов.'), false);
 }
 
 function choiceFrom(input: z.infer<typeof choiceSchema>): StatusChoice {

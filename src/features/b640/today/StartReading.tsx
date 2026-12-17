@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Button, Icon, StatusLine } from '../kit';
@@ -13,17 +14,26 @@ interface ReadingRow {
 /** Пока черновика нет, читаются места работы; с ним они готовы и идут навыки. */
 function readingRows(draft: ResumeDraft | undefined): readonly ReadingRow[] {
   const places = draft?.experience.length ?? 0;
-  const last: ReadingRow = { title: 'Кем вы можете работать', state: 'дальше', tone: 'is-wait' };
+  const last: ReadingRow = {
+    title: t('Кем вы можете работать'),
+    state: t('дальше'),
+    tone: 'is-wait',
+  };
   if (places === 0) {
     return [
-      { title: 'Места работы', state: 'идёт', tone: 'is-run' },
-      { title: 'Навыки и образование', state: 'дальше', tone: 'is-wait' },
+      { title: t('Места работы'), state: t('идёт'), tone: 'is-run' },
+      { title: t('Навыки и образование'), state: t('дальше'), tone: 'is-wait' },
       last,
     ];
   }
   return [
-    { title: 'Места работы', detail: `Нашли ${places}`, state: 'готово', tone: 'is-ok' },
-    { title: 'Навыки и образование', detail: 'Читаем', state: 'идёт', tone: 'is-run' },
+    {
+      title: t('Места работы'),
+      detail: t('Нашли {places}', { places }),
+      state: t('готово'),
+      tone: 'is-ok',
+    },
+    { title: t('Навыки и образование'), detail: t('Читаем'), state: t('идёт'), tone: 'is-run' },
     last,
   ];
 }
@@ -42,10 +52,10 @@ function SlowNote({ onRestart }: { readonly onRestart: () => void }) {
   return (
     <StatusLine
       state="wait"
-      text="Разбор идёт дольше обычного. Можно подождать или загрузить файл снова."
+      text={t('Разбор идёт дольше обычного. Можно подождать или загрузить файл снова.')}
       action={
         <Button size="sm" onClick={onRestart}>
-          Загрузить снова
+          {t('Загрузить снова')}
         </Button>
       }
     />
@@ -64,10 +74,10 @@ export function ReadingStep({
   const noCity = draft && !draft.candidate.contact?.location?.trim();
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t" aria-live="polite">
-      <h2 id="st-next-t">Читаем ваше резюме</h2>
+      <h2 id="st-next-t">{t('Читаем ваше резюме')}</h2>
       <p>
-        <span className="st-wide">Можно уйти в любой раздел. </span>Итог появится здесь и в
-        уведомлениях.
+        <span className="st-wide">{t('Можно уйти в любой раздел.')} </span>
+{t('Итог появится здесь и в уведомлениях.')}
       </p>
       <ol className="st-steps">
         {readingRows(draft).map((row) => (
@@ -85,10 +95,10 @@ export function ReadingStep({
       <SlowNote onRestart={onRestart} />
       <div className="st-act">
         <Button variant="primary" disabled>
-          Показать роли
+          {t('Показать роли')}
         </Button>
         <Button variant="quiet" onClick={onFinish}>
-          Пропустить
+          {t('Пропустить')}
         </Button>
       </div>
     </section>

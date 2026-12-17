@@ -1,3 +1,4 @@
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import { pluralRu } from '../responses/model/responseRow';
 import type {
   CareerDiaryAdaptationDetails,
@@ -11,20 +12,6 @@ import type {
 import type { CareerDiaryDay30Check } from '../../../../shared/careerDiaryCheckpoints';
 import type { CareerDiaryPeopleMap } from '../../../../shared/careerDiaryPeople';
 
-const MONTHS = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
-  'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
-] as const;
 const DAY_MS = 86_400_000;
 
 /** «1 человек», «2 человека», «18 человек». */
@@ -37,8 +24,7 @@ export function peopleCount(count: number): string {
 
 /** «1 декабря» из `ГГГГ-ММ-ДД`. */
 export function dayLabel(iso: string): string {
-  const [, month, day] = iso.split('-').map(Number);
-  return `${day} ${MONTHS[(month ?? 1) - 1]}`;
+  return dayMonth(new Date(`${iso.slice(0, 10)}T00:00:00.000Z`), 'long', 'UTC');
 }
 
 export function addDays(iso: string, days: number): string {
@@ -48,7 +34,8 @@ export function addDays(iso: string, days: number): string {
 /** «14–30 ноября» или «28 ноября – 13 декабря». */
 export function rangeLabel(from: string, to: string): string {
   const fromDay = Number(from.slice(8, 10));
-  if (from.slice(0, 7) === to.slice(0, 7)) return `${fromDay}–${dayLabel(to)}`;
+  if (isRussianInterface() && from.slice(0, 7) === to.slice(0, 7))
+    return `${fromDay}–${dayLabel(to)}`;
   return `${dayLabel(from)} – ${dayLabel(to)}`;
 }
 

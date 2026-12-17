@@ -57,8 +57,8 @@ export async function openStart(page: Page): Promise<void> {
 
 export async function skipGoal(page: Page): Promise<void> {
   await openStart(page);
-  await page.getByRole('button', { name: 'Пропустить' }).click();
-  await page.getByRole('button', { name: 'Загрузить резюме' }).waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: /^(?:Пропустить|Skip)$/u }).click();
+  await page.getByRole('button', { name: /^(?:Загрузить резюме|Upload resume)$/u }).waitFor({ timeout: 8000 });
 }
 
 /** Файл загружен: разбор либо ещё идёт (`pending`), либо уже готов. */

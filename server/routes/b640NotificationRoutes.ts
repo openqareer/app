@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n/t';
+import { isRussianInterface } from '../../shared/i18n/dates';
 import { roleTitleRu } from '../vacancies/roleTitleRu';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -85,7 +87,9 @@ function searchRolesOf(
   // B737: роль поиска хранится английским названием онтологии, кандидату — по-русски.
   const campaign = readCampaign(deps.candidateStore, candidateId);
   return campaign.roles.value
-    .map((title) => roleTitleRu(title, campaign.ownTitlesRu).trim())
+    .map((title) =>
+      (isRussianInterface() ? roleTitleRu(title, campaign.ownTitlesRu) : title).trim(),
+    )
     .filter(Boolean);
 }
 
@@ -149,7 +153,7 @@ async function listNotifications(deps: RouteDeps, request: FastifyRequest, reply
       request,
       400,
       'invalid_query',
-      'Проверьте параметры ленты уведомлений.',
+      t('Проверьте параметры ленты уведомлений.'),
       false,
     );
   }
@@ -170,7 +174,7 @@ async function listNotifications(deps: RouteDeps, request: FastifyRequest, reply
       request,
       503,
       'notification_storage_unavailable',
-      'Уведомления временно недоступны.',
+      t('Уведомления временно недоступны.'),
       true,
     );
   }
@@ -200,7 +204,7 @@ function storageUnavailable(
     request,
     503,
     'notification_storage_unavailable',
-    'Настройка временно недоступна.',
+    t('Настройка временно недоступна.'),
     true,
   );
 }
@@ -244,7 +248,7 @@ async function writeInvitationPreference(
       request,
       400,
       'invalid_preference',
-      'Проверьте настройку приглашений.',
+      t('Проверьте настройку приглашений.'),
       false,
     );
   }

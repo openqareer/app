@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { pressSend } from '../../apply/applyIntent';
 import { Button, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -32,10 +33,10 @@ export function LeadCard({ lead, quiet }: { readonly lead: WideLead; readonly qu
 export function NoTasksCard() {
   return (
     <CalmCard
-      title="На сегодня дел нет"
-      text="Напишем, как только появятся новые вакансии по вашим ролям."
+      title={t('На сегодня дел нет')}
+      text={t('Напишем, как только появятся новые вакансии по вашим ролям.')}
     >
-      <Go kind="line" to={buildNodePath('s07')} label="Смотреть вакансии" />
+      <Go kind="line" to={buildNodePath('s07')} label={t('Смотреть вакансии')} />
     </CalmCard>
   );
 }
@@ -46,15 +47,13 @@ function MoreLine({ today, shown }: { readonly today: TodayDay; readonly shown: 
   if (left <= 0) return null;
   return (
     <div className="td-more">
-      <p className="td-sub">
-        Показано {shown} из {total} дел
-      </p>
+      <p className="td-sub">{t('Показано {shown} из {total} дел', { shown, total })}</p>
       <Button
         variant="default"
         busy={today.queueRemainderLoading}
         onClick={() => void today.loadQueueRemainder()}
       >
-        {`Показать ещё ${Math.min(PAGE, left)}`}
+        {t('Показать ещё {count}', { count: Math.min(PAGE, left) })}
       </Button>
     </div>
   );
@@ -73,8 +72,8 @@ export function TodoCard({
   return (
     <section className="td-card td-todo" aria-labelledby="td-todo-t">
       <div className="td-sec-h">
-        <h2 id="td-todo-t">Что ещё сделать сегодня</h2>
-        <Go to={buildNodePath('o01')} label="Все отклики" />
+        <h2 id="td-todo-t">{t('Что ещё сделать сегодня')}</h2>
+        <Go to={buildNodePath('o01')} label={t('Все отклики')} />
       </div>
       <ul>
         {rows.map((row) => (
@@ -90,7 +89,7 @@ export function TodoCard({
       <MoreLine today={today} shown={shown} />
       {today.queueRemainderFailed ? (
         <ErrorCard
-          text="Не удалось загрузить остальные дела."
+          text={t('Не удалось загрузить остальные дела.')}
           onRetry={() => void today.loadQueueRemainder()}
         />
       ) : null}

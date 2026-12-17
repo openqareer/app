@@ -17,6 +17,11 @@ export function requestLanguage(): InterfaceLanguage {
   return current.getStore()?.language ?? SOURCE_LANGUAGE;
 }
 
+/** Выполняет `read` на заданном языке: для текста, который сохраняется, а не показывается. */
+export function inLanguage<T>(language: InterfaceLanguage, read: () => T): T {
+  return current.run({ language }, read);
+}
+
 /** Язык становится известен вместе с сессией; до этого запрос русский. */
 export function setRequestLanguage(request: FastifyRequest, language: InterfaceLanguage): void {
   const context = contexts.get(request);

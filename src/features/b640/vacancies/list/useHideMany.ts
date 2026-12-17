@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { useToast } from '../../kit';
 import type { HiddenRow } from '../b640Api';
@@ -14,7 +15,8 @@ export function useHideMany(
     (ids: readonly string[]) => {
       Promise.allSettled(ids.map((id) => unhide(id))).then((results) => {
         const failed = results.filter((result) => result.status === 'rejected').length;
-        if (failed > 0) toast.show({ text: `Не удалось вернуть вакансий: ${failed}` });
+        if (failed > 0)
+          toast.show({ text: t('Не удалось вернуть вакансий: {failed}', { failed }) });
       });
     },
     [toast, unhide],
@@ -29,7 +31,7 @@ export function useHideMany(
       );
       const ids = done.map(({ id }) => id);
       setHiddenRows((rows) => [...added, ...rows.filter((row) => !ids.includes(row.cluster.id))]);
-      toast.show({ text: 'Скрыто', undo: { label: 'Отменить', onUndo: () => undo(ids) } });
+      toast.show({ text: t('Скрыто'), undo: { label: t('Отменить'), onUndo: () => undo(ids) } });
       return failed;
     },
     [toast, undo, setHiddenRows],

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import { convertAmount, type CurrencyRates } from '../../shared/currencyRates';
 import { monthlyAmount, salaryPeriodOf, type SalaryAmounts } from '../../shared/monthlyRubSalary';
@@ -97,9 +98,11 @@ const CURRENCY_PREFIX: Readonly<Record<string, string>> = { USD: '$', EUR: '€'
 /** «450 тыс. ₽», «$5 тыс.». */
 function floorLabel(amount: number, currency: string): string {
   const thousands = String(Math.round(amount / 1_000));
-  if (currency === 'RUB' || currency === 'RUR') return `${thousands} тыс. ₽`;
+  if (currency === 'RUB' || currency === 'RUR') return t('{amounts} тыс. ₽', { amounts: thousands });
   const prefix = CURRENCY_PREFIX[currency];
-  return prefix ? `${prefix}${thousands} тыс.` : `${thousands} тыс. ${currency}`;
+  return prefix
+    ? t('{sign}{amounts} тыс.', { sign: prefix, amounts: thousands })
+    : t('{amounts} тыс. {code}', { amounts: thousands, code: currency });
 }
 
 /** Подпись по макету n01b: «выше 450 тыс. ₽»; выше порога не все — «4 выше …»; иначе ничего. */
@@ -111,7 +114,9 @@ export function digestSalaryNote(sourceType: string, sourceId: string): string |
   const above = [...marks.values()].filter(Boolean).length;
   if (above === 0) return null;
   const label = floorLabel(Number(match[1]), match[2]!);
-  return above === marks.size ? `выше ${label}` : `${above} выше ${label}`;
+  return above === marks.size
+    ? t('выше {sum}', { sum: label })
+    : t('{count} выше {sum}', { count: above, sum: label });
 }
 
 /** Вилка известна и её верх в месяц не ниже порога; неизвестная сумма порог не проходит. */

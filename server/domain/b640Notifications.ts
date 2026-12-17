@@ -1,5 +1,5 @@
+import { t } from '../../shared/i18n/t';
 import { presentNotification, type NotificationEventKind } from '../data/notificationPolicy';
-import { pluralWordRu } from '../../shared/pluralRu';
 import { digestCount, roleDigestTitle, roleInDigestTitle } from './roleVacancyDigest';
 import { collapseDailyRepeats } from './b640NotificationRepeats';
 import { digestSalaryNote } from './roleDigestMarks';
@@ -85,23 +85,23 @@ const CATEGORY_BY_KIND: Partial<Record<B640NotificationKind, B640NotificationCat
   new_vacancies_by_role: 'vacancies',
 };
 const TITLE_WITH_COMPANY: Partial<Record<B640NotificationKind, (company: string) => string>> = {
-  interview_invitation: (company) => `${company} приглашает на интервью`,
-  offer: (company) => `${company} прислал оффер`,
-  interview_reminder: (company) => `Скоро интервью · ${company}`,
-  interview_debrief: (company) => `Как прошло интервью с ${company}?`,
-  questionnaire: (company) => `${company} просит заполнить анкету`,
-  platform_login_required: (company) => `Отклик не доставлен · ${company}`,
-  delivery_error: (company) => `Отклик не доставлен · ${company}`,
-  employer_reply: (company) => `${company} ответил на отклик`,
-  employer_opened_letter: (company) => `${company} прочитал отклик`,
-  email_approval: (company) => `${company}: письмо ждёт одобрения`,
+  interview_invitation: (company) => t('{company} приглашает на интервью', { company }),
+  offer: (company) => t('{company} прислал оффер', { company }),
+  interview_reminder: (company) => t('Скоро интервью · {company}', { company }),
+  interview_debrief: (company) => t('Как прошло интервью с {company}?', { company }),
+  questionnaire: (company) => t('{company} просит заполнить анкету', { company }),
+  platform_login_required: (company) => t('Отклик не доставлен · {company}', { company }),
+  delivery_error: (company) => t('Отклик не доставлен · {company}', { company }),
+  employer_reply: (company) => t('{company} ответил на отклик', { company }),
+  employer_opened_letter: (company) => t('{company} прочитал отклик', { company }),
+  email_approval: (company) => t('{company}: письмо ждёт одобрения', { company }),
 };
-const TITLE_WITHOUT_COMPANY: Partial<Record<B640NotificationKind, string>> = {
-  interview_invitation: 'Вас приглашают на интервью',
-  offer: 'Пришёл оффер',
-  questionnaire: 'Просят заполнить анкету',
-  platform_login_required: 'Отклик не доставлен',
-};
+const titlesWithoutCompany = (): Partial<Record<B640NotificationKind, string>> => ({
+  interview_invitation: t('Вас приглашают на интервью'),
+  offer: t('Пришёл оффер'),
+  questionnaire: t('Просят заполнить анкету'),
+  platform_login_required: t('Отклик не доставлен'),
+});
 /** Причина сбоя — свободный текст пометки; «нужен вход» узнаём по словам. */
 const LOGIN_REQUIRED_NOTE = /нужен\s+вход|войдите|войти|авториз|log\s?in|sign\s?in/iu;
 
@@ -136,7 +136,7 @@ function classifyKind(
 }
 
 function legacyTitle(kind: B640NotificationKind, row: B640NotificationSource): string {
-  const known = TITLE_WITHOUT_COMPANY[kind];
+  const known = titlesWithoutCompany()[kind];
   if (known) return known;
   return presentNotification({ ...row, kind: row.kind }).title;
 }
@@ -159,7 +159,7 @@ function cleaned(value: string | null | undefined): string | null {
 export function searchRoleLabel(roles: readonly string[]): string | null {
   const named = roles.map((role) => role.trim()).filter(Boolean);
   if (named.length === 0) return null;
-  return named.length === 1 ? named[0] : `${named[0]} и ещё ${named.length - 1}`;
+  return named.length === 1 ? named[0] : t('{role} и ещё {count}', { role: named[0], count: named.length - 1 });
 }
 
 /** Время события есть у приглашения и напоминания об интервью; у остальных подпись несёт время записи. */
@@ -210,9 +210,11 @@ function isImportant(
 
 /** n01b: «Цифровой след: 1 новая находка». */
 export function footprintTitle(count: number | undefined): string {
-  if (!count || count < 1) return 'Цифровой след: новые находки';
-  const word = pluralWordRu(count, ['новая находка', 'новые находки', 'новых находок']);
-  return `Цифровой след: ${count} ${word}`;
+  if (!count || count < 1) return t('Цифровой след: новые находки');
+  return t(
+    'Цифровой след: {count, plural, one {# новая находка} few {# новые находки} many {# новых находок} other {# новой находки}}',
+    { count },
+  );
 }
 
 export function classifyB640Notification(

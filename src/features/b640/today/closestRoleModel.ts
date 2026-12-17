@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ProposedRole } from '../../../../shared/roleProposals';
 import { formatVacancyCount } from '../../career-map/careerWageFork';
 import { mapProposedRoleToCareerRole } from '../../career-map/roleHypothesisAdapter';
@@ -21,9 +22,10 @@ function wageSample(role: ProposedRole): number {
 }
 
 function vacanciesWithWage(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  return `${count} ${mod10 === 1 && mod100 !== 11 ? 'вакансии' : 'вакансиям'}`;
+  return t(
+    '{count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}}',
+    { count },
+  );
 }
 
 export function closestRoleFork(role: ProposedRole): ClosestRoleFork {
@@ -36,11 +38,19 @@ export function closestRoleFork(role: ProposedRole): ClosestRoleFork {
   const label = role.titleRu || role.title;
   const sample = wageSample(role);
   return {
-    title: `Ближе всего — роль «${label}»`,
+    title: t('Ближе всего — роль «{label}»', { label }),
     wage: model.isWageCalculated ? model.wageDisplay : null,
-    line: model.vacancyCount > 0 ? `${formatVacancyCount(model.vacancyCount)} за 30 дней` : null,
+    line:
+      model.vacancyCount > 0
+        ? t('{vacancies} за 30 дней', {
+            vacancies: formatVacancyCount(model.vacancyCount),
+          })
+        : null,
     tip: model.isWageCalculated
-      ? `Вилка — по ${vacanciesWithWage(sample)} с указанной зарплатой за 30 дней. ${label}.`
+      ? t('Вилка — по {sample} с указанной зарплатой за 30 дней. {label}.', {
+          sample: vacanciesWithWage(sample),
+          label,
+        })
       : null,
     factsLeft: model.missingItems.length,
   };

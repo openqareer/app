@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type { TodayNextInterview } from '../../../today/todayApi';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -15,19 +15,21 @@ export function FailedCard({ event }: { readonly event: ResponseEvent }) {
       <p className="td-err">
         <Icon name="warn" />
         <span>
-          Отклик {event.employer ? `в «${event.employer}»` : `на «${event.role}»`} не дошёл.
+          {event.employer
+            ? t('Отклик в «{employer}» не дошёл.', { employer: event.employer })
+            : t('Отклик на «{role}» не дошёл.', { role: event.role })}
         </span>
       </p>
       <div className="td-calm-acts td-stack">
         <Go kind="line" to={event.action.path} label={event.action.label} />
-        <Go to={event.openPath} label="Открыть отклик" />
+        <Go to={event.openPath} label={t('Открыть отклик')} />
       </div>
     </section>
   );
 }
 
 function interviewDay(at: string): string {
-  return new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return new Date(at).toLocaleDateString(interfaceLocale(), { day: 'numeric', month: 'long' });
 }
 
 function AfterFacts({
@@ -41,11 +43,19 @@ function AfterFacts({
   return (
     <p className="td-sub td-after-facts">
       {waiting > 0 ? (
-        <span>Ещё {pluralRu(waiting, ['отклик ждёт', 'отклика ждут', 'откликов ждут'])} вас</span>
+        <span>
+          {t(
+            'Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас',
+            { waiting },
+          )}
+        </span>
       ) : null}
       {next ? (
         <span>
-          Ближайшее интервью {interviewDay(next.at)}, «{next.company ?? next.title}»
+          {t('Ближайшее интервью {day}, «{who}»', {
+            day: interviewDay(next.at),
+            who: next.company ?? next.title,
+          })}
         </span>
       ) : null}
     </p>
@@ -63,23 +73,25 @@ export function DebriefCard({
   return (
     <section className="td-card td-calm">
       <b className="td-title">
-        Как прошло интервью {data.employer ? `с «${data.employer}»` : `по «${data.role}»`}?
+        {data.employer
+          ? t('Как прошло интервью с «{employer}»?', { employer: data.employer })
+          : t('Как прошло интервью по «{role}»?', { role: data.role })}
       </b>
-      <p className="td-sub">Разберём ответы и подготовим письмо после встречи.</p>
-      <div className="td-ways" role="group" aria-label="Как разобрать интервью">
+      <p className="td-sub">{t('Разберём ответы и подготовим письмо после встречи.')}</p>
+      <div className="td-ways" role="group" aria-label={t('Как разобрать интервью')}>
         <Link className="td-way" to={buildNodePath('i04c', { responseId })}>
           <Icon name="upload" />
-          Загрузить запись
+          {t('Загрузить запись')}
         </Link>
         <Link className="td-way" to={`${buildNodePath('i04', { responseId })}#own`}>
           <Icon name="chat" />
-          Своими словами
+          {t('Своими словами')}
         </Link>
       </div>
       <p className="td-app">
         <Link className="btn is-quiet" to={buildNodePath('i04b', { responseId })}>
           <Icon name="download" />
-          Записать в приложении
+          {t('Записать в приложении')}
         </Link>
       </p>
       <AfterFacts waiting={data.waiting} next={next} />
@@ -90,10 +102,10 @@ export function DebriefCard({
 export function OfferCard({ offer }: { readonly offer: OfferNotice }) {
   return (
     <CalmCard
-      title={`«${offer.company}» прислала оффер`}
-      text="Сравните условия с вашими ожиданиями и другими офферами."
+      title={t('«{company}» прислала оффер', { company: offer.company })}
+      text={t('Сравните условия с вашими ожиданиями и другими офферами.')}
     >
-      <Go kind="line" to={offer.path} label="Открыть оффер" />
+      <Go kind="line" to={offer.path} label={t('Открыть оффер')} />
     </CalmCard>
   );
 }

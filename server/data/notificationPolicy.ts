@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 export type NotificationEventKind =
   | 'email_approval'
   | 'post_approval'
@@ -73,20 +74,20 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: readonly NotificationPreference[]
   { key: 'ev-weekly-digest', app: true, email: true, telegram: false },
 ];
 
-const EVENT_PRESENTATION: Record<NotificationEventKind, { title: string; action: string; view: string }> = {
-  email_approval: { title: 'Письмо ждёт одобрения', action: 'Открыть письмо', view: 'profile' },
-  post_approval: { title: 'Пост ждёт одобрения', action: 'Открыть пост', view: 'profile' },
-  interview_reminder: { title: 'Скоро интервью', action: 'Напомнить за день', view: 'responses' },
-  new_vacancies_by_role: { title: 'Новые вакансии по вашей роли', action: 'Смотреть вакансии', view: 'opportunities' },
-  employer_opened_letter: { title: 'Работодатель открыл письмо', action: 'Открыть отклик', view: 'responses' },
-  consultant_edits: { title: 'ИИ-консультант предложил правки', action: 'Посмотреть правки', view: 'profile' },
-  footprint_findings: { title: 'Есть находки для проверки', action: 'Подтвердить находки', view: 'profile' },
-  import_completed: { title: 'Импорт профиля завершён', action: 'Открыть профиль', view: 'profile' },
-  employer_reply: { title: 'Есть ответ работодателя', action: 'Напомнить рекрутеру', view: 'responses' },
-  delivery_error: { title: 'Отклик не доставлен', action: 'Открыть отклик', view: 'responses' },
-  post_reminder: { title: 'Пора опубликовать пост', action: 'Открыть пост', view: 'profile' },
-  interview_debrief: { title: 'Как прошло интервью?', action: 'Разобрать', view: 'responses' },
-};
+const eventPresentation = (): Record<NotificationEventKind, { title: string; action: string; view: string }> => ({
+  email_approval: { title: t('Письмо ждёт одобрения'), action: t('Открыть письмо'), view: 'profile' },
+  post_approval: { title: t('Пост ждёт одобрения'), action: t('Открыть пост'), view: 'profile' },
+  interview_reminder: { title: t('Скоро интервью'), action: t('Напомнить за день'), view: 'responses' },
+  new_vacancies_by_role: { title: t('Новые вакансии по вашей роли'), action: t('Смотреть вакансии'), view: 'opportunities' },
+  employer_opened_letter: { title: t('Работодатель открыл письмо'), action: t('Открыть отклик'), view: 'responses' },
+  consultant_edits: { title: t('ИИ-консультант предложил правки'), action: t('Посмотреть правки'), view: 'profile' },
+  footprint_findings: { title: t('Есть находки для проверки'), action: t('Подтвердить находки'), view: 'profile' },
+  import_completed: { title: t('Импорт профиля завершён'), action: t('Открыть профиль'), view: 'profile' },
+  employer_reply: { title: t('Есть ответ работодателя'), action: t('Напомнить рекрутеру'), view: 'responses' },
+  delivery_error: { title: t('Отклик не доставлен'), action: t('Открыть отклик'), view: 'responses' },
+  post_reminder: { title: t('Пора опубликовать пост'), action: t('Открыть пост'), view: 'profile' },
+  interview_debrief: { title: t('Как прошло интервью?'), action: t('Разобрать'), view: 'responses' },
+});
 
 const EVENT_PREFERENCE: Record<NotificationEventKind, NotificationPreferenceKey | null> = {
   email_approval: 'ev-approval',
@@ -131,20 +132,20 @@ export function presentNotification(
   if (input.sourceType === HH_SESSION_SOURCE) {
     return {
       ...base,
-      title: 'Вход в hh.ru истёк',
-      action: { label: 'Войти снова', href: '/app/account/connections' },
+      title: t('Вход в hh.ru истёк'),
+      action: { label: t('Войти снова'), href: '/app/account/connections' },
       source: HH_SESSION_SOURCE,
     };
   }
   if (input.sourceType === LINKEDIN_COMMENT_SOURCE) {
     return {
       ...base,
-      title: 'Пора оставить комментарий',
-      action: { label: 'Открыть комментарий', href: LINKEDIN_FEED_PATH },
+      title: t('Пора оставить комментарий'),
+      action: { label: t('Открыть комментарий'), href: LINKEDIN_FEED_PATH },
       source: LINKEDIN_COMMENT_SOURCE,
     };
   }
-  const presentation = EVENT_PRESENTATION[input.kind];
+  const presentation = eventPresentation()[input.kind];
   if (input.kind === 'post_reminder') {
     return { ...base, title: presentation.title, action: { label: presentation.action, href: LINKEDIN_POSTS_PATH } };
   }

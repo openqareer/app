@@ -1,3 +1,6 @@
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { placeLabel } from '../../i18n/placeLabel';
 import { convertAmount, type CurrencyRates } from '../../../../shared/currencyRates';
 import { marketSalaryLabel } from '../../../../shared/marketSalaryEstimate';
 import {
@@ -37,10 +40,10 @@ export interface MoneyView {
 }
 
 const TIER_WORDS: Readonly<Record<VacancyFitTier, string>> = {
-  hi: 'сильное',
-  good: 'хорошее',
-  mid: 'частичное',
-  low: 'слабое',
+  hi: t('сильное'),
+  good: t('хорошее'),
+  mid: t('частичное'),
+  low: t('слабое'),
 };
 
 export function fitTierWord(tier: VacancyFitTier): string {
@@ -56,11 +59,13 @@ export function pluralRu(count: number, one: string, few: string, many: string):
 }
 
 export function vacanciesWord(count: number): string {
-  return pluralRu(count, 'вакансия', 'вакансии', 'вакансий');
+  return t('{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}', {
+    count,
+  });
 }
 
 function shortDate(date: Date, withYear: boolean): string {
-  return new Intl.DateTimeFormat('ru-RU', {
+  return new Intl.DateTimeFormat(interfaceLocale(), {
     day: '2-digit',
     month: '2-digit',
     ...(withYear ? { year: 'numeric' } : {}),
@@ -89,8 +94,9 @@ export function remoteLabel(cluster: {
   readonly remoteScope?: string;
 }): string {
   const label = vacancyRemoteLabel(cluster);
-  if (label === 'Удалённо из любой страны') return 'Удалённо · везде';
-  return label.replace(/^Удалённо[,:]\s*/u, 'Удалённо · ');
+  if (label === t('Удалённо из любой страны')) return t('Удалённо · везде');
+  const [lead, ...scope] = label.split(/[,:]\s*/u);
+  return scope.length > 0 ? `${lead} · ${scope.join(', ')}` : label;
 }
 
 export function rowGeo(item: MatchedVacancyItem): string {
@@ -98,8 +104,8 @@ export function rowGeo(item: MatchedVacancyItem): string {
   if (cluster.isRemote && vacancyFormat(item) === 'remote') return remoteLabel(cluster);
   // B764: «Remote» в месте — подпись удалёнки по-русски, даже если формат указан иначе.
   if (hasRemoteMark(cluster.canonicalLocation)) return remoteLabel(cluster);
-  if (cluster.canonicalLocation) return compactPlaceLabel(cluster.canonicalLocation);
-  return cluster.isRemote ? 'Удалённо' : 'Не указана';
+  if (cluster.canonicalLocation) return compactPlaceLabel(placeLabel(cluster.canonicalLocation));
+  return cluster.isRemote ? t('Удалённо') : t('Не указана');
 }
 
 /** До стольких городов называем все; при большем числе — первые два и «ещё N». */
@@ -109,11 +115,11 @@ const FIRST_CITIES = 2;
 /** B879: «Москва, Казань» в строке списка; подпись удалёнки городов не перечисляет. */
 export function rowGeoCities(item: MatchedVacancyItem): string {
   const geo = rowGeo(item);
-  const cities = item.cluster.places?.map((place) => place.city);
-  if (!cities || geo.startsWith('Удалённо')) return geo;
+  const cities = item.cluster.places?.map((place) => placeLabel(place.city));
+  if (!cities || geo.startsWith(t('Удалённо'))) return geo;
   if (cities.length <= ALL_CITIES_SHOWN) return cities.join(', ');
   const rest = cities.length - FIRST_CITIES;
-  return `${cities.slice(0, FIRST_CITIES).join(', ')}, ещё ${rest}`;
+  return t('{cities}, ещё {rest}', { cities: cities.slice(0, FIRST_CITIES).join(', '), rest });
 }
 
 export function rowFormat(item: MatchedVacancyItem): string {
@@ -134,16 +140,21 @@ const RATE_SIGN: Readonly<Record<string, string>> = { USD: '$', EUR: '€', AED:
 /** Курс ЦБ к рублю: доллар и евро всегда, дирхам — когда в нём показываем. */
 function ratesNote(rates: CurrencyRates, target: MoneyCurrency): string {
   const [, month, day] = rates.date.split('-');
+  const shortDay = isRussianInterface()
+    ? `${day}.${month}`
+    : dayMonth(new Date(rates.date), 'short', 'UTC');
   const codes = target === 'AED' ? ['USD', 'EUR', 'AED'] : ['USD', 'EUR'];
   const pairs = codes
     .filter((code) => rates.rubPerUnit[code] !== undefined)
     .map((code) => {
-      const rate = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(
+      const rate = new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 1 }).format(
         rates.rubPerUnit[code],
       );
-      return `1 ${RATE_SIGN[code]} = ${rate} ₽`;
+      return t('1 {sign} = {rate} ₽', { sign: RATE_SIGN[code], rate });
     });
-  return `курс ЦБ на ${day}.${month}${pairs.length > 0 ? `: ${pairs.join(', ')}` : ''}`;
+  return pairs.length > 0
+    ? t('курс ЦБ на {date}: {pairs}', { date: shortDay, pairs: pairs.join(', ') })
+    : t('курс ЦБ на {date}', { date: shortDay });
 }
 
 type ClusterSalary = NonNullable<MatchedVacancyItem['cluster']['salary']>;
@@ -173,7 +184,7 @@ export function rowMoneyView(item: MatchedVacancyItem, options: MoneyOptions): M
   if ((salary && (salary.from !== undefined || salary.to !== undefined)) || !market)
     return moneyView(item, options);
   const { low, high, currency, period } = market;
-  const view = salaryMoneyView({ from: low, to: high, currency, period }, options);
+  const view = salaryMoneyView({ from: low, to: high, currency, period }, options, true);
   const text = view.text.startsWith('≈') ? view.text : `≈ ${view.text}`;
   const amount = view.amount && !view.amount.startsWith('≈') ? `≈ ${view.amount}` : view.amount;
   const label = marketSalaryLabel(market.computedAt);
@@ -181,9 +192,7 @@ export function rowMoneyView(item: MatchedVacancyItem, options: MoneyOptions): M
     ...view,
     text,
     ...(amount ? { amount } : {}),
-    title: view.title
-      ? `${label}. ${view.title.replace(/^В вакансии /u, 'В валюте оценки ')}`
-      : label,
+    title: view.title ? `${label}. ${view.title}` : label,
     estimate: true,
   };
 }
@@ -192,6 +201,7 @@ export function rowMoneyView(item: MatchedVacancyItem, options: MoneyOptions): M
 export function salaryMoneyView(
   salary: ClusterSalary | undefined,
   options: MoneyOptions,
+  estimate = false,
 ): MoneyView {
   if (!salary || (salary.from === undefined && salary.to === undefined))
     return { text: formatCompensationCompact(salary) };
@@ -211,13 +221,17 @@ export function salaryMoneyView(
     (shown.from !== undefined && from === undefined) ||
     (shown.to !== undefined && to === undefined);
   if (missing || !options.rates) return splitRouble(original);
-  const suffix = period === 'hour' ? ' в час' : '';
-  const converted = `${formatCompensationCompact({ ...salary, from, to, currency: target })}${suffix}`;
+  const hourly = period === 'hour';
+  const sum = formatCompensationCompact({ ...salary, from, to, currency: target });
+  const converted = hourly ? t('{sum} в час', { sum }) : sum;
   if (converted === original) return splitRouble(original);
-  const view = suffix ? { text: `≈ ${converted}` } : splitRouble(`≈ ${converted}`);
+  const view = hourly ? { text: `≈ ${converted}` } : splitRouble(`≈ ${converted}`);
+  const rates = ratesNote(options.rates, target);
   return {
     ...view,
-    title: `В вакансии ${original}; ${ratesNote(options.rates, target)}`,
+    title: estimate
+      ? t('В валюте оценки {original}; {rates}', { original, rates })
+      : t('В вакансии {original}; {rates}', { original, rates }),
   };
 }
 

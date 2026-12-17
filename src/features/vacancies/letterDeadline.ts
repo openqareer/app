@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { logConnectorDiagnostic } from '../connections/connectorSession';
 
 /**
@@ -7,7 +8,7 @@ import { logConnectorDiagnostic } from '../connections/connectorSession';
  * пишет начало и конец запроса, чтобы проход показал, висит ли промис.
  */
 export const LETTER_DEADLINE_MS = 45_000;
-export const LETTER_DEADLINE_MESSAGE = 'Письмо не собралось';
+export const LETTER_DEADLINE_MESSAGE = t('Письмо не собралось');
 
 function deadline(): { readonly promise: Promise<never>; readonly cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;

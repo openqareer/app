@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ApplicationView } from '../../applications/applicationsApi';
 import type { IconName } from '../kit/Icon';
 import { actionPath } from '../responses/ResponsesTable';
@@ -38,10 +39,10 @@ function capitalize(text: string): string {
 function eventAction(application: ApplicationView, row: ResponseRow): ResponseEventAction {
   const platform = platformOf(application.vacancy?.source);
   if (platform.label === 'hh.ru' && LOGIN_NEEDED.test(row.failure ?? '')) {
-    return { label: 'Войти в hh.ru', icon: 'out', path: buildNodePath('n03') };
+    return { label: t('Войти в hh.ru'), icon: 'out', path: buildNodePath('n03') };
   }
   return {
-    label: row.action?.label ?? 'Открыть отклик',
+    label: row.action?.label ?? t('Открыть отклик'),
     icon: row.action?.icon ?? 'right',
     path: row.action ? actionPath(row) : buildNodePath('o01c', { responseId: row.id }),
   };
@@ -72,13 +73,13 @@ function manualEvents(
       id: row.id,
       tag: capitalize(row.tag.label),
       failed: false,
-      title: row.action?.step === 'form' ? 'Ответьте на вопросы' : 'Отправьте отклик',
+      title: row.action?.step === 'form' ? t('Ответьте на вопросы') : t('Отправьте отклик'),
       employer: row.employer,
       role: row.role,
       why: `${row.role} · ${row.next}`,
       openPath: actionPath(row),
       action: {
-        label: row.action?.label ?? 'Открыть отклик',
+        label: row.action?.label ?? t('Открыть отклик'),
         icon: row.action?.icon ?? 'right',
         path: actionPath(row),
       },
@@ -111,9 +112,9 @@ function failedEvents(
     .sort((left, right) => recordedAt(right.application) - recordedAt(left.application))
     .map(({ application, row }) => ({
       id: row.id,
-      tag: 'Не доставлен',
+      tag: t('Не доставлен'),
       failed: true,
-      title: 'Отклик не доставлен',
+      title: t('Отклик не доставлен'),
       employer: row.employer,
       role: row.role,
       why: `${row.role} · ${capitalize(row.failure ?? '')}`,

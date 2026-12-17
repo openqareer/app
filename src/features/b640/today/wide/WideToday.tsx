@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useMemo } from 'react';
 import type { CandidateStatusToday } from '../../../../../shared/candidateStatus';
 import { loadCampaign } from '../../career/careerApi';
@@ -47,9 +48,9 @@ function DayBlocks({ today, items, events, debrief }: WideTodayProps) {
   const hintOpen = useHintOpen();
   if (!snapshot) {
     return today.failed ? (
-      <ErrorCard text="«Сегодня» не загрузилось." onRetry={() => void today.refresh()} />
+      <ErrorCard text={t('«Сегодня» не загрузилось.')} onRetry={() => void today.refresh()} />
     ) : (
-      <LoadingCard label="Загружаем «Сегодня»" />
+      <LoadingCard label={t('Загружаем «Сегодня»')} />
     );
   }
   const shown = new Set(events.map((event) => event.id));
@@ -104,8 +105,8 @@ function usePrompt(status: CandidateStatusToday['status']) {
 export function WideToday(props: WideTodayProps) {
   const { status } = props;
   const { kind, waiting, skip, plan, retry } = usePrompt(status.status);
-  if (waiting) return <LoadingCard label="Загружаем «Сегодня»" />;
-  if (retry) return <ErrorCard text="«Сегодня» не загрузилось." onRetry={retry} />;
+  if (waiting) return <LoadingCard label={t('Загружаем «Сегодня»')} />;
+  if (retry) return <ErrorCard text={t('«Сегодня» не загрузилось.')} onRetry={retry} />;
   if (kind) return <PromptCard kind={kind} onSkip={skip} onDone={props.onChanged} />;
   return (
     <>

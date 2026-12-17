@@ -1,3 +1,4 @@
+import { t } from './i18n/t';
 /**
  * B665: статус кандидата. Пять статусов и контракт маршрутов
  * `/api/v1/candidate/status…`. Статус меняет только сам кандидат.
@@ -23,28 +24,39 @@ export interface CandidateStatusOption {
   readonly caption: string;
 }
 
-export const CANDIDATE_STATUS_OPTIONS: readonly CandidateStatusOption[] = [
-  { id: 'looking', label: 'Присматриваюсь', caption: 'Работаю, смотрю предложения без спешки' },
-  { id: 'job_search', label: 'Ищу работу', caption: 'В своей роли, активно' },
-  {
-    id: 'choosing_role',
-    label: 'Ищу, кем работать',
-    caption: 'Не знаю, какая роль мне подходит, или ищу первую работу',
-  },
-  { id: 'changing_profession', label: 'Меняю профессию', caption: 'Хочу перейти в другую профессию' },
-  {
-    id: 'working',
-    label: 'Работаю',
-    caption: 'Осваиваюсь на новом месте, расту, меняю роль внутри компании',
-  },
-];
+/** Функция, а не таблица: язык известен только внутри запроса. */
+export function candidateStatusOptions(): readonly CandidateStatusOption[] {
+  return [
+    {
+      id: 'looking',
+      label: t('Присматриваюсь'),
+      caption: t('Работаю, смотрю предложения без спешки'),
+    },
+    { id: 'job_search', label: t('Ищу работу'), caption: t('В своей роли, активно') },
+    {
+      id: 'choosing_role',
+      label: t('Ищу, кем работать'),
+      caption: t('Не знаю, какая роль мне подходит, или ищу первую работу'),
+    },
+    {
+      id: 'changing_profession',
+      label: t('Меняю профессию'),
+      caption: t('Хочу перейти в другую профессию'),
+    },
+    {
+      id: 'working',
+      label: t('Работаю'),
+      caption: t('Осваиваюсь на новом месте, расту, меняю роль внутри компании'),
+    },
+  ];
+}
 
 export function isCandidateStatusId(value: unknown): value is CandidateStatusId {
   return typeof value === 'string' && (CANDIDATE_STATUSES as readonly string[]).includes(value);
 }
 
 export function candidateStatusLabel(status: CandidateStatusId): string {
-  return CANDIDATE_STATUS_OPTIONS.find((option) => option.id === status)?.label ?? status;
+  return candidateStatusOptions().find((option) => option.id === status)?.label ?? status;
 }
 
 /** «Меняю профессию: продакт-менеджер» — статус вместе с названной профессией. */

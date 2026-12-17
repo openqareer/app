@@ -45,6 +45,7 @@ export const TRANSLATED_FILES = [
   'src/features/b640/CabinetB640.tsx',
   'src/features/b640/routes.ts',
   'src/features/b640/routes/*.ts',
+  'src/features/b640/today/**/*.{ts,tsx}',
   'src/features/b640/shell/*.{ts,tsx}',
   'src/features/b640/hints/*.{ts,tsx}',
   'src/features/b640/kit/{ActionDock,Button,Composer,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',

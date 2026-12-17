@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { CoachApiError } from '../../coach/apiClient';
 
 /** Не дольше двух минут: дольше подборку не собирали ни разу (прод 30.11 — до 90 с). */
@@ -49,7 +50,7 @@ export async function untilListBuilt(
     if (retryMs === null) return response;
     if (asked >= MAX_ASKS) {
       throw new CoachApiError(
-        'Подборка ещё собирается. Обновите экран через минуту.',
+        t('Подборка ещё собирается. Обновите экран через минуту.'),
         'vacancy_match_busy',
         true,
       );

@@ -1,3 +1,4 @@
+import { interfaceLocale } from '../i18n/t';
 import { COUNTRY_NAMES } from '../locationGazetteer';
 
 /**
@@ -17,6 +18,18 @@ export function countryNameRu(code: string): string {
   try {
     displayNames ??= new Intl.DisplayNames(['ru'], { type: 'region' });
     return displayNames.of(upper) ?? upper;
+  } catch {
+    return upper;
+  }
+}
+
+/** Страна на языке интерфейса; русские подписи — из `countryNameRu`. */
+export function countryLabel(code: string): string {
+  const locale = interfaceLocale();
+  if (locale === 'ru-RU') return countryNameRu(code);
+  const upper = code.toUpperCase();
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(upper) ?? upper;
   } catch {
     return upper;
   }

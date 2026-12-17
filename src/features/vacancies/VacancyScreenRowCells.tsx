@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { employmentKindLabel } from '../../../shared/vacancyEmploymentKind';
 import { VacancyFitCell } from './VacancyFitMark';
 import { VacancyMoneyCell } from './VacancyMoneyCell';
@@ -223,15 +224,6 @@ export function VacancyScreenRowCells({
 
 const PLACES_SHOWN = 2;
 
-function countriesWord(count: number): string {
-  const tens = count % 100;
-  const ones = count % 10;
-  if (tens >= 11 && tens <= 14) return 'стран';
-  if (ones === 1) return 'страна';
-  if (ones >= 2 && ones <= 4) return 'страны';
-  return 'стран';
-}
-
 /** Список из ~200 стран не занимает строку целиком: две первые и счёт, полный — в подсказке. */
 export function compactPlaceLabel(location: string): string {
   const places = location
@@ -240,5 +232,8 @@ export function compactPlaceLabel(location: string): string {
     .filter(Boolean);
   if (places.length <= PLACES_SHOWN + 1) return places.join(', ');
   const rest = places.length - PLACES_SHOWN;
-  return `${places.slice(0, PLACES_SHOWN).join(', ')} и ещё ${rest} ${countriesWord(rest)}`;
+  return t(
+    '{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}',
+    { places: places.slice(0, PLACES_SHOWN).join(', '), rest },
+  );
 }

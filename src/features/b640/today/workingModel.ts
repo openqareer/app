@@ -1,3 +1,4 @@
+import { interfaceLocale } from '../../../../shared/i18n/t';
 import type { CareerDiaryMeeting } from '../../../../shared/careerDiaryCards';
 
 /** Местное время встречи «2026-12-15T11:00» как дата пояса кандидата. */
@@ -24,7 +25,7 @@ export function nextMeeting(
 export function meetingWhen(at: string): string {
   const date = localDate(at);
   if (!date) return '';
-  const day = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const day = date.toLocaleDateString(interfaceLocale(), { day: 'numeric', month: 'long' });
+  const time = date.toLocaleTimeString(interfaceLocale(), { hour: '2-digit', minute: '2-digit' });
   return `${day}, ${time}`;
 }

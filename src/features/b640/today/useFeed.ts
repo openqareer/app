@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState } from 'react';
 import {
   markAllNotificationsRead,
@@ -15,7 +16,7 @@ import { BELL_REFRESH } from '../shell/useBellCount';
 const refreshBell = () => window.dispatchEvent(new Event(BELL_REFRESH));
 
 const EMPTY: B640NotificationPage = { items: [], pinned: [], unreadCount: 0, nextCursor: null };
-const LOAD_ERROR = 'Не удалось загрузить уведомления.';
+const LOAD_ERROR = t('Не удалось загрузить уведомления.');
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -39,7 +40,7 @@ function useReadMarks(setPage: SetPage, setActionError: (text: string | null) =>
         }));
         refreshBell();
       } catch {
-        setActionError('Не удалось отметить уведомление прочитанным.');
+        setActionError(t('Не удалось отметить уведомление прочитанным.'));
       }
     },
     [setPage, setActionError],
@@ -59,7 +60,7 @@ function useReadMarks(setPage: SetPage, setActionError: (text: string | null) =>
         ),
       }));
     } catch {
-      setActionError('Не удалось отметить всё прочитанным.');
+      setActionError(t('Не удалось отметить всё прочитанным.'));
     }
   }, [setPage, setActionError]);
 

@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../shared/i18n/t';
 export const MIN_WAGE_SAMPLE = 8;
 const MS_PER_DAY = 86_400_000;
 const STALE_THRESHOLD_DAYS = 14;
@@ -18,7 +19,7 @@ export interface RoleWageForkResult {
 
 function formatThousands(rubles: number): string {
   const thousands = Math.round(rubles / 1000);
-  return thousands.toLocaleString('ru-RU');
+  return thousands.toLocaleString(interfaceLocale());
 }
 
 export function calculateRoleWageFork(input: RoleWageInput): RoleWageForkResult {
@@ -27,7 +28,7 @@ export function calculateRoleWageFork(input: RoleWageInput): RoleWageForkResult 
   if (sampleSize < MIN_WAGE_SAMPLE || (!minSalary && !maxSalary)) {
     return {
       isCalculated: false,
-      display: 'вилка не считается',
+      display: t('вилка не считается'),
       sampleSize,
     };
   }
@@ -37,7 +38,7 @@ export function calculateRoleWageFork(input: RoleWageInput): RoleWageForkResult 
     const maxFormatted = formatThousands(maxSalary);
     return {
       isCalculated: true,
-      display: `${minFormatted}–${maxFormatted} тыс. ₽`,
+      display: t('{min}–{max} тыс. ₽', { min: minFormatted, max: maxFormatted }),
       minFormatted,
       maxFormatted,
       sampleSize,
@@ -48,7 +49,7 @@ export function calculateRoleWageFork(input: RoleWageInput): RoleWageForkResult 
     const minFormatted = formatThousands(minSalary);
     return {
       isCalculated: true,
-      display: `от ${minFormatted} тыс. ₽`,
+      display: t('от {min} тыс. ₽', { min: minFormatted }),
       minFormatted,
       sampleSize,
     };
@@ -57,27 +58,17 @@ export function calculateRoleWageFork(input: RoleWageInput): RoleWageForkResult 
   const maxFormatted = formatThousands(maxSalary!);
   return {
     isCalculated: true,
-    display: `до ${maxFormatted} тыс. ₽`,
+    display: t('до {max} тыс. ₽', { max: maxFormatted }),
     maxFormatted,
     sampleSize,
   };
 }
 
 export function formatVacancyCount(value: number): string {
-  const count = new Intl.NumberFormat('ru-RU').format(value);
-  const mod10 = value % 10;
-  const mod100 = value % 100;
-
-  if (mod100 >= 11 && mod100 <= 19) {
-    return `${count} вакансий`;
-  }
-  if (mod10 === 1) {
-    return `${count} вакансия`;
-  }
-  if (mod10 >= 2 && mod10 <= 4) {
-    return `${count} вакансии`;
-  }
-  return `${count} вакансий`;
+  return t(
+    '{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}',
+    { count: value },
+  );
 }
 
 export function isMarketSampleStale(

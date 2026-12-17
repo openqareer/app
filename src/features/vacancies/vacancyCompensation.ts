@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../shared/i18n/t';
 import type { CurrencyRates } from '../../../shared/currencyRates';
 import { shownSalaryPeriod, type SalaryPeriod } from '../../../shared/monthlyRubSalary';
 import type { MatchedVacancyItem } from '../coach/cabinetTypes';
@@ -12,22 +13,28 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   gbp: '£',
 };
 
+const ROUBLE: ReadonlySet<string> = new Set(['rub', 'rur', '₽']);
+
 function currencyCode(currency?: string): string {
   return (currency ?? '').trim().toLowerCase();
 }
 
 /** `450000` → `450` (тысячи). */
 function thousandsAmount(amount: number): string {
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(amount / 1000);
+  return new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 0 }).format(
+    amount / 1000,
+  );
 }
 
 /** «450–600 тыс. ₽», «$190–240 тыс.», «5 000 тыс. JPY» — как деньги в макете 4. */
 function withCurrency(amounts: string, currency?: string): string {
   const code = currencyCode(currency);
-  if (code === 'rub' || code === 'rur') return `${amounts} тыс. ₽`;
+  if (ROUBLE.has(code)) return t('{amounts} тыс. ₽', { amounts });
   const sign = CURRENCY_SYMBOLS[code];
-  if (sign) return `${sign}${amounts} тыс.`;
-  return code ? `${amounts} тыс. ${code.toUpperCase()}` : `${amounts} тыс.`;
+  if (sign) return t('{sign}{amounts} тыс.', { sign, amounts });
+  return code
+    ? t('{amounts} тыс. {code}', { amounts, code: code.toUpperCase() })
+    : t('{amounts} тыс.', { amounts });
 }
 
 /**
@@ -36,7 +43,7 @@ function withCurrency(amounts: string, currency?: string): string {
  */
 export function formatCompensationCompact(salary: Salary): string {
   if (!salary || (salary.from === undefined && salary.to === undefined)) {
-    return 'не указана';
+    return t('не указана');
   }
   if (Math.max(salary.from ?? 0, salary.to ?? 0) < THOUSAND) return plainCompensation(salary);
   // Himalayas отдаёт одну сумму как from = to: «€500–500 тыс.» читается как ошибка (29.10).
@@ -50,17 +57,24 @@ export function formatCompensationCompact(salary: Salary): string {
     );
   }
   if (salary.from !== undefined) {
-    return `от ${withCurrency(thousandsAmount(salary.from), salary.currency)}`;
+    return t('от {value}', { value: withCurrency(thousandsAmount(salary.from), salary.currency) });
   }
-  return `до ${withCurrency(thousandsAmount(salary.to as number), salary.currency)}`;
+  return t('до {value}', {
+    value: withCurrency(thousandsAmount(salary.to as number), salary.currency),
+  });
 }
 
 const PERIOD_WORDS: Readonly<Record<SalaryPeriod, string>> = {
-  hour: ' в час',
+  hour: t('в час'),
   month: '',
-  year: ' в год',
+  year: t('в год'),
   unknown: '',
 };
+
+function periodTail(period: SalaryPeriod): string {
+  const word = PERIOD_WORDS[period];
+  return word ? ` ${word}` : '';
+}
 
 /** Сумма как в вакансии, с периодом: «$218–265 тыс. в год», «$250–400 в час». */
 export function formatStatedCompensation(salary: Salary, rates?: CurrencyRates): string {
@@ -70,13 +84,13 @@ export function formatStatedCompensation(salary: Salary, rates?: CurrencyRates):
 }
 
 export function formatPeriodAmounts(salary: NonNullable<Salary>, period: SalaryPeriod): string {
-  if (period === 'hour') return `${formatRateAmounts(salary)}${PERIOD_WORDS.hour}`;
-  return `${formatCompensationCompact(salary)}${PERIOD_WORDS[period]}`;
+  const sum = period === 'hour' ? formatRateAmounts(salary) : formatCompensationCompact(salary);
+  return `${sum}${periodTail(period)}`;
 }
 
 /** Слова периода для строк, которые сумму пишут сами. */
 export function compensationPeriodWord(salary: NonNullable<Salary>, rates?: CurrencyRates): string {
-  return PERIOD_WORDS[shownSalaryPeriod(salary, rates)];
+  return periodTail(shownSalaryPeriod(salary, rates));
 }
 
 const THOUSAND = 1000;
@@ -87,23 +101,22 @@ const THOUSAND = 1000;
  */
 function plainCompensation(salary: NonNullable<Salary>): string {
   const amounts = formatRateAmounts(salary);
+  const tail = periodTail(salary.period === 'hour' ? 'hour' : 'month');
+  if (salary.from !== undefined && salary.to !== undefined) return `${amounts}${tail}`;
   const bound =
-    salary.from !== undefined && salary.to !== undefined
-      ? ''
-      : salary.from !== undefined
-        ? 'от '
-        : 'до ';
-  const period = salary.period === 'hour' ? ' в час' : '';
-  return `${bound}${amounts}${period}`;
+    salary.from !== undefined
+      ? t('от {value}', { value: amounts })
+      : t('до {value}', { value: amounts });
+  return `${bound}${tail}`;
 }
 
 /** B765: почасовая ставка целыми суммами, без «тыс.»: «$250–400», «900–1 200 ₽». */
 export function formatRateAmounts(salary: Salary): string {
-  const plain = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+  const plain = new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 0 });
   const parts = [salary?.from, salary?.to].filter((value): value is number => value !== undefined);
   const amounts = [...new Set(parts)].map((value) => plain.format(value)).join('–');
   const code = currencyCode(salary?.currency);
-  if (code === 'rub' || code === 'rur') return `${amounts} ₽`;
+  if (ROUBLE.has(code)) return t('{amounts} ₽', { amounts });
   const sign = CURRENCY_SYMBOLS[code];
   if (sign) return `${sign}${amounts}`;
   return code ? `${amounts} ${code.toUpperCase()}` : amounts;

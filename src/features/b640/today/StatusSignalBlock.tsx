@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type {
   StatusSignal,
@@ -16,9 +17,9 @@ import {
 import { useLoad } from './useLoad';
 
 const ANSWERS: readonly (readonly [StatusSignalAnswer, string, IconName])[] = [
-  ['yes', 'Верно', 'check'],
-  ['no', 'Нет', 'close'],
-  ['later', 'Не сейчас', 'clock'],
+  ['yes', t('Верно'), 'check'],
+  ['no', t('Нет'), 'close'],
+  ['later', t('Не сейчас'), 'clock'],
 ];
 
 interface SignalCardProps {
@@ -40,7 +41,7 @@ function SignalCard({ signal, busy, onAnswer, wide }: SignalCardProps) {
           <strong>{accent}</strong>
           {after}
         </span>
-        <InfoTip label="Почему мы так думаем" text={signal.facts.join(' · ')} />
+        <InfoTip label={t('Почему мы так думаем')} text={signal.facts.join(' · ')} />
       </p>
       <div className="actions">
         {ANSWERS.map(([answer, label, icon]) => (
@@ -106,7 +107,7 @@ export function StatusSignalBlock({ statusTitle, wide, onShown }: StatusSignalBl
       setLocal(next);
       if (step === 'yes' && signal) navigate(signalStatusPath(signal.suggest));
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить ответ. Нажмите ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не удалось сохранить ответ. Нажмите ещё раз.')));
       // Вопрос мог устареть (ответили в другой вкладке): показываем, что есть сейчас.
       void getStatusSignal().then(setLocal, () => undefined);
     } finally {
@@ -121,7 +122,7 @@ export function StatusSignalBlock({ statusTitle, wide, onShown }: StatusSignalBl
   return (
     <section
       className={wide ? 'route why col-wide' : 'route why'}
-      aria-label="Предложение сменить статус"
+      aria-label={t('Предложение сменить статус')}
     >
       {state.signal ? (
         <SignalCard
@@ -133,8 +134,8 @@ export function StatusSignalBlock({ statusTitle, wide, onShown }: StatusSignalBl
       ) : null}
       {refused ? (
         <ResultLine
-          text={`Хорошо, оставляем «${statusTitle}»`}
-          undoLabel="Отменить ответ"
+          text={t('Хорошо, оставляем «{statusTitle}»', { statusTitle })}
+          undoLabel={t('Отменить ответ')}
           onUndo={() => void run('undo', null)}
         />
       ) : null}

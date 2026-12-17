@@ -57,7 +57,7 @@ function isFinal(reason: unknown): boolean {
 
 function report(what: string, reason: unknown): void {
   // eslint-disable-next-line no-console -- причина сбоя нужна при разборе на проде
-  console.error(`B640 «Сегодня»: ${what}`, reason);
+  console.error(`B640 today: ${what}`, reason);
 }
 
 /**
@@ -84,7 +84,7 @@ async function recordVisit(signal: AbortSignal): Promise<void> {
     await recordCandidateVisit(signal);
   } catch (reason) {
     // Отметка визита не должна прятать дела дня.
-    if (!signal.aborted) report('не записали визит', reason);
+    if (!signal.aborted) report('recordVisit', reason);
   }
 }
 
@@ -119,7 +119,7 @@ function useQueueRemainder(
           : current,
       );
     } catch (reason) {
-      report('не догрузили остальные дела', reason);
+      report('queueRemainder', reason);
       setFailed(true);
     } finally {
       inFlight.current = false;
@@ -149,7 +149,7 @@ export function useTodayDay(): TodayDay {
       if (current()) setSnapshot(next);
     } catch (reason) {
       if (!current()) return;
-      report('не прочитали дела дня', reason);
+      report('readDay', reason);
       setFailed(true);
     }
   }, []);

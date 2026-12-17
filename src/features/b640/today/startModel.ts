@@ -1,21 +1,22 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
 
 /** Макет o01: пять целей первого входа и статус, который каждая задаёт. */
 export const START_GOALS: readonly { readonly id: CandidateStatusId; readonly label: string }[] = [
-  { id: 'job_search', label: 'Работу, и знаю, кем хочу работать' },
-  { id: 'choosing_role', label: 'Работу, но пока не знаю, кем' },
-  { id: 'changing_profession', label: 'Хочу сменить профессию' },
-  { id: 'working', label: 'Уже работаю, хочу расти' },
-  { id: 'looking', label: 'Работаю, присматриваюсь к предложениям' },
+  { id: 'job_search', label: t('Работу, и знаю, кем хочу работать') },
+  { id: 'choosing_role', label: t('Работу, но пока не знаю, кем') },
+  { id: 'changing_profession', label: t('Хочу сменить профессию') },
+  { id: 'working', label: t('Уже работаю, хочу расти') },
+  { id: 'looking', label: t('Работаю, присматриваюсь к предложениям') },
 ];
 
 /** Короткие подписи целей для списка внизу шага «Ваш опыт» (макет o02). */
 export const START_GOAL_SHORT: Readonly<Record<CandidateStatusId, string>> = {
-  job_search: 'Работа, знаю кем',
-  choosing_role: 'Работа, пока не знаю кем',
-  changing_profession: 'Смена профессии',
-  looking: 'Присматриваюсь',
-  working: 'Расту на текущей работе',
+  job_search: t('Работа, знаю кем'),
+  choosing_role: t('Работа, пока не знаю кем'),
+  changing_profession: t('Смена профессии'),
+  looking: t('Присматриваюсь'),
+  working: t('Расту на текущей работе'),
 };
 
 export const DEFAULT_GOAL: CandidateStatusId = 'choosing_role';
