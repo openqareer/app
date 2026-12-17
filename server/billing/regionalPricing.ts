@@ -24,6 +24,8 @@ export interface PriceQuote extends InvoicePrice {
 export interface PricedAccount {
   readonly userId: string;
   readonly candidateId: string | null;
+  /** Админ под чужим входом: показываем валюту, но за человека её не закрепляем. */
+  readonly readOnly?: boolean;
 }
 
 export interface PricingAlert {
@@ -113,7 +115,7 @@ export class RegionalPricing {
       this.regionCurrency(account.candidateId) ??
       this.lockedCurrency(account.userId) ??
       // Увиденное гостем на сайте не меняется от регистрации в другой стране.
-      this.lock(account.userId, remembered ?? this.currencyByIp(ip), now)
+      this.lock(account, remembered ?? this.currencyByIp(ip), now)
     );
   }
 
@@ -266,13 +268,14 @@ export class RegionalPricing {
     return country === 'RU' ? 'RUB' : 'USD';
   }
 
-  private lock(userId: string, currency: PriceCurrency | null, now: string): PriceCurrency {
+  private lock(account: PricedAccount, currency: PriceCurrency | null, now: string): PriceCurrency {
     if (!currency) return 'RUB';
+    if (account.readOnly) return currency;
     this.database
       .prepare(
         `INSERT OR IGNORE INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)`,
       )
-      .run(userId, currency, now);
+      .run(account.userId, currency, now);
     return currency;
   }
 }

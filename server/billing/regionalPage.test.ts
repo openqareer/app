@@ -67,16 +67,28 @@ describe('B881: цена на публичной странице', () => {
     expect(response.body).toContain('<b>$19</b>');
     expect(response.body).toContain('data-price-currency="USD"');
     expect(response.headers['cache-control']).toBe('private, no-store');
-    expect(String(response.headers['set-cookie'])).toContain('oq_price_currency=USD');
+    expect(String(response.headers['set-cookie'])).toContain('oq_price_currency=USD.');
   });
 
   it('запомненная валюта главнее страны: в поездке цена та же', async () => {
     const get = await site();
+    const first = await get('/tariffs');
+    const cookie = String(first.headers['set-cookie']).split(';')[0]!;
     installIpCountryResolver(() => 'RU');
 
-    const response = await get('/tariffs', { cookie: 'oq_price_currency=USD' });
+    const response = await get('/tariffs', { cookie });
 
     expect(response.body).toContain('<b>$19</b>');
+  });
+
+  it.each(['RUB', 'RUB.0000', 'USD'])('самодельной cookie «%s» не верим', async (value) => {
+    const get = await site();
+
+    const response = await get('/tariffs', { cookie: `oq_price_currency=${value}` });
+
+    // Гость из США не выбирает себе рубли: cookie выставляет только сервер.
+    expect(response.body).toContain('<b>$19</b>');
+    expect(String(response.headers['set-cookie'])).toContain('oq_price_currency=USD.');
   });
 
   it('робот получает ту же рублёвую страницу, что и россиянин', async () => {

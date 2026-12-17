@@ -40,10 +40,14 @@ function accountCurrency(
 ): PriceCurrency {
   return (
     deps.regionalPricing?.currencyFor(
-      { userId: principal.userId, candidateId: principal.candidate?.id ?? null },
+      {
+        userId: principal.userId,
+        candidateId: principal.candidate?.id ?? null,
+        readOnly: principal.impersonatedBy !== undefined,
+      },
       request.ip,
       now,
-      rememberedCurrency(request),
+      rememberedCurrency(request, deps.config.dataEncryptionKey),
     ) ?? 'RUB'
   );
 }
