@@ -59,7 +59,20 @@ function standardSubscriber() {
   };
   const subscription = () => repository.getSubscription('u1', after(5))!;
   const receiptEnd = (invoiceId: number) => receiptPeriods(repository.listPaidInvoices('u1')).get(invoiceId)?.end;
-  return { repository, checkout, pay, renew, renewalInFlight, subscription, receiptEnd };
+  return { repository, database, checkout, pay, renew, renewalInFlight, subscription, receiptEnd };
+}
+
+function dollarSubscriber(charges: number[]) {
+  const subscriber = standardSubscriber();
+  subscriber.database.exec("UPDATE billing_invoices SET price_currency = 'USD', price_minor = 1900");
+  const gateway = {
+    testMode: true,
+    createRecurringCharge: async (input: { invoiceId: number; amountKopecks: number }) => {
+      charges.push(input.amountKopecks);
+      return { invoiceId: input.invoiceId, accepted: true };
+    },
+  } as unknown as RobokassaGateway;
+  return { ...subscriber, gateway };
 }
 
 describe('B882: списание за старый тариф после повышения', () => {
@@ -127,5 +140,45 @@ describe('B882: списание за старый тариф после пов�
     } as unknown as RobokassaGateway;
     await runDueBillingRenewals({ repository, gateway, now: after(10), onSecondPayment: (id) => flagged.push(id) });
     expect(flagged).toEqual([renewal]);
+  });
+});
+
+describe('B881: автосписание долларовой подписки', () => {
+  const at90 = () => ({
+    currency: 'USD' as const, priceMinor: 1_900, amountKopecks: 171_000, fxRate: 90, fxRateDate: '2026-12-10',
+  });
+
+  it('курс вернулся через неделю после конца срока — молча не списываем', async () => {
+    const charges: number[] = [];
+    const { repository, gateway } = dollarSubscriber(charges);
+
+    await runDueBillingRenewals({ repository, gateway, now: after(8 * 24 * 60), quote: at90 });
+
+    expect(charges).toEqual([]);
+  });
+
+  it('без курса долларовые подписки не занимают очередь рублёвых', () => {
+    const { repository } = dollarSubscriber([]);
+
+    expect(repository.listDueSubscriptions(END, 100)).toHaveLength(1);
+    expect(repository.listDueSubscriptions(END, 100, { dollarsFrom: null })).toEqual([]);
+  });
+
+  it('сумма на дату списания по курсу, человеку обещаны те же доллары; нет курса — списание ждёт', async () => {
+    const charges: number[] = [];
+    const { repository, database, gateway } = dollarSubscriber(charges);
+    const quote = (rate: number | null) => () =>
+      rate === null
+        ? null
+        : { currency: 'USD' as const, priceMinor: 1_900, amountKopecks: 1_900 * rate, fxRate: rate, fxRateDate: '2026-12-10' };
+
+    await runDueBillingRenewals({ repository, gateway, now: END, quote: quote(null) });
+    expect(charges).toEqual([]);
+    await runDueBillingRenewals({ repository, gateway, now: END, quote: quote(90) });
+
+    expect(charges).toEqual([171_000]);
+    expect(
+      database.prepare('SELECT price_currency, price_minor, fx_rate FROM billing_invoices ORDER BY invoice_id DESC').get(),
+    ).toMatchObject({ price_currency: 'USD', price_minor: 1_900, fx_rate: 90 });
   });
 });

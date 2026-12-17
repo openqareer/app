@@ -1,3 +1,5 @@
+import { formatTariffPrice } from './tariffPrices';
+
 /** B875: раздел «Оплаты» админки. */
 export type PaymentProblem =
   | 'gateway_failed'
@@ -14,6 +16,9 @@ export interface AdminPaymentRow {
   readonly username: string | null;
   readonly planId: 'basic' | 'pro' | 'max';
   readonly amountKopecks: number;
+  /** B881: что видел человек; для долларовой цены админка показывает пометку рядом с рублями. */
+  readonly priceCurrency?: 'RUB' | 'USD';
+  readonly priceMinor?: number | null;
   readonly status: 'pending' | 'processing' | 'paid' | 'failed';
   readonly problem: PaymentProblem | null;
 }
@@ -43,3 +48,11 @@ export const PAYMENT_PLAN_TITLE: Readonly<Record<AdminPaymentRow['planId'], stri
   pro: 'Pro',
   max: 'Max',
 };
+
+/** «$19» рядом с рублёвой суммой; для рублёвой цены пометки нет. */
+export function foreignPriceMark(
+  currency: 'RUB' | 'USD' | null | undefined,
+  priceMinor: number | null | undefined,
+): string | null {
+  return currency === 'USD' && priceMinor ? formatTariffPrice(priceMinor, currency) : null;
+}

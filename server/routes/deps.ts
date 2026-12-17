@@ -1,3 +1,4 @@
+import type { RegionalPricing } from '../billing/regionalPricing';
 import type { SessionAuth } from '../auth/authService';
 import type { ServerConfig } from '../config';
 import type { CandidateStore } from '../data/candidateStore';
@@ -54,6 +55,7 @@ export interface RouteDeps {
   /** Disabled until merchant credentials and recurring approval are configured. */
   robokassaGateway?: RobokassaGateway;
   billingRepository?: SqliteBillingRepository;
+  regionalPricing?: RegionalPricing;
   paymentJournal?: PaymentJournal;
   /** Настройки веера обхода hh.ru: набор ролей выбирает владелец (B214). */
   hhCrawlSettings?: import('../vacancies/hhCrawlSettings').HhCrawlSettingsStore;

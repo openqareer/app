@@ -9,7 +9,7 @@ export interface ReceiptPeriod {
 
 type PaidInvoice = Pick<
   BillingInvoice,
-  'invoiceId' | 'paidAt' | 'planId' | 'renewalPeriodEnd' | 'recurringParentInvoiceId'
+  'invoiceId' | 'paidAt' | 'planId' | 'renewalPeriodEnd' | 'recurringParentInvoiceId' | 'priceCurrency'
 >;
 
 export function addCalendarMonth(isoDate: string): string {
@@ -36,7 +36,7 @@ export function receiptPeriods(invoices: readonly PaidInvoice[]): ReadonlyMap<nu
     const period = periodOf(invoice, term);
     periods.set(invoice.invoiceId, period);
     // Вторая, более дешёвая оплата действующий тариф не меняет — и следующие сроки от неё не считаются.
-    if (!isCheaperWhileActive(invoice, term)) term = { planId: invoice.planId, endsAt: period.end };
+    if (!isCheaperWhileActive(invoice, term)) term = { planId: invoice.planId, endsAt: period.end, currency: invoice.priceCurrency };
   }
   return periods;
 }
