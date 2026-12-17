@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { Button, Dialog, Icon } from '../kit';
 import { monthLabel } from './experienceForm';
@@ -8,7 +9,7 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => {
   return { value, label: monthLabel(`2000-${value}`).replace(/\s*2000$/u, '') };
 });
 const MIN_YEAR = 1950;
-const NOW_LABEL = 'По настоящее время';
+const NOW_LABEL = t('По настоящее время');
 
 interface MonthDialogProps {
   readonly id: string;
@@ -34,13 +35,13 @@ function MonthDialog(props: MonthDialogProps) {
       title={title}
       footer={
         <Button variant="primary" icon="check" disabled={!yearValid} onClick={onDone}>
-          Готово
+          {t('Готово')}
         </Button>
       }
     >
       <div className="pf-two">
         <div className="pf-f">
-          <label htmlFor={`${id}-month`}>Месяц</label>
+          <label htmlFor={`${id}-month`}>{t('Месяц')}</label>
           <select
             id={`${id}-month`}
             value={month}
@@ -54,7 +55,7 @@ function MonthDialog(props: MonthDialogProps) {
           </select>
         </div>
         <div className="pf-f">
-          <label htmlFor={`${id}-year`}>Год</label>
+          <label htmlFor={`${id}-year`}>{t('Год')}</label>
           <input
             id={`${id}-year`}
             type="text"

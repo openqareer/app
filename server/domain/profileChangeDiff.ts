@@ -1,3 +1,6 @@
+import { dayMonth, isRussianInterface } from '../../shared/i18n/dates';
+import { t } from '../../shared/i18n/t';
+import { profileHistoryText } from './profileHistoryText';
 import type { ResumeDraft } from './resumeDraft';
 
 /**
@@ -168,10 +171,12 @@ function describeSkill(item: Record<string, unknown>): string {
   const status = textField(item, 'status');
   const source = textField(item, 'source');
   const level = textField(item, 'level');
-  const sourceText = QUIZ_SOURCE.test(source) ? 'проверкой' : source ? `(${source})` : '';
-  const state = [status, status ? sourceText : ''].filter(Boolean).join(' ');
-  const details = [state, level ? `уровень ${level}` : ''].filter(Boolean).join(', ');
-  return details ? `Навык ${name} — ${details}` : `Навык ${name}`;
+  const sourceText = QUIZ_SOURCE.test(source) ? t('проверкой') : source ? `(${source})` : '';
+  const state = [profileHistoryText(status), status ? sourceText : ''].filter(Boolean).join(' ');
+  const details = [state, level ? t('уровень {level}', { level }) : ''].filter(Boolean).join(', ');
+  return details
+    ? t('Навык {name} — {details}', { name, details })
+    : t('Навык {name}', { name });
 }
 
 /** The text a history row shows for one side of a change; '' when there was nothing. */
@@ -182,20 +187,23 @@ export function describeSectionValue(section: string, value: string): string {
   return describeProfileValue(value);
 }
 
-const FIELD_LABELS: Readonly<Record<string, string>> = {
-  verifiedAt: 'дата проверки',
-  level: 'уровень',
-  status: 'статус',
-  source: 'источник',
-  startDate: 'начало',
-  endDate: 'окончание',
+const FIELD_LABELS: Readonly<Record<string, () => string>> = {
+  verifiedAt: () => t('дата проверки'),
+  level: () => t('уровень'),
+  status: () => t('статус'),
+  source: () => t('источник'),
+  startDate: () => t('начало'),
+  endDate: () => t('окончание'),
 };
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})T/;
 
 function fieldText(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) return '—';
   const date = ISO_DATE.exec(value);
-  return date ? `${date[3]}.${date[2]}` : value.trim();
+  if (!date) return profileHistoryText(value.trim());
+  return isRussianInterface()
+    ? `${date[3]}.${date[2]}`
+    : dayMonth(new Date(value), 'short', 'UTC');
 }
 
 /** Only the fields that differ, as «дата проверки 28.10», one string per side. */
@@ -212,7 +220,7 @@ function changedFields(previous: string, applied: string): [string, string] | nu
   );
   if (keys.length === 0) return null;
   const side = (item: Record<string, unknown>) =>
-    keys.map((key) => `${FIELD_LABELS[key] ?? key} ${fieldText(item[key])}`).join(', ');
+    keys.map((key) => `${FIELD_LABELS[key]?.() ?? key} ${fieldText(item[key])}`).join(', ');
   return [side(before), side(after)];
 }
 

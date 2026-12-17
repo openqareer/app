@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
@@ -6,7 +7,7 @@ import { MobileGroup } from './MobileCells';
 import { NEW_ENTRY_ID } from './newExperience';
 import { nextQuestion } from './partTwoModel';
 import { cloudSkills, jobYears, totalYears } from './profileMobileModel';
-import { jobRow, draftStatementsOf, type JobRow } from './profileModel';
+import { jobRow, teamLineOf, draftStatementsOf, type JobRow } from './profileModel';
 import { SkillChips } from './ProfileSections';
 
 interface JobProps {
@@ -19,9 +20,8 @@ interface JobProps {
 
 /** Место работы в ленте: свёрнуто до должности, нынешнее раскрыто. */
 function TimelineJob({ job, years, first, gap }: JobProps) {
-  const teamLine = job.team ? `Команда ${job.team}` : '';
-  const bullets =
-    teamLine && !job.results.includes(teamLine) ? [...job.results, teamLine] : job.results;
+  const teamLine = teamLineOf(job);
+  const bullets = teamLine ? [...job.results, teamLine] : job.results;
   return (
     <li className={first ? 'pf-m-tl is-now' : 'pf-m-tl'}>
       <details open={first}>
@@ -41,17 +41,17 @@ function TimelineJob({ job, years, first, gap }: JobProps) {
           {gap ? (
             <Link className="pf-m-gap" to={buildNodePath('p09')}>
               <Icon name="question" />
-              Не указан размер команды
+              {t('Не указан размер команды')}
             </Link>
           ) : null}
-          {job.stack ? <p>{`Стек: ${job.stack}`}</p> : null}
+          {job.stack ? <p>{t('Стек: {stack}', { stack: job.stack })}</p> : null}
           <div>
             <Link
               className="pf-m-link"
               to={job.editPath}
-              aria-label={`Изменить запись: ${job.employer || job.title}`}
+              aria-label={t('Изменить запись: {place}', { place: job.employer || job.title })}
             >
-              Изменить
+              {t('Изменить')}
             </Link>
           </div>
         </div>
@@ -70,7 +70,7 @@ export function MobileExperience({ view, draft }: ExperienceProps) {
   const question = nextQuestion(draft);
   const now = new Date();
   return (
-    <MobileGroup title="Опыт" value={totalYears(draft.experience, now)}>
+    <MobileGroup title={t('Опыт')} value={totalYears(draft.experience, now)}>
       <div className="pf-m-card" id="sec-exp">
         <ol className="pf-m-tls">
           {draft.experience.map((entry, index) => (
@@ -85,7 +85,7 @@ export function MobileExperience({ view, draft }: ExperienceProps) {
         </ol>
         <Link className="pf-m-link" to={buildNodePath('p07', { entryId: NEW_ENTRY_ID })}>
           <Icon name="plus" />
-          Добавить место работы
+          {t('Добавить место работы')}
         </Link>
       </div>
     </MobileGroup>
@@ -98,7 +98,7 @@ export function MobileSkills({ draft }: { readonly draft: ResumeDraft }) {
   const [open, setOpen] = useState(false);
   const { shown, rest } = cloudSkills(names);
   return (
-    <MobileGroup title="Навыки">
+    <MobileGroup title={t('Навыки')}>
       <div className="pf-m-card" id="sec-skills">
         {open || names.length === 0 ? (
           <SkillChips names={names} />
@@ -110,7 +110,7 @@ export function MobileSkills({ draft }: { readonly draft: ResumeDraft }) {
               </span>
             ))}
             <button type="button" className="pf-m-chip is-more" onClick={() => setOpen(true)}>
-              {rest > 0 ? `ещё ${rest}` : 'Изменить'}
+              {rest > 0 ? t('ещё {rest}', { rest }) : t('Изменить')}
             </button>
           </div>
         )}

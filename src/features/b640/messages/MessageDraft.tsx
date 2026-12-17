@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId } from 'react';
 import { VariantButton, VariantSwitch } from '../apply/VariantControls';
 import { Button, StatusLine } from '../kit';
@@ -31,14 +32,14 @@ function Notes({ state }: { readonly state: DraftState }) {
   const { failure, pending, message, notice } = state;
   return (
     <>
-      {pending && !message ? <StatusLine state="wait" text="Готовим черновик…" /> : null}
+      {pending && !message ? <StatusLine state="wait" text={t('Готовим черновик…')} /> : null}
       {failure ? (
         <StatusLine
           state="err"
           text={failure.text}
           action={
             <button className="btn is-sm" type="button" onClick={failure.retry}>
-              Повторить
+              {t('Повторить')}
             </button>
           }
         />
@@ -64,7 +65,7 @@ function Actions({ state, resumeVacancyId }: ActionsProps) {
     <div className="actions">
       {approved ? (
         <Button variant="primary" icon="check" busy={pending} onClick={state.markSent}>
-          Отправил
+          {t('Отправил')}
         </Button>
       ) : (
         <Button
@@ -74,12 +75,12 @@ function Actions({ state, resumeVacancyId }: ActionsProps) {
           busy={pending}
           onClick={state.approve}
         >
-          Одобрить и отправить
+          {t('Одобрить и отправить')}
         </Button>
       )}
       {message && !approved ? <VariantButton variants={state.variants} /> : null}
       <Button variant="quiet" onClick={state.discard}>
-        Не отправлять
+        {t('Не отправлять')}
       </Button>
       {resumeVacancyId ? <ResumePdfButton vacancyId={resumeVacancyId} /> : null}
     </div>
@@ -100,7 +101,7 @@ function CardActions({ state, sentLabel, onCollapse, resumeVacancyId }: CardActi
   return (
     <div className="actions">
       <Button icon="copy" disabled={!ready} busy={pending} onClick={state.approve}>
-        Скопировать и открыть LinkedIn
+        {t('Скопировать и открыть LinkedIn')}
       </Button>
       <Button variant="quiet" disabled={!ready || pending} onClick={state.markWritten}>
         {sentLabel}
@@ -109,15 +110,15 @@ function CardActions({ state, sentLabel, onCollapse, resumeVacancyId }: CardActi
       <span className="msg-extra">
         {message && state.step === 'draft' ? (
           <>
-            <VariantSwitch variants={state.variants} label="Варианты сообщения" />
+            <VariantSwitch variants={state.variants} label={t('Варианты сообщения')} />
             <VariantButton variants={state.variants} />
           </>
         ) : null}
         <Button variant="quiet" onClick={onCollapse}>
-          Свернуть
+          {t('Свернуть')}
         </Button>
         <Button variant="quiet" onClick={state.discard}>
-          Не отправлять
+          {t('Не отправлять')}
         </Button>
       </span>
     </div>
@@ -186,10 +187,10 @@ function Draft({
       ) : null}
       <div className={card ? 'vh' : 'lk-dr-top'}>
         <label className="lk-lbl" id={`${fieldId}-l`} htmlFor={fieldId}>
-          {card ? `Письмо: ${recipientName}` : 'Черновик'}
+          {card ? t('Письмо: {recipientName}', { recipientName }) : t('Черновик')}
         </label>
         {!card && state.step === 'draft' ? (
-          <VariantSwitch variants={state.variants} label="Варианты сообщения" />
+          <VariantSwitch variants={state.variants} label={t('Варианты сообщения')} />
         ) : null}
       </div>
       {state.message ? (

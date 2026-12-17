@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon } from '../kit';
 
 /** g09z «Не сохранилось»: что не записалось и повтор той же формы. */
@@ -7,7 +8,7 @@ export function SaveFailed({ text }: { readonly text: string }) {
       <Icon name="warn" />
       {text}
       <button className="btn is-line" type="submit">
-        Повторить
+        {t('Повторить')}
       </button>
     </p>
   );

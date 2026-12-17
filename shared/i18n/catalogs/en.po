@@ -8,6 +8,11 @@ msgstr ""
 "Language: en\n"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:98
+msgid " в «{employer}»"
+msgstr " at {employer}"
+
+#. js-lingui-explicit-id
 #: server/domain/statusSignals.ts:137
 msgid ". Верно?"
 msgstr ". Is that right?"
@@ -23,11 +28,14 @@ msgid "«{company}» прислала оффер"
 msgstr "{company} sent an offer"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/PlaceAside.tsx:18
+#: src/features/b640/profile/profileModel.ts:163
 #: src/features/b640/today/wide/wideModel.ts:161
 msgid "«{employer}»"
 msgstr "{employer}"
 
 #. js-lingui-explicit-id
+#: server/orchestration/candidateActions.ts:55
 #: src/features/b640/today/afterInterviewModel.ts:72
 msgid "«{role}»"
 msgstr "{role}"
@@ -40,6 +48,12 @@ msgid "«Сегодня» не загрузилось."
 msgstr "Today didn’t load."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/wide/timelineModel.ts:52
+msgid "{actions, plural, one {# действие} few {# действия} many {# действий} other {# действия}}"
+msgstr "{actions, plural, one {# action} other {# actions}}"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:28
 #: src/features/vacancies/vacancyCompensation.ts:119
 msgid "{amounts} ₽"
 msgstr "₽{amounts}"
@@ -62,6 +76,11 @@ msgstr "{amounts}K {code}"
 #: src/features/vacancies/vacancyCompensation.ts:32
 msgid "{amounts} тыс. ₽"
 msgstr "₽{amounts}K"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionRows.tsx:32
+msgid "{circle} круг"
+msgstr "{circle, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} degree"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:122
@@ -109,6 +128,36 @@ msgid "{company}: письмо ждёт одобрения"
 msgstr "{company}: cover letter needs your approval"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/connectionsModel.ts:36
+msgid "{connections, plural, one {# связь} few {# связи} many {# связей} other {# связи}}"
+msgstr "{connections, plural, one {# connection} other {# connections}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:72
+msgid "{count, plural, =1 {имя} one {# имя} few {# имени} many {# имён} other {# имени}}"
+msgstr "{count, plural, =1 {name} one {# name} other {# names}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:88
+msgid "{count, plural, =1 {место работы} one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}"
+msgstr "{count, plural, =1 {employer} one {# employer} other {# employers}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:80
+msgid "{count, plural, =1 {ник} one {# ник} few {# ника} many {# ников} other {# ника}}"
+msgstr "{count, plural, =1 {username} one {# username} other {# usernames}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:76
+msgid "{count, plural, =1 {почта} one {# почта} few {# почты} many {# почт} other {# почты}}"
+msgstr "{count, plural, =1 {email} one {# email} other {# emails}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:84
+msgid "{count, plural, =1 {ссылка} one {# ссылка} few {# ссылки} many {# ссылок} other {# ссылки}}"
+msgstr "{count, plural, =1 {link} one {# link} other {# links}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/closestRoleModel.ts:25
 msgid "{count, plural, one {# вакансии} few {# вакансиям} many {# вакансиям} other {# вакансиям}}"
 msgstr "{count, plural, one {# job} other {# jobs}}"
@@ -134,9 +183,24 @@ msgid "{count, plural, one {# вопрос} few {# вопроса} many {# во�
 msgstr "{count, plural, one {# question} other {# questions}} unanswered"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:140
+msgid "{count, plural, one {# категория не проверена} few {# категории не проверены} many {# категорий не проверены} other {# категории не проверены}}"
+msgstr "{count, plural, one {# category not checked} other {# categories not checked}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/profileModel.ts:89
+msgid "{count, plural, one {# место} few {# места} many {# мест} other {# места}}"
+msgstr "{count, plural, one {# job} other {# jobs}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:81
 msgid "{count, plural, one {# навык} few {# навыка} many {# навыков} other {# навыка}}"
 msgstr "{count, plural, one {# skill} other {# skills}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:170
+msgid "{count, plural, one {# находка} few {# находки} many {# находок} other {# находки}}"
+msgstr "{count, plural, one {# result} other {# results}}"
 
 #. js-lingui-explicit-id
 #: server/domain/todayDigest.ts:684
@@ -189,6 +253,11 @@ msgid "{count, plural, one {# событие от компаний} few {# со�
 msgstr "{count, plural, one {# update} other {# updates}} from companies"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/RoleResumeMeta.tsx:48
+msgid "{count, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}"
+msgstr "{count, plural, one {# page} other {# pages}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:62
 msgid "{count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}"
 msgstr "{count, plural, one {job} other {jobs}}"
@@ -204,9 +273,37 @@ msgid "{count} из {total, plural, one {# частого требования} 
 msgstr "You already have {count} of {total, plural, one {# common requirement} other {# common requirements}}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:158
+msgid "{count} из {VARIANT_WISH_MAX_LENGTH}"
+msgstr "{count} of {VARIANT_WISH_MAX_LENGTH}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:108
+msgid "{count}, разобрано {resolved}"
+msgstr "{count}, {resolved} reviewed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopIncome.tsx:104
+msgid "{current} ₽ в месяц"
+msgstr "₽{current} a month"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/afterInterviewModel.ts:42
 msgid "{day} в {time}"
 msgstr "{day} at {time}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:50
+#: src/features/b640/footprint/FindingScreen.tsx:239
+#: src/features/b640/footprint/StartPanel.tsx:37
+#: src/features/b640/footprint/wide/SideCards.tsx:19
+msgid "{done} из {total}"
+msgstr "{done} of {total}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/timelineModel.ts:51
+msgid "{edits, plural, one {# правка} few {# правки} many {# правок} other {# правки}}"
+msgstr "{edits, plural, one {# edit} other {# edits}}"
 
 #. js-lingui-explicit-id
 #: server/billing/tariffFeatures.ts:133
@@ -219,6 +316,21 @@ msgid "{feature}: на тарифе {plan}"
 msgstr "{feature}: available on {plan}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:46
+msgid "{field}: «{foundValue}», в профиле — «{profileValue}»"
+msgstr "{field}: “{foundValue}”, your profile says “{profileValue}”"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:349
+msgid "{field}: «{value}»"
+msgstr "{field}: {value}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/WideSummary.tsx:21
+msgid "{found}. {toRemove} стоит убрать до откликов"
+msgstr "{found}. {toRemove} worth removing before you apply"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/funnelLineModel.ts:35
 msgid "{interviews, plural, one {# интервью} few {# интервью} many {# интервью} other {# интервью}}"
 msgstr "{interviews, plural, one {# interview} other {# interviews}}"
@@ -227,6 +339,16 @@ msgstr "{interviews, plural, one {# interview} other {# interviews}}"
 #: server/domain/candidateStatus.ts:98
 msgid "{lead} — на «Сегодня»"
 msgstr "{lead} on Today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/SideCards.tsx:119
+msgid "{limit, plural, one {{count} из # ссылки} few {{count} из # ссылок} many {{count} из # ссылок} other {{count} из # ссылок}}"
+msgstr "{limit, plural, one {{count} of # link} other {{count} of # links}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/RoleLanguagesButton.tsx:109
+msgid "{line}: изменить языки резюме «{title}»"
+msgstr "{line}: change the languages of the resume “{title}”"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/WideDetail.tsx:93
@@ -244,6 +366,11 @@ msgid "{min}–{max} тыс. ₽"
 msgstr "₽{min}–{max}K"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/profileModel.ts:230
+msgid "{names} и {last}"
+msgstr "{names} and {last}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/funnelLineModel.ts:39
 msgid "{offers, plural, one {# оффер} few {# оффера} many {# офферов} other {# оффера}}"
 msgstr "{offers, plural, one {# offer} other {# offers}}"
@@ -257,6 +384,11 @@ msgstr "{places, plural, one {# job} other {# jobs}}"
 #: src/features/vacancies/VacancyScreenRowCells.tsx:235
 msgid "{places} и ещё {rest, plural, one {# страна} few {# страны} many {# стран} other {# страны}}"
 msgstr "{places} and {rest, plural, one {# more country} other {# more countries}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/removalModel.ts:27
+msgid "{result} · проверено {checked}"
+msgstr "{result} · checked {checked}"
 
 #. js-lingui-explicit-id
 #: server/domain/b640Notifications.ts:162
@@ -281,6 +413,11 @@ msgid "{sign}{amounts} тыс."
 msgstr "{sign}{amounts}K"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/requestsModel.ts:21
+msgid "{size, plural, one {# ссылке} few {# ссылкам} many {# ссылкам} other {# ссылкам}}"
+msgstr "{size, plural, one {# link} other {# links}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/WorkingCards.tsx:47
 msgid "{subject}, с {day}"
 msgstr "{subject}, from {day}"
@@ -291,9 +428,24 @@ msgid "{sum} в час"
 msgstr "{sum} per hour"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/profileModel.ts:43
+msgid "{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}"
+msgstr "{teamSize, plural, one {# person} other {# people}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/WideDetail.tsx:91
 msgid "{text}, вы просите от {floor}"
 msgstr "{text}, you want {floor} or more"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:126
+msgid "{title} — сайту {date}"
+msgstr "{title}: to the site {date}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:203
+msgid "{title} · отказ"
+msgstr "{title} · refused"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/wideModel.ts:61
@@ -306,14 +458,54 @@ msgid "{title} почти готов"
 msgstr "{title} is almost ready"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/useSearchRoles.ts:25
+msgid "{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям"
+msgstr "{total, plural, one {# job} other {# jobs}} for these roles in the last month"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:405
+msgid "{total, plural, one {# находка} few {# находки} many {# находок} other {# находки}}"
+msgstr "{total, plural, one {# result} other {# results}}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:399
+msgid "{total, plural, one {# находка} few {# находки} many {# находок} other {# находки}}, {toRemove} стоит убрать"
+msgstr "{total, plural, one {# result} other {# results}}, {toRemove} worth removing"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:406
+msgid "{total, plural, one {# находка} few {# находки} many {# находок} other {# находки}}, ничего рискового"
+msgstr "{total, plural, one {# result} other {# results}}, nothing risky"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/historyModel.ts:8
+msgid "{total, plural, one {# правка профиля} few {# правки профиля} many {# правок профиля} other {# правки профиля}}"
+msgstr "{total, plural, one {# profile edit} other {# profile edits}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/connectionsModel.ts:52
+msgid "{total} · {companies, plural, one {# в компании} few {# в компаниях} many {# в компаниях} other {# в компаниях}} из подборки"
+msgstr "{total} · {companies, plural, one {# at a company} other {# at companies}} in your job matches"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/notificationsModel.ts:84
 msgid "{unreadCount, plural, one {# новое} few {# новых} many {# новых} other {# новых}}"
 msgstr "{unreadCount, plural, one {# new} other {# new}}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionRows.tsx:119
+msgid "{vacancies, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}"
+msgstr "{vacancies, plural, one {# job} other {# jobs}}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/closestRoleModel.ts:45
 msgid "{vacancies} за 30 дней"
 msgstr "{vacancies} in the last 30 days"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/profileExtrasApi.ts:151
+msgid "{value} ₽ на руки"
+msgstr "₽{value} after tax"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/detailMoney.ts:38
@@ -331,9 +523,23 @@ msgid "{who} · интервью {when}"
 msgstr "{who} · interview {when}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:20
+#: src/features/b640/profile/desktopModel.ts:29
+#: src/features/b640/profile/profileMobileModel.ts:40
+#: src/features/b640/profile/profileModel.ts:95
 #: src/features/b640/today/wide/wideModel.ts:168
 msgid "{years, plural, one {# год} few {# года} many {# лет} other {# года}}"
 msgstr "{years, plural, one {# year} other {# years}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/ConnectionSend.tsx:31
+msgid "<b>Попросить передать резюме</b> в «{company}»"
+msgstr "<b>Ask to pass on your resume</b> to {company}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/ConnectionSend.tsx:30
+msgid "<b>Попросить представить</b> в «{company}»"
+msgstr "<b>Ask for an introduction</b> to {company}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:153
@@ -342,9 +548,24 @@ msgid "1 {sign} = {rate} ₽"
 msgstr "{sign}1 = ₽{rate}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:16
+msgid "1 круг: вы знакомы. 2 круг: вас может представить общий знакомый"
+msgstr "1st degree: you know each other. 2nd degree: someone you know can introduce you"
+
+#. js-lingui-explicit-id
 #: src/features/workspace/documentText.ts:30
 msgid "DOCX повреждён или не является документом Word."
 msgstr "This DOCX is damaged or isn’t a Word document."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:126
+msgid "Google: «Результаты с вашими данными», откроется в новой вкладке"
+msgstr "Google: “Results about you”, opens in a new tab"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:70
+msgid "JPEG или PNG, до 5 МБ"
+msgstr "JPEG or PNG, up to 5 MB"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/todayModel.ts:85
@@ -362,7 +583,9 @@ msgid "PDF больше {limit} МБ. Сохраните более компак
 msgstr "This PDF is over {limit} MB. Save a smaller copy."
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:129
+#: src/features/b640/profile/DesktopEmpty.tsx:69
+#: src/features/b640/profile/ProfileMobileEmpty.tsx:53
+#: src/features/b640/today/StartScreen.tsx:130
 msgid "PDF или DOCX, до 10 МБ"
 msgstr "PDF or DOCX, up to 10 MB"
 
@@ -375,6 +598,11 @@ msgstr "RSS feed"
 #: shared/vacancySourceLabel.ts:20
 msgid "Telegram-каналы"
 msgstr "Telegram channels"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintNetworks.ts:29
+msgid "YouTube не ответил, проверьте снова позже"
+msgstr "YouTube didn’t respond. Check again later"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ShellFrame.tsx:144
@@ -390,6 +618,16 @@ msgstr "Onboarding"
 #: server/billing/tariffFeatures.ts:98
 msgid "Адаптация на новом месте"
 msgstr "Onboarding in a new job"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:136
+msgid "Адрес найден в записи об утечке; пароль не передавался."
+msgstr "This email appears in a data breach. The password wasn’t shared."
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/useContactMessage.ts:91
+msgid "Адреса профиля нет."
+msgstr "There’s no profile link."
 
 #. js-lingui-explicit-id
 #: shared/remoteScope.ts:197
@@ -415,6 +653,21 @@ msgid "анкета в чате hh.ru"
 msgstr "form in the hh.ru chat"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:140
+msgid "Архивная копия профиля"
+msgstr "Archived copy of a profile"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:98
+msgid "база контактов показывает вашу почту или телефон"
+msgstr "a contact database shows your email or phone number"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:44
+msgid "базовый"
+msgstr "basic"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:475
 msgid "Без названия"
 msgstr "Untitled"
@@ -423,6 +676,11 @@ msgstr "Untitled"
 #: src/features/b640/responses/model/responseRow.ts:257
 msgid "Без ответа"
 msgstr "No reply"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:37
+msgid "без фото"
+msgstr "no photo"
 
 #. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:79
@@ -460,6 +718,11 @@ msgid "Был оффер"
 msgstr "Had an offer"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:31
+msgid "Было"
+msgstr "Before"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:253
 msgid "Было интервью"
 msgstr "Had an interview"
@@ -493,6 +756,11 @@ msgid "в архиве"
 msgstr "archived"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:141
+msgid "В архиве найден снимок от {date}."
+msgstr "The archive has a copy from {date}."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:234
 msgid "В вакансии {original}; {rates}"
 msgstr "Listed as {original}; {rates}"
@@ -508,6 +776,26 @@ msgid "в год"
 msgstr "per year"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:56
+msgid "В документе найдены комментарии рецензента «{name}» (инициалы: {initials}), дата: {date}. Это раскрывает участников внутренней рецензии. Риск: средний."
+msgstr "The document has comments from reviewer {name} (initials: {initials}), date: {date}. They reveal who took part in an internal review. Risk: medium."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:64
+msgid "В документе найдены комментарии рецензента «{name}» (инициалы: {initials}). Это раскрывает участников внутренней рецензии. Риск: средний."
+msgstr "The document has comments from reviewer {name} (initials: {initials}). They reveal who took part in an internal review. Risk: medium."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:72
+msgid "В документе найдены комментарии рецензента «{name}», дата: {date}. Это раскрывает участников внутренней рецензии. Риск: средний."
+msgstr "The document has comments from reviewer {name}, date: {date}. They reveal who took part in an internal review. Risk: medium."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:80
+msgid "В документе найдены комментарии рецензента «{name}». Это раскрывает участников внутренней рецензии. Риск: средний."
+msgstr "The document has comments from reviewer {name}. They reveal who took part in an internal review. Risk: medium."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/WideDetail.tsx:160
 msgid "В компании из «Мои связи»: <b>{name}</b>"
 msgstr "From My network at this company: <b>{name}</b>"
@@ -516,6 +804,16 @@ msgstr "From My network at this company: <b>{name}</b>"
 #: src/features/b640/vacancies/list/WideDetail.tsx:159
 msgid "В компании из «Мои связи»: <b>{name}</b> и ещё {rest}"
 msgstr "From My network at this company: <b>{name}</b> and {rest} more"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:126
+msgid "В корне репозитория «{repo}» обнаружен файл окружения: {file}. Публикация .env файлов создаёт прямую угрозу компрометации конфигурации. Риск: критический."
+msgstr "The root of the {repo} repository has an environment file: {file}. Publishing .env files puts your configuration at risk. Risk: critical."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:88
+msgid "в открытом коде виден ключ доступа"
+msgstr "an access key is visible in public code"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:318
@@ -538,9 +836,47 @@ msgid "В подборке останутся вакансии, куда вы г
 msgstr "You'll only see jobs you'd actually take."
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:287
+#: src/features/b640/footprint/footprintModel.ts:318
+msgid "в пользу вас"
+msgstr "works in your favor"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintNetworks.ts:31
+msgid "В последнюю проверку не входил"
+msgstr "Wasn’t part of the last check"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingsScreen.tsx:114
+msgid "В проверенных источниках ничего не нашли"
+msgstr "We found nothing in the sources we checked"
+
+#. js-lingui-explicit-id
+#: server/routes/structuredResumeImportRoute.ts:197
+msgid "В профиле не нашлось ни одного факта для резюме."
+msgstr "We found nothing in the profile to use in a resume."
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/ReplaceConfirm.tsx:43
 msgid "В профиле уже {places, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}."
 msgstr "Your profile already has {places, plural, one {# job} other {# jobs}}."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/AddLink.tsx:60
+#: src/features/b640/footprint/RemoveLink.tsx:21
+msgid "В профиле уже 20 ссылок"
+msgstr "Your profile already has 20 links"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:52
+#: src/features/b640/footprint/FindingRow.tsx:127
+msgid "В профиль"
+msgstr "Add to profile"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintChecklistRoutes.ts:108
+msgid "В профиль переносятся только ваши доклады, код и публикации."
+msgstr "Only your talks, code and publications can be added to your profile."
 
 #. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:80
@@ -553,14 +889,64 @@ msgid "В резюме город не указан."
 msgstr "Your resume doesn’t mention a city."
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:134
+msgid "В репозитории «{repo}» найден {what} в {file}, строка {line}. Риск: {risk}."
+msgstr "In the {repo} repository: {what} in {file}, line {line}. Risk: {risk}."
+
+#. js-lingui-explicit-id
 #: shared/candidateStatus.ts:35
 msgid "В своей роли, активно"
-msgstr "In my current role, actively"
+msgstr "Actively, in my field"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:98
+msgid "В файле найден внутренний путь к файловой системе: «{path}». Это раскрывает структуру каталогов и имя пользователя. Риск: средний."
+msgstr "The file contains an internal file path: {path}. It reveals the folder structure and username. Risk: medium."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:21
+msgid "В файле обнаружены точные координаты GPS: широта {latitude}, долгота {longitude}, высота {altitude}м. Это раскрывает место съёмки (дом, офис). Риск: высокий."
+msgstr "The file contains exact GPS coordinates: latitude {latitude}, longitude {longitude}, altitude {altitude} m. They reveal where the photo was taken (home, office). Risk: high."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:29
+msgid "В файле обнаружены точные координаты GPS: широта {latitude}, долгота {longitude}. Это раскрывает место съёмки (дом, офис). Риск: высокий."
+msgstr "The file contains exact GPS coordinates: latitude {latitude}, longitude {longitude}. They reveal where the photo was taken (home, office). Risk: high."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:141
+msgid "в файле остались служебные данные"
+msgstr "the file still contains hidden data"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:89
+msgid "В файле содержится история правок ({parts}). Рекрутёр сможет проследить процесс подготовки документа. Риск: средний."
+msgstr "The file contains its edit history ({parts}). A recruiter can trace how the document was prepared. Risk: medium."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:47
+msgid "В файле указан автор: «{author}». Рекрутёр увидит реальное имя создателя в свойствах файла. Риск: средний."
+msgstr "The file names its author: {author}. A recruiter will see who created it in the file properties. Risk: medium."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:38
+msgid "В файле указана компания: «{company}». Рекрутёр увидит корпоративную принадлежность или лицензиата. Риск: высокий."
+msgstr "The file names a company: {company}. A recruiter will see which company it or its license belongs to. Risk: high."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:106
+msgid "В файле указана программа создания: «{app}». Риск: низкий."
+msgstr "The file names the app it was made in: {app}. Risk: low."
 
 #. js-lingui-explicit-id
 #: src/features/vacancies/vacancyCompensation.ts:68
 msgid "в час"
 msgstr "per hour"
+
+#. js-lingui-explicit-id
+#: shared/footprintRisk.ts:132
+msgid "важно"
+msgstr "important"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/NotificationsScreen.tsx:54
@@ -627,9 +1013,32 @@ msgid "вакансия закрыта"
 msgstr "job closed"
 
 #. js-lingui-explicit-id
+#: server/routes/candidateConnectionRoutes.ts:454
+msgid "Вакансия не найдена в текущей подборке."
+msgstr "This job isn’t in your current matches."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:644
+#: server/routes/resumeEditRoutes.ts:61
+msgid "Вакансия не найдена."
+msgstr "Job not found."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:67
 msgid "Валюта денег"
 msgstr "Salary currency"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:32
+msgid "Варианты письма"
+msgstr "Letter versions"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/ConnectionSend.tsx:70
+#: src/features/b640/messages/MessageDraft.tsx:113
+#: src/features/b640/messages/MessageDraft.tsx:193
+msgid "Варианты сообщения"
+msgstr "Message versions"
 
 #. js-lingui-explicit-id
 #: server/domain/b640Notifications.ts:100
@@ -642,9 +1051,19 @@ msgid "Ваш опыт из резюме"
 msgstr "Experience from your resume"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:131
+msgid "Ваш статус видите только вы"
+msgstr "Only you can see your status"
+
+#. js-lingui-explicit-id
 #: src/features/today/todayFormat.ts:266
 msgid "Ваш ход: {title}"
 msgstr "Your turn: {title}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:134
+msgid "Ваша почта"
+msgstr "Your email"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/moneyLines.ts:66
@@ -669,15 +1088,39 @@ msgid "Ваши отклики: {applied}"
 msgstr "Your applications: {applied}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:117
+#: src/features/b640/profile/ProfileMobileTop.tsx:113
+msgid "Ваши результаты появятся в резюме и письмах: работодатель сразу увидит, чем вы сильны."
+msgstr "Your results will appear in your resume and cover letters, so employers see your strengths right away."
+
+#. js-lingui-explicit-id
 #: server/billing/tariffFeatures.ts:104
 msgid "Ведение аккаунта и оптимизация профиля LinkedIn"
 msgstr "LinkedIn profile and account management"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:76
 #: src/features/b640/today/StatusSignalBlock.tsx:20
 #: src/features/b640/today/wide/StatusCards.tsx:23
 msgid "Верно"
 msgstr "Yes"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:73
+msgid "Верно: {name}"
+msgstr "Correct: {name}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:67
+#: src/features/b640/profile/HistoryScreen.tsx:54
+#: src/features/b640/profile/wide/TimelineRows.tsx:52
+msgid "Вернуть"
+msgstr "Restore"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:64
+msgid "Вернуть {title}"
+msgstr "Restore {title}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StatusStrip.tsx:47
@@ -689,6 +1132,41 @@ msgstr "Undo"
 #: server/candidate/candidateStatusService.ts:50
 msgid "Вернуть прежний статус можно до конца дня, в который вы его сменили."
 msgstr "You can undo a status change until the end of the day you made it."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:51
+msgid "Вернуть: {what}, {day}"
+msgstr "Restore: {what}, {day}"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:371
+#: server/routes/candidateResumeVersionRoutes.ts:397
+msgid "Версия изменилась. Обновите её и повторите действие."
+msgstr "This version has changed. Refresh it and try again."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:315
+#: server/routes/candidateResumeVersionRoutes.ts:346
+#: server/routes/candidateResumeVersionRoutes.ts:430
+#: server/routes/candidateResumeVersionRoutes.ts:579
+msgid "Версия резюме не найдена."
+msgstr "Resume version not found."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:119
+msgid "Взять из LinkedIn"
+msgstr "Use LinkedIn photo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopIncome.tsx:35
+msgid "Видите только вы."
+msgstr "Only you can see this."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopIncome.tsx:105
+#: src/features/b640/profile/IncomeRows.tsx:143
+msgid "видно только вам"
+msgstr "only you can see this"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/closestRoleModel.ts:50
@@ -716,6 +1194,21 @@ msgid "вилка по {count, plural, one {# вакансии} few {# вака�
 msgstr "range based on {count, plural, one {# job} other {# jobs}} with a listed salary"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:13
+msgid "внутренний корпоративный домен"
+msgstr "internal company domain"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:29
+msgid "Водительские права"
+msgstr "Driver’s licenses"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:20
+msgid "Возврат прежнего статуса"
+msgstr "Previous status restored"
+
+#. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:161
 msgid "Возвращайтесь сюда за ответами"
 msgstr "Check back here for replies"
@@ -732,6 +1225,16 @@ msgid "Войти снова"
 msgstr "Sign in again"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:28
+msgid "Волонтёрство"
+msgstr "Volunteering"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:147
+msgid "Вопросов о профиле сейчас нет"
+msgstr "No questions about your profile right now"
+
+#. js-lingui-explicit-id
 #: server/billing/tariffFeatures.ts:100
 msgid "Вопросы к собеседованиям"
 msgstr "Interview questions"
@@ -742,8 +1245,18 @@ msgid "Воронка"
 msgstr "Funnel"
 
 #. js-lingui-explicit-id
+#: server/routes/footprintRemovalRoutes.ts:126
+msgid "Впишите ответ сайта."
+msgstr "Enter the site’s reply."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/feedModel.ts:16
 msgid "Все"
+msgstr "All"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/WideHistory.tsx:13
+msgid "Всё"
 msgstr "All"
 
 #. js-lingui-explicit-id
@@ -772,6 +1285,11 @@ msgstr "All notifications"
 #: src/features/b640/vacancies/list/wideModel.ts:24
 msgid "всего {total} треб."
 msgstr "{total} reqs. total"
+
+#. js-lingui-explicit-id
+#: server/routes/resumeBuilderRoutes.ts:97
+msgid "Вставьте ссылку на вакансию или её текст."
+msgstr "Paste a link to the job or its text."
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:135
@@ -806,6 +1324,17 @@ msgid "Выберите один из пяти статусов."
 msgstr "Choose one of the five statuses."
 
 #. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:338
+#: server/routes/footprintRiskRoutes.ts:94
+msgid "Выберите одно из действий для находки."
+msgstr "Choose one of the actions for this result."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintChecklistRoutes.ts:83
+msgid "Выберите отметку для пункта."
+msgstr "Choose a mark for this item."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyRow.tsx:77
 #: src/features/b640/vacancies/list/WideRowCells.tsx:85
 msgid "Выберите роль"
@@ -823,7 +1352,12 @@ msgid "Выберите файл PDF или DOCX."
 msgstr "Choose a PDF or DOCX file."
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:136
+#: server/osint/candidateFootprintWorker.ts:94
+msgid "Выберите хотя бы один пункт плана проверки."
+msgstr "Choose at least one item to check."
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/StartScreen.tsx:137
 msgid "Выбрать другой файл"
 msgstr "Choose another file"
 
@@ -833,15 +1367,36 @@ msgid "Выбрать новую роль"
 msgstr "Choose a new role"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:82
+msgid "Выбрать роли"
+msgstr "Choose roles"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:196
 #: src/features/b640/today/roleModules.tsx:105
 #: src/features/b640/today/StartDone.tsx:195
 msgid "Выбрать роль"
 msgstr "Choose a role"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:88
+#: src/features/b640/profile/SourcesScreen.tsx:51
+msgid "Выбрать файл"
+msgstr "Choose a file"
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/StartScreen.tsx:89
 msgid "Выбрать цель"
 msgstr "Choose a goal"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:6
+msgid "высокий"
+msgstr "high"
+
+#. js-lingui-explicit-id
+#: shared/footprintRisk.ts:131
+msgid "высокий риск"
+msgstr "high risk"
 
 #. js-lingui-explicit-id
 #: server/domain/roleDigestMarks.ts:118
@@ -849,9 +1404,26 @@ msgid "выше {sum}"
 msgstr "above {sum}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:46
+msgid "выше среднего"
+msgstr "upper intermediate"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:38
+#: src/features/b640/profile/profileAsideModel.ts:35
+msgid "Где"
+msgstr "Where"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CityRow.tsx:120
 #: src/features/b640/today/StartCity.tsx:139
 msgid "Где вы ищете работу?"
 msgstr "Where are you looking for work?"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/SideCards.tsx:118
+msgid "Где ещё искать"
+msgstr "Where else to search"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:90
@@ -865,8 +1437,14 @@ msgstr "Where you’re looking: <b>{where}</b>"
 
 #. js-lingui-explicit-id
 #: shared/vacancyWorkFormat.ts:28
+#: src/features/b640/profile/profileAsideModel.ts:14
 msgid "гибрид"
 msgstr "hybrid"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:161
+msgid "Гибрид"
+msgstr "Hybrid"
 
 #. js-lingui-explicit-id
 #: src/features/career-map/roleHypothesisAdapter.ts:217
@@ -879,14 +1457,64 @@ msgid "Гипотеза по рынку: {vacancies} с этим названи�
 msgstr "Suggested by the market: {vacancies} with this title in the functions you’ve worked in{basis}. Whether it suits you isn’t confirmed yet."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/MonthField.tsx:58
+msgid "Год"
+msgstr "Year"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:115
+msgid "город"
+msgstr "city"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CityRow.tsx:30
+#: src/features/b640/profile/CityRow.tsx:76
+#: src/features/b640/profile/DesktopCity.tsx:41
+#: src/features/b640/profile/ExperienceFields.tsx:131
+#: src/features/b640/profile/historyModel.ts:51
+msgid "Город"
+msgstr "City"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:54
 msgid "Город и формат"
 msgstr "City and format"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/CityRow.tsx:45
+#: src/features/b640/profile/DesktopCity.tsx:58
+msgid "Город не сохранился"
+msgstr "The city wasn’t saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopCity.tsx:87
+msgid "Город не указан"
+msgstr "No city added"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopCity.tsx:43
+msgid "Город, где живёте"
+msgstr "City you live in"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:83
+msgid "Города"
+msgstr "Cities"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:326
 msgid "готовим"
 msgstr "preparing"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:47
+msgid "Готовим фото…"
+msgstr "Preparing the photo…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/MessageDraft.tsx:35
+msgid "Готовим черновик…"
+msgstr "Preparing a draft…"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/todayModel.ts:47
@@ -901,8 +1529,16 @@ msgstr "done"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/SectionHint.tsx:144
+#: src/features/b640/profile/MonthField.tsx:38
+#: src/features/b640/profile/SourcesScreen.tsx:192
 msgid "Готово"
 msgstr "Done"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:72
+#: src/features/b640/profile/ProfileMobileResumes.tsx:35
+msgid "Готовые резюме"
+msgstr "Your resumes"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/SectionHint.tsx:144
@@ -916,14 +1552,61 @@ msgid "дальше"
 msgstr "next"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:196
+#: src/features/b640/profile/SourcesScreen.tsx:302
+msgid "Дальше"
+msgstr "Next"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:66
+msgid "Данные для поиска"
+msgstr "Search data"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:152
+msgid "Данные для поиска не отмечены"
+msgstr "No search data selected"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:118
+msgid "дано {since}"
+msgstr "given {since}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/sortModel.ts:27
 msgid "Дата"
 msgstr "Date"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/historyModel.ts:79
+#: src/features/b640/profile/wide/timelineModel.ts:37
+msgid "Дата неизвестна"
+msgstr "Date unknown"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:149
+msgid "Дата окончания: {company}"
+msgstr "End date: {company}"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:191
+msgid "дата проверки"
+msgstr "test date"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:34
+msgid "Даты"
+msgstr "Dates"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:265
 msgid "дд.мм"
 msgstr "dd.mm"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/WideHistory.tsx:20
+msgid "Действий пока нет"
+msgstr "No activity yet"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:183
@@ -948,6 +1631,7 @@ msgid "День <n>{day}</n> из <n>{total}</n>"
 msgstr "Day <n>{day}</n> of <n>{total}</n>"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/profileAsideModel.ts:34
 #: src/features/b640/vacancies/list/DetailRow.tsx:125
 #: src/features/b640/vacancies/list/sortModel.ts:23
 msgid "Деньги"
@@ -964,11 +1648,17 @@ msgid "дирхамы"
 msgstr "dirhams"
 
 #. js-lingui-explicit-id
+#: server/osint/candidateFootprintWorker.ts:71
+msgid "Для запуска цифрового следа требуется утверждённое согласие кандидата."
+msgstr "We need your consent to check your online presence."
+
+#. js-lingui-explicit-id
 #: src/features/workspace/documentText.ts:13
 msgid "Для этого формата нет текстового извлечения."
 msgstr "Text can’t be extracted from this format."
 
 #. js-lingui-explicit-id
+#: src/features/b640/diary/diaryTitleTip.ts:10
 #: src/features/b640/routes/diary.ts:6
 #: src/features/b640/routes/diary.ts:13
 #: src/features/b640/routes/diary.ts:23
@@ -990,6 +1680,11 @@ msgid "Дневник"
 msgstr "Journal"
 
 #. js-lingui-explicit-id
+#: src/features/b640/diary/diaryTitleTip.ts:6
+msgid "Дневник виден только вам: работодатель его не видит."
+msgstr "Only you can see your journal. Employers can’t."
+
+#. js-lingui-explicit-id
 #: src/features/career-map/careerWageFork.ts:61
 msgid "до {max} тыс. ₽"
 msgstr "up to ₽{max}K"
@@ -1006,14 +1701,80 @@ msgid "До выхода"
 msgstr "Before you start"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:101
+msgid "До выхода: план в «Дневнике»"
+msgstr "Until you start: a plan in Journal"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:174
+msgid "До конца дня можно вернуть прежний статус на «Сегодня»"
+msgstr "You can restore your previous status in Today until the end of the day"
+
+#. js-lingui-explicit-id
+#: server/orchestration/candidateActions.ts:33
+msgid "добавил в профиль найденное о вас в сети"
+msgstr "added what we found about you online to your profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:135
+#: src/features/b640/profile/ProfileLists.tsx:20
 #: src/features/b640/today/StartCity.tsx:95
 msgid "Добавить"
 msgstr "Add"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:127
+msgid "Добавить в опыт"
+msgstr "Add to experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopExperience.tsx:127
+#: src/features/b640/profile/PlaceAside.tsx:77
+#: src/features/b640/profile/ProfileMobileExperience.tsx:88
+msgid "Добавить место работы"
+msgstr "Add a job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:260
+#: src/features/b640/profile/SkillAdd.tsx:87
+msgid "Добавить навык"
+msgstr "Add a skill"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:143
+#: src/features/b640/footprint/wide/RequestsCard.tsx:179
+#: src/features/b640/profile/PhotoScreen.tsx:214
 #: src/features/b640/vacancies/list/VacancyRow.tsx:84
 msgid "Добавить опыт"
 msgstr "Add experience"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:162
+msgid "Добавить пояснение о перерыве в работе (обучение, саббатикал, пет-проекты)"
+msgstr "Explain the career break (study, sabbatical, personal projects)"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:267
+#: src/features/b640/profile/ExperienceFields.tsx:278
+msgid "Добавить систему или инструмент"
+msgstr "Add a system or tool"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/AddLink.tsx:93
+#: src/features/b640/footprint/wide/SideCards.tsx:99
+msgid "Добавить ссылку"
+msgstr "Add a link"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:223
+msgid "Добавить:"
+msgstr "Add:"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:89
+#: src/features/b640/footprint/FindingRow.tsx:109
+msgid "Добавлено в профиль"
+msgstr "Added to profile"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:80
@@ -1026,14 +1787,43 @@ msgid "добавьте опыт"
 msgstr "add your experience"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileMobileEmpty.tsx:51
+msgid "Добавьте опыт"
+msgstr "Add your experience"
+
+#. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:41
 msgid "Добавьте опыт в профиль"
 msgstr "Add your work experience"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEmpty.tsx:56
+msgid "Добавьте опыт, чтобы увидеть, кем вы можете работать"
+msgstr "Add your experience to see what you could work as"
+
+#. js-lingui-explicit-id
 #: src/features/career-map/roleHypothesisAdapter.ts:77
 msgid "Дозаполнить"
 msgstr "Fill in"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopPlaceForm.tsx:41
+#: src/features/b640/profile/ExperienceEditScreen.tsx:206
+#: src/features/b640/profile/ExperienceNewScreen.tsx:100
+msgid "Должность"
+msgstr "Job title"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:154
+msgid "Должность и грейд: {company}"
+msgstr "Job title and level: {company}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/experienceForm.ts:249
+#: src/features/b640/profile/profileModel.ts:64
+#: src/features/b640/profile/roleFork.ts:3
+msgid "Должность не указана"
+msgstr "No job title"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/filterModel.ts:51
@@ -1047,14 +1837,48 @@ msgid "доставлен"
 msgstr "delivered"
 
 #. js-lingui-explicit-id
+#: server/routes/candidateConnectionRoutes.ts:252
+msgid "Достигнут предел сохранённых контактов."
+msgstr "You’ve reached the limit of saved contacts."
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:30
+#: src/features/b640/profile/DesktopIncome.tsx:103
+#: src/features/b640/profile/IncomeRows.tsx:86
+#: src/features/b640/profile/IncomeRows.tsx:137
+msgid "Доход сейчас"
+msgstr "Current income"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopIncome.tsx:24
+msgid "Доход сейчас, ₽ в месяц"
+msgstr "Current income, ₽ a month"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CurrentIncome.tsx:61
+#: src/features/b640/profile/IncomeRows.tsx:106
+msgid "Доход сейчас, ₽ в месяц на руки"
+msgstr "Current income, ₽ a month after tax"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:193
 msgid "Другие роли"
 msgstr "Other roles"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:91
+msgid "Другие способы"
+msgstr "Other options"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/pinnedLines.ts:39
 msgid "другое подключение"
 msgstr "another connection"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/useTextVariants.ts:92
+msgid "Другой вариант не собрался. Повторите."
+msgstr "We couldn’t create another version. Try again."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartCity.tsx:81
@@ -1108,9 +1932,40 @@ msgid "Ещё {count, plural, one {# дело} few {# дела} many {# дел} 
 msgstr "{count, plural, one {# more task} other {# more tasks}}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileSections.tsx:68
+msgid "Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}"
+msgstr "{count, plural, one {# more entry} other {# more entries}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopExperience.tsx:120
+#: src/features/b640/profile/ReviewScreen.tsx:108
+msgid "Ещё {count, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}"
+msgstr "{count, plural, one {# more job} other {# more jobs}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/MobileCells.tsx:39
+msgid "Ещё {count}"
+msgstr "{count} more"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:50
 msgid "ещё {left}"
 msgstr "{left} more"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:51
+msgid "Ещё {more}"
+msgstr "{more} more"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileMobileExperience.tsx:113
+msgid "ещё {rest}"
+msgstr "{rest} more"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileMobileResumes.tsx:75
+msgid "Ещё {rest}"
+msgstr "{rest} more"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/AfterInterviewBlock.tsx:33
@@ -1125,15 +1980,51 @@ msgid "Ещё действия"
 msgstr "More actions"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileLists.tsx:52
+msgid "Ещё можно добавить:"
+msgstr "You can also add:"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/removalModel.ts:20
+#: src/features/b640/footprint/removalModel.ts:41
+msgid "Ещё на месте"
+msgstr "Still there"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:60
+msgid "Ещё работаю здесь"
+msgstr "I still work here"
+
+#. js-lingui-explicit-id
 #: src/features/b640/shell/BottomNav.tsx:140
 msgid "Ещё разделы"
 msgstr "More sections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/EducationEditScreen.tsx:104
+msgid "Ещё учусь здесь"
+msgstr "I’m still studying here"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyRow.tsx:175
 #: src/features/b640/vacancies/list/WideRowCells.tsx:149
 msgid "Ещё: не подходит, скрыть, поделиться. {name}"
 msgstr "More: not a fit, hide, share. {name}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:125
+msgid "Жалоба отправлена"
+msgstr "Request sent"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:283
+msgid "жалоба отправлена {asked}"
+msgstr "request sent {asked}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:86
+msgid "Жалоба отправлена {date}"
+msgstr "Request sent {date}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:397
@@ -1146,6 +2037,21 @@ msgid "Ждём ответа"
 msgstr "Waiting for a reply"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:317
+msgid "ждёт вашего решения"
+msgstr "needs your decision"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:39
+msgid "Живу в {city}"
+msgstr "Based in {city}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopCity.tsx:82
+msgid "Живу в <b>{city}</b>"
+msgstr "Based in <b>{city}</b>"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:214
 msgid "Журнал"
 msgstr "Activity log"
@@ -1154,6 +2060,11 @@ msgstr "Activity log"
 #: server/domain/statusSignals.ts:198
 msgid "За 3 недели сохранили {count, plural, one {# вакансию} few {# вакансии} many {# вакансий} other {# вакансии}} этого направления"
 msgstr "You saved {count, plural, one {# job} other {# jobs}} in this field in 3 weeks"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:72
+msgid "заброшенный профиль ещё открыт"
+msgstr "an abandoned profile is still public"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/interviewToastModel.ts:28
@@ -1175,9 +2086,37 @@ msgid "Загружаем вакансии"
 msgstr "Loading jobs"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:179
+msgid "Загружаем вопрос"
+msgstr "Loading question"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/searchModules.tsx:35
 msgid "Загружаем дела на сегодня"
 msgstr "Loading today’s tasks"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:208
+msgid "Загружаем записи"
+msgstr "Loading entries"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/EducationEditScreen.tsx:200
+#: src/features/b640/profile/ExperienceEditScreen.tsx:327
+#: src/features/b640/profile/ExperienceEditScreen.tsx:375
+msgid "Загружаем запись"
+msgstr "Loading entry"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:186
+#: src/features/b640/profile/wide/WideHistory.tsx:112
+msgid "Загружаем историю"
+msgstr "Loading history"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:288
+msgid "Загружаем источники"
+msgstr "Loading sources"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ScreenLoading.tsx:18
@@ -1190,10 +2129,40 @@ msgid "Загружаем план"
 msgstr "Loading the plan"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileScreen.tsx:62
+msgid "Загружаем профиль"
+msgstr "Loading profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileScreen.tsx:30
+msgid "Загружаем профиль…"
+msgstr "Loading profile…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:158
+msgid "Загружаем связи"
+msgstr "Loading connections"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:239
+msgid "Загружаем статус"
+msgstr "Loading status"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/NotificationsPanel.tsx:74
 #: src/features/b640/today/NotificationsScreen.tsx:133
 msgid "Загружаем уведомления"
 msgstr "Loading notifications"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:261
+msgid "Загружаем фото"
+msgstr "Loading photo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FootprintScreen.tsx:24
+msgid "Загружаем…"
+msgstr "Loading…"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/diary.ts:45
@@ -1201,19 +2170,32 @@ msgid "Загрузить KPI"
 msgstr "Upload KPIs"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:199
+msgid "Загрузить другое"
+msgstr "Upload another"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:177
+msgid "Загрузить другой файл"
+msgstr "Upload another file"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/NoticeCards.tsx:84
 msgid "Загрузить запись"
 msgstr "Upload a recording"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:127
+#: src/features/b640/profile/DesktopEmpty.tsx:67
+#: src/features/b640/profile/ProfileMobileEmpty.tsx:74
+#: src/features/b640/profile/SourcesScreen.tsx:121
+#: src/features/b640/today/StartScreen.tsx:128
 msgid "Загрузить резюме"
 msgstr "Upload resume"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ResumeImportBanner.tsx:83
 #: src/features/b640/today/StartReading.tsx:58
-#: src/features/b640/today/StartScreen.tsx:217
+#: src/features/b640/today/StartScreen.tsx:220
 msgid "Загрузить снова"
 msgstr "Upload again"
 
@@ -1221,6 +2203,11 @@ msgstr "Upload again"
 #: src/features/b640/responses/InterviewActions.tsx:57
 msgid "Загрузить файл"
 msgstr "Upload a file"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:68
+msgid "Загрузить фото"
+msgstr "Upload photo"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/responses.ts:132
@@ -1260,8 +2247,14 @@ msgstr "closed"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/Dialog.tsx:53
+#: src/features/b640/messages/ConnectionSend.tsx:36
 msgid "Закрыть"
 msgstr "Close"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:49
+msgid "Закрыть аккаунты"
+msgstr "Close accounts"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/InterviewToast.tsx:37
@@ -1290,6 +2283,11 @@ msgid "Записано в профиль"
 msgstr "Saved to your profile"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:99
+msgid "Записано: команда{place} — {team}"
+msgstr "Saved: team{place}, {team}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/NoticeCards.tsx:94
 msgid "Записать в приложении"
 msgstr "Record in the app"
@@ -1306,6 +2304,11 @@ msgid "Записи"
 msgstr "Entries"
 
 #. js-lingui-explicit-id
+#: server/routes/factCorrectionRoutes.ts:19
+msgid "Запись изменилась. Откройте её снова."
+msgstr "This entry has changed. Open it again."
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/responses.ts:122
 msgid "Запись интервью"
 msgstr "Interview recording"
@@ -1316,6 +2319,7 @@ msgid "Запишем результат в профиль"
 msgstr "Let’s save a result to your profile"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:266
 #: src/features/b640/responses/model/responseRow.ts:339
 #: src/features/b640/responses/model/responseRow.ts:340
 #: src/features/b640/responses/model/responseRow.ts:438
@@ -1329,6 +2333,11 @@ msgid "Заполнить анкету"
 msgstr "Fill out the form"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:265
+msgid "Заполнить вручную"
+msgstr "Fill in manually"
+
+#. js-lingui-explicit-id
 #: server/routes/helpers.ts:102
 msgid "Запрос отклонён: источник страницы не подтверждён."
 msgstr "Request rejected: the page’s origin isn’t confirmed."
@@ -1337,6 +2346,46 @@ msgstr "Request rejected: the page’s origin isn’t confirmed."
 #: src/features/b640/vacancies/skipApi.ts:10
 msgid "Зарплата ниже ожиданий"
 msgstr "Salary below expectations"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:265
+msgid "Здравствуйте! Прошу удалить мою учётную запись и все связанные с ней данные. Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных."
+msgstr "Hello! Please delete my account and all data associated with it. I no longer use the service and withdraw my consent to the processing of my personal data."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:261
+msgid "Здравствуйте! Прошу удалить мою учётную запись на странице {url} и все связанные с ней данные. Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных."
+msgstr "Hello! Please delete my account at {url} and all data associated with it. I no longer use the service and withdraw my consent to the processing of my personal data."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:252
+msgid "Здравствуйте. На вашем сайте опубликованы мои данные{what}. Прошу удалить их и ответить на это письмо."
+msgstr "Hello. Your site shows my personal data{what}. Please remove it and reply to this email."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:241
+msgid "Здравствуйте. На вашем сайте указано: {field} — «{foundValue}». Это неточно: верно — «{profileValue}». Прошу исправить и ответить на это письмо."
+msgstr "Hello. Your site says: {field} “{foundValue}”. This is incorrect. The correct value is “{profileValue}”. Please correct it and reply to this email."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:248
+msgid "Здравствуйте. На странице {url} опубликованы мои данные{what}. Прошу удалить их и ответить на это письмо."
+msgstr "Hello. The page {url} shows my personal data{what}. Please remove it and reply to this email."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:237
+msgid "Здравствуйте. На странице {url} указано: {field} — «{foundValue}». Это неточно: верно — «{profileValue}». Прошу исправить и ответить на это письмо."
+msgstr "Hello. The page {url} says: {field} “{foundValue}”. This is incorrect. The correct value is “{profileValue}”. Please correct it and reply to this email."
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:36
+msgid "Знакомы"
+msgstr "You know them"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/connectionsModel.ts:41
+msgid "Знакомые есть в {companies, plural, one {# компании} few {# компаниях} many {# компаниях} other {# компаниях}} из подборки"
+msgstr "You know people at {companies, plural, one {# company} other {# companies}} in your job matches"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/DetailRow.tsx:231
@@ -1365,9 +2414,68 @@ msgid "Из файла возьмём места работы и навыки, �
 msgstr "We’ll take the jobs and skills from the file. Your manual edits will be replaced."
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:118
+msgid "изменён: {date}"
+msgstr "modified: {date}"
+
+#. js-lingui-explicit-id
+#: server/orchestration/profileHistory.ts:36
+msgid "Изменение не найдено."
+msgstr "Change not found."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:159
+#: src/features/b640/footprint/wide/SideCards.tsx:127
+#: src/features/b640/profile/CityRow.tsx:127
+#: src/features/b640/profile/DesktopExperience.tsx:41
+#: src/features/b640/profile/DesktopIncome.tsx:107
+#: src/features/b640/profile/IncomeRows.tsx:146
+#: src/features/b640/profile/PlaceAside.tsx:22
+#: src/features/b640/profile/PlaceAside.tsx:54
+#: src/features/b640/profile/ProfileMobileExperience.tsx:54
+#: src/features/b640/profile/ProfileMobileExperience.tsx:113
+#: src/features/b640/profile/QuestionScreen.tsx:170
+msgid "Изменить"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CityRow.tsx:110
+#: src/features/b640/profile/CityRow.tsx:124
+#: src/features/b640/profile/DesktopCity.tsx:90
+msgid "Изменить город"
+msgstr "Change city"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopExperience.tsx:39
+#: src/features/b640/profile/ProfileMobileExperience.tsx:52
+msgid "Изменить запись: {place}"
+msgstr "Edit entry: {place}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:82
+msgid "Изменить роли"
+msgstr "Change roles"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/VacanciesBlock.tsx:27
 msgid "Изменить условия"
 msgstr "Change search settings"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:34
+#: src/features/b640/profile/ProfileMobileTop.tsx:40
+msgid "Изменить фото"
+msgstr "Change photo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:44
+msgid "Изменить: {title}"
+msgstr "Edit: {title}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:117
+msgid "Изменить: О себе"
+msgstr "Edit: About"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/consultant.ts:12
@@ -1378,6 +2486,11 @@ msgstr "Change search settings"
 #: src/features/b640/today/index.tsx:20
 msgid "ИИ-консультант"
 msgstr "AI coach"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/parts.tsx:62
+msgid "ИИ-консультант печатает"
+msgstr "The AI coach is typing"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:83
@@ -1400,19 +2513,60 @@ msgid "ИИ-консультант: свернуть"
 msgstr "Close AI coach"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/profileAsideModel.ts:17
+msgid "или"
+msgstr "or"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/requestsModel.ts:6
+msgid "имени"
+msgstr "name"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateConnectionRoutes.ts:338
+#: server/routes/candidateConnectionRoutes.ts:363
+msgid "Импорт превысит предел сохранённых контактов."
+msgstr "This import would exceed the limit of saved contacts."
+
+#. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:85
 msgid "Импорт профиля завершён"
 msgstr "Profile import finished"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:192
+#: server/routes/candidateConnectionRoutes.ts:284
+msgid "Импортированный контакт нельзя редактировать отдельно."
+msgstr "An imported contact can’t be edited separately."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateConnectionRoutes.ts:307
+msgid "Импортированный контакт удаляется повторным импортом списка."
+msgstr "To remove an imported contact, import the list again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEmpty.tsx:18
+#: src/features/b640/profile/ProfileMobileEmpty.tsx:18
+#: src/features/b640/today/StartScreen.tsx:194
 msgid "Импортировать из hh.ru"
 msgstr "Import from hh.ru"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:195
+#: src/features/b640/profile/DesktopEmpty.tsx:19
+#: src/features/b640/profile/ProfileMobileEmpty.tsx:19
+#: src/features/b640/today/StartScreen.tsx:197
 msgid "Импортировать из LinkedIn"
 msgstr "Import from LinkedIn"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:52
+msgid "Имя или компания"
+msgstr "Name or company"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:39
+#: src/features/b640/profile/ProfileMobileTop.tsx:45
+msgid "Имя не указано"
+msgstr "No name added"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:212
@@ -1433,20 +2587,86 @@ msgid "интервью прошло"
 msgstr "interview done"
 
 #. js-lingui-explicit-id
+#: server/osint/candidateFootprintQueryPlan.ts:233
+#: src/features/b640/footprint/footprintModel.ts:101
+msgid "Искать имя и город «{city}»"
+msgstr "Search by name and city: {city}"
+
+#. js-lingui-explicit-id
+#: server/osint/candidateFootprintQueryPlan.ts:223
+msgid "Искать имя и работодателя «{employer}»"
+msgstr "Search by name and employer: {employer}"
+
+#. js-lingui-explicit-id
+#: server/osint/candidateFootprintQueryPlan.ts:268
+msgid "Искать открытые профили по имени «{fullName}»"
+msgstr "Search public profiles by name: {fullName}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingsScreen.tsx:120
+msgid "Искать со ссылками"
+msgstr "Search with links"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:110
 msgid "Искать эту роль"
 msgstr "Search for this role"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:81
+msgid "Исправить"
+msgstr "Fix"
+
+#. js-lingui-explicit-id
+#: server/routes/factCorrectionRoutes.ts:23
+msgid "Исправить не получилось, запись прежняя."
+msgstr "The correction didn’t work. The entry is unchanged."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:79
+msgid "Исправить: {name}"
+msgstr "Fix: {name}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:122
+#: src/features/b640/profile/HistoryScreen.tsx:145
+#: src/features/b640/profile/HistoryScreen.tsx:184
+#: src/features/b640/profile/HistoryScreen.tsx:192
+#: src/features/b640/profile/wide/WideHistory.tsx:100
 #: src/features/b640/routes/profile.ts:94
 #: src/features/b640/routes/profile.ts:226
 msgid "История"
 msgstr "History"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:147
+msgid "История изменений"
+msgstr "Edit history"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:85
+msgid "История правок: редакция документа"
+msgstr "Edit history: document revision"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:52
+msgid "История правок: рецензент"
+msgstr "Edit history: reviewer"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/consultant.ts:23
 msgid "История разговоров"
 msgstr "Conversation history"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:138
+msgid "История статуса"
+msgstr "Status history"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:194
+msgid "источник"
+msgstr "source"
 
 #. js-lingui-explicit-id
 #: src/features/workspace/pdfResume.ts:488
@@ -1475,14 +2695,41 @@ msgid "Итоги"
 msgstr "Results"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:152
+msgid "Ищем по: {line}"
+msgstr "Searching by: {line}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:129
+msgid "Ищем только по данным, которые вы отметили. Не пишем от вашего имени."
+msgstr "We search only by the data you select. We never write on your behalf."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:178
+#: src/features/b640/footprint/wide/RequestsCard.tsx:116
+msgid "Ищем только с вашего согласия"
+msgstr "We search only with your consent"
+
+#. js-lingui-explicit-id
 #: shared/candidateStatus.ts:35
 msgid "Ищу работу"
 msgstr "Looking for a job"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:63
+#: src/features/b640/profile/ProfileMobileTop.tsx:85
+msgid "Ищу работу как"
+msgstr "Looking for work as"
+
+#. js-lingui-explicit-id
 #: shared/candidateStatus.ts:38
 msgid "Ищу, кем работать"
 msgstr "Figuring out what to do"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:282
+msgid "К сводке"
+msgstr "Back to summary"
 
 #. js-lingui-explicit-id
 #: src/features/b640/CabinetB640.tsx:168
@@ -1498,6 +2745,11 @@ msgstr "Workspace"
 #: src/features/b640/vacancies/list/filterModel.ts:54
 msgid "Как в вакансии"
 msgstr "As posted"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:148
+msgid "Как ведётся история"
+msgstr "How history works"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:113
@@ -1555,6 +2807,26 @@ msgid "Какую роль ищете?"
 msgstr "What role are you looking for?"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:143
+msgid "Канал YouTube"
+msgstr "YouTube channel"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:142
+msgid "Канал YouTube {name}"
+msgstr "YouTube channel {name}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:145
+msgid "Канал по вашей ссылке существует."
+msgstr "The channel at your link exists."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:144
+msgid "Канал с вашим ником существует."
+msgstr "A channel with your username exists."
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/diary.ts:115
 msgid "Карта людей"
 msgstr "People map"
@@ -1584,9 +2856,36 @@ msgid "Кем вы можете работать"
 msgstr "What you could work as"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:8
+msgid "ключ AWS"
+msgstr "AWS key"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:89
+msgid "Ключ доступа в открытом коде"
+msgstr "Access key in public code"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:191
+#: server/routes/candidateResumeVersionRoutes.ts:238
+msgid "Ключ запроса уже использован для другой версии резюме."
+msgstr "This request key is already used for another resume version."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/workingModules.tsx:78
 msgid "Когда"
 msgstr "When"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:188
+#: src/features/b640/profile/ReviewScreen.tsx:36
+msgid "Команда"
+msgstr "Team"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/profileModel.ts:217
+msgid "Команда {team}"
+msgstr "Team of {team}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/vacancies.ts:74
@@ -1599,12 +2898,18 @@ msgid "Компании и люди"
 msgstr "Companies and people"
 
 #. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:29
+#: src/features/b640/profile/DesktopPlaceForm.tsx:48
+#: src/features/b640/profile/ExperienceEditScreen.tsx:196
+#: src/features/b640/profile/ExperienceNewScreen.tsx:93
+#: src/features/b640/profile/ReviewScreen.tsx:32
 #: src/features/b640/routes/vacancies.ts:62
 #: src/features/b640/vacancies/list/sortModel.ts:22
 msgid "Компания"
 msgstr "Company"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/connectionsModel.ts:11
 #: src/features/b640/responses/model/responseRow.ts:476
 #: src/features/b640/vacancies/companyPath.ts:6
 msgid "Компания не указана"
@@ -1621,9 +2926,24 @@ msgid "Компания скрыта"
 msgstr "Company hidden"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:7
+msgid "критический"
+msgstr "critical"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:18
+msgid "Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик."
+msgstr "1st degree: you know each other. 2nd degree: someone you know can introduce you. 3rd degree: a cold message."
+
+#. js-lingui-explicit-id
 #: src/features/b640/shell/Topbar.tsx:174
 msgid "Кто видит"
 msgstr "Who can see this"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:130
+msgid "Кто видит статус: ваш статус видите только вы"
+msgstr "Who can see your status: only you"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/PromptCards.tsx:213
@@ -1641,6 +2961,17 @@ msgid "курс ЦБ на {date}: {pairs}"
 msgstr "Bank of Russia rate for {date}: {pairs}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/model/resumeSheet.ts:62
+msgid "Курсы"
+msgstr "Courses"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:214
+#: src/features/b640/profile/ProfileLists.tsx:107
+msgid "Курсы и сертификаты"
+msgstr "Courses and certifications"
+
+#. js-lingui-explicit-id
 #: shared/remoteScope.ts:199
 msgid "Латинская Америка"
 msgstr "Latin America"
@@ -1649,6 +2980,11 @@ msgstr "Latin America"
 #: src/features/b640/routes/profile.ts:184
 msgid "Лента"
 msgstr "Feed"
+
+#. js-lingui-explicit-id
+#: shared/footprintRisk.ts:121
+msgid "Личные данные открыты"
+msgstr "Personal data is public"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/sortModel.ts:25
@@ -1671,6 +3007,16 @@ msgid "мало требований"
 msgstr "too few requirements"
 
 #. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:779
+msgid "Мастер-резюме изменилось. Обновите список версий и повторите действие."
+msgstr "Your main resume has changed. Refresh the list of versions and try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CropFrame.tsx:20
+msgid "Масштаб"
+msgstr "Zoom"
+
+#. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:89
 msgid "Меню и все разделы"
 msgstr "The menu and all sections"
@@ -1681,20 +3027,92 @@ msgid "Меняю профессию"
 msgstr "Changing careers"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:98
+msgid "Мест работы пока нет"
+msgstr "No jobs yet"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:70
 #: src/features/b640/today/StartDone.tsx:113
 #: src/features/b640/today/StartReading.tsx:24
 #: src/features/b640/today/StartReading.tsx:31
 msgid "Места работы"
-msgstr "Jobs"
+msgstr "Work history"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceNewScreen.tsx:87
+#: src/features/b640/profile/ExperienceNewScreen.tsx:89
 #: src/features/b640/routes/profile.ts:54
 msgid "Место работы"
 msgstr "Work experience"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:32
+#: src/features/b640/profile/ExperienceDelete.tsx:27
+msgid "Место работы возвращено"
+msgstr "Job restored"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateExperienceFactRoutes.ts:80
+msgid "Место работы изменилось. Обновите профиль и повторите."
+msgstr "This job has changed. Refresh your profile and try again."
+
+#. js-lingui-explicit-id
+#: server/routes/profileHistoryRoutes.ts:116
+msgid "Место работы не найдено."
+msgstr "Job entry not found."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopPlaceForm.tsx:63
+msgid "Место работы не сохранилось."
+msgstr "The job wasn’t saved."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopPlaceForm.tsx:23
+msgid "Место работы сохранено"
+msgstr "Job saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceDelete.tsx:42
+msgid "Место работы удалено"
+msgstr "Job deleted"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/MonthField.tsx:44
+msgid "Месяц"
+msgstr "Month"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:43
+msgid "Метаданные документа: автор"
+msgstr "Document metadata: author"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:94
+msgid "Метаданные документа: локальный путь к файлу"
+msgstr "Document metadata: local file path"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:34
+msgid "Метаданные документа: организация/компания"
+msgstr "Document metadata: organization or company"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:103
+msgid "Метаданные документа: программное обеспечение"
+msgstr "Document metadata: software"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:17
+msgid "Метаданные изображения: геолокация (GPS)"
+msgstr "Image metadata: location (GPS)"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:86
+msgid "Можно сразу"
+msgstr "You can do this now"
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/StartScreen.tsx:33
 msgid "Можно уже сейчас"
 msgstr "What you can do now"
 
@@ -1704,6 +3122,7 @@ msgid "Можно уйти в любой раздел."
 msgstr "You can go to any section."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:121
 #: src/features/b640/routes/profile.ts:104
 #: src/features/b640/routes/profile.ts:204
 #: src/features/b640/routes/profile.ts:223
@@ -1721,10 +3140,48 @@ msgid "молчат {days} дн."
 msgstr "silent for {days, plural, one {# day} other {# days}}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:87
+msgid "на рассмотрении"
+msgstr "under review"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/searchModules.tsx:54
 #: src/features/b640/today/wide/DayCards.tsx:36
 msgid "На сегодня дел нет"
 msgstr "Nothing to do today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SkillAdd.tsx:31
+msgid "Навык"
+msgstr "Skill"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:179
+msgid "Навык {name}"
+msgstr "Skill: {name}"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:178
+msgid "Навык {name} — {details}"
+msgstr "Skill: {name}, {details}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:141
+#: src/features/b640/profile/SkillAdd.tsx:47
+msgid "Навык не сохранился"
+msgstr "The skill wasn’t saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SkillItem.tsx:64
+msgid "Навык не удалился"
+msgstr "The skill wasn’t removed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:151
+#: src/features/b640/profile/ProfileLists.tsx:111
+#: src/features/b640/profile/ProfileMobileExperience.tsx:101
+msgid "Навыки"
+msgstr "Skills"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:80
@@ -1733,6 +3190,17 @@ msgstr "Nothing to do today"
 #: src/features/b640/today/StartReading.tsx:36
 msgid "Навыки и образование"
 msgstr "Skills and education"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:24
+msgid "Награды"
+msgstr "Awards"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:219
+#: src/features/b640/profile/ProfileLists.tsx:130
+msgid "Награды и публикации"
+msgstr "Awards and publications"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/Composer.tsx:74
@@ -1810,6 +3278,21 @@ msgid "Назад: {label}"
 msgstr "Back to {label}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/NetworkRows.tsx:8
+msgid "Найдено"
+msgstr "Found"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:165
+msgid "Наложение с {start} по {end}"
+msgstr "Overlap from {start} to {end}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionRows.tsx:56
+msgid "Написать"
+msgstr "Message"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/searchModules.tsx:57
 #: src/features/b640/today/wide/DayCards.tsx:37
 msgid "Напишем, как только появятся новые вакансии по вашим ролям."
@@ -1819,6 +3302,11 @@ msgstr "We’ll let you know when there are new jobs for your roles."
 #: src/features/b640/today/wide/VacanciesBlock.tsx:25
 msgid "Напишем, когда появятся. Можно расширить условия поиска."
 msgstr "We’ll write to you when they appear. You can widen your search settings."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:73
+msgid "Напишите хотя бы одну строку."
+msgstr "Write at least one line."
 
 #. js-lingui-explicit-id
 #: src/features/today/todayFormat.ts:427
@@ -1872,6 +3360,28 @@ msgid "Напомнить рекрутеру"
 msgstr "Follow up with the recruiter"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEducationForm.tsx:31
+#: src/features/b640/profile/EducationEditScreen.tsx:153
+msgid "Направление"
+msgstr "Field of study"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:128
+#: src/features/b640/profile/ExperienceFields.tsx:267
+msgid "Например, Primavera"
+msgstr "For example, Primavera"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SkillAdd.tsx:36
+msgid "Например, Terraform"
+msgstr "For example, Terraform"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:192
+msgid "Например, начать с результата"
+msgstr "For example, start with the result"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/PromptCards.tsx:249
 msgid "Например, операционный директор"
 msgstr "For example, chief operating officer"
@@ -1882,6 +3392,16 @@ msgid "Например, продакт-менеджер"
 msgstr "For example, product manager"
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:192
+msgid "Например, упомянуть 1С:ERP"
+msgstr "For example, mention SAP"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/IncomeRows.tsx:107
+msgid "Например: 440 000"
+msgstr "For example: 440,000"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/workingModules.tsx:156
 msgid "Например: запустила еженедельный релиз"
 msgstr "For example: launched a weekly release"
@@ -1890,6 +3410,16 @@ msgstr "For example: launched a weekly release"
 #: src/features/b640/today/wide/WorkingCards.tsx:106
 msgid "Например: запустили еженедельный релиз"
 msgstr "For example: launched a weekly release"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceTexts.tsx:67
+msgid "Например: план продаж 112 %"
+msgstr "For example: 112% of the sales target"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfessionField.tsx:20
+msgid "Например: продакт-менеджер"
+msgstr "For example: product manager"
 
 #. js-lingui-explicit-id
 #: server/routes/b640NotificationRoutes.ts:207
@@ -1903,9 +3433,46 @@ msgid "Настройки уведомлений"
 msgstr "Notification settings"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:287
 #: src/features/b640/routes/profile.ts:144
 msgid "Находка"
 msgstr "Finding"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:232
+#: src/features/b640/footprint/FindingScreen.tsx:258
+msgid "Находка {number} из {total}"
+msgstr "Result {number} of {total}"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintChecklistRoutes.ts:63
+#: server/routes/candidateFootprintRoutes.ts:362
+#: server/routes/footprintRemovalRoutes.ts:50
+#: server/routes/footprintRiskRoutes.ts:100
+msgid "Находка больше недоступна."
+msgstr "This result is no longer available."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:146
+msgid "Находка убрана из сводки"
+msgstr "Result removed from the summary"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:98
+#: src/features/b640/footprint/wide/WideSummary.tsx:75
+msgid "Находки"
+msgstr "Results"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:278
+msgid "Находки больше нет"
+msgstr "This result is gone"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:349
+#: server/routes/footprintRiskRoutes.ts:98
+msgid "Находки можно отметить после проверки."
+msgstr "You can mark results once the check is finished."
 
 #. js-lingui-explicit-id
 #: server/domain/statusSignals.ts:136
@@ -1913,7 +3480,33 @@ msgid "начали искать работу"
 msgstr "started looking for a job"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:68
+#: server/domain/profileChangeDiff.ts:195
+msgid "начало"
+msgstr "start"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/EducationEditScreen.tsx:82
+#: src/features/b640/profile/ExperienceFields.tsx:38
+msgid "Начало"
+msgstr "Start"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:43
+msgid "начальный"
+msgstr "beginner"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:173
+msgid "Начать поиск"
+msgstr "Start search"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:260
+msgid "Начать разговор"
+msgstr "Start a conversation"
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/StartScreen.tsx:69
 msgid "Начнём с того, что вам нужно сейчас. Поменять можно в любой момент."
 msgstr "Let’s start with what you need now. You can change it at any time."
 
@@ -1926,6 +3519,16 @@ msgstr "We found {found} that fit your experience."
 #: src/features/b640/today/StartReading.tsx:32
 msgid "Нашли {places}"
 msgstr "Found {places}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/WideSummary.tsx:20
+msgid "Нашли {total, plural, one {# упоминание} few {# упоминания} many {# упоминаний} other {# упоминания}}"
+msgstr "Found {total, plural, one {# mention} other {# mentions}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/experienceForm.ts:127
+msgid "Не длиннее 1000 знаков, сейчас {count}"
+msgstr "No more than 1,000 characters, now {count}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:169
@@ -1950,6 +3553,11 @@ msgid "Не знаю, какая роль мне подходит, или ищу
 msgstr "I don’t know which role suits me, or I’m looking for my first job"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/NetworkRows.tsx:9
+msgid "Не найдено"
+msgstr "Not found"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:282
 #: src/features/b640/responses/model/responseRow.ts:284
 msgid "не отправлен"
@@ -1959,6 +3567,33 @@ msgstr "not sent"
 #: src/features/b640/responses/model/responseRow.ts:246
 msgid "Не отправлен"
 msgstr "Not sent"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/ConnectionSend.tsx:75
+#: src/features/b640/messages/MessageDraft.tsx:83
+#: src/features/b640/messages/MessageDraft.tsx:121
+msgid "Не отправлять"
+msgstr "Don’t send"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:89
+msgid "не писали"
+msgstr "not contacted"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:41
+msgid "Не писали"
+msgstr "Not contacted"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/NetworkRows.tsx:22
+msgid "не подтверждено"
+msgstr "not confirmed"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:38
+msgid "Не подтверждено вами"
+msgstr "Not confirmed by you"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:170
@@ -1980,10 +3615,38 @@ msgid "Не получилось"
 msgstr "That didn’t work"
 
 #. js-lingui-explicit-id
+#: server/routes/factRewordRoutes.ts:143
+msgid "Не получилось подготовить правку. Попробуйте ещё раз."
+msgstr "We couldn’t prepare the edit. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/useContactMessage.ts:183
+msgid "Не получилось подготовить сообщение: {recipientName}."
+msgstr "Couldn’t prepare the message: {recipientName}."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/NetworkRows.tsx:10
+msgid "Не проверено"
+msgstr "Not checked"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:126
+#: src/features/b640/profile/ProfileMobileTop.tsx:120
+#: src/features/b640/profile/QuestionScreen.tsx:88
 #: src/features/b640/today/StatusSignalBlock.tsx:22
 #: src/features/b640/today/wide/StatusCards.tsx:25
 msgid "Не сейчас"
 msgstr "Not now"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:285
+msgid "не совпадает с резюме"
+msgstr "doesn’t match your resume"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:121
+msgid "Не сохранилось"
+msgstr "Not saved"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StartCity.tsx:25
@@ -2027,10 +3690,35 @@ msgid "Не удалось вернуть вакансию"
 msgstr "Couldn’t restore the job"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceDelete.tsx:29
+msgid "Не удалось вернуть место работы"
+msgstr "Couldn’t restore the job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/useRowAction.ts:38
+msgid "Не удалось вернуть правку."
+msgstr "Couldn’t restore the edit."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StatusStrip.tsx:95
 #: src/features/b640/today/wide/StatusCards.tsx:125
 msgid "Не удалось вернуть прежний статус."
 msgstr "Couldn’t restore your previous status."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:69
+msgid "Не удалось вернуть. Повторите."
+msgstr "Couldn’t restore it. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/usePhotoDraft.ts:36
+msgid "Не удалось взять фото из LinkedIn."
+msgstr "Couldn’t get the photo from LinkedIn."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:129
+msgid "Не удалось добавить. Повторите."
+msgstr "Couldn’t add it. Try again."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/TodayScreen.tsx:213
@@ -2044,9 +3732,47 @@ msgid "Не удалось загрузить вакансии."
 msgstr "Couldn’t load jobs."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:181
+msgid "Не удалось загрузить вопрос."
+msgstr "Couldn’t load the question."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/searchModules.tsx:30
 msgid "Не удалось загрузить дела на сегодня."
 msgstr "Couldn’t load today’s tasks."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:162
+msgid "Не удалось загрузить ещё правки."
+msgstr "Couldn’t load more edits."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:103
+msgid "Не удалось загрузить ещё связи."
+msgstr "Couldn’t load more connections."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/WideHistory.tsx:85
+msgid "Не удалось загрузить ещё."
+msgstr "Couldn’t load more."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:210
+msgid "Не удалось загрузить записи."
+msgstr "Couldn’t load the entries."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/EducationEditScreen.tsx:202
+#: src/features/b640/profile/ExperienceEditScreen.tsx:330
+#: src/features/b640/profile/ExperienceEditScreen.tsx:378
+msgid "Не удалось загрузить запись."
+msgstr "Couldn’t load the entry."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:194
+#: src/features/b640/profile/wide/WideHistory.tsx:114
+msgid "Не удалось загрузить историю."
+msgstr "Couldn’t load the history."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/searchModules.tsx:134
@@ -2060,9 +3786,26 @@ msgid "Не удалось загрузить план."
 msgstr "Couldn’t load the plan."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:263
+#: src/features/b640/profile/ProfileScreen.tsx:77
+msgid "Не удалось загрузить профиль."
+msgstr "Couldn’t load your profile."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:126
 msgid "Не удалось загрузить роли."
 msgstr "Couldn’t load roles."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:103
+#: src/features/b640/profile/ConnectionsScreen.tsx:160
+msgid "Не удалось загрузить связи."
+msgstr "Couldn’t load connections."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:241
+msgid "Не удалось загрузить статус."
+msgstr "Couldn’t load your status."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:240
@@ -2075,6 +3818,16 @@ msgid "Не удалось загрузить уведомления."
 msgstr "Couldn’t load notifications."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/usePhotoDraft.ts:35
+msgid "Не удалось загрузить фото."
+msgstr "Couldn’t load the photo."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FootprintScreen.tsx:35
+msgid "Не удалось загрузить цифровой след."
+msgstr "Couldn’t load your online presence."
+
+#. js-lingui-explicit-id
 #: src/features/b640/kit/PagedList.tsx:18
 msgid "Не удалось загрузить. Нажмите ещё раз."
 msgstr "Couldn't load. Try again."
@@ -2085,14 +3838,73 @@ msgid "Не удалось изменить сохранённые. Попроб
 msgstr "Couldn’t update your saved jobs. Try again."
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/useStartSearch.ts:14
+msgid "Не удалось начать поиск."
+msgstr "Couldn’t start the search."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/usePhotoDraft.ts:89
+msgid "Не удалось открыть фото."
+msgstr "Couldn’t open the photo."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:34
+#: src/features/b640/profile/EducationEditScreen.tsx:44
+#: src/features/b640/profile/ExperienceEditScreen.tsx:131
+msgid "Не удалось отменить правку"
+msgstr "Couldn’t undo the edit"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/useRowAction.ts:35
+msgid "Не удалось отменить правку."
+msgstr "Couldn’t undo the edit."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/useFeed.ts:63
 msgid "Не удалось отметить всё прочитанным."
 msgstr "Couldn’t mark everything as read."
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:184
+msgid "Не удалось отметить письмо."
+msgstr "Couldn’t mark the letter."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/useFeed.ts:43
 msgid "Не удалось отметить уведомление прочитанным."
 msgstr "Couldn’t mark the notification as read."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:191
+#: src/features/b640/footprint/wide/RequestsCard.tsx:139
+msgid "Не удалось отозвать. Повторите."
+msgstr "Couldn’t withdraw. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:161
+msgid "Не удалось подтвердить записи."
+msgstr "Couldn’t confirm the entries."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:53
+msgid "Не удалось подтвердить запись."
+msgstr "Couldn’t confirm the entry."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:111
+msgid "Не удалось показать, что изменится."
+msgstr "Couldn’t show what will change."
+
+#. js-lingui-explicit-id
+#: server/routes/resumeBuilderRoutes.ts:212
+msgid "Не удалось посчитать страницы."
+msgstr "Couldn’t count the pages."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:153
+#: src/features/b640/footprint/FindingDock.tsx:198
+msgid "Не удалось проверить находку."
+msgstr "Couldn’t check the result."
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/resumeImportStore.ts:100
@@ -2105,17 +3917,84 @@ msgid "Не удалось связаться с сервисом. Провер�
 msgstr "Couldn't reach OpenQareer. Check your connection and try again."
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:109
+msgid "Не удалось скопировать. Выделите текст вручную."
+msgstr "Couldn’t copy. Select the text manually."
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/ResumePdfButton.tsx:8
+msgid "Не удалось собрать резюме. Попробуйте ещё раз."
+msgstr "Couldn’t create the resume. Try again."
+
+#. js-lingui-explicit-id
+#: server/routes/resumeBuilderRoutes.ts:166
+#: src/features/b640/profile/roleResumeApi.ts:6
+#: src/features/site/resumeBuilder/resumeBuilderApi.ts:31
+#: src/features/site/resumeBuilder/resumeBuilderApi.ts:33
+msgid "Не удалось собрать файл. Попробуйте ещё раз."
+msgstr "Couldn’t create the file. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/usePhotoDraft.ts:69
+msgid "Не удалось сохранить «Фото в резюме»."
+msgstr "Couldn’t save “Photo on resume”."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:105
+msgid "Не удалось сохранить ответ сайта."
+msgstr "Couldn’t save the site’s reply."
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StatusSignalBlock.tsx:110
 #: src/features/b640/today/wide/StatusCards.tsx:53
 msgid "Не удалось сохранить ответ. Нажмите ещё раз."
 msgstr "Couldn’t save your answer. Click again."
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:262
+#: src/features/b640/today/StartScreen.tsx:265
 msgid "Не удалось сохранить цель. Попробуйте ещё раз."
 msgstr "Couldn’t save the goal. Try again."
 
 #. js-lingui-explicit-id
+#: server/routes/profileB640Routes.ts:190
+msgid "Не удалось сохранить."
+msgstr "Couldn’t save."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:10
+#: src/features/b640/profile/CurrentIncome.tsx:47
+#: src/features/b640/profile/DesktopIncome.tsx:59
+#: src/features/b640/profile/EducationEditScreen.tsx:61
+#: src/features/b640/profile/ExperienceEditScreen.tsx:149
+#: src/features/b640/profile/ExperienceNewScreen.tsx:59
+#: src/features/b640/profile/IncomeRows.tsx:69
+msgid "Не удалось сохранить. Нажмите ещё раз."
+msgstr "Couldn’t save. Select it again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:48
+msgid "Не удалось сохранить. Повторите."
+msgstr "Couldn’t save. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/usePhotoDraft.ts:37
+msgid "Не удалось убрать фото."
+msgstr "Couldn’t remove the photo."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceDelete.tsx:47
+msgid "Не удалось удалить. Нажмите ещё раз."
+msgstr "Couldn’t delete it. Select it again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopExperience.tsx:54
+#: src/features/b640/profile/ProfileMobileExperience.tsx:44
+msgid "Не указан размер команды"
+msgstr "No team size added"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:33
+#: src/features/b640/profile/ReviewScreen.tsx:37
 #: src/features/b640/today/todayModel.ts:115
 #: src/features/b640/vacancies/list/detailMoney.ts:13
 #: src/features/vacancies/vacancyCompensation.ts:46
@@ -2128,6 +4007,19 @@ msgid "Не указана"
 msgstr "Not listed"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/wide/TimelineRows.tsx:37
+msgid "не указано"
+msgstr "not specified"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopIncome.tsx:104
+#: src/features/b640/profile/IncomeRows.tsx:123
+#: src/features/b640/profile/ProfileLists.tsx:18
+msgid "Не указано"
+msgstr "Not added"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:35
 #: src/features/b640/vacancies/list/detailMoney.ts:15
 msgid "не указаны"
 msgstr "not set"
@@ -2143,9 +4035,24 @@ msgid "Не хватает: {skills}."
 msgstr "Missing: {skills}."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:91
+msgid "Не хочу указывать"
+msgstr "I’d rather not say"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/skipApi.ts:12
 msgid "Неактуально или дубль"
 msgstr "Outdated or duplicate"
+
+#. js-lingui-explicit-id
+#: server/routes/b640ConnectionRoutes.ts:49
+msgid "Неверные параметры списка связей."
+msgstr "The connection list request is invalid."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:150
+msgid "Некорректный курсор."
+msgstr "Invalid cursor."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StatusSignalBlock.tsx:21
@@ -2164,9 +4071,29 @@ msgid "нет в профиле"
 msgstr "not in your profile"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/experienceForm.ts:103
+msgid "Нет в справочнике — выберите из списка"
+msgstr "Not in our list. Choose one from the list"
+
+#. js-lingui-explicit-id
 #: src/features/b640/kit/Composer.tsx:91
 msgid "Нет доступа к микрофону"
 msgstr "No microphone access"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/SideCards.tsx:29
+msgid "нет находок"
+msgstr "no results"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintNetworks.ts:31
+msgid "Нет ника или ссылки на канал"
+msgstr "No username or channel link"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:38
+msgid "Нет общих"
+msgstr "No one in common"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyRow.tsx:81
@@ -2182,9 +4109,34 @@ msgid "Нет такой даты"
 msgstr "No such date"
 
 #. js-lingui-explicit-id
+#: shared/footprintRisk.ts:133
+msgid "низкий риск"
+msgstr "low risk"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:88
+msgid "Никого не нашли"
+msgstr "No one found"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/requestsModel.ts:7
+msgid "нику"
+msgstr "username"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:397
+msgid "Ничего рискового"
+msgstr "Nothing risky"
+
+#. js-lingui-explicit-id
 #: src/features/today/todayFormat.ts:268
 msgid "Новая вакансия: {title}"
 msgstr "New job: {title}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfessionField.tsx:14
+msgid "Новая профессия"
+msgstr "New profession"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/PromptCards.tsx:220
@@ -2200,6 +4152,16 @@ msgstr "New goal"
 #: server/domain/candidateStatus.ts:43
 msgid "Новое за неделю"
 msgstr "New this week"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopPlaceForm.tsx:106
+msgid "Новое место работы"
+msgstr "New job"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:34
+msgid "новое фото"
+msgstr "new photo"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/NotificationsPanel.tsx:41
@@ -2221,6 +4183,16 @@ msgstr "New jobs for your role"
 #: src/features/b640/today/wide/VacanciesBlock.tsx:51
 msgid "Новые вакансии по вашим ролям"
 msgstr "New jobs for your roles"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/TimelineRows.tsx:30
+msgid "новый навык"
+msgstr "new skill"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:123
+msgid "Новый навык"
+msgstr "New skill"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/BottomNav.tsx:95
@@ -2255,6 +4227,11 @@ msgid "Нужен вход на {host}"
 msgstr "Sign in to {host} needed"
 
 #. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:277
+msgid "Нужен заголовок Idempotency-Key с UUID запроса."
+msgstr "An Idempotency-Key header with a request UUID is required."
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:335
 msgid "нужен ответ"
 msgstr "answer needed"
@@ -2266,7 +4243,12 @@ msgstr "form needed"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateStatusRoutes.ts:76
+#: server/routes/factCorrectionRoutes.ts:37
+#: server/routes/footprintRemovalRoutes.ts:39
+#: server/routes/footprintRiskRoutes.ts:35
+#: server/routes/footprintRiskRoutes.ts:90
 #: server/routes/helpers.ts:199
+#: server/routes/profileB640Routes.ts:70
 #: server/routes/statusSignalRoutes.ts:136
 msgid "Нужна действующая сессия кандидата."
 msgstr "Sign in to your account to continue."
@@ -2277,9 +4259,59 @@ msgid "Нужна действующая сессия."
 msgstr "Sign in to continue."
 
 #. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:240
+#: server/routes/footprintAddedLinkRoute.ts:22
+msgid "Нужна сессия кандидата."
+msgstr "Sign in to continue."
+
+#. js-lingui-explicit-id
+#: shared/footprintRisk.ts:122
+msgid "Нужно проверить сейчас"
+msgstr "Check now"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:80
+#: src/features/b640/profile/DesktopRest.tsx:209
+#: src/features/b640/profile/ProfileLists.tsx:98
+msgid "О себе"
+msgstr "About"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:131
+msgid "Обнаружен секрет в публичном коде: {what}"
+msgstr "Secret found in public code: {what}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:122
+msgid "Обнаружен файл переменных окружения: .env"
+msgstr "Environment file found: .env"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:204
+msgid "Обновить"
+msgstr "Update"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:202
+msgid "Обновить {title}"
+msgstr "Update {title}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:192
+#: src/features/b640/profile/ProfileLists.tsx:106
 #: src/features/b640/routes/profile.ts:64
 msgid "Образование"
 msgstr "Education"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PlaceAside.tsx:44
+msgid "Образование · {count}"
+msgstr "Education · {count}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEducationForm.tsx:10
+msgid "Образование не сохранилось."
+msgstr "The education entry wasn’t saved."
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/diary.ts:135
@@ -2292,10 +4324,25 @@ msgid "Общие компоненты"
 msgstr "Shared components"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/connectionsModel.ts:31
+msgid "общий знакомый: {via}"
+msgstr "mutual connection: {via}"
+
+#. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:53
 #: server/domain/candidateStatus.ts:70
 msgid "Один вопрос о профиле"
 msgstr "One question about your profile"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:264
+msgid "Один из выбранных источников не подключён."
+msgstr "One of the sources you chose isn’t connected."
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/MessageDraft.tsx:78
+msgid "Одобрить и отправить"
+msgstr "Approve and send"
 
 #. js-lingui-explicit-id
 #: src/features/today/todayFormat.ts:257
@@ -2308,14 +4355,78 @@ msgid "Одобрить пост {title}"
 msgstr "Approve the post {title}"
 
 #. js-lingui-explicit-id
+#: server/routes/resumeReviewHiddenRoute.ts:26
+msgid "Ожидается hidden: true или false."
+msgstr "Expected hidden: true or false."
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:31
+msgid "Ожидания по доходу"
+msgstr "Expected income"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:196
+msgid "окончание"
+msgstr "end"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/EducationEditScreen.tsx:90
+#: src/features/b640/profile/ExperienceFields.tsx:46
+msgid "Окончание"
+msgstr "End"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/educationForm.ts:33
+#: src/features/b640/profile/experienceForm.ts:110
+msgid "Окончание раньше начала"
+msgstr "The end date is before the start date"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopExperience.tsx:112
+#: src/features/b640/profile/DesktopPlacePage.tsx:22
+#: src/features/b640/profile/ExperienceEditScreen.tsx:321
+#: src/features/b640/profile/ProfileDesktop.tsx:38
+#: src/features/b640/profile/ProfileMobileExperience.tsx:73
+msgid "Опыт"
+msgstr "Experience"
+
+#. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:99
 msgid "Опыт добавится оттуда, и вы увидите, что в профиле LinkedIn поправить."
 msgstr "We'll add your experience from there and show you what to fix in your LinkedIn profile."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:27
+msgid "Организации"
+msgstr "Organizations"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:220
+#: src/features/b640/profile/ProfileLists.tsx:131
+msgid "Организации и волонтёрство"
+msgstr "Organizations and volunteering"
+
+#. js-lingui-explicit-id
 #: shared/candidateStatus.ts:49
 msgid "Осваиваюсь на новом месте, расту, меняю роль внутри компании"
 msgstr "Settling into a new job, growing or changing roles inside the company"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:197
+#: src/features/b640/footprint/wide/RequestsCard.tsx:145
+msgid "Оставить"
+msgstr "Keep"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:206
+#: src/features/b640/profile/ProfileMobileResumes.tsx:131
+msgid "Остальное в резюме"
+msgstr "Everything else in your resume"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:121
+msgid "Останется"
+msgstr "Stays"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/Composer.tsx:74
@@ -2326,6 +4437,11 @@ msgstr "Stop dictation"
 #: src/features/career-map/careerWageFork.ts:52
 msgid "от {min} тыс. ₽"
 msgstr "from ₽{min}K"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/profileAsideModel.ts:34
+msgid "от {salary} на руки"
+msgstr "from {salary} after tax"
 
 #. js-lingui-explicit-id
 #: src/features/vacancies/vacancyCompensation.ts:60
@@ -2339,6 +4455,22 @@ msgid "ответ"
 msgstr "answer"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:115
+msgid "Ответ не сохранился"
+msgstr "The answer wasn’t saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:109
+#: src/features/b640/footprint/FindingScreen.tsx:210
+msgid "Ответ сайта"
+msgstr "Site’s reply"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:207
+msgid "Ответ сайта <n>{date}</n>"
+msgstr "Site’s reply <n>{date}</n>"
+
+#. js-lingui-explicit-id
 #: src/features/coach/matchedVacancyApi.ts:128
 msgid "Ответ сервиса не разобран."
 msgstr "Couldn’t read the service’s reply."
@@ -2349,9 +4481,19 @@ msgid "ответа нет {days, plural, one {# день} few {# дня} many {
 msgstr "no reply for {days, plural, one {# day} other {# days}}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:88
+msgid "ответил"
+msgstr "replied"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:396
 msgid "ответили"
 msgstr "replied"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:43
+msgid "Ответили"
+msgstr "Replied"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:162
@@ -2359,6 +4501,11 @@ msgstr "replied"
 #: src/features/b640/today/feedModel.ts:38
 msgid "Ответить"
 msgstr "Reply"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:84
+msgid "question.answer"
+msgstr "Answer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:411
@@ -2508,6 +4655,13 @@ msgid "Откликнуться"
 msgstr "Apply"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:70
+#: src/features/b640/consultant/FactCorrectionCard.tsx:75
+#: src/features/b640/consultant/FactCorrectionCard.tsx:77
+msgid "Отклонить"
+msgstr "Reject"
+
+#. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:113
 msgid "Откройте вакансии по роли"
 msgstr "Open jobs for a role"
@@ -2530,11 +4684,21 @@ msgid "Открываем ИИ-консультанта…"
 msgstr "Opening AI coach…"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:139
+msgid "Открытая страница найдена по нику."
+msgstr "Public page found by username."
+
+#. js-lingui-explicit-id
 #: shared/vacancySourceLabel.ts:23
 msgid "Открытый API"
 msgstr "Open API"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/NetworkRows.tsx:46
+#: src/features/b640/footprint/wide/SideCards.tsx:69
+#: src/features/b640/profile/DesktopAside.tsx:44
+#: src/features/b640/profile/RoleResumeActions.tsx:101
+#: src/features/b640/profile/wide/TimelineRows.tsx:18
 #: src/features/b640/today/todayModel.ts:54
 #: src/features/b640/today/todayModel.ts:60
 #: src/features/b640/today/todayModel.ts:73
@@ -2553,7 +4717,13 @@ msgid "Открыть «Сегодня»"
 msgstr "Open Today"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:36
+#: src/features/b640/footprint/NetworkRows.tsx:44
+#: src/features/b640/footprint/wide/SideCards.tsx:67
+msgid "Открыть {site}, откроется в новой вкладке"
+msgstr "Open {site}, opens in a new tab"
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/StartScreen.tsx:37
 #: src/features/career-map/roleHypothesisAdapter.ts:74
 msgid "Открыть вакансии"
 msgstr "Open jobs"
@@ -2579,6 +4749,11 @@ msgstr "Open on {name}"
 #: src/features/b640/vacancies/sourceLinkLabel.ts:79
 msgid "Открыть на сайте работодателя"
 msgstr "Open on the company’s site"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:129
+msgid "Открыть находку {position}"
+msgstr "Open result {position}"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:82
@@ -2637,6 +4812,14 @@ msgstr "Open the Telegram post"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:85
+#: src/features/b640/profile/DesktopExperience.tsx:83
+#: src/features/b640/profile/DesktopRest.tsx:188
+#: src/features/b640/profile/EducationEditScreen.tsx:173
+#: src/features/b640/profile/ExperienceEditScreen.tsx:281
+#: src/features/b640/profile/ExperienceEditScreen.tsx:295
+#: src/features/b640/profile/HistoryScreen.tsx:129
+#: src/features/b640/profile/QuestionScreen.tsx:151
+#: src/features/b640/profile/wide/WideHistory.tsx:52
 #: src/features/b640/today/feedModel.ts:48
 #: src/features/b640/today/notificationsModel.ts:23
 #: src/features/b640/today/StartDone.tsx:202
@@ -2646,9 +4829,38 @@ msgid "Открыть профиль"
 msgstr "Open profile"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/RoleResumeActions.tsx:102
+msgid "Открыть резюме «{title}»"
+msgstr "Open the resume “{title}”"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:65
+#: src/features/b640/footprint/FindingScreen.tsx:169
+msgid "Открыть страницу"
+msgstr "Open page"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:167
+msgid "Открыть страницу {title}, откроется в новой вкладке"
+msgstr "Open {title}, opens in a new tab"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:42
+#: src/features/b640/profile/wide/TimelineRows.tsx:17
+msgid "Открыть: {title}"
+msgstr "Open: {title}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:285
 #: src/features/b640/routes/profile.ts:34
 msgid "Откуда взять опыт"
 msgstr "Import your experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:162
+#: src/features/b640/profile/ProfileMobileResumes.tsx:107
+msgid "Откуда опыт"
+msgstr "Where your experience comes from"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/DetailRow.tsx:109
@@ -2657,17 +4869,51 @@ msgid "Откуда это число"
 msgstr "Where this number comes from"
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:205
+#: src/features/b640/profile/DesktopCity.tsx:66
+#: src/features/b640/profile/DesktopIncome.tsx:78
+#: src/features/b640/profile/IncomeRows.tsx:90
+#: src/features/b640/profile/PhotoScreen.tsx:233
 #: src/features/b640/profile/ReplaceConfirm.tsx:33
 msgid "Отмена"
 msgstr "Cancel"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/wide/TimelineRows.tsx:26
+msgid "отменено"
+msgstr "undone"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:45
+msgid "Отменено"
+msgstr "Undone"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:68
+#: src/features/b640/footprint/FindingRow.tsx:110
+#: src/features/b640/footprint/RemoveLink.tsx:35
+#: src/features/b640/profile/AboutEdit.tsx:47
+#: src/features/b640/profile/EducationEditScreen.tsx:58
+#: src/features/b640/profile/ExperienceDelete.tsx:43
+#: src/features/b640/profile/ExperienceEditScreen.tsx:144
+#: src/features/b640/profile/HistoryScreen.tsx:83
+#: src/features/b640/profile/wide/TimelineRows.tsx:52
 #: src/features/b640/today/wide/StatusCards.tsx:161
 #: src/features/b640/vacancies/list/useHideMany.ts:34
 #: src/features/b640/vacancies/list/useRowInteractions.ts:135
 #: src/features/b640/vacancies/list/useSavedToggle.ts:45
 msgid "Отменить"
 msgstr "Undo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:96
+#: src/features/b640/profile/CityRow.tsx:86
+#: src/features/b640/profile/DesktopEducationForm.tsx:43
+#: src/features/b640/profile/DesktopPlaceForm.tsx:69
+#: src/features/b640/profile/ExperienceEditScreen.tsx:169
+#: src/features/b640/profile/ExperienceEditScreen.tsx:182
+msgid "form.cancel"
+msgstr "Cancel"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/ResultLine.tsx:16
@@ -2686,6 +4932,11 @@ msgid "Отменить ответ можно до конца дня, в кот�
 msgstr "You can undo an answer until the end of the day you gave it."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:80
+msgid "Отменить: {what}, {day}"
+msgstr "Undo: {what}, {day}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:288
 msgid "Отметить"
 msgstr "Mark"
@@ -2695,6 +4946,73 @@ msgstr "Mark"
 #: src/features/b640/today/NotificationsScreen.tsx:172
 msgid "Отметить всё прочитанным"
 msgstr "Mark all as read"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionRows.tsx:97
+msgid "Отметить отправленным"
+msgstr "Mark as sent"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:12
+msgid "Отметьте здесь, что письмо ушло"
+msgstr "Mark here that you sent the letter"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/useStartSearch.ts:37
+msgid "Отметьте хотя бы одни данные для поиска."
+msgstr "Select at least one thing to search by."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:250
+#: src/features/b640/footprint/FindingScreen.tsx:91
+msgid "Отмечено: не проблема"
+msgstr "Marked as not a problem"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:176
+msgid "Отмечено: это ваша страница"
+msgstr "Marked as your page"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:146
+#: src/features/b640/footprint/FindingScreen.tsx:83
+#: src/features/b640/footprint/FindingScreen.tsx:185
+msgid "Отмечено: это не ваша страница"
+msgstr "Marked as not your page"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:187
+#: src/features/b640/footprint/SummaryView.tsx:194
+#: src/features/b640/footprint/wide/RequestsCard.tsx:142
+msgid "Отозвать"
+msgstr "Withdraw"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:187
+msgid "Отозвать согласие"
+msgstr "Withdraw consent"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:189
+#: src/features/b640/footprint/wide/RequestsCard.tsx:135
+#: src/features/b640/footprint/wide/RequestsCard.tsx:137
+msgid "Отозвать согласие?"
+msgstr "Withdraw consent?"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:190
+msgid "Отозвать согласие? Проверки и находки удалятся."
+msgstr "Withdraw consent? Checks and results will be deleted."
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/MessageDraft.tsx:68
+msgid "Отправил"
+msgstr "I sent it"
+
+#. js-lingui-explicit-id
+#: server/orchestration/candidateActions.ts:118
+msgid "отправил отклик на вакансию {name}"
+msgstr "sent your application for {name}"
 
 #. js-lingui-explicit-id
 #: server/domain/statusSignals.ts:131
@@ -2763,6 +5081,11 @@ msgid "Отправьте анкету"
 msgstr "Send the form"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:80
+msgid "Отправьте его со своей почты."
+msgstr "Send it from your own email."
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:170
 msgid "Отправьте ещё раз"
 msgstr "Send it again"
@@ -2779,9 +5102,20 @@ msgid "Отправьте отклик"
 msgstr "Send your application"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:11
+msgid "Отправьте письмо сайту"
+msgstr "Email the site"
+
+#. js-lingui-explicit-id
 #: shared/vacancyWorkFormat.ts:29
+#: src/features/b640/profile/profileAsideModel.ts:15
 msgid "офис"
 msgstr "on-site"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:159
+msgid "Офис"
+msgstr "On-site"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:410
@@ -2818,6 +5152,21 @@ msgid "Очередь изменилась. Обновите экран и по�
 msgstr "Your list has changed. Refresh the page and try again."
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:164
+msgid "Параллельная занятость: {before} и {after}"
+msgstr "Overlapping jobs: {before} and {after}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:166
+msgid "Параллельные роли"
+msgstr "Overlapping roles"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:26
+msgid "Патенты"
+msgstr "Patents"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/diary.ts:105
 msgid "Первая встреча с руководителем"
 msgstr "First meeting with your manager"
@@ -2828,14 +5177,72 @@ msgid "Первые две недели"
 msgstr "First two weeks"
 
 #. js-lingui-explicit-id
+#: server/routes/resumeEditRoutes.ts:42
+msgid "Перевод не собрался. Повторите."
+msgstr "The translation didn’t work. Try again."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:568
+msgid "Передайте либо версию резюме, либо требования для проверки."
+msgstr "Send either a resume version or requirements to check."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:256
+msgid "Передвиньте фото, чтобы лицо было в круге"
+msgstr "Move the photo so your face is inside the circle"
+
+#. js-lingui-explicit-id
 #: src/features/b640/shell/FeatureGate.tsx:40
 msgid "Перейти на {plan}"
 msgstr "Upgrade to {plan}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:139
+#: src/features/b640/profile/ProfileMobileResumes.tsx:93
+#: src/features/b640/profile/ProfileMobileResumes.tsx:101
+msgid "перенесено"
+msgstr "imported"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:203
+#: src/features/b640/apply/VariantControls.tsx:258
+msgid "Переписать с ИИ"
+msgstr "Rewrite with AI"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:160
+msgid "Перерыв более 6 месяцев"
+msgstr "Break of more than 6 months"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/ratesNote.ts:21
 msgid "Пересчёт по курсу ЦБ на {date}: {pairs}. Нет курса — исходная сумма без «≈»."
 msgstr "Converted at the Bank of Russia rate for {date}: {pairs}. If there is no rate, the original amount is shown without “≈”."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:34
+msgid "Период работы"
+msgstr "Dates employed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/EducationEditScreen.tsx:78
+msgid "Период учёбы"
+msgstr "Dates attended"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:95
+msgid "писали"
+msgstr "contacted"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:42
+msgid "Писали"
+msgstr "Contacted"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:94
+msgid "писали {value}"
+msgstr "contacted {value}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:42
@@ -2899,9 +5306,40 @@ msgid "Письмо одобрено, ничего не отправлено"
 msgstr "Cover letter approved, nothing sent yet"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:187
+msgid "Письмо отправлено"
+msgstr "Letter sent"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/removalModel.ts:31
+msgid "Письмо отправлено {requested}"
+msgstr "Letter sent {requested}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:117
+#: src/features/b640/footprint/FindingScreen.tsx:119
+msgid "Письмо сайту"
+msgstr "Email to the site"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:78
+msgid "Письмо сайту об удалении"
+msgstr "Removal request to the site"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:106
+msgid "Письмо скопировано"
+msgstr "Letter copied"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:187
 msgid "Письмо-напоминание готово"
 msgstr "Follow-up message is ready"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/MessageDraft.tsx:190
+msgid "Письмо: {recipientName}"
+msgstr "Message: {recipientName}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/diary.ts:75
@@ -2925,6 +5363,22 @@ msgid "План на первые 90 дней"
 msgstr "Plan for your first 90 days"
 
 #. js-lingui-explicit-id
+#: server/osint/candidateFootprintWorker.ts:99
+#: server/routes/candidateFootprintRoutes.ts:261
+msgid "План проверки изменился. Обновите страницу."
+msgstr "The list of checks has changed. Refresh the page."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/requestsModel.ts:25
+msgid "По {head} и {last}"
+msgstr "By {head} and {last}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/requestsModel.ts:25
+msgid "По {last}"
+msgstr "By {last}"
+
+#. js-lingui-explicit-id
 #: src/features/vacancies/vacancyFitModel.ts:39
 msgid "по {total} треб."
 msgstr "from {total} reqs."
@@ -2945,6 +5399,11 @@ msgid "по возрастанию"
 msgstr "ascending"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/MonthField.tsx:12
+msgid "По настоящее время"
+msgstr "Present"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:181
 msgid "По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями."
 msgstr "We’ll use it to find the roles you fit best, with salaries and jobs."
@@ -2955,9 +5414,14 @@ msgid "По нему нашли {count, plural, one {# роль} few {# роли
 msgstr "We used it to find {count, plural, one {# role} other {# roles}} you fit best, with salaries and jobs."
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:187
+#: src/features/b640/today/StartScreen.tsx:188
 msgid "По нему покажем, кем вы можете работать и сколько за это платят."
 msgstr "We’ll use it to show what you could work as and what it pays."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEmpty.tsx:58
+msgid "По опыту покажем подходящие роли, зарплаты и вакансии."
+msgstr "We’ll use it to show roles that fit, with salaries and jobs."
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:100
@@ -2970,6 +5434,13 @@ msgid "По этой вакансии уже есть отклик"
 msgstr "You already have an application for this job"
 
 #. js-lingui-explicit-id
+#: src/features/b640/consultant/parts.tsx:13
+#: src/features/b640/footprint/FootprintScreen.tsx:38
+#: src/features/b640/footprint/StartPanel.tsx:50
+#: src/features/b640/messages/MessageDraft.tsx:42
+#: src/features/b640/profile/ProfileScreen.tsx:42
+#: src/features/b640/profile/ProfileScreen.tsx:79
+#: src/features/b640/profile/SaveFailed.tsx:11
 #: src/features/b640/responses/model/responseRow.ts:149
 #: src/features/b640/today/feedModel.ts:132
 #: src/features/b640/today/parts.tsx:53
@@ -2978,6 +5449,12 @@ msgstr "You already have an application for this job"
 #: src/features/b640/vacancies/list/RowMenu.tsx:96
 msgid "Повторить"
 msgstr "Try again"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:27
+#: src/features/b640/profile/ProfileMobileResumes.tsx:65
+msgid "Под вакансии · {total}"
+msgstr "Tailored · {total}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:124
@@ -2993,6 +5470,11 @@ msgstr "Matches"
 #: src/features/b640/vacancies/listBuilding.ts:53
 msgid "Подборка ещё собирается. Обновите экран через минуту."
 msgstr "Your matches are still being put together. Refresh the page in a minute."
+
+#. js-lingui-explicit-id
+#: server/orchestration/candidateActions.ts:91
+msgid "подготовил письмо на вакансию {name}"
+msgstr "prepared a cover letter for {name}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/WorkingCards.tsx:66
@@ -3047,11 +5529,29 @@ msgid "Подключите LinkedIn"
 msgstr "Connect LinkedIn"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:127
+#: src/features/b640/profile/SourcesScreen.tsx:253
 #: src/features/b640/today/feedModel.ts:40
 #: src/features/b640/today/feedModel.ts:60
 #: src/features/b640/today/pinnedLines.ts:59
 msgid "Подключить"
 msgstr "Connect"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:68
+msgid "Подключить LinkedIn"
+msgstr "Connect LinkedIn"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:126
+msgid "Подключить: {title}"
+msgstr "Connect: {title}"
+
+#. js-lingui-explicit-id
+#: server/domain/profilePhoto.ts:26
+#: src/features/b640/profile/profileExtrasApi.ts:23
+msgid "Подойдёт фото в JPEG или PNG."
+msgstr "Use a JPEG or PNG photo."
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/account.ts:62
@@ -3065,9 +5565,19 @@ msgid "Подписка и оплата"
 msgstr "Subscription and billing"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:199
+msgid "Подстроим «Сегодня» и «Карьеру» под вашу задачу"
+msgstr "We’ll adapt Today and Career to your goal"
+
+#. js-lingui-explicit-id
 #: server/routes/helpers.ts:234
 msgid "Подтвердите email, чтобы открыть кабинет."
 msgstr "Confirm your email to open your account."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:251
+msgid "Подтвердите, что выбранные данные ваши, и выберите запросы."
+msgstr "Confirm that the data you selected is yours and choose what to search for."
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:184
@@ -3080,9 +5590,29 @@ msgid "Подтвердить находки"
 msgstr "Confirm findings"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:77
+msgid "подтверждает ваш опыт"
+msgstr "backs up your experience"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:40
+msgid "подтверждён"
+msgstr "confirmed"
+
+#. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:126
 msgid "Подтверждённые навыки работодатель увидит в вашем резюме."
 msgstr "Employers will see your verified skills on your resume."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:67
+msgid "Подтверждено"
+msgstr "Confirmed"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:39
+msgid "Подтверждено вами"
+msgstr "Confirmed by you"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:69
@@ -3094,6 +5624,16 @@ msgstr "No matching jobs yet"
 #: src/features/b640/hints/hintSteps.ts:173
 msgid "Позвали на интервью? Откройте подготовку"
 msgstr "Got an interview? Open your prep"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateExperienceFactRoutes.ts:45
+msgid "Позиция опыта изменилась. Обновите профиль и повторите."
+msgstr "This experience entry has changed. Refresh your profile and try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:46
+msgid "Поиск по связям"
+msgstr "Search connections"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/PromptCards.tsx:153
@@ -3129,10 +5669,26 @@ msgstr "Show jobs"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/PagedList.tsx:68
+#: src/features/b640/profile/DesktopRest.tsx:76
 #: src/features/b640/today/searchModules.tsx:128
 #: src/features/b640/today/wide/DayCards.tsx:56
 msgid "Показать ещё {count}"
 msgstr "Show {count} more"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:95
+msgid "Показать ещё {count} · осталось"
+msgstr "Show {count} more · left:"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/WideHistory.tsx:80
+msgid "Показать ещё {pageSize}"
+msgstr "Show {pageSize} more"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:157
+msgid "Показать ещё {value}"
+msgstr "Show {value} more"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/NotificationsScreen.tsx:99
@@ -3145,6 +5701,26 @@ msgstr "Show 20 more"
 #: src/features/b640/today/wide/PromptCards.tsx:196
 msgid "Показать роли"
 msgstr "Show roles"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:42
+msgid "Показать, что было"
+msgstr "Show the original"
+
+#. js-lingui-explicit-id
+#: shared/footprintRisk.ts:134
+msgid "полезно"
+msgstr "useful"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingsScreen.tsx:132
+msgid "Полезное · {count}"
+msgstr "Useful · {count}"
+
+#. js-lingui-explicit-id
+#: shared/footprintRisk.ts:125
+msgid "Полезные доказательства"
+msgstr "Useful evidence"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:54
@@ -3185,9 +5761,24 @@ msgid "Поправьте место работы"
 msgstr "Edit your work experience"
 
 #. js-lingui-explicit-id
+#: src/features/b640/messages/ConnectionSend.tsx:62
+msgid "Поправьте письмо, отправьте в LinkedIn и нажмите «{sentLabel}»."
+msgstr "Edit the message, send it on LinkedIn and select “{sentLabel}”."
+
+#. js-lingui-explicit-id
 #: src/features/b640/shell/ChunkBoundary.tsx:41
 msgid "Попробовать снова"
 msgstr "Try again"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:53
+msgid "Попросить исправить"
+msgstr "Ask for a correction"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionRows.tsx:56
+msgid "Попросить представить"
+msgstr "Ask for an introduction"
 
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:88
@@ -3198,6 +5789,11 @@ msgstr "Time to publish your post"
 #: server/data/notificationPolicy.ts:143
 msgid "Пора оставить комментарий"
 msgstr "Time to leave a comment"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:119
+msgid "Последняя проверка"
+msgstr "Last check"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/feedModel.ts:47
@@ -3274,15 +5870,120 @@ msgid "Почему не подходит?"
 msgstr "Why isn’t it a fit?"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:103
+msgid "Почта и телефон в базе контактов"
+msgstr "Email and phone number in a contact database"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:99
+msgid "Почта или телефон"
+msgstr "Email or phone number"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/requestsModel.ts:8
+msgid "почте"
+msgstr "email"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:119
+msgid "Появится на «Сегодня»"
+msgstr "Appears in Today"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/wideModel.ts:21
 msgid "появится через минуту"
 msgstr "ready in a minute"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingsScreen.tsx:37
+#: src/features/b640/footprint/SummaryView.tsx:86
+msgid "Пояснение"
+msgstr "Details"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileSections.tsx:48
+msgid "Править: {title}"
+msgstr "Edit: {title}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceEditScreen.tsx:250
+#: src/features/b640/profile/ExperienceEditScreen.tsx:372
+msgid "Правка места работы"
+msgstr "Editing job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:116
+msgid "Правка не применилась"
+msgstr "The edit wasn’t applied"
+
+#. js-lingui-explicit-id
+#: server/routes/factCorrectionRoutes.ts:42
+#: server/routes/resumeEditRoutes.ts:39
+msgid "Правка не прошла проверку."
+msgstr "The edit didn’t pass validation."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEducationForm.tsx:18
+#: src/features/b640/profile/EducationEditScreen.tsx:142
+#: src/features/b640/profile/EducationEditScreen.tsx:198
+msgid "Правка образования"
+msgstr "Editing education"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:32
+#: src/features/b640/profile/EducationEditScreen.tsx:42
+#: src/features/b640/profile/ExperienceEditScreen.tsx:129
+msgid "Правка отменена"
+msgstr "Edit undone"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:60
+msgid "Правка резюме: {place}"
+msgstr "Resume edit: {place}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopPlaceForm.tsx:89
+msgid "Правка: {title}"
+msgstr "Editing: {title}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:78
+msgid "Правка: О себе"
+msgstr "Editing: About"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/WideHistory.tsx:14
+msgid "Правки профиля"
+msgstr "Profile edits"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/historyModel.ts:9
+#: src/features/b640/profile/HistoryScreen.tsx:125
+#: src/features/b640/profile/wide/WideHistory.tsx:18
+#: src/features/b640/profile/wide/WideHistory.tsx:19
+msgid "Правок пока нет"
+msgstr "No edits yet"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/StatusSignalBlock.tsx:125
 #: src/features/b640/today/wide/StatusCards.tsx:72
 msgid "Предложение сменить статус"
 msgstr "Suggestion to change your status"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:44
+msgid "Предыдущий вариант"
+msgstr "Previous version"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:33
+msgid "прежнее фото"
+msgstr "previous photo"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:12
+msgid "приватный криптографический ключ"
+msgstr "private cryptographic key"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:208
@@ -3299,6 +6000,26 @@ msgstr "Invitations"
 #: src/features/b640/routes/account.ts:90
 msgid "Приложение"
 msgstr "App"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:126
+msgid "Применено"
+msgstr "Applied"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:65
+msgid "Применить"
+msgstr "Apply"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:42
+msgid "Пример из опыта"
+msgstr "Example from your experience"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:59
+msgid "примерно, например 9"
+msgstr "roughly, for example 9"
 
 #. js-lingui-explicit-id
 #: shared/candidateStatus.ts:32
@@ -3332,11 +6053,47 @@ msgid "Пробное интервью"
 msgstr "Practice interview"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingsScreen.tsx:37
+#: src/features/b640/footprint/SummaryView.tsx:86
+msgid "Проверено {checked}."
+msgstr "Checked {checked}."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:71
+#: src/features/b640/footprint/FindingDock.tsx:145
+msgid "Проверено <n>{checked}</n>"
+msgstr "Checked <n>{checked}</n>"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/SideCards.tsx:34
+msgid "Проверено источников"
+msgstr "Sources checked"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:33
+msgid "Проверено категорий"
+msgstr "Categories checked"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:50
+#: server/domain/footprintRisk.ts:54
 #: src/features/b640/responses/model/responseRow.ts:136
 #: src/features/b640/today/todayModel.ts:64
 #: src/features/b640/today/wide/wideModel.ts:88
 msgid "Проверить"
 msgstr "Check"
+
+#. js-lingui-explicit-id
+#: server/osint/candidateFootprintQueryPlan.ts:346
+msgid "Проверить архив публичной страницы {link}"
+msgstr "Check the archive of the public page {link}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEmpty.tsx:74
+#: src/features/b640/profile/ProfileMobileEmpty.tsx:58
+#: src/features/b640/profile/SourcesScreen.tsx:44
+msgid "Проверить записи"
+msgstr "Check entries"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/wideModel.ts:55
@@ -3350,9 +6107,19 @@ msgid "Проверить навыки"
 msgstr "Check skills"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:201
+msgid "Проверить находку"
+msgstr "Check the result"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StartDone.tsx:202
 msgid "Проверить опыт"
 msgstr "Check experience"
+
+#. js-lingui-explicit-id
+#: server/osint/candidateFootprintQueryPlan.ts:177
+msgid "Проверить открытые профили под ником «{username}»"
+msgstr "Check public profiles with the username {username}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:135
@@ -3363,9 +6130,33 @@ msgid "Проверить письмо"
 msgstr "Check the letter"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:80
+#: src/features/b640/footprint/FindingDock.tsx:156
+#: src/features/b640/footprint/FindingRow.tsx:193
+#: src/features/b640/footprint/SummaryView.tsx:139
+#: src/features/b640/footprint/wide/RequestsCard.tsx:176
+msgid "Проверить снова"
+msgstr "Check again"
+
+#. js-lingui-explicit-id
+#: server/osint/candidateFootprintQueryPlan.ts:259
+msgid "Проверить утечки по почте (нужно согласие)"
+msgstr "Check for email leaks (needs your consent)"
+
+#. js-lingui-explicit-id
+#: server/osint/candidateFootprintQueryPlan.ts:254
+msgid "Проверить утечки по почте {email} (нужно согласие)"
+msgstr "Check for leaks of {email} (needs your consent)"
+
+#. js-lingui-explicit-id
 #: src/features/b640/shell/ResumeImportBanner.tsx:69
 msgid "Проверить факты"
 msgstr "Review details"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/SideCards.tsx:18
+msgid "Проверка"
+msgstr "What we checked"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:44
@@ -3390,9 +6181,35 @@ msgid "Проверка навыков"
 msgstr "Skill checks"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:113
+#: src/features/b640/footprint/wide/RequestsCard.tsx:167
+msgid "Проверки и запросы"
+msgstr "Checks and requests"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:137
+msgid "Проверки и находки удалятся."
+msgstr "Checks and results will be deleted."
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:174
+msgid "проверкой"
+msgstr "by test"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:735
+msgid "Проверьте введённые данные."
+msgstr "Check the information you entered."
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:371
 msgid "Проверьте и отправьте"
 msgstr "Check and send"
+
+#. js-lingui-explicit-id
+#: server/routes/factRewordRoutes.ts:133
+msgid "Проверьте место работы."
+msgstr "Check the job."
 
 #. js-lingui-explicit-id
 #: server/routes/b640NotificationRoutes.ts:251
@@ -3420,9 +6237,26 @@ msgid "Проверьте роли и город"
 msgstr "Check your target roles and city"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/NetworkRows.tsx:11
+msgid "Проверьте сами"
+msgstr "Check it yourself"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/diary.ts:55
 msgid "Проверьте, как мы поняли"
 msgstr "Check what we understood"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:47
+msgid "продвинутый"
+msgstr "advanced"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/model/resumeSheet.ts:63
+#: src/features/b640/profile/DesktopRest.tsx:217
+#: src/features/b640/profile/ProfileLists.tsx:128
+msgid "Проекты"
+msgstr "Projects"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:125
@@ -3437,8 +6271,8 @@ msgstr "You skipped {count, plural, one {# job} other {# jobs}} as “wrong role
 #. js-lingui-explicit-id
 #: src/features/b640/today/roleModules.tsx:148
 #: src/features/b640/today/StartReading.tsx:101
-#: src/features/b640/today/StartScreen.tsx:91
-#: src/features/b640/today/StartScreen.tsx:204
+#: src/features/b640/today/StartScreen.tsx:92
+#: src/features/b640/today/StartScreen.tsx:207
 #: src/features/b640/today/wide/PromptCards.tsx:44
 msgid "Пропустить"
 msgstr "Skip"
@@ -3449,6 +6283,9 @@ msgid "Просят заполнить анкету"
 msgstr "You’re asked to fill out a form"
 
 #. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:41
+#: src/features/b640/footprint/index.tsx:14
+#: src/features/b640/profile/index.tsx:35
 #: src/features/b640/routes/profile.ts:12
 #: src/features/b640/routes/profile.ts:32
 #: src/features/b640/routes/profile.ts:42
@@ -3473,6 +6310,11 @@ msgstr "You’re asked to fill out a form"
 #: src/features/b640/shell/navigation.ts:70
 msgid "Профиль"
 msgstr "Profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileScreen.tsx:39
+msgid "Профиль не загрузился"
+msgstr "Your profile didn’t load"
 
 #. js-lingui-explicit-id
 #: src/features/career-map/roleHypothesisAdapter.ts:36
@@ -3505,9 +6347,51 @@ msgid "Проценты этого периода посчитаны. Обнов
 msgstr "You’ve used all match calculations for this period. Resets {when}."
 
 #. js-lingui-explicit-id
+#: server/orchestration/candidateActions.ts:30
+#: server/orchestration/candidateActions.ts:31
+msgid "прочитал ваше резюме"
+msgstr "read your resume"
+
+#. js-lingui-explicit-id
+#: server/orchestration/candidateActions.ts:32
+msgid "прочитал профиль LinkedIn"
+msgstr "read your LinkedIn profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:169
+#: src/features/b640/profile/ProfileMobileResumes.tsx:113
+msgid "прочитан"
+msgstr "read"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:107
+msgid "Прошлая проверка"
+msgstr "Previous check"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:290
+msgid "Прошу исправить данные"
+msgstr "Request to correct my data"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:290
+msgid "Прошу удалить мои данные"
+msgstr "Request to delete my data"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:174
 msgid "Публикации"
 msgstr "Published"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:35
+msgid "resume.publications"
+msgstr "Publications"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/achievementsModel.ts:25
+msgid "Публикации и выступления"
+msgstr "Publications and talks"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/Crumbs.tsx:20
@@ -3629,6 +6513,11 @@ msgid "Разделы профиля"
 msgstr "Profile sections"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:290
+msgid "разобрано"
+msgstr "reviewed"
+
+#. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:89
 #: src/features/b640/responses/model/responseRow.ts:156
 #: src/features/b640/today/feedModel.ts:52
@@ -3638,11 +6527,27 @@ msgid "Разобрать"
 msgstr "Review"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:91
+#: src/features/b640/footprint/wide/WideSummary.tsx:48
+msgid "Разобрать {count}"
+msgstr "Review {count}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/InterviewActions.tsx:37
 #: src/features/b640/responses/model/responseRow.ts:155
 #: src/features/b640/responses/model/responseRow.ts:225
 msgid "Разобрать запись"
 msgstr "Review the recording"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:125
+msgid "Разрешаю проверить, что обо мне видно в открытом доступе"
+msgstr "I allow OpenQareer to check what’s public about me"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:159
+msgid "Разрыв в стаже: {before} -> {after}"
+msgstr "Career break: {before} -> {after}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/NotificationsPanel.tsx:86
@@ -3656,14 +6561,33 @@ msgid "Раскрыть"
 msgstr "Expand"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:185
+#: src/features/b640/today/StartScreen.tsx:186
 msgid "Расскажите о своём опыте"
 msgstr "Tell us about your experience"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:198
+#: src/features/b640/profile/DesktopHead.tsx:114
+#: src/features/b640/profile/ProfileMobileTop.tsx:112
+msgid "Расскажите, чего вы добились на работе"
+msgstr "Tell us what you’ve achieved at work"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEmpty.tsx:21
+#: src/features/b640/profile/ProfileMobileEmpty.tsx:21
+#: src/features/b640/today/StartScreen.tsx:201
 msgid "Расскажу сам"
 msgstr "I’ll describe it myself"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:123
+#: src/features/b640/profile/ProfileMobileTop.tsx:117
+msgid "Рассказать"
+msgstr "Tell us"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:259
+msgid "Рассказать ИИ-консультанту"
+msgstr "Tell the AI coach"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/InterviewActions.tsx:63
@@ -3676,10 +6600,51 @@ msgid "Расту на текущей работе"
 msgstr "Growing in my current job"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:348
+msgid "расходится с резюме"
+msgstr "doesn’t match your resume"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:349
+msgid "Расхождение с резюме"
+msgstr "Doesn’t match your resume"
+
+#. js-lingui-explicit-id
+#: shared/footprintRisk.ts:123
+msgid "Расхождения с резюме"
+msgstr "Doesn’t match your resume"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:115
+msgid "ревизия: {number}"
+msgstr "revision: {number}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:114
+msgid "ревизия: {number}, {rest}"
+msgstr "revision: {number}, {rest}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:112
+msgid "редактор: «{first}», {rest}"
+msgstr "editor: {first}, {rest}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:113
+msgid "редактор: «{name}»"
+msgstr "editor: {name}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/WorkingCards.tsx:102
 #: src/features/b640/today/workingModules.tsx:150
 msgid "Результат"
 msgstr "Result"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceTexts.tsx:62
+#: src/features/b640/profile/PlaceAside.tsx:28
+msgid "Результаты"
+msgstr "Results"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:81
@@ -3687,10 +6652,51 @@ msgid "Результаты и деньги попадут в резюме и п
 msgstr "Your results and numbers will go into your resume and cover letters."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:67
+#: src/features/b640/profile/ProfileMobileResumes.tsx:30
+#: src/features/b640/profile/RoleResumeActions.tsx:19
+msgid "Резюме"
+msgstr "Resume"
+
+#. js-lingui-explicit-id
+#: server/routes/resumeReviewHiddenRoute.ts:36
+msgid "Резюме ещё не загружено."
+msgstr "No resume uploaded yet."
+
+#. js-lingui-explicit-id
+#: server/routes/resumeEditRoutes.ts:40
+msgid "Резюме изменилось. Откройте его снова."
+msgstr "Your resume has changed. Open it again."
+
+#. js-lingui-explicit-id
+#: server/routes/resumeBuilderRoutes.ts:143
+#: server/routes/resumeBuilderRoutes.ts:191
+msgid "Резюме не прошло проверку полей."
+msgstr "Some resume fields are invalid."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:95
+#: src/features/b640/profile/ProfileMobileResumes.tsx:58
+msgid "Резюме под вакансии не загрузились"
+msgstr "Tailored resumes didn’t load"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/ResumePdfButton.tsx:31
+msgid "Резюме под вакансию, PDF"
+msgstr "Tailored resume, PDF"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:62
 #: src/features/b640/shell/ResumeImportBanner.tsx:65
 #: src/features/b640/today/StartDone.tsx:185
 msgid "Резюме прочитано"
 msgstr "We've read your resume"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:218
+#: src/features/b640/profile/ProfileLists.tsx:129
+msgid "Рекомендации"
+msgstr "Recommendations"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/career.ts:28
@@ -3699,9 +6705,29 @@ msgid "Релокация"
 msgstr "Relocation"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:57
+msgid "Риск"
+msgstr "Risk"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingsScreen.tsx:125
+msgid "Рискового не нашли: {checked, plural, one {# категория} few {# категории} many {# категорий} other {# категории}}"
+msgstr "Nothing risky found: {checked, plural, one {# category} other {# categories}}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/model/resumeSheet.ts:64
+msgid "родной"
+msgstr "native"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/career.ts:39
 msgid "Роли"
 msgstr "Target roles"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:71
+msgid "Роли не выбраны"
+msgstr "No roles chosen"
 
 #. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:57
@@ -3710,6 +6736,7 @@ msgid "Роли по вашему опыту"
 msgstr "Roles that fit your experience"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/profileAsideModel.ts:28
 #: src/features/b640/today/wide/PromptCards.tsx:157
 #: src/features/b640/vacancies/list/sortModel.ts:21
 msgid "Роль"
@@ -3761,6 +6788,16 @@ msgid "С {date}: {count, plural, one {# отклик} few {# отклика} ma
 msgstr "Since {date}: {count, plural, one {# application} other {# applications}}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/statusHistory.ts:36
+msgid "с {from}"
+msgstr "since {from}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:15
+msgid "С 2 ноября. Каждая правка профиля записывается с датой. Правки ИИ-консультанта попадают в профиль только после вашего «Верно». «Отменить» возвращает прежнее значение и тоже попадает в историю."
+msgstr "Since November 2. Every profile edit is saved with its date. The AI coach’s edits are added to your profile only after you select “Correct”. “Undo” brings back the earlier value and is also saved in the history."
+
+#. js-lingui-explicit-id
 #: src/features/workspace/pdfResume.ts:477
 msgid "с нераспознанным содержимым"
 msgstr "with unrecognized content"
@@ -3771,9 +6808,31 @@ msgid "С первого места на «Сегодня» уйдёт: {lead}"
 msgstr "No longer first on Today: {lead}"
 
 #. js-lingui-explicit-id
+#: server/routes/profileB640Routes.ts:254
+msgid "С тех пор это место изменилось. Вернуть правку нельзя."
+msgstr "This entry has changed since then, so the edit can’t be restored."
+
+#. js-lingui-explicit-id
+#: server/orchestration/profileHistory.ts:49
+msgid "С тех пор это место изменилось. Вернуть прежнее значение нельзя."
+msgstr "This entry has changed since then, so the earlier value can’t be restored."
+
+#. js-lingui-explicit-id
 #: src/features/b640/responses/model/platform.ts:27
 msgid "сайт компании"
 msgstr "company site"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/removalModel.ts:20
+#: src/features/b640/footprint/removalModel.ts:42
+msgid "Сайт не ответил"
+msgstr "The site didn’t respond"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:205
+#: src/features/b640/footprint/FindingScreen.tsx:201
+msgid "Сайт отказал"
+msgstr "The site refused"
 
 #. js-lingui-explicit-id
 #: src/features/career-map/roleHypothesisAdapter.ts:30
@@ -3796,10 +6855,17 @@ msgid "Сверка с требованиями {vacancies}."
 msgstr "Checked against the requirements of {vacancies}."
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:159
+#: src/features/b640/messages/MessageDraft.tsx:118
 #: src/features/b640/shell/panels.tsx:59
 #: src/features/b640/vacancies/list/WideRowCells.tsx:162
 msgid "Свернуть"
 msgstr "Close"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:48
+msgid "свободный"
+msgstr "fluent"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:134
@@ -3813,9 +6879,40 @@ msgid "Сводка: {canonicalTitle} · {company}"
 msgstr "Summary: {canonicalTitle} · {company}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:145
+msgid "Своё пожелание"
+msgstr "Your own request"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/NoticeCards.tsx:88
 msgid "Своими словами"
 msgstr "In your own words"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:86
+#: src/features/b640/profile/ProfileMobileTop.tsx:94
+msgid "Своя роль"
+msgstr "Add a role"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/connectionsModel.ts:36
+msgid "Связи ещё не подключены"
+msgstr "No connections added yet"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionRows.tsx:142
+msgid "Связи по компаниям"
+msgstr "Connections by company"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:30
+msgid "Связь"
+msgstr "Connection"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:203
+msgid "Сделать вариант"
+msgstr "Create a version"
 
 #. js-lingui-explicit-id
 #: shared/remoteScope.ts:203
@@ -3823,6 +6920,7 @@ msgid "Северная Америка"
 msgstr "North America"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:68
 #: src/features/b640/vacancies/list/wideModel.ts:36
 msgid "сегодня"
 msgstr "today"
@@ -3838,6 +6936,22 @@ msgid "Сегодня"
 msgstr "Today"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/wide/timelineModel.ts:40
+msgid "Сегодня, {name}"
+msgstr "Today, {name}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:16
+#: src/features/b640/profile/profileModel.ts:32
+msgid "сейчас"
+msgstr "present"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:10
+msgid "секретный ключ API (sk-*)"
+msgstr "secret API key (sk-*)"
+
+#. js-lingui-explicit-id
 #: src/features/i18n/englishDictionary.ts:11
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
 msgstr "We got an unexpected response. Try again."
@@ -3848,9 +6962,55 @@ msgid "Сервис не завершил действие. Попробуйте
 msgstr "That didn't go through. Try again."
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/model/resumeSheet.ts:61
+msgid "Сертификаты"
+msgstr "Certifications"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/format.ts:43
 msgid "сильное"
 msgstr "strong"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:152
+msgid "Синхронизировать дату окончания работы в {platform} с основным резюме"
+msgstr "Match the end date on {platform} to your main resume"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:256
+msgid "Системы и инструменты"
+msgstr "Systems and tools"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/RoleResumeActions.tsx:109
+msgid "Скачать резюме «{title}»"
+msgstr "Download the resume “{title}”"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/partTwoModel.ts:24
+msgid "Сколько человек было в команде в «{employer}»?"
+msgstr "How many people were on your team at {employer}?"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/partTwoModel.ts:26
+msgid "Сколько человек было в команде на месте «{title}»?"
+msgstr "How many people were on your team as {title}?"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/partTwoModel.ts:27
+msgid "Сколько человек было в команде на месте «без названия»?"
+msgstr "How many people were on your team in the untitled job?"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/ConnectionSend.tsx:60
+#: src/features/b640/messages/MessageDraft.tsx:104
+msgid "Скопировать и открыть LinkedIn"
+msgstr "Copy and open LinkedIn"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:40
+msgid "Скопировать письмо"
+msgstr "Copy the letter"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:182
@@ -3869,9 +7029,19 @@ msgid "Скоро интервью · {company}"
 msgstr "Interview coming up · {company}"
 
 #. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:236
+msgid "Скоро: ждёт утверждения текста согласия."
+msgstr "Coming soon: the consent text is awaiting approval."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:237
 msgid "Скрываем…"
 msgstr "Hiding…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:59
+msgid "скрыт"
+msgstr "hidden"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/useHideMany.ts:34
@@ -3880,6 +7050,7 @@ msgid "Скрыто"
 msgstr "Hidden"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:51
 #: src/features/b640/hints/SectionHint.tsx:140
 #: src/features/b640/shell/ResumeImportBanner.tsx:24
 #: src/features/b640/shell/ResumeImportBanner.tsx:42
@@ -3904,6 +7075,11 @@ msgid "слабое"
 msgstr "weak"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:125
+msgid "Следующая находка"
+msgstr "Next result"
+
+#. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:51
 msgid "Следующее действие"
 msgstr "Next step"
@@ -3912,6 +7088,21 @@ msgstr "Next step"
 #: server/domain/candidateStatus.ts:48
 msgid "Следующее действие по откликам и интервью"
 msgstr "Your next step on applications and interviews"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:54
+msgid "Следующий вариант"
+msgstr "Next version"
+
+#. js-lingui-explicit-id
+#: server/routes/profileB640Routes.ts:121
+msgid "Слишком много загрузок фото. Попробуйте через час."
+msgstr "Too many photo uploads. Try again in an hour."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:142
+msgid "Служебные данные файла"
+msgstr "Hidden file data"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/Composer.tsx:194
@@ -3934,7 +7125,25 @@ msgid "Сменить"
 msgstr "Change"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopHead.tsx:46
+#: src/features/b640/profile/StatusSheet.tsx:172
+msgid "Сменить статус"
+msgstr "Change status"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:172
+msgid "Сменить статус и поставить паузу"
+msgstr "Change status and pause"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileMobileTop.tsx:53
+msgid "Сменить статус: {title}"
+msgstr "Change status: {title}"
+
+#. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:81
+#: src/features/b640/profile/DesktopHead.tsx:78
+#: src/features/b640/profile/ProfileMobileTop.tsx:99
 #: src/features/b640/today/feedModel.ts:44
 #: src/features/b640/today/notificationsModel.ts:19
 #: src/features/b640/today/roleModules.tsx:16
@@ -3949,9 +7158,49 @@ msgid "Смотрите вакансии по направлению "
 msgstr "You’re looking at jobs in "
 
 #. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:244
+msgid "Сначала выдайте согласие на цифровой след."
+msgstr "Give your consent to check your online presence first."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:210
+msgid "Сначала добавьте в профиль опыт"
+msgstr "Add some experience to your profile first"
+
+#. js-lingui-explicit-id
+#: server/candidate/profilePhotoService.ts:27
+msgid "Сначала добавьте в профиль опыт."
+msgstr "Add some experience to your profile first."
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:47
+msgid "Сначала: компании из подборки"
+msgstr "First: companies in your job matches"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:49
+msgid "Сначала: по имени"
+msgstr "First: by name"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:48
+msgid "Сначала: по последнему контакту"
+msgstr "First: by last contact"
+
+#. js-lingui-explicit-id
 #: shared/remoteScope.ts:193
 msgid "СНГ"
 msgstr "CIS"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateResumeVersionRoutes.ts:359
+msgid "Снимок в этом статусе нельзя изменить."
+msgstr "A snapshot with this status can’t be changed."
+
+#. js-lingui-explicit-id
+#: server/orchestration/candidateActions.ts:97
+msgid "собрал резюме под вакансию {name}"
+msgstr "tailored your resume for {name}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/ResponseEventsBlock.tsx:48
@@ -3980,6 +7229,16 @@ msgid "Совпадение {percent} %, по {total} требованиям"
 msgstr "{percent}% match across {total} requirements"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:64
+msgid "совпадение по имени не подтверждено"
+msgstr "the name matches, but it may not be you"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:137
+msgid "Совпадение по имени не подтверждено; проверьте открытую страницу."
+msgstr "The name matches, but it may not be you. Check the public page."
+
+#. js-lingui-explicit-id
 #: src/features/vacancies/vacancyFitModel.ts:45
 msgid "Совпадение считается"
 msgstr "Calculating your match"
@@ -3996,6 +7255,21 @@ msgid "совпадение, {tier}"
 msgstr "match, {tier}"
 
 #. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:309
+msgid "Согласие было отозвано. Обновите страницу."
+msgstr "Your consent was withdrawn. Refresh the page."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:186
+msgid "Согласие дано"
+msgstr "Consent given"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/SummaryView.tsx:186
+msgid "Согласие дано {since}"
+msgstr "Consent given {since}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/account.ts:52
 #: src/features/b640/routes/account.ts:54
 #: src/features/b640/routes/account.ts:88
@@ -4003,9 +7277,24 @@ msgid "Согласия и данные"
 msgstr "Consent and data"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:117
+msgid "создан: {date}"
+msgstr "created: {date}"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:116
+msgid "создан: {date}, {rest}"
+msgstr "created: {date}, {rest}"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyTable.tsx:102
 msgid "сортировать"
 msgstr "sort"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:247
+msgid "Сохранение результата временно недоступно."
+msgstr "The result can’t be saved right now."
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/vacancies.ts:24
@@ -4014,12 +7303,26 @@ msgid "Сохранённые"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/AboutEdit.tsx:46
+#: src/features/b640/profile/EducationEditScreen.tsx:58
+#: src/features/b640/profile/ExperienceEditScreen.tsx:216
+#: src/features/b640/profile/ExperienceNewScreen.tsx:34
+#: src/features/b640/profile/usePhotoDraft.ts:136
 #: src/features/b640/vacancies/list/VacancyRow.tsx:154
 #: src/features/b640/vacancies/list/WideRowCells.tsx:123
 msgid "Сохранено"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:120
+#: src/features/b640/profile/AboutEdit.tsx:93
+#: src/features/b640/profile/CityRow.tsx:83
+#: src/features/b640/profile/DesktopIncome.tsx:75
+#: src/features/b640/profile/ExperienceEditScreen.tsx:160
+#: src/features/b640/profile/ExperienceEditScreen.tsx:178
+#: src/features/b640/profile/IncomeRows.tsx:93
+#: src/features/b640/profile/PhotoScreen.tsx:230
+#: src/features/b640/profile/RoleLanguagesButton.tsx:56
 #: src/features/b640/vacancies/list/RowMenu.tsx:288
 #: src/features/b640/vacancies/list/VacancyRow.tsx:154
 #: src/features/b640/vacancies/list/WideRowCells.tsx:123
@@ -4033,12 +7336,46 @@ msgid "Сохранить вакансию"
 msgstr "Save job"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopCity.tsx:63
+msgid "Сохранить город"
+msgstr "Save city"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopPlaceForm.tsx:66
+#: src/features/b640/profile/ExperienceEditScreen.tsx:267
+#: src/features/b640/profile/ExperienceNewScreen.tsx:116
+msgid "Сохранить место работы"
+msgstr "Save job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEducationForm.tsx:40
+#: src/features/b640/profile/EducationEditScreen.tsx:161
+msgid "Сохранить образование"
+msgstr "Save education"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:230
+msgid "Сохранить фото"
+msgstr "Save photo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:47
 #: src/features/b640/vacancies/list/RowMenu.tsx:288
 msgid "Сохраняем…"
 msgstr "Saving…"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:41
+#: src/features/b640/footprint/wide/SideCards.tsx:48
+msgid "Соцсети"
+msgstr "Social networks"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateConnectionRoutes.ts:817
+msgid "Список контактов временно недоступен."
+msgstr "The contact list is temporarily unavailable."
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/StartScreen.tsx:42
 msgid "Спросить ИИ-консультанта"
 msgstr "Ask the AI coach"
 
@@ -4063,11 +7400,79 @@ msgid "Сравните условия с вашими ожиданиями и �
 msgstr "Compare the terms with your expectations and other offers."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/desktopModel.ts:45
+msgid "средний"
+msgstr "intermediate"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/AddLink.tsx:19
+msgid "Ссылка"
+msgstr "Link"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/RemoveLink.tsx:34
+msgid "Ссылка {link} убрана"
+msgstr "Link {link} removed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/SideCards.tsx:84
+msgid "Ссылка на страницу о вас"
+msgstr "Link to a page about you"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/RemoveLink.tsx:24
+msgid "Ссылка не вернулась"
+msgstr "The link wasn’t restored"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/AddLink.tsx:67
+msgid "Ссылка не сохранилась"
+msgstr "The link wasn’t saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/RemoveLink.tsx:39
+msgid "Ссылка не убрана"
+msgstr "The link wasn’t removed"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:182
 msgid "Ссылка скопирована"
 msgstr "Link copied"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/RemoveLink.tsx:34
+msgid "Ссылка убрана"
+msgstr "Link removed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/HistoryScreen.tsx:39
+msgid "стало"
+msgstr "after"
+
+#. js-lingui-explicit-id
+#: src/features/b640/consultant/FactCorrectionCard.tsx:22
+msgid "Станет"
+msgstr "After"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:70
+msgid "старая копия страницы ещё открыта"
+msgstr "an old copy of the page is still public"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:133
+msgid "старые аккаунты на эту почту ещё открыты"
+msgstr "old accounts with this email are still open"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:193
+msgid "статус"
+msgstr "status"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:19
+#: src/features/b640/platforms/contacts/contactsFilters.ts:31
+#: src/features/b640/profile/StatusSheet.tsx:29
 #: src/features/b640/routes/profile.ts:22
 msgid "Статус"
 msgstr "Status"
@@ -4088,6 +7493,13 @@ msgid "Статус каждого отклика обновится в его �
 msgstr "Each application's status updates in the list."
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:168
+msgid "Статус не сохранился"
+msgstr "The status wasn’t saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:196
+#: src/features/b640/profile/StatusSheet.tsx:237
 #: src/features/b640/routes/profile.ts:24
 msgid "Статус поиска"
 msgstr "Job search status"
@@ -4108,9 +7520,34 @@ msgid "Статус: <b>{title}</b>"
 msgstr "Status: <b>{title}</b>"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopExperience.tsx:59
+msgid "Стек:"
+msgstr "Stack:"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileMobileExperience.tsx:47
+msgid "Стек: {stack}"
+msgstr "Stack: {stack}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/footprintModel.ts:316
+msgid "стоит убрать"
+msgstr "worth removing"
+
+#. js-lingui-explicit-id
 #: shared/vacancySourceLabel.ts:24
 msgid "Страница вакансий"
 msgstr "Careers page"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:138
+msgid "Страница с вашим ником существует."
+msgstr "A page with your username exists."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:83
+msgid "страницу находят по нику, чья она — неизвестно"
+msgstr "found by username, owner unknown"
 
 #. js-lingui-explicit-id
 #: src/features/workspace/pdfResume.ts:295
@@ -4128,9 +7565,28 @@ msgid "Считаем требования"
 msgstr "Calculating requirements"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:109
+msgid "Считаем, что изменится"
+msgstr "Working out what will change"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/wideModel.ts:21
 msgid "считаем…"
 msgstr "calculating…"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ReviewScreen.tsx:205
+#: src/features/b640/profile/SourcesScreen.tsx:214
+msgid "Так мы прочитали ваш профиль — всё верно?"
+msgstr "This is how we read your profile. Is everything correct?"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopExperience.tsx:81
+#: src/features/b640/profile/DesktopRest.tsx:186
+#: src/features/b640/profile/EducationEditScreen.tsx:169
+#: src/features/b640/profile/ExperienceEditScreen.tsx:291
+msgid "Такой записи в профиле нет"
+msgstr "This entry isn’t in your profile"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ShellFrame.tsx:151
@@ -4145,10 +7601,49 @@ msgid "Тарифы"
 msgstr "Plans"
 
 #. js-lingui-explicit-id
+#: src/features/b640/messages/useContactMessage.ts:90
+msgid "Текст не скопировался — выделите и скопируйте его."
+msgstr "The text wasn’t copied. Select and copy it."
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/useContactMessage.ts:89
+msgid "Текст скопирован — отправьте в LinkedIn."
+msgstr "Text copied. Send it on LinkedIn."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/wideModel.ts:15
 #: src/features/vacancies/vacancyFitModel.ts:26
 msgid "текст скрыт"
 msgstr "text hidden"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:42
+msgid "Текущий"
+msgstr "Current"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:9
+msgid "токен GitHub"
+msgstr "GitHub token"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:11
+msgid "токен Slack"
+msgstr "Slack token"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ConnectionsScreen.tsx:36
+msgid "Только компании из подборки"
+msgstr "Only companies in your job matches"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CurrentIncome.tsx:75
+#: src/features/b640/profile/DesktopIncome.tsx:50
+#: src/features/b640/profile/experienceForm.ts:116
+#: src/features/b640/profile/IncomeRows.tsx:34
+#: src/features/b640/profile/QuestionScreen.tsx:124
+msgid "Только число"
+msgstr "Numbers only"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/BriefBlock.tsx:94
@@ -4197,15 +7692,45 @@ msgid "У каждой строки готовое действие: откли�
 msgstr "Each item is ready to act on: apply for a job or open a post."
 
 #. js-lingui-explicit-id
+#: server/routes/footprintRemovalRoutes.ts:103
+msgid "У этой находки нет адреса для проверки."
+msgstr "This result has no address to check."
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/useSavedToggle.ts:43
 msgid "Убрано из сохранённых"
 msgstr "Removed from saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/RemoveLink.tsx:53
+msgid "Убрать"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/RemoveLink.tsx:50
+msgid "Убрать {link}"
+msgstr "Remove {link}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/VacancyRow.tsx:142
 #: src/features/b640/vacancies/list/WideRowCells.tsx:124
 msgid "Убрать из сохранённых"
 msgstr "Remove from saved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/SkillItem.tsx:54
+msgid "Убрать навык: {name}"
+msgstr "Remove skill: {name}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoScreen.tsx:135
+msgid "Убрать фото"
+msgstr "Remove photo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:218
+msgid "Убрать: {skill}"
+msgstr "Remove: {skill}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/account.ts:32
@@ -4244,18 +7769,33 @@ msgid "Увидите деньги и совпадение с профилем �
 msgstr "You'll see the salary and how well it matches your profile, and you can apply from the list."
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/SideCards.tsx:125
+msgid "Увидите то же, что найдёт работодатель по вашему имени "
+msgstr "You’ll see what an employer finds when they search for your name "
+
+#. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:141
 msgid "Увидите, что совпало с вашим опытом и чего не хватает."
 msgstr "You'll see what matches your experience and what's missing."
 
 #. js-lingui-explicit-id
+#: server/routes/candidateFootprintRoutes.ts:382
+msgid "Удаление результатов временно недоступно."
+msgstr "Results can’t be deleted right now."
+
+#. js-lingui-explicit-id
 #: shared/vacancyWorkFormat.ts:30
+#: src/features/b640/profile/profileAsideModel.ts:13
 msgid "удалённо"
 msgstr "remote"
 
 #. js-lingui-explicit-id
 #: shared/remoteScope.ts:215
+#: src/features/b640/profile/ExperienceFields.tsx:160
 #: src/features/b640/today/StartCity.tsx:119
+#: src/features/b640/vacancies/card/ComposeView.tsx:77
+#: src/features/b640/vacancies/card/desktop/HeadCard.tsx:107
+#: src/features/b640/vacancies/card/Head.tsx:31
 #: src/features/b640/vacancies/format.ts:108
 #: src/features/b640/vacancies/format.ts:119
 #: src/features/vacancies/vacancyRemoteLabel.ts:34
@@ -4295,6 +7835,32 @@ msgid "Удалённо: {shown} и ещё {hidden}"
 msgstr "Remote: {shown} and {hidden} more"
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/wide/RequestsCard.tsx:98
+msgid "удалено"
+msgstr "removed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/removalModel.ts:40
+msgid "Удалено"
+msgstr "Removed"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingDock.tsx:222
+msgid "Удалено · проверено <n>{done}</n>"
+msgstr "Removed · checked <n>{done}</n>"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceDelete.tsx:67
+msgid "Удалить место работы"
+msgstr "Delete job"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:90
+#: src/features/b640/footprint/FindingRow.tsx:206
+msgid "Уже в профиле"
+msgstr "Already in your profile"
+
+#. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:203
 msgid "Уже неактуально"
 msgstr "No longer relevant"
@@ -4311,14 +7877,92 @@ msgid "Уже работаю, хочу расти"
 msgstr "I have a job and want to grow"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:120
+msgid "Уйдёт"
+msgstr "Goes away"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/experienceForm.ts:145
+msgid "Укажите должность"
+msgstr "Enter the job title"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/experienceForm.ts:144
+msgid "Укажите компанию"
+msgstr "Enter the company"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/experienceForm.ts:109
+msgid "Укажите начало"
+msgstr "Enter the start date"
+
+#. js-lingui-explicit-id
+#: server/routes/profileB640Routes.ts:216
+msgid "Укажите сумму в рублях целым числом."
+msgstr "Enter the amount in rubles as a whole number."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/educationForm.ts:31
+msgid "Укажите учебное заведение"
+msgstr "Enter the school or university"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CityRow.tsx:114
+#: src/features/b640/profile/CityRow.tsx:127
+#: src/features/b640/profile/DesktopCity.tsx:90
+msgid "Указать город"
+msgstr "Add city"
+
+#. js-lingui-explicit-id
+#: server/domain/footprintText.ts:168
+msgid "Указать формат занятости (совместительство, парт-тайм, консультации)"
+msgstr "State the type of employment (second job, part-time, consulting)"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:92
+#: src/features/b640/profile/ProfileMobileResumes.tsx:48
+msgid "Улучшить с ИИ-консультантом"
+msgstr "Improve with the AI coach"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:192
+msgid "уровень"
+msgstr "level"
+
+#. js-lingui-explicit-id
+#: server/domain/profileChangeDiff.ts:176
+msgid "уровень {level}"
+msgstr "level {level}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileSections.tsx:98
+msgid "Уровень: {level}"
+msgstr "Level: {level}"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileMobileTop.tsx:92
+msgid "Условия поиска"
+msgstr "Search preferences"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/StartCity.tsx:145
 msgid "Условия поиска не загрузились."
 msgstr "Search settings didn’t load."
 
 #. js-lingui-explicit-id
+#: shared/footprintRisk.ts:124
+msgid "Устаревшие профили"
+msgstr "Outdated profiles"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:84
 msgid "Уточнение профиля"
 msgstr "Profile questions"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/QuestionScreen.tsx:177
+msgid "Уточнение профиля: один вопрос"
+msgstr "Profile details: one question"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:235
@@ -4331,24 +7975,121 @@ msgid "Уточнить профиль"
 msgstr "Complete your profile"
 
 #. js-lingui-explicit-id
+#: server/domain/footprintText.ts:157
+msgid "Уточнить формулировку должности и грейда в профиле {platform}"
+msgstr "Clarify the job title and level on your {platform} profile"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopEducationForm.tsx:24
+#: src/features/b640/profile/EducationEditScreen.tsx:146
+msgid "Учебное заведение"
+msgstr "School or university"
+
+#. js-lingui-explicit-id
 #: src/features/workspace/readResumeFile.ts:25
 msgid "Файл больше 10 МБ. Выберите файл меньшего размера."
 msgstr "This file is over 10 MB. Choose a smaller one."
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:122
+#: server/domain/profilePhoto.ts:30
+#: src/features/b640/profile/profileExtrasApi.ts:64
+msgid "Файл не открылся как фото."
+msgstr "This file couldn’t be opened as a photo."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopAside.tsx:168
+#: src/features/b640/profile/ProfileMobileResumes.tsx:112
+#: src/features/b640/today/StartScreen.tsx:123
 msgid "Файл резюме"
 msgstr "Resume file"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/ProfileMobileResumes.tsx:114
+msgid "Файл резюме прочитан: как мы прочитали"
+msgstr "Your resume file has been read: see how we read it"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:128
+msgid "Форма Google"
+msgstr "Google form"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:138
+msgid "Форма Яндекса"
+msgstr "Yandex form"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceFields.tsx:167
+#: src/features/b640/profile/profileAsideModel.ts:36
 #: src/features/b640/vacancies/list/sortModel.ts:26
 msgid "Формат"
 msgstr "Format"
 
 #. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:36
+msgid "фото"
+msgstr "photo"
+
+#. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:74
 msgid "Фото"
 msgstr "Photo"
+
+#. js-lingui-explicit-id
+#: server/domain/profilePhoto.ts:27
+#: src/features/b640/profile/profileExtrasApi.ts:24
+msgid "Фото больше 5 МБ."
+msgstr "The photo is larger than 5 MB."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/PhotoInResume.tsx:27
+msgid "Фото в резюме"
+msgstr "Photo on resume"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:35
+msgid "фото из LinkedIn"
+msgstr "photo from LinkedIn"
+
+#. js-lingui-explicit-id
+#: server/candidate/profilePhotoService.ts:34
+msgid "Фото из LinkedIn нет."
+msgstr "There’s no photo on LinkedIn."
+
+#. js-lingui-explicit-id
+#: server/domain/profilePhoto.ts:28
+msgid "Фото меньше 64 пикселей по стороне."
+msgstr "The photo is smaller than 64 pixels on one side."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/usePhotoDraft.ts:29
+#: src/features/b640/profile/usePhotoDraft.ts:30
+msgid "Фото обновлено"
+msgstr "Photo updated"
+
+#. js-lingui-explicit-id
+#: server/domain/profileHistoryText.ts:32
+#: src/features/b640/profile/DesktopHead.tsx:28
+#: src/features/b640/profile/PhotoScreen.tsx:253
+#: src/features/b640/profile/ProfileMobileTop.tsx:34
+msgid "Фото профиля"
+msgstr "Profile photo"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/CropFrame.tsx:85
+#: src/features/b640/profile/PhotoScreen.tsx:81
+msgid "Фото профиля, обрезка кругом"
+msgstr "Profile photo, cropped to a circle"
+
+#. js-lingui-explicit-id
+#: server/domain/profilePhoto.ts:29
+msgid "Фото слишком большое: уменьшите его до 1400 пикселей по стороне."
+msgstr "The photo is too large. Reduce it to 1400 pixels on the longer side."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/usePhotoDraft.ts:31
+msgid "Фото убрано"
+msgstr "Photo removed"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/platform.ts:25
@@ -4404,13 +8145,13 @@ msgstr "Goals and metrics"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/diary.ts:65
-#: src/features/b640/today/StartScreen.tsx:154
+#: src/features/b640/today/StartScreen.tsx:155
 #: src/features/b640/today/wide/PromptCards.tsx:248
 msgid "Цель"
 msgstr "Goal"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:156
+#: src/features/b640/today/StartScreen.tsx:157
 msgid "Цель поиска"
 msgstr "Search goal"
 
@@ -4455,6 +8196,16 @@ msgid "Часть PDF читается, но для страниц {pageList} н
 msgstr "Part of this PDF is readable, but pages {pageList} need OCR. "
 
 #. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:13
+msgid "Через 30 дней проверьте здесь, исчезла ли страница"
+msgstr "In 30 days, check here whether the page is gone"
+
+#. js-lingui-explicit-id
+#: src/features/b640/platforms/contacts/contactsFilters.ts:37
+msgid "Через знакомого"
+msgstr "Through someone you know"
+
+#. js-lingui-explicit-id
 #: server/domain/todayDigest.ts:614
 #: src/features/b640/responses/model/responseRow.ts:284
 #: src/features/b640/responses/model/responseRow.ts:370
@@ -4462,9 +8213,19 @@ msgid "черновик"
 msgstr "draft"
 
 #. js-lingui-explicit-id
+#: src/features/b640/messages/MessageDraft.tsx:190
+msgid "Черновик"
+msgstr "Draft"
+
+#. js-lingui-explicit-id
 #: src/features/b640/today/wide/wideModel.ts:95
 msgid "Черновик готов"
 msgstr "Draft ready"
+
+#. js-lingui-explicit-id
+#: src/features/b640/messages/useContactMessage.ts:170
+msgid "Черновик не убран."
+msgstr "The draft wasn’t removed."
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/model/responseRow.ts:372
@@ -4482,6 +8243,7 @@ msgid "Читаем ваше резюме"
 msgstr "Reading your resume"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/SourcesScreen.tsx:59
 #: src/features/b640/shell/ResumeImportBanner.tsx:61
 msgid "Читаем резюме…"
 msgstr "Reading your resume…"
@@ -4497,19 +8259,45 @@ msgid "Что"
 msgstr "What"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:71
+#: src/features/b640/footprint/FindingScreen.tsx:44
+#: src/features/b640/footprint/FindingScreen.tsx:51
+msgid "Что видно"
+msgstr "What’s visible"
+
+#. js-lingui-explicit-id
+#: src/features/b640/today/StartScreen.tsx:72
 msgid "Что вы ищете"
 msgstr "What you’re looking for"
 
 #. js-lingui-explicit-id
-#: src/features/b640/today/StartScreen.tsx:66
+#: src/features/b640/today/StartScreen.tsx:67
 msgid "Что вы сейчас ищете?"
 msgstr "What are you looking for right now?"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingCards.tsx:101
+msgid "Что дальше"
+msgstr "What’s next"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/ExperienceTexts.tsx:27
+msgid "Что делали"
+msgstr "What you did"
 
 #. js-lingui-explicit-id
 #: src/features/b640/today/wide/DayCards.tsx:75
 msgid "Что ещё сделать сегодня"
 msgstr "What else to do today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/StatusSheet.tsx:118
+msgid "Что изменится"
+msgstr "What will change"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/StartPanel.tsx:128
+msgid "Что ищем и что не делаем"
+msgstr "What we look for and what we don’t do"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/profile.ts:114
@@ -4525,6 +8313,28 @@ msgid "Что подходит и чего не хватает"
 msgstr "What fits and what’s missing"
 
 #. js-lingui-explicit-id
+#: src/features/b640/profile/wide/WideHistory.tsx:105
+msgid "Что показать"
+msgstr "What to show"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/VariantControls.tsx:186
+msgid "Что поменять"
+msgstr "What to change"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/wide/WideHistory.tsx:15
+msgid "Что сделал OpenQareer"
+msgstr "By OpenQareer"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingsScreen.tsx:88
+#: src/features/b640/footprint/StartPanel.tsx:149
+#: src/features/b640/footprint/SummaryView.tsx:53
+msgid "Что увидит работодатель"
+msgstr "What employers will see"
+
+#. js-lingui-explicit-id
 #: src/features/b640/shell/ChunkBoundary.tsx:39
 msgid "Что-то пошло не так"
 msgstr "Something went wrong"
@@ -4533,6 +8343,26 @@ msgstr "Something went wrong"
 #: src/features/b640/hints/SectionHint.tsx:130
 msgid "Шаг {step} из {total}"
 msgstr "Step {step} of {total}"
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintChecklistRoutes.ts:204
+msgid "Эта находка не в профиле."
+msgstr "This result isn’t in your profile."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintChecklistRoutes.ts:110
+msgid "Эта находка уже в профиле."
+msgstr "This result is already in your profile."
+
+#. js-lingui-explicit-id
+#: server/routes/candidateFootprintChecklistRoutes.ts:93
+msgid "Эта отметка не подходит к находке."
+msgstr "This mark doesn’t apply to this result."
+
+#. js-lingui-explicit-id
+#: server/orchestration/profileHistory.ts:389
+msgid "Эта правка сейчас действует: возвращать нечего."
+msgstr "This edit is already in effect. There’s nothing to restore."
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/FeatureGate.tsx:37
@@ -4545,9 +8375,48 @@ msgid "Эта функция пока недоступна. Попробуйте
 msgstr "This feature isn't available yet. Try again later."
 
 #. js-lingui-explicit-id
+#: server/orchestration/profileHistory.ts:42
+msgid "Это изменение уже возвращено."
+msgstr "This change has already been undone."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:179
+msgid "Это моё"
+msgstr "This is mine"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/AddLink.tsx:53
+msgid "Это не адрес страницы"
+msgstr "This isn’t a web page address"
+
+#. js-lingui-explicit-id
+#: server/routes/footprintAddedLinkRoute.ts:25
+msgid "Это не адрес страницы."
+msgstr "This isn’t a web page address."
+
+#. js-lingui-explicit-id
+#: server/domain/footprintRisk.ts:55
+#: src/features/b640/footprint/FindingRow.tsx:155
+#: src/features/b640/footprint/FindingScreen.tsx:85
+#: src/features/b640/footprint/FindingScreen.tsx:187
+msgid "Это не моё"
+msgstr "Not mine"
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingRow.tsx:252
+#: src/features/b640/footprint/FindingScreen.tsx:93
+msgid "Это не проблема"
+msgstr "Not a problem"
+
+#. js-lingui-explicit-id
 #: src/features/workspace/pdfResume.ts:487
 msgid "Это скан: нужен OCR для страниц {pageList}. "
 msgstr "This is a scan: pages {pageList} need OCR. "
+
+#. js-lingui-explicit-id
+#: server/routes/resumeEditRoutes.ts:41
+msgid "Этого числа нет в профиле."
+msgstr "This number isn’t in your profile."
 
 #. js-lingui-explicit-id
 #: server/candidate/statusSignalService.ts:36
@@ -4558,3 +8427,29 @@ msgstr "This question is no longer relevant."
 #: server/candidate/candidateStatusService.ts:44
 msgid "Этот статус уже выбран."
 msgstr "This status is already selected."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/DesktopRest.tsx:167
+#: src/features/b640/profile/ProfileLists.tsx:121
+msgid "Языки"
+msgstr "Languages"
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/RoleLanguagesButton.tsx:47
+msgid "Языки в резюме"
+msgstr "Resume languages"
+
+#. js-lingui-explicit-id
+#: server/routes/b640RoleResumeLanguageRoutes.ts:43
+msgid "Языки не сохранились."
+msgstr "The languages weren’t saved."
+
+#. js-lingui-explicit-id
+#: src/features/b640/profile/RoleLanguagesButton.tsx:9
+msgid "Языки не сохранились. Повторите."
+msgstr "The languages weren’t saved. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/footprint/FindingScreen.tsx:136
+msgid "Яндекс: удаление по запросам с именем, откроется в новой вкладке"
+msgstr "Yandex: removal from searches by name, opens in a new tab"

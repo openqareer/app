@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { createContext, useContext, useState } from 'react';
 import type { FootprintReview } from '../../../../shared/candidateFootprint';
 import type { FootprintRiskItem } from '../../../../shared/footprintRisk';
@@ -43,8 +44,8 @@ export function useReview(onChanged: () => void) {
       }
       return true;
     } catch (reason) {
-      reportFailure('отметка находки не сохранилась', reason);
-      setError('Не удалось сохранить. Повторите.');
+      reportFailure('findingReview', reason);
+      setError(t('Не удалось сохранить. Повторите.'));
       return false;
     }
   }
@@ -64,7 +65,7 @@ export function useReview(onChanged: () => void) {
     toast.show({
       text,
       undo: {
-        label: 'Отменить',
+        label: t('Отменить'),
         // Экран мог смениться: перечитывает тот, что открыт сейчас.
         onUndo: () =>
           void send(target, 'unreviewed').then((done) => done && announceFootprintChanged()),
@@ -85,8 +86,8 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
   const toast = useToast();
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'already' | 'error'>('idle');
   const wide = useContext(WideFindings);
-  if (state === 'done') return <ResultLine text="Добавлено в профиль" />;
-  if (state === 'already') return <ResultLine text="Уже в профиле" />;
+  if (state === 'done') return <ResultLine text={t('Добавлено в профиль')} />;
+  if (state === 'already') return <ResultLine text={t('Уже в профиле')} />;
 
   async function undo() {
     try {
@@ -94,7 +95,7 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
       setState('idle');
       announceFootprintChanged();
     } catch (reason) {
-      reportFailure('находка не убрана из профиля', reason);
+      reportFailure('removeProfileFact', reason);
     }
   }
 
@@ -105,12 +106,12 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
       setState(alreadyInProfile ? 'already' : 'done');
       if (!alreadyInProfile) {
         toast.show({
-          text: 'Добавлено в профиль',
-          undo: { label: 'Отменить', onUndo: () => void undo() },
+          text: t('Добавлено в профиль'),
+          undo: { label: t('Отменить'), onUndo: () => void undo() },
         });
       }
     } catch (reason) {
-      reportFailure('находка не добавилась в профиль', reason);
+      reportFailure('addProfileFact', reason);
       setState('error');
     }
   }
@@ -123,9 +124,9 @@ function AddToProfile({ findingId }: { readonly findingId: string }) {
         busy={state === 'busy'}
         onClick={() => void add()}
       >
-        {wide ? 'Добавить в опыт' : 'В профиль'}
+        {wide ? t('Добавить в опыт') : t('В профиль')}
       </Button>
-      {state === 'error' ? <StatusLine state="err" text="Не удалось добавить. Повторите." /> : null}
+      {state === 'error' ? <StatusLine state="err" text={t('Не удалось добавить. Повторите.')} /> : null}
     </>
   );
 }
@@ -142,7 +143,7 @@ function NotMine({
   const wide = useContext(WideFindings);
   const { findingId } = item;
   if (!findingId) return null;
-  const text = wide ? 'Находка убрана из сводки' : 'Отмечено: это не ваша страница';
+  const text = wide ? t('Находка убрана из сводки') : t('Отмечено: это не ваша страница');
   return (
     <>
       <button
@@ -151,7 +152,7 @@ function NotMine({
         disabled={review.busy}
         onClick={() => void review.mark({ kind: 'finding', id: findingId }, 'not_self', text)}
       >
-        Это не моё
+        {t('Это не моё')}
       </button>
       {review.error ? <StatusLine state="err" text={review.error} /> : null}
     </>
@@ -189,7 +190,7 @@ function RequestedActions({
   return (
     <div className="fp-acts">
       <Link className="row-act" to={buildNodePath('f03b', { findingId: item.id })}>
-        Проверить снова
+        {t('Проверить снова')}
       </Link>
       <NotMine item={item} onChanged={onChanged} />
     </div>
@@ -202,7 +203,7 @@ function InProfile() {
     <div className="fp-acts">
       <span className="tag ok">
         <Icon name="check" />
-        Уже в профиле
+        {t('Уже в профиле')}
       </span>
     </div>
   );
@@ -246,9 +247,9 @@ function RowActions({
         <button
           className="row-act"
           type="button"
-          onClick={() => void review.mark(target, 'hidden', 'Отмечено: не проблема')}
+          onClick={() => void review.mark(target, 'hidden', t('Отмечено: не проблема'))}
         >
-          Это не проблема
+          {t('Это не проблема')}
         </button>
       ) : null}
       {wide && opensRemovalPath(item) ? <NotMine item={item} onChanged={onChanged} /> : null}
@@ -279,14 +280,14 @@ function ProfileOnlyActions({ item }: { readonly item: FootprintRiskItem }) {
 function LevelTag({ item }: { readonly item: FootprintRiskItem }) {
   const wide = useContext(WideFindings);
   const asked = wide && !item.resolved ? shortDate(item.removal?.requestedAt ?? null) : null;
-  if (asked) return <span className="tag wn">{`жалоба отправлена ${asked}`}</span>;
+  if (asked) return <span className="tag wn">{t('жалоба отправлена {asked}', { asked })}</span>;
   if (wide && item.mismatch && !item.resolved) {
-    return <span className="tag miss">не совпадает с резюме</span>;
+    return <span className="tag miss">{t('не совпадает с резюме')}</span>;
   }
-  if (wide && item.level === 'useful') return <span className="tag ok">в пользу вас</span>;
+  if (wide && item.level === 'useful') return <span className="tag ok">{t('в пользу вас')}</span>;
   return (
     <span className={item.resolved ? 'tag ok' : levelTag(item.level)}>
-      {item.resolved ? 'разобрано' : item.levelLabel}
+      {item.resolved ? t('разобрано') : item.levelLabel}
     </span>
   );
 }

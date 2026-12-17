@@ -1,5 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
 import type { B640Connection } from '../../../../shared/b640Connections';
-import { pluralRu, pluralWordRu } from '../../../../shared/pluralRu';
 
 export interface ConnectionGroup {
   readonly company: string;
@@ -8,7 +8,7 @@ export interface ConnectionGroup {
   readonly people: readonly B640Connection[];
 }
 
-const NO_COMPANY = 'Компания не указана';
+const NO_COMPANY = t('Компания не указана');
 
 /** Связи по компаниям в порядке сервера; компания, разбитая порциями, — одна группа. */
 export function connectionGroups(items: readonly B640Connection[]): ConnectionGroup[] {
@@ -28,20 +28,20 @@ export function connectionGroups(items: readonly B640Connection[]): ConnectionGr
 
 /** «руководитель группы»; у 2-го круга — кто может представить. Первый круг говорит чип. */
 export function connectionNote(person: B640Connection): string {
-  const path = person.via ? `общий знакомый: ${person.via}` : '';
+  const path = person.via ? t('общий знакомый: {via}', { via: person.via }) : '';
   return [person.roleTitle, path].filter(Boolean).join(' · ');
 }
 
-const companiesWord = (count: number): string =>
-  pluralWordRu(count, ['компании', 'компаниях', 'компаниях']);
-
 const connectionsCount = (connections: number): string =>
-  connections > 0 ? pluralRu(connections, ['связь', 'связи', 'связей']) : 'Связи ещё не подключены';
+  connections > 0 ? t('{connections, plural, one {# связь} few {# связи} many {# связей} other {# связи}}', { connections }) : t('Связи ещё не подключены');
 
 /** Счёт компаний подборки; пока их нет или подборка считается — счёт связей. */
 export function connectionsHeading(connections: number, companies: number): string {
   return companies > 0
-    ? `Знакомые есть в ${companies} ${companiesWord(companies)} из подборки`
+    ? t(
+        'Знакомые есть в {companies, plural, one {# компании} few {# компаниях} many {# компаниях} other {# компаниях}} из подборки',
+        { companies },
+      )
     : connectionsCount(connections);
 }
 
@@ -49,7 +49,10 @@ export function connectionsHeading(connections: number, companies: number): stri
 export function connectionsSummary(connections: number, companies: number): string {
   const total = connectionsCount(connections);
   return companies > 0
-    ? `${total} · ${companies} в ${companiesWord(companies)} из подборки`
+    ? t(
+        '{total} · {companies, plural, one {# в компании} few {# в компаниях} many {# в компаниях} other {# в компаниях}} из подборки',
+        { total, companies },
+      )
     : total;
 }
 

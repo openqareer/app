@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, useState } from 'react';
 import {
   MAX_TEXT_VARIANTS,
@@ -88,7 +89,7 @@ export function useTextVariants(
           setWishOpen(false);
         })
         .catch((reason: unknown) =>
-          setError(apiErrorMessage(reason, 'Другой вариант не собрался. Повторите.')),
+          setError(apiErrorMessage(reason, t('Другой вариант не собрался. Повторите.'))),
         )
         .finally(() => setBusy(false));
     },

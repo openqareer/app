@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ProfileActionItem, ProfileHistoryItem } from '../../../resume/profileHistoryApi';
 import { Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -13,8 +14,8 @@ export function ActionRow({ item }: { readonly item: ProfileActionItem }) {
     <li className="hx-w-ed is-act">
       <span className="f">OpenQareer</span>
       <span className="ch">{item.text}</span>
-      <Link className="btn is-quiet" to={to} aria-label={`Открыть: ${item.text}`}>
-        Открыть
+      <Link className="btn is-quiet" to={to} aria-label={t('Открыть: {title}', { title: item.text })}>
+        {t('Открыть')}
       </Link>
     </li>
   );
@@ -22,18 +23,18 @@ export function ActionRow({ item }: { readonly item: ProfileActionItem }) {
 
 function Change({ entry, row }: { readonly entry: ProfileHistoryItem; readonly row: HistoryRow }) {
   const added = !entry.previousText.trim();
-  const undone = row.reverted ? <span role="status"> · отменено</span> : null;
+  const undone = row.reverted ? <span role="status"> · {t('отменено')}</span> : null;
   if (added && entry.section === 'skills') {
     return (
       <span className="ch">
-        новый навык <ins>{row.now}</ins>
+        {t('новый навык')} <ins>{row.now}</ins>
         {undone}
       </span>
     );
   }
   return (
     <span className="ch">
-      <del>{added ? 'не указано' : row.was}</del> → <ins>{row.now}</ins>
+      <del>{added ? t('не указано') : row.was}</del> → <ins>{row.now}</ins>
       {undone}
     </span>
   );
@@ -48,7 +49,7 @@ interface EditRowProps {
 export function EditRow({ entry, day, onChanged }: EditRowProps) {
   const row = rowOf(entry);
   const { state, revert, reapply } = useRowAction(row, (id) => onChanged(id, !row.reverted));
-  const label = row.reverted ? 'Вернуть' : 'Отменить';
+  const label = row.reverted ? t('Вернуть') : t('Отменить');
   const offered = row.reverted ? row.reappliable : row.revertable;
   return (
     <li className={row.reverted ? 'hx-w-ed is-undone' : 'hx-w-ed'}>

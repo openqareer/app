@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect } from 'react';
 import { getResumeStudio } from '../../resume/resumeApi';
 import type { ResumeStudioView } from '../../resume/resumeTypes';
@@ -26,7 +27,7 @@ function LoadState({
   if (state === 'loading') {
     return (
       <p className="ls-state col-wide" role="status">
-        <span>Загружаем профиль…</span>
+        <span>{t('Загружаем профиль…')}</span>
       </p>
     );
   }
@@ -35,10 +36,10 @@ function LoadState({
       <div className="c12-alert col-wide" role="alert">
         <Icon name="warn" />
         <div>
-          <p className="c12-alert-t">Профиль не загрузился</p>
+          <p className="c12-alert-t">{t('Профиль не загрузился')}</p>
         </div>
         <Button size="sm" icon="repeat" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       </div>
     );
@@ -58,7 +59,7 @@ function DesktopLoadState({
     return (
       <section className="card ls-skel" aria-busy="true">
         <span className="vh" role="status">
-          Загружаем профиль
+          {t('Загружаем профиль')}
         </span>
         <div className="mx-skel" aria-hidden="true">
           <i />
@@ -73,9 +74,9 @@ function DesktopLoadState({
     <section className="card">
       <p className="err mx-failed" role="alert">
         <Icon name="warn" />
-        Не удалось загрузить профиль.
+        {t('Не удалось загрузить профиль.')}
         <button className="btn is-line" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       </p>
     </section>

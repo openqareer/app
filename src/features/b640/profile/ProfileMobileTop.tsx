@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { CandidateStatusState } from '../../../../shared/candidateStatus';
 import { useCandidateMediaSrc } from '../../resume/candidateMediaSrc';
@@ -30,18 +31,18 @@ export function Identity({ draft, status }: IdentityProps) {
     <section className="pf-m-id" aria-labelledby="ph-name">
       <div className="pf-m-av-w">
         {photo ? (
-          <img className="pf-m-av" src={photo} alt="Фото профиля" width={84} height={84} />
+          <img className="pf-m-av" src={photo} alt={t('Фото профиля')} width={84} height={84} />
         ) : (
           <span className="pf-m-av" aria-hidden="true">
             {initialsFor(name)}
           </span>
         )}
-        <Link className="pf-m-av-e" to={buildNodePath('p08')} aria-label="Изменить фото">
+        <Link className="pf-m-av-e" to={buildNodePath('p08')} aria-label={t('Изменить фото')}>
           <Icon name="camera" />
         </Link>
       </div>
       <h2 className="pf-m-name" id="ph-name">
-        {name || 'Имя не указано'}
+        {name || t('Имя не указано')}
       </h2>
       {role ? <p className="pf-m-role">{role}</p> : null}
       <CityRow draft={draft} compact />
@@ -49,7 +50,7 @@ export function Identity({ draft, status }: IdentityProps) {
         <Link
           className="pf-m-st"
           to={buildNodePath('s02')}
-          aria-label={`Сменить статус: ${status.data.current.title}`}
+          aria-label={t('Сменить статус: {title}', { title: status.data.current.title })}
         >
           <i aria-hidden="true" />
           {status.data.current.title}
@@ -81,21 +82,21 @@ export function SearchRoles({ terms }: { readonly terms: Load<ProfileTerms> }) {
   const { shown, rest } = foldList(terms.data.roles, open);
   return (
     <>
-      <MobileGroup title="Ищу работу как" foot={rolesTotalLine(total)}>
+      <MobileGroup title={t('Ищу работу как')} foot={rolesTotalLine(total)}>
         <ul className="pf-m-list">
           {shown.map((role) => (
             <Cell key={role} to={buildNodePath('s09')} title={role} />
           ))}
           {rest > 0 ? <MoreCell count={rest} onClick={() => setOpen(true)} /> : null}
           {terms.data.roles.length === 0 ? (
-            <Cell to={buildNodePath('s09')} title="Условия поиска" />
+            <Cell to={buildNodePath('s09')} title={t('Условия поиска')} />
           ) : null}
-          <Cell to={buildNodePath('s10')} title="Своя роль" icon="plus" chevron={false} />
+          <Cell to={buildNodePath('s10')} title={t('Своя роль')} icon="plus" chevron={false} />
         </ul>
       </MobileGroup>
       {terms.data.roles.length > 0 ? (
         <Link className="btn is-primary pf-m-wide" to={buildNodePath('s07')}>
-          Смотреть вакансии
+          {t('Смотреть вакансии')}
         </Link>
       ) : null}
     </>
@@ -108,15 +109,15 @@ export function ResultsNudge() {
   if (later) return null;
   return (
     <section className="pf-m-card is-tint" aria-labelledby="pf-m-next">
-      <h2 id="pf-m-next">Расскажите, чего вы добились на работе</h2>
-      <p>Ваши результаты появятся в резюме и письмах: работодатель сразу увидит, чем вы сильны.</p>
+      <h2 id="pf-m-next">{t('Расскажите, чего вы добились на работе')}</h2>
+      <p>{t('Ваши результаты появятся в резюме и письмах: работодатель сразу увидит, чем вы сильны.')}</p>
       <div className="pf-m-ca">
         <Link className="pf-m-btn" to={CONSULTANT_PATH}>
           <Icon name="chat" />
-          Рассказать
+          {t('Рассказать')}
         </Link>
         <button type="button" className="pf-m-link" onClick={dismiss}>
-          Не сейчас
+          {t('Не сейчас')}
         </button>
       </div>
     </section>

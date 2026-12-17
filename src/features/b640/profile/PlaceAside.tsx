@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import type { ResumeDraft, ResumeExperienceInput } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
@@ -14,17 +15,17 @@ function OtherPlace({ job, footer }: { readonly job: JobRow; readonly footer?: R
         <div className="grow">
           <b>{job.title}</b>
           <span>
-            {[job.employer && `«${job.employer}»`, job.period].filter(Boolean).join(' · ')}
+            {[job.employer && t('«{employer}»', { employer: job.employer }), job.period].filter(Boolean).join(' · ')}
           </span>
         </div>
         <Link className="btn is-quiet" to={job.editPath}>
-          Изменить
+          {t('Изменить')}
         </Link>
       </div>
       {job.results.length > 0 ? (
         <dl className="dl">
           <div>
-            <dt>Результаты</dt>
+            <dt>{t('Результаты')}</dt>
             <dd>{job.results[0]}</dd>
           </div>
         </dl>
@@ -40,7 +41,7 @@ export function EducationCard({ draft }: { readonly draft: ResumeDraft }) {
   return (
     <section className="card" aria-labelledby="edu-t">
       <div className="sec-h">
-        <h2 id="edu-t">{`Образование · ${rows.length}`}</h2>
+        <h2 id="edu-t">{t('Образование · {count}', { count: rows.length })}</h2>
       </div>
       {rows.map((row) => (
         <div className="row-line" key={row.id}>
@@ -50,7 +51,7 @@ export function EducationCard({ draft }: { readonly draft: ResumeDraft }) {
           </div>
           {row.href ? (
             <Link className="btn is-quiet" to={row.href}>
-              Изменить
+              {t('Изменить')}
             </Link>
           ) : null}
         </div>
@@ -73,7 +74,7 @@ export function OtherPlaces({
   const add = (
     <Link className="btn is-quiet add-l" to={buildNodePath('p07', { entryId: NEW_ENTRY_ID })}>
       <Icon name="plus" />
-      Добавить место работы
+      {t('Добавить место работы')}
     </Link>
   );
   if (others.length === 0) return add;

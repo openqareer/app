@@ -96,6 +96,13 @@ test.describe('B845: оболочка кабинета на английском
     }
   });
 
+  test('1440: у «Дневника» есть подсказка «Кто видит»', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'на 390 раздел открывают из меню «Ещё»');
+    await openEnglish(page);
+    await go(page, '/app/diary');
+    await expect(page.getByRole('button', { name: 'Who can see this' })).toBeVisible();
+  });
+
   test('390: меню «Ещё» на английском', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-390', 'меню есть только на телефоне');
     await openEnglish(page);

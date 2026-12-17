@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { importOrder } from '../../i18n/importOrder';
 import { useState } from 'react';
 import { getConnections, type CandidateConnection } from '../../coach/coachApi';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
@@ -25,12 +27,12 @@ interface ReadyProps {
 /** «Готовые резюме»: по резюме на роль поиска, открыть и скачать значками. */
 function ReadyResumes({ draft, terms }: ReadyProps) {
   const roles = terms.state === 'ready' ? terms.data.roles : [];
-  const titles = roles.length > 0 ? roles : [headLine(draft) || 'Резюме'];
+  const titles = roles.length > 0 ? roles : [headLine(draft) || t('Резюме')];
   const choices = useRoleLanguages();
   const [open, setOpen] = useState(false);
   const { shown, rest } = foldList(titles, open);
   return (
-    <MobileGroup title="Готовые резюме">
+    <MobileGroup title={t('Готовые резюме')}>
       <ul className="pf-m-list">
         {shown.map((title) => (
           <li className="pf-m-cell is-doc" key={title}>
@@ -43,7 +45,7 @@ function ReadyResumes({ draft, terms }: ReadyProps) {
           </li>
         ))}
         {rest > 0 ? <MoreCell count={rest} onClick={() => setOpen(true)} /> : null}
-        <Cell to={CONSULTANT_PATH} title="Улучшить с ИИ-консультантом" icon="sparkle" />
+        <Cell to={CONSULTANT_PATH} title={t('Улучшить с ИИ-консультантом')} icon="sparkle" />
       </ul>
     </MobileGroup>
   );
@@ -53,14 +55,14 @@ function VacancyResumes() {
   const versions = useLoad(loadVersions);
   if (versions.state === 'loading') return null;
   if (versions.state === 'error') {
-    return <BlockError text="Резюме под вакансии не загрузились" onRetry={versions.retry} />;
+    return <BlockError text={t('Резюме под вакансии не загрузились')} onRetry={versions.retry} />;
   }
   const { total, items } = versions.data;
   if (total === 0) return null;
   const shown = items.slice(0, MOBILE_SHOWN);
   const rest = total - shown.length;
   return (
-    <MobileGroup title={`Под вакансии · ${total}`}>
+    <MobileGroup title={t('Под вакансии · {total}', { total })}>
       <ul className="pf-m-list">
         {shown.map((item) => (
           <Cell
@@ -70,7 +72,7 @@ function VacancyResumes() {
             sub={versionDate(item.updatedAt)}
           />
         ))}
-        {rest > 0 ? <Cell to={buildNodePath('o01')} title={`Ещё ${rest}`} /> : null}
+        {rest > 0 ? <Cell to={buildNodePath('o01')} title={t('Ещё {rest}', { rest })} /> : null}
       </ul>
     </MobileGroup>
   );
@@ -84,27 +86,34 @@ function Sources({ view }: { readonly view: ResumeStudioView }) {
   const connections = load.state === 'ready' ? load.data : [];
   const hh = importedDay(connections, 'hh') !== undefined;
   const linkedin = importedDay(connections, 'linkedin') !== undefined;
+  const hhCell = (
+    <Cell
+      to={buildNodePath('a11')}
+      title="hh.ru"
+      value={hh ? t('перенесено') : null}
+      chevron={!hh}
+    />
+  );
+  const linkedinCell = (
+    <Cell
+      to={buildNodePath('a03')}
+      title="LinkedIn"
+      value={linkedin ? t('перенесено') : null}
+      chevron={!linkedin}
+    />
+  );
+  const [first, last] = importOrder(hhCell, linkedinCell);
   return (
-    <MobileGroup title="Откуда опыт">
+    <MobileGroup title={t('Откуда опыт')}>
       <ul className="pf-m-list">
-        <Cell
-          to={buildNodePath('a11')}
-          title="hh.ru"
-          value={hh ? 'перенесено' : null}
-          chevron={!hh}
-        />
+        {first}
         <Cell
           to={buildNodePath(view.reader ? 'p06' : 'p04')}
-          title="Файл резюме"
-          value={view.reader ? 'прочитан' : null}
-          label={view.reader ? 'Файл резюме прочитан: как мы прочитали' : undefined}
+          title={t('Файл резюме')}
+          value={view.reader ? t('прочитан') : null}
+          label={view.reader ? t('Файл резюме прочитан: как мы прочитали') : undefined}
         />
-        <Cell
-          to={buildNodePath('a03')}
-          title="LinkedIn"
-          value={linkedin ? 'перенесено' : null}
-          chevron={!linkedin}
-        />
+        {last}
       </ul>
     </MobileGroup>
   );
@@ -119,7 +128,7 @@ export function MobileResumes({
     <>
       <ReadyResumes draft={draft} terms={terms} />
       <VacancyResumes />
-      <MobileGroup title="Остальное в резюме">
+      <MobileGroup title={t('Остальное в резюме')}>
         <div className="pf-m-folds">
           <ProfileLists draft={draft} compact />
         </div>

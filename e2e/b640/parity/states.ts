@@ -494,7 +494,7 @@ async function mockOlegExtras(page: Page): Promise<void> {
 }
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
-async function profile(
+export async function profile(
   page: Page,
   path = '/app/profile',
   prepare?: (page: Page) => Promise<void>,
@@ -556,7 +556,7 @@ async function photoCrop(page: Page): Promise<void> {
       mimeType: 'image/png',
       buffer: Buffer.from(data, 'base64'),
     });
-  await page.getByRole('button', { name: 'Сохранить фото' }).waitFor();
+  await page.getByRole('button', { name: /^(Сохранить фото|Save photo)$/u }).waitFor();
 }
 
 /** «Профиль», «Опыта нет» (e01): резюме без мест работы, учёбы и навыков. */
@@ -1601,7 +1601,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await profile(p, '/app/profile/connections', mockConnections);
-      await p.getByRole('button', { name: 'Написать' }).first().click();
+      await p.getByRole('button', { name: /^(Написать|Message):/u }).first().click();
       await p.waitForTimeout(500);
     },
   },

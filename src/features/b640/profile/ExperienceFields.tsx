@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type KeyboardEvent } from 'react';
 import type { WorkplaceType } from '../../resume/resumeTypes';
 import { Icon } from '../kit';
@@ -30,11 +31,11 @@ export function FieldError({
 export function PeriodFields({ form, errors, onChange }: FieldsProps) {
   return (
     <fieldset className="pf-dates">
-      <legend>Период работы</legend>
+      <legend>{t('Период работы')}</legend>
       <div className="pf-per">
         <MonthField
           id="wd1"
-          label="Начало"
+          label={t('Начало')}
           value={form.start}
           invalid={Boolean(errors.period)}
           describedBy={errors.period ? 'w-e' : undefined}
@@ -42,7 +43,7 @@ export function PeriodFields({ form, errors, onChange }: FieldsProps) {
         />
         <MonthField
           id="wd2"
-          label="Окончание"
+          label={t('Окончание')}
           value={form.current ? '' : form.end}
           disabled={form.current}
           invalid={Boolean(errors.period)}
@@ -56,7 +57,7 @@ export function PeriodFields({ form, errors, onChange }: FieldsProps) {
           </small>
         ) : null}
         <div className="pf-sw">
-          <label htmlFor="wnow">Ещё работаю здесь</label>
+          <label htmlFor="wnow">{t('Ещё работаю здесь')}</label>
           <input
             className="sw"
             id="wnow"
@@ -79,7 +80,7 @@ interface CityOptionsProps {
 
 function CityOptions({ options, active, onPick }: CityOptionsProps) {
   return (
-    <ul className="pf-sugg" id="ci-l" role="listbox" aria-label="Города">
+    <ul className="pf-sugg" id="ci-l" role="listbox" aria-label={t('Города')}>
       {options.map((city, index) => (
         <li
           key={city}
@@ -127,7 +128,7 @@ export function CityField({ form, errors, onChange }: FieldsProps) {
 
   return (
     <div className="pf-f pf-city">
-      <label htmlFor="ci">Город</label>
+      <label htmlFor="ci">{t('Город')}</label>
       <input
         id="ci"
         type="text"
@@ -155,15 +156,15 @@ export function CityField({ form, errors, onChange }: FieldsProps) {
 }
 
 const FORMATS: readonly (readonly [WorkplaceType, string])[] = [
-  ['on_site', 'Офис'],
-  ['remote', 'Удалённо'],
-  ['hybrid', 'Гибрид'],
+  ['on_site', t('Офис')],
+  ['remote', t('Удалённо')],
+  ['hybrid', t('Гибрид')],
 ];
 
 export function FormatField({ form, onChange }: Pick<FieldsProps, 'form' | 'onChange'>) {
   return (
     <fieldset className="pf-f pf-fmt">
-      <legend className="pf-lbl">Формат</legend>
+      <legend className="pf-lbl">{t('Формат')}</legend>
       <div className="seg-ctl">
         {FORMATS.map(([value, label]) => (
           <label key={value}>
@@ -184,7 +185,7 @@ export function FormatField({ form, onChange }: Pick<FieldsProps, 'form' | 'onCh
 export function TeamField({ form, errors, onChange }: FieldsProps) {
   return (
     <div className="pf-f">
-      <label htmlFor="tm">Команда</label>
+      <label htmlFor="tm">{t('Команда')}</label>
       <input
         id="tm"
         type="text"
@@ -214,7 +215,7 @@ function SkillChipList({ skills, onChange }: SkillChipListProps) {
             {skill}
             <button
               type="button"
-              aria-label={`Убрать: ${skill}`}
+              aria-label={t('Убрать: {skill}', { skill })}
               onClick={() => onChange(skills.filter((item) => item !== skill))}
             >
               <Icon name="close" />
@@ -252,18 +253,18 @@ export function SkillsField({
   return (
     <div className="pf-f">
       <span className="pf-lbl" id="sk-l">
-        Системы и инструменты
+        {t('Системы и инструменты')}
       </span>
       <SkillChipList skills={form.skills} onChange={(skills) => onChange({ skills })} />
       <label className="vh" htmlFor="sk">
-        Добавить навык
+        {t('Добавить навык')}
       </label>
       <input
         id="sk"
         type="text"
         value={text}
         maxLength={SKILL_MAX_LENGTH}
-        placeholder={addButton ? 'Например, Primavera' : 'Добавить систему или инструмент'}
+        placeholder={addButton ? t('Например, Primavera') : t('Добавить систему или инструмент')}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
@@ -274,7 +275,7 @@ export function SkillsField({
       />
       {addButton ? (
         <button className="btn pf-skill-add" type="button" onClick={add}>
-          Добавить систему или инструмент
+          {t('Добавить систему или инструмент')}
         </button>
       ) : null}
     </div>

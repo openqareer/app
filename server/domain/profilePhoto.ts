@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 
@@ -21,17 +22,17 @@ export type ProfilePhotoErrorCode =
   | 'photo_too_many_pixels'
   | 'photo_unreadable';
 
-const MESSAGES: Record<ProfilePhotoErrorCode, string> = {
-  photo_format: 'Подойдёт фото в JPEG или PNG.',
-  photo_too_large: 'Фото больше 5 МБ.',
-  photo_too_small: 'Фото меньше 64 пикселей по стороне.',
-  photo_too_many_pixels: 'Фото слишком большое: уменьшите его до 1400 пикселей по стороне.',
-  photo_unreadable: 'Файл не открылся как фото.',
+const MESSAGES: Record<ProfilePhotoErrorCode, () => string> = {
+  photo_format: () => t('Подойдёт фото в JPEG или PNG.'),
+  photo_too_large: () => t('Фото больше 5 МБ.'),
+  photo_too_small: () => t('Фото меньше 64 пикселей по стороне.'),
+  photo_too_many_pixels: () => t('Фото слишком большое: уменьшите его до 1400 пикселей по стороне.'),
+  photo_unreadable: () => t('Файл не открылся как фото.'),
 };
 
 export class ProfilePhotoError extends Error {
   constructor(readonly code: ProfilePhotoErrorCode) {
-    super(MESSAGES[code]);
+    super(MESSAGES[code]());
   }
 }
 

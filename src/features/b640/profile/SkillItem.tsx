@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { changeMemory } from '../../coach/coachApi';
 import { saveResumeStudioDraft } from '../../resume/resumeApi';
@@ -50,7 +51,7 @@ export function SkillItem({ name }: { readonly name: string }) {
         {name}
         <button
           type="button"
-          aria-label={`Убрать навык: ${name}`}
+          aria-label={t('Убрать навык: {name}', { name })}
           disabled={busy}
           onClick={() => void remove()}
         >
@@ -60,7 +61,7 @@ export function SkillItem({ name }: { readonly name: string }) {
       {failed ? (
         <small className="is-err" role="alert">
           <Icon name="warn" />
-          Навык не удалился
+          {t('Навык не удалился')}
         </small>
       ) : null}
     </li>

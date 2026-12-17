@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type {
   FactCorrectionOutcome,
@@ -18,7 +19,7 @@ type State =
 function Diff({ before, after }: Pick<FactCorrectionProposal, 'before' | 'after'>) {
   const now = (
     <div className="now">
-      <dt>Станет</dt>
+      <dt>{t('Станет')}</dt>
       <dd>{after}</dd>
     </div>
   );
@@ -27,7 +28,7 @@ function Diff({ before, after }: Pick<FactCorrectionProposal, 'before' | 'after'
       <div className="only-desk">
         <dl className="ec-diff">
           <div className="was">
-            <dt>Было</dt>
+            <dt>{t('Было')}</dt>
             <dd>{before}</dd>
           </div>
           {now}
@@ -38,7 +39,7 @@ function Diff({ before, after }: Pick<FactCorrectionProposal, 'before' | 'after'
         <details className="ec-was">
           <summary>
             <Icon name="down" />
-            Показать, что было
+            {t('Показать, что было')}
           </summary>
           <p>{before}</p>
         </details>
@@ -56,24 +57,24 @@ interface AskProps {
 
 function Ask({ proposal, busy, onApply, onDecline }: AskProps) {
   return (
-    <section className="ec" aria-label={`Правка резюме: ${proposal.place}`} aria-busy={busy}>
+    <section className="ec" aria-label={t('Правка резюме: {place}', { place: proposal.place })} aria-busy={busy}>
       <p className="ec-title">{proposal.place}</p>
       <Diff before={proposal.before} after={proposal.after} />
       <div className="msg-acts act-row ec-acts">
         <button className="btn is-sm is-primary" type="button" disabled={busy} onClick={onApply}>
-          Применить
+          {t('Применить')}
         </button>
         <button
           className="btn is-sm is-line ec-ib"
           type="button"
-          aria-label="Отклонить"
+          aria-label={t('Отклонить')}
           disabled={busy}
           onClick={onDecline}
         >
           <Icon name="close" />
-          <span className="ec-ib-l">Отклонить</span>
+          <span className="ec-ib-l">{t('Отклонить')}</span>
           <span className="ec-tip" role="tooltip" aria-hidden="true">
-            Отклонить
+            {t('Отклонить')}
           </span>
         </button>
       </div>
@@ -112,17 +113,17 @@ export function FactCorrectionCard({ proposal, onApplied }: CardProps) {
       const outcome = await correctFact({ target, before, after });
       onApplied?.(outcome);
       return { kind: 'applied', outcome };
-    }, 'Правка не применилась');
+    }, t('Правка не применилась'));
   const undo = (id: string) =>
     void run(async () => {
       await revertFactCorrection(id);
       return { kind: 'ask' };
-    }, 'Не сохранилось');
+    }, t('Не сохранилось'));
   if (state.kind === 'declined') return null;
   return (
     <>
       {state.kind === 'applied' ? (
-        <ResultLine text="Применено" onUndo={busy ? undefined : () => undo(state.outcome.id)} />
+        <ResultLine text={t('Применено')} onUndo={busy ? undefined : () => undo(state.outcome.id)} />
       ) : (
         <Ask
           proposal={proposal}

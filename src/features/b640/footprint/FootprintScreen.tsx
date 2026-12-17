@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Button, StatusLine } from '../kit';
 import type { B640Node } from '../routes';
@@ -19,7 +20,9 @@ export function FootprintLoad({
   if (load.state === 'loading') {
     return (
       <div className="page pf" {...pageAttrs(node)}>
-        <div className="col"><StatusLine state="wait" text="Загружаем…" /></div>
+        <div className="col">
+          <StatusLine state="wait" text={t('Загружаем…')} />
+        </div>
       </div>
     );
   }
@@ -27,8 +30,15 @@ export function FootprintLoad({
     return (
       <div className="page pf" {...pageAttrs(node)}>
         <div className="col">
-          <StatusLine state="err" text="Не удалось загрузить цифровой след."
-            action={<Button icon="repeat" onClick={load.retry}>Повторить</Button>} />
+          <StatusLine
+            state="err"
+            text={t('Не удалось загрузить цифровой след.')}
+            action={
+              <Button icon="repeat" onClick={load.retry}>
+                {t('Повторить')}
+              </Button>
+            }
+          />
         </div>
       </div>
     );

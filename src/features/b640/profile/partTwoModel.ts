@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 
 const unanswered = (entry: ResumeDraft['experience'][number]): boolean =>
@@ -18,10 +19,13 @@ export function nextQuestion(draft: ResumeDraft): ProfileQuestion | null {
   const entry = draft.experience.find(unanswered);
   if (!entry) return null;
   const employer = entry.employer?.trim() ?? '';
-  const place = employer
-    ? `в «${employer}»`
-    : `на месте «${entry.title?.trim() || 'без названия'}»`;
-  return { entryId: entry.id, employer, text: `Сколько человек было в команде ${place}?` };
+  const title = entry.title?.trim();
+  const text = employer
+    ? t('Сколько человек было в команде в «{employer}»?', { employer })
+    : title
+      ? t('Сколько человек было в команде на месте «{title}»?', { title })
+      : t('Сколько человек было в команде на месте «без названия»?');
+  return { entryId: entry.id, employer, text };
 }
 
 /** Сколько вопросов о профиле осталось: по месту работы без размера команды. */

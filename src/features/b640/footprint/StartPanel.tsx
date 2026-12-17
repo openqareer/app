@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useMemo, useState } from 'react';
 import { AddLink } from './AddLink';
 import { RemoveLink } from './RemoveLink';
@@ -27,8 +28,13 @@ export function SearchState({ data, onStarted }: StartPanelProps) {
     const { done, total } = auditProgress(data.audit);
     return (
       <div className="pf-state">
-        <progress className="pf-prog" aria-label="Проверено категорий" max={total} value={done}>
-          {done} из {total}
+        <progress
+          className="pf-prog"
+          aria-label={t('Проверено категорий')}
+          max={total}
+          value={done}
+        >
+          {t('{done} из {total}', { done, total })}
         </progress>
       </div>
     );
@@ -40,9 +46,8 @@ export function SearchState({ data, onStarted }: StartPanelProps) {
       <p className="li-err" role="alert">
         <Icon name="warn" />
         {repeat.error ?? uncheckedLine(failed)}
-        <Button icon="repeat" busy={repeat.busy}
-          onClick={() => void repeat.start(repeatIds(data))}>
-          Повторить
+        <Button icon="repeat" busy={repeat.busy} onClick={() => void repeat.start(repeatIds(data))}>
+          {t('Повторить')}
         </Button>
       </p>
     </div>
@@ -58,7 +63,7 @@ interface FieldsProps {
 /** F1в «Данные для поиска»: отмечаем, по чему искать. */
 function SearchFields({ groups, selected, onToggle }: FieldsProps) {
   return (
-    <div className="fp-fields" role="group" aria-label="Данные для поиска">
+    <div className="fp-fields" role="group" aria-label={t('Данные для поиска')}>
       {groups.map((group, index) => (
         <div className="check" key={group.key}>
           <input
@@ -99,6 +104,35 @@ function useSelection(data: FootprintData, groups: readonly PlanGroup[]) {
   return [selected, setSelected] as const;
 }
 
+/** Согласие на проверку: без него поиск не начать (F1б). */
+function Consent({
+  agreed,
+  onChange,
+}: {
+  readonly agreed: boolean;
+  readonly onChange: (agreed: boolean) => void;
+}) {
+  return (
+    <div className="fp-consent">
+      <div className="check">
+        <input
+          id="fp-consent"
+          type="checkbox"
+          checked={agreed}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <label htmlFor="fp-consent">
+          {t('Разрешаю проверить, что обо мне видно в открытом доступе')}
+        </label>
+        <InfoTip
+          label={t('Что ищем и что не делаем')}
+          text={t('Ищем только по данным, которые вы отметили. Не пишем от вашего имени.')}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** F1: что ищем, согласие и «Начать поиск». Без галочки согласия кнопка недоступна (F1б). */
 export function StartPanel({ data, onStarted }: StartPanelProps) {
   const groups = useMemo(() => planGroups(data.plan), [data.plan]);
@@ -111,33 +145,32 @@ export function StartPanel({ data, onStarted }: StartPanelProps) {
 
   return (
     <section className="lead" aria-labelledby="pf-t">
-      <h2 className="lead-title is-long" id="pf-t">Что увидит работодатель</h2>
+      <h2 className="lead-title is-long" id="pf-t">
+        {t('Что увидит работодатель')}
+      </h2>
       <p className="fp-by">
-        <span>{line ? `Ищем по: ${line}` : 'Данные для поиска не отмечены'}</span>
-        <button className="row-act" type="button" aria-expanded={editing}
-          onClick={() => setEditing((open) => !open)}>
-          {editing ? 'Свернуть' : 'Изменить'}
+        <span>{line ? t('Ищем по: {line}', { line }) : t('Данные для поиска не отмечены')}</span>
+        <button
+          className="row-act"
+          type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing((open) => !open)}
+        >
+          {editing ? t('Свернуть') : t('Изменить')}
         </button>
       </p>
       {editing ? (
         <SearchFields groups={groups} selected={selected}
           onToggle={(key) => setSelected((set) => toggled(set, key))} />
       ) : null}
-      <div className="fp-consent">
-        <div className="check">
-          <input id="fp-consent" type="checkbox" checked={agreed}
-            onChange={(event) => setAgreed(event.target.checked)} />
-          <label htmlFor="fp-consent">Разрешаю проверить, что обо мне видно в открытом доступе</label>
-          <InfoTip label="Что ищем и что не делаем"
-            text="Ищем только по данным, которые вы отметили. Не пишем от вашего имени." />
-        </div>
-      </div>
+      <Consent agreed={agreed} onChange={setAgreed} />
       {search.error ? <StatusLine state="err" text={search.error} /> : null}
       <div className="actions fp-go">
         <Button variant="primary" busy={search.busy || checking}
           disabled={!agreed || checking}
-          onClick={() => void search.start(selectedIds(groups, selected))}>
-          Начать поиск
+          onClick={() => void search.start(selectedIds(groups, selected))}
+        >
+          {t('Начать поиск')}
         </Button>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
@@ -40,7 +41,7 @@ function Entry({ row }: { readonly row: RecordRow }) {
         {row.sub}
       </div>
       {row.href ? (
-        <Link className="ib" to={row.href} aria-label={`Изменить: ${row.title}`}>
+        <Link className="ib" to={row.href} aria-label={t('Изменить: {title}', { title: row.title })}>
           <Icon name="edit" />
         </Link>
       ) : null}
@@ -72,7 +73,7 @@ function EntryFold({ title, rows, editing }: EntryFoldProps) {
         )}
         {rest.length > 0 ? (
           <button type="button" className="btn is-quiet" onClick={() => setAll(true)}>
-            {`Показать ещё ${rest.length}`}
+            {t('Показать ещё {count}', { count: rest.length })}
           </button>
         ) : null}
       </div>
@@ -119,25 +120,25 @@ function SkillForm() {
     <>
       <form className="skill-add" noValidate onSubmit={(event) => void submit(event)}>
         <label htmlFor="mx-sk" className="vh">
-          Новый навык
+          {t('Новый навык')}
         </label>
         <input
           className="input"
           id="mx-sk"
-          placeholder="Например, Primavera"
+          placeholder={t('Например, Primavera')}
           maxLength={SKILL_NAME_MAX}
           value={name}
           readOnly={busy}
           onChange={(event) => setName(event.target.value)}
         />
         <button type="submit" className="btn is-line">
-          Добавить
+          {t('Добавить')}
         </button>
       </form>
       {failed ? (
         <p className="err" role="alert">
           <Icon name="warn" />
-          Навык не сохранился
+          {t('Навык не сохранился')}
         </p>
       ) : null}
     </>
@@ -147,7 +148,7 @@ function SkillForm() {
 function Skills({ draft }: { readonly draft: ResumeDraft }) {
   const names = (draft.skills ?? []).map((skill) => skill.name.trim()).filter(Boolean);
   return (
-    <Fold title="Навыки" open>
+    <Fold title={t('Навыки')} open>
       <ul className="tags">
         {names.map((name) => (
           <SkillItem key={name} name={name} />
@@ -163,7 +164,7 @@ function Languages({ draft }: { readonly draft: ResumeDraft }) {
     const row = languageRow(item);
     return row ? [{ id: row.id, title: row.name, sub: languageLevel(row.level) }] : [];
   });
-  return <EntryFold title="Языки" rows={rows} />;
+  return <EntryFold title={t('Языки')} rows={rows} />;
 }
 
 interface RestProps {
@@ -182,13 +183,13 @@ function Education({ draft, educationId }: RestProps) {
     <>
       {educationId !== undefined && !entry ? (
         <>
-          <p className="mx-miss">Такой записи в профиле нет</p>
+          <p className="mx-miss">{t('Такой записи в профиле нет')}</p>
           <Link className="btn is-quiet" to={buildNodePath('s01')}>
-            Открыть профиль
+            {t('Открыть профиль')}
           </Link>
         </>
       ) : null}
-      <EntryFold title="Образование" rows={rows} editing={editing} />
+      <EntryFold title={t('Образование')} rows={rows} editing={editing} />
     </>
   );
 }
@@ -202,24 +203,24 @@ export function DesktopRest({ draft, educationId }: RestProps) {
   return (
     <section className="card" aria-labelledby="mx-rest">
       <div className="sec-h">
-        <h2 id="mx-rest">Остальное в резюме</h2>
+        <h2 id="mx-rest">{t('Остальное в резюме')}</h2>
       </div>
       {about ? (
-        <Fold title="О себе" open>
+        <Fold title={t('О себе')} open>
           <AboutEdit about={about} />
         </Fold>
       ) : null}
       <Education draft={draft} educationId={educationId} />
-      <EntryFold title="Курсы и сертификаты" rows={rows.courses} />
+      <EntryFold title={t('Курсы и сертификаты')} rows={rows.courses} />
       <Skills draft={draft} />
       <Languages draft={draft} />
-      <LineFold title="Проекты" rows={rows.projects} />
-      <LineFold title="Рекомендации" rows={rows.recommendations} />
-      <LineFold title="Награды и публикации" rows={extras.awards.flatMap((g) => g.rows)} />
-      <LineFold title="Организации и волонтёрство" rows={extras.orgs.flatMap((g) => g.rows)} />
+      <LineFold title={t('Проекты')} rows={rows.projects} />
+      <LineFold title={t('Рекомендации')} rows={rows.recommendations} />
+      <LineFold title={t('Награды и публикации')} rows={extras.awards.flatMap((g) => g.rows)} />
+      <LineFold title={t('Организации и волонтёрство')} rows={extras.orgs.flatMap((g) => g.rows)} />
       {missing.length > 0 ? (
         <div className="more-add">
-          <span>Добавить:</span>
+          <span>{t('Добавить:')}</span>
           {missing.map((kind) => (
             <Link className="chip" to={buildNodePath('p04')} key={kind}>
               <Icon name="plus" />

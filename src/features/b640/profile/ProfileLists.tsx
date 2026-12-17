@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Fragment } from 'react';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Link } from '../kit';
@@ -14,9 +15,9 @@ import { LanguageList, ProfileSection, RecordList, SkillChips } from './ProfileS
 function EmptyRecords() {
   return (
     <p className="rec">
-      <span className="rec-text dim">Не указано</span>
+      <span className="rec-text dim">{t('Не указано')}</span>
       <Link className="row-act" to={buildNodePath('p04')}>
-        Добавить
+        {t('Добавить')}
       </Link>
     </p>
   );
@@ -48,7 +49,7 @@ function AddMore({ kinds }: { readonly kinds: readonly string[] }) {
   if (kinds.length === 0) return null;
   return (
     <p className="psec-addmore">
-      Ещё можно добавить:{' '}
+      {t('Ещё можно добавить:')}{' '}
       {kinds.map((kind) => (
         <Link className="row-act" to={buildNodePath('p04')} key={kind}>
           {kind}
@@ -94,7 +95,7 @@ export function ProfileLists({ draft, compact = false }: ListsProps) {
   return (
     <>
       {about ? (
-        <ProfileSection id="sec-about" title="О себе" open={!compact}>
+        <ProfileSection id="sec-about" title={t('О себе')} open={!compact}>
           {aboutLines(about).map((line, index) => (
             <p className="prec-about" key={`${index}:${line}`}>
               {line}
@@ -102,12 +103,12 @@ export function ProfileLists({ draft, compact = false }: ListsProps) {
           ))}
         </ProfileSection>
       ) : null}
-      <RecordSection id="sec-education" title="Образование" rows={rows.education} />
-      <RecordSection id="sec-courses" title="Курсы и сертификаты" rows={rows.courses} />
+      <RecordSection id="sec-education" title={t('Образование')} rows={rows.education} />
+      <RecordSection id="sec-courses" title={t('Курсы и сертификаты')} rows={rows.courses} />
       {compact ? null : (
         <ProfileSection
           id="sec-skills"
-          title="Навыки"
+          title={t('Навыки')}
           open
           count={skills.length > 0 ? String(skills.length) : undefined}
         >
@@ -117,17 +118,17 @@ export function ProfileLists({ draft, compact = false }: ListsProps) {
       {languages.length > 0 ? (
         <ProfileSection
           id="sec-languages"
-          title="Языки"
+          title={t('Языки')}
           open={!compact}
           count={String(languages.length)}
         >
           <LanguageList rows={languages} />
         </ProfileSection>
       ) : null}
-      <RecordSection id="sec-projects" title="Проекты" rows={rows.projects} />
-      <RecordSection id="sec-recs" title="Рекомендации" rows={rows.recommendations} always />
-      <GroupSection id="sec-awards" title="Награды и публикации" groups={extras.awards} />
-      <GroupSection id="sec-orgs" title="Организации и волонтёрство" groups={extras.orgs} />
+      <RecordSection id="sec-projects" title={t('Проекты')} rows={rows.projects} />
+      <RecordSection id="sec-recs" title={t('Рекомендации')} rows={rows.recommendations} always />
+      <GroupSection id="sec-awards" title={t('Награды и публикации')} groups={extras.awards} />
+      <GroupSection id="sec-orgs" title={t('Организации и волонтёрство')} groups={extras.orgs} />
       {/* Макет 390 строки «Ещё можно добавить» не рисует: виды записей добавляются с экрана «Откуда опыт». */}
       {compact ? null : <AddMore kinds={missingAchievementKinds(draft)} />}
     </>

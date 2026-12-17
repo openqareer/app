@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CandidateStatusState } from '../../../../shared/candidateStatus';
 import { useCandidateMediaSrc } from '../../resume/candidateMediaSrc';
 import type { ResumeDraft } from '../../resume/resumeTypes';
@@ -24,25 +25,25 @@ function Who({ draft, status }: Omit<HeadProps, 'terms'>) {
     <div className="who">
       <div className="av-w">
         {photo ? (
-          <img className="avatar" src={photo} alt="Фото профиля" width={64} height={64} />
+          <img className="avatar" src={photo} alt={t('Фото профиля')} width={64} height={64} />
         ) : (
           <span className="avatar" aria-hidden="true">
             {initialsFor(name)}
           </span>
         )}
-        <Link className="av-edit" to={buildNodePath('p08')} aria-label="Изменить фото">
+        <Link className="av-edit" to={buildNodePath('p08')} aria-label={t('Изменить фото')}>
           <Icon name="camera" />
         </Link>
       </div>
       <div className="grow">
-        <h2 id="mx-name">{name || 'Имя не указано'}</h2>
+        <h2 id="mx-name">{name || t('Имя не указано')}</h2>
         <DesktopCity draft={draft} />
       </div>
       {status.state === 'ready' ? (
         <div className="st-box">
           <span className="pill">{status.data.current.title}</span>
           <Link className="btn is-quiet" to={buildNodePath('s02')}>
-            Сменить статус
+            {t('Сменить статус')}
           </Link>
         </div>
       ) : null}
@@ -59,7 +60,7 @@ function Fork({ terms }: { readonly terms: Load<ProfileTerms> }) {
   return (
     <div className="fork" role="group" aria-labelledby="mx-fork">
       <div className="fork-t">
-        <h3 id="mx-fork">Ищу работу как</h3>
+        <h3 id="mx-fork">{t('Ищу работу как')}</h3>
         {roles.length > 0 ? (
           <ul className="fork-r">
             {roles.map((role) => (
@@ -67,22 +68,22 @@ function Fork({ terms }: { readonly terms: Load<ProfileTerms> }) {
             ))}
           </ul>
         ) : (
-          <p className="s">Роли не выбраны</p>
+          <p className="s">{t('Роли не выбраны')}</p>
         )}
         {total ? <p className="s">{total}</p> : null}
       </div>
       <div className="fork-a">
         {roles.length > 0 ? (
           <Link className="btn is-primary" to={buildNodePath('s07')}>
-            Смотреть вакансии
+            {t('Смотреть вакансии')}
           </Link>
         ) : null}
         <Link className="btn is-quiet" to={buildNodePath('s09')}>
-          {roles.length > 0 ? 'Изменить роли' : 'Выбрать роли'}
+          {roles.length > 0 ? t('Изменить роли') : t('Выбрать роли')}
         </Link>
         <Link className="btn is-quiet" to={buildNodePath('s10')}>
           <Icon name="plus" />
-          Своя роль
+          {t('Своя роль')}
         </Link>
       </div>
     </div>
@@ -110,19 +111,19 @@ export function DesktopNudge({ draft }: { readonly draft: ResumeDraft }) {
     <section className="card nudge o13-nudge" aria-labelledby="mx-next">
       <div className="o13-nudge-t">
         <h2 id="mx-next" className="q-title">
-          Расскажите, чего вы добились на работе
+          {t('Расскажите, чего вы добились на работе')}
         </h2>
         <p>
-          Ваши результаты появятся в резюме и письмах: работодатель сразу увидит, чем вы сильны.
+          {t('Ваши результаты появятся в резюме и письмах: работодатель сразу увидит, чем вы сильны.')}
         </p>
       </div>
       <div className="form-act">
         <Link className="btn is-line" to={CONSULTANT_PATH}>
           <Icon name="chat" />
-          Рассказать
+          {t('Рассказать')}
         </Link>
         <button type="button" className="btn is-quiet" onClick={dismiss}>
-          Не сейчас
+          {t('Не сейчас')}
         </button>
       </div>
     </section>

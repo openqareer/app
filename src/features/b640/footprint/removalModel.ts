@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { FootprintRemoval } from '../../../../shared/footprintRemoval';
 import type { FootprintRiskItem } from '../../../../shared/footprintRisk';
 import { shortDate } from './footprintModel';
@@ -16,18 +17,18 @@ export function removalDock(item: FootprintRiskItem): RemovalDock {
   return item.url ? 'check' : 'rerun';
 }
 
-const RESULT_TEXT = { still_there: 'Ещё на месте', unclear: 'Сайт не ответил' } as const;
+const RESULT_TEXT = { still_there: t('Ещё на месте'), unclear: t('Сайт не ответил') } as const;
 
 /** Строка у кнопки: дата письма, после проверки — её итог. Удалено — строка над находкой. */
 export function removalNote(removal: FootprintRemoval | undefined): string | null {
   if (!removal) return null;
   const checked = shortDate(removal.checkedAt ?? null);
   if (removal.result && removal.result !== 'removed' && checked) {
-    return `${RESULT_TEXT[removal.result]} · проверено ${checked}`;
+    return t('{result} · проверено {checked}', { result: RESULT_TEXT[removal.result], checked });
   }
   if (removal.result === 'removed') return null;
   const requested = shortDate(removal.requestedAt ?? null);
-  return requested ? `Письмо отправлено ${requested}` : null;
+  return requested ? t('Письмо отправлено {requested}', { requested }) : null;
 }
 
 /** Дата проверки, подтвердившей удаление; `null` — удаление не подтверждено. */
@@ -36,9 +37,9 @@ export function removalDone(removal: FootprintRemoval | undefined): string | nul
 }
 
 const CHECK_TEXT = {
-  removed: 'Удалено',
-  still_there: 'Ещё на месте',
-  unclear: 'Сайт не ответил',
+  removed: t('Удалено'),
+  still_there: t('Ещё на месте'),
+  unclear: t('Сайт не ответил'),
 } as const;
 
 export interface RemovalRequestLine {

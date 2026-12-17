@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import { matchGeographyOf } from '../vacancies/matchGeography';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -248,7 +249,7 @@ function upsertManualConnection(
       request,
       409,
       'connection_contact_limit_reached',
-      'Достигнут предел сохранённых контактов.',
+      t('Достигнут предел сохранённых контактов.'),
       false,
     );
   }
@@ -280,7 +281,7 @@ function manualConnectionConflict(
     request,
     409,
     'connection_contact_read_only',
-    'Импортированный контакт нельзя редактировать отдельно.',
+    t('Импортированный контакт нельзя редактировать отдельно.'),
     false,
   );
 }
@@ -303,7 +304,7 @@ async function handleDeleteManualConnection(
       request,
       409,
       'connection_contact_read_only',
-      'Импортированный контакт удаляется повторным импортом списка.',
+      t('Импортированный контакт удаляется повторным импортом списка.'),
       false,
     );
   }
@@ -334,7 +335,7 @@ async function handleImportLinkedInContacts(
       request,
       409,
       'connection_contact_limit_reached',
-      'Импорт превысит предел сохранённых контактов.',
+      t('Импорт превысит предел сохранённых контактов.'),
       false,
     );
   }
@@ -359,7 +360,7 @@ function persistLinkedInImport(
       request,
       409,
       'connection_contact_limit_reached',
-      'Импорт превысит предел сохранённых контактов.',
+      t('Импорт превысит предел сохранённых контактов.'),
       false,
     );
   }
@@ -450,7 +451,7 @@ async function handleGetConnectionCircles(
       request,
       404,
       'vacancy_not_in_candidate_selection',
-      'Вакансия не найдена в текущей подборке.',
+      t('Вакансия не найдена в текущей подборке.'),
       false,
     );
   const response = await connectionCirclesResponse(deps, repository, candidate.id, matched, request.log);
@@ -813,7 +814,7 @@ export function connectionRepository(
     request,
     503,
     'connection_storage_unavailable',
-    'Список контактов временно недоступен.',
+    t('Список контактов временно недоступен.'),
     true,
   );
   return null;

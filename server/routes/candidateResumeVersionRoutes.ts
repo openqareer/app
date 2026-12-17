@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { registerResumeReviewHiddenRoute } from './resumeReviewHiddenRoute';
@@ -146,7 +147,7 @@ async function handleListResumeVersions(
       request,
       400,
       'invalid_resume_version_cursor',
-      'Некорректный курсор.',
+      t('Некорректный курсор.'),
       false,
     );
   }
@@ -187,7 +188,7 @@ function replayIdempotentResumeVersion(
       request,
       409,
       'resume_version_key_conflict',
-      'Ключ запроса уже использован для другой версии резюме.',
+      t('Ключ запроса уже использован для другой версии резюме.'),
       false,
     );
   }
@@ -234,7 +235,7 @@ function createCandidateResumeVersion(
       request,
       409,
       'resume_version_key_conflict',
-      'Ключ запроса уже использован для другой версии резюме.',
+      t('Ключ запроса уже использован для другой версии резюме.'),
       false,
     );
   }
@@ -273,7 +274,7 @@ async function handleCreateResumeVersion(
       request,
       400,
       'idempotency_key_required',
-      'Нужен заголовок Idempotency-Key с UUID запроса.',
+      t('Нужен заголовок Idempotency-Key с UUID запроса.'),
       false,
     );
   }
@@ -311,7 +312,7 @@ async function handleGetResumeVersion(
       request,
       404,
       'resume_version_not_found',
-      'Версия резюме не найдена.',
+      t('Версия резюме не найдена.'),
       false,
     );
   }
@@ -342,7 +343,7 @@ function resumeVersionUpdateOutcome(
         request,
         404,
         'resume_version_not_found',
-        'Версия резюме не найдена.',
+        t('Версия резюме не найдена.'),
         false,
       ),
     };
@@ -355,7 +356,7 @@ function resumeVersionUpdateOutcome(
         request,
         409,
         'resume_version_immutable',
-        'Снимок в этом статусе нельзя изменить.',
+        t('Снимок в этом статусе нельзя изменить.'),
         false,
       ),
     };
@@ -367,7 +368,7 @@ function resumeVersionUpdateOutcome(
       request,
       409,
       'resume_version_conflict',
-      'Версия изменилась. Обновите её и повторите действие.',
+      t('Версия изменилась. Обновите её и повторите действие.'),
       false,
     ),
   };
@@ -393,7 +394,7 @@ function resumeVersionApprovalConflict(
     request,
     409,
     'resume_version_conflict',
-    'Версия изменилась. Обновите её и повторите действие.',
+    t('Версия изменилась. Обновите её и повторите действие.'),
     false,
   );
 }
@@ -426,7 +427,7 @@ function updateCandidateResumeVersion(
       request,
       404,
       'resume_version_not_found',
-      'Версия резюме не найдена.',
+      t('Версия резюме не найдена.'),
       false,
     );
   }
@@ -564,7 +565,7 @@ function invalidVersionAssessmentRequest(
     request,
     400,
     'invalid_ats_assessment_input',
-    'Передайте либо версию резюме, либо требования для проверки.',
+    t('Передайте либо версию резюме, либо требования для проверки.'),
     false,
   );
 }
@@ -575,7 +576,7 @@ function versionNotFound(reply: FastifyReply, request: FastifyRequest): FastifyR
     request,
     404,
     'resume_version_not_found',
-    'Версия резюме не найдена.',
+    t('Версия резюме не найдена.'),
     false,
   );
 }
@@ -640,7 +641,7 @@ function assessSavedVacancy(
   }
   const target = readVacancyFitTarget(deps, vacancyId);
   if (!target) {
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   }
   const requirements = readVacancyKeywords(deps, vacancyId) ?? [];
   const assessment = assessCandidateMasterResume(
@@ -731,7 +732,7 @@ function validationError(
   const fields = Object.fromEntries(
     error.issues.map((issue) => [issue.path.join('.') || 'body', issue.message]),
   );
-  return sendError(reply, request, 400, code, 'Проверьте введённые данные.', false, fields);
+  return sendError(reply, request, 400, code, t('Проверьте введённые данные.'), false, fields);
 }
 
 function idempotencyKeyOf(request: FastifyRequest): string | null {
@@ -775,7 +776,7 @@ function sourceChangedError(
     request,
     409,
     'resume_source_changed',
-    'Мастер-резюме изменилось. Обновите список версий и повторите действие.',
+    t('Мастер-резюме изменилось. Обновите список версий и повторите действие.'),
     false,
     undefined,
     { currentMasterRevision },

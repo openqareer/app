@@ -1,13 +1,14 @@
+import { t } from '../../../../shared/i18n/t';
 import { Fragment } from 'react';
 import type { FootprintNetworkState, FootprintNetworkStatus } from '../../../../shared/footprintRisk';
 import { Icon } from '../kit';
 import { dayMonth } from './footprintModel';
 
 const STATE_TEXT: Record<FootprintNetworkState, string> = {
-  found: 'Найдено',
-  not_found: 'Не найдено',
-  not_checked: 'Не проверено',
-  check_yourself: 'Проверьте сами',
+  found: t('Найдено'),
+  not_found: t('Не найдено'),
+  not_checked: t('Не проверено'),
+  check_yourself: t('Проверьте сами'),
 };
 
 interface NetworkRowsProps {
@@ -18,7 +19,7 @@ interface NetworkRowsProps {
 export function stateLine(item: FootprintNetworkStatus): string {
   const dated = item.state === 'found' || item.state === 'not_found';
   const date = dated ? dayMonth(item.checkedAt) : null;
-  const unconfirmed = item.state === 'found' && item.unconfirmed ? 'не подтверждено' : null;
+  const unconfirmed = item.state === 'found' && item.unconfirmed ? t('не подтверждено') : null;
   return [STATE_TEXT[item.state], date, unconfirmed].filter(Boolean).join(' · ');
 }
 
@@ -35,9 +36,14 @@ export function NetworkRows({ networks }: NetworkRowsProps) {
             {item.state === 'not_checked' && item.reason ? <span className="sub">{item.reason}</span> : null}
             {item.url ? (
               <span className="sub">
-                <a className="row-act" href={item.url} rel="noopener noreferrer" target="_blank"
-                  aria-label={`Открыть ${item.label}, откроется в новой вкладке`}>
-                  Открыть
+                <a
+                  className="row-act"
+                  href={item.url}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  aria-label={t('Открыть {site}, откроется в новой вкладке', { site: item.label })}
+                >
+                  {t('Открыть')}
                   <Icon name="out" />
                 </a>
               </span>

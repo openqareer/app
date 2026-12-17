@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { buildFootprintRiskSummary, mismatchKey } from '../domain/footprintRisk';
@@ -31,7 +32,7 @@ async function handleGetFootprintRisks(
       request,
       401,
       'unauthorized',
-      'Нужна действующая сессия кандидата.',
+      t('Нужна действующая сессия кандидата.'),
       false,
     );
   }
@@ -86,17 +87,17 @@ async function handleReviewMismatch(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return reply;
   const candidateId = principal.candidate?.id;
-  if (!candidateId) return fail(401, 'unauthorized', 'Нужна действующая сессия кандидата.');
+  if (!candidateId) return fail(401, 'unauthorized', t('Нужна действующая сессия кандидата.'));
   const id = mismatchIdSchema.safeParse((request.params as { mismatchId?: unknown }).mismatchId);
   const decision = mismatchReviewSchema.safeParse(request.body);
   if (!id.success || !decision.success) {
-    return fail(400, 'invalid_review', 'Выберите одно из действий для находки.');
+    return fail(400, 'invalid_review', t('Выберите одно из действий для находки.'));
   }
   const found = findMismatch(deps, candidateId, id.data);
   if (found === 'pending') {
-    return fail(409, 'audit_not_complete', 'Находки можно отметить после проверки.');
+    return fail(409, 'audit_not_complete', t('Находки можно отметить после проверки.'));
   }
-  if (!found) return fail(404, 'finding_not_found', 'Находка больше недоступна.');
+  if (!found) return fail(404, 'finding_not_found', t('Находка больше недоступна.'));
   found.repository.updateFootprintMismatchReview(
     candidateId,
     mismatchKey(found.discrepancy),

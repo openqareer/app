@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cityIn, desktopTotalYears, desktopYears, languageLevel, shortDay } from './desktopModel';
+import { cityIn } from './cityCases';
+import { desktopTotalYears, desktopYears, languageLevel, shortDay } from './desktopModel';
 
 const NOW = new Date('2026-12-07T09:00:00.000Z');
 const job = (startDate: string, endDate: string | undefined, current = false) => ({

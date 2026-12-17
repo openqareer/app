@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon, Link } from '../../kit';
 import { rowFormat, rowGeo } from '../format';
@@ -27,7 +28,7 @@ export function Head({ item, companyPath, save, countryRisk = false }: HeadProps
   const geo = countryRisk ? onlyArea(rowGeo(item)) : rowGeo(item);
   const format = rowFormat(item);
   // «Удалённо · везде» уже называет формат: второй раз его не пишем.
-  const remote = geo.startsWith('Удалённо');
+  const remote = geo.startsWith(t('Удалённо'));
   const sub = [geo, remote ? '' : format].filter(Boolean).join(' · ');
   const places = remote ? undefined : cluster.places;
   return (

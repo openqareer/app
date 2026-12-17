@@ -1,3 +1,5 @@
+import { dayMonth } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import { formatGeography, formatSalaryFloor } from '../../career-map/careerConditionsStorage';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 
@@ -8,11 +10,11 @@ export interface TermsRow {
 
 function formatOf(format: SearchConditionsDraft['format']): string | null {
   const parts = [
-    format.remote ? 'удалённо' : null,
-    format.hybrid ? 'гибрид' : null,
-    format.office ? 'офис' : null,
+    format.remote ? t('удалённо') : null,
+    format.hybrid ? t('гибрид') : null,
+    format.office ? t('офис') : null,
   ].filter((part): part is string => part !== null);
-  return parts.length > 0 ? parts.join(' или ') : null;
+  return parts.length > 0 ? parts.join(` ${t('или')} `) : null;
 }
 
 /** Условия поиска (макет s01): без значения условие поиск не ограничивает — строки нет. */
@@ -23,15 +25,15 @@ export function termsRows(
   const salary = formatSalaryFloor(conditions.salaryFrom.amountRubles);
   const rows: readonly (readonly [string, string | null])[] = [
     [
-      'Роль',
+      t('Роль'),
       roles
         .map((role) => role.trim())
         .filter(Boolean)
         .join(', ') || null,
     ],
-    ['Деньги', salary ? `от ${salary} на руки` : null],
-    ['Где', formatGeography(conditions.geography.selected)],
-    ['Формат', formatOf(conditions.format)],
+    [t('Деньги'), salary ? t('от {salary} на руки', { salary }) : null],
+    [t('Где'), formatGeography(conditions.geography.selected)],
+    [t('Формат'), formatOf(conditions.format)],
   ];
   return rows.flatMap(([label, value]) => (value ? [{ label, value }] : []));
 }
@@ -60,13 +62,7 @@ export function searchRoles(
   });
 }
 
-const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'Europe/Moscow',
-});
-
 export function versionDate(iso: string): string | null {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : DAY_MONTH.format(date);
+  return Number.isNaN(date.getTime()) ? null : dayMonth(date, 'long', 'Europe/Moscow');
 }

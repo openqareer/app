@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { apiErrorMessage, CoachApiError } from '../../coach/apiClient';
 import { revertProfileHistoryEntry } from '../../resume/profileHistoryApi';
@@ -31,9 +32,9 @@ export function useRowAction(row: HistoryRow, onChanged: (id: string) => void) {
     void run(
       revertProfileHistoryEntry,
       'profile_change_already_reverted',
-      'Не удалось отменить правку.',
+      t('Не удалось отменить правку.'),
     );
   const reapply = () =>
-    void run(reapplyChange, 'profile_change_not_reverted', 'Не удалось вернуть правку.');
+    void run(reapplyChange, 'profile_change_not_reverted', t('Не удалось вернуть правку.'));
   return { state, revert, reapply };
 }
