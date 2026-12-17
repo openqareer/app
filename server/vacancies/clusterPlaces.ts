@@ -11,8 +11,8 @@ import type { ClusterSibling } from './clusterSiblingsQuery';
 import { sourceMemberKey } from './vacancyDeduplicator';
 
 const ROW_PREFIX = 'cluster-';
-/** Больше участников — заведомо ложная склейка: читаем первые, запрос остаётся точечным. */
-const MAX_MEMBERS = 100;
+/** Городов до двухсот по три записи — больше участникам взяться неоткуда. */
+const MAX_MEMBERS = 600;
 const NOTHING_CLOSED: ReadonlySet<string> = new Set();
 
 export interface PlaceEngine {
@@ -20,7 +20,7 @@ export interface PlaceEngine {
   clusterSiblings?(seeds: readonly string[], own?: readonly string[]): readonly ClusterSibling[];
 }
 
-type PlaceRecord = Pick<UnifiedVacancy, 'id' | 'title' | 'company'> & {
+export type PlaceRecord = Pick<UnifiedVacancy, 'id' | 'title' | 'company'> & {
   readonly location?: string | null;
 };
 
@@ -73,6 +73,58 @@ function memberIds(cluster: VacancyCluster): string[] {
 function withPlaces(cluster: VacancyCluster, places: ClusterPlace[] | undefined): VacancyCluster {
   const { places: _previous, ...rest } = cluster;
   return places ? { ...rest, places } : rest;
+}
+
+/** Вакансия внутри склейки: должность, работодатель и по записям на каждый её город. */
+export interface OpeningGroup {
+  readonly title: string;
+  readonly company: string;
+  readonly records: readonly (readonly [id: string, location: string])[];
+  /** Все прочитанные записи этой вакансии, не только называющие города. */
+  readonly ids: readonly string[];
+}
+
+/** Разных вакансий в одной склейке больше не бывает, кроме ложных. */
+const MAX_OPENINGS = 100;
+
+/**
+ * Записи склейки по вакансиям и городам — только вакансии с двумя и более городами, не больше
+ * `perCity` записей на город и `maxCities` городов. Название склейки не годится в образец:
+ * строка подборки называется по своей записи.
+ */
+export function openingGroups(
+  records: readonly PlaceRecord[],
+  maxCities: number,
+  perCity: number,
+): OpeningGroup[] {
+  const groups: { first: PlaceRecord; ids: string[]; cities: Map<string, [string, string][]> }[] = [];
+  for (const record of records) {
+    const location = record.location?.trim();
+    const city = location ? cityOf(location) : undefined;
+    if (!location || !city) continue;
+    let group = groups.find(
+      ({ first }) =>
+        sameTitle(first.title, record.title) && sameCompany(first.company, record.company),
+    );
+    if (!group) {
+      if (groups.length >= MAX_OPENINGS) continue;
+      group = { first: record, ids: [], cities: new Map() };
+      groups.push(group);
+    }
+    group.ids.push(record.id);
+    const known = group.cities.get(city);
+    if (known) {
+      if (known.length < perCity) known.push([record.id, location]);
+    } else if (group.cities.size < maxCities) group.cities.set(city, [[record.id, location]]);
+  }
+  return groups
+    .filter((group) => group.cities.size > 1)
+    .map(({ first, ids, cities }) => ({
+      ids,
+      title: first.title,
+      company: first.company,
+      records: [...cities.values()].flat(),
+    }));
 }
 
 function seedsOf(cluster: VacancyCluster): string[] {

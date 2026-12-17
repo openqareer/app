@@ -1,11 +1,11 @@
 /**
- * B879: все участники сохранённых склеек — одним запросом на всю подборку или страницу, по
- * индексу `vacancy_cluster_keys`. Запись одиночной вакансии не читается вовсе.
+ * B879: участники склеек, называющие их города, — одним запросом на всю подборку или страницу,
+ * из готовых таблиц `cityPlacesTable`.
  */
 
 /** Участник склейки, в которой состоит `seed`: только то, что нужно, чтобы назвать его город. */
 export interface ClusterSibling {
-  /** Записи из запроса, рядом с которыми стоит эта: каждая запись читается один раз. */
+  /** Записи из запроса, рядом с которыми стоит эта. */
   readonly seeds: readonly string[];
   readonly id: string;
   readonly title: string;
@@ -13,37 +13,28 @@ export interface ClusterSibling {
   readonly location?: string | null;
 }
 
-/** Ключей у склейки больше — заведомо ложная: такую не разворачиваем. */
-const MAX_CLUSTER_KEYS = 400;
-
-/**
- * `?1` — записи, чьих соседей ищем; `?2` — записи, которые прочитать и без соседей.
- * Соседняя пара даёт и собственную запись `seed`. Снятые и архивные записи не возвращаются.
- */
-export const CLUSTER_SIBLINGS_SQL = `WITH sib AS MATERIALIZED (
-  SELECT s.value AS seed, m.key AS id
+/** `?1` — записи, чьи склейки ищем; `?2` — записи, которые прочитать и без склейки. */
+export const CLUSTER_SIBLINGS_SQL = `WITH hit AS MATERIALIZED (
+  SELECT m.cluster_id AS cluster_id, m.opening AS opening, json_group_array(s.value) AS seeds
   FROM json_each(?1) s
-  CROSS JOIN vacancy_cluster_keys k ON k.kind = 'member' AND k.key = s.value
-  CROSS JOIN vacancy_cluster_keys m
-    ON m.cluster_id = k.cluster_id AND m.kind = 'member' AND m.key <> s.value
-  -- ссылки тоже ключи участника: соседом считается только другая запись пула
-  CROSS JOIN vacancy_pool_index o ON o.id = m.key
-  WHERE (SELECT COUNT(*) FROM (SELECT 1 FROM vacancy_cluster_keys x
-    WHERE x.cluster_id = k.cluster_id AND x.kind = 'member' LIMIT ${MAX_CLUSTER_KEYS + 1}))
-    <= ${MAX_CLUSTER_KEYS}
-), wanted AS (
-  SELECT seed, id FROM sib
-  UNION SELECT seed, seed FROM sib
-  UNION SELECT value, value FROM json_each(?2)
-), grouped AS MATERIALIZED (
-  SELECT id, json_group_array(seed) AS seeds FROM wanted GROUP BY id
+  CROSS JOIN vacancy_city_members m ON m.record_id = s.value
+  GROUP BY m.cluster_id, m.opening
 )
-SELECT json_object('seeds', json(w.seeds), 'id', w.id,
+SELECT json_object('seeds', json(h.seeds),
+  'id', json_extract(r.value, '$[0]'),
+  'title', c.title,
+  'company', c.company,
+  'location', json_extract(r.value, '$[1]')) AS payload
+FROM hit h
+CROSS JOIN vacancy_city_places c ON c.cluster_id = h.cluster_id AND c.opening = h.opening
+CROSS JOIN json_each(c.places) r
+UNION ALL
+SELECT json_object('seeds', json_array(o.value), 'id', p.id,
   'title', json_extract(p.payload, '$.title'),
   'company', json_extract(p.payload, '$.company'),
-  'location', json_extract(p.payload, '$.location')) AS payload
-FROM grouped w
-CROSS JOIN vacancy_pool_index i ON i.id = w.id AND i.expired = 0
+  'location', json_extract(p.payload, '$.location'))
+FROM json_each(?2) o
+CROSS JOIN vacancy_pool_index i ON i.id = o.value AND i.expired = 0
 CROSS JOIN vacancy_pool p ON p.id = i.id
 WHERE json_extract(p.payload, '$.status') = 'active'`;
 
