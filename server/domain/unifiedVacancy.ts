@@ -111,6 +111,8 @@ export interface VacancyCompanyFeatures {
 
 /** B879: город кластера и id строки его записи — отклик, письмо и процент берутся по нему. */
 export interface ClusterPlace {
+  /** Другие записи того же города: если основную сняли с площадки, город держат они. */
+  readonly spare?: readonly string[];
   readonly city: string;
   /** Место записи, как его назвала площадка: по нему идут фильтры. */
   readonly location: string;

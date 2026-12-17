@@ -1,3 +1,4 @@
+import type { ClusterSibling } from './clusterSiblingsQuery';
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
 import type { PlaceCountRow } from './conditionPlaceCounts';
 import type { CatalogChip, ChipCounts } from './catalogChips';
@@ -285,6 +286,10 @@ export interface VacancyPoolStore {
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
   clusterIdForMemberKey?(key: string): string | undefined;
+  /** B879: участники склеек записей `seeds` и сами записи `own` — одним чтением. */
+  clusterSiblings?(seeds: readonly string[], own?: readonly string[]): ClusterSibling[];
+  /** То же из потока чтения: подборка не держит цикл событий. */
+  clusterSiblingsAsync?(seeds: readonly string[]): Promise<ClusterSibling[]>;
   catalogProjectionReady?(): boolean;
   /** One bounded maintenance tick; returns rows inspected. */
   backfillCatalogEntriesStep?(chunk?: number): number;

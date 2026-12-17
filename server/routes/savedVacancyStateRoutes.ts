@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { CandidateRegion } from '../../src/features/workspace/candidateRegions';
 import { SAVED_VACANCY_STATES_LIMIT, savedVacancyStates } from '../vacancies/savedVacancyStates';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
-import { withCardPlaces } from '../vacancies/clusterPlaces';
+import { withCardPlaceItems } from '../vacancies/clusterPlaces';
 import { readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import {
@@ -41,13 +41,16 @@ function marketSalaryReader(deps: RouteDeps) {
 function sourceWithCities(
   engine: RouteDeps['multiSourceEngine'],
 ): Parameters<typeof savedVacancyStates>[0] {
-  const placed = (cluster: VacancyCluster | undefined) =>
-    cluster && withCardPlaces(engine, cluster);
   return {
-    getActiveCluster: (id) => placed(engine.getActiveCluster(id)),
-    getActiveClusterByMemberKey: (key) => placed(engine.getActiveClusterByMemberKey(key)),
+    getActiveCluster: (id) => engine.getActiveCluster(id),
+    getActiveClusterByMemberKey: (key) => engine.getActiveClusterByMemberKey(key),
     isKnownVacancyGone: (id) => engine.isKnownVacancyGone(id),
     getVacancy: (id) => engine.getVacancy(id),
+    withCities: (clusters) =>
+      withCardPlaceItems(
+        engine,
+        (clusters as readonly VacancyCluster[]).map((cluster) => ({ cluster })),
+      ).map((item) => item.cluster),
   };
 }
 

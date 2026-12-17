@@ -1,3 +1,9 @@
+import {
+  CLUSTER_SIBLINGS_SQL,
+  clusterSiblingsParams,
+  parseClusterSiblings,
+  type ClusterSibling,
+} from './clusterSiblingsQuery';
 import { withTextSalary } from './textSalary';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
@@ -3782,6 +3788,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare('SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = ? AND key = ? LIMIT 1')
       .get('member', key) as { cluster_id: string } | undefined;
     return row?.cluster_id;
+  }
+
+  clusterSiblings(seeds: readonly string[], own: readonly string[] = []): ClusterSibling[] {
+    const rows = this.database
+      .prepare(CLUSTER_SIBLINGS_SQL)
+      .all(...clusterSiblingsParams(seeds, own)) as unknown as { payload: string }[];
+    return parseClusterSiblings(rows);
+  }
+
+  async clusterSiblingsAsync(seeds: readonly string[]): Promise<ClusterSibling[]> {
+    if (this.databasePath === ':memory:') return this.clusterSiblings(seeds);
+    const params = clusterSiblingsParams(seeds, []);
+    return parseClusterSiblings(
+      await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params),
+    );
   }
 
   getCluster(clusterId: string): VacancyCluster | undefined {
