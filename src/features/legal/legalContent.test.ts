@@ -256,6 +256,14 @@ describe('B881: раздел соглашения об оплате', () => {
   });
 });
 
+describe('B881: cookie валюты', () => {
+  it('названа в разделе о cookies', () => {
+    expect(JSON.stringify(LEGAL_CONTENT.privacy)).toContain(
+      'Для показа цен в вашей валюте используется техническая cookie.',
+    );
+  });
+});
+
 describe('B864: шаги кабинета в Matomo', () => {
   const cookies = LEGAL_CONTENT.privacy.find((section) => section.heading.startsWith('9. Cookies'));
   const text = JSON.stringify(cookies);
