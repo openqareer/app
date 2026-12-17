@@ -68,6 +68,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'vacancy_city_places.cluster_id': POOL,
   'vacancy_city_members.cluster_id': POOL,
   'vacancy_city_dirty.cluster_id': POOL,
+  'vacancy_city_big.cluster_id': POOL,
   'vacancy_company.vacancy_id': POOL,
   'vacancy_pool.source_id': POOL,
   'vacancy_pool_index.source_id': POOL,
