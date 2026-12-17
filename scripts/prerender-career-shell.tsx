@@ -459,6 +459,7 @@ async function writeServerPageStyles(distDirectory: string): Promise<string> {
         'interviewQuestions.css',
         'guides.css',
         'marketReportDashboard.css',
+        'siteLanguage.css',
       ].map((file) => readFile(new URL(`../src/features/site/${file}`, import.meta.url), 'utf8')),
     )
   ).join('\n');
