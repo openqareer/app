@@ -1,0 +1,116 @@
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { packPayload, poolPayload, registerPoolText, rowPayload } from './poolText';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
+
+const directory = mkdtempSync(join(tmpdir(), 'oq-pool-text-'));
+afterAll(() => rmSync(directory, { recursive: true, force: true }));
+
+const LONG = 'Ведём продукт, считаем юнит-экономику и растим команду. '.repeat(40);
+const RECORD = {
+  id: 'ats-x-acme:1',
+  title: 'Product Lead',
+  description: LONG,
+  fullDescription: LONG,
+};
+
+describe('сжатые описания пула (B878)', () => {
+  it('запись с пакетом читается тем же JSON, в payload описания пустые', () => {
+    const packed = packPayload(JSON.stringify(RECORD));
+    expect(packed.textPack!.byteLength).toBeLessThan(Buffer.byteLength(LONG));
+    expect(JSON.parse(packed.payload)).toEqual({ ...RECORD, description: '', fullDescription: '' });
+    expect(JSON.parse(rowPayload(packed))).toEqual(RECORD);
+  });
+
+  it('короткое описание не сжимается, старая строка читается как есть', () => {
+    const short = JSON.stringify({ id: '1', description: 'Коротко' });
+    expect(packPayload(short)).toEqual({ payload: short, textPack: null });
+    expect(rowPayload({ payload: short, textPack: null })).toBe(short);
+  });
+
+  it('непустое описание в payload новее пакета; испорченный пакет не прячет запись', () => {
+    const { textPack } = packPayload(JSON.stringify(RECORD));
+    const newer = JSON.stringify({ ...RECORD, description: 'Новое', fullDescription: '' });
+    expect(JSON.parse(rowPayload({ payload: newer, textPack }))).toMatchObject({
+      description: 'Новое',
+      fullDescription: LONG,
+    });
+    expect(rowPayload({ payload: newer, textPack: new Uint8Array([1, 2, 3]) })).toBe(newer);
+  });
+
+  it('json_extract видит описание и в сжатой, и в обычной строке', () => {
+    const databasePath = join(directory, 'sql.sqlite');
+    new SqliteVacancyPoolStore({ databasePath }).close();
+    const database = new DatabaseSync(databasePath);
+    registerPoolText(database);
+    const packed = packPayload(JSON.stringify(RECORD));
+    const insert = database.prepare(
+      `INSERT INTO vacancy_pool (id, source_id, published_at, stored_at, payload)
+       VALUES (?, 's', 'p', 't', ?)`,
+    );
+    const pack = database.prepare('INSERT INTO vacancy_pool_text (id, pack) VALUES (?, ?)');
+    insert.run('packed', packed.payload);
+    pack.run('packed', packed.textPack);
+    insert.run('plain', JSON.stringify(RECORD));
+    const rows = database
+      .prepare(
+        `SELECT json_extract(${poolPayload('p')}, '$.fullDescription') AS text
+           FROM vacancy_pool p ORDER BY id`,
+      )
+      .all();
+    const count = database.prepare('SELECT count(*) AS n FROM vacancy_pool_text');
+    database
+      .prepare("UPDATE vacancy_pool SET payload = json_set(payload, '$.company', 'Acme')")
+      .run();
+    const afterRename = count.get();
+    database.prepare("DELETE FROM vacancy_pool WHERE id = 'packed'").run();
+    const afterDelete = count.get();
+    database.close();
+    expect(rows).toEqual([{ text: LONG }, { text: LONG }]);
+    expect([afterRename, afterDelete]).toEqual([{ n: 1 }, { n: 0 }]);
+  });
+});
+
+/** Где пул читают в обход `poolPayload`/`rowPayload`, описание приходит пустым. */
+describe('нет чтения описаний пула в обход распаковки (B878)', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.ts') && !/\.test\.|Harness|TestDb/.test(path))
+    .map((path) => ({ path: relative('.', path), code: readFileSync(join(root, path), 'utf8') }));
+
+  /** Чтение через `poolPayload` и длина записи описаний не теряют. */
+  const safe = /\$\{poolPayload\([^)]*\)\} AS payload|octet_length\(payload\)/g;
+  const offenders = (pattern: RegExp) =>
+    sources
+      .filter(({ code }) => pattern.test(code.replace(safe, 'record')))
+      .map(({ path }) => path);
+
+  it('json_extract по описаниям берёт запись только через poolPayload', () => {
+    expect(
+      offenders(/json_extract\(\s*(?:\w+\.)?payload\s*,\s*'\$\.(?:full)?[dD]escription'/),
+    ).toEqual([]);
+  });
+
+  it('SELECT payload из vacancy_pool идёт вместе с пакетом', () => {
+    const bare =
+      /SELECT(?:(?!SELECT|FROM|poolTextPack)[^`'"])*?\b(?:p\.)?payload\b(?![^`'"]*poolTextPack)(?:(?!SELECT)[^`'"])*?(?:FROM|JOIN)\s+vacancy_pool\b(?!_)/;
+    expect(offenders(bare)).toEqual([]);
+  });
+
+  it('кто пишет payload пула, ведёт и пакет', () => {
+    // Смена названия компании не трогает описания: пакет остаётся верным.
+    const keepsTexts = ['companyDirectory/curation/renameApply.ts'];
+    const writers = sources.filter(({ code }) =>
+      /(?:UPDATE|INSERT INTO) vacancy_pool\b(?!_)[^`'"]*\bpayload\b/.test(code),
+    );
+    const forgetful = writers.filter(({ code }) => !code.includes('poolTextWriter'));
+    expect(forgetful.map(({ path }) => path).filter((path) => !keepsTexts.includes(path))).toEqual(
+      [],
+    );
+    expect(writers.length).toBeGreaterThan(1);
+  });
+});

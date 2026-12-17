@@ -2,6 +2,7 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon, Link } from '../../kit';
 import { rowFormat, rowGeo } from '../format';
 import { NO_COMPANY } from '../companyPath';
+import { CityPick } from './CityPick';
 import { SaveButton, type SaveButtonProps } from './SaveButton';
 
 export interface HeadProps {
@@ -26,7 +27,9 @@ export function Head({ item, companyPath, save, countryRisk = false }: HeadProps
   const geo = countryRisk ? onlyArea(rowGeo(item)) : rowGeo(item);
   const format = rowFormat(item);
   // «Удалённо · везде» уже называет формат: второй раз его не пишем.
-  const sub = [geo, geo.startsWith('Удалённо') ? '' : format].filter(Boolean).join(' · ');
+  const remote = geo.startsWith('Удалённо');
+  const sub = [geo, remote ? '' : format].filter(Boolean).join(' · ');
+  const places = remote ? undefined : cluster.places;
   return (
     <section className="lead vd-lead v4-head" aria-labelledby="vc-title">
       <p className="v4-coname">
@@ -42,7 +45,16 @@ export function Head({ item, companyPath, save, countryRisk = false }: HeadProps
           </span>
         )}
       </p>
-      <p className="v4-co-sub">{sub}</p>
+      <p className="v4-co-sub">
+        {places ? (
+          <>
+            <CityPick vacancyId={cluster.id} places={places} />
+            {format ? ` · ${format}` : ''}
+          </>
+        ) : (
+          sub
+        )}
+      </p>
       <h2
         className={cluster.canonicalTitle.length > LONG_TITLE ? 'lead-title is-long' : 'lead-title'}
         id="vc-title"

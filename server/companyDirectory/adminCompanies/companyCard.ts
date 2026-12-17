@@ -1,3 +1,4 @@
+import { poolPayload, registerPoolText } from '../../vacancies/poolText';
 import type { DatabaseSync } from 'node:sqlite';
 import {
   loadCompanyLinks,
@@ -80,8 +81,10 @@ function samplesFor(db: DatabaseSync, sourceId: string): SampleVacancy[] {
     )
     .all(sourceId, CARD_SAMPLES_PER_LINK) as unknown as PoolRow[];
   if (rows.length === 0) return [];
+  registerPoolText(db);
+  const marks = rows.map(() => '?').join(',');
   const payloads = db
-    .prepare(`SELECT id, payload FROM vacancy_pool WHERE id IN (${rows.map(() => '?').join(',')})`)
+    .prepare(`SELECT id, ${poolPayload()} AS payload FROM vacancy_pool WHERE id IN (${marks})`)
     .all(...rows.map((r) => r.id)) as unknown as { id: string; payload: string }[];
   const byId = new Map(payloads.map((p) => [p.id, p.payload]));
   return rows.map((r) => ({ id: r.id, title: titleOf(byId.get(r.id)), url: r.url }));

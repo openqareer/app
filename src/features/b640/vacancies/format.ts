@@ -102,6 +102,20 @@ export function rowGeo(item: MatchedVacancyItem): string {
   return cluster.isRemote ? 'Удалённо' : 'Не указана';
 }
 
+/** До стольких городов называем все; при большем числе — первые два и «ещё N». */
+const ALL_CITIES_SHOWN = 3;
+const FIRST_CITIES = 2;
+
+/** B879: «Москва, Казань» в строке списка; подпись удалёнки городов не перечисляет. */
+export function rowGeoCities(item: MatchedVacancyItem): string {
+  const geo = rowGeo(item);
+  const cities = item.cluster.places?.map((place) => place.city);
+  if (!cities || geo.startsWith('Удалённо')) return geo;
+  if (cities.length <= ALL_CITIES_SHOWN) return cities.join(', ');
+  const rest = cities.length - FIRST_CITIES;
+  return `${cities.slice(0, FIRST_CITIES).join(', ')}, ещё ${rest}`;
+}
+
 export function rowFormat(item: MatchedVacancyItem): string {
   return workFormatLabel(vacancyFormat(item)) ?? '';
 }

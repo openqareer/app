@@ -87,8 +87,9 @@ describe('B738 · 7: учётная запись и кабинет в выгру
       expect(text).not.toContain(leak);
     }
     expect(Object.keys(account.payments.invoices[0]!).sort()).toEqual([
-      'amountKopecks', 'autoRenewOptIn', 'createdAt', 'fiscalDate', 'fiscalDocumentNumber', 'invoiceId', 'paidAt',
-      'paymentMethod', 'planId', 'receiptStatus', 'receiptUrl', 'renewalPeriodEnd', 'status', 'testMode',
+      'amountKopecks', 'autoRenewOptIn', 'createdAt', 'fiscalDate', 'fiscalDocumentNumber', 'fxRate', 'fxRateDate',
+      'invoiceId', 'legalVersion', 'paidAt', 'paymentMethod', 'planId', 'priceCurrency', 'priceMinor', 'receiptStatus',
+      'receiptUrl', 'renewalPeriodEnd', 'status', 'testMode',
     ]);
     expect(forbiddenExportKeys(account)).toEqual([]);
   });

@@ -75,10 +75,10 @@ describe('pickLandingVacancies', () => {
 
 function poolDatabase(): DatabaseSync {
   const database = new DatabaseSync(':memory:');
-  database.exec(`CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+  database.exec(`CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB);
     CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, source_id TEXT, published_ms INTEGER,
       is_active INTEGER, is_remote INTEGER, expired INTEGER);`);
-  const insertPool = database.prepare('INSERT INTO vacancy_pool VALUES (?, ?)');
+  const insertPool = database.prepare('INSERT INTO vacancy_pool (id, payload) VALUES (?, ?)');
   const insertIndex = database.prepare('INSERT INTO vacancy_pool_index VALUES (?, ?, ?, 1, ?, 0)');
   for (let index = 0; index < 10; index += 1) {
     const id = `v${index}`;

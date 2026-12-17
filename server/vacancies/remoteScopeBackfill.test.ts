@@ -24,7 +24,7 @@ function vacancy(id: string, location: string, isRemote: boolean, description = 
 function seeded(): DatabaseSync {
   const database = new DatabaseSync(':memory:');
   database.exec(`
-    CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+    CREATE TABLE vacancy_pool (id TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE vacancy_pool_text (id TEXT PRIMARY KEY, pack BLOB);
     CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, is_remote INTEGER, expired INTEGER NOT NULL);
     CREATE TABLE vacancy_cluster_input (id TEXT PRIMARY KEY, cluster_json TEXT NOT NULL);
   `);
@@ -35,7 +35,9 @@ function seeded(): DatabaseSync {
     vacancy('expired', 'Remote', true),
   ];
   for (const row of rows) {
-    database.prepare('INSERT INTO vacancy_pool VALUES (?, ?)').run(row.id, JSON.stringify(row));
+    database
+      .prepare('INSERT INTO vacancy_pool (id, payload) VALUES (?, ?)')
+      .run(row.id, JSON.stringify(row));
     database
       .prepare('INSERT INTO vacancy_pool_index VALUES (?, ?, ?)')
       .run(row.id, row.isRemote ? 1 : 0, row.id === 'expired' ? 1 : 0);
