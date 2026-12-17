@@ -1,3 +1,4 @@
+import { poolTextPack } from './poolText';
 import type { SQLInputValue } from 'node:sqlite';
 import { HH_SEARCH_SOURCE_ID } from './hhSearchState';
 import { candidateRoleFunctionCodes } from './titleParse/candidateRoleFunctions';
@@ -9,7 +10,7 @@ export interface StoredHhSampleQuery {
   readonly params: SQLInputValue[];
 }
 
-const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload FROM selected s
+const PAYLOAD_OF_SELECTED = `SELECT p.payload AS payload, ${poolTextPack('p')} AS textPack FROM selected s
     JOIN vacancy_pool p ON p.id = s.id
     ORDER BY s.published_ms DESC, s.id ASC`;
 
