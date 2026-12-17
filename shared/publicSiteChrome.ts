@@ -6,6 +6,14 @@
  * `publicSiteChrome.test.ts` holds the two renderings to the same links.
  */
 import { LEGAL_DOCS, legalPath } from './legalRegistry';
+import {
+  openSiteLanguages,
+  switchTarget,
+  SITE_LANGUAGES,
+  SOURCE_SITE_LANGUAGE,
+  siteLanguage,
+  type SiteLanguage,
+} from './siteLanguages';
 
 export type PublicSection = 'vacancies' | 'tools' | 'tariffs' | 'faq';
 
@@ -149,13 +157,38 @@ const HEADER_ACTIONS_HTML =
   '<a class="ps-btn is-cta ps-member" href="/app">Открыть кабинет</a>' +
   '<a class="ps-btn is-cta ps-admin" href="/admin">Администрирование</a>';
 
+/**
+ * B874: переключатель на серверных (русских) страницах. Пока открыт один язык, его нет.
+ * Ссылки печатаются один раз: в меню телефона их копирует `oq-lang-1.js`, он же
+ * запоминает выбор и закрывает список по Escape.
+ */
+export function renderLanguageSwitcherHtml(
+  languages: readonly SiteLanguage[] = SITE_LANGUAGES,
+): string {
+  const open = openSiteLanguages(languages);
+  if (open.length < 2) return '';
+  const current = siteLanguage(SOURCE_SITE_LANGUAGE, languages);
+  const links = open
+    .map(
+      (language) =>
+        `<a href="${switchTarget('/vacancies', language.code, languages)}" lang="${language.htmlLang}"` +
+        `${language.code === current.code ? ' aria-current="true"' : ''}>${language.name}</a>`,
+    )
+    .join('');
+  return (
+    `<details class="ps-lang is-bar"><summary aria-label="${current.switcherLabel}: ${current.name}">` +
+    `${current.name}</summary><div class="ps-lang-list">${links}</div></details>` +
+    '<script src="/assets/oq-lang-1.js" defer></script>'
+  );
+}
+
 /** Server-side header; `brand` is the page's own logo anchor. */
 export function renderChromeHeaderHtml(brand: string, current?: PublicSection): string {
   return (
     '<header class="ps-top"><div class="ps-wrap ps-top-row">' +
     brand +
     `<nav class="ps-nav" aria-label="Разделы">${navLinksHtml(current)}</nav>` +
-    `<div class="ps-top-actions">${HEADER_ACTIONS_HTML}` +
+    `<div class="ps-top-actions">${renderLanguageSwitcherHtml()}${HEADER_ACTIONS_HTML}` +
     `<button class="ps-menu-btn" type="button" aria-label="${MENU_LABEL}" aria-expanded="false" aria-controls="${MENU_ID}" data-ps-menu>${MENU_ICON}</button></div></div>` +
     // The phone menu opens only with oq-chrome-2.js, which copies the nav into
     // it: the links are printed once (vacancy pages keep to a 20 KB budget).
