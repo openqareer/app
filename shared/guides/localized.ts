@@ -10,6 +10,7 @@
  */
 import { EN_POSTS } from '../blog/en';
 import { PT_BR_POSTS } from '../blog/pt-br';
+import { ES_POSTS } from '../blog/es';
 import {
   localizedPath,
   openSiteLanguages,
@@ -32,7 +33,11 @@ export interface LocalizedGuide extends Guide {
   readonly translationOf?: string;
 }
 
-export const LOCALIZED_ARTICLES: readonly LocalizedGuide[] = [...EN_POSTS, ...PT_BR_POSTS];
+export const LOCALIZED_ARTICLES: readonly LocalizedGuide[] = [
+  ...EN_POSTS,
+  ...PT_BR_POSTS,
+  ...ES_POSTS,
+];
 
 export function localizedArticlePath(article: LocalizedGuide): string {
   return localizedPath(`/${article.kind}/${article.slug}`, article.language);
