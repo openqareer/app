@@ -956,6 +956,11 @@ msgid "Тарифы"
 msgstr "Plans"
 
 #. js-lingui-explicit-id
+#: src/features/b640/routes/responses.ts:102
+msgid "Тренировка"
+msgstr "Practice"
+
+#. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:66
 msgid "У каждой строки готовое действие: откликнуться или открыть пост."
 msgstr "Each item is ready to act on: apply for a job or open a post."
