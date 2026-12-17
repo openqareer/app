@@ -50,6 +50,8 @@ export function createPageCurrency(deps: {
   const resolve: PageCurrency = async (request, reply) => {
     if (!pricing.enabled || isRobot(request.headers['user-agent'])) return 'RUB';
     const remembered = rememberedCurrency(request, config.dataEncryptionKey);
+    const language = request.headers['accept-language'] ?? null;
+    const now = new Date().toISOString();
     const principal = await authenticateSession(request, authService, config);
     if (principal?.role === 'candidate') {
       const account = {
@@ -57,10 +59,10 @@ export function createPageCurrency(deps: {
         candidateId: principal.candidate?.id ?? null,
         readOnly: principal.impersonatedBy !== undefined,
       };
-      return pricing.currencyFor(account, request.ip, new Date().toISOString(), remembered);
+      return pricing.currencyFor(account, request.ip, now, remembered, language);
     }
     if (remembered) return remembered;
-    const found = pricing.currencyByIp(request.ip);
+    const found = pricing.guestCurrency(request.ip, language, now);
     if (found) {
       reply.setCookie(PRICE_COOKIE, signed(found, config.dataEncryptionKey), {
         path: '/',

@@ -6,7 +6,7 @@ import type { B640Node } from '../routes';
 import { useIsMobile } from '../kit';
 import { Link } from '../shell/Link';
 import { isPaidPlan, payUrl } from './billingModel';
-import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
+import { LiveConsultantRequest, useLiveConsultantPrice } from './LiveConsultant';
 import { ErrorLine, useLoad } from './parts';
 import { TariffsPhone } from './TariffsPhone';
 import {
@@ -19,8 +19,6 @@ import {
   type TariffGridTier,
 } from './tariffGrid';
 import './tariffs.css';
-
-const [LIVE_RATE, LIVE_UNIT] = LIVE_CONSULTANT_PRICE.split(/\sв\s/u);
 
 type TierState = 'now' | 'next' | 'above' | 'below';
 
@@ -104,6 +102,7 @@ function TierCard({
 }
 
 function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
+  const live = useLiveConsultantPrice();
   return (
     <section className="lead tf-wrap" aria-labelledby="b640-tariffs-title">
       <h2 className="lead-title is-long" id="b640-tariffs-title">
@@ -124,9 +123,11 @@ function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
       </section>
       <section className="cons-card cons-slim" aria-labelledby="b640-live-title">
         <h2 id="b640-live-title">Живой консультант</h2>
-        <div className="price num">
-          {LIVE_RATE} <small>в {LIVE_UNIT}</small>
-        </div>
+        {live ? (
+          <div className="price num">
+            {live.rate} <small>в {live.unit}</small>
+          </div>
+        ) : null}
         <LiveConsultantRequest />
       </section>
       <p className="tf-note">{TARIFF_NOTE}</p>

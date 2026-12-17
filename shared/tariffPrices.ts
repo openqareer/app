@@ -14,6 +14,12 @@ export const TARIFF_PRICES: Readonly<
   max: { RUB: 590_000, USD: 7_900 },
 };
 
+/** Час живого консультанта. `null` — цену в этой валюте владелец ещё не назвал: не показываем. */
+export const LIVE_CONSULTANT_RATE: Readonly<Record<PriceCurrency, number | null>> = {
+  RUB: 500_000,
+  USD: null,
+};
+
 const GROUPS = /\B(?=(\d{3})+(?!\d))/gu;
 
 /** «2 400 ₽», «$79». Пробел обычный, как в утверждённой вёрстке тарифов. */

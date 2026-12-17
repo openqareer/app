@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
 import { AuthService } from '../auth/authService';
+import { evaluateUserRegionFor } from '../auth/userRegion/userRegionRuntime';
 import { installIpCountryResolver } from '../auth/userRegion/ipCountrySchedule';
 import type { ServerConfig } from '../config';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
@@ -54,8 +55,28 @@ async function site(options: { regionPricing?: boolean } = {}) {
     () => auth.close(),
     () => app.close(),
   );
-  return (url: string, headers: Record<string, string> = {}) =>
+  const get = (url: string, headers: Record<string, string> = {}) =>
     app.inject({ method: 'GET', url, headers: { 'user-agent': BROWSER, ...headers } });
+  /** Регистрация и вход тем же браузером: регион аккаунта считает B861. */
+  const signUp = async (headers: Record<string, string>) => {
+    await auth.seedAccounts(
+      [{ username: 'guest', password: 'guest-password-for-tests', role: 'candidate' }],
+      candidates,
+    );
+    const login = await auth.login('guest', 'guest-password-for-tests');
+    if (!login) throw new Error('login failed');
+    await evaluateUserRegionFor(
+      { config, candidateStore: candidates },
+      { headers, ip: '127.0.0.1', log: app.log },
+      { candidateId: login.principal.candidate?.id, force: true },
+    );
+    const billing = await get('/api/v1/candidate/billing', {
+      ...headers,
+      authorization: `Bearer ${login.sessionToken}`,
+    });
+    return billing.json().data.priceCurrency as string;
+  };
+  return Object.assign(get, { signUp });
 }
 
 describe('B881: цена на публичной странице', () => {
@@ -100,6 +121,24 @@ describe('B881: цена на публичной странице', () => {
     expect(robot.body).toBe(russian.body);
     expect(robot.body).toContain('<b>990 ₽</b>');
     expect(robot.headers['set-cookie']).toBeUndefined();
+  });
+
+  it.each([
+    ['русский браузер из Германии', 'ru-RU,ru;q=0.9', 'DE', 'RUB'],
+    ['россиянин с VPN в США', 'ru-RU,ru;q=0.9,en;q=0.8', 'US', 'RUB'],
+    ['английский браузер из Германии', 'en-US,en;q=0.9', 'DE', 'USD'],
+    ['английский браузер из России', 'en-US,en;q=0.9', 'RU', 'RUB'],
+  ])('%s: до и после регистрации одна валюта', async (_, language, country, currency) => {
+    const get = await site();
+    installIpCountryResolver(() => country);
+    const headers = { 'accept-language': language };
+
+    const guest = await get('/tariffs', headers);
+
+    expect(guest.body).toContain(currency === 'USD' ? '<b>$19</b>' : '<b>990 ₽</b>');
+    const cookie = String(guest.headers['set-cookie']).split(';')[0]!;
+    expect(cookie).toContain(`oq_price_currency=${currency}.`);
+    expect(await get.signUp({ ...headers, cookie })).toBe(currency);
   });
 
   it('пока показ выключен, страница рублёвая и без cookie', async () => {

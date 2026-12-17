@@ -48,6 +48,7 @@ function accountCurrency(
       request.ip,
       now,
       rememberedCurrency(request, deps.config.dataEncryptionKey),
+      request.headers['accept-language'] ?? null,
     ) ?? 'RUB'
   );
 }
