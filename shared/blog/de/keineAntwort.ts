@@ -51,8 +51,8 @@ export const DE_KEINE_ANTWORT: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Formulierung zum Anpassen',
-          text: 'Guten Tag Frau [Name], am [Datum] habe ich mich auf die Stelle [Titel, Kennziffer] beworben und wollte nach dem Stand fragen. Ich bin weiterhin sehr interessiert und reiche gern Unterlagen nach. Freundliche Grüße',
-          why: 'Bezug, Frage und Angebot in drei Sätzen.',
+          text: 'Guten Tag Frau/Herr [Name], am [Datum] habe ich mich auf die Stelle [Titel, Kennziffer] beworben und wollte nach dem Stand fragen. Ich bin weiterhin sehr interessiert und reiche gern Unterlagen nach. Freundliche Grüße',
+          why: 'Bezug, Frage und Angebot, kurz und ohne Vorwurf.',
         },
       ],
     },

@@ -42,7 +42,7 @@ export const DE_LUECKE_IM_LEBENSLAUF: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Verschieben Sie keine Daten, Zeugnisse und Nachfragen zeigen die echten. Eine kurze Pause zwischen zwei Stellen braucht meist keine Erklärung. Eine lange oder aktuelle Pause bekommt einen eigenen Eintrag mit Zeitraum und einer Zeile.',
+          text: 'Verschieben Sie keine Daten: Zeugnisse und Nachfragen bringen die tatsächlichen Zeiträume ans Licht. Eine kurze Pause zwischen zwei Stellen braucht meist keine Erklärung. Eine lange oder aktuelle Pause bekommt einen eigenen Eintrag mit Zeitraum und einer Zeile.',
         },
       ],
     },
@@ -54,14 +54,14 @@ export const DE_LUECKE_IM_LEBENSLAUF: LocalizedGuide = {
         {
           kind: 'example',
           title: 'Nach Stellenabbau',
-          text: '2025 bis 2026: Berufliche Neuorientierung nach betriebsbedingter Kündigung. Weiterbildung in Datenanalyse und zwei freie Projekte.',
+          text: '03/2025 – 02/2026: Berufliche Neuorientierung nach betriebsbedingter Kündigung. Weiterbildung in Datenanalyse und zwei freie Projekte.',
           why: 'Sachlich, ohne Schuldzuweisung, mit aktuellem Bezug.',
         },
         {
           kind: 'compare',
           weak: 'Aus persönlichen Gründen, es war ein sehr schweres Jahr mit vielen Problemen.',
           strong:
-            '2025: Auszeit. Heute voll einsatzfähig und auf der Suche nach einer Stelle im Projektmanagement.',
+            '01/2025 – 09/2025: Private Auszeit, inzwischen abgeschlossen. Jetzt auf der Suche nach einer Stelle im Projektmanagement.',
         },
       ],
       action: {
