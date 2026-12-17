@@ -59,7 +59,7 @@ export const ES_NO_ME_LLAMAN: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Con unas diez anotaciones ya se ve si calla un tipo de oferta concreto o callan todas.',
+          text: 'Con unas diez anotaciones puedes empezar a ver si el silencio se concentra en un tipo de oferta o se repite en todas.',
         },
       ],
     },
@@ -80,7 +80,7 @@ export const ES_NO_ME_LLAMAN: LocalizedGuide = {
         },
       ],
       action: {
-        label: 'Convertir tu currículum en una base de datos propios',
+        label: 'Convertir tu currículum en una base de hechos sobre tu experiencia',
         href: '/signup',
         note: 'El servicio prepara versiones solo con hechos confirmados, sin experiencia inventada.',
         signedIn: true,
@@ -112,7 +112,7 @@ export const ES_NO_ME_LLAMAN: LocalizedGuide = {
           kind: 'list',
           ordered: true,
           items: [
-            'Envía una nota corta si tienes algo que explicar: cambio de sector, parón o traslado.',
+            'Envía una nota corta si tienes algo que explicar: cambio de sector, pausa laboral o mudanza.',
             'Espera una o dos semanas y pregunta si el proceso sigue abierto.',
             'No reenvíes la misma candidatura.',
             'Anota el silencio y sigue con otras.',

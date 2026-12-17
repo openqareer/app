@@ -21,7 +21,7 @@ export const DE_LEBENSLAUF_ATS: LocalizedGuide = {
         ['Kopie als Text', 'Reihenfolge bleibt', 'Spalten und Textfelder entfernen'],
         ['Kontaktdaten', 'Im Seitentext', 'Aus der Kopfzeile holen'],
         ['Überschriften', 'Berufserfahrung, Ausbildung, Kenntnisse', 'Kreative Titel ersetzen'],
-        ['Begriffe', 'Aus der Anzeige und zutreffend', 'Dort nennen, wo genutzt'],
+        ['Begriffe', 'Aus der Anzeige und zutreffend', 'Dort nennen, wo Sie sie genutzt haben'],
         ['Dateiformat', 'Wie verlangt', 'Neu exportieren'],
       ],
     },
@@ -103,7 +103,7 @@ export const DE_LEBENSLAUF_ATS: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Genaue Prozentzahlen von Vorlagenanbietern nennen selten eine Studie. Jedes Unternehmen stellt sein System anders ein. Versteckter weißer Text mit Schlagwörtern wird nach dem Einlesen sichtbar und schadet eher.',
+          text: 'Für ihre genauen Prozentzahlen nennen Vorlagenanbieter selten eine Studie. Jedes Unternehmen stellt sein System anders ein. Versteckter weißer Text mit Schlagwörtern kann nach dem Einlesen sichtbar werden und dann schaden.',
         },
       ],
     },
