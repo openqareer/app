@@ -8,6 +8,12 @@ import fastifyStatic from '@fastify/static';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { legalSlugFromPath } from '../../shared/legalRegistry';
+import {
+  LOCALIZABLE_PATHS,
+  localizedDocumentFile,
+  SOURCE_SITE_LANGUAGE,
+  splitSitePath,
+} from '../../shared/siteLanguages';
 import { applyLandingStats, deferEntryScript, stripPageHints } from '../../shared/landingStats';
 import { getLandingStats } from '../landing/landingStatsCache';
 import { registerAeoRoutes } from '../seo/aeoRoutes';
@@ -66,6 +72,14 @@ function isClientRoute(path: string): boolean {
     bare in HELP_DOCUMENTS ||
     legalSlugFromPath(bare) !== undefined
   );
+}
+
+/** B874: пререндер страницы на другом языке; есть только там, где есть перевод. */
+function localizedDocumentFor(url: string, staticRoot: string): string | undefined {
+  const { code, path } = splitSitePath(url);
+  if (code === SOURCE_SITE_LANGUAGE || !LOCALIZABLE_PATHS.includes(path)) return undefined;
+  const document = localizedDocumentFile(code, path);
+  return existsSync(join(staticRoot, document)) ? document : undefined;
 }
 
 let entryCache: { mtimeMs: number; raw: string } | null = null;
@@ -469,6 +483,10 @@ function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void
       // Each surface has its own prerendered first paint. Serving the
       // workspace document on `/admin` left administrators looking at the
       // candidate cabinet for seconds while the bundle arrived (B089).
+      const localized = localizedDocumentFor(request.url, config.staticRoot);
+      if (localized) {
+        return sendEntryDocument(reply, localized, config.staticRoot, request.url);
+      }
       const path = request.url.split('?')[0] ?? '';
       if (!isClientRoute(path) && existsSync(join(config.staticRoot, NOT_FOUND_DOCUMENT))) {
         reply.code(404);

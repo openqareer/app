@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import {
+  alternateLinks,
+  localizedPath,
+  openSiteLanguages,
+  SITE_LANGUAGES,
+  splitSitePath,
+  suggestedLanguage,
+  switchTarget,
+  type SiteLanguage,
+} from './siteLanguages';
+
+/** Все языки открыты и переведены: состояние, к которому ведёт B874. */
+const ALL: readonly SiteLanguage[] = SITE_LANGUAGES.map((language) => ({
+  ...language,
+  open: true,
+  translatedPaths: ['/', '/tariffs', '/faq'],
+}));
+
+describe('siteLanguages', () => {
+  it('держит закрытым всё, кроме русского', () => {
+    expect(openSiteLanguages().map((language) => language.code)).toEqual(['ru']);
+  });
+
+  it('разбирает и собирает адреса с префиксом', () => {
+    expect(splitSitePath('/de/tariffs/')).toEqual({ code: 'de', path: '/tariffs' });
+    expect(splitSitePath('/pt-br')).toEqual({ code: 'pt-br', path: '/' });
+    expect(splitSitePath('/tariffs')).toEqual({ code: 'ru', path: '/tariffs' });
+    expect(splitSitePath('/design')).toEqual({ code: 'ru', path: '/design' });
+    expect(splitSitePath('/ru/tariffs')).toEqual({ code: 'ru', path: '/ru/tariffs' });
+    expect(localizedPath('/', 'fr')).toBe('/fr');
+    expect(localizedPath('/legal/terms', 'es')).toBe('/es/legal/terms');
+    expect(localizedPath('/tariffs', 'ru')).toBe('/tariffs');
+  });
+
+  it('ведёт на ту же страницу, а без перевода — на главную языка', () => {
+    expect(switchTarget('/de/tariffs', 'fr', ALL)).toBe('/fr/tariffs');
+    expect(switchTarget('/de/tariffs', 'ru', ALL)).toBe('/tariffs');
+    expect(switchTarget('/vacancies/remote', 'de', ALL)).toBe('/de');
+  });
+
+  it('даёт взаимные hreflang и x-default на английский', () => {
+    expect(alternateLinks('/tariffs', ALL)).toEqual([
+      { hreflang: 'ru', path: '/tariffs' },
+      { hreflang: 'en', path: '/en/tariffs' },
+      { hreflang: 'de', path: '/de/tariffs' },
+      { hreflang: 'es', path: '/es/tariffs' },
+      { hreflang: 'pt-BR', path: '/pt-br/tariffs' },
+      { hreflang: 'fr', path: '/fr/tariffs' },
+      { hreflang: 'x-default', path: '/en/tariffs' },
+    ]);
+  });
+
+  it('не даёт hreflang, пока у страницы нет открытой пары', () => {
+    expect(alternateLinks('/tariffs')).toEqual([]);
+    expect(alternateLinks('/vacancies', ALL)).toEqual([]);
+  });
+
+  it('предлагает только открытый язык браузера, отличный от языка страницы', () => {
+    expect(suggestedLanguage(['de-AT', 'en'], 'ru', ALL)?.code).toBe('de');
+    expect(suggestedLanguage(['pt-PT'], 'ru', ALL)?.code).toBe('pt-br');
+    expect(suggestedLanguage(['ru-RU', 'en'], 'ru', ALL)).toBeNull();
+    expect(suggestedLanguage(['ja'], 'ru', ALL)).toBeNull();
+    expect(suggestedLanguage(['en-US'], 'ru')).toBeNull();
+  });
+});
