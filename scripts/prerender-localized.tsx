@@ -3,7 +3,8 @@
  * приложения и без счётчика с русским уведомлением: страница — это разметка,
  * стили, меню телефона и переключатель языка.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -59,6 +60,16 @@ export interface LocalizedAssets {
   readonly docStyles: string;
   /** Стили статей: тот же файл, что у серверных русских страниц. */
   readonly articleStyles: string;
+}
+
+/** Переключатель языка: его стили не входят в стиль первой отрисовки. */
+async function writeSwitcherStyles(distDirectory: string): Promise<string> {
+  const source = new URL('../src/features/site/siteLanguage.css', import.meta.url);
+  const css = await readFile(source, 'utf8');
+  const path = `/assets/site-language-${createHash('sha256').update(css).digest('hex').slice(0, 12)}.css`;
+  await mkdir(`${distDirectory}/assets`, { recursive: true });
+  await writeFile(`${distDirectory}${path}`, css);
+  return `<link rel="stylesheet" href="${path}">`;
 }
 
 /** Из шаблона убирается всё русское и всё, что грузит приложение. */
@@ -220,7 +231,8 @@ export async function writeLocalizedPages(
   distDirectory: string,
   assets: LocalizedAssets,
 ): Promise<void> {
-  const pageTemplate = staticTemplate(html, assets.docStyles);
+  const switcherStyles = await writeSwitcherStyles(distDirectory);
+  const pageTemplate = staticTemplate(html, `${assets.docStyles}${switcherStyles}`);
   const articleTemplate = staticTemplate(html, assets.articleStyles);
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;
