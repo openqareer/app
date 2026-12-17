@@ -8,6 +8,7 @@
  * есть на этом языке (`LOCALIZABLE_PATHS`) или на регистрацию; русские каталог,
  * зарплаты и инструменты из переведённой статьи не называются.
  */
+import { EN_POSTS } from '../blog/en';
 import {
   localizedPath,
   openSiteLanguages,
@@ -30,7 +31,7 @@ export interface LocalizedGuide extends Guide {
   readonly translationOf?: string;
 }
 
-export const LOCALIZED_ARTICLES: readonly LocalizedGuide[] = [];
+export const LOCALIZED_ARTICLES: readonly LocalizedGuide[] = [...EN_POSTS];
 
 export function localizedArticlePath(article: LocalizedGuide): string {
   return localizedPath(`/${article.kind}/${article.slug}`, article.language);
