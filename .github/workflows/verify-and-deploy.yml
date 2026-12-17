@@ -269,6 +269,10 @@ jobs:
       - name: Build production artifact
         run: npm run build
 
+      # The deploy measures this on production; catch it before the merge (B168, B874).
+      - name: Check the first-paint stylesheet fits one delivery part
+        run: node scripts/check-first-paint-css.mjs
+
       - name: Verify built shell, intake fits and wizard source step
         run: |
           node scripts/verify-built-shell.mjs
