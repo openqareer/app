@@ -57,7 +57,7 @@ export const PT_BR_VAGAS_EM_DOLAR: LocalizedGuide = {
       blocks: [
         {
           kind: 'paragraph',
-          text: 'Expressões como “US only” ou “must be authorized to work” indicam que a vaga não está aberta para quem mora no Brasil. “LATAM”, “Brazil” ou “anywhere” são sinais melhores, mas confirme na primeira conversa.',
+          text: 'Expressões como “US only” ou “must be authorized to work in the US” costumam indicar que a vaga não está aberta para quem só pode trabalhar a partir do Brasil. “LATAM”, “Brazil” ou “anywhere” são sinais melhores, mas confirme na primeira conversa.',
         },
       ],
       action: {
@@ -94,7 +94,7 @@ export const PT_BR_VAGAS_EM_DOLAR: LocalizedGuide = {
           title: 'Antes de aceitar',
           items: [
             'leia o contrato inteiro e confirme quem é o contratante;',
-            'pergunte a um contador como declarar a renda recebida do exterior;',
+            'pergunte a um contador como declarar a renda recebida do exterior e se há imposto mensal a recolher (como o carnê-leão);',
             'não pague por vaga, treinamento ou equipamento;',
             'não envie documentos antes de confirmar que a empresa existe.',
           ],
