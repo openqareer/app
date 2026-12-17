@@ -1,4 +1,8 @@
-import { TARIFF_PRICES } from '../../../../shared/tariffPrices';
+import {
+  formatTariffPrice,
+  TARIFF_PRICES,
+  type PriceCurrency,
+} from '../../../../shared/tariffPrices';
 import type {
   CandidateBillingSummary,
   CandidateCurrentPlanId,
@@ -62,7 +66,13 @@ export const COMMON_FEATURES: readonly string[] = COMPARE_ROWS.flatMap((item) =>
 
 const NUMBER = new Intl.NumberFormat('ru-RU');
 
-export function tierPrice(tier: Pick<TariffGridTier, 'priceRub'>): string {
+export function tierPrice(
+  tier: Pick<TariffGridTier, 'id' | 'priceRub'>,
+  currency: PriceCurrency = 'RUB',
+): string {
+  if (currency === 'USD') {
+    return formatTariffPrice(tier.id === 'free' ? 0 : TARIFF_PRICES[tier.id].USD, currency);
+  }
   return `${NUMBER.format(tier.priceRub)} ₽`;
 }
 
@@ -123,7 +133,7 @@ export function renewNote(summary: CandidateBillingSummary): string | null {
   if (currentPlan === 'free' || !subscription) return null;
   if (subscription.status !== 'active') return null;
   const tier = TARIFF_GRID.find((item) => item.id === currentPlan);
-  const price = tier ? tierPrice(tier) : null;
+  const price = tier ? tierPrice(tier, summary.priceCurrency) : null;
   const next = subscription.autoRenew ? day(subscription.nextChargeAt) : null;
   if (next && price) return `Продлится ${next}, ${price}.`;
   const until = day(subscription.currentPeriodEndsAt);

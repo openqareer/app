@@ -14,7 +14,7 @@ import {
 import './tariffs-390.css';
 
 const price = (summary: CandidateBillingSummary, tier: TariffGridTier): string =>
-  planPrice(summary, tier.id) ?? tierPrice(tier);
+  planPrice(summary, tier.id) ?? tierPrice(tier, summary.priceCurrency);
 
 type Mark = 'cur' | 'next' | '';
 

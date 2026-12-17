@@ -1,4 +1,6 @@
+import type { PriceCurrency } from '../../../shared/tariffPrices';
 import { apiFetch, readData } from '../coach/apiClient';
+import { setDisplayCurrency } from '../tariffs/priceCurrency';
 
 export type CandidateBillingPlanId = 'basic' | 'pro' | 'max';
 export type CandidateCurrentPlanId = 'free' | CandidateBillingPlanId;
@@ -8,6 +10,9 @@ export interface CandidateBillingPlan {
   readonly name: string;
   readonly amountKopecks: number;
   readonly currency: 'RUB';
+  /** Что видит человек: валюта аккаунта; старый сервер поля не отдаёт. */
+  readonly priceCurrency?: PriceCurrency;
+  readonly priceMinor?: number;
   readonly interval: 'month';
 }
 
@@ -22,6 +27,7 @@ export interface CandidateBillingSummary {
   /** Робокасса одобрила повторные списания; без этого автопродление не предлагается. */
   readonly recurringApproved?: boolean;
   readonly currentPlan: CandidateCurrentPlanId;
+  readonly priceCurrency?: PriceCurrency;
   readonly subscription: CandidateBillingSubscription | null;
   readonly plans: readonly CandidateBillingPlan[];
 }
@@ -31,6 +37,8 @@ export interface CandidateBillingReceipt {
   readonly planId: CandidateBillingPlanId;
   readonly amountKopecks: number;
   readonly currency: 'RUB';
+  readonly priceCurrency?: PriceCurrency;
+  readonly priceMinor?: number;
   readonly paidAt: string | null;
   readonly paymentMethod: string | null;
   readonly receiptUrl: string | null;
@@ -57,7 +65,11 @@ export interface CandidateBillingCancellation {
 }
 
 export async function getCandidateBillingSummary(): Promise<CandidateBillingSummary> {
-  return readData<CandidateBillingSummary>(await apiFetch('/api/v1/candidate/billing'));
+  const summary = await readData<CandidateBillingSummary>(
+    await apiFetch('/api/v1/candidate/billing'),
+  );
+  if (summary.priceCurrency) setDisplayCurrency(summary.priceCurrency);
+  return summary;
 }
 
 export async function getCandidateBillingReceipts(

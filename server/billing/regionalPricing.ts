@@ -101,13 +101,19 @@ export class RegionalPricing {
    * Порядок: оплаченный срок, регион аккаунта (B861), запомненная валюта, страна по IP.
    * Найденное по IP запоминается, чтобы поездка не меняла цену.
    */
-  currencyFor(account: PricedAccount, ip: string | null, now: string): PriceCurrency {
+  currencyFor(
+    account: PricedAccount,
+    ip: string | null,
+    now: string,
+    remembered: PriceCurrency | null = null,
+  ): PriceCurrency {
     if (!this.enabled) return 'RUB';
     return (
       this.paidTermCurrency(account.userId, now) ??
       this.regionCurrency(account.candidateId) ??
       this.lockedCurrency(account.userId) ??
-      this.lockByIp(account.userId, ip, now)
+      // Увиденное гостем на сайте не меняется от регистрации в другой стране.
+      this.lock(account.userId, remembered ?? this.currencyByIp(ip), now)
     );
   }
 
@@ -253,10 +259,15 @@ export class RegionalPricing {
     return row?.currency ?? null;
   }
 
-  private lockByIp(userId: string, ip: string | null, now: string): PriceCurrency {
+  /** `null` — страну определить нечем: показываем рубли и ничего не запоминаем. */
+  currencyByIp(ip: string | null): PriceCurrency | null {
     const country = ip ? this.ipCountryOf(ip) : null;
-    if (!country) return 'RUB';
-    const currency: PriceCurrency = country === 'RU' ? 'RUB' : 'USD';
+    if (!country) return null;
+    return country === 'RU' ? 'RUB' : 'USD';
+  }
+
+  private lock(userId: string, currency: PriceCurrency | null, now: string): PriceCurrency {
+    if (!currency) return 'RUB';
     this.database
       .prepare(
         `INSERT OR IGNORE INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)`,

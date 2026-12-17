@@ -13,6 +13,7 @@ import {
 } from '../routes/helpers';
 import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
+import { rememberedCurrency } from './pageCurrency';
 import type { PaidPlanId } from './robokassaGateway';
 import type { PriceQuote } from './regionalPricing';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
@@ -42,6 +43,7 @@ function accountCurrency(
       { userId: principal.userId, candidateId: principal.candidate?.id ?? null },
       request.ip,
       now,
+      rememberedCurrency(request),
     ) ?? 'RUB'
   );
 }

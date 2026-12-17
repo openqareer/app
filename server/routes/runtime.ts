@@ -1,3 +1,5 @@
+import { applyPriceCurrency } from '../../shared/priceCurrencyHtml';
+import type { PageCurrency } from '../billing/pageCurrency';
 import { AuthAccountDeletionRequestedError } from '../auth/authErrors';
 import { registerMarketReportRoutes } from './marketReportRoutes';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -84,22 +86,34 @@ function entryDocumentHtml(staticRoot: string): string {
   return applyLandingStats(entryCache.raw, getLandingStats());
 }
 
-function sendEntryDocument(reply: FastifyReply, document: string, staticRoot: string, url: string) {
+async function sendEntryDocument(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  document: string,
+  staticRoot: string,
+  pageCurrency: PageCurrency | undefined,
+) {
   reply.header('Cache-Control', 'no-store, max-age=0');
+  const currency = pageCurrency ? await pageCurrency(request, reply) : 'RUB';
+  const asIs = document !== FAQ_DOCUMENT && document !== ENTRY_DOCUMENT;
+  if (asIs && currency === 'RUB') return reply.sendFile(document);
+  // Долларовая страница не должна осесть в общем кэше и уйти россиянину.
+  if (currency !== 'RUB') reply.header('Cache-Control', 'private, no-store');
+  return reply
+    .type('text/html; charset=utf-8')
+    .send(applyPriceCurrency(entryHtml(document, staticRoot, request.url), currency));
+}
+
+function entryHtml(document: string, staticRoot: string, url: string): string {
   if (document === FAQ_DOCUMENT) {
-    const file = join(staticRoot, document);
-    return reply
-      .type('text/html; charset=utf-8')
-      .send(applyLandingStats(readFileSync(file, 'utf8'), getLandingStats()));
+    return applyLandingStats(readFileSync(join(staticRoot, document), 'utf8'), getLandingStats());
   }
-  if (document !== ENTRY_DOCUMENT) return reply.sendFile(document);
+  if (document !== ENTRY_DOCUMENT) return readFileSync(join(staticRoot, document), 'utf8');
   const html = entryDocumentHtml(staticRoot);
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
-  return reply
-    .type('text/html; charset=utf-8')
-    .send(landing ? deferEntryScript(html) : stripPageHints(html));
+  return landing ? deferEntryScript(html) : stripPageHints(html);
 }
 
 /**
@@ -448,7 +462,11 @@ export function registerErrorHandler(app: FastifyInstance): void {
 }
 
 /** Deep links get their surface's prerendered document; unknown API and asset paths get 404. */
-function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void {
+function registerEntryFallback(
+  app: FastifyInstance,
+  config: ServerConfig,
+  pageCurrency: PageCurrency | undefined,
+): void {
   app.setNotFoundHandler(async (request, reply) => {
     if (request.url.startsWith('/api/')) {
       return sendError(reply, request, 404, 'route_not_found', 'Такого API-маршрута нет.', false);
@@ -472,13 +490,20 @@ function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void
       const path = request.url.split('?')[0] ?? '';
       if (!isClientRoute(path) && existsSync(join(config.staticRoot, NOT_FOUND_DOCUMENT))) {
         reply.code(404);
-        return sendEntryDocument(reply, NOT_FOUND_DOCUMENT, config.staticRoot, request.url);
+        return sendEntryDocument(
+          request,
+          reply,
+          NOT_FOUND_DOCUMENT,
+          config.staticRoot,
+          pageCurrency,
+        );
       }
       return sendEntryDocument(
+        request,
         reply,
         entryDocumentFor(request.url, config.staticRoot),
         config.staticRoot,
-        request.url,
+        pageCurrency,
       );
     }
     return sendError(reply, request, 404, 'route_not_found', 'Такого маршрута нет.', false);
@@ -508,22 +533,33 @@ function registerLegacyRedirects(app: FastifyInstance): void {
   });
 }
 
+/** Серверные публичные страницы и выгрузки: отвечают раньше файлов сборки. */
+function registerPublicRoutes(
+  app: FastifyInstance,
+  config: ServerConfig,
+  signedIn?: (request: FastifyRequest) => boolean | Promise<boolean>,
+  readAuthorPhoto?: AuthorPhotoReader,
+): void {
+  registerLegacyRedirects(app);
+  registerAeoRoutes(app);
+  registerSalaryMarketRoutes(app, config);
+  registerInterviewQuestionRoutes(app, { ...config, signedIn });
+  registerGuideRoutes(app, config);
+  registerBlogRoutes(app, config);
+  registerAuthorRoutes(app, { readPhoto: readAuthorPhoto });
+  registerMarketReportRoutes(app, config);
+}
+
 export async function registerStaticDelivery(
   app: FastifyInstance,
   config: ServerConfig,
   serveStatic: boolean,
   signedIn?: (request: FastifyRequest) => boolean | Promise<boolean>,
   readAuthorPhoto?: AuthorPhotoReader,
+  pageCurrency?: PageCurrency,
 ): Promise<void> {
   if (serveStatic) {
-    registerLegacyRedirects(app);
-    registerAeoRoutes(app);
-    registerSalaryMarketRoutes(app, config);
-    registerInterviewQuestionRoutes(app, { ...config, signedIn });
-    registerGuideRoutes(app, config);
-    registerBlogRoutes(app, config);
-    registerAuthorRoutes(app, { readPhoto: readAuthorPhoto });
-    registerMarketReportRoutes(app, config);
+    registerPublicRoutes(app, config, signedIn, readAuthorPhoto);
     await app.register(fastifyStatic, {
       root: config.staticRoot,
       wildcard: false,
@@ -556,7 +592,7 @@ export async function registerStaticDelivery(
       allowedPath: (pathName) => pathName !== '/health',
     });
 
-    registerEntryFallback(app, config);
+    registerEntryFallback(app, config, pageCurrency);
   } else {
     app.setNotFoundHandler((request, reply) =>
       sendError(reply, request, 404, 'route_not_found', 'Такого API-маршрута нет.', false),

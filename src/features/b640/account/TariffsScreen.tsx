@@ -74,7 +74,7 @@ function TierCard({
   readonly summary: CandidateBillingSummary;
 }) {
   const state = tierState(tier, summary);
-  const price = tierPrice(tier);
+  const price = tierPrice(tier, summary.priceCurrency);
   const headingId = `b640-tier-${tier.id}`;
   const stateClass = state === 'now' || state === 'next' ? state : '';
   return (

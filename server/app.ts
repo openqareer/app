@@ -93,6 +93,7 @@ import { RegionalPricing } from './billing/regionalPricing';
 import { currentIpCountryResolver } from './auth/userRegion/ipCountrySchedule';
 import { notifyOwner } from './notifications/ownerTelegram';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
+import { createPageCurrency } from './billing/pageCurrency';
 import { registerBillingRoutes } from './billing/billingRoutes';
 import { registerQuotaRoutes } from './billing/quotaRoutes';
 import { registerTariffFeatureGuard } from './routes/tariffFeatureGuard';
@@ -835,6 +836,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   await registerApiRoutes(app, deps);
   registerErrorHandler(app);
-  await registerStaticDelivery(app, config, serveStatic, isSignedIn, profilePhotoReader(config, deps.candidateStore));
+  const pageCurrency = deps.regionalPricing
+    ? createPageCurrency({ pricing: deps.regionalPricing, authService: deps.authService, config })
+    : undefined;
+  await registerStaticDelivery(
+    app,
+    config,
+    serveStatic,
+    isSignedIn,
+    profilePhotoReader(config, deps.candidateStore),
+    pageCurrency,
+  );
   return app;
 }
