@@ -2,6 +2,7 @@
  * B881: в какой валюте показать публичную страницу. Вошедший — в валюте аккаунта, гость — в
  * запомненной или по стране, поисковый робот — всегда в рублях.
  */
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { PriceCurrency } from '../../shared/tariffPrices';
 import { authenticateSession } from '../routes/helpers';
@@ -20,9 +21,23 @@ export type PageCurrency = (
   reply: FastifyReply,
 ) => Promise<PriceCurrency>;
 
-export function rememberedCurrency(request: FastifyRequest): PriceCurrency | null {
-  const value = request.cookies?.[PRICE_COOKIE];
-  return value === 'RUB' || value === 'USD' ? value : null;
+/**
+ * Подпись: валюту выбирает сервер по стране, а не сам гость правкой cookie — рублёвая цена
+ * дешевле долларовой.
+ */
+function signed(currency: PriceCurrency, key: Buffer): string {
+  const mac = createHmac('sha256', key).update(`price-currency:${currency}`).digest('base64url');
+  return `${currency}.${mac}`;
+}
+
+export function rememberedCurrency(request: FastifyRequest, key: Buffer): PriceCurrency | null {
+  const value = Buffer.from(request.cookies?.[PRICE_COOKIE] ?? '');
+  return (
+    (['RUB', 'USD'] as const).find((currency) => {
+      const expected = Buffer.from(signed(currency, key));
+      return value.length === expected.length && timingSafeEqual(value, expected);
+    }) ?? null
+  );
 }
 
 function isRobot(userAgent: string | undefined): boolean {
@@ -35,18 +50,22 @@ export function createPageCurrency(deps: {
   readonly config: ServerConfig;
 }): PageCurrency {
   const { pricing, authService, config } = deps;
-  return async (request, reply) => {
+  const resolve: PageCurrency = async (request, reply) => {
     if (!pricing.enabled || isRobot(request.headers['user-agent'])) return 'RUB';
-    const remembered = rememberedCurrency(request);
+    const remembered = rememberedCurrency(request, config.dataEncryptionKey);
     const principal = await authenticateSession(request, authService, config);
     if (principal?.role === 'candidate') {
-      const account = { userId: principal.userId, candidateId: principal.candidate?.id ?? null };
+      const account = {
+        userId: principal.userId,
+        candidateId: principal.candidate?.id ?? null,
+        readOnly: principal.impersonatedBy !== undefined,
+      };
       return pricing.currencyFor(account, request.ip, new Date().toISOString(), remembered);
     }
     if (remembered) return remembered;
     const found = pricing.currencyByIp(request.ip);
     if (found) {
-      reply.setCookie(PRICE_COOKIE, found, {
+      reply.setCookie(PRICE_COOKIE, signed(found, config.dataEncryptionKey), {
         path: '/',
         maxAge: YEAR_SECONDS,
         sameSite: 'lax',
@@ -55,5 +74,17 @@ export function createPageCurrency(deps: {
       });
     }
     return found ?? 'RUB';
+  };
+  // Цена — не повод отдать вместо страницы ошибку: при сбое базы показываем рубли.
+  return async (request, reply) => {
+    try {
+      return await resolve(request, reply);
+    } catch (error) {
+      request.log.error(
+        { errorName: error instanceof Error ? error.name : 'UnknownError' },
+        'billing_page_currency_failed',
+      );
+      return 'RUB';
+    }
   };
 }
