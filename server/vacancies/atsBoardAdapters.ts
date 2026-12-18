@@ -57,7 +57,7 @@ function leverText(job: JsonRecord): string {
 
 /** FreeHire also stores full regional and employer-owned Teamtailor hostnames. */
 function taleezPostingUrl(board: string): string {
-  const match = /^[1-9][0-9]*--([a-z0-9][a-z0-9-]{0,170})$/.exec(board);
+  const match = /^[1-9][0-9]*--(-?[a-z0-9][a-z0-9-]{0,169}|[a-z0-9][a-z0-9-]{170})$/.exec(board);
   return match ? 'https://taleez.com/apply/' + match[1] : '';
 }
 
