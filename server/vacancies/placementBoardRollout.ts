@@ -164,5 +164,27 @@ export function readRolloutPlacementBoards(
       JSON.stringify(FREEHIRE_FAMILY_PROVIDER_LIST),
       newLimit,
     ) as unknown as PlacementRow[];
-  return [...legacy, ...fresh.map(toCompany)];
+  const retained = readRetainedBoards(database);
+  const result = [...legacy, ...fresh.map(toCompany)];
+  const known = new Set(result.map((row) => row.atsProvider + ':' + row.atsSlug));
+  for (const row of retained) {
+    if (!known.has(row.provider + ':' + row.slug)) result.push(toCompany(row));
+  }
+  return result;
+}
+
+function readRetainedBoards(database: DatabaseSync): PlacementRow[] {
+  // Keep previously verified, explicitly registered boards across restarts.
+  // Daily discovery limits can otherwise drop a live source during pool pruning.
+  return database.prepare(`SELECT p.company_key, d.company_name,
+      d.evidence AS company_evidence, d.careers_url, p.provider, p.slug, p.url
+    FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
+    WHERE p.type = 'ats' AND d.status = 'active'
+      AND p.provider IN ('paylocity', 'workable', 'taleez')
+      AND p.source_id = 'ats-' || p.provider || '-' || p.slug
+      AND CASE WHEN json_valid(p.evidence) THEN
+        json_extract(p.evidence, '$.verifiedImport.sourceId') = p.source_id
+        AND json_extract(p.evidence, '$.verifiedImport.companyKey') = p.company_key
+        AND json_extract(p.evidence, '$.verifiedImport.provider') = p.provider
+        AND json_extract(p.evidence, '$.verifiedImport.slug') = p.slug END`).all() as unknown as PlacementRow[];
 }
