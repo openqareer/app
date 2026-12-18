@@ -48,6 +48,8 @@ const ATS_PROVIDERS: readonly string[] = [
   'personio',
   'bamboohr',
   'teamtailor',
+  'taleez',
+  'gusto',
   'workday',
   'icims',
   'jobvite',
