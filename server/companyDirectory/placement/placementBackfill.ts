@@ -80,6 +80,7 @@ export class PlacementBackfill {
   private names = new Map<string, string | null>();
   private readonly sourceOf: StatementSync;
   private readonly companyOfSource: StatementSync;
+  private readonly exactBoard: StatementSync;
   private readonly dropMoved: StatementSync;
   private readonly upsert: StatementSync;
 
@@ -95,6 +96,13 @@ export class PlacementBackfill {
       ORDER BY company_key LIMIT ?`);
     this.sourceOf = database.prepare('SELECT source_id AS sourceId FROM company_placement WHERE placement_id = ?');
     this.companyOfSource = database.prepare('SELECT company_key AS companyKey FROM company_placement WHERE source_id = ?');
+    this.exactBoard = database.prepare(`SELECT p.company_key AS companyKey
+      FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
+      WHERE p.placement_id = ? AND p.type = 'ats' AND p.discovered_by = 'freehire'
+        AND 'ats-' || p.provider || '-' || p.slug = ? AND d.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM company_link_rejection r WHERE r.company_key = p.company_key)
+        AND NOT EXISTS (SELECT 1 FROM company_link_admin a WHERE a.placement_id = p.placement_id)
+        AND NOT EXISTS (SELECT 1 FROM vacancy_source_switch v WHERE v.source_id = ? AND v.polled = 0)`);
     this.dropMoved = database.prepare('DELETE FROM company_placement WHERE source_id = ? AND placement_id <> ?');
     this.upsert = database.prepare(`INSERT INTO company_placement
         (placement_id, company_key, type, provider, slug, url, priority, source_id, discovered_by, updated_at)
@@ -178,6 +186,25 @@ export class PlacementBackfill {
   }
 
   private write(work: Work): number {
+    // New ATS families may still be classified as "other". Use the exact
+    // board owner before attempting adoption from the vacancy title.
+    const match = work.provider === 'other' && /^ats-([a-z0-9]+)-(.+)$/.exec(work.sourceId);
+    if (match) {
+      const id = 'ats:' + match[1] + ':' + match[2];
+      const row = this.exactBoard.get(id, work.sourceId, work.sourceId) as { companyKey: string } | undefined;
+      if (row) {
+        const owner = this.knownCompany(work.sourceId);
+        if (owner && owner !== row.companyKey) return 0;
+        const target = this.sourceOf.get(id) as { sourceId: string | null } | undefined;
+        if (target?.sourceId) return 0;
+        if (!this.companyOfSource.get(work.sourceId)) {
+          work = { ...work, placementId: id, provider: match[1]!, slug: match[2]! };
+        } else if (!(this.sourceOf.get(work.placementId) as { sourceId: string | null } | undefined)?.sourceId) {
+          return 0;
+        }
+        work = { ...work, companyKey: row.companyKey };
+      }
+    }
     const item = this.withAdoptedCompany(work);
     const sourceId = item.sourceId || null;
     let changed = 0;
