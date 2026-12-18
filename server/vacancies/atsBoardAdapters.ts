@@ -4409,7 +4409,7 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
     if (!url || String(job.companyId) !== board.split('--')[0] ||
         url !== 'https://taleez.com/apply/' + text(job.token) || !job.id) throw new Error(UNREADABLE);
     if (job.jobStatus === 'CLOSED' || job.jobStatus === 'ARCHIVED') return [];
-    if (job.jobStatus !== 'PUBLISHED' || job.visibility !== 'PUBLIC' || !text(job.label)) throw new Error(UNREADABLE);
+    if (job.jobStatus !== 'PUBLISHED' || (job.visibility !== 'PUBLIC' && job.visibility !== 'INTERNAL_AND_PUBLIC') || !text(job.label)) throw new Error(UNREADABLE);
     return [buildJsonVacancy({
       sourceId, context, externalId: String(job.id), title: text(job.label),
       company: employer(text(job.company), context, board), location: text(record(job.location).city) || undefined,
