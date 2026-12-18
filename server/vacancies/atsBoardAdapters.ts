@@ -56,6 +56,11 @@ function leverText(job: JsonRecord): string {
 }
 
 /** FreeHire also stores full regional and employer-owned Teamtailor hostnames. */
+function taleezPostingUrl(board: string): string {
+  const match = /^[1-9][0-9]*--([a-z0-9][a-z0-9-]{0,170})$/.exec(board);
+  return match ? 'https://taleez.com/apply/' + match[1] : '';
+}
+
 function teamtailorUrl(board: string, path: string): string {
   const host = board.includes('.') ? board.toLowerCase() : `${board.toLowerCase()}.teamtailor.com`;
   if (host.length > 253 || host.split('.').some((label) =>
@@ -171,6 +176,7 @@ export type AtsProvider =
   | 'wpyoast'
   | 'viterbit'
   | 'talentbrew'
+  | 'taleez'
   | 'gusto'
   | 'paycor'
   | 'taleo'
@@ -1024,6 +1030,15 @@ const CORE_ATS_PROVIDERS: readonly AtsProviderContract[] = [
     crawlPermission: 'allowed',
     robotsNote: 'FreeHire public Paycor listing and detail-page reader (checked 2026-12-05)',
     measuredAt: '2026-12-05',
+  },
+  {
+    provider: 'taleez',
+    name: 'Taleez',
+    endpoint: taleezPostingUrl,
+    boardUrl: taleezPostingUrl,
+    crawlPermission: 'allowed',
+    robotsNote: 'Public /apply/ pages from sitemap-job.xml. No API or widget calls.',
+    measuredAt: '2026-12-18',
   },
   {
     provider: 'gusto',
@@ -4385,6 +4400,23 @@ const READERS: Readonly<Record<AtsProvider, BoardReader>> = {
         publishedAt: fromLooseDate(job.publishedAt),
       });
     }),
+  taleez: (payload, context, sourceId, board) => {
+    const markup = typeof payload === 'string' ? payload : '';
+    const data = /<script[^>]*>(\{"DATA_QUESTIONS":[\s\S]*?)<\/script>/i.exec(markup);
+    if (!data) throw new Error(UNREADABLE);
+    const job = record(record(JSON.parse(data[1]!)).DATA_QUESTIONS);
+    const url = taleezPostingUrl(board);
+    if (!url || String(job.companyId) !== board.split('--')[0] ||
+        url !== 'https://taleez.com/apply/' + text(job.token) || !job.id) throw new Error(UNREADABLE);
+    if (job.jobStatus === 'CLOSED' || job.jobStatus === 'ARCHIVED') return [];
+    if (job.jobStatus !== 'PUBLISHED' || job.visibility !== 'PUBLIC' || !text(job.label)) throw new Error(UNREADABLE);
+    return [buildJsonVacancy({
+      sourceId, context, externalId: String(job.id), title: text(job.label),
+      company: employer(text(job.company), context, board), location: text(record(job.location).city) || undefined,
+      isRemote: job.remote === true, description: htmlToFeedText(text(job.jobDesc)) || text(job.label),
+      skills: [], url, publishedAt: fromLooseDate(job.datePosted),
+    })];
+  },
   gusto: (payload, context, sourceId, board) =>
     listOf(payload, asArray).map((item) => {
       const job = record(item);
