@@ -95,7 +95,7 @@ export class PlacementBackfill {
       WHERE company_key > ? AND (ats_provider IS NOT NULL OR careers_url IS NOT NULL OR website_url IS NOT NULL)
       ORDER BY company_key LIMIT ?`);
     this.sourceOf = database.prepare('SELECT source_id AS sourceId FROM company_placement WHERE placement_id = ?');
-    this.companyOfSource = database.prepare('SELECT company_key AS companyKey FROM company_placement WHERE source_id = ?');
+    this.companyOfSource = database.prepare('SELECT company_key AS companyKey, placement_id AS placementId FROM company_placement WHERE source_id = ?');
     this.exactBoard = database.prepare(`SELECT p.company_key AS companyKey
       FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
       WHERE p.placement_id = ? AND p.type = 'ats' AND p.discovered_by = 'freehire'
@@ -191,13 +191,16 @@ export class PlacementBackfill {
     const match = work.provider === 'other' && /^ats-([a-z0-9]+)-(.+)$/.exec(work.sourceId);
     if (match) {
       const id = 'ats:' + match[1] + ':' + match[2];
+      // A fallback key must never replace a canonical board and lose its evidence.
+      const linked = this.companyOfSource.get(work.sourceId) as { placementId: string } | undefined;
+      if (linked?.placementId === id) return 0;
       const row = this.exactBoard.get(id, work.sourceId, work.sourceId) as { companyKey: string } | undefined;
       if (row) {
         const owner = this.knownCompany(work.sourceId);
         if (owner && owner !== row.companyKey) return 0;
         const target = this.sourceOf.get(id) as { sourceId: string | null } | undefined;
         if (target?.sourceId) return 0;
-        if (!this.companyOfSource.get(work.sourceId)) {
+        if (!linked) {
           work = { ...work, placementId: id, provider: match[1]!, slug: match[2]! };
         } else if (!(this.sourceOf.get(work.placementId) as { sourceId: string | null } | undefined)?.sourceId) {
           return 0;
