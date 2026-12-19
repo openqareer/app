@@ -180,7 +180,8 @@ function readRetainedBoards(database: DatabaseSync): PlacementRow[] {
       d.evidence AS company_evidence, d.careers_url, p.provider, p.slug, p.url
     FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
     WHERE p.type = 'ats' AND d.status = 'active'
-      AND p.provider IN ('paylocity', 'workable', 'taleez')
+      AND p.provider IN ('paylocity', 'workable', 'taleez', 'adp', 'hireology', 'herp',
+                          'manatal', 'pandape', 'flatchr', 'trinethire', 'jobscore')
       AND p.source_id = 'ats-' || p.provider || '-' || p.slug
       AND CASE WHEN json_valid(p.evidence) THEN
         json_extract(p.evidence, '$.verifiedImport.sourceId') = p.source_id
