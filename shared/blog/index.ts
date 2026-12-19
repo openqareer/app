@@ -46,6 +46,7 @@ import { TELL_ABOUT_YOURSELF } from './posts/tellAboutYourself';
 import { ABOUT_ME_IN_A_RESUME } from './posts/aboutMeInResume';
 import { WHICH_COUNTRY_TO_MOVE_TO } from './posts/whichCountryToMoveTo';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
+import { RESUME_SKILLS } from './posts/resumeSkills';
 
 /**
  * B617: статьи блога. Каждая попадает сюда только смёрженным PR после вычитки
@@ -101,6 +102,7 @@ export const BLOG_POSTS: readonly Guide[] = [
   RECOMMENDATION_LETTER,
   WHICH_COUNTRY_TO_MOVE_TO,
   HH_RU_JOB_SEARCH,
+  RESUME_SKILLS,
 ];
 
 export function blogPath(slug: string): string {
