@@ -1,3 +1,10 @@
+import {
+  CLUSTER_SIBLINGS_SQL,
+  clusterSiblingsParams,
+  parseClusterSiblings,
+  type ClusterSibling,
+} from './clusterSiblingsQuery';
+import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
@@ -550,6 +557,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         SELECTION_LIVENESS_TABLE,
     );
     this.database.exec(VACANCY_CLUSTER_KEYS_TABLE + PLACEMENT_TABLES + CLUSTER_SPLIT_TABLES);
+    this.database.exec(CITY_PLACES_SCHEMA);
     // `vacancy_semantic` (B267 S2/S3): тот же файл наполняет обслуживатель,
     // но собственное соединение пула должно видеть таблицу и вне прод-файла
     // (например, `:memory:` в тестах, где второго соединения не будет).
@@ -3784,6 +3792,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare('SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = ? AND key = ? LIMIT 1')
       .get('member', key) as { cluster_id: string } | undefined;
     return row?.cluster_id;
+  }
+
+  clusterSiblings(seeds: readonly string[], own: readonly string[] = []): ClusterSibling[] {
+    const rows = this.database
+      .prepare(CLUSTER_SIBLINGS_SQL)
+      .all(...clusterSiblingsParams(seeds, own)) as unknown as { payload: string }[];
+    return parseClusterSiblings(rows);
+  }
+
+  async clusterSiblingsAsync(seeds: readonly string[]): Promise<ClusterSibling[]> {
+    if (this.databasePath === ':memory:') return this.clusterSiblings(seeds);
+    const params = clusterSiblingsParams(seeds, []);
+    return parseClusterSiblings(
+      await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params),
+    );
   }
 
   getCluster(clusterId: string): VacancyCluster | undefined {
