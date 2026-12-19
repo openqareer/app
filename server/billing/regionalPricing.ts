@@ -4,6 +4,8 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
+import { decideRegionChange, scoreUserRegion } from '../../shared/userRegionScale';
+import { signalsFromRequest } from '../auth/userRegion/userRegionSignals';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { PaidPlanId } from './robokassaGateway';
 
@@ -24,6 +26,8 @@ export interface PriceQuote extends InvoicePrice {
 export interface PricedAccount {
   readonly userId: string;
   readonly candidateId: string | null;
+  /** Админ под чужим входом: показываем валюту, но за человека её не закрепляем. */
+  readonly readOnly?: boolean;
 }
 
 export interface PricingAlert {
@@ -98,16 +102,23 @@ export class RegionalPricing {
   }
 
   /**
-   * Порядок: оплаченный срок, регион аккаунта (B861), запомненная валюта, страна по IP.
+   * Порядок: оплаченный срок, регион аккаунта (B861), запомненная валюта, оценка по запросу.
    * Найденное по IP запоминается, чтобы поездка не меняла цену.
    */
-  currencyFor(account: PricedAccount, ip: string | null, now: string): PriceCurrency {
+  currencyFor(
+    account: PricedAccount,
+    ip: string | null,
+    now: string,
+    remembered: PriceCurrency | null = null,
+    acceptLanguage: string | null = null,
+  ): PriceCurrency {
     if (!this.enabled) return 'RUB';
     return (
       this.paidTermCurrency(account.userId, now) ??
       this.regionCurrency(account.candidateId) ??
       this.lockedCurrency(account.userId) ??
-      this.lockByIp(account.userId, ip, now)
+      // Увиденное гостем на сайте не меняется от регистрации в другой стране.
+      this.lock(account, remembered ?? this.guestCurrency(ip, acceptLanguage, now), now)
     );
   }
 
@@ -155,7 +166,10 @@ export class RegionalPricing {
     ];
   }
 
-  private markAlerted(column: 'jump_alerted' | 'low_alerted' | 'stale_alerted', value = true): void {
+  private markAlerted(
+    column: 'jump_alerted' | 'low_alerted' | 'stale_alerted',
+    value = true,
+  ): void {
     this.database
       .prepare(`UPDATE billing_fx_guard SET ${column} = ? WHERE code = 'USD'`)
       .run(value ? 1 : 0);
@@ -253,15 +267,26 @@ export class RegionalPricing {
     return row?.currency ?? null;
   }
 
-  private lockByIp(userId: string, ip: string | null, now: string): PriceCurrency {
-    const country = ip ? this.ipCountryOf(ip) : null;
-    if (!country) return 'RUB';
-    const currency: PriceCurrency = country === 'RU' ? 'RUB' : 'USD';
+  /**
+   * То же правило, что у аккаунта (B861): язык браузера и страна. Нет языка — только страна.
+   * `null` — страну определить нечем: показываем рубли и ничего не запоминаем.
+   */
+  guestCurrency(ip: string | null, acceptLanguage: string | null, now: string): PriceCurrency | null {
+    const signals = signalsFromRequest({ ip, acceptLanguage, ipCountryOf: this.ipCountryOf });
+    if (!signals.ipCountry) return null;
+    if (!signals.language) return signals.ipCountry === 'RU' ? 'RUB' : 'USD';
+    const { region } = decideRegionChange(null, scoreUserRegion(signals), now);
+    return region === 'ru' ? 'RUB' : 'USD';
+  }
+
+  private lock(account: PricedAccount, currency: PriceCurrency | null, now: string): PriceCurrency {
+    if (!currency) return 'RUB';
+    if (account.readOnly) return currency;
     this.database
       .prepare(
         `INSERT OR IGNORE INTO billing_price_currency (user_id, currency, locked_at) VALUES (?, ?, ?)`,
       )
-      .run(userId, currency, now);
+      .run(account.userId, currency, now);
     return currency;
   }
 }

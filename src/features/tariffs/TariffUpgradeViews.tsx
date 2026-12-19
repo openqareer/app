@@ -1,3 +1,4 @@
+import { foreignPrice } from './priceCurrency';
 import { useEffect } from 'react';
 import {
   ArrowClockwise,
@@ -289,7 +290,7 @@ function OfferPlanButton({
       onClick={onChoose}
     >
       <TrendUp size={16} aria-hidden="true" />
-      Перейти на {plan.name}, {formatRubles(plan.amountKopecks)}
+      Перейти на {plan.name}, {foreignPrice(plan) ?? formatRubles(plan.amountKopecks)}
     </button>
   );
 }
@@ -351,7 +352,7 @@ function CheckoutView({
             disabled={!canPay}
             onClick={state.onStartCheckout}
           >
-            {plan ? 'Перейти к оплате, ' + formatRubles(plan.amountKopecks) : 'Тариф не загружен'}
+            {plan ? 'Перейти к оплате, ' + (foreignPrice(plan) ?? formatRubles(plan.amountKopecks)) : 'Тариф не загружен'}
           </button>
           <button className="career-btn is-ghost" type="button" onClick={state.onClose}>
             Назад к тарифам
@@ -403,7 +404,7 @@ function RenewalConsent({
         onChange={(event) => onChange(event.currentTarget.checked)}
       />
       <span className="career-checkbox-text">
-        Включить автопродление: {formatRubles(plan.amountKopecks)} ежемесячно. Отменить можно в
+        Включить автопродление: {foreignPrice(plan) ?? formatRubles(plan.amountKopecks)} ежемесячно. Отменить можно в
         аккаунте в один клик.
       </span>
     </label>
@@ -425,7 +426,7 @@ function OrderSummary({
         <strong>{plan.name}, 1 месяц</strong>
       </p>
       <p>
-        {formatRubles(plan.amountKopecks)}
+        {foreignPrice(plan) ?? formatRubles(plan.amountKopecks)}
         {autoRenew ? ', автопродление' : ', без автопродления'}
       </p>
       <p>Доступ сохраняется до конца оплаченного периода после отмены.</p>

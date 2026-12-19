@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
-import { LiveConsultantRequest, LIVE_CONSULTANT_PRICE } from '../account/LiveConsultant';
+import { LiveConsultantRequest, useLiveConsultantPrice } from '../account/LiveConsultant';
 import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
@@ -137,6 +137,7 @@ function OffersEmpty() {
 function OffersLead({ data }: { readonly data: OffersData }) {
   const [choice, setChoice] = useState<CurrencyChoice>('RUB');
   const desktop = useWideList();
+  const live = useLiveConsultantPrice();
   const single = data.cards.length === 1;
   const inTable = desktop && data.cards.length === 2;
   return (
@@ -171,7 +172,7 @@ function OffersLead({ data }: { readonly data: OffersData }) {
       <div className="col-wide cons-line">
         <div>
           <b>Разобрать торг с живым консультантом</b>
-          <span className="s num">{LIVE_CONSULTANT_PRICE.replace(/ /g, '\u00a0')}</span>
+          {live ? <span className="s num">{`${live.rate}\u00a0в\u00a0${live.unit}`}</span> : null}
         </div>
         <LiveConsultantRequest />
       </div>

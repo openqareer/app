@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 import { getApplicationFunnel, type ApplicationFunnel } from '../../applications/applicationsApi';
+import { getCandidateBillingSummary } from '../../shell/candidateBillingApi';
+import { useDisplayCurrency } from '../../tariffs/priceCurrency';
 import { TARIFF_LEVELS } from '../../tariffs/tariffsData';
 import { QUOTA_PLAN_NAMES, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
 import { Icon, Link } from '../kit';
@@ -96,6 +98,9 @@ export function QuotaBlock({ head, quota, period }: QuotaBlockProps) {
   const { state } = useAsync(load, '');
   const plan = quota.upgradePlan ? QUOTA_PLAN_NAMES[quota.upgradePlan] : null;
   const level = TARIFF_LEVELS.find((item) => item.name === plan);
+  // Ответ о тарифе сообщает валюту: без него вне России осталась бы рублёвая цена.
+  useAsync(getCandidateBillingSummary, '');
+  useDisplayCurrency();
   const mobile = useStateCopy();
   if (mobile) return <PhoneQuota funnel={state.data} period={period} />;
   return (

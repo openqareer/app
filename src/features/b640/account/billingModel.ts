@@ -1,3 +1,4 @@
+import { foreignPrice } from '../../tariffs/priceCurrency';
 import type {
   CandidateBillingPlanId,
   CandidateBillingReceipt,
@@ -65,9 +66,9 @@ function day(iso: string | null): string | null {
 
 /** Цена тарифа из ответа сервера; `null` — сервер её не отдал. */
 export function planPrice(summary: CandidateBillingSummary, id: CandidateCurrentPlanId): string | null {
-  if (id === 'free') return rubles(0);
+  if (id === 'free') return summary.priceCurrency === 'USD' ? '$0' : rubles(0);
   const plan = summary.plans.find((item) => item.id === id);
-  return plan ? rubles(plan.amountKopecks) : null;
+  return plan ? (foreignPrice(plan) ?? rubles(plan.amountKopecks)) : null;
 }
 
 function applicationsLine(id: CandidateCurrentPlanId): string {
@@ -109,10 +110,10 @@ function periodLabel(start: string | null | undefined, end: string | null | unde
 }
 
 export function receiptLine(
-  receipt: Pick<CandidateBillingReceipt, 'planId' | 'amountKopecks' | 'paidAt' | 'periodStart' | 'periodEnd'>,
+  receipt: Pick<CandidateBillingReceipt, 'planId' | 'amountKopecks' | 'paidAt' | 'periodStart' | 'periodEnd' | 'priceCurrency' | 'priceMinor'>,
 ): { title: string; value: string } {
   const paid = day(receipt.paidAt);
-  const amount = rubles(receipt.amountKopecks);
+  const amount = foreignPrice(receipt) ?? rubles(receipt.amountKopecks);
   const period = periodLabel(receipt.periodStart, receipt.periodEnd);
   const name = tierOf(receipt.planId).name;
   return {

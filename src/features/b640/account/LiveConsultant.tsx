@@ -1,6 +1,13 @@
+import {
+  formatTariffPrice,
+  LIVE_CONSULTANT_RATE,
+  type PriceCurrency,
+} from '../../../../shared/tariffPrices';
+import { getCandidateBillingSummary } from '../../shell/candidateBillingApi';
+import { useDisplayCurrency } from '../../tariffs/priceCurrency';
 import { createPlanRequest, listPlanRequests } from '../../shell/planRequestApi';
 import { Icon } from '../kit/Icon';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorLine, useLoad } from './parts';
 
 async function consultantRequested(): Promise<boolean> {
@@ -49,4 +56,23 @@ export function LiveConsultantRequest() {
   );
 }
 
-export const LIVE_CONSULTANT_PRICE = '5 000 ₽ в час';
+export interface LiveConsultantPrice {
+  readonly rate: string;
+  readonly unit: string;
+}
+
+/** `null` — в этой валюте цены нет: остаются название и заявка. */
+export function liveConsultantPrice(currency: PriceCurrency): LiveConsultantPrice | null {
+  const minor = LIVE_CONSULTANT_RATE[currency];
+  if (minor === null) return null;
+  // Сумма не переносится по строкам.
+  return { rate: formatTariffPrice(minor, currency).replaceAll(' ', '\u00a0'), unit: 'час' };
+}
+
+export function useLiveConsultantPrice(): LiveConsultantPrice | null {
+  // Ответ о тарифе сообщает валюту; приложению её взять больше неоткуда.
+  useEffect(() => {
+    getCandidateBillingSummary().catch(() => undefined);
+  }, []);
+  return liveConsultantPrice(useDisplayCurrency());
+}

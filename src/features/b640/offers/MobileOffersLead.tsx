@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
-import { LiveConsultantRequest, LIVE_CONSULTANT_PRICE } from '../account/LiveConsultant';
+import { LiveConsultantRequest, useLiveConsultantPrice } from '../account/LiveConsultant';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { CurrencySwitch } from './CurrencySwitch';
@@ -54,6 +54,7 @@ function OfferTerms(props: {
 export function MobileOffersLead({ data }: { readonly data: OffersData }) {
   const { cards, rates, floor } = data;
   const [choice, setChoice] = useState<CurrencyChoice>('RUB');
+  const live = useLiveConsultantPrice();
   const rows = conditionRows(cards);
   const single = cards.length === 1;
   return (
@@ -93,7 +94,7 @@ export function MobileOffersLead({ data }: { readonly data: OffersData }) {
       <section className="mod of-cons">
         <p>
           <b>Разобрать торг с живым консультантом</b>
-          <span className="num">{LIVE_CONSULTANT_PRICE}</span>
+          {live ? <span className="num">{`${live.rate}\u00a0в\u00a0${live.unit}`}</span> : null}
         </p>
         <LiveConsultantRequest />
       </section>

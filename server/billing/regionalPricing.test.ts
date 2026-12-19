@@ -195,6 +195,14 @@ describe('B881: в какой валюте цена у аккаунта', () => 
     expect(pricing.currencyFor(account, '1.1.1.1', NOW)).toBe('RUB');
   });
 
+  it('админ под чужим входом не закрепляет человеку свою валюту', () => {
+    let country = 'US';
+    const { pricing, account } = setup({ country: () => country });
+    expect(pricing.currencyFor({ ...account, readOnly: true }, '1.1.1.1', NOW)).toBe('USD');
+    country = 'RU';
+    expect(pricing.currencyFor(account, '2.2.2.2', NOW)).toBe('RUB');
+  });
+
   it('ничего не известно — рубли и ничего не запоминаем', () => {
     let country: string | null = null;
     const { pricing, account } = setup({ country: () => country });

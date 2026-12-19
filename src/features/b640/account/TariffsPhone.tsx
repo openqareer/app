@@ -1,7 +1,7 @@
 import type { CandidateBillingSummary } from '../../shell/candidateBillingApi';
 import { ActionDock, Icon, Link } from '../kit';
 import { isPaidPlan, payUrl, planPrice } from './billingModel';
-import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
+import { LiveConsultantRequest, useLiveConsultantPrice } from './LiveConsultant';
 import {
   COMMON_FEATURES,
   renewNote,
@@ -14,7 +14,7 @@ import {
 import './tariffs-390.css';
 
 const price = (summary: CandidateBillingSummary, tier: TariffGridTier): string =>
-  planPrice(summary, tier.id) ?? tierPrice(tier);
+  planPrice(summary, tier.id) ?? tierPrice(tier, summary.priceCurrency);
 
 type Mark = 'cur' | 'next' | '';
 
@@ -94,15 +94,16 @@ function OtherTiers({
   );
 }
 
-const [LIVE_RATE, LIVE_UNIT] = LIVE_CONSULTANT_PRICE.split(/\sв\s/u);
-
 function LiveCard() {
+  const live = useLiveConsultantPrice();
   return (
     <section className="tfm-live" aria-labelledby="tfm-live">
       <h2 id="tfm-live">Живой консультант</h2>
-      <span className="tfm-rate num">
-        {LIVE_RATE} <small>в {LIVE_UNIT}</small>
-      </span>
+      {live ? (
+        <span className="tfm-rate num">
+          {live.rate} <small>в {live.unit}</small>
+        </span>
+      ) : null}
       <LiveConsultantRequest />
     </section>
   );
