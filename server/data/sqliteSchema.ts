@@ -766,14 +766,6 @@ CREATE INDEX IF NOT EXISTS vacancy_pool_index_source_fresh
  * needed for a public card and for SQL facets. `cluster_id` points back to the
  * durable cluster for the one-row detail path.
  */
-/**
- * B890: when this card first entered the catalog; written once, never updated, so a
- * re-projection or a database repack cannot make an old card «new».
- */
-export const CATALOG_ENTRIES_FIRST_SEEN_COLUMN = `
-ALTER TABLE catalog_entries ADD COLUMN first_seen_ms INTEGER;
-`;
-
 export const VACANCY_CATALOG_ENTRIES_TABLE = `
 CREATE TABLE IF NOT EXISTS catalog_entries (
   cluster_id TEXT PRIMARY KEY,
@@ -797,8 +789,7 @@ CREATE TABLE IF NOT EXISTS catalog_entries (
   role_slug TEXT,
   role_label TEXT,
   published_ms INTEGER NOT NULL,
-  last_seen_ms INTEGER NOT NULL,
-  first_seen_ms INTEGER
+  last_seen_ms INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX IF NOT EXISTS catalog_entries_order
   ON catalog_entries(status, published_ms DESC, entry_key ASC);
