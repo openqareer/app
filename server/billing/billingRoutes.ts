@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { BILLING_PLANS } from './billingPlans';
-import type { ApplyPaymentResult, BillingInvoice, ReserveCheckoutResult } from './sqliteBillingRepository';
+import type { ApplyPaymentResult, BillingInvoice, BillingSubscription } from './sqliteBillingRepository';
 import type { AuthPrincipal } from '../auth/authTypes';
 import type { RouteDeps } from '../routes/deps';
 import {
@@ -15,6 +15,7 @@ import type { PaymentRejection } from './paymentEventStore';
 import { receiptPeriods } from './receiptPeriods';
 import { rememberedCurrency } from './pageCurrency';
 import type { PaidPlanId } from './robokassaGateway';
+import type { BillingStore, CheckoutReservation } from './billingStore';
 import type { PriceQuote } from './regionalPricing';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 
@@ -57,19 +58,19 @@ function accountCurrency(
  * Сумма счёта; `null` — долларовую цену сейчас не перевести в рубли. Без курса повтор по
  * уже выставленному счёту берёт его сумму.
  */
-function checkoutQuote(
+async function checkoutQuote(
   deps: RouteDeps,
   request: FastifyRequest,
   principal: AuthPrincipal,
   planId: PaidPlanId,
   idempotencyKey: string,
-): PriceQuote | null {
+): Promise<PriceQuote | null> {
   const now = new Date().toISOString();
   const currency = accountCurrency(deps, request, principal, now);
   if (deps.regionalPricing) {
     return (
       deps.regionalPricing.quote(planId, currency, now) ??
-      deps.billingRepository?.checkoutPriceByKey(principal.userId, idempotencyKey) ??
+      await deps.billingStore?.checkoutPriceByKey(principal.userId, idempotencyKey) ??
       null
     );
   }
@@ -139,35 +140,37 @@ interface CheckoutRefusal {
   readonly details?: Record<string, unknown>;
 }
 
-function planRefusal(
-  repository: NonNullable<RouteDeps['billingRepository']>,
-  userId: string,
-  planId: PaidPlanId,
-  now: Date,
-): CheckoutRefusal | null {
-  const subscription = repository.getSubscription(userId, now.toISOString());
-  if (!subscription) return null;
+const NOT_UPGRADE: CheckoutRefusal = {
+  code: 'billing_plan_not_upgrade',
+  message: 'Вы уже используете этот тариф или выше.',
+  retryable: false,
+};
+
+function isNotUpgrade(subscription: BillingSubscription | null, planId: PaidPlanId, now: Date): boolean {
+  if (!subscription) return false;
   if (subscription.planId === planId) {
-    if (subscription.status === 'past_due') return null;
+    if (subscription.status === 'past_due') return false;
     const left = Date.parse(subscription.currentPeriodEndsAt) - now.getTime();
-    if (!subscription.autoRenew && left <= EARLY_RENEWAL_MS) return null;
+    if (!subscription.autoRenew && left <= EARLY_RENEWAL_MS) return false;
   }
-  return BILLING_PLANS[planId].amountKopecks <= BILLING_PLANS[subscription.planId].amountKopecks
-    ? { code: 'billing_plan_not_upgrade', message: 'Вы уже используете этот тариф или выше.', retryable: false }
-    : null;
+  return BILLING_PLANS[planId].amountKopecks <= BILLING_PLANS[subscription.planId].amountKopecks;
 }
 
-function unresolvedRefusal(
-  repository: NonNullable<RouteDeps['billingRepository']>,
+const UNRESOLVED: CheckoutRefusal = {
+  code: 'billing_payment_processing',
+  message: 'Дождитесь подтверждения текущего платежа.',
+  retryable: true,
+};
+
+async function unresolvedRefusal(
+  repository: BillingStore,
   userId: string,
   now: Date,
-): CheckoutRefusal | null {
-  const open = repository.openPayment(userId, now.toISOString());
+): Promise<CheckoutRefusal | null> {
+  const open = await repository.openPayment(userId, now.toISOString());
   if (!open) return null;
   return {
-    code: 'billing_payment_processing',
-    message: 'Дождитесь подтверждения текущего платежа.',
-    retryable: true,
+    ...UNRESOLVED,
     ...(open.paymentUrl ? { details: { paymentUrl: open.paymentUrl } } : {}),
   };
 }
@@ -180,7 +183,7 @@ async function createReservedCheckout(
   plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS],
   invoice: BillingInvoice,
 ) {
-  const repository = deps.billingRepository;
+  const repository = deps.billingStore;
   if (!repository || !deps.robokassaGateway) {
     return sendError(
       reply,
@@ -199,7 +202,7 @@ async function createReservedCheckout(
       .header('Location', checkoutResourceUrl(saved.invoiceId))
       .send({ data: checkoutView(saved), meta: { requestId: request.id } });
   } catch {
-    repository.markCheckoutFailed(invoice.invoiceId, new Date().toISOString());
+    await repository.markCheckoutFailed(invoice.invoiceId, new Date().toISOString());
     deps.paymentJournal?.record({ kind: 'gateway_failed', invoiceId: invoice.invoiceId });
     request.log.error({ invoiceId: invoice.invoiceId }, 'billing_checkout_failed');
     return sendError(
@@ -215,7 +218,7 @@ async function createReservedCheckout(
 
 async function saveProviderCheckout(
   deps: RouteDeps,
-  repository: NonNullable<RouteDeps['billingRepository']>,
+  repository: BillingStore,
   principal: AuthPrincipal,
   plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS],
   invoice: BillingInvoice,
@@ -236,8 +239,8 @@ async function saveProviderCheckout(
   if (created.invoiceId !== invoice.invoiceId || !isRobokassaPaymentUrl(created.paymentUrl)) {
     throw new Error('robokassa_checkout_response_invalid');
   }
-  repository.setCheckoutUrl(created.invoiceId, created.paymentUrl, new Date().toISOString());
-  const saved = repository.getInvoice(created.invoiceId);
+  await repository.setCheckoutUrl(created.invoiceId, created.paymentUrl, new Date().toISOString());
+  const saved = await repository.getInvoice(created.invoiceId);
   if (!saved) throw new Error('billing_invoice_missing_after_checkout');
   return saved;
 }
@@ -249,7 +252,7 @@ async function handleGetBillingSummary(
 ) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
@@ -259,11 +262,11 @@ async function handleGetBillingSummary(
       true,
     );
   }
-  const subscription = deps.billingRepository.getSubscription(
+  const subscription = await deps.billingStore.getSubscription(
     principal.userId,
     new Date().toISOString(),
   );
-  const currentPlan = deps.billingRepository.getEffectivePlan(principal.userId, new Date().toISOString());
+  const currentPlan = await deps.billingStore.getEffectivePlan(principal.userId, new Date().toISOString());
   const priceCurrency = accountCurrency(deps, request, principal, new Date().toISOString());
   return reply.send({
     data: {
@@ -293,7 +296,7 @@ async function handleGetBillingSummary(
 async function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
@@ -313,7 +316,7 @@ async function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply
       'Проверьте номер заказа.',
       false,
     );
-  const invoice = deps.billingRepository.getInvoiceForUser(principal.userId, parsed.data.invoiceId);
+  const invoice = await deps.billingStore.getInvoiceForUser(principal.userId, parsed.data.invoiceId);
   if (!invoice)
     return sendError(reply, request, 404, 'billing_checkout_not_found', 'Заказ не найден.', false);
   return reply.send({ data: checkoutView(invoice), meta: { requestId: request.id } });
@@ -355,10 +358,10 @@ function parseCheckoutBody(request: FastifyRequest, reply: FastifyReply) {
 }
 
 /** Отказ или уже открытая ссылка вместо нового счёта; повтор своего ключа идёт дальше. */
-function answerBeforeReserve(
+async function answerBeforeReserve(
   request: FastifyRequest,
   reply: FastifyReply,
-  repository: NonNullable<RouteDeps['billingRepository']>,
+  repository: BillingStore,
   input: {
     readonly userId: string;
     readonly plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS];
@@ -367,17 +370,26 @@ function answerBeforeReserve(
     readonly testMode: boolean;
     readonly price: PriceQuote;
   },
-): FastifyReply | null {
+  // Именно boolean: `reply` — thenable, `await` на нём дал бы undefined и счёт создавался бы дальше.
+): Promise<boolean> {
   const { userId, plan } = input;
-  if (repository.hasCheckoutForIdempotencyKey(userId, input.idempotencyKey)) return null;
+  if (await repository.hasCheckoutForIdempotencyKey(userId, input.idempotencyKey)) return false;
   const now = new Date();
-  let refusal = planRefusal(repository, userId, plan.id, now);
+  const subscription = await repository.getSubscription(userId, now.toISOString());
+  let refusal = isNotUpgrade(subscription, plan.id, now) ? NOT_UPGRADE : null;
   if (!refusal && !input.autoRenew) {
-    const open = repository.findOpenCheckout(userId, plan.id, input.price, input.testMode);
-    if (open) return sendCheckout(request, reply, open);
+    const open = await repository.findOpenCheckout(userId, plan.id, input.price, input.testMode);
+    if (open) {
+      sendCheckout(request, reply, open);
+      return true;
+    }
   }
-  refusal ??= unresolvedRefusal(repository, userId, now);
-  if (!refusal) return null;
+  refusal ??= await unresolvedRefusal(repository, userId, now);
+  if (refusal) sendRefusal(request, reply, refusal);
+  return Boolean(refusal);
+}
+
+function sendRefusal(request: FastifyRequest, reply: FastifyReply, refusal: CheckoutRefusal) {
   const { code, message, retryable, details } = refusal;
   return sendError(reply, request, 409, code, message, retryable, undefined, details);
 }
@@ -390,7 +402,7 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
   if (!idempotencyKey) return;
   const checkout = parseCheckoutBody(request, reply);
   if (!checkout) return;
-  const repository = deps.billingRepository;
+  const repository = deps.billingStore;
   const gateway = deps.robokassaGateway;
   if (!repository || !gateway) {
     return sendError(
@@ -413,13 +425,13 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
     );
   }
   const plan = BILLING_PLANS[checkout.planId];
-  const price = checkoutQuote(deps, request, principal, plan.id, idempotencyKey);
+  const price = await checkoutQuote(deps, request, principal, plan.id, idempotencyKey);
   if (!price) return rateUnavailable(request, reply);
-  const early = answerBeforeReserve(request, reply, repository, {
+  const answered = await answerBeforeReserve(request, reply, repository, {
     userId: principal.userId, plan, idempotencyKey, autoRenew: checkout.autoRenew, testMode: gateway.testMode, price,
   });
-  if (early) return early;
-  const reservation = repository.reserveCheckout({
+  if (answered) return reply;
+  const reservation = await repository.reserveCheckout({
     userId: principal.userId,
     planId: plan.id,
     amountKopecks: price.amountKopecks,
@@ -428,6 +440,7 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
     idempotencyKey,
     testMode: gateway.testMode,
     now: new Date().toISOString(),
+    refuses: (current) => isNotUpgrade(current, plan.id, new Date()),
   });
   return respondToCheckoutReservation(deps, request, reply, principal, plan, reservation);
 }
@@ -438,8 +451,14 @@ async function respondToCheckoutReservation(
   reply: FastifyReply,
   principal: AuthPrincipal,
   plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS],
-  reservation: ReserveCheckoutResult,
+  reservation: CheckoutReservation,
 ) {
+  if (reservation.kind === 'refused') return sendRefusal(request, reply, NOT_UPGRADE);
+  if (reservation.kind === 'unresolved') {
+    // Счёт успели создать между проверкой и записью.
+    const refusal = deps.billingStore && (await unresolvedRefusal(deps.billingStore, principal.userId, new Date()));
+    return sendRefusal(request, reply, refusal || UNRESOLVED);
+  }
   if (reservation.kind === 'conflict') {
     return sendError(
       reply,
@@ -480,7 +499,7 @@ async function respondToCheckoutReservation(
 async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
@@ -500,9 +519,9 @@ async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, repl
       'Проверьте параметры списка чеков.',
       false,
     );
-  const rows = deps.billingRepository.listReceipts(principal.userId, parsed.data);
+  const rows = await deps.billingStore.listReceipts(principal.userId, parsed.data);
   const last = rows.at(-1);
-  const periods = receiptPeriods(deps.billingRepository.listPaidInvoices(principal.userId));
+  const periods = receiptPeriods(await deps.billingStore.listPaidInvoices(principal.userId));
   return reply.send({
     data: rows.map((invoice) => ({
       periodStart: periods.get(invoice.invoiceId)?.start ?? null,
@@ -531,7 +550,7 @@ async function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, rep
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) {
+  if (!deps.billingStore) {
     return sendError(
       reply,
       request,
@@ -541,7 +560,7 @@ async function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, rep
       true,
     );
   }
-  const subscription = deps.billingRepository.cancelRenewal(
+  const subscription = await deps.billingStore.cancelRenewal(
     principal.userId,
     new Date().toISOString(),
   );
@@ -580,10 +599,10 @@ async function handleRobokassaResult(
   if (invoiceId === null || !outSum || !signatureValue) {
     return callbackText(reply, 400, 'bad request');
   }
-  if (!deps.billingRepository || !deps.robokassaGateway) {
+  if (!deps.billingStore || !deps.robokassaGateway) {
     return callbackText(reply, 503, 'not configured');
   }
-  const invoice = deps.billingRepository.getInvoice(invoiceId);
+  const invoice = await deps.billingStore.getInvoice(invoiceId);
   const rejected = (reason: PaymentRejection) =>
     deps.paymentJournal?.record({ kind: 'result_rejected', reason, invoiceId });
   if (!invoice) {
@@ -608,7 +627,7 @@ async function handleRobokassaResult(
     rejected('amount_mismatch');
     return callbackText(reply, 409, 'amount mismatch');
   }
-  const result = deps.billingRepository.applySuccessfulInvoice({
+  const result = await deps.billingStore.applySuccessfulInvoice({
     invoiceId,
     paymentMethod: null,
     paidAt: new Date().toISOString(),
@@ -692,9 +711,9 @@ function isRobokassaPaymentUrl(value: string): boolean {
 async function handleGetProTrial(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingRepository) return sendError(reply, request, 503, 'billing_unavailable', 'Пробный Pro временно недоступен. Попробуйте позже.', true);
+  if (!deps.billingStore) return sendError(reply, request, 503, 'billing_unavailable', 'Пробный Pro временно недоступен. Попробуйте позже.', true);
   reply.header('Cache-Control', 'no-store');
-  return reply.send({ data: deps.billingRepository.getProTrial(principal.userId, new Date().toISOString()), meta: { requestId: request.id } });
+  return reply.send({ data: await deps.billingStore.getProTrial(principal.userId, new Date().toISOString()), meta: { requestId: request.id } });
 }
 
 // B571: new trials are discontinued; running trials expire on their own via hasActiveProTrial.

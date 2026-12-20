@@ -241,3 +241,16 @@ describe('openqareer-env-set: чистка снятых вакансий (B878)'
     expect(() => run('OPENQAREER_EXPIRED_PURGE=yes\n', file)).toThrow(/unexpected shape/u);
   });
 });
+
+describe('openqareer-env-set: пережатие и перепроверка (B878)', () => {
+  it('принимают off, count и on', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const key of ['OPENQAREER_POOL_REPACK', 'OPENQAREER_HEAD_RECHECK']) {
+      for (const value of ['off', 'count', 'on']) {
+        expect(run(`${key}=${value}\n`, file)).toContain('set');
+      }
+      expect(() => run(`${key}=yes\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
+});

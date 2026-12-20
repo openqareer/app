@@ -1,3 +1,5 @@
+import { DICTIONARIES } from '../i18n/dictionaries';
+import { activateDictionary } from '../i18n/activateDictionary';
 import { markLoadedLanguage } from '../i18n/interfaceLanguage';
 import { rememberSiteLanguage } from './siteLanguageCookie';
 
@@ -9,8 +11,8 @@ import { rememberSiteLanguage } from './siteLanguageCookie';
  */
 export async function prepareAuthLanguage(): Promise<void> {
   rememberSiteLanguage('en');
-  const { activateEnglish } = await import('../i18n/englishDictionary');
-  activateEnglish();
+  const { messages } = await DICTIONARIES.en();
+  activateDictionary('en', messages);
   document.documentElement.lang = 'en';
   markLoadedLanguage('en');
 }

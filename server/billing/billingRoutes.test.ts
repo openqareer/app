@@ -10,6 +10,7 @@ import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 import type { CoachProvider } from '../providers/coachProvider';
 import type { RobokassaGateway } from './robokassaGateway';
 import { SqliteBillingRepository } from './sqliteBillingRepository';
+import { sqliteBillingStore } from './billingStore';
 import { runDueBillingRenewals } from './renewalRunner';
 
 const resources: Array<{
@@ -466,7 +467,7 @@ describe('candidate billing HTTP contract', () => {
       const reminderAt = new Date(Date.parse(chargeAt) - 2 * 24 * 60 * 60 * 1_000).toISOString();
       const sendReminder = vi.fn(async () => undefined);
       const reminderRun = await runDueBillingRenewals({
-        repository,
+        repository: sqliteBillingStore(repository),
         gateway,
         now: reminderAt,
         sendReminder,
@@ -481,10 +482,10 @@ describe('candidate billing HTTP contract', () => {
           priceMinor: 99_000,
         }),
       );
-      await runDueBillingRenewals({ repository, gateway, now: reminderAt, sendReminder });
+      await runDueBillingRenewals({ repository: sqliteBillingStore(repository), gateway, now: reminderAt, sendReminder });
       expect(sendReminder).toHaveBeenCalledTimes(1);
 
-      const firstRun = await runDueBillingRenewals({ repository, gateway, now: chargeAt });
+      const firstRun = await runDueBillingRenewals({ repository: sqliteBillingStore(repository), gateway, now: chargeAt });
       expect(firstRun).toMatchObject({ scanned: 1, initiated: 1, failed: 0 });
       expect(gateway.createRecurringCharge).toHaveBeenCalledTimes(1);
       expect(gateway.createRecurringCharge).toHaveBeenCalledWith(
@@ -495,7 +496,7 @@ describe('candidate billing HTTP contract', () => {
         }),
       );
 
-      const duplicateRun = await runDueBillingRenewals({ repository, gateway, now: chargeAt });
+      const duplicateRun = await runDueBillingRenewals({ repository: sqliteBillingStore(repository), gateway, now: chargeAt });
       expect(duplicateRun).toMatchObject({ scanned: 0, initiated: 0, failed: 0 });
       expect(gateway.createRecurringCharge).toHaveBeenCalledTimes(1);
       const after = (
@@ -569,7 +570,7 @@ describe('candidate billing HTTP contract', () => {
     try {
       vi.mocked(gateway.createRecurringCharge).mockRejectedValueOnce(new Error('network timeout'));
       const timeoutRun = await runDueBillingRenewals({
-        repository,
+        repository: sqliteBillingStore(repository),
         gateway,
         now: summary.subscription.nextChargeAt,
       });
@@ -589,7 +590,7 @@ describe('candidate billing HTTP contract', () => {
         true,
       );
       const duplicateRun = await runDueBillingRenewals({
-        repository,
+        repository: sqliteBillingStore(repository),
         gateway,
         now: summary.subscription.nextChargeAt,
       });
@@ -661,7 +662,7 @@ describe('candidate billing HTTP contract', () => {
     const repository = new SqliteBillingRepository({ databasePath });
     try {
       const run = await runDueBillingRenewals({
-        repository,
+        repository: sqliteBillingStore(repository),
         gateway,
         now: upgraded.subscription.nextChargeAt,
       });

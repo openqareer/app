@@ -41,7 +41,8 @@ import {
   sourceMemberKey,
   vacancyClusterLookup,
 } from './vacancyDeduplicator';
-import { withRuntimePlaces } from './clusterPlaces';
+import { clusterSeeds, withRuntimePlaces } from './clusterPlaces';
+import type { ClusterSibling } from './clusterSiblingsQuery';
 import { clusterOfRecord } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
@@ -2841,7 +2842,16 @@ export class MultiSourceVacancyEngine {
   }
 
   private clusterWithPlaces(records: UnifiedVacancy[]): VacancyCluster[] {
-    return withRuntimePlaces(clusterVacancies(records), records);
+    const clusters = clusterVacancies(records);
+    return withRuntimePlaces(clusters, records, this.clusterSiblings(clusterSeeds(clusters)));
+  }
+
+  /** B879: участники сохранённых склеек одним чтением. */
+  public clusterSiblings(
+    seeds: readonly string[],
+    own: readonly string[] = [],
+  ): readonly ClusterSibling[] {
+    return this.pool.clusterSiblings?.(seeds, own) ?? [];
   }
 
   public getMatchedVacancies(candidate: CandidateMatchProfile): MatchedVacancyItem[] {
@@ -2881,7 +2891,10 @@ export class MultiSourceVacancyEngine {
     const clusters = await runStepsYielding(clusterVacancySteps(candidates), {
       section: 'engine:cluster',
     });
-    const active = withRuntimePlaces(clusters, candidates).filter(
+    const seeds = clusterSeeds(clusters);
+    const siblings =
+      (await this.pool.clusterSiblingsAsync?.(seeds)) ?? this.clusterSiblings(seeds);
+    const active = withRuntimePlaces(clusters, candidates, siblings).filter(
       (cluster) => cluster.status === 'active',
     );
     const matched = await mapYielding(active, (cluster) => ({
