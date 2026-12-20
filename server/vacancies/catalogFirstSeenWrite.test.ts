@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
-import { prepareCatalogProjectionStatements } from './catalogEntryWriter';
+import { forgetCatalogFirstSeen, prepareCatalogProjectionStatements } from './catalogEntryWriter';
 
 /** B890: a card gets its first-seen row once, when it first enters the catalog. */
 function setup() {
@@ -46,5 +48,24 @@ describe('catalog_first_seen writes', () => {
     statements.upsert.run(...values('b'));
     statements.remove.run('a');
     expect(rows(db).map((row) => (row as { cluster_id: string }).cluster_id)).toEqual(['b']);
+  });
+});
+
+describe('removal paths outside the projection writer', () => {
+  it('forgetCatalogFirstSeen drops the row of a removed card', () => {
+    const { db, statements } = setup();
+    statements.upsert.run(...values('a'));
+    forgetCatalogFirstSeen(db, 'a');
+    expect(rows(db)).toEqual([]);
+  });
+
+  it('every DELETE FROM catalog_entries outside the writer is followed by the first-seen delete', () => {
+    const dir = join(import.meta.dirname);
+    for (const file of ['sqliteVacancyPoolStore.ts', 'clusterSplitRevert.ts']) {
+      const code = readFileSync(join(dir, file), 'utf8');
+      const deletes = code.match(/DELETE FROM catalog_entries WHERE/gu)?.length ?? 0;
+      const forgets = code.match(/forgetCatalogFirstSeen\(/gu)?.length ?? 0;
+      expect(forgets, file).toBeGreaterThanOrEqual(deletes);
+    }
   });
 });

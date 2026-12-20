@@ -65,7 +65,11 @@ import {
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { prepareCatalogProjectionStatements, writeCatalogEntry } from './catalogEntryWriter';
+import {
+  forgetCatalogFirstSeen,
+  prepareCatalogProjectionStatements,
+  writeCatalogEntry,
+} from './catalogEntryWriter';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import {
   MIGRATION_23,
@@ -3302,6 +3306,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         if (!currentIds.has(row.id)) {
           this.database.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run(row.id);
           this.database.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run(row.id);
+          forgetCatalogFirstSeen(this.database, row.id);
           this.database
             .prepare('DELETE FROM catalog_entries_seen WHERE cluster_id = ?')
             .run(row.id);
@@ -3489,6 +3494,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.deleteClusterKeys(clusterId);
     this.database.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run(clusterId);
     this.database.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run(clusterId);
+    forgetCatalogFirstSeen(this.database, clusterId);
     this.database.prepare('DELETE FROM catalog_entries_seen WHERE cluster_id = ?').run(clusterId);
   }
 

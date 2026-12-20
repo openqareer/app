@@ -24,6 +24,19 @@ function prepareAddressGivenAway(db: DatabaseSync) {
 
 const FIRST_SEEN_READY = new WeakSet<DatabaseSync>();
 
+/** The table exists before the first write or delete of a card on this connection. */
+export function ensureCatalogFirstSeen(db: DatabaseSync): void {
+  if (FIRST_SEEN_READY.has(db)) return;
+  db.exec(CATALOG_FIRST_SEEN_TABLE);
+  FIRST_SEEN_READY.add(db);
+}
+
+/** Deletes a card's first-seen row; every path that removes a catalog card calls it. */
+export function forgetCatalogFirstSeen(db: DatabaseSync, clusterId: string): void {
+  ensureCatalogFirstSeen(db);
+  db.prepare('DELETE FROM catalog_first_seen WHERE cluster_id = ?').run(clusterId);
+}
+
 type Writer = { run(...values: SQLInputValue[]): unknown };
 
 /**
@@ -32,10 +45,7 @@ type Writer = { run(...values: SQLInputValue[]): unknown };
  * removes the row.
  */
 function trackFirstSeen(db: DatabaseSync, upsert: Writer, remove: Writer) {
-  if (!FIRST_SEEN_READY.has(db)) {
-    db.exec(CATALOG_FIRST_SEEN_TABLE);
-    FIRST_SEEN_READY.add(db);
-  }
+  ensureCatalogFirstSeen(db);
   const exists = db.prepare('SELECT 1 FROM catalog_entries WHERE cluster_id = ?');
   const insert = db.prepare(
     'INSERT OR IGNORE INTO catalog_first_seen (cluster_id, first_seen_ms) VALUES (?, ?)',
