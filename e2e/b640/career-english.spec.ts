@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { openCareer } from './careerFixture';
 import { CHANGING, GROWTH_NO_GOAL, WORKING } from './careerStates';
-import { expectEnglish, speakEnglish } from './englishCabinet';
+import { cabinetLanguage, expectEnglish, speakEnglish } from './englishCabinet';
 import { PARITY_STATES } from './parity/states';
 import { openSkillCheck } from './skillCheckFixture';
 
@@ -81,7 +81,7 @@ test.describe('B845: «Карьера» на английском', () => {
   }
 
   test('условия сохраняются с суммой в английской записи', async ({ page }) => {
-    test.skip(RUSSIAN, 'запись с запятой есть только у английского');
+    test.skip(RUSSIAN || cabinetLanguage() !== 'en', 'запись с запятой есть только у английского');
     const calls = await openCareer(page, CONDITIONS);
     await settled(page);
     const field = page.getByLabel(/^Minimum pay/u).first();

@@ -526,7 +526,7 @@ describe('n06 «Приложение»', () => {
     const root = await open(<AppScreen node={node('n06')} />, '', { ...session, interfaceLanguage: 'ru' });
     const [russian, english, ...rest] = [...root.querySelectorAll<HTMLButtonElement>('button[lang]')];
     const pressed = (button: Element) => button.getAttribute('aria-pressed') === 'true';
-    expect([russian.textContent, english.textContent, rest.length]).toEqual(['Русский', 'English', 0]);
+    expect([russian, english, ...rest].map((button) => button.textContent)).toEqual(['Русский', 'English', 'Deutsch', 'Español', 'Português (Brasil)', 'Français']);
     expect(english.lang).toBe('en');
     expect(pressed(russian)).toBe(true);
     click(russian);

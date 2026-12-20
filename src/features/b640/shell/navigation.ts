@@ -21,7 +21,7 @@ const item = (
 
 /** Рейл 1440 и 1176: шесть разделов по ходу работы. */
 export const RAIL_ITEMS: readonly NavItem[] = [
-  item('today', t('Сегодня'), 'today', 's03'),
+  item('today', t({ id: 'nav.today', message: 'Сегодня' }), 'today', 's03'),
   item('profile', t('Профиль'), 'profile', 's01'),
   item('career', t('Карьера'), 'career', 's09'),
   item('vacancies', t('Вакансии'), 'vacancies', 's07'),

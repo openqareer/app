@@ -7,6 +7,10 @@ import { readStoredTheme } from './theme';
 const OPENING: Readonly<Record<CabinetLanguage, string>> = {
   ru: 'Открываем кабинет',
   en: 'Opening your account',
+  de: 'Ihr Konto wird geöffnet',
+  es: 'Abriendo tu cuenta',
+  'pt-BR': 'Abrindo sua conta',
+  fr: 'Ouverture de votre compte',
 };
 
 /**

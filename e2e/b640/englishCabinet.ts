@@ -1,5 +1,18 @@
-import { expect, type Page } from '@playwright/test';
-import { messages } from '../../shared/i18n/catalogs/en';
+import { expect, test, type Page } from '../fixtures/test';
+import { messages as de } from '../../shared/i18n/catalogs/de';
+import { messages as en } from '../../shared/i18n/catalogs/en';
+
+const CATALOGS = { en, de } as const;
+type CheckedLanguage = keyof typeof CATALOGS;
+
+/**
+ * Язык прохода. Обычно английский; проекты `*-de` гоняют те же экраны по-немецки:
+ * немецкие подписи длиннее и первыми упираются в ширину.
+ */
+export function cabinetLanguage(): CheckedLanguage {
+  const language = test.info().project.metadata?.language;
+  return language === 'de' ? 'de' : 'en';
+}
 
 const CYRILLIC = /[а-яё]/iu;
 
@@ -46,10 +59,11 @@ const DATA: Readonly<Record<string, string>> = {
 };
 
 function catalogTexts(): Record<string, string> {
-  const plain = Object.entries(messages as Record<string, unknown>).flatMap(([key, value]) =>
-    Array.isArray(value) && value.length === 1 && typeof value[0] === 'string'
-      ? [[key, value[0]] as const]
-      : [],
+  const plain = Object.entries(CATALOGS[cabinetLanguage()] as Record<string, unknown>).flatMap(
+    ([key, value]) =>
+      Array.isArray(value) && value.length === 1 && typeof value[0] === 'string'
+        ? [[key, value[0]] as const]
+        : [],
   );
   return { ...Object.fromEntries(plain), ...DATA };
 }
@@ -60,35 +74,38 @@ function catalogTexts(): Record<string, string> {
  * этого осталась на экране, — непереведённый текст интерфейса.
  */
 export async function speakEnglish(page: Page): Promise<void> {
-  await page.addInitScript((texts) => {
-    const latin = 'a b v g d e zh z i y k l m n o p r s t u f kh ts ch sh shch  y  e yu ya'.split(
-      ' ',
-    );
-    const letter = (char: string) => {
-      const lower = char.toLowerCase();
-      const out = lower === 'ё' ? 'e' : (latin[lower.charCodeAt(0) - 1072] ?? char);
-      return lower === char ? out : out.charAt(0).toUpperCase() + out.slice(1);
-    };
-    const translated = (value: unknown): unknown => {
-      if (typeof value === 'string')
-        return texts[value] ?? value.replace(/[а-яё]/giu, (char) => letter(char));
-      if (Array.isArray(value)) return value.map(translated);
-      if (!value || typeof value !== 'object') return value;
-      const entries = Object.entries(value).map(([key, item]) => [key, translated(item)]);
-      const copy = Object.fromEntries(entries) as Record<string, unknown>;
-      return 'username' in copy ? { ...copy, interfaceLanguage: 'en' } : copy;
-    };
-    const original = window.fetch.bind(window);
-    window.fetch = async (...args) => {
-      const response = await original(...args);
-      if (!response.headers.get('content-type')?.includes('json')) return response;
-      const body: unknown = await response.json();
-      return new Response(JSON.stringify(translated(body)), {
-        status: response.status,
-        headers: response.headers,
-      });
-    };
-  }, catalogTexts());
+  await page.addInitScript(
+    ({ texts, language }) => {
+      const latin = 'a b v g d e zh z i y k l m n o p r s t u f kh ts ch sh shch  y  e yu ya'.split(
+        ' ',
+      );
+      const letter = (char: string) => {
+        const lower = char.toLowerCase();
+        const out = lower === 'ё' ? 'e' : (latin[lower.charCodeAt(0) - 1072] ?? char);
+        return lower === char ? out : out.charAt(0).toUpperCase() + out.slice(1);
+      };
+      const translated = (value: unknown): unknown => {
+        if (typeof value === 'string')
+          return texts[value] ?? value.replace(/[а-яё]/giu, (char) => letter(char));
+        if (Array.isArray(value)) return value.map(translated);
+        if (!value || typeof value !== 'object') return value;
+        const entries = Object.entries(value).map(([key, item]) => [key, translated(item)]);
+        const copy = Object.fromEntries(entries) as Record<string, unknown>;
+        return 'username' in copy ? { ...copy, interfaceLanguage: language } : copy;
+      };
+      const original = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const response = await original(...args);
+        if (!response.headers.get('content-type')?.includes('json')) return response;
+        const body: unknown = await response.json();
+        return new Response(JSON.stringify(translated(body)), {
+          status: response.status,
+          headers: response.headers,
+        });
+      };
+    },
+    { texts: catalogTexts(), language: cabinetLanguage() },
+  );
 }
 
 /** Экран раздела без русского текста, обрезанных надписей и прокрутки вбок. */

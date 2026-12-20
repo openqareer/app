@@ -288,12 +288,12 @@ msgid "{connections, plural, one {# связь} few {# связи} many {# св�
 msgstr "{connections, plural, one {# connection} other {# connections}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:277
+#: src/features/b640/diary/goalsModel.ts:280
 msgid "{count, plural, =1 {{names} отстаёт, {first} идёт по плану} other {{names} отстают, {first} идёт по плану}}"
 msgstr "{count, plural, one {{names} is behind, {first} is on track} other {{names} are behind, {first} is on track}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:281
+#: src/features/b640/diary/goalsModel.ts:284
 msgid "{count, plural, =1 {{names} отстаёт} other {{names} отстают}}"
 msgstr "{count, plural, one {{names} is behind} other {{names} are behind}}"
 
@@ -461,7 +461,7 @@ msgid "{count, plural, one {# подключение требует входа} 
 msgstr "{count, plural, one {# connection needs} other {# connections need}} you to sign in"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:245
+#: src/features/b640/diary/goalsModel.ts:248
 msgid "{count, plural, one {# показатель} few {# показателя} many {# показателей} other {# показателя}}"
 msgstr "{count, plural, one {# metric} other {# metrics}}"
 
@@ -523,7 +523,7 @@ msgid "{count, plural, one {Ещё # роль} few {Ещё # роли} many {Е�
 msgstr "{count, plural, one {# more role} other {# more roles}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:285
+#: src/features/b640/diary/goalsModel.ts:288
 msgid "{count, plural, one {Отстают # цель} few {Отстают # цели} many {Отстают # целей} other {Отстают # цели}}"
 msgstr "{count, plural, one {# goal is behind} other {# goals are behind}}"
 
@@ -965,12 +965,12 @@ msgid "{price} в месяц · до {until}"
 msgstr "{price} a month · until {until}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:81
+#: src/features/b640/diary/goalsModel.ts:83
 msgid "{quarter} — {value}"
 msgstr "{quarter}: {value}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:121
+#: src/features/b640/diary/goalsModel.ts:124
 msgid "{quarter} квартал {year}"
 msgstr "{quarter} {year}"
 
@@ -1045,12 +1045,12 @@ msgid "{sent} сегодня из {limit}"
 msgstr "{sent} of {limit} today"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:203
+#: src/features/b640/diary/goalsModel.ts:206
 msgid "{shown} из {target}"
 msgstr "{shown} of {target}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:202
+#: src/features/b640/diary/goalsModel.ts:205
 msgid "{shown} из {target} и меньше"
 msgstr "{shown} (target ≤ {target})"
 
@@ -2206,7 +2206,7 @@ msgid "Было"
 msgstr "Before"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:212
+#: src/features/b640/diary/goalsModel.ts:215
 #: src/features/b640/diary/weekModel.ts:65
 msgid "было {was}"
 msgstr "was {was}"
@@ -3481,7 +3481,7 @@ msgid "витрина читает из кэша и может показать 
 msgstr "the storefront reads from the cache and may show old stock, so stock is checked in the database when an order is placed"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:86
+#: src/features/b640/diary/goalsModel.ts:88
 msgid "Вклад кварталов: {list}"
 msgstr "By quarter: {list}"
 
@@ -3517,12 +3517,12 @@ msgid "Внедрение долгосрочных практик"
 msgstr "Put long-term practices in place"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:220
+#: src/features/b640/diary/goalsModel.ts:223
 msgid "внесите в итоге недели"
 msgstr "add it in the weekly summary"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:296
+#: src/features/b640/diary/goalsModel.ts:299
 msgid "Внесите первые замеры"
 msgstr "Add your first measurements"
 
@@ -4041,7 +4041,7 @@ msgstr "you"
 #: src/features/b640/apply/model/referralModel.ts:115
 #: src/features/b640/diary/GoalCardScreen.tsx:63
 #: src/features/b640/diary/goalsModel.ts:31
-#: src/features/b640/diary/goalsModel.ts:129
+#: src/features/b640/diary/goalsModel.ts:132
 #: src/features/b640/interview/model/debriefModel.ts:83
 msgid "Вы"
 msgstr "You"
@@ -4195,7 +4195,7 @@ msgid "Выберите роль для поиска"
 msgstr "Choose a target role"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:255
+#: server/routes/interviewSimulatorRoutes.ts:257
 msgid "Выберите роль для тренировки."
 msgstr "Choose a role to practice for."
 
@@ -5306,7 +5306,7 @@ msgid "Для запуска цифрового следа требуется у
 msgstr "We need your consent to check your online presence."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:236
+#: server/routes/interviewSimulatorRoutes.ts:238
 msgid "Для мок-интервью нужен платный тариф."
 msgstr "Mock interviews need a paid plan."
 
@@ -5431,7 +5431,7 @@ msgid "дней от начала до результата"
 msgstr "days from start to result"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:134
+#: src/features/b640/diary/goalsModel.ts:137
 msgid "до {date}"
 msgstr "by {date}"
 
@@ -5741,7 +5741,7 @@ msgid "Договорённость"
 msgstr "What was agreed"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:131
+#: src/features/b640/diary/goalsModel.ts:134
 msgid "договорились {date}"
 msgstr "agreed on {date}"
 
@@ -7642,17 +7642,17 @@ msgid "идут"
 msgstr "running"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:190
+#: src/features/b640/diary/goalsModel.ts:193
 msgid "из {target}"
 msgstr "of {target}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:102
+#: src/features/b640/diary/goalsModel.ts:104
 msgid "из {target} в {quarter} кв."
 msgstr "of {target} in {quarter}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:189
+#: src/features/b640/diary/goalsModel.ts:192
 msgid "из {target} и меньше"
 msgstr "(target ≤ {target})"
 
@@ -8368,7 +8368,7 @@ msgid "Итог недели"
 msgstr "Weekly summary"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/model.ts:138
+#: src/features/b640/diary/model.ts:142
 msgid "Итог недели подведён"
 msgstr "Weekly summary done"
 
@@ -8378,7 +8378,7 @@ msgid "Итог недели сохранён"
 msgstr "Weekly summary saved"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/model.ts:138
+#: src/features/b640/diary/model.ts:142
 msgid "Итог недели: {first}"
 msgstr "Week in review: {first}"
 
@@ -9853,7 +9853,7 @@ msgid "Метрики успеха для бизнеса"
 msgstr "Success metrics that matter to the business"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/model.ts:154
+#: src/features/b640/diary/model.ts:158
 msgid "Мешает: {text}"
 msgstr "In the way: {text}"
 
@@ -10976,7 +10976,7 @@ msgstr "Three words at most"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/GoalCardScreen.tsx:52
-#: src/features/b640/diary/goalsModel.ts:216
+#: src/features/b640/diary/goalsModel.ts:219
 msgid "не внесено"
 msgstr "not entered"
 
@@ -11381,7 +11381,7 @@ msgid "Не рассмотрена эксплуатация."
 msgstr "Operations aren’t covered."
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:139
+#: src/features/b640/diary/goalsModel.ts:142
 msgid "не сделано"
 msgstr "not done"
 
@@ -12901,7 +12901,7 @@ msgid "Обнаружен файл переменных окружения: .env
 msgstr "Environment file found: .env"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:262
+#: server/routes/interviewSimulatorRoutes.ts:264
 msgid "Обновите состояние тренировки и повторите действие."
 msgstr "Refresh the practice session and try again."
 
@@ -13620,7 +13620,7 @@ msgid "Ответ сервиса не разобран."
 msgstr "Couldn’t read the service’s reply."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:431
+#: server/routes/interviewSimulatorRoutes.ts:444
 msgid "Ответ уже записан. Выберите «Ответить ещё раз», чтобы заменить его."
 msgstr "This question already has an answer. Choose “Answer again” to replace it."
 
@@ -13991,7 +13991,7 @@ msgstr "We couldn’t find this application"
 #: server/routes/applicationOperationsRoutes.ts:465
 #: server/routes/b640SystemDesignTaskRoutes.ts:68
 #: server/routes/hhChatQuestionnaireRoutes.ts:70
-#: server/routes/interviewSimulatorRoutes.ts:251
+#: server/routes/interviewSimulatorRoutes.ts:253
 #: server/routes/manualApplyRoutes.ts:320
 #: server/routes/rejectionReviewRoutes.ts:185
 #: server/routes/vacancyPitchRoutes.ts:426
@@ -14314,7 +14314,7 @@ msgid "Откройте новую вакансию"
 msgstr "Open a new job"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:429
+#: server/routes/interviewSimulatorRoutes.ts:442
 msgid "Откройте текущий вопрос."
 msgstr "Open the current question."
 
@@ -15279,7 +15279,7 @@ msgid "отстаёт"
 msgstr "behind"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:284
+#: src/features/b640/diary/goalsModel.ts:287
 msgid "Отстаёт «{title}»"
 msgstr "“{title}” is behind"
 
@@ -16923,7 +16923,7 @@ msgid "Подтвердите email, чтобы открыть кабинет."
 msgstr "Confirm your email to open your account."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:212
+#: server/routes/interviewSimulatorRoutes.ts:214
 msgid "Подтвердите начало новой тренировки."
 msgstr "Confirm that you want to start a new practice session."
 
@@ -17417,7 +17417,7 @@ msgid "помогают с переездом"
 msgstr "relocation support"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/model.ts:153
+#: src/features/b640/diary/model.ts:157
 msgid "Помогло: {text}"
 msgstr "What helped: {text}"
 
@@ -17551,7 +17551,7 @@ msgid "после интервью"
 msgstr "after the interview"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:237
+#: src/features/b640/diary/goalsModel.ts:240
 msgid "Последний замер {weeks, plural, one {# неделю} few {# недели} many {# недель} other {# недели}} назад"
 msgstr "Last measured {weeks, plural, one {# week} other {# weeks}} ago"
 
@@ -18671,7 +18671,7 @@ msgid "Проверьте действие очереди."
 msgstr "Check the queue action."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:464
+#: server/routes/interviewSimulatorRoutes.ts:477
 msgid "Проверьте действие тренировки."
 msgstr "Check the practice action."
 
@@ -18707,8 +18707,8 @@ msgid "Проверьте и отправьте"
 msgstr "Check and send"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:135
-#: server/routes/interviewSimulatorRoutes.ts:498
+#: server/routes/interviewSimulatorRoutes.ts:137
+#: server/routes/interviewSimulatorRoutes.ts:511
 msgid "Проверьте идентификатор тренировки."
 msgstr "Check the practice session ID."
 
@@ -18748,7 +18748,7 @@ msgid "Проверьте номер заказа."
 msgstr "Check the order number."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:423
+#: server/routes/interviewSimulatorRoutes.ts:436
 msgid "Проверьте ответ и номер вопроса."
 msgstr "Check the answer and the question number."
 
@@ -18784,7 +18784,7 @@ msgid "Проверьте параметры списка."
 msgstr "Check the list settings."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:226
+#: server/routes/interviewSimulatorRoutes.ts:228
 msgid "Проверьте параметры тренировки."
 msgstr "Check the practice settings."
 
@@ -18954,7 +18954,7 @@ msgid "Продлить"
 msgstr "Renew"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:210
+#: server/routes/interviewSimulatorRoutes.ts:212
 msgid "Продолжите или остановите текущую тренировку."
 msgstr "Continue or stop the current practice session."
 
@@ -20871,7 +20871,7 @@ msgstr "Event links to payment and warehouse"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/growthModel.ts:77
-#: src/features/b640/diary/goalsModel.ts:139
+#: src/features/b640/diary/goalsModel.ts:142
 msgid "сделано"
 msgstr "done"
 
@@ -20920,13 +20920,17 @@ msgstr "today"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/today.ts:6
-#: src/features/b640/shell/navigation.ts:24
 #: src/features/b640/today/index.tsx:21
 #: src/features/b640/today/interviewToastModel.ts:29
 #: src/features/b640/today/NotificationsPanel.tsx:85
 #: src/features/b640/today/NotificationsScreen.tsx:142
 #: src/features/b640/vacancies/list/WideSheetBody.tsx:21
 msgid "Сегодня"
+msgstr "Today"
+
+#. js-lingui-explicit-id
+#: src/features/b640/shell/navigation.ts:24
+msgid "nav.today"
 msgstr "Today"
 
 #. js-lingui-explicit-id
@@ -23341,10 +23345,10 @@ msgstr "Practice"
 #. js-lingui-explicit-id
 #: server/routes/b640InterviewTrainingRoutes.ts:57
 #: server/routes/interviewDiaryRoutes.ts:42
-#: server/routes/interviewSimulatorRoutes.ts:137
-#: server/routes/interviewSimulatorRoutes.ts:425
-#: server/routes/interviewSimulatorRoutes.ts:466
-#: server/routes/interviewSimulatorRoutes.ts:500
+#: server/routes/interviewSimulatorRoutes.ts:139
+#: server/routes/interviewSimulatorRoutes.ts:438
+#: server/routes/interviewSimulatorRoutes.ts:479
+#: server/routes/interviewSimulatorRoutes.ts:513
 msgid "Тренировка не найдена."
 msgstr "Practice session not found."
 
@@ -23360,10 +23364,10 @@ msgid "Тренировка не открылась."
 msgstr "Practice didn’t open."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:426
-#: server/routes/interviewSimulatorRoutes.ts:442
-#: server/routes/interviewSimulatorRoutes.ts:467
-#: server/routes/interviewSimulatorRoutes.ts:482
+#: server/routes/interviewSimulatorRoutes.ts:439
+#: server/routes/interviewSimulatorRoutes.ts:455
+#: server/routes/interviewSimulatorRoutes.ts:480
+#: server/routes/interviewSimulatorRoutes.ts:495
 msgid "Тренировка уже изменилась. Обновите экран."
 msgstr "The practice session has changed. Refresh the screen."
 
@@ -23446,12 +23450,12 @@ msgid "Уберите из строки внутренние цифры рабо
 msgstr "Remove your employer’s internal figures from the line."
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:67
+#: src/features/b640/diary/goalsModel.ts:69
 msgid "Убрана в архив {day}. Причина: {cause}"
 msgstr "Archived {day}. Reason: {cause}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:68
+#: src/features/b640/diary/goalsModel.ts:70
 msgid "Убрана в архив. Причина: {cause}"
 msgstr "Archived. Reason: {cause}"
 
@@ -24525,7 +24529,7 @@ msgid "Цели и показатели"
 msgstr "Goals and metrics"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:297
+#: src/features/b640/diary/goalsModel.ts:300
 msgid "Цели идут по плану"
 msgstr "Your goals are on track"
 
@@ -25389,7 +25393,7 @@ msgid "этапы работы, ответственность участник�
 msgstr "work stages, who is responsible for what, the order of approvals"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:473
+#: server/routes/interviewSimulatorRoutes.ts:486
 msgid "Это действие недоступно для текущего вопроса."
 msgstr "This action isn’t available for the current question."
 
