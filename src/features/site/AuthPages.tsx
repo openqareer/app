@@ -42,7 +42,7 @@ export interface AuthPageProps {
 type SignedIn = (user: AuthUser) => void;
 
 /** Куда ведёт вход: подтверждение почты, админка или запрошенная страница. */
-function signedInHandler({
+export function signedInHandler({
   onNavigate,
   onSessionChange,
   nextPath,
@@ -59,7 +59,7 @@ function signedInHandler({
   };
 }
 
-function useLoginForm({
+export function useLoginForm({
   bootstrapPending = false,
   onSignedIn,
   onTwoFactor,
@@ -298,7 +298,7 @@ export function validateSignup(
   return null;
 }
 
-function useSignupForm({
+export function useSignupForm({
   onNavigate,
   onSessionChange,
   nextPath,
@@ -439,7 +439,7 @@ function SignupForm({
  * carries the policy reference and the disclaimer) is the second one. Registration is refused
  * without both and the accepted version travels to the server (B173).
  */
-function PersonalDataConsentField({
+export function PersonalDataConsentField({
   accepted,
   disabled,
   error,
@@ -482,7 +482,7 @@ function PersonalDataConsentField({
 
 const LEGAL_AGE = 16;
 
-function LegalConsentField({
+export function LegalConsentField({
   accepted,
   disabled,
   error,
