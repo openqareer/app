@@ -157,9 +157,9 @@ describe('formatLandingSalary with equal ends', () => {
   });
 });
 
-/** CPO 26.10: лендинг и «Вакансии» называют одно число — живые вакансии каталога. */
+/** B890: the landing counts the catalog's open rows, never the old cluster total. */
 describe('landing active count', () => {
-  it('takes the catalog total of live vacancies, not the per-source records', () => {
+  it('ignores the cluster total and counts the public catalog rows', () => {
     const database = poolDatabase();
     database.exec(CATALOG_TOTALS_TABLE);
     database
@@ -168,6 +168,12 @@ describe('landing active count', () => {
          VALUES (1, 4, '2026-10-21', '2026-10-21')`,
       )
       .run();
-    expect(computeLandingStats(database, new Date('2026-10-21T09:00:00Z')).activeCount).toBe(4);
+    database.exec(`CREATE TABLE catalog_entries (title TEXT, path TEXT, salary_label TEXT,
+      place_label TEXT, location TEXT, company TEXT, status TEXT, is_remote INTEGER,
+      published_ms INTEGER, first_seen_ms INTEGER);
+      INSERT INTO catalog_entries VALUES ('a', '/vacancies/job/a', NULL, NULL, NULL, 'A', 'active', 0, 1, NULL),
+        ('b', '/vacancies/job/b', NULL, NULL, NULL, 'B', 'active', 1, 1, NULL),
+        ('c', '', NULL, NULL, NULL, 'C', 'active', 0, 1, NULL)`);
+    expect(computeLandingStats(database, new Date('2026-10-21T09:00:00Z')).activeCount).toBe(2);
   });
 });

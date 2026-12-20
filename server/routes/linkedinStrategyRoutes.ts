@@ -78,7 +78,7 @@ function registerWrite(
       deps.config,
     );
     if (!candidate) return;
-    if (!requireLinkedinPlan(deps, request, reply, candidate.id)) return;
+    if (!await requireLinkedinPlan(deps, request, reply, candidate.id)) return;
     const parsed = strategySchema.safeParse(request.body);
     if (!parsed.success)
       return sendError(

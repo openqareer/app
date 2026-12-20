@@ -40,7 +40,7 @@ import { prepareLetterResume } from './letterApprovalResume';
 import { poolReader, questionnaireView, type Signed } from './questionnaireRoutes';
 import { refuseWhenSent } from './sentApplicationGuard';
 import type { ResumeEditDeps } from './resumeEditRoutes';
-import { releaseTariffQuota, requireTariffQuota } from './tariffQuotaGuard';
+import { prepareTariffQuota, releaseTariffQuota } from './tariffQuotaGuard';
 
 /**
  * B787: очередь «отправить вручную». Письмо, резюме и ответы собираются в фоне при постановке;
@@ -412,6 +412,8 @@ async function enqueueVacancy(
   { vacancyId, reason, host }: z.infer<typeof enqueueSchema>,
 ) {
   const { candidateId } = who;
+  // Тариф читаем до проверок: от `refuseWhenSent` и предела MAX_OPEN до `enqueue` `await` нет.
+  const quota = await prepareTariffQuota(deps, candidateId);
   const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
   if (!cluster)
     return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
@@ -437,7 +439,7 @@ async function enqueueVacancy(
   }
   if (
     !known?.prepared &&
-    !await requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)
+    !quota.consume(request, reply, 'applications', vacancyId)
   ) {
     return reply;
   }

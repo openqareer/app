@@ -2604,7 +2604,7 @@ msgstr "This job isn’t in your current matches."
 #: server/routes/candidateResumeVersionRoutes.ts:644
 #: server/routes/hhResumeVariantRoutes.ts:51
 #: server/routes/letterDraftRoutes.ts:60
-#: server/routes/manualApplyRoutes.ts:417
+#: server/routes/manualApplyRoutes.ts:419
 #: server/routes/resumeEditRoutes.ts:61
 #: server/routes/roleSkillAssessmentFocus.ts:102
 #: server/routes/vacancyFitRoutes.ts:32
@@ -3757,7 +3757,7 @@ msgid "Выберите роль для поиска"
 msgstr "Choose a target role"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:227
+#: server/routes/interviewSimulatorRoutes.ts:255
 msgid "Выберите роль для тренировки."
 msgstr "Choose a role to practice for."
 
@@ -4703,7 +4703,7 @@ msgid "Для запуска цифрового следа требуется у
 msgstr "We need your consent to check your online presence."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:206
+#: server/routes/interviewSimulatorRoutes.ts:236
 msgid "Для мок-интервью нужен платный тариф."
 msgstr "Mock interviews need a paid plan."
 
@@ -11812,7 +11812,7 @@ msgid "Обнаружен файл переменных окружения: .env
 msgstr "Environment file found: .env"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:232
+#: server/routes/interviewSimulatorRoutes.ts:262
 msgid "Обновите состояние тренировки и повторите действие."
 msgstr "Refresh the practice session and try again."
 
@@ -12431,7 +12431,7 @@ msgid "Ответ сервиса не разобран."
 msgstr "Couldn’t read the service’s reply."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:400
+#: server/routes/interviewSimulatorRoutes.ts:431
 msgid "Ответ уже записан. Выберите «Ответить ещё раз», чтобы заменить его."
 msgstr "This question already has an answer. Choose “Answer again” to replace it."
 
@@ -12786,7 +12786,7 @@ msgstr "We couldn’t find this application"
 #: server/routes/applicationOperationsRoutes.ts:465
 #: server/routes/b640SystemDesignTaskRoutes.ts:68
 #: server/routes/hhChatQuestionnaireRoutes.ts:70
-#: server/routes/interviewSimulatorRoutes.ts:223
+#: server/routes/interviewSimulatorRoutes.ts:251
 #: server/routes/manualApplyRoutes.ts:320
 #: server/routes/rejectionReviewRoutes.ts:185
 #: server/routes/vacancyPitchRoutes.ts:426
@@ -12864,7 +12864,7 @@ msgid "Отклик точно не ушёл?"
 msgstr "Are you sure it wasn’t sent?"
 
 #. js-lingui-explicit-id
-#: server/routes/manualApplyRoutes.ts:434
+#: server/routes/manualApplyRoutes.ts:436
 msgid "Отклик уже отправлен."
 msgstr "This application has already been sent."
 
@@ -13048,7 +13048,7 @@ msgid "Откройте новую вакансию"
 msgstr "Open a new job"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:398
+#: server/routes/interviewSimulatorRoutes.ts:429
 msgid "Откройте текущий вопрос."
 msgstr "Open the current question."
 
@@ -15373,7 +15373,7 @@ msgid "Подтвердите email, чтобы открыть кабинет."
 msgstr "Confirm your email to open your account."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:216
+#: server/routes/interviewSimulatorRoutes.ts:212
 msgid "Подтвердите начало новой тренировки."
 msgstr "Confirm that you want to start a new practice session."
 
@@ -16980,7 +16980,7 @@ msgid "Проверьте действие очереди."
 msgstr "Check the queue action."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:433
+#: server/routes/interviewSimulatorRoutes.ts:464
 msgid "Проверьте действие тренировки."
 msgstr "Check the practice action."
 
@@ -17017,7 +17017,7 @@ msgstr "Check and send"
 
 #. js-lingui-explicit-id
 #: server/routes/interviewSimulatorRoutes.ts:135
-#: server/routes/interviewSimulatorRoutes.ts:467
+#: server/routes/interviewSimulatorRoutes.ts:498
 msgid "Проверьте идентификатор тренировки."
 msgstr "Check the practice session ID."
 
@@ -17042,7 +17042,7 @@ msgid "Проверьте настройку приглашений."
 msgstr "Check the invitation setting."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:392
+#: server/routes/interviewSimulatorRoutes.ts:423
 msgid "Проверьте ответ и номер вопроса."
 msgstr "Check the answer and the question number."
 
@@ -17068,7 +17068,7 @@ msgid "Проверьте параметры списка."
 msgstr "Check the list settings."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:196
+#: server/routes/interviewSimulatorRoutes.ts:226
 msgid "Проверьте параметры тренировки."
 msgstr "Check the practice settings."
 
@@ -17208,7 +17208,7 @@ msgid "продвинутый"
 msgstr "advanced"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:213
+#: server/routes/interviewSimulatorRoutes.ts:210
 msgid "Продолжите или остановите текущую тренировку."
 msgstr "Continue or stop the current practice session."
 
@@ -19757,7 +19757,7 @@ msgid "Сначала ответьте на вопрос."
 msgstr "Answer the question first."
 
 #. js-lingui-explicit-id
-#: server/routes/manualApplyRoutes.ts:427
+#: server/routes/manualApplyRoutes.ts:429
 msgid "Сначала отправьте отклики из очереди."
 msgstr "Send the applications in your queue first."
 
@@ -21238,9 +21238,9 @@ msgstr "Practice"
 #: server/routes/b640InterviewTrainingRoutes.ts:57
 #: server/routes/interviewDiaryRoutes.ts:42
 #: server/routes/interviewSimulatorRoutes.ts:137
-#: server/routes/interviewSimulatorRoutes.ts:394
-#: server/routes/interviewSimulatorRoutes.ts:435
-#: server/routes/interviewSimulatorRoutes.ts:469
+#: server/routes/interviewSimulatorRoutes.ts:425
+#: server/routes/interviewSimulatorRoutes.ts:466
+#: server/routes/interviewSimulatorRoutes.ts:500
 msgid "Тренировка не найдена."
 msgstr "Practice session not found."
 
@@ -21256,10 +21256,10 @@ msgid "Тренировка не открылась."
 msgstr "Practice didn’t open."
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:395
-#: server/routes/interviewSimulatorRoutes.ts:411
-#: server/routes/interviewSimulatorRoutes.ts:436
-#: server/routes/interviewSimulatorRoutes.ts:451
+#: server/routes/interviewSimulatorRoutes.ts:426
+#: server/routes/interviewSimulatorRoutes.ts:442
+#: server/routes/interviewSimulatorRoutes.ts:467
+#: server/routes/interviewSimulatorRoutes.ts:482
 msgid "Тренировка уже изменилась. Обновите экран."
 msgstr "The practice session has changed. Refresh the screen."
 
@@ -23145,7 +23145,7 @@ msgid "этапы работы, ответственность участник�
 msgstr "work stages, who is responsible for what, the order of approvals"
 
 #. js-lingui-explicit-id
-#: server/routes/interviewSimulatorRoutes.ts:442
+#: server/routes/interviewSimulatorRoutes.ts:473
 msgid "Это действие недоступно для текущего вопроса."
 msgstr "This action isn’t available for the current question."
 
