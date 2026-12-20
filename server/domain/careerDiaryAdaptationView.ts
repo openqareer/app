@@ -9,6 +9,7 @@ import {
   type CareerDiaryAdaptationView,
   type CareerDiaryProgress,
 } from '../../shared/careerDiaryCards';
+import { adaptationText } from './adaptationText';
 import type { CareerDiaryAdaptationPlanInput } from './careerDiaryAdaptation';
 
 /** Задача прежнего плана адаптации (`workplace.planning.adaptationPlan.tasks`). */
@@ -118,8 +119,10 @@ export function buildAdaptationView(input: AdaptationViewInput): CareerDiaryAdap
     const { category: _category, ...rest } = task;
     return {
       ...rest,
+      title: adaptationText(task.title),
+      description: adaptationText(task.description),
       step: own?.step === undefined ? defaultStep(task) : own.step,
-      group: own?.group ?? null,
+      group: own?.group ? adaptationText(own.group) : null,
       goalId: own?.goalId ?? null,
     };
   });

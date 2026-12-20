@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 
@@ -176,8 +177,8 @@ export async function onRecordingState(
 /** Ошибки старта из контракта D2 — строка на экране. */
 export function startErrorText(error: unknown): string {
   const code = error instanceof Error ? error.message : String(error);
-  if (code.includes('microphone_permission')) return 'Разрешите приложению доступ к микрофону.';
-  if (code.includes('screen_permission')) return 'Разрешите приложению запись звука с экрана.';
-  if (code.includes('unsupported')) return 'Запись звонка работает на macOS 15 и новее.';
-  return 'Запись не началась. Попробуйте ещё раз.';
+  if (code.includes('microphone_permission')) return t('Разрешите приложению доступ к микрофону.');
+  if (code.includes('screen_permission')) return t('Разрешите приложению запись звука с экрана.');
+  if (code.includes('unsupported')) return t('Запись звонка работает на macOS 15 и новее.');
+  return t('Запись не началась. Попробуйте ещё раз.');
 }

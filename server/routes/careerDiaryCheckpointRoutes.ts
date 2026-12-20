@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { CareerDiaryWorkplace } from '../../shared/careerDiary';
@@ -43,18 +44,18 @@ async function scope(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   const id = z.string().uuid().safeParse((request.params as Record<string, unknown>).workplaceId);
   if (!id.success) {
-    sendError(reply, request, 400, 'invalid_career_diary_input', 'Проверьте данные карьерного дневника.', false);
+    sendError(reply, request, 400, 'invalid_career_diary_input', t('Проверьте данные карьерного дневника.'), false);
     return null;
   }
   const candidate = principal.candidate.id;
   const workplace = deps.candidateStore.careerDiaryRepo.getWorkplace(candidate, id.data);
   if (workplace) return { candidate, workplace };
-  sendError(reply, request, 404, 'career_diary_record_not_found', 'Запись дневника не найдена.', false);
+  sendError(reply, request, 404, 'career_diary_record_not_found', t('Запись дневника не найдена.'), false);
   return null;
 }
 
@@ -96,7 +97,7 @@ const putSent: Handler = async (deps, request, reply) => {
   if (!at) return undefined;
   const parsed = sentSchema.safeParse(request.body);
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_career_diary_input', 'Проверьте данные карьерного дневника.', false);
+    return sendError(reply, request, 400, 'invalid_career_diary_input', t('Проверьте данные карьерного дневника.'), false);
   }
   deps.marks().save(at.candidate, at.workplace.id, DAY30, { sentOn: parsed.data.sentOn });
   return { data: day30(deps, at), meta: { requestId: request.id } };

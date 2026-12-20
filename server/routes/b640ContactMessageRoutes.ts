@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -73,7 +74,7 @@ export async function session(deps: RouteDeps, request: FastifyRequest, reply: F
 }
 
 export function notFound(request: FastifyRequest, reply: FastifyReply) {
-  return sendError(reply, request, 404, 'message_not_found', 'Сообщение не найдено.', false);
+  return sendError(reply, request, 404, 'message_not_found', t('Сообщение не найдено.'), false);
 }
 
 export function findRecipient(
@@ -124,7 +125,7 @@ function introducedPerson(
 }
 
 function notFoundRecipient(request: FastifyRequest, reply: FastifyReply): null {
-  sendError(reply, request, 404, 'recipient_not_found', 'Получатель не найден.', false);
+  sendError(reply, request, 404, 'recipient_not_found', t('Получатель не найден.'), false);
   return null;
 }
 
@@ -137,7 +138,7 @@ async function createMessage(
   const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const body = createSchema.safeParse(request.body ?? {});
-  if (!body.success) return sendError(reply, request, 400, 'invalid_body', 'Неверные параметры сообщения.', false);
+  if (!body.success) return sendError(reply, request, 400, 'invalid_body', t('Неверные параметры сообщения.'), false);
   const recipient = findRecipient(deps, request, reply, candidate.id, body.data);
   if (!recipient) return reply;
   const key: OpenDraftKey = {
@@ -182,11 +183,11 @@ async function editMessage(
   if (!candidate) return reply;
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   const body = editSchema.safeParse(request.body ?? {});
-  if (!body.success) return sendError(reply, request, 400, 'invalid_body', 'Текст сообщения пуст или слишком длинный.', false);
+  if (!body.success) return sendError(reply, request, 400, 'invalid_body', t('Текст сообщения пуст или слишком длинный.'), false);
   const current = id.success ? stores.messages.get(candidate.id, id.data) : null;
   if (!id.success || !current) return notFound(request, reply);
   if (!stores.messages.updateText(candidate.id, current.id, body.data.text)) {
-    return sendError(reply, request, 409, 'message_already_sent', 'Сообщение уже отмечено отправленным.', false);
+    return sendError(reply, request, 409, 'message_already_sent', t('Сообщение уже отмечено отправленным.'), false);
   }
   return { data: shown({ ...current, text: body.data.text }), meta: { requestId: request.id } };
 }
@@ -204,7 +205,7 @@ async function approveMessage(
   if (!id.success || !current) return notFound(request, reply);
   const now = new Date().toISOString();
   if (!stores.messages.approve(candidate.id, current.id, now)) {
-    return sendError(reply, request, 409, 'message_already_sent', 'Сообщение уже отмечено отправленным.', false);
+    return sendError(reply, request, 409, 'message_already_sent', t('Сообщение уже отмечено отправленным.'), false);
   }
   const data: B640ContactMessageApproval = {
     ...shown(current),
@@ -229,7 +230,7 @@ async function sentMessage(
   const now = new Date().toISOString();
   const before = current.contactId ? (stores.statuses.list(candidate.id).get(current.contactId) ?? null) : null;
   if (!stores.messages.markSent(candidate.id, current.id, now)) {
-    return sendError(reply, request, 409, 'message_not_approved', 'Сначала одобрите сообщение.', false);
+    return sendError(reply, request, 409, 'message_not_approved', t('Сначала одобрите сообщение.'), false);
   }
   rememberForUndo(stores, current.id, now, before);
   if (current.contactId) stores.statuses.set(candidate.id, current.contactId, 'written', now);
@@ -260,7 +261,7 @@ async function unsentMessage(
   const receipt = stores.undo.get(current.id);
   const open = receipt && Date.now() - Date.parse(receipt.sentAt) <= B640_CONTACT_MESSAGE_UNDO_MS;
   if (!receipt || !open || !stores.messages.unmarkSent(candidate.id, current.id, receipt.sentAt)) {
-    return sendError(reply, request, 409, 'undo_expired', 'Отметку уже нельзя отменить.', false);
+    return sendError(reply, request, 409, 'undo_expired', t('Отметку уже нельзя отменить.'), false);
   }
   stores.undo.delete(current.id);
   restoreContactStatus(stores, candidate.id, current.contactId, receipt);
@@ -316,7 +317,7 @@ async function listMessages(
   const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const query = listSchema.safeParse(request.query ?? {});
-  if (!query.success) return sendError(reply, request, 400, 'invalid_query', 'Нужен контакт.', false);
+  if (!query.success) return sendError(reply, request, 400, 'invalid_query', t('Нужен контакт.'), false);
   const items = stores.messages
     .listForContact(candidate.id, query.data.contactId, B640_CONTACT_MESSAGE_LIST_MAX)
     .map((message) => ({ ...shown(message), sentAt: message.sentAt ?? null }));
@@ -332,7 +333,7 @@ async function listSent(
   const candidate = await session(deps, request, reply);
   if (!candidate) return reply;
   const query = sentSchema.safeParse(request.query ?? {});
-  if (!query.success) return sendError(reply, request, 400, 'invalid_query', 'Нужна вакансия.', false);
+  if (!query.success) return sendError(reply, request, 400, 'invalid_query', t('Нужна вакансия.'), false);
   const items: B640SentContactMessage[] = stores.messages
     .listSentForVacancy(candidate.id, query.data.vacancyId, B640_CONTACT_MESSAGE_LIST_MAX)
     .flatMap((message) =>

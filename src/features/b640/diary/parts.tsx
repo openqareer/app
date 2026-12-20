@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Icon } from '../kit/Icon';
 import { StatusLine } from '../kit/ResultLine';
@@ -13,7 +14,7 @@ export function RetryButton({
   return (
     <button className="btn is-sm" type={submit ? 'submit' : 'button'} onClick={onClick}>
       <Icon name="repeat" />
-      Повторить
+      {t('Повторить')}
     </button>
   );
 }

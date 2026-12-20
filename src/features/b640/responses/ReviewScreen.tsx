@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type {
   RejectionRecommendation,
@@ -10,14 +11,10 @@ import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { getRejectionReview, saveReviewFeedback } from './data/rejectionReviewApi';
 import { useAsync } from './data/useAsync';
-import { pluralRu } from './model/responseRow';
 import { recommendationText, resumePathOf, reviewTitle } from './model/reviewText';
 import { ReviewLow } from './ReviewLow';
 import { ReviewRejections } from './ReviewRejections';
 import { MarkButtons, useStepMarks, type MarkStep } from './StepMarks';
-
-const RESPONSE_FORMS = ['отклик', 'отклика', 'откликов'] as const;
-const REJECTION_FORMS = ['отказ', 'отказа', 'отказов'] as const;
 
 interface StepActionProps {
   readonly step: RejectionRecommendation;
@@ -62,7 +59,7 @@ function OtherSteps({ steps, rejections, onMark }: OtherStepsProps) {
   return (
     <section className="rv-card" aria-labelledby="fn-alt">
       <h2 className="rv-card-h" id="fn-alt">
-        Другие рекомендации
+        {t('Другие рекомендации')}
       </h2>
       <ol className="rv-recs" start={2}>
         {steps.map((step, index) => {
@@ -109,7 +106,7 @@ function Helped({ initial }: { readonly initial: boolean | null }) {
       .catch((reason: unknown) =>
         setVote({
           kind: 'error',
-          text: apiErrorMessage(reason, 'Ответ не сохранился. Повторите.'),
+          text: apiErrorMessage(reason, t('Ответ не сохранился. Повторите.')),
         }),
       );
   }
@@ -117,22 +114,22 @@ function Helped({ initial }: { readonly initial: boolean | null }) {
   return (
     <section className="rv-card" aria-labelledby="fn-use">
       <h2 className="rv-card-h" id="fn-use">
-        Разбор помог?
+        {t('Разбор помог?')}
       </h2>
       <div className="rv-vote">
         <Button aria-pressed={helped === true} busy={busy} onClick={() => answer(true)}>
-          Да
+          {t('Да')}
         </Button>
         <Button aria-pressed={helped === false} busy={busy} onClick={() => answer(false)}>
-          Нет
+          {t('Нет')}
         </Button>
       </div>
-      {vote.kind === 'done' ? <ResultLine text="Спасибо, ответ записан" /> : null}
+      {vote.kind === 'done' ? <ResultLine text={t('Спасибо, ответ записан')} /> : null}
       {vote.kind === 'error' ? (
         <StatusLine
           state="err"
           text={vote.text}
-          action={<Button onClick={() => answer(last)}>Повторить</Button>}
+          action={<Button onClick={() => answer(last)}>{t('Повторить')}</Button>}
         />
       ) : null}
     </section>
@@ -155,7 +152,7 @@ function LeadAction({ review, onMark }: LeadProps) {
   if (!step) {
     return (
       <Link className="btn rv-none-go" to={buildNodePath('s07')}>
-        Посмотреть вакансии
+        {t('Посмотреть вакансии')}
       </Link>
     );
   }
@@ -179,8 +176,12 @@ function LeadAction({ review, onMark }: LeadProps) {
 
 function ReviewLead({ review, onMark }: LeadProps) {
   const step = review.firstStep;
-  const counts = `${review.sentCount} ${pluralRu(review.sentCount, RESPONSE_FORMS)}, ${review.rejectedCount} ${pluralRu(review.rejectedCount, REJECTION_FORMS)}.`;
-  const basis = `Считаем отклики: ${review.sentCount} отправлено, ${review.rejectedCount} с отказом`;
+  const numbers = { sent: review.sentCount, rejected: review.rejectedCount };
+  const counts = t(
+    '{sent, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}, {rejected, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}.',
+    numbers,
+  );
+  const basis = t('Считаем отклики: {sent} отправлено, {rejected} с отказом', numbers);
   return (
     <section className="rv-card rv-lead" aria-labelledby="fn-title">
       <h2 className={step ? 'rv-title' : 'rv-card-h'} id="fn-title">
@@ -218,7 +219,7 @@ function Review({ review: loaded }: { readonly review: RejectionReview }) {
 /** «Разбор отказов» (O7) и «мало данных» (O7c): данные — механика разбора B679. */
 export function ReviewScreen() {
   const load = useCallback((signal: AbortSignal) => getRejectionReview(signal), []);
-  const { state, reload } = useAsync(load, 'Разбор не загрузился.');
+  const { state, reload } = useAsync(load, t('Разбор не загрузился.'));
   if (state.data) return <Review review={state.data} />;
   return (
     <div className="page two" data-b640-node="o07" data-b640-section="responses">
@@ -226,11 +227,11 @@ export function ReviewScreen() {
         <StatusLine
           state="err"
           text={state.error}
-          action={<Button onClick={reload}>Повторить</Button>}
+          action={<Button onClick={reload}>{t('Повторить')}</Button>}
         />
       ) : (
         <p className="ls-state" role="status">
-          Загружаем разбор…
+          {t('Загружаем разбор…')}
         </p>
       )}
     </div>

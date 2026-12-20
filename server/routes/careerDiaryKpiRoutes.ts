@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -93,7 +94,7 @@ function invalid(reply: FastifyReply, request: FastifyRequest) {
     request,
     400,
     'invalid_kpi_import',
-    'Проверьте загруженные данные.',
+    t('Проверьте загруженные данные.'),
     false,
   );
 }
@@ -106,7 +107,7 @@ async function candidateId(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -181,7 +182,7 @@ function admitImport(
   }
   const prepared = prepare(parsed.data);
   if (!prepared) {
-    fail(reply, request, 422, 'kpi_source_unreadable', 'Не получилось прочитать файл.');
+    fail(reply, request, 422, 'kpi_source_unreadable', t('Не получилось прочитать файл.'));
     return null;
   }
   const since = new Date(Date.now() - 86_400_000).toISOString();
@@ -191,7 +192,7 @@ function admitImport(
       request,
       429,
       'kpi_import_daily_limit',
-      'На сегодня разборов достаточно, продолжите завтра.',
+      t('На сегодня разборов достаточно, продолжите завтра.'),
     );
     return null;
   }
@@ -207,11 +208,11 @@ const createImport: Handler = async (deps, request, reply) => {
     ? await deps.kpiExtractor.extract({ ...prepared.extract, today: today() })
     : null;
   if (!answer)
-    return fail(reply, request, 502, 'kpi_import_failed', 'Не получилось разобрать KPI.', true);
+    return fail(reply, request, 502, 'kpi_import_failed', t('Не получилось разобрать KPI.'), true);
   const source = prepared.kind === 'photo' ? answer.sourceText : prepared.extract.text;
   const rows = groundKpiRows(answer.rows, source);
   if (rows.length === 0)
-    return fail(reply, request, 422, 'kpi_rows_not_found', 'Не нашли показатели.');
+    return fail(reply, request, 422, 'kpi_rows_not_found', t('Не нашли показатели.'));
   const created = deps.kpiImports().create(candidate, prepared.kind, prepared, rows);
   return reply.code(201).send({ data: created, meta: { requestId: request.id } });
 };
@@ -224,7 +225,7 @@ function loadImport(
 ) {
   const id = idSchema.safeParse((request.params as { id?: unknown }).id);
   const found = id.success ? deps.kpiImports().get(candidate, id.data) : null;
-  if (!found) sendError(reply, request, 404, 'kpi_import_not_found', 'Загрузка не найдена.', false);
+  if (!found) sendError(reply, request, 404, 'kpi_import_not_found', t('Загрузка не найдена.'), false);
   return found;
 }
 
@@ -268,7 +269,7 @@ const acceptImport: Handler = async (deps, request, reply) => {
       request,
       422,
       'kpi_weight_sum',
-      `Вес в сумме — ${sum} %, нужно 100 %.`,
+      t('Вес в сумме — {sum} %, нужно 100 %.', { sum }),
       false,
     );
   }
@@ -279,7 +280,7 @@ const acceptImport: Handler = async (deps, request, reply) => {
     );
   } catch (error) {
     if (!(error instanceof CareerDiaryIdempotencyConflictError)) throw error;
-    return fail(reply, request, 409, 'kpi_import_accepting', 'Показатели уже принимаются.');
+    return fail(reply, request, 409, 'kpi_import_accepting', t('Показатели уже принимаются.'));
   }
   deps.kpiImports().markAccepted(candidate, found.id, goalIds);
   return reply.code(201).send({ data: { goalIds }, meta: { requestId: request.id } });

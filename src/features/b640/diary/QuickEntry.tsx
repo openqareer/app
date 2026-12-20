@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import {
   DIARY_ENTRY_TEXT_MAX,
@@ -60,7 +61,7 @@ function MicButton({
     <button
       className="icon-btn mic-btn"
       type="button"
-      aria-label={dictation.recording ? 'Остановить диктовку' : 'Надиктовать'}
+      aria-label={dictation.recording ? t('Остановить диктовку') : t('Надиктовать')}
       aria-pressed={dictation.recording}
       onClick={() => (dictation.recording ? dictation.stop() : dictation.start(text))}
     >
@@ -78,7 +79,7 @@ export function QuickEntry(props: QuickEntryProps) {
     <>
       <form
         className="dn-quick"
-        aria-label="Быстрая запись"
+        aria-label={t('Быстрая запись')}
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
@@ -87,12 +88,12 @@ export function QuickEntry(props: QuickEntryProps) {
         <div className="dn-q-row dn-q-grid">
           <div className="fld-mic">
             <label className="vh" htmlFor={QUICK_ENTRY_INPUT_ID}>
-              Новая запись
+              {t('Новая запись')}
             </label>
             <input
               id={QUICK_ENTRY_INPUT_ID}
               type="text"
-              placeholder="Что произошло?"
+              placeholder={t('Что произошло?')}
               value={text}
               maxLength={DIARY_ENTRY_TEXT_MAX}
               onChange={(event) => setText(event.target.value)}
@@ -101,18 +102,18 @@ export function QuickEntry(props: QuickEntryProps) {
           </div>
           <button className="btn is-primary" type="submit" disabled={busy}>
             <Icon name="plus" />
-            Записать
+            {t('Записать')}
           </button>
         </div>
       </form>
       {failed ? (
         <StatusLine
           state="err"
-          text="Запись не сохранилась"
+          text={t('Запись не сохранилась')}
           action={<RetryButton onClick={() => void submit()} />}
         />
       ) : null}
-      {dictation.denied ? <StatusLine state="err" text="Нет доступа к микрофону" /> : null}
+      {dictation.denied ? <StatusLine state="err" text={t('Нет доступа к микрофону')} /> : null}
       {dictation.notice ? <StatusLine state="err" text={dictation.notice} /> : null}
     </>
   );

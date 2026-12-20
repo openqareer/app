@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { SkipReasonId } from '../../../../shared/skipReasons';
 import { Button, Dialog, StatusLine, useToast } from '../kit';
@@ -14,7 +15,7 @@ function Reasons({ value, onChange }: ReasonsProps) {
   const name = useId();
   return (
     <fieldset className="ap-why">
-      <legend className="vh">Причина</legend>
+      <legend className="vh">{t('Причина')}</legend>
       {HIDE_REASONS.map((reason) => (
         <label className="vt-opt" key={reason.id}>
           <input
@@ -39,14 +40,14 @@ function useSkip(vacancyId: string) {
   const { navigate } = useShell();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const undo = () => {
-    unhideVacancy(vacancyId).catch(() => toast.show({ text: 'Не удалось вернуть вакансию' }));
+    unhideVacancy(vacancyId).catch(() => toast.show({ text: t('Не удалось вернуть вакансию') }));
   };
   const skip = (reason: SkipReasonId) => {
     setState('busy');
     hideVacancy(vacancyId, reason)
       .then(() => {
         navigate(buildNodePath('o01'));
-        toast.show({ text: 'Вакансия скрыта', undo: { label: 'Вернуть', onUndo: undo } });
+        toast.show({ text: t('Вакансия скрыта'), undo: { label: t('Вернуть'), onUndo: undo } });
       })
       .catch(() => setState('failed'));
   };
@@ -60,20 +61,20 @@ export function SkipFromSend({ vacancyId }: { readonly vacancyId: string }) {
   return (
     <>
       <Button variant="quiet" onClick={() => setOpen(true)}>
-        Не откликаюсь
+        {t('Не откликаюсь')}
       </Button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Почему не подходит?"
+        title={t('Почему не подходит?')}
         footer={
           <Button variant="primary" busy={state === 'busy'} onClick={() => skip(reason)}>
-            Скрыть
+            {t('Скрыть')}
           </Button>
         }
       >
         <Reasons value={reason} onChange={setReason} />
-        {state === 'failed' ? <StatusLine state="err" text="Не удалось скрыть вакансию" /> : null}
+        {state === 'failed' ? <StatusLine state="err" text={t('Не удалось скрыть вакансию')} /> : null}
       </Dialog>
     </>
   );

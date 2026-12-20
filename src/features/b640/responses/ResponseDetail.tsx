@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { pressSend } from '../apply/applyIntent';
 import { useRef, useState } from 'react';
 import type { ApplicationView } from '../../applications/applicationsApi';
@@ -10,9 +11,8 @@ import {
   type ListedResponse,
   type TimelineEvent,
 } from './model/responseList';
-import { onPlatform, responsePlatform } from './model/platform';
+import { responsePlatform, vacancyOn } from './model/platform';
 import { reminderDraft } from './model/reminderDraft';
-import { pluralRu } from './model/responseRow';
 import { RejectionReasonForm } from './RejectionReasonForm';
 import { ResponseHiring } from './ResponseHiring';
 import { ResponseNotes } from './ResponseNotes';
@@ -39,13 +39,13 @@ function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
     entry.employer,
     entry.host,
     `${entry.occurredAt.slice(0, 19).replace('T', ' ')} UTC`,
-    `Команда: ${entry.command}`,
-    ...(entry.checkboxLabel ? [`Подпись у галочки: ${entry.checkboxLabel}`] : []),
-    ...(entry.policySha256 ? [`SHA-256 политики: ${entry.policySha256}`] : []),
-    `Поручение: ${entry.mandateVersion}`,
+    t('Команда: {command}', { command: entry.command }),
+    ...(entry.checkboxLabel ? [t('Подпись у галочки: {label}', { label: entry.checkboxLabel })] : []),
+    ...(entry.policySha256 ? [t('SHA-256 политики: {hash}', { hash: entry.policySha256 })] : []),
+    t('Поручение: {version}', { version: entry.mandateVersion }),
   ];
   return (
-    <ConsentTextLink title="Согласие на обработку данных">
+    <ConsentTextLink title={t('Согласие на обработку данных')}>
       <p className="c5-lead">{entry.checkboxText}</p>
       <ul className="c5-list">
         {facts.map((fact) => (
@@ -54,7 +54,7 @@ function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
         {entry.policyUrl ? (
           <li>
             <a href={entry.policyUrl} target="_blank" rel="noopener noreferrer">
-              Политика работодателя
+              {t('Политика работодателя')}
             </a>
           </li>
         ) : null}
@@ -105,13 +105,16 @@ function History({ application, inRow }: HistoryProps) {
   const rest = events.slice(shown);
   return (
     <div className="od-was">
-      <h4>Что было</h4>
+      <h4>{t('Что было')}</h4>
       <Events events={events.slice(0, shown)} />
       {rest.length > 0 ? (
         <details className="more-n">
           <summary className="btn is-quiet">
             <Icon name="down" />
-            {`Ещё ${rest.length} ${pluralRu(rest.length, ['событие', 'события', 'событий'])}`}
+            {t(
+              'Ещё {count, plural, one {# событие} few {# события} many {# событий} other {# события}}',
+              { count: rest.length },
+            )}
           </summary>
           <Events events={rest} />
         </details>
@@ -130,7 +133,7 @@ function OutcomeLine({ outcome }: { readonly outcome: Outcome }) {
       text={outcome.text}
       action={
         <Button size="sm" onClick={outcome.retry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -148,7 +151,7 @@ function MarkMenu({ marks, disabled, onMark }: MarksProps) {
   if (marks.length === 0) return null;
   return (
     <details className="ways" ref={ref}>
-      <summary className="btn is-quiet">Отметить ответ</summary>
+      <summary className="btn is-quiet">{t('Отметить ответ')}</summary>
       <ul className="ways-list">
         {marks.map((target) => (
           <li key={target.stage}>
@@ -181,7 +184,7 @@ function ReminderDraft({ fieldId, draft, onChange }: ReminderProps) {
     <div className="lk-inline">
       <div className="lk-dr-top">
         <label className="lk-lbl" htmlFor={fieldId}>
-          Напоминание
+          {t('Напоминание')}
         </label>
       </div>
       <textarea
@@ -199,11 +202,11 @@ function ReminderDraft({ fieldId, draft, onChange }: ReminderProps) {
 function useCopy(text: string): () => void {
   const toast = useToast();
   return () => {
-    const failed = () => toast.show({ text: 'Не получилось скопировать' });
+    const failed = () => toast.show({ text: t('Не получилось скопировать') });
     try {
       void navigator.clipboard
         .writeText(text)
-        .then(() => toast.show({ text: 'Текст скопирован' }))
+        .then(() => toast.show({ text: t('Текст скопирован') }))
         .catch(failed);
     } catch {
       failed();
@@ -243,10 +246,10 @@ function NextActions({ item, actions, draft }: ActionsProps) {
       {row.remind ? (
         <>
           <Button variant="primary" icon="check" busy={busy} onClick={actions.remindSent}>
-            Я напомнил
+            {t('Я напомнил')}
           </Button>
           <Button icon="copy" onClick={copy}>
-            Скопировать
+            {t('Скопировать')}
           </Button>
         </>
       ) : null}
@@ -261,7 +264,7 @@ function NextActions({ item, actions, draft }: ActionsProps) {
       ) : null}
       {application.stage === 'archived' ? (
         <Button icon="undo" busy={busy} onClick={actions.restore}>
-          Вернуть из архива
+          {t('Вернуть из архива')}
         </Button>
       ) : null}
       <MarkMenu marks={menuMarks} disabled={busy} onMark={actions.mark} />
@@ -280,7 +283,7 @@ function NextLine({ item }: { readonly item: ListedResponse }) {
   if (!past && item.application.stage === 'applied' && !item.row.yours && !item.row.remind) {
     return (
       <p>
-        {`Ждём ответа «${item.row.company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.`}
+        {t('Ждём ответа «{company}». Если компания промолчит 5 дней, подготовим письмо-напоминание.', { company: item.row.company })}
       </p>
     );
   }
@@ -293,7 +296,7 @@ function NextLine({ item }: { readonly item: ListedResponse }) {
   }
   return (
     <p>
-      <b>{`Как прошло интервью с ${item.row.company}?`}</b>
+      <b>{t('Как прошло интервью с {company}?', { company: item.row.company })}</b>
       {recording ? ` ${recording}` : null}
     </p>
   );
@@ -304,8 +307,8 @@ function VacancyLink({ application }: { readonly application: ApplicationView })
   if (!url || !/^https?:\/\//u.test(url)) return null;
   // Рядом с перепиской площадка не называется (макет B795).
   const label = hasChatBlock(application)
-    ? 'Открыть вакансию'
-    : `Вакансия ${onPlatform(responsePlatform(application))}`;
+    ? t('Открыть вакансию')
+    : vacancyOn(responsePlatform(application));
   return (
     <a className="row-act" href={url} target="_blank" rel="noopener noreferrer">
       <Icon name="out" /> {label}
@@ -372,9 +375,9 @@ function NextSection({ item, titleId, actions, chatLeads, below }: NextSectionPr
   return (
     <>
       <h3 className="od-head" id={titleId}>
-        Что дальше
+        {t('Что дальше')}
       </h3>
-      {row.failure ? <StatusLine state="err" text={`Не доставлен · ${row.failure}`} /> : null}
+      {row.failure ? <StatusLine state="err" text={t('Не доставлен · {failure}', { failure: row.failure })} /> : null}
       <NextLine item={item} />
       {row.remind ? (
         <ReminderDraft fieldId={`${titleId}-drt`} draft={draft} onChange={setDraft} />

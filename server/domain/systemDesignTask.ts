@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { GO_OR_GOLANG } from '../../shared/goLanguage';
 import {
   CORE_API,
@@ -106,7 +107,7 @@ function detectDomain(text: string): VacancyDomain | null {
   for (const [id, spec] of Object.entries(DOMAINS) as Array<
     [VacancyDomain, (typeof DOMAINS)[VacancyDomain]]
   >) {
-    const hits = spec.keywords.reduce((sum, keyword) => sum + lower.split(keyword).length - 1, 0);
+    const hits = spec().keywords.reduce((sum, keyword) => sum + lower.split(keyword).length - 1, 0);
     if (hits > 0 && (!best || hits > best.hits)) best = { id, hits };
   }
   return best?.id ?? null;
@@ -121,25 +122,35 @@ export function detectStack(text: string): string[] {
     .map((term) => term.name);
 }
 
-const VERB: Readonly<Record<TrainingCase, string>> = {
-  system: 'Спроектируйте',
-  leadership: 'Предложите',
-  work: 'Предложите',
-};
+/** Условие одной фразой: «Спроектируйте сервис платежей для «Роль» в «Компании»: …». */
+function statement(input: SystemDesignTaskInput, spec: TaskSpec, kind: TrainingCase): string {
+  const { service, scope } = spec;
+  const company = input.company?.trim();
+  const vacancy = input.vacancyTitle;
+  if (kind === 'system') {
+    return company
+      ? t('Спроектируйте {service} для «{vacancy}» в «{company}»: {scope}.', { service, vacancy, company, scope })
+      : t('Спроектируйте {service} для «{vacancy}»: {scope}.', { service, vacancy, scope });
+  }
+  return company
+    ? t('Предложите {service} для «{vacancy}» в «{company}»: {scope}.', { service, vacancy, company, scope })
+    : t('Предложите {service} для «{vacancy}»: {scope}.', { service, vacancy, scope });
+}
 
 function exampleAnswerFor(spec: TaskSpec, kind: TrainingCase): string {
+  const { requirements, components, tradeoff, operations } = spec;
   if (kind !== 'system')
     return [
-      `Цели и ограничения: ${spec.requirements}.`,
-      `Решение по этапам: ${spec.components}.`,
-      `Компромисс: ${spec.tradeoff}.`,
-      `Контроль: показатели и риски; ${spec.operations}.`,
+      t('Цели и ограничения: {requirements}.', { requirements }),
+      t('Решение по этапам: {components}.', { components }),
+      t('Компромисс: {tradeoff}.', { tradeoff }),
+      t('Контроль: показатели и риски; {operations}.', { operations }),
     ].join(' ');
   return [
-    `Требования: ${spec.requirements}; нагрузка и SLO по задержке фиксирую до выбора решения.`,
-    `Компоненты: ${spec.components}.`,
-    `Компромисс: ${spec.tradeoff}.`,
-    `Эксплуатация: мониторинг, метрики и алерты на ошибки; ${spec.operations}.`,
+    t('Требования: {requirements}; нагрузка и SLO по задержке фиксирую до выбора решения.', { requirements }),
+    t('Компоненты: {components}.', { components }),
+    t('Компромисс: {tradeoff}.', { tradeoff }),
+    t('Эксплуатация: мониторинг, метрики и алерты на ошибки; {operations}.', { operations }),
   ].join(' ');
 }
 
@@ -151,13 +162,13 @@ interface SpecPick {
 
 function pickSpec(input: SystemDesignTaskInput, description: string): SpecPick {
   const kind = trainingCase(input);
-  if (kind === 'leadership') return { id: kind, spec: LEADERSHIP_CASE, basis: 'role' };
-  if (kind === 'work') return { id: kind, spec: WORK_CASE, basis: 'role' };
+  if (kind === 'leadership') return { id: kind, spec: LEADERSHIP_CASE(), basis: 'role' };
+  if (kind === 'work') return { id: kind, spec: WORK_CASE(), basis: 'role' };
   const domain = description ? detectDomain(description) : null;
-  if (domain) return { id: domain, spec: DOMAINS[domain], basis: 'vacancy' };
+  if (domain) return { id: domain, spec: DOMAINS[domain](), basis: 'vacancy' };
   const family = roleFamily(input.vacancyTitle);
-  if (family) return { id: family, spec: FAMILIES[family], basis: 'role' };
-  return { id: 'core_api', spec: CORE_API, basis: 'role' };
+  if (family) return { id: family, spec: FAMILIES[family](), basis: 'role' };
+  return { id: 'core_api', spec: CORE_API(), basis: 'role' };
 }
 
 /** Условие из шаблона или из ответа модели: один вид текста, образец ответа по критериям разбора. */
@@ -169,15 +180,19 @@ export function taskFromSpec(
   const description = input.description?.trim() ?? '';
   const kind = trainingCase(input);
   const stack = description && kind === 'system' ? detectStack(description) : [];
-  const company = input.company?.trim() ? ` в «${input.company.trim()}»` : '';
-  const stackLine = stack.length ? ` Используйте стек из вакансии: ${stack.join(', ')}.` : '';
+  const { requirements } = spec;
+  const prompt = [
+    statement(input, spec, kind),
+    ...(stack.length ? [t('Используйте стек из вакансии: {stack}.', { stack: stack.join(', ') })] : []),
+    kind === 'system' ? t('Начните с требований и ограничений.') : t('Начните с целей и ограничений.'),
+  ].join(' ');
   return {
     title: spec.title,
-    prompt: `${VERB[kind]} ${spec.service} для «${input.vacancyTitle}»${company}: ${spec.scope}.${stackLine} Начните с ${kind === 'system' ? 'требований' : 'целей'} и ограничений.`,
+    prompt,
     points: [...spec.points],
     hint: kind === 'system'
-        ? `Начните с вопросов о нагрузке: ${spec.requirements}.`
-        : `Начните с вопросов: ${spec.requirements}.`,
+        ? t('Начните с вопросов о нагрузке: {requirements}.', { requirements })
+        : t('Начните с вопросов: {requirements}.', { requirements }),
     timeLimitMinutes: SYSTEM_DESIGN_TIME_LIMIT_MINUTES,
     exampleAnswer: exampleAnswerFor(spec, kind),
     caseKind: kind,

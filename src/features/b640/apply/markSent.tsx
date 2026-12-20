@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import { CoachApiError } from '../../coach/apiClient';
 import { StatusLine } from '../kit';
@@ -51,14 +52,14 @@ export function UnsavedMark({ mark }: { readonly mark: KeptMark }) {
   return (
     <StatusLine
       state="err"
-      text="Отметка не сохранилась. Повторите."
+      text={t('Отметка не сохранилась. Повторите.')}
       action={
         <button
           className="row-act"
           type="button"
           onClick={() => void mark.run().catch(() => undefined)}
         >
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />

@@ -1,9 +1,13 @@
+import { t } from '../../../../../shared/i18n/t';
 import { platformOf } from '../../responses/model/platform';
-import { longDate, pluralRu } from '../../responses/model/responseRow';
+import { longDate } from '../../responses/model/responseRow';
 
 /** «Ответьте на 2 вопроса»: главная кнопка ведёт к первому вопросу без ответа. */
 export function chatAskLabel(missing: number): string {
-  return `Ответьте на ${missing} ${pluralRu(missing, ['вопрос', 'вопроса', 'вопросов'])}`;
+  return t(
+    'Ответьте на {missing, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}',
+    { missing },
+  );
 }
 
 export interface ChatMetaInput {
@@ -19,7 +23,13 @@ export function chatMeta({ appliedAt, source, receivedAt }: ChatMetaInput): read
   // Площадка словами кандидата: «hh.ru (страница поиска)» и коды сбора сводятся к «hh.ru».
   const where = source?.trim() ? platformOf(source).label : null;
   return [
-    ...(applied ? [where ? `отклик ${applied}, ${where}` : `отклик ${applied}`] : []),
-    ...(received ? [`анкета в чате hh.ru ${received}`] : []),
+    ...(applied
+      ? [
+          where
+            ? t('отклик {applied}, {where}', { applied, where })
+            : t('отклик {applied}', { applied }),
+        ]
+      : []),
+    ...(received ? [t('анкета в чате hh.ru {received}', { received })] : []),
   ];
 }

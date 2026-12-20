@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState, type ReactNode } from 'react';
 import { dayMonth } from '../footprint/footprintModel';
 import { chainNames, crossedNote, type ReferralPick } from './model/referralModel';
@@ -23,7 +24,7 @@ export interface ReferralLetterProps {
 export function ReferralChain({ path, pick }: Pick<ReferralLetterProps, 'path' | 'pick'>) {
   const note = crossedNote(path, pick);
   return (
-    <ol className="pc-line lt-chain" aria-label="Цепочка знакомств">
+    <ol className="pc-line lt-chain" aria-label={t('Цепочка знакомств')}>
       {chainNames(pick).map((name, index) => (
         <li key={`${index}-${name}`}>
           {index > 0 ? <Icon name="right" /> : null}
@@ -32,7 +33,7 @@ export function ReferralChain({ path, pick }: Pick<ReferralLetterProps, 'path' |
       ))}
       {note ? (
         <li>
-          <InfoTip label="Где пересеклись" text={note} />
+          <InfoTip label={t('Где пересеклись')} text={note} />
         </li>
       ) : null}
     </ol>
@@ -50,7 +51,7 @@ function DraftActions({ state, more }: { readonly state: Draft; readonly more?: 
     return (
       <div className={group}>
         <Button {...main} busy={state.pending} onClick={state.markSent}>
-          Отправил
+          {t('Отправил')}
         </Button>
         {more}
       </div>
@@ -64,11 +65,11 @@ function DraftActions({ state, more }: { readonly state: Draft; readonly more?: 
         busy={state.pending}
         onClick={state.approve}
       >
-        Одобрить
+        {t('Одобрить')}
       </Button>
       {state.message ? <VariantButton variants={state.variants} phoneWish /> : null}
       <Button variant="quiet" onClick={state.discard}>
-        Не отправлять
+        {t('Не отправлять')}
       </Button>
       {more}
     </div>
@@ -82,7 +83,7 @@ function DraftBody({ state }: { readonly state: Draft }) {
     <>
       {state.pending && !state.message ? (
         <p className="ls-state" role="status">
-          Собираем письмо…
+          {t('Собираем письмо…')}
         </p>
       ) : null}
       {state.message ? (
@@ -91,7 +92,7 @@ function DraftBody({ state }: { readonly state: Draft }) {
           <textarea
             className="letter full ap-letter ap-referral"
             rows={rows}
-            aria-label="Текст письма"
+            aria-label={t('Текст письма')}
             value={state.text}
             readOnly={state.step === 'approved' || state.pending || state.variants.busy}
             onChange={(event) => state.setText(event.currentTarget.value)}
@@ -104,7 +105,7 @@ function DraftBody({ state }: { readonly state: Draft }) {
           text={state.failure.text}
           action={
             <Button size="sm" onClick={state.failure.retry}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
@@ -131,14 +132,14 @@ export function SentMessages({
   return (
     <section className="mod lt-msgs" aria-labelledby="lt-msgs-t">
       <h3 className="mod-title" id="lt-msgs-t">
-        Сообщения
+        {t('Сообщения')}
       </h3>
       <ul className="rows exp-rows">
         {sent.map((item) => (
           <li className="row" key={item.id}>
             <div>
               <div className="row-title">
-                {`Вы → ${name} · `}
+                {t('Вы → {name}', { name })}{' · '}
                 <span className="num">{dayMonth(item.sentAt ?? null)}</span>
               </div>
               <div className="row-sub">{`«${item.text}»`}</div>

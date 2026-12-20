@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { formatCompensationCompact } from '../../vacancies/vacancyCompensation';
 import type { ApplyHead } from './model/applyModel';
@@ -18,7 +19,7 @@ export function ApplyHero({ head, salary, withText }: ApplyHeroProps) {
   const money = hasAmount(salary) ? formatCompensationCompact(salary) : head.source;
   return (
     <header className="ap-hero">
-      <h2>{head.company ? `Отклик в ${head.company}` : 'Отклик'}</h2>
+      <h2>{head.company ? t('Отклик в {company}', { company: head.company }) : t('Отклик')}</h2>
       <p>
         {[head.title, money].filter(Boolean).join(' · ')}
         {withText ? (
@@ -30,7 +31,7 @@ export function ApplyHero({ head, salary, withText }: ApplyHeroProps) {
               aria-expanded={textOpen}
               onClick={() => setTextOpen(!textOpen)}
             >
-              Текст вакансии
+              {t('Текст вакансии')}
             </button>
           </>
         ) : null}

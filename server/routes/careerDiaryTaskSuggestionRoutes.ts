@@ -1,3 +1,5 @@
+import { requestLanguage } from '../i18n/requestLanguage';
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { CareerDiaryGoalCard } from '../../shared/careerDiaryCards';
@@ -49,7 +51,7 @@ async function candidateId(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -61,7 +63,7 @@ const notFound = (reply: FastifyReply, request: FastifyRequest) =>
     request,
     404,
     'career_diary_record_not_found',
-    'Запись дневника не найдена.',
+    t('Запись дневника не найдена.'),
     false,
   );
 
@@ -158,7 +160,7 @@ const getSuggestion: Handler = async (deps, request, reply) => {
   // Основного места работы нет: задаче негде жить — подсказки нет, модель не зовётся.
   if (!tasks) return empty;
   const context = buildContext(deps, candidate, card, tasks);
-  const hash = goalContextHash(context);
+  const hash = goalContextHash(context, requestLanguage());
   const known = deps.suggestions().find(candidate, card.id, hash);
   const record = known ?? (await generate(deps, candidate, card.id, context, hash));
   const open = record?.status === 'open' ? record : null;

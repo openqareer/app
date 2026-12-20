@@ -1,3 +1,5 @@
+import { requestLanguage } from '../i18n/requestLanguage';
+import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -64,14 +66,14 @@ async function candidateId(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
 }
 
 const invalid = (reply: FastifyReply, request: FastifyRequest) =>
-  sendError(reply, request, 400, 'validation_error', 'Проверьте поле.', false);
+  sendError(reply, request, 400, 'validation_error', t('Проверьте поле.'), false);
 
 function recentEntries(deps: RouteDeps, candidate: string): BaselineEntry[] {
   return deps.candidateStore.diaryEntryRepo
@@ -118,7 +120,12 @@ export function registerCareerDiaryGoalHintRoutes(
       if (!(await candidateId(bound, request, reply))) return undefined;
       const body = roleSchema.safeParse(request.body);
       if (!body.success) return invalid(reply, request);
-      const key = hashOf([GOAL_HINTS_PROMPT_REVISION, body.data.role.toLowerCase()]);
+      const key = hashOf([
+        GOAL_HINTS_PROMPT_REVISION,
+        body.data.role.toLowerCase(),
+        // Русский ключ прежний: сохранённые примеры остаются.
+        ...(requestLanguage() === 'ru' ? [] : [requestLanguage()]),
+      ]);
       const known = examples.get(key);
       const items = known !== undefined ? known : ((await hints?.examples(body.data.role)) ?? null);
       // Провал модели не запоминается: следующий заход спросит снова.

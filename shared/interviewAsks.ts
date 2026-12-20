@@ -1,3 +1,4 @@
+import { t } from './i18n/t';
 /**
  * B635: что вакансия просит — задача, требование или строка описания её словами. По ним строятся
  * вопросы подготовки. Текст входит в id вопроса: ответ кандидата остаётся со своим вопросом, даже
@@ -22,18 +23,18 @@ const ID = /^(duty|req|text):(.+)$/su;
 
 const QUESTION: Readonly<Record<InterviewAskKind, (quote: string) => string>> = {
   duty: (quote) =>
-    `В задачах роли — ${quote}. Расскажите о похожей задаче: что сделали вы и чем она закончилась?`,
-  req: (quote) => `В требованиях — ${quote}. На каком примере вы покажете этот опыт?`,
-  text: (quote) => `В описании вакансии — ${quote}. Какой ваш опыт ближе всего к этому?`,
+    t('В задачах роли — «{quote}». Расскажите о похожей задаче: что сделали вы и чем она закончилась?', { quote }),
+  req: (quote) => t('В требованиях — «{quote}». На каком примере вы покажете этот опыт?', { quote }),
+  text: (quote) => t('В описании вакансии — «{quote}». Какой ваш опыт ближе всего к этому?', { quote }),
 };
 
 const COUNTER: Readonly<Record<InterviewAskKind, (quote: string) => string>> = {
-  duty: (quote) => `В задачах роли — ${quote}. Какой результат здесь ждут в первые месяцы?`,
-  req: (quote) => `В требованиях — ${quote}. В каких задачах это понадобится в первую очередь?`,
-  text: (quote) => `В описании вакансии — ${quote}. Что в этом сейчас главное для команды?`,
+  duty: (quote) => t('В задачах роли — «{quote}». Какой результат здесь ждут в первые месяцы?', { quote }),
+  req: (quote) => t('В требованиях — «{quote}». В каких задачах это понадобится в первую очередь?', { quote }),
+  text: (quote) => t('В описании вакансии — «{quote}». Что в этом сейчас главное для команды?', { quote }),
 };
 
-const quoted = (text: string) => `«${text.replace(/[«»"“”]/gu, '')}»`;
+const quoted = (text: string) => text.replace(/[«»"“”]/gu, '');
 
 export function askQuestion(ask: InterviewAsk): InterviewAskQuestion {
   return { id: `${ask.kind}:${ask.text}`, question: QUESTION[ask.kind](quoted(ask.text)) };

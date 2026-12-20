@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type ReactElement } from 'react';
 import { useIsMobile } from '../kit/useMediaQuery';
 import type {
@@ -11,7 +12,7 @@ import { Icon } from '../kit/Icon';
 import { StatusLine } from '../kit/ResultLine';
 import type { B640Node } from '../routes';
 import { addPerson, removePerson, scheduleMeeting, updatePerson } from './adaptationApi';
-import { dayLabel, peopleCount } from './adaptationModel';
+import { dayLabel, mapSummary } from './adaptationModel';
 import { AdaptationGate } from './AdaptationGate';
 import { CADENCE, MeetingDialog, PersonDialog, personName } from './PeopleDialogs';
 import type { AdaptationData } from './useAdaptation';
@@ -21,10 +22,7 @@ const PAGE = 20;
 const OPEN_GROUPS = 3;
 
 function roles(count: number): string {
-  const one = count % 10;
-  const teen = count % 100 > 10 && count % 100 < 15;
-  const word = !teen && one === 1 ? 'роль' : !teen && one > 1 && one < 5 ? 'роли' : 'ролей';
-  return `${count} ${word}`;
+  return t('{count, plural, one {# роль} few {# роли} many {# ролей} other {# роли}}', { count });
 }
 type Open =
   | { kind: 'person'; person: CareerDiaryPersonView | null }
@@ -33,8 +31,9 @@ type Open =
 
 /** 390: у человека с назначенной встречей прошлая подписана «последняя …». */
 function personSub(person: CareerDiaryPersonView, mobile: boolean): string {
-  const last = mobile && person.status === 'scheduled' ? 'последняя ' : '';
-  const met = person.lastMetOn ? `${last}${dayLabel(person.lastMetOn)}` : 'не встречались';
+  const day = person.lastMetOn ? dayLabel(person.lastMetOn) : null;
+  const last = mobile && person.status === 'scheduled';
+  const met = day ? (last ? t('последняя {day}', { day }) : day) : t('не встречались');
   return [person.name ? person.role : '', CADENCE[person.cadence], met].filter(Boolean).join(' · ');
 }
 
@@ -53,10 +52,10 @@ function PersonRow({
     <button
       className="row-act ap-resched"
       type="button"
-      aria-label={mobile ? `Перенести встречу ${dayLabel(meeting.date)}` : undefined}
+      aria-label={mobile ? t('Перенести встречу {day}', { day: dayLabel(meeting.date) }) : undefined}
       onClick={onMove}
     >
-      {mobile ? 'Перенести' : `Встреча ${dayLabel(meeting.date)} · Перенести`}
+      {mobile ? t('Перенести') : t('Встреча {day} · Перенести', { day: dayLabel(meeting.date) })}
     </button>
   ) : null;
   return (
@@ -68,11 +67,11 @@ function PersonRow({
       </div>
       <span className="ap-row-end">
         {mobile ? null : move}
-        {person.status === 'none' ? <span className="tag part">без встречи</span> : null}
+        {person.status === 'none' ? <span className="tag part">{t('без встречи')}</span> : null}
         <button
           className="icon-btn"
           type="button"
-          aria-label={`Изменить: ${personName(person)}`}
+          aria-label={t('Изменить: {personName}', { personName: personName(person) })}
           onClick={onEdit}
         >
           <Icon name={mobile ? 'note' : 'edit'} />
@@ -164,7 +163,7 @@ function PeopleDock({
             icon="plus"
             onClick={() => setOpen({ kind: 'person', person: null })}
           >
-            Добавить человека
+            {t('Добавить человека')}
           </Button>
         ) : (
           <Button
@@ -172,7 +171,7 @@ function PeopleDock({
             icon="calendar"
             onClick={() => setOpen({ kind: 'meeting', personId: null })}
           >
-            Назначить встречу
+            {t('Назначить встречу')}
           </Button>
         )
       }
@@ -195,24 +194,24 @@ function PeopleLead({
     : undefined;
   const addButton = (
     <Button icon="plus" onClick={() => setOpen({ kind: 'person', person: null })}>
-      Добавить человека
+      {t('Добавить человека')}
     </Button>
   );
   return (
     <section className="lead" aria-labelledby="pm-title">
       <h2 className="lead-title is-long" id="pm-title">
-        {mobile ? 'Карта людей' : 'Карта людей: с кем и как часто'}
+        {mobile ? t('Карта людей') : t('Карта людей: с кем и как часто')}
       </h2>
       <p className="lead-sub">
         {map && map.total > 0
-          ? `${peopleCount(map.total)} · ${map.withoutMeeting} без встречи`
-          : 'На карте пока никого'}
+          ? mapSummary(map)
+          : t('На карте пока никого')}
       </p>
       {mobile && people.length > 0 ? <div className="ap-add">{addButton}</div> : null}
       {next && map?.nextMeeting ? (
         <NextMeeting
           mobile={mobile}
-          text={`Встреча: ${nextName(next, mobile)} · ${dayLabel(map.nextMeeting.date)}`}
+          text={t('Встреча: {nextName} · {day}', { nextName: nextName(next, mobile), day: dayLabel(map.nextMeeting.date) })}
         />
       ) : null}
       <PeopleDock empty={people.length === 0} addButton={addButton} setOpen={setOpen} />
@@ -234,7 +233,7 @@ function PeopleBody({ data }: { readonly data: AdaptationData }) {
       {map ? <Groups map={map} limit={limit} setOpen={setOpen} /> : null}
       {people.length > limit ? (
         <button className="btn" type="button" onClick={() => setLimit(limit + PAGE)}>
-          Показать ещё
+          {t('Показать ещё')}
         </button>
       ) : null}
       {open?.kind === 'person' ? (

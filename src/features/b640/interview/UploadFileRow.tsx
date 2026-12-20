@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { DebriefRecordingView } from '../../../../server/domain/interviewDebriefView';
 import { FilePick } from './FilePick';
 import { MeterFill } from './MeterFill';
@@ -17,14 +18,14 @@ function serverPercent(recording: DebriefRecordingView | null, recordingId: stri
 
 function Progress(props: { readonly percent: number | null; readonly sending: boolean }) {
   const { percent, sending } = props;
-  const word = sending ? 'Загружаем' : 'Расшифровываем';
+  const word = sending ? t('Загружаем') : t('Расшифровываем');
   return (
     <div className="ir-prog">
       {percent === null ? null : (
         <span
           className="meter"
           role="progressbar"
-          aria-label={sending ? 'Загрузка' : 'Расшифровка'}
+          aria-label={sending ? t('Загрузка') : t('Расшифровка')}
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -58,7 +59,7 @@ export function UploadFileRow(props: {
     <div className="ir-file">
       <div className="row-title">{props.file.name}</div>
       <div className="row-sub">
-        {size} · {sending ? null : <FilePick label="Другой файл" quiet onPick={props.onPick} />}
+        {size} · {sending ? null : <FilePick label={t('Другой файл')} quiet onPick={props.onPick} />}
       </div>
       {phase.kind === 'sending' ? <Progress percent={phase.percent} sending /> : null}
       {phase.kind === 'sent' && props.transcribing ? (

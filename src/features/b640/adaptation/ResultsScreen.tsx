@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryResults90 } from '../../../../shared/careerDiaryCheckpoints';
 import { Icon } from '../kit';
 import { useIsMobile } from '../kit/useMediaQuery';
@@ -24,10 +25,10 @@ function NextLinks() {
   return (
     <div className="actions dn-links">
       <Link className="row-act" to={buildNodePath('d00')}>
-        Цели на год вперёд
+        {t('Цели на год вперёд')}
       </Link>
       <Link className="row-act" to={buildNodePath('s12')}>
-        Что дальше в роли
+        {t('Что дальше в роли')}
       </Link>
     </div>
   );
@@ -42,7 +43,7 @@ function Lead({ results }: { readonly results: CareerDiaryResults90 }) {
     <>
       <section className="lead" aria-labelledby="rs-title">
         <h2 className="lead-title is-long" id="rs-title">
-          Итоги 90 дней
+          {t('Итоги 90 дней')}
         </h2>
         <p className="lead-sub">{summaryDay(results.periodTo)}</p>
         <TransferBar cards={cards} onDone={replace} rows={mobile ? pick : undefined} />
@@ -56,7 +57,7 @@ function Lead({ results }: { readonly results: CareerDiaryResults90 }) {
       {results.resumeText ? (
         <section className="mod" aria-labelledby="rs-cv">
           <h3 className="mod-title" id="rs-cv">
-            Для резюме
+            {t('Для резюме')}
           </h3>
           <p className="dn-quote">{results.resumeText}</p>
           <CopyText text={results.resumeText} />
@@ -74,20 +75,20 @@ function Talk({ results }: { readonly results: CareerDiaryResults90 }) {
   return (
     <section
       className="mod"
-      {...(results.talkText ? { 'aria-labelledby': 'rs-raise' } : { 'aria-label': 'Что дальше' })}
+      {...(results.talkText ? { 'aria-labelledby': 'rs-raise' } : { 'aria-label': t('Что дальше') })}
     >
       {/* Без текста заголовок не показывается: пустой блок «для разговора» вводит в заблуждение. */}
       {results.talkText ? (
         <>
           <h3 className="mod-title" id="rs-raise">
-            Для разговора об итоговой оценке
+            {t('Для разговора об итоговой оценке')}
           </h3>
           <p className="dn-quote">{results.talkText}</p>
           {/* B645-2: как в макете d04 и как «Подготовить разговор» в «Росте» — разговор готовится с консультантом. */}
           <div className="actions">
             <button className="btn" type="button" onClick={() => openConsultant()}>
               <Icon name="file" />
-              Подготовить разговор
+              {t('Подготовить разговор')}
             </button>
           </div>
         </>
@@ -102,17 +103,17 @@ function ResultsBody({ workplaceId }: { readonly workplaceId: string }) {
   if (data.state === 'loading')
     return (
       <div className="col">
-        <LoadState text="Собираем итоги" />
+        <LoadState text={t('Собираем итоги')} />
       </div>
     );
   if (data.state === 'error') {
     return (
       <div className="col">
         <LoadState
-          text="Итоги не загрузились"
+          text={t('Итоги не загрузились')}
           retry={
             <button className="row-act" type="button" onClick={reload}>
-              Повторить
+              {t('Повторить')}
             </button>
           }
         />

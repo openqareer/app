@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef, useState } from 'react';
 import type { InterviewDebriefView } from '../../../../server/domain/interviewDebriefView';
 import { Button, StatusLine } from '../kit';
@@ -39,17 +40,17 @@ function FeedbackForm(props: {
         />
       </div>
       {state === 'failed' ? (
-        <StatusLine state="err" text="Отзыв не сохранился. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Отзыв не сохранился. Попробуйте ещё раз.')} />
       ) : null}
       <div className="actions">
         <Button
           disabled={state === 'saving' || draft.trim() === props.initial}
           onClick={() => void save()}
         >
-          Сохранить
+          {t('Сохранить')}
         </Button>
         <button className="btn is-quiet" type="button" onClick={props.onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </>
@@ -67,7 +68,7 @@ export function EmployerFeedback(props: {
   return (
     <section className="mod iv-feedback" aria-labelledby="db-feedback">
       <h2 className="mod-title" id="db-feedback">
-        Отзыв работодателя
+        {t('Отзыв работодателя')}
       </h2>
       {editing ? (
         <FeedbackForm
@@ -81,7 +82,7 @@ export function EmployerFeedback(props: {
           {text ? <p>{quoted(text)}</p> : null}
           <div className="actions">
             <button className="btn is-quiet" type="button" onClick={() => setEditing(true)}>
-              {text ? 'Изменить' : 'Добавить отзыв'}
+              {text ? t('Изменить') : t('Добавить отзыв')}
             </button>
           </div>
         </>

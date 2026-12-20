@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
@@ -39,7 +40,7 @@ const handleGetReferralTrack: Handler = async (deps, request, reply) => {
   if (!candidate) return undefined;
   const applicationId = (request.params as { id: string }).id;
   if (!candidateStore.getApplication(candidate.id, applicationId)) {
-    return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден', false);
+    return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден'), false);
   }
   const stored = candidateStore.referralTrackRepo.get(candidate.id, applicationId);
   return { data: stored ?? EMPTY(applicationId), meta: { requestId: request.id } };
@@ -69,7 +70,7 @@ function applyAction(
 ): { contact: StoredReferralTrack['contact']; track: StoredReferralTrack['track'] } {
   if (input.action === 'select') {
     if (current && current.track.status !== 'selected' && current.track.status !== 'pitch_ready') {
-      throw new Error('Контакт нельзя менять после отправки запроса');
+      throw new Error(t('Контакт нельзя менять после отправки запроса'));
     }
     const contact = {
       name: input.contact.name,
@@ -78,7 +79,7 @@ function applyAction(
     };
     return { contact, track: newReferralTrack(randomUUID(), now) };
   }
-  if (!current) throw new Error('Сначала выберите контакт');
+  if (!current) throw new Error(t('Сначала выберите контакт'));
   return { contact: current.contact, track: advanceReferral(current.track, toEvent(input), now) };
 }
 
@@ -96,7 +97,7 @@ const handlePutReferralTrack: Handler = async (deps, request, reply) => {
   const applicationId = (request.params as { id: string }).id;
   const body = putReferralTrackSchema.parse(request.body);
   if (!candidateStore.getApplication(candidate.id, applicationId)) {
-    return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден', false);
+    return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден'), false);
   }
   if (body.action === 'draft_pitch' && pitchViolations(body.pitch).length > 0) {
     return sendError(
@@ -104,7 +105,7 @@ const handlePutReferralTrack: Handler = async (deps, request, reply) => {
       request,
       422,
       'referral_pitch_not_allowed',
-      'Питч содержит давление или выдаёт знакомство за личную работу вместе',
+      t('Питч содержит давление или выдаёт знакомство за личную работу вместе'),
       false,
     );
   }
@@ -115,7 +116,7 @@ const handlePutReferralTrack: Handler = async (deps, request, reply) => {
     const stored = repo.put(candidate.id, applicationId, next.contact, next.track, now);
     return { data: stored, meta: { requestId: request.id } };
   } catch (error) {
-    return transitionError(reply, request, error instanceof Error ? error.message : 'Недопустимый переход');
+    return transitionError(reply, request, error instanceof Error ? error.message : t('Недопустимый переход'));
   }
 };
 

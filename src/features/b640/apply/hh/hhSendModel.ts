@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { HH_WINDOW_LEFT_OPEN_FAILURES, hhApplyStep } from '../../../../../shared/hhCandidateSession';
 import type { HhApplyOutcome, HhResumeSnapshot } from '../../../../../shared/hhCandidateSession';
 
@@ -26,35 +27,35 @@ export type HhSendQuestion = 'consent' | 'relocation' | 'visibility';
 
 /** Вопрос hh.ru словами кандидата и ответ «да». */
 export const QUESTION_TEXT: Readonly<Record<HhSendQuestion, { readonly text: string; readonly yes: string }>> = {
-  relocation: { text: 'Вакансия в другой стране или городе. Всё равно откликнуться?', yes: 'Откликнуться' },
+  relocation: { text: t('Вакансия в другой стране или городе. Всё равно откликнуться?'), yes: t('Откликнуться') },
   visibility: {
-    text: 'hh.ru покажет ваше резюме работодателям из другой страны. Разрешить и откликнуться?',
-    yes: 'Разрешить',
+    text: t('hh.ru покажет ваше резюме работодателям из другой страны. Разрешить и откликнуться?'),
+    yes: t('Разрешить'),
   },
-  consent: { text: 'Работодатель просит согласие на обработку персональных данных. Согласиться и откликнуться?', yes: 'Согласиться' },
+  consent: { text: t('Работодатель просит согласие на обработку персональных данных. Согласиться и откликнуться?'), yes: t('Согласиться') },
 };
 
 const FAILURE_TEXT: Readonly<Record<string, string>> = {
-  captcha: 'hh.ru просит пройти проверку. Пройдите её в окне hh.ru и отправьте снова.',
-  resume_not_found: 'Этого резюме нет в отклике на hh.ru. Выберите другое.',
-  no_confirmation: 'hh.ru не подтвердил отклик. Проверьте его на hh.ru.',
-  no_response_button: 'Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.',
-  vacancy_closed: 'Вакансия снята с hh.ru, отклик не отправлен.',
-  hh_error: 'hh.ru не принял отклик.',
-  answers_not_kept: 'hh.ru не сохранил ответы анкеты, отклик не отправлен. Повторите.',
-  popup_missing: 'hh.ru не открыл окно отклика. Повторите.',
-  hh_vacancy_mismatch: 'На hh.ru по этому адресу другая вакансия. Отклик не отправлен.',
-  hh_daily_limit_reached: 'На сегодня отклики через hh.ru закончились. Завтра можно продолжить.',
-  hh_apply_in_progress: 'Отклик на эту вакансию уже отправляется.',
-  hh_cooldown: 'hh.ru просил проверку. Следующий отклик через hh.ru — через час.',
-  session_window_missing: 'Окно hh.ru закрылось, отклик не отправлен. Повторите.',
-  hh_window_not_opened: 'Окно hh.ru не открылось, отклик не отправлен. Повторите.',
-  hh_window_not_loaded: 'hh.ru не загрузился, отклик не отправлен. Повторите.',
-  apply_running: 'Другой отклик через hh.ru ещё отправляется.',
+  captcha: t('hh.ru просит пройти проверку. Пройдите её в окне hh.ru и отправьте снова.'),
+  resume_not_found: t('Этого резюме нет в отклике на hh.ru. Выберите другое.'),
+  no_confirmation: t('hh.ru не подтвердил отклик. Проверьте его на hh.ru.'),
+  no_response_button: t('Страница вакансии на hh.ru не догрузилась, отклик не отправлен. Повторите.'),
+  vacancy_closed: t('Вакансия снята с hh.ru, отклик не отправлен.'),
+  hh_error: t('hh.ru не принял отклик.'),
+  answers_not_kept: t('hh.ru не сохранил ответы анкеты, отклик не отправлен. Повторите.'),
+  popup_missing: t('hh.ru не открыл окно отклика. Повторите.'),
+  hh_vacancy_mismatch: t('На hh.ru по этому адресу другая вакансия. Отклик не отправлен.'),
+  hh_daily_limit_reached: t('На сегодня отклики через hh.ru закончились. Завтра можно продолжить.'),
+  hh_apply_in_progress: t('Отклик на эту вакансию уже отправляется.'),
+  hh_cooldown: t('hh.ru просил проверку. Следующий отклик через hh.ru — через час.'),
+  session_window_missing: t('Окно hh.ru закрылось, отклик не отправлен. Повторите.'),
+  hh_window_not_opened: t('Окно hh.ru не открылось, отклик не отправлен. Повторите.'),
+  hh_window_not_loaded: t('hh.ru не загрузился, отклик не отправлен. Повторите.'),
+  apply_running: t('Другой отклик через hh.ru ещё отправляется.'),
 };
 
 const LEFT_OPEN: ReadonlySet<string> = new Set(HH_WINDOW_LEFT_OPEN_FAILURES);
-const DEFAULT_FAILURE = 'Отклик не отправлен. Повторите.';
+const DEFAULT_FAILURE = t('Отклик не отправлен. Повторите.');
 
 /** Исход отклика из окна hh.ru — в состояние шага. */
 export function resultOf(outcome: HhApplyOutcome, failureCode?: string | null): HhSendResult {
