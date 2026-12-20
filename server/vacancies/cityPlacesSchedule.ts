@@ -4,6 +4,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { backfillCityPlaces, cityPlacesProgress, refreshDirtyCities } from './cityPlacesTable';
+import { readDiskCapacity } from './diskCapacity';
 import { freeSpaceCritical } from './diskGuard';
 
 interface PlacesLog {
@@ -19,8 +20,34 @@ const BATCH_CLUSTERS = 500;
 /** Расчёт синхронный: пока он идёт, остальное обслуживание стоит. */
 const TICK_BUDGET_MS = 100;
 const LOG_EVERY_MS = 60 * 60_000;
+/**
+ * Старые склейки дозаполняются, только пока свободно больше этого: таблицы добавят около
+ * 0,8 ГБ, а при 8 ГБ приём вакансий останавливается (`diskGuard`). Метки изменений считаются всегда.
+ */
+export const BACKFILL_MIN_FREE_MB = 12 * 1024;
 
-export function scheduleCityPlaces(database: DatabaseSync, log: PlacesLog): () => void {
+export interface CityPlacesOptions {
+  /** Для проверки: свободное место в МБ; без него — по файловой системе базы. */
+  readonly freeMb?: (databasePath: string) => number | undefined;
+}
+
+const freeMbOf = (databasePath: string): number | undefined =>
+  readDiskCapacity(databasePath)?.diskFreeMb;
+
+/** Места неизвестно (`:memory:`, нет доступа) — не мешаем: решает `freeSpaceCritical`. */
+export function roomToBackfill(
+  databasePath: string | null,
+  freeMb: CityPlacesOptions['freeMb'] = freeMbOf,
+): boolean {
+  const free = databasePath ? freeMb(databasePath) : undefined;
+  return free === undefined || free > BACKFILL_MIN_FREE_MB;
+}
+
+export function scheduleCityPlaces(
+  database: DatabaseSync,
+  log: PlacesLog,
+  options: CityPlacesOptions = {},
+): () => void {
   let timer: NodeJS.Timeout | undefined;
   let completed = false;
   const startedAt = Date.now();
@@ -38,7 +65,7 @@ export function scheduleCityPlaces(database: DatabaseSync, log: PlacesLog): () =
       now: Date.now(),
     });
     const budgetMs = TICK_BUDGET_MS - (performance.now() - tickStartedAt);
-    if (!completed && budgetMs > 0) {
+    if (!completed && budgetMs > 0 && roomToBackfill(database.location(), options.freeMb)) {
       completed = backfillCityPlaces(database, { limit: BATCH_CLUSTERS, budgetMs, now: Date.now() });
       if (completed) log.info({ ms: Date.now() - startedAt }, 'city-places-completed');
     }

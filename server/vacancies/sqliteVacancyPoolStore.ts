@@ -563,6 +563,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // (например, `:memory:` в тестах, где второго соединения не будет).
     this.database.exec(MIGRATION_35);
     this.ensureColumn('vacancy_clusters', 'representative', VACANCY_CLUSTER_REPRESENTATIVE_COLUMN);
+    this.readBackfillStates();
+  }
+
+  /** Где остановились дозаполнения ключей склеек и витрины каталога. */
+  private readBackfillStates(): void {
     const keysState = this.database
       .prepare('SELECT cursor_rowid, completed FROM cluster_keys_backfill_state WHERE id = 1')
       .get() as { cursor_rowid: number; completed: number } | undefined;
