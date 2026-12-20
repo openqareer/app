@@ -1,3 +1,5 @@
+import { dayMonth as dayInWords, isRussianInterface } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 /**
  * d01h: компании из откликов кандидата для поля «Компания» формы плана
  * адаптации и обязанности из текста вакансии для «Что от вас ждут».
@@ -35,6 +37,7 @@ const normalize = (value: string) => value.trim().toLocaleLowerCase('ru-RU');
 
 function dayMonth(iso: string): string {
   const date = new Date(iso);
+  if (!isRussianInterface()) return dayInWords(date, 'short');
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}`;
 }
@@ -53,7 +56,7 @@ function rank(item: ResponseLike): Ranked | null {
     key: `${normalize(vacancy.company)}|${normalize(vacancy.title)}`,
     company: vacancy.company.trim(),
     title: vacancy.title.trim(),
-    line: `${vacancy.title.trim()} · ${hasOffer ? 'оффер' : `отклик ${dayMonth(at)}`}`,
+    line: `${vacancy.title.trim()} · ${hasOffer ? t('оффер') : t('отклик {day}', { day: dayMonth(at) })}`,
     clusterId: item.clusterId,
     hasOffer,
     at,

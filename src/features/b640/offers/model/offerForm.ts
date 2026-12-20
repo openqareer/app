@@ -1,6 +1,8 @@
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import { B640_TAX_PERCENT_MAX } from '../../../../../shared/b640Offers';
 import type { ApplicationOfferTerms } from '../../../../../server/data/sqliteApplicationOfferRepository';
-import { formatDateTyping, readDateText } from '../../kit/dateText';
+import { formatDateTyping, isoToDateText, readDateText } from '../../kit/dateText';
+import { withoutThousands } from '../../../i18n/amountInput';
 import { formatOption, type OfferCard } from './offerModel';
 
 /** Поля формы O6a как их видит кандидат: строки, без преобразований. */
@@ -36,7 +38,7 @@ export type ParsedOfferForm =
     }
   | { readonly ok: false; readonly errors: OfferFormErrors };
 
-const NOT_A_NUMBER = 'Введите число';
+const NOT_A_NUMBER = t('Введите число');
 
 export function emptyOfferForm(): OfferForm {
   return {
@@ -60,14 +62,13 @@ export function emptyOfferForm(): OfferForm {
 
 export function amount(value: number | null | undefined): string {
   if (value === undefined || value === null) return '';
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
+  return new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: 2 })
     .format(value)
     .replace(/\s/g, ' ');
 }
 
 export function dayText(iso: string | null): string {
-  const match = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null;
-  return match ? `${match[3]}.${match[2]}.${match[1]}` : '';
+  return iso ? isoToDateText(iso.slice(0, 10)) : '';
 }
 
 /** Форма из сохранённого оффера; без оффера — пустая форма нового. */
@@ -99,7 +100,7 @@ function parseNumber(
   max = Number.MAX_SAFE_INTEGER,
   error = NOT_A_NUMBER,
 ): Parsed<number> {
-  const clean = text.replace(/[\s ]/g, '').replace(',', '.');
+  const clean = withoutThousands(text).replace(',', '.');
   if (clean === '') return { value: undefined };
   const value = Number(clean);
   if (!/^\d+(\.\d+)?$/.test(clean) || value > max) return { error };
@@ -150,14 +151,14 @@ export function parseOfferForm(form: OfferForm, isNew: boolean): ParsedOfferForm
   const numbers = {
     base: parseNumber(form.base),
     bonus: parseNumber(form.bonus),
-    probationMonths: parseNumber(form.probationMonths, 12, 'От 0 до 12 месяцев'),
+    probationMonths: parseNumber(form.probationMonths, 12, t('От 0 до 12 месяцев')),
     probationSalary: parseNumber(form.probationSalary),
-    tax: parseNumber(form.tax, B640_TAX_PERCENT_MAX, `Налог от 0 до ${B640_TAX_PERCENT_MAX} %`),
+    tax: parseNumber(form.tax, B640_TAX_PERCENT_MAX, t('Налог от 0 до {max} %', { max: B640_TAX_PERCENT_MAX })),
   };
   const respondBy = parseDay(form.respondBy);
   const errors: Record<string, string> = {};
-  if (isNew && !form.company.trim()) errors.company = 'Укажите компанию';
-  if (isNew && !form.title.trim()) errors.title = 'Укажите должность';
+  if (isNew && !form.company.trim()) errors.company = t('Укажите компанию');
+  if (isNew && !form.title.trim()) errors.title = t('Укажите должность');
   for (const [key, parsed] of Object.entries({ ...numbers, respondBy })) {
     if ('error' in parsed) errors[key] = parsed.error;
   }

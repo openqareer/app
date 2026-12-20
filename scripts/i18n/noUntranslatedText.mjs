@@ -55,6 +55,9 @@ export const TRANSLATED_FILES = [
   'src/features/b640/vacancies/{*,card/*,card/desktop/{[!t],t[!e]}*,list/{[!f],f[!i],fi[!x]}*}.{ts,tsx}',
   // Письмо компании идёт на языке вакансии, testApplication — образец данных для проверок.
   'src/features/b640/responses/{*,data/*,model/{[!rt]*,responseList,responseRow,review*}}.{ts,tsx}',
+  // Заголовки «Задачи» и «в офисе» ищутся в чужом тексте: вакансии и письме с оффером.
+  'src/features/b640/adaptation/{[!r],r[!e]}*.{ts,tsx}',
+  'src/features/b640/offers/{*,model/offerForm}.{ts,tsx}',
   'src/features/b640/footprint/**/*.{ts,tsx}',
   'src/features/skills/roleSkillLabels.ts',
   'src/features/tariffs/ladderRefusals.ts',

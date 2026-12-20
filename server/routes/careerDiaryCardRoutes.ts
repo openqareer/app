@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -181,7 +182,7 @@ function invalid(reply: FastifyReply, request: FastifyRequest, fields?: Record<s
     request,
     400,
     'invalid_career_diary_input',
-    'Проверьте данные карьерного дневника.',
+    t('Проверьте данные карьерного дневника.'),
     false,
     fields,
   );
@@ -193,7 +194,7 @@ function missing(reply: FastifyReply, request: FastifyRequest) {
     request,
     404,
     'career_diary_record_not_found',
-    'Запись дневника не найдена.',
+    t('Запись дневника не найдена.'),
     false,
   );
 }
@@ -206,7 +207,7 @@ async function candidateId(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -326,7 +327,7 @@ const postCard: Handler = async (deps, request, reply) => {
       request,
       400,
       'idempotency_key_required',
-      'Для создания записи передайте Idempotency-Key в формате UUID.',
+      t('Для создания записи передайте Idempotency-Key в формате UUID.'),
       false,
     );
   }
@@ -345,7 +346,7 @@ const postCard: Handler = async (deps, request, reply) => {
       request,
       409,
       'idempotency_key_reused',
-      'Ключ идемпотентности уже использован с другими данными.',
+      t('Ключ идемпотентности уже использован с другими данными.'),
       false,
     );
   }
@@ -478,10 +479,10 @@ const patchAdaptation: Handler = async (deps, request, reply) => {
   const known = new Set((plan ?? []).map((task) => task.id));
   const patch = parsed.data;
   if (Object.keys(patch.tasks ?? {}).some((id) => !known.has(id))) {
-    return invalid(reply, request, { tasks: 'Такой задачи в плане нет.' });
+    return invalid(reply, request, { tasks: t('Такой задачи в плане нет.') });
   }
   if (unknownGoals(deps, candidate, patch))
-    return invalid(reply, request, { goalId: 'Такой цели нет.' });
+    return invalid(reply, request, { goalId: t('Такой цели нет.') });
   const current = deps.details().adaptationDetails(candidate, workplaceId);
   const next: CareerDiaryAdaptationDetails = {
     ...current,

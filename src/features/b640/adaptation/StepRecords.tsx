@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { CareerDiaryEntry } from '../../../../shared/careerDiaryEntries';
 import { listEntries } from '../diary/diaryApi';
@@ -35,10 +36,10 @@ export function StepRecords({ from, to }: { readonly from: string; readonly to: 
   const record = useStepRecord(from, to);
   if (!record?.text) return null;
   const [head, rest] = splitRecord(record.text);
-  const day = `Запись ${dayLabel(record.date)}`;
+  const day = t('Запись {day}', { day: dayLabel(record.date) });
   return (
     <div className="dn-fs ap-records">
-      <h3>Из записей</h3>
+      <h3>{t('Из записей')}</h3>
       <p className="lead-text">
         {head}
         <InfoTip label={day} text={rest ? `${day}: ${rest}` : `${day}.`} />

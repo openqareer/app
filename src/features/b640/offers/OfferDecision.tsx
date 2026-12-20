@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { B640OfferDecision } from '../../../../shared/b640Offers';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
@@ -11,9 +12,9 @@ const OPTIONS: readonly {
   readonly label: string;
   readonly icon: IconName;
 }[] = [
-  { value: 'accepted', label: 'Принимаю', icon: 'check' },
-  { value: 'thinking', label: 'Думаю', icon: 'clock' },
-  { value: 'declined', label: 'Отказываюсь', icon: 'close' },
+  { value: 'accepted', label: t('Принимаю'), icon: 'check' },
+  { value: 'thinking', label: t('Думаю'), icon: 'clock' },
+  { value: 'declined', label: t('Отказываюсь'), icon: 'close' },
 ];
 
 /** Переход в статус «Работаю» (S02 с предложенным статусом): статус меняет сам кандидат. */
@@ -37,10 +38,10 @@ function OutcomeLine(props: {
     return (
       <StatusLine
         state="err"
-        text="Решение не записалось"
+        text={t('Решение не записалось')}
         action={
           <Button size="sm" onClick={() => props.onRetry(outcome.retry)}>
-            Повторить
+            {t('Повторить')}
           </Button>
         }
       />
@@ -50,11 +51,11 @@ function OutcomeLine(props: {
   return (
     <StatusLine
       state="ok"
-      text="Решение записано"
+      text={t('Решение записано')}
       action={
         outcome.proposeWorking ? (
           <Link className="row-act" to={WORKING_STATUS_PATH}>
-            Перейти в «Работаю»
+            {t('Перейти в «Работаю»')}
           </Link>
         ) : undefined
       }
@@ -93,7 +94,7 @@ export function OfferDecision({ card }: { readonly card: OfferCard }) {
     <>
       <fieldset className="decide" disabled={busy} aria-busy={busy || undefined}>
         <legend>
-          <h2>{`Решение по офферу: ${card.company}`}</h2>
+          <h2>{t('Решение по офферу: {company}', { company: card.company })}</h2>
         </legend>
         <div className="seg-ctl">
           {OPTIONS.map((option) => (

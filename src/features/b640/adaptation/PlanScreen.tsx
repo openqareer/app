@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type {
   CareerDiaryAdaptationStageView,
@@ -7,7 +8,6 @@ import type {
 import { Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
 import { InfoTip } from '../kit/InfoTip';
-import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
 import { useScreenChrome } from '../shell/ShellContext';
@@ -57,19 +57,19 @@ function TaskItem({
         <input
           type="checkbox"
           checked={task.completed}
-          aria-label={`Готово: ${task.title}`}
+          aria-label={t('Готово: {title}', { title: task.title })}
           onChange={() => onToggle(task.id, !task.completed)}
         />
         <span>
           <span className="dn-text">{task.title}</span>
-          <span className="row-sub">{taskWhen(task).replace(' · ', '')}</span>
+          <span className="row-sub">{taskWhen(task)}</span>
         </span>
       </label>
       {recordedOn && task.goalId ? (
         <Link
           className="icon-btn ib dn-record"
           to={buildNodePath('d02a', { goalId: task.goalId })}
-          aria-label={`Запись: ${dayLabel(recordedOn)}`}
+          aria-label={t('Запись: {day}', { day: dayLabel(recordedOn) })}
         >
           <Icon name="note" />
         </Link>
@@ -94,7 +94,7 @@ function Stage({
       <h3 className="step-title">{title}</h3>
       <span className="step-sub">{stageSub(stage)}</span>
       <span className={`tag ${tone}`.trim()}>{text}</span>
-      <ul className="dn-tasks" aria-label={`Задачи: ${title}`}>
+      <ul className="dn-tasks" aria-label={t('Задачи: {title}', { title })}>
         {stage.tasks.map((task) => (
           <TaskItem
             key={task.id}
@@ -115,7 +115,7 @@ function Steps({ data }: { readonly data: AdaptationData }) {
   return (
     <section className="mod" aria-labelledby="pl-subs">
       <h2 className="mod-title" id="pl-subs">
-        Адаптация по шагам
+        {t('Адаптация по шагам')}
       </h2>
       <ul className="rows">
         {shown.map((step) => {
@@ -149,11 +149,11 @@ function LeadActions({
       {goalId ? (
         <Link className="btn is-primary" to={buildNodePath('d02a', { goalId })}>
           <Icon name="plus" />
-          Внести замер
+          {t('Внести замер')}
         </Link>
       ) : null}
       <Button variant={goalId ? undefined : 'primary'} icon="plus" onClick={onAdd}>
-        Добавить задачу
+        {t('Добавить задачу')}
       </Button>
     </div>
   );
@@ -190,10 +190,8 @@ function Lead({
   const [adding, setAdding] = useState(false);
   // Как у макета d01 (`data-mtight`).
   useScreenChrome({ rootData: { mtight: '1' } });
-  const mobile = useIsMobile();
   const { view, workplace } = data;
   const day = dayHeading(view.dayNumber, view.stages);
-  const heading = mobile ? day.replace(': цель — ', '. Цель: ') : day;
   const probation = probationLine(view);
   const goalId = view.stages.find((stage) => stage.status === 'active')?.goalId ?? null;
   return (
@@ -201,11 +199,11 @@ function Lead({
       <div className="pl-top">
         <div className="lead-head">
           <h2 className="lead-title is-long" id="pl-title">
-            {heading}
+            {day}
           </h2>
           {probation ? <InfoTip label={probation} text={probation} /> : null}
         </div>
-        <p className="lead-sub">{`${workplace.company} · ${workplace.title} · с ${dayLabel(view.startDate)}`}</p>
+        <p className="lead-sub">{[workplace.company, workplace.title, t('с {day}', { day: dayLabel(view.startDate) })].join(' · ')}</p>
         <LeadActions goalId={goalId} onAdd={() => setAdding(true)} />
       </div>
       <Stages stages={view.stages} onToggle={(id, done) => void actions.toggleTask(id, done)} />
