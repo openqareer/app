@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { CareerDiaryKpiImport } from '../../../../shared/careerDiaryKpi';
 import { Button } from '../kit/Button';
@@ -6,7 +7,7 @@ import { Icon } from '../kit/Icon';
 import { InfoTip } from '../kit/InfoTip';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
-import { plural } from './goalsModel';
+import { indicatorCount } from './goalsModel';
 import { HORIZON_OPTIONS, SETTER_OPTIONS } from './KpiTable';
 import { rowSummary, sourceLine, weightNote, type KpiDraftRow } from './kpiModel';
 
@@ -70,7 +71,7 @@ function RowFields({ row, onChange }: RowFieldsProps) {
     <div className="kp-sh-f">
       <TextField
         id={`${id}-n`}
-        label="Название"
+        label={t('Название')}
         value={row.title}
         max={240}
         onChange={(title) => set({ title })}
@@ -78,14 +79,14 @@ function RowFields({ row, onChange }: RowFieldsProps) {
       <div className="kp-two">
         <TextField
           id={`${id}-g`}
-          label="Цель"
+          label={t({ id: 'diary.target', message: 'Цель' })}
           value={row.target}
           max={120}
           onChange={(target) => set({ target })}
         />
         <SelectField
           id={`${id}-h`}
-          label="Срок"
+          label={t({ id: 'diary.period', message: 'Срок' })}
           value={row.horizon}
           options={HORIZON_OPTIONS}
           onChange={(value) => set({ horizon: value as KpiDraftRow['horizon'] })}
@@ -94,14 +95,14 @@ function RowFields({ row, onChange }: RowFieldsProps) {
       <div className="kp-two">
         <TextField
           id={`${id}-w`}
-          label="Важность, %"
+          label={t('Важность, %')}
           value={row.weight}
           max={6}
           onChange={(weight) => set({ weight })}
         />
         <SelectField
           id={`${id}-s`}
-          label="Кто поставил"
+          label={t('Кто поставил')}
           value={row.setBy}
           options={SETTER_OPTIONS}
           onChange={(value) => set({ setBy: value as KpiDraftRow['setBy'] })}
@@ -122,11 +123,11 @@ function RowSheet({ row, onChange, onClose }: SheetProps) {
   if (!row) return null;
   const footer = (
     <Button variant="primary" onClick={onClose}>
-      Готово
+      {t('Готово')}
     </Button>
   );
   return (
-    <Dialog open onClose={onClose} title="Показатель" footer={footer}>
+    <Dialog open onClose={onClose} title={t('Показатель')} footer={footer}>
       <RowFields row={row} onChange={onChange} />
     </Dialog>
   );
@@ -140,7 +141,7 @@ interface ItemProps {
 }
 
 function KpiItem({ row, error, onOpen, onChange }: ItemProps) {
-  const name = row.title || 'показатель';
+  const name = row.title || t('показатель');
   const summary = rowSummary(row);
   return (
     <li className="kp-row">
@@ -159,7 +160,7 @@ function KpiItem({ row, error, onOpen, onChange }: ItemProps) {
           className="sw"
           type="checkbox"
           role="switch"
-          aria-label={`Верно: ${name}`}
+          aria-label={t('Верно: {name}', { name })}
           checked={row.ok}
           onChange={() => onChange(row.id, { ok: !row.ok })}
         />
@@ -178,14 +179,14 @@ interface ListProps {
 /** d02l на 390: показатели списком, «Верно» переключателем, правка в нижнем листе. */
 export function KpiMobileList({ draft, rows, errors, onChange }: ListProps) {
   const [editing, setEditing] = useState<string | null>(null);
-  const count = `${rows.length} ${plural(rows.length, 'показатель', 'показателя', 'показателей')}`;
+  const count = indicatorCount(rows.length);
   return (
     <section className="kp only-mob" aria-labelledby="kp-t">
       <div className="kp-head">
         <h2 className="kp-h" id="kp-t">
-          Проверьте, как мы поняли
+          {t('Проверьте, как мы поняли')}
         </h2>
-        <InfoTip label="Откуда показатели" text={`${sourceLine(draft)} ${weightNote(rows)}`} />
+        <InfoTip label={t('Откуда показатели')} text={`${sourceLine(draft)} ${weightNote(rows)}`} />
       </div>
       <p className="kp-count">{count}</p>
       <ul className="kp-list">
@@ -202,7 +203,7 @@ export function KpiMobileList({ draft, rows, errors, onChange }: ListProps) {
       <p className="kp-again">
         <Link className="btn is-quiet" to={buildNodePath('d02k')}>
           <Icon name="repeat" />
-          Загрузить заново
+          {t('Загрузить заново')}
         </Link>
       </p>
       <RowSheet

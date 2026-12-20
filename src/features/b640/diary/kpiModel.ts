@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryHorizon } from '../../../../shared/careerDiary';
 import type { CareerDiaryGoalSetter } from '../../../../shared/careerDiaryCards';
 import {
@@ -6,7 +7,7 @@ import {
   type CareerDiaryKpiImport,
   type CareerDiaryKpiRow,
 } from '../../../../shared/careerDiaryKpi';
-import { longDate } from './goalsModel';
+import { decimalText, longDate } from './goalsModel';
 
 /** Строка проверки d02l: то, что кандидат видит и правит; пустое — не нашлось в источнике. */
 export interface KpiDraftRow {
@@ -27,7 +28,7 @@ export type KpiAcceptResult =
   | { readonly errors: Readonly<Record<string, string>> }
   | { readonly sum: string };
 
-const SOURCE_LABEL = { text: 'Из текста', table: 'Из таблицы', photo: 'Из фото' } as const;
+const SOURCE_LABEL = { text: t('Из текста'), table: t('Из таблицы'), photo: t('Из фото') } as const;
 
 export function draftRows(draft: CareerDiaryKpiImport): KpiDraftRow[] {
   return draft.rows.map((row) => ({
@@ -47,7 +48,7 @@ export function draftRows(draft: CareerDiaryKpiImport): KpiDraftRow[] {
 export function splitTarget(target: string): { targetValue: number | string; unit: string } {
   const match = /^(\d+(?:[.,]\d+)?)\s*(.*)$/u.exec(target.trim());
   if (!match) return { targetValue: target.trim(), unit: '' };
-  return { targetValue: Number(match[1]!.replace(',', '.')), unit: match[2]!.trim() };
+  return { targetValue: Number(decimalText(match[1]!)), unit: match[2]!.trim() };
 }
 
 /** Последний день периода: этот квартал, следующий или год. */
@@ -82,11 +83,11 @@ function accepted(row: KpiDraftRow, today: string): CareerDiaryKpiAcceptRow | nu
 
 /** Чего не хватает строке, чтобы стать целью; `null` — всё есть. Разбор «кто ставит» не додумывает. */
 export function missingField(row: KpiDraftRow): string | null {
-  if (!row.title.trim()) return 'Укажите показатель';
-  if (!row.target.trim() && !row.horizon) return 'Укажите цель и срок';
-  if (!row.target.trim()) return 'Укажите цель';
-  if (!row.horizon) return 'Укажите срок';
-  if (!row.setBy) return 'Укажите, кто ставит цель';
+  if (!row.title.trim()) return t('Укажите показатель');
+  if (!row.target.trim() && !row.horizon) return t('Укажите цель и срок');
+  if (!row.target.trim()) return t('Укажите цель');
+  if (!row.horizon) return t('Укажите срок');
+  if (!row.setBy) return t('Укажите, кто ставит цель');
   return null;
 }
 
@@ -102,33 +103,40 @@ export function acceptRows(rows: readonly KpiDraftRow[], today: string): KpiAcce
   const result = chosen.map((row) => accepted(row, today)!);
   const sum = kpiWeightSum(result);
   if (sum !== null && Math.abs(sum - 100) > 0.5)
-    return { sum: `Вес в сумме — ${sum} %, нужно 100 %` };
+    return { sum: t('Вес в сумме — {sum} %, нужно 100 %', { sum }) };
   return { rows: result };
 }
 
 /** «Вес в сумме — 60 %» по отмеченным строкам; `null`, если весов нет. */
 export function weightLine(rows: readonly KpiDraftRow[]): string | null {
-  const sum = kpiWeightSum(
+  const sum = weightSum(rows);
+  return sum === null ? null : t('Вес в сумме — {sum} %', { sum });
+}
+
+function weightSum(rows: readonly KpiDraftRow[]): number | null {
+  return kpiWeightSum(
     rows.filter((row) => row.ok).map((row) => ({ weight: parseWeight(row.weight) })),
   );
-  return sum === null ? null : `Вес в сумме — ${sum} %`;
 }
 
 export function sourceLine(draft: CareerDiaryKpiImport): string {
   const name = draft.sourceName ? ` ${draft.sourceName}` : '';
   const day = longDate(draft.createdAt.slice(0, 10), draft.createdAt.slice(0, 10));
-  return `${SOURCE_LABEL[draft.sourceKind]}${name}, загружено ${day}.`;
+  return t('{source}, загружено {day}.', {
+    source: `${SOURCE_LABEL[draft.sourceKind]}${name}`,
+    day,
+  });
 }
 
 const HORIZON_WORD: Readonly<Record<CareerDiaryHorizon, string>> = {
-  quarter: 'квартал',
-  next_quarter: 'дальше',
-  year: 'год',
+  quarter: t('квартал'),
+  next_quarter: t('дальше'),
+  year: t('год'),
 };
 const SETTER_WORD: Readonly<Record<CareerDiaryGoalSetter, string>> = {
-  manager: 'руководитель',
-  team: 'команда',
-  self: 'вы',
+  manager: t('руководитель'),
+  team: t('команда'),
+  self: t('вы'),
 };
 
 /** Подпись строки списка d02l на 390: «квартал · вес 30 % · руководитель». */
@@ -136,7 +144,7 @@ export function rowSummary(row: KpiDraftRow): string {
   const weight = row.weight.trim();
   return [
     row.horizon ? HORIZON_WORD[row.horizon] : '',
-    weight ? `вес ${weight} %` : '',
+    weight ? t('вес {weight} %', { weight }) : '',
     row.setBy ? SETTER_WORD[row.setBy] : '',
   ]
     .filter(Boolean)
@@ -145,7 +153,8 @@ export function rowSummary(row: KpiDraftRow): string {
 
 /** ⓘ «Как считается вес» на 390. */
 export function weightNote(rows: readonly KpiDraftRow[]): string {
-  const sum = weightLine(rows);
-  const base = 'Замеры вносятся в карточке цели';
-  return sum ? `${base}; ${sum.charAt(0).toLowerCase()}${sum.slice(1)}.` : `${base}.`;
+  const sum = weightSum(rows);
+  return sum === null
+    ? t('Замеры вносятся в карточке цели.')
+    : t('Замеры вносятся в карточке цели; вес в сумме — {sum} %.', { sum });
 }

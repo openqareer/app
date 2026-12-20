@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Fragment, useEffect, useRef } from 'react';
 import { GOAL_INDICATORS_MAX } from '../../../../shared/careerDiaryCards';
 import { Icon } from '../kit/Icon';
@@ -25,19 +26,19 @@ function IndicatorRow({ index, item, hint, onItem, onTitleDone }: RowProps) {
   return (
     <div className="gb-ind">
       <div className="gb-f gb-i">
-        <label htmlFor={`${id}-i`}>Показатель</label>
+        <label htmlFor={`${id}-i`}>{t('Показатель')}</label>
         <input
           id={`${id}-i`}
           type="text"
           maxLength={240}
-          placeholder="Например: оборот, часов"
+          placeholder={t('Например: оборот, часов')}
           value={item.title}
           onChange={(event) => onItem(index, { title: event.target.value })}
           onBlur={() => onTitleDone(index)}
         />
       </div>
       <div className="gb-f gb-n2">
-        <label htmlFor={`${id}-now`}>Сейчас</label>
+        <label htmlFor={`${id}-now`}>{t('Сейчас')}</label>
         <input
           id={`${id}-now`}
           className={hint ? 'num is-draft' : 'num'}
@@ -49,7 +50,7 @@ function IndicatorRow({ index, item, hint, onItem, onTitleDone }: RowProps) {
         />
       </div>
       <div className="gb-f gb-n2">
-        <label htmlFor={`${id}-tg`}>Цель</label>
+        <label htmlFor={`${id}-tg`}>{t({ id: 'diary.target', message: 'Цель' })}</label>
         <input
           id={`${id}-tg`}
           className="num"
@@ -111,7 +112,10 @@ export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFi
   const { baseline, onItem, onTitleDone } = useIndicatorRows(draft, editing, onChange, true);
   return (
     <fieldset className="gb-inds">
-      <legend>{`Показатели · ${draft.indicators.length} из ${GOAL_INDICATORS_MAX}`}</legend>
+      <legend>{t('Показатели · {count} из {max}', {
+        count: draft.indicators.length,
+        max: GOAL_INDICATORS_MAX,
+      })}</legend>
       {draft.indicators.map((item, index) => {
         const hint = baseline.hints.get(index);
         return (
@@ -147,7 +151,7 @@ export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFi
           onClick={() => onChange({ indicators: [...draft.indicators, EMPTY_INDICATOR] })}
         >
           <Icon name="plus" />
-          Показатель
+          {t('Показатель')}
         </button>
       ) : null}
     </fieldset>

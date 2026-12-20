@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { registerCareerDiaryEntryRoutes } from './careerDiaryEntryRoutes';
 import { registerAdaptationStepsRoutes } from './adaptationStepsRoutes';
 import { registerCareerDiaryCardRoutes } from './careerDiaryCardRoutes';
@@ -157,7 +158,7 @@ function idempotencyKey(request: FastifyRequest, reply: FastifyReply): string | 
       request,
       400,
       'idempotency_key_required',
-      'Для создания записи передайте Idempotency-Key в формате UUID.',
+      t('Для создания записи передайте Idempotency-Key в формате UUID.'),
       false,
     );
     return null;
@@ -171,7 +172,7 @@ function idempotencyConflict(reply: FastifyReply, request: FastifyRequest) {
     request,
     409,
     'idempotency_key_reused',
-    'Ключ идемпотентности уже использован с другими данными.',
+    t('Ключ идемпотентности уже использован с другими данными.'),
     false,
   );
 }
@@ -196,13 +197,13 @@ function invalidInput(reply: FastifyReply, request: FastifyRequest) {
     request,
     400,
     'invalid_career_diary_input',
-    'Проверьте данные карьерного дневника.',
+    t('Проверьте данные карьерного дневника.'),
     false,
   );
 }
 
 function missingRecord(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 404, 'career_diary_record_not_found', 'Запись дневника не найдена.', false);
+  return sendError(reply, request, 404, 'career_diary_record_not_found', t('Запись дневника не найдена.'), false);
 }
 
 function routeId(request: FastifyRequest, reply: FastifyReply, key: string): string | null {
@@ -593,7 +594,7 @@ const handleUpdateWorkplace: Handler = async (deps, request, reply) => {
       request,
       409,
       'career_diary_workplace_archived',
-      'Архивное место работы доступно только для чтения.',
+      t('Архивное место работы доступно только для чтения.'),
       false,
     );
   }
