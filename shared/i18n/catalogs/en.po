@@ -477,7 +477,7 @@ msgid "{role} и ещё {count}"
 msgstr "{role} and {count} more"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:37
+#: src/features/b640/career/conditionsModel.ts:38
 msgid "{salary} на руки"
 msgstr "{salary} after tax"
 
@@ -599,7 +599,7 @@ msgid "{vacancies} за 30 дней"
 msgstr "{vacancies} in the last 30 days"
 
 #. js-lingui-explicit-id
-#: src/features/b640/profile/profileExtrasApi.ts:151
+#: src/features/b640/profile/profileExtrasApi.ts:152
 msgid "{value} ₽ на руки"
 msgstr "₽{value} after tax"
 
@@ -1288,12 +1288,12 @@ msgid "Ваши роли"
 msgstr "Your roles"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:53
+#: src/features/b640/career/conditionsModel.ts:54
 msgid "Введите сумму цифрами"
 msgstr "Enter the amount in digits"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:63
+#: src/features/b640/career/conditionsModel.ts:64
 msgid "Введите сумму цифрами, например 250 000"
 msgstr "Enter the amount in digits, such as 250,000"
 
@@ -1745,14 +1745,14 @@ msgid "Где работать"
 msgstr "Where to work"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:36
+#: src/features/b640/career/conditionsModel.ts:37
 #: src/features/b640/career/GeoEditor.tsx:38
 msgid "География"
 msgstr "Location"
 
 #. js-lingui-explicit-id
 #: shared/vacancyWorkFormat.ts:28
-#: src/features/b640/career/conditionsModel.ts:21
+#: src/features/b640/career/conditionsModel.ts:22
 #: src/features/b640/profile/profileAsideModel.ts:14
 msgid "гибрид"
 msgstr "hybrid"
@@ -1923,6 +1923,7 @@ msgid "дано {since}"
 msgstr "given {since}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/RowMenu.tsx:270
 #: src/features/b640/vacancies/list/sortModel.ts:27
 msgid "Дата"
 msgstr "Date"
@@ -1949,7 +1950,7 @@ msgid "Даты"
 msgstr "Dates"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:265
+#: src/features/b640/vacancies/list/RowMenu.tsx:276
 msgid "дд.мм"
 msgstr "dd.mm"
 
@@ -1964,7 +1965,7 @@ msgid "Действия"
 msgstr "Actions"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:305
+#: src/features/b640/vacancies/list/RowMenu.tsx:311
 #: src/features/b640/vacancies/list/VacancyRow.tsx:149
 #: src/features/b640/vacancies/list/WideRowCells.tsx:143
 msgid "Действия: {name}"
@@ -2836,7 +2837,7 @@ msgid "Зарплата ниже ожиданий"
 msgstr "Salary below expectations"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:37
+#: src/features/b640/career/conditionsModel.ts:38
 msgid "Зарплата от"
 msgstr "Minimum pay"
 
@@ -2933,7 +2934,7 @@ msgstr "Change not found."
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/CareerCards.tsx:100
-#: src/features/b640/career/conditionsModel.ts:28
+#: src/features/b640/career/conditionsModel.ts:29
 #: src/features/b640/career/RolesEmpty.tsx:36
 #: src/features/b640/career/RolesEmpty.tsx:101
 #: src/features/b640/footprint/StartPanel.tsx:159
@@ -3490,6 +3491,11 @@ msgstr "This request key is already used for another resume version."
 #: src/features/b640/today/workingModules.tsx:78
 msgid "Когда"
 msgstr "When"
+
+#. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/RowMenu.tsx:270
+msgid "Когда откликнулись, дд.мм"
+msgstr "Date applied, dd.mm"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ExperienceFields.tsx:188
@@ -4344,7 +4350,7 @@ msgid "не подтверждено"
 msgstr "not confirmed"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/skillCheckModel.ts:135
+#: src/features/b640/career/skillCheckModel.ts:134
 msgid "Не подтверждено"
 msgstr "Not confirmed"
 
@@ -4354,7 +4360,7 @@ msgid "Не подтверждено вами"
 msgstr "Not confirmed by you"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/skillCheckModel.ts:137
+#: src/features/b640/career/skillCheckModel.ts:136
 msgid "Не подтверждено: {reason}"
 msgstr "Not confirmed: {reason}"
 
@@ -4393,7 +4399,7 @@ msgid "Не проверено"
 msgstr "Not checked"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/skillCheckModel.ts:133
+#: src/features/b640/career/skillCheckModel.ts:132
 msgid "Не проверяли"
 msgstr "Not checked yet"
 
@@ -4991,7 +4997,7 @@ msgid "нет профиля"
 msgstr "no profile yet"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:276
+#: src/features/b640/vacancies/list/RowMenu.tsx:248
 msgid "Нет такой даты"
 msgstr "No such date"
 
@@ -5960,7 +5966,7 @@ msgid "Отменить: {what}, {day}"
 msgstr "Undo: {what}, {day}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:288
+#: src/features/b640/vacancies/list/RowMenu.tsx:294
 msgid "Отметить"
 msgstr "Mark"
 
@@ -6152,7 +6158,7 @@ msgstr "Email the site"
 
 #. js-lingui-explicit-id
 #: shared/vacancyWorkFormat.ts:29
-#: src/features/b640/career/conditionsModel.ts:20
+#: src/features/b640/career/conditionsModel.ts:21
 #: src/features/b640/profile/profileAsideModel.ts:15
 msgid "офис"
 msgstr "on-site"
@@ -6704,7 +6710,7 @@ msgstr "Connect: {title}"
 
 #. js-lingui-explicit-id
 #: server/domain/profilePhoto.ts:26
-#: src/features/b640/profile/profileExtrasApi.ts:23
+#: src/features/b640/profile/profileExtrasApi.ts:24
 msgid "Подойдёт фото в JPEG или PNG."
 msgstr "Use a JPEG or PNG photo."
 
@@ -8652,12 +8658,12 @@ msgid "Следующий вопрос"
 msgstr "Next question"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:43
+#: src/features/b640/career/conditionsModel.ts:44
 msgid "Слишком большая сумма"
 msgstr "The amount is too large"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:62
+#: src/features/b640/career/conditionsModel.ts:63
 msgid "Слишком большая сумма. Проверьте число нулей"
 msgstr "The amount is too large. Check the number of zeros"
 
@@ -8944,7 +8950,7 @@ msgid "Сохранено"
 msgstr "Saved"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:70
+#: src/features/b640/career/conditionsModel.ts:71
 msgid "Сохранено · подборка обновится"
 msgstr "Saved · your job matches will update"
 
@@ -8965,7 +8971,7 @@ msgstr "Saved. Your job matches will update"
 #: src/features/b640/profile/IncomeRows.tsx:93
 #: src/features/b640/profile/PhotoScreen.tsx:230
 #: src/features/b640/profile/RoleLanguagesButton.tsx:56
-#: src/features/b640/vacancies/list/RowMenu.tsx:288
+#: src/features/b640/vacancies/list/RowMenu.tsx:294
 #: src/features/b640/vacancies/list/VacancyRow.tsx:154
 #: src/features/b640/vacancies/list/WideRowCells.tsx:123
 msgid "Сохранить"
@@ -9007,7 +9013,7 @@ msgstr "Save photo"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/PhotoScreen.tsx:47
-#: src/features/b640/vacancies/list/RowMenu.tsx:288
+#: src/features/b640/vacancies/list/RowMenu.tsx:294
 msgid "Сохраняем…"
 msgstr "Saving…"
 
@@ -9217,7 +9223,7 @@ msgid "стоит убрать"
 msgstr "worth removing"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:39
+#: src/features/b640/career/conditionsModel.ts:40
 #: src/features/b640/career/ConditionsStop.tsx:65
 msgid "Стоп-лист"
 msgstr "Blocked companies"
@@ -9513,7 +9519,7 @@ msgstr "Results can’t be deleted right now."
 
 #. js-lingui-explicit-id
 #: shared/vacancyWorkFormat.ts:30
-#: src/features/b640/career/conditionsModel.ts:22
+#: src/features/b640/career/conditionsModel.ts:23
 #: src/features/b640/profile/profileAsideModel.ts:13
 msgid "удалённо"
 msgstr "remote"
@@ -9609,7 +9615,7 @@ msgstr "No longer relevant"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:169
-#: src/features/b640/vacancies/list/RowMenu.tsx:256
+#: src/features/b640/vacancies/list/RowMenu.tsx:265
 msgid "Уже откликнулись"
 msgstr "Already applied"
 
@@ -9655,7 +9661,7 @@ msgid "Укажите учебное заведение"
 msgstr "Enter the school or university"
 
 #. js-lingui-explicit-id
-#: src/features/b640/career/conditionsModel.ts:28
+#: src/features/b640/career/conditionsModel.ts:29
 msgid "Указать"
 msgstr "Add"
 
@@ -9759,7 +9765,7 @@ msgstr "This file is over 10 MB. Choose a smaller one."
 
 #. js-lingui-explicit-id
 #: server/domain/profilePhoto.ts:30
-#: src/features/b640/profile/profileExtrasApi.ts:64
+#: src/features/b640/profile/profileExtrasApi.ts:65
 msgid "Файл не открылся как фото."
 msgstr "This file couldn’t be opened as a photo."
 
@@ -9797,7 +9803,7 @@ msgstr "Yandex form"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/ConditionsForm.tsx:70
-#: src/features/b640/career/conditionsModel.ts:38
+#: src/features/b640/career/conditionsModel.ts:39
 #: src/features/b640/profile/ExperienceFields.tsx:167
 #: src/features/b640/profile/profileAsideModel.ts:36
 #: src/features/b640/vacancies/list/sortModel.ts:26
@@ -9816,7 +9822,7 @@ msgstr "Photo"
 
 #. js-lingui-explicit-id
 #: server/domain/profilePhoto.ts:27
-#: src/features/b640/profile/profileExtrasApi.ts:24
+#: src/features/b640/profile/profileExtrasApi.ts:25
 msgid "Фото больше 5 МБ."
 msgstr "The photo is larger than 5 MB."
 
