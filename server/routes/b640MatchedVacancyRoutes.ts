@@ -317,7 +317,7 @@ async function sealedAnswer(
   const live = await withShownPageFitViews(deps, candidateId, levels);
   const priced = withMarketSalary(deps, withOrderedPercents(live, slice.rows));
   const data = withPlaces(deps, priced);
-  const fitLimit = selectionFitLimit(candidatePlan(deps, candidateId));
+  const fitLimit = selectionFitLimit(await candidatePlan(deps, candidateId));
   startShownPageFit(backgroundDeps, candidateId, live, query.offset, fitLimit, request);
   request.log.info({ rows: slice.total, offset: query.offset }, 'b640-matched-served-sealed');
   return {

@@ -1474,6 +1474,7 @@ export class MultiSourceVacancyEngine {
         },
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
+        sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
       },
       sourceIds: () =>
         [...this.sources.values()]
@@ -1481,6 +1482,12 @@ export class MultiSourceVacancyEngine {
           .map((source) => source.id),
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
+      hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
+      // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
+      massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
+      ...(/^\d+$/u.test(process.env.OPENQAREER_TEXT_FILL_PER_TICK ?? '')
+        ? { familyPerTick: Number(process.env.OPENQAREER_TEXT_FILL_PER_TICK) }
+        : {}),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }

@@ -101,7 +101,7 @@ function LegalPageNav({
   );
 }
 
-function LegalSectionView({ section }: { section: LegalSection }) {
+export function LegalSectionView({ section }: { section: LegalSection }) {
   return (
     <section>
       <h2>{section.heading}</h2>

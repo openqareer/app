@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import React, { useState } from 'react';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
 import { BrandMark } from '../brand/BrandMark';
@@ -48,7 +49,7 @@ function PasswordRevealButton({
   revealed: boolean;
   onToggle: () => void;
 }) {
-  const label = revealed ? 'Скрыть пароль' : 'Показать пароль';
+  const label = revealed ? t('Скрыть пароль') : t('Показать пароль');
   return (
     <button
       type="button"
@@ -132,4 +133,3 @@ export function AuthInputField({
     </div>
   );
 }
-
