@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useWideList } from './useWideList';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { OWN_VACANCY_MAX } from '../../../../../shared/b640OwnVacancy';
@@ -10,21 +11,22 @@ export function OwnAddButton({ open, onClick }: { open: boolean; onClick: () => 
   return (
     <button className={wide ? 'btn is-quiet va-addbtn' : 'btn va-addbtn'} type="button" aria-expanded={open} aria-controls={open ? 'va-add' : undefined} onClick={onClick}>
       {wide ? null : <Icon name="plus" />}
-      <span className="vl-lg">Проверить свою вакансию</span>
-      <span className="vl-sm">Своя вакансия</span>
+      <span className="vl-lg">{t('Проверить свою вакансию')}</span>
+      <span className="vl-sm">{t('Своя вакансия')}</span>
     </button>
   );
 }
 
 const UNREADABLE: Readonly<Record<string, string>> = {
-  failed: 'Страница не открылась',
-  site_closed: 'Этот сайт не разрешает читать страницу',
-  thin: 'На странице нет текста вакансии',
+  failed: t('Страница не открылась'),
+  site_closed: t('Этот сайт не разрешает читать страницу'),
+  thin: t('На странице нет текста вакансии'),
 };
 
 function statusText(status: OwnAddStatus): string | null {
   if (status.kind === 'unreadable') return UNREADABLE[status.reason] ?? UNREADABLE.failed!;
-  if (status.kind === 'limit') return `Своих вакансий уже ${OWN_VACANCY_MAX} — это предел`;
+  if (status.kind === 'limit')
+    return t('Своих вакансий уже {max} — это предел', { max: OWN_VACANCY_MAX });
   return status.kind === 'error' ? status.text : null;
 }
 
@@ -39,7 +41,7 @@ function AddStatus({ status, onRetry, onPasteText }: StatusProps) {
     return (
       <p className="va-add-st" id="va-add-st" role="status" aria-busy="true">
         <Icon name="hourglass" />
-        Читаем вакансию…
+        {t('Читаем вакансию…')}
       </p>
     );
   }
@@ -57,13 +59,13 @@ function AddStatus({ status, onRetry, onPasteText }: StatusProps) {
       {retry ? (
         <button className="btn is-sm" type="button" onClick={onRetry}>
           <Icon name="repeat" />
-          Повторить
+          {t('Повторить')}
         </button>
       ) : null}
       {paste ? (
         <button className="row-act" type="button" onClick={onPasteText}>
           <Icon name="edit" />
-          Вставить текст
+          {t('Вставить текст')}
         </button>
       ) : null}
     </div>
@@ -91,7 +93,7 @@ interface AddFieldProps {
 function AddField({ field, value, failed, described, onChange }: AddFieldProps) {
   return (
     <label className="va-add-f" htmlFor="va-add-in">
-      <span>Ссылка или текст вакансии</span>
+      <span>{t('Ссылка или текст вакансии')}</span>
       <textarea
         id="va-add-in"
         ref={field}
@@ -102,6 +104,24 @@ function AddField({ field, value, failed, described, onChange }: AddFieldProps) 
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
+  );
+}
+
+function PanelHead({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="va-add-h">
+      <h3 className="va-add-t" id="va-add-t">
+        {t('Своя вакансия')}
+      </h3>
+      <button
+        className="icon-btn"
+        type="button"
+        aria-label={t('Закрыть: своя вакансия')}
+        onClick={onClose}
+      >
+        <Icon name="close" />
+      </button>
+    </div>
   );
 }
 
@@ -134,14 +154,7 @@ export function OwnVacancyPanel({ status, onAdd, onClose, onEdit }: OwnVacancyPa
       <div className="va-add-back" aria-hidden="true" onClick={onClose} />
       <section className={`va-add is-panel${failed ? ' is-err' : ''}`} id="va-add" aria-labelledby="va-add-t">
         <span className="grab" aria-hidden="true" />
-        <div className="va-add-h">
-          <h3 className="va-add-t" id="va-add-t">
-            Своя вакансия
-          </h3>
-          <button className="icon-btn" type="button" aria-label="Закрыть: своя вакансия" onClick={onClose}>
-            <Icon name="close" />
-          </button>
-        </div>
+        <PanelHead onClose={onClose} />
         <AddField
           field={field}
           value={value}
@@ -156,7 +169,7 @@ export function OwnVacancyPanel({ status, onAdd, onClose, onEdit }: OwnVacancyPa
         <div className="va-add-foot">
           <button className="btn is-primary" type="button" aria-disabled={reading || !value.trim() ? true : undefined} onClick={() => void submit()}>
             <Icon name="plus" />
-            Добавить
+            {t('Добавить')}
           </button>
         </div>
       </section>

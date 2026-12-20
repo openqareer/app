@@ -19,7 +19,10 @@ const LONG_TITLE = 40;
 
 /** «Удалённо · EMEA» → «Удалённо · только EMEA». */
 export function onlyArea(geo: string): string {
-  return geo.replace(/^Удалённо · (?!только )/u, 'Удалённо · только ');
+  const [remote, area, ...rest] = geo.split(' · ');
+  if (remote !== t('Удалённо') || !area || rest.length > 0 || area.startsWith(t('только {area}', { area: '' })))
+    return geo;
+  return `${remote} · ${t('только {area}', { area })}`;
 }
 
 /** Шапка: компания, «Город · формат», название и «Сохранить» (на 390 — в углу шапки). */

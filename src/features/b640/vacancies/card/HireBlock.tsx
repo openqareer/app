@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { namedEmployer } from '../../../../../shared/employerName';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import type { RecruiterContact } from '../../../../../shared/recruiterContact';
@@ -47,7 +48,11 @@ function NameLink({
 
 function CircleTag({ circle }: { readonly circle: B640CompanyPerson['circle'] }) {
   if (circle === 3) return null;
-  return <span className={circle === 1 ? 'tag ok' : 'tag'}>{`${circle}-й круг`}</span>;
+  return (
+    <span className={circle === 1 ? 'tag ok' : 'tag'}>
+      {t('{circle, plural, =1 {1-й круг} other {#-й круг}}', { circle })}
+    </span>
+  );
 }
 
 function RecruiterRow({
@@ -73,7 +78,7 @@ function RecruiterRow({
 
 function hireTitle(company: string): string {
   const name = namedEmployer(company);
-  return name ? `Кто нанимает в ${name}` : 'Кто нанимает';
+  return name ? t('Кто нанимает в {name}', { name }) : t('Кто нанимает');
 }
 
 /** «Кто нанимает в <компания>» шага «Отклик» (a02d): люди компании, путь до них, карточка компании. */
@@ -99,7 +104,7 @@ export function HireBlock({
             <li className="row hire-row" key={person.id}>
               <div>
                 <NameLink
-                  name={person.platformMember ? PLATFORM_MEMBER : (person.name ?? 'Без имени')}
+                  name={person.platformMember ? PLATFORM_MEMBER : (person.name ?? t('Без имени'))}
                   action={
                     person.name && person.message ? composeFor(person.name, person.message) : null
                   }
@@ -121,7 +126,7 @@ export function HireBlock({
       {companyPath ? (
         <Link className="row-act hire-card" to={companyPath}>
           <Icon name="building" />
-          Вакансии и люди компании
+          {t('Вакансии и люди компании')}
         </Link>
       ) : null}
     </section>

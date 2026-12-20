@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../../../shared/i18n/t';
 import type { HhResumeFitStatus } from '../../../../../../shared/hhCandidateSession';
 import type { ApplyWay, WayAction } from '../waysModel';
 
@@ -19,30 +20,31 @@ export interface HhFacts {
 
 const RANK: Readonly<Record<ApplyWay['id'], number>> = { hh: 0, friend: 1, site: 2 };
 
+function resumePart(
+  resumeTitle: string | null | undefined,
+  fit: HhResumeFitStatus | undefined,
+): string {
+  if (resumeTitle === undefined) return '';
+  if (resumeTitle === null) return t('резюме hh.ru не выбрано');
+  if (fit === 'fits') return t('резюме «{resumeTitle}» подходит', { resumeTitle });
+  if (fit === 'gaps') return t('резюме «{resumeTitle}», есть пропуски', { resumeTitle });
+  return t('резюме «{resumeTitle}»', { resumeTitle });
+}
+
 /** «Письмо готово, резюме «Руководитель проектного офиса» подходит». */
 export function hhSub({ letterReady, resumeTitle, resumeFit }: HhFacts): string {
-  const tail = resumeFit === 'fits' ? ' подходит' : resumeFit === 'gaps' ? ', есть пропуски' : '';
-  const resume =
-    resumeTitle === undefined
-      ? ''
-      : resumeTitle === null
-        ? 'резюме hh.ru не выбрано'
-        : `резюме «${resumeTitle}»${tail}`;
-  const parts = [letterReady ? 'Письмо готово' : '', resume].filter(Boolean).join(', ');
-  return parts.charAt(0).toLocaleUpperCase('ru') + parts.slice(1);
+  const resume = resumePart(resumeTitle, resumeFit);
+  const parts = [letterReady ? t('Письмо готово') : '', resume].filter(Boolean).join(', ');
+  return parts.charAt(0).toLocaleUpperCase(interfaceLocale()) + parts.slice(1);
 }
 
 function viewOf(way: ApplyWay, hh: HhFacts, primary: boolean): DeskWay {
   const base = { id: way.id, action: way.action, primary };
   if (way.id === 'hh') {
-    return { ...base, title: 'Через ваш hh.ru', sub: hhSub(hh), buttonLabel: 'Откликнуться' };
+    return { ...base, title: t('Через ваш hh.ru'), sub: hhSub(hh), buttonLabel: t('Откликнуться') };
   }
   const label = way.action?.label ?? '';
-  if (way.id === 'friend') {
-    const title = way.title.replace(/^Через знакомого — /u, 'Через знакомого: ');
-    return { ...base, title, sub: way.sub ?? '', buttonLabel: label };
-  }
-  return { ...base, title: way.title, sub: way.sub ?? '', buttonLabel: label };
+  return { ...base, title: way.deskTitle ?? way.title, sub: way.sub ?? '', buttonLabel: label };
 }
 
 /**

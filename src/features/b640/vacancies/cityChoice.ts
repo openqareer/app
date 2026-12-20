@@ -69,6 +69,7 @@ export function savedEntry(byCluster: Links, cluster: Cluster): ApplicationView 
   return entryWhere(byCluster, cluster, starred) ?? byCluster.get(cluster.id);
 }
 
+// eslint-disable-next-line i18n/no-untranslated-text -- буквы для сравнения названий
 const fold = (city: string): string => city.trim().toLocaleLowerCase('ru-RU').replaceAll('ё', 'е');
 
 /**

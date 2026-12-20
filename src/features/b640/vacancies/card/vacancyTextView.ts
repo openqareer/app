@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { VacancyBrief } from '../../../../../shared/vacancyBrief';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { vacancyFitPercent } from '../../../../../shared/vacancyFitPercent';
@@ -7,7 +8,12 @@ import {
   wishRequirements,
 } from '../../../vacancies/vacancyRequirementChips';
 
-export type RequirementMark = 'частично' | 'нет в профиле';
+/** Частично или нет в профиле; подпись ставит `markLabel`. */
+export type RequirementMark = 'partial' | 'none';
+
+export function markLabel(mark: RequirementMark): string {
+  return mark === 'partial' ? t('частично') : t('нет в профиле');
+}
 
 export interface RequirementLine {
   readonly text: string;
@@ -47,9 +53,9 @@ function markOf(
 ): RequirementMark | undefined {
   const statuses = requirements.map(({ id }) => requirementVerdict(view, id).status);
   if (statuses.length === 0) return undefined;
-  if (statuses.every((status) => status === 'unmatched')) return 'нет в профиле';
+  if (statuses.every((status) => status === 'unmatched')) return 'none';
   return statuses.some((status) => status === 'partial' || status === 'unmatched')
-    ? 'частично'
+    ? 'partial'
     : undefined;
 }
 

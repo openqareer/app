@@ -1,8 +1,9 @@
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { rememberCity, replaceAddress } from '../cityChoice';
-import { pluralRu } from '../format';
+import { placeLabel } from '../../../i18n/placeLabel';
 import './cityPick.css';
 
 type Places = NonNullable<MatchedVacancyItem['cluster']['places']>;
@@ -10,8 +11,14 @@ type Places = NonNullable<MatchedVacancyItem['cluster']['places']>;
 /** «Москва и ещё 2»: город открытой записи — в него уйдёт отклик. */
 function cityLabel(vacancyId: string, places: Places): string {
   const current = places.find((place) => place.vacancyId === vacancyId);
-  if (current) return `${current.city} и ещё ${places.length - 1}`;
-  return `${places.length} ${pluralRu(places.length, 'город', 'города', 'городов')}`;
+  if (current)
+    return t('{city} и ещё {others}', {
+      city: placeLabel(current.city),
+      others: places.length - 1,
+    });
+  return t('{count, plural, one {# город} few {# города} many {# городов} other {# города}}', {
+    count: places.length,
+  });
 }
 
 /**
@@ -27,7 +34,9 @@ export function CityPick({
   readonly places: Places;
 }) {
   const label = cityLabel(vacancyId, places);
-  const sorted = [...places].sort((a, b) => a.city.localeCompare(b.city, 'ru-RU'));
+  const sorted = [...places].sort((a, b) =>
+    placeLabel(a.city).localeCompare(placeLabel(b.city), interfaceLocale()),
+  );
   function pick(next: string) {
     rememberCity(next);
     replaceAddress(buildNodePath('v04', { vacancyId: next }));
@@ -39,13 +48,13 @@ export function CityPick({
       </span>
       <Icon name="down" />
       <select
-        aria-label="Город вакансии"
+        aria-label={t('Город вакансии')}
         value={vacancyId}
         onChange={(event) => pick(event.target.value)}
       >
         {sorted.map((place) => (
           <option key={place.vacancyId} value={place.vacancyId}>
-            {place.city}
+            {placeLabel(place.city)}
           </option>
         ))}
       </select>

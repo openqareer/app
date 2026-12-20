@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useState, type ReactNode } from 'react';
 import { trackFunnelStepNow } from '../../../../services/funnelAnalytics';
 import { vacancySourceLabel } from '../../../../../shared/vacancySourceLabel';
@@ -118,10 +119,10 @@ function SaveFailure({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <StatusLine
       state="err"
-      text="Не удалось сохранить"
+      text={t('Не удалось сохранить')}
       action={
         <button className="btn is-sm" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />
@@ -246,25 +247,25 @@ function Notice({ data }: { readonly data: CardData }) {
   if (data.load === 'loading') {
     return (
       <p className="ls-state" role="status">
-        Загружаем вакансию…
+        {t('Загружаем вакансию…')}
       </p>
     );
   }
   if (data.load === 'failed') {
     return (
       <p className="ls-state" role="alert">
-        Не удалось загрузить вакансию
+        {t('Не удалось загрузить вакансию')}
         <button className="btn is-sm" type="button" onClick={data.reload}>
-          Повторить
+          {t('Повторить')}
         </button>
       </p>
     );
   }
   return (
     <p className="ls-state" role="status">
-      {data.load === 'closed' ? 'Вакансия закрыта' : 'Вакансия не найдена'}
+      {data.load === 'closed' ? t('Вакансия закрыта') : t('Вакансия не найдена')}
       <Link className="btn is-sm" to={buildNodePath('s07')}>
-        К подборке
+        {t('К подборке')}
       </Link>
     </p>
   );
@@ -377,7 +378,7 @@ export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
   const settled = useCityRecord(vacancyId, data);
   useScreenChrome({
     crumb: data.item?.cluster.canonicalTitle,
-    ...(wide ? { title: 'Вакансии' } : {}),
+    ...(wide ? { title: t('Вакансии') } : {}),
   });
   if (data.item && settled) {
     return <LoadedCard key={vacancyId} vacancyId={vacancyId} item={data.item} data={data} />;

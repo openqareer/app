@@ -1,3 +1,5 @@
+import { placeLabel } from '../../../../i18n/placeLabel';
+import { t } from '../../../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { OwnVacancyDetail } from '../../../../../../shared/b640OwnVacancy';
 import { workFormatLabel } from '../../../../../../shared/vacancyWorkFormat';
@@ -15,7 +17,7 @@ function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
   const [text, setText] = useState(false);
   const url = safeHttpUrl(detail.url);
   const format = detail.workFormat ? (workFormatLabel(detail.workFormat) ?? '') : '';
-  const place = [detail.location, format.toLocaleLowerCase('ru')].filter(Boolean).join(', ');
+  const place = [detail.location ? placeLabel(detail.location) : '', format.toLocaleLowerCase('ru')].filter(Boolean).join(', ');
   useB640Title(detail.title);
   return (
     <>
@@ -27,8 +29,8 @@ function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
       </section>
       <section className="vc2-card vc2-notice">
         <p>
-          <b>Сравнение с одной вакансией</b>
-          Это не оценка рынка: процент считаем только по этому тексту.
+          <b>{t('Сравнение с одной вакансией')}</b>
+          {t('Это не оценка рынка: процент считаем только по этому тексту.')}
         </p>
         <div className="vc2-own">
           {url ? (
@@ -39,11 +41,11 @@ function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
               rel="noopener noreferrer"
             >
               <Icon name="out" />
-              Открыть на сайте
+              {t('Открыть на сайте')}
             </a>
           ) : null}
           <button className="btn is-quiet" type="button" onClick={() => setText(true)}>
-            Текст вакансии
+            {t('Текст вакансии')}
           </button>
         </div>
       </section>
@@ -53,7 +55,7 @@ function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
       <Dialog
         open={text}
         onClose={() => setText(false)}
-        title="Текст вакансии"
+        title={t('Текст вакансии')}
         className="v4-text-dlg"
       >
         <OwnTextBody text={detail.text} />
@@ -73,10 +75,10 @@ export function DesktopOwnCard({
       <BackLink />
       <div className="vc2-grid">
         <div className="vc2-col">
-          {load.state === 'loading' ? <Skeleton label="Загружаем вакансию" /> : null}
+          {load.state === 'loading' ? <Skeleton label={t('Загружаем вакансию')} /> : null}
           {load.state === 'error' ? (
             <section className="vc2-card">
-              <ErrorRow text="Не удалось открыть вакансию." onRetry={load.retry} />
+              <ErrorRow text={t('Не удалось открыть вакансию.')} onRetry={load.retry} />
             </section>
           ) : null}
           {load.state === 'ready' ? <Card detail={load.data} /> : null}

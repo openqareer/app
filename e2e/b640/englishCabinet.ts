@@ -108,9 +108,11 @@ export async function readScreen(page: Page, root: string) {
     return {
       text: (element as HTMLElement).innerText,
       labels: all
-        .flatMap((item) =>
-          ['aria-label', 'title', 'placeholder'].map((name) => item.getAttribute(name) ?? ''),
-        )
+        .flatMap((item) => [
+          ...['aria-label', 'title', 'placeholder'].map((name) => item.getAttribute(name) ?? ''),
+          // Слова из CSS (`content`) в innerText не попадают.
+          ...['::before', '::after'].map((part) => getComputedStyle(item, part).content),
+        ])
         .filter(Boolean)
         .join('\n'),
       clipped: all

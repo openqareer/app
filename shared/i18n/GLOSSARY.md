@@ -20,3 +20,10 @@
 | тариф | plan | «Тарифы» — Plans |
 | пробное интервью | practice interview | |
 | «Хочу в компанию» | target companies | |
+| сохранённые, скрытые вакансии | saved jobs, hidden jobs | |
+| требования; «Будет плюсом» | requirements; Nice to have | |
+| формат: офис, гибрид, удалённо | on-site, hybrid, remote | |
+| условия поиска | job preferences | так называется экран |
+| зарплата не указана | not listed | |
+| 1-й круг (LinkedIn) | 1st degree | |
+| «Своя вакансия» | your own job | |

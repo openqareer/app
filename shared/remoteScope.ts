@@ -206,7 +206,7 @@ function blockLabel(area: string): string | undefined {
   }
 }
 
-function areaLabel(area: string): string {
+export function areaLabel(area: string): string {
   return blockLabel(area) ?? countryLabel(area);
 }
 

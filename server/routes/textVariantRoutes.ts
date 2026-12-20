@@ -206,7 +206,7 @@ async function writeLetterVariant(
   }
   // Вариант стоит на той же единице квоты, что и письмо к вакансии: повтор к ней бесплатен,
   // а без письма единица списывается, как у первого письма. При сбое единица не возвращается.
-  if (!requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)) return reply;
+  if (!await requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)) return reply;
   const wish = normalizeWish(job.wish);
   const result = await writeVacancyPitch(
     deps,

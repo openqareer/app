@@ -167,6 +167,7 @@
       align-items: center;
       gap: var(--career-space-2);
       min-inline-size: 0;
+      white-space: nowrap;
     }
     /* Список вариантов не раздвигает экран: порядок сжимается, валюта — 76 px. */
     .b640 .vm-sort {

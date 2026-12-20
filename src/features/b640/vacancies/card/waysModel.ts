@@ -1,6 +1,6 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { B640PersonMessage } from '../../../../../shared/b640Companies';
 import { isHhHost, isHhSource } from '../../../../../shared/hhVacancySource';
-import { pluralRu } from '../../../../../shared/pluralRu';
 import type { IconName } from '../../kit';
 import { sourceLinkLabel, sourceLinkTarget } from '../sourceLinkLabel';
 
@@ -20,6 +20,8 @@ export type ComposeAction = Extract<WayAction, { readonly kind: 'compose' }>;
 export interface ApplyWay {
   readonly id: 'friend' | 'hh' | 'site';
   readonly title: string;
+  /** Название в карточке 1440, когда оно другое. */
+  readonly deskTitle?: string;
   /** Подпись под названием: круг и путь до знакомого. */
   readonly sub?: string;
   readonly recommended?: boolean;
@@ -81,9 +83,9 @@ function linkWay(url: URL, input: WaysInput): ApplyWay {
   const target = sourceLinkTarget(link);
   const title =
     target.kind === 'telegram'
-      ? 'Пост в Telegram'
+      ? t('Пост в Telegram')
       : target.kind === 'employer'
-        ? 'Сайт компании'
+        ? t('Сайт компании')
         : (target.name ?? url.hostname);
   return {
     id: 'site',
@@ -97,9 +99,11 @@ function siteWay(input: WaysInput): ApplyWay | undefined {
   if (input.questionCount) {
     return {
       id: 'site',
-      title: `Сайт компании — анкета из ${pluralRu(input.questionCount, ['вопроса', 'вопросов', 'вопросов'])}`,
+      title: t('Сайт компании — анкета из {count, plural, one {# вопроса} other {# вопросов}}', {
+        count: input.questionCount,
+      }),
       icon: 'file',
-      action: { kind: 'letter', label: 'Заполнить анкету' },
+      action: { kind: 'letter', label: t('Заполнить анкету') },
     };
   }
   const url = siteUrl(input);
@@ -111,15 +115,16 @@ export function applyWays(input: WaysInput): readonly ApplyWay[] {
   const hh: ApplyWay | undefined = input.sources.some(isHhSource)
     ? {
         id: 'hh',
-        title: 'hh.ru — письмо и ваше резюме',
+        title: t('hh.ru — письмо и ваше резюме'),
         icon: 'responses',
-        action: { kind: 'letter', label: 'Откликнуться на hh.ru' },
+        action: { kind: 'letter', label: t('Откликнуться на hh.ru') },
       }
     : undefined;
   const friend: ApplyWay | undefined = input.friend
     ? {
         id: 'friend',
-        title: `Через знакомого — ${input.friend.name}`,
+        title: t('Через знакомого — {name}', { name: input.friend.name }),
+        deskTitle: t('Через знакомого: {name}', { name: input.friend.name }),
         sub: input.friend.sub,
         recommended: true,
         icon: 'users',
@@ -142,10 +147,14 @@ export function applyWays(input: WaysInput): readonly ApplyWay[] {
 export function sourceLinkOf(
   input: Pick<WaysInput, 'primaryUrl'>,
   ways: readonly ApplyWay[],
-): { readonly url: string; readonly label: string } | undefined {
+): { readonly url: string; readonly label: string; readonly fullLabel: string } | undefined {
   if (ways.some((way) => way.action?.kind === 'external')) return undefined;
   const url = safeUrl(input.primaryUrl);
   if (!url) return undefined;
   const name = isHhHost(url.hostname) ? 'hh.ru' : url.hostname.replace(/^www\./u, '');
-  return { url: url.toString(), label: `Открыть на ${name}` };
+  return {
+    url: url.toString(),
+    label: t('Открыть на {name}', { name }),
+    fullLabel: t('Открыть вакансию на {name}', { name }),
+  };
 }

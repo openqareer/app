@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { landingFeedMeta, readLandingReach } from './landingReach';
+import { landingFeedMeta } from './landingReach';
 
 const row = (overrides: Partial<Parameters<typeof landingFeedMeta>[0]>) => ({
   company: 'vidIQ',
@@ -33,35 +33,6 @@ describe('landingFeedMeta (B648: «Формат · География · Ком�
   });
 });
 
-describe('readLandingReach', () => {
-  it('counts named employers, career sites and the catalog cards of the last day', () => {
-    const database = new DatabaseSync(':memory:');
-    database.exec(`CREATE TABLE catalog_entries (company TEXT, status TEXT, published_ms INTEGER);
-      CREATE TABLE vacancy_source_state (source_id TEXT, items_active_total INTEGER)`);
-    const now = new Date('2026-11-12T12:00:00Z');
-    const insert = database.prepare('INSERT INTO catalog_entries VALUES (?, ?, ?)');
-    insert.run('GitLab', 'active', now.getTime() - 3_600_000);
-    insert.run('GitLab', 'active', now.getTime() - 2 * 86_400_000);
-    insert.run('Сбер', 'active', now.getTime() - 60_000);
-    insert.run('Old', 'archived', now.getTime() - 60_000);
-    const source = database.prepare('INSERT INTO vacancy_source_state VALUES (?, ?)');
-    source.run('ats-greenhouse-gitlab', 40);
-    source.run('src-company-site-sber', 3);
-    source.run('src-hh-search', 500_000);
-    source.run('src-himalayas', 60_000);
-    source.run('ats-lever-gone', 0);
-    expect(readLandingReach(database, now)).toEqual({
-      companies: 2,
-      careerSites: 2,
-      newToday: 2,
-    });
-  });
-
-  it('is absent when the catalog is not projected yet', () => {
-    expect(readLandingReach(new DatabaseSync(':memory:'), new Date())).toBeUndefined();
-  });
-});
-
 describe('readLandingFeed (B648)', () => {
   it('shows only cards with a named employer', async () => {
     const { readLandingFeed } = await import('./landingStatsJob');
@@ -74,5 +45,46 @@ describe('readLandingFeed (B648)', () => {
     insert.run('Product Manager', '/vacancies/job/pm', '', 2);
     insert.run('Data Engineer', '/vacancies/job/de', 'GitLab', 1);
     expect(readLandingFeed(database).map((row) => row.meta)).toEqual(['Удалённо · США · GitLab']);
+  });
+});
+
+describe('readVacancyCounts with B891 hiding', () => {
+  it('off and count count a hidden card, on does not; every surface gives one number', async () => {
+    const { readVacancyCounts } = await import('./landingReach');
+    const { CATALOG_TEXT_HIDDEN_TABLE_SQL, catalogEntriesTotalSql } =
+      await import('../vacancies/catalogTextHidden');
+    const { VACANCY_CATALOG_ENTRIES_TABLE } = await import('../data/sqliteSchema');
+    const database = new DatabaseSync(':memory:');
+    database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+    database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
+    const insert = database.prepare(
+      `INSERT INTO catalog_entries (cluster_id, entry_key, path, title, company, location, is_remote, salary_label,
+         summary, skills_json, source_url, source_name, published_at, last_seen_at, source_count, status,
+         place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms)
+       VALUES (?, ?, ?, 'T', ?, NULL, ?, NULL, '', '[]', 'https://x', NULL, 'd', 'd', 1, 'active',
+         NULL, NULL, NULL, NULL, ?, 1)`,
+    );
+    const now = new Date('2026-12-20T12:00:00Z');
+    const ms = now.getTime() - 1000;
+    insert.run('cluster-a', 'a', '/a', 'Acme', 1, ms);
+    insert.run('cluster-b', 'b', '/b', 'Beta', 0, ms);
+    insert.run('cluster-c', 'c', '/c', 'Beta', 0, ms);
+    database.exec("INSERT INTO catalog_text_hidden VALUES ('cluster-a')");
+    for (const mode of ['off', 'count'] as const) {
+      expect(readVacancyCounts(database, now, mode)).toMatchObject({
+        open: 3,
+        remote: 1,
+        reach: { companies: 2, newToday: 3 },
+      });
+    }
+    expect(readVacancyCounts(database, now, 'on')).toMatchObject({
+      open: 2,
+      remote: 0,
+      reach: { companies: 1, newToday: 2 },
+    });
+    const total = (mode: 'off' | 'count' | 'on') =>
+      (database.prepare(catalogEntriesTotalSql(mode)).get() as { n: number }).n;
+    expect(total('on')).toBe(2);
+    expect(total('count')).toBe(3);
   });
 });

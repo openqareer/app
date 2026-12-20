@@ -12,6 +12,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 import { meaningfulText } from './catalogMarkdown';
 import { CATALOG_RU_SUMMARY_VERSION } from '../seo/catalogRuSummary';
+import { PUBLIC_CATALOG_ENTRY } from './publicCatalogEntry';
 import { poolPayload, registerPoolText } from './poolText';
 
 /**
@@ -42,7 +43,7 @@ export const CATALOG_TEXT_VISIBLE_SQL =
 export function publicCatalogEntrySql(
   mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
 ): string {
-  const base = "status = 'active' AND path <> ''";
+  const base = PUBLIC_CATALOG_ENTRY;
   return mode === 'on' ? `${base} AND ${CATALOG_TEXT_VISIBLE_SQL}` : base;
 }
 

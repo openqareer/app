@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { pressApply } from '../../apply/applyIntent';
 import { useId, useState } from 'react';
 import { Icon, Link } from '../../kit';
@@ -81,7 +82,7 @@ function WayItem({
         <span className="ha-body">
           <span className="ha-th">
             <span className="ha-t">{way.title}</span>
-            {way.recommended ? <span className="tag ok ha-rec-tag">Рекомендуем</span> : null}
+            {way.recommended ? <span className="tag ok ha-rec-tag">{t('Рекомендуем')}</span> : null}
           </span>
           {way.sub ? <small className="ha-sub">{way.sub}</small> : null}
         </span>
@@ -109,10 +110,10 @@ export function WaysBlock({ ways, vacancyId, responseId, onCompose }: WaysBlockP
   if (ways.length === 0) return null;
   const current = selected ?? ways[0]!.id;
   return (
-    <section className="mod" aria-label="Как откликнуться">
+    <section className="mod" aria-label={t('Как откликнуться')}>
       <section className="ha" aria-labelledby={headId}>
         <h4 className="ha-h" id={headId}>
-          Как откликнуться
+          {t('Как откликнуться')}
         </h4>
         <div role="group" aria-labelledby={headId}>
           <ul className="ha-list">

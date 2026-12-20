@@ -1,3 +1,4 @@
+import { formatVacancyCount } from '../../shared/vacancyCount';
 import { SALARY_PERIOD_TAIL, splitSalaryLabel } from './salaryLabel';
 
 /** «1 вакансия», «24 вакансии», «155 000 вакансий» — число с верным склонением. */
@@ -12,7 +13,7 @@ export function countLabel(value: number): string {
         : ones >= 2 && ones <= 4
           ? 'вакансии'
           : 'вакансий';
-  return `${value.toLocaleString('ru-RU').replace(/\u00a0/gu, '\u202f')} ${word}`;
+  return `${formatVacancyCount(value)} ${word}`;
 }
 
 export interface FactsEntry {
