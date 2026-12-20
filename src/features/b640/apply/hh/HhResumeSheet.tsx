@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { showHhCaptcha } from './hhDesktop';
 import type { HhResumeFit } from '../../../../../shared/hhCandidateSession';
@@ -21,20 +22,20 @@ export interface ResumeChoicesProps {
 /** a01b: «N правок» или «Без правок»; разделы не прочитаны — «подходит» или «не хватает: …»; сверка — в ⓘ. Несверенное резюме метки не получает. */
 function FitTag({ fit, recommended }: { readonly fit: HhResumeFit | undefined; readonly recommended: boolean }) {
   if (!fit || fit.status === 'unread') return null;
-  const fitLabel = fit.status === 'fits' ? 'подходит' : `не хватает: ${fit.missing.join(', ')}`;
+  const fitLabel = fit.status === 'fits' ? t('подходит') : t('не хватает: {missing}', { missing: fit.missing.join(', ') });
   const label = fit.editCount === undefined ? fitLabel : editsWord(fit.editCount);
   const tone = fit.editCount === undefined ? (fit.status === 'fits' ? 'tag ok' : 'tag part') : fit.editCount > 0 ? 'tag part' : 'tag';
   const detail = [
-    fit.matched.length > 0 ? `Есть в резюме: ${fit.matched.join(', ')}.` : 'Требований вакансии в резюме нет.',
-    fit.missing.length > 0 ? `Нет в резюме: ${fit.missing.join(', ')}.` : '',
+    fit.matched.length > 0 ? t('Есть в резюме: {matched}.', { matched: fit.matched.join(', ') }) : t('Требований вакансии в резюме нет.'),
+    fit.missing.length > 0 ? t('Нет в резюме: {missing}.', { missing: fit.missing.join(', ') }) : '',
   ]
     .filter(Boolean)
     .join(' ');
   return (
     <span className="hh2-st">
-      {recommended ? <span className="tag ok">Рекомендуем</span> : null}
+      {recommended ? <span className="tag ok">{t('Рекомендуем')}</span> : null}
       <span className={tone}>{label}</span>
-      <InfoTip label="Сверка с вакансией" text={detail} />
+      <InfoTip label={t('Сверка с вакансией')} text={detail} />
     </span>
   );
 }
@@ -45,7 +46,7 @@ const editCountOf = (review: HhResumeVacancyReview | null, id: string) =>
 function ResumeChoices({ resumes, review, selectedId, onSelect, optimize, onOptimize }: ResumeChoicesProps) {
   const name = useId();
   return (
-    <ul className="hh2-picks" aria-label="Резюме на hh.ru">
+    <ul className="hh2-picks" aria-label={t('Резюме на hh.ru')}>
       {resumes.map((resume) => (
         <li className="hh2-pick" key={resume.id}>
           <label className="vt-opt">
@@ -67,7 +68,7 @@ function ResumeChoices({ resumes, review, selectedId, onSelect, optimize, onOpti
           {selectedId === resume.id && editCountOf(review, resume.id) > 0 ? (
             <label className="hh2-opt">
               <input type="checkbox" checked={optimize} onChange={(event) => onOptimize(event.target.checked)} />
-              Оптимизировать
+              {t('Оптимизировать')}
             </label>
           ) : null}
         </li>
@@ -87,21 +88,21 @@ interface SheetBodyProps {
 }
 
 function stopLine(picker: HhPicker, onSignIn: () => void) {
-  if (picker.kind === 'empty') return <StatusLine state="err" text="На hh.ru у вас нет резюме" />;
+  if (picker.kind === 'empty') return <StatusLine state="err" text={t('На hh.ru у вас нет резюме')} />;
   if (picker.kind === 'error') {
     const open = (
       <button className="res-act" type="button" onClick={() => void showHhCaptcha()}>
-        Открыть окно hh.ru
+        {t('Открыть окно hh.ru')}
       </button>
     );
     return <StatusLine state="err" text={picker.text} action={picker.captcha ? open : undefined} />;
   }
   const signIn = (
     <button className="res-act" type="button" onClick={onSignIn}>
-      Войти в hh.ru
+      {t('Войти в hh.ru')}
     </button>
   );
-  return <StatusLine state="err" text="Нужен вход в hh.ru" action={signIn} />;
+  return <StatusLine state="err" text={t('Нужен вход в hh.ru')} action={signIn} />;
 }
 
 /** Нет входа, нет резюме или сбой: строка состояния и под ней «Прочитать снова». */
@@ -111,7 +112,7 @@ function SheetStop({ picker, onSignIn, onRetry }: Pick<SheetBodyProps, 'picker' 
       {stopLine(picker, onSignIn)}
       <div className="hh2-acts">
         <Button icon="refresh" onClick={onRetry}>
-          Прочитать снова
+          {t('Прочитать снова')}
         </Button>
       </div>
     </div>
@@ -121,7 +122,7 @@ function SheetStop({ picker, onSignIn, onRetry }: Pick<SheetBodyProps, 'picker' 
 function SheetBody(props: SheetBodyProps) {
   const { picker } = props;
   const Choices = useIsMobile() ? PhoneChoices : ResumeChoices;
-  if (picker.kind === 'reading') return <StatusLine state="wait" text="Читаем резюме в hh.ru" />;
+  if (picker.kind === 'reading') return <StatusLine state="wait" text={t('Читаем резюме в hh.ru')} />;
   if (picker.kind === 'choose') {
     return (
       <Choices
@@ -166,7 +167,7 @@ function CreateForVacancy({
   if (!mobile || !onCreate || !chosen || editCount === 0 || chosen.id === copyId) return null;
   return (
     <div className="ap-create">
-      <Button onClick={() => onCreate(chosen)}>Создать резюме под вакансию</Button>
+      <Button onClick={() => onCreate(chosen)}>{t('Создать резюме под вакансию')}</Button>
     </div>
   );
 }
@@ -184,14 +185,14 @@ export function HhResumeSheet(props: SheetProps) {
   const footer =
     picker.kind === 'choose' ? (
       <Button variant="primary" icon="right" busy={saving} disabled={!chosen} onClick={() => chosen && onChoose(chosen, optimize && editCount > 0)}>
-        Продолжить
+        {t('Продолжить')}
       </Button>
     ) : undefined;
   return (
     <Dialog
       open={picker.kind !== 'closed'}
       onClose={onClose}
-      title="Каким резюме откликаться"
+      title={t('Каким резюме откликаться')}
       className="hh2-sheet"
       footer={footer}
     >

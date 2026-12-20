@@ -1,6 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState, useContext } from 'react';
 import {
-  RESUME_TEMPLATE_LABELS,
   RESUME_TEMPLATES,
   type BuilderResume,
   type ResumeTemplate,
@@ -15,7 +15,13 @@ const FORMATS: readonly { readonly id: ExportFormat; readonly label: string }[] 
   { id: 'pdf', label: 'PDF' },
   { id: 'docx', label: 'DOCX' },
 ];
-const FAILED = 'Не удалось собрать файл. Попробуйте ещё раз.';
+/** Названия шаблонов конструктора на сайте свои: там языка кабинета нет. */
+const TEMPLATE_NAMES: Readonly<Record<ResumeTemplate, string>> = {
+  strict: t('Строгий'),
+  modern: t('Современный'),
+  compact: t('Компактный'),
+};
+const FAILED = t('Не удалось собрать файл. Попробуйте ещё раз.');
 
 /** Меню закрывается по Esc (фокус возвращается на кнопку) и по нажатию вне его. */
 function useMenu() {
@@ -47,7 +53,7 @@ const LANGS: ReadonlyArray<{
   readonly full: string;
   readonly short: string;
 }> = [
-  { id: 'ru', full: 'Русский', short: 'RU' },
+  { id: 'ru', full: t('Русский'), short: 'RU' },
   { id: 'en', full: 'English', short: 'EN' },
 ];
 
@@ -61,7 +67,7 @@ export interface ResumeLangControl {
 
 function LangSwitch({ value, busy, onChange }: ResumeLangControl) {
   return (
-    <div className="seg cv-lang-seg" role="group" aria-label="Язык резюме" aria-busy={busy}>
+    <div className="seg cv-lang-seg" role="group" aria-label={t('Язык резюме')} aria-busy={busy}>
       {LANGS.map((item) => (
         <button
           key={item.id}
@@ -119,7 +125,7 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
         ref={button}
         className={inline ? 'btn is-quiet' : 'icon-btn'}
         type="button"
-        aria-label={inline ? undefined : 'Скачать'}
+        aria-label={inline ? undefined : t('Скачать')}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -128,9 +134,9 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
         onClick={() => setOpen((value) => !value)}
       >
         <Icon name="download" />
-        {inline ? 'Скачать PDF или DOCX' : null}
+        {inline ? t('Скачать PDF или DOCX') : null}
       </button>
-      <ul className="lk-menu-l" id={id} role="menu" aria-label="Скачать" hidden={!open}>
+      <ul className="lk-menu-l" id={id} role="menu" aria-label={t('Скачать')} hidden={!open}>
         {FORMATS.map((item) => (
           <li role="none" key={item.id}>
             <button role="menuitem" type="button" onClick={() => void download(item.id)}>
@@ -149,20 +155,20 @@ export function ResumeBar({ resume, template, onTemplate, lang }: Props) {
   // v2: «Шаблон» подписан рядом с выбором.
   const wide = useOnePage();
   return (
-    <div className="cv-bar" role="group" aria-label="Параметры файла">
+    <div className="cv-bar" role="group" aria-label={t('Параметры файла')}>
       <div className="cv-tpl">
         <label className={wide ? 'ap-tpl-l' : 'vh'} htmlFor={id}>
-          {wide ? 'Шаблон' : 'Шаблон резюме'}
+          {wide ? t('Шаблон') : t('Шаблон резюме')}
         </label>
         <select
           id={id}
-          aria-label={wide ? 'Шаблон резюме' : undefined}
+          aria-label={wide ? t('Шаблон резюме') : undefined}
           value={template}
           onChange={(event) => onTemplate(event.currentTarget.value as ResumeTemplate)}
         >
           {RESUME_TEMPLATES.map((item) => (
             <option key={item} value={item}>
-              {wide ? RESUME_TEMPLATE_LABELS[item] : `Шаблон: ${RESUME_TEMPLATE_LABELS[item]}`}
+              {wide ? TEMPLATE_NAMES[item] : t('Шаблон: {name}', { name: TEMPLATE_NAMES[item] })}
             </option>
           ))}
         </select>

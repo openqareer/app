@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { QUESTIONNAIRE_MAX_QUESTIONS } from '../../shared/applicationQuestionnaire';
@@ -57,7 +58,7 @@ async function signedChat(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   const applicationId = (request.params as { id: string }).id;
@@ -66,7 +67,7 @@ async function signedChat(
       ? deps.candidateStore.getApplication(principal.candidate.id, applicationId)
       : null;
   if (!application) {
-    sendError(reply, request, 404, 'application_not_found', 'Отклик не найден.', false);
+    sendError(reply, request, 404, 'application_not_found', t('Отклик не найден.'), false);
     return null;
   }
   return {
@@ -128,7 +129,7 @@ const putChatForm: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_hh_chat_form',
-      'Вопросы анкеты не прочитались.',
+      t('Вопросы анкеты не прочитались.'),
       false,
     );
   }
@@ -156,13 +157,13 @@ const putChatAnswers: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_questionnaire_answers',
-      'Проверьте ответы.',
+      t('Проверьте ответы.'),
       false,
     );
   }
   const stored = deps.forms.get(who.candidateId, who.key);
   if (!stored) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', 'Анкета не найдена.', false);
+    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
   }
   const shown = chatView(deps, who, stored);
   const sent = answersToStore(stored.questions, parsed.data.answers);
@@ -185,7 +186,7 @@ const postChatSubmitted: Handler = async (deps, request, reply) => {
     deps.forms.saveAnswers(who.candidateId, who.key, [...shown.answers, ...cleared]);
   }
   if (!deps.forms.markSubmitted(who.candidateId, who.key, at)) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', 'Анкета не найдена.', false);
+    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
   }
   return ok(request, { submittedAt: at });
 };
@@ -201,7 +202,7 @@ const listChatForms: Handler = async (deps, request, reply) => {
       request,
       401,
       'unauthorized',
-      'Нужна действующая сессия кандидата.',
+      t('Нужна действующая сессия кандидата.'),
       false,
     );
   }

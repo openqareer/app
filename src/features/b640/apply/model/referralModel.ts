@@ -1,3 +1,5 @@
+import { isRussianInterface } from '../../../../../shared/i18n/dates';
+import { t } from '../../../../../shared/i18n/t';
 import type { B640ContactMessageKind } from '../../../../../shared/b640ContactMessage';
 import type {
   ConnectionCirclePath,
@@ -73,11 +75,20 @@ export function referralPicks(path: ConnectionCirclePath): readonly ReferralPick
 
 /** Подпись варианта «Кому», как в макете o02g. */
 export function referralLabel(pick: ReferralPick): string {
-  const whom = dativeFullRu(pick.via.fullName);
-  if (!pick.target) return `${whom} — рекомендовать вас`;
+  // Падежи есть только в русской подписи: на других языках имя стоит как в карточке.
+  const russian = isRussianInterface();
+  const whom = russian ? dativeFullRu(pick.via.fullName) : pick.via.fullName;
+  if (!pick.target) return t('{whom} — рекомендовать вас', { whom });
+  const name = pick.target.fullName;
   return pick.kind === 'ask_introduction'
-    ? `${whom} — попросить познакомить с ${instrumentalGivenRu(pick.target.fullName)}`
-    : `${whom} — рекомендовать вас ${dativeGivenRu(pick.target.fullName)}`;
+    ? t('{whom} — попросить познакомить с {target}', {
+        whom,
+        target: russian ? instrumentalGivenRu(name) : name,
+      })
+    : t('{whom} — рекомендовать вас {target}', {
+        whom,
+        target: russian ? dativeGivenRu(name) : name,
+      });
 }
 
 /** «Игорю Шаталову»: дательный только у русских имён из двух слов; иначе имя как в карточке. */
@@ -101,7 +112,7 @@ export function dativeFullRu(fullName: string): string {
 
 /** Цепочка «Вы → Игорь Шаталов → Анна Ветрова». */
 export function chainNames(pick: ReferralPick): readonly string[] {
-  return ['Вы', pick.via.fullName, ...(pick.target ? [pick.target.fullName] : [])];
+  return [t('Вы'), pick.via.fullName, ...(pick.target ? [pick.target.fullName] : [])];
 }
 
 /** «Где пересеклись»: как кандидат знает знакомого; служебные записи источника не показываем. */

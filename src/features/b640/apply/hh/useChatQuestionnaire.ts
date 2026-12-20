@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HhChatQuestionnaire } from '../../../../../shared/hhChatQuestionnaire';
 import { openExternalLink } from '../../../../services/desktop/openExternalLink';
@@ -29,8 +30,8 @@ export interface ChatQuestionnaireState {
   readonly send: () => void;
 }
 
-const SAVE_FAILED = 'Ответы не сохранились. Повторите.';
-const SEND_FAILED = 'Ответы не отправились. Повторите.';
+const SAVE_FAILED = t('Ответы не сохранились. Повторите.');
+const SEND_FAILED = t('Ответы не отправились. Повторите.');
 
 /** Ответы в чат: вставить в поле чата в приложении, иначе скопировать и открыть чат. */
 async function deliver(
@@ -54,7 +55,7 @@ export function useChatQuestionnaire(
       (signal: AbortSignal) => getChatQuestionnaire(applicationId, signal),
       [applicationId],
     ),
-    'Анкета не загрузилась.',
+    t('Анкета не загрузилась.'),
   );
   const form = state.data;
   const [draft, setDraft] = useState<AnswerDraft>({});
