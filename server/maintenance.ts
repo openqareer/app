@@ -97,6 +97,7 @@ import { scheduleOpenRouterBalanceAlert } from './providers/openRouterBalanceSch
 import { scheduleSalaryUpkeep } from './vacancies/openqareerSalary/salaryUpkeep';
 import { scheduleEmployerCountryJob } from './vacancies/vacancyCountry/employerCountryJob';
 import { scheduleMarketSalaryEstimateJob } from './vacancies/marketSalary/marketSalaryEstimateSchedule';
+import { scheduleCatalogFacets } from './vacancies/catalogFacetsSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
 import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
@@ -586,6 +587,8 @@ try {
   stopJobs.push(scheduleRemoteScopeBackfill(semanticDatabase, log));
   // B866: период в подписях зарплаты для строк, записанных до него; пачками, с курсором.
   stopJobs.push(scheduleSalaryLabelBackfill(semanticDatabase, log));
+  // B889: формат работы и месячная зарплата строк каталога; малыми пачками, под сторожами WAL и диска.
+  stopJobs.push(scheduleCatalogFacets(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
   // B725: покрывающий индекс подбора — один раз, вне старта веб-процесса.

@@ -1081,7 +1081,13 @@ export class MultiSourceVacancyEngine {
     const page = this.pool.loadCatalogEntriesPage(
       known === undefined ? query : { ...query, knownTotal: known },
     );
-    if (!query.place && !query.role && known === undefined) {
+    if (
+      !query.place &&
+      !query.role &&
+      !query.format &&
+      query.salaryFrom === undefined &&
+      known === undefined
+    ) {
       this.rootTotalCache = { at: this.now(), total: page.total };
     }
     return page;

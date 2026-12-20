@@ -60,8 +60,6 @@ describe('catalog chips (B574)', () => {
     writeCatalogChips(database, snapshot, new Date(NOW));
     expect(readCatalogChipCounts(database, 'moscow|accountant')).toEqual({
       salary: 2,
-      'from-100k': 1,
-      remote: 2,
       fresh: 1,
       'no-experience': 1,
     });

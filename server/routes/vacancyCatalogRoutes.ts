@@ -67,6 +67,7 @@ import {
 } from '../vacancies/catalogChips';
 import { salaryStatsKey } from '../vacancies/catalogSalaryStatsStore';
 import { loadedVacancyTotal } from '../landing/landingStatsCache';
+import { parseFormatFilter, parseSalaryFilter, type WorkFormat } from '../../shared/workFormat';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 
@@ -131,16 +132,53 @@ function cursorlessPageTarget(
   return (pathPage !== undefined && pathPage > 1) || pageQuery !== undefined ? basePath : null;
 }
 
+/** B889: `?format=` and `?salary=` narrow a list like a chip; they travel with every page link. */
+interface FacetFilter {
+  readonly format?: WorkFormat;
+  readonly salary?: number;
+}
+
+/** The store query fields of a facet filter. */
+function facetQuery(facets: FacetFilter) {
+  return {
+    ...(facets.format ? { format: facets.format } : {}),
+    ...(facets.salary !== undefined ? { salaryFrom: facets.salary } : {}),
+  };
+}
+
+function facetFilterOf(request: FastifyRequest): FacetFilter {
+  const format = parseFormatFilter(queryValue(request, 'format'));
+  const salary = parseSalaryFilter(queryValue(request, 'salary'));
+  return { ...(format ? { format } : {}), ...(salary !== undefined ? { salary } : {}) };
+}
+
+const isFiltered = (facets: FacetFilter): boolean =>
+  facets.format !== undefined || facets.salary !== undefined;
+
 function withCursor(
   path: string,
   cursor: ReturnType<typeof decodeCatalogCursor>,
   chip?: CatalogChip,
+  facets: FacetFilter = {},
 ): string {
   const query = [
     ...(chip ? [`f=${chip}`] : []),
+    ...(facets.format ? [`format=${facets.format}`] : []),
+    ...(facets.salary !== undefined ? [`salary=${facets.salary}`] : []),
     ...(cursor ? [`after=${encodeCatalogCursor(cursor)}`] : []),
   ];
   return query.length > 0 ? `${path}?${query.join('&')}` : path;
+}
+
+/**
+ * B889: the old chips `?f=from-100k` and `?f=remote` became the fields «Зарплата от» and
+ * «Формат работы»; their addresses still work and move permanently to the new ones.
+ */
+function legacyChipTarget(request: FastifyRequest, basePath: string): string | null {
+  const wanted = queryValue(request, 'f');
+  if (wanted === 'from-100k') return `${basePath}?salary=100000`;
+  if (wanted === 'remote') return `${basePath}?format=remote`;
+  return null;
 }
 
 /**
@@ -157,12 +195,42 @@ function cursorPageView(
   return cursor ? { ...page, canonicalPath: firstPagePath, indexable: false } : page;
 }
 
+function withoutCursor(page: CatalogEntriesPage): CatalogEntriesPage {
+  const { nextCursor: _cursor, ...rest } = page;
+  return rest;
+}
+
+/** B889: a facet filter narrows the list; the unfiltered list stays the indexed one. */
+function facetPage(
+  page: CatalogEntriesPage,
+  requestedPage: number,
+  listing: CatalogListingSummary | undefined,
+  facets: FacetFilter,
+): CatalogPage {
+  const firstPage = listing?.path ?? CATALOG_ROOT;
+  const {
+    nextPath: _next,
+    previousPath: _previous,
+    ...built
+  } = projectedPage(withoutCursor(page), requestedPage, listing);
+  return {
+    ...built,
+    indexable: false,
+    canonicalPath: firstPage,
+    ...(page.nextCursor
+      ? { nextPath: withCursor(firstPage, page.nextCursor, undefined, facets) }
+      : {}),
+  };
+}
+
 function projectedPage(
   page: CatalogEntriesPage,
   requestedPage: number,
   listing?: CatalogListingSummary,
   chip?: CatalogChip,
+  facets: FacetFilter = {},
 ): CatalogPage {
+  if (isFiltered(facets) && !chip) return facetPage(page, requestedPage, listing, facets);
   if (listing && chip) {
     // B574: a chip narrows the list; the unfiltered list stays the indexed one.
     const {
@@ -205,22 +273,32 @@ function projectedPage(
 
 async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const pathPage = (request.params as { page?: string }).page ? pageNumber(request) : undefined;
+  const legacy = legacyChipTarget(request, CATALOG_ROOT);
+  if (legacy) return reply.redirect(legacy, 301);
   const redirect = cursorlessPageTarget(request, CATALOG_ROOT, pathPage);
   if (redirect) return reply.redirect(redirect, 301);
   const cursor = cursorOf(request);
+  const facets = facetFilterOf(request);
   const projected = deps.multiSourceEngine.getPublicCatalogEntriesPage({
     limit: CATALOG_PAGE_SIZE,
     ...(cursor ? { after: cursor } : {}),
+    ...facetQuery(facets),
   });
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (projected && projectedListings) {
     const requestedPage = cursor ? pageNumber(request) : 1;
     // B890: the whole catalog names the snapshot's number, the same one the landing shows.
-    const shown = { ...projected, total: loadedVacancyTotal() ?? projected.total };
+    const shown = isFiltered(facets)
+      ? projected
+      : { ...projected, total: loadedVacancyTotal() ?? projected.total };
     return sendDocument(
       reply,
       renderCatalogDocument(
-        cursorPageView(projectedPage(shown, requestedPage), cursor, CATALOG_ROOT),
+        cursorPageView(
+          projectedPage(shown, requestedPage, undefined, undefined, facets),
+          cursor,
+          CATALOG_ROOT,
+        ),
         filtersForListings(projectedListings),
       ),
     );
@@ -242,6 +320,7 @@ function listingEntriesPage(
   const wanted = parseListingChip(queryValue(request, 'f'));
   const chip = wanted && (counts[wanted] ?? 0) > 0 ? wanted : undefined;
   const after = cursor ? { after: cursor } : {};
+  const facets = facetFilterOf(request);
   const projected = chip
     ? deps.multiSourceEngine.getPublicCatalogChipPage({
         listKey,
@@ -254,8 +333,9 @@ function listingEntriesPage(
         ...after,
         place: listing.place,
         ...(listing.role ? { role: listing.role } : {}),
+        ...facetQuery(facets),
       });
-  return { counts, chip, projected };
+  return { counts, chip, projected, facets };
 }
 
 /**
@@ -278,10 +358,10 @@ function handleProjectedListing(
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (!projectedListings) return undefined;
   const cursor = cursorOf(request);
-  const { counts, chip, projected } = listingEntriesPage(deps, request, listing, cursor);
+  const { counts, chip, projected, facets } = listingEntriesPage(deps, request, listing, cursor);
   if (!projected) return undefined;
   const history = getListingHistory(listing.place, listing.role);
-  if (projected.total === 0) {
+  if (projected.total === 0 && !isFiltered(facets)) {
     return history ? reply.redirect(emptiedListingTarget(deps, listing), 301) : undefined;
   }
   const published = projectedListings.find(
@@ -291,17 +371,20 @@ function handleProjectedListing(
   const summary = published ?? smallListingSummary(listing, projected.items, projected.total);
   if (!summary) return undefined;
   const requestedPage = cursor ? (listing.page ?? 1) : 1;
-  const built = projectedPage(projected, requestedPage, summary, chip);
-  const page = chip ? built : cursorPageView(built, cursor, summary.path);
-  // A chip page counts the chip; the listing itself is the unfiltered total.
-  const total = chip ? summary.count : projected.total;
+  const built = projectedPage(projected, requestedPage, summary, chip, facets);
+  const narrowed = Boolean(chip) || isFiltered(facets);
+  const page = narrowed ? built : cursorPageView(built, cursor, summary.path);
+  // A chip or facet page counts its own list; the listing itself is the unfiltered total.
+  const total = narrowed ? summary.count : projected.total;
   return sendDocument(
     reply,
     renderCatalogDocument(
       {
         ...page,
         indexable:
-          !chip && !cursor && isIndexableListing(total, Boolean(listing.role), history, new Date()),
+          !narrowed &&
+          !cursor &&
+          isIndexableListing(total, Boolean(listing.role), history, new Date()),
       },
       filtersForListings(projectedListings, {
         place: listing.place,
@@ -375,6 +458,8 @@ function handleRelocation(
 async function handleListing(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const listing = parseListingPath(request.url);
   const basePath = listing ? listingPath(listing.place, listing.role) : null;
+  const legacy = basePath ? legacyChipTarget(request, basePath) : null;
+  if (legacy) return reply.redirect(legacy, 301);
   const redirect = basePath ? cursorlessPageTarget(request, basePath, listing?.page) : null;
   if (redirect) return reply.redirect(redirect, 301);
   if (listing?.place === RELOCATION_PLACE && !listing.role) {
@@ -604,10 +689,17 @@ const LIVE_JOBS_TTL_MS = 15 * 60_000;
 const liveJobsByEngine = new WeakMap<object, LiveJobsCache>();
 
 /** 11.11: the job file minus cards closed since the build, with moved slugs followed. */
-function liveJobsFile(deps: RouteDeps, request: FastifyRequest, file: SitemapFile): Promise<string> {
+function liveJobsFile(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  file: SitemapFile,
+): Promise<string> {
   const engine = deps.multiSourceEngine;
-  const liveJobs = liveJobsByEngine.get(engine)
-    ?? new LiveJobsCache(LIVE_JOBS_TTL_MS, Date.now, (error) => request.log.warn({ err: error }, 'live-jobs-sitemap-failed'));
+  const liveJobs =
+    liveJobsByEngine.get(engine) ??
+    new LiveJobsCache(LIVE_JOBS_TTL_MS, Date.now, (error) =>
+      request.log.warn({ err: error }, 'live-jobs-sitemap-failed'),
+    );
   liveJobsByEngine.set(engine, liveJobs);
   return liveJobs.read(file.name, file.xml, (key) => {
     const entry = deps.multiSourceEngine.getPublicCatalogEntry(key);

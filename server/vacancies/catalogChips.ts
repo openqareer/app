@@ -12,11 +12,13 @@ import { parseSalaryLabel } from './catalogSalaryStats';
 export type CatalogChip =
   'salary' | 'from-100k' | 'remote' | 'fresh' | 'no-experience' | 'relocation';
 
-/** Chips of a list page, in the order of mockup 08. */
+/**
+ * Chips of a list page, in the order of mockup 08. B889: «от 100 000 ₽» and «Удалённо или гибрид»
+ * became the fields «Зарплата от» and «Формат работы» (`?salary=`, `?format=`); the old `?f=`
+ * addresses move to them with a 301.
+ */
 export const LISTING_CHIPS: readonly { readonly id: CatalogChip; readonly label: string }[] = [
   { id: 'salary', label: 'С зарплатой' },
-  { id: 'from-100k', label: 'от 100 000 ₽' },
-  { id: 'remote', label: 'Удалённо или гибрид' },
   { id: 'fresh', label: 'За последние 3 дня' },
   { id: 'no-experience', label: 'Без опыта' },
 ];
