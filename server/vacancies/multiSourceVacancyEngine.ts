@@ -1486,9 +1486,7 @@ export class MultiSourceVacancyEngine {
       hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
       // B891: массовый проход ats-oracle включает владелец (`OPENQAREER_TEXT_FILL=on`); темп — число досок за такт.
       massFill: () => process.env.OPENQAREER_TEXT_FILL === 'on',
-      ...(/^\d+$/u.test(process.env.OPENQAREER_TEXT_FILL_PER_TICK ?? '')
-        ? { familyPerTick: Number(process.env.OPENQAREER_TEXT_FILL_PER_TICK) }
-        : {}),
+      ...textFillPerTick(process.env.OPENQAREER_TEXT_FILL_PER_TICK),
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -2975,4 +2973,10 @@ const LIVENESS_COUNT_CHUNK = 50;
 
 function yieldTurn(): Promise<void> {
   return new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+/** B891: досок за такт из env; пусто, не число или вне 1–16 — без значения (берётся число читалки). */
+export function textFillPerTick(raw: string | undefined): { familyPerTick?: number } {
+  const value = /^\d{1,2}$/u.test(raw ?? '') ? Number(raw) : NaN;
+  return value >= 1 && value <= 16 ? { familyPerTick: value } : {};
 }
