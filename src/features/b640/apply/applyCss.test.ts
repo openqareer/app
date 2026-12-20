@@ -13,3 +13,12 @@ describe('B787: колонка резюме шага отклика', () => {
     for (const line of wide) expect(line).toContain(':not(.cv-lead)');
   });
 });
+
+describe('B868: карточка отправки на широком окне', () => {
+  const wide = readFileSync(join(__dirname, 'wide/apply-wide.css'), 'utf8');
+
+  it('длинная строка результата переносится и не растягивает колонку', () => {
+    expect(wide).toMatch(/\.ap-w-card\.ap-w-send \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(wide).toMatch(/\.res-row \.res-t \{\s*white-space: normal;/);
+  });
+});

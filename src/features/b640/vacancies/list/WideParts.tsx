@@ -1,7 +1,7 @@
 import { Icon, InfoTip, Link, useToast } from '../../kit';
 import { buildNodePath } from '../../routes';
 import type { HiddenRow } from '../b640Api';
-import { rowGeo, rowMoneyView, vacanciesWord } from '../format';
+import { rowGeoCities, rowMoneyView, vacanciesWord } from '../format';
 import { hiddenNote } from './hiddenModel';
 import { PAGE_SIZE } from './sortModel';
 import type { HiddenVacancies } from './useHiddenVacancies';
@@ -32,7 +32,7 @@ export function WideFoot(props: { total: number | null; shown: number; own: numb
 
 function HiddenLine({ item, env, onUnhide }: { item: HiddenRow; env: RowEnv; onUnhide: () => void }) {
   const { cluster } = item;
-  const about = [cluster.canonicalCompany, rowGeo(item), rowMoneyView(item, env).text].filter(Boolean).join(' · ');
+  const about = [cluster.canonicalCompany, rowGeoCities(item), rowMoneyView(item, env).text].filter(Boolean).join(' · ');
   return (
     <li className="vw-hid-row">
       <div className="vw-hid-t">

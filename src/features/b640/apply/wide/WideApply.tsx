@@ -8,6 +8,7 @@ import { manualApplyReasonText, type ManualApplyReason } from '../../../../../sh
 import type { QuestionnaireState } from '../FormStep';
 import { ContactList, SentResult, useClosing, useAnswers } from '../ManualSendStep';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
+import type { EasyApplyResumeSource } from '../linkedin/EasyApplyFill';
 import { pending, useOpened, type MobileApplyProps } from '../MobileApply';
 import type { ApplyHead, ApplyStep } from '../model/applyModel';
 import type { ApplyApprovalState } from '../usePreviousLetter';
@@ -130,8 +131,11 @@ export function MarkSent({
   sent,
   questionnaire,
   shared,
+  resume = null,
 }: {
   readonly sent: SiteSent;
+  /** Одобренное резюме: его прикладывает форма LinkedIn. */
+  readonly resume?: EasyApplyResumeSource['approved'];
   readonly questionnaire: QuestionnaireState;
   /** «Не откликаюсь» стоит под блоками страницы: отметка у них общая. */
   readonly shared?: Closing;
@@ -139,7 +143,7 @@ export function MarkSent({
   const own = useClosing(sent.vacancyId);
   const { closing, close } = shared ?? own;
   // B641: «Ответить в LinkedIn» в .app остаётся действием очереди.
-  const { easy } = useAnswers(sent.url, questionnaire, () => close('sent'));
+  const { easy } = useAnswers(sent, questionnaire, close, resume);
   if (closing.kind === 'sent') return <SentResult applicationId={sent.applicationId} />;
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   return (
@@ -198,7 +202,12 @@ function SendCard({
       {sent ? (
         <>
           <SiteWhere sent={sent} />
-          <MarkSent sent={sent} questionnaire={props.questionnaire} shared={shared} />
+          <MarkSent
+            sent={sent}
+            questionnaire={props.questionnaire}
+            shared={shared}
+            resume={props.letter.approval.saved?.resume ?? null}
+          />
         </>
       ) : null}
     </section>

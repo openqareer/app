@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import {
   lazy,
   Suspense,
@@ -47,11 +48,17 @@ function PanelFrame({ onClose, children }: PanelFrameProps) {
   return (
     <>
       <div className="backdrop only-mob" aria-hidden="true" onClick={onClose} />
-      <aside className="panel-col" role="dialog" aria-label="ИИ-консультант">
+      <aside className="panel-col" role="dialog" aria-label={t('ИИ-консультант')}>
         <span className="grab" aria-hidden="true" />
         <header className="panel-head ph2">
           <div className="head-acts">
-            <button className="icon-btn" type="button" aria-label="Свернуть" onClick={onClose}>
+            <button
+              className="icon-btn"
+              type="button"
+              data-panel-close=""
+              aria-label={t('Свернуть')}
+              onClick={onClose}
+            >
               <Icon name="close" />
             </button>
           </div>
@@ -62,7 +69,7 @@ function PanelFrame({ onClose, children }: PanelFrameProps) {
   );
 }
 
-const CONSULTANT_WAIT = 'Открываем ИИ-консультанта…';
+const CONSULTANT_WAIT = t('Открываем ИИ-консультанта…');
 
 interface ConsultantProps {
   readonly view: PanelView;

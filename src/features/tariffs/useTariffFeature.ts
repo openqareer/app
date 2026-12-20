@@ -3,6 +3,7 @@ import {
   FEATURE_PLAN_NAMES,
   TARIFF_FEATURES,
   featureAllowedOnPlan,
+  tariffFeatureLabel,
   type FeaturePlanId,
   type TariffFeatureId,
 } from '../../../server/billing/tariffFeatures';
@@ -48,7 +49,8 @@ export function useTariffFeature(feature: TariffFeatureId | null): TariffFeature
     };
   }, [feature]);
   if (!feature) return { state: 'open', label: '', requiredPlanName: '' };
-  const { label, minPlan } = TARIFF_FEATURES[feature];
+  const { minPlan } = TARIFF_FEATURES[feature];
+  const label = tariffFeatureLabel(feature);
   const requiredPlanName = FEATURE_PLAN_NAMES[minPlan];
   if (plan === undefined) return { state: 'loading', label, requiredPlanName };
   const locked = plan !== null && !featureAllowedOnPlan(feature, plan);

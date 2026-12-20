@@ -19,7 +19,7 @@ import { DownloadMenu } from './ResumeBar';
 import { CopyItem } from './SendStep';
 import type { ManualApplyFlow } from './useManualApply';
 import { easyApplyPayload } from './linkedin/easyApplyModel';
-import { useEasyApplyFill } from './linkedin/EasyApplyFill';
+import { useEasyApplyFill, type EasyApplyResumeSource } from './linkedin/EasyApplyFill';
 import { useStateCopy } from './wide/useStateCopy';
 
 type Closing =
@@ -188,9 +188,9 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
 export function useClosing(vacancyId: string) {
   const { navigate } = useShell();
   const [closing, setClosing] = useState<Closing>({ kind: 'idle' });
-  function close(how: 'sent' | 'skip') {
+  function close(how: 'sent' | 'skip', appliedAt?: string) {
     setClosing({ kind: how === 'sent' ? 'sending' : 'skipping' });
-    closeManualApply(vacancyId, how)
+    closeManualApply(vacancyId, how, appliedAt)
       .then(() => {
         if (how === 'skip') navigate(buildNodePath('o01'));
         else setClosing({ kind: 'sent' });
@@ -240,17 +240,19 @@ export function OpenVacancy({ url }: { readonly url: string | null }) {
 
 /** Ответы анкеты, их готовность и «Ответить в LinkedIn» в .app (B641). */
 export function useAnswers(
-  url: string | null,
+  target: { readonly url: string | null; readonly vacancyId: string },
   questionnaire: QuestionnaireState,
-  onSent: () => void,
+  close: (how: 'sent', appliedAt?: string) => void,
+  approved: EasyApplyResumeSource['approved'],
 ) {
   const questions = questionnaire.form?.questions ?? [];
   const ready = readiness(questions, questionnaire.draft);
   const easy = useEasyApplyFill({
-    url,
+    url: target.url,
     payload: () => easyApplyPayload(questions, questionnaire.draft),
     primary: ready.missingRequired === 0,
-    onSent,
+    onSent: (appliedAt) => close('sent', appliedAt),
+    resume: { vacancyId: target.vacancyId, approved },
   });
   return { questions, ready, easy };
 }
@@ -268,7 +270,7 @@ export function ManualSendStep({
 }: ManualSendStepProps) {
   const { item, refresh } = manual;
   const { closing, close } = useClosing(item.vacancyId);
-  const { questions, ready, easy } = useAnswers(item.url, questionnaire, () => close('sent'));
+  const { questions, ready, easy } = useAnswers(item, questionnaire, close, resume);
   // Вернулись с ответов: состояние очереди на сервере уже другое.
   useEffect(refresh, [refresh]);
 

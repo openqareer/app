@@ -116,7 +116,7 @@ function leadTitle(
 ): string {
   if (phase.kind === 'sending') return 'Загружаем запись…';
   if (phase.kind === 'failed') return 'Загрузите запись интервью';
-  if (picking) return narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит';
+  if (picking) return narrow ? 'Отметьте, кто говорит' : 'Запись загружена. Отметьте, кто говорит';
   return hasFile ? 'Запись загружена' : 'Загрузите запись интервью';
 }
 

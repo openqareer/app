@@ -215,6 +215,16 @@
       inset: -9px -2px;
     }
 
+    /* B799: «Дневник», проверка KPI: переключатель 40×24 → 44 px нажатия. */
+    .b640 .kp-ok input.sw {
+      position: relative;
+    }
+    .b640 .kp-ok input.sw::before {
+      content: '';
+      position: absolute;
+      inset: -11px -2px;
+    }
+
     /* B799: ссылка на компанию в карточке вакансии: над и под ней только текст. */
     .b640 .vc2 :is(.vc2-co, .vc2-company) a {
       position: relative;

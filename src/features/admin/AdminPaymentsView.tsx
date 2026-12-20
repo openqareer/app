@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CaretDown } from '@phosphor-icons/react';
 import {
+  foreignPriceMark,
   PAYMENT_PLAN_TITLE,
   PAYMENT_PROBLEM_TEXT,
   type AdminPaymentRow,
@@ -68,6 +69,9 @@ function PaymentRow({ row }: { readonly row: AdminPaymentRow }) {
         <span className="admin-audit-row__action">{STATE_TEXT[row.status]}</span>
         <span className="admin-audit-row__people">
           {who} · {PAYMENT_PLAN_TITLE[row.planId]} · {rubles(row.amountKopecks)}
+          {foreignPriceMark(row.priceCurrency, row.priceMinor)
+            ? ` (${foreignPriceMark(row.priceCurrency, row.priceMinor)})`
+            : null}
         </span>
         <CaretDown size={18} aria-hidden="true" />
       </summary>

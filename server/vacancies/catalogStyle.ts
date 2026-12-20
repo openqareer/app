@@ -656,6 +656,101 @@ html[data-oq-signed-in][data-oq-admin] .ps-btn.ps-admin {
 .cat-ac li.sep{min-height:0;height:1px;padding:0;margin:4px 0;background:var(--ps-line);cursor:default}
 .cat-ac li.hint{color:var(--ps-mute);cursor:default}
 @media (max-width:760px){.cat-vh{grid-template-columns:minmax(0,1fr)}.cat-vh>.ps-btn{display:none}.cat-search{grid-template-columns:minmax(0,1fr);box-shadow:none}.cat-fld+.cat-fld{border-left:0;border-top:1px solid var(--ps-line)}}
+/* B874: переключатель языка, копия правил publicSite.css. */
+/* .ps details и .ps summary оформляют вопросы-ответы: переключателю это не нужно. */
+.ps details.ps-lang.is-bar {
+  position: relative;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+.ps details.ps-lang.is-bar summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--ps-soft);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.ps-lang summary::-webkit-details-marker {
+  display: none;
+}
+.ps details.ps-lang.is-bar summary::after,
+.ps details.ps-lang.is-bar[open] summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.ps details.ps-lang.is-bar[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.ps-lang a[aria-current]::after {
+  content: '✓';
+}
+.ps details.ps-lang.is-bar summary:hover,
+.ps details.ps-lang.is-bar[open] summary {
+  color: var(--ps-ink);
+  background: var(--ps-bg-2);
+}
+.ps-lang-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 232px;
+  padding: 6px;
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px oklch(20% 0.02 255 / 0.12);
+}
+.ps-lang a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--ps-ink);
+}
+.ps-lang a:hover {
+  background: var(--ps-bg-2);
+}
+.ps .ps-lang a[aria-current] {
+  color: var(--ps-blue);
+  font-weight: 600;
+}
+.ps-lang.is-menu {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ps-line);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.ps-lang-label {
+  padding: 8px 12px 0;
+  font-size: 13px;
+  color: var(--ps-mute);
+}
+@media (max-width: 1080px) {
+  .ps details.ps-lang.is-bar {
+    display: none;
+  }
+}
+.ps-lang :is(a, summary):focus-visible {
+  outline: 2px solid var(--ps-blue);
+  outline-offset: 2px;
+}
 ` +
   LISTING_STYLE +
   RU_SUMMARY_STYLE;

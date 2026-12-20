@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { fitComposerHeight } from './composerFit';
@@ -46,7 +47,7 @@ function SendButton({ busy, off }: SendButtonProps) {
     <button
       className="cmp-send"
       type="submit"
-      aria-label="Отправить"
+      aria-label={t('Отправить')}
       aria-busy={busy || undefined}
       disabled={off}
     >
@@ -70,7 +71,7 @@ function MicButton({ dictation, text, off }: MicButtonProps) {
     <button
       className={recording ? 'cmp-mic is-rec' : 'cmp-mic'}
       type="button"
-      aria-label={recording ? 'Остановить диктовку' : 'Надиктовать'}
+      aria-label={recording ? t('Остановить диктовку') : t('Надиктовать')}
       aria-pressed={recording}
       disabled={off || settling}
       onClick={() => (recording ? dictation.stop() : dictation.start(text))}
@@ -87,7 +88,7 @@ function VoiceToast({
   readonly denied: boolean;
   readonly notice?: string | null;
 }) {
-  const text = denied ? 'Нет доступа к микрофону' : notice;
+  const text = denied ? t('Нет доступа к микрофону') : notice;
   return (
     <div className="cmp-toast-wrap" role="status">
       {text ? (
@@ -190,7 +191,7 @@ export function Composer(props: ComposerProps) {
             className="cmp-in"
             id={id}
             rows={1}
-            placeholder={recording ? 'Слушаю…' : placeholder}
+            placeholder={recording ? t('Слушаю…') : placeholder}
             value={value}
             disabled={off}
             onChange={(event) => setValue(event.target.value)}

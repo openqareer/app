@@ -2,6 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { CandidateRegion } from '../../src/features/workspace/candidateRegions';
 import { SAVED_VACANCY_STATES_LIMIT, savedVacancyStates } from '../vacancies/savedVacancyStates';
+import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { withCardPlaces } from '../vacancies/clusterPlaces';
 import { readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import {
@@ -33,6 +35,20 @@ function marketSalaryReader(deps: RouteDeps) {
   const readTitle = (key: string) => deps.titleParseStore.getByKey(key) ?? undefined;
   return (cluster: unknown) =>
     estimateFor({ cluster } as Pick<MatchedVacancyItem, 'cluster'>, { store, readTitle });
+}
+
+/** B879: «вне географии» у сохранённой — по всем городам вакансии, как в подборке. */
+function sourceWithCities(
+  engine: RouteDeps['multiSourceEngine'],
+): Parameters<typeof savedVacancyStates>[0] {
+  const placed = (cluster: VacancyCluster | undefined) =>
+    cluster && withCardPlaces(engine, cluster);
+  return {
+    getActiveCluster: (id) => placed(engine.getActiveCluster(id)),
+    getActiveClusterByMemberKey: (key) => placed(engine.getActiveClusterByMemberKey(key)),
+    isKnownVacancyGone: (id) => engine.isKnownVacancyGone(id),
+    getVacancy: (id) => engine.getVacancy(id),
+  };
 }
 
 /** Тот же контекст, что у подборки: целевой уровень и рынки кампании кандидата. */
@@ -69,7 +85,7 @@ async function handleSavedVacancyStates(
   }
   return {
     data: savedVacancyStates(
-      deps.multiSourceEngine,
+      sourceWithCities(deps.multiSourceEngine),
       parsed.data.items,
       matchContext(deps, candidate.id),
     ),

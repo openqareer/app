@@ -61,23 +61,17 @@ export function ResumeMeta({ title, draft, choices, as: Tag, className }: Resume
     />
   ) : null;
   // B863: точка остаётся в конце строки языков и не начинает строку; страницы переходят вниз целиком.
-  if (languagesNode && pages) {
-    return (
-      <Tag className={className}>
-        <span className="rr-meta">
-          <span className="rr-meta-l">
-            {languagesNode}
-            <span aria-hidden="true">·</span>
-          </span>
-          <span>{pages}</span>
-        </span>
-      </Tag>
-    );
-  }
+  // B799: элементы одни и те же с числом страниц и без него, иначе кнопка пересоздаётся.
+  const both = Boolean(languagesNode && pages);
   return (
     <Tag className={className}>
-      {languagesNode}
-      {pages}
+      <span className={both ? 'rr-meta' : undefined}>
+        <span className={both ? 'rr-meta-l' : undefined}>
+          {languagesNode}
+          {both ? <span aria-hidden="true">·</span> : null}
+        </span>
+        {pages ? <span>{pages}</span> : null}
+      </span>
     </Tag>
   );
 }

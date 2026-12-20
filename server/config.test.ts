@@ -452,14 +452,17 @@ describe('owner Telegram alerts config (B266)', () => {
   });
 });
 
-describe('cabinet B640 flag configuration', () => {
+describe.each([
+  ['OPENQAREER_CABINET_B640_USERNAMES', 'cabinetB640Usernames'],
+  ['OPENQAREER_ENGLISH_USERNAMES', 'englishUsernames'],
+] as const)('%s configuration', (key, field) => {
   const read = (value?: string) =>
     readServerConfig(
       value === undefined
         ? validEnvironment
-        : { ...validEnvironment, OPENQAREER_CABINET_B640_USERNAMES: value },
+        : { ...validEnvironment, [key]: value },
       import.meta.url,
-    ).cabinetB640Usernames;
+    )[field];
 
   it('is empty by default and for a blank value', () => {
     expect(read()).toEqual([]);

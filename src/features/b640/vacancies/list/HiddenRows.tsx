@@ -1,7 +1,7 @@
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import { Icon, InfoTip } from '../../kit';
 import type { HiddenRow } from '../b640Api';
-import { rowDate, rowFormat, rowGeo } from '../format';
+import { rowDate, rowFormat, rowGeoCities } from '../format';
 import type { HiddenVacancies } from './useHiddenVacancies';
 import { DetailRow } from './DetailRow';
 import { HiddenMenu } from './HiddenMenu';
@@ -54,7 +54,7 @@ function HiddenActions({ item, name, menuOpen, props }: { item: HiddenRow; name:
 function HiddenRowView({ item, env, open, menuOpen, props }: { item: HiddenRow; env: RowEnv; open: boolean; menuOpen: boolean; props: HiddenRowsProps }) {
   const { cluster } = item;
   const id = cluster.id;
-  const geo = rowGeo(item);
+  const geo = rowGeoCities(item);
   const name = `${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`;
   const mark = vacancyFitMark(item.explanation.fitView);
   return (

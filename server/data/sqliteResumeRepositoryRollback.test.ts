@@ -122,6 +122,11 @@ describe('B811: запись плашки совместима с откатом
     // Пропуск миграций решает последняя версия: база откатывается целиком, вместе с таблицей
     // из более поздней миграции.
     database.exec('DROP TABLE payment_events');
+    database.exec('DROP TABLE billing_price_currency');
+    database.exec('DROP TABLE billing_fx_guard');
+    for (const column of ['price_currency', 'price_minor', 'fx_rate', 'fx_rate_date', 'legal_version']) {
+      database.exec(`ALTER TABLE billing_invoices DROP COLUMN ${column}`);
+    }
     database
       .prepare('DELETE FROM schema_migrations WHERE version >= ?')
       .run(MIGRATIONS.indexOf(RESUME_REVIEW_HIDDEN_MIGRATION) + 1);

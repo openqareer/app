@@ -65,8 +65,10 @@ describe('openqareer-env-set: ворота кредита Vertex (04.11)', () =>
   });
 });
 
-describe('openqareer-env-set: флаг нового кабинета B640 (B649)', () => {
-  const KEY = 'OPENQAREER_CABINET_B640_USERNAMES';
+describe.each([
+  ['нового кабинета B640 (B649)', 'OPENQAREER_CABINET_B640_USERNAMES'],
+  ['английского интерфейса (B845)', 'OPENQAREER_ENGLISH_USERNAMES'],
+])('openqareer-env-set: флаг %s', (_flag, KEY) => {
   const envFile = (): string => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, 'OPENQAREER_AI_MODEL=gpt-5.6-luna\n');

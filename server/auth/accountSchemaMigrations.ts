@@ -7,6 +7,7 @@ import {
   MIGRATION_29,
 } from '../data/sqliteSchema';
 import { ensureAdminAccessSchema } from '../data/adminAccessSchema';
+import { addLateColumns } from '../data/sqliteLateColumn';
 import { ensureSessionDeviceHashSchema } from './sessionRepository';
 
 /** Схема учётных записей: только расширяющие шаги, существующее не меняется. */
@@ -52,6 +53,9 @@ export function migrateAccountSchema(database: DatabaseSync): void {
   } catch {
     // timezone column already exists
   }
+  addLateColumns(database, 'users', [
+    ['interface_language', "TEXT CHECK (interface_language IN ('ru', 'en'))"],
+  ]);
   ensureSessionDeviceHashSchema(database);
   ensureAdminAccessSchema(database);
   // Administrators are provisioned only from configured seed accounts

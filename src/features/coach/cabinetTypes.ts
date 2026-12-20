@@ -145,6 +145,12 @@ interface VacancyCluster {
   canonicalTitle: string;
   canonicalCompany: string;
   canonicalLocation?: string;
+  /** B879: города одной вакансии; у каждого свой номер записи для отклика. */
+  places?: readonly {
+    readonly city: string;
+    readonly location: string;
+    readonly vacancyId: string;
+  }[];
   isRemote: boolean;
   /** Откуда можно работать на удалёнке: `global` или коды стран (`shared/remoteScope`). */
   remoteScope?: string;

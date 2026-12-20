@@ -5,6 +5,7 @@ import {
   featureAllowedOnPlan,
   featureForRoute,
   featureLockedMessage,
+  tariffFeatureLabel,
 } from '../billing/tariffFeatures';
 import type { RouteDeps } from './deps';
 import { authenticateSession, candidatePlan, sendError } from './helpers';
@@ -31,7 +32,7 @@ export function registerTariffFeatureGuard(app: FastifyInstance, deps: GuardDeps
     if (!candidate) return;
     const plan = candidatePlan(deps, candidate.id);
     if (featureAllowedOnPlan(feature, plan)) return;
-    const { label, minPlan } = TARIFF_FEATURES[feature];
+    const { minPlan } = TARIFF_FEATURES[feature];
     return sendError(
       reply,
       request,
@@ -42,7 +43,7 @@ export function registerTariffFeatureGuard(app: FastifyInstance, deps: GuardDeps
       undefined,
       {
         feature,
-        label,
+        label: tariffFeatureLabel(feature),
         plan,
         requiredPlan: minPlan,
         requiredPlanName: FEATURE_PLAN_NAMES[minPlan],

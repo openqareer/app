@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { FEATURE_PLAN_NAMES, TARIFF_FEATURES, featureLockedMessage } from '../billing/tariffFeatures';
+import { FEATURE_PLAN_NAMES, TARIFF_FEATURES, featureLockedMessage, tariffFeatureLabel } from '../billing/tariffFeatures';
 import { quotaExhaustedMessage, type QuotaKey } from '../billing/tariffQuotas';
 import type { RouteDeps } from './deps';
 import { sendError } from './helpers';
@@ -81,10 +81,10 @@ export function requireLinkedinPlan(
   const ladder = deps.billingRepository.ladder;
   const account = ladder.account(candidateId, new Date().toISOString());
   if (account.unlimited || account.plan === 'max') return true;
-  const { label, minPlan } = TARIFF_FEATURES.linkedin_management;
+  const { minPlan } = TARIFF_FEATURES.linkedin_management;
   sendError(reply, request, 402, 'feature_locked', featureLockedMessage('linkedin_management'), false, undefined, {
     feature: 'linkedin_management',
-    label,
+    label: tariffFeatureLabel('linkedin_management'),
     plan: account.plan,
     requiredPlan: minPlan,
     requiredPlanName: FEATURE_PLAN_NAMES[minPlan],

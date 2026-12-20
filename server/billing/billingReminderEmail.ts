@@ -1,5 +1,6 @@
 import type { RenewalReminderSenderInput } from './renewalRunner';
 import type { ServerConfig } from '../config';
+import { formatTariffPrice } from '../../shared/tariffPrices';
 import { isValidTimezone } from '../../shared/timezoneUtils';
 
 const PLAN_NAMES = { basic: 'Standard', pro: 'Pro', max: 'Max' } as const;
@@ -15,11 +16,14 @@ export async function sendBillingRenewalReminder(
     timeZone: isValidTimezone(reminder.timezone) ? reminder.timezone! : 'UTC',
   });
   const chargeAt = formatter.format(new Date(reminder.periodEnd));
-  const amount = new Intl.NumberFormat('ru-RU', {
-    style: 'currency',
-    currency: 'RUB',
-    maximumFractionDigits: 0,
-  }).format(reminder.amountKopecks / 100);
+  const amount =
+    reminder.currency === 'RUB'
+      ? new Intl.NumberFormat('ru-RU', {
+          style: 'currency',
+          currency: 'RUB',
+          maximumFractionDigits: 0,
+        }).format(reminder.priceMinor / 100)
+      : formatTariffPrice(reminder.priceMinor, reminder.currency);
   const plan = PLAN_NAMES[reminder.planId];
   const text = [
     'Здравствуйте.',

@@ -194,17 +194,18 @@
     .b640 .acc-main > .apx-device {
       display: contents;
     }
-    .b640 .acc-main > .set-group {
+    /* B799: «Обновления» и «Работа приложения» лежат в `.sec-grp` и тоже карточки, как в макете. */
+    .b640 :is(.acc-main, .acc-main .sec-grp) > .set-group {
       padding: var(--career-space-6);
       border: var(--career-border-width) solid var(--career-line);
       border-radius: var(--career-radius-lg);
       background: var(--career-bg-elevated);
     }
-    .b640 .acc-main > .set-group > .set-h {
+    .b640 :is(.acc-main, .acc-main .sec-grp) > .set-group > .set-h {
       font-size: var(--career-text-lg);
       font-weight: 700;
     }
-    .b640 .acc-main > .set-group > .set-list {
+    .b640 :is(.acc-main, .acc-main .sec-grp) > .set-group > .set-list {
       border: 0;
       border-radius: 0;
       background: transparent;

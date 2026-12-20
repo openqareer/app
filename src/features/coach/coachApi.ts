@@ -1,3 +1,5 @@
+import type { InterfaceLanguage } from '../../../shared/i18n/language';
+import { systemLanguagesHeader } from '../i18n/systemLanguages';
 import { shareInFlight } from './shareInFlight';
 import type { ProfileItemOperation, ProfileItemSection } from '../../../shared/profileItemRevision';
 import type { ExperienceRevisionField } from '../../../shared/experienceRevisionField';
@@ -80,6 +82,8 @@ export interface AuthUser {
   candidateId: string | null;
   /** B649: что включено этому аккаунту; старый сервер поля не присылает. */
   features?: AuthUserFeatures;
+  /** B845: язык интерфейса; поля нет, пока выбор языка аккаунту не открыт. */
+  interfaceLanguage?: InterfaceLanguage;
   sessionToken?: string;
   emailVerified?: boolean;
   emailVerificationEmailSent?: boolean;
@@ -490,9 +494,10 @@ export async function register(input: {
   /** Which published pack the candidate accepted on screen (B173). */
   legalConsent: { versionId: string };
 }): Promise<AuthUser> {
+  const languages = await systemLanguagesHeader();
   const response = await apiFetch('/api/v1/auth/register', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...clientDeviceHeader() },
+    headers: { 'Content-Type': 'application/json', ...clientDeviceHeader(), ...languages },
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS),
   });

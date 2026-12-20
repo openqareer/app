@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { LegalConsentRecord, RetentionSweepResult } from './legalConsentStore';
 import type { SessionRow } from './authServiceCoreQueries';
 
@@ -73,6 +74,8 @@ export interface AccountOpsStore {
   recordSessionIp(tokenHash: string, ip: string): Promise<void>;
   listSessions(userId: string, now: string): Promise<SessionRow[]>;
   updateProfile(userId: string, profile: ProfileWrite): Promise<void>;
+  /** B845: отдельно от профиля — правка профиля в другой вкладке выбор языка не затирает. */
+  saveInterfaceLanguage(userId: string, language: InterfaceLanguage, now: string): Promise<void>;
   revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number>;
   revokeAccountSession(
     userId: string,
@@ -88,6 +91,11 @@ export interface AccountOpsStore {
   stampContractEnd(userId: string, endedAt: string): Promise<void>;
   /** То же для пользователя карточки кандидата: зовётся до удаления, пока связь с пользователем цела. */
   stampContractEndByCandidate(candidateId: string, endedAt: string): Promise<void>;
+  /**
+   * Аккаунт вернулся: дата конца договора снимается, иначе уборка по сроку сотрёт согласия живого
+   * пользователя. Дату ставит только удаление, поэтому у живого аккаунта законной даты не бывает.
+   */
+  clearContractEndByCandidate(candidateId: string): Promise<void>;
   recordAudit(entry: AuditWrite): Promise<void>;
   /** Уборка по опубликованной таблице сроков хранения (B195 / PRB-014): акцепты, согласия на возможности, журнал. */
   purgeExpiredRetention(now: string, limit: number): Promise<RetentionSweepResult>;

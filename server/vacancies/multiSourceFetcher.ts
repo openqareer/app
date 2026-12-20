@@ -13031,6 +13031,14 @@ async function fetchPaycorBoard(
   return partial ? { vacancies, partial: true } : vacancies;
 }
 
+async function fetchGustoHtml(url: string): Promise<string> {
+  return withRequestTimeout(LARGE_BOARD_TIMEOUT_MS, async (signal) => {
+    const response = await fetch(url, { signal, headers: { ...FETCH_HEADERS, Accept: 'text/html' } });
+    if (!response.ok) throw unreachableError(response);
+    return readBoundedText(response, MAX_ATS_RESPONSE_BYTES);
+  });
+}
+
 async function fetchGustoBoard(
   source: VacancySourceConfig,
   board: string,
@@ -13055,7 +13063,7 @@ async function fetchGustoBoard(
   for (let page = 1; page <= 40; page += 1) {
     const pageUrl = new URL(baseUrl);
     pageUrl.searchParams.set('page', String(page));
-    const html = await fetchAtsHtmlPage(pageUrl.toString(), deps);
+    const html = await fetchGustoHtml(pageUrl.toString());
     const cards = gustoListingCards(html, pageUrl);
     if (cards.length === 0) {
       if (!/no open positions currently/i.test(html)) {
@@ -13097,7 +13105,7 @@ async function fetchGustoBoard(
         continue;
       }
       try {
-        const html = await fetchAtsHtmlPage(card.url, deps);
+        const html = await fetchGustoHtml(card.url);
         const description = gustoDescription(html);
         if (!description) partial = true;
         records[index] = { ...record, description: description || record.title };
@@ -13524,6 +13532,7 @@ async function fetchJsonApi(
   if (board?.provider === 'hibob') return fetchHibobBoard(source, board.board, deps);
   if (board?.provider === 'inhire') return fetchInhireBoard(source, board.board, deps);
   if (board?.provider === 'paycor') return fetchPaycorBoard(source, board.board, deps);
+  if (board?.provider === 'taleez') return fetchTextAtsBoard(source, url, 'text/html');
   if (board?.provider === 'gusto') return fetchGustoBoard(source, board.board, deps);
   if (board?.provider === 'factorial') return fetchFactorialBoard(source, board.board, deps);
   if (

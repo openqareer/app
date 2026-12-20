@@ -174,6 +174,7 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   candidate_linkedin_sections: { export: 'content' },
   users: { export: 'account' },
   billing_invoices: { export: 'account' },
+  billing_price_currency: { export: 'account' },
   career_partner_assignments: { internal: 'связь учётных записей кандидата и карьерного партнёра: служебные идентификаторы двух людей' },
   billing_events: { export: 'account' },
   billing_subscriptions: { export: 'account' },

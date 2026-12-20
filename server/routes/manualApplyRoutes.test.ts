@@ -264,6 +264,17 @@ describe('очередь «отправить вручную»', () => {
     expect((await call('POST', QUEUE, put)).json().error.code).toBe('already_applied');
   });
 
+  it('B868: отклик, уже отправленный на площадке, записывается её датой, не будущей', async () => {
+    const { call, candidates, candidateId } = await setup();
+    const { applicationId } = (await call('POST', QUEUE, put)).json().data;
+    await prepared(call);
+    const appliedAt = '2026-09-01T10:00:00.000Z';
+    expect((await call('POST', `${QUEUE}/cluster-99/sent`, { appliedAt })).statusCode).toBe(200);
+    const application = candidates.getApplication(candidateId, applicationId);
+    expect(application?.stage).toBe('applied');
+    expect(application?.stageChangedAt).toBe(appliedAt);
+  });
+
   it('«Не откликаюсь» убирает из очереди и кладёт отклик в архив', async () => {
     const { call, candidates, candidateId } = await setup();
     const { applicationId } = (await call('POST', QUEUE, put)).json().data;
@@ -401,7 +412,9 @@ describe('очередь «отправить вручную»', () => {
     run('UPDATE manual_apply_queue SET attempts = 3');
     age();
     tick();
-    await vi.waitFor(() => expect(run('SELECT COUNT(*) AS n FROM billing_quota_events')[0]!.n).toBe(0));
+    await vi.waitFor(() =>
+      expect(run('SELECT COUNT(*) AS n FROM billing_quota_events')[0]!.n).toBe(0),
+    );
     expect(inputs).toHaveLength(2);
   });
 

@@ -401,7 +401,7 @@ export const CANT_FIND_A_JOB: Guide = {
       action: {
         label: 'Сравнить тарифы',
         href: '/tariffs',
-        note: 'Free бесплатно и без срока; платные тарифы от 3 990 ₽ в месяц.',
+        note: 'Free бесплатно и без срока.',
         signedIn: false,
       },
     },

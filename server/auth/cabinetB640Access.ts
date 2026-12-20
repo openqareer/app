@@ -12,16 +12,23 @@ export const CABINET_B640_EVERYONE = '*';
 export type CabinetB640Config = Pick<ServerConfig, 'cabinetB640Usernames'> &
   Partial<Pick<ServerConfig, 'interviewRecordingEnabled'>>;
 
+/** Есть ли имя входа в списке из окружения; `*` — все, пустой список — никто. */
+export function usernameListed(
+  usernames: readonly string[] | undefined,
+  username: string | null | undefined,
+): boolean {
+  if (!usernames || usernames.length === 0 || typeof username !== 'string') return false;
+  const normalized = normalizeUsername(username);
+  if (!normalized || normalized === CABINET_B640_EVERYONE) return false;
+  return usernames.includes(CABINET_B640_EVERYONE) || usernames.includes(normalized);
+}
+
 /** Включён ли новый кабинет для имени входа. */
 export function cabinetB640Enabled(
   config: CabinetB640Config,
   username: string | null | undefined,
 ): boolean {
-  const usernames = config.cabinetB640Usernames ?? [];
-  if (usernames.length === 0 || typeof username !== 'string') return false;
-  const normalized = normalizeUsername(username);
-  if (!normalized || normalized === CABINET_B640_EVERYONE) return false;
-  return usernames.includes(CABINET_B640_EVERYONE) || usernames.includes(normalized);
+  return usernameListed(config.cabinetB640Usernames, username);
 }
 
 /** Поле `features` в ответах входа и `/auth/me`. */

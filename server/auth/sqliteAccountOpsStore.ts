@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import type { DatabaseSync } from 'node:sqlite';
 import { writeBriefly } from '../data/sqliteBriefLock';
 import { BACKGROUND_BUSY_RETRY_MS, retryOnSqliteBusy } from '../data/sqliteBusyRetry';
@@ -18,6 +19,7 @@ import {
   recordLegalConsent,
   stampContractEnd,
   stampContractEndByCandidate,
+  clearContractEndByCandidate,
   type LegalConsentRecord,
   type RetentionSweepResult,
 } from './legalConsentStore';
@@ -90,6 +92,12 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
       );
   }
 
+  async saveInterfaceLanguage(userId: string, language: InterfaceLanguage, now: string): Promise<void> {
+    this.database
+      .prepare('UPDATE users SET interface_language = ?, updated_at = ? WHERE id = ?')
+      .run(language, now, userId);
+  }
+
   async revokeOtherSessions(userId: string, keepTokenHash: string): Promise<number> {
     const result = this.database
       .prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?')
@@ -141,6 +149,10 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
 
   async stampContractEndByCandidate(candidateId: string, endedAt: string): Promise<void> {
     stampContractEndByCandidate(this.database, candidateId, endedAt);
+  }
+
+  async clearContractEndByCandidate(candidateId: string): Promise<void> {
+    clearContractEndByCandidate(this.database, candidateId);
   }
 
   async recordAudit(entry: AuditWrite): Promise<void> {

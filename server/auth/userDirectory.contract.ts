@@ -38,7 +38,7 @@ export function describeUserDirectoryContract(name: string, setup: () => Promise
       await addAccountData('u1', 'c1');
       expect(await directory.exportIdentity('c1')).toEqual({
         userId: 'u1',
-        user: { username: 'anna', createdAt: AT, updatedAt: AT },
+        user: { username: 'anna', interfaceLanguage: null, createdAt: AT, updatedAt: AT },
         pendingEmailChange: { currentEmail: 'a@example.com', newEmail: 'b@example.com', expiresAt: AT, lastSentAt: AT },
         passkeys: [{ deviceLabel: 'Mac', createdAt: AT, lastUsedAt: null }],
       });

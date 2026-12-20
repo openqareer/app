@@ -1,3 +1,4 @@
+import { clusterLocations } from '../../../../../shared/clusterLocations';
 import { roleLabel, type RoleTitlesRu } from '../../career/roleLabel';
 import type { MatchedVacancyFacets } from '../../../../../shared/matchedVacancyFacets';
 import type { MatchedFilteredFacets } from '../../../../../shared/listFilterFacets';
@@ -33,8 +34,9 @@ function byCount(left: FilterOption, right: FilterOption): number {
 function locationOptions(items: readonly MatchedVacancyItem[]): readonly FilterOption[] {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const place = item.cluster.canonicalLocation?.trim();
-    if (place) counts.set(place, (counts.get(place) ?? 0) + 1);
+    for (const place of clusterLocations(item.cluster)) {
+      counts.set(place, (counts.get(place) ?? 0) + 1);
+    }
   }
   const remote = items.filter((item) => item.cluster.isRemote).length;
   const places = [...counts].map(([id, count]) => ({ id, label: id, count }));

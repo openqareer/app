@@ -6,7 +6,8 @@ const paid = (invoiceId: number, paidAt: string, renewalPeriodEnd: string | null
   paidAt,
   renewalPeriodEnd,
   planId: 'pro' as const,
-  recurringParentInvoiceId: renewalPeriodEnd ? 1 : null,
+  priceCurrency: 'RUB' as const,
+    recurringParentInvoiceId: renewalPeriodEnd ? 1 : null,
 });
 
 describe('receiptPeriods', () => {

@@ -4,6 +4,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { noUntranslatedText, TRANSLATED_FILES } from './scripts/i18n/noUntranslatedText.mjs';
 
 // B042 establishes a fail-closed baseline without turning this tooling ticket
 // into a rewrite of every pre-existing large module. New production files get
@@ -101,6 +102,8 @@ export default tseslint.config(
       'scripts/resolve_linkedin_org_ids.ts',
       'scripts/search_and_score_jobs.js',
       'cpo-pairs/**',
+      // Собирает `lingui compile`.
+      'shared/i18n/catalogs/**',
       'scripts/b*.mjs',
       'scripts/block-*.mjs',
     ],
@@ -224,6 +227,17 @@ export default tseslint.config(
       ],
     },
   },
+  // ESLint не принимает пустой `files`, поэтому без переведённых разделов правила нет.
+  ...(TRANSLATED_FILES.length > 0
+    ? [
+        {
+          files: TRANSLATED_FILES,
+          ignores: ['**/*.test.{ts,tsx}'],
+          plugins: { i18n: { rules: { 'no-untranslated-text': noUntranslatedText } } },
+          rules: { 'i18n/no-untranslated-text': 'error' },
+        },
+      ]
+    : []),
   {
     // B853: `test` берётся из общей фикстуры, иначе немоканный /api уходит в пустой прокси превью.
     files: ['e2e/**/*.ts'],

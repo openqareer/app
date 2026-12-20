@@ -6,6 +6,7 @@ import {
   type MatchedVacancySourceGroup,
   type MatchedVacancySourceGroupId,
 } from '../../shared/matchedVacancyFacets';
+import { locationInputs } from './clusterLocationInputs';
 import { vacancyInCareerRole } from './techDirectorSignal';
 import { inferSeniorityLevel, levelFromRank } from './levelMatcher';
 import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
@@ -22,6 +23,12 @@ export function matchedVacancyRegion(item: MatchedVacancyItem) {
     location: item.cluster.canonicalLocation,
     country: item.cluster.companyFeatures?.country,
   });
+}
+
+/** B879: регионы всех городов вакансии, каждый один раз. */
+export function matchedVacancyRegions(item: MatchedVacancyItem) {
+  const regions = locationInputs(item.cluster).flatMap((input) => regionOfVacancy(input) ?? []);
+  return [...new Set(regions)];
 }
 
 export type MatchedVacancyLevelReader = (item: MatchedVacancyItem) => number | null | undefined;
@@ -72,7 +79,11 @@ function* placeFacetSteps(items: readonly MatchedVacancyItem[]): Steps<MatchedVa
     const location = item.cluster.canonicalLocation?.trim() || undefined;
     const country = item.cluster.companyFeatures?.country?.trim() || undefined;
     const isRemote = Boolean(item.cluster.isRemote);
-    const key = JSON.stringify([location, country, isRemote]);
+    // B879: остальные города — в той же записи, чтобы вакансия не считалась дважды.
+    const also = item.cluster.places
+      ?.map((place) => place.location)
+      .filter((other) => other !== location);
+    const key = JSON.stringify([location, country, isRemote, also]);
     const known = places.get(key);
     if (known) {
       places.set(key, { ...known, count: known.count + 1 });
@@ -84,6 +95,7 @@ function* placeFacetSteps(items: readonly MatchedVacancyItem[]): Steps<MatchedVa
       ...(country ? { country } : {}),
       ...(isRemote ? { isRemote } : {}),
       ...(region ? { region } : {}),
+      ...(also?.length ? { also } : {}),
       count: 1,
     });
   };
@@ -214,7 +226,7 @@ export function* matchedVacancyFacetSteps(
   readLevel?: MatchedVacancyLevelReader,
   registry: readonly MatchedVacancySourceDefinition[] = [],
 ): Steps<MatchedVacancyFacets> {
-  const regions = yield* mapInSteps(items, matchedVacancyRegion);
+  const regions = yield* mapInSteps(items, matchedVacancyRegions);
   const levels = yield* mapInSteps(items, (item) => matchedVacancyLevel(item, readLevel));
   const roles = yield* roleFacetSteps(items, targetRoles);
   const sources = sourceFacets(items, registry);
@@ -225,7 +237,7 @@ export function* matchedVacancyFacetSteps(
   const remote = items.filter((item) => item.cluster.isRemote);
   return {
     total: items.length,
-    regions: counted(regions.flatMap((region) => region ?? [])).map(({ value: id, count }) => ({
+    regions: counted(regions.flat()).map(({ value: id, count }) => ({
       id,
       count,
     })),

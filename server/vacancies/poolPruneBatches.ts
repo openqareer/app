@@ -1,3 +1,4 @@
+import { isCaseTwin } from './caseTwinBoards';
 import { confirmsLiveness, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 
@@ -175,7 +176,8 @@ const FULL_READ_AFTER_SEEN = `EXISTS (SELECT 1 FROM company_placement p
  * `NOT_SEEN_PRUNE_DAYS` дней (источник перестал читаться) снимается.
  */
 function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string[]): PruneSteps {
-  const confirming = knownSourceIds.filter(confirmsLiveness);
+  // B878: двойника не читают, поэтому «не видели» про его строки ничего не значит.
+  const confirming = knownSourceIds.filter((id) => confirmsLiveness(id) && !isCaseTwin(id));
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
   const unreadCutoffMs = Date.now() - NOT_SEEN_UNREAD_PRUNE_DAYS * 24 * 60 * 60 * 1000;

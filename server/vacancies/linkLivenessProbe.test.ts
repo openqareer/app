@@ -195,6 +195,31 @@ describe('B200 · проба по сети', () => {
     expect(methods).toEqual(['HEAD', 'GET']);
   });
 
+  // pinpoint и paylocity отвечают на HEAD 404, а на GET той же открытой вакансии — 200 (16.12).
+  it.each([404, 410])('не верит %i на HEAD без запроса страницы', async (refusal) => {
+    const probe = createHttpLinkProbe({
+      fetchImpl: async (_url, init) =>
+        new Response(null, { status: init?.method === 'HEAD' ? refusal : 200 }),
+    });
+
+    expect(await probe('https://example.test/v1')).toEqual({ status: 200 });
+  });
+
+  // paylocity: закрытая вакансия — 302 на /JobNotFound; amazon: 301 на другой узел (17.12).
+  it.each(['/Recruiting/Jobs/JobNotFound', 'https://elsewhere.test/jobs/1'])(
+    'после 404 на HEAD переход %s не делает вакансию открытой',
+    async (location) => {
+      const probe = createHttpLinkProbe({
+        fetchImpl: async (_url, init) =>
+          init?.method === 'HEAD'
+            ? new Response(null, { status: 404 })
+            : new Response(null, { status: 302, headers: { location } }),
+      });
+
+      expect(await probe('https://example.test/v1')).toEqual({ status: 404 });
+    },
+  );
+
   it('называет причину, когда ответа нет вовсе', async () => {
     const probe = createHttpLinkProbe({
       fetchImpl: async () => {

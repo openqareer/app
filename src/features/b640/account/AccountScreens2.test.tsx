@@ -37,6 +37,8 @@ const api = vi.hoisted(() => ({
   getSearchConsent: vi.fn(),
   setSearchConsent: vi.fn(),
   countScheduledPosts: vi.fn(),
+  saveInterfaceLanguage: vi.fn(),
+  syncInterfaceLanguage: vi.fn(),
 }));
 
 vi.mock('../../coach/coachApi', async (original) => ({
@@ -65,6 +67,8 @@ vi.mock('./appPreferencesApi', () => ({
   getAppPreferences: api.getAppPreferences,
   saveAppPreferences: api.saveAppPreferences,
 }));
+vi.mock('./interfaceLanguageApi', () => ({ saveInterfaceLanguage: api.saveInterfaceLanguage }));
+vi.mock('../../i18n/interfaceLanguage', () => ({ syncInterfaceLanguage: api.syncInterfaceLanguage }));
 vi.mock('./accountDeletionApi', () => ({
   getAccountDeletion: api.getDeletion,
   requestAccountDeletion: api.requestDeletion,
@@ -510,6 +514,31 @@ describe('n06 «Приложение»', () => {
     expect(root.querySelector('.only-desk')?.textContent).toMatch(/^ОбновленияВерсия \d+\.\d+\.\d+.*Приложение для MacСкачать$/u);
     const download = [...root.querySelectorAll('a')].find((item) => item.textContent === 'Скачать');
     expect(download?.getAttribute('href')).toBe('/downloads/openqareer-macos.dmg');
+  });
+
+  it('B845: пока выбор языка не открыт, строка «Язык» — прежний текст', async () => {
+    const root = await open(<AppScreen node={node('n06')} />);
+    expect(root.querySelector('.apx-lang')?.textContent).toBe('ЯзыкРусский');
+    expect(root.querySelector('[role=radiogroup][aria-label="Язык"]')).toBeNull();
+  });
+
+  it('B845: с открытым выбором — переключатель; сбой возвращает прежний язык', async () => {
+    const root = await open(<AppScreen node={node('n06')} />, '', { ...session, interfaceLanguage: 'ru' });
+    const options = [...root.querySelectorAll('[role=radiogroup][aria-label="Язык"] label')];
+    expect(options.map((item) => item.textContent)).toEqual(['Русский', 'English']);
+    const [russian, english] = options.map((item) => item.querySelector('input') as HTMLInputElement);
+    expect(russian.checked).toBe(true);
+    api.saveInterfaceLanguage.mockRejectedValueOnce(new Error('сеть'));
+    click(english);
+    await settle();
+    expect(russian.checked).toBe(true);
+    expect(root.querySelector('.set-res.is-err')?.textContent).toContain('Не сохранилось');
+    expect(api.syncInterfaceLanguage).not.toHaveBeenCalled();
+    api.saveInterfaceLanguage.mockResolvedValueOnce(undefined);
+    click(english);
+    await settle();
+    expect(english.checked).toBe(true);
+    expect(api.syncInterfaceLanguage).toHaveBeenCalledWith('en');
   });
 
   it('B593: валюта зарплат сохраняется; сбой возвращает прежнюю и показывает строку', async () => {

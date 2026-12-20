@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n/t';
+
 /**
  * B836: одна таблица доступа к функциям кабинета по тарифам. Источник истины для
  * сервера (отказ 402 `feature_locked`) и кабинета (замок и кнопка «Тарифы»).
@@ -30,7 +32,6 @@ export const TARIFF_FEATURE_IDS = [
 export type TariffFeatureId = (typeof TARIFF_FEATURE_IDS)[number];
 
 export interface TariffFeature {
-  readonly label: string;
   /** Самый младший тариф, где функция открыта. */
   readonly minPlan: Exclude<FeaturePlanId, 'free'>;
   /** Шаблоны маршрутов Fastify (`routeOptions.url`); `*` в конце — любой хвост. Пусто — отказа на сервере нет. */
@@ -41,7 +42,6 @@ const C = '/api/v1/candidate';
 
 export const TARIFF_FEATURES: Readonly<Record<TariffFeatureId, TariffFeature>> = {
   company_connections: {
-    label: 'Хочу в компанию: поиск связей для рекомендаций',
     minPlan: 'basic',
     routes: [
       `${C}/vacancies/:vacancyId/connection-circles`,
@@ -55,7 +55,6 @@ export const TARIFF_FEATURES: Readonly<Record<TariffFeatureId, TariffFeature>> =
     ],
   },
   adaptation: {
-    label: 'Адаптация на новом месте',
     minPlan: 'basic',
     routes: [
       '/api/v1/coach/adaptation-proposals/:key',
@@ -64,7 +63,6 @@ export const TARIFF_FEATURES: Readonly<Record<TariffFeatureId, TariffFeature>> =
     ],
   },
   career_goals_kpi: {
-    label: 'Цели и KPI в карьерном дневнике',
     minPlan: 'basic',
     routes: [
       `${C}/career-diary/kpi-imports*`,
@@ -74,30 +72,42 @@ export const TARIFF_FEATURES: Readonly<Record<TariffFeatureId, TariffFeature>> =
     ],
   },
   interview_questions: {
-    label: 'Вопросы к собеседованиям',
     minPlan: 'pro',
     routes: [`${C}/b640/interview-tasks*`, `${C}/b640/interview-sessions/:id/system-design-task`],
   },
   skill_checks: {
-    label: 'Проверка навыков',
     minPlan: 'pro',
     routes: [`${C}/role-skill-assessments*`, `${C}/skill-quiz/*`],
   },
   interview_debrief: {
-    label: 'Разбор прохождения интервью',
     minPlan: 'max',
     // Нет в сетке: расшифровка записей закрыта как разбор интервью. Запись создаётся только здесь;
     // чтение и дозапись по id общие с диктовкой голосом, её не закрываем.
     routes: [`${C}/applications/:id/interviews/:iid/recordings*`],
   },
   // Отдельного серверного маршрута у торга нет: он идёт через консультанта на экране офферов.
-  offer_negotiation: { label: 'Помощь в торге по офферу', minPlan: 'max', routes: [] },
+  offer_negotiation: { minPlan: 'max', routes: [] },
   linkedin_management: {
-    label: 'Ведение аккаунта и оптимизация профиля LinkedIn',
     minPlan: 'max',
     routes: [`${C}/b640/linkedin/*`],
   },
 };
+
+const FEATURE_LABELS: Readonly<Record<TariffFeatureId, () => string>> = {
+  company_connections: () => t('Хочу в компанию: поиск связей для рекомендаций'),
+  adaptation: () => t('Адаптация на новом месте'),
+  career_goals_kpi: () => t('Цели и KPI в карьерном дневнике'),
+  interview_questions: () => t('Вопросы к собеседованиям'),
+  skill_checks: () => t('Проверка навыков'),
+  interview_debrief: () => t('Разбор прохождения интервью'),
+  offer_negotiation: () => t('Помощь в торге по офферу'),
+  linkedin_management: () => t('Ведение аккаунта и оптимизация профиля LinkedIn'),
+};
+
+/** Название функции на языке интерфейса. */
+export function tariffFeatureLabel(feature: TariffFeatureId): string {
+  return FEATURE_LABELS[feature]();
+}
 
 export function planRank(plan: FeaturePlanId): number {
   return FEATURE_PLAN_ORDER.indexOf(plan);
@@ -120,8 +130,10 @@ export function featureForRoute(routeUrl: string): TariffFeatureId | null {
 }
 
 export function featureLockedMessage(feature: TariffFeatureId): string {
-  const { label, minPlan } = TARIFF_FEATURES[feature];
-  return `${label}: доступно на тарифе ${FEATURE_PLAN_NAMES[minPlan]} и выше.`;
+  return t('{feature}: доступно на тарифе {plan} и выше.', {
+    feature: tariffFeatureLabel(feature),
+    plan: FEATURE_PLAN_NAMES[TARIFF_FEATURES[feature].minPlan],
+  });
 }
 
 /** Роли подбора: сколько на тарифе. `null` — все. Считает и проверяет их `tariffLadder` (PR 1487). */

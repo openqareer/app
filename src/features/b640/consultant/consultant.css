@@ -286,7 +286,7 @@
 
 /* B851: «Свернуть» в шапке по .b6-head: 14 px, радиус контрола. */
 @layer b640.sections {
-  .b640 .panel-col .panel-head .icon-btn[aria-label='Свернуть'] {
+  .b640 .panel-col .panel-head .icon-btn[data-panel-close] {
     border-radius: var(--career-radius-ctl);
     font-size: var(--career-text-sm);
   }

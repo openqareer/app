@@ -104,7 +104,7 @@ describe('SQLite candidate memory', () => {
   it('берёт учётную запись выгрузки из переданной (PostgreSQL), а не из SQLite (B859)', () => {
     const store = createStore();
     const candidate = createCandidate(store);
-    const user = { username: 'anna', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
+    const user = { username: 'anna', interfaceLanguage: 'en', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
     const passkeys = [{ deviceLabel: 'Mac', createdAt: user.createdAt, lastUsedAt: null }];
     const exported = store.exportCandidate(candidate.id, { userId: 'u1', user, pendingEmailChange: null, passkeys });
     expect(exported.account.user).toEqual(user);

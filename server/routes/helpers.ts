@@ -4,6 +4,8 @@ import { ZodError } from 'zod';
 import { SESSION_IDLE_DAYS, type AuthPrincipal, type SessionAuth } from '../auth/authService';
 import { cabinetB640Features } from '../auth/cabinetB640Access';
 import type { ServerConfig } from '../config';
+import { accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
+import { setRequestLanguage } from '../i18n/requestLanguage';
 import type { CandidateIdentity, CandidateStore } from '../data/candidateStore';
 import type { RouteDeps } from './deps';
 
@@ -153,7 +155,10 @@ export async function authenticateSession(
   config: ServerConfig,
 ): Promise<AuthPrincipal | null> {
   const sessionToken = extractSessionToken(request, config);
-  return await authService.authenticate(sessionToken);
+  const principal = await authService.authenticate(sessionToken);
+  const language = principal && accountInterfaceLanguage(config, principal);
+  if (language) setRequestLanguage(request, language);
+  return principal;
 }
 
 export async function authenticateCandidate(
@@ -233,8 +238,9 @@ export function requireVerifiedEmail(
 
 export function publicPrincipal(
   principal: AuthPrincipal,
-  config: Pick<ServerConfig, 'cabinetB640Usernames'>,
+  config: Pick<ServerConfig, 'cabinetB640Usernames' | 'englishUsernames'>,
 ) {
+  const interfaceLanguage = accountInterfaceLanguage(config, principal);
   return {
     username: principal.username,
     email: principal.email,
@@ -243,6 +249,7 @@ export function publicPrincipal(
     isTest: principal.isTest,
     candidateId: principal.candidate?.id ?? null,
     features: cabinetB640Features(config, principal),
+    ...(interfaceLanguage ? { interfaceLanguage } : {}),
     ...(principal.emailVerified === undefined ? {} : { emailVerified: principal.emailVerified }),
     ...(principal.emailVerified === false
       ? {

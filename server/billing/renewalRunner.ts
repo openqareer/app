@@ -1,13 +1,16 @@
 import type { SqliteBillingRepository, BillingSubscription } from './sqliteBillingRepository';
 import type { RobokassaGateway } from './robokassaGateway';
-import { BILLING_PLANS } from './billingPlans';
+import type { PriceQuote } from './regionalPricing';
+import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 
 export interface RenewalReminderSenderInput {
   readonly email: string;
   readonly timezone: string | null;
   readonly planId: 'basic' | 'pro' | 'max';
   readonly periodEnd: string;
-  readonly amountKopecks: number;
+  /** Цена в той валюте, в которой человек её видел; рубли по курсу он увидит только в чеке. */
+  readonly currency: PriceCurrency;
+  readonly priceMinor: number;
 }
 
 interface RenewalRunInput {
@@ -17,7 +20,14 @@ interface RenewalRunInput {
   limit?: number;
   emailVerificationRequired?: boolean;
   sendReminder?: (input: RenewalReminderSenderInput) => Promise<void>;
+  /** Сверка нашла оплату, которой подписка уже не ждала: сообщить владельцу. */
+  onSecondPayment?: (invoiceId: number) => void;
+  /** Сумма списания на дату; `null` — курса нет, списание ждёт. Без неё — рублёвая цена тарифа. */
+  quote?: (planId: BillingSubscription['planId'], currency: PriceCurrency, now: string) => PriceQuote | null;
 }
+
+/** Долларовое списание ждёт курс, но не бесконечно: позже этого деньги молча не снимаем. */
+const MAX_LATE_DOLLAR_CHARGE_MS = 7 * 86_400_000;
 
 interface RenewalRunReport {
   scanned: number;
@@ -32,7 +42,7 @@ interface RenewalRunReport {
 export async function runDueBillingRenewals(input: RenewalRunInput): Promise<RenewalRunReport> {
   const now = input.now ?? new Date().toISOString();
   const reminders = input.sendReminder ? await sendDueReminders(input, now) : { sent: 0, failed: 0 };
-  const reconciliation = await reconcileProcessingRenewals(input.repository, input.gateway, now, input.limit ?? 100);
+  const reconciliation = await reconcileProcessingRenewals(input, now);
   const charges = await startDueRenewals(input, now);
   return {
     ...charges,
@@ -44,10 +54,8 @@ export async function runDueBillingRenewals(input: RenewalRunInput): Promise<Ren
 }
 
 async function reconcileProcessingRenewals(
-  repository: SqliteBillingRepository,
-  gateway: RobokassaGateway,
+  { repository, gateway, limit = 100, onSecondPayment }: RenewalRunInput,
   now: string,
-  limit: number,
 ): Promise<{ reconciled: number; unknown: number }> {
   const updatedBefore = new Date(Date.parse(now) - 5 * 60_000).toISOString();
   const invoices = repository.listProcessingRenewals(updatedBefore, limit);
@@ -65,11 +73,12 @@ async function reconcileProcessingRenewals(
           reconciled += 1;
           continue;
         }
-        repository.applySuccessfulInvoice({
+        const applied = repository.applySuccessfulInvoice({
           invoiceId: invoice.invoiceId,
           paymentMethod: status.paymentMethod,
           paidAt: now,
         });
+        if (applied === 'applied_overlap') onSecondPayment?.(invoice.invoiceId);
         reconciled += 1;
       } else if (status.state === 'failed') {
         repository.markRenewalFailed(invoice.invoiceId, 'provider_charge_failed', now);
@@ -133,12 +142,16 @@ async function startDueRenewals(input: RenewalRunInput, now: string): Promise<{
   failed: number;
   outcomeUnknown: number;
 }> {
-  const subscriptions = input.repository.listDueSubscriptions(now, input.limit ?? 100);
+  const subscriptions = input.repository.listDueSubscriptions(now, input.limit ?? 100, {
+    dollarsFrom: input.quote?.('basic', 'USD', now)
+      ? new Date(Date.parse(now) - MAX_LATE_DOLLAR_CHARGE_MS).toISOString()
+      : null,
+  });
   let initiated = 0;
   let failed = 0;
   let outcomeUnknown = 0;
   for (const subscription of subscriptions) {
-    const outcome = await startOneRenewal(input.repository, input.gateway, subscription, now);
+    const outcome = await startOneRenewal(input, subscription, now);
     if (outcome === 'initiated') initiated += 1;
     if (outcome === 'failed') failed += 1;
     if (outcome === 'outcome_unknown') outcomeUnknown += 1;
@@ -146,17 +159,31 @@ async function startDueRenewals(input: RenewalRunInput, now: string): Promise<{
   return { scanned: subscriptions.length, initiated, failed, outcomeUnknown };
 }
 
+function renewalPrice(
+  { repository, quote }: RenewalRunInput,
+  subscription: BillingSubscription,
+  now: string,
+): PriceQuote | null {
+  const currency = repository.getInvoice(subscription.lastInvoiceId)?.priceCurrency ?? 'RUB';
+  if (quote) return quote(subscription.planId, currency, now);
+  if (currency !== 'RUB') return null;
+  const priceMinor = TARIFF_PRICES[subscription.planId].RUB;
+  return { currency, priceMinor, amountKopecks: priceMinor, fxRate: null, fxRateDate: null };
+}
+
 async function startOneRenewal(
-  repository: SqliteBillingRepository,
-  gateway: RobokassaGateway,
+  input: RenewalRunInput,
   subscription: BillingSubscription,
   now: string,
 ): Promise<'initiated' | 'failed' | 'outcome_unknown' | 'skipped'> {
-  const plan = BILLING_PLANS[subscription.planId];
+  const { repository, gateway } = input;
+  const price = renewalPrice(input, subscription, now);
+  if (!price) return 'skipped';
   const reserved = repository.reserveRenewal({
     userId: subscription.userId,
     planId: subscription.planId,
-    amountKopecks: plan.amountKopecks,
+    amountKopecks: price.amountKopecks,
+    price,
     parentInvoiceId: subscription.parentInvoiceId,
     periodEnd: subscription.currentPeriodEndsAt,
     testMode: gateway.testMode,

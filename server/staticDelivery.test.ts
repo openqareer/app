@@ -388,3 +388,54 @@ describe('static release delivery', () => {
     expect(response.body).toContain('not found document');
   });
 });
+
+describe('B874: страницы на других языках', () => {
+  const files = [
+    'de/index.html',
+    'de/tariffs.html',
+    'en/legal-terms.html',
+    'en/blog.html',
+    'en/blog-ghost-jobs.html',
+    'en/not-found.html',
+  ];
+
+  it('отдаёт статью и раздел статей языка', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/en/blog', '/en/blog/ghost-jobs']) {
+      const response = await app.inject({ url, headers: { accept: 'text/html' } });
+      expect(response.statusCode, url).toBe(200);
+    }
+    await app.close();
+  });
+
+  it('неизвестный адрес под префиксом языка отдаёт 404 на этом языке', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/en/nope', '/en/blog/nope', '/en/vacancies']) {
+      const response = await app.inject({ url, headers: { accept: 'text/html' } });
+      expect(response.statusCode, url).toBe(404);
+      expect(response.body, url).toContain('en/not-found.html');
+    }
+    await app.close();
+  });
+
+  it('отдаёт собранный документ языка', async () => {
+    const app = await createStaticApp({ files });
+    for (const [url, file] of [
+      ['/de', 'de/index.html'],
+      ['/de/tariffs/', 'de/tariffs.html'],
+      ['/en/legal/terms?utm=1', 'en/legal-terms.html'],
+    ]) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(200);
+      expect(response.body).toBe(`contents of ${file}`);
+    }
+  });
+
+  it('отвечает 404, пока перевода страницы нет', async () => {
+    const app = await createStaticApp({ files });
+    for (const url of ['/fr', '/de/faq', '/de/vacancies', '/en/..%2Findex']) {
+      const response = await app.inject({ method: 'GET', url });
+      expect(response.statusCode).toBe(404);
+    }
+  });
+});

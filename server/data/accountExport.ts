@@ -31,6 +31,7 @@ export interface AccountExport {
   readonly payments: {
     readonly invoices: readonly Row[];
     readonly events: readonly Row[];
+    readonly priceCurrency: Row | null;
     readonly subscription: Row | null;
     readonly proTrial: Row | null;
     readonly planRequests: readonly Row[];
@@ -59,12 +60,14 @@ const one = (database: DatabaseSync, table: string, sql: string, key: string): R
   rows(database, table, sql, key)[0] ?? null;
 
 function readPayments(database: DatabaseSync, userId: string | null): Omit<AccountExport['payments'], 'planRequests'> {
-  if (!userId) return { invoices: [], events: [], subscription: null, proTrial: null };
+  if (!userId) return { invoices: [], events: [], priceCurrency: null, subscription: null, proTrial: null };
   return {
     invoices: rows(
       database,
       'billing_invoices',
       `SELECT invoice_id AS invoiceId, plan_id AS planId, amount_kopecks AS amountKopecks, status,
+         price_currency AS priceCurrency, price_minor AS priceMinor, fx_rate AS fxRate,
+         fx_rate_date AS fxRateDate, legal_version AS legalVersion,
          auto_renew_opt_in AS autoRenewOptIn, payment_method AS paymentMethod, renewal_period_end AS renewalPeriodEnd,
          receipt_url AS receiptUrl, receipt_status AS receiptStatus, fiscal_document_number AS fiscalDocumentNumber,
          fiscal_date AS fiscalDate, test_mode AS testMode, created_at AS createdAt, paid_at AS paidAt
@@ -76,6 +79,12 @@ function readPayments(database: DatabaseSync, userId: string | null): Omit<Accou
       'billing_events',
       `SELECT event_type AS eventType, invoice_id AS invoiceId, occurred_at AS occurredAt
        FROM billing_events WHERE user_id = ? ORDER BY occurred_at, event_id`,
+      userId,
+    ),
+    priceCurrency: one(
+      database,
+      'billing_price_currency',
+      `SELECT currency, locked_at AS lockedAt FROM billing_price_currency WHERE user_id = ?`,
       userId,
     ),
     subscription: one(

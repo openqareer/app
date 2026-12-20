@@ -1,3 +1,4 @@
+import type { InterfaceLanguage } from '../../shared/i18n/language';
 import { reportAuthError } from './authErrorLog';
 import { retentionCutoffFor } from '../domain/dataRetention';
 import { migrateAccountSchema } from './accountSchemaMigrations';
@@ -173,8 +174,13 @@ export class AuthServiceCore implements SessionAuth {
    */
   async eraseCandidateAccount(candidateId: string, purge: () => unknown): Promise<void> {
     await this.accountOps.stampContractEndByCandidate(candidateId, new Date().toISOString());
-    if (purge() === false) return;
+    if (purge() === false) return this.restoreContract(candidateId);
     await this.accountOps.forgetCandidate(candidateId);
+  }
+
+  /** Удаление отменено («Вернуть аккаунт», администратором или обходом): даты конца договора нет. */
+  async restoreContract(candidateId: string): Promise<void> {
+    await this.accountOps.clearContractEndByCandidate(candidateId);
   }
 
   /** Карточка кандидата живёт в своём хранилище: роль «кандидат» создаёт её, удаление пользователя убирает. */
@@ -354,6 +360,10 @@ export class AuthServiceCore implements SessionAuth {
 
   private deletionDue = (candidateId: string | null): string | null =>
     candidateId ? (this.deletionGate?.(candidateId) ?? null) : null;
+
+  async saveInterfaceLanguage(userId: string, language: InterfaceLanguage): Promise<void> {
+    await this.accountOps.saveInterfaceLanguage(userId, language, new Date().toISOString());
+  }
 
   /** B810: закрывает все сессии кандидата, включая вход приложения и вход от имени. */
   async revokeCandidateSessions(candidateId: string): Promise<number> {

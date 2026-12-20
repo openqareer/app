@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { useNarrowScreen } from '../career/useNarrowScreen';
 import { MobileSectionTabs } from '../interview/MobileSectionTabs';
@@ -30,11 +31,13 @@ export function FeatureLocked({
     >
       {narrow && DEAL_CODES.has(node.code) ? <MobileSectionTabs current="i01" /> : null}
       <section className="b640-stub" aria-labelledby={`b640-locked-${node.code}`}>
-        <h2 id={`b640-locked-${node.code}`}>{`${label}: на тарифе ${planName}`}</h2>
-        <p>{`Эта функция открывается на тарифе ${planName} и выше.`}</p>
+        <h2 id={`b640-locked-${node.code}`}>
+          {t('{feature}: на тарифе {plan}', { feature: label, plan: planName })}
+        </h2>
+        <p>{t('Эта функция открывается на тарифе {plan} и выше.', { plan: planName })}</p>
         <Link className="btn is-primary" to={buildNodePath('t01')}>
           <Icon name="wallet" />
-          {`Перейти на ${planName}`}
+          {t('Перейти на {plan}', { plan: planName })}
         </Link>
       </section>
     </div>

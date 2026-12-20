@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../kit/Icon';
 import type { B640Nav } from '../routes';
@@ -91,7 +92,7 @@ function MoreItem({
       {item.id === 'bell' && bellCount ? (
         <span className="num">
           {bellCount}
-          <span className="vh"> новых</span>
+          <span className="vh"> {t('новых')}</span>
         </span>
       ) : null}
     </Link>
@@ -115,7 +116,7 @@ export function BottomNav({ active, bellCount, initial }: BottomNavProps) {
   const moreActive = MORE_ITEMS.some((item) => item.id === active);
   return (
     <>
-      <nav className="bottomnav" aria-label="Разделы">
+      <nav className="bottomnav" aria-label={t('Разделы')}>
         <TabLinks active={open ? null : active} />
         <button
           ref={buttonRef}
@@ -128,7 +129,7 @@ export function BottomNav({ active, bellCount, initial }: BottomNavProps) {
           onClick={() => setOpen((value) => !value)}
         >
           <Icon name="more" />
-          <span>Ещё</span>
+          <span>{t('Ещё')}</span>
         </button>
       </nav>
       <div
@@ -136,7 +137,7 @@ export function BottomNav({ active, bellCount, initial }: BottomNavProps) {
         className="more-menu"
         role="menu"
         id={menuId}
-        aria-label="Ещё разделы"
+        aria-label={t('Ещё разделы')}
         hidden={!open}
       >
         {MORE_ITEMS.map((item) => (

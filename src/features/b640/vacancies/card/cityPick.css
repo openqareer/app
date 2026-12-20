@@ -1,0 +1,30 @@
+/* B879: выбор города в строке под компанией; сама строка не растёт. */
+@layer b640.sections {
+  .b640 .v4-city {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--career-space-1);
+    white-space: nowrap;
+  }
+  .b640 .v4-city svg {
+    inline-size: 1em;
+    block-size: 1em;
+    flex: none;
+  }
+  .b640 .v4-city select {
+    position: absolute;
+    inset-inline: -8px;
+    inset-block-start: 50%;
+    block-size: 44px;
+    min-inline-size: 44px;
+    transform: translateY(-50%);
+    font-size: 16px;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .b640 .v4-city:focus-within {
+    outline: 2px solid var(--career-accent);
+    outline-offset: 2px;
+  }
+}

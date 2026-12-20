@@ -1,0 +1,51 @@
+// B845: в переведённых разделах русский текст стоит только внутри `t()`.
+const CYRILLIC = /[а-яё]/iu;
+
+function insideTranslator(node) {
+  for (let current = node; current.parent; current = current.parent) {
+    const { parent } = current;
+    if (
+      parent.type === 'CallExpression' &&
+      parent.callee.type === 'Identifier' &&
+      parent.callee.name === 't' &&
+      parent.arguments[0] === current
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export const noUntranslatedText = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: { untranslated: 'Русский текст вне t(): на другом языке он останется русским.' },
+  },
+  create(context) {
+    const check = (node, text) => {
+      if (CYRILLIC.test(text) && !insideTranslator(node)) {
+        context.report({ node, messageId: 'untranslated' });
+      }
+    };
+    return {
+      Literal: (node) => typeof node.value === 'string' && check(node, node.value),
+      TemplateElement: (node) => check(node, node.value.cooked ?? node.value.raw),
+      JSXText: (node) => check(node, node.value),
+    };
+  },
+};
+
+/**
+ * Файлы, переведённые целиком. Раздел добавляется сюда в том же PR, что и его перевод.
+ * Из общих частей остались поле даты (свой вид даты у каждого языка) и витрина `/app/kit`.
+ */
+export const TRANSLATED_FILES = [
+  'server/billing/tariffFeatures.ts',
+  'src/features/b640/CabinetB640.tsx',
+  'src/features/b640/routes.ts',
+  'src/features/b640/routes/*.ts',
+  'src/features/b640/shell/*.{ts,tsx}',
+  'src/features/b640/hints/*.{ts,tsx}',
+  'src/features/b640/kit/{ActionDock,Button,Composer,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',
+];

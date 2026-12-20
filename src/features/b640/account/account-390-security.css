@@ -81,9 +81,10 @@
     }
     .b640 .page[data-b640-node='n02'] .set-mx .sw-cell > input.sw {
       position: absolute;
-      inset: 0;
-      inline-size: 100%;
-      block-size: 100%;
+      /* B799: с рамкой плашки, иначе область нажатия 42 px. */
+      inset: calc(var(--career-border-width) * -1);
+      inline-size: calc(100% + var(--career-border-width) * 2);
+      block-size: calc(100% + var(--career-border-width) * 2);
       margin: 0;
       opacity: 0;
       cursor: pointer;

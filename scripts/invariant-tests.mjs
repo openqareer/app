@@ -8,12 +8,16 @@ export const INVARIANT_TESTS = [
   // Reads the workflow file, which `--changed` cannot follow.
   'scripts/ci-diff-base.test.mjs',
   'scripts/ci-plan.test.mjs',
+  // B845: словари против всех вызовов t().
+  'scripts/i18n/catalogs.test.ts',
   'scripts/vite/logicalVarToPhysical.test.ts',
   // B859: читают весь server/ по типам; пропущенный await у проверки входа.
   'server/auth/asyncMisuseRepo.test.ts',
   'server/data/noAwaitInTransaction.test.ts',
   'server/data/usersReadBoundary.test.ts',
   'server/data/candidateExportCoverage.test.ts',
+  // B878: ни один ADD COLUMN на большой таблице во всём server/.
+  'server/data/bigTableAlter.test.ts',
   'server/data/databaseBoundary.test.ts',
   'server/routes/routeTableAccess.test.ts',
   // B878: сверяет таблицы со ссылками людей с CREATE TABLE по всему server/.

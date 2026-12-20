@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import {
   useCallback,
   useEffect,
@@ -126,7 +127,7 @@ function HintBody({
   const last = index === total - 1;
   return (
     <>
-      <p className="rw-hn num">{`Шаг ${index + 1} из ${total}`}</p>
+      <p className="rw-hn num">{t('Шаг {step} из {total}', { step: index + 1, total })}</p>
       <h2 className="rw-ht" id={titleId}>
         {step.title}
       </h2>
@@ -136,11 +137,11 @@ function HintBody({
       <div className="rw-ha">
         {last ? null : (
           <Button variant="quiet" onClick={onClose}>
-            Скрыть
+            {t('Скрыть')}
           </Button>
         )}
         <Button variant="primary" data-hint-primary="" onClick={last ? onClose : onNext}>
-          {last ? 'Готово' : 'Далее'}
+          {last ? t('Готово') : t('Далее')}
         </Button>
       </div>
     </>
