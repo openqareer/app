@@ -76,6 +76,7 @@ describe('B382: «В профиль» в сводке ровно там, где 
   it('полезный профиль площадки — только «Это не моё»', () => {
     const rule = ruleFor(finding({ kind: 'profile', review: 'confirmed_self' }));
     expect(rule.level).toBe('useful');
-    expect(rule.action).toEqual({ kind: 'not_mine', label: 'Это не моё' });
+    expect(rule.action.kind).toBe('not_mine');
+    expect(rule.action.label()).toBe('Это не моё');
   });
 });

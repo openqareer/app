@@ -1,3 +1,5 @@
+import { dayMonth as longDay, isRussianInterface } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import type { CandidateFootprintAudit } from '../../../../shared/candidateFootprint';
 import type {
   FootprintRiskActionKind,
@@ -5,7 +7,6 @@ import type {
   FootprintRiskLevel,
   FootprintRiskSummary,
 } from '../../../../shared/footprintRisk';
-import { pluralRu } from '../../../../shared/pluralRu';
 import type { IconName } from '../kit';
 import type { B640Node } from '../routes';
 
@@ -66,12 +67,27 @@ export function selectedIds(
   return groups.filter((group) => selected.has(group.key)).flatMap((group) => group.ids);
 }
 
-const KIND_WORD: Readonly<Record<PlanItem['kind'], [string, string, string]>> = {
-  name: ['имя', 'имени', 'имён'],
-  email: ['почта', 'почты', 'почт'],
-  username: ['ник', 'ника', 'ников'],
-  profile_url: ['ссылка', 'ссылки', 'ссылок'],
-  work_context: ['место работы', 'места работы', 'мест работы'],
+const KIND_WORD: Readonly<Record<PlanItem['kind'], (count: number) => string>> = {
+  name: (count) =>
+    t('{count, plural, =1 {имя} one {# имя} few {# имени} many {# имён} other {# имени}}', {
+      count,
+    }),
+  email: (count) =>
+    t('{count, plural, =1 {почта} one {# почта} few {# почты} many {# почт} other {# почты}}', {
+      count,
+    }),
+  username: (count) =>
+    t('{count, plural, =1 {ник} one {# ник} few {# ника} many {# ников} other {# ника}}', {
+      count,
+    }),
+  profile_url: (count) =>
+    t('{count, plural, =1 {ссылка} one {# ссылка} few {# ссылки} many {# ссылок} other {# ссылки}}', {
+      count,
+    }),
+  work_context: (count) =>
+    t('{count, plural, =1 {место работы} one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}', {
+      count,
+    }),
 };
 const KIND_ORDER: readonly PlanItem['kind'][] = [
   'name',
@@ -82,9 +98,9 @@ const KIND_ORDER: readonly PlanItem['kind'][] = [
 ];
 
 /** Город идёт в плане тем же видом, что места работы; формулировка — из плана поиска (B668). */
-const CITY_WORDING = /^Искать имя и город «/u;
+const cityWording = (): string => t('Искать имя и город «{city}»', { city: '\u0000' }).split('\u0000')[0]!;
 const isCity = (group: PlanGroup): boolean =>
-  group.kind === 'work_context' && CITY_WORDING.test(group.label);
+  group.kind === 'work_context' && group.label.startsWith(cityWording());
 
 /** «имя, почта, 2 ссылки» — по чему ищем, без способа поиска. */
 export function searchByLine(groups: readonly PlanGroup[], selected: ReadonlySet<string>): string {
@@ -94,10 +110,9 @@ export function searchByLine(groups: readonly PlanGroup[], selected: ReadonlySet
       (group) => group.kind === kind && !isCity(group) && selected.has(group.key),
     ).length;
     if (count === 0) continue;
-    const forms = KIND_WORD[kind];
-    parts.push(count === 1 ? forms[0] : pluralRu(count, forms));
+    parts.push(KIND_WORD[kind](count));
   }
-  if (groups.some((group) => isCity(group) && selected.has(group.key))) parts.push('город');
+  if (groups.some((group) => isCity(group) && selected.has(group.key))) parts.push(t('город'));
   return parts.join(', ');
 }
 
@@ -122,12 +137,10 @@ export function failedChecks(audit: CandidateFootprintAudit | null): number {
 
 /** Строка сбоя F2б, как в макете: «2 категории не проверены». */
 export function uncheckedLine(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} категория не проверена`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
-    return `${count} категории не проверены`;
-  return `${count} категорий не проверены`;
+  return t(
+    '{count, plural, one {# категория не проверена} few {# категории не проверены} many {# категорий не проверены} other {# категории не проверены}}',
+    { count },
+  );
 }
 
 /** Строка «Риск» находки, как в макете g08f: причина с прописной; уровень уже в плашке сверху. */
@@ -136,27 +149,28 @@ export function riskLine(item: Pick<FootprintRiskItem, 'levelLabel' | 'levelReas
   return reason ? `${reason[0]!.toUpperCase()}${reason.slice(1)}` : item.levelLabel;
 }
 
-const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 const SHORT = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit' });
+
+const shortDay = (date: Date): string =>
+  isRussianInterface() ? SHORT.format(date) : longDay(date, 'short');
 
 export function dayMonth(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : DAY_MONTH.format(date);
+  return Number.isNaN(date.getTime()) ? null : longDay(date);
 }
 
 export function shortDate(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : SHORT.format(date);
+  return Number.isNaN(date.getTime()) ? null : shortDay(date);
 }
 
 export function findingsWord(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} находка`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} находки`;
-  return `${count} находок`;
+  return t(
+    '{count, plural, one {# находка} few {# находки} many {# находок} other {# находки}}',
+    { count },
+  );
 }
 
 /** Цвет метки уровня, как в макете: риск — `part`, низкий — `miss`, полезное — `ok`. */
@@ -216,27 +230,41 @@ export function confirmsOwner(item: FootprintRiskItem): boolean {
 /** Готовый текст письма владельцу сайта; отправляет сам кандидат. */
 export function letterText(item: FootprintRiskItem, signature = ''): string {
   if (item.action?.kind === 'close_account') return accountLetter(item, signature);
-  const where = item.url ? ` на странице ${item.url}` : '';
-  if (item.mismatch) {
-    return (
-      `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} указано: ` +
-      `${item.mismatch.field} — «${item.mismatch.foundValue}». Это неточно: верно — ` +
-      `«${item.mismatch.profileValue}». Прошу исправить и ответить на это письмо.`
-    );
+  const { mismatch, url } = item;
+  if (mismatch) {
+    const { field, foundValue, profileValue } = mismatch;
+    return url
+      ? t(
+          'Здравствуйте. На странице {url} указано: {field} — «{foundValue}». Это неточно: верно — «{profileValue}». Прошу исправить и ответить на это письмо.',
+          { url, field, foundValue, profileValue },
+        )
+      : t(
+          'Здравствуйте. На вашем сайте указано: {field} — «{foundValue}». Это неточно: верно — «{profileValue}». Прошу исправить и ответить на это письмо.',
+          { field, foundValue, profileValue },
+        );
   }
   const what = titleIsSite(item) ? '' : `: ${item.title.toLowerCase()}`;
-  return (
-    `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} опубликованы мои данные${what}. ` +
-    'Прошу удалить их и ответить на это письмо.'
-  );
+  return url
+    ? t(
+        'Здравствуйте. На странице {url} опубликованы мои данные{what}. Прошу удалить их и ответить на это письмо.',
+        { url, what },
+      )
+    : t(
+        'Здравствуйте. На вашем сайте опубликованы мои данные{what}. Прошу удалить их и ответить на это письмо.',
+        { what },
+      );
 }
 
 /** Старый аккаунт просим удалить целиком, с отзывом согласия, и подписываем именем кандидата. */
 function accountLetter(item: FootprintRiskItem, signature: string): string {
-  const where = item.url ? ` на странице ${item.url}` : '';
-  const body =
-    `Здравствуйте! Прошу удалить мою учётную запись${where} и все связанные с ней данные. ` +
-    'Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных.';
+  const body = item.url
+    ? t(
+        'Здравствуйте! Прошу удалить мою учётную запись на странице {url} и все связанные с ней данные. Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных.',
+        { url: item.url },
+      )
+    : t(
+        'Здравствуйте! Прошу удалить мою учётную запись и все связанные с ней данные. Я больше не пользуюсь сервисом и отзываю согласие на обработку персональных данных.',
+      );
   return signature ? `${body}\n\n${signature}` : body;
 }
 
@@ -254,15 +282,12 @@ function titleIsSite(item: FootprintRiskItem): boolean {
   }
 }
 
-function capitalize(text: string): string {
-  return text ? text[0].toUpperCase() + text.slice(1) : text;
-}
 
 /** Почтовые программы обрезают длинные адреса mailto: текст письма ограничиваем. */
 const MAILTO_BODY_MAX = 1500;
 
 export function mailtoHref(item: FootprintRiskItem, signature = ''): string {
-  const subject = item.mismatch ? 'Прошу исправить данные' : 'Прошу удалить мои данные';
+  const subject = item.mismatch ? t('Прошу исправить данные') : t('Прошу удалить мои данные');
   const body = letterText(item, signature).slice(0, MAILTO_BODY_MAX);
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -288,8 +313,8 @@ export function overviewCounts(
   const remove = open.filter((item) => opensRemovalPath(item) && !wait.includes(item));
   const good = items.filter((item) => item.level === 'useful');
   return [
-    { value: remove.length, label: 'стоит убрать', tone: 'is-risk' },
-    { value: wait.length, label: 'ждёт вашего решения', tone: 'is-wait' },
-    { value: good.length, label: 'в пользу вас', tone: 'is-good' },
+    { value: remove.length, label: t('стоит убрать'), tone: 'is-risk' },
+    { value: wait.length, label: t('ждёт вашего решения'), tone: 'is-wait' },
+    { value: good.length, label: t('в пользу вас'), tone: 'is-good' },
   ];
 }

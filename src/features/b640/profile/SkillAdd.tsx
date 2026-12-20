@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { saveResumeStudioDraft } from '../../resume/resumeApi';
 import { Icon } from '../kit';
@@ -27,12 +28,12 @@ function SkillField({ name, busy, failed, onName, onSave }: SkillFieldProps) {
   }
   return (
     <form className="field" noValidate onSubmit={submit}>
-      <label htmlFor="sk-add">Навык</label>
+      <label htmlFor="sk-add">{t('Навык')}</label>
       <input
         id="sk-add"
         type="text"
         enterKeyHint="done"
-        placeholder="Например, Terraform"
+        placeholder={t('Например, Terraform')}
         maxLength={SKILL_NAME_MAX}
         value={name}
         readOnly={busy}
@@ -43,7 +44,7 @@ function SkillField({ name, busy, failed, onName, onSave }: SkillFieldProps) {
       {failed ? (
         <small className="is-err" id="sk-add-e" role="alert">
           <Icon name="warn" />
-          Навык не сохранился
+          {t('Навык не сохранился')}
         </small>
       ) : null}
     </form>
@@ -83,7 +84,7 @@ export function SkillAdd() {
     >
       <summary className="skill-chip is-add">
         <Icon name="plus" />
-        Добавить навык
+        {t('Добавить навык')}
       </summary>
       <SkillField
         name={name}

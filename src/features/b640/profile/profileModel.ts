@@ -1,4 +1,5 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { isRussianInterface } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import { displayYear } from '../../resume/experienceDate';
 import type {
   ResumeDraft,
@@ -7,6 +8,7 @@ import type {
   ResumeStudioView,
 } from '../../resume/resumeTypes';
 import { buildNodePath } from '../routes';
+import { teamSizeFromWorkplaceText } from '../../../../shared/workplaceTeamSize';
 import { languageNameRu } from '../../../../shared/languageNames';
 
 /** Текст факта по его id: результаты места работы хранятся ссылками на факты. */
@@ -27,7 +29,7 @@ export function draftStatementsOf(view: ResumeStudioView): ReadonlyMap<string, s
 
 function yearsRange(start: string | undefined, end: string | undefined, current: boolean): string {
   const from = displayYear(start);
-  const to = current ? 'сейчас' : displayYear(end);
+  const to = current ? t('сейчас') : displayYear(end);
   if (from && to && from !== to) return `${from} — ${to}`;
   return from || to;
 }
@@ -38,7 +40,7 @@ export function periodLabel(entry: ResumeExperienceInput): string {
 }
 
 export function teamLabel(teamSize: number | undefined): string | null {
-  return teamSize && teamSize > 0 ? pluralRu(teamSize, ['человек', 'человека', 'человек']) : null;
+  return teamSize && teamSize > 0 ? t('{teamSize, plural, one {# человек} few {# человека} many {# человек} other {# человека}}', { teamSize }) : null;
 }
 
 export interface JobRow {
@@ -47,6 +49,7 @@ export interface JobRow {
   readonly employer: string;
   readonly period: string;
   readonly team: string | null;
+  readonly teamSize: number | null;
   readonly results: readonly string[];
   readonly stack: string;
   readonly editPath: string;
@@ -58,10 +61,11 @@ export function jobRow(
 ): JobRow {
   return {
     id: entry.id,
-    title: entry.title?.trim() || 'Должность не указана',
+    title: entry.title?.trim() || t('Должность не указана'),
     employer: entry.employer?.trim() ?? '',
     period: periodLabel(entry),
     team: teamLabel(entry.teamSize),
+    teamSize: entry.teamSize ?? null,
     results: entry.bulletMemoryIds.flatMap((id) => {
       const text = statements.get(id)?.trim();
       return text ? [text] : [];
@@ -82,13 +86,13 @@ export function aboutLines(about: string): readonly string[] {
 /** «12 лет · 5 мест»: стаж от первого года начала до последнего года работы. */
 export function experienceSummary(experience: readonly ResumeExperienceInput[], now: Date): string {
   if (experience.length === 0) return '';
-  const places = pluralRu(experience.length, ['место', 'места', 'мест']);
+  const places = t('{count, plural, one {# место} few {# места} many {# мест} other {# места}}', { count: experience.length });
   const starts = experience.map((entry) => Number(displayYear(entry.startDate))).filter(Boolean);
   const ends = experience
     .map((entry) => (entry.current ? now.getFullYear() : Number(displayYear(entry.endDate))))
     .filter(Boolean);
   const years = starts.length && ends.length ? Math.max(...ends) - Math.min(...starts) : 0;
-  return years > 0 ? `${pluralRu(years, ['год', 'года', 'лет'])} · ${places}` : places;
+  return years > 0 ? `${t('{years, plural, one {# год} few {# года} many {# лет} other {# года}}', { years })} · ${places}` : places;
 }
 
 /** Строка под именем: «Руководитель группы разработки»; город — своей строкой (B641, s01g). */
@@ -156,7 +160,7 @@ export function recordRows(draft: ResumeDraft): RecordRows {
         .map((part) => part?.trim())
         .filter(Boolean)
         .join(', ');
-      return record(item.id, who, [item.text ? `«${item.text.trim()}»` : undefined]);
+      return record(item.id, who, [item.text ? t('«{employer}»', { employer: item.text.trim() }) : undefined]);
     }),
   };
 }
@@ -188,12 +192,41 @@ export function splitVisible<T>(items: readonly T[], visible: number): { shown: 
 /** «английский (свободно)» → «английский»: уровень, записанный в скобках, живёт в списке языков, не в строке. */
 const withoutLevel = (name: string): string => name.replace(/\s*\([^)]*\)\s*$/u, '').trim() || name;
 
+/** Русский пишет язык внутри строки со строчной буквы, английский всегда с заглавной. */
+const languageInLine = (name: string): string =>
+  isRussianInterface() ? name.toLocaleLowerCase('ru') : name;
+
+const mentionsTeam = (result: string): boolean =>
+  /команд|\bteam\b|équipe|equipo|equipe/iu.test(result);
+
+/**
+ * Этот размер команды человек уже написал сам, на каком бы языке ни писал. Сверяется число:
+ * «Собрал команду» размера не называет, а «Команда 40 человек» и «Team of 40 people» — одно и то же.
+ */
+function namesTeamSize(result: string, size: number): boolean {
+  if (teamSizeFromWorkplaceText(result) === size) return true;
+  return mentionsTeam(result) && new RegExp(`(?<!\\d)${size}(?!\\d)`, 'u').test(result);
+}
+
+/** Строка «Команда 40 человек» под местом работы; `null` — размера нет или он уже в результатах. */
+export function teamLineOf(job: JobRow): string | null {
+  if (!job.team || !job.teamSize) return null;
+  const size = job.teamSize;
+  return job.results.some((result) => namesTeamSize(result, size))
+    ? null
+    : t('Команда {team}', { team: job.team });
+}
+
+/** На 1440 по-русски строку прячет любое упоминание команды: так утверждён макет. */
+export const toldAboutTeam = (job: JobRow): boolean =>
+  isRussianInterface() && job.results.some(mentionsTeam);
+
 /** «Русский и английский»: языки из профиля одной строкой, без уровней. */
 export function languagesLine(draft: ResumeDraft): string | null {
   const names = (draft.languages ?? [])
     .map(languageRow)
-    .flatMap((row) => (row ? [withoutLevel(row.name).toLocaleLowerCase('ru')] : []));
+    .flatMap((row) => (row ? [languageInLine(withoutLevel(row.name))] : []));
   if (names.length === 0) return null;
-  const line = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
+  const line = names.length === 1 ? names[0] : t('{names} и {last}', { names: names.slice(0, -1).join(', '), last: names.at(-1) ?? '' });
   return line.charAt(0).toLocaleUpperCase('ru') + line.slice(1);
 }

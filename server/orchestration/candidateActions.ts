@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { z } from 'zod';
 import type { CandidateStore } from '../data/candidateStore';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
@@ -26,10 +27,10 @@ const approvalSchema = z.object({
 });
 
 const IMPORT_TEXT = {
-  file: 'прочитал ваше резюме',
-  hh: 'прочитал ваше резюме',
-  linkedin: 'прочитал профиль LinkedIn',
-  footprint: 'добавил в профиль найденное о вас в сети',
+  file: () => t('прочитал ваше резюме'),
+  hh: () => t('прочитал ваше резюме'),
+  linkedin: () => t('прочитал профиль LinkedIn'),
+  footprint: () => t('добавил в профиль найденное о вас в сети'),
 } as const;
 
 function readApproval(store: CandidateStore, candidateId: string, documentId: string) {
@@ -51,7 +52,8 @@ function vacancyNames(applications: readonly ApplicationView[]) {
     applications.map((application) => {
       const { vacancy } = application;
       const company = vacancy?.company.trim();
-      const name = vacancy ? `«${vacancy.title}»${company ? `, ${company}` : ''}` : null;
+      const title = vacancy ? t('«{role}»', { role: vacancy.title }) : null;
+      const name = title && company ? `${title}, ${company}` : title;
       return [application.id, name] as const;
     }),
   );
@@ -86,13 +88,13 @@ function approvalActions(store: CandidateStore, candidateId: string, named: Name
     const { applicationId, approvedAt, resume } = approval;
     const letter = `action:letter:${applicationId}`;
     if (!rows.has(letter)) {
-      const text = `подготовил письмо на вакансию ${name}`;
+      const text = t('подготовил письмо на вакансию {name}', { name });
       rows.set(letter, action(letter, applicationId, approvedAt, text));
     }
     // Копия общего резюме без подгонки — не «резюме под вакансию».
     if (resume?.kind === 'targeted') {
       const id = `action:resume:${resume.documentId}`;
-      const text = `собрал резюме под вакансию ${name}`;
+      const text = t('собрал резюме под вакансию {name}', { name });
       rows.set(id, action(id, applicationId, resume.snapshotAt, text));
     }
   }
@@ -113,12 +115,12 @@ export function listCandidateActions(
     const name = applicationId ? named(applicationId) : null;
     if (!applicationId || !name) return [];
     const id = `action:sent:${applicationId}:${sentAt}`;
-    return [action(id, applicationId, sentAt, `отправил отклик на вакансию ${name}`)];
+    return [action(id, applicationId, sentAt, t('отправил отклик на вакансию {name}', { name }))];
   });
   const imports = store.listImportSources(candidateId).map((source): CandidateActionItem => ({
     id: `action:import:${source.messageId}`,
     entry: 'action',
-    text: IMPORT_TEXT[source.platform],
+    text: IMPORT_TEXT[source.platform](),
     createdAt: source.importedAt,
     target: { kind: 'profile' },
   }));

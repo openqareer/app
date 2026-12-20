@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import { getResumePhoto } from './profileExtrasApi';
 
@@ -23,7 +24,7 @@ export function PhotoInResumeSwitch({ id, checked, onChange, disabled, note }: S
         onChange={(event) => onChange(event.currentTarget.checked)}
       />
       <span>
-        <b>Фото в резюме</b>
+        <b>{t('Фото в резюме')}</b>
         {note ? <small>{note}</small> : null}
       </span>
     </label>

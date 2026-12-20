@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   resumeEditDecisionSchema,
@@ -35,10 +36,10 @@ export type ResumeEditDeps = RouteDeps & {
 
 type Refusal = readonly [status: number, code: string, message: string];
 const isRefusal = (value: ResumeEditChoices | Refusal): value is Refusal => Array.isArray(value);
-const INVALID: Refusal = [400, 'invalid_resume_edit', 'Правка не прошла проверку.'];
-const STALE: Refusal = [409, 'resume_edit_stale', 'Резюме изменилось. Откройте его снова.'];
-const NUMBERS: Refusal = [422, 'resume_edit_numbers', 'Этого числа нет в профиле.'];
-const UNTRANSLATED: Refusal = [503, 'resume_not_translated', 'Перевод не собрался. Повторите.'];
+const INVALID = (): Refusal => [400, 'invalid_resume_edit', t('Правка не прошла проверку.')];
+const STALE = (): Refusal => [409, 'resume_edit_stale', t('Резюме изменилось. Откройте его снова.')];
+const NUMBERS = (): Refusal => [422, 'resume_edit_numbers', t('Этого числа нет в профиле.')];
+const UNTRANSLATED = (): Refusal => [503, 'resume_not_translated', t('Перевод не собрался. Повторите.')];
 const nowIso = () => new Date().toISOString();
 
 const PATH = '/api/v1/candidate/vacancies/:id/resume-edits';
@@ -57,7 +58,7 @@ async function context(deps: ResumeEditDeps, request: FastifyRequest, reply: Fas
     (request.params as { id: string }).id,
   );
   if (!cluster) {
-    sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
     return undefined;
   }
   const { id } = request.params as { id: string };
@@ -112,8 +113,8 @@ function decided(
     return { ...current, lang };
   }
   const source = editSource(slice, decision.id);
-  if (source === null) return STALE;
-  if (decision.action === 'text' && !keepsSourceNumbers(decision.text, source)) return NUMBERS;
+  if (source === null) return STALE();
+  if (decision.action === 'text' && !keepsSourceNumbers(decision.text, source)) return NUMBERS();
   return withDecision(current, decision, source);
 }
 
@@ -138,7 +139,7 @@ async function translated(
   const current = deps.resumeEdits.read(candidateId, cluster.id);
   const translations = { ...current.translations, ...result.translations };
   deps.resumeEdits.save(candidateId, cluster.id, { ...current, translations }, nowIso());
-  return UNTRANSLATED;
+  return UNTRANSLATED();
 }
 
 async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -148,10 +149,10 @@ async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply
   const refuse = ([status, code, message]: Refusal) =>
     sendError(reply, request, status, code, message, status === 503);
   const parsed = resumeEditDecisionSchema.safeParse(request.body);
-  if (!parsed.success) return refuse(INVALID);
+  if (!parsed.success) return refuse(INVALID());
   const { candidateId, cluster } = found;
   const slice = sliceOf(deps, found);
-  if (!slice) return refuse(STALE);
+  if (!slice) return refuse(STALE());
   const read = () => deps.resumeEdits.read(candidateId, cluster.id);
   const wanted = decided(deps, slice, read(), parsed.data, cluster);
   if (isRefusal(wanted)) return refuse(wanted);

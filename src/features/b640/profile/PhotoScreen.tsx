@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, type ChangeEvent } from 'react';
 import { useCandidateMediaSrc } from '../../resume/candidateMediaSrc';
 import { getResumeStudio } from '../../resume/resumeApi';
@@ -43,7 +44,7 @@ function WorkLine({ work }: { readonly work: PhotoStep }) {
     return (
       <p className="ph-st" role="status">
         <Icon name="upload" />
-        {work.step === 'reading' ? 'Готовим фото…' : 'Сохраняем…'}
+        {work.step === 'reading' ? t('Готовим фото…') : t('Сохраняем…')}
       </p>
     );
   }
@@ -64,9 +65,9 @@ function EmptyPhoto({ name, onUpload }: { readonly name: string; readonly onUplo
         {initialsFor(name)}
       </span>
       <Button variant="primary" icon="upload" onClick={onUpload}>
-        Загрузить фото
+        {t('Загрузить фото')}
       </Button>
-      <p>JPEG или PNG, до 5 МБ</p>
+      <p>{t('JPEG или PNG, до 5 МБ')}</p>
     </div>
   );
 }
@@ -77,7 +78,7 @@ function CurrentPhoto({ src }: { readonly src: string }) {
       <img
         className="ph-big"
         src={src}
-        alt="Фото профиля, обрезка кругом"
+        alt={t('Фото профиля, обрезка кругом')}
         width={144}
         height={144}
       />
@@ -115,7 +116,7 @@ function PhotoActions(props: ActionsProps) {
     <div className="ph-acts">
       {linkedinId ? (
         <Button icon="linkedin" disabled={busy} onClick={() => draft.takeLinkedin(linkedinId)}>
-          Взять из LinkedIn
+          {t('Взять из LinkedIn')}
         </Button>
       ) : null}
       {hideUpload ? null : (
@@ -131,7 +132,7 @@ function PhotoActions(props: ActionsProps) {
       )}
       {hasPhoto ? (
         <button className="btn is-quiet" type="button" disabled={busy} onClick={draft.remove}>
-          Убрать фото
+          {t('Убрать фото')}
         </button>
       ) : null}
     </div>
@@ -195,7 +196,7 @@ function PhotoEditor({ profile, draft }: EditorProps) {
         linkedinId={profile.linkedinPhotoMediaId}
         hasPhoto={Boolean(shown)}
         onUpload={upload}
-        uploadLabel="Загрузить другое"
+        uploadLabel={t('Загрузить другое')}
         hideUpload={!shown}
       />
       <InResume draft={draft} busy={busy} />
@@ -206,11 +207,11 @@ function PhotoEditor({ profile, draft }: EditorProps) {
 function NoProfile() {
   return (
     <>
-      <p className="mod-text">Сначала добавьте в профиль опыт</p>
+      <p className="mod-text">{t('Сначала добавьте в профиль опыт')}</p>
       <div className="actions">
         <Link className="btn" to={buildNodePath('p04')}>
           <Icon name="plus" />
-          Добавить опыт
+          {t('Добавить опыт')}
         </Link>
       </div>
     </>
@@ -226,10 +227,10 @@ function Footer({ draft, onClose }: { readonly draft: PhotoDraft; readonly onClo
         disabled={!draft.changed}
         onClick={draft.save}
       >
-        {draft.pending?.kind === 'file' ? 'Сохранить фото' : 'Сохранить'}
+        {draft.pending?.kind === 'file' ? t('Сохранить фото') : t('Сохранить')}
       </Button>
       <Button variant="quiet" onClick={onClose}>
-        Отмена
+        {t('Отмена')}
       </Button>
     </>
   );
@@ -249,17 +250,17 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
   return (
     <Dialog
       open
-      title="Фото профиля"
+      title={t('Фото профиля')}
       className="mx-sheet is-photo"
       subtitle={
-        draft.pending?.kind === 'file' ? 'Передвиньте фото, чтобы лицо было в круге' : undefined
+        draft.pending?.kind === 'file' ? t('Передвиньте фото, чтобы лицо было в круге') : undefined
       }
       onClose={onClose}
       footer={ready && !bare ? <Footer draft={draft} onClose={onClose} /> : undefined}
     >
-      {photo.state === 'loading' ? <BlockSkeleton label="Загружаем фото" /> : null}
+      {photo.state === 'loading' ? <BlockSkeleton label={t('Загружаем фото')} /> : null}
       {photo.state === 'error' ? (
-        <BlockError text="Не удалось загрузить профиль." onRetry={photo.retry} />
+        <BlockError text={t('Не удалось загрузить профиль.')} onRetry={photo.retry} />
       ) : null}
       {ready ? <PhotoEditor profile={ready} draft={draft} /> : null}
       {photo.state === 'ready' && !ready ? <NoProfile /> : null}

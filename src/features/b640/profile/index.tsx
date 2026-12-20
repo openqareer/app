@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { startEarlyRead } from '../../shell/earlyRead';
 import { NodeStub } from '../shell/NodeStub';
 import type { SectionProps } from '../sections';
@@ -31,7 +32,7 @@ export function preload(code: string): void {
 
 /** Вход раздела «Профиль»: экран по коду узла (см. ../README.md). */
 export default function Section({ node, params }: SectionProps) {
-  useB640Title('Профиль');
+  useB640Title(t('Профиль'));
   const mobile = useIsMobile();
   if (node.code === 's01') return <ProfileScreen node={node} />;
   if (node.code === 's02') return <StatusSheet node={node} />;

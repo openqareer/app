@@ -1,8 +1,10 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { saveResumeStudioDraft } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Icon } from '../kit';
-import { cityIn } from './desktopModel';
+import { cityAfterIn } from './desktopModel';
 import { freshDraft, PROFILE_CHANGED } from './ExperienceEditScreen';
 import { RESIDENCE_MAX, residenceCity, withResidence } from './residenceModel';
 
@@ -36,9 +38,9 @@ function CityEditor({ initial, onClose }: EditorProps) {
   }
 
   return (
-    <form className="mx-edit" aria-label="Город" noValidate onSubmit={(e) => void submit(e)}>
+    <form className="mx-edit" aria-label={t('Город')} noValidate onSubmit={(e) => void submit(e)}>
       <div className="field">
-        <label htmlFor="mx-city">Город, где живёте</label>
+        <label htmlFor="mx-city">{t('Город, где живёте')}</label>
         <input
           className="input"
           id="mx-city"
@@ -53,15 +55,15 @@ function CityEditor({ initial, onClose }: EditorProps) {
       {failed ? (
         <p className="err" role="alert">
           <Icon name="warn" />
-          Город не сохранился
+          {t('Город не сохранился')}
         </p>
       ) : null}
       <div className="form-act">
         <button type="submit" className="btn is-line" disabled={busy}>
-          Сохранить город
+          {t('Сохранить город')}
         </button>
         <button type="button" className="btn is-quiet" onClick={onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </form>
@@ -73,18 +75,19 @@ export function DesktopCity({ draft }: { readonly draft: ResumeDraft }) {
   const [editing, setEditing] = useState(false);
   const city = residenceCity(draft);
   if (editing) return <CityEditor initial={city ?? ''} onClose={() => setEditing(false)} />;
-  const declined = city ? cityIn(city) : null;
   return (
     <div className="who-rows">
       {city ? (
         <span>
-          Живу в <b>{declined ?? city}</b>
+          {rich(t('Живу в <b>{city}</b>', { city: cityAfterIn(city) }), {
+            b: (text) => <b>{text}</b>,
+          })}
         </span>
       ) : (
-        <span>Город не указан</span>
+        <span>{t('Город не указан')}</span>
       )}
       <button type="button" className="btn is-quiet" onClick={() => setEditing(true)}>
-        {city ? 'Изменить город' : 'Указать город'}
+        {city ? t('Изменить город') : t('Указать город')}
       </button>
     </div>
   );

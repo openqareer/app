@@ -1,5 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { getCandidate } from '../../coach/candidateSnapshotApi';
 import { confirmProfileExperience } from '../../resume/profileHistoryApi';
@@ -29,12 +29,12 @@ type ConfirmState = 'idle' | 'busy' | 'done' | { readonly error: string };
 function Facts({ row }: { readonly row: ReviewRow }) {
   return (
     <dl className="pw-kv">
-      <dt>Компания</dt>
-      <dd>{row.employer || <span className="dim">не указана</span>}</dd>
-      <dt>Даты</dt>
-      <dd className="num">{row.period || <span className="dim">не указаны</span>}</dd>
-      <dt>Команда</dt>
-      <dd>{row.team ?? <span className="dim">не указана</span>}</dd>
+      <dt>{t('Компания')}</dt>
+      <dd>{row.employer || <span className="dim">{t('не указана')}</span>}</dd>
+      <dt>{t('Даты')}</dt>
+      <dd className="num">{row.period || <span className="dim">{t('не указаны')}</span>}</dd>
+      <dt>{t('Команда')}</dt>
+      <dd>{row.team ?? <span className="dim">{t('не указана')}</span>}</dd>
     </dl>
   );
 }
@@ -50,7 +50,7 @@ function ReviewCard({ row, level }: { readonly row: ReviewRow; readonly level: 3
       await confirmProfileExperience(row.id);
       setState('done');
     } catch (reason) {
-      setState({ error: apiErrorMessage(reason, 'Не удалось подтвердить запись.') });
+      setState({ error: apiErrorMessage(reason, t('Не удалось подтвердить запись.')) });
     }
   }
 
@@ -64,21 +64,21 @@ function ReviewCard({ row, level }: { readonly row: ReviewRow; readonly level: 3
         {state === 'done' ? (
           <span className="pw-ok">
             <Icon name="check" />
-            Подтверждено
+            {t('Подтверждено')}
           </span>
         ) : (
           <Button
             icon="check"
             busy={state === 'busy'}
-            aria-label={`Верно: ${name}`}
+            aria-label={t('Верно: {name}', { name })}
             onClick={() => void confirm()}
           >
-            Верно
+            {t('Верно')}
           </Button>
         )}
-        <Link className="row-act" to={row.editPath} aria-label={`Исправить: ${name}`}>
+        <Link className="row-act" to={row.editPath} aria-label={t('Исправить: {name}', { name })}>
           <Icon name="edit" />
-          Исправить
+          {t('Исправить')}
         </Link>
       </div>
       {typeof state === 'object' ? <StatusLine state="err" text={state.error} /> : null}
@@ -95,7 +95,7 @@ interface ReviewListProps {
 export function ReviewList({ rows, level = 3 }: ReviewListProps) {
   const { shown, rest } = splitVisible(rows, VISIBLE);
   const names = restCompanies(rest);
-  if (rows.length === 0) return <p className="mod-text">Мест работы пока нет</p>;
+  if (rows.length === 0) return <p className="mod-text">{t('Мест работы пока нет')}</p>;
   return (
     <>
       {shown.map((row) => (
@@ -105,7 +105,7 @@ export function ReviewList({ rows, level = 3 }: ReviewListProps) {
         <details className="more-n">
           <summary>
             <Icon name="down" />
-            {`Ещё ${pluralRu(rest.length, ['место работы', 'места работы', 'мест работы'])}`}
+            {t('Ещё {count, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}', { count: rest.length })}
             {names ? <span className="dim">{` · ${names}`}</span> : null}
           </summary>
           {rest.map((row) => (
@@ -158,7 +158,7 @@ export function ConfirmNext({ rows, to, label, loading = false }: ConfirmNextPro
       }
       navigate(to);
     } catch (reason) {
-      setState({ error: apiErrorMessage(reason, 'Не удалось подтвердить записи.') });
+      setState({ error: apiErrorMessage(reason, t('Не удалось подтвердить записи.')) });
     }
   }
 
@@ -193,7 +193,7 @@ export function ReviewScreen({ node }: { readonly node: B640Node }) {
     <ConfirmNext
       rows={ready}
       to={buildNodePath(fork ? 's10' : 's01')}
-      label={fork ? 'Выбрать роль' : 'Дальше'}
+      label={fork ? t('Выбрать роль') : t('Дальше')}
       loading={rows.state === 'loading'}
     />
   );
@@ -202,12 +202,12 @@ export function ReviewScreen({ node }: { readonly node: B640Node }) {
       <div className="col">
         <section className="lead" aria-labelledby="pf-t">
           <h2 className="lead-title is-long" id="pf-t">
-            Так мы прочитали ваш профиль — всё верно?
+            {t('Так мы прочитали ваш профиль — всё верно?')}
           </h2>
           <ResidenceAsk />
-          {rows.state === 'loading' ? <BlockSkeleton label="Загружаем записи" rows={3} /> : null}
+          {rows.state === 'loading' ? <BlockSkeleton label={t('Загружаем записи')} rows={3} /> : null}
           {rows.state === 'error' ? (
-            <BlockError text="Не удалось загрузить записи." onRetry={rows.retry} />
+            <BlockError text={t('Не удалось загрузить записи.')} onRetry={rows.retry} />
           ) : null}
           {rows.state === 'ready' ? <ReviewList rows={rows.data} /> : null}
           {mobile ? <ActionDock kind="commit" primary={next} /> : null}

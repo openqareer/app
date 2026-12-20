@@ -42,10 +42,15 @@ export const noUntranslatedText = {
  */
 export const TRANSLATED_FILES = [
   'server/billing/tariffFeatures.ts',
+  'server/domain/{candidateStatus,footprintRisk,footprintText,profileHistoryText}.ts',
+  'server/orchestration/candidateActions.ts',
+  'shared/{candidateStatus,footprintRisk}.ts',
   'src/features/b640/CabinetB640.tsx',
   'src/features/b640/routes.ts',
   'src/features/b640/routes/*.ts',
   'src/features/b640/today/**/*.{ts,tsx}',
+  'src/features/b640/profile/**/*.{ts,tsx}',
+  'src/features/b640/footprint/**/*.{ts,tsx}',
   'src/features/b640/shell/*.{ts,tsx}',
   'src/features/b640/hints/*.{ts,tsx}',
   'src/features/b640/kit/{ActionDock,Button,Composer,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',

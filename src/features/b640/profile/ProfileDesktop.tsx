@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CandidateStatusState } from '../../../../shared/candidateStatus';
 import type { ResumeStudioView } from '../../resume/resumeTypes';
 import type { Load } from '../today/useLoad';
@@ -34,7 +35,7 @@ export function ProfileDesktop(props: Props) {
   ) {
     // «Заполнить вручную» при пустом профиле: форма вместо приглашения.
     return editId === NEW_ENTRY_ID ? (
-      <section className="card" aria-label="Опыт">
+      <section className="card" aria-label={t('Опыт')}>
         <PlaceNew />
       </section>
     ) : (

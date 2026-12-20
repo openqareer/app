@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { forgetSharedRead } from '../../resume/sharedRead';
@@ -25,15 +26,15 @@ export type PhotoStep =
   | { readonly step: 'error'; readonly message: string };
 
 const SAVED_TEXT: Record<PhotoPending['kind'], string> = {
-  file: 'Фото обновлено',
-  linkedin: 'Фото обновлено',
-  remove: 'Фото убрано',
+  file: t('Фото обновлено'),
+  linkedin: t('Фото обновлено'),
+  remove: t('Фото убрано'),
 };
 
 const FAILED_TEXT: Record<PhotoPending['kind'], string> = {
-  file: 'Не удалось загрузить фото.',
-  linkedin: 'Не удалось взять фото из LinkedIn.',
-  remove: 'Не удалось убрать фото.',
+  file: t('Не удалось загрузить фото.'),
+  linkedin: t('Не удалось взять фото из LinkedIn.'),
+  remove: t('Не удалось убрать фото.'),
 };
 
 function messageOf(reason: unknown, fallback: string): string {
@@ -65,7 +66,7 @@ async function saveSetting(inResume: boolean): Promise<string | null> {
     await saveResumePhoto(inResume);
     return null;
   } catch (reason) {
-    return messageOf(reason, 'Не удалось сохранить «Фото в резюме».');
+    return messageOf(reason, t('Не удалось сохранить «Фото в резюме».'));
   }
 }
 
@@ -85,7 +86,7 @@ async function readPhoto(file: File): Promise<PhotoPending | string> {
     const blob = await preparePhoto(file);
     return { kind: 'file', blob, preview: URL.createObjectURL(blob) };
   } catch (reason) {
-    return messageOf(reason, 'Не удалось открыть фото.');
+    return messageOf(reason, t('Не удалось открыть фото.'));
   }
 }
 
@@ -132,7 +133,7 @@ export function usePhotoDraft(inResume: boolean | null, onSaved: (text: string) 
       setWork({ step: 'error', message: failed });
       return;
     }
-    onSaved(pending ? SAVED_TEXT[pending.kind] : 'Сохранено');
+    onSaved(pending ? SAVED_TEXT[pending.kind] : t('Сохранено'));
   }
 
   return {

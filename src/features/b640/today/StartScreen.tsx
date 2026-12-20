@@ -1,4 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
+import { importOrder } from '../../i18n/importOrder';
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
 import { getResumeStudio } from '../../resume/resumeApi';
@@ -188,12 +189,14 @@ function ExperienceStep({
       </p>
       <ResumeDrop fileError={fileError} onFile={onFile} />
       <div className="st-alts">
-        <Alt icon="brief2" to={buildNodePath('a11')}>
-          {t('Импортировать из hh.ru')}
-        </Alt>
-        <Alt icon="linkedin" to={buildNodePath('a03')}>
-          {t('Импортировать из LinkedIn')}
-        </Alt>
+        {importOrder(
+          <Alt key="hh" icon="brief2" to={buildNodePath('a11')}>
+            {t('Импортировать из hh.ru')}
+          </Alt>,
+          <Alt key="linkedin" icon="linkedin" to={buildNodePath('a03')}>
+            {t('Импортировать из LinkedIn')}
+          </Alt>,
+        )}
         <Alt icon="mic" to={CONSULTANT_PATH}>
           {t('Расскажу сам')}
         </Alt>

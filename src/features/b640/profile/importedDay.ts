@@ -1,3 +1,4 @@
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import type { CandidateConnection } from '../../coach/coachApi';
 
 const DAY = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit' });
@@ -11,5 +12,5 @@ export function importedDay(
   if (!connection || connection.status === 'disconnected') return undefined;
   const iso = connection.status === 'connected' ? connection.lastImportedAt : connection.importedAt;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : DAY.format(date);
+  return Number.isNaN(date.getTime()) ? null : isRussianInterface() ? DAY.format(date) : dayMonth(date, 'short');
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { displayYear } from '../../resume/experienceDate';
 import type {
   ResumeAchievementInput,
@@ -20,18 +21,18 @@ export interface AchievementGroups {
 }
 
 const LABEL: Readonly<Record<ResumeAchievementKind, string>> = {
-  honor: 'Награды',
-  publication: 'Публикации и выступления',
-  patent: 'Патенты',
-  organization: 'Организации',
-  volunteering: 'Волонтёрство',
-  license: 'Водительские права',
+  honor: t('Награды'),
+  publication: t('Публикации и выступления'),
+  patent: t('Патенты'),
+  organization: t('Организации'),
+  volunteering: t('Волонтёрство'),
+  license: t('Водительские права'),
 };
 
 const AWARD_KINDS: readonly ResumeAchievementKind[] = ['honor', 'publication', 'patent', 'license'];
 const ORG_KINDS: readonly ResumeAchievementKind[] = ['organization', 'volunteering'];
 const OFFERED_LABEL: Partial<Readonly<Record<ResumeAchievementKind, string>>> = {
-  publication: 'Публикации',
+  publication: t({ id: 'resume.publications', message: 'Публикации' }),
 };
 
 /** Виды, которые макет предлагает строкой «Ещё можно добавить». */
