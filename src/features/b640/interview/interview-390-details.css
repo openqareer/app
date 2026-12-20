@@ -126,7 +126,6 @@
       gap: var(--career-space-3);
       margin: 0;
       padding: var(--career-space-3) var(--career-space-4);
-      border-inline-start: var(--career-space-1) solid var(--career-accent);
       border-radius: var(--career-radius-md);
       background: var(--career-accent-soft);
     }

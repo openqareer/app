@@ -129,7 +129,7 @@
   .b640 .ir-path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--career-space-2) var(--career-space-4); }
   .b640 .ir-path .btn { min-inline-size: calc(var(--career-space-12) * 4); justify-content: flex-start; }
   .b640 .ir-hint { color: var(--career-text-dim); font-size: var(--career-text-xs); }
-  .b640 .ir-phrase { display: flex; gap: var(--career-space-3); align-items: flex-start; margin: 0; padding: var(--career-space-3) var(--career-space-4); border-inline-start: var(--career-space-1) solid var(--career-accent); border-radius: var(--career-radius-sm); background: var(--career-accent-soft); font-size: var(--career-text-sm); }
+  .b640 .ir-phrase { display: flex; gap: var(--career-space-3); align-items: flex-start; margin: 0; padding: var(--career-space-3) var(--career-space-4); border-radius: var(--career-radius-sm); background: var(--career-accent-soft); font-size: var(--career-text-sm); }
   .b640 .ir-phrase .ico { flex: none; inline-size: var(--career-icon-sm); block-size: var(--career-icon-sm); color: var(--career-accent); margin-block-start: var(--career-space-1); }
   .b640 .ir-live { display: flex; flex-wrap: wrap; align-items: center; gap: var(--career-space-2) var(--career-space-3); padding: var(--career-space-2) var(--career-space-3); border: var(--career-border-width) solid var(--career-line-strong); border-radius: var(--career-radius-pill); background: var(--career-surface-raised); font-size: var(--career-text-sm); font-weight: 600; }
   .b640 .ir-dot { inline-size: var(--career-space-3); block-size: var(--career-space-3); border-radius: var(--career-radius-pill); background: var(--career-danger); flex: none; }
