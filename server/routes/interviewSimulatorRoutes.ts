@@ -21,7 +21,7 @@ import { CoachProviderError } from '../providers/coachProvider';
 import type { CandidateIdentity, StoredMemory } from '../data/candidateStore';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
 import type { RouteDeps } from './deps';
-import { requireTariffQuota } from './tariffQuotaGuard';
+import { prepareTariffQuota, releaseTariffQuota } from './tariffQuotaGuard';
 import {
   authenticateSession,
   authenticateCandidate,
@@ -181,6 +181,36 @@ function createAndPersistStartedSession(
     : deps.candidateStore.interviewSimulatorRepo.create(candidateId, session, now);
 }
 
+/** Создаёт сессию; единица квоты возвращается и при отказе записи, и при исключении. */
+function startOrRelease<T>(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  candidateId: string,
+  quotaUnit: string,
+  create: () => T | null,
+): T | null {
+  try {
+    const saved = create();
+    if (!saved) releaseTariffQuota(deps, candidateId, 'interview_trainings', quotaUnit, request);
+    return saved;
+  } catch (error: unknown) {
+    releaseTariffQuota(deps, candidateId, 'interview_trainings', quotaUnit, request);
+    throw error;
+  }
+}
+
+/** Нельзя начать тренировку поверх текущей без подтверждения; `null` — можно. */
+function startConflict(
+  current: { readonly status: string } | null | undefined,
+  replaceCompleted: boolean | undefined,
+): { readonly code: string; readonly message: string } | null {
+  if (!current) return null;
+  if (current.status !== 'completed' && current.status !== 'interrupted') {
+    return { code: 'interview_session_active', message: 'Продолжите или остановите текущую тренировку.' };
+  }
+  return replaceCompleted ? null : { code: 'interview_restart_confirmation_required', message: 'Подтвердите начало новой тренировки.' };
+}
+
 const handleStartSession: Handler = async (deps, request, reply) => {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
   const candidate = await authenticateCandidate(
@@ -207,13 +237,11 @@ const handleStartSession: Handler = async (deps, request, reply) => {
     );
   }
 
+  // Тариф читаем до `current`: от проверки до записи сессии `await` нет.
+  const quota = await prepareTariffQuota(deps, candidate.id);
   const current = deps.candidateStore.interviewSimulatorRepo.getCurrent(candidate.id);
-  if (current && current.status !== 'completed' && current.status !== 'interrupted') {
-    return sendConflict(reply, request, 'interview_session_active', 'Продолжите или остановите текущую тренировку.');
-  }
-  if (current && !parsed.data.replaceCompleted) {
-    return sendConflict(reply, request, 'interview_restart_confirmation_required', 'Подтвердите начало новой тренировки.');
-  }
+  const conflict = startConflict(current, parsed.data.replaceCompleted);
+  if (conflict) return sendConflict(reply, request, conflict.code, conflict.message);
 
   const application = parsed.data.applicationId
     ? deps.candidateStore.getApplication(candidate.id, parsed.data.applicationId)
@@ -224,11 +252,14 @@ const handleStartSession: Handler = async (deps, request, reply) => {
   const { snapshot, stories, verifiedSkills } = candidateStories(deps, candidate.id);
   const roleTitle = application?.vacancy?.title ?? parsed.data.roleTitle ?? snapshot.resume?.draft.targetRole;
   if (!roleTitle) return sendError(reply, request, 422, 'interview_role_required', 'Выберите роль для тренировки.', false);
-  if (!await requireTariffQuota(deps, request, reply, candidate.id, 'interview_trainings', randomUUID())) return undefined;
-  const saved = createAndPersistStartedSession(
+  const quotaUnit = randomUUID();
+  if (!quota.consume(request, reply, 'interview_trainings', quotaUnit)) return undefined;
+  const saved = startOrRelease(deps, request, candidate.id, quotaUnit, () => createAndPersistStartedSession(
     deps, candidate.id, current, parsed.data, application, roleTitle, stories, verifiedSkills,
-  );
-  if (!saved) return sendConflict(reply, request, 'interview_session_changed', 'Обновите состояние тренировки и повторите действие.');
+  ));
+  if (!saved) {
+    return sendConflict(reply, request, 'interview_session_changed', 'Обновите состояние тренировки и повторите действие.');
+  }
   reply.code(201);
   return { data: { session: sessionView(saved) }, meta: { requestId: request.id } };
 };

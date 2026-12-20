@@ -140,7 +140,7 @@ function registerWrites(app: FastifyInstance, deps: CandidateDraftRouteDeps, fee
   app.post(`${BASE}/approve`, APPROVE_LIMIT, async (request, reply) => {
     const ctx = await context(deps, request, reply);
     if (!ctx) return reply;
-    if (!requireLinkedinPlan(deps, request, reply, ctx.candidate.id)) return reply;
+    if (!await requireLinkedinPlan(deps, request, reply, ctx.candidate.id)) return reply;
     const parsed = approveSchema.safeParse(request.body);
     if (!parsed.success)
       return sendError(
