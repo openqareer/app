@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useContext, useId, useState, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import { Button, Icon, StatusLine, useIsMobile } from '../kit';
@@ -18,21 +19,21 @@ import { ReferralChain, ReferralLetter, SentMessages, useSentHistory } from './R
 import { useStateCopy } from './wide/useStateCopy';
 
 const TONES = [
-  { value: 'executive', label: 'Деловой' },
-  { value: 'confident', label: 'Тёплый' },
-  { value: 'technical', label: 'Технический' },
+  { value: 'executive', label: t('Деловой') },
+  { value: 'confident', label: t('Тёплый') },
+  { value: 'technical', label: t('Технический') },
 ] as const;
 const LANGUAGES = [
-  { value: 'auto', label: 'Определить по вакансии' },
-  { value: 'ru', label: 'Русский' },
+  { value: 'auto', label: t('Определить по вакансии') },
+  { value: 'ru', label: t('Русский') },
   { value: 'en', label: 'English' },
 ] as const;
-const LANGUAGE_NAMES = { ru: 'русский', en: 'English' } as const;
+const LANGUAGE_NAMES = { ru: t('русский'), en: 'English' } as const;
 /** g06s: короткие значения, чтобы тон и язык встали одной строкой. */
 const SHORT_LANGUAGES = [
-  { value: 'auto', label: 'по вакансии' },
-  { value: 'ru', label: 'русский' },
-  { value: 'en', label: 'английский' },
+  { value: 'auto', label: t('по вакансии') },
+  { value: 'ru', label: t('русский') },
+  { value: 'en', label: t('английский') },
 ] as const;
 
 /** Письмо одобрено или ждёт пересборки по новым фактам: его настройки и текст не меняются. */
@@ -63,7 +64,7 @@ function RecipientSeg({
   readonly onPick: (option: RecipientOption) => void;
 }) {
   return (
-    <div className="ap-seg" role="radiogroup" aria-label="Кому">
+    <div className="ap-seg" role="radiogroup" aria-label={t('Кому')}>
       {options.map((option) => (
         <label key={option.value}>
           <input
@@ -105,7 +106,7 @@ function Recipient({ letter, options, selected, onPick, children }: RecipientPro
   return (
     <div className="lt-to">
       <label className="lt-to-l" htmlFor={id}>
-        Кому
+        {t('Кому')}
       </label>
       <select
         id={id}
@@ -185,7 +186,7 @@ function ToneAndLanguage({ letter }: { readonly letter: LetterScreenState }) {
     <>
       <SelectField
         id={`${id}-tone`}
-        label="Тон"
+        label={t('Тон')}
         value={letter.tone}
         options={TONES}
         disabled={locked}
@@ -194,7 +195,7 @@ function ToneAndLanguage({ letter }: { readonly letter: LetterScreenState }) {
       />
       <SelectField
         id={`${id}-lang`}
-        label="Язык"
+        label={t('Язык')}
         value={letter.language}
         options={inline ? SHORT_LANGUAGES : LANGUAGES}
         disabled={locked}
@@ -228,17 +229,17 @@ function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
   return (
     <StatusLine
       state="err"
-      text={mobile ? 'Резюме под эту вакансию не собралось.' : 'Резюме под эту вакансию не собралось'}
+      text={mobile ? t('Резюме под эту вакансию не собралось.') : t('Резюме под эту вакансию не собралось')}
       action={
         <>
           {failure.retried ? null : (
             <Button size="sm" onClick={() => void letter.approval.prepareResume()}>
-              Повторить
+              {t('Повторить')}
             </Button>
           )}
           {failure.generalResume ? (
             <Button size="sm" onClick={() => void letter.approval.attachGeneralResume()}>
-              Приложить общее резюме
+              {t('Приложить общее резюме')}
             </Button>
           ) : null}
         </>
@@ -252,10 +253,10 @@ function StaleFacts({ letter }: { readonly letter: LetterScreenState }) {
   const mobile = useStateCopy();
   return (
     <>
-      <StatusLine state="err" text="Факты профиля изменились" className="ap-stale" />
+      <StatusLine state="err" text={t('Факты профиля изменились')} className="ap-stale" />
       <div className="actions m-commit ap-state">
         <Button variant="primary" icon={mobile ? 'refresh' : 'repeat'} onClick={letter.approval.rebuild}>
-          Пересобрать письмо
+          {t('Пересобрать письмо')}
         </Button>
       </div>
     </>
@@ -268,10 +269,10 @@ function DraftSaveFailure({ letter }: { readonly letter: LetterScreenState }) {
   return (
     <StatusLine
       state="err"
-      text="Правка не сохранилась"
+      text={t('Правка не сохранилась')}
       action={
         <Button size="sm" onClick={retryDraftSave}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -306,10 +307,10 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
         <LetterApproved previous={(approval as ApplyApprovalState).previous} />
         <div className="actions m-commit">
           <Button variant="primary" icon="send" disabled={restoring} onClick={onSend}>
-            К отправке
+            {t('К отправке')}
           </Button>
           <Button icon="edit" disabled={restoring} onClick={approval.reset}>
-            Изменить письмо
+            {t('Изменить письмо')}
           </Button>
         </div>
       </>
@@ -328,12 +329,12 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
           disabled={!draft.text.trim()}
           onClick={() => void approval.approve()}
         >
-          Одобрить
+          {t('Одобрить')}
         </Button>
         <VariantButton variants={variants} phoneWish />
         {approval.revert ? (
           <Button variant="quiet" icon="undo" onClick={approval.revert}>
-            Вернуть прежний
+            {t('Вернуть прежний')}
           </Button>
         ) : null}
       </div>
@@ -347,10 +348,10 @@ function DraftFailure({ letter }: { readonly letter: LetterScreenState }) {
   return (
     <StatusLine
       state="err"
-      text={mobile ? 'Письмо не собралось.' : 'Письмо не собралось'}
+      text={mobile ? t('Письмо не собралось.') : t('Письмо не собралось')}
       action={
         <Button size="sm" variant="primary" icon="repeat" onClick={draft.retry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -380,7 +381,7 @@ function useMessagesToggle(history: ReturnType<typeof useSentHistory>) {
   const button =
     mobile && history.some((item) => item.sentAt) ? (
       <Button variant="quiet" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        Сообщения
+        {t('Сообщения')}
       </Button>
     ) : null;
   return { button, shown: !mobile || open };
@@ -398,7 +399,7 @@ function ReferralStep({ letter, options, selected, onPick }: ReferralStepProps) 
     <>
       <section className="lead" aria-labelledby="lt-title">
         <h2 className="lead-title is-long" id="lt-title">
-          Проверьте письмо
+          {t('Проверьте письмо')}
         </h2>
         <Recipient letter={letter} options={options} selected={selected} onPick={onPick}>
           {path ? <ReferralChain path={path} pick={selected.referral} /> : null}
@@ -445,14 +446,14 @@ function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterP
         <InlineLetterHead variants={variants} locked={saved} />
       ) : (
         <h2 className="lead-title is-long" id="lt-title">
-          {approval.saved ? 'Письмо одобрено' : 'Проверьте письмо'}
+          {approval.saved ? t('Письмо одобрено') : t('Проверьте письмо')}
         </h2>
       )}
       {recipient}
       <ToneAndLanguage letter={letter} />
       {pending ? (
         <p className="ls-state" role="status">
-          Собираем письмо…
+          {t('Собираем письмо…')}
         </p>
       ) : null}
       {!pending && failed && !kept ? <DraftFailure letter={letter} /> : null}
@@ -461,14 +462,14 @@ function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterP
           {saved || inline ? null : <VariantSwitch variants={variants} />}
           <textarea
             className="letter full ap-letter"
-            aria-label="Текст письма"
+            aria-label={t('Текст письма')}
             value={draft.text}
             readOnly={saved || rebuilding}
             onChange={(event) => draft.setText(event.currentTarget.value)}
           />
           {rebuilding ? (
             <p className="ls-state" role="status">
-              Пересобираем письмо…
+              {t('Пересобираем письмо…')}
             </p>
           ) : failed ? (
             <DraftFailure letter={letter} />

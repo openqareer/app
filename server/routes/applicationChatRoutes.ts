@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -132,7 +133,7 @@ function register(app: FastifyInstance, deps: ChatDeps): void {
     if (!who) return reply;
     const parsed = syncSchema.safeParse(request.body ?? {});
     if (!parsed.success || !who.onHh) {
-      return sendError(reply, request, 400, 'invalid_chat', 'Переписка не прочиталась.', false);
+      return sendError(reply, request, 400, 'invalid_chat', t('Переписка не прочиталась.'), false);
     }
     store(deps, who, parsed.data);
     return ok(request, chatView(deps, who));

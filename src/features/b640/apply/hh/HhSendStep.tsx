@@ -1,11 +1,11 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useRef, useState } from 'react';
 import type { HhFormAnswer } from '../../../../../shared/hhCandidateSession';
-import { pluralRu } from '../../../../../shared/pluralRu';
 import { grantAccountCapabilityConsent } from '../../../account/accountCapabilityConsentApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../../legal/capabilityConsents';
 import { ConsentDialog, useAction } from '../../account/consentParts';
 import { Button, Dialog, Icon, Link, ResultLine, StatusLine, useToast } from '../../kit';
-import { hhConfirmLine } from '../model/phoneTexts';
+import { formAnswersTitle, hhConfirmLine } from '../model/phoneTexts';
 import { HhAlready, HhAsks, HhFormSent, HhSending, HhSignIn } from './HhPhoneStates';
 import { buildNodePath } from '../../routes';
 import { UNKNOWN_VACANCY_TITLE, type ApplyHead } from '../model/applyModel';
@@ -63,32 +63,32 @@ interface PartsProps {
 function Parts({ props, resumes }: PartsProps) {
   const selected = resumes.snapshot?.selected ?? null;
   return (
-    <ul className="rows exp-rows ap-parts" aria-label="Что уйдёт в отклике">
+    <ul className="rows exp-rows ap-parts" aria-label={t('Что уйдёт в отклике')}>
       <li className="row">
         <div>
           <button className="row-title ap-pick" type="button" onClick={props.onLetter}>
-            Письмо · {props.approvedLabel}
+            {t('Письмо · {approvedLabel}', { approvedLabel: props.approvedLabel })}
           </button>
           <p className="ap-lines">{props.letterText}</p>
         </div>
-        <span className="tag ok">готово</span>
+        <span className="tag ok">{t('готово')}</span>
       </li>
       <li className="row">
         <div>
           <button className="row-title ap-pick" type="button" onClick={resumes.openPicker}>
-            {selected ? `Резюме hh.ru «${selected.title}»` : 'Выбрать резюме hh.ru'}
+            {selected ? t('Резюме hh.ru «{title}»', { title: selected.title }) : t('Выбрать резюме hh.ru')}
           </button>
         </div>
-        {selected ? <span className="tag ok">готово</span> : null}
+        {selected ? <span className="tag ok">{t('готово')}</span> : null}
       </li>
       {props.form ? (
         <li className="row">
           <div>
             <button className="row-title ap-pick" type="button" onClick={props.form.open}>
-              {`${pluralRu(props.form.answered, ['ответ', 'ответа', 'ответов'])} анкеты`}
+              {formAnswersTitle(props.form.answered)}
             </button>
           </div>
-          {props.form.complete ? <span className="tag ok">готово</span> : null}
+          {props.form.complete ? <span className="tag ok">{t('готово')}</span> : null}
         </li>
       ) : null}
     </ul>
@@ -101,20 +101,20 @@ function FormNeeded({ answersText }: { readonly answersText: string }) {
   const copy = () => {
     void Promise.resolve()
       .then(() => navigator.clipboard.writeText(answersText))
-      .then(() => toast.show({ text: 'Ответы скопированы' }))
-      .catch(() => toast.show({ text: 'Не получилось скопировать' }));
+      .then(() => toast.show({ text: t('Ответы скопированы') }))
+      .catch(() => toast.show({ text: t('Не получилось скопировать') }));
   };
   return (
     <>
-      <StatusLine state="err" text="Не отправлен · работодатель просит анкету" />
+      <StatusLine state="err" text={t('Не отправлен · работодатель просит анкету')} />
       <div className="actions">
         {answersText ? (
           <Button variant="primary" icon="copy" onClick={copy}>
-            Скопировать ответы
+            {t('Скопировать ответы')}
           </Button>
         ) : null}
         <Button icon="out" onClick={() => void showHhResponse()}>
-          Открыть окно hh.ru
+          {t('Открыть окно hh.ru')}
         </Button>
       </div>
     </>
@@ -126,12 +126,12 @@ function HhQuestion({ about, apply }: { readonly about: HhSendQuestion; readonly
   const { text, yes } = QUESTION_TEXT[about];
   return (
     <>
-      <StatusLine state="err" text={`Не отправлен · ${text}`} />
+      <StatusLine state="err" text={t('Не отправлен · {text}', { text })} />
       <div className="actions">
         <Button variant="primary" icon="send" onClick={apply.agree}>
           {yes}
         </Button>
-        <Button onClick={apply.cancel}>Отмена</Button>
+        <Button onClick={apply.cancel}>{t('Отмена')}</Button>
       </div>
     </>
   );
@@ -167,9 +167,9 @@ interface OutcomeProps {
 }
 
 const SENT_TEXT = {
-  sent: 'Отклик отправлен на hh.ru',
-  questionnaire: 'Отклик отправлен · работодатель просит заполнить анкету на hh.ru',
-  already: 'Вы уже откликнулись на hh.ru',
+  sent: t('Отклик отправлен на hh.ru'),
+  questionnaire: t('Отклик отправлен · работодатель просит заполнить анкету на hh.ru'),
+  already: t('Вы уже откликнулись на hh.ru'),
 } as const;
 
 function isSent(kind: string): kind is keyof typeof SENT_TEXT {
@@ -180,18 +180,18 @@ function Outcome({ apply, resumes, responsePath, props, tick }: OutcomeProps) {
   const { state } = apply;
   const mobile = useStateCopy();
   if (state.kind === 'sending') {
-    if (mobile) return <HhSending text={`Ждём ответа hh.ru · ${state.seconds} с`} />;
-    return <StatusLine state="wait" text={`Ждём ответа hh.ru · ${elapsedLabel(state.seconds)}`} />;
+    if (mobile) return <HhSending text={t('Ждём ответа hh.ru · {seconds} с', { seconds: state.seconds })} />;
+    return <StatusLine state="wait" text={t('Ждём ответа {host} · {time}', { host: 'hh.ru', time: elapsedLabel(state.seconds) })} />;
   }
   if (state.kind === 'signin') {
     // На 390 вход возвращает шаг к отправке: после него снова есть «Отправить отклик».
     if (mobile) return <HhSignIn onSignIn={() => { apply.cancel(); resumes.signIn(); }} />;
     const signIn = (
       <button className="res-act" type="button" onClick={resumes.signIn}>
-        Войти в hh.ru
+        {t('Войти в hh.ru')}
       </button>
     );
-    return <StatusLine state="err" text="Не отправлен · нужен вход в hh.ru" action={signIn} className="ap-signin" />;
+    return <StatusLine state="err" text={t('Не отправлен · нужен вход в hh.ru')} action={signIn} className="ap-signin" />;
   }
   if (state.kind === 'form') {
     return <FormNeeded answersText={props.form?.answersText ?? ''} />;
@@ -203,7 +203,7 @@ function Outcome({ apply, resumes, responsePath, props, tick }: OutcomeProps) {
   if (state.kind === 'error') {
     const open = (
       <button className="res-act" type="button" onClick={() => void (state.captcha ? showHhCaptcha() : showHhResponse())}>
-        Открыть окно hh.ru
+        {t('Открыть окно hh.ru')}
       </button>
     );
     return <StatusLine state="err" text={state.text} action={state.inWindow ? open : undefined} />;
@@ -218,7 +218,7 @@ function Outcome({ apply, resumes, responsePath, props, tick }: OutcomeProps) {
       {mobile && state.kind === 'sent' && props.form?.complete ? <HhFormSent answers={props.form.answered} /> : null}
       <div className={state.kind === 'already' ? 'actions ap-state is-link' : 'actions'}>
         <Link className="btn is-primary" to={responsePath}>
-          <Icon name="right" />К отклику
+          <Icon name="right" />{t('К отклику')}
         </Link>
       </div>
     </>
@@ -229,16 +229,16 @@ function ConfirmDialog({ apply, title, summary }: { apply: HhApplyControls; titl
   const mobile = useStateCopy();
   const footer = (
     <>
-      <Button onClick={apply.cancel}>Отмена</Button>
+      <Button onClick={apply.cancel}>{t('Отмена')}</Button>
       <Button variant="primary" icon="send" onClick={apply.confirm}>
-        Отправить
+        {t('Отправить')}
       </Button>
     </>
   );
   return (
     <>
-      <Dialog className="hh-ask" open={apply.state.kind === 'confirm'} onClose={apply.cancel} title="Отправить отклик на hh.ru?" footer={footer}>
-        <p>{mobile ? summary : `Отклик на «${title}» уйдёт от вашего имени из вашего входа в hh.ru.`}</p>
+      <Dialog className="hh-ask" open={apply.state.kind === 'confirm'} onClose={apply.cancel} title={t('Отправить отклик на hh.ru?')} footer={footer}>
+        <p>{mobile ? summary : t('Отклик на «{title}» уйдёт от вашего имени из вашего входа в hh.ru.', { title })}</p>
       </Dialog>
       <MandateDialog apply={apply} />
     </>
@@ -340,26 +340,26 @@ function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly 
   const signingIn = mobile && apply.state.kind === 'signin';
   const sent = isSent(apply.state.kind);
   const responsePath = buildNodePath('o01c', { responseId: props.applicationId });
-  if (reviewing && editsLoading) return <StatusLine state="wait" text="Готовим правки" />;
+  if (reviewing && editsLoading) return <StatusLine state="wait" text={t('Готовим правки')} />;
   if (reviewing && selected && edits.length > 0) {
     return <HhResumeEdits resumeId={selected.id} resumeTitle={selected.title} edits={edits} onBack={() => setReviewing(false)} />;
   }
   return (
     <section className="lead" aria-labelledby="w-title">
       <h2 className="lead-title is-long" id="w-title">
-        Всё одобрено — можно отправлять
+        {t('Всё одобрено — можно отправлять')}
       </h2>
       <Parts props={props} resumes={resumes} />
       {sent ? null : (
         <div className="actions">
           {signingIn ? null : (
             <Button variant="primary" icon="send" busy={apply.state.kind === 'sending'} disabled={!resumeId || resumes.loading} onClick={tick.submit}>
-              Отправить отклик
+              {t('Отправить отклик')}
             </Button>
           )}
           <a className="btn m-ico" href={props.head.url ?? undefined} target="_blank" rel="noopener noreferrer">
             <Icon name="out" />
-            Вакансия на hh.ru
+            {t('Вакансия на hh.ru')}
           </a>
         </div>
       )}

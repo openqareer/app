@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -213,7 +214,7 @@ const handleDeleteInterview: Handler = async (deps, request, reply) => {
     notificationRepositoryFor(deps).withdrawUnsentFromSource(candidate.id, 'interview', params.iid);
   }
   if (removal !== 'deleted') {
-    return sendError(reply, request, 404, 'interview_not_found', 'Интервью не найдено.', false);
+    return sendError(reply, request, 404, 'interview_not_found', t('Интервью не найдено.'), false);
   }
   return { data: { interviewId: params.iid, deleted: true }, meta: { requestId: request.id } };
 };

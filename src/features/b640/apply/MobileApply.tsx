@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
@@ -11,10 +12,10 @@ import { answerOf } from './model/formModel';
 import { missingRequiredLine } from './model/phoneTexts';
 
 const SHEET_TITLES: Readonly<Record<ApplyStep, string>> = {
-  resume: 'Резюме под эту вакансию',
-  letter: 'Письмо',
-  form: 'Вопросы работодателя',
-  send: 'Отправка',
+  resume: t('Резюме под эту вакансию'),
+  letter: t('Письмо'),
+  form: t('Вопросы работодателя'),
+  send: t('Отправка'),
 };
 
 export interface MobileApplyProps {
@@ -116,25 +117,25 @@ function Materials({
   const { letter, variants, resumeOk } = props;
   const text = letter.draft.text.trim();
   const approved = Boolean(letter.approval.saved);
-  const base = props.baseResume ? `На основе резюме: ${props.baseResume}` : undefined;
+  const base = props.baseResume ? t('На основе резюме: {baseResume}', { baseResume: props.baseResume }) : undefined;
   return (
-    <section className="ap-grp" aria-label="Письмо и резюме">
+    <section className="ap-grp" aria-label={t('Письмо и резюме')}>
       <ul className="ap-list">
         <Row
           icon="mail"
-          title={approved ? 'Письмо одобрено' : 'Письмо'}
-          text={text || (letter.draft.error ? 'Письмо не собралось' : 'Собираем письмо…')}
+          title={approved ? t('Письмо одобрено') : t('Письмо')}
+          text={text || (letter.draft.error ? t('Письмо не собралось') : t('Собираем письмо…'))}
           value={
             !approved && variants.total > 1
-              ? `${variants.index + 1} из ${variants.total}`
+              ? t('{number} из {total}', { number: variants.index + 1, total: variants.total })
               : undefined
           }
           onOpen={() => show('letter')}
         />
         <Row
           icon="file"
-          title="Резюме под эту вакансию"
-          text={resumeOk ? 'Одобрено' : base}
+          title={t('Резюме под эту вакансию')}
+          text={resumeOk ? t('Одобрено') : base}
           onOpen={() => show('resume')}
         />
       </ul>
@@ -156,8 +157,8 @@ function Questions({
   return (
     <section className="ap-grp" aria-labelledby="ap-questions">
       <h2 id="ap-questions" className="ap-gh">
-        Вопросы работодателя
-        {required ? <span>* обязательные</span> : null}
+        {t('Вопросы работодателя')}
+        {required ? <span>{t('* обязательные')}</span> : null}
       </h2>
       <ul className="ap-list">
         {questions.map((question) => (
@@ -173,7 +174,7 @@ function Questions({
           </li>
         ))}
         {questions.length === 0 ? (
-          <Row icon="file" title="Анкета" onOpen={() => show('form')} />
+          <Row icon="file" title={t('Анкета')} onOpen={() => show('form')} />
         ) : null}
       </ul>
     </section>
@@ -184,7 +185,7 @@ function Questions({
 export function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
   if (props.inline) return null;
   if (props.onSite) {
-    return props.byContact ? null : { text: 'Резюме и письмо вставьте в форму на сайте' };
+    return props.byContact ? null : { text: t('Резюме и письмо вставьте в форму на сайте') };
   }
   if (props.letter.approval.saved) {
     const { form, draft } = props.questionnaire;
@@ -195,7 +196,7 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
     return { text: missingRequiredLine(missing.map((question) => question.text)), warn: true };
   }
   return {
-    text: props.resumeOk ? 'Осталось одобрить письмо' : 'Осталось одобрить письмо и резюме',
+    text: props.resumeOk ? t('Осталось одобрить письмо') : t('Осталось одобрить письмо и резюме'),
   };
 }
 
@@ -248,7 +249,7 @@ function SendButton({
         onClick={onSend}
       >
         <Icon name="out" />
-        Откликнуться
+        {t('Откликнуться')}
       </a>
     );
   }
@@ -260,7 +261,7 @@ function SendButton({
       disabled={blocked}
       onClick={onSend}
     >
-      Откликнуться
+      {t('Откликнуться')}
     </Button>
   );
 }

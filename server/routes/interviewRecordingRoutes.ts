@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -50,7 +51,7 @@ const createSchema = z
 const LIMIT = { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } };
 
 function notFound(reply: FastifyReply, request: FastifyRequest): FastifyReply {
-  return sendError(reply, request, 404, 'recording_not_found', 'Запись не найдена.', false);
+  return sendError(reply, request, 404, 'recording_not_found', t('Запись не найдена.'), false);
 }
 
 /** Адрес приёма сегментов и ключ записи — их .app передаёт в `recording_start`. */
@@ -86,17 +87,17 @@ const handleCreate: Handler = async (deps, request, reply) => {
   const params = request.params as { id: string; iid: string };
   const { repository, sealedText } = recordingRuntimeFor(deps, request.log);
   if (!repository.interviewBelongsTo(candidate.id, params.id, params.iid)) {
-    return sendError(reply, request, 404, 'interview_not_found', 'Интервью не найдено.', false);
+    return sendError(reply, request, 404, 'interview_not_found', t('Интервью не найдено.'), false);
   }
   const body = createSchema.safeParse(request.body);
   if (!body.success) {
-    return sendError(reply, request, 400, 'invalid_recording', 'Неверный источник записи.', false);
+    return sendError(reply, request, 400, 'invalid_recording', t('Неверный источник записи.'), false);
   }
   const continues = body.data?.continues
     ? repository.getOwned(candidate.id, body.data.continues)
     : null;
   if (body.data?.continues && continues?.interviewId !== params.iid) {
-    return sendError(reply, request, 400, 'invalid_recording', 'Неверный источник записи.', false);
+    return sendError(reply, request, 400, 'invalid_recording', t('Неверный источник записи.'), false);
   }
   const issued = issueRecordingToken();
   const recordingId = repository.create({
@@ -198,7 +199,7 @@ const handleFinish: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_finish',
-      'Неверные данные завершения записи.',
+      t('Неверные данные завершения записи.'),
       false,
     );
   }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useContext, type MouseEvent, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import { Button, useToast } from '../kit';
@@ -16,7 +17,7 @@ export function InlineLetterHead({
 }) {
   return (
     <div className="ap-sec-h">
-      <h2 id="lt-title">Письмо</h2>
+      <h2 id="lt-title">{t('Письмо')}</h2>
       {locked ? null : <VariantSwitch variants={variants} />}
     </div>
   );
@@ -32,11 +33,11 @@ function CopyLetter({ text }: { readonly text: string }) {
   // g06: на hh.ru письмо уходит само, кнопка копирования короткая.
   const short = useContext(WideApplyView) === 'hh';
   const copy = () => {
-    const failed = () => toast.show({ text: 'Не получилось скопировать' });
+    const failed = () => toast.show({ text: t('Не получилось скопировать') });
     try {
       void navigator.clipboard
         .writeText(text)
-        .then(() => toast.show({ text: 'Письмо скопировано' }))
+        .then(() => toast.show({ text: t('Письмо скопировано') }))
         .catch(failed);
     } catch {
       failed();
@@ -49,7 +50,7 @@ function CopyLetter({ text }: { readonly text: string }) {
       disabled={!text.trim()}
       onClick={copy}
     >
-      {short ? 'Скопировать' : 'Скопировать письмо'}
+      {short ? t('Скопировать') : t('Скопировать письмо')}
     </Button>
   );
 }
@@ -70,7 +71,7 @@ function Decision({ letter }: Pick<ActionsProps, 'letter'>) {
         disabled={(approval as ApplyApprovalState).previous?.busy === true}
         onClick={approval.reset}
       >
-        Изменить
+        {t('Изменить')}
       </Button>
     );
   }
@@ -82,10 +83,10 @@ function Decision({ letter }: Pick<ActionsProps, 'letter'>) {
         disabled={!draft.text.trim()}
         onClick={() => void approval.approve()}
       >
-        Одобрить письмо
+        {t('Одобрить письмо')}
       </Button>
       <Button variant="quiet" onClick={focusLetter}>
-        Изменить
+        {t('Изменить')}
       </Button>
     </>
   );
@@ -94,7 +95,7 @@ function Decision({ letter }: Pick<ActionsProps, 'letter'>) {
 function Rewrite({ letter, variants }: ActionsProps) {
   if (letter.approval.saved) return null;
   return (
-    <VariantButton variants={variants} className="btn is-quiet" label="Что поменять" phoneWish />
+    <VariantButton variants={variants} className="btn is-quiet" label={t('Что поменять')} phoneWish />
   );
 }
 
@@ -105,7 +106,7 @@ function Copying({ letter }: ActionsProps) {
       <CopyLetter text={draft.text} />
       {!approval.saved && approval.revert ? (
         <Button variant="quiet" icon="undo" onClick={approval.revert}>
-          Вернуть прежний
+          {t('Вернуть прежний')}
         </Button>
       ) : null}
     </>

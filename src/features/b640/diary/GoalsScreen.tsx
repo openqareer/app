@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState } from 'react';
 import type { CareerDiaryHorizon } from '../../../../shared/careerDiary';
 import type {
@@ -44,19 +45,18 @@ function useGoalCards(): readonly [Loaded, () => void] {
 }
 
 const SOURCE_TEXT =
-  'Значения вносите вы: в итоге недели или в карточке цели; рядом — дата замера. ' +
-  '«Отстаёт» — если по последнему замеру цель не успевает к сроку при равномерном темпе.';
+  t('Значения вносите вы: в итоге недели или в карточке цели; рядом — дата замера. «Отстаёт» — если по последнему замеру цель не успевает к сроку при равномерном темпе.');
 
 function AddButtons() {
   return (
     <>
       <Link className="btn" to={buildNodePath('d02b')}>
         <Icon name="plus" />
-        Добавить цель
+        {t('Добавить цель')}
       </Link>
       <Link className="btn" to={buildNodePath('d02k')}>
         <Icon name="upload" />
-        Загрузить KPI
+        {t('Загрузить KPI')}
       </Link>
     </>
   );
@@ -72,9 +72,9 @@ function AddActions({ className }: { readonly className?: string }) {
 
 /** Примеры без привязки к профессии: пока нет роли или примеров под неё. */
 const GOAL_EXAMPLES: readonly GoalExample[] = [
-  { title: 'Выполнить план квартала', measure: '% от плана' },
-  { title: 'Закрыть вакансии в команду', measure: 'закрыто по плану найма' },
-  { title: 'Сократить срок ключевого процесса', measure: 'дней от начала до результата' },
+  { title: t('Выполнить план квартала'), measure: t('% от плана') },
+  { title: t('Закрыть вакансии в команду'), measure: t('закрыто по плану найма') },
+  { title: t('Сократить срок ключевого процесса'), measure: t('дней от начала до результата') },
 ];
 
 /** Примеры d02c: ещё готовятся, готовы под роль или их нет (нет роли, модель не ответила). */
@@ -133,22 +133,22 @@ function NoGoals() {
       <div className="lead-head">
         <h2 className="lead-title gc-title" id="gc-t">
           {label
-            ? `Какие цели в роли «${label}» в первом квартале?`
-            : 'Какие у вас цели на этот квартал?'}
+            ? t('Какие цели в роли «{label}» в первом квартале?', { label })
+            : t('Какие у вас цели на этот квартал?')}
         </h2>
         <InfoTip
-          label="Пояснение"
-          text="Цели обычно ставит руководитель. Спросите на первой встрече, как будет измеряться успех к 90-му дню."
+          label={t('Пояснение')}
+          text={t('Цели обычно ставит руководитель. Спросите на первой встрече, как будет измеряться успех к 90-му дню.')}
         />
       </div>
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('d02b')}>
           <Icon name="plus" />
-          Добавить цель
+          {t('Добавить цель')}
         </Link>
         <Link className="btn" to={buildNodePath('d02k')}>
           <Icon name="upload" />
-          Загрузить KPI
+          {t('Загрузить KPI')}
         </Link>
       </div>
       <GoalExamples examples={forRole} label={label} />
@@ -166,10 +166,10 @@ function GoalExamples({
   const forRole = examples.state !== 'none' && label;
   const rows = examples.state === 'ready' ? examples.items : GOAL_EXAMPLES;
   return (
-    <div className="ghost" aria-label={forRole ? 'Пример целей для роли' : 'Пример целей'}>
-      <h3 className="ghost-cap">{forRole ? `Пример для роли «${label}»` : 'Пример'}</h3>
+    <div className="ghost" aria-label={forRole ? t('Пример целей для роли') : t('Пример целей')}>
+      <h3 className="ghost-cap">{forRole ? t('Пример для роли «{label}»', { label }) : t('Пример')}</h3>
       {examples.state === 'loading' ? (
-        <StatusLine state="wait" text="Загружаем примеры" />
+        <StatusLine state="wait" text={t('Загружаем примеры')} />
       ) : (
         rows.map((example) => (
           <p className="gc-ex" key={example.title}>
@@ -192,14 +192,14 @@ function Archive({ cards }: { readonly cards: readonly CareerDiaryGoalCard[] }) 
     <details className="gl-arch">
       <summary>
         <Icon name="minus" />
-        {`Архив · ${cards.length}`}
+        {t('Архив · {count}', { count: cards.length })}
       </summary>
       <ul className="gl-arch-l" id="kp-arch">
         {cards.map((card) => (
           <li className="gl-arch-i" key={card.id}>
             <Link to={buildNodePath('d02a', { goalId: card.id })}>{card.title}</Link>
             {card.details.archive ? (
-              <InfoTip label="Почему в архиве" text={archiveNote(card.details.archive, today())} />
+              <InfoTip label={t('Почему в архиве')} text={archiveNote(card.details.archive, today())} />
             ) : null}
           </li>
         ))}
@@ -215,7 +215,7 @@ interface HorizonSegProps {
 
 function HorizonSeg({ value, onChange }: HorizonSegProps) {
   return (
-    <div className="seg dn-seg" role="group" aria-label="Горизонт целей">
+    <div className="seg dn-seg" role="group" aria-label={t('Горизонт целей')}>
       {HORIZONS.map((option) => (
         <button
           key={option.value}
@@ -234,7 +234,7 @@ function HorizonSeg({ value, onChange }: HorizonSegProps) {
 /** Подпись главной кнопки: «Разобрать найм» по короткому названию, без него «Разобрать». */
 function focusLabel(card: CareerDiaryGoalCard): string {
   const name = card.details.shortTitle;
-  return name ? `Разобрать ${name}` : 'Разобрать';
+  return name ? t('Разобрать {name}', { name }) : t('Разобрать');
 }
 
 function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
@@ -256,7 +256,7 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
           <h2 className="lead-title is-long" id="kp-title">
             {lead.title}
           </h2>
-          <InfoTip label="Откуда цифры" text={SOURCE_TEXT} />
+          <InfoTip label={t('Откуда цифры')} text={SOURCE_TEXT} />
         </div>
         <p className="lead-sub">{quarterLabel(now)}</p>
         <div className={lead.focus ? 'actions' : 'actions only-desk'}>
@@ -280,7 +280,7 @@ function GoalsLead({ data }: { readonly data: CareerDiaryGoalCards }) {
             ))}
           </ul>
         ) : (
-          <p className="vl-empty">На этот срок целей нет.</p>
+          <p className="vl-empty">{t('На этот срок целей нет.')}</p>
         )}
         <AddActions className="gl-add-m" />
         <Archive cards={data.archived} />
@@ -303,9 +303,9 @@ export function GoalsScreen({ node }: { readonly node: B640Node }) {
       data-b640-section={node.section}
     >
       <div className="col">
-        {loaded.state === 'loading' ? <LoadState text="Загружаем цели" /> : null}
+        {loaded.state === 'loading' ? <LoadState text={t('Загружаем цели')} /> : null}
         {loaded.state === 'error' ? (
-          <LoadState text="Цели не загрузились" retry={<RetryButton onClick={retry} />} />
+          <LoadState text={t('Цели не загрузились')} retry={<RetryButton onClick={retry} />} />
         ) : null}
         {empty ? <NoGoals /> : null}
         {loaded.state === 'ready' && !empty ? (

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { HhResumeEdit, HhResumeEditSection } from '../../../../../shared/hhCandidateSession';
 import { Button, Dialog, Icon, SegControl, useToast, useIsMobile } from '../../kit';
@@ -10,22 +11,29 @@ import { useStateCopy } from '../wide/useStateCopy';
 
 /** B678, A1c: разбор резюме hh.ru — разделы hh.ru, сейчас и предложение платформы. */
 const SECTIONS: ReadonlyArray<readonly [HhResumeEditSection, string]> = [
-  ['title', 'Должность'],
-  ['experience', 'Опыт по местам'],
-  ['skills', 'Навыки'],
-  ['about', 'О себе'],
+  ['title', t('Должность')],
+  ['experience', t('Опыт по местам')],
+  ['skills', t('Навыки')],
+  ['about', t('О себе')],
 ];
 const COPIED_MS = 2_000;
 /** Отклик уходит одним резюме: сверху одно выбранное, переключать не на что. */
 const NO_CHANGE = () => undefined;
 
 export function editsWord(count: number): string {
-  if (count === 0) return 'Без правок';
-  const tens = count % 100;
-  const ones = count % 10;
-  const word =
-    ones === 1 && tens !== 11 ? 'правка' : ones >= 2 && ones <= 4 && (tens < 12 || tens > 14) ? 'правки' : 'правок';
-  return `${count} ${word}`;
+  if (count === 0) return t('Без правок');
+  return t(
+    '{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}}',
+    { count },
+  );
+}
+
+/** «3 правки под эту вакансию». */
+export function editsForJob(count: number): string {
+  return t(
+    '{count, plural, one {# правка} few {# правки} many {# правок} other {# правки}} под эту вакансию',
+    { count },
+  );
 }
 
 function CopyButton({ text }: { readonly text: string }) {
@@ -37,7 +45,7 @@ function CopyButton({ text }: { readonly text: string }) {
     return () => clearTimeout(timer);
   }, [copied]);
   const copy = () => {
-    const failed = () => toast.show({ text: 'Не получилось скопировать' });
+    const failed = () => toast.show({ text: t('Не получилось скопировать') });
     try {
       void navigator.clipboard.writeText(text).then(() => setCopied(true)).catch(failed);
     } catch {
@@ -45,7 +53,7 @@ function CopyButton({ text }: { readonly text: string }) {
     }
   };
   return (
-    <button className="icon-btn" type="button" aria-label={copied ? 'Скопировано' : 'Скопировать'} onClick={copy}>
+    <button className="icon-btn" type="button" aria-label={copied ? t('Скопировано') : t('Скопировать')} onClick={copy}>
       <Icon name={copied ? 'check' : 'copy'} />
     </button>
   );
@@ -69,13 +77,13 @@ function ApplyAction({ edit, state, busy, onApply }: { readonly edit: HhResumeEd
   if (state.kind === 'applied') {
     return (
       <span className="tag ok">
-        <Icon name="check" /> Изменено на hh.ru
+        <Icon name="check" /> {t('Изменено на hh.ru')}
       </span>
     );
   }
   return (
     <Button size="sm" icon="check" busy={state.kind === 'applying'} disabled={busy || state.kind === 'applying'} onClick={onApply}>
-      Применить
+      {t('Применить')}
     </Button>
   );
 }
@@ -97,9 +105,9 @@ function EditRow({ canWrite, edit, shown, apply, onShow }: EditRowProps) {
   return (
     <li className="hh2-r">
       {edit.place ? <p className="hh2-place">{edit.place}</p> : null}
-      {edit.was ? <Lines text={edit.was} className="hh2-was" hidden="Сейчас: " /> : null}
+      {edit.was ? <Lines text={edit.was} className="hh2-was" hidden={t('Сейчас: ')} /> : null}
       <div className="hh2-sugg">
-        <Lines text={shown.now} className="hh2-now" hidden="Предложение: " />
+        <Lines text={shown.now} className="hh2-now" hidden={t('Предложение: ')} />
         <HhEditVariantSwitch variants={variants} disabled={settled} />
         <div className="hh2-acts">
           <CopyButton text={shown.now} />
@@ -115,7 +123,7 @@ function EditRow({ canWrite, edit, shown, apply, onShow }: EditRowProps) {
           {state.message}
           {state.captcha ? (
             <button className="res-act" type="button" onClick={() => void showHhCaptcha()}>
-              Открыть окно hh.ru
+              {t('Открыть окно hh.ru')}
             </button>
           ) : null}
         </p>
@@ -138,16 +146,16 @@ function ApplyAllDialog({
   const footer = (
     <>
       <Button variant="primary" icon="check" onClick={onConfirm}>
-        Применить
+        {t('Применить')}
       </Button>
       <Button variant="quiet" onClick={onCancel}>
-        Отмена
+        {t('Отмена')}
       </Button>
     </>
   );
   return (
-    <Dialog open={open} onClose={onCancel} title="Применить все на hh.ru?" footer={footer}>
-      <p className="hh-ok-d">Резюме «{resumeTitle}» изменится на hh.ru для всех работодателей.</p>
+    <Dialog open={open} onClose={onCancel} title={t('Применить все на hh.ru?')} footer={footer}>
+      <p className="hh-ok-d">{t('Резюме «{resumeTitle}» изменится на hh.ru для всех работодателей.', { resumeTitle })}</p>
     </Dialog>
   );
 }
@@ -172,7 +180,7 @@ function EditsTop({ switcher, resumeId, resumeTitle, busy, onApplyAll }: EditsTo
     <div className="hh2-top">
       {shown ? (
         <SegControl
-          label="Резюме hh.ru"
+          label={t('Резюме hh.ru')}
           name={switchName}
           value={resumeId}
           options={[{ value: resumeId, label: resumeTitle }]}
@@ -182,7 +190,7 @@ function EditsTop({ switcher, resumeId, resumeTitle, busy, onApplyAll }: EditsTo
       {onApplyAll ? (
         <div className={mobile ? 'actions ap-state' : 'actions'}>
           <Button {...(mobile ? {} : { variant: 'primary' as const, icon: 'check' as const })} disabled={busy} busy={busy} onClick={onApplyAll}>
-            Применить все на hh.ru
+            {t('Применить все на hh.ru')}
           </Button>
         </div>
       ) : null}
@@ -276,13 +284,13 @@ export function HhResumeEdits({ resumeId, resumeTitle, edits, onBack }: HhResume
   return (
     <section className="lead" aria-labelledby="hh2-title">
       <h2 className="lead-title" id="hh2-title">
-        {mobile ? editsReadyLine(edits.length) : `Резюме «${resumeTitle}» · ${editsWord(edits.length)}`}
+        {mobile ? editsReadyLine(edits.length) : t('Резюме «{resumeTitle}» · {edits}', { resumeTitle, edits: editsWord(edits.length) })}
       </h2>
-      {mobile ? <p className="ap-note-line">Резюме «{resumeTitle}»</p> : null}
+      {mobile ? <p className="ap-note-line">{t('Резюме «{resumeTitle}»', { resumeTitle })}</p> : null}
       <HhEditsList resumeId={resumeId} resumeTitle={resumeTitle} edits={edits} switcher />
       <div className="actions">
         <Button icon="back" onClick={onBack}>
-          К отправке
+          {t('К отправке')}
         </Button>
       </div>
     </section>

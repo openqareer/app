@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { VOICE_FAILURE_TEXT } from '../voice/failureText';
 import type { VoiceInput } from '../voice/useVoiceInput';
 import { Button, Icon, StatusLine } from '../kit';
@@ -7,8 +8,8 @@ import './states-390.css';
 /** Тексты галереи g24 на 390. */
 const NARROW_FAILURE_TEXT: typeof VOICE_FAILURE_TEXT = {
   ...VOICE_FAILURE_TEXT,
-  mic: 'Нет доступа к микрофону. Разрешите его в настройках или ответьте текстом.',
-  speech: 'Не расслышали. Скажите ещё раз или ответьте текстом.',
+  mic: t('Нет доступа к микрофону. Разрешите его в настройках или ответьте текстом.'),
+  speech: t('Не расслышали. Скажите ещё раз или ответьте текстом.'),
 };
 
 export interface MockAnswerFieldProps {
@@ -36,14 +37,14 @@ function MicButton({
         <button
           className="icon-btn mic-btn is-off"
           type="button"
-          aria-label="Нет доступа к микрофону"
+          aria-label={t('Нет доступа к микрофону')}
           aria-disabled="true"
           aria-describedby="mi-mic-off-tip"
         >
           <Icon name="micoff" />
         </button>
         <span className="mic-off-tip" id="mi-mic-off-tip" role="tooltip">
-          Нет доступа к микрофону
+          {t('Нет доступа к микрофону')}
         </span>
       </>
     );
@@ -53,7 +54,7 @@ function MicButton({
     <button
       className={recording ? 'icon-btn mic-btn is-rec' : 'icon-btn mic-btn'}
       type="button"
-      aria-label={recording ? 'Остановить запись' : 'Надиктовать'}
+      aria-label={recording ? t('Остановить запись') : t('Надиктовать')}
       onClick={() => {
         if (recording) {
           dictation.stop();
@@ -84,7 +85,7 @@ function VoiceFailureLine(props: {
           mic ? undefined : (
             <Button onClick={props.onRetry}>
               <Icon name="repeat" />
-              Повторить
+              {t('Повторить')}
             </Button>
           )
         }
@@ -98,7 +99,7 @@ function VoiceFailureLine(props: {
       {VOICE_FAILURE_TEXT[props.failure]}
       <button className="row-act" type="button" onClick={props.onRetry}>
         <Icon name="refresh" />
-        Повторить
+        {t('Повторить')}
       </button>
     </p>
   );
@@ -110,13 +111,13 @@ export function MockAnswerField(props: MockAnswerFieldProps) {
   const voice = dictation.supported && (!props.readOnly || Boolean(props.onRedo));
   return (
     <div className="field mi-ans">
-      <label htmlFor="mi-ans">Ваш ответ</label>
+      <label htmlFor="mi-ans">{t('Ваш ответ')}</label>
       <div className="fld-mic mi-fld">
         <textarea
           id="mi-ans"
           value={props.text}
           readOnly={props.readOnly}
-          placeholder="Напишите ответ своими словами"
+          placeholder={t('Напишите ответ своими словами')}
           aria-invalid={props.empty ? true : undefined}
           aria-describedby={props.empty ? 'mi-ans-err' : undefined}
           onChange={(event) => props.onChange(event.currentTarget.value)}
@@ -135,7 +136,7 @@ export function MockAnswerField(props: MockAnswerFieldProps) {
       {props.empty ? (
         <small className="is-err" id="mi-ans-err">
           <Icon name="warn" />
-          Напишите ответ
+          {t('Напишите ответ')}
         </small>
       ) : null}
     </div>

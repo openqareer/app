@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InterviewAnswerMode } from '../../interview/interviewSimulatorApi';
 import { Icon, StatusLine } from '../kit';
@@ -17,7 +18,7 @@ export function TextInput(props: InputProps) {
     <div className="field">
       <textarea
         className="letter full sd-live"
-        aria-label="Ваш ответ"
+        aria-label={t('Ваш ответ')}
         value={props.text}
         maxLength={ANSWER_MAX}
         aria-invalid={props.empty ? true : undefined}
@@ -27,7 +28,7 @@ export function TextInput(props: InputProps) {
       {props.empty ? (
         <small className="is-err" id="sd-ans-err">
           <Icon name="warn" />
-          Напишите ответ
+          {t('Напишите ответ')}
         </small>
       ) : null}
     </div>
@@ -62,12 +63,12 @@ export function VoiceAnswer(props: InputProps & { readonly voice: VoiceInput }) 
     <div
       className="letter full sd-live"
       aria-live="polite"
-      aria-label="Ваш ответ, расшифровка по мере речи"
+      aria-label={t('Ваш ответ, расшифровка по мере речи')}
     >
       <div>
         {props.text}
         {voice.recording ? <span className="sd-caret" aria-hidden="true" /> : null}
-        {voice.settling ? ' Расшифровываем…' : null}
+        {voice.settling ? t(' Расшифровываем…') : null}
       </div>
     </div>
   );

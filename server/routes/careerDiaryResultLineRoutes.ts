@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -67,15 +68,15 @@ function writeLine(
 }
 
 const REFUSALS = {
-  empty: [400, 'invalid_request', 'Напишите результат.'],
-  figures: [422, 'employer_figures', 'Уберите из строки внутренние цифры работодателя.'],
-  missing: [404, 'career_diary_record_not_found', 'Место работы не найдено.'],
+  empty: [400, 'invalid_request', () => t('Напишите результат.')],
+  figures: [422, 'employer_figures', () => t('Уберите из строки внутренние цифры работодателя.')],
+  missing: [404, 'career_diary_record_not_found', () => t('Место работы не найдено.')],
   changed: [
     409,
     'career_diary_experience_missing',
-    'Место работы в профиле изменилось. Обновите страницу.',
+    () => t('Место работы в профиле изменилось. Обновите страницу.'),
   ],
-} as const satisfies Record<string, readonly [number, string, string]>;
+} as const satisfies Record<string, readonly [number, string, () => string]>;
 
 type Refusal = keyof typeof REFUSALS;
 
@@ -110,7 +111,7 @@ async function addLine(deps: ResultLineDeps, request: FastifyRequest, reply: Fas
         : 'changed';
   if (outcome || typeof target === 'string') {
     const [status, code, text] = REFUSALS[outcome ?? 'changed'];
-    return refuse(reply, request, status, code, text);
+    return refuse(reply, request, status, code, text());
   }
   deps.remember(candidate, workplaceId, memoryId);
   return {

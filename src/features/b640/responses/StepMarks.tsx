@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   rejectionStepKey,
@@ -21,7 +22,7 @@ export function useStepMarks(review: RejectionReview) {
     setMarks(mark ? { ...rest, [key]: mark } : rest);
     return saveStepMark(key, mark).catch(() => {
       setMarks(before);
-      toast.show({ text: 'Отметка не сохранилась. Повторите.' });
+      toast.show({ text: t('Отметка не сохранилась. Повторите.') });
       throw new Error('step_mark_failed');
     });
   }
@@ -32,9 +33,9 @@ export function useStepMarks(review: RejectionReview) {
     put(key, value, before)
       .then(() =>
         toast.show({
-          text: value === 'done' ? 'Отмечено: готово' : 'Отмечено: не подходит',
+          text: value === 'done' ? t('Отмечено: готово') : t('Отмечено: не подходит'),
           undo: {
-            label: 'Отменить',
+            label: t('Отменить'),
             onUndo: () => void put(key, null, before).catch(() => undefined),
           },
         }),
@@ -55,10 +56,10 @@ export function MarkButtons({
   return (
     <>
       <button className="btn is-quiet" type="button" onClick={() => onMark(step, 'done')}>
-        Готово
+        {t('Готово')}
       </button>
       <button className="btn is-quiet" type="button" onClick={() => onMark(step, 'unfit')}>
-        Не подходит
+        {t('Не подходит')}
       </button>
     </>
   );

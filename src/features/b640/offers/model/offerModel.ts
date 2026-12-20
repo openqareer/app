@@ -1,3 +1,5 @@
+import { dayMonth } from '../../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type { B640OfferView } from '../../../../../shared/b640Offers';
 import {
   convertAmount,
@@ -39,8 +41,8 @@ export interface ConditionRow {
   readonly cells: readonly string[];
 }
 
-const NO_COMPANY = 'Компания не указана';
-const NOT_SET = 'не указан';
+const NO_COMPANY = t('Компания не указана');
+const NOT_SET = t('не указан');
 const SIGNS: Readonly<Record<string, string>> = {
   RUB: '₽',
   RUR: '₽',
@@ -49,9 +51,9 @@ const SIGNS: Readonly<Record<string, string>> = {
   EUR: '€',
 };
 const FORMATS: Readonly<Record<string, string>> = {
-  remote: 'Удалённо',
-  hybrid: 'Гибрид',
-  office: 'Офис',
+  remote: t('Удалённо'),
+  hybrid: t('Гибрид'),
+  office: t('Офис'),
 };
 
 /** Слова, которыми формат вписывают руками или берут из письма, → значение списка «Формат работы». */
@@ -85,35 +87,34 @@ function sign(currency: string): string {
 }
 
 function number(value: number, digits: number): string {
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits }).format(value);
+  return new Intl.NumberFormat(interfaceLocale(), { maximumFractionDigits: digits }).format(value);
+}
+
+/** «4 500 €» по-русски, «€4,500» по-английски; код без знака валюты пишется через пробел. */
+function fullMoney(value: string, unit: string): string {
+  return /^[A-Z]+$/u.test(unit)
+    ? t('{value} {code}', { value, code: unit })
+    : t('{value} {unit}', { value, unit });
 }
 
 /** «520 тыс. ₽», «6,5 тыс. $», «1,25 млн €» — как в макете o06. */
 export function formatMoney(amount: number, currency: string): string {
   const unit = sign(currency);
-  if (amount >= 1_000_000) return `${number(amount / 1_000_000, 2)} млн ${unit}`;
+  if (amount >= 1_000_000) return t('{value} млн {unit}', { value: number(amount / 1_000_000, 2), unit });
   if (amount >= 1_000) {
     const thousands = amount / 1_000;
-    return `${number(thousands, thousands >= 100 ? 0 : 1)} тыс. ${unit}`;
+    return t('{value} тыс. {unit}', { value: number(thousands, thousands >= 100 ? 0 : 1), unit });
   }
-  return `${number(amount, 0)} ${unit}`;
+  return fullMoney(number(amount, 0), unit);
 }
 
 /** Число без сокращений: «6 700 000 ₽» в расчёте дохода. */
 export function formatFullMoney(amount: number, currency: string): string {
-  return `${number(Math.round(amount), 0)} ${sign(currency)}`;
-}
-
-function plural(count: number, forms: readonly [string, string, string]): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return forms[0];
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return forms[1];
-  return forms[2];
+  return fullMoney(number(Math.round(amount), 0), sign(currency));
 }
 
 function dayInWords(date: Date): string {
-  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return dayMonth(date, 'long', 'UTC');
 }
 
 /** Вписанная руками «01.02.2027» → «1 февраля 2027»; год — только если он не нынешний. */
@@ -123,7 +124,7 @@ function typedDay(text: string, now: Date): string | null {
   const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
-  return year === now.getUTCFullYear() ? dayInWords(date) : `${dayInWords(date)} ${year}`;
+  return year === now.getUTCFullYear() ? dayInWords(date) : t('{day} {year}', { day: dayInWords(date), year: String(year) });
 }
 
 /** «14 ноября» из даты `YYYY-MM-DD` (или начала ISO-строки) и из «дд.мм.гггг»; чужой текст — как есть. */
@@ -140,7 +141,7 @@ function byDeadline(a: OfferCard, b: OfferCard): number {
     return a.respondBy < b.respondBy ? -1 : 1;
   if (a.respondBy && !b.respondBy) return -1;
   if (!a.respondBy && b.respondBy) return 1;
-  return a.company.localeCompare(b.company, 'ru');
+  return a.company.localeCompare(b.company, interfaceLocale());
 }
 
 /** Оффер B680 + отклик (компания, должность) + условия; первым — оффер с ближайшим сроком ответа. */
@@ -206,7 +207,7 @@ export function payText(
       : formatFullMoney(pay.amount, pay.currency);
   const other = converted(pay, choice, rates);
   const amount = other === undefined ? own : `${own} ≈ ${formatMoney(other, choice)}`;
-  return { text: pay.net ? amount : `${amount} до налога`, needsTax: !pay.net };
+  return { text: pay.net ? amount : t('{amount} до налога', { amount }), needsTax: !pay.net };
 }
 
 /** Строка сравнения на телефоне: «Вектор Банк 520 тыс. ₽ · Гринкод ≈ 590 тыс. ₽». */
@@ -233,36 +234,36 @@ export function compareLine(
 
 function bonusText(terms: ApplicationOfferTerms): string {
   if (terms.bonus === undefined) return NOT_SET;
-  if (terms.bonus === 0) return 'нет';
+  if (terms.bonus === 0) return t('нет');
   const base = terms.salaryPeriod === 'year' ? undefined : terms.baseSalary;
   if (base && terms.bonus % base === 0) {
     const count = terms.bonus / base;
-    return `${count} ${plural(count, ['оклад', 'оклада', 'окладов'])} в год`;
+    return t('{count, plural, one {# оклад} few {# оклада} many {# окладов} other {# оклада}} в год', { count });
   }
-  return `${formatMoney(terms.bonus, terms.currency ?? 'RUB')} в год`;
+  return t('{amount} в год', { amount: formatMoney(terms.bonus, terms.currency ?? 'RUB') });
 }
 
 function riskText(terms: ApplicationOfferTerms): string {
   const months = terms.probationPeriodMonths ?? 0;
   const probation =
     months > 0
-      ? [`Испытательный срок ${months} ${plural(months, ['месяц', 'месяца', 'месяцев'])}`]
+      ? [t('Испытательный срок {months, plural, one {# месяц} few {# месяца} many {# месяцев} other {# месяца}}', { months })]
       : [];
   const parts = [...probation, ...(terms.risks ?? []).map((risk) => risk.trim()).filter(Boolean)];
-  return parts.length > 0 ? parts.join('; ') : 'нет';
+  return parts.length > 0 ? parts.join('; ') : t('нет');
 }
 
 /** Пять условий после оклада, по одной ячейке на оффер. */
 export function conditionRows(cards: readonly OfferCard[]): ConditionRow[] {
   return [
-    { label: 'Бонус', cells: cards.map((card) => bonusText(card.terms)) },
+    { label: t('Бонус'), cells: cards.map((card) => bonusText(card.terms)) },
     {
-      label: 'Формат',
+      label: t('Формат'),
       cells: cards.map((card) => formatLabel(card.terms.format)),
     },
-    { label: 'Выход', cells: cards.map((card) => formatDay(card.terms.startDate) ?? NOT_SET) },
-    { label: 'Риски', cells: cards.map((card) => riskText(card.terms)) },
-    { label: 'Ответить до', cells: cards.map((card) => formatDay(card.respondBy) ?? NOT_SET) },
+    { label: t('Выход'), cells: cards.map((card) => formatDay(card.terms.startDate) ?? NOT_SET) },
+    { label: t('Риски'), cells: cards.map((card) => riskText(card.terms)) },
+    { label: t('Ответить до'), cells: cards.map((card) => formatDay(card.respondBy) ?? NOT_SET) },
   ];
 }
 
@@ -280,9 +281,9 @@ function floorTitle(
   const amounts = cards.map((card) => payIn(card, floor.currency, rates));
   if (amounts.some((amount) => amount === undefined)) return null;
   const below = cards.find((_, index) => (amounts[index] as number) < floor.amount);
-  if (below) return `${below.company} ниже вашей планки`;
-  if (cards.length === 1) return 'Выше вашей планки';
-  return cards.length === 2 ? 'Оба выше вашей планки' : `Все ${cards.length} выше вашей планки`;
+  if (below) return t('{company} ниже вашей планки', { company: below.company });
+  if (cards.length === 1) return t('Выше вашей планки');
+  return cards.length === 2 ? t('Оба выше вашей планки') : t('Все {count} выше вашей планки', { count: cards.length });
 }
 
 /** Заголовок o06: сравнение с планкой кандидата, без неё — кто платит больше. */
@@ -291,12 +292,12 @@ export function leadTitle(
   floor: SalaryFloor | null,
   rates: CurrencyRates | null,
 ): string {
-  if (cards.length === 0) return 'Офферов пока нет';
+  if (cards.length === 0) return t('Офферов пока нет');
   const byFloor = floor ? floorTitle(cards, floor, rates) : null;
   if (byFloor) return byFloor;
-  if (cards.length === 1) return `Оффер: ${cards[0].company}`;
+  if (cards.length === 1) return t('Оффер: {company}', { company: cards[0].company });
   const amounts = cards.map((card) => payIn(card, 'RUB', rates));
-  if (amounts.some((amount) => amount === undefined)) return 'Сравните офферы';
+  if (amounts.some((amount) => amount === undefined)) return t('Сравните офферы');
   const top = amounts.indexOf(Math.max(...(amounts as number[])));
-  return `${cards[top].company} платит больше`;
+  return t('{company} платит больше', { company: cards[top].company });
 }

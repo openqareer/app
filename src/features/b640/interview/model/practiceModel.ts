@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { t } from '../../../../../shared/i18n/t';
 import { scoreInterviewAnswerWithQuotes } from '../../../../../server/domain/interviewAnswerReview';
 import {
   extractSystemDesignSchema,
@@ -13,17 +13,17 @@ import type { TrainingCase } from '../../../../../server/domain/trainingCase';
 export type PracticeChoice = 'start' | 'resume' | 'review' | 'other';
 
 const CRITERIA = [
-  ['requirements', 'Требования'],
-  ['architecture', 'Архитектура'],
-  ['tradeoffs', 'Компромиссы'],
-  ['operations', 'Эксплуатация'],
+  ['requirements', t('Требования')],
+  ['architecture', t('Архитектура')],
+  ['tradeoffs', t('Компромиссы')],
+  ['operations', t('Эксплуатация')],
 ] as const;
 
 const CASE_CRITERIA_TITLES = [
-  ['requirements', 'Цели и ограничения'],
-  ['architecture', 'Решение'],
-  ['tradeoffs', 'Компромиссы'],
-  ['operations', 'Контроль'],
+  ['requirements', t('Цели и ограничения')],
+  ['architecture', t('Решение')],
+  ['tradeoffs', t('Компромиссы')],
+  ['operations', t('Контроль')],
 ] as const;
 
 const criteriaOf = (kind: TrainingCase = 'system'): readonly (readonly [string, string])[] =>
@@ -84,7 +84,7 @@ export function practiceChoice(
 /** Сколько целых минут осталось от начала тренировки. */
 /** «1 минута», «3 минуты», «33 минуты», «45 минут». */
 export function minutesLabel(minutes: number): string {
-  return pluralRu(minutes, ['минута', 'минуты', 'минут']);
+  return t('{minutes, plural, one {# минута} few {# минуты} many {# минут} other {# минуты}}', { minutes });
 }
 
 export function minutesLeft(startedAt: string, limitMinutes: number, now: number): number {
@@ -97,7 +97,7 @@ export interface LiveCriterion {
   readonly key: string;
   readonly title: string;
   readonly sub: string;
-  readonly tag: 'прозвучало' | 'не звучало';
+  readonly tag: string;
   readonly ok: boolean;
 }
 
@@ -116,8 +116,8 @@ export function liveCriteria(answer: string, kind: TrainingCase = 'system'): Liv
     return {
       key,
       title,
-      sub: sounded && criterion?.quote ? shortQuote(criterion.quote) : 'Пока не звучало',
-      tag: sounded ? 'прозвучало' : 'не звучало',
+      sub: sounded && criterion?.quote ? shortQuote(criterion.quote) : t('Пока не звучало'),
+      tag: sounded ? t('прозвучало') : t('не звучало'),
       ok: sounded,
     };
   });
@@ -211,11 +211,11 @@ export interface ReviewRow {
   readonly title: string;
   readonly sub: string;
   readonly quote: string | null;
-  readonly tag: 'прозвучало' | 'частично' | 'не хватило';
+  readonly tag: string;
   readonly ok: boolean;
 }
 
-const REVIEW_TAG = ['не хватило', 'частично', 'прозвучало'] as const;
+const REVIEW_TAG = [t('не хватило'), t('частично'), t('прозвучало')] as const;
 
 export function reviewRows(evaluation: ReviewEvaluation, kind?: TrainingCase): ReviewRow[] {
   return criteriaOf(kind).flatMap(([key, title]) => {
@@ -226,7 +226,7 @@ export function reviewRows(evaluation: ReviewEvaluation, kind?: TrainingCase): R
         key,
         title,
         sub: criterion.reason,
-        quote: criterion.quote ? `Из ответа: «${shortQuote(criterion.quote)}»` : null,
+        quote: criterion.quote ? t('Из ответа: «{shortQuote}»', { shortQuote: shortQuote(criterion.quote) }) : null,
         tag: REVIEW_TAG[criterion.points],
         ok: criterion.points === 2,
       },
@@ -234,47 +234,28 @@ export function reviewRows(evaluation: ReviewEvaluation, kind?: TrainingCase): R
   });
 }
 
-const COUNT_WORDS = ['ни один', 'один', 'два', 'три', 'четыре'] as const;
-
-function closedWord(count: number): string {
-  return `${COUNT_WORDS[count] ?? count} ${count === 1 ? 'закрыт' : 'закрыты'}`;
-}
-
 /** «Четыре критерия: два закрыты, два — не полностью». */
 export function reviewTitle(evaluation: ReviewEvaluation): string {
   const rows = reviewRows(evaluation);
   const closed = rows.filter((row) => row.ok).length;
   const open = rows.length - closed;
-  const head = `${rows.length === 4 ? 'Четыре критерия' : `Критериев: ${rows.length}`}`;
-  if (open === 0) return `${head}: все закрыты`;
-  if (closed === 0) return `${head}: все — не полностью`;
-  return `${head}: ${closedWord(closed)}, ${COUNT_WORDS[open] ?? open} — не полностью`;
-}
-
-const BLOCK_WORDS = [
-  '',
-  'Один',
-  'Два',
-  'Три',
-  'Четыре',
-  'Пять',
-  'Шесть',
-  'Семь',
-  'Восемь',
-  'Девять',
-  'Десять',
-];
-
-function blockNoun(count: number): string {
-  const tens = count % 100;
-  const ones = count % 10;
-  if (tens >= 11 && tens <= 14) return 'блоков';
-  if (ones === 1) return 'блок';
-  return ones >= 2 && ones <= 4 ? 'блока' : 'блоков';
+  const counts = { total: rows.length, closed, open };
+  if (open === 0) {
+    return t('{total, plural, =4 {Четыре критерия} other {Критериев: #}}: все закрыты', counts);
+  }
+  if (closed === 0) {
+    return t('{total, plural, =4 {Четыре критерия} other {Критериев: #}}: все — не полностью', counts);
+  }
+  return t(
+    '{total, plural, =4 {Четыре критерия} other {Критериев: #}}: {closed, plural, =1 {один закрыт} =2 {два закрыты} =3 {три закрыты} other {# закрыты}}, {open, plural, =1 {один} =2 {два} =3 {три} other {#}} — не полностью',
+    counts,
+  );
 }
 
 /** «Пять блоков» над схемой разбора. */
 export function blockCountTitle(count: number): string {
-  const word = BLOCK_WORDS[count];
-  return `${word || count} ${blockNoun(count)}`;
+  return t(
+    '{count, plural, =1 {Один блок} =2 {Два блока} =3 {Три блока} =4 {Четыре блока} =5 {Пять блоков} =6 {Шесть блоков} =7 {Семь блоков} =8 {Восемь блоков} =9 {Девять блоков} =10 {Десять блоков} one {# блок} few {# блока} many {# блоков} other {# блока}}',
+    { count },
+  );
 }

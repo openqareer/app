@@ -10,7 +10,7 @@ import {
   indicatorView,
   indicatorsOf,
   longDate,
-  plural,
+  indicatorCount,
   quarterLabel,
   quarterLine,
   quarterTargetText,
@@ -72,9 +72,9 @@ describe('цели: подписи', () => {
     expect(longDate('2026-12-12', '2026-11-19')).toBe('12 декабря');
     expect(longDate('2027-12-31', '2026-11-19')).toBe('31 декабря 2027');
     expect(quarterLabel('2026-11-19')).toBe('IV квартал 2026');
-    expect(plural(3, 'неделю', 'недели', 'недель')).toBe('недели');
-    expect(plural(11, 'неделю', 'недели', 'недель')).toBe('недель');
-    expect(plural(21, 'неделю', 'недели', 'недель')).toBe('неделю');
+    expect(indicatorCount(3)).toBe('3 показателя');
+    expect(indicatorCount(11)).toBe('11 показателей');
+    expect(indicatorCount(21)).toBe('21 показатель');
   });
 
   it('строка цели: кто, когда договорились, срок', () => {

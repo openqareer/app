@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useMemo } from 'react';
 import type { ApplicationNote } from '../../../../../shared/applicationNote';
 import { apiFetch, readDataArray, readDataObject } from '../../../coach/apiClient';
@@ -33,7 +34,7 @@ export interface ApplicationNotes {
 
 /** B851: заметки всех откликов (g20n). Список идёт новыми сверху. */
 export function useApplicationNotes(): ApplicationNotes {
-  const { state, reload, setData } = useAsync(loadNotes, 'Заметки не загрузились.');
+  const { state, reload, setData } = useAsync(loadNotes, t('Заметки не загрузились.'));
   const items = state.data ?? null;
   const latest = useMemo(() => {
     const map = new Map<string, string>();

@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { answerLabel } from './model/phoneTexts';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ApplyTarget } from '../../../../shared/applyTarget';
 import { manualApplyReasonText, manualApplyUrl } from '../../../../shared/manualApply';
@@ -7,7 +9,6 @@ import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterA
 import { loadLetterResumePreview } from '../../vacancies/vacancyLetterResumePreview';
 import { Button, Icon, Link, ResultLine, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
-import { pluralRu } from '../responses/model/responseRow';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { closeManualApply } from './data/manualApplyApi';
@@ -48,7 +49,7 @@ function ResumeItem({
     (signal: AbortSignal) => loadLetterResumePreview(vacancyId, resume ?? null, signal),
     [vacancyId, resume],
   );
-  const { state, reload } = useAsync(load, 'Резюме не собралось.');
+  const { state, reload } = useAsync(load, t('Резюме не собралось.'));
   const document = state.data?.document;
   if (state.status === 'error') {
     return (
@@ -58,7 +59,7 @@ function ResumeItem({
           text={state.error}
           action={
             <Button size="sm" onClick={reload}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
@@ -69,8 +70,8 @@ function ResumeItem({
   return (
     <li className="cb-item">
       <div className="cb-main">
-        <p className="cb-l">Резюме</p>
-        <p className="cb-t">{document ? 'PDF или DOCX' : 'Готовим резюме…'}</p>
+        <p className="cb-l">{t('Резюме')}</p>
+        <p className="cb-t">{document ? t('PDF или DOCX') : t('Готовим резюме…')}</p>
       </div>
       {document ? <DownloadMenu resume={sheetFromDocument(document)} template="strict" /> : null}
     </li>
@@ -88,20 +89,20 @@ export function LetterItem({
   readonly pending: boolean;
   readonly onLetter: () => void;
 }) {
-  if (text && !stale) return <CopyItem label="Сопроводительное письмо" text={text} />;
+  if (text && !stale) return <CopyItem label={t('Сопроводительное письмо')} text={text} />;
   return (
     <li className="cb-item">
       <div className="cb-main">
-        <p className="cb-l">Сопроводительное письмо</p>
+        <p className="cb-l">{t('Сопроводительное письмо')}</p>
         {stale ? (
-          <StatusLine state="err" text="Факты профиля изменились" />
+          <StatusLine state="err" text={t('Факты профиля изменились')} />
         ) : (
-          <p className="cb-t">{pending ? 'Готовим письмо…' : 'Письмо не собралось'}</p>
+          <p className="cb-t">{pending ? t('Готовим письмо…') : t('Письмо не собралось')}</p>
         )}
       </div>
       {pending && !stale ? null : (
         <Button size="sm" onClick={onLetter}>
-          К письму
+          {t('К письму')}
         </Button>
       )}
     </li>
@@ -121,7 +122,7 @@ export function ContactItem({
   const write = (
     <a
       className="icon-btn cb-copy"
-      aria-label="Написать"
+      aria-label={t('Написать')}
       href={contact.href}
       target="_blank"
       rel="noopener noreferrer"
@@ -136,7 +137,7 @@ export function ContactItem({
 export function ContactList(props: Parameters<typeof ContactItem>[0]) {
   if (!contactOf(props.destination, props.title)) return null;
   return (
-    <ul className="cb-list" aria-label="Куда отправить">
+    <ul className="cb-list" aria-label={t('Куда отправить')}>
       <ContactItem {...props} />
     </ul>
   );
@@ -153,14 +154,13 @@ interface FooterProps {
 
 function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) {
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
-  const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
   const mobile = useStateCopy();
   return (
     <div className="actions ap-state">
       {fillAction}
       {missing > 0 ? (
         <Button variant="primary" icon="edit" onClick={onForm}>
-          {`Ответить · ${missing} ${noun}`}
+          {answerLabel(missing)}
         </Button>
       ) : null}
       <Button
@@ -170,7 +170,7 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
         disabled={busy}
         onClick={() => onClose('sent')}
       >
-        {mobile ? 'Отправил' : 'Отправлено'}
+        {mobile ? t('Отправил') : t('Отправлено')}
       </Button>
       <Button
         variant="quiet"
@@ -178,7 +178,7 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
         disabled={busy}
         onClick={() => onClose('skip')}
       >
-        Не откликаюсь
+        {t('Не откликаюсь')}
       </Button>
     </div>
   );
@@ -199,7 +199,7 @@ export function useClosing(vacancyId: string) {
         setClosing({
           kind: 'error',
           how,
-          text: apiErrorMessage(reason, 'Отметка не сохранилась. Повторите.'),
+          text: apiErrorMessage(reason, t('Отметка не сохранилась. Повторите.')),
         }),
       );
   }
@@ -209,10 +209,10 @@ export function useClosing(vacancyId: string) {
 export function SentResult({ applicationId }: { readonly applicationId: string }) {
   return (
     <>
-      <ResultLine text="Отклик отмечен как отправленный" />
+      <ResultLine text={t('Отклик отмечен как отправленный')} />
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('o01c', { responseId: applicationId })}>
-          <Icon name="right" />К отклику
+          <Icon name="right" />{t('К отклику')}
         </Link>
       </div>
     </>
@@ -226,13 +226,13 @@ export function OpenVacancy({ url }: { readonly url: string | null }) {
     <div className="actions cb-top">
       <a
         className="btn m-ico"
-        aria-label="Открыть вакансию"
+        aria-label={t('Открыть вакансию')}
         href={href}
         target="_blank"
         rel="noopener noreferrer"
       >
         <Icon name="out" />
-        Открыть вакансию
+        {t('Открыть вакансию')}
       </a>
     </div>
   );
@@ -280,7 +280,7 @@ export function ManualSendStep({
         {manualApplyReasonText(item.reason, item.host)}
       </h2>
       <OpenVacancy url={item.url} />
-      <ul className="cb-list" aria-label="Резюме, письмо и ответы">
+      <ul className="cb-list" aria-label={t('Резюме, письмо и ответы')}>
         <ContactItem destination={destination} title={item.title} />
         <ResumeItem vacancyId={item.vacancyId} resume={resume} />
         <LetterItem

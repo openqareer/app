@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Button, StatusLine } from '../kit';
 import { useStateCopy } from './wide/useStateCopy';
 
@@ -6,7 +7,7 @@ export function LoadingApply() {
   if (mobile) {
     return (
       <div className="ap-loading" role="status" aria-busy="true">
-        <p>Загружаем отклик</p>
+        <p>{t('Загружаем отклик')}</p>
         <span aria-hidden="true">
           <i />
           <i />
@@ -17,7 +18,7 @@ export function LoadingApply() {
   }
   return (
     <p className="ls-state" role="status">
-      Загружаем отклик…
+      {t('Загружаем отклик…')}
     </p>
   );
 }
@@ -29,7 +30,7 @@ export function LoadFailed({ text, onRetry }: { readonly text: string; readonly 
       text={text}
       action={
         <Button size="sm" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />

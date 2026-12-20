@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import { listApplicationsPool } from '../../applications/applicationsApi';
@@ -12,10 +13,10 @@ function Choices({ currentId }: { readonly currentId: string }) {
       interviewChoices((await listApplicationsPool({}, signal)).items, new Date()),
     [],
   );
-  const { state } = useAsync(load, 'Список интервью не загрузился.');
+  const { state } = useAsync(load, t('Список интервью не загрузился.'));
   if (state.status === 'error') return <p className="iv-sw-note">{state.error}</p>;
   return (
-    <ul className="iv-sw-list" aria-label="Интервью">
+    <ul className="iv-sw-list" aria-label={t('Интервью')}>
       {(state.data ?? []).map((choice) => (
         <li key={choice.id}>
           <Link
@@ -41,7 +42,7 @@ export function MobileInterviewHead(props: {
   return (
     <div className="iv-ctx">
       <details className="iv-sw" onToggle={(event) => setOpen(event.currentTarget.open)}>
-        <summary aria-label={`Интервью: ${title}. Выбрать другое`}>
+        <summary aria-label={t('Интервью: {title}. Выбрать другое', { title })}>
           <span className="iv-sw-t">
             <h2>{title}</h2>
             {props.meta.length > 0 ? (
@@ -60,7 +61,7 @@ export function MobileInterviewHead(props: {
         className="row-act iv-open"
         to={buildNodePath('o01c', { responseId: props.response.id })}
       >
-        Открыть отклик
+        {t('Открыть отклик')}
       </Link>
     </div>
   );

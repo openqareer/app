@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { profileWorkplaces } from '../candidate/profileWorkplaces';
 import { z } from 'zod';
@@ -229,12 +230,12 @@ async function signed(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   const vacancyId = (request.params as { id: string }).id;
   if (!vacancyId || vacancyId.length > VACANCY_ID_MAX_LENGTH) {
-    sendError(reply, request, 400, 'invalid_vacancy_id', 'Проверьте вакансию.', false);
+    sendError(reply, request, 400, 'invalid_vacancy_id', t('Проверьте вакансию.'), false);
     return null;
   }
   return {
@@ -436,13 +437,13 @@ const putAnswers: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_questionnaire_answers',
-      'Проверьте ответы.',
+      t('Проверьте ответы.'),
       false,
     );
   }
   const stored = deps.forms.get(who.candidateId, who.vacancyId);
   if (!stored) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', 'Анкета не найдена.', false);
+    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
   }
   const shown = questionnaireView(deps, who, stored, { state: 'ready', formUrl: null });
   const sent = answersToStore(stored.questions, parsed.data.answers);
@@ -471,7 +472,7 @@ const putHhForm: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_hh_form',
-      'Вопросы анкеты не прочитались.',
+      t('Вопросы анкеты не прочитались.'),
       false,
     );
   }
@@ -501,7 +502,7 @@ const putAtsForm: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_ats_form',
-      'Вопросы анкеты не прочитались.',
+      t('Вопросы анкеты не прочитались.'),
       false,
     );
   }
@@ -536,7 +537,7 @@ const postSubmitted: Handler = async (deps, request, reply) => {
     }
   }
   if (!deps.forms.markSubmitted(who.candidateId, who.vacancyId, at)) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', 'Анкета не найдена.', false);
+    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
   }
   return { data: { submittedAt: at }, meta: { requestId: request.id } };
 };

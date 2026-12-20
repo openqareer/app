@@ -1,3 +1,5 @@
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { requestLanguage } from '../i18n/requestLanguage';
 import type { FastifyBaseLogger } from 'fastify';
 import type { QuotedAnswerEvaluation } from '../domain/interviewAnswerReview';
 import { mergeJudgement, type JudgeInput } from '../domain/interviewAnswerJudge';
@@ -29,6 +31,12 @@ function judgeOf(deps: RouteDeps, log: Pick<FastifyBaseLogger, 'warn'>): Intervi
   return built;
 }
 
+/** Русский вход остаётся прежним: у сохранённых оценок тот же ключ. */
+function inRequestLanguage(input: JudgeInput): JudgeInput {
+  const language = requestLanguage();
+  return language === SOURCE_LANGUAGE ? input : { ...input, language };
+}
+
 /** Оценка правил, поверх неё — принятые решения модели; модель упала — правила как есть. */
 export async function judgedEvaluation(
   deps: RouteDeps,
@@ -37,7 +45,7 @@ export async function judgedEvaluation(
   rules: QuotedAnswerEvaluation,
 ): Promise<QuotedAnswerEvaluation> {
   try {
-    return mergeJudgement(rules, await judgeOf(deps, log).judge(input));
+    return mergeJudgement(rules, await judgeOf(deps, log).judge(inRequestLanguage(input)));
   } catch (error) {
     log.warn(
       { errorName: error instanceof Error ? error.name : 'unknown' },

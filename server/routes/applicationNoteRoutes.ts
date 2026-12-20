@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { APPLICATION_NOTE_MAX } from '../../shared/applicationNote';
@@ -15,14 +16,14 @@ async function candidateIdFor(request: FastifyRequest, reply: FastifyReply, deps
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
 }
 
 function noteMissing(request: FastifyRequest, reply: FastifyReply) {
-  return sendError(reply, request, 404, 'note_not_found', 'Заметка не найдена.', false);
+  return sendError(reply, request, 404, 'note_not_found', t('Заметка не найдена.'), false);
 }
 
 export function registerApplicationNoteRoutes(app: FastifyInstance, deps: RouteDeps): void {

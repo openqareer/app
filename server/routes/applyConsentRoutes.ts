@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { APPLY_CONSENT_RESULTS } from '../../shared/applyConsent';
@@ -56,10 +57,10 @@ const listSchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
-const REFUSAL = {
-  conflict: ['apply_consent_conflict', 'Такая запись уже есть.'],
-  full: ['apply_consent_limit', 'Согласие по отклику не записалось.'],
-} as const;
+const refusalOf = (outcome: 'conflict' | 'full') =>
+  outcome === 'conflict'
+    ? (['apply_consent_conflict', t('Такая запись уже есть.')] as const)
+    : (['apply_consent_limit', t('Согласие по отклику не записалось.')] as const);
 
 const postEntry: Handler = async (deps, request, reply) => {
   const candidateId = await hhCandidateOf(deps, request, reply);
@@ -75,7 +76,7 @@ const postEntry: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_apply_consent',
-      'Согласие по отклику не записалось.',
+      t('Согласие по отклику не записалось.'),
       false,
     );
   }
@@ -85,7 +86,7 @@ const postEntry: Handler = async (deps, request, reply) => {
       request,
       403,
       APPLY_MANDATE_REQUIRED,
-      'Для отклика от вашего имени нужно ваше согласие.',
+      t('Для отклика от вашего имени нужно ваше согласие.'),
       false,
     );
   }
@@ -94,7 +95,7 @@ const postEntry: Handler = async (deps, request, reply) => {
     now: new Date(),
   });
   if (outcome === 'conflict' || outcome === 'full') {
-    const [code, message] = REFUSAL[outcome];
+    const [code, message] = refusalOf(outcome);
     return sendError(reply, request, 409, code, message, false);
   }
   return reply
@@ -113,13 +114,13 @@ const postResult: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_apply_consent_result',
-      'Результат отклика не записался.',
+      t('Результат отклика не записался.'),
       false,
     );
   }
   const { id } = request.params as { id: string };
   if (!deps.journal.appendResult(candidateId, id, parsed.data.result, new Date())) {
-    return sendError(reply, request, 404, 'apply_consent_not_found', 'Такой записи нет.', false);
+    return sendError(reply, request, 404, 'apply_consent_not_found', t('Такой записи нет.'), false);
   }
   return { data: { id, result: parsed.data.result }, meta: { requestId: request.id } };
 };
@@ -129,7 +130,7 @@ const getEntries: Handler = async (deps, request, reply) => {
   if (!candidateId) return reply;
   const parsed = listSchema.safeParse(request.query ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_request', 'Некорректный запрос.', false);
+    return sendError(reply, request, 400, 'invalid_request', t('Некорректный запрос.'), false);
   }
   reply.header('Cache-Control', 'no-store');
   return { data: deps.journal.list(candidateId, parsed.data), meta: { requestId: request.id } };

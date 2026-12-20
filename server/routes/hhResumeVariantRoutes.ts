@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { HhResumeEdit } from '../../shared/hhCandidateSession';
@@ -42,12 +43,12 @@ function sourceOf(
   const snapshot = stores.hh.getSnapshot(candidateId);
   const resume = selectedWithSections(snapshot && resumesForVacancy(deps, snapshot, vacancyId));
   if (!resume) {
-    sendError(reply, request, 409, 'hh_resume_sections_missing', 'Выберите резюме hh.ru ещё раз: его разделы не прочитаны.', false);
+    sendError(reply, request, 409, 'hh_resume_sections_missing', t('Выберите резюме hh.ru ещё раз: его разделы не прочитаны.'), false);
     return null;
   }
   const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, vacancyId);
   if (cluster) return { resume, cluster };
-  sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+  sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   return null;
 }
 
@@ -77,7 +78,7 @@ async function writeVariant(
   );
   const edit = edits.find((item) => item.variantOf?.subjectId === subject.subjectId);
   const input = edit ? variantRequest(deps, stores, subject, source, edit, vacancyId) : null;
-  if (!input) return sendError(reply, request, 404, 'hh_edit_not_found', 'Такой правки больше нет. Откройте разбор заново.', false);
+  if (!input) return sendError(reply, request, 404, 'hh_edit_not_found', t('Такой правки больше нет. Откройте разбор заново.'), false);
   const checked = await writeCheckedVariant({
     request: input,
     write: async (asked) => deps.experienceFactRewriter?.hhResumeVariant?.(asked),
@@ -113,17 +114,17 @@ function register(app: FastifyInstance, deps: RouteDeps, stores: Stores): void {
     const candidateId = await hhCandidateOf(deps, request, reply);
     if (!candidateId) return reply;
     const body = bodySchema.safeParse(request.body ?? {});
-    if (!body.success) return sendError(reply, request, 400, 'invalid_variant_request', 'Проверьте правку.', false);
+    if (!body.success) return sendError(reply, request, 400, 'invalid_variant_request', t('Проверьте правку.'), false);
     const { vacancyId, subjectId } = body.data;
     const subject = { candidateId, kind: 'resume' as const, subjectId };
     if (stores.variants.count(subject) >= MAX_TEXT_VARIANTS) return limitReached(reply, request);
     if (failures.exhausted(candidateId)) {
-      return sendError(reply, request, 429, 'variant_attempts_exhausted', 'Другой вариант не собрался. Попробуйте позже.', true);
+      return sendError(reply, request, 429, 'variant_attempts_exhausted', t('Другой вариант не собрался. Попробуйте позже.'), true);
     }
     const source = sourceOf(deps, stores, request, reply, candidateId, vacancyId);
     if (!source) return reply;
     const flight = `${candidateId}:${subjectId}`;
-    if (inFlight.has(flight)) return sendError(reply, request, 409, 'variant_in_progress', 'Вариант уже собирается.', true);
+    if (inFlight.has(flight)) return sendError(reply, request, 409, 'variant_in_progress', t('Вариант уже собирается.'), true);
     inFlight.add(flight);
     try {
       return await writeVariant(deps, stores, request, reply, subject, vacancyId, source);

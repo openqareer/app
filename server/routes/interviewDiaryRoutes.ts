@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -14,10 +15,10 @@ export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDe
     const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = pageSchema.safeParse(request.query);
-    if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_page', 'Проверьте параметры списка.', false);
+    if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_page', t('Проверьте параметры списка.'), false);
     try { return { data: deps.candidateStore.careerDiaryRepo.listInterviewPractices(candidate.id, parsed.data.limit, parsed.data.cursor), meta: { requestId: request.id } }; }
     catch (error) {
-      if (error instanceof InvalidCareerDiaryCursorError) return sendError(reply, request, 400, 'invalid_diary_cursor', 'Обновите список записей.', false);
+      if (error instanceof InvalidCareerDiaryCursorError) return sendError(reply, request, 400, 'invalid_diary_cursor', t('Обновите список записей.'), false);
       throw error;
     }
   });
@@ -25,9 +26,9 @@ export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDe
     const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = idSchema.safeParse((request.params as { id?: unknown }).id);
-    if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_id', 'Проверьте запись.', false);
+    if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_id', t('Проверьте запись.'), false);
     const record = deps.candidateStore.careerDiaryRepo.getInterviewPractice(candidate.id, parsed.data);
-    if (!record) return sendError(reply, request, 404, 'diary_practice_not_found', 'Запись не найдена.', false);
+    if (!record) return sendError(reply, request, 404, 'diary_practice_not_found', t('Запись не найдена.'), false);
     return { data: record, meta: { requestId: request.id } };
   });
   app.put(`${base}/:id`, options, async (request, reply) => {
@@ -35,10 +36,10 @@ export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDe
     const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = idSchema.safeParse((request.params as { id?: unknown }).id);
-    if (!parsed.success || request.body !== undefined) return sendError(reply, request, 400, 'invalid_diary_practice', 'Проверьте тренировку.', false);
+    if (!parsed.success || request.body !== undefined) return sendError(reply, request, 400, 'invalid_diary_practice', t('Проверьте тренировку.'), false);
     const session = deps.candidateStore.interviewSimulatorRepo.get(candidate.id, parsed.data);
     const existing = deps.candidateStore.careerDiaryRepo.getInterviewPractice(candidate.id, parsed.data);
-    if (!session && !existing) return sendError(reply, request, 404, 'interview_session_not_found', 'Тренировка не найдена.', false);
+    if (!session && !existing) return sendError(reply, request, 404, 'interview_session_not_found', t('Тренировка не найдена.'), false);
     const record = session ? deps.candidateStore.careerDiaryRepo.saveInterviewPractice(candidate.id, session) : existing!;
     return reply.header('Location', `${base}/${encodeURIComponent(record.id)}`).code(201).send({ data: record, meta: { requestId: request.id } });
   });
@@ -47,8 +48,8 @@ export function registerInterviewDiaryRoutes(app: FastifyInstance, deps: RouteDe
     const candidate = await authenticateCandidate(request, reply, deps.candidateStore, deps.authService, deps.config);
     if (!candidate) return;
     const parsed = idSchema.safeParse((request.params as { id?: unknown }).id);
-    if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_id', 'Проверьте запись.', false);
-    if (!deps.candidateStore.careerDiaryRepo.deleteInterviewPractice(candidate.id, parsed.data)) return sendError(reply, request, 404, 'diary_practice_not_found', 'Запись не найдена.', false);
+    if (!parsed.success) return sendError(reply, request, 400, 'invalid_diary_id', t('Проверьте запись.'), false);
+    if (!deps.candidateStore.careerDiaryRepo.deleteInterviewPractice(candidate.id, parsed.data)) return sendError(reply, request, 404, 'diary_practice_not_found', t('Запись не найдена.'), false);
     return { data: { deleted: true }, meta: { requestId: request.id } };
   });
 }

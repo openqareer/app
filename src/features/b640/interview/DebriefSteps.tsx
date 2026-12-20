@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { InterviewDebriefView } from '../../../../server/domain/interviewDebriefView';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { Icon, Link } from '../kit';
@@ -8,9 +9,9 @@ type StepsDebrief = Pick<InterviewDebriefView, 'recording' | 'voices'>;
 export type DebriefStep = 'source' | 'voices' | 'debrief';
 
 const STEPS: readonly { readonly id: DebriefStep; readonly label: string }[] = [
-  { id: 'source', label: 'Запись или файл' },
-  { id: 'voices', label: 'Голоса' },
-  { id: 'debrief', label: 'Разбор' },
+  { id: 'source', label: t('Запись или файл') },
+  { id: 'voices', label: t('Голоса') },
+  { id: 'debrief', label: t('Разбор') },
 ];
 
 function stepPath(step: DebriefStep, responseId: string, inApp: boolean): string {
@@ -36,7 +37,7 @@ export function DebriefSteps(props: {
   const steps = passed(props.debrief);
   const inApp = isTauriEnvironment();
   return (
-    <ol className="ctx-steps ir-rec-steps" aria-label="Шаги разбора записи">
+    <ol className="ctx-steps ir-rec-steps" aria-label={t('Шаги разбора записи')}>
       {STEPS.map((step, position) => {
         const now = step.id === props.current;
         const done = !now && steps.has(step.id);

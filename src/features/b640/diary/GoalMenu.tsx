@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { DIARY_NOTE_MAX, type CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { Button } from '../kit/Button';
@@ -36,26 +37,26 @@ function ArchiveDialog({ card, open, onClose, onDone }: ArchiveDialogProps) {
   }
   const footer = (
     <>
-      <Button onClick={onClose}>Отмена</Button>
+      <Button onClick={onClose}>{t('Отмена')}</Button>
       <Button variant="primary" busy={busy} disabled={!reason.trim()} onClick={() => void save()}>
-        В архив
+        {t('В архив')}
       </Button>
     </>
   );
   return (
-    <Dialog open={open} onClose={onClose} title="Убрать цель в архив?" footer={footer}>
+    <Dialog open={open} onClose={onClose} title={t('Убрать цель в архив?')} footer={footer}>
       <div className="field">
-        <label htmlFor={`${id}-r`}>Почему</label>
+        <label htmlFor={`${id}-r`}>{t('Почему')}</label>
         <input
           id={`${id}-r`}
           type="text"
           maxLength={DIARY_NOTE_MAX}
-          placeholder="Например: отменена директором, банк меняет платформу"
+          placeholder={t('Например: отменена директором, банк меняет платформу')}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
       </div>
-      {failed ? <StatusLine state="err" text="Не получилось. Повторите." /> : null}
+      {failed ? <StatusLine state="err" text={t('Не получилось. Повторите.')} /> : null}
     </Dialog>
   );
 }
@@ -72,17 +73,17 @@ function MenuList({ card, open, onRestore, onArchive }: MenuListProps) {
     <ul className="lk-menu-l" role="menu" hidden={!open}>
       <li role="none">
         <Link role="menuitem" to={`${buildNodePath('d02b')}?goal=${encodeURIComponent(card.id)}`}>
-          Изменить цель
+          {t('Изменить цель')}
         </Link>
       </li>
       <li role="none">
         {card.details.archive ? (
           <button role="menuitem" type="button" onClick={onRestore}>
-            Вернуть из архива
+            {t('Вернуть из архива')}
           </button>
         ) : (
           <button role="menuitem" type="button" onClick={onArchive}>
-            В архив
+            {t('В архив')}
           </button>
         )}
       </li>
@@ -103,14 +104,14 @@ export function GoalMenu({
   const toast = useToast();
   const restore = () => {
     setOpen(false);
-    restoreGoal(card.id).then(onChanged, () => toast.show({ text: 'Цель не вернулась' }));
+    restoreGoal(card.id).then(onChanged, () => toast.show({ text: t('Цель не вернулась') }));
   };
   return (
     <div className="lk-menu">
       <button
         className="icon-btn"
         type="button"
-        aria-label="Ещё действия: цель"
+        aria-label={t('Ещё действия: цель')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -129,7 +130,7 @@ export function GoalMenu({
         onClose={() => setArchiving(false)}
         onDone={() => {
           setArchiving(false);
-          toast.show({ text: 'Цель в архиве' });
+          toast.show({ text: t('Цель в архиве') });
           onChanged();
         }}
       />

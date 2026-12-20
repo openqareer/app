@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import { patchApplicationInterview } from '../../applications/applicationsApi';
 import { Button, Icon, StatusLine } from '../kit';
@@ -23,7 +24,7 @@ function NotesForm(props: { readonly applicationId: string; readonly interviewId
   return (
     <>
       <div className="field" id="own">
-        <label htmlFor="db-note">Как прошло интервью, своими словами</label>
+        <label htmlFor="db-note">{t('Как прошло интервью, своими словами')}</label>
         <textarea
           id="db-note"
           maxLength={20_000}
@@ -34,9 +35,9 @@ function NotesForm(props: { readonly applicationId: string; readonly interviewId
           }}
         />
       </div>
-      {state === 'saved' ? <StatusLine state="ok" text="Разбор сохранён" /> : null}
+      {state === 'saved' ? <StatusLine state="ok" text={t('Разбор сохранён')} /> : null}
       {state === 'failed' ? (
-        <StatusLine state="err" text="Разбор не сохранился. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Разбор не сохранился. Попробуйте ещё раз.')} />
       ) : null}
       <div className="actions m-commit">
         <Button
@@ -45,7 +46,7 @@ function NotesForm(props: { readonly applicationId: string; readonly interviewId
           onClick={() => void save()}
         >
           <Icon name="check" />
-          Сохранить разбор
+          {t('Сохранить разбор')}
         </Button>
       </div>
     </>
@@ -58,7 +59,7 @@ function NotesForm(props: { readonly applicationId: string; readonly interviewId
  */
 export function DebriefOwnWords({ responseId }: { readonly responseId: string }) {
   const load = useCallback((signal: AbortSignal) => findResponse(responseId, signal), [responseId]);
-  const { state } = useAsync(load, 'Разбор не загрузился.');
+  const { state } = useAsync(load, t('Разбор не загрузился.'));
   useScreenChrome({ rootData: { mtight: '1' } });
   const response = state.data;
   const interview = response?.nearestInterview ?? null;
@@ -66,7 +67,7 @@ export function DebriefOwnWords({ responseId }: { readonly responseId: string })
     <div className="page" data-b640-node="i04" data-b640-section="interview">
       <section className="lead" aria-labelledby="db-title">
         <h2 className="lead-title is-long" id="db-title">
-          Как прошло интервью
+          {t('Как прошло интервью')}
         </h2>
         {response && interview ? (
           <>
@@ -75,12 +76,12 @@ export function DebriefOwnWords({ responseId }: { readonly responseId: string })
           </>
         ) : null}
         {state.status === 'ready' && (!response || !interview) ? (
-          <StatusLine state="wait" text="Интервью по этому отклику ещё не записано." />
+          <StatusLine state="wait" text={t('Интервью по этому отклику ещё не записано.')} />
         ) : null}
         {state.status === 'error' ? <StatusLine state="err" text={state.error} /> : null}
         {state.status === 'loading' ? (
           <p className="ls-state" role="status">
-            <span>Загружаем…</span>
+            <span>{t('Загружаем…')}</span>
           </p>
         ) : null}
       </section>

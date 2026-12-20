@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import { apiErrorMessage } from '../../../coach/apiClient';
 
@@ -18,7 +19,7 @@ export function useMarkSent(onSent: () => Promise<void>): { readonly state: Mark
     onSent()
       .then(() => setState({ kind: 'done' }))
       .catch((reason: unknown) =>
-        setState({ kind: 'error', text: apiErrorMessage(reason, 'Отметка не сохранилась. Повторите.') }),
+        setState({ kind: 'error', text: apiErrorMessage(reason, t('Отметка не сохранилась. Повторите.')) }),
       );
   }, [onSent]);
   return { state, mark };

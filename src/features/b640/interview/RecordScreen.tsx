@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
@@ -19,15 +21,17 @@ function LiveLine({ recording }: { readonly recording: AppRecording }) {
       <div className="ir-live is-err" role="alert">
         <Icon name="warn" />
         <span className="ir-live-t">
-          Запись остановилась{narrow ? ',' : ' ·'} сохранено {durationText(recording.elapsedMs)}
+          {narrow
+            ? t('Запись остановилась, сохранено {duration}', { duration: durationText(recording.elapsedMs) })
+            : t('Запись остановилась · сохранено {duration}', { duration: durationText(recording.elapsedMs) })}
         </span>
         <Button variant={narrow ? 'default' : 'primary'} onClick={() => void recording.resume()}>
           {narrow ? null : <Icon name="mic" />}
-          Продолжить запись
+          {t('Продолжить запись')}
         </Button>
         <Button variant={narrow ? 'quiet' : 'default'} onClick={() => void recording.stop()}>
           {narrow ? null : <Icon name="check" />}
-          Сохранить
+          {t('Сохранить')}
         </Button>
       </div>
     );
@@ -37,7 +41,7 @@ function LiveLine({ recording }: { readonly recording: AppRecording }) {
     <div className="ir-live" role="status">
       <span className="ir-dot" aria-hidden="true" />
       <span className="ir-live-t">
-        Идёт запись · <span className="num">{clock(recording.elapsedMs)}</span>
+        {rich(t('Идёт запись · <b>{time}</b>', { time: clock(recording.elapsedMs) }), { b: (text) => <span className="num">{text}</span> })}
       </span>
       <Button
         variant={narrow ? 'default' : 'quiet'}
@@ -45,7 +49,7 @@ function LiveLine({ recording }: { readonly recording: AppRecording }) {
         onClick={() => void recording.stop()}
       >
         {narrow ? null : <Icon name="close" />}
-        Остановить
+        {t('Остановить')}
       </Button>
     </div>
   );
@@ -56,7 +60,7 @@ function RecordTitle({ error }: { readonly error: string | null }) {
   return (
     <section className="lead" aria-labelledby="ia-t">
       <h2 className="lead-title is-long" id="ia-t">
-        Запись интервью для разбора
+        {t('Запись интервью для разбора')}
       </h2>
       {error ? <StatusLine state="err" text={error} /> : null}
     </section>
@@ -67,11 +71,11 @@ function AfterCall({ responseId }: { readonly responseId: string }) {
   return (
     <section className="mod" aria-labelledby="ia-after">
       <h2 className="mod-title" id="ia-after">
-        После звонка
+        {t('После звонка')}
       </h2>
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('i04', { responseId })}>
-          Что будет в разборе
+          {t('Что будет в разборе')}
         </Link>
       </div>
     </section>
@@ -103,17 +107,17 @@ function DuringCall({ recording }: { readonly recording: AppRecording }) {
     <section className="mod" aria-labelledby="ia-live">
       {phone ? (
         <>
-          <div className="eyebrow">Во время звонка</div>
+          <div className="eyebrow">{t('Во время звонка')}</div>
           <h3 className="mod-title" id="ia-live">
-            Окно звонка остаётся у вас на экране
+            {t('Окно звонка остаётся у вас на экране')}
           </h3>
         </>
       ) : (
         <>
           <h2 className="mod-title" id="ia-live">
-            Во время звонка
+            {t('Во время звонка')}
           </h2>
-          <p className="ir-why">Окно звонка остаётся у вас на экране</p>
+          <p className="ir-why">{t('Окно звонка остаётся у вас на экране')}</p>
         </>
       )}
       <LiveLine recording={recording} />
@@ -138,12 +142,12 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
         state="wait"
         text={
           narrow
-            ? 'Запись звонка есть в приложении для macOS 15 и новее.'
-            : 'Запись звонка есть в приложении для macOS 15 и новее. Здесь можно загрузить файл записи.'
+            ? t('Запись звонка есть в приложении для macOS 15 и новее.')
+            : t('Запись звонка есть в приложении для macOS 15 и новее. Здесь можно загрузить файл записи.')
         }
         action={
           <Link className="row-act" to={buildNodePath('i04c', { responseId })}>
-            Загрузить файл
+            {t('Загрузить файл')}
           </Link>
         }
       />
@@ -165,7 +169,7 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
 /** «Запись интервью в приложении» (I4b): только в .app, в вебе — путь к загрузке файла. */
 export function RecordScreen({ responseId }: { readonly responseId: string }) {
   const load = useCallback((signal: AbortSignal) => loadDebrief(responseId, signal), [responseId]);
-  const { state } = useAsync(load, 'Запись не открылась.');
+  const { state } = useAsync(load, t('Запись не открылась.'));
   const data = state.data;
   return (
     <>
