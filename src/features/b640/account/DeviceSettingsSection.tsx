@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { desktopUpdater } from '../../appUpdate/useDesktopUpdater';
 import { Switch } from '../kit/Settings';
@@ -12,7 +13,7 @@ type SettingKey = keyof DeviceSettings;
 
 /** macOS называет место значка строкой меню, Windows — областью уведомлений. */
 export function trayIconTitle(userAgent: string): string {
-  return /Mac/u.test(userAgent) ? 'Значок в строке меню' : 'Значок в области уведомлений';
+  return /Mac/u.test(userAgent) ? t('Значок в строке меню') : t('Значок в области уведомлений');
 }
 
 interface SwitchRowProps {
@@ -47,7 +48,7 @@ function SwitchRow({ title, field, load, onSaved }: SwitchRowProps) {
         <span className="set-t" id={labelId}>
           {title}
         </span>
-        {failed ? <ErrorLine text="Не сохранилось" /> : null}
+        {failed ? <ErrorLine text={t('Не сохранилось')} /> : null}
       </div>
       <div className="set-r">
         <Switch
@@ -72,24 +73,24 @@ export function DeviceSettingsSection() {
   return (
     <div className={mobile ? 'apx-device' : 'only-desk'}>
       <div className="sec-grp">
-        <section className="set-group" aria-label="Обновления">
-          <h2 className="set-h">Обновления</h2>
+        <section className="set-group" aria-label={t('Обновления')}>
+          <h2 className="set-h">{t('Обновления')}</h2>
           <ul className="set-list">
             <AppVersionRow />
             <SwitchRow
-              title="Обновлять автоматически"
+              title={t('Обновлять автоматически')}
               field="autoUpdate"
               load={load}
               onSaved={(settings) => desktopUpdater.setAutoInstall(settings.autoUpdate)}
             />
           </ul>
         </section>
-        <section className="set-group" aria-label="Работа приложения">
-          <h2 className="set-h">Работа приложения</h2>
-          {load.state === 'error' ? <ErrorLine text="Не загрузилось" onRetry={load.retry} /> : null}
+        <section className="set-group" aria-label={t('Работа приложения')}>
+          <h2 className="set-h">{t('Работа приложения')}</h2>
+          {load.state === 'error' ? <ErrorLine text={t('Не загрузилось')} onRetry={load.retry} /> : null}
           <ul className="set-list">
             <SwitchRow title={trayIconTitle(navigator.userAgent)} field="trayIcon" load={load} />
-            <SwitchRow title="Запуск при входе в систему" field="launchAtLogin" load={load} />
+            <SwitchRow title={t('Запуск при входе в систему')} field="launchAtLogin" load={load} />
           </ul>
         </section>
       </div>
@@ -102,8 +103,8 @@ export function WebAppSection() {
   return (
     <div className="only-desk">
       <div className="sec-grp">
-        <section className="set-group" aria-label="Обновления">
-          <h2 className="set-h">Обновления</h2>
+        <section className="set-group" aria-label={t('Обновления')}>
+          <h2 className="set-h">{t('Обновления')}</h2>
           <ul className="set-list">
             <li className="set-row">
               <div className="set-l">
@@ -112,11 +113,11 @@ export function WebAppSection() {
             </li>
             <li className="set-row">
               <div className="set-l">
-                <span className="set-t">Приложение для Mac</span>
+                <span className="set-t">{t('Приложение для Mac')}</span>
               </div>
               <div className="set-r">
                 <a className="btn is-sm" href={DESKTOP_DOWNLOAD_PATH} download>
-                  Скачать
+                  {t('Скачать')}
                 </a>
               </div>
             </li>

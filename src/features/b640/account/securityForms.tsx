@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import {
   requestAccountEmailChange,
@@ -75,7 +76,7 @@ function FormShell(props: FormShellProps) {
             {submitLabel}
           </button>
           <button className="row-act" type="button" onClick={onCancel}>
-            Отмена
+            {t('Отмена')}
           </button>
         </div>
       </form>
@@ -114,7 +115,7 @@ export interface FormProps<T> {
 
 /** B401: при включённой защите смена пароля подтверждается кодом из приложения. */
 function PasswordCodeField(props: { readonly value: string; readonly onChange: (value: string) => void; readonly error?: string }) {
-  return <Field label="Код из приложения-аутентификатора" autoComplete="one-time-code" {...props} />;
+  return <Field label={t('Код из приложения-аутентификатора')} autoComplete="one-time-code" {...props} />;
 }
 
 /** N4b: смена пароля. Новый пароль набирается дважды и сверяется до отправки. */
@@ -127,11 +128,11 @@ export function PasswordForm({ onDone, onCancel, needsCode = false }: FormProps<
   const { busy, failure, submit } = useSubmit(
     () => changePassword({ currentPassword: current, newPassword: next, ...(needsCode ? { twoFactorCode: code.trim() } : {}) }),
     () => onDone(),
-    'Пароль не сохранился',
+    t('Пароль не сохранился'),
   );
   return (
     <FormShell
-      submitLabel="Сохранить пароль"
+      submitLabel={t('Сохранить пароль')}
       busy={busy}
       canSubmit={Boolean(current && next && repeat && (!needsCode || code.trim())) && !mismatch}
       error={failure && Object.keys(failure.fields).length === 0 ? failure.message : null}
@@ -139,7 +140,7 @@ export function PasswordForm({ onDone, onCancel, needsCode = false }: FormProps<
       onCancel={onCancel}
     >
       <Field
-        label="Текущий пароль"
+        label={t('Текущий пароль')}
         type="password"
         autoComplete="current-password"
         value={current}
@@ -147,7 +148,7 @@ export function PasswordForm({ onDone, onCancel, needsCode = false }: FormProps<
         error={failure?.fields.currentPassword}
       />
       <Field
-        label="Новый пароль"
+        label={t('Новый пароль')}
         type="password"
         autoComplete="new-password"
         value={next}
@@ -155,12 +156,12 @@ export function PasswordForm({ onDone, onCancel, needsCode = false }: FormProps<
         error={failure?.fields.newPassword}
       />
       <Field
-        label="Повторите новый пароль"
+        label={t('Повторите новый пароль')}
         type="password"
         autoComplete="new-password"
         value={repeat}
         onChange={setRepeat}
-        error={mismatch ? 'Пароли не совпадают' : undefined}
+        error={mismatch ? t('Пароли не совпадают') : undefined}
       />
       {needsCode ? <PasswordCodeField value={code} onChange={setCode} error={failure?.fields.twoFactorCode} /> : null}
     </FormShell>
@@ -173,18 +174,18 @@ export function NameForm({ name, onDone, onCancel }: FormProps<AccountSnapshot> 
   const { busy, failure, submit } = useSubmit(
     () => updateAccountProfile({ displayName: trimmed }),
     onDone,
-    'Имя не сохранилось',
+    t('Имя не сохранилось'),
   );
   return (
     <FormShell
-      submitLabel="Сохранить имя"
+      submitLabel={t('Сохранить имя')}
       busy={busy}
       canSubmit={trimmed.length > 0 && trimmed !== name}
       error={failure?.message ?? null}
       onSubmit={submit}
       onCancel={onCancel}
     >
-      <Field label="Имя" autoComplete="name" value={value} onChange={setValue} />
+      <Field label={t('Имя')} autoComplete="name" value={value} onChange={setValue} />
     </FormShell>
   );
 }
@@ -196,11 +197,11 @@ export function EmailForm({ onDone, onCancel }: FormProps<{ readonly pending: bo
   const { busy, failure, submit } = useSubmit(
     () => requestAccountEmailChange({ email: email.trim(), currentPassword: password }),
     (result) => onDone({ pending: result.status === 'pending' }),
-    'Почта не сохранилась',
+    t('Почта не сохранилась'),
   );
   return (
     <FormShell
-      submitLabel="Получить код"
+      submitLabel={t('Получить код')}
       busy={busy}
       canSubmit={email.trim().includes('@') && password.length > 0}
       error={failure && Object.keys(failure.fields).length === 0 ? failure.message : null}
@@ -208,7 +209,7 @@ export function EmailForm({ onDone, onCancel }: FormProps<{ readonly pending: bo
       onCancel={onCancel}
     >
       <Field
-        label="Новая почта"
+        label={t('Новая почта')}
         type="email"
         autoComplete="email"
         value={email}
@@ -216,7 +217,7 @@ export function EmailForm({ onDone, onCancel }: FormProps<{ readonly pending: bo
         error={failure?.fields.email}
       />
       <Field
-        label="Текущий пароль"
+        label={t('Текущий пароль')}
         type="password"
         autoComplete="current-password"
         value={password}
@@ -232,11 +233,11 @@ export function EmailCodeForm({ email, onDone, onCancel }: FormProps<void> & { r
   const { busy, failure, submit } = useSubmit(
     () => verifyAccountEmailChange(code.trim()),
     () => onDone(),
-    'Код не подошёл',
+    t('Код не подошёл'),
   );
   return (
     <FormShell
-      submitLabel="Подтвердить почту"
+      submitLabel={t('Подтвердить почту')}
       busy={busy}
       canSubmit={code.trim().length > 0}
       error={failure?.message ?? null}
@@ -244,7 +245,7 @@ export function EmailCodeForm({ email, onDone, onCancel }: FormProps<void> & { r
       onCancel={onCancel}
     >
       <Field
-        label={`Код из письма на ${email}`}
+        label={t('Код из письма на {email}', { email })}
         autoComplete="one-time-code"
         inputMode="numeric"
         value={code}

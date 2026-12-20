@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState, type FormEvent } from 'react';
 import { CoachApiError } from '../../coach/apiClient';
 import { triggerFileDownload } from '../../resume/resumeExport';
@@ -79,7 +80,7 @@ function ManualKey({ secret }: { readonly secret: string }) {
   return (
     <div className="cn-f">
       <span className="fa-l" id={keyId}>
-        Ключ для ввода вручную
+        {t('Ключ для ввода вручную')}
       </span>
       <div className="fa-key">
         <code aria-labelledby={keyId}>
@@ -92,7 +93,7 @@ function ManualKey({ secret }: { readonly secret: string }) {
         <button
           className="icon-btn"
           type="button"
-          aria-label="Скопировать ключ"
+          aria-label={t('Скопировать ключ')}
           onClick={() => void copyKey()}
         >
           <Icon name={copied ? 'check' : 'copy'} />
@@ -117,13 +118,13 @@ function SetupFields({ setup, code, password, onCode, onPassword }: SetupFieldsP
       <div className="fa-fields">
         <ManualKey secret={setup.secret} />
         <CodeField
-          label="Код из приложения-аутентификатора"
+          label={t('Код из приложения-аутентификатора')}
           numeric
           value={code}
           onChange={onCode}
         />
         <CodeField
-          label="Текущий пароль"
+          label={t('Текущий пароль')}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -154,7 +155,7 @@ export function SetupForm({ setup, onEnabled, onCancel }: SetupFormProps) {
     try {
       onEnabled(await enableTwoFactor(code, password));
     } catch (reason) {
-      setError(failureText(reason, 'Защита не включилась'));
+      setError(failureText(reason, t('Защита не включилась')));
     } finally {
       setBusy(false);
     }
@@ -180,11 +181,11 @@ export function SetupForm({ setup, onEnabled, onCancel }: SetupFormProps) {
               aria-busy={busy || undefined}
             >
               <Icon name="check" />
-              Включить
+              {t('Включить')}
             </button>
           </div>
           <button className="row-act" type="button" onClick={onCancel}>
-            Отмена
+            {t('Отмена')}
           </button>
         </div>
       </form>
@@ -213,7 +214,7 @@ export function BackupCodes({
       <li className="set-row is-block is-next">
         <div className="c5-form fa-done">
           <p className="set-t" id={titleId}>
-            Резервные коды · {codes.length}
+            {t('Резервные коды · {count}', { count: codes.length })}
           </p>
           <ul className="fa-codes" aria-labelledby={titleId}>
             {codes.map((code) => (
@@ -222,11 +223,11 @@ export function BackupCodes({
               </li>
             ))}
           </ul>
-          {copied ? <ResultLine text="Коды скопированы" /> : null}
+          {copied ? <ResultLine text={t('Коды скопированы')} /> : null}
           <div className="actions fa-bar">
             <button className="btn is-primary" type="button" onClick={copy}>
               <Icon name="copy" />
-              Скопировать коды
+              {t('Скопировать коды')}
             </button>
           </div>
         </div>
@@ -235,10 +236,10 @@ export function BackupCodes({
         <div className="actions fa-bar">
           <button className="btn" type="button" onClick={download}>
             <Icon name="download" />
-            Скачать
+            {t('Скачать')}
           </button>
           <button className="row-act" type="button" onClick={onDone}>
-            Готово
+            {t('Готово')}
           </button>
         </div>
       </li>

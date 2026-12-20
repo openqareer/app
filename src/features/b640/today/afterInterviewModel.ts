@@ -1,3 +1,4 @@
+import { clockTime } from '../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { isDateOnlyInstant } from '../../../../shared/interviewDate';
 import type { ApplicationView } from '../../applications/applicationsApi';
@@ -38,7 +39,7 @@ export function interviewWhenLong(value: string, timeZone?: string): string {
   }
   const zone = timeZone ? { timeZone } : {};
   const day = date.toLocaleDateString(interfaceLocale(), { day: 'numeric', month: 'long', ...zone });
-  const time = date.toLocaleTimeString(interfaceLocale(), { hour: '2-digit', minute: '2-digit', ...zone });
+  const time = clockTime(date, timeZone);
   return t('{day} в {time}', { day, time });
 }
 

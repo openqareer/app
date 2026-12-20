@@ -1,3 +1,5 @@
+import { isRussianInterface } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import {
   COMMON_TIMEZONES,
@@ -21,14 +23,16 @@ import { ErrorLine, SettingsPage, useLoad } from './parts';
 
 /** Пояс в списке n06 так, как в макете: «Москва, UTC+3». */
 function zoneLabel(timezone: string): string {
-  const city = COMMON_TIMEZONES.find((item) => item.timezone === timezone)?.city ?? timezone;
+  const city = isRussianInterface()
+    ? (COMMON_TIMEZONES.find((item) => item.timezone === timezone)?.city ?? timezone)
+    : (timezone.split('/').at(-1) ?? timezone).replaceAll('_', ' ');
   return `${city}, ${formatTimezoneOffset(timezone)}`;
 }
 
 const THEMES: ReadonlyArray<{ value: B640Theme; label: string }> = [
-  { value: 'system', label: 'Как в системе' },
-  { value: 'light', label: 'Светлая' },
-  { value: 'dark', label: 'Тёмная' },
+  { value: 'system', label: t('Как в системе') },
+  { value: 'light', label: t('Светлая') },
+  { value: 'dark', label: t('Тёмная') },
 ];
 
 async function loadTimezone(): Promise<string> {
@@ -53,10 +57,10 @@ function ThemeRow() {
   return (
     <li className="set-row is-stack">
       <div className="set-l">
-        <span className="set-t">Тема</span>
+        <span className="set-t">{t({ id: 'app.theme', message: 'Тема' })}</span>
       </div>
       <div className="set-r">
-        <SegControl label="Тема" name="b640-theme" variant="sec-seg" value={theme} options={THEMES} onChange={setTheme} />
+        <SegControl label={t({ id: 'app.theme', message: 'Тема' })} name="b640-theme" variant="sec-seg" value={theme} options={THEMES} onChange={setTheme} />
       </div>
     </li>
   );
@@ -81,8 +85,8 @@ function LanguageSwitchRow({ saved }: { readonly saved: CabinetLanguage }) {
   return (
     <li className="set-row is-stack">
       <div className="set-l">
-        <span className="set-t" id={labelId}>Язык</span>
-        {failed ? <ErrorLine text="Не сохранилось" /> : null}
+        <span className="set-t" id={labelId}>{t('Язык')}</span>
+        {failed ? <ErrorLine text={t('Не сохранилось')} /> : null}
       </div>
       <div className="set-r">
         <LanguageList labelId={labelId} languages={CABINET_LANGUAGES} value={current} onChoose={(value) => void choose(value)} />
@@ -98,10 +102,10 @@ function LanguageRow() {
   return (
     <li className="set-row apx-lang">
       <div className="set-l">
-        <span className="set-t">Язык</span>
+        <span className="set-t">{t('Язык')}</span>
       </div>
       <div className="set-r">
-        <span className="set-v">Русский</span>
+        <span className="set-v">{t('Русский')}</span>
       </div>
     </li>
   );
@@ -158,16 +162,16 @@ function TimezoneRow() {
     <li className="set-row">
       <div className="set-l">
         <span className="set-t" id={labelId}>
-          Часовой пояс
+          {t('Часовой пояс')}
         </span>
         {load.state === 'ready' ? <span className="set-v">{zoneLabel(current)}</span> : null}
-        {failed ? <ErrorLine text="Не сохранилось" /> : null}
-        {load.state === 'error' ? <ErrorLine text="Не загрузилось" onRetry={load.retry} /> : null}
+        {failed ? <ErrorLine text={t('Не сохранилось')} /> : null}
+        {load.state === 'error' ? <ErrorLine text={t('Не загрузилось')} onRetry={load.retry} /> : null}
       </div>
       <div className="set-r">
         {/* g39 и account.html: значение текстом, «Другой часовой пояс» открывает тот же системный список. */}
         <span className="apx-tz">
-          <span aria-hidden="true">Другой часовой пояс</span>
+          <span aria-hidden="true">{t('Другой часовой пояс')}</span>
           {select}
         </span>
       </div>
@@ -195,12 +199,12 @@ function CurrencyRow() {
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">Валюта зарплат</span>
-        {failed ? <ErrorLine text="Не сохранилось" /> : null}
-        {load.state === 'error' ? <ErrorLine text="Не загрузилось" onRetry={load.retry} /> : null}
+        <span className="set-t">{t('Валюта зарплат')}</span>
+        {failed ? <ErrorLine text={t('Не сохранилось')} /> : null}
+        {load.state === 'error' ? <ErrorLine text={t('Не загрузилось')} onRetry={load.retry} /> : null}
       </div>
       <div className="set-r">
-        <SegControl label="Валюта зарплат" name="b640-money" variant="sec-seg" value={current} options={CURRENCIES} onChange={(value) => void choose(value)} />
+        <SegControl label={t('Валюта зарплат')} name="b640-money" variant="sec-seg" value={current} options={CURRENCIES} onChange={(value) => void choose(value)} />
       </div>
     </li>
   );
@@ -209,9 +213,9 @@ function CurrencyRow() {
 /** n06 «Приложение»: тема, язык, часовой пояс, валюта; в приложении — настройки этого компьютера, на сайте — версия и скачивание (B722). */
 export function AppScreen({ node }: { readonly node: B640Node }) {
   return (
-    <SettingsPage node={node} heading="Приложение">
-      <section className="set-group" aria-label="Интерфейс">
-        <h2 className="set-h">Интерфейс</h2>
+    <SettingsPage node={node} heading={t('Приложение')}>
+      <section className="set-group" aria-label={t('Интерфейс')}>
+        <h2 className="set-h">{t('Интерфейс')}</h2>
         <ul className="set-list">
           <ThemeRow />
           <LanguageRow />

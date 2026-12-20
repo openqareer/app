@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n/t';
+import { requestLanguage } from '../i18n/requestLanguage';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
@@ -60,7 +62,7 @@ const handleListNotifications: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_notification_page',
-      'Проверьте параметры списка уведомлений.',
+      t('Проверьте параметры списка уведомлений.'),
       false,
     );
   try {
@@ -86,7 +88,7 @@ function handleNotificationListFailure(
       request,
       400,
       'invalid_notification_cursor',
-      'Не удалось продолжить этот список. Обновите страницу.',
+      t('Не удалось продолжить этот список. Обновите страницу.'),
       false,
     );
   request.log.error(
@@ -102,7 +104,7 @@ function handleNotificationListFailure(
     request,
     503,
     'notification_storage_unavailable',
-    'Уведомления временно недоступны.',
+    t('Уведомления временно недоступны.'),
     true,
   );
 }
@@ -124,7 +126,7 @@ const handleMarkNotificationRead: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_notification_id',
-      'Проверьте уведомление.',
+      t('Проверьте уведомление.'),
       false,
     );
   const readAt = new Date().toISOString();
@@ -135,7 +137,7 @@ const handleMarkNotificationRead: Handler = async (deps, request, reply) => {
       request,
       404,
       'notification_not_found',
-      'Уведомление не найдено.',
+      t('Уведомление не найдено.'),
       false,
     );
   return { data: { id: params.data.id, readAt }, meta: { requestId: request.id } };
@@ -191,7 +193,7 @@ const handleSetNotificationPreference: Handler = async (deps, request, reply) =>
       request,
       400,
       'invalid_notification_preference',
-      'Проверьте настройки события.',
+      t('Проверьте настройки события.'),
       false,
     );
   const updatedAt = new Date().toISOString();
@@ -249,7 +251,7 @@ const handleStartTelegramLink: Handler = async (deps, request, reply) => {
       request,
       503,
       'telegram_unavailable',
-      'Подключение Telegram пока недоступно.',
+      t('Подключение Telegram пока недоступно.'),
       true,
     );
   }
@@ -296,7 +298,7 @@ async function handleTelegramWebhook(
       request,
       401,
       'telegram_webhook_unauthorized',
-      'Запрос не принят.',
+      t('Запрос не принят.'),
       false,
     );
   }
@@ -326,7 +328,7 @@ async function linkTelegramChat(deps: RouteDeps, request: FastifyRequest): Promi
     try {
       await buildNotificationTelegramSender(deps.config.telegramBotToken)({
         chatId,
-        text: 'Уведомления OpenQareer подключены. Управлять ими можно в настройках аккаунта.',
+        text: t('Уведомления OpenQareer подключены. Управлять ими можно в настройках аккаунта.'),
       });
     } catch (error) {
       request.log.error(
@@ -353,12 +355,12 @@ async function handleUnsubscribePage(request: FastifyRequest, reply: FastifyRepl
       request,
       400,
       'invalid_unsubscribe_token',
-      'Ссылка недействительна или устарела.',
+      t('Ссылка недействительна или устарела.'),
       false,
     );
   const token = query.data.token;
   reply.type('text/html; charset=utf-8');
-  return `<!doctype html><html lang="ru"><meta charset="utf-8"><title>Настройки писем — OpenQareer</title><main><h1>Отписаться от необязательных писем?</h1><p>Обязательные сообщения о безопасности и платежах останутся включены.</p><form method="post" action="/api/v1/candidate/notifications/unsubscribe"><input type="hidden" name="token" value="${token}"><button type="submit">Отписаться</button></form></main></html>`;
+  return `<!doctype html><html lang="${requestLanguage()}"><meta charset="utf-8"><title>${t('Настройки писем — OpenQareer')}</title><main><h1>${t('Отписаться от необязательных писем?')}</h1><p>${t('Обязательные сообщения о безопасности и платежах останутся включены.')}</p><form method="post" action="/api/v1/candidate/notifications/unsubscribe"><input type="hidden" name="token" value="${token}"><button type="submit">${t('Отписаться')}</button></form></main></html>`;
 }
 
 async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -374,7 +376,7 @@ async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply
       request,
       400,
       'invalid_unsubscribe_token',
-      'Ссылка недействительна или устарела.',
+      t('Ссылка недействительна или устарела.'),
       false,
     );
   const changed = notificationRepositoryFor(deps).unsubscribeEmail(
@@ -386,11 +388,11 @@ async function handleUnsubscribe(deps: RouteDeps, request: FastifyRequest, reply
       request,
       400,
       'invalid_unsubscribe_token',
-      'Ссылка недействительна или устарела.',
+      t('Ссылка недействительна или устарела.'),
       false,
     );
   reply.type('text/html; charset=utf-8');
-  return '<!doctype html><html lang="ru"><meta charset="utf-8"><title>Готово — OpenQareer</title><main><h1>Настройки писем обновлены</h1><p>Необязательные письма отключены. Обязательные сообщения останутся включены.</p></main></html>';
+  return `<!doctype html><html lang="${requestLanguage()}"><meta charset="utf-8"><title>${t('Готово — OpenQareer')}</title><main><h1>${t('Настройки писем обновлены')}</h1><p>${t('Необязательные письма отключены. Обязательные сообщения останутся включены.')}</p></main></html>`;
 }
 
 export function registerNotificationRoutes(app: FastifyInstance, deps: RouteDeps): void {

@@ -1,4 +1,5 @@
-import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { clockTime, dayMonth } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import type {
   CandidateNotification,
   NotificationEventKind,
@@ -73,10 +74,9 @@ export function groupNotifications<T extends { readonly createdAt: string }>(
 export function notificationWhen(createdAt: string, now: Date, timeZone: string): string {
   const date = new Date(createdAt);
   if (Number.isNaN(date.getTime())) return '';
-  const options: Intl.DateTimeFormatOptions = isSameDay(createdAt, now, timeZone)
-    ? { hour: '2-digit', minute: '2-digit', timeZone }
-    : { day: 'numeric', month: 'long', timeZone };
-  return new Intl.DateTimeFormat(interfaceLocale(), options).format(date);
+  return isSameDay(createdAt, now, timeZone)
+    ? clockTime(date, timeZone)
+    : dayMonth(date, 'long', timeZone);
 }
 
 export function unreadHeading(unreadCount: number): string {

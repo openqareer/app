@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { HhResumeItem } from '../../connections/hhSessionPoll';
 import { Button, ResultLine, StatusLine } from '../kit';
@@ -28,13 +29,13 @@ export type HhRowState =
 type Flow = 'refresh' | 'change';
 
 const FAILED: Record<Flow, string> = {
-  refresh: 'Профиль из hh.ru не обновился',
-  change: 'Резюме hh.ru не прочитались',
+  refresh: t('Профиль из hh.ru не обновился'),
+  change: t('Резюме hh.ru не прочитались'),
 };
 
 const READING = {
-  hh: 'Читаем резюме на hh.ru…',
-  linkedin: 'Читаем профиль в LinkedIn…',
+  hh: t('Читаем резюме на hh.ru…'),
+  linkedin: t('Читаем профиль в LinkedIn…'),
 } as const;
 
 /** Вход в окне hh.ru до исхода (сбой окна — входа нет); код сессии грузится по нажатию. */
@@ -54,7 +55,7 @@ async function linkedInOutcome(
 ): Promise<LinkedInRefreshOutcome> {
   const stop = await watchLinkedInNeedsPerson(onPerson).catch(() => () => undefined);
   return refreshLinkedInProfile()
-    .catch(() => ({ ok: false, message: 'Профиль из LinkedIn не обновился' }))
+    .catch(() => ({ ok: false, message: t('Профиль из LinkedIn не обновился') }))
     .finally(stop);
 }
 
@@ -86,7 +87,7 @@ async function runHh(
       setState({ kind: 'choose', resumes: list.resumes, selectedId: list.selectedId });
     } else {
       const unchanged = await refreshHhProfile(list.resumes, list.selectedId);
-      setState({ kind: 'done', text: unchanged ?? 'Профиль обновлён из hh.ru' });
+      setState({ kind: 'done', text: unchanged ?? t('Профиль обновлён из hh.ru') });
     }
   } catch (reason: unknown) {
     setState(failedState(flow, reason, retry));
@@ -127,7 +128,7 @@ export function useHhRowActions(onRefreshed: () => void, platform: 'hh' | 'linke
 
   async function choose(resumes: readonly HhResumeItem[], chosen: HhResumeItem) {
     await chooseHhResume(resumes, chosen);
-    setState({ kind: 'done', text: `Резюме для откликов: ${chosen.title}` });
+    setState({ kind: 'done', text: t('Резюме для откликов: {title}', { title: chosen.title }) });
   }
 
   return {
@@ -159,7 +160,7 @@ interface PicksProps {
 function ResumePicks({ resumes, picked, onPick }: PicksProps) {
   const name = useId();
   return (
-    <ul className="hh2-picks" aria-label="Резюме на hh.ru">
+    <ul className="hh2-picks" aria-label={t('Резюме на hh.ru')}>
       {resumes.map((resume) => (
         <li className="hh2-pick" key={resume.id}>
           <label className="vt-opt">
@@ -199,15 +200,15 @@ function ResumeChooser({ resumes, selectedId, onChoose, onClose }: ChooserProps)
   }
   return (
     <fieldset className="hh-choose">
-      <legend className="set-t">Какое резюме hh.ru взять</legend>
+      <legend className="set-t">{t('Какое резюме hh.ru взять')}</legend>
       <ResumePicks resumes={resumes} picked={picked} onPick={setPicked} />
-      {failed ? <ErrorLine text="Резюме не сохранилось" /> : null}
+      {failed ? <ErrorLine text={t('Резюме не сохранилось')} /> : null}
       <div className="hh-choose-acts">
         <Button variant="primary" busy={busy} disabled={!chosen} onClick={() => void confirm()}>
-          Подтвердить
+          {t('Подтвердить')}
         </Button>
         <button className="res-act" type="button" onClick={onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </fieldset>
@@ -223,29 +224,29 @@ export function HhRowResult({ actions }: { readonly actions: ReturnType<typeof u
     case 'signin': {
       const signIn = (
         <button className="res-act" type="button" onClick={actions.signIn}>
-          Войти в hh.ru
+          {t('Войти в hh.ru')}
         </button>
       );
-      return <StatusLine state="err" text="Нужен вход в hh.ru" action={signIn} />;
+      return <StatusLine state="err" text={t('Нужен вход в hh.ru')} action={signIn} />;
     }
     case 'person': {
       const open = (
         <button className="res-act" type="button" onClick={() => void showLinkedInWindow()}>
-          Открыть окно
+          {t('Открыть окно')}
         </button>
       );
-      return <StatusLine state="err" text="Нужен вход в LinkedIn" action={open} />;
+      return <StatusLine state="err" text={t('Нужен вход в LinkedIn')} action={open} />;
     }
     case 'captcha': {
       const open = (
         <button className="res-act" type="button" onClick={actions.captcha}>
-          Открыть окно hh.ru
+          {t('Открыть окно hh.ru')}
         </button>
       );
-      return <StatusLine state="err" text="hh.ru просит пройти проверку" action={open} />;
+      return <StatusLine state="err" text={t('hh.ru просит пройти проверку')} action={open} />;
     }
     case 'empty':
-      return <StatusLine state="err" text="На hh.ru у вас нет резюме" />;
+      return <StatusLine state="err" text={t('На hh.ru у вас нет резюме')} />;
     case 'choose':
       return (
         <ResumeChooser

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon } from '../kit/Icon';
 import { Link } from '../shell/Link';
 import { payUrl, tierOf } from './billingModel';
@@ -10,7 +11,7 @@ export function PaymentReturn({ search, onPaid }: { readonly search: string; rea
   if (checkout.status === 'paid') {
     return (
       <p className="set-res" role="status">
-        <span>{tierOf(checkout.planId).name} подключён</span>
+        <span>{t({ id: 'plan.activated', message: '{name} подключён' }, { name: tierOf(checkout.planId).name })}</span>
       </p>
     );
   }
@@ -19,10 +20,10 @@ export function PaymentReturn({ search, onPaid }: { readonly search: string; rea
     <div className="c12-alert" role="alert">
       <Icon name="warn" />
       <div>
-        <p className="c12-alert-t">{failed ? 'Платёж не прошёл' : 'Оплата ещё не пришла'}</p>
+        <p className="c12-alert-t">{failed ? t('Платёж не прошёл') : t('Оплата ещё не пришла')}</p>
         <p className="c12-alert-s">
           <Link className="btn is-sm" to={payUrl(checkout.planId)}>
-            Повторить
+            {t('Повторить')}
           </Link>
         </p>
       </div>

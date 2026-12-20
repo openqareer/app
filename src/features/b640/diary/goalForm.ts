@@ -48,7 +48,7 @@ export function emptyDraft(): GoalDraft {
 
 function text(value: unknown): string {
   if (value === null || value === undefined) return '';
-  if (typeof value === 'boolean') return value ? t('да') : t('нет');
+  if (typeof value === 'boolean') return value ? t('да') : t({ id: 'answer.no', message: 'нет' });
   return isRussianInterface() ? String(value).replace('.', ',') : String(value);
 }
 

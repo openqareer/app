@@ -41,7 +41,8 @@ export const noUntranslatedText = {
  * Из общих частей осталась витрина `/app/kit`.
  */
 export const TRANSLATED_FILES = [
-  'server/billing/tariffFeatures.ts',
+  'server/billing/{billingRoutes,tariffFeatures,tariffQuotas}.ts',
+  'server/routes/{hhSession,notification,passkey,twoFactor}Routes.ts',
   'server/domain/{candidateStatus,footprintRisk,footprintText,growthGoal,profileHistoryText,roleSkillText}.ts',
   'server/orchestration/candidateActions.ts',
   'shared/{candidateStatus,footprintRisk}.ts',
@@ -59,6 +60,9 @@ export const TRANSLATED_FILES = [
   'src/features/b640/adaptation/{[!r],r[!e]}*.{ts,tsx}',
   'src/features/b640/offers/{*,model/offerForm}.{ts,tsx}',
   'src/features/b640/diary/*.{ts,tsx}',
+  // Вне списка `tariffGrid` и `model`: рядом с переводом там русский ключ с лендинга и сервера.
+  'src/features/b640/account/{[!mt]*,t[ew]*}.{ts,tsx}',
+  'src/features/legal/capabilityConsents.ts',
   'src/features/b640/interview/**/*.{ts,tsx}',
   // Падежи имён, разбор подписей чужих форм и то, что уходит на hh.ru и в журнал согласий, остаются русскими.
   'src/features/b640/apply/{[!v]*,linkedin/*,wide/*,ats/{Ats*,atsS*},hh/{Hh*,use*,hhS*},model/{applyM,chatF,form,phone,quota}*}.{ts,tsx}',

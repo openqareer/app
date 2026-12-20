@@ -43,3 +43,11 @@
 | замер | measurement | |
 | отстаёт; по плану | behind; on track | |
 | итог недели | weekly summary | «Подвести итог» — Sum up the week |
+| подписка; автопродление; списание; чек | subscription; auto-renewal; charge; receipt | тумблер — Turn on, Turn off |
+| подключить, отключить (площадку) | connect, disconnect | Telegram в уведомлениях — Unlink |
+| живой консультант; диалог | human coach; chat | на лендинге — conversation, в таблице тарифов на 390 оно не помещается |
+| двухфакторная защита; резервные коды | two-factor authentication; backup codes | |
+| согласие; отозвать | consent; withdraw | |
+| «Вы в поиске» | Open to work | |
+| время | 3:00 PM, без нуля впереди | `clockTime`, один формат на весь кабинет |
+| сумма | ₽2,400, $39 | `priceLabel` |

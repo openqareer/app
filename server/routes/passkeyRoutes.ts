@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { generateRegistrationOptions, verifyRegistrationResponse } from '@simplewebauthn/server';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -12,7 +13,7 @@ import { account, answer, type AccountHandler } from './twoFactorRoutes';
 
 const BASE = '/api/v1/account/passkeys';
 const idSchema = z.string().uuid();
-const ADD_FAILED = 'Не удалось добавить устройство. Попробуйте ещё раз.';
+const addFailedMessage = () => t('Не удалось добавить устройство. Попробуйте ещё раз.');
 
 const getList: AccountHandler = async (deps, principal, request) =>
   answer(request, { passkeys: await passkeyStoreFor(deps).list(principal.userId) });
@@ -37,7 +38,7 @@ const postOptions: AccountHandler = async (deps, principal, request, reply) => {
 
 const postRegister: AccountHandler = async (deps, principal, request, reply) => {
   const body = parseRegistrationBody(request.body);
-  if (!body) return sendError(reply, request, 400, 'passkey_invalid', ADD_FAILED, false);
+  if (!body) return sendError(reply, request, 400, 'passkey_invalid', addFailedMessage(), false);
   const store = passkeyStoreFor(deps);
   const now = new Date();
   // Вызов привязан к пользователю, который запросил параметры; чужой или повторный не принимается.
@@ -48,7 +49,7 @@ const postRegister: AccountHandler = async (deps, principal, request, reply) => 
       request,
       400,
       'passkey_challenge_expired',
-      'Начните добавление заново.',
+      t('Начните добавление заново.'),
       false,
     );
   }
@@ -62,7 +63,7 @@ const postRegister: AccountHandler = async (deps, principal, request, reply) => 
   }).catch(() => null);
   // Ключ без проверки пользователя (UV) входа не даст никогда: не сохраняем.
   if (!verified?.verified || !verified.registrationInfo.userVerified) {
-    return sendError(reply, request, 400, 'passkey_invalid', ADD_FAILED, false);
+    return sendError(reply, request, 400, 'passkey_invalid', addFailedMessage(), false);
   }
   const { credential, credentialBackedUp } = verified.registrationInfo;
   const deviceLabel = deviceLabelOf(request.headers['user-agent'], request.headers.origin);
@@ -79,7 +80,7 @@ const postRegister: AccountHandler = async (deps, principal, request, reply) => 
     now,
   );
   if (!id)
-    return sendError(reply, request, 409, 'passkey_exists', 'Это устройство уже добавлено.', false);
+    return sendError(reply, request, 409, 'passkey_exists', t('Это устройство уже добавлено.'), false);
   notifyAdded(deps, request, principal.userId, id, deviceLabel);
   return answer(request, { id });
 };
@@ -102,10 +103,10 @@ function notifyAdded(
 const deleteOne: AccountHandler = async (deps, principal, request, reply) => {
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   if (!id.success)
-    return sendError(reply, request, 404, 'passkey_not_found', 'Ключ не найден.', false);
+    return sendError(reply, request, 404, 'passkey_not_found', t('Ключ не найден.'), false);
   if (!(await passkeyProven(deps, principal, request, reply))) return reply;
   if (!(await passkeyStoreFor(deps).remove(principal.userId, id.data))) {
-    return sendError(reply, request, 404, 'passkey_not_found', 'Ключ не найден.', false);
+    return sendError(reply, request, 404, 'passkey_not_found', t('Ключ не найден.'), false);
   }
   return answer(request, { removed: true });
 };

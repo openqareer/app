@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { DELIVERY_FREQUENCIES, type DeliveryFrequency } from '../notifications/deliverySchedule';
@@ -25,7 +26,7 @@ function storageUnavailable(request: FastifyRequest, reply: FastifyReply, candid
     },
     'b640-delivery-settings-failed',
   );
-  return sendError(reply, request, 503, 'notification_storage_unavailable', 'Настройка временно недоступна.', true);
+  return sendError(reply, request, 503, 'notification_storage_unavailable', t('Настройка временно недоступна.'), true);
 }
 
 /** n02: «Как часто» и «Не показывать название компании»; чтение ничего не пишет. */
@@ -52,7 +53,7 @@ async function writeDeliverySettings(
   if (!candidate) return reply;
   const body = bodySchema.safeParse(request.body ?? {});
   if (!body.success) {
-    return sendError(reply, request, 400, 'invalid_preference', 'Проверьте настройку уведомлений.', false);
+    return sendError(reply, request, 400, 'invalid_preference', t('Проверьте настройку уведомлений.'), false);
   }
   try {
     const saved = notificationRepositoryFor(deps).setDeliverySettings(candidate.id, body.data);

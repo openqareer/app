@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { HhConnectModal } from '../../connections/HhConnectModal';
 import { useIsMobile } from '../kit/useMediaQuery';
@@ -39,13 +40,13 @@ export function HhConnectAction({ onConnected, onEmpty, autoOpen = false }: HhCo
         <button
           className="btn is-sm"
           type="button"
-          aria-label="Подключить hh.ru"
+          aria-label={t('Подключить hh.ru')}
           onClick={() => {
             onEmpty(false);
             setOpen(true);
           }}
         >
-          Подключить
+          {t('Подключить')}
         </button>
       </div>
       <HhConnectModal

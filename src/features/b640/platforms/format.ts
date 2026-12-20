@@ -1,26 +1,19 @@
-const WHEN = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
+import { clockTime, dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
+import { interfaceLocale } from '../../../../shared/i18n/t';
 
 /** «10 ноября, 16:05»; пусто, если дата не читается. */
 export function formatWhen(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  const parts = WHEN.formatToParts(date);
-  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
-  return `${pick('day')} ${pick('month')}, ${pick('hour')}:${pick('minute')}`;
+  return `${dayMonth(date)}, ${clockTime(date)}`;
 }
 
 /** «10 ноября»; пусто, если дата не читается. */
 export function formatDay(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : DAY.format(date);
+  return Number.isNaN(date.getTime()) ? null : dayMonth(date);
 }
 
 const slotFormat = (weekday: 'short' | 'long') =>
@@ -43,11 +36,15 @@ const ON_WEEKDAY: Readonly<Record<string, string>> = {
   воскресенье: 'в воскресенье',
 };
 
+const foreignSlot = (date: Date, weekday: 'short' | 'long') =>
+  `${new Intl.DateTimeFormat(interfaceLocale(), { weekday }).format(date)}, ${dayMonth(date)}, ${clockTime(date)}`;
+
 /** «ср, 18 ноября, 10:00»: части собираем сами, чтобы не было «в» перед временем. */
 function slotText(format: Intl.DateTimeFormat, iso: string | null | undefined, onWeekday = false) {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
+  if (!isRussianInterface()) return foreignSlot(date, format === SLOT ? 'short' : 'long');
   const part = (type: string) =>
     format.formatToParts(date).find((item) => item.type === type)?.value ?? '';
   const weekday = onWeekday ? (ON_WEEKDAY[part('weekday')] ?? part('weekday')) : part('weekday');
