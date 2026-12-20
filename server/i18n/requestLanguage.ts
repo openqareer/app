@@ -1,28 +1,32 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { I18n } from '@lingui/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { messages as english } from '../../shared/i18n/catalogs/en';
 import {
-  isInterfaceLanguage,
+  isCabinetLanguage,
   SOURCE_LANGUAGE,
-  type InterfaceLanguage,
+  type CabinetLanguage,
 } from '../../shared/i18n/language';
 import { createTranslator, setTranslatorSource } from '../../shared/i18n/t';
 
 interface LanguageContext {
-  language: InterfaceLanguage;
+  language: CabinetLanguage;
 }
 
-const translators = { ru: createTranslator('ru'), en: createTranslator('en', english) } as const;
+const translators: Readonly<Record<CabinetLanguage, I18n>> = {
+  ru: createTranslator('ru'),
+  en: createTranslator('en', english),
+};
 const current = new AsyncLocalStorage<LanguageContext>();
 const contexts = new WeakMap<FastifyRequest, LanguageContext>();
 
 /** Язык, на котором `t()` отвечает в этом запросе. */
-export function requestLanguage(): InterfaceLanguage {
+export function requestLanguage(): CabinetLanguage {
   return current.getStore()?.language ?? SOURCE_LANGUAGE;
 }
 
 /** Язык становится известен вместе с сессией; до этого запрос русский. */
-export function setRequestLanguage(request: FastifyRequest, language: InterfaceLanguage): void {
+export function setRequestLanguage(request: FastifyRequest, language: CabinetLanguage): void {
   const context = contexts.get(request);
   if (context) context.language = language;
 }
@@ -34,15 +38,15 @@ const GUEST_AUTH_PATH = /^\/api\/v1\/auth\//u;
  * B874: гость отвечает на языке своей страницы. Страница сама говорит о нём заголовком:
  * кука `oq_lang` осталась бы от прошлого выбора и заставила бы русскую форму получать английские ошибки.
  */
-export function guestLanguage(request: FastifyRequest): InterfaceLanguage | null {
+export function guestLanguage(request: FastifyRequest): CabinetLanguage | null {
   if (!GUEST_AUTH_PATH.test(request.url)) return null;
   const header = request.headers['x-openqareer-page-language'];
   const chosen = Array.isArray(header) ? header[0] : header;
-  return isInterfaceLanguage(chosen) ? chosen : null;
+  return isCabinetLanguage(chosen) ? chosen : null;
 }
 
 /**
- * B845: один процесс отвечает на двух языках одновременно, поэтому язык живёт в контексте
+ * B845: один процесс отвечает на разных языках одновременно, поэтому язык живёт в контексте
  * запроса, а не в модуле. Второй вход — после чтения тела: разбор тела продолжается из событий
  * сокета и может потерять контекст, открытый в `onRequest`.
  */

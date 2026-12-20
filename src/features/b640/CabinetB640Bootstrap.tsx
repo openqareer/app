@@ -1,10 +1,10 @@
 import './bootstrap.css';
-import type { InterfaceLanguage } from '../../../shared/i18n/language';
+import type { CabinetLanguage } from '../../../shared/i18n/language';
 import { rememberedLanguage } from '../i18n/interfaceLanguage';
 import { readStoredTheme } from './theme';
 
 /** Первый кадр рисуется раньше словаря, поэтому подпись на всех языках стоит здесь. */
-const OPENING: Readonly<Record<InterfaceLanguage, string>> = {
+const OPENING: Readonly<Record<CabinetLanguage, string>> = {
   ru: 'Открываем кабинет',
   en: 'Opening your account',
 };

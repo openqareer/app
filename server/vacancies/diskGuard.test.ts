@@ -1,8 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
-import { freeSpaceCritical } from './diskGuard';
+import { freeSpaceCritical, freelistMb, hasRoomMb, HARD_FLOOR_MB, poolRoom } from './diskGuard';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const disk = (diskFreeMb: number) => () => ({
@@ -11,6 +12,71 @@ const disk = (diskFreeMb: number) => () => ({
   diskFreeMb,
   diskFreePct: 50,
   diskLow: false,
+});
+
+/** База с `mb` мегабайтами свободных страниц внутри: заполнить и удалить. */
+function databaseWithFreelist(mb: number): { database: DatabaseSync; path: string } {
+  const dir = mkdtempSync(join(tmpdir(), 'oq-room-'));
+  const path = join(dir, 'room.db');
+  const database = new DatabaseSync(path);
+  database.exec('CREATE TABLE t (id INTEGER PRIMARY KEY, body TEXT)');
+  const insert = database.prepare('INSERT INTO t (body) VALUES (?)');
+  for (let i = 0; i < mb; i += 1) insert.run('x'.repeat(1_048_576 - 100));
+  database.exec('DELETE FROM t');
+  return { database, path };
+}
+
+/** Соединение с заданным числом ГБ свободных страниц: вся его сторона — `location` и `prepare`. */
+function fakeDatabase(path: string, freeGb: number): DatabaseSync {
+  return {
+    location: () => path,
+    prepare: (sql: string) => ({
+      get: () =>
+        sql.includes('freelist') ? { freelist_count: freeGb * 262_144 } : { page_size: 4096 },
+    }),
+  } as unknown as DatabaseSync;
+}
+
+describe('B878 pool room: disk plus free pages inside the database', () => {
+  it('reads the free pages of the database from the header', () => {
+    const { database } = databaseWithFreelist(3);
+    expect(freelistMb(database)).toBeGreaterThanOrEqual(2);
+    database.close();
+  });
+
+  it('free pages inside the database lift a disk below 8 GB out of critical', () => {
+    const database = fakeDatabase('/room/a.db', 5);
+    expect(freeSpaceCritical(database, disk(6 * 1024), () => 0)).toBe(false);
+    expect(poolRoom(database, disk(6 * 1024), () => 100_000)?.roomMb).toBe(11 * 1024);
+  });
+
+  it('room below 8 GB stays critical, as without free pages', () => {
+    expect(freeSpaceCritical(fakeDatabase('/room/b.db', 2), disk(5 * 1024), () => 0)).toBe(true);
+  });
+
+  it('the disk alone never drops below the hard floor, whatever the free pages', () => {
+    const database = fakeDatabase('/room/c.db', 50);
+    expect(poolRoom(database, disk(HARD_FLOOR_MB - 1), () => 0)?.roomMb).toBeGreaterThan(50 * 1024);
+    expect(freeSpaceCritical(database, disk(HARD_FLOOR_MB - 1), () => 0)).toBe(true);
+    expect(freeSpaceCritical(fakeDatabase('/room/d.db', 50), disk(HARD_FLOOR_MB), () => 0)).toBe(
+      false,
+    );
+  });
+
+  it('the 12 GB threshold counts free pages and keeps the floor', () => {
+    expect(hasRoomMb(fakeDatabase('/room/e.db', 2), 12 * 1024, disk(9 * 1024), () => 0)).toBe(
+      false,
+    );
+    expect(hasRoomMb(fakeDatabase('/room/f.db', 3), 12 * 1024, disk(9 * 1024), () => 0)).toBe(true);
+    expect(hasRoomMb(fakeDatabase('/room/g.db', 30), 12 * 1024, disk(2 * 1024), () => 0)).toBe(
+      false,
+    );
+  });
+
+  it('an unknown place or a closed database does not stop work', () => {
+    expect(freeSpaceCritical(':memory:', disk(1))).toBe(false);
+    expect(hasRoomMb(undefined, 12 * 1024)).toBe(true);
+  });
 });
 
 describe('B878 disk guard', () => {

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { catalogProblems, placeholders } from './catalogProblems.mjs';
+import { catalogProblems as problemsOf, placeholders, pluralProblems } from './catalogProblems.mjs';
 import { messagesIn } from './messages.mjs';
 
 const IMPORT = "import { t } from '../../shared/i18n/t';\n";
 const messages = (code: string, file = 'src/a.tsx') =>
   messagesIn(file, IMPORT + code).map((message) => ({ ...message, file }));
+const catalogProblems = (items: ReturnType<typeof messages>, catalog: object) =>
+  problemsOf(items, catalog, 'en');
 
 describe('B845: извлечение сообщений', () => {
   it('читает строку и пару «ключ — текст» вместе с местом', () => {
@@ -77,5 +79,18 @@ describe('B845: проверка словаря', () => {
       1,
     );
     expect(catalogProblems(messages("const A = t('Тема');", 'src/a.ts'), catalog)).toEqual([]);
+  });
+
+  it.each([
+    ['de', '{n, plural, one {# Stelle} other {# Stellen}}', []],
+    ['de', '{n, plural, one {# Stelle} few {# Stellen} other {# Stellen}}', [/лишние формы few/u]],
+    ['pt-BR', '{n, plural, =0 {nenhuma} one {# vaga} other {# vagas}}', []],
+    ['fr', '{n, plural, one {# offre} many {# d’offres} other {# offres}}', []],
+    ['es', '{n, plural, other {# ofertas}}', [/нет форм one/u]],
+    ['ru', '{n, plural, one {# роль} few {# роли} other {# роли}}', [/нет форм many/u]],
+  ])('формы числа — %s: %s', (language, message, expected) => {
+    const problems = pluralProblems(message, language);
+    expect(problems).toHaveLength(expected.length);
+    expected.forEach((problem, index) => expect(problems[index]).toMatch(problem));
   });
 });
