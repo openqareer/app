@@ -38,3 +38,8 @@
 | тренировка; разбор ответа | practice session; review | |
 | управленческий кейс; рабочая задача | management case; work task | «System Design» не переводим |
 | памятка к интервью | interview cheat sheet | |
+| запись (в дневнике) | entry | «Записать» — Add entry |
+| цель; показатель; цель показателя | goal; metric; target | |
+| замер | measurement | |
+| отстаёт; по плану | behind; on track | |
+| итог недели | weekly summary | «Подвести итог» — Sum up the week |

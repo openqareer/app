@@ -130,7 +130,7 @@ export function sourceLine(draft: CareerDiaryKpiImport): string {
 
 const HORIZON_WORD: Readonly<Record<CareerDiaryHorizon, string>> = {
   quarter: t('квартал'),
-  next_quarter: t('дальше'),
+  next_quarter: t({ id: 'diary.nextQuarterLower', message: 'дальше' }),
   year: t('год'),
 };
 const SETTER_WORD: Readonly<Record<CareerDiaryGoalSetter, string>> = {

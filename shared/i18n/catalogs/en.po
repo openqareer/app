@@ -965,7 +965,7 @@ msgstr "{shown} of {target}"
 #. js-lingui-explicit-id
 #: src/features/b640/diary/goalsModel.ts:202
 msgid "{shown} из {target} и меньше"
-msgstr "{shown} of {target} or less"
+msgstr "{shown}, target ≤ {target}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/PagedList.tsx:21
@@ -4377,19 +4377,27 @@ msgid "Далее"
 msgstr "Next"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/kpiModel.ts:133
-#: src/features/b640/diary/KpiTable.tsx:10
 #: src/features/b640/today/StartReading.tsx:19
 #: src/features/b640/today/StartReading.tsx:25
 msgid "дальше"
 msgstr "next"
 
 #. js-lingui-explicit-id
-#: src/features/b640/diary/goalsModel.ts:26
+#: src/features/b640/diary/kpiModel.ts:133
+#: src/features/b640/diary/KpiTable.tsx:10
+msgid "diary.nextQuarterLower"
+msgstr "next quarter"
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/ReviewScreen.tsx:196
 #: src/features/b640/profile/SourcesScreen.tsx:302
 msgid "Дальше"
 msgstr "Next"
+
+#. js-lingui-explicit-id
+#: src/features/b640/diary/goalsModel.ts:26
+msgid "diary.nextQuarter"
+msgstr "Next quarter"
 
 #. js-lingui-explicit-id
 #: src/features/b640/career/SkillSuggestions.tsx:55
@@ -6391,7 +6399,7 @@ msgstr "Measurements"
 #. js-lingui-explicit-id
 #: src/features/b640/diary/GoalHistory.tsx:82
 msgid "Замеры · {count}"
-msgstr "Measurements · {count}"
+msgstr "History · {count}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/diary/kpiModel.ts:159
@@ -6473,7 +6481,7 @@ msgstr "Saved: team{place}, {team}"
 #. js-lingui-explicit-id
 #: src/features/b640/diary/QuickEntry.tsx:105
 msgid "Записать"
-msgstr "Save"
+msgstr "Add entry"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/DebriefWays.tsx:35
@@ -6921,7 +6929,7 @@ msgstr "of {target} in {quarter}"
 #. js-lingui-explicit-id
 #: src/features/b640/diary/goalsModel.ts:189
 msgid "из {target} и меньше"
-msgstr "of {target} or less"
+msgstr "target ≤ {target}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/StepRecords.tsx:42
@@ -12457,7 +12465,6 @@ msgid "Ответили"
 msgstr "Replied"
 
 #. js-lingui-explicit-id
-#: src/features/b640/interview/MockQuestion.tsx:123
 #: src/features/b640/responses/model/responseRow.ts:162
 #: src/features/b640/today/feedModel.ts:37
 #: src/features/b640/today/feedModel.ts:38
@@ -12468,6 +12475,11 @@ msgstr "Reply"
 #: src/features/b640/profile/QuestionScreen.tsx:84
 msgid "question.answer"
 msgstr "Answer"
+
+#. js-lingui-explicit-id
+#: src/features/b640/interview/MockQuestion.tsx:123
+msgid "interview.answer"
+msgstr "Submit answer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/model/phoneTexts.ts:74
@@ -17764,13 +17776,17 @@ msgstr "Reviewed the first <n>{total}</n> of <n>{pool}</n> {pool, plural, one {j
 #. js-lingui-explicit-id
 #: server/data/notificationPolicy.ts:89
 #: src/features/b640/diary/GoalsScreen.tsx:237
-#: src/features/b640/diary/KpiUploadScreen.tsx:274
 #: src/features/b640/responses/model/responseRow.ts:156
 #: src/features/b640/today/feedModel.ts:52
 #: src/features/b640/today/InterviewToast.tsx:43
 #: src/features/b640/today/notificationsModel.ts:28
 msgid "Разобрать"
 msgstr "Review"
+
+#. js-lingui-explicit-id
+#: src/features/b640/diary/KpiUploadScreen.tsx:274
+msgid "diary.readKpi"
+msgstr "Turn into goals"
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/SummaryView.tsx:91

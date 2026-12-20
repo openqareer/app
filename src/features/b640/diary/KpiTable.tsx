@@ -7,7 +7,7 @@ export const HORIZON_OPTIONS = [
   ['', '—'],
   ['quarter', t('квартал')],
   ['year', t('год')],
-  ['next_quarter', t('дальше')],
+  ['next_quarter', t({ id: 'diary.nextQuarterLower', message: 'дальше' })],
 ] as const;
 export const SETTER_OPTIONS = [
   ['', '—'],

@@ -23,7 +23,7 @@ const DAY_MS = 86_400_000;
 export const HORIZONS: readonly { readonly value: CareerDiaryHorizon; readonly label: string }[] = [
   { value: 'quarter', label: t('Квартал') },
   { value: 'year', label: t('Год') },
-  { value: 'next_quarter', label: t('Дальше') },
+  { value: 'next_quarter', label: t({ id: 'diary.nextQuarter', message: 'Дальше' }) },
 ];
 
 export const SETTERS: readonly { readonly value: CareerDiaryGoalSetter; readonly label: string }[] =

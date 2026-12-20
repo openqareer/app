@@ -271,7 +271,7 @@ export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
           kind="commit"
           primary={
             <Button variant="primary" type="submit" busy={busy}>
-              {t('Разобрать')}
+              {t({ id: 'diary.readKpi', message: 'Разобрать' })}
             </Button>
           }
         />
