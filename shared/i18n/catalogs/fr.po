@@ -7423,7 +7423,7 @@ msgid "Запрос не принят."
 msgstr "La demande n’a pas été acceptée."
 
 #. js-lingui-explicit-id
-#: server/routes/helpers.ts:104
+#: server/routes/helpers.ts:105
 msgid "Запрос отклонён: источник страницы не подтверждён."
 msgstr "Requête rejetée : l’origine de la page n’est pas confirmée."
 
@@ -12787,7 +12787,7 @@ msgstr "Choisissez une offre."
 #: server/routes/footprintRiskRoutes.ts:35
 #: server/routes/footprintRiskRoutes.ts:90
 #: server/routes/growthGoalRoutes.ts:38
-#: server/routes/helpers.ts:201
+#: server/routes/helpers.ts:202
 #: server/routes/hhChatQuestionnaireRoutes.ts:61
 #: server/routes/hhChatQuestionnaireRoutes.ts:205
 #: server/routes/hhSessionRoutes.ts:180
@@ -12829,7 +12829,7 @@ msgstr "Connectez-vous à votre compte pour continuer."
 #: server/routes/capabilityConsentRoutes.ts:124
 #: server/routes/capabilityConsentRoutes.ts:146
 #: server/routes/capabilityConsentRoutes.ts:206
-#: server/routes/helpers.ts:324
+#: server/routes/helpers.ts:326
 msgid "Нужна действующая сессия."
 msgstr "Connectez-vous pour continuer."
 
@@ -16918,7 +16918,7 @@ msgid "Подтвердите email перед оплатой."
 msgstr "Confirmez votre e-mail avant de payer."
 
 #. js-lingui-explicit-id
-#: server/routes/helpers.ts:277
+#: server/routes/helpers.ts:279
 msgid "Подтвердите email, чтобы открыть кабинет."
 msgstr "Confirmez votre e-mail pour ouvrir votre compte."
 
