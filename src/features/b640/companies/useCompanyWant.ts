@@ -64,7 +64,7 @@ export function useCompanyWant(onChanged: (key: string, want: boolean) => void):
         announceWant(target.key, next);
         if (withUndo) {
           toast.show({
-            text: next ? `${target.name} — в списке «Хочу»` : `${target.name} убрана из «Хочу»`,
+            text: next ? `${target.name} в списке «Хочу»` : `${target.name} убрана из «Хочу»`,
             undo: { label: 'Отменить', onUndo: () => void save({ ...target, want: next }, false) },
           });
         }
