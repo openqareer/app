@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
 import { Button, Dialog, Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -24,7 +25,7 @@ function RoleOptions({
 }) {
   return (
     <fieldset className="rs-set">
-      <legend className="vh">Отметьте роли</legend>
+      <legend className="vh">{t('Отметьте роли')}</legend>
       <ul className="vt-opts">
         {rows.map((row) => (
           <li key={row.id}>
@@ -40,7 +41,7 @@ function RoleOptions({
               </span>
               <span className="vt-opt-n num">
                 {row.vacancies ?? '—'}
-                <span className="vh"> вакансий</span>
+                <span className="vh"> {t('вакансий')}</span>
               </span>
             </label>
           </li>
@@ -57,11 +58,11 @@ export function RolePickLoad({ rows, onClose }: Pick<RolePickDialogProps, 'rows'
     return <RolePickDialog open onClose={onClose} rows={rows} campaign={campaign.data} />;
   }
   return (
-    <Dialog open onClose={onClose} title="Роли поиска" className="rs-dlg">
+    <Dialog open onClose={onClose} title={t('Роли поиска')} className="rs-dlg">
       {campaign.state === 'loading' ? (
-        <BlockSkeleton label="Подбираем роли" rows={3} />
+        <BlockSkeleton label={t('Подбираем роли')} rows={3} />
       ) : (
-        <BlockError text="Не удалось загрузить роли." onRetry={campaign.retry} />
+        <BlockError text={t('Не удалось загрузить роли.')} onRetry={campaign.retry} />
       )}
     </Dialog>
   );
@@ -82,17 +83,23 @@ export function RolePickDialog({ open, onClose, rows, campaign }: RolePickDialog
         {searchButtonLabel(pick.selected)}
       </Button>
       <Button variant="quiet" onClick={onClose}>
-        Отмена
+        {t('Отмена')}
       </Button>
     </>
   );
   return (
-    <Dialog open={open} onClose={onClose} title="Роли поиска" footer={footer} className="rs-dlg">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={t('Роли поиска')}
+      footer={footer}
+      className="rs-dlg"
+    >
       <RoleOptions rows={rows} pick={pick} />
       <RolePickStatus pick={pick} retry />
       <Link className="row-act" to={buildNodePath('s10')}>
         <Icon name="scales" />
-        Сравнить роли
+        {t('Сравнить роли')}
       </Link>
     </Dialog>
   );

@@ -1,12 +1,11 @@
+import { dayMonth } from '../../../shared/i18n/dates';
 import { t } from '../../../shared/i18n/t';
 import { CoachApiError } from '../coach/apiClient';
-
-const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 
 function dateLabel(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : DAY_MONTH.format(date);
+  return Number.isNaN(date.getTime()) ? null : dayMonth(date);
 }
 
 /** Тексты отказов лестницы тарифов: без технических слов, с датой, где она есть. */

@@ -1,10 +1,11 @@
+import { t } from '../../../../shared/i18n/t';
+import { isRussianInterface } from '../../../../shared/i18n/dates';
 import { useState } from 'react';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
-import { pluralRu, vacanciesWord } from '../vacancies/format';
 import type { ProfessionData, ProfessionPath } from './professionPathApi';
-import { bridgeRole, formatFork } from './professionPathModel';
+import { bridgeRole, formatFork, vacanciesCount } from './professionPathModel';
 import { ProfessionIncomeMobile } from './ProfessionIncomeMobile';
 import { ProfessionResponses } from './ProfessionResponses';
 import { skillCheckPath } from './skillCheckModel';
@@ -23,11 +24,11 @@ function ExampleCell() {
   return (
     <li>
       <span className="cr-m-t">
-        <b>Пример из вашего опыта</b>
-        <small>Одна история для письма и интервью</small>
+        <b>{t('Пример из вашего опыта')}</b>
+        <small>{t('Одна история для письма и интервью')}</small>
       </span>
       <button className="btn is-quiet cr-m-ib" type="button" onClick={() => openConsultant()}>
-        Рассказать
+        {t('Рассказать')}
         <Icon name="right" />
       </button>
     </li>
@@ -42,12 +43,11 @@ function MissingCells(props: {
   readonly whose: string;
 }) {
   const [all, setAll] = useState(false);
-  const total = pluralRu(props.sample, 'вакансии', 'вакансий', 'вакансий');
   const shown = all ? props.missing : props.missing.slice(0, SHOWN_MISSING);
   return (
     <section className="card cr-card cr-m-group" aria-labelledby="pm-miss">
       <div className="cr-sec-h">
-        <h2 id="pm-miss">Чего не хватает</h2>
+        <h2 id="pm-miss">{t('Чего не хватает')}</h2>
         {props.missing.length > SHOWN_MISSING ? (
           <button
             className="btn is-quiet"
@@ -55,7 +55,7 @@ function MissingCells(props: {
             aria-expanded={all}
             onClick={() => setAll(!all)}
           >
-            {all ? 'Свернуть' : `Все ${props.missing.length}`}
+            {all ? t('Свернуть') : t('Все {count}', { count: props.missing.length })}
           </button>
         ) : null}
       </div>
@@ -65,16 +65,18 @@ function MissingCells(props: {
             <span className="cr-m-t">
               <b>{item.name}</b>
               <small>
-                Есть в {item.vacancies} из {props.sample} {total}
-                {props.whose}
+                {t(
+                  '{total, plural, one {Есть в {count} из # вакансии{whose}} other {Есть в {count} из # вакансий{whose}}}',
+                  { count: item.vacancies, total: props.sample, whose: props.whose },
+                )}
               </small>
             </span>
             <Link
               className="btn is-quiet cr-m-ib"
               to={skillCheckPath(props.target)}
-              aria-label={`Проверить навык: ${item.name}`}
+              aria-label={t('Проверить навык: {name}', { name: item.name })}
             >
-              Проверить навык
+              {t('Проверить навык')}
               <Icon name="right" />
             </Link>
           </li>
@@ -91,28 +93,31 @@ function Hero(props: { readonly path: Ready; readonly bridge: ReturnType<typeof 
   const wage = path.wage?.state === 'ready' ? formatFork(path.wage.min, path.wage.max) : null;
   return (
     <section className="card cr-card cr-m-hero" aria-labelledby="pm-title">
-      <p className="cr-kicker">Новая роль</p>
+      <p className="cr-kicker">{t('Новая роль')}</p>
       <h2 className="cr-h-xl" id="pm-title">
         {path.target}
       </h2>
       {wage ? <p className="cr-m-wage num">{wage}</p> : null}
       <p className="cr-s">
-        {path.sampleSize} {vacanciesWord(path.sampleSize)} за месяц
+        {t(
+          '{count, plural, one {# вакансия за месяц} few {# вакансии за месяц} many {# вакансий за месяц} other {# вакансии за месяц}}',
+          { count: path.sampleSize },
+        )}
       </p>
       <p className="cr-sum">
-        {owned} из {path.requirements.length} требований уже есть.
+        {t('{owned} из {total} требований уже есть.', { owned, total: path.requirements.length })}
       </p>
       {bridge ? (
         <div className="cr-m-bridge">
-          <b>Сначала: {bridge.label}</b>
+          <b>{t('Сначала: {role}', { role: bridge.label })}</b>
           <span className="num">
             {bridge.wage ? `${bridge.wage} · ` : ''}
-            {bridge.vacancies ?? 0} {vacanciesWord(bridge.vacancies ?? 0)}
+            {vacanciesCount(bridge.vacancies ?? 0)}
           </span>
         </div>
       ) : null}
       <Link className="btn is-quiet cr-m-link" to={choosePath}>
-        Сменить роль
+        {t('Сменить роль')}
       </Link>
     </section>
   );
@@ -134,12 +139,12 @@ export function ProfessionMobile({
         missing={path.requirements.filter((item) => !item.inProfile)}
         target={path.target}
         sample={path.sampleSize}
-        whose={path.forms ? ` ${path.forms.genitive}` : ''}
+        whose={path.forms && isRussianInterface() ? ` ${path.forms.genitive}` : ''}
       />
       <ProfessionIncomeMobile path={path} data={data} bridge={bridge} />
       {path.responses ? <ProfessionResponses {...path.responses} /> : null}
       <Link className="btn is-primary is-lg cr-pin" to={buildNodePath('s07')}>
-        {bridge ? 'Вакансии промежуточной роли' : 'Смотреть вакансии'}
+        {bridge ? t('Вакансии промежуточной роли') : t('Смотреть вакансии')}
       </Link>
     </div>
   );

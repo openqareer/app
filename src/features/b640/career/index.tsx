@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { startEarlyRead } from '../../shell/earlyRead';
 import { NodeStub } from '../shell/NodeStub';
 import { useShell } from '../shell/ShellContext';
@@ -44,7 +45,7 @@ function LegacyCareerAddress() {
 
 /** Вход раздела «Карьера»: экран по коду узла (см. ../README.md). */
 export default function Section({ node }: SectionProps) {
-  useB640Title('Карьера');
+  useB640Title(t('Карьера'));
   const { search } = useShell();
   if (node.code === 's09') {
     return isConditionsView(search) ? <ConditionsScreen node={node} /> : <CareerRoot node={node} />;

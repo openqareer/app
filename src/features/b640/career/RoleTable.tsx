@@ -1,5 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { moreRoles } from './roleCounts';
 import { useState } from 'react';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { Icon, InfoTip, Link } from '../kit';
 import { OwnRole } from './OwnRole';
 import { roleVacanciesPath } from './careerPaths';
@@ -9,17 +10,18 @@ import type { RoleRow } from './rolesModel';
 const SHOWN = 5;
 /** B839 (390): по макету три строки, остальные за «Ещё N ролей». */
 const SHOWN_NARROW = 3;
-const SOURCE =
-  'Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.';
+const SOURCE = t(
+  'Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.',
+);
 
 function GoLink({ row }: { readonly row: RoleRow }) {
   return (
     <Link
       className="btn is-quiet c9-go"
       to={roleVacanciesPath(row.title)}
-      aria-label={`Вакансии по роли «${row.label}»`}
+      aria-label={t('Вакансии по роли «{label}»', { label: row.label })}
     >
-      Вакансии
+      {t('Вакансии')}
     </Link>
   );
 }
@@ -29,15 +31,15 @@ function DeskTable({ rows }: { readonly rows: readonly RoleRow[] }) {
   return (
     <div className="cr-rt only-desk-t">
       <div className="cr-rt-h" role="presentation">
-        <span>Роль</span>
-        <span>Деньги</span>
+        <span>{t('Роль')}</span>
+        <span>{t('Деньги')}</span>
         <span />
       </div>
       <ul className="cr-rt-l">
         {rows.map((row) => (
           <li className="cr-rt-r" key={row.id}>
             <b className="cr-rt-n">{row.label}</b>
-            <span className="cr-rt-pay num">{row.wage ?? 'нет данных о зарплатах'}</span>
+            <span className="cr-rt-pay num">{row.wage ?? t('нет данных о зарплатах')}</span>
             <span className="cr-rt-act">
               <GoLink row={row} />
             </span>
@@ -51,13 +53,13 @@ function DeskTable({ rows }: { readonly rows: readonly RoleRow[] }) {
 /** Макет g10 (390): строка — название и вилка, тап ведёт к вакансиям роли; раскрытия нет. */
 function MobileList({ rows }: { readonly rows: readonly RoleRow[] }) {
   return (
-    <ul className="c9-accs c9-flat only-mob" aria-label="Роли по вашему профилю">
+    <ul className="c9-accs c9-flat only-mob" aria-label={t('Роли по вашему профилю')}>
       {rows.map((row) => (
         <li className="c9-acc" key={row.id}>
           <Link
             className="c9-flat-row"
             to={roleVacanciesPath(row.title)}
-            aria-label={`Вакансии по роли «${row.label}»`}
+            aria-label={t('Вакансии по роли «{label}»', { label: row.label })}
           >
             <span className="c9-name">{row.label}</span>
             {row.wage ? <span className="num c9-pay">{row.wage}</span> : null}
@@ -87,12 +89,12 @@ export function RoleTable({
     <section className="card cr-card c9-near" aria-labelledby="near-title">
       <div className="cr-sec-h">
         <span className="cr-h-t">
-          <h2 id="near-title">Роли по вашему опыту · {list.length}</h2>
-          {narrow ? null : <InfoTip label="Как посчитано" text={SOURCE} />}
+          <h2 id="near-title">{t('Роли по вашему опыту · {count}', { count: list.length })}</h2>
+          {narrow ? null : <InfoTip label={t('Как посчитано')} text={SOURCE} />}
         </span>
       </div>
       {rows.length === 0 ? (
-        <p className="mod-text">Ролей пока нет — добавьте опыт в профиль</p>
+        <p className="mod-text">{t('Ролей пока нет — добавьте опыт в профиль')}</p>
       ) : (
         <>
           <DeskTable rows={shown} />
@@ -102,7 +104,7 @@ export function RoleTable({
       <div className="cr-form-act">
         {rest > 0 ? (
           <button className="btn is-quiet" type="button" onClick={() => setAll(true)}>
-            Ещё {pluralRu(rest, ['роль', 'роли', 'ролей'])}
+            {moreRoles(rest)}
             {narrow ? <Icon name="right" className="c9-chev" /> : null}
           </button>
         ) : null}

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -41,7 +42,7 @@ async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: Fast
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -120,7 +121,7 @@ const putLowerIncome: Handler = async (deps, request, reply) => {
   if (!candidateId) return reply;
   const parsed = answerSchema.safeParse(request.body);
   if (!parsed.success)
-    return sendError(reply, request, 400, 'invalid_answer', 'Выберите один из ответов.', false);
+    return sendError(reply, request, 400, 'invalid_answer', t('Выберите один из ответов.'), false);
   const target = targetOf(deps, candidateId);
   if (!target)
     return sendError(
@@ -128,7 +129,7 @@ const putLowerIncome: Handler = async (deps, request, reply) => {
       request,
       409,
       'no_target_profession',
-      'Сначала выберите профессию.',
+      t('Сначала выберите профессию.'),
       false,
     );
   deps.answers.putLowerIncome(

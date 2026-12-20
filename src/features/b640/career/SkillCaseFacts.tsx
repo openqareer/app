@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import { StatusLine } from '../kit';
@@ -27,7 +28,7 @@ export function SkillCaseFacts({ facts, busy, failed, onSend }: SkillCaseFactsPr
   return (
     <section className="cr-card sk-card sk-facts" aria-labelledby={titleId}>
       <div className="cr-sec-h">
-        <h2 id={titleId}>Что добавить в профиль</h2>
+        <h2 id={titleId}>{t('Что добавить в профиль')}</h2>
       </div>
       {facts.items.map((item) => (
         <label className="cbx" key={item.id}>
@@ -39,7 +40,7 @@ export function SkillCaseFacts({ facts, busy, failed, onSend }: SkillCaseFactsPr
           <span>{item.statement}</span>
         </label>
       ))}
-      {failed ? <StatusLine state="err" text="Не сохранилось. Попробуйте ещё раз." /> : null}
+      {failed ? <StatusLine state="err" text={t('Не сохранилось. Попробуйте ещё раз.')} /> : null}
       <div className="cr-form-act sk-facts-act">
         <button
           className="btn is-line"
@@ -47,10 +48,10 @@ export function SkillCaseFacts({ facts, busy, failed, onSend }: SkillCaseFactsPr
           disabled={busy || chosen.length === 0}
           onClick={() => onSend(chosen.map((item) => item.id))}
         >
-          {`Добавить в профиль · ${chosen.length}`}
+          {t('Добавить в профиль · {count}', { count: chosen.length })}
         </button>
         <button className="btn is-quiet" type="button" disabled={busy} onClick={() => onSend([])}>
-          Пропустить
+          {t('Пропустить')}
         </button>
       </div>
     </section>

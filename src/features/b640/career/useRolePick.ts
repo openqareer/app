@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef, useState } from 'react';
 import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
 import { buildNodePath } from '../routes';
@@ -23,8 +24,10 @@ export const roleKey = (title: string): string => title.trim().toLocaleLowerCase
 
 /** Название главной кнопки: одна роль — по имени, несколько — числом. */
 export function searchButtonLabel(selected: readonly string[]): string {
-  if (selected.length === 1) return `Искать в роли ${selected[0]}`;
-  return selected.length > 1 ? `Искать в ${selected.length} ролях` : 'Искать';
+  if (selected.length === 1) return t('Искать в роли {role}', { role: selected[0] ?? '' });
+  return selected.length > 1
+    ? t('Искать в {count} ролях', { count: selected.length })
+    : t('Искать');
 }
 
 /** Отметки ролей поиска (S9c, S10): одна запись кампании, затем «Вакансии». */

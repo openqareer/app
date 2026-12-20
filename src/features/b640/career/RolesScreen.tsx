@@ -1,8 +1,9 @@
+import { t } from '../../../../shared/i18n/t';
+import { moreRoles } from './roleCounts';
 import { useState, type ReactNode } from 'react';
 import type { CampaignMetaView } from '../../coach/matchedVacancyApi';
 import { SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { useShell } from '../shell/ShellContext';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { Icon, Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -25,10 +26,10 @@ export function RolesWaiting() {
     <>
       {useNarrowScreen() ? (
         <p className="cr-s cr-wait" aria-hidden="true">
-          Подбираем роли по вашему опыту
+          {t('Подбираем роли по вашему опыту')}
         </p>
       ) : null}
-      <BlockSkeleton label="Подбираем роли по вашему опыту" rows={3} />
+      <BlockSkeleton label={t('Подбираем роли по вашему опыту')} rows={3} />
     </>
   );
 }
@@ -50,7 +51,7 @@ export function RolesLoad({
       {load.state === 'loading' ? (
         <RolesWaiting />
       ) : (
-        <BlockError text="Роли не загрузились." onRetry={load.retry} />
+        <BlockError text={t('Роли не загрузились.')} onRetry={load.retry} />
       )}
     </div>
   );
@@ -60,8 +61,13 @@ export function RolesLoad({
 export function RoleStripPlace() {
   useCareerMark('skeleton');
   return (
-    <section className="card cr-card cr-next" role="status" aria-busy="true" aria-label="Ваши роли">
-      <p className="cr-kicker">Ваши роли</p>
+    <section
+      className="card cr-card cr-next"
+      role="status"
+      aria-busy="true"
+      aria-label={t('Ваши роли')}
+    >
+      <p className="cr-kicker">{t('Ваши роли')}</p>
       <span className="ls-bar role-strip-sk" />
     </section>
   );
@@ -81,7 +87,7 @@ function SearchRoleList({
 }) {
   const narrow = useNarrowScreen();
   const [all, setAll] = useState(false);
-  if (titles.length === 0) return <p className="cr-sum">Роль поиска не выбрана</p>;
+  if (titles.length === 0) return <p className="cr-sum">{t('Роль поиска не выбрана')}</p>;
   const shown = narrow && !all ? titles.slice(0, TILES_NARROW) : titles;
   const rest = titles.length - shown.length;
   return (
@@ -98,7 +104,7 @@ function SearchRoleList({
       </ul>
       {rest > 0 ? (
         <button className="cr-role-more" type="button" onClick={() => setAll(true)}>
-          Ещё {pluralRu(rest, ['роль', 'роли', 'ролей'])}
+          {moreRoles(rest)}
           <Icon name="right" />
         </button>
       ) : null}
@@ -111,12 +117,12 @@ function StripHead({ narrow, title }: { readonly narrow: boolean; readonly title
   if (narrow)
     return (
       <h2 className="cr-m-h" id="role-title">
-        Ваши роли
+        {t('Ваши роли')}
       </h2>
     );
   return (
     <>
-      <p className="cr-kicker">Ваши роли</p>
+      <p className="cr-kicker">{t('Ваши роли')}</p>
       <h2 className="vh" id="role-title">
         {title}
       </h2>
@@ -142,21 +148,21 @@ function SearchRoleStrip({
       className={rows?.length === 0 ? 'card cr-card cr-next cr-desk' : 'card cr-card cr-next'}
       aria-labelledby="role-title"
     >
-      <StripHead narrow={narrow} title={strip?.title ?? 'Роль не выбрана'} />
+      <StripHead narrow={narrow} title={strip?.title ?? t('Роль не выбрана')} />
       <SearchRoleList titles={titles} titlesRu={campaign.titlesRu} rows={rows} />
       <div className="cr-form-act">
         {titles.length > 0 ? (
           <>
             <Link className="btn is-primary is-lg" to={buildNodePath('s07')}>
-              Смотреть вакансии
+              {t('Смотреть вакансии')}
             </Link>
             <button className="btn is-quiet" type="button" onClick={onEdit}>
-              Сменить роли
+              {t('Сменить роли')}
             </button>
           </>
         ) : (
           <button className="btn is-primary is-lg" type="button" onClick={onEdit}>
-            Выбрать роли
+            {t('Выбрать роли')}
           </button>
         )}
       </div>
@@ -200,7 +206,7 @@ export function RolesView({ node }: { readonly node: B640Node }) {
       ) : null}
       {roles.state === 'loading' ? <RolesWaiting /> : null}
       {roles.state === 'error' ? (
-        <BlockError text="Роли не загрузились." onRetry={roles.retry} />
+        <BlockError text={t('Роли не загрузились.')} onRetry={roles.retry} />
       ) : null}
       {bare ? null : (
         <div className={noRows ? 'cr-two cr-desk' : 'cr-two'}>
