@@ -36,6 +36,8 @@ describe('B878 repack of old pool rows', () => {
     const tally = createPoolRepack(database, 'count').step();
     expect(tally).toMatchObject({ scanned: 4, packed: 2, passFinished: true });
     expect(tally.savedBytes).toBeGreaterThan(3000);
+    expect(tally.payloadBytes + tally.packBytes).toBeLessThan(tally.savedBytes + 10_000);
+    expect(tally.packBytes).toBeGreaterThan(0);
     expect(packedRows()).toEqual({ n: 0 });
   });
 

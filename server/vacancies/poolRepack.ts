@@ -23,6 +23,9 @@ export interface PoolRepackTally {
   readonly scanned: number;
   readonly packed: number;
   readonly savedBytes: number;
+  /** Что осталось в payload и что легло в пакеты у переписанных записей. */
+  readonly payloadBytes: number;
+  readonly packBytes: number;
   readonly passFinished: boolean;
 }
 
@@ -41,12 +44,18 @@ const START: PoolRepackTally = {
   scanned: 0,
   packed: 0,
   savedBytes: 0,
+  payloadBytes: 0,
+  packBytes: 0,
   passFinished: false,
 };
 
 function isTally(value: unknown): value is PoolRepackTally {
   const tally = value as PoolRepackTally | null;
-  return typeof tally?.after === 'number' && typeof tally.packed === 'number';
+  return (
+    typeof tally?.after === 'number' &&
+    typeof tally.packed === 'number' &&
+    typeof tally.packBytes === 'number'
+  );
 }
 
 /** Битую запись не трогаем: она читается как есть. */
@@ -104,7 +113,7 @@ export function createPoolRepack(
   const write = createPackWriter(database);
   const saved = createPassCursor(database, {
     name: 'pool-repack',
-    version: `1-${mode}`,
+    version: `2-${mode}`,
     accepts: isTally,
   });
 
@@ -121,6 +130,12 @@ export function createPoolRepack(
         scanned: state.scanned + rows.length,
         packed: state.packed + changes.length,
         savedBytes: state.savedBytes + changes.reduce((sum, item) => sum + savedBy(item), 0),
+        payloadBytes:
+          state.payloadBytes +
+          changes.reduce((sum, item) => sum + Buffer.byteLength(item.payload), 0),
+        packBytes:
+          state.packBytes +
+          changes.reduce((sum, item) => sum + (item.textPack?.byteLength ?? 0), 0),
         passFinished: rows.length < windowRows,
       };
       saved.save(next);
