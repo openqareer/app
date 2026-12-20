@@ -1,3 +1,5 @@
+import { dayMonth } from '../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import type {
   ApplicationChatView,
@@ -65,8 +67,8 @@ function useChat(applicationId: string, stamp: string) {
   return { load, retry, apply };
 }
 
-const DAY = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-const TIME = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const timeOf = (at: Date): string =>
+  new Intl.DateTimeFormat(interfaceLocale(), { hour: '2-digit', minute: '2-digit' }).format(at);
 
 /** Диалог: дата и время стоят перед первой репликой каждого дня. */
 function Dialog({
@@ -82,15 +84,15 @@ function Dialog({
     <div className="ch-list">
       {messages.map((message, index) => {
         const at = new Date(message.sentAt);
-        const label = DAY.format(at);
+        const label = dayMonth(at);
         const first = label !== day;
         day = label;
         const mine = message.from === 'candidate';
         return (
           <Fragment key={`${message.sentAt}-${index}`}>
-            {first ? <span className="ch-day">{`${label}, ${TIME.format(at)}`}</span> : null}
+            {first ? <span className="ch-day">{`${label}, ${timeOf(at)}`}</span> : null}
             <div className={mine ? 'ch-msg is-mine' : 'ch-msg'}>
-              <span className="vh">{mine ? 'Вы:' : 'Работодатель:'}</span>
+              <span className="vh">{mine ? t('Вы:') : t('Работодатель:')}</span>
               <p>{message.text}</p>
             </div>
           </Fragment>
@@ -99,11 +101,11 @@ function Dialog({
       {sending ? (
         <>
           <div className="ch-msg is-mine is-pending">
-            <span className="vh">Вы:</span>
+            <span className="vh">{t('Вы:')}</span>
             <p>{sending}</p>
           </div>
           <span className="ch-sending" role="status">
-            отправляется
+            {t('отправляется')}
           </span>
         </>
       ) : null}
@@ -155,7 +157,7 @@ function ReplyForm({ applicationId, reply, apply }: ReplyProps) {
   return (
     <>
       <div className="field">
-        <label htmlFor={fieldId}>Ваш ответ</label>
+        <label htmlFor={fieldId}>{t('Ваш ответ')}</label>
         <textarea
           id={fieldId}
           rows={3}
@@ -165,14 +167,14 @@ function ReplyForm({ applicationId, reply, apply }: ReplyProps) {
           onChange={(event) => setText(event.currentTarget.value)}
         />
       </div>
-      {unsent ? <Failure text="Ответ не отправлен. Текст сохранён." /> : null}
+      {unsent ? <Failure text={t('Ответ не отправлен. Текст сохранён.')} /> : null}
       <span className="ch-send">
         <Button
           variant="primary"
           disabled={blocked}
           onClick={() => run(() => askChatReply(applicationId, text.trim()))}
         >
-          {unsent ? 'Отправить ещё раз' : 'Отправить'}
+          {unsent ? t('Отправить ещё раз') : t('Отправить')}
         </Button>
       </span>
     </>
@@ -189,14 +191,14 @@ function OpenMessage({ applicationId, opening, apply }: OpenProps) {
   const { busy, failed, run } = useAsk(apply);
   return (
     <>
-      <p>Пока вы не открыли сообщение, работодатель не видит, что оно прочитано.</p>
-      {failed || opening === 'failed' ? <Failure text="Сообщение не открылось." /> : null}
+      <p>{t('Пока вы не открыли сообщение, работодатель не видит, что оно прочитано.')}</p>
+      {failed || opening === 'failed' ? <Failure text={t('Сообщение не открылось.')} /> : null}
       <Button
         variant="primary"
         busy={busy || opening === 'pending'}
         onClick={() => run(() => askChatOpen(applicationId))}
       >
-        Открыть сообщение
+        {t('Открыть сообщение')}
       </Button>
     </>
   );
@@ -211,7 +213,7 @@ interface ConversationProps {
 function Conversation({ applicationId, view, apply }: ConversationProps) {
   const { chat, reply, opening } = view;
   if (!chat || (chat.messages.length === 0 && !chat.closed && !chat.unread)) {
-    return <p>Сообщений пока нет.</p>;
+    return <p>{t('Сообщений пока нет.')}</p>;
   }
   const sending = reply?.state === 'pending' ? reply.text : null;
   return (
@@ -222,7 +224,7 @@ function Conversation({ applicationId, view, apply }: ConversationProps) {
       {chat.unread ? (
         <OpenMessage applicationId={applicationId} opening={opening} apply={apply} />
       ) : null}
-      {chat.closed ? <p className="ch-closed">Работодатель закрыл переписку.</p> : null}
+      {chat.closed ? <p className="ch-closed">{t('Работодатель закрыл переписку.')}</p> : null}
       {!chat.unread && !chat.closed ? (
         <ReplyForm
           // Ушедший или неудачный ответ заново задаёт содержимое поля.
@@ -248,17 +250,17 @@ function Content({ applicationId, load, retry, apply }: ContentProps) {
   if (load.status === 'error') {
     return (
       <>
-        <p role="alert">Переписка не загрузилась.</p>
-        <Button onClick={retry}>Повторить</Button>
+        <p role="alert">{t('Переписка не загрузилась.')}</p>
+        <Button onClick={retry}>{t('Повторить')}</Button>
       </>
     );
   }
   if (!load.view.connected) {
     return (
       <>
-        <p>Подключите площадку этой вакансии, чтобы читать и отвечать здесь.</p>
+        <p>{t('Подключите площадку этой вакансии, чтобы читать и отвечать здесь.')}</p>
         <Link className="btn is-primary" to={buildNodePath('n03')}>
-          Подключить
+          {t('Подключить')}
         </Link>
       </>
     );
@@ -300,7 +302,7 @@ export function ChatBlock(props: ChatBlockProps) {
   }, [applicationId, unseenAt, onSeen]);
   return (
     <section className="ch" aria-labelledby={`${titleId}-chat`}>
-      <h4 id={`${titleId}-chat`}>Переписка</h4>
+      <h4 id={`${titleId}-chat`}>{t('Переписка')}</h4>
       <Content applicationId={applicationId} load={load} retry={retry} apply={apply} />
     </section>
   );

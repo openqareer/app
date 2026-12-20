@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -184,7 +185,7 @@ function stateResponse(deps: AutomationDeps, candidateId: string) {
     deliveryStats: deliveryStats(deps, candidateId),
     schedule: deps.automationRepository.schedulerRepository.getSchedule(candidateId),
     schedulerRuntime: deps.automationRepository.schedulerRepository.getRuntime(candidateId),
-    linkedinPublishing: { enabled: false, reason: 'Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).' },
+    linkedinPublishing: { enabled: false, reason: t('Публикацию в LinkedIn подтверждает и запускает кандидат (PRB-003).') },
   };
 }
 
@@ -193,7 +194,7 @@ const enableAutomation: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = enableSchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_automation_consent', 'Проверьте режим и обязательные согласия.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_automation_consent', t('Проверьте режим и обязательные согласия.'), false);
   return enableWithConsents(deps, request, reply, candidate.id, parsed.data);
 };
 
@@ -206,10 +207,10 @@ async function enableWithConsents(
 ) {
   const consentKeys = new Set(input.consentKeys);
   if (REQUIRED_CONSENTS.some((key) => !consentKeys.has(key))) {
-    return sendError(reply, request, 400, 'required_consent_missing', 'Для включения нужны три согласия из окна.', false);
+    return sendError(reply, request, 400, 'required_consent_missing', t('Для включения нужны три согласия из окна.'), false);
   }
   if (input.mode === 'automatic' && !consentKeys.has('automatic_submission')) {
-    return sendError(reply, request, 400, 'automatic_consent_required', 'Для автоматической отправки нужно отдельное согласие.', false);
+    return sendError(reply, request, 400, 'automatic_consent_required', t('Для автоматической отправки нужно отдельное согласие.'), false);
   }
   if (
     consentKeys.has('automatic_submission') &&
@@ -220,7 +221,7 @@ async function enableWithConsents(
       request,
       402,
       'max_plan_required',
-      'Автоматическая отправка доступна только на тарифе Max.',
+      t('Автоматическая отправка доступна только на тарифе Max.'),
       false,
       undefined,
       { upgradePlan: 'max' },
@@ -257,7 +258,7 @@ const saveAutomationRules: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = rulesSchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_automation_rules', 'Проверьте роли, совпадение и площадки.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_automation_rules', t('Проверьте роли, совпадение и площадки.'), false);
   const current = deps.automationRepository.getSettings(candidate.id);
   const settings = deps.automationRepository.saveSettings(candidate.id, { ...current, rules: parsed.data });
   return reply.send({ data: { settings } });
@@ -268,7 +269,7 @@ const revokeAutomationConsent: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const params = consentKeySchema.safeParse((request.params as { key: string }).key);
-  if (!params.success) return sendError(reply, request, 400, 'invalid_consent_key', 'Неизвестное согласие.', false);
+  if (!params.success) return sendError(reply, request, 400, 'invalid_consent_key', t('Неизвестное согласие.'), false);
   const revoked = deps.automationRepository.revokeConsent(candidate.id, params.data);
   return reply.send({ data: { revoked, ...stateResponse(deps, candidate.id) } });
 };
@@ -278,7 +279,7 @@ const pauseAutomation: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = pauseSchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_pause_days', 'Пауза должна быть от 1 до 365 дней.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_pause_days', t('Пауза должна быть от 1 до 365 дней.'), false);
   const until = new Date(Date.now() + parsed.data.days * 86_400_000).toISOString();
   deps.candidateActionRepository?.setKillSwitch(`candidate:${candidate.id}`, true, 'manual_pause');
   const settings = deps.automationRepository.setPause(candidate.id, until);
@@ -313,11 +314,11 @@ function requireAutomationEnabled(
 ): ReturnType<SqliteCandidateAutomationRepository['getSettings']> | null {
   const settings = deps.automationRepository.getSettings(candidateId);
   if (!settings.enabled || !deps.automationRepository.hasActiveConsent(candidateId, 'drafts')) {
-    sendError(reply, request, 403, 'automation_consent_required', 'Сначала включите режим и сохраните согласия.', false);
+    sendError(reply, request, 403, 'automation_consent_required', t('Сначала включите режим и сохраните согласия.'), false);
     return null;
   }
   if (paused(settings)) {
-    sendError(reply, request, 409, 'automation_paused', 'Очередь на паузе. Снимите паузу, чтобы продолжить.', false);
+    sendError(reply, request, 409, 'automation_paused', t('Очередь на паузе. Снимите паузу, чтобы продолжить.'), false);
     return null;
   }
   return settings;
@@ -330,12 +331,12 @@ function requireApprovalMode(
   candidateId: string,
 ): boolean {
   if (!deps.automationRepository.hasActiveConsent(candidateId, 'send_after_approval')) {
-    sendError(reply, request, 403, 'send_consent_required', 'Для отправки нужно действующее согласие.', false);
+    sendError(reply, request, 403, 'send_consent_required', t('Для отправки нужно действующее согласие.'), false);
     return false;
   }
   const settings = deps.automationRepository.getSettings(candidateId);
   if (settings.mode === 'drafts_only') {
-    sendError(reply, request, 403, 'approval_mode_required', 'Выберите режим с одобрением перед отправкой.', false);
+    sendError(reply, request, 403, 'approval_mode_required', t('Выберите режим с одобрением перед отправкой.'), false);
     return false;
   }
   return true;
@@ -345,7 +346,7 @@ const listAutomationQueue: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = queueListSchema.safeParse(request.query);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_filter', 'Проверьте фильтр очереди.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_filter', t('Проверьте фильтр очереди.'), false);
   const { status, platform, limit, offset } = parsed.data;
   const items = deps.automationRepository.listQueue(candidate.id, { status, platform, limit, offset });
   return reply.send({ data: { items: items.map(queueSummary), total: deps.automationRepository.countQueue(candidate.id, status, platform), limit, offset } });
@@ -382,9 +383,9 @@ const previewQueueItem: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const params = queueIdSchema.safeParse(request.params);
-  if (!params.success) return sendError(reply, request, 400, 'invalid_queue_id', 'Некорректная запись очереди.', false);
+  if (!params.success) return sendError(reply, request, 400, 'invalid_queue_id', t('Некорректная запись очереди.'), false);
   const item = deps.automationRepository.getQueueItem(candidate.id, params.data.id);
-  if (!item) return sendError(reply, request, 404, 'automation_queue_item_not_found', 'Запись очереди не найдена.', false);
+  if (!item) return sendError(reply, request, 404, 'automation_queue_item_not_found', t('Запись очереди не найдена.'), false);
   return reply.send({ data: queuePreview(item) });
 };
 
@@ -409,7 +410,7 @@ const refreshAutomationQueue: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = queueRefreshSchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_refresh', 'Проверьте список вакансий и материалы.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_refresh', t('Проверьте список вакансий и материалы.'), false);
   const settings = requireAutomationEnabled(deps, request, reply, candidate.id);
   if (!settings) return;
   if (
@@ -422,7 +423,7 @@ const refreshAutomationQueue: Handler = async (deps, request, reply) => {
       request,
       402,
       'automatic_mode_unavailable',
-      'Автоматическая отправка требует согласия и тарифа Max.',
+      t('Автоматическая отправка требует согласия и тарифа Max.'),
       false,
       undefined,
       { upgradePlan: 'max' },
@@ -454,7 +455,7 @@ async function buildQueueFromCandidates(
     return reply.send({ data: { added: items.length, skipped, items: items.map(queueSummary) } });
   } catch (error) {
     request.log.error({ event: 'automation-queue-build-failed', candidateId: candidate.id, failureType: failureType(error) }, 'candidate-automation-queue');
-    return sendError(reply, request, 500, 'automation_queue_failed', 'Не удалось обновить очередь. Попробуйте позже.', true);
+    return sendError(reply, request, 500, 'automation_queue_failed', t('Не удалось обновить очередь. Попробуйте позже.'), true);
   }
 }
 
@@ -635,7 +636,7 @@ const createStopCompany: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = companySchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_company_name', 'Укажите название компании.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_company_name', t('Укажите название компании.'), false);
   const added = deps.automationRepository.addStopCompany(candidate.id, parsed.data.company, 'manual');
   removeQueueForCompany(deps, candidate.id, parsed.data.company);
   return reply.send({ data: { added, stopCompanies: deps.automationRepository.listStopCompanies(candidate.id) } });
@@ -659,7 +660,7 @@ const removeStopCompany: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = companySchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_company_name', 'Укажите название компании.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_company_name', t('Укажите название компании.'), false);
   const removed = deps.automationRepository.removeStopCompany(candidate.id, parsed.data.company);
   return reply.send({ data: { removed, stopCompanies: deps.automationRepository.listStopCompanies(candidate.id) } });
 };
@@ -669,7 +670,7 @@ const importRejectedCompanies: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = importRejectedSchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_rejection_import', 'Передайте до 100 своих карточек с отказом.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_rejection_import', t('Передайте до 100 своих карточек с отказом.'), false);
   const known = new Set(deps.automationRepository.listStopCompanies(candidate.id).map((item) => companyStopKey(item.company)).filter((key): key is string => Boolean(key)));
   let imported = 0;
   for (const id of parsed.data.applicationIds) {
@@ -690,9 +691,9 @@ const editQueueLetter: Handler = async (deps, request, reply) => {
   if (!candidate) return;
   const params = queueIdSchema.safeParse(request.params);
   const body = z.object({ letterText: z.string().max(5_000) }).strict().safeParse(request.body);
-  if (!params.success || !body.success) return sendError(reply, request, 400, 'invalid_queue_letter', 'Проверьте текст письма.', false);
+  if (!params.success || !body.success) return sendError(reply, request, 400, 'invalid_queue_letter', t('Проверьте текст письма.'), false);
   const item = deps.automationRepository.updateQueueLetter(candidate.id, params.data.id, body.data.letterText);
-  if (!item) return sendError(reply, request, 409, 'automation_letter_locked', 'Это письмо уже нельзя изменить из очереди.', false);
+  if (!item) return sendError(reply, request, 409, 'automation_letter_locked', t('Это письмо уже нельзя изменить из очереди.'), false);
   return reply.send({ data: { item: queueSummary(item) } });
 };
 
@@ -702,9 +703,9 @@ const queueItemAction: Handler = async (deps, request, reply) => {
   if (!candidate) return;
   const params = queueIdSchema.safeParse(request.params);
   const body = actionSchema.safeParse(request.body);
-  if (!params.success || !body.success) return sendError(reply, request, 400, 'invalid_queue_action', 'Проверьте действие очереди.', false);
+  if (!params.success || !body.success) return sendError(reply, request, 400, 'invalid_queue_action', t('Проверьте действие очереди.'), false);
   const item = deps.automationRepository.getQueueItem(candidate.id, params.data.id);
-  if (!item) return sendError(reply, request, 404, 'automation_queue_item_not_found', 'Запись очереди не найдена.', false);
+  if (!item) return sendError(reply, request, 404, 'automation_queue_item_not_found', t('Запись очереди не найдена.'), false);
   if (body.data.action === 'approve_and_send' && !canApprove(deps, request, reply, candidate.id)) return;
   const action = queueAction(body.data.action);
   try {
@@ -719,7 +720,7 @@ const queueItemAction: Handler = async (deps, request, reply) => {
     return reply.send({ data: { item: stoppedItem ? queueSummary(stoppedItem) : null, execution: 'not_started' } });
   }
   const updated = deps.automationRepository.transitionQueueItem(candidate.id, item.id, action);
-  if (!updated) return sendError(reply, request, 409, 'automation_queue_conflict', 'Запись очереди уже изменилась.', false);
+  if (!updated) return sendError(reply, request, 409, 'automation_queue_conflict', t('Запись очереди уже изменилась.'), false);
   return reply.send({ data: { item: queueSummary(updated), execution: updated.status === 'approved' ? 'scheduled' : 'not_started' } });
 };
 
@@ -737,8 +738,8 @@ function queueAction(action: z.infer<typeof actionSchema>['action']): CandidateA
 function transitionError(deps: AutomationDeps, request: FastifyRequest, reply: FastifyReply, error: unknown) {
   const code = error instanceof Error ? error.message : 'automation_transition_not_allowed';
   const message = code === 'automation_letter_not_ready'
-    ? 'Сначала подготовьте письмо.'
-    : 'Для этой записи действие недоступно.';
+    ? t('Сначала подготовьте письмо.')
+    : t('Для этой записи действие недоступно.');
   return sendError(reply, request, 409, code, message, false);
 }
 
@@ -747,7 +748,7 @@ const bulkQueueAction: Handler = async (deps, request, reply) => {
   const candidate = await authenticate(deps, request, reply);
   if (!candidate) return;
   const parsed = bulkSchema.safeParse(request.body);
-  if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_bulk_action', 'Проверьте фильтр и массовое действие.', false);
+  if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_bulk_action', t('Проверьте фильтр и массовое действие.'), false);
   return applyBulkAction(deps, request, reply, candidate.id, parsed.data);
 };
 
@@ -760,7 +761,7 @@ function applyBulkAction(
 ) {
   if (input.action === 'approve_and_send' && !canApprove(deps, request, reply, candidateId)) return;
   const count = deps.automationRepository.countQueue(candidateId, input.filter.status, input.filter.platform);
-  if (count > 500) return sendError(reply, request, 413, 'automation_bulk_limit', 'Сузьте фильтр очереди до 500 записей.', false);
+  if (count > 500) return sendError(reply, request, 413, 'automation_bulk_limit', t('Сузьте фильтр очереди до 500 записей.'), false);
   const items = deps.automationRepository.listQueue(candidateId, { ...input.filter, limit: 500 });
   const action = queueAction(input.action);
   try {

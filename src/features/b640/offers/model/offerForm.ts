@@ -1,6 +1,6 @@
 import { B640_TAX_PERCENT_MAX } from '../../../../../shared/b640Offers';
 import type { ApplicationOfferTerms } from '../../../../../server/data/sqliteApplicationOfferRepository';
-import { formatDateTyping, readRuDate } from '../../kit/dateText';
+import { formatDateTyping, readDateText } from '../../kit/dateText';
 import { formatOption, type OfferCard } from './offerModel';
 
 /** Поля формы O6a как их видит кандидат: строки, без преобразований. */
@@ -107,14 +107,14 @@ function parseNumber(
 }
 
 function parseDay(text: string): Parsed<string> {
-  const { iso, error } = readRuDate(text);
+  const { iso, error } = readDateText(text);
   if (error) return { error };
   return { value: iso || undefined };
 }
 
 /** B733: ошибка формата при уходе с поля — как в общем поле даты; остальные поля — при сохранении. */
 export function leftFieldError(key: keyof OfferForm, value: string): string | undefined {
-  return key === 'respondBy' ? readRuDate(value).error : undefined;
+  return key === 'respondBy' ? readDateText(value).error : undefined;
 }
 
 /** B733: «Срок ответа» набирается как общее поле даты — точки ставятся сами. */

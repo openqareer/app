@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect } from 'react';
 
 interface LegacyRedirectProps {
@@ -16,7 +17,7 @@ export function LegacyRedirect({ to }: LegacyRedirectProps) {
   }, [to]);
   return (
     <p className="ls-state" role="status">
-      Открываем…
+      {t('Открываем…')}
     </p>
   );
 }

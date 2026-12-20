@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { startEarlyRead } from '../../shell/earlyRead';
 import { NodeStub } from '../shell/NodeStub';
 import type { SectionProps } from '../sections';
@@ -21,7 +22,7 @@ export function preload(code: string): void {
 
 /** Вход раздела «Отклики»: экран по коду узла (см. ../README.md). */
 export default function Section({ node, params }: SectionProps) {
-  useB640Title('Отклики');
+  useB640Title(t('Отклики'));
   switch (node.code) {
     case 'o01':
       return <ResponsesScreen nodeCode="o01" openId={null} />;

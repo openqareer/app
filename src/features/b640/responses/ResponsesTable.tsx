@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { pressSend } from '../apply/applyIntent';
 import { Fragment, type ReactNode } from 'react';
 import { Icon, Link, useIsMobile } from '../kit';
@@ -11,12 +12,12 @@ interface Column {
   readonly className: string;
 }
 
-const COLUMNS: readonly Column[] = [
-  { key: 'role', label: 'Должность', className: 'ot-c-role' },
-  { key: 'company', label: 'Компания', className: 'ot-c-co' },
-  { key: 'stage', label: 'Стадия', className: 'ot-c-st' },
-  { key: 'next', label: 'Что дальше', className: 'ot-c-nxt' },
-  { key: 'sent', label: 'Отклик', className: 'ot-c-sent is-num' },
+const tableColumns = (): readonly Column[] => [
+  { key: 'role', label: t('Должность'), className: 'ot-c-role' },
+  { key: 'company', label: t('Компания'), className: 'ot-c-co' },
+  { key: 'stage', label: t('Стадия'), className: 'ot-c-st' },
+  { key: 'next', label: t('Что дальше'), className: 'ot-c-nxt' },
+  { key: 'sent', label: t('Отклик'), className: 'ot-c-sent is-num' },
 ];
 
 function ariaSort(sort: SortState, key: SortKey): 'ascending' | 'descending' | 'none' {
@@ -25,8 +26,8 @@ function ariaSort(sort: SortState, key: SortKey): 'ascending' | 'descending' | '
 }
 
 function sortLabel(column: Column, sort: SortState): string {
-  if (sort.key !== column.key) return `${column.label}, сортировать`;
-  return `${column.label}, ${sort.direction === 'asc' ? 'по возрастанию' : 'по убыванию'}`;
+  if (sort.key !== column.key) return t('{label}, сортировать', { label: column.label });
+  return `${column.label}, ${sort.direction === 'asc' ? t('по возрастанию') : t('по убыванию')}`;
 }
 
 interface HeadProps {
@@ -38,7 +39,7 @@ function TableHead({ sort, onSort }: HeadProps) {
   return (
     <thead>
       <tr>
-        {COLUMNS.map((column) => {
+        {tableColumns().map((column) => {
           const active = sort.key === column.key;
           return (
             <th
@@ -66,7 +67,7 @@ function TableHead({ sort, onSort }: HeadProps) {
           );
         })}
         <th scope="col" className="vt-th ot-th ot-c-act">
-          <span className="vh">Действие</span>
+          <span className="vh">{t('Действие')}</span>
         </th>
       </tr>
     </thead>
@@ -90,10 +91,10 @@ function OpenCell({ row, onToggle }: Pick<RowProps, 'row' | 'onToggle'>) {
       className={row.remind ? 'btn ev-act is-quiet' : 'icon-btn'}
       type="button"
       aria-expanded="false"
-      aria-label={`${row.remind ? 'Напомнить' : 'Открыть отклик'}: ${row.company}`}
+      aria-label={`${row.remind ? t('Напомнить') : t('Открыть отклик')}: ${row.company}`}
       onClick={() => onToggle(row.id)}
     >
-      {row.remind ? 'Напомнить' : <Icon name="right" />}
+      {row.remind ? t('Напомнить') : <Icon name="right" />}
     </button>
   );
 }
@@ -119,7 +120,7 @@ function RowActionCell({ row, primary, onToggle }: ActionProps) {
 }
 
 function AutoTag({ row }: { readonly row: ResponseRow }) {
-  return row.auto ? <span className="tag ot-autotag">авто</span> : null;
+  return row.auto ? <span className="tag ot-autotag">{t('авто')}</span> : null;
 }
 
 /** Название отклика: на 390 ячейка макета — одна кнопка с компанией, датой и стадией. */
@@ -150,7 +151,7 @@ function ToggleLabel({ row, mobile, open }: LabelProps) {
         </small>
         {/* Макет B795: пометка — третья строка самой кнопки, пока отклик свёрнут. */}
         {row.newMessage === null || open ? null : (
-          <small className="ot-new-m">Новое сообщение</small>
+          <small className="ot-new-m">{t('Новое сообщение')}</small>
         )}
       </span>
       <span className={`tag ${row.tag.tone}`}>{row.tag.label}</span>
@@ -167,7 +168,7 @@ function CollapseCell({ row, onToggle }: Pick<RowProps, 'row' | 'onToggle'>) {
       className="icon-btn ot-collapse"
       type="button"
       aria-expanded="true"
-      aria-label={`Свернуть: ${row.role}, ${row.company}`}
+      aria-label={t('Свернуть: {role}, {company}', { role: row.role, company: row.company })}
       onClick={() => onToggle(row.id)}
     >
       <Icon name="down" className="ot-up" />
@@ -221,7 +222,7 @@ function TableRow({ row, open, next, detailId, onToggle, note }: RowProps) {
         </td>
       )}
       <td className="vt-c ot-c ot-c-nxt">
-        {row.newMessage === null ? row.next : <span className="ot-new">Новое сообщение</span>}
+        {row.newMessage === null ? row.next : <span className="ot-new">{t('Новое сообщение')}</span>}
         <small className="ot-ev num">{row.newMessage ?? row.event}</small>
       </td>
       <td className="vt-c ot-c ot-c-sent is-num num">{row.sent}</td>
@@ -255,7 +256,7 @@ export function ResponsesTable(props: ResponsesTableProps) {
   return (
     <div className="ot-scroll">
       <table className="vt ot">
-        <caption className="vh">Отклики: таблица с сортировкой по столбцам</caption>
+        <caption className="vh">{t('Отклики: таблица с сортировкой по столбцам')}</caption>
         <TableHead sort={sort} onSort={onSort} />
         <tbody>
           {items.map(({ row }) => {

@@ -38,7 +38,7 @@ export const noUntranslatedText = {
 
 /**
  * Файлы, переведённые целиком. Раздел добавляется сюда в том же PR, что и его перевод.
- * Из общих частей остались поле даты (свой вид даты у каждого языка) и витрина `/app/kit`.
+ * Из общих частей осталась витрина `/app/kit`.
  */
 export const TRANSLATED_FILES = [
   'server/billing/tariffFeatures.ts',
@@ -53,10 +53,14 @@ export const TRANSLATED_FILES = [
   // «Релокация» (relocation*) переводится своим разделом.
   'src/features/b640/career/{[!rR],[rR]o}*.{ts,tsx}',
   'src/features/b640/vacancies/{*,card/*,card/desktop/{[!t],t[!e]}*,list/{[!f],f[!i],fi[!x]}*}.{ts,tsx}',
+  // Письмо компании идёт на языке вакансии, testApplication — образец данных для проверок.
+  'src/features/b640/responses/{*,data/*,model/{[!rt]*,responseList,responseRow,review*}}.{ts,tsx}',
   'src/features/b640/footprint/**/*.{ts,tsx}',
   'src/features/skills/roleSkillLabels.ts',
   'src/features/tariffs/ladderRefusals.ts',
   'src/features/b640/shell/*.{ts,tsx}',
   'src/features/b640/hints/*.{ts,tsx}',
-  'src/features/b640/kit/{ActionDock,Button,Composer,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',
+  'src/features/b640/kit/{ActionDock,Button,Composer,DateInput,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',
+  'src/features/b640/kit/dateText.ts',
+  'src/features/b640/companies/CompanySeg.tsx',
 ];

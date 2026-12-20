@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { candidateCompanyKey } from '../domain/candidateCompanies';
@@ -51,7 +52,7 @@ function invalidQuery(reply: FastifyReply, request: FastifyRequest) {
     request,
     400,
     'invalid_company_query',
-    'Проверьте параметры списка компаний.',
+    t('Проверьте параметры списка компаний.'),
     false,
   );
 }

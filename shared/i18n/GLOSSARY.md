@@ -27,3 +27,8 @@
 | зарплата не указана | not listed | |
 | 1-й круг (LinkedIn) | 1st degree | |
 | «Своя вакансия» | your own job | |
+| автоотклики | auto-apply | один отклик — automatic application |
+| отказ; разбор отказов | rejection; rejection review | |
+| знакомый (в компании) | contact | |
+| «Жду вакансию», «Ищу связи» | Waiting, Networking | статусы компаний |
+| вилка | pay range | |

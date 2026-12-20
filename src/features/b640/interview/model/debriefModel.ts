@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { t } from '../../../../../shared/i18n/t';
 import type { DebriefLine, DebriefMetrics } from '../../../../../server/domain/interviewDebrief';
 import type { InterviewDebriefView } from '../../../../../server/domain/interviewDebriefView';
 
@@ -16,13 +16,18 @@ const SHORT_RECORDING_MS = 10 * 60_000;
 /** «3 с», «1 мин 20 с», «2 мин»; от 10 минут — «58 минут». */
 export function durationText(ms: number): string {
   const seconds = Math.max(1, Math.round(ms / 1_000));
-  if (seconds < 60) return `${seconds}\u00a0с`;
+  if (seconds < 60) return t('{seconds}\u00a0с', { seconds });
   if (ms < SHORT_RECORDING_MS) {
     const rest = seconds % 60;
-    const minutes = `${Math.floor(seconds / 60)}\u00a0мин`;
-    return rest ? `${minutes} ${rest}\u00a0с` : minutes;
+    const minutes = Math.floor(seconds / 60);
+    return rest
+      ? t('{minutes}\u00a0мин {rest}\u00a0с', { minutes, rest })
+      : t('{minutes}\u00a0мин', { minutes });
   }
-  return pluralRu(Math.round(ms / 60_000), ['минута', 'минуты', 'минут']);
+  return t(
+    '{minutes, plural, one {# минута} few {# минуты} many {# минут} other {# минуты}}',
+    { minutes: Math.round(ms / 60_000) },
+  );
 }
 
 /** Строка под заголовком I4: «Арка Холдинг · интервью 12 ноября · с техническим директором». */
