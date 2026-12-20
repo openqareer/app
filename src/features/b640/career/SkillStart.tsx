@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef } from 'react';
 import type { RoleSkillAssessmentCurrent } from '../../skills/roleSkillAssessmentApi';
 import { Button, Link, StatusLine } from '../kit';
@@ -23,22 +24,26 @@ export function blockedLine(
   current: RoleSkillAssessmentCurrent,
   label: (title: string) => string = (title) => title,
 ): string | null {
-  if (current.state === 'role_not_selected') return 'Сначала выберите роль поиска.';
-  if (current.state === 'too_few_vacancies') return 'Для этой роли нет проверки';
+  if (current.state === 'role_not_selected') return t('Сначала выберите роль поиска.');
+  if (current.state === 'too_few_vacancies') return t('Для этой роли нет проверки');
   if (current.state === 'insufficient_requirements')
     return current.collecting
-      ? `Требования роли «${label(current.roleTitle)}» ещё собираются из вакансий.`
-      : `По роли «${label(current.roleTitle)}» в вакансиях мало требований для проверки.`;
+      ? t('Требования роли «{label}» ещё собираются из вакансий.', {
+          label: label(current.roleTitle),
+        })
+      : t('По роли «{label}» в вакансиях мало требований для проверки.', {
+          label: label(current.roleTitle),
+        });
   return null;
 }
 
 /** 390 (макет «Состояния»): карточка вместо строки и списка ролей. */
 function PhoneBlocked({ current }: { readonly current: RoleSkillAssessmentCurrent }) {
   if (current.state === 'role_not_selected')
-    return <BlockedCard title="Сначала выберите роль поиска" action="Выбрать роль" />;
+    return <BlockedCard title={t('Сначала выберите роль поиска')} action={t('Выбрать роль')} />;
   if (current.state === 'insufficient_requirements' && current.collecting)
-    return <BlockedCard title="Требования роли ещё собираются" busy />;
-  return <BlockedCard title="Для этой роли нет проверки" action="Выбрать другую роль" />;
+    return <BlockedCard title={t('Требования роли ещё собираются')} busy />;
+  return <BlockedCard title={t('Для этой роли нет проверки')} action={t('Выбрать другую роль')} />;
 }
 
 /** Выбор роли на месте: другие роли поиска, иначе — выбор роли поиска в «Карьере». */
@@ -56,7 +61,7 @@ function RoleChoice({ roles, pick }: { readonly roles: readonly string[]; readon
     <div className="actions">
       {roles.map((role) => (
         <Link className="btn" key={role} to={skillCheckPath(role)}>
-          Проверить «{label(role)}»
+          {t('Проверить «{name}»', { name: label(role) })}
         </Link>
       ))}
     </div>
@@ -76,8 +81,8 @@ function AutoStart({
     onStart();
   }, [onStart]);
   if (failed && !busy)
-    return <BlockError text="Проверка не началась. Попробуйте ещё раз." onRetry={onStart} />;
-  return <BlockSkeleton label="Готовим первый вопрос" rows={3} />;
+    return <BlockError text={t('Проверка не началась. Попробуйте ещё раз.')} onRetry={onStart} />;
+  return <BlockSkeleton label={t('Готовим первый вопрос')} rows={3} />;
 }
 
 /** Прогон другой роли: проверку этой начинает кандидат. */
@@ -90,16 +95,18 @@ function RoleChanged({
   const narrow = useNarrowScreen();
   const start = (
     <Button variant="primary" icon="checkc" busy={busy} onClick={onStart}>
-      Начать проверку
+      {t('Начать проверку')}
     </Button>
   );
   return (
     <section className={narrow ? 'skm-card skm-state' : 'lead'} aria-labelledby="sk-title">
       <h2 className={narrow ? undefined : 'lead-title is-long'} id="sk-title">
-        Проверка навыков роли «{title}»
+        {t('Проверка навыков роли «{title}»', { title })}
       </h2>
       <div className={narrow ? 'skm-dock' : 'actions'}>{start}</div>
-      {failed ? <StatusLine state="err" text="Проверка не началась. Попробуйте ещё раз." /> : null}
+      {failed ? (
+        <StatusLine state="err" text={t('Проверка не началась. Попробуйте ещё раз.')} />
+      ) : null}
     </section>
   );
 }
@@ -119,25 +126,27 @@ export function SkillStart({
   if (blocked && narrow) return <PhoneBlocked current={current} />;
   if (blocked)
     return (
-      <section className="lead" aria-label="Проверка навыков">
+      <section className="lead" aria-label={t('Проверка навыков')}>
         <StatusLine state="wait" text={blocked} />
         <RoleChoice
           roles={otherRoles}
-          pick={current.state === 'role_not_selected' ? 'Выбрать роль' : 'Выбрать другую роль'}
+          pick={
+            current.state === 'role_not_selected' ? t('Выбрать роль') : t('Выбрать другую роль')
+          }
         />
       </section>
     );
   if (current.state === 'ready') return <AutoStart busy={busy} failed={failed} onStart={onStart} />;
   if (current.state === 'counting')
     return failed ? (
-      <BlockError text="Не удалось загрузить проверку навыков." onRetry={onRetry} />
+      <BlockError text={t('Не удалось загрузить проверку навыков.')} onRetry={onRetry} />
     ) : (
-      <section className="lead" aria-label="Проверка навыков" aria-live="polite">
-        <StatusLine state="wait" text="Считаем вакансии роли…" />
+      <section className="lead" aria-label={t('Проверка навыков')} aria-live="polite">
+        <StatusLine state="wait" text={t('Считаем вакансии роли…')} />
       </section>
     );
   if (current.state !== 'role_changed')
-    return <BlockError text="Не удалось загрузить проверку навыков." onRetry={onRetry} />;
+    return <BlockError text={t('Не удалось загрузить проверку навыков.')} onRetry={onRetry} />;
   const title = label(current.run.roleTitle);
   return <RoleChanged title={title} busy={busy} failed={failed} onStart={onStart} />;
 }

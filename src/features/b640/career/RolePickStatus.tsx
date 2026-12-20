@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Button, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import type { RolePick } from './useRolePick';
@@ -20,7 +21,7 @@ export function RolePickStatus({ pick, retry = false }: RolePickStatusProps) {
       </Link>
     );
   } else if (failure.kind === 'retry' && retry) {
-    action = <Button onClick={() => void pick.search()}>Повторить</Button>;
+    action = <Button onClick={() => void pick.search()}>{t('Повторить')}</Button>;
   }
   return <StatusLine state="err" text={failure.text} action={action} />;
 }

@@ -32,7 +32,14 @@ export function useToggleList(initial: readonly string[]): ToggleList {
   };
 }
 
-export function ToggleChecks({ list }: { readonly list: ToggleList }) {
+export function ToggleChecks({
+  list,
+  labelOf = (item) => item,
+}: {
+  readonly list: ToggleList;
+  /** Подпись значения на языке интерфейса; сохраняется само значение. */
+  readonly labelOf?: (item: string) => string;
+}) {
   const id = useId();
   return (
     <>
@@ -44,7 +51,7 @@ export function ToggleChecks({ list }: { readonly list: ToggleList }) {
             checked={list.isOn(item)}
             onChange={() => list.toggle(item)}
           />
-          <label htmlFor={`${id}-${index}`}>{item}</label>
+          <label htmlFor={`${id}-${index}`}>{labelOf(item)}</label>
         </div>
       ))}
     </>

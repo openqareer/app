@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { conditionsPath } from './careerPaths';
@@ -9,39 +10,39 @@ function RolesEmptyDesk({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => voi
     <div className="cr-d-only cr-d-stack">
       <section className="card cr-card cr-next" aria-labelledby="empty-d-title">
         <h2 className="cr-h-xl" id="empty-d-title">
-          Роли появятся после опыта
+          {t('Роли появятся после опыта')}
         </h2>
         <p className="cr-sum">
-          По резюме покажем три роли с зарплатой. Если роль уже знаете, назовите её.
+          {t('По резюме покажем три роли с зарплатой. Если роль уже знаете, назовите её.')}
         </p>
         <div className="cr-form-act">
           <Link className="btn is-primary is-lg" to={buildNodePath('p04')}>
-            Добавить опыт
+            {t('Добавить опыт')}
           </Link>
-          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" />
+          <OwnRole onAdded={onOwnRoleAdded} label={t('Назвать роль')} />
         </div>
       </section>
       <section className="card cr-card" aria-labelledby="open-d-title">
         <div className="cr-sec-h">
-          <h2 id="open-d-title">Уже открыто</h2>
+          <h2 id="open-d-title">{t('Уже открыто')}</h2>
         </div>
         <div className="cr-lines">
           <div className="cr-row-line">
             <div className="cr-grow">
-              <b>Условия поиска</b>
-              <span className="cr-s">Город, деньги, формат</span>
+              <b>{t('Условия поиска')}</b>
+              <span className="cr-s">{t('Город, деньги, формат')}</span>
             </div>
             <Link className="btn is-quiet" to={conditionsPath()}>
-              Изменить
+              {t('Изменить')}
             </Link>
           </div>
           <div className="cr-row-line">
             <div className="cr-grow">
-              <b>Релокация</b>
-              <span className="cr-s">Работа в другом городе или стране</span>
+              <b>{t('Релокация')}</b>
+              <span className="cr-s">{t('Работа в другом городе или стране')}</span>
             </div>
             <Link className="btn is-quiet" to={buildNodePath('c06')}>
-              Открыть
+              {t('Открыть')}
             </Link>
           </div>
         </div>
@@ -86,23 +87,23 @@ function RolesEmptyMobile({ onOwnRoleAdded }: { readonly onOwnRoleAdded: () => v
     <div className="cr-mob cr-m-view cr-m-only cr-empty">
       <section className="card cr-card" aria-labelledby="empty-title">
         <div className="cr-sec-h">
-          <h2 id="empty-title">Роли появятся после опыта</h2>
+          <h2 id="empty-title">{t('Роли появятся после опыта')}</h2>
         </div>
         <div className="cr-form-act">
-          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" />
+          <OwnRole onAdded={onOwnRoleAdded} label={t('Назвать роль')} />
         </div>
       </section>
       <section className="card cr-card cr-m-group" aria-labelledby="open-title">
         <div className="cr-sec-h">
-          <h2 id="open-title">Уже открыто</h2>
+          <h2 id="open-title">{t('Уже открыто')}</h2>
         </div>
         <ul className="cr-m-cells">
-          <OpenRow title="Условия поиска" to={conditionsPath()} action="Изменить" />
-          <OpenRow title="Релокация" to={buildNodePath('c06')} action="Открыть" />
+          <OpenRow title={t('Условия поиска')} to={conditionsPath()} action={t('Изменить')} />
+          <OpenRow title={t('Релокация')} to={buildNodePath('c06')} action={t('Открыть')} />
         </ul>
       </section>
       <Link className="btn is-primary is-lg cr-pin" to={buildNodePath('p04')}>
-        Добавить опыт
+        {t('Добавить опыт')}
       </Link>
     </div>
   );

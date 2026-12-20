@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import type { B640Node } from '../routes';
@@ -15,7 +16,7 @@ const STATE = 'c10';
 const SETTINGS_PAGE = { rootData: { template: 'settings' } } as const;
 /** На 390 шапка называет сам экран, а не раздел. */
 const MOBILE_PAGE = {
-  title: 'Условия поиска',
+  title: t('Условия поиска'),
   rootData: { ...SETTINGS_PAGE.rootData, mtight: '1' },
 } as const;
 type SaveState = 'idle' | 'busy' | 'error';
@@ -99,7 +100,7 @@ export function ConditionsScreen({ node }: { readonly node: B640Node }) {
         {load.state === 'loading' ? (
           <ConditionsLoading />
         ) : load.state === 'error' ? (
-          <ConditionsError text="Не удалось загрузить условия поиска." onRetry={load.retry} />
+          <ConditionsError text={t('Не удалось загрузить условия поиска.')} onRetry={load.retry} />
         ) : (
           <ConditionsList initial={load.data} />
         )}

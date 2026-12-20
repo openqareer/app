@@ -1,3 +1,7 @@
+import { inLanguage, requestLanguage } from '../i18n/requestLanguage';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { dialogueQuestions, notCheckedText, roleSkillText } from '../domain/roleSkillText';
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { registerRoleSkillAssessmentCaseRoutes } from './roleSkillAssessmentCaseRoutes';
@@ -114,12 +118,6 @@ const suggestionDecisionSchema = requestBase
   })
   .strict();
 
-const DIALOGUE_QUESTIONS = [
-  'Какую часть работы в этой роли вы брали на себя?',
-  'Какой результат вашей работы можно подтвердить наблюдаемым фактом или показателем?',
-  'Какие ограничения, команда или решение повлияли на этот результат?',
-] as const;
-
 export type AssessmentContext =
   | { readonly state: 'role_not_selected' }
   | { readonly state: 'source_unavailable' }
@@ -154,7 +152,17 @@ const activeStarts = new WeakMap<RouteDeps, Map<string, Promise<unknown>>>();
 
 export { CURRENT_SNAPSHOT_WAIT_MS, readRoleSnapshot };
 
+/** Проверка хранится по-русски, ответ уходит на языке кандидата. */
 export function registerRoleSkillAssessmentRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  void app.register(async (scope) => {
+    scope.addHook('preSerialization', async (_request, _reply, payload) =>
+      requestLanguage() === SOURCE_LANGUAGE ? payload : roleSkillText(payload),
+    );
+    registerAssessmentRoutes(scope, deps);
+  });
+}
+
+function registerAssessmentRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.get(
     '/api/v1/candidate/role-skill-assessments/current',
     { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
@@ -356,7 +364,7 @@ export function createInitialAssessmentRun(
     completedAt: null,
     sampleSize: context.sampleSize,
     evidenceObservedAt: context.evidenceObservedAt,
-    dialogueQuestions: [...DIALOGUE_QUESTIONS],
+    dialogueQuestions: [...inLanguage(SOURCE_LANGUAGE, dialogueQuestions)],
     dialogueEntries: [],
     currentDialogueIndex: 0,
     suggestions: [],
@@ -401,7 +409,7 @@ function createInitialAssessmentSkills(
     name: skill.name,
     isKeySkill: skill.isKeySkill,
     grade: 'not_confirmed' as const,
-    explanation: 'Навык ещё не проверен.',
+    explanation: inLanguage(SOURCE_LANGUAGE, notCheckedText),
     caseId: caseIdsBySkill.get(skill.skillId) ?? null,
     sourceRefs: [...skill.sourceRefs],
   }));
@@ -497,7 +505,7 @@ async function handleDialogue(deps: RouteDeps, request: FastifyRequest, reply: F
   const body = dialogueSchema.parse(request.body);
   const run = deps.candidateStore.roleSkillAssessments.get(candidate.id, runId);
   if (!run)
-    return sendError(reply, request, 404, 'assessment_not_found', 'Проверка не найдена.', false);
+    return sendError(reply, request, 404, 'assessment_not_found', t('Проверка не найдена.'), false);
   const digest = requestDigest('dialogue', runId, body);
   const replay = checkReplay(run, body.requestId, digest, request, reply);
   if (replay !== undefined) return replay;
@@ -571,7 +579,7 @@ async function handleSuggestions(deps: RouteDeps, request: FastifyRequest, reply
   const body = suggestionDecisionSchema.parse(request.body);
   const run = deps.candidateStore.roleSkillAssessments.get(candidate.id, runId);
   if (!run)
-    return sendError(reply, request, 404, 'assessment_not_found', 'Проверка не найдена.', false);
+    return sendError(reply, request, 404, 'assessment_not_found', t('Проверка не найдена.'), false);
   const digest = requestDigest('suggestions', runId, body);
   const replay = checkReplay(run, body.requestId, digest, request, reply);
   if (replay !== undefined) return replay;
@@ -583,7 +591,7 @@ async function handleSuggestions(deps: RouteDeps, request: FastifyRequest, reply
       request,
       400,
       'suggestions_mismatch',
-      'Список предложений изменился. Обновите экран.',
+      t('Список предложений изменился. Обновите экран.'),
       false,
     );
   }
@@ -734,7 +742,7 @@ async function handleSuggestionRollback(
   const body = actionSchema.parse(request.body);
   const run = deps.candidateStore.roleSkillAssessments.get(candidate.id, runId);
   if (!run)
-    return sendError(reply, request, 404, 'assessment_not_found', 'Проверка не найдена.', false);
+    return sendError(reply, request, 404, 'assessment_not_found', t('Проверка не найдена.'), false);
   const digest = requestDigest('suggestions_rollback', runId, body);
   const replay = checkReplay(run, body.requestId, digest, request, reply);
   if (replay !== undefined) return replay;
@@ -747,7 +755,7 @@ async function handleSuggestionRollback(
       request,
       409,
       'profile_suggestions_not_active',
-      'Нет активных принятых предложений для отмены.',
+      t('Нет активных принятых предложений для отмены.'),
       false,
     );
   }

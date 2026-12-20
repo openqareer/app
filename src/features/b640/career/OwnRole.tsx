@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState, type ReactNode } from 'react';
 import { Button, Icon, StatusLine, useToast } from '../kit';
 import { addOwnRole, removeOwnRole } from './careerApi';
@@ -18,13 +19,13 @@ function TitleField({
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id}>Своя роль</label>
+      <label htmlFor={id}>{t('Своя роль')}</label>
       <input
         id={id}
         type="text"
         value={value}
         maxLength={MAX_LENGTH}
-        placeholder="Например, руководитель проектного офиса"
+        placeholder={t('Например, руководитель проектного офиса')}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
@@ -52,7 +53,7 @@ function Trigger(props: TriggerProps & { readonly onOpen: () => void }) {
       {props.trigger ?? (
         <>
           {narrow && !props.label ? <Icon name="plus" /> : null}
-          {props.label ?? 'Назвать свою роль'}
+          {props.label ?? t('Назвать свою роль')}
         </>
       )}
     </button>
@@ -68,12 +69,12 @@ function useAddedToast(onChanged: () => void) {
         await removeOwnRole(title);
         onChanged();
       } catch {
-        toast.show({ text: 'Роль не убралась из поиска. Попробуйте ещё раз.' });
+        toast.show({ text: t('Роль не убралась из поиска. Попробуйте ещё раз.') });
       }
     };
     toast.show({
-      text: `Роль «${title}» добавлена в поиск`,
-      undo: { label: 'Отменить', onUndo: () => void undo() },
+      text: t('Роль «{title}» добавлена в поиск', { title }),
+      undo: { label: t('Отменить'), onUndo: () => void undo() },
     });
   };
 }
@@ -103,17 +104,17 @@ export function OwnRole({ onAdded, ...closed }: OwnRoleProps) {
     return <Trigger {...closed} onOpen={() => setState('open')} />;
   }
   return (
-    <div className="cc-edit" role="group" aria-label="Добавление роли">
+    <div className="cc-edit" role="group" aria-label={t('Добавление роли')}>
       <TitleField value={title} onChange={setTitle} />
       {state === 'error' ? (
-        <StatusLine state="err" text="Роль не добавилась. Название осталось в поле." />
+        <StatusLine state="err" text={t('Роль не добавилась. Название осталось в поле.')} />
       ) : null}
       <div className="cc-acts">
         <Button busy={state === 'busy'} disabled={!valid} onClick={() => void add()}>
-          Добавить роль
+          {t('Добавить роль')}
         </Button>
         <Button variant="quiet" onClick={() => setState('closed')}>
-          Отменить
+          {t('Отменить')}
         </Button>
       </div>
     </div>

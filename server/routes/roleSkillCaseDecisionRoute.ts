@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { RoleSkillAssessmentRun } from '../domain/roleSkillAssessment';
@@ -77,21 +78,21 @@ async function handleDecision(deps: RouteDeps, request: FastifyRequest, reply: F
       request,
       401,
       'unauthorized',
-      'Нужна действующая сессия кандидата.',
+      t('Нужна действующая сессия кандидата.'),
       false,
     );
   const { runId, caseId } = paramsSchema.parse(request.params);
   const body = decisionSchema.parse(request.body);
   const run = deps.candidateStore.roleSkillAssessments.get(candidate.id, runId);
   if (!run)
-    return sendError(reply, request, 404, 'assessment_not_found', 'Проверка не найдена.', false);
+    return sendError(reply, request, 404, 'assessment_not_found', t('Проверка не найдена.'), false);
   const digest = requestDigest('decision', runId, { ...body, caseId });
   const replay = checkReplay(run, body.requestId, digest, request, reply);
   if (replay !== undefined) return replay;
   const caseIndex = run.cases.findIndex((record) => record.assessmentCase.id === caseId);
   const record = run.cases[caseIndex];
   if (!record)
-    return sendError(reply, request, 404, 'assessment_case_not_found', 'Кейс не найден.', false);
+    return sendError(reply, request, 404, 'assessment_case_not_found', t('Кейс не найден.'), false);
   if (
     run.revision !== body.expectedRevision ||
     !['cases', 'complete'].includes(run.status) ||
