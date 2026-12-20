@@ -1,3 +1,4 @@
+import { foreignPrice } from './priceCurrency';
 import { useId, useState } from 'react';
 import { ArrowClockwise, SpinnerGap } from '@phosphor-icons/react';
 import type {
@@ -88,7 +89,7 @@ function BillingOverview({
   const hasNextCharge = Boolean(
     subscription?.status === 'active' && subscription.autoRenew && subscription.nextChargeAt,
   );
-  const chargeAmount = plan ? formatRubles(plan.amountKopecks) : null;
+  const chargeAmount = plan ? (foreignPrice(plan) ?? formatRubles(plan.amountKopecks)) : null;
 
   return (
     <section className="career-billing-overview" aria-labelledby={titleId}>
@@ -476,7 +477,7 @@ function BillingDesktopReceiptTable({
             <tr key={receipt.invoiceId}>
               <th scope="row">{formatDate(receipt.paidAt, true)}</th>
               <td>{planName(receipt.planId, plans)}</td>
-              <td>{formatRubles(receipt.amountKopecks)}</td>
+              <td>{foreignPrice(receipt) ?? formatRubles(receipt.amountKopecks)}</td>
               <td>
                 <ReceiptValue receipt={receipt} />
               </td>
@@ -510,7 +511,7 @@ function BillingMobileReceiptCards({
             </div>
             <div className="career-billing-fact">
               <dt>Сумма</dt>
-              <dd>{formatRubles(receipt.amountKopecks)}</dd>
+              <dd>{foreignPrice(receipt) ?? formatRubles(receipt.amountKopecks)}</dd>
             </div>
             <div className="career-billing-fact">
               <dt>Чек</dt>

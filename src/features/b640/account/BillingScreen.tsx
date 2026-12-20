@@ -26,7 +26,7 @@ import {
 } from './billingModel';
 import { CheckoutScreen } from './CheckoutScreen';
 import { PaymentReturn } from './PaymentReturn';
-import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
+import { LiveConsultantRequest, useLiveConsultantPrice } from './LiveConsultant';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 
 const TARIFFS_PATH = buildNodePath('t01');
@@ -275,16 +275,18 @@ function Receipts({ billing, load }: PartProps) {
 }
 
 function LiveConsultantRow() {
-  const [price, unit] = LIVE_CONSULTANT_PRICE.split(/\s+в\s+/u);
+  const live = useLiveConsultantPrice();
   return (
     <section className="set-group blx-live" aria-label="Живой консультант">
       <ul className="set-list">
         <li className="set-row">
           <div className="set-l">
             <span className="set-t">Живой консультант</span>
-            <span className="set-v">
-              {price} <small>в {unit}</small>
-            </span>
+            {live ? (
+              <span className="set-v">
+                {live.rate} <small>в {live.unit}</small>
+              </span>
+            ) : null}
           </div>
           <div className="set-r">
             <LiveConsultantRequest />

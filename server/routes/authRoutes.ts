@@ -197,7 +197,7 @@ async function handleLogin(deps: RouteDeps, request: FastifyRequest, reply: Fast
     return sendError(reply, request, 401, 'invalid_credentials', 'Неверный логин или пароль.', false);
   }
   const gated = await twoFactorLoginGate(deps, request, reply, authenticated, deviceId ?? null);
-  if (gated) return gated;
+  if (gated) return reply;
   await startSession(deps, request, reply, authenticated.sessionToken);
   evaluateRegionAfterSignIn(deps, request, authenticated.principal);
   return {
@@ -718,7 +718,7 @@ async function handlePasswordReset(deps: RouteDeps, request: FastifyRequest, rep
       authenticated,
       clientDeviceIdFrom(request) ?? null,
     );
-    if (gated) return gated;
+    if (gated) return reply;
     await startSession(deps, request, reply, authenticated.sessionToken);
     evaluateRegionAfterSignIn(deps, request, authenticated.principal);
     return {

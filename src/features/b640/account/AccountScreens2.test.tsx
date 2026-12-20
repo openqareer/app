@@ -519,25 +519,28 @@ describe('n06 «Приложение»', () => {
   it('B845: пока выбор языка не открыт, строка «Язык» — прежний текст', async () => {
     const root = await open(<AppScreen node={node('n06')} />);
     expect(root.querySelector('.apx-lang')?.textContent).toBe('ЯзыкРусский');
-    expect(root.querySelector('[role=radiogroup][aria-label="Язык"]')).toBeNull();
+    expect(root.querySelector('button[lang]')).toBeNull();
   });
 
   it('B845: с открытым выбором — переключатель; сбой возвращает прежний язык', async () => {
     const root = await open(<AppScreen node={node('n06')} />, '', { ...session, interfaceLanguage: 'ru' });
-    const options = [...root.querySelectorAll('[role=radiogroup][aria-label="Язык"] label')];
-    expect(options.map((item) => item.textContent)).toEqual(['Русский', 'English']);
-    const [russian, english] = options.map((item) => item.querySelector('input') as HTMLInputElement);
-    expect(russian.checked).toBe(true);
+    const [russian, english, ...rest] = [...root.querySelectorAll<HTMLButtonElement>('button[lang]')];
+    const pressed = (button: Element) => button.getAttribute('aria-pressed') === 'true';
+    expect([russian.textContent, english.textContent, rest.length]).toEqual(['Русский', 'English', 0]);
+    expect(english.lang).toBe('en');
+    expect(pressed(russian)).toBe(true);
+    click(russian);
+    expect(api.saveInterfaceLanguage).not.toHaveBeenCalled();
     api.saveInterfaceLanguage.mockRejectedValueOnce(new Error('сеть'));
     click(english);
     await settle();
-    expect(russian.checked).toBe(true);
+    expect(pressed(russian)).toBe(true);
     expect(root.querySelector('.set-res.is-err')?.textContent).toContain('Не сохранилось');
     expect(api.syncInterfaceLanguage).not.toHaveBeenCalled();
     api.saveInterfaceLanguage.mockResolvedValueOnce(undefined);
     click(english);
     await settle();
-    expect(english.checked).toBe(true);
+    expect(pressed(english)).toBe(true);
     expect(api.syncInterfaceLanguage).toHaveBeenCalledWith('en');
   });
 
