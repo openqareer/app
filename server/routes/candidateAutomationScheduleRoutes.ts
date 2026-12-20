@@ -8,7 +8,7 @@ import {
 } from '../candidate/candidateAutomationScheduler';
 import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import type { RouteDeps } from './deps';
-import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
+import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError, storedPlan } from './helpers';
 
 type ScheduleDeps = RouteDeps & {
   readonly automationRepository: SqliteCandidateAutomationRepository;
@@ -187,9 +187,8 @@ async function dispatchDueItem(
     const dispatch = new CandidateAutomationDispatch({
       repository: deps.automationRepository,
       executor: deps.candidateActionExecutor,
-      automaticAllowed: (id, now) =>
-        deps.config.billingEnforcement !== true ||
-        deps.billingRepository?.getEffectivePlanForCandidate(id, now.toISOString()) === 'max',
+      automaticAllowed: async (id) =>
+        deps.config.billingEnforcement !== true || (await storedPlan(deps, id)) === 'max',
       alreadySent: (candidateId, { payload }) =>
         deps.candidateStore.findSentApplication(candidateId, {
           clusterId: payload.clusterId,

@@ -242,6 +242,34 @@ describe('openqareer-env-set: чистка снятых вакансий (B878)'
   });
 });
 
+describe('openqareer-env-set: дозаполнение текстов (B891)', () => {
+  const fresh = () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    return file;
+  };
+  it('флаг принимает только on и off', () => {
+    const file = fresh();
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_TEXT_FILL=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['1', 'true', 'ON', '']) {
+      expect(() => run(`OPENQAREER_TEXT_FILL=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+  });
+  it('число досок за такт — целое от 1 до 16', () => {
+    const file = fresh();
+    for (const value of ['1', '5', '9', '10', '16']) {
+      expect(run(`OPENQAREER_TEXT_FILL_PER_TICK=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['0', '17', '99', '-1', '5.5', 'x', '05', '']) {
+      expect(() => run(`OPENQAREER_TEXT_FILL_PER_TICK=${value}\n`, file)).toThrow(
+        /unexpected shape/u,
+      );
+    }
+  });
+});
+
 describe('openqareer-env-set: пережатие и перепроверка (B878)', () => {
   it('принимают off, count и on', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');

@@ -1003,7 +1003,7 @@ msgid "LinkedIn · черновик готов"
 msgstr "LinkedIn · draft ready"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:303
+#: server/routes/candidateAutomationScheduleRoutes.ts:302
 msgid "LinkedIn не подключён"
 msgstr "LinkedIn isn’t connected"
 
@@ -2235,7 +2235,7 @@ msgid "Временные и одноразовые почтовые ящики 
 msgstr "Temporary and disposable email addresses are not supported. Please use a permanent work or personal email."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:262
+#: server/routes/candidateAutomationScheduleRoutes.ts:261
 msgid "Время,Компания,Канал,Результат,Квитанция,Код ошибки"
 msgstr "Time,Company,Channel,Result,Receipt,Error code"
 
@@ -3320,7 +3320,7 @@ msgid "Доставлен"
 msgstr "Delivered"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:313
+#: server/routes/candidateAutomationScheduleRoutes.ts:312
 msgid "Доставлено"
 msgstr "Delivered"
 
@@ -4162,7 +4162,7 @@ msgid "Заполнить вручную"
 msgstr "Fill in manually"
 
 #. js-lingui-explicit-id
-#: server/routes/helpers.ts:103
+#: server/routes/helpers.ts:104
 msgid "Запрос отклонён: источник страницы не подтверждён."
 msgstr "Request rejected: the page’s origin isn’t confirmed."
 
@@ -5158,7 +5158,7 @@ msgid "Лимит в день — от {min} до {max}."
 msgstr "The daily limit is {min} to {max}."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:302
+#: server/routes/candidateAutomationScheduleRoutes.ts:301
 msgid "Лимит дня достигнут"
 msgstr "Daily limit reached"
 
@@ -6563,7 +6563,7 @@ msgid "Не удалось обновить очередь. Попробуйте
 msgstr "Couldn’t update the queue. Try again later."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:211
+#: server/routes/candidateAutomationScheduleRoutes.ts:210
 msgid "Не удалось обработать расписание."
 msgstr "Couldn’t process the schedule."
 
@@ -7269,7 +7269,7 @@ msgstr "form needed"
 #: server/routes/footprintRiskRoutes.ts:35
 #: server/routes/footprintRiskRoutes.ts:90
 #: server/routes/growthGoalRoutes.ts:38
-#: server/routes/helpers.ts:200
+#: server/routes/helpers.ts:201
 #: server/routes/professionPathRoutes.ts:45
 #: server/routes/profileB640Routes.ts:70
 #: server/routes/rejectionReviewRoutes.ts:66
@@ -7301,7 +7301,7 @@ msgstr "Sign in to your account to continue."
 #: server/routes/authRoutes.ts:609
 #: server/routes/authRoutes.ts:630
 #: server/routes/authRoutes.ts:641
-#: server/routes/helpers.ts:308
+#: server/routes/helpers.ts:324
 msgid "Нужна действующая сессия."
 msgstr "Sign in to continue."
 
@@ -8815,12 +8815,12 @@ msgid "Очередь на паузе. Снимите паузу, чтобы п�
 msgstr "The queue is paused. Resume it to continue."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:315
+#: server/routes/candidateAutomationScheduleRoutes.ts:314
 msgid "Ошибка"
 msgstr "Error"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:305
+#: server/routes/candidateAutomationScheduleRoutes.ts:304
 msgid "Ошибка отправки"
 msgstr "Sending error"
 
@@ -8871,7 +8871,7 @@ msgstr "Patents"
 
 #. js-lingui-explicit-id
 #: server/routes/candidateAutomationScheduleRoutes.ts:165
-#: server/routes/candidateAutomationScheduleRoutes.ts:304
+#: server/routes/candidateAutomationScheduleRoutes.ts:303
 msgid "Пауза"
 msgstr "Paused"
 
@@ -9249,7 +9249,7 @@ msgid "По площадкам"
 msgstr "By job site"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:306
+#: server/routes/candidateAutomationScheduleRoutes.ts:305
 msgid "По расписанию"
 msgstr "On schedule"
 
@@ -9460,7 +9460,7 @@ msgid "Подготовка к интервью"
 msgstr "Interview prep"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:306
+#: server/routes/candidateAutomationScheduleRoutes.ts:305
 msgid "Подготовлено"
 msgstr "Prepared"
 
@@ -9551,7 +9551,7 @@ msgid "Подстроим «Сегодня» и «Карьеру» под ваш
 msgstr "We’ll adapt Today and Career to your goal"
 
 #. js-lingui-explicit-id
-#: server/routes/helpers.ts:261
+#: server/routes/helpers.ts:277
 msgid "Подтвердите email, чтобы открыть кабинет."
 msgstr "Confirm your email to open your account."
 
@@ -10699,7 +10699,7 @@ msgid "Проверьте фильтр очереди."
 msgstr "Check the queue filter."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:231
+#: server/routes/candidateAutomationScheduleRoutes.ts:230
 msgid "Проверьте фильтры журнала."
 msgstr "Check the log filters."
 
@@ -12449,7 +12449,7 @@ msgid "Снимок в этом статусе нельзя изменить."
 msgstr "A snapshot with this status can’t be changed."
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:314
+#: server/routes/candidateAutomationScheduleRoutes.ts:313
 msgid "Снято вами"
 msgstr "Removed by you"
 
@@ -13344,17 +13344,17 @@ msgid "Требования: {matched} из {total} есть в профиле"
 msgstr "Requirements: {matched} of {total} are in your profile"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:301
+#: server/routes/candidateAutomationScheduleRoutes.ts:300
 msgid "Требуется новое одобрение"
 msgstr "New approval needed"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:300
+#: server/routes/candidateAutomationScheduleRoutes.ts:299
 msgid "Требуется согласие на автоотклики"
 msgstr "Auto-apply consent needed"
 
 #. js-lingui-explicit-id
-#: server/routes/candidateAutomationScheduleRoutes.ts:298
+#: server/routes/candidateAutomationScheduleRoutes.ts:297
 msgid "Требуется согласие на действия от вашего имени"
 msgstr "Consent to act on your behalf needed"
 
