@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import { useToast } from '../../kit';
 import { useShell } from '../../shell/ShellContext';
@@ -26,11 +27,14 @@ export function useOwnSection(): OwnSection {
     if (panelOpen) closePanel();
     else setPanelOpen(true);
   }, [panelOpen, closePanel]);
-  const removeWithToast = useCallback((id: string) => {
-    remove(id).then(
-      () => toast.show({ text: 'Удалено' }),
-      () => toast.show({ text: 'Не удалось удалить. Попробуйте ещё раз.' }),
-    );
-  }, [remove, toast]);
+  const removeWithToast = useCallback(
+    (id: string) => {
+      remove(id).then(
+        () => toast.show({ text: t('Удалено') }),
+        () => toast.show({ text: t('Не удалось удалить. Попробуйте ещё раз.') }),
+      );
+    },
+    [remove, toast],
+  );
   return { ...own, panelOpen, togglePanel, closePanel, removeWithToast };
 }

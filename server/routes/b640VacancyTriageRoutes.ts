@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { parse as parseQuery } from 'node:querystring';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -154,12 +155,12 @@ const postTriage = async (
   if (!candidate) return reply;
   const body = bodySchema.safeParse(request.body);
   if (!body.success) {
-    return sendError(reply, request, 400, 'invalid_body', 'Неверный список вакансий для разбора.', false);
+    return sendError(reply, request, 400, 'invalid_body', t('Неверный список вакансий для разбора.'), false);
   }
   const deps = withRequestScopedCandidateReads(routeDeps);
   const source = await triageRows(deps, request, candidate.id, body.data);
   if (!source) {
-    return sendError(reply, request, 400, 'invalid_body', 'Неверные фильтры подборки для разбора.', false);
+    return sendError(reply, request, 400, 'invalid_body', t('Неверные фильтры подборки для разбора.'), false);
   }
   const data = await buildTriage(deps, candidate.id, source, body.data.answers);
   return { data, meta: { requestId: request.id } };

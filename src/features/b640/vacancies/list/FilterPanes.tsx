@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { Icon, Link } from '../../kit';
 import { conditionsPath } from '../../career/careerPaths';
@@ -50,8 +51,13 @@ function Search({ label, value, onChange }: { label: string; value: string; onCh
   return (
     <label className="search">
       <Icon name="search" />
-      <span className="vh">Найти: {label}</span>
-      <input type="search" placeholder={`Найти: ${label}`} value={value} onChange={(event) => onChange(event.target.value)} />
+      <span className="vh">{t('Найти: {label}', { label })}</span>
+      <input
+        type="search"
+        placeholder={t('Найти: {label}', { label })}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </label>
   );
 }
@@ -73,7 +79,7 @@ function MultiPane({ kind, search, ...props }: PaneProps & { kind: 'roles' | 'lo
                 <input type="checkbox" checked={filters.reloc} onChange={() => onChange({ ...filters, reloc: !filters.reloc })} />
                 <span className="vt-opt-t">
                   <Icon name="plane" />
-                  Релокация
+                  {t('Релокация')}
                 </span>
               </label>
             </li>
@@ -81,13 +87,13 @@ function MultiPane({ kind, search, ...props }: PaneProps & { kind: 'roles' | 'lo
         ) : null}
         {top.length > 0 ? (
           <>
-            <h4 className="vt-pop-h">Частые</h4>
+            <h4 className="vt-pop-h">{t('Частые')}</h4>
             <CheckList items={top} chosen={chosen} onToggle={toggle} />
           </>
         ) : null}
         {rest.length > 0 ? (
           <>
-            <h4 className="vt-pop-h">Остальные</h4>
+            <h4 className="vt-pop-h">{t('Остальные')}</h4>
             <CheckList items={rest} chosen={chosen} onToggle={toggle} />
           </>
         ) : null}
@@ -119,8 +125,34 @@ function DatePane({ filters, options, onChange }: PaneProps) {
 function FloorLink() {
   return (
     <Link className="row-act vt-floor" to={conditionsPath()}>
-      Зарплата от — в условиях поиска
+      {t('Зарплата от — в условиях поиска')}
     </Link>
+  );
+}
+
+function CurrencySeg({
+  name,
+  currency,
+  onCurrency,
+}: { name: string } & Pick<PaneProps, 'currency' | 'onCurrency'>) {
+  return (
+    <fieldset className="ccy">
+      <legend className="vh">{t('Валюта денег')}</legend>
+      <div className="ccy-seg">
+        {CURRENCY_OPTIONS.map((option) => (
+          <label key={option.code}>
+            <input
+              type="radio"
+              name={name}
+              value={option.code}
+              checked={currency === option.code}
+              onChange={() => onCurrency(option.code)}
+            />
+            <span aria-label={option.aria}>{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -143,28 +175,27 @@ function MoneyPane({ filters, currency, onChange, onCurrency }: PaneProps) {
   };
   return (
     <>
-      <fieldset className="ccy">
-        <legend className="vh">Валюта денег</legend>
-        <div className="ccy-seg">
-          {CURRENCY_OPTIONS.map((option) => (
-            <label key={option.code}>
-              <input type="radio" name={`${id}-ccy`} value={option.code} checked={currency === option.code} onChange={() => onCurrency(option.code)} />
-              <span aria-label={option.aria}>{option.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <CurrencySeg name={`${id}-ccy`} currency={currency} onCurrency={onCurrency} />
       <div className="vt-pop-list">
         <div className="vt-money-f">
-          <label htmlFor={id}>Зарплата от</label>
+          <label htmlFor={id}>{t('Зарплата от')}</label>
           <div className="vt-money-in">
-            <input id={id} type="text" inputMode="numeric" placeholder="500" value={text} aria-invalid={bad || undefined} aria-describedby={bad ? `${id}-e` : undefined} onChange={(event) => edit(event.target.value)} />
-            <span aria-hidden="true">тыс.</span>
+            <input
+              id={id}
+              type="text"
+              inputMode="numeric"
+              placeholder="500"
+              value={text}
+              aria-invalid={bad || undefined}
+              aria-describedby={bad ? `${id}-e` : undefined}
+              onChange={(event) => edit(event.target.value)}
+            />
+            <span aria-hidden="true">{t('тыс.')}</span>
           </div>
           {bad ? (
             <p className="va-err vt-money-e" id={`${id}-e`} role="alert">
               <Icon name="warn" />
-              Введите число
+              {t('Введите число')}
             </p>
           ) : null}
         </div>
@@ -176,8 +207,8 @@ function MoneyPane({ filters, currency, onChange, onCurrency }: PaneProps) {
 
 /** Содержимое одного фильтра: общее для поповера (1440/1176) и листа (390). */
 export function FilterPane({ kind, ...props }: PaneProps & { kind: FilterKind }) {
-  if (kind === 'roles') return <MultiPane kind="roles" search="роли" {...props} />;
-  if (kind === 'locations') return <MultiPane kind="locations" search="локации" {...props} />;
+  if (kind === 'roles') return <MultiPane kind="roles" search={t('роли')} {...props} />;
+  if (kind === 'locations') return <MultiPane kind="locations" search={t('локации')} {...props} />;
   if (kind === 'formats') return <MultiPane kind="formats" {...props} />;
   if (kind === 'money') return <MoneyPane {...props} />;
   return <DatePane {...props} />;

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { startEarlyRead } from '../../shell/earlyRead';
 import { getFirstListPage } from './b640Api';
 import { linkedRole } from '../career/careerPaths';
@@ -17,7 +18,7 @@ export function preload(code: string, search: string): void {
 
 /** Вход раздела «Вакансии»: подборка, сохранённые и карточка вакансии. */
 export default function Section({ node, params }: SectionProps) {
-  useB640Title('Вакансии');
+  useB640Title(t('Вакансии'));
   if (node.code === 's07') return <ListScreen />;
   if (node.code === 'v06s') return <SavedScreen />;
   if (node.code === 'v04' && params.vacancyId?.startsWith(OWN_VACANCY_ID_PREFIX))

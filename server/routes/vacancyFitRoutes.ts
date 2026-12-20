@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance } from 'fastify';
 import type { RouteDeps } from './deps';
 import { retryOnSqliteBusy } from '../data/sqliteBusyRetry';
@@ -26,11 +27,11 @@ export async function registerVacancyFitRoutes(app: FastifyInstance, deps: Route
       );
       if (!candidate) return undefined;
       const id = (request.params as { id: string }).id;
-      if (id.length > 200) return sendError(reply, request, 400, 'invalid_vacancy_id', 'Проверьте вакансию.', false);
+      if (id.length > 200) return sendError(reply, request, 400, 'invalid_vacancy_id', t('Проверьте вакансию.'), false);
       const target = readVacancyFitTarget(deps, id);
-      if (!target) return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+      if (!target) return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
       const runtime = deps.vacancyMechanics;
-      if (!runtime) return sendError(reply, request, 503, 'fit_unavailable', 'Расчёт пока недоступен.', true);
+      if (!runtime) return sendError(reply, request, 503, 'fit_unavailable', t('Расчёт пока недоступен.'), true);
       const input = vacancyFitContext(deps, candidate.id, target, []);
       reply.header('Cache-Control', 'private, no-store');
       const view = runtime.view(input);

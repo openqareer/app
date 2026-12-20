@@ -1,8 +1,9 @@
+import { t } from '../../../../../../shared/i18n/t';
 import type { B640CompanyPerson } from '../../../../../../shared/b640Companies';
 import { Icon, Link } from '../../../kit';
 import type { CardData } from '../useCardData';
 
-const PLATFORM_MEMBER = 'Участник OpenQareer';
+const PLATFORM_MEMBER = t('Участник OpenQareer');
 
 /** «Денис Лавров» → «ДЛ». */
 export function initials(name: string): string {
@@ -10,12 +11,12 @@ export function initials(name: string): string {
     .trim()
     .split(/\s+/u)
     .slice(0, 2)
-    .map((word) => word.charAt(0).toLocaleUpperCase('ru'))
+    .map((word) => word.charAt(0).toLocaleUpperCase())
     .join('');
 }
 
 function PersonRow({ person }: { readonly person: B640CompanyPerson }) {
-  const name = person.platformMember ? PLATFORM_MEMBER : (person.name ?? 'Без имени');
+  const name = person.platformMember ? PLATFORM_MEMBER : (person.name ?? t('Без имени'));
   const sub = [person.roleTitle, person.evidence].filter(Boolean).join(', ');
   return (
     <li>
@@ -25,7 +26,7 @@ function PersonRow({ person }: { readonly person: B640CompanyPerson }) {
       <span className="vc2-grow">
         {name}
         <span className={person.circle === 1 ? 'vc2-circ is-first' : 'vc2-circ'}>
-          {person.circle} круг
+          {t('{circle, plural, =1 {1 круг} other {# круг}}', { circle: person.circle })}
         </span>
         {sub ? <span className="vc2-s">{sub}</span> : null}
       </span>
@@ -58,7 +59,7 @@ export function CompanyCard({ item, data, companyPath }: CompanyCardProps) {
       {about ? <p className="vc2-sub">{about}</p> : null}
       {recruiter ? (
         <>
-          <h3>Кто нанимает</h3>
+          <h3>{t('Кто нанимает')}</h3>
           <ul className="vc2-people">
             <li>
               <span className="vc2-avatar" aria-hidden="true">
@@ -66,7 +67,7 @@ export function CompanyCard({ item, data, companyPath }: CompanyCardProps) {
               </span>
               <span className="vc2-grow">
                 {recruiter.fullName}
-                <span className="vc2-s">{recruiter.roleTitle || 'Рекрутер этой вакансии'}</span>
+                <span className="vc2-s">{recruiter.roleTitle || t('Рекрутер этой вакансии')}</span>
               </span>
             </li>
           </ul>
@@ -74,7 +75,9 @@ export function CompanyCard({ item, data, companyPath }: CompanyCardProps) {
       ) : null}
       {people.length > 0 ? (
         <>
-          <h3>{named > 0 ? `Мои связи в компании · ${named}` : 'Мои связи в компании'}</h3>
+          <h3>
+            {named > 0 ? t('Мои связи в компании · {named}', { named }) : t('Мои связи в компании')}
+          </h3>
           <ul className="vc2-people">
             {people.map((person) => (
               <PersonRow key={person.id} person={person} />

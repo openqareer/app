@@ -56,7 +56,7 @@ describe('vacancySections (B800)', () => {
 
   it('пожелания — отдельным списком, не среди требований (B794)', () => {
     const sections = vacancySections({ ...brief, wishes: ['Опыт в антифроде.'] }, fit);
-    expect(sections?.wishes).toEqual([{ text: 'Опыт в антифроде.', mark: 'нет в профиле' }]);
+    expect(sections?.wishes).toEqual([{ text: 'Опыт в антифроде.', mark: 'none' }]);
     expect(sections?.requirements.map(({ text }) => text)).not.toContain('Опыт в антифроде.');
   });
 
@@ -65,9 +65,9 @@ describe('vacancySections (B800)', () => {
       duties: ['Вести команду'],
       requirements: [
         { text: 'Google Cloud' },
-        { text: 'Go, Kubernetes', mark: 'частично' },
-        { text: 'Опыт в антифроде.', mark: 'нет в профиле' },
-        { text: 'Найм руководителей', mark: 'частично' },
+        { text: 'Go, Kubernetes', mark: 'partial' },
+        { text: 'Опыт в антифроде.', mark: 'none' },
+        { text: 'Найм руководителей', mark: 'partial' },
         { text: 'English' },
       ],
       conditions: ['ДМС'],
@@ -90,7 +90,7 @@ describe('vacancySections (B800)', () => {
   it('задачи есть, раздела требований нет — посчитанные требования; разделов нет — null', () => {
     const lines = vacancySections({ ...brief, requirements: [] }, fit)?.requirements;
     expect(lines).toHaveLength(5);
-    expect(lines?.[2]).toEqual({ text: 'Опыт в антифроде', mark: 'нет в профиле' });
+    expect(lines?.[2]).toEqual({ text: 'Опыт в антифроде', mark: 'none' });
     expect(vacancySections({ duties: [], requirements: [], opening: 'О.' }, fit)).toBeNull();
   });
 });

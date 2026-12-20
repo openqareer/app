@@ -52,6 +52,7 @@ export const TRANSLATED_FILES = [
   'src/features/b640/profile/**/*.{ts,tsx}',
   // «Релокация» (relocation*) переводится своим разделом.
   'src/features/b640/career/{[!rR],[rR]o}*.{ts,tsx}',
+  'src/features/b640/vacancies/{*,card/*,card/desktop/{[!t],t[!e]}*,list/{[!f],f[!i],fi[!x]}*}.{ts,tsx}',
   'src/features/b640/footprint/**/*.{ts,tsx}',
   'src/features/skills/roleSkillLabels.ts',
   'src/features/tariffs/ladderRefusals.ts',

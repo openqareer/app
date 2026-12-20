@@ -1,7 +1,8 @@
+import { t } from '../../../../../shared/i18n/t';
 import { pressApply } from '../../apply/applyIntent';
 import type { RecruiterContact } from '../../../../../shared/recruiterContact';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
-import { pluralWordRu } from '../../../../../shared/pluralRu';
+import { rich } from '../../../i18n/rich';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { Fold } from './Fold';
@@ -44,8 +45,7 @@ export function companyFacts(
   };
 }
 
-const VACANCY_FORMS: [string, string, string] = ['вакансия', 'вакансии', 'вакансий'];
-const ACQUAINT_FORMS: [string, string, string] = ['знакомый', 'знакомых', 'знакомых'];
+const NUM = { n: (text: string) => <span className="num">{text}</span> };
 
 /** «Ещё 2 вакансии · 3 знакомых»: числа в `.num`, слова рядом через неразрывный пробел. */
 function MoreLink({
@@ -60,20 +60,25 @@ function MoreLink({
   return (
     <Link className="row-act v4-co-more" to={path}>
       <Icon name="building" />
-      {vacancies === 0 && acquaint === 0 ? 'Карточка компании' : null}
-      {vacancies > 0 ? (
-        <>
-          Ещё <span className="num">{vacancies}</span>
-          {`\u00a0${pluralWordRu(vacancies, VACANCY_FORMS)}`}
-        </>
-      ) : null}
+      {vacancies === 0 && acquaint === 0 ? t('Карточка компании') : null}
+      {vacancies > 0
+        ? rich(
+            t(
+              'Ещё <n>{count}</n> {count, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}}',
+              { count: vacancies },
+            ),
+            NUM,
+          )
+        : null}
       {vacancies > 0 && acquaint > 0 ? ' · ' : null}
-      {acquaint > 0 ? (
-        <>
-          <span className="num">{acquaint}</span>
-          {`\u00a0${pluralWordRu(acquaint, ACQUAINT_FORMS)}`}
-        </>
-      ) : null}
+      {acquaint > 0
+        ? rich(
+            t('<n>{count}</n> {count, plural, one {знакомый} other {знакомых}}', {
+              count: acquaint,
+            }),
+            NUM,
+          )
+        : null}
     </Link>
   );
 }
@@ -85,7 +90,7 @@ export function CompanyBlock(props: CompanyBlockProps) {
   if (!companyPath && !recruiter) return null;
   const facts = companyFacts(props);
   return (
-    <Fold title="О компании" className="v4-about-co" openOnDesktop>
+    <Fold title={t('О компании')} className="v4-about-co" openOnDesktop>
       {facts.lines.length > 0 ? (
         <ul className="v4-co">
           {facts.lines.map((line) => (
@@ -105,7 +110,7 @@ export function CompanyBlock(props: CompanyBlockProps) {
             onClick={() => pressApply(vacancyId)}
           >
             <Icon name="send" />
-            Откликнуться напрямую
+            {t('Откликнуться напрямую')}
           </Link>
         </div>
       ) : null}

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { OwnVacancy } from '../../../../../shared/b640OwnVacancy';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
@@ -6,7 +7,7 @@ import { useMatchedPool, type MatchedPool } from '../../../vacancies/useMatchedP
 import { OWN_VACANCY_ID_PREFIX } from '../../../../../shared/b640OwnVacancy';
 import { Link, useToast } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { pluralRu, type MoneyCurrency } from '../format';
+import { type MoneyCurrency } from '../format';
 import { groupIds, savedEntry } from '../cityChoice';
 import { isSaved, useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
 import { CountTitle, LoadErrors, LoadingLine } from './ListParts';
@@ -19,15 +20,18 @@ import { useOwnVacancies } from './useOwnVacancies';
 import { savedMissingFromPool, useSavedBeyondPool } from './savedBeyondPool';
 
 const SAVED_WORD = (count: number): string =>
-  pluralRu(count, 'сохранённая вакансия', 'сохранённые вакансии', 'сохранённых вакансий');
+  t(
+    '{count, plural, one {сохранённая вакансия} few {сохранённые вакансии} many {сохранённых вакансий} other {сохранённые вакансии}}',
+    { count },
+  );
 
 function EmptySaved() {
   return (
     <section className="sv-empty" role="status">
-      <b>Сохранённых вакансий нет</b>
-      <p>Сохраните вакансию закладкой в подборке, и она появится здесь</p>
+      <b>{t('Сохранённых вакансий нет')}</b>
+      <p>{t('Сохраните вакансию закладкой в подборке, и она появится здесь')}</p>
       <Link className="btn is-line" to={buildNodePath('s07')}>
-        Перейти в подборку
+        {t('Перейти в подборку')}
       </Link>
     </section>
   );
@@ -85,9 +89,9 @@ function SavedTop(props: {
         pool={pool}
         links={links}
         poolFailed={pool.failed}
-        poolText="Сохранённые вакансии не загрузились"
+        poolText={t('Сохранённые вакансии не загрузились')}
       />
-      {waiting ? <LoadingLine text="Загружаем сохранённые вакансии" /> : null}
+      {waiting ? <LoadingLine text={t('Загружаем сохранённые вакансии')} /> : null}
     </>
   );
 }
@@ -135,8 +139,8 @@ function useSavedOwn(links: VacancyLinks) {
   const isMarked = ([id, application]: [string, ApplicationView]) => id.startsWith(OWN_VACANCY_ID_PREFIX) && isSaved(application);
   const removeOwn = (id: string) => {
     own.remove(id).then(
-      () => toast.show({ text: 'Удалено' }),
-      () => toast.show({ text: 'Не удалось удалить. Попробуйте ещё раз.' }),
+      () => toast.show({ text: t('Удалено') }),
+      () => toast.show({ text: t('Не удалось удалить. Попробуйте ещё раз.') }),
     );
   };
   return {
@@ -201,7 +205,7 @@ export function SavedScreen() {
       <section
         className="col vl vt-wrap is-v6"
         {...(counting
-          ? { 'aria-label': 'Сохранённые вакансии' }
+          ? { 'aria-label': t('Сохранённые вакансии') }
           : { 'aria-labelledby': 'list-title' })}
       >
         <SavedTop pool={pool} links={links} count={total} counting={counting} waiting={loading} />

@@ -1,3 +1,4 @@
+import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
 import { t } from '../../../../../shared/i18n/t';
 import { Icon, InfoTip, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -31,7 +32,9 @@ export interface ComposeViewProps {
 }
 
 /** Полное имя в дательном падеже нужно макету («Роману Ефимову»): склоняем обе части. */
+/* eslint-disable i18n/no-untranslated-text -- падежные окончания только русских имён */
 function dative(name: string): string {
+  if (!isRussianInterface()) return name;
   return name
     .trim()
     .split(/\s+/u)
@@ -45,6 +48,7 @@ function dative(name: string): string {
     })
     .join(' ');
 }
+/* eslint-enable i18n/no-untranslated-text */
 
 function evidenceOf(data: CardData, action: ComposeAction): string | undefined {
   const target = action.message.target;
@@ -64,8 +68,7 @@ type HeadProps = Pick<ComposeViewProps, 'item' | 'data' | 'sourceName' | 'onBack
 function longDate(item: LoadedItem): string {
   const date = new Date(item.cluster.sources[0]?.observedAt ?? item.cluster.firstObservedAt);
   if (Number.isNaN(date.getTime())) return '';
-  const format = { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' } as const;
-  return new Intl.DateTimeFormat('ru-RU', format).format(date);
+  return dayMonth(date, 'long', 'Europe/Moscow');
 }
 
 /** Строки шапки контекста: «Город, формат», вилка, «площадка, дата». */
@@ -88,7 +91,7 @@ function Head(props: HeadProps) {
   const { cluster } = props.item;
   return (
     <CtxHead
-      kind="Вакансия"
+      kind={t('Вакансия')}
       title={`${cluster.canonicalTitle} · ${cluster.canonicalCompany}`}
       meta={headMeta(props, currency)}
     >
@@ -101,7 +104,7 @@ function Head(props: HeadProps) {
         }}
       >
         <Icon name="right" />
-        Открыть: вакансия
+        {t('Открыть: вакансия')}
       </Link>
     </CtxHead>
   );
@@ -112,7 +115,7 @@ function CoachFold({ vacancyId }: { readonly vacancyId: string }) {
   const verdict = coachVerdict(useVacancyFit(vacancyId).view);
   if (verdict === null) return null;
   return (
-    <Fold title="Вывод ИИ-консультанта" summaryId="v4-coach">
+    <Fold title={t('Вывод ИИ-консультанта')} summaryId="v4-coach">
       <p className="mod-text">{verdict}</p>
     </Fold>
   );
@@ -123,10 +126,16 @@ function LeftColumn({ item, data, action, onBack, vacancyId }: ComposeViewProps)
   const evidence = evidenceOf(data, action);
   return (
     <div className="col">
-      <section className="lead" aria-label={`Написать ${action.recipient}`}>
+      <section
+        className="lead"
+        aria-label={t('Написать {recipient}', { recipient: action.recipient })}
+      >
         <h2 className="lead-title">
-          {`Написать ${dative(action.recipient)}`}
-          <InfoTip label="Где пересеклись" text={[company, evidence].filter(Boolean).join(' · ')} />
+          {t('Написать {toName}', { toName: dative(action.recipient) })}
+          <InfoTip
+            label={t('Где пересеклись')}
+            text={[company, evidence].filter(Boolean).join(' · ')}
+          />
         </h2>
         <MessageDraft
           key={JSON.stringify(action.message.target)}
@@ -151,8 +160,8 @@ function AboutCompany(props: Pick<ComposeViewProps, 'data' | 'item'>) {
   });
   if (facts.lines.length === 0) return null;
   return (
-    <section className="mod v4-about-co" aria-label="О компании">
-      <h3 className="mod-title">О компании</h3>
+    <section className="mod v4-about-co" aria-label={t('О компании')}>
+      <h3 className="mod-title">{t('О компании')}</h3>
       <ul className="v4-co">
         {facts.lines.map((line) => (
           <li key={line}>{line}</li>
@@ -167,7 +176,7 @@ function RightColumn({ item, data, companyPath, vacancyId, onSwitch }: ComposeVi
   return (
     <div className="col">
       {lines ? (
-        <Fold title={`Деньги · ${lines.big}`}>
+        <Fold title={t('Деньги · {big}', { big: lines.big })}>
           <MoneyBlock
             item={item}
             rates={data.rates}
@@ -176,7 +185,7 @@ function RightColumn({ item, data, companyPath, vacancyId, onSwitch }: ComposeVi
           />
         </Fold>
       ) : null}
-      <Fold title="О компании и люди">
+      <Fold title={t('О компании и люди')}>
         <AboutCompany item={item} data={data} />
         <HireBlock
           company={item.cluster.canonicalCompany}

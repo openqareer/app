@@ -517,13 +517,13 @@
       display: none;
     }
     .b640 .vc2-text > summary::after {
-      content: 'Показать';
+      content: attr(data-show);
       font-size: var(--career-text-xs);
       font-weight: 600;
       color: var(--career-accent-hover);
     }
     .b640 .vc2-text[open] > summary::after {
-      content: 'Свернуть';
+      content: attr(data-hide);
     }
     .b640 .vc2-text > div {
       display: grid;

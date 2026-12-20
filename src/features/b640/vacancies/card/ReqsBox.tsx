@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { Icon } from '../../kit';
@@ -34,7 +35,7 @@ export function ReqsBox({ view }: ReqsBoxProps) {
           <p className="v4-fd-src">{countLine(view)}</p>
           {wishes.length > 0 ? (
             <>
-              <h4 className="v4-wish-h">Будет плюсом</h4>
+              <h4 className="v4-wish-h">{t('Будет плюсом')}</h4>
               <RequirementList rows={wishes} />
             </>
           ) : null}

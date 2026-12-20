@@ -1,4 +1,5 @@
 import { t } from '../../../../../shared/i18n/t';
+import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
 import {
   formatMarketSalaryRange,
   formatSalaryAmount,
@@ -6,7 +7,7 @@ import {
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { formatStatedCompensation } from '../../../vacancies/vacancyCompensation';
-import { moneyView, pluralRu, type MoneyCurrency } from '../format';
+import { moneyView, type MoneyCurrency } from '../format';
 import type { Expectation } from './moneyScale';
 
 const TARGETS: readonly MoneyCurrency[] = ['RUB', 'USD', 'EUR', 'AED', 'ORIG'];
@@ -31,6 +32,7 @@ export interface MoneyLines {
 }
 
 function ratesDate(rates: CurrencyRates): string {
+  if (!isRussianInterface()) return dayMonth(new Date(`${rates.date}T00:00:00Z`), 'short', 'UTC');
   const [, month, day] = rates.date.split('-');
   return `${day}.${month}`;
 }
@@ -55,7 +57,9 @@ const withSalary = (count: number): string =>
     { count },
   );
 const vacanciesOnly = (count: number): string =>
-  `${count} ${pluralRu(count, 'вакансия', 'вакансии', 'вакансий')}`;
+  t('{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}}', {
+    count,
+  });
 
 /** «Рынок по роли 380–520 тыс. ₽, 96 вакансий с зарплатой. Ваши ожидания — 500 тыс. ₽.» */
 export function moneyTip(item: MatchedVacancyItem, expectation?: Expectation): string {
@@ -94,11 +98,14 @@ export function moneyLines(
   const view = moneyView(item, { currency, rates });
   const converted =
     view.title && rates
-      ? `в вакансии ${formatStatedCompensation(salary, rates)}, курс ЦБ на ${ratesDate(rates)}`
+      ? t('в вакансии {money}, курс ЦБ на {day}', {
+          money: formatStatedCompensation(salary, rates),
+          day: ratesDate(rates),
+        })
       : undefined;
   return {
     big: view.text,
-    small: 'в вакансии',
+    small: t('в вакансии'),
     ...(converted ? { converted } : {}),
     tip: moneyTip(item, expectation),
   };
@@ -111,12 +118,17 @@ export function scaleLabel(
   expectation?: Expectation,
 ): string {
   const market = item.explanation.marketSalary;
-  const head = market ? `рынок ${marketText(market, vacanciesOnly)}` : 'рынка по роли нет';
+  const head = market
+    ? t('рынок {range}', { range: marketText(market, vacanciesOnly) })
+    : t('рынка по роли нет');
   const mine =
     parts.me && expectation
-      ? `ваши ожидания ${formatSalaryAmount(expectation.amount, expectation.currency)}`
+      ? formatSalaryAmount(expectation.amount, expectation.currency)
       : undefined;
-  const marked = [parts.fork ? 'вилка вакансии' : undefined, mine].filter(Boolean);
-  if (marked.length === 0) return `Шкала: ${head}`;
-  return `Шкала: ${head}; ${marked.join(' и ')} ${marked.length > 1 ? 'отмечены' : 'отмечена'}`;
+  if (parts.fork && mine) {
+    return t('Шкала: {head}; вилка вакансии и ваши ожидания {mine} отмечены', { head, mine });
+  }
+  if (parts.fork) return t('Шкала: {head}; вилка вакансии отмечена', { head });
+  if (mine) return t('Шкала: {head}; ваши ожидания {mine} отмечены', { head, mine });
+  return t('Шкала: {head}', { head });
 }
