@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import './today.css';
 import './today-390.css';
 import './interviewToast.css';
@@ -16,8 +17,8 @@ import { useB640Title } from '../kit/useB640Title';
  * называет консультанта (B772).
  */
 export function todayTitle(code: string, consultantOpen: boolean): string {
-  if (consultantOpen) return 'ИИ-консультант';
-  return code === 'n01b' ? 'Уведомления' : 'Сегодня';
+  if (consultantOpen) return t('ИИ-консультант');
+  return code === 'n01b' ? t('Уведомления') : t('Сегодня');
 }
 
 /** B792: состав «Сегодня» — рядом с вопросом о сессии. */

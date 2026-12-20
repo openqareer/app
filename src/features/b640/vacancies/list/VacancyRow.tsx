@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { ApplicationView } from '../../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -50,7 +51,7 @@ export function FitCell({ item, env }: { item: MatchedVacancyItem; env: RowEnv }
       <span className={`fit vt-fit is-${mark.tier} num`}>
         {mark.percent}
         <small>%</small>
-        <span className="vh"> совпадение, {fitTierWord(mark.tier)}</span>
+        <span className="vh"> {t('совпадение, {tier}', { tier: fitTierWord(mark.tier) })}</span>
         <span className="vt-lv" aria-hidden="true">
           {[1, 2, 3, 4].map((tick) => (
             <i key={tick} className={tick <= Math.min(4, Math.max(1, Math.floor(mark.percent / 20))) ? 'on' : ''} />
@@ -66,21 +67,21 @@ export function FitCell({ item, env }: { item: MatchedVacancyItem; env: RowEnv }
     return (
       <span className="vt-counting">
         <Icon name="hourglass" />
-        считаем
+        {t('считаем')}
       </span>
     );
   }
   if (env.noRole) {
     return (
       <Link className="row-act vt-fitlink" to={buildNodePath('s10')}>
-        Выберите роль
+        {t('Выберите роль')}
       </Link>
     );
   }
-  if (mark.caption === 'нет профиля') {
+  if (mark.caption === t('нет профиля')) {
     return (
       <Link className="row-act vt-fitlink" to={buildNodePath('p04')}>
-        Добавить опыт
+        {t('Добавить опыт')}
       </Link>
     );
   }
@@ -118,10 +119,15 @@ export function CompanyCell({ item, application }: { item: MatchedVacancyItem; a
     <>
       <CompanyName name={item.cluster.canonicalCompany} />
       {appliedOn(application) ? (
-        <span className="tag ok va-tag" role="img" aria-label="Вы откликнулись" title="Вы откликнулись">
+        <span
+          className="tag ok va-tag"
+          role="img"
+          aria-label={t('Вы откликнулись')}
+          title={t('Вы откликнулись')}
+        >
           <Icon name="check" />
           <span className="va-tag-t" aria-hidden="true">
-            Откликнулся
+            {t('Откликнулся')}
           </span>
         </span>
       ) : null}
@@ -133,29 +139,44 @@ function Actions(props: VacancyRowProps) {
   const { item, application, menuView } = props;
   const phone = useNarrowScreen();
   const saved = props.saved ?? isSaved(application);
-  const favLabel = saved ? 'Убрать из сохранённых' : 'Сохранить вакансию';
+  const favLabel = saved ? t('Убрать из сохранённых') : t('Сохранить вакансию');
   const name = `${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`;
   const menuId = `va-m-${item.cluster.id}`;
   const hiding = menuView === 'hide';
   const more = menuView !== null && !hiding;
   const toggle = (view: MenuView, current: boolean) => (current ? props.onCloseMenu() : props.onMenu(view));
   return (
-    <div className={`va${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`}>
-      <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favLabel} aria-label={`${saved ? 'Сохранено' : 'Сохранить'}: ${name}`} aria-pressed={saved} onClick={props.onToggleSaved}>
+    <div className={`va${menuView ? ' has-m' : ''}`} role="group" aria-label={t('Действия: {name}', { name })}>
+      <button
+        className={`va-b va-fav${saved ? ' is-on' : ''}`}
+        type="button"
+        title={favLabel}
+        aria-label={`${saved ? t('Сохранено') : t('Сохранить')}: ${name}`}
+        aria-pressed={saved}
+        onClick={props.onToggleSaved}
+      >
         <Icon name={phone ? 'bookmark' : saved ? 'starf' : 'star'} />
       </button>
       <button
         className="va-b va-no"
         type="button"
-        title="Не подходит"
-        aria-label="Не подходит"
+        title={t('Не подходит')}
+        aria-label={t('Не подходит')}
         aria-expanded={hiding}
         aria-controls={hiding ? menuId : undefined}
         onClick={() => toggle('hide', hiding)}
       >
         <Icon name="close" />
       </button>
-      <button className="va-b va-more" type="button" title="Ещё действия" aria-label={`Ещё: не подходит, скрыть, поделиться. ${name}`} aria-expanded={more} aria-controls={more ? menuId : undefined} onClick={() => toggle('list', more)}>
+      <button
+        className="va-b va-more"
+        type="button"
+        title={t('Ещё действия')}
+        aria-label={t('Ещё: не подходит, скрыть, поделиться. {name}', { name })}
+        aria-expanded={more}
+        aria-controls={more ? menuId : undefined}
+        onClick={() => toggle('list', more)}
+      >
         <Icon name="more" />
       </button>
       {menuView ? <RowMenu key={menuView} item={item} initialView={menuView} actions={props.menuActions} onClose={props.onCloseMenu} /> : null}
@@ -170,7 +191,17 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
   return (
     <td className="vt-c vt-role">
       <div className="vt-rl">
-        {pick ? <input className="vz-ck" type="checkbox" checked={pick.checked} aria-label={`Скрыть: ${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`} onChange={pick.onToggle} /> : null}
+        {pick ? (
+          <input
+            className="vz-ck"
+            type="checkbox"
+            checked={pick.checked}
+            aria-label={t('Скрыть: {name}', {
+              name: `${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`,
+            })}
+            onChange={pick.onToggle}
+          />
+        ) : null}
         {phone ? (
           // B821: на телефоне вакансия — отдельный экран, а не раскрытие в списке.
           <h3 className="vt-h">
@@ -186,9 +217,13 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
         )}
         {pick ? <span className="vz-why">{pick.reason}</span> : null}
         {wanted ? (
-          <Link className="tag va-tag vg-want" title="Хочу в компанию" to={buildNodePath('o08')}>
+          <Link
+            className="tag va-tag vg-want"
+            title={t('Хочу в компанию')}
+            to={buildNodePath('o08')}
+          >
             <Icon name="building" />
-            <span className="vh">Хочу в компанию</span>
+            <span className="vh">{t('Хочу в компанию')}</span>
           </Link>
         ) : null}
       </div>

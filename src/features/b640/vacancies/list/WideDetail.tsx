@@ -1,3 +1,5 @@
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
+import { rich } from '../../../i18n/rich';
 import { useEffect, useMemo, useState } from 'react';
 import { convertAmount } from '../../../../../shared/currencyRates';
 import { monthlySalary } from '../../../../../shared/monthlyRubSalary';
@@ -71,7 +73,9 @@ function shownCurrency(item: MatchedVacancyItem, env: RowEnv): string {
 
 /** «250» в рублях (тысячи, как в вилке), в другой валюте — сумма целиком со знаком кода. */
 const asked = (amount: number, currency: string): string =>
-  currency === 'RUB' || currency === 'RUR' ? String(Math.round(amount / 1000)) : `${Math.round(amount).toLocaleString('ru-RU')} ${currency}`;
+  currency === 'RUB' || currency === 'RUR'
+    ? String(Math.round(amount / 1000))
+    : `${Math.round(amount).toLocaleString(interfaceLocale())} ${currency}`;
 
 /** «260–300 тыс. ₽, вы просите от 250. Можно просить от 260». */
 export function moneyLine(item: MatchedVacancyItem, env: RowEnv, expectation: Expectation | undefined): string {
@@ -80,9 +84,14 @@ export function moneyLine(item: MatchedVacancyItem, env: RowEnv, expectation: Ex
   const floor = expectation ? convertAmount(expectation.amount, expectation.currency, target, env.rates) : undefined;
   if (floor === undefined) return view.text;
   const salary = monthlySalary(item.cluster.salary, env.rates);
-  const from = salary?.from !== undefined && salary.currency ? convertAmount(salary.from, salary.currency, target, env.rates) : undefined;
-  const line = `${view.text}, вы просите от ${asked(floor, target)}`;
-  return from !== undefined && from > floor ? `${line}. Можно просить от ${asked(from, target)}` : line;
+  const from =
+    salary?.from !== undefined && salary.currency
+      ? convertAmount(salary.from, salary.currency, target, env.rates)
+      : undefined;
+  const line = t('{text}, вы просите от {floor}', { text: view.text, floor: asked(floor, target) });
+  return from !== undefined && from > floor
+    ? t('{line}. Можно просить от {from}', { line, from: asked(from, target) })
+    : line;
 }
 
 function Lines({ item, env, read }: { item: MatchedVacancyItem; env: RowEnv; read: Read }) {
@@ -93,23 +102,25 @@ function Lines({ item, env, read }: { item: MatchedVacancyItem; env: RowEnv; rea
   return (
     <div className="vw-main">
       {summary ? <h4>{summary.title}</h4> : null}
-      {summary && summary.missing.length > 0 ? <p>Не хватает: {summary.missing.join(', ')}.</p> : null}
+      {summary && summary.missing.length > 0 ? (
+        <p>{t('Не хватает: {skills}.', { skills: summary.missing.join(', ') })}</p>
+      ) : null}
       <p>
-        <b>Деньги:</b> {moneyLine(item, env, expectation)}
+        <b>{t('Деньги:')}</b> {moneyLine(item, env, expectation)}
       </p>
       {duties.length > 0 ? (
         <p>
-          <b>Задачи:</b> {duties.map(inline).join(', ')}
+          <b>{t('Задачи:')}</b> {duties.map(inline).join(', ')}
         </p>
       ) : null}
       {ordered.length > 0 ? (
         <p>
-          <b>Требования:</b>{' '}
+          <b>{t('Требования:')}</b>{' '}
           {ordered.map((line, index) => (
             <span key={index}>
               {index > 0 ? ', ' : ''}
               {inline(line.text)}
-              {line.missing ? <span className="vw-pill is-warn">нет в опыте</span> : null}
+              {line.missing ? <span className="vw-pill is-warn">{t('нет в опыте')}</span> : null}
             </span>
           ))}
         </p>
@@ -117,7 +128,7 @@ function Lines({ item, env, read }: { item: MatchedVacancyItem; env: RowEnv; rea
       {opening ? <p>{opening}</p> : null}
       {summary ? (
         <details className="vw-how">
-          <summary>Как посчитано</summary>
+          <summary>{t('Как посчитано')}</summary>
           <p>{summary.how}</p>
         </details>
       ) : null}
@@ -143,8 +154,12 @@ function Side({ item }: { item: MatchedVacancyItem }) {
       ) : null}
       {friends ? (
         <div>
-          В компании из «Мои связи»: <b>{friends.name}</b>
-          {friends.rest > 0 ? ` и ещё ${friends.rest}` : ''}
+          {rich(
+            friends.rest > 0
+              ? t('В компании из «Мои связи»: <b>{name}</b> и ещё {rest}', friends)
+              : t('В компании из «Мои связи»: <b>{name}</b>', friends),
+            { b: (text) => <b>{text}</b> },
+          )}
         </div>
       ) : null}
     </div>
@@ -165,21 +180,37 @@ export function WideDetail({ item, env, responseId, actions }: WideDetailProps) 
   const [hiding, setHiding] = useState(false);
   const applyId = useApplyTarget(cluster);
   return (
-    <section className="vw-more" id={`vacancy-details-${cluster.id}`} aria-label={`Сводка: ${cluster.canonicalTitle} · ${cluster.canonicalCompany ?? ''}`}>
+    <section
+      className="vw-more"
+      id={`vacancy-details-${cluster.id}`}
+      aria-label={t('Сводка: {canonicalTitle} · {company}', {
+        canonicalTitle: cluster.canonicalTitle,
+        company: cluster.canonicalCompany ?? '',
+      })}
+    >
       <Lines item={item} env={env} read={read} />
       <Side item={item} />
       <div className="vw-cta">
         {responseId ? (
           <AppliedLink responseId={responseId} className="btn is-primary vw-lg" />
         ) : (
-          <Link className="btn is-primary vw-lg" to={applyPath(cluster, applyId)} onClick={() => applyId && pressApply(applyId)}>
-            Откликнуться
+          <Link
+            className="btn is-primary vw-lg"
+            to={applyPath(cluster, applyId)}
+            onClick={() => applyId && pressApply(applyId)}
+          >
+            {t('Откликнуться')}
           </Link>
         )}
         {actions ? (
           <div className="va vw-no">
-            <button className="btn is-quiet" type="button" aria-expanded={hiding} onClick={() => setHiding((value) => !value)}>
-              Не подходит
+            <button
+              className="btn is-quiet"
+              type="button"
+              aria-expanded={hiding}
+              onClick={() => setHiding((value) => !value)}
+            >
+              {t('Не подходит')}
             </button>
             {hiding ? <RowMenu item={item} initialView="hide" actions={actions} onClose={() => setHiding(false)} /> : null}
           </div>

@@ -1,4 +1,4 @@
-import { pluralWordRu } from '../../../../shared/pluralRu';
+import { t } from '../../../../shared/i18n/t';
 import { buildNodePath } from '../routes';
 import type { B640Notification } from './b640NotificationsApi';
 import { pinnedAction, pinnedTitle, type PinnedAction } from './feedModel';
@@ -36,7 +36,7 @@ function singleLine(item: B640Notification): PinnedLine {
   };
 }
 
-const OTHER_CONNECTION = 'другое подключение';
+const OTHER_CONNECTION = t('другое подключение');
 
 /** Список сводки: каждая площадка один раз, события без площадки — одной строкой. */
 function loginNames(items: readonly B640Notification[]): readonly string[] {
@@ -48,18 +48,15 @@ function loginNames(items: readonly B640Notification[]): readonly string[] {
 /** Число в заголовке — длина списка внутри: два события hh.ru — одно подключение. */
 function loginSummary(items: readonly B640Notification[]): PinnedLine {
   const names = loginNames(items);
-  const count = names.length;
-  const forms: [string, string, string] = [
-    'подключение требует входа',
-    'подключения требуют входа',
-    'подключений требуют входа',
-  ];
   return {
     key: `login:${items.map((item) => item.id).join(',')}`,
     items,
-    title: `${count} ${pluralWordRu(count, forms)}`,
+    title: t(
+      '{count, plural, one {# подключение требует входа} few {# подключения требуют входа} many {# подключений требуют входа} other {# подключения требуют входа}}',
+      { count: names.length },
+    ),
     detail: names.join(', '),
-    action: { label: 'Подключить', path: buildNodePath('n03'), icon: 'refresh' },
+    action: { label: t('Подключить'), path: buildNodePath('n03'), icon: 'refresh' },
   };
 }
 

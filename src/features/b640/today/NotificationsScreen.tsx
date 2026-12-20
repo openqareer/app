@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useMemo } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
@@ -28,7 +29,7 @@ function NotificationRow({ item, now, next, onOpen }: RowProps) {
   return (
     <li className={className}>
       <span className="notif-t">
-        {unread ? <span className="vh">Новое. </span> : null}
+        {unread ? <span className="vh">{t('Новое.')} </span> : null}
         {item.title}
       </span>
       <span className="notif-s">{feedSubtitle(item, now, TIME_ZONE)}</span>
@@ -47,10 +48,10 @@ function NotificationRow({ item, now, next, onOpen }: RowProps) {
 export function Pinned({ feed }: { readonly feed: Feed }) {
   if (feed.status !== 'ready' || feed.pinned.length === 0) return null;
   return (
-    <ul className="np-crit" aria-label="Важно: нужно ваше действие">
+    <ul className="np-crit" aria-label={t('Важно: нужно ваше действие')}>
       {pinnedLines(feed.pinned).map((line, index) => (
         <li className={line.detail ? 'np-crit-i' : 'np-crit-i is-one'} key={line.key}>
-          {index === 0 ? <span className="np-crit-l">Важно</span> : null}
+          {index === 0 ? <span className="np-crit-l">{t('Важно')}</span> : null}
           <span className="np-crit-t">{line.title}</span>
           {line.detail ? <span className="np-crit-s">{line.detail}</span> : null}
           <Link
@@ -69,7 +70,7 @@ export function Pinned({ feed }: { readonly feed: Feed }) {
 
 function Filters({ feed }: { readonly feed: Feed }) {
   return (
-    <div className="chips" role="group" aria-label="Показать">
+    <div className="chips" role="group" aria-label={t('Показать')}>
       {FEED_FILTERS.map((filter) => (
         <button
           className="chip"
@@ -95,7 +96,7 @@ function MoreNotifications({ feed }: { readonly feed: Feed }) {
         busy={feed.loadingMore}
         onClick={() => void feed.loadMore()}
       >
-        Показать ещё 20
+        {t('Показать ещё 20')}
       </Button>
     </div>
   );
@@ -128,7 +129,8 @@ function Group(props: {
 }
 
 function NotificationsFeed({ feed, now }: { readonly feed: Feed; readonly now: Date }) {
-  if (feed.status === 'loading') return <BlockSkeleton label="Загружаем уведомления" rows={4} />;
+  if (feed.status === 'loading')
+    return <BlockSkeleton label={t('Загружаем уведомления')} rows={4} />;
   if (feed.status === 'error') return <BlockError text={LOAD_ERROR} onRetry={feed.retry} />;
   const groups = groupNotifications(feed.items, now, TIME_ZONE);
   const nextId = feed.items.find((item) => item.readAt === null)?.id ?? null;
@@ -136,9 +138,9 @@ function NotificationsFeed({ feed, now }: { readonly feed: Feed; readonly now: D
   const empty = feed.items.length === 0 && feed.pinned.length === 0;
   return (
     <>
-      {empty ? <p className="np-empty-t">Новых уведомлений нет</p> : null}
-      <Group title="Сегодня" items={groups.today} now={now} nextId={nextId} onOpen={open} />
-      <Group title="Раньше" items={groups.earlier} now={now} nextId={nextId} onOpen={open} />
+      {empty ? <p className="np-empty-t">{t('Новых уведомлений нет')}</p> : null}
+      <Group title={t('Сегодня')} items={groups.today} now={now} nextId={nextId} onOpen={open} />
+      <Group title={t('Раньше')} items={groups.earlier} now={now} nextId={nextId} onOpen={open} />
       <MoreNotifications feed={feed} />
     </>
   );
@@ -158,7 +160,7 @@ export function NotificationsScreen({ node }: { readonly node: B640Node }) {
         <section className="col np-full" aria-labelledby="nt-title">
           <div className="list-head">
             <h2 id="nt-title">
-              {feed.status === 'ready' ? unreadHeading(feed.unreadCount) : 'Уведомления'}
+              {feed.status === 'ready' ? unreadHeading(feed.unreadCount) : t('Уведомления')}
             </h2>
             {feed.unreadCount > 0 ? (
               <Button
@@ -167,10 +169,14 @@ export function NotificationsScreen({ node }: { readonly node: B640Node }) {
                 icon="check"
                 onClick={() => void feed.markAllRead()}
               >
-                Отметить всё прочитанным
+                {t('Отметить всё прочитанным')}
               </Button>
             ) : null}
-            <Link className="icon-btn" to={buildNodePath('n02')} aria-label="Настройки уведомлений">
+            <Link
+              className="icon-btn"
+              to={buildNodePath('n02')}
+              aria-label={t('Настройки уведомлений')}
+            >
               <Icon name="settings" />
             </Link>
           </div>

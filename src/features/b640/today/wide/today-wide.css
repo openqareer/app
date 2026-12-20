@@ -230,6 +230,10 @@
       color: var(--career-text-soft);
       font-size: var(--career-text-xs);
     }
+    .b640 .td-err > span:last-child {
+      flex: 1;
+      min-inline-size: 0;
+    }
     .b640 .td-err > .ico {
       color: var(--career-danger);
     }

@@ -723,6 +723,16 @@ html[data-oq-admin] .ps-top-actions .ps-member {
   .ps-footer-grid > div:first-child {
     grid-column: 1 / -1;
   }
+  /* B799, принято владельцем 20.12: ссылки подвала 44 px на 390 */
+  .ps-footer-group a,
+  .ps-footer-legal .ps-footer-cookie,
+  .ps-footer-legal a {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-block: 6px;
+  }
   .ps-page {
     padding-top: 32px;
     padding-bottom: 64px;

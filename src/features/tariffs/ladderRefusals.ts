@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { CoachApiError } from '../coach/apiClient';
 
 const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
@@ -14,17 +15,17 @@ export function ladderRefusalText(error: CoachApiError): string | null {
   switch (error.code) {
     case 'role_limit':
       return error.details.max === 1
-        ? 'В подборе доступна одна роль. Больше ролей — на тарифе Standard.'
-        : 'В подборе доступно до трёх ролей. Все роли — на тарифе Pro.';
+        ? t('В подборе доступна одна роль. Больше ролей — на тарифе Standard.')
+        : t('В подборе доступно до трёх ролей. Все роли — на тарифе Pro.');
     case 'role_change_locked':
       return when
-        ? `Роль подбора можно сменить с ${when}.`
-        : 'Роль подбора можно сменить раз в месяц.';
+        ? t('Роль подбора можно сменить с {when}.', { when })
+        : t('Роль подбора можно сменить раз в месяц.');
     case 'fit_limit_reached':
     case 'fit_guarded':
       return when
-        ? `Проценты этого периода посчитаны. Обновится ${when}.`
-        : 'Проценты этого периода посчитаны.';
+        ? t('Проценты этого периода посчитаны. Обновится {when}.', { when })
+        : t('Проценты этого периода посчитаны.');
     default:
       return null;
   }

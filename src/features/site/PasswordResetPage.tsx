@@ -30,9 +30,7 @@ export async function requestPublicPasswordReset(
         }
       : {
           status: 'delivery-unconfigured',
-          message: t(
-            'Отправка писем пока не подключена. Доступ не изменён; восстановление станет доступно после настройки почтового домена.',
-          ),
+          message: t('Сейчас не получается отправить письмо. Напишите на support@openqareer.com'),
         };
   } catch (reason) {
     return {

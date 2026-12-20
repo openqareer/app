@@ -1,5 +1,6 @@
+import { isRussianInterface } from '../../shared/i18n/dates';
+import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
-import { pluralWordRu } from '../../shared/pluralRu';
 
 /**
  * B671 (n01b): «Новые вакансии по вашей роли» — одна запись на роль в сутки. Следующий
@@ -94,13 +95,29 @@ export function roleGenitiveRu(role: string): string | null {
 
 /** «6 новых вакансий руководителя разработки»; без падежа роли — «по вашей роли». */
 export function roleDigestTitle(count: number, roles: readonly string[]): string {
-  const vacancies = `${count} ${pluralWordRu(count, ['новая вакансия', 'новые вакансии', 'новых вакансий'])}`;
-  const genitive = roles.length === 1 ? roleGenitiveRu(roles[0]!) : null;
-  if (genitive) return `${vacancies} ${genitive}`;
-  return `${vacancies} ${roles.length > 1 ? 'по вашим ролям' : 'по вашей роли'}`;
+  const genitive = digestGenitive(roles);
+  if (genitive)
+    return t(
+      '{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} {role}',
+      { count, role: genitive },
+    );
+  return roles.length > 1
+    ? t(
+        '{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашим ролям',
+        { count },
+      )
+    : t(
+        '{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по вашей роли',
+        { count },
+      );
+}
+
+/** Падеж есть только у русской фразы; на другом языке роль остаётся в подписи. */
+function digestGenitive(roles: readonly string[]): string | null {
+  return isRussianInterface() && roles.length === 1 ? roleGenitiveRu(roles[0]!) : null;
 }
 
 /** Роль в подписи не нужна, когда она уже стоит в заголовке. */
 export function roleInDigestTitle(roles: readonly string[]): boolean {
-  return roles.length === 1 && roleGenitiveRu(roles[0]!) !== null;
+  return digestGenitive(roles) !== null;
 }

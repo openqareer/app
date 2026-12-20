@@ -1,7 +1,7 @@
+import { t } from '../../shared/i18n/t';
 import { namedEmployer } from '../../shared/employerName';
 import type { ApplicationView } from './applicationDerivedFields';
 import { deliveryState, isClosedApplicationStage } from '../../shared/applicationStage';
-import { pluralRu } from '../../shared/pluralRu';
 import type { VacancyLevelMatch, VacancyRoleMatch } from '../../shared/vacancyMatchOrder';
 
 /** Структура зарплаты как в matched-vacancies — клиент форматирует сам. */
@@ -255,12 +255,14 @@ const MAX_FOLLOW_UP_CAPTIONS = 2;
 function eyebrowFor(application: ApplicationView): string | null {
   if (application.followUp && ['due', 'overdue', 'stale'].includes(application.followUp.urgency)) {
     const days = application.followUp.daysSinceContact;
-    return `ответа нет ${pluralRu(days, ['день', 'дня', 'дней'])}`;
+    return t('ответа нет {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}', {
+      days,
+    });
   }
   // Дата интервью стоит в правой колонке строки; подпись её не повторяет.
   if (application.nearestInterview?.scheduledAt) return null;
   // Письмо привязывается к отклику только одобрением (B717): это не черновик, а «пора отправить».
-  if (application.materials.coverLetter) return 'Письмо одобрено, ничего не отправлено';
+  if (application.materials.coverLetter) return t('Письмо одобрено, ничего не отправлено');
   return null;
 }
 
@@ -323,9 +325,12 @@ function followUpCaptionsFor(applications: readonly ApplicationView[]): string[]
     .filter((application) => application.followUp?.urgency === 'due')
     .slice(0, MAX_FOLLOW_UP_CAPTIONS)
     .map((application) => {
-      const company = companyOf(application) ?? application.vacancy?.title ?? 'Вакансия';
+      const company = companyOf(application) ?? application.vacancy?.title ?? t('Вакансия');
       const days = application.followUp?.daysSinceContact ?? 0;
-      return `${company} — ${pluralRu(days, ['день', 'дня', 'дней'])} тишины`;
+      return t(
+        '{company} — {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} тишины',
+        { company, days },
+      );
     });
 }
 
@@ -551,7 +556,7 @@ function postQueueItem(post: TodayPendingPost): TodayQueueItem {
     draftId: post.id,
     title: post.topic,
     company: 'LinkedIn',
-    eyebrow: 'сам не опубликуется',
+    eyebrow: t('сам не опубликуется'),
     dueAt: null,
     fit: null,
   };
@@ -606,7 +611,7 @@ function draftQueueItem(application: ApplicationView): TodayQueueItem {
     applicationId: application.id,
     title: application.vacancy?.title ?? '',
     company: companyOf(application),
-    eyebrow: 'черновик',
+    eyebrow: t('черновик'),
     dueAt: null,
     fit: null,
   };
@@ -670,21 +675,32 @@ function sinceLastVisitItemsOf(input: BuildTodaySnapshotInput): string[] {
   const items: string[] = [];
   const freshCount = input.newVacancies?.length ?? 0;
   if (freshCount > 0) {
-    const fresh = pluralRu(freshCount, ['новая вакансия', 'новые вакансии', 'новых вакансий']);
-    items.push(input.campaignRole ? `${fresh} по роли ${input.campaignRole}` : fresh);
+    items.push(
+      input.campaignRole
+        ? t(
+            '{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}} по роли {role}',
+            { count: freshCount, role: input.campaignRole },
+          )
+        : t(
+            '{count, plural, one {# новая вакансия} few {# новые вакансии} many {# новых вакансий} other {# новой вакансии}}',
+            { count: freshCount },
+          ),
+    );
   }
   if (input.closedVacanciesSinceVisit > 0) {
     items.push(
-      `${pluralRu(input.closedVacanciesSinceVisit, ['вакансия закрылась', 'вакансии закрылись', 'вакансий закрылись'])} без ответа`,
+      t(
+        '{count, plural, one {# вакансия закрылась} few {# вакансии закрылись} many {# вакансий закрылись} other {# вакансии закрылись}} без ответа',
+        { count: input.closedVacanciesSinceVisit },
+      ),
     );
   }
   if (input.companyEventsSinceVisit > 0) {
     items.push(
-      pluralRu(input.companyEventsSinceVisit, [
-        'событие от компаний',
-        'события от компаний',
-        'событий от компаний',
-      ]),
+      t(
+        '{count, plural, one {# событие от компаний} few {# события от компаний} many {# событий от компаний} other {# события от компаний}}',
+        { count: input.companyEventsSinceVisit },
+      ),
     );
   }
   return items;

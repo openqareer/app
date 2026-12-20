@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type { IconName } from '../kit';
 import { buildNodePath } from '../routes';
 import type {
@@ -12,10 +13,10 @@ export const FEED_FILTERS: readonly {
   readonly value: NotificationFilter;
   readonly label: string;
 }[] = [
-  { value: 'all', label: 'Все' },
-  { value: 'invitations', label: 'Приглашения' },
-  { value: 'responses', label: 'Отклики' },
-  { value: 'vacancies', label: 'Вакансии' },
+  { value: 'all', label: t('Все') },
+  { value: 'invitations', label: t('Приглашения') },
+  { value: 'responses', label: t('Отклики') },
+  { value: 'vacancies', label: t('Вакансии') },
 ];
 
 /** Разбор своего интервью; отклика у события нет — «Отклики», чужой разбор не открываем. */
@@ -33,22 +34,22 @@ const KIND_ACTION: Record<
   B640NotificationKind,
   NotificationAction | { readonly label: string; readonly response: true }
 > = {
-  interview_invitation: { label: 'Ответить', response: true },
-  offer: { label: 'Ответить', response: true },
-  questionnaire: { label: 'Заполнить', response: true },
-  platform_login_required: { label: 'Подключить', path: buildNodePath('n03') },
-  email_approval: { label: 'Проверить письмо', path: buildNodePath('o01') },
-  post_approval: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  interview_reminder: { label: 'Подготовиться', path: buildNodePath('o01') },
-  new_vacancies_by_role: { label: 'Смотреть вакансии', path: buildNodePath('s07') },
-  employer_opened_letter: { label: 'Открыть отклик', response: true },
-  consultant_edits: { label: 'Посмотреть правки', path: buildNodePath('p06') },
-  footprint_findings: { label: 'Посмотреть находку', path: buildNodePath('p02') },
-  import_completed: { label: 'Открыть профиль', path: buildNodePath('s01') },
-  employer_reply: { label: 'Открыть отклик', response: true },
-  delivery_error: { label: 'Открыть отклик', response: true },
-  post_reminder: { label: 'Открыть пост', path: buildNodePath('a03b') },
-  interview_debrief: { label: 'Разобрать', path: buildNodePath('o01') },
+  interview_invitation: { label: t('Ответить'), response: true },
+  offer: { label: t('Ответить'), response: true },
+  questionnaire: { label: t('Заполнить'), response: true },
+  platform_login_required: { label: t('Подключить'), path: buildNodePath('n03') },
+  email_approval: { label: t('Проверить письмо'), path: buildNodePath('o01') },
+  post_approval: { label: t('Открыть пост'), path: buildNodePath('a03b') },
+  interview_reminder: { label: t('Подготовиться'), path: buildNodePath('o01') },
+  new_vacancies_by_role: { label: t('Смотреть вакансии'), path: buildNodePath('s07') },
+  employer_opened_letter: { label: t('Открыть отклик'), response: true },
+  consultant_edits: { label: t('Посмотреть правки'), path: buildNodePath('p06') },
+  footprint_findings: { label: t('Посмотреть находку'), path: buildNodePath('p02') },
+  import_completed: { label: t('Открыть профиль'), path: buildNodePath('s01') },
+  employer_reply: { label: t('Открыть отклик'), response: true },
+  delivery_error: { label: t('Открыть отклик'), response: true },
+  post_reminder: { label: t('Открыть пост'), path: buildNodePath('a03b') },
+  interview_debrief: { label: t('Разобрать'), path: buildNodePath('o01') },
 };
 
 /** События одного интервью: адрес строится по его отклику. */
@@ -56,7 +57,7 @@ const INTERVIEW_PATHS: Partial<
   Record<B640NotificationKind, (applicationId: string | null | undefined) => string>
 > = { interview_reminder: prepPath, interview_debrief: debriefPath };
 
-const HH_LOGIN_ACTION: NotificationAction = { label: 'Подключить', path: buildNodePath('n03') };
+const HH_LOGIN_ACTION: NotificationAction = { label: t('Подключить'), path: buildNodePath('n03') };
 
 function isHhLogin(item: B640Notification): boolean {
   return item.kind === 'delivery_error' && item.sourceType === 'hh_session';
@@ -79,10 +80,10 @@ export function feedAction(item: B640Notification): NotificationAction {
 function eventLabel(eventAt: string, timeZone?: string): string | null {
   const date = new Date(eventAt);
   if (Number.isNaN(date.getTime())) return null;
-  const day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone }).format(
+  const day = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'long', timeZone }).format(
     date,
   );
-  const time = new Intl.DateTimeFormat('ru-RU', {
+  const time = new Intl.DateTimeFormat(interfaceLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     timeZone,
@@ -117,7 +118,7 @@ export interface PinnedAction extends NotificationAction {
 export function pinnedTitle(item: B640Notification, timeZone?: string): string {
   const title =
     item.kind === 'delivery_error' && item.sourceType === 'application'
-      ? ['Отклик не дошёл', item.company].filter(Boolean).join(' · ')
+      ? [t('Отклик не дошёл'), item.company].filter(Boolean).join(' · ')
       : item.title;
   // B671: у напоминания об интервью важно и когда оно.
   const when =
@@ -128,7 +129,7 @@ export function pinnedTitle(item: B640Notification, timeZone?: string): string {
 export function pinnedAction(item: B640Notification): PinnedAction {
   if (item.kind === 'delivery_error' && item.sourceType === 'application') {
     return {
-      label: 'Повторить',
+      label: t('Повторить'),
       path: buildNodePath('o02', { responseId: item.sourceId }),
       icon: 'repeat',
     };

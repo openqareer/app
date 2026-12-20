@@ -1,5 +1,7 @@
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 
+/** Значения уходят на сервер; на экране — `placeLabel`. */
+// eslint-disable-next-line i18n/no-untranslated-text
 export const CITY_CHOICES = ['Москва', 'Санкт-Петербург'] as const;
 
 const key = (city: string) => city.trim().toLocaleLowerCase('ru');

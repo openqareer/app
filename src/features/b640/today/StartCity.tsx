@@ -1,7 +1,9 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { loadConditions, saveConditions, type ConditionsData } from '../career/conditionsApi';
+import { placeLabel } from '../../i18n/placeLabel';
 import { Button, Icon, StatusLine } from '../kit';
 import { CITY_CHOICES, hasCity, toggleCity, toggleRemote } from './startCityModel';
 import { useLoad } from './useLoad';
@@ -20,7 +22,7 @@ function useCityAnswer() {
     try {
       setSaved(await saveConditions(data, next));
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не сохранилось. Нажмите ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не сохранилось. Нажмите ещё раз.')));
     } finally {
       setBusy(false);
     }
@@ -76,7 +78,7 @@ function OtherCity({
     return (
       <button className="st-chip" type="button" disabled={disabled} onClick={() => setOpen(true)}>
         <Icon name="plus" />
-        Другой город
+        {t('Другой город')}
       </button>
     );
   }
@@ -84,13 +86,13 @@ function OtherCity({
     <form className="st-city-form" onSubmit={submit}>
       <input
         ref={focusOnOpen}
-        aria-label="Другой город"
+        aria-label={t('Другой город')}
         maxLength={80}
         value={city}
         onChange={(event) => setCity(event.currentTarget.value)}
       />
       <Button type="submit" disabled={disabled || !city.trim()}>
-        Добавить
+        {t('Добавить')}
       </Button>
     </form>
   );
@@ -107,14 +109,14 @@ function Chips({ answer }: { readonly answer: ReturnType<typeof useCityAnswer> }
       {[...CITY_CHOICES, ...own].map((city) => (
         <Chip
           key={city}
-          label={city}
+          label={placeLabel(city)}
           disabled={off}
           pressed={conditions ? hasCity(conditions, city) : false}
           onClick={() => conditions && void save(toggleCity(conditions, city))}
         />
       ))}
       <Chip
-        label="Удалённо"
+        label={t('Удалённо')}
         disabled={off}
         pressed={conditions?.format.remote ?? false}
         onClick={() => conditions && void save(toggleRemote(conditions))}
@@ -134,16 +136,16 @@ export function CityQuestion() {
   const answer = useCityAnswer();
   return (
     <div className="st-ask">
-      <h3 id="st-city-q">Где вы ищете работу?</h3>
-      <p>В резюме город не указан.</p>
+      <h3 id="st-city-q">{t('Где вы ищете работу?')}</h3>
+      <p>{t('В резюме город не указан.')}</p>
       <Chips answer={answer} />
       {answer.read.state === 'error' ? (
         <StatusLine
           state="err"
-          text="Условия поиска не загрузились."
+          text={t('Условия поиска не загрузились.')}
           action={
             <Button size="sm" icon="repeat" onClick={answer.read.retry}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />

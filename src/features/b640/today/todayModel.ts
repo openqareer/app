@@ -1,9 +1,10 @@
+import { placeLabel } from '../../i18n/placeLabel';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type {
   CandidateStatusId,
   TodayStatusModule,
   TodayStatusModuleKey,
 } from '../../../../shared/candidateStatus';
-import { pluralRu } from '../../../../shared/pluralRu';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import type { RoleSkillDemand } from '../../skills/roleSkillDemandApi';
 import type { TodayFunnelCounts, TodayNextInterview, TodayQueueItem } from '../../today/todayApi';
@@ -43,33 +44,33 @@ function actionFace(item: TodayQueueItem): ActionFace {
     const path = item.applicationId
       ? buildNodePath('i01', { responseId: item.applicationId })
       : NEXT_INTERVIEW_PATH;
-    return { label: 'Подготовиться', shortLabel: 'Готовиться', icon: 'play', path };
+    return { label: t('Подготовиться'), shortLabel: t('Готовиться'), icon: 'play', path };
   }
   if (item.kind === 'linkedin_post') {
     // Id черновика в адресе: a03b открывает этот пост, а не первый (B645 s03).
     const path = item.draftId
       ? `${buildNodePath('a03b')}?post=${encodeURIComponent(item.draftId)}`
       : buildNodePath('a03b');
-    return { label: 'Открыть пост', shortLabel: 'Открыть', icon: 'linkedin', path };
+    return { label: t('Открыть пост'), shortLabel: t('Открыть'), icon: 'linkedin', path };
   }
   if (item.kind === 'new_vacancy' || item.kind === 'shortlist') {
     const path = item.clusterId
       ? buildNodePath('v04', { vacancyId: item.clusterId })
       : buildNodePath('s07');
-    return { label: 'Открыть вакансию', shortLabel: 'Открыть', icon: 'vacancies', path };
+    return { label: t('Открыть вакансию'), shortLabel: t('Открыть'), icon: 'vacancies', path };
   }
   if (item.material === 'letter_draft' && item.applicationId) {
     const path = buildNodePath('o02', { responseId: item.applicationId });
-    return { label: 'Проверить письмо', shortLabel: 'Проверить', icon: 'file', path };
+    return { label: t('Проверить письмо'), shortLabel: t('Проверить'), icon: 'file', path };
   }
   if (item.material === 'cover_letter' && item.applicationId) {
     const path = buildNodePath('o02', { responseId: item.applicationId });
     // Письмо одобрено (B717): кнопка ведёт к шагу отправки на странице письма.
-    return { label: 'Отправить', shortLabel: 'Отправить', icon: 'send', path };
+    return { label: t('Отправить'), shortLabel: t('Отправить'), icon: 'send', path };
   }
   return {
-    label: 'Открыть отклик',
-    shortLabel: 'Открыть',
+    label: t('Открыть отклик'),
+    shortLabel: t('Открыть'),
     icon: 'send',
     path: responsePath(item.applicationId),
   };
@@ -80,7 +81,9 @@ function actionFace(item: TodayQueueItem): ActionFace {
  * служебную приписку очереди («сам не опубликуется») кандидату не показываем.
  */
 function actionSub(item: TodayQueueItem): string {
-  return item.kind === 'linkedin_post' ? 'LinkedIn · черновик готов' : queueDesktopSubtitle(item);
+  return item.kind === 'linkedin_post'
+    ? t('LinkedIn · черновик готов')
+    : queueDesktopSubtitle(item);
 }
 
 /** День без дел по откликам, которые уже стоят в «Событиях откликов»: одна вакансия — одна строка. */
@@ -97,7 +100,7 @@ export function withoutEvents<T extends DayQueue>(day: T, shown: ReadonlySet<str
 
 /** Заголовок модуля остальных дел: «Ещё 3 дела». */
 export function moreTitle(count: number): string {
-  return `Ещё ${pluralRu(count, ['дело', 'дела', 'дел'])}`;
+  return t('Ещё {count, plural, one {# дело} few {# дела} many {# дел} other {# дела}}', { count });
 }
 
 /**
@@ -109,7 +112,7 @@ export function leadText(item: TodayQueueItem): string | null {
   const salary = item.salary ? formatStatedCompensation(item.salary) : null;
   // Вакансия уже в заголовке («Ваш ход: …», «Новая вакансия: …») — второй раз её не пишем.
   const title = queueActionTitle(item).includes(item.title) ? null : item.title.trim();
-  const parts = [title, item.location?.trim(), salary === 'не указана' ? null : salary];
+  const parts = [title, item.location?.trim(), salary === t('не указана') ? null : salary];
   const text = parts.filter(Boolean).join(' · ');
   return text || null;
 }
@@ -134,13 +137,22 @@ export function skillFit(demand: RoleSkillDemand | undefined): SkillFit | null {
   const have = demand.skills.filter((skill) => skill.inProfile).map((skill) => skill.name);
   const lack = demand.skills.filter((skill) => !skill.inProfile).map((skill) => skill.name);
   const total = demand.skills.length;
-  const sample = pluralRu(demand.sampleSize, ['вакансии', 'вакансий', 'вакансий']);
+  const sample = t(
+    '{sampleSize, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансий}}',
+    { sampleSize: demand.sampleSize },
+  );
   return {
-    title: `${have.length} из ${pluralRu(total, ['частого требования', 'частых требований', 'частых требований'])} у вас уже есть`,
+    title: t(
+      '{count} из {total, plural, one {# частого требования} few {# частых требований} many {# частых требований} other {# частых требований}} у вас уже есть',
+      { count: have.length, total },
+    ),
     role: demand.roleTitle,
     have,
     lack,
-    source: `Частые требования — из ${sample} по роли «${demand.roleTitle}».`,
+    source: t('Частые требования — из {sample} по роли «{roleTitle}».', {
+      sample,
+      roleTitle: demand.roleTitle,
+    }),
   };
 }
 
@@ -152,10 +164,10 @@ export interface ApplicationsSummary {
 function interviewMoment(at: string, timeZone: string): string | null {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return null;
-  const day = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone }).format(
+  const day = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'long', timeZone }).format(
     date,
   );
-  const time = new Intl.DateTimeFormat('ru-RU', {
+  const time = new Intl.DateTimeFormat(interfaceLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     timeZone,
@@ -173,8 +185,8 @@ export function applicationsSummary(
   const moment = nextInterview ? interviewMoment(nextInterview.at, timeZone) : null;
   const place = nextInterview?.company ?? nextInterview?.title;
   return {
-    title: `Ваши отклики: ${funnel.applied}`,
-    text: moment && place ? `Ближайшее: ${place}, интервью ${moment}.` : null,
+    title: t('Ваши отклики: {applied}', { applied: funnel.applied }),
+    text: moment && place ? t('Ближайшее: {place}, интервью {moment}.', { place, moment }) : null,
   };
 }
 
@@ -194,7 +206,7 @@ export function vacancyRow(item: MatchedVacancyItem): VacancyRow {
   return {
     id: cluster.id,
     title: cluster.canonicalTitle,
-    sub: [cluster.canonicalCompany, cluster.canonicalLocation].filter(Boolean).join(' · '),
+    sub: [cluster.canonicalCompany, placeLabel(cluster.canonicalLocation ?? '')].filter(Boolean).join(' · '),
     salary: formatStatedCompensation(cluster.salary),
     fit: typeof percent === 'number' ? Math.round(percent) : null,
     path: buildNodePath('v04', { vacancyId: cluster.id }),

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import {
   formatMarketSalaryRange,
   formatSalaryAmount,
@@ -34,7 +35,7 @@ function ratesDate(rates: CurrencyRates): string {
   return `${day}.${month}`;
 }
 
-const NO_MARKET = 'Рынка по этой роли нет: мало вакансий с зарплатой.';
+const NO_MARKET = t('Рынка по этой роли нет: мало вакансий с зарплатой.');
 
 /** Точка в конце фразы; сумма в валюте уже кончается на «тыс.». */
 const sentence = (text: string): string => (text.endsWith('.') ? text : `${text}.`);
@@ -49,7 +50,10 @@ function marketText(market: MarketView, tail: (count: number) => string): string
 }
 
 const withSalary = (count: number): string =>
-  `${count} ${pluralRu(count, 'вакансия', 'вакансии', 'вакансий')} с зарплатой`;
+  t(
+    '{count, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} с зарплатой',
+    { count },
+  );
 const vacanciesOnly = (count: number): string =>
   `${count} ${pluralRu(count, 'вакансия', 'вакансии', 'вакансий')}`;
 
@@ -59,9 +63,11 @@ export function moneyTip(item: MatchedVacancyItem, expectation?: Expectation): s
   if (!market) return NO_MARKET;
   const range = marketText(market, withSalary);
   const mine = expectation
-    ? ` Ваши ожидания — ${sentence(formatSalaryAmount(expectation.amount, expectation.currency))}`
+    ? t('Ваши ожидания — {value}', {
+        value: sentence(formatSalaryAmount(expectation.amount, expectation.currency)),
+      })
     : '';
-  return `${sentence(`Рынок по роли ${range}`)}${mine}`;
+  return `${sentence(t('Рынок по роли {range}', { range }))}${mine ? ` ${mine}` : ''}`;
 }
 
 function marketLines(item: MatchedVacancyItem, expectation?: Expectation): MoneyLines | null {
@@ -69,7 +75,7 @@ function marketLines(item: MatchedVacancyItem, expectation?: Expectation): Money
   if (!market) return null;
   return {
     big: formatMarketSalaryRange(market),
-    small: 'Оценка OpenQareer',
+    small: t('Оценка OpenQareer'),
     tip: moneyTip(item, expectation),
   };
 }
