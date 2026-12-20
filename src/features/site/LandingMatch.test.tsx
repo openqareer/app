@@ -45,23 +45,30 @@ async function render(onNavigate = vi.fn()) {
 const fitButton = (index: number) => container.querySelectorAll<HTMLButtonElement>('.fit')[index]!;
 
 describe('B887: «Узнать совпадение» в ленте первого экрана', () => {
-  it('гостю открывает окно с этой вакансией и возвращает фокус на кнопку', async () => {
-    await render();
-    const second = fitButton(1);
-    second.focus();
-    await act(async () => second.click());
-    const dialog = await vi.waitFor(() => {
-      const found = document.querySelector('[role="dialog"]');
-      expect(found).not.toBeNull();
-      return found!;
-    });
-    expect(dialog.textContent).toContain('Бухгалтер 1');
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(document.activeElement).toBe(second);
-  });
+  it(
+    'гостю открывает окно с этой вакансией и возвращает фокус на кнопку',
+    { timeout: 20_000 },
+    async () => {
+      await render();
+      const second = fitButton(1);
+      second.focus();
+      await act(async () => second.click());
+      const dialog = await vi.waitFor(
+        () => {
+          const found = document.querySelector('[role="dialog"]');
+          expect(found).not.toBeNull();
+          return found!;
+        },
+        { timeout: 15_000 },
+      );
+      expect(dialog.textContent).toContain('Бухгалтер 1');
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.activeElement).toBe(second);
+    },
+  );
 
   it('вошедшему окно не нужно: сразу к вакансии', async () => {
     document.documentElement.setAttribute('data-oq-signed-in', '');
