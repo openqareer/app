@@ -149,7 +149,10 @@ const freshNote = (): string =>
 function headline(page: CandidateCompanyWantPage, short: boolean): string {
   const { all, new: fresh } = page.counts;
   if (short && fresh > 0) {
-    return t('В {fresh} есть новые вакансии', { fresh });
+    return t(
+      'Новые вакансии в {fresh, plural, one {# компании} few {# компаниях} many {# компаниях} other {# компании}}',
+      { fresh },
+    );
   }
   if (fresh > 0) {
     return t(

@@ -78,12 +78,12 @@ msgid "{actions, plural, one {# действие} few {# действия} many 
 msgstr "{actions, plural, one {# action} other {# actions}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:160
+#: src/features/b640/responses/CompanyWantsScreen.tsx:163
 msgid "{all, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}"
 msgstr "{all, plural, one {# company} other {# companies}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:155
+#: src/features/b640/responses/CompanyWantsScreen.tsx:158
 msgid "{all, plural, one {# компания} few {# компании} many {# компаний} other {# компании}}, в {fresh} есть новые вакансии"
 msgstr "{all, plural, one {# company} other {# companies}}, {fresh} with new jobs"
 
@@ -601,7 +601,7 @@ msgid "{money} по курсу ЦБ на {day}"
 msgstr "{money} at the Bank of Russia rate for {day}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:539
+#: src/features/b640/responses/CompanyWantsScreen.tsx:542
 msgid "{name} добавлена в список"
 msgstr "{name} added to the list"
 
@@ -723,7 +723,7 @@ msgstr "{sent} of {limit} today"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/PagedList.tsx:21
-#: src/features/b640/responses/CompanyWantsScreen.tsx:484
+#: src/features/b640/responses/CompanyWantsScreen.tsx:487
 #: src/features/b640/responses/ResponsesScreen.tsx:507
 #: src/features/b640/responses/ReviewLow.tsx:20
 msgid "{shown} из {total}"
@@ -1222,11 +1222,6 @@ msgstr "Had an interview"
 #: src/features/b640/responses/model/reviewChecks.ts:45
 msgid "В {count} из {total, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансии}} верх вилки ниже ваших {floor}."
 msgstr "In {count} of {total, plural, one {# job} other {# jobs}}, the top of the pay range is below your {floor}."
-
-#. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:152
-msgid "В {fresh} есть новые вакансии"
-msgstr "{fresh} with new jobs"
 
 #. js-lingui-explicit-id
 #: src/features/workspace/documentText.ts:33
@@ -1849,7 +1844,7 @@ msgid "Ваши роли"
 msgstr "Your roles"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:196
+#: src/features/b640/responses/CompanyWantsScreen.tsx:199
 msgid "Введите название компании."
 msgstr "Enter a company name."
 
@@ -2965,7 +2960,7 @@ msgstr "added what we found about you online to your profile"
 #. js-lingui-explicit-id
 #: src/features/b640/profile/DesktopRest.tsx:135
 #: src/features/b640/profile/ProfileLists.tsx:20
-#: src/features/b640/responses/CompanyWantsScreen.tsx:242
+#: src/features/b640/responses/CompanyWantsScreen.tsx:245
 #: src/features/b640/today/StartCity.tsx:95
 #: src/features/b640/vacancies/list/OwnVacancyPanel.tsx:172
 msgid "Добавить"
@@ -2988,8 +2983,8 @@ msgid "Добавить заметку"
 msgstr "Add note"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:223
-#: src/features/b640/responses/CompanyWantsScreen.tsx:242
+#: src/features/b640/responses/CompanyWantsScreen.tsx:226
+#: src/features/b640/responses/CompanyWantsScreen.tsx:245
 msgid "Добавить компанию"
 msgstr "Add company"
 
@@ -3594,7 +3589,7 @@ msgid "Загружаем кейс"
 msgstr "Loading the case"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:427
+#: src/features/b640/responses/CompanyWantsScreen.tsx:430
 msgid "Загружаем компании…"
 msgstr "Loading companies…"
 
@@ -4763,7 +4758,7 @@ msgstr "Command: {command}"
 #. js-lingui-explicit-id
 #: src/features/b640/career/ConditionsStop.tsx:15
 #: src/features/b640/companies/CompanySeg.tsx:19
-#: src/features/b640/responses/CompanyWantsScreen.tsx:467
+#: src/features/b640/responses/CompanyWantsScreen.tsx:470
 #: src/features/b640/routes/vacancies.ts:74
 msgid "Компании"
 msgstr "Companies"
@@ -4774,12 +4769,12 @@ msgid "Компании и люди"
 msgstr "Companies and people"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:368
+#: src/features/b640/responses/CompanyWantsScreen.tsx:371
 msgid "Компании не загрузились."
 msgstr "Companies didn’t load."
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:441
+#: src/features/b640/responses/CompanyWantsScreen.tsx:444
 msgid "Компаний пока нет"
 msgstr "No companies yet"
 
@@ -5595,7 +5590,7 @@ msgid "Например, руководитель проектного офис�
 msgstr "For example, head of PMO"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:227
+#: src/features/b640/responses/CompanyWantsScreen.tsx:230
 msgid "Например, Северсталь"
 msgstr "For example, Siemens"
 
@@ -5898,12 +5893,12 @@ msgid "Не получилось"
 msgstr "That didn’t work"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:207
+#: src/features/b640/responses/CompanyWantsScreen.tsx:210
 msgid "Не получилось добавить. Повторите."
 msgstr "Couldn’t add it. Try again."
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:493
+#: src/features/b640/responses/CompanyWantsScreen.tsx:496
 msgid "Не получилось загрузить ещё. Повторите."
 msgstr "Couldn’t load more. Try again."
 
@@ -6801,6 +6796,11 @@ msgid "Новые вакансии"
 msgstr "New jobs"
 
 #. js-lingui-explicit-id
+#: src/features/b640/responses/CompanyWantsScreen.tsx:152
+msgid "Новые вакансии в {fresh, plural, one {# компании} few {# компаниях} many {# компаниях} other {# компании}}"
+msgstr "New jobs at {fresh, plural, one {# company} other {# companies}}"
+
+#. js-lingui-explicit-id
 #: server/domain/candidateStatus.ts:40
 msgid "Новые вакансии за неделю"
 msgstr "New jobs this week"
@@ -7551,7 +7551,7 @@ msgid "Отклики на {month} закончились"
 msgstr "You’re out of applications for {month}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:337
+#: src/features/b640/responses/CompanyWantsScreen.tsx:340
 #: src/features/b640/responses/ResponsesScreen.tsx:85
 msgid "Отклики не загрузились."
 msgstr "Applications didn’t load."
@@ -7882,7 +7882,7 @@ msgid "Открыть условия поиска"
 msgstr "Open job preferences"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:284
+#: src/features/b640/responses/CompanyWantsScreen.tsx:287
 msgid "Открыть: {name}"
 msgstr "Open: {name}"
 
@@ -8858,9 +8858,9 @@ msgstr "Not enough data for this role"
 #: src/features/b640/profile/ProfileScreen.tsx:79
 #: src/features/b640/profile/SaveFailed.tsx:11
 #: src/features/b640/responses/ChatBlock.tsx:254
-#: src/features/b640/responses/CompanyWantsScreen.tsx:237
-#: src/features/b640/responses/CompanyWantsScreen.tsx:423
-#: src/features/b640/responses/CompanyWantsScreen.tsx:494
+#: src/features/b640/responses/CompanyWantsScreen.tsx:240
+#: src/features/b640/responses/CompanyWantsScreen.tsx:426
+#: src/features/b640/responses/CompanyWantsScreen.tsx:497
 #: src/features/b640/responses/model/responseRow.ts:149
 #: src/features/b640/responses/RejectionReasonForm.tsx:161
 #: src/features/b640/responses/ResponseDetail.tsx:136
@@ -9260,7 +9260,7 @@ msgstr "Show all applications"
 #. js-lingui-explicit-id
 #: src/features/b640/kit/PagedList.tsx:68
 #: src/features/b640/profile/DesktopRest.tsx:76
-#: src/features/b640/responses/CompanyWantsScreen.tsx:486
+#: src/features/b640/responses/CompanyWantsScreen.tsx:489
 #: src/features/b640/responses/ResponsesScreen.tsx:509
 #: src/features/b640/today/searchModules.tsx:128
 #: src/features/b640/today/wide/DayCards.tsx:56
@@ -11172,7 +11172,7 @@ msgid "С переездом"
 msgstr "With relocation"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:464
+#: src/features/b640/responses/CompanyWantsScreen.tsx:467
 msgid "С таким статусом компаний нет"
 msgstr "No companies with this status"
 
@@ -12389,7 +12389,7 @@ msgstr "status"
 #: server/domain/profileHistoryText.ts:19
 #: src/features/b640/platforms/contacts/contactsFilters.ts:31
 #: src/features/b640/profile/StatusSheet.tsx:29
-#: src/features/b640/responses/CompanyWantsScreen.tsx:517
+#: src/features/b640/responses/CompanyWantsScreen.tsx:520
 #: src/features/b640/routes/profile.ts:22
 msgid "Статус"
 msgstr "Status"
@@ -13628,7 +13628,7 @@ msgid "черновик сохранён"
 msgstr "draft saved"
 
 #. js-lingui-explicit-id
-#: src/features/b640/responses/CompanyWantsScreen.tsx:480
+#: src/features/b640/responses/CompanyWantsScreen.tsx:483
 msgid "Число вакансий появится, когда подборка догрузится."
 msgstr "The number of jobs will appear once your job matches load."
 
