@@ -10,6 +10,47 @@ import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
 export const FACET_SCAN_CAP = 4000;
+
+interface FacetRow {
+  readonly workFormat: string | null;
+  readonly salaryMonthRub: number | null;
+  readonly company: string;
+}
+
+/** Условия списка раздела для страницы с фильтром; публичное правило без псевдонимов таблиц. */
+function facetListWhere(query: CatalogEntriesQuery): { where: string[]; params: SQLInputValue[] } {
+  const where = [publicCatalogEntry()];
+  const params: SQLInputValue[] = [];
+  if (query.place) {
+    where.push('place_slug = ?');
+    params.push(query.place);
+  }
+  if (query.role) {
+    where.push('role_slug = ?');
+    params.push(query.role);
+  }
+  if (query.after) {
+    where.push('published_ms <= ? AND (published_ms < ? OR entry_key > ?)');
+    params.push(query.after.publishedMs, query.after.publishedMs, query.after.key);
+  }
+  return { where, params };
+}
+
+/** B889: строка списка подходит под формат, «Зарплата от» и компанию (`wantedCompany` — в нижнем регистре). */
+function facetRowMatches(
+  row: FacetRow,
+  query: CatalogEntriesQuery,
+  wantedCompany: string | undefined,
+): boolean {
+  if (query.format && row.workFormat !== query.format) return false;
+  if (
+    query.salaryFrom !== undefined &&
+    (row.salaryMonthRub === null || row.salaryMonthRub < query.salaryFrom)
+  ) {
+    return false;
+  }
+  return wantedCompany === undefined || row.company.toLowerCase() === wantedCompany;
+}
 /* eslint-disable max-lines -- pool persistence and its bounded public projection
    share one SQLite transaction boundary. */
 import { readInWorker } from '../data/readInWorker';
@@ -3744,20 +3785,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entry_facets'")
       .get();
     if (!hasFacets) return { items: [], total: 0 };
-    const where = [publicCatalogEntry()];
-    const params: SQLInputValue[] = [];
-    if (query.place) {
-      where.push('place_slug = ?');
-      params.push(query.place);
-    }
-    if (query.role) {
-      where.push('role_slug = ?');
-      params.push(query.role);
-    }
-    if (query.after) {
-      where.push('published_ms <= ? AND (published_ms < ? OR entry_key > ?)');
-      params.push(query.after.publishedMs, query.after.publishedMs, query.after.key);
-    }
+    const { where, params } = facetListWhere(query);
     const statement = this.database.prepare(
       `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs, catalog_entries.company AS company,
               f.work_format AS workFormat, f.salary_month_rub AS salaryMonthRub
@@ -3772,21 +3800,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     let last: { entryKey: string; publishedMs: number } | undefined;
     let examined = 0;
     for (const raw of statement.iterate(...params)) {
-      const row = raw as unknown as {
-        entryKey: string;
-        publishedMs: number;
-        workFormat: string | null;
-        salaryMonthRub: number | null;
-        company: string;
-      };
+      const row = raw as unknown as FacetRow & { entryKey: string; publishedMs: number };
       examined += 1;
       last = row;
-      const formatOk = !query.format || row.workFormat === query.format;
-      const salaryOk =
-        query.salaryFrom === undefined ||
-        (row.salaryMonthRub !== null && row.salaryMonthRub >= query.salaryFrom);
-      const companyOk = wantedCompany === undefined || row.company.toLowerCase() === wantedCompany;
-      if (formatOk && salaryOk && companyOk) matched.push(row);
+      if (facetRowMatches(row, query, wantedCompany)) matched.push(row);
       if (matched.length > limit || examined >= cap) break;
     }
     const hasMatchNext = matched.length > limit;
