@@ -2,11 +2,16 @@
  * Города-тёзки в разделах каталога: «Moscow, ID, United States» — город штата Айдахо, а не Москва.
  *
  * Раздел места строился по тексту до первой запятой, и американский Moscow попадал в `moscow`.
- * Правило по полной строке: если хвост места («ID», «Idaho», «United States», «Texas») называет
- * страну, отличную от страны известного города с тем же именем, у тёзки свой раздел
- * (`moscow-id`). Если страна совпадает или хвост страны не называет («Москва, Россия»,
- * «Moscow, Moscow Oblast»), раздел прежний. Город, о стране которого справочник не знает,
- * не трогается: без знания «чужой» нельзя назвать.
+ * Правила:
+ * 1. Из нескольких мест через «;» разбирается только первое.
+ * 2. Явное название страны или штата («Germany», «United States», «Idaho») решает: названа
+ *    домашняя страна города — город остаётся дома, другая — это тёзка.
+ * 3. Двухбуквенный код (CA, BY, DE, IN, ID …) бывает и страной, и штатом или землёй, поэтому сам
+ *    страну не называет. Без явного названия город остаётся дома, если хоть одно чтение кода
+ *    совпадает со страной известного города («San Francisco, CA»). Если не совпадает ни одно,
+ *    это тёзка; код, который читается только как штат США, даёт раздел `<город>-<штат>`,
+ *    неоднозначный («London, ON, CA») — тёзку без своего раздела.
+ * Город, о стране которого справочник не знает, не трогается.
  */
 import {
   CITY_COUNTRY,
@@ -19,7 +24,6 @@ import {
 import { latinCityName } from '../../shared/placeNames';
 
 const US = 'США';
-const STATE_CODE = /^[A-Z]{2}$/u;
 
 let homeCountryBySlug: ReadonlyMap<string, string> | undefined;
 
@@ -38,61 +42,88 @@ function homeCountryOf(slug: string): string | undefined {
   return homeCountryBySlug.get(slug);
 }
 
+type Reading = string;
+
+const isCode = (part: string): boolean => /^[A-Za-z]{2}$/u.test(part);
+
+/** Чтения двухбуквенного кода: страна и, для верхнего регистра, штат США. */
+function codeReadings(part: string): { readings: Reading[]; state?: string } {
+  const readings: Reading[] = [];
+  const country = COUNTRY_NAMES[part.toLowerCase()];
+  if (country) readings.push(country);
+  const upper = part.toUpperCase();
+  const state = part === upper && US_STATES[upper] !== undefined ? upper : undefined;
+  if (state && !readings.includes(US)) readings.push(US);
+  return { readings, ...(state ? { state } : {}) };
+}
+
 interface Tail {
-  readonly country: string;
-  /** Штат США, когда страна — США и штат назван. */
+  /** Страна названа явно (полное название или штат США по названию). */
+  readonly explicit: readonly Reading[];
+  /** Чтения двухбуквенных кодов хвоста. */
+  readonly codes: readonly Reading[];
+  /** Штат США, который читается кодом однозначно (код не бывает страной) или назван словами. */
   readonly state?: string;
+  /** У кода есть и чтение «штат США», и чтение «страна». */
+  readonly ambiguousState: boolean;
 }
 
-function countryOfPart(part: string): string | undefined {
-  return COUNTRY_NAMES[part.toLowerCase()];
-}
-
-/** Страна и штат, которые называет хвост места; `undefined` — хвост страны не называет. */
-export function tailOfLocation(location: string): Tail | undefined {
-  const tail = location
+function tailOf(place: string): Tail {
+  const parts = place
     .split(',')
     .slice(1)
     .map((part) => part.trim())
     .filter(Boolean);
-  if (tail.length === 0) return undefined;
-  const countries = tail.flatMap((part) => countryOfPart(part) ?? []);
-  const explicitUs = countries.includes(US);
+  const explicit: Reading[] = [];
+  const codes: Reading[] = [];
   let state: string | undefined;
-  for (const part of tail) {
-    const code =
-      STATE_CODE.test(part) &&
-      US_STATES[part] !== undefined &&
-      (explicitUs || (tail.length === 1 && !countryOfPart(part)))
-        ? part
-        : undefined;
+  let ambiguousState = false;
+  for (const part of parts) {
+    if (isCode(part)) {
+      const read = codeReadings(part);
+      codes.push(...read.readings);
+      if (read.state && read.readings.length === 1) state = state ?? read.state;
+      if (read.state && read.readings.length > 1) ambiguousState = true;
+      continue;
+    }
     const named = US_STATE_NAMES[part.toLowerCase()];
-    const byName = named && (explicitUs || !countryOfPart(part)) ? named : undefined;
-    state = code ?? byName;
-    if (state) break;
+    const country = COUNTRY_NAMES[part.toLowerCase()];
+    if (country) explicit.push(country);
+    else if (named) {
+      explicit.push(US);
+      state = state ?? named;
+    }
   }
-  if (state) return { country: US, state };
-  const country = countries.find((name) => name !== undefined);
-  return country ? { country } : undefined;
+  return { explicit, codes, ...(state ? { state } : {}), ambiguousState };
 }
 
 /**
  * Раздел тёзки или `undefined`, когда город остаётся в своём разделе. `slug` и `city` — результат
- * разбора до первой запятой.
+ * разбора до первой запятой. Пустой `slug` у результата — тёзка без своего раздела.
  */
 export function homonymPlace(
   location: string | undefined,
   city: string,
   slug: string,
 ): { slug: string; label: string } | undefined {
-  if (!location || !location.includes(',')) return undefined;
+  // Несколько мест через «;»: хвост чужого города не должен убрать из раздела первое место.
+  const place = location?.split(';')[0]?.trim();
+  if (!place || !place.includes(',')) return undefined;
   const home = homeCountryOf(slug);
   if (!home) return undefined;
-  const tail = tailOfLocation(location);
-  if (!tail || tail.country === home) return undefined;
-  if (tail.state) {
+  const tail = tailOf(place);
+  if (tail.explicit.length > 0) {
+    if (tail.explicit.includes(home)) return undefined;
+  } else {
+    if (tail.codes.length === 0 && !tail.state) return undefined;
+    if (tail.codes.includes(home)) return undefined;
+  }
+  if (
+    tail.state &&
+    !tail.ambiguousState &&
+    (tail.explicit.length === 0 || tail.explicit.includes(US))
+  ) {
     return { slug: `${slug}-${tail.state.toLowerCase()}`, label: `${city}, ${tail.state}` };
   }
-  // Чужая страна без штата: раздела-тёзки нет, но и в раздел известного города вакансия не идёт.
   return { slug: '', label: city };
 }
