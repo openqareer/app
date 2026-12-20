@@ -353,6 +353,8 @@ export interface VacancyPoolStore {
   ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   /** Те из `ids` площадки, что живы и всё ещё без текста: по ключу, без обхода среза (B761). */
   reloadVacanciesWithoutFullText?(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
+  /** B891: хватает ли места на диске, чтобы дозаполнять тексты; неизвестно — хватает. */
+  hasRoomForTextBackfill?(): boolean;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
   backfillDescriptionSkillsStep?(chunk?: number): {
     inspected: number;

@@ -171,6 +171,7 @@ export class WorkdayDescriptionBackfill {
   private readonly elapsed: () => number;
   /** Темп источника без своего `intervalMs`; 0 — каждый такт. */
   private readonly defaultIntervalMs: number;
+  private readonly hasRoom: () => boolean;
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
   private readonly nextDueAt = new Map<string, number>();
   /** Площадки, где дочитывать было нечего. */
@@ -194,6 +195,8 @@ export class WorkdayDescriptionBackfill {
     /** Часы бюджета обхода, мс. */
     elapsed?: () => number;
     defaultIntervalMs?: number;
+    /** B891: есть ли на диске место под дозаполнение; без места такт никого не спрашивает. */
+    hasRoom?: () => boolean;
   }) {
     this.pool = options.pool;
     this.sourceIds = options.sourceIds;
@@ -206,6 +209,7 @@ export class WorkdayDescriptionBackfill {
     this.random = options.random ?? Math.random;
     this.elapsed = options.elapsed ?? (() => performance.now());
     this.defaultIntervalMs = options.defaultIntervalMs ?? 0;
+    this.hasRoom = options.hasRoom ?? (() => true);
   }
 
   /** Один тик; если прошлый ещё идёт, новый не начинается. */
@@ -213,6 +217,7 @@ export class WorkdayDescriptionBackfill {
     if (this.running) return EMPTY_REPORT;
     this.running = true;
     try {
+      if (!this.hasRoom()) return EMPTY_REPORT;
       const startedAt = this.now();
       const { working, probes } = this.dueSources(startedAt);
       // B641 10.11: выборка площадки без текста — до 100 мс; 147 площадок подряд
@@ -247,10 +252,20 @@ export class WorkdayDescriptionBackfill {
 
   /** Площадки с работой — все; новые, разбуженные и пустые — в пределах бюджета такта. */
   private dueSources(nowMs: number): { working: SourceAt[]; probes: SourceAt[] } {
+    const taken = new Map<string, number>();
     const due = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
       .filter(({ sourceId }) => isDetailTextSource(sourceId))
-      .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs);
+      .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
+      .filter(({ sourceId }) => {
+        // B891: доски одного семейства делят такт; остальные ждут следующего.
+        const family = detailTextSourceFor(sourceId)?.family;
+        if (!family) return true;
+        const count = taken.get(family.id) ?? 0;
+        if (count >= family.perTick) return false;
+        taken.set(family.id, count + 1);
+        return true;
+      });
     const isProbe = ({ sourceId }: SourceAt) =>
       this.idle.has(sourceId) || !this.nextDueAt.has(sourceId);
     const probes = due.filter(isProbe);

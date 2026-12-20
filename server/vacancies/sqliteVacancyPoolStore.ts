@@ -26,7 +26,7 @@ import {
   type PruneReport,
 } from './poolPruneBatches';
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
-import { freeSpaceCritical } from './diskGuard';
+import { freeSpaceCritical, hasRoomMb } from './diskGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
@@ -167,6 +167,7 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
+const TEXT_BACKFILL_MIN_ROOM_MB = 10 * 1024;
 const PUBLIC_CATALOG_ENTRY = "status = 'active' AND path <> ''";
 const CATALOG_ENTRIES_TOTAL_SQL = `SELECT count(*) AS n FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`;
 const CATALOG_LISTINGS_SQL = `SELECT place_slug, max(place_label) AS place_label,
@@ -2705,6 +2706,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
+  /**
+   * B891: дозаполнение сотен тысяч текстов растит базу. Запас (диск + свободные страницы) ниже
+   * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 8 ГБ, до этого запас
+   * остаётся сбору. Сжатие `vacancy_pool_text` возвращает место, и дозаполнение идёт дальше.
+   */
+  hasRoomForTextBackfill(): boolean {
+    return hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
+  }
+
   reloadVacanciesWithoutFullText(sourceId: string, ids: readonly string[]): UnifiedVacancy[] {
     const statement = this.database.prepare(
       `SELECT ${poolPayload()} AS payload FROM vacancy_pool
@@ -3809,9 +3819,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   async clusterSiblingsAsync(seeds: readonly string[]): Promise<ClusterSibling[]> {
     if (this.databasePath === ':memory:') return this.clusterSiblings(seeds);
     const params = clusterSiblingsParams(seeds, []);
-    return parseClusterSiblings(
-      await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params),
-    );
+    return parseClusterSiblings(await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params));
   }
 
   getCluster(clusterId: string): VacancyCluster | undefined {

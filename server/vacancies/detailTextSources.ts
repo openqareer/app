@@ -3,6 +3,7 @@ import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
 import { record, text } from './jsonVacancyRecord';
 import { WORKDAY_SOURCE_PREFIX } from './workdayBoardSources';
 import { freehireDetailTextSource } from './freehire/freehireFeeds';
+import { TALEO_DETAIL, TALEO_SOURCE_PREFIX } from './taleoDetailText';
 
 /**
  * Площадки, чей список не отдаёт текст вакансии, а карточка — отдаёт (B535).
@@ -41,6 +42,11 @@ export interface DetailTextSource {
   readonly intervalJitterMs?: number;
   /** Пауза источника после 429: площадка просит остановиться. */
   readonly throttlePauseMs?: number;
+  /**
+   * B891: сотни досок одного семейства (Oracle ATS — 2 700) делят общий темп: за один такт
+   * воркера спрашивается не больше `perTick` досок семейства, иначе все доски разом.
+   */
+  readonly family?: { readonly id: string; readonly perTick: number };
 }
 
 const SMARTRECRUITERS_PREFIX = 'ats-smartrecruiters-';
@@ -249,6 +255,7 @@ const BY_ID: Readonly<Record<string, DetailTextSource>> = {
 export function detailTextSourceFor(sourceId: string): DetailTextSource | undefined {
   if (sourceId.startsWith(WORKDAY_SOURCE_PREFIX)) return workday;
   if (sourceId.startsWith(SMARTRECRUITERS_PREFIX)) return smartRecruiters;
+  if (sourceId.startsWith(TALEO_SOURCE_PREFIX)) return TALEO_DETAIL;
   return BY_ID[sourceId] ?? freehireDetailTextSource(sourceId);
 }
 

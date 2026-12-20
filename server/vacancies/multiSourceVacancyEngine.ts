@@ -1481,6 +1481,7 @@ export class MultiSourceVacancyEngine {
           .map((source) => source.id),
       // Такт воркера — 10 с; источник без своего темпа спрашивается раз в 20 с.
       defaultIntervalMs: 20_000,
+      hasRoom: () => pool.hasRoomForTextBackfill?.() ?? true,
       ...(this.workdayDetailFetch ? { fetchDetail: this.workdayDetailFetch } : {}),
     });
   }
@@ -2892,8 +2893,7 @@ export class MultiSourceVacancyEngine {
       section: 'engine:cluster',
     });
     const seeds = clusterSeeds(clusters);
-    const siblings =
-      (await this.pool.clusterSiblingsAsync?.(seeds)) ?? this.clusterSiblings(seeds);
+    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds)) ?? this.clusterSiblings(seeds);
     const active = withRuntimePlaces(clusters, candidates, siblings).filter(
       (cluster) => cluster.status === 'active',
     );
