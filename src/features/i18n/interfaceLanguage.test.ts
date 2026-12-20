@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dictionary = vi.hoisted(() => ({ activateEnglish: vi.fn() }));
-vi.mock('./englishDictionary', () => dictionary);
+const dictionary = vi.hoisted(() => ({ activateDictionary: vi.fn() }));
+vi.mock('./activateDictionary', () => dictionary);
 
 const reload = vi.fn();
 let module: typeof import('./interfaceLanguage');
@@ -24,7 +24,7 @@ describe('B845: язык страницы', () => {
   it('русский не ждёт и не грузит словарь', () => {
     expect(module.prepareInterfaceLanguage()).toBeNull();
     expect(module.syncInterfaceLanguage(undefined)).toBe(false);
-    expect(dictionary.activateEnglish).not.toHaveBeenCalled();
+    expect(dictionary.activateDictionary).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);
     expect(document.documentElement.lang).toBe('ru');
   });
@@ -32,7 +32,7 @@ describe('B845: язык страницы', () => {
   it('язык аккаунта, известный до кабинета, включается без перезагрузки', async () => {
     expect(module.syncInterfaceLanguage('en')).toBe(false);
     await module.prepareInterfaceLanguage();
-    expect(dictionary.activateEnglish).toHaveBeenCalledOnce();
+    expect(dictionary.activateDictionary).toHaveBeenCalledOnce();
     expect(document.documentElement.lang).toBe('en');
     expect(module.syncInterfaceLanguage('en')).toBe(false);
     expect(reload).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe('B845: язык страницы', () => {
   });
 
   it('не загрузился словарь — остаётся русский текст, без повторных перезагрузок', async () => {
-    dictionary.activateEnglish.mockImplementationOnce(() => {
+    dictionary.activateDictionary.mockImplementationOnce(() => {
       throw new Error('сеть');
     });
     module.syncInterfaceLanguage('en');
