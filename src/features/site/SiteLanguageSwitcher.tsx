@@ -6,6 +6,7 @@ import {
   type SiteLanguage,
 } from '../../../shared/siteLanguages';
 import { useSitePath, useSiteLanguageList } from './siteLanguageContext';
+import { useLanguageStyles } from './useLanguageStyles';
 import { rememberSiteLanguage } from './siteLanguageCookie';
 
 /** Список ссылок: выбранный язык отмечен `aria-current` и знаком, не только цветом. */
@@ -66,6 +67,7 @@ export function SiteLanguageSwitcher({ where }: { readonly where: 'bar' | 'menu'
   const details = React.useRef<HTMLDetailsElement>(null);
   useCloseOutside(details);
   const [expanded, setExpanded] = React.useState(false);
+  useLanguageStyles(openSiteLanguages(languages).length > 1);
   if (openSiteLanguages(languages).length < 2) return null;
   const current = languages.find((language) => language.code === splitSitePath(path).code)!;
   if (where === 'menu') {

@@ -6,6 +6,7 @@
  * (`catalogIndexing`). Deep catalog pages are not listed anywhere.
  */
 import { localizedSitemapPaths, type SiteLanguage } from '../../shared/siteLanguages';
+import { localizedArticleSitemapPaths } from '../../shared/guides/localizedRoutes';
 import { SITE_ORIGIN } from '../../shared/aeoSurface';
 import {
   INTERVIEW_EVIDENCE,
@@ -149,7 +150,10 @@ export function buildSitemapFiles(input: {
   readonly languages?: readonly SiteLanguage[];
 }): SitemapFile[] {
   const files = [file(STATIC_SITEMAP, staticSitemapUrls(newest(input.listings), input.extraPages))];
-  const translated = localizedSitemapPaths(input.languages).map((path) => ({ path }));
+  const translated = [
+    ...localizedSitemapPaths(input.languages),
+    ...localizedArticleSitemapPaths(undefined, input.languages),
+  ].map((path) => ({ path }));
   if (translated.length) files.push(file(LANGUAGES_SITEMAP, translated));
   for (let start = 0; start < input.listings.length; start += SITEMAP_FILE_URL_LIMIT) {
     const chunk = input.listings.slice(start, start + SITEMAP_FILE_URL_LIMIT);

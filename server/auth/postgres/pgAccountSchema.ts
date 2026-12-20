@@ -1,3 +1,4 @@
+import { BILLING_PG_STATEMENTS } from '../../billing/postgres/pgBillingSchema';
 import type { PgPool, PgSession } from '../../data/postgres/pgPool';
 
 /**
@@ -236,6 +237,7 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       'CREATE INDEX app_sign_in_codes_expiry ON app_sign_in_codes (expires_at)',
     ],
   },
+  { version: 8, name: 'billing', statements: BILLING_PG_STATEMENTS },
   {
     // Версия 8 — за B859 (billing); мигратор применяет каждую недостающую, порядок слияния неважен.
     version: 9,

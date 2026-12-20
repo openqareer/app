@@ -27,10 +27,13 @@ const STORES = [
   'server/auth/revokeAccountSession.ts',
 ];
 
+/** Хранилища PostgreSQL: читают свою базу. */
+const PG_STORES = ['server/auth/postgres/', 'server/billing/postgres/'];
+
 /** Остаётся до следующих частей шага 6; каждая строка должна исчезнуть вместе со своей частью. */
 const PENDING: Readonly<Record<string, string>> = {
-  'server/billing/sqliteBillingRepository.ts': '5d: биллинг и пробный Pro',
-  'server/billing/paymentEventStore.ts': 'B875: журнал оплат рядом со счетами, переезжает вместе с биллингом (5d)',
+  'server/billing/sqliteBillingRepository.ts': 'ветка SQLite за портом BillingStore; чтения тарифа переедут в 5d-2',
+  'server/billing/paymentEventStore.ts': 'B875: журнал оплат рядом со счетами, переезжает вместе с биллингом (5d-2)',
   'server/data/seoGoalRepository.ts': 'ветка SQLite; при флаге тестовые учётки приходят из UserDirectory',
   'scripts/count-email-collisions.mjs': 'разовый отчёт по SQLite',
   'scripts/count-orphan-candidate-rows.ts': 'разовый отчёт по SQLite',
@@ -52,7 +55,8 @@ const found = [...sources(join(ROOT, 'server')), ...sources(join(ROOT, 'scripts'
   .filter((path) => SQL.test(readFileSync(path, 'utf8')))
   .map((path) => relative(ROOT, path).split(sep).join('/'));
 
-const allowed = (path: string) => STORES.includes(path) || path.startsWith('server/auth/postgres/') || path in PENDING;
+const allowed = (path: string) =>
+  STORES.includes(path) || PG_STORES.some((prefix) => path.startsWith(prefix)) || path in PENDING;
 
 describe('B859: чтение users только через UserDirectory', () => {
   it('нет чтения таблицы users вне перечисленных мест', () => {

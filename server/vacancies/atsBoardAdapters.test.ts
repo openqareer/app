@@ -73,7 +73,7 @@ describe('ats board source id', () => {
       (p) => p.provider,
     );
     expect(new Set(allowed).size).toBe(allowed.length);
-    expect(allowed).toHaveLength(177);
+    expect(allowed).toHaveLength(178); // B886 adds Taleez.
     expect(allowed).toContain('paycom');
     expect(allowed).toEqual(
       expect.arrayContaining([

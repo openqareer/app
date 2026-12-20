@@ -10,7 +10,7 @@
     group.setAttribute('role', 'group');
     var label = document.createElement('span');
     label.className = 'ps-lang-label';
-    label.textContent = 'Язык';
+    label.textContent = list.getAttribute('data-label');
     group.setAttribute('aria-label', label.textContent);
     group.appendChild(label);
     list.querySelectorAll('a').forEach(function (link) {
