@@ -3,10 +3,14 @@ import type { RoleSelectionRefusal } from '../billing/ladderRepository';
 import { careerRoleId } from '../../shared/roleProposals';
 import { rejectedCareerRoleIds } from './campaignContext';
 import type { RouteDeps } from './deps';
+import { gateAccess } from '../billing/gateBilling';
 import { sendError } from './helpers';
 
+/** Отказ ворот ролей: лимит или смена по тарифу, либо тариф не прочитан (PostgreSQL недоступен). */
+export type RoleGuardRefusal = RoleSelectionRefusal | { readonly kind: 'billing_unavailable' };
+
 export type CampaignRoleGuard =
-  | { readonly refused: true; readonly refusal: RoleSelectionRefusal }
+  | { readonly refused: true; readonly refusal: RoleGuardRefusal }
   | { readonly refused: false; readonly changed: boolean };
 
 /** Лестница 03.12: число ролей подбора и смена роли Free раз в месяц. Без биллинга ворота открыты. */
@@ -17,8 +21,9 @@ export function checkCampaignRoles(
   nextOf: readonly string[] | ((current: readonly string[]) => readonly string[]),
   now: string,
 ): CampaignRoleGuard {
-  const billing = deps.config.billingEnforcement === true ? deps.billingRepository : undefined;
-  if (!billing) return { refused: false, changed: false };
+  const access = gateAccess(deps, candidateId, 'campaign_roles');
+  if (access.kind === 'open') return { refused: false, changed: false };
+  if (access.kind === 'unavailable') return { refused: true, refusal: { kind: 'billing_unavailable' } };
   // Выбор кандидата — только явно сохранённые роли без снятых на «Карьере». `careerRoles` система пишет
   // сама при каждом чтении вакансий, запасные роли (автоподбор, цель резюме) тоже выбором не являются.
   const rejected = rejectedCareerRoleIds(deps.candidateStore, candidateId);
@@ -28,7 +33,7 @@ export function checkCampaignRoles(
   // Сравнение по нормализованному ключу роли: регистр и пробелы выбором не меняются.
   const currentIds = [...new Set(current.map(careerRoleId))];
   const nextIds = [...new Set(next.map(careerRoleId))];
-  const refusal = billing.ladder.checkRoleSelection(candidateId, currentIds, nextIds, now);
+  const refusal = access.billing.ladder.checkRoleSelection(candidateId, currentIds, nextIds, now);
   if (refusal) return { refused: true, refusal };
   // Первый выбор из пустого набора сменой не считается: счётчик месяца не трогаем.
   const changed =
@@ -56,8 +61,11 @@ export function sendRoleChangeBusy(reply: FastifyReply, request: FastifyRequest)
 export function sendCampaignRoleRefusal(
   reply: FastifyReply,
   request: FastifyRequest,
-  refusal: RoleSelectionRefusal,
+  refusal: RoleGuardRefusal,
 ) {
+  if (refusal.kind === 'billing_unavailable') {
+    return sendError(reply, request, 503, 'billing_unavailable', 'Тариф сейчас не удалось проверить. Попробуйте ещё раз через минуту.', true);
+  }
   if (refusal.kind === 'role_limit') {
     const message =
       refusal.max === 1
