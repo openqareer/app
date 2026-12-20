@@ -1,5 +1,5 @@
 /** g06z «Отклики закончились»: период тарифа из `GET /candidate/billing/quotas`. */
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 
 export interface ApplicationPeriod {
   readonly startedAt: string;
@@ -9,20 +9,11 @@ export interface ApplicationPeriod {
   readonly invited: number;
 }
 
-const MONTHS = [
-  'январь',
-  'февраль',
-  'март',
-  'апрель',
-  'май',
-  'июнь',
-  'июль',
-  'август',
-  'сентябрь',
-  'октябрь',
-  'ноябрь',
-  'декабрь',
-] as const;
+/** «ноябрь», «November». */
+const monthName = (iso: string): string =>
+  new Intl.DateTimeFormat(interfaceLocale(), { month: 'long', timeZone: 'UTC' }).format(
+    new Date(iso),
+  );
 
 /** Старый сервер поля не присылает: тогда `null`, и блок остаётся с прежним текстом. */
 export function readApplicationPeriod(summary: unknown): ApplicationPeriod | null {
@@ -42,11 +33,20 @@ export function quotaPeriodText(period: ApplicationPeriod): {
   readonly title: string;
   readonly line: string;
 } {
-  const month = MONTHS[new Date(period.startedAt).getUTCMonth()];
-  const sent = pluralRu(period.sent, ['отклик', 'отклика', 'откликов']);
-  const invited = pluralRu(period.invited, ['приглашение', 'приглашения', 'приглашений']);
-  return {
-    title: `Отклики на ${period.calendarMonth ? month : 'этот период'} закончились`,
-    line: `За ${period.calendarMonth ? 'месяц' : 'период'}: ${sent}, ${invited}.`,
-  };
+  const { sent, invited } = period;
+  return period.calendarMonth
+    ? {
+        title: t('Отклики на {month} закончились', { month: monthName(period.startedAt) }),
+        line: t(
+          'За месяц: {sent, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}, {invited, plural, one {# приглашение} few {# приглашения} many {# приглашений} other {# приглашения}}.',
+          { sent, invited },
+        ),
+      }
+    : {
+        title: t('Отклики на этот период закончились'),
+        line: t(
+          'За период: {sent, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}, {invited, plural, one {# приглашение} few {# приглашения} many {# приглашений} other {# приглашения}}.',
+          { sent, invited },
+        ),
+      };
 }

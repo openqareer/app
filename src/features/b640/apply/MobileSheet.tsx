@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../kit';
@@ -48,7 +49,7 @@ export function MobileSheet({ open, title, onClose, children }: MobileSheetProps
                 <span className="grab" aria-hidden="true" />
                 <div className="pf-dh">
                   <h2 id={titleId}>{title}</h2>
-                  <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
+                  <button className="icon-btn" type="button" aria-label={t('Закрыть')} onClick={onClose}>
                     <Icon name="close" />
                   </button>
                 </div>

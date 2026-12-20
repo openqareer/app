@@ -1,14 +1,14 @@
+import { t } from '../../../../../shared/i18n/t';
 /** Блоки состояний отправки через hh.ru на 390 (apply.html, g06z). */
-import { pluralRu } from '../../../../../shared/pluralRu';
 import { Button, Icon, Link } from '../../kit';
 import { showHhResponse } from './hhDesktop';
 import type { HhSendQuestion } from './hhSendModel';
 
 /** Порядок и тексты макета; о показе резюме — то, что делает hh.ru на самом деле. */
 const ASKS: readonly (readonly [HhSendQuestion, string])[] = [
-  ['relocation', 'Вакансия в другой стране. Всё равно откликнуться'],
-  ['visibility', 'Показать резюме работодателям из другой страны'],
-  ['consent', 'Согласен на обработку персональных данных работодателем'],
+  ['relocation', t('Вакансия в другой стране. Всё равно откликнуться')],
+  ['visibility', t('Показать резюме работодателям из другой страны')],
+  ['consent', t('Согласен на обработку персональных данных работодателем')],
 ];
 
 interface HhAsksProps {
@@ -25,7 +25,7 @@ interface HhAsksProps {
 export function HhAsks({ agreed, about, ticked, onTick }: HhAsksProps) {
   return (
     <fieldset className="ap-asks">
-      <legend className="vh">Не отправлен: hh.ru спрашивает перед откликом</legend>
+      <legend className="vh">{t('Не отправлен: hh.ru спрашивает перед откликом')}</legend>
       {ASKS.filter(([key]) => key === about || agreed.includes(key)).map(([key, text]) => (
         <label key={key}>
           <input
@@ -46,7 +46,7 @@ export function HhSending({ text }: { readonly text: string }) {
     <div className="ap-waiting" aria-busy="true">
       <p role="status">{text}</p>
       <Button variant="quiet" onClick={() => void showHhResponse()}>
-        Открыть окно hh.ru
+        {t('Открыть окно hh.ru')}
       </Button>
     </div>
   );
@@ -56,10 +56,10 @@ export function HhSignIn({ onSignIn }: { readonly onSignIn: () => void }) {
   return (
     <>
       <p className="ap-note-line" role="alert">
-        Чтобы отправить отклик, войдите в hh.ru в окне приложения
+        {t('Чтобы отправить отклик, войдите в hh.ru в окне приложения')}
       </p>
       <div className="actions ap-state">
-        <Button onClick={onSignIn}>Войти в hh.ru</Button>
+        <Button onClick={onSignIn}>{t('Войти в hh.ru')}</Button>
       </div>
     </>
   );
@@ -70,12 +70,12 @@ export function HhAlready({ path, date }: { readonly path: string; readonly date
   return (
     <>
       <p className="ap-entry" role="status">
-        <b>{date ? `Вы уже откликнулись ${date}` : 'Вы уже откликнулись'}</b>
-        Второй отклик hh.ru не примет
+        <b>{date ? t('Вы уже откликнулись {date}', { date }) : t('Вы уже откликнулись')}</b>
+        {t('Второй отклик hh.ru не примет')}
       </p>
       <div className="actions ap-state is-link">
         <Link className="btn" to={path}>
-          Открыть отклик
+          {t('Открыть отклик')}
         </Link>
       </div>
     </>
@@ -88,9 +88,12 @@ export function HhFormSent({ answers }: { readonly answers: number }) {
     <p className="ap-entry">
       <b>
         <Icon name="check" />
-        Анкета отправлена
+        {t('Анкета отправлена')}
       </b>
-      {`Вместе с откликом, ${pluralRu(answers, ['ответ', 'ответа', 'ответов'])}`}
+      {t(
+        'Вместе с откликом, {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}',
+        { answers },
+      )}
     </p>
   );
 }

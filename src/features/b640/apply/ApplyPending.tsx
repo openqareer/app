@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { CtxHead } from '../shell/CtxHead';
@@ -33,7 +34,7 @@ export function Pending({ children, loading = false, fallbacks }: PendingProps) 
       data-b640-node="o02"
       data-b640-section="apply"
     >
-      {vacancy ? <CtxHead kind="Отклик" title={vacancyName(vacancy)} /> : null}
+      {vacancy ? <CtxHead kind={t('Отклик')} title={vacancyName(vacancy)} /> : null}
       {wide && vacancy ? (
         <>
           <VacancyColumn head={{ title: vacancy.title, source: null }} fallbacks={fallbacks} waiting />

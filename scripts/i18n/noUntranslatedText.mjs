@@ -58,6 +58,8 @@ export const TRANSLATED_FILES = [
   // Заголовки «Задачи» и «в офисе» ищутся в чужом тексте: вакансии и письме с оффером.
   'src/features/b640/adaptation/{[!r],r[!e]}*.{ts,tsx}',
   'src/features/b640/offers/{*,model/offerForm}.{ts,tsx}',
+  // Падежи имён, разбор подписей чужих форм и то, что уходит на hh.ru и в журнал согласий, остаются русскими.
+  'src/features/b640/apply/{[!v]*,linkedin/*,wide/*,ats/{Ats*,atsS*},hh/{Hh*,use*,hhS*},model/{applyM,chatF,form,phone,quota}*}.{ts,tsx}',
   'src/features/b640/footprint/**/*.{ts,tsx}',
   'src/features/skills/roleSkillLabels.ts',
   'src/features/tariffs/ladderRefusals.ts',
