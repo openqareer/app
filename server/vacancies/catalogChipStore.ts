@@ -8,6 +8,7 @@
  *   page is an index range of `limit + 1` rows, never a scan of the list.
  * Both tables are created here, never by a startup migration.
  */
+import { publicCatalogEntrySql } from './catalogTextHidden';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { readInWindows, type WindowedReadOptions } from '../data/windowedRead';
 import { salaryStatsKey } from './catalogSalaryStatsStore';
@@ -122,7 +123,7 @@ export function computeCatalogChips(
       table: 'catalog_entries',
       sql: `SELECT entry_key, place_slug, role_slug, is_remote, salary_label, title, summary, published_ms
               FROM catalog_entries NOT INDEXED
-             WHERE rowid > ? AND rowid <= ? AND status = 'active' AND path <> ''`,
+             WHERE rowid > ? AND rowid <= ? AND ${publicCatalogEntrySql()}`,
     },
     (rows) => rows.forEach(addRow),
     options,

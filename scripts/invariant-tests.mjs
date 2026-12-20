@@ -12,6 +12,8 @@ export const INVARIANT_TESTS = [
   'scripts/i18n/catalogs.test.ts',
   'scripts/vite/logicalVarToPhysical.test.ts',
   // B859: читают весь server/ по типам; пропущенный await у проверки входа.
+  // B859: ищет по всему server/ чтения тарифа мимо ворот.
+  'server/billing/tariffReadGuard.test.ts',
   'server/auth/asyncMisuseRepo.test.ts',
   'server/data/noAwaitInTransaction.test.ts',
   'server/data/usersReadBoundary.test.ts',
