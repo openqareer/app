@@ -34,3 +34,11 @@ export function localizeAuthTarget(target: string, language: AuthLanguage): stri
   const [path = '', query = ''] = target.split(/(?=\?)/u);
   return AUTH_PATHS.includes(path) ? `${PREFIX}${path}${query}` : target;
 }
+
+/**
+ * Адрес входа или регистрации для страницы сайта на языке `code`. Английский уже ведёт на свои страницы,
+ * остальные языки до готовности входа оставляют русский адрес.
+ */
+export function authHrefFor(path: string, code: string): string {
+  return localizeAuthTarget(path, code === 'en' ? 'en' : 'ru');
+}

@@ -3,6 +3,7 @@
  * поэтому стили не дублируются; тексты целиком из `SiteContent`.
  */
 import React from 'react';
+import { authHrefFor } from '../../../../shared/authLanguagePath';
 import { localizedPath } from '../../../../shared/siteLanguages';
 import { formatTariffPrice, TARIFF_PRICES } from '../../../../shared/tariffPrices';
 import type { TranslatedLanguageCode } from '../../../../shared/guides/localized';
@@ -37,7 +38,7 @@ function Questions({ items }: { readonly items: readonly Question[] }) {
   );
 }
 
-function Plans({ content }: PageProps) {
+function Plans({ code, content }: PageProps) {
   return (
     <div className="pg-tp pg-swipe">
       {TIERS.map((id) => {
@@ -58,7 +59,10 @@ function Plans({ content }: PageProps) {
                 <li key={point}>{point}</li>
               ))}
             </ul>
-            <a className={best ? 'pg-btn is-primary' : 'pg-btn'} href="/signup">
+            <a
+              className={best ? 'pg-btn is-primary' : 'pg-btn'}
+              href={authHrefFor('/signup', code)}
+            >
               {tier.action}
             </a>
           </div>
@@ -140,7 +144,7 @@ function HomeOffer({ code, content }: PageProps) {
   );
 }
 
-function HomeEnd({ content }: PageProps) {
+function HomeEnd({ code, content }: PageProps) {
   const home = content.home;
   return (
     <>
@@ -150,7 +154,7 @@ function HomeEnd({ content }: PageProps) {
             <h2 id="end-heading">{home.endHeading}</h2>
             <p>{home.endText}</p>
             <div className="cta">
-              <a className="btn primary lg" href="/signup">
+              <a className="btn primary lg" href={authHrefFor('/signup', code)}>
                 {home.endAction}
               </a>
             </div>
@@ -168,7 +172,7 @@ export function HomeBody(props: PageProps) {
       <div className="pg">
         <Hero kicker={home.kicker} heading={home.heading} lead={home.lead}>
           <p>
-            <a className="pg-btn is-primary" href="/signup">
+            <a className="pg-btn is-primary" href={authHrefFor('/signup', props.code)}>
               {home.primary}
             </a>
           </p>

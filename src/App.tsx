@@ -314,7 +314,7 @@ export default function App() {
       // B574: the public header learns the answer now, not after the workspace read.
       rememberSignedIn(Boolean(session), session?.role, session?.features?.cabinetB640);
       if (!session) forgetInterfaceLanguage();
-      else if (syncInterfaceLanguage(session.interfaceLanguage)) return;
+      else if (syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))) return;
       if (session?.emailVerified === false) {
         setState({
           session,
@@ -390,7 +390,7 @@ export default function App() {
     } finally {
       if (isCurrent()) setIsResolvingSession(false);
     }
-  }, [isDesktop, navigate]);
+  }, [isDesktop, navigate, authLanguage]);
 
   // Окна входа LinkedIn и hh.ru живут в хранилище своего аккаунта: общее
   // хранилище показывало второму аккаунту сессию первого (INC-039).
@@ -575,7 +575,7 @@ export default function App() {
   function handleSessionChange(session: AuthUser | null) {
     if (session === null) clearCountryFitScenario();
     if (session === null) forgetInterfaceLanguage();
-    else if (syncInterfaceLanguage(session.interfaceLanguage)) return;
+    else if (syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))) return;
     // A delayed restore must never replace a login/logout completed after it.
     const revision = ++sessionRevision.current;
     const emailVerificationPending = session?.emailVerified === false;
@@ -941,6 +941,12 @@ function WorkspaceLoadingFallback() {
 
 function AuthLoadingFallback() {
   return <div className="auth-page-container" aria-busy="true" />;
+}
+
+/** B874: язык кабинета берётся из аккаунта; с английской страницы входа другой язык уходит сразу в кабинет. */
+function leavingEnglishAuth(language: AuthLanguage, session: AuthUser): string | undefined {
+  if (language !== 'en') return undefined;
+  return session.emailVerified === false ? '/verify-email' : '/app';
 }
 
 export function isAuthPath(path: string): boolean {

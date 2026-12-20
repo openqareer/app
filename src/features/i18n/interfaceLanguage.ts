@@ -44,6 +44,14 @@ export function prepareInterfaceLanguage(): Promise<void> | null {
   return loadedLanguage === SOURCE_LANGUAGE ? null : applyDictionary(loadedLanguage);
 }
 
+/**
+ * B874: страница входа на английском уже включила словарь, хотя кабинет ещё не загружали.
+ * Без этой отметки язык аккаунта не с чем сравнивать, и русский кабинет остался бы английским.
+ */
+export function markLoadedLanguage(language: InterfaceLanguage): void {
+  loadedLanguage = language;
+}
+
 /** Человек вышел: следующему на этом устройстве чужой язык не достаётся. */
 export function forgetInterfaceLanguage(): void {
   rememberLanguage(SOURCE_LANGUAGE);
@@ -52,15 +60,20 @@ export function forgetInterfaceLanguage(): void {
 /**
  * Сверяет язык страницы с языком аккаунта. Тексты модулей вычислены при загрузке, поэтому другой
  * язык — это перезагрузка; `true` — она началась. Если подсказка не сохранилась, перезагрузка
- * ничего бы не изменила и повторялась бы без конца.
+ * ничего бы не изменила и повторялась бы без конца. `leaveTo` — куда уйти вместо перезагрузки:
+ * со страницы входа на английском аккаунт с другим языком уходит прямо в кабинет, а не обратно на форму.
  */
-export function syncInterfaceLanguage(accountLanguage: InterfaceLanguage | undefined): boolean {
+export function syncInterfaceLanguage(
+  accountLanguage: InterfaceLanguage | undefined,
+  leaveTo?: string,
+): boolean {
   const language = accountLanguage ?? SOURCE_LANGUAGE;
   rememberLanguage(language);
   if (loadedLanguage === null || loadedLanguage === language) return false;
   if (rememberedLanguage() !== language) return false;
   // Подписи пройденного пути лежат в истории вкладки на прежнем языке.
   window.history.replaceState(null, '');
-  window.location.reload();
+  if (leaveTo) window.location.replace(leaveTo);
+  else window.location.reload();
   return true;
 }

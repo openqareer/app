@@ -24,3 +24,11 @@ describe('authLanguagePath', () => {
     expect(localizeAuthTarget('/login', 'ru')).toBe('/login');
   });
 });
+
+describe('authHrefFor', () => {
+  it('sends English pages to English auth and leaves other languages on the Russian pages', async () => {
+    const { authHrefFor } = await import('./authLanguagePath');
+    expect(authHrefFor('/signup', 'en')).toBe('/en/signup');
+    expect(authHrefFor('/login', 'de')).toBe('/login');
+  });
+});
