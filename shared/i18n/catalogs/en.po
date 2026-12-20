@@ -123,13 +123,13 @@ msgstr "₽{amounts}K"
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/CompanyCard.tsx:29
 msgid "{circle, plural, =1 {1 круг} other {# круг}}"
-msgstr "{circle, plural, =1 {1st degree} =2 {2nd degree} =3 {3rd degree} other {degree #}}"
+msgstr "{circle, plural, =1 {1st degree} =2 {2nd degree} =3 {3rd degree} one {degree #} other {degree #}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/acquaintances.ts:16
 #: src/features/b640/vacancies/card/HireBlock.tsx:53
 msgid "{circle, plural, =1 {1-й круг} other {#-й круг}}"
-msgstr "{circle, plural, =1 {1st degree} =2 {2nd degree} =3 {3rd degree} other {degree #}}"
+msgstr "{circle, plural, =1 {1st degree} =2 {2nd degree} =3 {3rd degree} one {degree #} other {degree #}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ConnectionRows.tsx:32
@@ -8026,7 +8026,7 @@ msgstr "Showing {shown} of {total} tasks"
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/WideParts.tsx:22
 msgid "Показано {shown} из {total}{own, plural, =0 {} =1 { и ваша вакансия} other { и ваши вакансии}}"
-msgstr "Showing {shown} of {total}{own, plural, =0 {} =1 { plus your own job} other { plus your own jobs}}"
+msgstr "Showing {shown} of {total}{own, plural, =0 {} one { plus your own job} other { plus your own jobs}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/shell/ResumeImportBanner.tsx:37
