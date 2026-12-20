@@ -35,7 +35,11 @@ async function addUser(pool: PgPool, id: string, email: string | null = null) {
 describe('B859: деньги в PostgreSQL', () => {
   describeBillingStoreContract('PostgreSQL', async () => {
     const pool = await freshPgPool();
-    return { store: postgresBillingStore(pool), addUser: (id, email) => addUser(pool, id, email) };
+    return {
+      store: postgresBillingStore(pool),
+      addUser: (id, email) => addUser(pool, id, email),
+      candidateOf: async (id) => `cand-${id}`,
+    };
   });
 
   /** SQLite с двумя оплатами; счёт с номером 40 был выдан и удалён — номер занят навсегда. */

@@ -83,6 +83,14 @@ describe('документ публичного каталога (B209)', () => 
     expect(about).toContain('>Открыть у работодателя</a>');
   });
 
+  it('B891: карточка без текста закрыта от индекса, с текстом — нет, и без технических пометок', () => {
+    const empty = renderVacancyDocument(buildVacancyDetail(cluster({ descriptionSummary: '' }))!);
+    expect(empty).toContain('<meta name="robots" content="noindex, follow">');
+    expect(empty).not.toMatch(/Taleo|Oracle|ats-/u);
+    const full = renderVacancyDocument(buildVacancyDetail(cluster())!);
+    expect(full).not.toContain('noindex');
+  });
+
   it('печатает микроразметку списка и карточки', () => {
     expect(renderCatalogDocument(buildCatalogPage([cluster()], 1))).toContain('"@type":"ItemList"');
     const paid = cluster({ salary: { from: 200000, to: 300000, currency: 'USD' } });

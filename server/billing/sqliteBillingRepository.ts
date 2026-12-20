@@ -9,6 +9,7 @@ import { LEGAL_PACK_VERSION_ID } from '../../shared/legalRegistry';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 import { countDialogsInMonth } from './consultationDialogs';
 import { ConsultationRepository } from './consultationRepository';
+import { buildCandidateAccount, type CandidateAccount } from './candidateAccount';
 import { LadderRepository } from './ladderRepository';
 import { readApplicationPeriod, type ApplicationPeriod } from './applicationPeriod';
 import {
@@ -281,6 +282,19 @@ export class SqliteBillingRepository {
         : calendarMonthPeriod(now),
       calendarMonth: !subscription,
     };
+  }
+
+  /** Аккаунт кандидата одним ответом; те же правила, что у `quotaAccount` и `canCandidateUseLlm`. */
+  candidateAccount(candidateId: string, now: string): CandidateAccount | null {
+    const user = this.database.prepare(
+      'SELECT id, username, is_test FROM users WHERE candidate_id = ?',
+    ).get(candidateId) as { id: string; username: string; is_test: number } | undefined;
+    if (!user) return null;
+    return buildCandidateAccount({
+      userId: user.id, username: user.username, isTest: user.is_test === 1,
+      plan: this.getEffectivePlan(user.id, now), subscription: this.getSubscription(user.id, now),
+      llmAccess: this.canCandidateUseLlm(candidateId, now), now,
+    });
   }
 
   getProTrial(userId: string, now: string): ProTrialState {

@@ -14,7 +14,8 @@ async function build(plan: FeaturePlanId, billingEnforcement = true) {
   await app.register(cookie);
   const deps = {
     config: { billingEnforcement, cookieName: 'sid' },
-    billingRepository: { getEffectivePlanForCandidate: () => plan },
+    billingRepository: {},
+    billingStore: { accountOfCandidate: async () => ({ plan }) },
     candidateStore: { authenticate: (token: string) => (token === 'good' ? { id: 'c1' } : null) },
     authService: { authenticate: () => null },
   };

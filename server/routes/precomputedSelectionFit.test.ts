@@ -20,7 +20,7 @@ const item = (id: string) => ({ cluster: { id } }) as unknown as MatchedVacancyI
 const deps = (plan: 'free' | 'pro') =>
   ({
     config: { billingEnforcement: true },
-    billingRepository: { getEffectivePlanForCandidate: () => plan },
+    billingStore: { accountOfCandidate: async () => ({ plan }) },
     candidateStore: { getSnapshot: () => ({}), getCandidateWorkspace: () => ({}) },
   }) as unknown as RouteDeps;
 
