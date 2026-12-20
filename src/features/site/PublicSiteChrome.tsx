@@ -15,7 +15,7 @@ import {
 } from '../../../shared/publicSiteChrome';
 import { SiteLink } from './SiteLink';
 import { preloadAuthPages } from './authPagesLoader';
-import { PublicToolsMenu, openInShell } from './PublicToolsMenu';
+import { PublicSplitNav, openInShell } from './PublicSplitNav';
 import { SiteLanguageSwitcher } from './SiteLanguageSwitcher';
 import { SiteLanguageSuggestion } from './SiteLanguageSuggestion';
 
@@ -107,18 +107,20 @@ function NavLinks({
 }: Pick<PublicChromeProps, 'onNavigate' | 'current'> & { readonly where: 'nav' | 'menu' }) {
   return (
     <>
-      {PUBLIC_NAV.map((item) =>
-        item.id === 'tools' ? (
-          <PublicToolsMenu key={item.id} where={where} current={current === 'tools'} />
-        ) : (
-          <ChromeAnchor
-            key={item.id}
+      {PUBLIC_NAV.map((item) => {
+        const isCurrent = item.id !== undefined && item.id === current;
+        return item.list ? (
+          <PublicSplitNav
+            key={item.href}
+            list={item.list}
+            where={where}
             link={item}
-            onNavigate={onNavigate}
-            current={item.id === current}
+            current={isCurrent}
           />
-        ),
-      )}
+        ) : (
+          <ChromeAnchor key={item.href} link={item} onNavigate={onNavigate} current={isCurrent} />
+        );
+      })}
     </>
   );
 }
@@ -129,20 +131,32 @@ function useMenu() {
   React.useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || document.querySelector('.ps-tooldrop-menu:not([hidden])'))
-        return;
+      if (event.key !== 'Escape' || document.querySelector('.ps-sl-list:not([hidden])')) return;
       setOpen(false);
       button.current?.focus();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-  return { open, setOpen, button };
+  const menu = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const box = menu.current;
+    if (!open || !box) return undefined;
+    // A link to a block of this page leaves the menu open over the block;
+    // it closes after the click has been followed, while the link is still in the page.
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest('a');
+      if (link?.getAttribute('href')?.startsWith('/#')) window.setTimeout(() => setOpen(false), 0);
+    };
+    box.addEventListener('click', onClick);
+    return () => box.removeEventListener('click', onClick);
+  }, [open]);
+  return { open, setOpen, button, menu };
 }
 
 /** B569: header shared by every public page (mockup `header()`), with a section menu on phones. */
 export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
-  const { open, setOpen, button } = useMenu();
+  const { open, setOpen, button, menu } = useMenu();
   return (
     <>
       <SiteLanguageSuggestion />
@@ -151,7 +165,7 @@ export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
           <SiteLink to="/" className="ps-brand" onNavigate={onNavigate} aria-label={BRAND_LABEL}>
             <BrandMark variant="lockup" size={26} />
           </SiteLink>
-          <nav className="ps-nav" aria-label="Разделы">
+          <nav className="ps-nav is-sections" aria-label="Разделы">
             <NavLinks where="nav" onNavigate={onNavigate} current={current} />
           </nav>
           <div className="ps-top-actions">
@@ -171,9 +185,9 @@ export function PublicHeader({ onNavigate, current }: PublicChromeProps) {
             </button>
           </div>
         </div>
-        <nav className="ps-menu" id={MENU_ID} aria-label="Разделы" hidden={!open}>
+        <nav ref={menu} className="ps-menu" id={MENU_ID} aria-label="Разделы" hidden={!open}>
           {/* Drawn when opened: server-rendered pages copy the nav in with
-            oq-chrome-2.js, and /salaries keeps to a 20 KB budget. */}
+            oq-chrome-3.js, and /salaries keeps to a 20 KB budget. */}
           {open ? <NavLinks where="menu" onNavigate={onNavigate} current={current} /> : null}
           {open ? <SiteLanguageSwitcher where="menu" /> : null}
           <MenuLogin onNavigate={onNavigate} />
