@@ -11,6 +11,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 import { meaningfulText } from './catalogMarkdown';
+import { CATALOG_RU_SUMMARY_VERSION } from '../seo/catalogRuSummary';
 import { poolPayload, registerPoolText } from './poolText';
 
 export const CATALOG_TEXT_HIDDEN_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_text_hidden (
@@ -35,6 +36,17 @@ export function publicCatalogEntrySql(
   return mode === 'on' ? `${base} AND ${CATALOG_TEXT_VISIBLE_SQL}` : base;
 }
 
+/** Открытых карточек всего; при `on` — минус скрытые активные, без пробы по двум миллионам строк. */
+export function catalogEntriesTotalSql(
+  mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+): string {
+  const all = "SELECT count(*) FROM catalog_entries WHERE status = 'active' AND path <> ''";
+  if (mode !== 'on') return `SELECT (${all}) AS n`;
+  return `SELECT (${all}) - (SELECT count(*) FROM catalog_text_hidden h
+      CROSS JOIN catalog_entries e ON e.cluster_id = h.cluster_id
+     WHERE e.status = 'active' AND e.path <> '') AS n`;
+}
+
 const POOL_ID_FROM = 'cluster-'.length + 1;
 const WINDOW_ROWS = 500;
 
@@ -45,13 +57,33 @@ interface ScanRow {
   readonly summary: string;
   readonly full: string | null;
   readonly short: string | null;
+  readonly ru: number;
 }
 
-/** Текст есть, когда его даёт хоть одно из трёх мест, которые читает страница (`catalogCardHasText`). */
-export function entryHasText(row: Pick<ScanRow, 'title' | 'summary' | 'full' | 'short'>): boolean {
-  return [row.full, row.short, row.summary].some(
-    (text) => meaningfulText(text ?? '', row.title) !== '',
+/**
+ * Единое правило «у карточки есть текст»: его читают и страница (`catalogCardHasText`: noindex), и
+ * обход (скрытие). Текст даёт полное описание, короткое описание, выжимка кластера или наша
+ * русская сводка.
+ */
+export function cardHasText(card: {
+  readonly title: string;
+  readonly texts: ReadonlyArray<string | null | undefined>;
+  readonly hasRuSummary?: boolean;
+}): boolean {
+  return (
+    card.hasRuSummary === true ||
+    card.texts.some((text) => meaningfulText(text ?? '', card.title) !== '')
   );
+}
+
+export function entryHasText(
+  row: Pick<ScanRow, 'title' | 'summary' | 'full' | 'short'> & { readonly ru?: number },
+): boolean {
+  return cardHasText({
+    title: row.title,
+    texts: [row.full, row.short, row.summary],
+    hasRuSummary: row.ru === 1,
+  });
 }
 
 export interface TextScanState {
@@ -69,11 +101,19 @@ function isState(value: unknown): value is TextScanState {
 }
 
 function prepareScan(database: DatabaseSync) {
+  const hasSummaries = database
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_ru_summaries'")
+    .get();
+  const ru = hasSummaries
+    ? `EXISTS (SELECT 1 FROM catalog_ru_summaries s WHERE s.cluster_id = e.cluster_id
+                      AND s.status = 'ready' AND s.version = ${CATALOG_RU_SUMMARY_VERSION})`
+    : '0';
   return {
     window: database.prepare(
       `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary,
             json_extract(${poolPayload('p')}, '$.fullDescription') AS full,
-            json_extract(${poolPayload('p')}, '$.description') AS short
+            json_extract(${poolPayload('p')}, '$.description') AS short,
+            ${ru} AS ru
        FROM catalog_entries e
        LEFT JOIN vacancy_pool p ON p.id = substr(e.cluster_id, ${POOL_ID_FROM})
       WHERE e.rowid > ? AND e.status = 'active' AND e.path <> ''

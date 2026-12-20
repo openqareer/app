@@ -125,12 +125,12 @@ function listingCounts(database: DatabaseSync): ListingRow[] {
     .prepare(
       `SELECT place_slug, NULL AS role_slug, count(*) AS count, max(published_at) AS freshest
          FROM catalog_entries
-        WHERE status = 'active' AND path <> '' AND place_slug IS NOT NULL
+        WHERE ${publicCatalogEntrySql()} AND place_slug IS NOT NULL
         GROUP BY place_slug
         UNION ALL
        SELECT place_slug, role_slug, count(*) AS count, max(published_at) AS freshest
          FROM catalog_entries
-        WHERE status = 'active' AND path <> ''
+        WHERE ${publicCatalogEntrySql()}
           AND place_slug IS NOT NULL AND role_slug IS NOT NULL
         GROUP BY place_slug, role_slug
         ORDER BY count DESC, place_slug ASC, role_slug ASC`,

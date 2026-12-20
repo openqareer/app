@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { VACANCY_CATALOG_ENTRIES_TABLE } from '../data/sqliteSchema';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
+  catalogEntriesTotalSql,
   createCatalogTextScan,
   entryHasText,
   hideNoTextMode,
@@ -122,5 +123,65 @@ describe('B891: признак «без текста» у карточки ка�
     expect(scan.step()).toMatchObject({ passFinished: false, scanned: 4 });
     expect(scan.step()).toMatchObject({ passFinished: true });
     expect(hidden(db)).toHaveLength(5);
+  });
+});
+
+describe('B891: одно правило «есть текст» для страницы и обхода', () => {
+  it('русская сводка даёт текст и там и там', async () => {
+    const { catalogCardHasText } = await import('./vacancyCatalogDocument');
+    const entry = { title: 'Supervisor', summary: '' } as never;
+    expect(catalogCardHasText({ entry, description: '', ruSummary: { text: 'x' } as never })).toBe(
+      true,
+    );
+    expect(entryHasText({ title: 'Supervisor', summary: '', full: '', short: '', ru: 1 })).toBe(
+      true,
+    );
+  });
+
+  it('любая комбинация входов даёт один ответ', async () => {
+    const { catalogCardHasText } = await import('./vacancyCatalogDocument');
+    for (const description of ['', 'Supervisor', TEXT]) {
+      for (const summary of ['', TEXT]) {
+        for (const ru of [false, true]) {
+          const page = catalogCardHasText({
+            entry: { title: 'Supervisor', summary } as never,
+            description,
+            ruSummary: ru ? ({ text: 'x' } as never) : undefined,
+          });
+          const scan = entryHasText({
+            title: 'Supervisor',
+            summary,
+            full: description,
+            short: '',
+            ru: ru ? 1 : 0,
+          });
+          expect(scan, JSON.stringify({ description, summary, ru })).toBe(page);
+        }
+      }
+    }
+  });
+
+  it('скрытая карточка с готовой сводкой остаётся в каталоге', () => {
+    const db = database([{ id: 'r' }]);
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS catalog_ru_summaries (cluster_id TEXT PRIMARY KEY, text_hash TEXT NOT NULL DEFAULT '', version INTEGER NOT NULL, status TEXT NOT NULL, summary_json TEXT, model TEXT, attempts INTEGER NOT NULL DEFAULT 0, next_attempt_ms INTEGER NOT NULL DEFAULT 0, checked_ms INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT '')",
+    );
+    return import('../seo/catalogRuSummary').then(({ CATALOG_RU_SUMMARY_VERSION }) => {
+      db.prepare(
+        "INSERT INTO catalog_ru_summaries (cluster_id, version, status) VALUES ('cluster-r', ?, 'ready')",
+      ).run(CATALOG_RU_SUMMARY_VERSION);
+      createCatalogTextScan(db).step();
+      expect(hidden(db)).toEqual([]);
+    });
+  });
+
+  it('общий счёт при on: всего минус скрытые активные, неактивные строки не считаются', () => {
+    const db = database([{ id: 'a', summary: TEXT }, { id: 'b' }, { id: 'c' }]);
+    createCatalogTextScan(db).step();
+    db.prepare("UPDATE catalog_entries SET status = 'archived' WHERE entry_key = 'c'").run();
+    const total = (mode: 'off' | 'on') =>
+      (db.prepare(catalogEntriesTotalSql(mode)).get() as { n: number }).n;
+    expect(total('off')).toBe(2);
+    expect(total('on')).toBe(1);
   });
 });
