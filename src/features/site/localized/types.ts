@@ -35,13 +35,15 @@ export interface ChromeText {
   readonly footerAbout: string;
   readonly product: string;
   readonly legal: string;
-  /** Правовые тексты пока только русские, и подпись это говорит. */
+  /** Подписи правовых документов; тексты лежат под префиксом языка. */
   readonly legalLinks: readonly [
     terms: string,
     privacy: string,
     consent: string,
     disclaimer: string,
   ];
+  /** Кнопка в подвале, она открывает окно выбора cookie. */
+  readonly cookieSettings: string;
   readonly home: string;
   readonly breadcrumbs: string;
 }

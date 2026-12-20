@@ -871,8 +871,8 @@ msgstr "Stop dictation"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthSiteFrame.tsx:40
-msgid "Отказ от ответственности (на русском)"
-msgstr "Disclaimer (in Russian)"
+msgid "Отказ от ответственности"
+msgstr "Disclaimer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/responses.ts:42
@@ -977,13 +977,13 @@ msgstr "Sending…"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthSiteFrame.tsx:37
-msgid "Оферта (на русском)"
-msgstr "Terms of service (in Russian)"
+msgid "Оферта"
+msgstr "Terms of service"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthPages.tsx:499
 msgid "оферту"
-msgstr "terms of service (in Russian)"
+msgstr "terms of service"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/responses.ts:74
@@ -1146,13 +1146,13 @@ msgstr "Show password"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthSiteFrame.tsx:38
-msgid "Политика обработки персональных данных (на русском)"
-msgstr "Privacy policy (in Russian)"
+msgid "Политика обработки персональных данных"
+msgstr "Privacy policy"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthPages.tsx:503
 msgid "политику обработки персональных данных"
-msgstr "personal data policy (in Russian)"
+msgstr "personal data policy"
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:54
@@ -1480,13 +1480,13 @@ msgstr "Sign in first"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthSiteFrame.tsx:39
-msgid "Согласие на обработку данных (на русском)"
-msgstr "Consent to data processing (in Russian)"
+msgid "Согласие на обработку данных"
+msgstr "Consent to data processing"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthPages.tsx:456
 msgid "согласие на обработку персональных данных"
-msgstr "consent to personal data processing (in Russian)"
+msgstr "consent to personal data processing"
 
 #. js-lingui-explicit-id
 #: src/features/b640/routes/account.ts:52
@@ -1739,3 +1739,8 @@ msgstr "This feature isn't available yet. Try again later."
 #: server/routes/authRoutes.ts:429
 msgid "Этот email уже связан с другим аккаунтом."
 msgstr "This email is already linked to another account."
+
+#. js-lingui-explicit-id
+#: src/features/site/AuthSiteFrame.tsx
+msgid "Настройки cookie"
+msgstr "Cookie settings"

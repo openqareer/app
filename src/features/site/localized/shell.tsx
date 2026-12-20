@@ -109,7 +109,7 @@ function Footer(props: ShellProps) {
         <div className="ps-footer-group">
           <b>{chrome.legal}</b>
           {legal.map((slug, index) => (
-            <a key={slug} href={`/legal/${slug}`} hrefLang="ru">
+            <a key={slug} href={localizedPath(`/legal/${slug}`, code)}>
               {chrome.legalLinks[index]}
             </a>
           ))}
@@ -117,6 +117,9 @@ function Footer(props: ShellProps) {
         <div className="ps-footer-legal">
           <span>© {new Date().getFullYear()} OpenQareer</span>
           <span>support@openqareer.com</span>
+          <button type="button" className="ps-footer-cookie" data-oq-consent-open="">
+            {chrome.cookieSettings}
+          </button>
         </div>
       </div>
     </footer>

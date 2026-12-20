@@ -181,9 +181,7 @@ function entryHtml(document: string, staticRoot: string, url: string): string {
   if (document !== ENTRY_DOCUMENT) return readFileSync(join(staticRoot, document), 'utf8');
   const html = entryDocumentHtml(staticRoot);
   const englishAuth = englishAuthPath(url);
-  if (englishAuth) {
-    return reply.type('text/html; charset=utf-8').send(englishAuthDocument(html, englishAuth));
-  }
+  if (englishAuth) return englishAuthDocument(html, englishAuth);
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
