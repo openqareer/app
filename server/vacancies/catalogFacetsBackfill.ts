@@ -102,7 +102,8 @@ function runPass(
       rates,
     );
     const current = known.get(row.clusterId) as
-      { workFormat: string; salaryMonthRub: number | null } | undefined;
+      | { workFormat: string; salaryMonthRub: number | null; salaryMidRub: number | null }
+      | undefined;
     const same =
       current?.workFormat === next.workFormat &&
       current.salaryMonthRub === next.salaryMonthRub &&

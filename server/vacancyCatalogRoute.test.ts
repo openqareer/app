@@ -295,29 +295,29 @@ describe('B209: публичный каталог вакансий', () => {
     expect(role.body).toContain('"@type":"ItemList"');
   });
 
-  it('B574: печатает только чипы с вакансиями и сужает список по ?f=', async () => {
+  it('B889: чипов быстрых фильтров нет, старые ?f= открывают раздел', async () => {
     const app = await appWithPool([
       ...Array.from({ length: 3 }, (_, index) => vacancy(index)),
       vacancy(3, { isRemote: true, salary: { from: 150_000, to: 200_000, currency: 'RUB' } }),
       vacancy(4, { isRemote: true }),
     ]);
     const list = await app.inject({ method: 'GET', url: '/vacancies/berlin/frontend-developer' });
-    expect(list.body).toContain('href="/vacancies/berlin/frontend-developer?f=salary"');
-    expect(list.body).toContain('>С зарплатой</a>');
-    expect(list.body).not.toContain('>Без опыта</a>');
-    expect(list.body).not.toContain('>Удалённо или гибрид</a>');
+    // B889 (владелец 21.12): ряда быстрых фильтров на страницах «Вакансий» нет совсем.
+    for (const label of ['С зарплатой', 'Без опыта', 'Удалённо или гибрид', 'от 100 000']) {
+      expect(list.body).not.toContain(`>${label}`);
+    }
+    expect(list.body).not.toContain('?f=');
 
+    // Старый адрес ?f=salary открывает обычный раздел с каноническим адресом раздела.
     const salaried = await app.inject({
       method: 'GET',
       url: '/vacancies/berlin/frontend-developer?f=salary',
     });
     expect(salaried.statusCode).toBe(200);
-    expect(salaried.body).toContain('aria-current="true">С зарплатой</a>');
-    expect(salaried.body).not.toContain('noindex');
     expect(salaried.body).toContain(
       '<link rel="canonical" href="https://openqareer.com/vacancies/berlin/frontend-developer">',
     );
-    expect(salaried.body.match(/class="lv-job"/gu)?.length).toBe(1);
+    expect(salaried.body.match(/class="lv-job"/gu)?.length).toBe(5);
 
     // B889: «За последние 3 дня» убрана; старый адрес открывает обычный раздел.
     const fresh = await app.inject({

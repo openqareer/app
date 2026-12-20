@@ -149,8 +149,8 @@ function facetQuery(facets: FacetFilter) {
 }
 
 /** `?company=`: название работодателя, обрезанное по краям; длиннее 120 знаков не принимаем. */
-function parseCompanyFilter(raw: string | undefined): string | undefined {
-  const value = raw?.trim().replace(/\s+/g, ' ');
+function parseCompanyFilter(raw: unknown): string | undefined {
+  const value = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
   return value && value.length <= 120 ? value : undefined;
 }
 
