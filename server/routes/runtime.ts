@@ -5,7 +5,7 @@ import { registerMarketReportRoutes } from './marketReportRoutes';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { errorDiagnostics } from '../observability/errorDiagnostics';
 import { isSqliteBusy } from '../data/sqliteBusyRetry';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
@@ -573,6 +573,36 @@ function registerPublicRoutes(
   registerMarketReportRoutes(app, config);
 }
 
+/**
+ * B881: страница с адресом-каталогом (`/en/`) или прямым файлом (`/tariffs.html`) иначе уходила бы
+ * из статики как собрана, в рублях. Хук идёт до статики и пропускает такие страницы через ту же
+ * подстановку цены, что и `/en`. Адрес не меняем: перенаправлений нет, значит и цикла нет.
+ */
+function registerDirectPages(
+  app: FastifyInstance,
+  config: ServerConfig,
+  pageCurrency: PageCurrency | undefined,
+): void {
+  if (!pageCurrency) return;
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return;
+    const document = directDocumentFor(request.url, config.staticRoot);
+    if (document) return sendEntryDocument(request, reply, document, config.staticRoot, pageCurrency);
+  });
+}
+
+const DIRECT_IGNORED = new Set([FAQ_DOCUMENT, ENTRY_DOCUMENT, 'salary-market.html', ...SERVER_ONLY_FILES]);
+
+function directDocumentFor(url: string, staticRoot: string): string | undefined {
+  const path = url.split('?')[0] ?? '';
+  if (path === '/' || !(path.endsWith('/') || path.endsWith('.html'))) return undefined;
+  // Только канонический адрес: `/./index.html` или `/a/../index.html` не должны обойти список исключений.
+  if (path.includes('%') || posix.normalize(path) !== path) return undefined;
+  const document = path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1);
+  if (DIRECT_IGNORED.has(document) || !existsSync(join(staticRoot, document))) return undefined;
+  return document;
+}
+
 export async function registerStaticDelivery(
   app: FastifyInstance,
   config: ServerConfig,
@@ -583,6 +613,7 @@ export async function registerStaticDelivery(
 ): Promise<void> {
   if (serveStatic) {
     registerPublicRoutes(app, config, signedIn, readAuthorPhoto);
+    registerDirectPages(app, config, pageCurrency);
     await app.register(fastifyStatic, {
       root: config.staticRoot,
       wildcard: false,
