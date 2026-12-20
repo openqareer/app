@@ -374,6 +374,7 @@ function handleProjectedListing(
   const cursor = cursorOf(request);
   const { counts, chip, projected, facets } = listingEntriesPage(deps, request, listing, cursor);
   if (!projected) return undefined;
+  const listingKey = { place: listing.place, ...(listing.role ? { role: listing.role } : {}) };
   const history = getListingHistory(listing.place, listing.role);
   if (projected.total === 0 && !isFiltered(facets)) {
     return history ? reply.redirect(emptiedListingTarget(deps, listing), 301) : undefined;
@@ -400,15 +401,9 @@ function handleProjectedListing(
           !cursor &&
           isIndexableListing(total, Boolean(listing.role), history, new Date()),
       },
-      filtersForListings(projectedListings, {
-        place: listing.place,
-        ...(listing.role ? { role: listing.role } : {}),
-      }),
+      filtersForListings(projectedListings, listingKey),
       {
-        stats: deps.multiSourceEngine.getPublicCatalogSalaryStats({
-          place: listing.place,
-          ...(listing.role ? { role: listing.role } : {}),
-        }),
+        stats: deps.multiSourceEngine.getPublicCatalogSalaryStats(listingKey),
         chips: { counts, ...(chip ? { active: chip } : {}), path: summary.path },
         ...(total < MIN_LISTING_SIZE ? { nearby: nearbyListings(projectedListings, listing) } : {}),
       },

@@ -70,6 +70,31 @@ export interface FacetsBatchResult {
   readonly completed: boolean;
 }
 
+/** Строки, у которых посчитанные значения отличаются от записанных. */
+function changedFacets(
+  database: DatabaseSync,
+  rows: readonly SourceRow[],
+  rates: CurrencyRates | undefined,
+): { id: string; next: ReturnType<typeof facetsOf> }[] {
+  const known = database.prepare(
+    'SELECT work_format AS workFormat, salary_month_rub AS salaryMonthRub, salary_mid_rub AS salaryMidRub FROM catalog_entry_facets WHERE cluster_id = ?',
+  );
+  return rows.flatMap((row) => {
+    const next = facetsOf(
+      { ...row, isRemote: row.isRemote === 1, salaryLabel: row.salaryLabel },
+      rates,
+    );
+    const current = known.get(row.clusterId) as
+      | { workFormat: string; salaryMonthRub: number | null; salaryMidRub: number | null }
+      | undefined;
+    const same =
+      current?.workFormat === next.workFormat &&
+      current.salaryMonthRub === next.salaryMonthRub &&
+      current.salaryMidRub === next.salaryMidRub;
+    return same ? [] : [{ id: row.clusterId, next }];
+  });
+}
+
 function runPass(
   database: DatabaseSync,
   key: string,
@@ -93,23 +118,7 @@ function runPass(
     writeState(database, key, state.cursor, true);
     return { scanned: 0, written: 0, completed: true };
   }
-  const known = database.prepare(
-    'SELECT work_format AS workFormat, salary_month_rub AS salaryMonthRub, salary_mid_rub AS salaryMidRub FROM catalog_entry_facets WHERE cluster_id = ?',
-  );
-  const changes = rows.flatMap((row) => {
-    const next = facetsOf(
-      { ...row, isRemote: row.isRemote === 1, salaryLabel: row.salaryLabel },
-      rates,
-    );
-    const current = known.get(row.clusterId) as
-      | { workFormat: string; salaryMonthRub: number | null; salaryMidRub: number | null }
-      | undefined;
-    const same =
-      current?.workFormat === next.workFormat &&
-      current.salaryMonthRub === next.salaryMonthRub &&
-      current.salaryMidRub === next.salaryMidRub;
-    return same ? [] : [{ id: row.clusterId, next }];
-  });
+  const changes = changedFacets(database, rows, rates);
   database.exec('BEGIN IMMEDIATE');
   try {
     for (const change of changes) upsertCatalogEntryFacets(database, change.id, change.next);
