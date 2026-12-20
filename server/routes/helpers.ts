@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { SESSION_IDLE_DAYS, type AuthPrincipal, type SessionAuth } from '../auth/authService';
 import { cabinetB640Features } from '../auth/cabinetB640Access';
+import type { AccountBoundBilling } from '../billing/accountBoundBilling';
 import { type BillingStore, sqliteBillingStore } from '../billing/billingStore';
 import type { ServerConfig } from '../config';
 import { accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
@@ -217,6 +218,21 @@ export function moneyStore(deps: AccountDeps): BillingStore | undefined {
   const created = sqliteBillingStore(repository);
   wrappedStores.set(repository, created);
   return created;
+}
+
+/**
+ * Квоты, лестница и консультации на аккаунте, прочитанном один раз за запрос из хранилища денег
+ * (SQLite или PostgreSQL). `undefined` — счётчиков нет (база `:memory:`).
+ */
+export async function billingFor(
+  deps: AccountDeps,
+  candidateId: string,
+  now: string,
+): Promise<AccountBoundBilling | undefined> {
+  const { billingRepository } = deps;
+  const store = moneyStore(deps);
+  if (!billingRepository || !store) return undefined;
+  return billingRepository.withAccount(await store.accountOfCandidate(candidateId, now));
 }
 
 /**

@@ -129,12 +129,12 @@ describe('CandidateAutomationDispatch', () => {
     repository.schedulerRepository.setRuntime('alice', { nextSendAt: NOW }, NOW);
     const executor = fakeExecutor();
     const notMax = new CandidateAutomationDispatch({
-      repository, executor, alreadySent: () => false, automaticAllowed: () => false,
+      repository, executor, alreadySent: () => false, automaticAllowed: async () => false,
     });
     expect((await notMax.runCandidate('alice', new Date(NOW))).status).toBe('prepared');
     expect(executor.calls).toHaveLength(0);
     const max = new CandidateAutomationDispatch({
-      repository, executor, alreadySent: () => false, automaticAllowed: () => true,
+      repository, executor, alreadySent: () => false, automaticAllowed: async () => true,
     });
     repository.schedulerRepository.setRuntime('alice', { nextSendAt: NOW }, NOW);
     await max.runCandidate('alice', new Date(NOW));
@@ -273,7 +273,7 @@ describe('CandidateAutomationDispatch', () => {
       executeBatch: async (input: ExecuteBatchInput) => {
         repository.revokeConsent('alice', 'send_after_approval', '2026-10-12T07:00:00.500Z');
         expect(input.beforeExecute).toBeTypeOf('function');
-        if (!input.beforeExecute!()) throw new CandidateConsentRequiredError();
+        if (!(await input.beforeExecute!())) throw new CandidateConsentRequiredError();
         providerCalls += 1;
         throw new Error('provider execution should be blocked after revocation');
       },

@@ -343,3 +343,16 @@ describe('B891: one pool query per tick, not one per board', () => {
     expect(loads).toBe(0);
   });
 });
+
+describe('B891: OPENQAREER_TEXT_FILL_PER_TICK', () => {
+  it('never becomes NaN or out of range', async () => {
+    const { textFillPerTick } = await import('./multiSourceVacancyEngine');
+    expect(textFillPerTick(undefined)).toEqual({});
+    expect(textFillPerTick('')).toEqual({});
+    expect(textFillPerTick('abc')).toEqual({});
+    expect(textFillPerTick('0')).toEqual({});
+    expect(textFillPerTick('17')).toEqual({});
+    expect(textFillPerTick('16')).toEqual({ familyPerTick: 16 });
+    expect(textFillPerTick('5')).toEqual({ familyPerTick: 5 });
+  });
+});

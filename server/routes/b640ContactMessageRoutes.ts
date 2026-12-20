@@ -160,7 +160,7 @@ async function createMessage(
   const open = findUsable();
   if (open) return { data: shown(open), meta: { requestId: request.id } };
   const unit = messageUnit({ ...recipient, vacancyId: body.data.vacancyId });
-  if (!requireTariffQuota(deps, request, reply, candidate.id, 'applications', unit)) return reply;
+  if (!await requireTariffQuota(deps, request, reply, candidate.id, 'applications', unit)) return reply;
   const text = await writeContactMessageText(deps, request, {
     candidateId: candidate.id,
     ...about,

@@ -225,7 +225,7 @@ const handleStartSession: Handler = async (deps, request, reply) => {
   const { snapshot, stories, verifiedSkills } = candidateStories(deps, candidate.id);
   const roleTitle = application?.vacancy?.title ?? parsed.data.roleTitle ?? snapshot.resume?.draft.targetRole;
   if (!roleTitle) return sendError(reply, request, 422, 'interview_role_required', t('Выберите роль для тренировки.'), false);
-  if (!requireTariffQuota(deps, request, reply, candidate.id, 'interview_trainings', randomUUID())) return undefined;
+  if (!await requireTariffQuota(deps, request, reply, candidate.id, 'interview_trainings', randomUUID())) return undefined;
   const saved = createAndPersistStartedSession(
     deps, candidate.id, current, parsed.data, application, roleTitle, stories, verifiedSkills,
   );

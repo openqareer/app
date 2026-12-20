@@ -437,7 +437,7 @@ async function enqueueVacancy(
   }
   if (
     !known?.prepared &&
-    !requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)
+    !await requireTariffQuota(deps, request, reply, candidateId, 'applications', vacancyId)
   ) {
     return reply;
   }
