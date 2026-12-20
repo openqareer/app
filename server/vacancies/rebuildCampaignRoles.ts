@@ -69,7 +69,7 @@ export async function rebuildCampaignRoles(
       snapshot?.resume?.draft.targetRole?.trim() ||
       before.targetDirection,
     dismissed: declinedRoleIds(deps.candidateStore, candidateId, before.campaign?.dismissed),
-    model: candidateHasLlmAccess(deps, candidateId) ? deps.campaignRoleModel : undefined,
+    model: (await candidateHasLlmAccess(deps, candidateId)) ? deps.campaignRoleModel : undefined,
     ...(options.log ? { log: options.log } : {}),
   });
   const latest = deps.candidateStore.getCandidateWorkspace(candidateId);

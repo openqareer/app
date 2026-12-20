@@ -9,7 +9,7 @@ import { DEFAULT_ACCOUNT_TIMEZONE, formatLocalDate, isValidTimezone } from '../.
 import type { CandidateIdentity, CandidateSnapshot } from '../data/candidateStore';
 import type { LinkedinDraftWriter } from '../providers/linkedinDraftWriter';
 import type { RouteDeps } from './deps';
-import { authenticateCandidate, authenticateSession, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
+import { authenticateCandidate, authenticateSession, csrfError, hasSafeMutationOrigin, moneyStore, sendError } from './helpers';
 import { recordNotificationFromSource } from './notificationRepositoryAccess';
 import { installStrategySchema, readStrategy, registerLinkedinStrategyRoutes } from './linkedinStrategyRoutes';
 import { strategyForWriter } from '../domain/linkedinStrategy';
@@ -115,7 +115,7 @@ export async function accountContext(
   const isCandidateSession = principal?.candidate?.id === candidate.id;
   const user = isCandidateSession ? await deps.authService.getUser?.(principal.userId) : null;
   const subscription = isCandidateSession
-    ? deps.billingRepository?.getSubscription(principal.userId, new Date().toISOString())
+    ? await moneyStore(deps)?.getSubscription(principal.userId, new Date().toISOString())
     : null;
   return {
     tier: subscription?.planId ?? user?.subscriptionTier ?? 'free',

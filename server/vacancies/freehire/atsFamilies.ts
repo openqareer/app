@@ -2669,3 +2669,15 @@ export const ORACLE_DETAIL: DetailTextSource = {
   intervalJitterMs: 2_000,
   throttlePauseMs: 600_000,
 };
+
+/**
+ * B891: 2 694 доски `ats-oracle-*` (525 тыс. записей) отдают список без текста. Карточка та же, что у
+ * `src-fh-oracle-*`; общий темп семейства — 5 досок за такт воркера (10 с), около 40 тыс. карточек в сутки.
+ */
+export const ATS_ORACLE_DETAIL: DetailTextSource = {
+  ...ORACLE_DETAIL,
+  intervalMs: 20_000,
+  intervalJitterMs: 10_000,
+  family: { id: 'ats-oracle', perTick: 5 },
+  backoffOn403: true,
+};

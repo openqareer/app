@@ -31,7 +31,7 @@ export async function queuePrecomputedSelectionFit(
     candidateId,
   );
   const ids = finished
-    .slice(0, selectionFitLimit(candidatePlan(deps, candidateId)))
+    .slice(0, selectionFitLimit(await candidatePlan(deps, candidateId)))
     .map((item) => item.cluster.id);
   const stamp = vacancyFitProfileStamp(
     deps.candidateStore.getSnapshot(candidateId),

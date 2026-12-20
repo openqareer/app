@@ -16,7 +16,9 @@ import './features/site/landingHome.css';
 import './features/site/countryFitPage.css';
 import './features/shell/session-gate.css';
 import './features/desktopNotify/desktopNotificationService';
+import { splitAuthPath } from '../shared/authLanguagePath';
 import { loadAuthPages } from './features/site/authPagesLoader';
+import { prepareAuthLanguage } from './features/site/authLanguage';
 import { captureEmbeddedLandingStats } from './features/site/embeddedLandingStats';
 import { isTauriEnvironment } from './services/desktop/desktopBridge';
 import { installExternalLinkInterceptor } from './services/desktop/externalLinkInterceptor';
@@ -43,7 +45,15 @@ function mountApp() {
   );
 }
 
-if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {
+const authPath = splitAuthPath(window.location.pathname);
+
+if (!isTauriEnvironment() && authPath.language === 'en') {
+  // B874: английский словарь готов до первой отрисовки, иначе форма мигнёт русским.
+  void prepareAuthLanguage()
+    .then(loadAuthPages)
+    .catch(() => undefined)
+    .then(mountApp);
+} else if (!isTauriEnvironment() && ['/login', '/signup'].includes(window.location.pathname)) {
   // Keep the styled, disabled server form until its lazy module AND CSS are
   // ready. Otherwise createRoot commits an empty Suspense fallback in between.
   void loadAuthPages().then(mountApp);

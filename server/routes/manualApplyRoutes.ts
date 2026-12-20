@@ -166,7 +166,7 @@ async function prepareResume(
   if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster)) return;
   try {
     const choices = await prepareVacancyLang(deps, candidateId, cluster);
-    prepareLetterResume(deps, candidateId, cluster, choices);
+    await prepareLetterResume(deps, candidateId, cluster, choices);
   } catch (error) {
     request.log.warn({ err: error, vacancyId }, 'manual-apply-resume-failed');
   }

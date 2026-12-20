@@ -25,7 +25,7 @@ async function site(options: { regionPricing?: boolean } = {}) {
   const databasePath = join(directory, 'page.db');
   for (const file of ['index.html', 'tariffs.html']) writeFileSync(join(directory, file), PAGE);
   mkdirSync(join(directory, 'en'));
-  for (const file of ['en/tariffs.html', 'en/not-found.html'])
+  for (const file of ['en/index.html', 'en/tariffs.html', 'en/not-found.html'])
     writeFileSync(join(directory, file), PAGE);
   const candidates = new SqliteCandidateStore({ databasePath, encryptionKey: Buffer.alloc(32, 8) });
   const auth = new AuthService({ databasePath, candidateStore: candidates });
@@ -154,6 +154,50 @@ describe('B881: цена на публичной странице', () => {
     expect(tariffs.body).toContain('<b>$19</b>');
     expect(missing.statusCode).toBe(404);
     expect(missing.body).toContain('<b>$19</b>');
+  });
+
+  // Один адрес с косой чертой на конце или прямой файл не должен обходить цену региона.
+  const ADDRESSES = [
+    '/en',
+    '/en/',
+    '/en/index.html',
+    '/en/tariffs',
+    '/en/tariffs/',
+    '/tariffs',
+    '/tariffs/',
+    '/tariffs.html',
+    '/en/tariffs.html',
+  ];
+
+  it.each(ADDRESSES)('%s: из-за рубежа доллары и cookie', async (address) => {
+    const get = await site();
+
+    const guest = await get(address, { 'accept-language': 'en-US,en;q=0.9' });
+
+    expect(guest.statusCode).toBe(200);
+    expect(guest.body).toContain('<b>$19</b>');
+    expect(guest.body).toContain('data-price-currency="USD"');
+    expect(String(guest.headers['set-cookie'])).toContain('oq_price_currency=USD.');
+    expect(String(guest.headers['cache-control'])).toContain('no-store');
+  });
+
+  it.each(ADDRESSES)('%s: из России рубли, страница как собрана', async (address) => {
+    const get = await site();
+    installIpCountryResolver(() => 'RU');
+
+    const guest = await get(address, { 'accept-language': 'ru-RU,ru;q=0.9' });
+
+    expect(guest.statusCode).toBe(200);
+    expect(guest.body).toBe(PAGE);
+  });
+
+  it('прямая страница без цены не требует валюты и не запоминает её', async () => {
+    const get = await site();
+
+    const bot = await get('/en/', { 'user-agent': GOOGLEBOT });
+
+    expect(bot.body).toBe(PAGE);
+    expect(bot.headers['set-cookie']).toBeUndefined();
   });
 
   it('пока показ выключен, страница рублёвая и без cookie', async () => {
