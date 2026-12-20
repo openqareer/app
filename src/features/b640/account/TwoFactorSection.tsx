@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { useIsMobile } from '../kit';
 import { Dialog } from '../kit/Dialog';
@@ -48,7 +49,7 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
     try {
       setView({ kind: 'setup', setup: await startTwoFactorSetup() });
     } catch (reason) {
-      setError(failureText(reason, 'Подключение не началось'));
+      setError(failureText(reason, t('Подключение не началось')));
     } finally {
       setBusy(false);
     }
@@ -57,20 +58,20 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">Двухфакторная защита</span>
-        <span className="set-v">{enabled ? 'включена' : 'выключена'}</span>
-        {enabled ? <span className="set-v">{`Резервные коды: осталось ${backupCodesLeft}`}</span> : null}
+        <span className="set-t">{t('Двухфакторная защита')}</span>
+        <span className="set-v">{enabled ? t('включена') : t('выключена')}</span>
+        {enabled ? <span className="set-v">{t('Резервные коды: осталось {count}', { count: backupCodesLeft })}</span> : null}
         {error ? <ErrorLine text={error} /> : null}
       </div>
       {enabled ? (
         <div className="scx-acts">
-          <CodeButton action="codes" label="Новые коды" state={state} />
-          <CodeButton action="disable" label="Отключить" state={state} danger />
+          <CodeButton action="codes" label={t('Новые коды')} state={state} />
+          <CodeButton action="disable" label={t('Отключить')} state={state} danger />
         </div>
       ) : (
         <div className="set-r">
           <button className="btn is-sm" type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void start()}>
-            Включить
+            {t('Включить')}
           </button>
         </div>
       )}
@@ -97,7 +98,7 @@ interface DialogActionsProps {
 
 function DialogActions({ action, sheet, busy, empty, onClose }: DialogActionsProps) {
   const disabling = action === 'disable';
-  const confirmLabel = sheet ? 'Отключить защиту' : disabling ? 'Отключить' : 'Показать новые коды';
+  const confirmLabel = sheet ? t('Отключить защиту') : disabling ? t('Отключить') : t('Показать новые коды');
   return (
     <div className={sheet ? 'acc-sheet-acts acc-sheet-foot' : 'actions'}>
       <button
@@ -109,7 +110,7 @@ function DialogActions({ action, sheet, busy, empty, onClose }: DialogActionsPro
         {confirmLabel}
       </button>
       <button className={sheet ? 'cnx-keep' : 'btn'} type="button" onClick={onClose}>
-        {disabling ? 'Оставить' : 'Отмена'}
+        {disabling ? t('Оставить') : t('Отмена')}
       </button>
     </div>
   );
@@ -132,7 +133,7 @@ function CodeDialog({ action, state, onClose }: CodeDialogProps) {
       onClose();
       if (disabling) state.load.retry();
     } catch (reason) {
-      setError(failureText(reason, disabling ? 'Защита не отключилась' : 'Коды не обновились'));
+      setError(failureText(reason, disabling ? t('Защита не отключилась') : t('Коды не обновились')));
       setBusy(false);
     }
   }
@@ -140,10 +141,10 @@ function CodeDialog({ action, state, onClose }: CodeDialogProps) {
     <Dialog
       open
       onClose={onClose}
-      title={disabling ? 'Отключить двухфакторную защиту?' : 'Показать новые коды'}
+      title={disabling ? t('Отключить двухфакторную защиту?') : t('Показать новые коды')}
       className={sheet ? 'acc-sheet is-2fa' : undefined}
     >
-      {sheet ? <p className="scx-dl">Для входа останется только пароль.</p> : null}
+      {sheet ? <p className="scx-dl">{t('Для входа останется только пароль.')}</p> : null}
       <form
         className="c5-form"
         onSubmit={(event) => {
@@ -151,7 +152,7 @@ function CodeDialog({ action, state, onClose }: CodeDialogProps) {
           if (code.trim() && !busy) void run();
         }}
       >
-        <CodeField label="Код из приложения-аутентификатора" value={code} onChange={setCode} />
+        <CodeField label={t('Код из приложения-аутентификатора')} value={code} onChange={setCode} />
         {error ? <ErrorLine text={error} /> : null}
         <DialogActions action={action} sheet={sheet} busy={busy} empty={!code.trim()} onClose={onClose} />
       </form>
@@ -183,7 +184,7 @@ export function TwoFactorPanel({ state }: { readonly state: TwoFactorState }) {
   const { load, view, setView } = state;
   if (view.kind === 'setup') {
     return (
-      <Group title="Двухфакторная защита">
+      <Group title={t('Двухфакторная защита')}>
         <SetupForm
           setup={view.setup}
           onEnabled={(codes) => {
@@ -197,7 +198,7 @@ export function TwoFactorPanel({ state }: { readonly state: TwoFactorState }) {
   }
   if (view.kind === 'codes') {
     return (
-      <Group title="Двухфакторная защита · включена">
+      <Group title={t('Двухфакторная защита · включена')}>
         <BackupCodes
           codes={view.codes}
           onDone={() => {

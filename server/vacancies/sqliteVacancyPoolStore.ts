@@ -2740,8 +2740,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * остаётся сбору. Сжатие `vacancy_pool_text` возвращает место, и дозаполнение идёт дальше.
    */
   hasRoomForTextBackfill(): boolean {
-    const wal = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
-    return this.fillWalGate(wal) && hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
+    return this.textFillGateState().open;
+  }
+
+  /** B891: почему дозаполнение стоит: WAL выше порога или нет места. Для журнала. */
+  textFillGateState(): { open: boolean; wal: boolean; room: boolean; walMb: number } {
+    const walMb = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
+    const wal = this.fillWalGate(walMb);
+    const room = hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
+    return { open: wal && room, wal, room, walMb: Math.round(walMb) };
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
@@ -3852,9 +3859,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   async clusterSiblingsAsync(seeds: readonly string[]): Promise<ClusterSibling[]> {
     if (this.databasePath === ':memory:') return this.clusterSiblings(seeds);
     const params = clusterSiblingsParams(seeds, []);
-    return parseClusterSiblings(
-      await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params),
-    );
+    return parseClusterSiblings(await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params));
   }
 
   getCluster(clusterId: string): VacancyCluster | undefined {

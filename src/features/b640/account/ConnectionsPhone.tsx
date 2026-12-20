@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import type { CandidateConnection } from '../../coach/coachApi';
 import { Dialog } from '../kit/Dialog';
@@ -53,12 +54,12 @@ function platformStatus(
   connection: CandidateConnection,
   expired: boolean,
 ): Pick<IndexRowProps, 'status' | 'tone'> {
-  if (expired) return { status: 'вход истёк', tone: 'warn' };
-  if (connection.status === 'connected') return { status: 'подключено' };
+  if (expired) return { status: t('вход истёк'), tone: 'warn' };
+  if (connection.status === 'connected') return { status: t('подключено') };
   if (connection.platform === 'hh' && connection.status === 'disconnected') {
-    return { status: 'Подключить', tone: 'act' };
+    return { status: t('Подключить'), tone: 'act' };
   }
-  return { status: connection.status === 'imported' ? 'данные загружены' : 'не подключено' };
+  return { status: connection.status === 'imported' ? t('данные загружены') : t('не подключено') };
 }
 
 export interface ConnectionsIndexProps {
@@ -80,9 +81,9 @@ export function ConnectionsIndex(props: ConnectionsIndexProps) {
       <h2 className="cnx-h">{title}</h2>
       <ul className="cnx-list">
         <IndexRow
-          name="Почта"
+          name={t('Почта')}
           icon="mail"
-          status={emailVerified ? 'подтверждена' : 'не подтверждена'}
+          status={emailVerified ? t('подтверждена') : t('не подтверждена')}
           onOpen={() => onOpen(false)}
         />
         {platforms.map((connection) => {
@@ -103,7 +104,7 @@ export function ConnectionsIndex(props: ConnectionsIndexProps) {
           <IndexRow
             name="Telegram"
             icon="telegram"
-            status={telegram ? 'подключён' : 'Подключить'}
+            status={telegram ? t('подключён') : t('Подключить')}
             tone={telegram ? undefined : 'act'}
             to={telegram ? undefined : buildNodePath('n02')}
             onOpen={() => onOpen(false)}
@@ -137,8 +138,8 @@ interface DisconnectSheetProps {
 /** g34f: подтверждение отключения нижним листом. */
 function DisconnectSheet({ name, open, busy, failed, onConfirm, onClose }: DisconnectSheetProps) {
   return (
-    <Dialog open={open} onClose={onClose} title={`Отключить ${name}?`} className="acc-sheet">
-      {failed ? <ErrorLine text="Не отключилось" /> : null}
+    <Dialog open={open} onClose={onClose} title={t('Отключить {name}?', { name })} className="acc-sheet">
+      {failed ? <ErrorLine text={t('Не отключилось')} /> : null}
       <div className="acc-sheet-acts">
         <button
           className="btn is-danger"
@@ -147,10 +148,10 @@ function DisconnectSheet({ name, open, busy, failed, onConfirm, onClose }: Disco
           aria-busy={busy || undefined}
           onClick={onConfirm}
         >
-          Отключить {name}
+          {t('Отключить {name}', { name })}
         </button>
         <button className="cnx-keep" type="button" onClick={onClose}>
-          Оставить
+          {t('Оставить')}
         </button>
       </div>
     </Dialog>
@@ -165,27 +166,27 @@ export function PhoneActions(props: PhoneActionsProps) {
     <div className="set-r cnx-acts">
       {onConnect ? (
         <button className="cnx-act" type="button" onClick={onConnect}>
-          Войти снова
+          {t('Войти снова')}
         </button>
       ) : null}
       {onRefresh ? (
         <button className="cnx-act" type="button" onClick={onRefresh}>
           <Icon name="refresh" />
-          Обновить сейчас
+          {t('Обновить сейчас')}
         </button>
       ) : null}
       {onChange ? (
         <button className="cnx-act" type="button" onClick={onChange}>
-          Сменить резюме
+          {t('Сменить резюме')}
         </button>
       ) : null}
       <button
         className="cnx-act is-danger"
         type="button"
-        aria-label={`Отключить ${name}`}
+        aria-label={t('Отключить {name}', { name })}
         onClick={() => setConfirm(true)}
       >
-        Отключить
+        {t({ id: 'connection.disconnect', message: 'Отключить' })}
       </button>
       <DisconnectSheet
         name={name}

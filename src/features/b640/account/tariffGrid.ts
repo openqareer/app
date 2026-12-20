@@ -1,5 +1,7 @@
+import { t } from '../../../../shared/i18n/t';
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
+import { priceLabel } from '../../i18n/priceLabel';
 import {
-  formatTariffPrice,
   TARIFF_PRICES,
   type PriceCurrency,
 } from '../../../../shared/tariffPrices';
@@ -29,26 +31,56 @@ const TIER_ORDER = ['free', 'basic', 'pro', 'max'] as const;
 
 type CompareCells = readonly string[];
 
+/**
+ * Сетка лендинга хранит русский текст: публичная страница словарь не загружает.
+ * Кабинет называет те же строки на своём языке; полноту держит `tariffGrid.test.ts`.
+ */
+export const GRID_TEXT: Readonly<Record<string, string>> = {
+  'Рекомендации по должностям': t('Рекомендации по должностям'),
+  'Оценка переезда': t('Оценка переезда'),
+  'Конструктор резюме': t('Конструктор резюме'),
+  'Подключение к LinkedIn и hh.ru': t('Подключение к LinkedIn и hh.ru'),
+  'Усиление резюме и проверка на ATS': t('Усиление резюме и проверка на ATS'),
+  'Подготовка отклика на сайтах работодателей и ATS': t('Подготовка отклика на сайтах работодателей и ATS'),
+  '2 в месяц': t('2 в месяц'),
+  '3 в месяц': t('3 в месяц'),
+  '15 в месяц': t('15 в месяц'),
+  '30 в месяц': t('30 в месяц'),
+  '150 в месяц': t('150 в месяц'),
+  'без лимита': t('без лимита'),
+  'без ограничений': t('без ограничений'),
+  скоро: t('скоро'),
+  '3 диалога в месяц': t('3 диалога в месяц'),
+  '10 диалогов': t('10 диалогов'),
+  '40 диалогов': t('40 диалогов'),
+};
+
+export function gridText(text: string): string {
+  return GRID_TEXT[text] ?? text;
+}
+
 /** Пять главных лимитных строк карточки: подпись в кабинете → строка сетки лендинга. */
 const LIMIT_ROWS: readonly (readonly [string, string])[] = [
-  ['Отклики', 'Сопроводительное письмо и резюме под вакансию'],
-  ['Автоотклики', 'Автоотклики'],
-  ['Консультант', 'ИИ карьерный консультант'],
-  ['Тренировки', 'Тренировки собеседований'],
+  [t('Отклики'), 'Сопроводительное письмо и резюме под вакансию'],
+  [t('Автоотклики'), 'Автоотклики'],
+  [t('Консультант'), 'ИИ карьерный консультант'],
+  [t('Тренировки'), 'Тренировки собеседований'],
   ['LinkedIn', 'Ведение аккаунта LinkedIn'],
 ];
+
+export const SOURCE_ROWS: readonly string[] = LIMIT_ROWS.map(([, source]) => source);
 
 function compareCells(label: string): CompareCells {
   for (const item of COMPARE_ROWS) {
     if ('cells' in item && item.label === label) return item.cells;
   }
-  throw new Error(`COMPARE_ROWS: нет строки «${label}»`);
+  throw new Error(`COMPARE_ROWS: ${label}`);
 }
 
 function cellRow(label: string, cell: string): TariffRow {
-  if (cell === 'y') return { label, value: 'есть' };
-  if (cell === 'n') return { label, value: 'нет', none: true };
-  return { label, value: cell };
+  if (cell === 'y') return { label, value: t({ id: 'plan.included', message: 'есть' }) };
+  if (cell === 'n') return { label, value: t({ id: 'plan.notIncluded', message: 'нет' }), none: true };
+  return { label, value: gridText(cell) };
 }
 
 function rowsFor(index: number): readonly TariffRow[] {
@@ -60,20 +92,19 @@ export const COMMON_FEATURES: readonly string[] = COMPARE_ROWS.flatMap((item) =>
   'cells' in item &&
   item.cells.length === TIER_ORDER.length &&
   item.cells.every((cell) => cell === 'y')
-    ? [item.label]
+    ? [gridText(item.label)]
     : [],
 );
-
-const NUMBER = new Intl.NumberFormat('ru-RU');
 
 export function tierPrice(
   tier: Pick<TariffGridTier, 'id' | 'priceRub'>,
   currency: PriceCurrency = 'RUB',
 ): string {
   if (currency === 'USD') {
-    return formatTariffPrice(tier.id === 'free' ? 0 : TARIFF_PRICES[tier.id].USD, currency);
+    return priceLabel(tier.id === 'free' ? 0 : TARIFF_PRICES[tier.id].USD, currency);
   }
-  return `${NUMBER.format(tier.priceRub)} ₽`;
+  if (!isRussianInterface()) return priceLabel(tier.priceRub * 100, currency);
+  return `${new Intl.NumberFormat('ru-RU').format(tier.priceRub)} ₽`;
 }
 
 /**
@@ -85,43 +116,41 @@ export const TARIFF_GRID: readonly TariffGridTier[] = [
     id: 'free',
     priceRub: 0,
     name: 'Free',
-    lead: 'Находит вакансии по одной роли',
+    lead: t('Находит вакансии по одной роли'),
     rows: rowsFor(0),
   },
   {
     id: 'basic',
     priceRub: TARIFF_PRICES.basic.RUB / 100,
     name: 'Standard',
-    lead: 'Подбирает по трём ролям, готовит отклики, тренирует интервью',
+    lead: t('Подбирает по трём ролям, готовит отклики, тренирует интервью'),
     rows: rowsFor(1),
   },
   {
     id: 'pro',
     priceRub: TARIFF_PRICES.pro.RUB / 100,
     name: 'Pro',
-    lead: 'Работает по всем ролям, больше откликов и тренировок',
+    lead: t('Работает по всем ролям, больше откликов и тренировок'),
     rows: rowsFor(2),
   },
   {
     id: 'max',
     priceRub: TARIFF_PRICES.max.RUB / 100,
     name: 'Max',
-    lead: 'Без лимитов и автоотклики (скоро)',
+    lead: t('Без лимитов и автоотклики (скоро)'),
     rows: rowsFor(3),
   },
 ];
 
-export const TARIFF_TITLE = 'Сколько откликов на подходящие роли OpenQareer берёт на себя';
+export const TARIFF_TITLE = t('Сколько откликов на подходящие роли OpenQareer берёт на себя');
 
 export const TARIFF_NOTE =
-  'Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.';
-
-const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
+  t('Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.');
 
 function day(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : DAY_MONTH.format(date);
+  return Number.isNaN(date.getTime()) ? null : dayMonth(date);
 }
 
 /**
@@ -135,7 +164,7 @@ export function renewNote(summary: CandidateBillingSummary): string | null {
   const tier = TARIFF_GRID.find((item) => item.id === currentPlan);
   const price = tier ? tierPrice(tier, summary.priceCurrency) : null;
   const next = subscription.autoRenew ? day(subscription.nextChargeAt) : null;
-  if (next && price) return `Продлится ${next}, ${price}.`;
+  if (next && price) return t('Продлится {next}, {price}.', { next, price });
   const until = day(subscription.currentPeriodEndsAt);
-  return until ? `Действует до ${until}.` : null;
+  return until ? t('Действует до {until}.', { until }) : null;
 }

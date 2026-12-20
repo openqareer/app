@@ -1,3 +1,5 @@
+import { clockTime, dayMonth } from '../../../../../shared/i18n/dates';
+import { interfaceLocale } from '../../../../../shared/i18n/t';
 import {
   LINKEDIN_RHYTHM_DAYS,
   type LinkedinCommentRhythm,
@@ -42,20 +44,12 @@ function localDate(at: number, timezone: string): string {
 }
 
 function parts(iso: string, timezone: string) {
-  const formatted = new Intl.DateTimeFormat('ru-RU', {
-    timeZone: timezone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(new Date(iso));
-  const pick = (type: Intl.DateTimeFormatPartTypes) =>
-    formatted.find((part) => part.type === type)?.value ?? '';
+  const at = new Date(iso);
+  const weekday = new Intl.DateTimeFormat(interfaceLocale(), { timeZone: timezone, weekday: 'short' });
   return {
-    weekday: pick('weekday'),
-    date: `${pick('day')} ${pick('month')}`,
-    time: `${pick('hour')}:${pick('minute')}`,
+    weekday: weekday.format(at),
+    date: dayMonth(at, 'long', timezone),
+    time: clockTime(at, timezone),
   };
 }
 

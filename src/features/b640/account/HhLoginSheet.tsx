@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { HhLoginView } from '../../connections/HhConnectModal';
 import { Dialog } from '../kit/Dialog';
@@ -5,9 +6,9 @@ import { Icon } from '../kit/Icon';
 import { ErrorLine } from './parts';
 
 const BLOCKED_TEXT =
-  'hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.';
+  t('hh.ru не открывается из вашей сети. Смените сеть или загрузите PDF-резюме.');
 const WEB_TEXT =
-  'Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.';
+  t('Войдите в hh.ru в отдельном окне. Веб-версия не может прочитать страницу и не обновит резюме.');
 
 /** Что человеку нужно знать, чтобы действовать: сеть, ход входа, ошибка. */
 function Notices({ view }: { readonly view: HhLoginView }) {
@@ -64,17 +65,17 @@ function SheetActions({ view }: { readonly view: HhLoginView }) {
       {view.step === 'idle' ? (
         <button className="btn is-primary hhx-open" type="button" onClick={view.onStart}>
           <Icon name="out" />
-          {view.error ? 'Подключить снова' : 'Открыть окно входа в hh.ru'}
+          {view.error ? t('Подключить снова') : t('Открыть окно входа в hh.ru')}
         </button>
       ) : null}
-      {lost ? <ErrorLine text="Окно входа не найдено. Нажмите «Отмена» и подключитесь снова." /> : null}
+      {lost ? <ErrorLine text={t('Окно входа не найдено. Нажмите «Отмена» и подключитесь снова.')} /> : null}
       <div className="hhx-acts">
         <button className="hhx-quiet" type="button" onClick={view.onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
         {waiting ? (
           <button className="hhx-quiet" type="button" onClick={() => void show()}>
-            Показать окно
+            {t('Показать окно')}
           </button>
         ) : null}
       </div>
@@ -85,7 +86,7 @@ function SheetActions({ view }: { readonly view: HhLoginView }) {
 /** g34b «Вход в hh.ru»: нижний лист на телефоне; вход идёт на странице самой hh.ru. */
 export function HhLoginSheet({ view }: { readonly view: HhLoginView }) {
   return (
-    <Dialog open={view.isOpen} onClose={view.onClose} title="Вход в hh.ru" className="acc-sheet hhx-sheet">
+    <Dialog open={view.isOpen} onClose={view.onClose} title={t('Вход в hh.ru')} className="acc-sheet hhx-sheet">
       <p className="hhx-addr">
         <Icon name="lock" />
         hh.ru/account/login

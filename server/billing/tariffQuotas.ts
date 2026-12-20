@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { DatabaseSync } from 'node:sqlite';
 import { writeWithBusyRetry } from './busyRetry';
 
@@ -62,13 +63,13 @@ export const TARIFF_QUOTAS: Readonly<
   },
 };
 
-export const QUOTA_LABELS: Readonly<Record<QuotaKey, string>> = {
-  applications: 'Отклики с резюме и письмом',
-  auto_applications: 'Автоотклики',
-  coach_turns: 'Диалоги консультанта',
-  interview_trainings: 'Тренировки интервью',
-  linkedin_drafts: 'Черновики LinkedIn',
-};
+const quotaLabels = (): Readonly<Record<QuotaKey, string>> => ({
+  applications: t('Отклики с резюме и письмом'),
+  auto_applications: t('Автоотклики'),
+  coach_turns: t('Диалоги консультанта'),
+  interview_trainings: t('Тренировки интервью'),
+  linkedin_drafts: t('Черновики LinkedIn'),
+});
 
 const PLAN_NAMES: Readonly<Record<QuotaPlanId, string>> = {
   free: 'Free',
@@ -141,12 +142,12 @@ export function calendarMonthPeriod(now: string): QuotaPeriod {
 export function quotaExhaustedMessage(status: QuotaStatus): string {
   const base =
     status.limit === null
-      ? `${status.label}: без лимита.`
+      ? t('{label}: без лимита.', { label: status.label })
       : status.limit === 0
-        ? `${status.label} не входят в ваш тариф.`
-        : `${status.label}: квота месяца исчерпана (${status.limit}).`;
+        ? t('{label} не входят в ваш тариф.', { label: status.label })
+        : t('{label}: квота месяца исчерпана ({limit}).', { label: status.label, limit: status.limit });
   return status.upgradePlan
-    ? `${base} Больше — на тарифе ${PLAN_NAMES[status.upgradePlan]}.`
+    ? `${base} ${t('Больше — на тарифе {plan}.', { plan: PLAN_NAMES[status.upgradePlan] })}`
     : base;
 }
 
@@ -181,7 +182,7 @@ function statusOf(
   const limit = TARIFF_QUOTAS[account.plan][key];
   return {
     key,
-    label: QUOTA_LABELS[key],
+    label: quotaLabels()[key],
     limit,
     used,
     remaining: limit === null ? null : Math.max(0, limit - used),

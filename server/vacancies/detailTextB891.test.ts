@@ -394,3 +394,72 @@ describe('B891: OPENQAREER_TEXT_FILL_PER_TICK', () => {
     expect(textFillPerTick('5')).toEqual({ familyPerTick: 5 });
   });
 });
+
+describe('B891: the pass reports itself, by family and gate', () => {
+  const job = (n: number) =>
+    `https://h${n}.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/job/${n}`;
+  const boardOf = (n: number) => `ats-oracle-h${n}.fa.us2.oraclecloud.com/jobsearch`;
+  const poolOf = (expired: string[] = [], gate?: { wal: boolean; room: boolean }) => {
+    const pool: WorkdayDescriptionPool = {
+      loadVacanciesWithoutFullText: async (sourceId) => {
+        const n = Number(/h(\d+)\./.exec(sourceId)?.[1]);
+        return [vacancy(`${sourceId}:1`, sourceId, job(n))];
+      },
+      mergeSourceSlice: () => undefined as never,
+      markExpired: (ids) => {
+        expired.push(...ids);
+        return ids.length;
+      },
+      ...(gate ? { textFillGateState: () => ({ open: false, walMb: 700, ...gate }) } : {}),
+    };
+    return pool;
+  };
+
+  it('Oracle answers 200 with no items for a removed posting: gone, not a failure', async () => {
+    const expired: string[] = [];
+    const backfill = new WorkdayDescriptionBackfill({
+      pool: poolOf(expired),
+      sourceIds: () => [boardOf(1)],
+      fetchDetail: async () => ({ status: 200, payload: { items: [] } }),
+      sleep: async () => undefined,
+    });
+    expect(await backfill.step()).toMatchObject({ gone: 1, failed: 0 });
+    expect(expired).toEqual([`${boardOf(1)}:1`]);
+  });
+
+  it('an Oracle item with no description stays a failure, not a removal', async () => {
+    const expired: string[] = [];
+    const backfill = new WorkdayDescriptionBackfill({
+      pool: poolOf(expired),
+      sourceIds: () => [boardOf(1)],
+      fetchDetail: async () => ({ status: 200, payload: { items: [{ Id: '1' }] } }),
+      sleep: async () => undefined,
+    });
+    expect(await backfill.step()).toMatchObject({ gone: 0, failed: 1 });
+    expect(expired).toEqual([]);
+  });
+
+  it('counts requested, loaded, gone and failed per family and says why the gate is shut', async () => {
+    const backfill = new WorkdayDescriptionBackfill({
+      pool: poolOf([], { wal: false, room: true }),
+      sourceIds: () => [boardOf(1), boardOf(2)],
+      fetchDetail: async (url) =>
+        url.includes('%221%22') || url.includes('Id=%221')
+          ? { status: 200, payload: { items: [{ ExternalDescriptionStr: '<p>Text</p>' }] } }
+          : { status: 200, payload: { items: [] } },
+      sleep: async () => undefined,
+      massFill: () => true,
+      hasRoom: () => true,
+    });
+    const report = await backfill.step();
+    expect(report.gate).toEqual({ flag: true, wal: false, room: true, walMb: 700 });
+    expect(report.byFamily?.['ats-oracle']).toMatchObject({ requested: 2 });
+  });
+
+  it('the WAL gate resumes soon after the stop threshold, not hours later', () => {
+    const gate = createWalGate();
+    expect(gate(650)).toBe(false);
+    expect(gate(560)).toBe(false);
+    expect(gate(540)).toBe(true);
+  });
+});

@@ -1,6 +1,5 @@
 import { t } from '../../../../../shared/i18n/t';
-import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
-import { interfaceLocale } from '../../../../../shared/i18n/t';
+import { clockTime, dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
 import { answerLabel, formAnswersTitle } from '../model/phoneTexts';
 import { grantAccountCapabilityConsent } from '../../../account/accountCapabilityConsentApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../../legal/capabilityConsents';
@@ -66,7 +65,7 @@ export function sentText({ host, pressedAtMs }: AtsConfirmation): string {
   const day = isRussianInterface()
     ? `${pad(at.getDate())}.${pad(at.getMonth() + 1)}`
     : dayMonth(at, 'short');
-  const time = at.toLocaleTimeString(interfaceLocale(), { hour: '2-digit', minute: '2-digit' });
+  const time = clockTime(at);
   return t('Отправлено {day}, {time} · {host}', { day, time, host });
 }
 

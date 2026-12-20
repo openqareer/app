@@ -154,42 +154,23 @@ interface CatalogCounts {
   readonly companies: number;
 }
 
-const ACTIVE_E = "e.status = 'active' AND e.path <> ''";
-
 /**
- * Один проход по каталогу при `off`/`count`; при `on` — «всего минус скрытые»
- * (проход по таблице скрытых с точечным чтением карточки, не 2 млн проб), а
- * компании считаются одним проходом с анти-соединением: разность для
- * DISTINCT честно не вычесть.
+ * Один проход по каталогу для всех трёх чисел. При `on` скрытые отсекает
+ * анти-соединение по первичному ключу таблицы скрытых; второго прохода нет:
+ * на проде и один проход с DISTINCT тяжёл (>170 с 20.12), два недопустимы.
  */
 function countCatalog(database: DatabaseSync, mode: HideNoTextMode): CatalogCounts {
-  const all = database
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
+  const join = hide ? 'LEFT JOIN catalog_text_hidden h ON h.cluster_id = e.cluster_id' : '';
+  const visible = hide ? 'AND h.cluster_id IS NULL' : '';
+  return database
     .prepare(
-      `SELECT count(*) AS open, coalesce(sum(is_remote = 1), 0) AS remote,
-              count(DISTINCT company) AS companies
-         FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`,
+      `SELECT count(*) AS open, coalesce(sum(e.is_remote = 1), 0) AS remote,
+              count(DISTINCT e.company) AS companies
+         FROM catalog_entries e ${join}
+        WHERE ${PUBLIC_CATALOG_ENTRY} ${visible}`,
     )
     .get() as unknown as CatalogCounts;
-  if (mode !== 'on' || !tableExists(database, 'catalog_text_hidden')) return all;
-  const hidden = database
-    .prepare(
-      `SELECT count(*) AS open, coalesce(sum(e.is_remote = 1), 0) AS remote
-         FROM catalog_text_hidden h CROSS JOIN catalog_entries e ON e.cluster_id = h.cluster_id
-        WHERE ${ACTIVE_E}`,
-    )
-    .get() as unknown as CatalogCounts;
-  const visibleCompanies = database
-    .prepare(
-      `SELECT count(DISTINCT e.company) AS companies
-         FROM catalog_entries e LEFT JOIN catalog_text_hidden h ON h.cluster_id = e.cluster_id
-        WHERE ${ACTIVE_E} AND h.cluster_id IS NULL`,
-    )
-    .get() as unknown as { companies: number };
-  return {
-    open: Number(all.open) - Number(hidden.open),
-    remote: Number(all.remote) - Number(hidden.remote),
-    companies: Number(visibleCompanies.companies),
-  };
 }
 
 /** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */

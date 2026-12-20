@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { installedAppVersion } from '../../appUpdate/appUpdateBridge';
 import type { AppUpdateStatusData } from '../../appUpdate/appUpdateTypes';
@@ -39,10 +40,10 @@ function UpdateLine({ status, outcome, onCheck }: UpdateLineProps) {
     return (
       <StatusLine
         state="ok"
-        text={`Есть версия ${next}`}
+        text={t('Есть версия {next}', { next })}
         action={
           <button className="res-act" type="button" onClick={actions.onInstall}>
-            Обновить
+            {t('Обновить')}
           </button>
         }
       />
@@ -52,7 +53,7 @@ function UpdateLine({ status, outcome, onCheck }: UpdateLineProps) {
     return (
       <StatusLine
         state="wait"
-        text={`Загружаем версию ${next} · ${status.info.progressPercent ?? 0} %`}
+        text={t('Загружаем версию {next} · {percent} %', { next, percent: status.info.progressPercent ?? 0 })}
       />
     );
   }
@@ -60,10 +61,10 @@ function UpdateLine({ status, outcome, onCheck }: UpdateLineProps) {
     return (
       <StatusLine
         state="ok"
-        text={`Версия ${next} установится при перезапуске`}
+        text={t('Версия {next} установится при перезапуске', { next })}
         action={
           <button className="res-act" type="button" onClick={actions.onRestart}>
-            Перезапустить
+            {t('Перезапустить')}
           </button>
         }
       />
@@ -72,14 +73,14 @@ function UpdateLine({ status, outcome, onCheck }: UpdateLineProps) {
   if (status.state === 'error') {
     return (
       <ErrorLine
-        text={status.errorMessage ?? 'Обновление не установилось'}
+        text={status.errorMessage ?? t('Обновление не установилось')}
         onRetry={actions.onRetryNow}
       />
     );
   }
   if (outcome === 'failed')
-    return <ErrorLine text="Не удалось проверить обновления" onRetry={onCheck} />;
-  if (outcome === 'latest') return <ResultLine text="У вас последняя версия" />;
+    return <ErrorLine text={t('Не удалось проверить обновления')} onRetry={onCheck} />;
+  if (outcome === 'latest') return <ResultLine text={t('У вас последняя версия')} />;
   return null;
 }
 
@@ -95,7 +96,7 @@ function CheckButton({ busy, onCheck }: { readonly busy: boolean; readonly onChe
         onClick={onCheck}
       >
         {mobile ? <Icon name="refresh" /> : null}
-        Проверить обновления
+        {t('Проверить обновления')}
       </button>
     </div>
   );
@@ -123,7 +124,7 @@ export function AppVersionRow() {
     <li className="set-row">
       <div className="set-l">
         <span className="set-t">
-          {mobile ? `Версия ${version}` : appBuildLine(version, __APP_COMMIT__, __APP_BUILD_DATE__)}
+          {mobile ? t('Версия {version}', { version }) : appBuildLine(version, __APP_COMMIT__, __APP_BUILD_DATE__)}
         </span>
         {checkFailed ? null : (
           <UpdateLine status={status} outcome={outcome} onCheck={() => void check()} />
@@ -137,7 +138,7 @@ export function AppVersionRow() {
       {row}
       {checkFailed ? (
         <li className="stx-li">
-          <ErrorCard text="Не удалось проверить обновления" onRetry={() => void check()} />
+          <ErrorCard text={t('Не удалось проверить обновления')} onRetry={() => void check()} />
         </li>
       ) : null}
     </>
