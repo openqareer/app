@@ -965,7 +965,7 @@ msgstr "{shown} of {target}"
 #. js-lingui-explicit-id
 #: src/features/b640/diary/goalsModel.ts:202
 msgid "{shown} из {target} и меньше"
-msgstr "{shown}, target ≤ {target}"
+msgstr "{shown} (target ≤ {target})"
 
 #. js-lingui-explicit-id
 #: src/features/b640/kit/PagedList.tsx:21
@@ -6929,7 +6929,7 @@ msgstr "of {target} in {quarter}"
 #. js-lingui-explicit-id
 #: src/features/b640/diary/goalsModel.ts:189
 msgid "из {target} и меньше"
-msgstr "target ≤ {target}"
+msgstr "(target ≤ {target})"
 
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/StepRecords.tsx:42
