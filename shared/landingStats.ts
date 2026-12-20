@@ -202,7 +202,16 @@ export function landingStatsJson(stats: LandingStats): string {
 /** Replaces every landing token in the prerendered document. */
 export function applyLandingStats(html: string, stats: LandingStats): string {
   if (!html.includes(LANDING_TOKENS.active)) return html;
-  let out = html
+  // A bold wrapper around a number that is not known is not left empty.
+  const known = hasLiveCount(stats);
+  const bare = known
+    ? html
+    : html
+        .split(`<b>${LANDING_TOKENS.sources}</b>`)
+        .join('')
+        .split(`<b>${LANDING_TOKENS.remote}</b>`)
+        .join('');
+  let out = bare
     .split(LANDING_TOKENS.active)
     .join(escapeHtml(landingCountHead(stats)))
     .split(LANDING_TOKENS.countRest)
