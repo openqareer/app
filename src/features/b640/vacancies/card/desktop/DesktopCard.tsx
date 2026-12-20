@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useEffect } from 'react';
 import { Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
@@ -30,7 +31,7 @@ function footerOf(item: LoadedItem, data: CardData): string {
   const person = recruiter
     ? [recruiter.fullName, recruiter.roleTitle.toLocaleLowerCase('ru')].filter(Boolean).join(', ')
     : '';
-  return [date ? `Опубликована ${date}` : '', person].filter(Boolean).join(' · ');
+  return [date ? t('Опубликована {date}', { date }) : '', person].filter(Boolean).join(' · ');
 }
 
 /** Площадка вакансии для ссылки под текстом: она нужна и когда есть кнопка отклика. */
@@ -137,7 +138,7 @@ export function DesktopNotice({ data }: { readonly data: CardData }) {
   const phone = useNarrowScreen();
   const back = (
     <Link className="btn vc2-line" to={buildNodePath('s07')}>
-      Смотреть вакансии
+      {t('Смотреть вакансии')}
     </Link>
   );
   return (
@@ -146,15 +147,15 @@ export function DesktopNotice({ data }: { readonly data: CardData }) {
       <div className="vc2-grid">
         <div className="vc2-col">
           {data.load === 'loading' ? (
-            <Skeleton label="Загружаем вакансию" />
+            <Skeleton label={t('Загружаем вакансию')} />
           ) : data.load === 'failed' ? (
             <section className="vc2-card">
-              <ErrorRow text="Не удалось загрузить вакансию." onRetry={data.reload} />
+              <ErrorRow text={t('Не удалось загрузить вакансию.')} onRetry={data.reload} />
             </section>
           ) : data.load === 'closed' ? (
             <ClosedNotice closedAt={data.closedAt} phone={phone} />
           ) : (
-            <Notice title="Вакансия не найдена" text="Похожие есть в подборке.">
+            <Notice title={t('Вакансия не найдена')} text={t('Похожие есть в подборке.')}>
               {back}
             </Notice>
           )}

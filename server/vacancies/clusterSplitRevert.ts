@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { forgetCatalogFirstSeen } from './catalogEntryWriter';
 import { CLUSTER_SPLIT_BUDGET_MS, CLUSTER_SPLIT_MAX_PIECES } from './clusterSplitContext';
 import {
   CATALOG_CLUSTER_TABLES,
@@ -85,6 +86,7 @@ function catalogRowsToRestore(
 
 function removePiecePage(db: DatabaseSync, pieceId: string): void {
   db.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run(pieceId);
+  forgetCatalogFirstSeen(db, pieceId);
 }
 
 /**

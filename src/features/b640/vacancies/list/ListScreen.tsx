@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import { linkedRole } from '../../career/careerPaths';
 import { roleLabel } from '../../career/roleLabel';
@@ -42,7 +43,7 @@ function profileIsEmpty(list: VacancyList): boolean {
     items.length > 0 &&
     items.every((item) => {
       const mark = vacancyFitMark(item.explanation.fitView);
-      return mark.kind === 'none' && mark.caption === 'нет профиля';
+      return mark.kind === 'none' && mark.caption === t('нет профиля');
     })
   );
 }
@@ -69,15 +70,15 @@ function EmptyList({ list, onDropCondition }: { list: VacancyList; onDropConditi
   if (list.blockers.length === 0 && wide) {
     return (
       <div className="vw-card vw-state" role="status">
-        <b>Подходящих вакансий пока нет</b>
-        <p>Напишем, когда появятся новые.</p>
+        <b>{t('Подходящих вакансий пока нет')}</b>
+        <p>{t('Напишем, когда появятся новые.')}</p>
       </div>
     );
   }
   if (list.blockers.length === 0) {
     return (
       <p className="st-var-line" role="status">
-        <span>Подходящих вакансий пока нет</span>
+        <span>{t('Подходящих вакансий пока нет')}</span>
       </p>
     );
   }
@@ -137,7 +138,12 @@ function ListTable({ list, rows, section, env, links, triage, own, noExperience 
         collapsed={triage.active || profileIsEmpty(list)}
         currency={currency}
       />
-      {status === 'loading' || (list.hunting && status !== 'failed') ? <LoadingLine text={list.hunting ? undefined : 'Сортируем подборку…'} /> : null}
+      {status === 'loading' || (list.hunting && status !== 'failed') ? (
+        <LoadingLine
+          text={list.hunting ? undefined : t('Сортируем подборку…')}
+          skeleton={list.hunting}
+        />
+      ) : null}
       {status === 'failed' ? <SortError onRetry={retry} /> : null}
       {status === 'loading' || status === 'failed' || list.hunting ? null : wide || noExperience ? (
         <WideFoot total={list.more.total} shown={list.more.shown} own={own.items.length} onMore={list.showMore} />

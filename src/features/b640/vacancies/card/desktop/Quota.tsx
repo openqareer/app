@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { B640ApplicationQuota } from '../../../../../../shared/b640Vacancies';
 import { Link } from '../../../kit';
@@ -23,7 +24,7 @@ export function Quota({ view }: { readonly view: QuotaView | null }) {
   if (view.kind === 'left') {
     return (
       <p className="vc2-quota">
-        {view.text} · <Link to={tariffs}>Тарифы</Link>
+        {view.text} · <Link to={tariffs}>{t('Тарифы')}</Link>
       </p>
     );
   }
@@ -34,7 +35,7 @@ export function Quota({ view }: { readonly view: QuotaView | null }) {
         {view.text}
       </p>
       <Link className="btn vc2-line" to={tariffs}>
-        Тарифы
+        {t('Тарифы')}
       </Link>
     </div>
   );

@@ -446,7 +446,7 @@ async function reservePitchVacancy(
     return undefined;
   }
   // B579: письмо к вакансии — единица квоты откликов; повтор к той же вакансии бесплатен.
-  if (!requireTariffQuota(deps, request, reply, access.candidateId, 'applications', vacancyId)) return undefined;
+  if (!await requireTariffQuota(deps, request, reply, access.candidateId, 'applications', vacancyId)) return undefined;
   const requiredSkills = vacancy.requiredSkills.length > 0 ? vacancy.requiredSkills
     : readFreshPitchSkills(deps.vacancyMechanics?.requirements, cluster, vacancyId,
       poolVacancy?.fullDescription ?? poolVacancy?.description);

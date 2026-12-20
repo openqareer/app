@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type {
   VacancyFitRequirementAssessment,
   VacancyFitView,
@@ -8,7 +9,6 @@ import {
   requirementVerdict,
   wishRequirements,
 } from '../../../vacancies/vacancyRequirementChips';
-import { pluralRu } from '../format';
 
 export type FitStatus = VacancyFitRequirementAssessment['status'];
 
@@ -45,10 +45,10 @@ function evidenceText(
   impliedRole: string | undefined,
 ): string {
   if (status === 'matched') {
-    return quote ?? (impliedRole ? `следует из опыта: ${impliedRole}` : '');
+    return quote ?? (impliedRole ? t('следует из опыта: {impliedRole}', { impliedRole }) : '');
   }
-  if (status === 'partial') return quote ? `частично · ${quote}` : 'частично';
-  return status === 'unknown' ? 'неизвестно' : 'нет в профиле';
+  if (status === 'partial') return quote ? t('частично · {quote}', { quote }) : t('частично');
+  return status === 'unknown' ? t('неизвестно') : t('нет в профиле');
 }
 
 /**
@@ -91,7 +91,7 @@ export function wishRows(view: VacancyFitView | undefined): readonly FitRow[] {
       status: partial ? status : ('unknown' as const),
       evidence: partial
         ? evidenceText(status, quoteOf(view, requirement.id, evidence), undefined)
-        : 'желательно',
+        : t('желательно'),
       canCheck: false,
     };
   });
@@ -106,13 +106,19 @@ export function listedRows(view: VacancyFitView | undefined): readonly FitRow[] 
 export function requirementsLabel(view: VacancyFitView | undefined): string {
   const coverage = view?.result?.coverage;
   if (vacancyFitPercent(view) === null || !coverage) {
-    return `Требования · ${fitRows(view).length}`;
+    return t('Требования · {count}', { count: fitRows(view).length });
   }
-  return `Требования: ${coverage.matched} из ${coverage.total} есть в профиле`;
+  return t('Требования: {matched} из {total} есть в профиле', {
+    matched: coverage.matched,
+    total: coverage.total,
+  });
 }
 
 /** «7 требований» под списком: только число из данных, без площадки и даты (решение владельца 30.11). */
 export function countLine(view: VacancyFitView | undefined): string {
   const count = fitRows(view).length;
-  return `${count} ${pluralRu(count, 'требование', 'требования', 'требований')}`;
+  return t(
+    '{count, plural, one {# требование} few {# требования} many {# требований} other {# требования}}',
+    { count },
+  );
 }

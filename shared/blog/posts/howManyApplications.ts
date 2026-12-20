@@ -249,9 +249,5 @@ export const HOW_MANY_APPLICATIONS: Guide = {
     '/blog/interview-questions-and-answers',
     '/tools/resume',
   ],
-  queries: [
-    'сколько откликов нужно отправить',
-    'как отслеживать отклики на вакансии',
-    'отклик на вакансию',
-  ],
+  queries: ['сколько откликов нужно отправить', 'как отслеживать отклики на вакансии'],
 };

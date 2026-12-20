@@ -5,7 +5,12 @@ import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import { workFormatLabel, type VacancyWorkFormat } from '../../../../../shared/vacancyWorkFormat';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { VacanciesScreenState } from '../../../vacancies/vacanciesScreenState';
-import { filterByScreenState, normalizeSalaryCurrency, vacancyFormat } from '../../../vacancies/vacancyScreenCriteria';
+import {
+  filterByScreenState,
+  normalizeSalaryCurrency,
+  vacancyFormat,
+} from '../../../vacancies/vacancyScreenCriteria';
+import { placeLabel } from '../../../i18n/placeLabel';
 import type { ServerMoney, ServerPlaces } from '../b640Api';
 import type { MoneyCurrency } from '../format';
 import { roleLabel, type RoleTitlesRu } from '../../career/roleLabel';
@@ -19,11 +24,11 @@ export const FILTER_KINDS: ReadonlyArray<{
   readonly name: string;
   readonly search: string;
 }> = [
-  { kind: 'roles', name: 'Роли', search: 'роли' },
-  { kind: 'locations', name: 'Локации', search: 'локации' },
-  { kind: 'formats', name: 'Формат', search: 'формат' },
-  { kind: 'money', name: 'Деньги', search: 'деньги' },
-  { kind: 'dates', name: 'Дата', search: 'дату' },
+  { kind: 'roles', name: t('Роли'), search: t('роли') },
+  { kind: 'locations', name: t('Локации'), search: t('локации') },
+  { kind: 'formats', name: t('Формат'), search: t('формат') },
+  { kind: 'money', name: t('Деньги'), search: t('деньги') },
+  { kind: 'dates', name: t('Дата'), search: t('дату') },
 ];
 
 export const DATE_OPTIONS: ReadonlyArray<{
@@ -31,15 +36,16 @@ export const DATE_OPTIONS: ReadonlyArray<{
   readonly label: string;
   readonly days?: number;
 }> = [
-  { id: 'any', label: 'Любая' },
-  { id: 'today', label: 'сегодня', days: 0 },
-  { id: '7', label: '7 дней', days: 7 },
-  { id: '30', label: '30 дней', days: 30 },
-  { id: '90', label: '90 дней', days: 90 },
+  { id: 'any', label: t('Любая') },
+  { id: 'today', label: t('сегодня'), days: 0 },
+  { id: '7', label: t('7 дней'), days: 7 },
+  { id: '30', label: t('30 дней'), days: 30 },
+  { id: '90', label: t('90 дней'), days: 90 },
 ];
 
 export const FORMAT_IDS: readonly VacancyWorkFormat[] = ['remote', 'hybrid', 'office'];
 /** Значение «Локаций» для удалённых вакансий. */
+// eslint-disable-next-line i18n/no-untranslated-text -- значение фильтра, подпись даёт placeLabel
 export const REMOTE_LOCATION = 'Удалённо';
 
 export const CURRENCY_OPTIONS: ReadonlyArray<{
@@ -83,7 +89,7 @@ export function formatLabel(id: string): string {
 }
 
 export function dateLabel(id: DateId): string {
-  return DATE_OPTIONS.find((option) => option.id === id)?.label ?? 'Любая';
+  return DATE_OPTIONS.find((option) => option.id === id)?.label ?? t('Любая');
 }
 
 export function currencySymbol(currency: MoneyCurrency): string {
@@ -95,15 +101,24 @@ function currencyWord(currency: MoneyCurrency): string {
   return CURRENCY_OPTIONS.find((option) => option.code === currency)?.label ?? '₽';
 }
 
+/** «от 250 тыс. ₽». */
+function moneyFromLabel(thousands: number, currency: MoneyCurrency): string {
+  return t('от {thousands} тыс. {sign}', { thousands, sign: currencySymbol(currency) });
+}
+
 /** Подпись кнопки фильтра (`label_of` макета). */
 export function labelOf(kind: FilterKind, filters: ListFilters, currency: MoneyCurrency): string {
   const name = FILTER_KINDS.find((entry) => entry.kind === kind)?.name ?? '';
   if (kind === 'money') {
-    return filters.moneyFrom === null ? `${name} · ${currencyWord(currency)}` : `${name} · от ${filters.moneyFrom} тыс. ${currencySymbol(currency)}`;
+    return filters.moneyFrom === null
+      ? `${name} · ${currencyWord(currency)}`
+      : `${name} · ${moneyFromLabel(filters.moneyFrom, currency)}`;
   }
   if (kind === 'dates') return filters.date === 'any' ? name : `${name} · ${dateLabel(filters.date)}`;
   if (kind === 'roles') {
-    return filters.roles.length === 0 ? 'Все роли' : `${name}: выбрано ${filters.roles.length}`;
+    return filters.roles.length === 0
+      ? t('Все роли')
+      : t('Роли: выбрано {count}', { count: filters.roles.length });
   }
   const count = kind === 'locations' ? filters.locations.length : filters.formats.length + Number(filters.reloc);
   return count > 0 ? `${name} · ${count}` : name;
@@ -122,14 +137,33 @@ export interface FilterChip {
 
 export const CHIP_LIMIT = 3;
 
-export function chipsOf(filters: ListFilters, currency: MoneyCurrency, titlesRu: RoleTitlesRu = {}): readonly FilterChip[] {
-  const symbol = currencySymbol(currency);
+export function chipsOf(
+  filters: ListFilters,
+  currency: MoneyCurrency,
+  titlesRu: RoleTitlesRu = {},
+): readonly FilterChip[] {
   return [
     ...filters.roles.map((id) => ({ kind: 'roles' as const, id, label: roleLabel(id, titlesRu) })),
-    ...filters.locations.map((id) => ({ kind: 'locations' as const, id, label: id })),
+    ...filters.locations.map((id) => ({ kind: 'locations' as const, id, label: placeLabel(id) })),
     ...filters.formats.map((id) => ({ kind: 'formats' as const, id, label: formatLabel(id) })),
-    ...(filters.moneyFrom === null ? [] : [{ kind: 'money' as const, id: 'money', label: `от ${filters.moneyFrom} тыс. ${symbol}` }]),
-    ...(filters.date === 'any' ? [] : [{ kind: 'dates' as const, id: 'date', label: `Дата: ${dateLabel(filters.date)}` }]),
+    ...(filters.moneyFrom === null
+      ? []
+      : [
+          {
+            kind: 'money' as const,
+            id: 'money',
+            label: moneyFromLabel(filters.moneyFrom, currency),
+          },
+        ]),
+    ...(filters.date === 'any'
+      ? []
+      : [
+          {
+            kind: 'dates' as const,
+            id: 'date',
+            label: t('Дата: {dateLabel}', { dateLabel: dateLabel(filters.date) }),
+          },
+        ]),
   ];
 }
 
@@ -270,18 +304,22 @@ export interface Blocker {
 
 /** Одно значение — словами, несколько — числом, как у секций фильтров («Роли · 11»). */
 function blockerLabel(one: string, many: string, values: readonly string[]): string {
-  return values.length === 1 ? `${one} «${values[0]}»` : `${many} · ${values.length}`;
+  return values.length === 1
+    ? t('{one} «{value}»', { one, value: values[0] })
+    : `${many} · ${values.length}`;
 }
 
 function activeKinds(filters: ListFilters, currency: MoneyCurrency, titlesRu: RoleTitlesRu = {}): readonly Blocker[] {
   const roles = filters.roles.map((id) => roleLabel(id, titlesRu));
   return [
-    ...(filters.roles.length ? [{ kind: 'roles' as const, label: blockerLabel('Роль', 'Роли', roles) }] : []),
+    ...(filters.roles.length
+      ? [{ kind: 'roles' as const, label: blockerLabel(t('Роль'), t('Роли'), roles) }]
+      : []),
     ...(filters.locations.length
       ? [
           {
             kind: 'locations' as const,
-            label: blockerLabel('Локация', 'Локации', filters.locations),
+            label: blockerLabel(t('Локация'), t('Локации'), filters.locations.map(placeLabel)),
           },
         ]
       : []),
@@ -289,22 +327,36 @@ function activeKinds(filters: ListFilters, currency: MoneyCurrency, titlesRu: Ro
       ? [
           {
             kind: 'formats' as const,
-            label: `Формат «${filters.formats.map(formatLabel).join(', ')}»`,
+            label: t('Формат «{formats}»', {
+              formats: filters.formats.map(formatLabel).join(', '),
+            }),
           },
         ]
       : []),
-    ...(filters.reloc ? [{ kind: 'reloc' as const, label: 'Релокация' }] : []),
+    ...(filters.reloc ? [{ kind: 'reloc' as const, label: t('Релокация') }] : []),
     ...(filters.moneyFrom !== null
       ? [
           {
             kind: 'money' as const,
-            label: `Деньги от ${filters.moneyFrom} тыс. ${currencySymbol(currency)}`,
+            label: t('Деньги от {thousands} тыс. {sign}', {
+              thousands: filters.moneyFrom,
+              sign: currencySymbol(currency),
+            }),
           },
         ]
       : []),
-    ...(filters.date !== 'any' ? [{ kind: 'dates' as const, label: `Дата: ${dateLabel(filters.date)}` }] : []),
-    ...((filters.where?.length ?? 0) > 0 || filters.remoteFrom ? [{ kind: 'where' as const, label: 'Где работать' }] : []),
-    ...(filters.hideApplied ? [{ kind: 'applied' as const, label: 'Без откликов' }] : []),
+    ...(filters.date !== 'any'
+      ? [
+          {
+            kind: 'dates' as const,
+            label: t('Дата: {dateLabel}', { dateLabel: dateLabel(filters.date) }),
+          },
+        ]
+      : []),
+    ...((filters.where?.length ?? 0) > 0 || filters.remoteFrom
+      ? [{ kind: 'where' as const, label: t('Где работать') }]
+      : []),
+    ...(filters.hideApplied ? [{ kind: 'applied' as const, label: t('Без откликов') }] : []),
   ];
 }
 

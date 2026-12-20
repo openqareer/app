@@ -1,6 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import {
+  forgetCatalogFirstSeen,
   prepareCatalogProjectionStatements,
   writeCatalogEntry,
   type CatalogProjectionStatements,
@@ -75,6 +76,7 @@ export function writePiece(writers: SplitWriters, piece: VacancyCluster): void {
 /** Кусок из прежнего плана, которого нет в новом: строка, ключи и каталог снимаются. */
 export function removePiece(db: DatabaseSync, id: string): void {
   db.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run(id);
+  forgetCatalogFirstSeen(db, id);
   db.prepare('DELETE FROM vacancy_cluster_keys WHERE cluster_id = ?').run(id);
   for (const { table } of CATALOG_CLUSTER_TABLES) {
     if (tableExists(db, table)) db.prepare(`DELETE FROM ${table} WHERE cluster_id = ?`).run(id);

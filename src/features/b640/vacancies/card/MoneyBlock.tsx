@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useId } from 'react';
 import { monthlySalary } from '../../../../../shared/monthlyRubSalary';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
@@ -23,14 +24,20 @@ export function useTargetCurrency(campaign: CampaignMetaView | undefined) {
 }
 
 const VERDICTS = {
-  below: 'ниже',
-  inside: 'внутри',
-  above: 'выше',
+  fork: {
+    below: t('Ваши ожидания ниже вилки'),
+    inside: t('Ваши ожидания внутри вилки'),
+    above: t('Ваши ожидания выше вилки'),
+  },
+  market: {
+    below: t('Ваши ожидания ниже оценки рынка'),
+    inside: t('Ваши ожидания внутри оценки рынка'),
+    above: t('Ваши ожидания выше оценки рынка'),
+  },
 } as const;
 
 function verdictText(scale: MoneyScale): string {
-  const against = scale.verdictAgainst === 'fork' ? 'вилки' : 'оценки рынка';
-  return `Ваши ожидания ${VERDICTS[scale.verdict ?? 'inside']} ${against}`;
+  return VERDICTS[scale.verdictAgainst === 'fork' ? 'fork' : 'market'][scale.verdict ?? 'inside'];
 }
 
 function Scale({ scale, label }: { readonly scale: MoneyScale; readonly label: string }) {
@@ -49,19 +56,19 @@ function Scale({ scale, label }: { readonly scale: MoneyScale; readonly label: s
         {scale.fork ? (
           <span className="vg-kw">
             <span className="vg-k is-fork" />
-            вилка
+            {t('вилка')}
           </span>
         ) : null}
         {scale.market && !scale.fork ? (
           <span className="vg-kw">
             <span className="vg-k is-mk" />
-            рынок
+            {t('рынок')}
           </span>
         ) : null}
         {scale.me !== undefined ? (
           <span className="vg-kw">
             <span className="vg-k is-me" />
-            ваши ожидания
+            {t('ваши ожидания')}
           </span>
         ) : null}
       </p>
@@ -79,8 +86,8 @@ export function MoneyBlock({ item, rates, campaign, expectation }: MoneyBlockPro
   return (
     <section className="mod v4-money" aria-labelledby={titleId}>
       <h3 className="mod-title" id={titleId}>
-        Деньги
-        <SrcTip label="Откуда это число" text={lines.tip} />
+        {t('Деньги')}
+        <SrcTip label={t('Откуда это число')} text={lines.tip} />
       </h3>
       <div className="vg-b vg-money">
         <p className="vg-big num">

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { CandidateRegion } from '../../src/features/workspace/candidateRegions';
@@ -84,7 +85,7 @@ async function handleSavedVacancyStates(
   if (!candidate) return undefined;
   const parsed = bodySchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_items', 'Список вакансий не распознан.', false);
+    return sendError(reply, request, 400, 'invalid_items', t('Список вакансий не распознан.'), false);
   }
   return {
     data: savedVacancyStates(

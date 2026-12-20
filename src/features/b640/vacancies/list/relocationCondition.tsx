@@ -1,8 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDecisionProfile, putDecisionProfile } from '../../../coach/coachApi';
 import { Icon, useToast } from '../../kit';
 
-export const RELOCATION_HELP_LABEL = 'Только где помогают с переездом';
+export const RELOCATION_HELP_LABEL = t('Только где помогают с переездом');
 
 /**
  * B839: условие профиля, по которому подборку режет сервер. Отдаёт «снять», пока оно включено,
@@ -34,7 +35,7 @@ export function useRelocationCondition(
       setOn(false);
       refresh?.();
     } catch {
-      toast.show({ text: 'Не удалось снять условие. Попробуйте ещё раз.' });
+      toast.show({ text: t('Не удалось снять условие. Попробуйте ещё раз.') });
     } finally {
       saving.current = false;
     }
@@ -50,7 +51,7 @@ export function RelocationHelpChip({ onDrop }: { onDrop: () => void }) {
       <button
         className="vw-cx"
         type="button"
-        aria-label={`Убрать: ${RELOCATION_HELP_LABEL}`}
+        aria-label={t('Убрать: {label}', { label: RELOCATION_HELP_LABEL })}
         onClick={onDrop}
       >
         <Icon name="close" />
@@ -65,7 +66,11 @@ export function RelocationHelpItem({ onDrop }: { onDrop: () => void }) {
     <li>
       <span className="vt-chip">
         {RELOCATION_HELP_LABEL}
-        <button type="button" aria-label={`Убрать: ${RELOCATION_HELP_LABEL}`} onClick={onDrop}>
+        <button
+          type="button"
+          aria-label={t('Убрать: {label}', { label: RELOCATION_HELP_LABEL })}
+          onClick={onDrop}
+        >
           <Icon name="close" />
         </button>
       </span>
@@ -75,18 +80,18 @@ export function RelocationHelpItem({ onDrop }: { onDrop: () => void }) {
 
 /** Пусто при включённом условии: причина одной фразой и «Снять условие». */
 export function EmptyByCondition({ wide, onDrop }: { wide: boolean; onDrop: () => void }) {
-  const text = `С условием «${RELOCATION_HELP_LABEL}» вакансий нет`;
+  const text = t('С условием «{label}» вакансий нет', { label: RELOCATION_HELP_LABEL });
   return (
     <div className={wide ? 'vw-card vw-state' : 'vl-empty'} role="status">
       {wide ? <b>{text}</b> : <p className="vl-empty-t">{text}</p>}
       {wide ? (
         <button className="btn is-line" type="button" onClick={onDrop}>
-          Снять условие
+          {t('Снять условие')}
         </button>
       ) : (
         <div className="vl-empty-a">
           <button className="btn is-primary" type="button" onClick={onDrop}>
-            Снять условие
+            {t('Снять условие')}
           </button>
         </div>
       )}

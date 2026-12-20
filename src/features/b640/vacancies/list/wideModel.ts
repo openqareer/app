@@ -1,4 +1,5 @@
-import { t } from '../../../../../shared/i18n/t';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
+import { isRussianInterface } from '../../../../../shared/i18n/dates';
 import { vacancyFitPercent } from '../../../../../shared/vacancyFitPercent';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -38,16 +39,21 @@ export function wideDate(item: MatchedVacancyItem, now: Date = new Date()): stri
 
 function lowerFirst(text: string): string {
   // «PMO», «SQL» остаются как есть: опускаем только букву перед строчной.
-  return /^\p{Lu}\p{Ll}/u.test(text) ? text[0]!.toLocaleLowerCase('ru-RU') + text.slice(1) : text;
+  return /^\p{Lu}\p{Ll}/u.test(text)
+    ? text[0]!.toLocaleLowerCase(interfaceLocale()) + text.slice(1)
+    : text;
 }
 
 /** «Руководитель проектного офиса и операционный директор». */
 export function joinRoles(roles: readonly string[]): string {
   const [first, ...rest] = roles;
   if (!first) return '';
-  const tail = rest.map(lowerFirst);
+  // Строчная буква в середине фразы — правило русского: «Product Manager» остаётся как есть.
+  const tail = isRussianInterface() ? rest.map(lowerFirst) : rest;
   const last = tail.pop();
-  return last === undefined ? first : `${[first, ...tail].join(', ')} и ${last}`;
+  return last === undefined
+    ? first
+    : t('{head} и {last}', { head: [first, ...tail].join(', '), last });
 }
 
 /** Строка вакансии внутри фразы: без точки в конце и с маленькой буквы. */

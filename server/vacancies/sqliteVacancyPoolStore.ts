@@ -65,7 +65,11 @@ import {
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { prepareCatalogProjectionStatements, writeCatalogEntry } from './catalogEntryWriter';
+import {
+  forgetCatalogFirstSeen,
+  prepareCatalogProjectionStatements,
+  writeCatalogEntry,
+} from './catalogEntryWriter';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import {
   MIGRATION_23,
@@ -81,7 +85,6 @@ import {
   VACANCY_SOURCE_SYNC_STARTED_AT_COLUMN,
   MIGRATION_35,
 } from '../data/sqliteSchema';
-import { CATALOG_ENTRIES_FIRST_SEEN_COLUMN } from '../data/catalogEntriesFirstSeen';
 import {
   VACANCY_POOL_TEXT_TABLE,
   poolPayload,
@@ -554,7 +557,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(VACANCY_POOL_GONE_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
-    this.ensureColumn('catalog_entries', 'first_seen_ms', CATALOG_ENTRIES_FIRST_SEEN_COLUMN);
     this.database.exec(CATALOG_TOTALS_TABLE + CATALOG_LISTINGS_TABLE + CATALOG_ENTRIES_TOTAL_TABLE);
     this.database.exec(
       HH_TEXT_PRIORITY_TABLE +
@@ -3304,6 +3306,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         if (!currentIds.has(row.id)) {
           this.database.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run(row.id);
           this.database.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run(row.id);
+          forgetCatalogFirstSeen(this.database, row.id);
           this.database
             .prepare('DELETE FROM catalog_entries_seen WHERE cluster_id = ?')
             .run(row.id);
@@ -3491,6 +3494,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.deleteClusterKeys(clusterId);
     this.database.prepare('DELETE FROM vacancy_clusters WHERE id = ?').run(clusterId);
     this.database.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run(clusterId);
+    forgetCatalogFirstSeen(this.database, clusterId);
     this.database.prepare('DELETE FROM catalog_entries_seen WHERE cluster_id = ?').run(clusterId);
   }
 
