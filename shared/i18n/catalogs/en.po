@@ -11586,7 +11586,6 @@ msgid "Ответили"
 msgstr "Replied"
 
 #. js-lingui-explicit-id
-#: src/features/b640/interview/MockQuestion.tsx:123
 #: src/features/b640/responses/model/responseRow.ts:162
 #: src/features/b640/today/feedModel.ts:37
 #: src/features/b640/today/feedModel.ts:38
@@ -11597,6 +11596,11 @@ msgstr "Reply"
 #: src/features/b640/profile/QuestionScreen.tsx:84
 msgid "question.answer"
 msgstr "Answer"
+
+#. js-lingui-explicit-id
+#: src/features/b640/interview/MockQuestion.tsx:123
+msgid "interview.answer"
+msgstr "Submit answer"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/model/phoneTexts.ts:74

@@ -120,7 +120,7 @@ function Actions(props: {
       {props.answered ? null : (
         <Button variant="primary" disabled={props.busy} onClick={props.onAnswer}>
           <Icon name="send" />
-          {t('Ответить')}
+          {t({ id: 'interview.answer', message: 'Ответить' })}
         </Button>
       )}
       {props.answered ? (
