@@ -36,6 +36,7 @@ describe('conditionRows', () => {
 describe('parseSalary', () => {
   it('пробелы и пустое поле', () => {
     expect(parseSalary('500 000')).toEqual({ ok: true, value: 500_000 });
+    expect(parseSalary('500,000')).toEqual({ ok: true, value: 500_000 });
     expect(parseSalary('  ')).toEqual({ ok: true, value: null });
   });
 

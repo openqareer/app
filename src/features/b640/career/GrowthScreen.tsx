@@ -1,3 +1,6 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { dayMonth } from '../../../../shared/i18n/dates';
+import { rich } from '../../i18n/rich';
 import { useId, useState, type ReactNode } from 'react';
 import { Icon, Link, StatusLine } from '../kit';
 import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
@@ -22,11 +25,11 @@ function DiarySide() {
   return (
     <section className="card cr-card" aria-labelledby="diary-title">
       <div className="cr-sec-h">
-        <h2 id="diary-title">Дневник за год</h2>
+        <h2 id="diary-title">{t('Дневник за год')}</h2>
       </div>
       <div className="cr-form-act">
         <Link className="btn is-quiet" to={diaryPath}>
-          Открыть дневник
+          {t('Открыть дневник')}
         </Link>
       </div>
     </section>
@@ -40,9 +43,9 @@ function GoalLead(props: {
 }) {
   return (
     <section className="card cr-card cr-next" aria-labelledby="goal-title">
-      <p className="cr-kicker">Цель</p>
+      <p className="cr-kicker">{t('Цель')}</p>
       <h2 className="cr-h-xl" id="goal-title">
-        Что для вас дальше в компании «{props.company}»?
+        {t('Что для вас дальше в компании «{company}»?', { company: props.company })}
       </h2>
       <p className="cr-sum">{props.title}</p>
       <GrowthGoalPick current={null} onSaved={props.onSaved} />
@@ -55,16 +58,16 @@ function Steps({ data }: { readonly data: Ready }) {
   return (
     <section className="card cr-card" aria-labelledby="steps-title">
       <div className="cr-sec-h">
-        <h2 id="steps-title">Шаги к цели</h2>
+        <h2 id="steps-title">{t('Шаги к цели')}</h2>
         {data.steps.length > 0 ? (
           <span className="cr-sec-r num">
-            {done} из {data.steps.length}
+            {t('{done} из {total}', { done, total: data.steps.length })}
           </span>
         ) : null}
       </div>
       {data.steps.length === 0 ? (
         <p className="cr-sum">
-          Шагов к цели нет. Они берутся из плана на 90 дней и целей дневника.
+          {t('Шагов к цели нет. Они берутся из плана на 90 дней и целей дневника.')}
         </p>
       ) : (
         <ol className="steps cr-steps">
@@ -81,7 +84,7 @@ function Steps({ data }: { readonly data: Ready }) {
                       className="btn is-quiet step-a"
                       to={skillCheckPath(data.goal.targetRole ?? data.title)}
                     >
-                      Проверить навык
+                      {t('Проверить навык')}
                     </Link>
                   ) : null}
                 </div>
@@ -98,10 +101,10 @@ function Steps({ data }: { readonly data: Ready }) {
 const loadIncome = (signal: AbortSignal) => getIncome(signal).catch(() => null);
 
 const SEG_LABELS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
-  ['promotion', 'Повышение'],
-  ['raise', 'Прибавка'],
-  ['other_role', 'Другая роль'],
-  ['stay', 'Остаюсь'],
+  ['promotion', t('Повышение')],
+  ['raise', t('Прибавка')],
+  ['other_role', t('Другая роль')],
+  ['stay', t('Остаюсь')],
 ];
 
 /** «Чего хотите через год»: смена цели одним нажатием, как в макете g10r. */
@@ -126,7 +129,7 @@ function GoalSeg(props: {
     <div className="field">
       <div className="cr-lab-row">
         <span className="lab" id="goal-seg-lab">
-          Чего хотите через год
+          {t('Чего хотите через год')}
         </span>
         {props.aside}
       </div>
@@ -143,21 +146,22 @@ function GoalSeg(props: {
           </label>
         ))}
       </div>
-      {failed ? <StatusLine state="err" text="Цель не сохранилась. Попробуйте ещё раз." /> : null}
+      {failed ? (
+        <StatusLine state="err" text={t('Цель не сохранилась. Попробуйте ещё раз.')} />
+      ) : null}
     </div>
   );
 }
 
 function chosenOn(chosenAt: string): string {
-  const day = new Date(chosenAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  return `цель выбрана ${day}`;
+  return t('цель выбрана {day}', { day: dayMonth(new Date(chosenAt)) });
 }
 
 function WageBlock({ data }: { readonly data: Ready }) {
   const income = useLoad(loadIncome);
   const current = income.state === 'ready' ? income.data?.current : null;
   const sub = [
-    current ? `Сейчас ${current.toLocaleString('ru-RU')} ₽` : null,
+    current ? t('Сейчас {amount} ₽', { amount: current.toLocaleString(interfaceLocale()) }) : null,
     chosenOn(data.goal.chosenAt),
   ]
     .filter(Boolean)
@@ -168,7 +172,12 @@ function WageBlock({ data }: { readonly data: Ready }) {
         <div className="cr-money num">{formatFork(data.wage.min, data.wage.max)}</div>
       ) : data.wage ? (
         <p className="cr-sum">
-          Мало данных, вакансий с зарплатой <span className="num">{data.wage.sampleSize}</span>
+          {rich(
+            t('Мало данных, вакансий с зарплатой <b>{count}</b>', { count: data.wage.sampleSize }),
+            {
+              b: (text) => <span className="num">{text}</span>,
+            },
+          )}
         </p>
       ) : null}
       <span className="cr-s num">{sub}</span>
@@ -197,14 +206,14 @@ function TargetRole(props: {
   };
   return (
     <div className="field">
-      <label htmlFor={id}>Кем хотите стать</label>
+      <label htmlFor={id}>{t('Кем хотите стать')}</label>
       <div className="cr-inline">
         <input
           id={id}
           className="input"
           value={draft}
           maxLength={120}
-          placeholder="Например, Операционный директор"
+          placeholder={t('Например, Операционный директор')}
           onChange={(event) => setDraft(event.target.value)}
         />
         <button
@@ -213,25 +222,45 @@ function TargetRole(props: {
           disabled={trimmed === (props.value ?? '')}
           onClick={() => void save()}
         >
-          Сохранить
+          {t('Сохранить')}
         </button>
       </div>
-      {failed ? <StatusLine state="err" text="Роль не сохранилась. Попробуйте ещё раз." /> : null}
+      {failed ? (
+        <StatusLine state="err" text={t('Роль не сохранилась. Попробуйте ещё раз.')} />
+      ) : null}
+    </div>
+  );
+}
+
+function GoalActions({ talk }: { readonly talk: string | null }) {
+  const { openConsultant } = useShell();
+  return (
+    <div className="cr-form-act">
+      <Link className="btn is-primary is-lg" to={B640_HOME_PATH}>
+        {t('Открыть план')}
+      </Link>
+      {talk ? (
+        <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
+          <Icon name="chat" />
+          {talk}
+        </button>
+      ) : null}
     </div>
   );
 }
 
 /** S12: цель, деньги роли, смена цели и подготовка разговора (макет g10r). */
 function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () => void }) {
-  const { openConsultant } = useShell();
-  const copy = goalCopy(data.goal.kind, data.company);
   const [naming, setNaming] = useState(false);
   const canName = hasTargetRole(data.goal.kind);
   return (
     <section className="card cr-card cr-next" aria-labelledby="grow-title">
-      <p className="cr-kicker">Цель</p>
+      <p className="cr-kicker">{t('Цель')}</p>
       <h2 className="cr-h-xl cr-grow-t" id="grow-title">
-        {data.goal.targetRole ?? data.title} в «{data.company}»
+        {t('{role} в «{company}»', {
+          role: data.goal.targetRole ?? data.title,
+          company: data.company,
+        })}
       </h2>
       <WageBlock data={data} />
       <GoalSeg
@@ -241,7 +270,7 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
         aside={
           canName && !naming ? (
             <button className="btn is-quiet" type="button" onClick={() => setNaming(true)}>
-              {data.goal.targetRole ? 'Изменить роль' : 'Назвать роль'}
+              {data.goal.targetRole ? t('Изменить роль') : t('Назвать роль')}
             </button>
           ) : null
         }
@@ -257,17 +286,7 @@ function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () 
           }}
         />
       ) : null}
-      <div className="cr-form-act">
-        <Link className="btn is-primary is-lg" to={B640_HOME_PATH}>
-          Открыть план
-        </Link>
-        {copy.action ? (
-          <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
-            <Icon name="chat" />
-            {copy.action}
-          </button>
-        ) : null}
-      </div>
+      <GoalActions talk={goalCopy(data.goal.kind, data.company).action} />
     </section>
   );
 }
@@ -277,10 +296,10 @@ function Arguments({ data }: { readonly data: Ready }) {
   return (
     <section className="card cr-card" aria-labelledby="arg-title">
       <div className="cr-sec-h">
-        <h2 id="arg-title">Ваши результаты за год</h2>
+        <h2 id="arg-title">{t('Ваши результаты за год')}</h2>
       </div>
       {results.length === 0 ? (
-        <p className="cr-sum">В дневнике пока нет записанных результатов.</p>
+        <p className="cr-sum">{t('В дневнике пока нет записанных результатов.')}</p>
       ) : (
         <ul className="cr-lines cr-flush">
           {results.map((item) => (
@@ -290,7 +309,7 @@ function Arguments({ data }: { readonly data: Ready }) {
                 <span className="cr-s">{item.source}</span>
               </div>
               <Link className="btn is-quiet cr-ib" to={entryPath(item.weekStart)}>
-                <span className="cr-ib-t">Открыть запись</span>
+                <span className="cr-ib-t">{t('Открыть запись')}</span>
                 <Icon name="right" />
               </Link>
             </li>
@@ -299,7 +318,7 @@ function Arguments({ data }: { readonly data: Ready }) {
       )}
       <div className="cr-form-act">
         <Link className="btn is-quiet" to={diaryPath}>
-          Открыть дневник
+          {t('Открыть дневник')}
         </Link>
       </div>
     </section>
@@ -310,12 +329,12 @@ function NoWorkplace() {
   return (
     <section className="card cr-card cr-next" aria-labelledby="goal-title">
       <h2 className="cr-h-xl" id="goal-title">
-        Где вы работаете сейчас?
+        {t('Где вы работаете сейчас?')}
       </h2>
-      <p className="cr-sum">Цель роста ставится для нынешнего места работы из дневника.</p>
+      <p className="cr-sum">{t('Цель роста ставится для нынешнего места работы из дневника.')}</p>
       <div className="cr-form-act">
         <Link className="btn is-primary is-lg" to={diaryPath}>
-          Открыть дневник
+          {t('Открыть дневник')}
         </Link>
       </div>
     </section>
@@ -353,13 +372,13 @@ export function GrowthScreen({ node }: { readonly node: B640Node }) {
   if (load.state === 'loading')
     return (
       <div className="page cr-page" {...pageAttrs(node)}>
-        <BlockSkeleton label="Собираем шаги к цели" rows={4} />
+        <BlockSkeleton label={t('Собираем шаги к цели')} rows={4} />
       </div>
     );
   if (load.state === 'error')
     return (
       <div className="page cr-page" {...pageAttrs(node)}>
-        <BlockError text="Не удалось загрузить цель роста." onRetry={load.retry} />
+        <BlockError text={t('Не удалось загрузить цель роста.')} onRetry={load.retry} />
       </div>
     );
   return (

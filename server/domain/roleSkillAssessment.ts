@@ -1,3 +1,6 @@
+import { inLanguage } from '../i18n/requestLanguage';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { requirementPrompt } from './roleSkillText';
 import { z } from 'zod';
 import { verbatimQuote } from './vacancyRequirements';
 import { MIN_ROLE_SAMPLE } from '../../shared/poolRoleHypotheses';
@@ -457,7 +460,7 @@ function toCase(
     requirementId: requirement.requirementId,
     skillId: requirement.skillId,
     skillName: requirement.name,
-    prompt: `Расскажите о практической ситуации, в которой вы применяли требование «${requirement.name}». Как вы выбрали действия, учли риски и проверили результат?`,
+    prompt: inLanguage(SOURCE_LANGUAGE, () => requirementPrompt(requirement.name)),
     requirementsCount: requirement.vacancyCount,
     sourceRefs: requirement.sourceRefs,
   };

@@ -23,20 +23,23 @@ import {
   attachShownVersion,
   canReplaceResume,
   generalResumeOf,
+  letterResumeKind,
   letterResumeState,
+  type LetterResumeState,
   prepareLetterResume,
   ResumeSnapshotError,
 } from './letterApprovalResume';
 import type { ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { prepareVacancyLang } from './resumeDefaultLang';
-import { currentMaster, masterProjectionOf } from './resumeMaster';
+import { currentMaster } from './resumeMaster';
 import { latestLetterApproval, APPROVED_LETTER_PREFIX, handleReadLetterApproval, handleReadPreviousLetterApproval } from './letterApprovalRead';
 import { letterVacancyTexts, registerLetterDraftRoutes, type LetterDraftDeps } from './letterDraftRoutes';
 import { SqliteLetterDraftRepository } from '../candidate/sqliteLetterDraftRepository';
 import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
 import {
   keepReadyLetter,
+  currentLetterResume,
   readReadyLetter,
   readyLetterKey,
   type ReadyLetterDeps,
@@ -224,6 +227,7 @@ function readLetterContext(
   candidateId: string,
   body: z.infer<typeof vacancyPitchInputSchema>,
   vacancy: ReturnType<typeof resolvePitchVacancy> & { title: string },
+  resume: LetterResumeState,
 ) {
   const contextStart = Date.now();
   const rankingContext = pitchRankingContext(deps.candidateStore, deps.titleParseStore, candidateId, vacancy.title);
@@ -242,7 +246,7 @@ function readLetterContext(
     rankingContext,
     candidateName: snapshot.resume?.draft?.candidate?.fullName,
     profileHash: letterFactSource(snapshot).profileHash,
-    resume: letterResumeState(deps, candidateId, masterProjectionOf(snapshot).master),
+    resume,
     facts: allFacts,
     conditions,
     sourceMark: letterSourceMark(snapshot, conditions, vacancy),
@@ -346,8 +350,8 @@ export async function writeVacancyPitch(
   /** B682: пожелание кандидата к другому варианту письма. */
   wish?: string,
 ) {
-  const context = await retryOnSqliteBusy(() =>
-    readLetterContext(deps, candidateId, body, vacancy),
+  const context = await retryOnSqliteBusy(async () =>
+    readLetterContext(deps, candidateId, body, vacancy, await currentLetterResume(deps, candidateId)),
   );
   const { candidateName, candidateWorkplaces, language, contextMs, resume, profileHash, sourceMark } = context;
   const { toTranslate, translations, translatedFacts, profile } = await translatedLetterInput(
@@ -544,7 +548,7 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
   // Показанное кандидату письмо очередь берёт как есть. Своё она не запоминает: пока его не видели,
   // смена профиля пересобирает его по-прежнему.
   const mark = currentSourceMark(letters, candidateId, vacancyId, {});
-  const ready = readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), mark) as ReturnType<typeof pitchData> | null;
+  const ready = readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), mark, await currentLetterResume(letters, candidateId)) as ReturnType<typeof pitchData> | null;
   if (ready) return { text: ready.emailPitch.body, pitch: ready };
   const loaded = await deps.multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
   const cluster = deps.multiSourceEngine.getActiveCluster(vacancyId);
@@ -587,7 +591,8 @@ async function writtenLetter(
   const vacancyId = (request.params as { id: string }).id;
   const key = readyLetterKey(vacancyId, access.body);
   const mark = await retryOnSqliteBusy(() => currentSourceMark(deps, candidateId, vacancyId, access.body));
-  const ready = await retryOnSqliteBusy(() => readReadyLetter(deps, candidateId, key, mark));
+  const resume = await currentLetterResume(deps, candidateId);
+  const ready = await retryOnSqliteBusy(() => readReadyLetter(deps, candidateId, key, mark, resume));
   if (ready) return ready;
   const queued = (await queuedPitch(deps, request, access)) as { sourceMark?: string } | null;
   // Очередь могла собрать письмо под прежнее имя или прежний текст вакансии.
@@ -699,10 +704,10 @@ const handlePrepareLetterResume = async (deps: ResumeEditDeps, request: FastifyR
   if (!cluster) return vacancyNotFoundResponse(reply, request, multiSourceEngine, vacancyId);
   try {
     if (appliesOnHh(deps, candidate.id, vacancyId, cluster)) {
-      const state = letterResumeState(deps, candidate.id, currentMaster(deps, candidate.id).document);
+      const state = await letterResumeState(deps, candidate.id, currentMaster(deps, candidate.id).document);
       return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: false, versionId: null }, meta: { requestId: request.id } };
     }
-    const state = prepareLetterResume(deps, candidate.id, cluster, await prepareVacancyLang(deps, candidate.id, cluster));
+    const state = await prepareLetterResume(deps, candidate.id, cluster, await prepareVacancyLang(deps, candidate.id, cluster));
     return { data: { resumeAvailable: state.available, resumeKind: state.kind, ready: state.available, versionId: state.versionId, replaceable: replaceableApplication(deps, candidate.id, vacancyId) !== null }, meta: { requestId: request.id } };
   } catch (error) {
     if (error instanceof ResumeSnapshotError) return resumeSnapshotFailed(deps, reply, request, candidate.id, error);
@@ -726,7 +731,7 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   if (parsed.data.usedEvidenceIds.some((id) => !evidenceIds.has(id))) {
     return changedLetterEvidence(reply, request);
   }
-  const resumeNow = letterResumeState(deps, candidate.id, currentMaster(deps, candidate.id).document);
+  const resumeNow = await letterResumeState(deps, candidate.id, currentMaster(deps, candidate.id).document);
   if (parsed.data.resumeAvailable !== undefined && parsed.data.resumeAvailable !== resumeNow.available) {
     return changedLetterResume(reply, request);
   }
@@ -738,10 +743,11 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   }
   const onHh = appliesOnHh(deps, candidate.id, vacancyId, cluster);
   const choices = onHh ? null : await prepareVacancyLang(deps, candidate.id, cluster);
+  const resumeKind = await letterResumeKind(deps, candidate.id);
   const approvedAt = new Date().toISOString();
   let stored: ReturnType<typeof persistApprovedLetterSnapshot>;
   try {
-    stored = persistApprovedLetterSnapshot(deps, candidate.id, vacancyId, cluster, parsed.data, approvedAt, factMark, choices);
+    stored = persistApprovedLetterSnapshot(deps, candidate.id, vacancyId, cluster, parsed.data, approvedAt, factMark, choices, resumeKind);
   } catch (error) {
     if (error instanceof ResumeSnapshotError) return resumeSnapshotFailed(deps, reply, request, candidate.id, error);
     throw error;
@@ -781,6 +787,7 @@ function persistApprovedLetterSnapshot(
   factMark: LetterFactMark,
   /** `null` — отклик уходит на hh.ru резюме hh.ru, своё не прикладываем. */
   choices: ResumeEditChoices | null,
+  resumeKind: LetterResumeState['kind'],
 ) {
   const { candidateStore } = deps;
   const manualVacancy = letterVacancySnapshot(deps, vacancyId, cluster);
@@ -793,7 +800,7 @@ function persistApprovedLetterSnapshot(
     });
     // Сначала резюме: снимок письма помнит его, и одобрение читается целиком после перезапуска (B711).
     const resume = choices === null ? null : attachApprovedResume(deps, candidateId, {
-      applicationId: application.id, cluster, approvedAt, choices,
+      applicationId: application.id, cluster, approvedAt, choices, resumeKind,
       ...(input.generalResumeId ? { generalResumeId: input.generalResumeId } : {}),
     });
     const approvalId = randomUUID();

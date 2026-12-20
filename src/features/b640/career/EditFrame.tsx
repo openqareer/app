@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { Button, RowAction, StatusLine } from '../kit';
@@ -10,7 +11,7 @@ export interface EditorProps {
   readonly onCancel: () => void;
 }
 
-const SAVE_ERROR = 'Не сохранилось. Значение осталось в поле — попробуйте ещё раз.';
+const SAVE_ERROR = t('Не сохранилось. Значение осталось в поле — попробуйте ещё раз.');
 
 /** Рамка правки одного условия: поля, «Сохранить», «Отменить», ошибка на месте. */
 export function EditFrame({
@@ -31,15 +32,15 @@ export function EditFrame({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="cc-edit" role="group" aria-label={`Редактирование: ${label}`}>
+    <div className="cc-edit" role="group" aria-label={t('Редактирование: {label}', { label })}>
       {children}
       {failed ? <StatusLine state="err" text={SAVE_ERROR} /> : null}
       <div className="cc-acts">
         <Button variant="primary" icon="check" busy={busy} disabled={!canSave} onClick={onSave}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
         <RowAction neutral onClick={onCancel}>
-          Отменить
+          {t('Отменить')}
         </RowAction>
       </div>
     </div>

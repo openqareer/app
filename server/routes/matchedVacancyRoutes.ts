@@ -457,7 +457,9 @@ export async function prepareMatchedRead(
   const warmFitIdsMs = elapsedMs(warmStartedAt);
   const setup = startOrderSetupTiming(deps.candidateStore);
   const targetLevel = readTargetLevel(setup.store, candidateId, [...targetRoles]);
-  const fitLimit = setup.step('planMs', () => selectionFitLimit(candidatePlan(deps, candidateId)));
+  const planStartedAt = performance.now();
+  const fitLimit = selectionFitLimit(await candidatePlan(deps, candidateId));
+  setup.note('planMs', elapsedMs(planStartedAt));
   const order = setup.step('orderMs', () => withWantedCompanyOrder(deps, candidateId, sort, log, 'read', targetRoles));
   return { targetLevel, fitLimit, order, warmFitIdsMs, orderSetupMs: setup.finish(log) };
 }
@@ -541,7 +543,7 @@ async function answerFromSealedList(
   const response = await sealedResponse(deps, candidateId, sealed, page, targetLevel, read.lean);
   // The list is not read again by itself: a row with no result has to be queued from this answer.
   // Only the shown page: the sweeps of `startFitWork` open the stored results, and the next read has them.
-  startShownPageFit(backgroundDeps, candidateId, response.data, page.offset, selectionFitLimit(candidatePlan(deps, candidateId)), request);
+  startShownPageFit(backgroundDeps, candidateId, response.data, page.offset, selectionFitLimit(await candidatePlan(deps, candidateId)), request);
   rebuildBehindSealedList(backgroundDeps, candidateId, request.query, request.log);
   const { mode, cold, candidateCampaignMs, beforeCampaignMs, requestStartedAt } = startTiming;
   logMatchedTiming(request, mode, cold, candidateCampaignMs, sealedReadMs, response, requestStartedAt, { beforeCampaignMs, sealedReadMs, sealedRows: sealed.total });

@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type { ProfessionData, ProfessionPath } from './professionPathApi';
 import { formatFork, shiftPhrase } from './professionPathModel';
 import { LowerIncomeAsk } from './ProfessionMoney';
@@ -15,13 +16,26 @@ interface Line {
 function lines(path: Ready, bridge: RoleRow | null): readonly Line[] {
   const step =
     bridge?.wageMin && bridge.wageMax
-      ? [{ name: 'Промежуточная роль', min: bridge.wageMin, max: bridge.wageMax }]
+      ? [{ name: t('Промежуточная роль'), min: bridge.wageMin, max: bridge.wageMax }]
       : [];
   const goal =
     path.wage?.state === 'ready'
       ? [{ name: path.target, min: path.wage.min, max: path.wage.max }]
       : [];
   return [...step, ...goal];
+}
+
+function NowRow({ income }: { readonly income: number }) {
+  return (
+    <li className="cr-row-line">
+      <div className="cr-grow">
+        <b>{t('Сейчас')}</b>
+      </div>
+      <span className="num">
+        {t('{amounts} ₽', { amounts: income.toLocaleString(interfaceLocale()) })}
+      </span>
+    </li>
+  );
 }
 
 /** «Доход при переходе» на 390 (макет career#smena): сейчас, промежуточная роль, новая роль. */
@@ -43,17 +57,10 @@ export function ProfessionIncomeMobile(props: {
   return (
     <section className="card cr-card cr-inc" aria-labelledby="pm-inc">
       <div className="cr-sec-h">
-        <h2 id="pm-inc">Доход при переходе</h2>
+        <h2 id="pm-inc">{t('Доход при переходе')}</h2>
       </div>
       <ul className="cr-lines">
-        {current ? (
-          <li className="cr-row-line">
-            <div className="cr-grow">
-              <b>Сейчас</b>
-            </div>
-            <span className="num">{current.toLocaleString('ru-RU')} ₽</span>
-          </li>
-        ) : null}
+        {current ? <NowRow income={current} /> : null}
         {rows.map((row) => (
           <li className="cr-row-line" key={row.name}>
             <div className="cr-grow">
@@ -66,10 +73,12 @@ export function ProfessionIncomeMobile(props: {
           </li>
         ))}
       </ul>
-      {thin === null ? null : <p className="cr-sum">Мало данных: вакансий с зарплатой {thin}</p>}
+      {thin === null ? null : (
+        <p className="cr-sum">{t('Мало данных: вакансий с зарплатой {count}', { count: thin })}</p>
+      )}
       {lower > 0 ? (
         <LowerIncomeAsk
-          question={`Готовы на время перехода к доходу на ${lower} % ниже?`}
+          question={t('Готовы на время перехода к доходу на {range} % ниже?', { range: lower })}
           initial={props.path.lowerIncome}
         />
       ) : null}

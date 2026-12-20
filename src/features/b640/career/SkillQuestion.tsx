@@ -1,9 +1,10 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { Button } from '../kit';
 import { SkillAnswerField } from './SkillAnswerField';
 import { EvaluatingCard, FailedCard, LaterMenu, ProgressHead } from './SkillMobileParts';
 import type { QuestionPosition } from './skillCheckModel';
 
-export const EVAL_ERROR = 'Оценка не получилась';
+export const EVAL_ERROR = t('Оценка не получилась');
 
 export interface SkillQuestionProps {
   readonly position: QuestionPosition;
@@ -24,10 +25,12 @@ export interface SkillQuestionProps {
 function Points({ items }: { readonly items: readonly string[] }) {
   return (
     <div className="skm-pts">
-      <p>Оценим ответ по {items.length === 3 ? 'трём пунктам' : 'пунктам'}:</p>
+      <p>
+        {items.length === 3 ? t('Оценим ответ по трём пунктам:') : t('Оценим ответ по пунктам:')}
+      </p>
       <ul>
         {items.map((item) => (
-          <li key={item}>{item.toLocaleLowerCase('ru')}</li>
+          <li key={item}>{item.toLocaleLowerCase(interfaceLocale())}</li>
         ))}
       </ul>
     </div>
@@ -49,7 +52,7 @@ export function SkillQuestion(props: SkillQuestionProps) {
       {props.failed ? <FailedCard busy={busy} onRetry={props.onRetry} /> : null}
       <div className="skm-dock">
         <Button variant="primary" busy={busy} disabled={!answer.trim()} onClick={props.onSubmit}>
-          Проверить ответ
+          {t('Проверить ответ')}
         </Button>
       </div>
       <LaterMenu title={position.label} onLater={props.onLater} />

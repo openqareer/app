@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -247,7 +248,7 @@ export function conflict(reply: FastifyReply, request: FastifyRequest) {
     request,
     409,
     'assessment_revision_conflict',
-    'Проверка изменилась. Обновите экран и повторите действие.',
+    t('Проверка изменилась. Обновите экран и повторите действие.'),
     true,
   );
 }
@@ -258,7 +259,7 @@ export function modelError(reply: FastifyReply, request: FastifyRequest) {
     request,
     503,
     'assessment_model_unavailable',
-    'Не удалось получить оценку. Ваш ответ сохранён; повторите попытку.',
+    t('Не удалось получить оценку. Ваш ответ сохранён; повторите попытку.'),
     true,
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import { Icon, Link, useToast, type IconName } from '../kit';
 import { buildNodePath } from '../routes';
@@ -33,7 +34,7 @@ function writeHidden(hidden: boolean): void {
 
 export function ConditionsSummary() {
   const load = useLoad(loadConditions);
-  if (load.state === 'loading') return <BlockSkeleton label="Загружаем условия" rows={1} />;
+  if (load.state === 'loading') return <BlockSkeleton label={t('Загружаем условия')} rows={1} />;
   if (load.state === 'error') return null;
   return <p className="cr-sum">{summaryText(load.data.conditions)}</p>;
 }
@@ -65,22 +66,22 @@ function ConditionsCells() {
   return (
     <section className="card cr-card" aria-labelledby="cond-title">
       <div className="cr-sec-h">
-        <h2 id="cond-title">Условия поиска</h2>
+        <h2 id="cond-title">{t('Условия поиска')}</h2>
       </div>
       <ul className="cr-cells">
         <CellLink to={conditionsPath()} icon="sliders">
           {load.state === 'loading' ? (
-            <span className="ls-bar" role="status" aria-label="Загружаем условия" />
+            <span className="ls-bar" role="status" aria-label={t('Загружаем условия')} />
           ) : load.state === 'ready' ? (
             // Сумма не рвётся по разрядам при переносе строки.
             summaryText(load.data.conditions).replace(/(\d) (?=\d|₽)/gu, '$1\u00A0')
           ) : (
-            'Изменить условия'
+            t('Изменить условия')
           )}
         </CellLink>
         <CellLink to={buildNodePath('c06')} icon="globe">
-          Другой город или страна
-          <small>Где ваша роль нужна и как переехать</small>
+          {t('Другой город или страна')}
+          <small>{t('Где ваша роль нужна и как переехать')}</small>
         </CellLink>
       </ul>
     </section>
@@ -94,19 +95,19 @@ export function ConditionsCard() {
   return (
     <section className="card cr-card" aria-labelledby="cond-title">
       <div className="cr-sec-h">
-        <h2 id="cond-title">Условия поиска</h2>
+        <h2 id="cond-title">{t('Условия поиска')}</h2>
         <Link className="btn is-quiet" to={conditionsPath()}>
-          Изменить
+          {t('Изменить')}
         </Link>
       </div>
       <ConditionsSummary />
       <div className="cr-row-line">
         <div className="cr-grow">
-          <b>Другой город или страна</b>
-          <span className="cr-s">Где ваша роль нужна и как переехать</span>
+          <b>{t('Другой город или страна')}</b>
+          <span className="cr-s">{t('Где ваша роль нужна и как переехать')}</span>
         </div>
         <Link className="btn is-quiet" to={buildNodePath('c06')}>
-          Релокация
+          {t('Релокация')}
         </Link>
       </div>
     </section>
@@ -124,8 +125,8 @@ function hideSuggestion(
   };
   set(true);
   toast.show({
-    text: 'Проверку навыков больше не предлагаем',
-    undo: { label: 'Отменить', onUndo: () => set(false) },
+    text: t('Проверку навыков больше не предлагаем'),
+    undo: { label: t('Отменить'), onUndo: () => set(false) },
   });
 }
 
@@ -141,16 +142,19 @@ function useSkillStrip(waiting: boolean, narrow: boolean): SkillStripData | null
 
 function SkillsHead({ onHide, narrow }: { readonly onHide: () => void; readonly narrow: boolean }) {
   // 390 (макет career#rol-vybrana): «по желанию» — внутри заголовка группы.
-  const optional = <span className={narrow ? 'm-ghv' : undefined}>по желанию</span>;
+  const optional = <span className={narrow ? 'm-ghv' : undefined}>{t('по желанию')}</span>;
   return (
     <div className="cr-sec-h">
-      <h2 id="skill-title">Проверка навыков{narrow ? optional : null}</h2>
+      <h2 id="skill-title">
+        {t('Проверка навыков')}
+        {narrow ? optional : null}
+      </h2>
       <span className="cr-sec-r">
         {narrow ? null : optional}
         <button
           className="icon-btn sk-x"
           type="button"
-          aria-label="Скрыть предложение"
+          aria-label={t('Скрыть предложение')}
           onClick={onHide}
         >
           <Icon name="close" />
@@ -178,7 +182,7 @@ export function SkillsCard({
   if (hidden) return null;
 
   const path = skillCheckPath(ready?.role ?? role);
-  const text = `${skillStripText(ready?.questions ?? 0)} Подтверждённые навыки работодатель увидит в вашем резюме.`;
+  const text = `${skillStripText(ready?.questions ?? 0)} ${t('Подтверждённые навыки работодатель увидит в вашем резюме.')}`;
 
   return (
     <section className="card cr-card sk-strip" aria-labelledby="skill-title">
@@ -194,7 +198,7 @@ export function SkillsCard({
           <p className="cr-sum">{text}</p>
           <div className="cr-form-act">
             <Link className="btn is-quiet" to={path}>
-              Проверить навыки
+              {t('Проверить навыки')}
             </Link>
           </div>
         </>

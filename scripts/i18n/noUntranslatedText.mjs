@@ -42,7 +42,7 @@ export const noUntranslatedText = {
  */
 export const TRANSLATED_FILES = [
   'server/billing/tariffFeatures.ts',
-  'server/domain/{candidateStatus,footprintRisk,footprintText,profileHistoryText}.ts',
+  'server/domain/{candidateStatus,footprintRisk,footprintText,growthGoal,profileHistoryText,roleSkillText}.ts',
   'server/orchestration/candidateActions.ts',
   'shared/{candidateStatus,footprintRisk}.ts',
   'src/features/b640/CabinetB640.tsx',
@@ -50,7 +50,11 @@ export const TRANSLATED_FILES = [
   'src/features/b640/routes/*.ts',
   'src/features/b640/today/**/*.{ts,tsx}',
   'src/features/b640/profile/**/*.{ts,tsx}',
+  // «Релокация» (relocation*) переводится своим разделом.
+  'src/features/b640/career/{[!rR],[rR]o}*.{ts,tsx}',
   'src/features/b640/footprint/**/*.{ts,tsx}',
+  'src/features/skills/roleSkillLabels.ts',
+  'src/features/tariffs/ladderRefusals.ts',
   'src/features/b640/shell/*.{ts,tsx}',
   'src/features/b640/hints/*.{ts,tsx}',
   'src/features/b640/kit/{ActionDock,Button,Composer,Dialog,Icon,InfoTip,PagedList,ResultLine,RowAction,Section,SegControl,Settings,Toast}.tsx',

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import { ResultLine } from '../kit';
@@ -5,7 +6,7 @@ import { buildNodePath, type B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { pageAttrs } from './careerPaths';
-import { CASE_CRITERIA_LABELS, casePosition, dialoguePosition } from './skillCheckModel';
+import { caseCriteriaLabels, casePosition, dialoguePosition } from './skillCheckModel';
 import { SkillDoneDesk, SkillQuestionDesk, SkillResultDesk } from './SkillDesk';
 import { SkillToast } from './SkillMobileParts';
 import { SkillQuestion, type SkillQuestionProps } from './SkillQuestion';
@@ -25,16 +26,16 @@ function ProfileAdded({ check }: { readonly check: SkillCheck }) {
   const status = check.run?.status;
   const shown = status === 'cases' || status === 'complete';
   if (!change?.memoryIds.length || change.revertedAt || !shown) return null;
-  const text = `Добавлено в профиль · ${change.memoryIds.length}`;
+  const text = t('Добавлено в профиль · {count}', { count: change.memoryIds.length });
   const undo = () => void check.actions.rollbackSuggestions();
-  if (narrow) return <SkillToast text={text} action="Отменить" onAction={undo} />;
+  if (narrow) return <SkillToast text={text} action={t('Отменить')} onAction={undo} />;
   // Итог (макет career-skills): тёмная плашка с «Отменить» над карточкой.
   if (status === 'complete')
     return (
       <div className="sk-toast" role="status">
         <span>{text}</span>
         <button className="btn is-quiet" type="button" onClick={undo}>
-          Отменить
+          {t('Отменить')}
         </button>
       </div>
     );
@@ -92,7 +93,7 @@ function QuestionStep({
     <Question
       position={casePosition(run, activeCase)}
       title={activeCase.assessmentCase.prompt}
-      criteria={CASE_CRITERIA_LABELS}
+      criteria={caseCriteriaLabels()}
       answer={state.caseAnswer}
       busy={state.busy}
       failed={failed}
@@ -147,11 +148,11 @@ function RunStep({ check, onLater }: { readonly check: SkillCheck; readonly onLa
   if (hasNoSuggestions(run))
     return state.error ? (
       <BlockError
-        text="Не удалось перейти к кейсам."
+        text={t('Не удалось перейти к кейсам.')}
         onRetry={() => void actions.saveSuggestions()}
       />
     ) : (
-      <BlockSkeleton label="Загружаем кейс" rows={4} />
+      <BlockSkeleton label={t('Загружаем кейс')} rows={4} />
     );
   const suggestionsFailed =
     run.status === 'model_error' && run.modelError?.action === 'suggestions';
@@ -187,11 +188,12 @@ function Body({
   readonly otherRoles: readonly string[];
 }) {
   const { state, actions } = check;
-  if (state.loading && !state.current) return <BlockSkeleton label="Загружаем проверку" rows={4} />;
+  if (state.loading && !state.current)
+    return <BlockSkeleton label={t('Загружаем проверку')} rows={4} />;
   if (!state.current)
     return (
       <BlockError
-        text="Не удалось загрузить проверку навыков."
+        text={t('Не удалось загрузить проверку навыков.')}
         onRetry={() => void actions.loadCurrent()}
       />
     );
@@ -260,7 +262,7 @@ export function SkillCheckScreen({ node }: { readonly node: B640Node }) {
     return (
       <div className="page" {...pageAttrs(node)}>
         <div className="col">
-          <BlockSkeleton label="Загружаем проверку" rows={4} />
+          <BlockSkeleton label={t('Загружаем проверку')} rows={4} />
         </div>
       </div>
     );

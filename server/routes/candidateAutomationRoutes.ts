@@ -42,6 +42,7 @@ import {
   hasSafeMutationOrigin,
   sendError,
   withDeps,
+  storedPlan,
 } from './helpers';
 import { registerCandidateAutomationScheduleRoutes } from './candidateAutomationScheduleRoutes';
 
@@ -144,9 +145,8 @@ async function hasAutomationPlan(
   request: FastifyRequest,
   candidateId: string,
 ): Promise<boolean> {
-  if (deps.config.billingEnforcement === true && deps.billingRepository) {
-    return deps.billingRepository.getEffectivePlanForCandidate(candidateId, new Date().toISOString()) === 'max';
-  }
+  const stored = deps.config.billingEnforcement === true ? await storedPlan(deps, candidateId) : undefined;
+  if (stored !== undefined) return stored === 'max';
   const user = await accountUser(deps, request, candidateId);
   if (!user || !MAX_TIERS.has(user.subscriptionTier)) return false;
   if (user.subscriptionStatus !== 'active' && user.subscriptionStatus !== 'trialing') return false;

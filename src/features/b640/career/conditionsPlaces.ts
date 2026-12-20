@@ -11,7 +11,9 @@ export type Side = 'ru' | 'abroad';
 export type RemoteFrom = 'ru' | 'any';
 
 export const REMOTE_FROM_PLACE: Readonly<Record<RemoteFrom, string>> = {
+  // eslint-disable-next-line i18n/no-untranslated-text -- значение из данных, на экране его подписывает searchPlaceLabel
   ru: 'Удалённо из РФ',
+  // eslint-disable-next-line i18n/no-untranslated-text -- значение из данных, на экране его подписывает searchPlaceLabel
   any: 'Удалённо из любой страны',
 };
 
@@ -190,6 +192,7 @@ function keyOf(label: string): string {
 }
 
 /** Справочник сокращает «СПб», на экране город называется целиком. */
+// eslint-disable-next-line i18n/no-untranslated-text -- значение из данных, на экране его подписывает searchPlaceLabel
 const FULL_NAMES: Readonly<Record<string, string>> = { СПб: 'Санкт-Петербург' };
 
 interface Total {

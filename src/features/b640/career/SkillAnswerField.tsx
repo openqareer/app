@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useState } from 'react';
 import { useVoiceInput } from '../voice/useVoiceInput';
 import { Icon, useToast } from '../kit';
@@ -16,7 +17,7 @@ function useAnswerDictation({ value, onChange, desk }: SkillAnswerFieldProps) {
   const dictation = useVoiceInput(onChange);
   const toast = useToast();
   useEffect(() => {
-    const denied = desk && dictation.denied ? 'Нет доступа к микрофону' : null;
+    const denied = desk && dictation.denied ? t('Нет доступа к микрофону') : null;
     const text = denied ?? dictation.notice;
     if (text) toast.show({ text });
   }, [desk, dictation.denied, dictation.notice, toast]);
@@ -38,7 +39,7 @@ function DeskField(props: SkillAnswerFieldProps) {
   const voice = useAnswerDictation(props);
   return (
     <div className="field">
-      <label htmlFor={id}>Ваш ответ</label>
+      <label htmlFor={id}>{t('Ваш ответ')}</label>
       <div className="fld-mic">
         <textarea
           id={id}
@@ -55,7 +56,7 @@ function DeskField(props: SkillAnswerFieldProps) {
           onClick={voice.toggle}
         >
           {voice.recording ? null : <Icon name="mic" />}
-          {voice.recording ? 'Остановить запись' : 'Надиктовать'}
+          {voice.recording ? t('Остановить запись') : t('Надиктовать')}
         </button>
       ) : null}
     </div>
@@ -72,10 +73,10 @@ function RecordingCard({ onStop }: { readonly onStop: () => void }) {
     <div className="skm-card skm-rec">
       <p>
         <span aria-hidden="true" />
-        <b>Запись · {recordingTime(seconds)}</b>
+        <b>{t('Запись · {time}', { time: recordingTime(seconds) })}</b>
       </p>
       <button className="btn" type="button" onClick={onStop}>
-        Остановить запись
+        {t('Остановить запись')}
       </button>
     </div>
   );
@@ -89,11 +90,11 @@ function PhoneField(props: SkillAnswerFieldProps) {
     <>
       <div className="skm-ans">
         <label className="vh" htmlFor={id}>
-          Ваш ответ
+          {t('Ваш ответ')}
         </label>
         <textarea
           id={id}
-          placeholder="Ваш ответ"
+          placeholder={t('Ваш ответ')}
           value={props.value}
           disabled={props.disabled}
           onChange={(event) => props.onChange(event.target.value)}
@@ -102,7 +103,7 @@ function PhoneField(props: SkillAnswerFieldProps) {
           <button
             className="skm-mic"
             type="button"
-            aria-label="Надиктовать"
+            aria-label={t('Надиктовать')}
             disabled={props.disabled || voice.starting}
             onClick={voice.toggle}
           >
@@ -112,7 +113,7 @@ function PhoneField(props: SkillAnswerFieldProps) {
       </div>
       {voice.settling ? (
         <div className="skm-card" role="status">
-          <p>Расшифровываем…</p>
+          <p>{t('Расшифровываем…')}</p>
         </div>
       ) : voice.recording ? (
         <RecordingCard onStop={voice.toggle} />
@@ -120,7 +121,7 @@ function PhoneField(props: SkillAnswerFieldProps) {
       {voice.noMic ? (
         <div className="skm-card skm-err">
           <Icon name="micoff" />
-          <p>Нет доступа к микрофону. Разрешите его или напишите ответ.</p>
+          <p>{t('Нет доступа к микрофону. Разрешите его или напишите ответ.')}</p>
         </div>
       ) : null}
     </>

@@ -1,5 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { moreProfileRoles, moreRoles, pickedRoles } from './roleCounts';
 import { useState } from 'react';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { Icon, Link } from '../kit';
 import { useShell } from '../shell/ShellContext';
 import { ConditionsSummary } from './CareerCards';
@@ -15,9 +16,7 @@ export function DeskPickBar({ pick }: { readonly pick: RolePick }) {
   const busy = pick.state === 'busy';
   return (
     <div className="cr-pick-bar cr-d-only cr-d-bar">
-      <span className="num">
-        Выбрано {pluralRu(pick.selected.length, ['роль', 'роли', 'ролей'])}
-      </span>
+      <span className="num">{pickedRoles(pick.selected.length)}</span>
       <button
         className="btn is-primary is-lg"
         type="button"
@@ -25,7 +24,7 @@ export function DeskPickBar({ pick }: { readonly pick: RolePick }) {
         aria-busy={busy || undefined}
         onClick={() => void pick.search()}
       >
-        Смотреть вакансии
+        {t('Смотреть вакансии')}
       </button>
     </div>
   );
@@ -46,9 +45,7 @@ export function DeskRestRoles({
   return (
     <section className="card cr-card cr-d-only" aria-labelledby="rest-title">
       <div className="cr-sec-h">
-        <h2 id="rest-title">
-          Ещё {pluralRu(rows.length, ['роль', 'роли', 'ролей'])} по вашему профилю
-        </h2>
+        <h2 id="rest-title">{moreProfileRoles(rows.length)}</h2>
       </div>
       <div className="cr-lines">
         {shown.map((row) => (
@@ -60,11 +57,11 @@ export function DeskRestRoles({
             <label className="check">
               <input
                 type="checkbox"
-                aria-label={`Искать в роли «${row.label}»`}
+                aria-label={t('Искать в роли «{label}»', { label: row.label })}
                 checked={pick.picked.has(roleKey(row.title))}
                 onChange={() => pick.toggle(row.title)}
               />
-              Искать
+              {t('Искать')}
             </label>
           </div>
         ))}
@@ -72,7 +69,7 @@ export function DeskRestRoles({
       {rest > 0 ? (
         <div className="cr-form-act">
           <button className="btn is-quiet" type="button" onClick={() => setAll(true)}>
-            Ещё {pluralRu(rest, ['роль', 'роли', 'ролей'])}
+            {moreRoles(rest)}
           </button>
         </div>
       ) : null}
@@ -82,14 +79,14 @@ export function DeskRestRoles({
 
 export function DeskConditions() {
   return (
-    <section className="card cr-card cr-d-only" aria-label="Условия поиска">
+    <section className="card cr-card cr-d-only" aria-label={t('Условия поиска')}>
       <div className="cr-row-line cr-flat">
         <div className="cr-grow">
-          <b>Условия поиска</b>
+          <b>{t('Условия поиска')}</b>
           <ConditionsSummary />
         </div>
         <Link className="btn is-quiet" to={conditionsPath()}>
-          Изменить условия
+          {t('Изменить условия')}
         </Link>
       </div>
     </section>
@@ -101,22 +98,22 @@ export function DeskMore({ onAdded }: { readonly onAdded: () => void }) {
   return (
     <div className="cr-more cr-d-only">
       <div>
-        <b>Не можете выбрать?</b>
-        <span>Поможет выбрать роль за пару вопросов</span>
+        <b>{t('Не можете выбрать?')}</b>
+        <span>{t('Поможет выбрать роль за пару вопросов')}</span>
         <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
           <Icon name="chat" />
-          Спросить
+          {t('Спросить')}
         </button>
       </div>
       <div>
-        <b>Нет вашей роли?</b>
-        <span>Назовите её, посчитаем так же</span>
+        <b>{t('Нет вашей роли?')}</b>
+        <span>{t('Назовите её, посчитаем так же')}</span>
         <OwnRole
           onAdded={onAdded}
           trigger={
             <>
               <Icon name="edit" />
-              Назвать свою
+              {t('Назвать свою')}
             </>
           }
         />
