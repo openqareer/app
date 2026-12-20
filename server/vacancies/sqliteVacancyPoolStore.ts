@@ -524,7 +524,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (options.databasePath !== ':memory:')
       mkdirSync(dirname(options.databasePath), { recursive: true });
     this.databasePath = options.databasePath;
-    this.diskCritical = options.diskCritical ?? (() => freeSpaceCritical(options.databasePath));
+    this.diskCritical = options.diskCritical ?? (() => freeSpaceCritical(this.database));
     this.database = new DatabaseSync(options.databasePath);
     this.database.exec('PRAGMA journal_mode = WAL;');
     applySqliteBusyTimeout(this.database);

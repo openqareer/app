@@ -70,7 +70,7 @@ export function scheduleFreehireRepo(database: DatabaseSync, log: Log, env: Node
   const run = async () => {
     try {
       // B878: на полном диске справочник не растёт.
-      if (freeSpaceCritical(database.location())) return next(IDLE_MS);
+      if (freeSpaceCritical(database)) return next(IDLE_MS);
       rows ??= readRepoFile();
       const started = Date.now();
       if (readOffset(database) < rows.length) index ??= loadDirectoryIndex(database);

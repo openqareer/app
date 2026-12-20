@@ -803,7 +803,7 @@ export function runFreehirePagesLoop(
     try {
       const started = Date.now();
       // B878: на полном диске страницы не читаются.
-      if (freeSpaceCritical(database.location())) return next(FAILED_MS);
+      if (freeSpaceCritical(database)) return next(FAILED_MS);
       const { read, state } = await runPagesTick(database, client, pass);
       if (read > 0 && Date.now() - loggedAt >= HOUR_MS) loggedAt = Date.now();
       logTick(log, read, state, client, Date.now() - started, read > 0 && loggedAt >= started);

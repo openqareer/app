@@ -30,7 +30,7 @@ export function scheduleMatchFacts(database: DatabaseSync, log: FactsLog): () =>
     try {
       if (isMatchFactsReady(database)) return;
       // B878: производная таблица на полном диске не строится.
-      if (freeSpaceCritical(database.location())) return next(RETRY_MS);
+      if (freeSpaceCritical(database)) return next(RETRY_MS);
       if (!prepared) {
         ensureMatchFacts(database);
         prepared = true;
