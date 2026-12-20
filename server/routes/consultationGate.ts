@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ConsultationGateDecision, DialogTarget } from '../billing/consultationRepository';
 import type { RouteDeps } from './deps';
+import { gateAccess } from '../billing/gateBilling';
 import { sendError } from './helpers';
 
 type GateDeps = Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>;
@@ -26,12 +27,19 @@ export function gateConsultationTurn(
   idempotencyKey: string,
   target: DialogTarget,
 ): boolean {
-  const billing = deps.config?.billingEnforcement === true ? deps.billingRepository : undefined;
-  if (!billing) return true;
+  const access = gateAccess(deps, candidateId, 'consultation_gate', request.log);
+  if (access.kind === 'open') return true;
+  if (access.kind === 'unavailable') return unavailable(reply, request);
   const now = new Date().toISOString();
   const ceiling = ceilingOf(deps);
-  const decision = billing.consultation.gate(candidateId, idempotencyKey, target, now, ceiling);
+  const decision = access.billing.consultation.gate(candidateId, idempotencyKey, target, now, ceiling);
   return decision.kind === 'ok' || refuse(reply, request, decision);
+}
+
+/** Тариф не прочитан (PostgreSQL недоступен): не Free и не разрешение, просьба повторить. */
+function unavailable(reply: FastifyReply, request: FastifyRequest): false {
+  sendError(reply, request, 503, 'billing_unavailable', 'Тариф сейчас не удалось проверить. Попробуйте ещё раз через минуту.', true);
+  return false;
 }
 
 type Refusal = Exclude<ConsultationGateDecision, { readonly kind: 'ok' }>;
@@ -84,12 +92,12 @@ function refuse(reply: FastifyReply, request: FastifyRequest, decision: Refusal)
 
 /** Добавляет состояние диалогов в `meta` ответа хода; чужие формы ответа не трогает. */
 export function withConsultationMeta<T>(deps: GateDeps, candidateId: string, result: T): T {
-  const billing = deps.config?.billingEnforcement === true ? deps.billingRepository : undefined;
-  if (!billing || typeof result !== 'object' || result === null || !('meta' in result))
+  const access = gateAccess(deps, candidateId, 'consultation_meta');
+  if (access.kind !== 'ready' || typeof result !== 'object' || result === null || !('meta' in result))
     return result;
   const meta = (result as { meta?: unknown }).meta;
   if (typeof meta !== 'object' || meta === null) return result;
-  const consultation = billing.consultation.getState(
+  const consultation = access.billing.consultation.getState(
     candidateId,
     new Date().toISOString(),
     ceilingOf(deps),
