@@ -47,7 +47,7 @@ export async function prepareVacancyLang(
 ): Promise<ResumeEditChoices> {
   const stored = deps.resumeEdits.read(candidateId, cluster.id);
   const master = currentMaster(deps, candidateId);
-  if (letterResumeKind(deps, candidateId) === 'master') return stored;
+  if ((await letterResumeKind(deps, candidateId)) === 'master') return stored;
   if (!hasAttachableResume(master.document)) return stored;
   const slice = targetedSliceFor(master, cluster);
   const { lang } = withVacancyLang(deps, stored, slice, cluster);

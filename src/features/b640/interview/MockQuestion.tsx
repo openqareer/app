@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, useState } from 'react';
 import { useMockupLayout } from '../companies/useMockupLayout';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
@@ -64,7 +65,7 @@ function useQuestionActions(props: QuestionProps) {
       return 'ok';
     } catch (reason) {
       if (isSessionGone(reason)) return 'gone';
-      setError(apiErrorMessage(reason, 'Не получилось. Попробуйте ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не получилось. Попробуйте ещё раз.')));
       return 'failed';
     } finally {
       setBusy(null);
@@ -113,24 +114,24 @@ function Actions(props: {
       {props.answered && !props.last ? (
         <Button variant="primary" disabled={props.busy} onClick={props.onNext}>
           <Icon name="right" />
-          Следующий вопрос
+          {t('Следующий вопрос')}
         </Button>
       ) : null}
       {props.answered ? null : (
         <Button variant="primary" disabled={props.busy} onClick={props.onAnswer}>
           <Icon name="send" />
-          Ответить
+          {t('Ответить')}
         </Button>
       )}
       {props.answered ? (
         <Button variant="quiet" disabled={props.busy} onClick={props.onAgain}>
           <Icon name="repeat" />
-          Ответить ещё раз
+          {t('Ответить ещё раз')}
         </Button>
       ) : null}
       <Button disabled={props.busy} onClick={props.onFinish}>
         <Icon name="check" />
-        Закончить
+        {t('Закончить')}
       </Button>
     </div>
   );
@@ -149,7 +150,7 @@ export function QuestionHead(props: {
       <div className="eyebrow">
         {narrow ? null : <Icon name="play" />}
         {narrow
-          ? `Вопрос ${props.index + 1} из ${props.total}`
+          ? t('Вопрос {value} из {total}', { value: props.index + 1, total: props.total })
           : mockEyebrow(props.company, props.index, props.total)}
       </div>
       <h2 className="mod-title" id="mi-title">
@@ -191,7 +192,7 @@ export function MockQuestion(props: QuestionProps) {
         onChange={setText}
         onRedo={answered ? () => setAgain(true) : undefined}
       />
-      {actions.busy === 'answer' ? <LoadingState text="Разбираем ответ…" /> : null}
+      {actions.busy === 'answer' ? <LoadingState text={t('Разбираем ответ…')} /> : null}
       {answered ? <Criteria question={question} /> : null}
       {actions.error ? <StatusLine state="err" text={actions.error} /> : null}
       <Actions

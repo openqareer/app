@@ -61,7 +61,11 @@ export function startOrderSetupTiming<Snapshot, Workspace>(
     );
     return elapsedMs;
   };
-  return { store: timedStore, step, finish };
+  /** Время шага, который сам не синхронный (тариф из базы пользователей). */
+  const note = (name: OrderSetupStep, ms: number): void => {
+    spent[name] += ms;
+  };
+  return { store: timedStore, step, note, finish };
 }
 
 /** Журнал не вправе сломать запрос. */

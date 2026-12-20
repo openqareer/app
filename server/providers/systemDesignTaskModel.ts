@@ -1,3 +1,5 @@
+import type { CabinetLanguage } from '../../shared/i18n/language';
+import { requestLanguage } from '../i18n/requestLanguage';
 import type { SystemDesignTask } from '../domain/systemDesignTask';
 import {
   parseSystemDesignTask,
@@ -26,19 +28,20 @@ type OnFailure = (label: string, error: unknown) => void;
 
 interface Stage {
   readonly label: string;
-  readonly ask: (user: string) => Promise<unknown>;
+  readonly ask: (user: string, language: CabinetLanguage) => Promise<unknown>;
 }
 
 function stageOf(stage: ResolvedChainStage, fetchImpl: typeof fetch): Stage | null {
   if (stage.kind !== 'route') return null;
   const { route } = stage;
-  const system = `${systemDesignTaskInstructions()}\nОтвет — один JSON-объект по схеме: ${JSON.stringify(SYSTEM_DESIGN_TASK_JSON_SCHEMA)}`;
+  const system = (language: CabinetLanguage) =>
+    `${systemDesignTaskInstructions(language)}\nОтвет — один JSON-объект по схеме: ${JSON.stringify(SYSTEM_DESIGN_TASK_JSON_SCHEMA)}`;
   return {
     label: stage.label,
-    ask: (user) =>
+    ask: (user, language) =>
       requestChatJson(
         route,
-        { system, user, maxTokens: ANSWER_TOKENS, timeoutMs: STAGE_TIMEOUT_MS },
+        { system: system(language), user, maxTokens: ANSWER_TOKENS, timeoutMs: STAGE_TIMEOUT_MS },
         fetchImpl,
       ),
   };
@@ -52,9 +55,10 @@ class ChainTaskWriter implements SystemDesignTaskWriter {
 
   async write(input: SystemDesignModelInput): Promise<SystemDesignTask | null> {
     const user = systemDesignTaskUserMessage(input);
+    const language = requestLanguage();
     for (const stage of this.stages) {
       try {
-        const task = parseSystemDesignTask(await stage.ask(user), input);
+        const task = parseSystemDesignTask(await stage.ask(user, language), input, language);
         if (task) return task;
         this.onFailure(stage.label, new Error('invalid_answer'));
       } catch (error) {

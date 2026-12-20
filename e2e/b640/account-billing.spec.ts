@@ -395,6 +395,34 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     await expect(consent).toBeDisabled();
   });
 
+  test('t01: на 768, 1024 и 1176 ничего не шире своей карточки', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-1440', 'ширину задаёт сам тест');
+    for (const width of [768, 1024, 1176]) {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await page.setViewportSize({ width, height: 900 });
+      await openAccount(page, '/app/tariffs', 'free');
+      const overflow = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.b640 .tf-wrap .tier')].flatMap((card) => {
+          const box = card.getBoundingClientRect();
+          return [...card.querySelectorAll<HTMLElement>('*')]
+            .filter((node) => node.getBoundingClientRect().right > box.right + 0.5)
+            .map(
+              (node) =>
+                `${card.querySelector('h3')?.textContent}: ${node.textContent?.slice(0, 40)}`,
+            );
+        }),
+      );
+      if (SHOTS) {
+        mkdirSync('.s13-shots', { recursive: true });
+        await page.screenshot({ path: `.s13-shots/t01-${width}.png` });
+      }
+      expect(overflow, `ширина ${width}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+  });
+
   test('снимки второй части: 1440, 1176, 390, светлая и тёмная', async ({ page }, testInfo) => {
     test.skip(
       !SHOTS || testInfo.project.name !== 'desktop-1440',

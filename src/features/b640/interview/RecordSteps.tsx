@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
@@ -18,22 +19,22 @@ export function RecordSteps(props: {
   if (narrow) return <MobileSectionTabs current="i01" />;
   const source = canRecordInApp() ? 'i04b' : 'i04c';
   return (
-    <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
+    <nav className="tabs sec-tabs r6-steps" aria-label={t('Шаги')}>
       <div className="sec-tabs-in">
         <Link
           to={buildNodePath(source, { responseId })}
           aria-current={current === 'source' ? 'page' : undefined}
         >
           {current === 'voices' ? <Icon name="check" /> : null}
-          Запись или файл
+          {t('Запись или файл')}
         </Link>
         <Link
           to={buildNodePath('i04c', { responseId })}
           aria-current={current === 'voices' ? 'page' : undefined}
         >
-          Голоса
+          {t('Голоса')}
         </Link>
-        <Link to={buildNodePath('i04', { responseId })}>Разбор</Link>
+        <Link to={buildNodePath('i04', { responseId })}>{t('Разбор')}</Link>
       </div>
     </nav>
   );
@@ -44,18 +45,18 @@ export function SourceHead({ data }: { readonly data: DebriefData }) {
   const { response, debrief } = data;
   const narrow = useMockupLayout();
   const when = formatInterviewWhen(debrief?.scheduledAt ?? null);
-  const meta = [when ? `интервью ${when}` : null, debrief?.format?.trim() || null].filter(
+  const meta = [when ? t('интервью {when}', { when }) : null, debrief?.format?.trim() || null].filter(
     (item): item is string => Boolean(item),
   );
   if (narrow) return <MobileInterviewHead response={response} meta={meta} />;
   return (
     <CtxHead
-      kind="Интервью"
+      kind={t('Интервью')}
       title={[response.vacancy?.company, response.vacancy?.title].filter(Boolean).join(' · ')}
       meta={meta.length > 0 ? meta : undefined}
       open={{
         path: buildNodePath('o01c', { responseId: response.id }),
-        label: 'Открыть: интервью',
+        label: t('Открыть: интервью'),
       }}
     />
   );

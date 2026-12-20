@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type {
   DebriefLine,
@@ -10,30 +12,32 @@ import { buildNodePath } from '../routes';
 import { clock, durationText, shareParts, speakerLabel } from './model/debriefModel';
 import { MeterFill } from './MeterFill';
 
+/** Числа внутри строки — табличными цифрами. */
+const NUMBER = { b: (text: string) => <span className="num">{text}</span> };
 const lineId = (ms: number) => `t-${Math.floor(ms / 1000)}`;
 
 /** 390 (макет g24): доля крупно с полосой, темп и паузы двумя колонками. */
 function ShareStats({ parts }: { readonly parts: ReturnType<typeof shareParts> }) {
   return (
     <div className="ir-share iv-stats">
-      <span className="iv-stats-l">Ваша доля речи</span>
+      <span className="iv-stats-l">{t('Ваша доля речи')}</span>
       <b className="num">{parts.candidate}&nbsp;%</b>
-      <span className="meter" role="img" aria-label={`Ваша доля речи ${parts.candidate} процентов`}>
+      <span className="meter" role="img" aria-label={t('Ваша доля речи {candidate, plural, one {# процент} few {# процента} many {# процентов} other {# процента}}', { candidate: parts.candidate ?? 0 })}>
         <MeterFill percent={parts.candidate ?? 0} />
       </span>
       <span className="iv-stats-l">
-        интервьюер <span className="num">{parts.interviewer}&nbsp;%</span>
+        {rich(t('интервьюер <b>{percent}\u00a0%</b>', { percent: parts.interviewer }), NUMBER)}
       </span>
       <dl>
         <div>
-          <dt>Темп</dt>
+          <dt>{t('Темп')}</dt>
           <dd>
             <span className="num">{parts.tempo}</span>
-            <span className="iv-stats-u">слов в минуту</span>
+            <span className="iv-stats-u">{t('слов в минуту')}</span>
           </dd>
         </div>
         <div>
-          <dt>Пауз дольше 3 с</dt>
+          <dt>{t('Пауз дольше 3 с')}</dt>
           <dd className="num">{parts.pauses}</dd>
         </div>
       </dl>
@@ -47,8 +51,13 @@ export function ShareLine({ metrics }: { readonly metrics: DebriefMetrics }) {
   const narrow = useMockupLayout();
   const pace = (
     <>
-      темп <span className="num">{parts.tempo}</span> слов в минуту · пауз дольше 3 с:{' '}
-      <span className="num">{parts.pauses}</span>
+      {rich(
+        t('темп <b>{tempo}</b> слов в минуту · пауз дольше 3 с: <b>{pauses}</b>', {
+          tempo: parts.tempo,
+          pauses: parts.pauses,
+        }),
+        NUMBER,
+      )}
     </>
   );
   if (parts.candidate === null) {
@@ -62,10 +71,16 @@ export function ShareLine({ metrics }: { readonly metrics: DebriefMetrics }) {
   return (
     <div className="ir-share">
       <span>
-        Ваша доля речи <b className="num">{parts.candidate}&nbsp;%</b> · интервьюер{' '}
-        <span className="num">{parts.interviewer}&nbsp;%</span> · {pace}
+        {rich(
+          t('Ваша доля речи <strong>{candidate}\u00a0%</strong> · интервьюер <b>{interviewer}\u00a0%</b>', {
+            candidate: parts.candidate,
+            interviewer: parts.interviewer,
+          }),
+          { ...NUMBER, strong: (text) => <b className="num">{text}</b> },
+        )}{' '}
+        · {pace}
       </span>
-      <span className="meter" role="img" aria-label={`Ваша доля речи ${parts.candidate} процентов`}>
+      <span className="meter" role="img" aria-label={t('Ваша доля речи {candidate, plural, one {# процент} few {# процента} many {# процентов} other {# процента}}', { candidate: parts.candidate ?? 0 })}>
         <MeterFill percent={parts.candidate} />
       </span>
     </div>
@@ -78,12 +93,12 @@ function QuestionResult(props: { readonly item: DebriefQuestion; readonly respon
   const narrow = useMockupLayout();
   const tag = (
     <span className={item.prepared ? 'tag ok' : 'tag part'}>
-      {item.prepared ? (narrow ? 'был готов' : 'было готово') : 'нужен ответ'}
+      {item.prepared ? (narrow ? t('был готов') : t('было готово')) : t('нужен ответ')}
     </span>
   );
   const fix =
     !item.prepared && item.fix ? (
-      <span className="row-sub">Что поправить: {item.fix}</span>
+      <span className="row-sub">{t('Что поправить: {fix}', { fix: item.fix })}</span>
     ) : null;
   const link = fix ? (
     <Link
@@ -91,7 +106,7 @@ function QuestionResult(props: { readonly item: DebriefQuestion; readonly respon
       to={buildNodePath('i01', { responseId: props.responseId })}
     >
       {narrow ? null : <Icon name="plus" />}
-      Подготовить ответ
+      {t('Подготовить ответ')}
     </Link>
   ) : null;
   return (
@@ -132,7 +147,7 @@ function QuestionRow(props: {
       <a
         className="ir-ts"
         href={`#${lineId(props.item.atMs)}`}
-        aria-label={`Открыть расшифровку на ${at}`}
+        aria-label={t('Открыть расшифровку на {at}', { at })}
         onClick={props.onOpenAt}
       >
         {at}
@@ -158,7 +173,7 @@ function Transcript(props: {
     >
       <summary>
         <Icon name="down" />
-        Расшифровка · {durationText(props.durationMs)}
+        {t('Расшифровка · {duration}', { duration: durationText(props.durationMs) })}
       </summary>
       <ol className="rows">
         {props.lines.map((line) => {

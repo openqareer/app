@@ -4,6 +4,7 @@ import { labelDevice, startSession } from './sessionDevice';
 import type { RouteDeps } from './deps';
 import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import { rememberRegistrationCurrency } from '../candidate/registrationMoneyCurrency';
+import { t } from '../../shared/i18n/t';
 import { withRegisteredLanguage } from '../i18n/interfaceLanguageAccess';
 import { registerAppCodeRoutes } from './appCodeRoutes';
 import { registerPasskeyLoginRoutes } from './passkeyLoginRoutes';
@@ -82,7 +83,7 @@ function registrationValidationError(
     request,
     422,
     'validation_failed',
-    Object.values(fields)[0] ?? 'Проверьте заполненные поля.',
+    Object.values(fields)[0] ?? t('Проверьте заполненные поля.'),
     false,
     fields,
   );
@@ -148,7 +149,7 @@ export function registrationFailure(error: unknown, request: FastifyRequest, rep
   if (error instanceof AuthUsernameTakenError || error instanceof AuthEmailTakenError) {
     // Both collisions now trace back to the address: the handle is derived
     // from it, so wording stays identical for either collision.
-    const message = 'Этот email уже связан с другим аккаунтом.';
+    const message = t('Этот email уже связан с другим аккаунтом.');
     return sendError(reply, request, 409, 'email_taken', message, false, { email: message });
   }
   throw error;
@@ -168,8 +169,8 @@ async function rejectRegistrationIfLimited(
   const velocity = await registrationLimiter(deps).checkAndRecord(fingerprint.subnet);
   if (velocity.allowed) return false;
   const message = velocity.retryAfterSeconds
-    ? `Слишком много регистраций из вашей сети. Попробуйте через ${velocity.retryAfterSeconds} с.`
-    : 'Слишком много регистраций из вашей сети. Пожалуйста, подождите или обратитесь в поддержку.';
+    ? t('Слишком много регистраций из вашей сети. Попробуйте через {seconds} с.', { seconds: velocity.retryAfterSeconds })
+    : t('Слишком много регистраций из вашей сети. Пожалуйста, подождите или обратитесь в поддержку.');
   if (velocity.retryAfterSeconds) reply.header('Retry-After', String(velocity.retryAfterSeconds));
   sendError(
     reply,
@@ -194,7 +195,7 @@ async function handleLogin(deps: RouteDeps, request: FastifyRequest, reply: Fast
     ? await deps.authService.login(body.username, body.password, deviceId)
     : await deps.authService.login(body.username, body.password);
   if (!authenticated) {
-    return sendError(reply, request, 401, 'invalid_credentials', 'Неверный логин или пароль.', false);
+    return sendError(reply, request, 401, 'invalid_credentials', t('Неверный логин или пароль.'), false);
   }
   const gated = await twoFactorLoginGate(deps, request, reply, authenticated, deviceId ?? null);
   if (gated) return reply;
@@ -211,10 +212,10 @@ async function handleLogin(deps: RouteDeps, request: FastifyRequest, reply: Fast
 
 function verificationFailure(error: unknown, request: FastifyRequest, reply: FastifyReply) {
   if (error instanceof AuthAccountEmailChangeNotPendingError) {
-    return sendError(reply, request, 409, 'email_change_not_pending', 'Нет ожидающей проверки смены адреса.', false);
+    return sendError(reply, request, 409, 'email_change_not_pending', t('Нет ожидающей проверки смены адреса.'), false);
   }
   if (error instanceof AuthAccountEmailChangeStaleError) {
-    return sendError(reply, request, 409, 'email_change_conflict', 'Данные аккаунта изменились. Запросите новый код.', false);
+    return sendError(reply, request, 409, 'email_change_conflict', t('Данные аккаунта изменились. Запросите новый код.'), false);
   }
   if (error instanceof AuthEmailVerificationInvalidCodeError) {
     return sendError(reply, request, 422, 'email_verification_invalid', error.message, false);
@@ -251,7 +252,7 @@ function verificationFailure(error: unknown, request: FastifyRequest, reply: Fas
     return sendError(reply, request, 400, 'current_password_invalid', error.message, false);
   }
   if (error instanceof AuthEmailTakenError) {
-    return sendError(reply, request, 409, 'email_taken', 'Этот email уже связан с другим аккаунтом.', false);
+    return sendError(reply, request, 409, 'email_taken', t('Этот email уже связан с другим аккаунтом.'), false);
   }
   if (error instanceof AuthEmailDomainUnreachableError || error instanceof AuthDisposableEmailError) {
     return sendError(reply, request, 422, 'email_invalid', error.message, false);
@@ -263,14 +264,14 @@ async function handleVerifyEmail(deps: RouteDeps, request: FastifyRequest, reply
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
   const sessionToken = extractSessionToken(request, deps.config);
   if (!sessionToken) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const parsed = emailVerificationCodeSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
   try {
     const authenticated = (await deps.authService.verifyEmail?.(sessionToken, parsed.data.code)) ?? null;
     if (!authenticated) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
     await startSession(deps, request, reply, authenticated.sessionToken);
     return {
@@ -295,7 +296,7 @@ async function handleResendEmailVerification(
     const result =
       (await deps.authService.resendEmailVerification?.(sessionToken, request.ip)) ?? null;
     if (!result) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
     await startSession(deps, request, reply, sessionToken);
     return {
@@ -321,7 +322,7 @@ async function handleChangeUnverifiedEmail(
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
   const sessionToken = extractSessionToken(request, deps.config);
   if (!sessionToken) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const parsed = changeUnverifiedEmailSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
@@ -334,7 +335,7 @@ async function handleChangeUnverifiedEmail(
         request.ip,
       )) ?? null;
     if (!result) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
     await startSession(deps, request, reply, sessionToken);
     return {
@@ -382,13 +383,13 @@ async function handleGetAccount(deps: RouteDeps, request: FastifyRequest, reply:
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   await labelDevice(deps, request);
   const account = (await deps.authService.getAccount?.(sessionToken)) ?? null;
   if (!account) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   return { data: account, meta: { requestId: request.id } };
 }
@@ -398,14 +399,14 @@ async function handleUpdateProfile(deps: RouteDeps, request: FastifyRequest, rep
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const body = accountProfileSchema.parse(request.body);
   try {
     const account = (await deps.authService.updateAccount?.(sessionToken, body)) ?? null;
     if (!account) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
     return { data: account, meta: { requestId: request.id } };
   } catch (error) {
@@ -420,14 +421,7 @@ async function handleUpdateProfile(deps: RouteDeps, request: FastifyRequest, rep
       );
     }
     if (error instanceof AuthEmailTakenError) {
-      return sendError(
-        reply,
-        request,
-        409,
-        'email_taken',
-        'Этот email уже связан с другим аккаунтом.',
-        false,
-      );
+      return sendError(reply, request, 409, 'email_taken', t('Этот email уже связан с другим аккаунтом.'), false);
     }
     throw error;
   }
@@ -462,7 +456,7 @@ async function handleChangePassword(deps: RouteDeps, request: FastifyRequest, re
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   if (principal.impersonatedBy) return sendError(reply, request, 403, IMPERSONATED_CODE, IMPERSONATED_MESSAGE, false);
@@ -477,7 +471,7 @@ async function handleChangePassword(deps: RouteDeps, request: FastifyRequest, re
         body.newPassword,
       )) ?? null;
     if (!authenticated) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
     await twoFactorStoreFor(deps).dropChallenges(principal.userId);
     await startSession(deps, request, reply, authenticated.sessionToken);
@@ -505,12 +499,12 @@ async function handleRevokeSessions(deps: RouteDeps, request: FastifyRequest, re
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   const revoked = (await deps.authService.revokeOtherSessions?.(sessionToken)) ?? null;
   if (revoked === null) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   return { data: { revoked }, meta: { requestId: request.id } };
 }
@@ -524,7 +518,7 @@ async function handleRevokeAccountSession(
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const parsed = accountSessionIdSchema.safeParse(request.params);
   if (!parsed.success) {
@@ -534,7 +528,7 @@ async function handleRevokeAccountSession(
   const result =
     (await deps.authService.revokeAccountSession?.(sessionToken, parsed.data.sessionId)) ?? null;
   if (result === null) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (result === 'not_found') {
     return sendError(reply, request, 404, 'session_not_found', 'Сессия не найдена.', false);
@@ -561,7 +555,7 @@ async function handleCreateAccountEmailChange(
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const parsed = accountEmailChangeRequestSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
@@ -574,7 +568,7 @@ async function handleCreateAccountEmailChange(
       request.ip,
     );
     if (!result) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
     if (result.status === 'pending') {
       return reply.code(202).send({
@@ -612,7 +606,7 @@ async function handleGetPendingAccountEmailChange(
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
   if (!deps.authService.getPendingAccountEmailChange) {
@@ -633,7 +627,7 @@ async function handleVerifyAccountEmailChange(
   const sessionToken = extractSessionToken(request, deps.config);
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const parsed = emailVerificationCodeSchema.safeParse(request.body);
   if (!parsed.success) return registrationValidationError(request, reply, parsed.error);
@@ -644,7 +638,7 @@ async function handleVerifyAccountEmailChange(
       parsed.data.code,
     );
     if (!authenticated) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
     await startSession(deps, request, reply, authenticated.sessionToken);
     return {
@@ -679,7 +673,7 @@ async function handlePasswordResetRequest(deps: RouteDeps, request: FastifyReque
       request,
       429,
       'rate_limit_exceeded',
-      `Слишком много запросов. Повторите действие через ${retryAfter} с.`,
+      t('Слишком много запросов. Повторите действие через {seconds} с.', { seconds: retryAfter }),
       true,
       undefined,
       { retryAfterSeconds: retryAfter },
@@ -735,7 +729,7 @@ async function handlePasswordReset(deps: RouteDeps, request: FastifyRequest, rep
         request,
         400,
         'password_reset_invalid',
-        'Ссылка недействительна. Запросите новую.',
+        t('Ссылка недействительна. Запросите новую.'),
         false,
       );
     }

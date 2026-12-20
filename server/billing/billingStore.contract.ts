@@ -5,6 +5,8 @@ import type { BillingStore, CheckoutInput } from './billingStore';
 export interface BillingHarness {
   readonly store: BillingStore;
   readonly addUser: (id: string, email?: string) => Promise<void>;
+  /** Кандидат, с которым связан пользователь: по нему считаются квоты. */
+  readonly candidateOf: (userId: string) => Promise<string>;
 }
 
 const NOW = '2026-11-10T10:00:00.000Z';
@@ -338,6 +340,23 @@ export function describeBillingStoreContract(name: string, setup: () => Promise<
       await paid(store);
       expect(await store.getEffectivePlan('u1', NOW)).toBe('pro');
       expect((await store.getProTrial('u1', NOW)).status).toBe('unavailable');
+    });
+
+    it('аккаунт кандидата: без оплаты Free на календарный месяц, с оплатой — по периоду подписки', async () => {
+      const { store, candidateOf } = await ready();
+      const candidateId = await candidateOf('u1');
+      expect(await store.accountOfCandidate('нет-такого', NOW)).toBeNull();
+      expect(await store.accountOfCandidate(candidateId, NOW)).toEqual({
+        userId: 'u1', username: 'u1', plan: 'free', unlimited: false, exempt: false, llmAccess: false,
+        calendarMonth: true, period: { startedAt: '2026-11-01T00:00:00.000Z', endsAt: '2026-12-01T00:00:00.000Z' },
+      });
+      await paid(store);
+      expect(await store.accountOfCandidate(candidateId, NOW)).toEqual({
+        userId: 'u1', username: 'u1', plan: 'pro', unlimited: false, exempt: false, llmAccess: true,
+        calendarMonth: false, period: { startedAt: NOW, endsAt: MONTH_LATER },
+      });
+      const after = await store.accountOfCandidate(candidateId, TWO_MONTHS_LATER);
+      expect(after).toMatchObject({ plan: 'free', llmAccess: false, calendarMonth: true });
     });
   });
 }

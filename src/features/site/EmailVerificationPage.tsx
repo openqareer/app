@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import React, { useEffect, useRef, useState } from 'react';
 import '../site/landing.css';
 import './auth.css';
@@ -58,10 +59,11 @@ function useEmailVerificationController({
   useEffect(() => {
     if (state.resendAfterSeconds <= 0) return undefined;
     const timer = window.setTimeout(
-      () => setState((current) => ({
-        ...current,
-        resendAfterSeconds: Math.max(0, current.resendAfterSeconds - 1),
-      })),
+      () =>
+        setState((current) => ({
+          ...current,
+          resendAfterSeconds: Math.max(0, current.resendAfterSeconds - 1),
+        })),
       1_000,
     );
     return () => window.clearTimeout(timer);
@@ -73,10 +75,13 @@ function useEmailVerificationController({
 type VerificationController = ReturnType<typeof useEmailVerificationController>;
 type AuthenticatedController = VerificationController & { session: AuthUser };
 
-function handleCodeSubmit(event: React.FormEvent<HTMLFormElement>, controller: VerificationController) {
+function handleCodeSubmit(
+  event: React.FormEvent<HTMLFormElement>,
+  controller: VerificationController,
+) {
   event.preventDefault();
   if (!/^\d{6}$/u.test(controller.state.code)) {
-    controller.update({ codeError: 'Введите 6 цифр из письма.' });
+    controller.update({ codeError: t('Введите 6 цифр из письма.') });
     return;
   }
   void submitCode(controller);
@@ -90,9 +95,10 @@ async function submitCode(controller: VerificationController): Promise<void> {
     controller.onNavigate(controller.nextPath ?? '/app');
   } catch (reason) {
     controller.update({
-      codeError: reason instanceof CoachApiError
-        ? reason.message
-        : 'Не удалось проверить код. Попробуйте ещё раз.',
+      codeError:
+        reason instanceof CoachApiError
+          ? reason.message
+          : t('Не удалось проверить код. Попробуйте ещё раз.'),
     });
   } finally {
     controller.update({ busy: false });
@@ -107,14 +113,15 @@ async function resendCode(controller: VerificationController): Promise<void> {
     controller.update({
       resendAfterSeconds: updated.emailVerificationResendAfterSeconds ?? 60,
       notice: updated.emailVerificationEmailSent
-        ? 'Новый код отправлен на ' + (updated.email ?? 'указанный адрес') + '.'
-        : 'Не удалось отправить код. Попробуйте отправить его ещё раз.',
+        ? t('Новый код отправлен на {email}.', { email: updated.email ?? t('указанный адрес') })
+        : t('Не удалось отправить код. Попробуйте отправить его ещё раз.'),
     });
   } catch (reason) {
     controller.update({
-      error: reason instanceof CoachApiError
-        ? reason.message
-        : 'Не удалось отправить код. Попробуйте позже.',
+      error:
+        reason instanceof CoachApiError
+          ? reason.message
+          : t('Не удалось отправить код. Попробуйте позже.'),
     });
   } finally {
     controller.update({ busy: false });
@@ -143,14 +150,17 @@ async function saveAddress(controller: VerificationController): Promise<void> {
       code: '',
       resendAfterSeconds: updated.emailVerificationResendAfterSeconds ?? 0,
       notice: updated.emailVerificationEmailSent
-        ? 'Код отправлен на ' + (updated.email ?? controller.state.newEmail.trim()) + '.'
-        : 'Не удалось отправить код. Нажмите «Отправить ещё раз».',
+        ? t('Код отправлен на {email}.', {
+            email: updated.email ?? controller.state.newEmail.trim(),
+          })
+        : t('Не удалось отправить код. Нажмите «Отправить ещё раз».'),
     });
   } catch (reason) {
     controller.update({
-      error: reason instanceof CoachApiError
-        ? reason.message
-        : 'Не удалось изменить адрес. Проверьте данные.',
+      error:
+        reason instanceof CoachApiError
+          ? reason.message
+          : t('Не удалось изменить адрес. Проверьте данные.'),
     });
   } finally {
     controller.update({ busy: false });
@@ -163,11 +173,19 @@ function VerificationMessages({ controller }: { controller: AuthenticatedControl
     <>
       {session.emailVerificationEmailSent === false && !state.changingAddress ? (
         <p className="auth-form-error" role="status">
-          Не удалось отправить код. Попробуйте отправить его ещё раз.
+          {t('Не удалось отправить код. Попробуйте отправить его ещё раз.')}
         </p>
       ) : null}
-      {state.notice ? <p className="auth-notice" role="status">{state.notice}</p> : null}
-      {state.error ? <p className="auth-form-error" role="alert">{state.error}</p> : null}
+      {state.notice ? (
+        <p className="auth-notice" role="status">
+          {state.notice}
+        </p>
+      ) : null}
+      {state.error ? (
+        <p className="auth-form-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -179,7 +197,7 @@ function ChangeAddressForm({ controller }: { controller: AuthenticatedController
       <AuthInputField
         id="verification-new-email"
         name="email"
-        label="Новый email"
+        label={t('Новый email')}
         type="email"
         autoComplete="email"
         value={state.newEmail}
@@ -190,7 +208,7 @@ function ChangeAddressForm({ controller }: { controller: AuthenticatedController
       <AuthInputField
         id="verification-current-password"
         name="currentPassword"
-        label="Текущий пароль"
+        label={t('Текущий пароль')}
         type="password"
         autoComplete="current-password"
         value={state.currentPassword}
@@ -199,7 +217,7 @@ function ChangeAddressForm({ controller }: { controller: AuthenticatedController
         required
       />
       <button className="site-btn is-primary auth-submit-btn" type="submit" disabled={state.busy}>
-        {state.busy ? 'Сохраняем…' : 'Сохранить адрес'}
+        {state.busy ? t('Сохраняем…') : t('Сохранить адрес')}
       </button>
       <button
         className="auth-field-action"
@@ -207,7 +225,7 @@ function ChangeAddressForm({ controller }: { controller: AuthenticatedController
         disabled={state.busy}
         onClick={() => update({ changingAddress: false, error: undefined })}
       >
-        Вернуться к коду
+        {t('Вернуться к коду')}
       </button>
     </form>
   );
@@ -217,7 +235,7 @@ function CodeEntry({ controller }: { controller: AuthenticatedController }) {
   const { state } = controller;
   return (
     <div className="auth-field">
-      <label htmlFor="verification-code">Код из письма</label>
+      <label htmlFor="verification-code">{t('Код из письма')}</label>
       <input
         ref={controller.codeInput}
         id="verification-code"
@@ -228,9 +246,11 @@ function CodeEntry({ controller }: { controller: AuthenticatedController }) {
         pattern="[0-9]{6}"
         maxLength={6}
         value={state.code}
-        onChange={(event) => controller.update({
-          code: event.target.value.replace(/\D/gu, '').slice(0, 6),
-        })}
+        onChange={(event) =>
+          controller.update({
+            code: event.target.value.replace(/\D/gu, '').slice(0, 6),
+          })
+        }
         aria-invalid={Boolean(state.codeError)}
         aria-describedby={state.codeError ? 'verification-code-error' : undefined}
         disabled={state.busy}
@@ -254,21 +274,27 @@ function VerificationActions({ controller }: { controller: AuthenticatedControll
         disabled={state.busy || state.resendAfterSeconds > 0}
         onClick={() => void resendCode(controller)}
       >
-        Отправить ещё раз
+        {t('Отправить ещё раз')}
       </button>
       {state.resendAfterSeconds > 0 ? (
-        <p role="status">Повторная отправка доступна через {state.resendAfterSeconds} с.</p>
+        <p role="status">
+          {t('Повторная отправка доступна через {seconds} с.', {
+            seconds: state.resendAfterSeconds,
+          })}
+        </p>
       ) : null}
       <button
         type="button"
         disabled={state.busy}
-        onClick={() => update({
-          changingAddress: true,
-          error: undefined,
-          newEmail: controller.session?.email ?? '',
-        })}
+        onClick={() =>
+          update({
+            changingAddress: true,
+            error: undefined,
+            newEmail: controller.session?.email ?? '',
+          })
+        }
       >
-        Изменить адрес
+        {t('Изменить адрес')}
       </button>
     </div>
   );
@@ -285,7 +311,7 @@ function VerificationCodeForm({ controller }: { controller: AuthenticatedControl
         disabled={state.busy || state.code.length !== 6}
         aria-busy={state.busy}
       >
-        {state.busy ? 'Проверяем…' : 'Подтвердить адрес'}
+        {state.busy ? t('Проверяем…') : t('Подтвердить адрес')}
       </button>
       <VerificationActions controller={controller} />
     </form>
@@ -298,25 +324,31 @@ function VerificationPanel({ controller }: { controller: AuthenticatedController
   return (
     <section className="auth-card" aria-labelledby="verification-title">
       <AuthCardHeader
-        title={changingAddress ? 'Изменить адрес' : 'Введите код из письма'}
+        title={changingAddress ? t('Изменить адрес') : t('Введите код из письма')}
         titleId="verification-title"
-        subtitle={changingAddress
-          ? 'Укажите новый адрес и текущий пароль.'
-          : 'Мы отправили код на ' + (session.email ?? 'ваш адрес') + '. Он действует 15 минут.'}
+        subtitle={
+          changingAddress
+            ? t('Укажите новый адрес и текущий пароль.')
+            : t('Мы отправили код на {email}. Он действует 15 минут.', {
+                email: session.email ?? t('ваш адрес'),
+              })
+        }
         onNavigate={controller.onNavigate}
       />
       <VerificationMessages controller={controller} />
-      {changingAddress
-        ? <ChangeAddressForm controller={controller} />
-        : <VerificationCodeForm controller={controller} />}
+      {changingAddress ? (
+        <ChangeAddressForm controller={controller} />
+      ) : (
+        <VerificationCodeForm controller={controller} />
+      )}
     </section>
   );
 }
 
 function LoadingSessionCard() {
   return (
-    <section className="auth-card" aria-label="Проверка сессии" aria-busy="true">
-      <p role="status">Проверяем аккаунт…</p>
+    <section className="auth-card" aria-label={t('Проверка сессии')} aria-busy="true">
+      <p role="status">{t('Проверяем аккаунт…')}</p>
     </section>
   );
 }
@@ -324,10 +356,16 @@ function LoadingSessionCard() {
 function SignedOutCard({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
     <section className="auth-card" aria-labelledby="verification-title">
-      <h1 id="verification-title">Сначала войдите в аккаунт</h1>
-      <p>После входа мы проверим адрес электронной почты.</p>
-      <button className="site-btn is-primary auth-submit-btn" type="button" onClick={() => onNavigate('/login')}>
-        Войти
+      <div className="auth-card-header">
+        <h1 id="verification-title">{t('Сначала войдите в аккаунт')}</h1>
+        <p>{t('После входа мы проверим адрес электронной почты.')}</p>
+      </div>
+      <button
+        className="site-btn is-primary auth-submit-btn"
+        type="button"
+        onClick={() => onNavigate('/login')}
+      >
+        {t('Войти')}
       </button>
     </section>
   );
@@ -336,10 +374,18 @@ function SignedOutCard({ onNavigate }: { onNavigate: (path: string) => void }) {
 export function EmailVerificationPage(props: EmailVerificationPageProps) {
   const controller = useEmailVerificationController(props);
   if (props.session === undefined) {
-    return <div className="auth-page-container"><LoadingSessionCard /></div>;
+    return (
+      <div className="auth-page-container">
+        <LoadingSessionCard />
+      </div>
+    );
   }
   if (!props.session) {
-    return <div className="auth-page-container"><SignedOutCard onNavigate={props.onNavigate} /></div>;
+    return (
+      <div className="auth-page-container">
+        <SignedOutCard onNavigate={props.onNavigate} />
+      </div>
+    );
   }
   const authenticatedController = { ...controller, session: props.session };
   return (

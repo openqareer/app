@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import { apiErrorMessage, CoachApiError } from '../../coach/apiClient';
@@ -27,9 +28,9 @@ type Step = 'task' | 'answer' | 'review';
 type Ready = Extract<PracticeLoad, { kind: 'ready' }>;
 
 const STEPS: readonly (readonly [Step, string])[] = [
-  ['task', 'Задача'],
-  ['answer', 'Ответ'],
-  ['review', 'Разбор'],
+  ['task', t('Задача')],
+  ['answer', t('Ответ')],
+  ['review', t('Разбор')],
 ];
 
 function stepPath(responseId: string, step: Step): string {
@@ -41,7 +42,7 @@ function stepPath(responseId: string, step: Step): string {
 function PracticeSteps(props: { readonly responseId: string; readonly current: Step }) {
   const at = STEPS.findIndex(([step]) => step === props.current);
   return (
-    <ol className="ctx-steps iv-steps" aria-label="Шаги тренировки">
+    <ol className="ctx-steps iv-steps" aria-label={t('Шаги тренировки')}>
       {STEPS.map(([step, label], index) => (
         <li key={step} className={index < at ? 'is-done' : index === at ? 'is-now' : ''}>
           <Link
@@ -66,7 +67,7 @@ function companyOf(response: ApplicationView): string | null {
 function taskSubtitle(response: ApplicationView): string {
   const who = [companyOf(response), response.vacancy?.title].filter(Boolean).join(', ');
   const when = formatInterviewWhen(response.nearestInterview?.scheduledAt ?? null);
-  return [who, when ? `интервью ${when}` : null].filter(Boolean).join(' · ');
+  return [who, when ? t('интервью {when}', { when }) : null].filter(Boolean).join(' · ');
 }
 
 /** Шаг по сессии и по ссылке шагов: без сессии — задача, начатая — ответ, отвеченная — разбор. */
@@ -94,12 +95,12 @@ function OtherSession(props: {
       state={failed ? 'err' : 'wait'}
       text={
         failed
-          ? 'Не получилось закончить прошлое интервью. Попробуйте ещё раз.'
-          : `Не закончено пробное интервью «${props.session.vacancyTitle ?? props.session.roleTitle}».`
+          ? t('Не получилось закончить прошлое интервью. Попробуйте ещё раз.')
+          : t('Не закончено пробное интервью «{value}».', { value: props.session.vacancyTitle ?? props.session.roleTitle })
       }
       action={
         <Button size="sm" onClick={() => void finish()}>
-          Закончить его и начать это
+          {t('Закончить его и начать это')}
         </Button>
       }
     />
@@ -119,7 +120,7 @@ function useStart(load: Ready, onSession: (session: InterviewSessionView) => voi
       setError(
         paywall
           ? 'paywall'
-          : apiErrorMessage(reason, 'Тренировка не началась. Попробуйте ещё раз.'),
+          : apiErrorMessage(reason, t('Тренировка не началась. Попробуйте ещё раз.')),
       );
     } finally {
       setBusy(false);
@@ -140,10 +141,10 @@ function StartError({
   return (
     <StatusLine
       state="wait"
-      text="Пробные интервью на этом тарифе закончились."
+      text={t('Пробные интервью на этом тарифе закончились.')}
       action={
         <Link className="row-act" to={buildNodePath('t01')}>
-          Тарифы
+          {t('Тарифы')}
         </Link>
       }
     />
@@ -157,7 +158,7 @@ function CancelStart({ responseId }: { readonly responseId: string }) {
   if (!useMockupLayout()) return null;
   return (
     <Link className="btn is-quiet" to={buildNodePath('i01', { responseId })}>
-      Отмена
+      {t('Отмена')}
     </Link>
   );
 }
@@ -193,7 +194,7 @@ function TaskStep(props: {
             <div className="actions">
               <Link className="btn is-primary" to={stepPath(load.response.id, 'answer')}>
                 <Icon name="right" />
-                Вернуться к ответу
+                {t('Вернуться к ответу')}
               </Link>
             </div>
           ) : upgrade ? (
@@ -221,10 +222,10 @@ function Body(props: {
     return (
       <StatusLine
         state="wait"
-        text="Интервью пока не назначено ни по одному отклику."
+        text={t('Интервью пока не назначено ни по одному отклику.')}
         action={
           <Link className="row-act" to={buildNodePath('o01')}>
-            К откликам
+            {t('К откликам')}
           </Link>
         }
       />
@@ -285,10 +286,10 @@ function Pending(props: {
     return (
       <StatusLine
         state="err"
-        text={props.state.error ?? 'Тренировка не открылась.'}
+        text={props.state.error ?? t('Тренировка не открылась.')}
         action={
           <Button size="sm" onClick={props.reload}>
-            Повторить
+            {t('Повторить')}
           </Button>
         }
       />
@@ -297,7 +298,7 @@ function Pending(props: {
   if (props.state.status !== 'loading') return null;
   return (
     <p className="ls-state" role="status">
-      <span>Готовим задачу…</span>
+      <span>{t('Готовим задачу…')}</span>
     </p>
   );
 }
@@ -307,7 +308,7 @@ export function PracticeScreen({ responseId }: { readonly responseId: string }) 
   const { search, navigate } = useShell();
   const asked = new URLSearchParams(search).get('step');
   const load = useCallback((signal: AbortSignal) => loadPractice(responseId, signal), [responseId]);
-  const { state, reload, replaceData } = useAsync(load, 'Тренировка не открылась.');
+  const { state, reload, replaceData } = useAsync(load, t('Тренировка не открылась.'));
   useScreenChrome({ rootData: { mtight: '1' } });
   const data = state.data;
   const response = data && data.kind !== 'none' ? data.response : null;

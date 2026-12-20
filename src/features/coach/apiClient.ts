@@ -169,6 +169,13 @@ function reportFunnel(
   return response;
 }
 
+/** B874: страница входа на английском просит ответы и письма на английском. Сервер читает заголовок только у входа, регистрации и сброса пароля. */
+function addPageLanguage(headers: Record<string, string>): void {
+  if (typeof document !== 'undefined' && document.documentElement.lang === 'en') {
+    headers['X-OpenQareer-Page-Language'] = 'en';
+  }
+}
+
 async function apiFetchOnce(input: string, init: ApiRequestInit): Promise<Response> {
   const baseUrl = getApiBaseUrl();
   const fullUrl = input.startsWith('http') ? input : `${baseUrl}${input}`;
@@ -187,6 +194,7 @@ async function apiFetchOnce(input: string, init: ApiRequestInit): Promise<Respon
   if (token && !headers.Authorization && !headers.authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
+  addPageLanguage(headers);
 
   // If in desktop Tauri environment, perform native request via Rust to bypass browser CORS & preflights
   if (isTauriEnvironment() && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
