@@ -39,6 +39,8 @@ import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
+import { hideNoTextMode } from './vacancies/catalogTextHidden';
+import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -505,6 +507,12 @@ try {
   );
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
+  // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
+  scheduleCatalogTextScan(
+    semanticDatabase,
+    hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+    log,
+  );
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
   scheduleHeadRecheck(
     semanticDatabase,

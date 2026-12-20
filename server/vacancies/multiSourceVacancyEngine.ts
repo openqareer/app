@@ -1475,6 +1475,7 @@ export class MultiSourceVacancyEngine {
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
+        textArrived: (id) => pool.unhideCatalogText?.(id),
       },
       sourceIds: () =>
         [...this.sources.values()]
