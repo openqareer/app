@@ -118,6 +118,18 @@ export function describeAccountOpsContract(label: string, setup: () => Promise<A
       expect((await store.listConsents('u2'))[0]?.contractEndedAt).toBeNull();
     });
 
+    it('снимает дату конца договора у вернувшегося аккаунта, не трогая чужую', async () => {
+      const { store, addUser } = await setup();
+      await addUser({ id: 'u1', username: 'anna', candidateId: 'cand-1' });
+      await addUser({ id: 'u2', username: 'boris', candidateId: 'cand-2' });
+      for (const userId of ['u1', 'u2']) await store.recordConsent({ userId, versionId: 'v1', documents: ['terms'], acceptedAt: NOW });
+      await store.stampContractEndByCandidate('cand-1', NOW);
+      await store.stampContractEndByCandidate('cand-2', NOW);
+      await store.clearContractEndByCandidate('cand-1');
+      expect((await store.listConsents('u1'))[0]?.contractEndedAt).toBeNull();
+      expect((await store.listConsents('u2'))[0]?.contractEndedAt).toBe(NOW);
+    });
+
     it('records consents, lists them oldest first, stamps the contract end once; keeps a damaged list readable', async () => {
       const { store } = await setup();
       await store.recordConsent({ userId: 'u1', versionId: 'v2', documents: ['terms', 'privacy'], acceptedAt: '2026-02-01T00:00:00.000Z' });

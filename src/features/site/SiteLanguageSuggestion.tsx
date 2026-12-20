@@ -2,6 +2,7 @@ import React from 'react';
 import { X } from '@phosphor-icons/react';
 import { splitSitePath, suggestedLanguage, switchTarget } from '../../../shared/siteLanguages';
 import { useSiteLanguageList, useSitePath } from './siteLanguageContext';
+import { useLanguageStyles } from './useLanguageStyles';
 import { hasSiteLanguageChoice, rememberSiteLanguage } from './siteLanguageCookie';
 
 export const SUGGESTION_DISMISSED_KEY = 'oq_language_suggestion_closed';
@@ -28,6 +29,7 @@ export function SiteLanguageSuggestion() {
     setCode(found?.code ?? null);
   }, [path, languages]);
   const language = languages.find((item) => item.code === code);
+  useLanguageStyles(Boolean(language?.suggestion));
   if (!language?.suggestion) return null;
   const close = () => {
     setCode(null);

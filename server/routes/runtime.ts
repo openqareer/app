@@ -74,10 +74,22 @@ function isClientRoute(path: string): boolean {
   );
 }
 
+/** `/blog`, `/blog/<slug>`, `/guides/<slug>` — статьи на другом языке. */
+const ARTICLE_PATH = /^\/(?:blog|guides)(?:\/[a-z0-9-]+)?$/u;
+
+/** B874: неизвестный адрес под префиксом языка отвечает 404 на этом языке. */
+function localizedNotFoundFor(url: string, staticRoot: string): string | undefined {
+  const { code } = splitSitePath(url);
+  if (code === SOURCE_SITE_LANGUAGE) return undefined;
+  const document = localizedDocumentFile(code, '/not-found');
+  return existsSync(join(staticRoot, document)) ? document : undefined;
+}
+
 /** B874: пререндер страницы на другом языке; есть только там, где есть перевод. */
 function localizedDocumentFor(url: string, staticRoot: string): string | undefined {
   const { code, path } = splitSitePath(url);
-  if (code === SOURCE_SITE_LANGUAGE || !LOCALIZABLE_PATHS.includes(path)) return undefined;
+  if (code === SOURCE_SITE_LANGUAGE) return undefined;
+  if (!LOCALIZABLE_PATHS.includes(path) && !ARTICLE_PATH.test(path)) return undefined;
   const document = localizedDocumentFile(code, path);
   return existsSync(join(staticRoot, document)) ? document : undefined;
 }
@@ -486,6 +498,11 @@ function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void
       const localized = localizedDocumentFor(request.url, config.staticRoot);
       if (localized) {
         return sendEntryDocument(reply, localized, config.staticRoot, request.url);
+      }
+      const missing = localizedNotFoundFor(request.url, config.staticRoot);
+      if (missing) {
+        reply.code(404);
+        return sendEntryDocument(reply, missing, config.staticRoot, request.url);
       }
       const path = request.url.split('?')[0] ?? '';
       if (!isClientRoute(path) && existsSync(join(config.staticRoot, NOT_FOUND_DOCUMENT))) {

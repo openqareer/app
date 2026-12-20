@@ -85,6 +85,8 @@ const requestDeletion: Handler = async (deps, request, reply) => {
 const restoreAccount: Handler = async (deps, request, reply) => {
   const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
+  // Сначала дата: при сбое базы запрос на удаление остаётся, и возврат можно повторить.
+  await deps.authService.restoreContract?.(candidateId);
   const cancelled = deps.deletions.cancel(candidateId);
   if (cancelled?.pause) deps.automationPause.restore(candidateId, cancelled.pause);
   if (cancelled) request.log.info('account-deletion-cancelled');
@@ -103,6 +105,7 @@ const cancelByAdmin: Handler = async (deps, request, reply) => {
   }
   const { userId } = request.params as { userId: string };
   const candidateId = (await deps.authService.getUser?.(userId))?.candidateId;
+  if (candidateId && deps.deletions.get(candidateId)) await deps.authService.restoreContract?.(candidateId);
   const cancelled = candidateId ? deps.deletions.cancel(candidateId) : null;
   if (!candidateId || !cancelled) {
     return sendError(reply, request, 404, 'deletion_not_found', 'Запроса на удаление нет.', false);

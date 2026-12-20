@@ -4,6 +4,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { FastifyInstance } from 'fastify';
 import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { articleAlternateTags } from '../../shared/guides/localizedRoutes';
 import { GUIDES, GUIDES_ROOT, findGuide, guidePath, type Guide } from '../../shared/guides';
 import {
   GUIDES_HUB_NAME,
@@ -67,7 +68,7 @@ export function renderGuideDocument(
     .replace(
       '</head>',
       () =>
-        `<meta name="robots" content="index, follow"><script type="application/ld+json">${structured}</script></head>`,
+        `${articleAlternateTags(meta.path)}<meta name="robots" content="index, follow"><script type="application/ld+json">${structured}</script></head>`,
     )
     .replace('%%SALARY_CONTENT%%', () => content);
 }

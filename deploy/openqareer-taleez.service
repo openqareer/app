@@ -1,0 +1,24 @@
+[Unit]
+Description=OpenQareer Taleez public posting discovery
+After=network-online.target openqareer-maintenance.service
+Wants=network-online.target
+
+[Service]
+User=openqareer-deploy
+Group=openqareer-deploy
+StateDirectory=openqareer-taleez
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -u /usr/local/lib/openqareer/taleez-discovery.py
+Restart=always
+RestartSec=60
+MemoryMax=256M
+Nice=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/openqareer
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

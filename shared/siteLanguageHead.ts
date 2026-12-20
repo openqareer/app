@@ -36,6 +36,7 @@ function translatedHead(html: string, page: LanguagePage, language: SiteLanguage
   const withoutCanonical = html.replace(/<link rel="canonical"[^>]*>/u, '');
   const robots = language.open || /<meta name="robots"/u.test(html) ? '' : ROBOTS_CLOSED;
   return withoutCanonical
+    .replace(/(<meta property="og:url" content=")[^"]*/u, `$1${url}`)
     .replace(/<html lang="[^"]*"/u, `<html lang="${language.htmlLang}"`)
     .replace(
       /(<meta property="og:locale" content=")[^"]*/u,

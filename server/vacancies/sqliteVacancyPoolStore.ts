@@ -74,6 +74,7 @@ import {
 import {
   VACANCY_POOL_TEXT_TABLE,
   poolPayload,
+  packPayload,
   poolTextPack,
   poolTextWriter,
   registerPoolText,
@@ -1647,12 +1648,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   ): number {
     const startedAt = performance.now();
     let written = 0;
-    for (const { previous, stored, payload, projection } of this.refreshChangedRows(
+    for (const { previous, stored, payload, textPack, projection } of this.refreshChangedRows(
       sourceId,
       prepared,
     )) {
       statements.insert.run(stored.id, sourceId, stored.publishedAt, storedAt, payload);
-      statements.text(stored.id);
+      statements.text(stored.id, textPack);
       statements.index.run(...indexColumns(stored, sourceId), 0);
       // Открытая заново вакансия снова в пуле: карточка закрытой больше не нужна.
       statements.reopened.run(stored.id);
@@ -2783,8 +2784,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
     this.inTransaction(() => {
       for (const item of toUpdate) {
-        updatePool.run(JSON.stringify(item.vacancy), item.vacancy.id);
-        writeText(item.vacancy.id);
+        const packed = packPayload(JSON.stringify(item.vacancy));
+        updatePool.run(packed.payload, item.vacancy.id);
+        writeText(item.vacancy.id, packed.textPack);
         index.run(...indexColumns(item.vacancy, item.sourceId), item.isExpired ? 1 : 0);
         projection.run(item.vacancy.id, JSON.stringify(clusterProjectionOf(item.vacancy)));
       }
@@ -3928,6 +3930,7 @@ interface PreparedUpsertRow {
   readonly previous: UnifiedVacancy | undefined;
   readonly stored: UnifiedVacancy;
   readonly payload: string;
+  readonly textPack: Uint8Array | null;
   readonly projection: string;
   /** Stored payload length when the snapshot was read; undefined for a new row. */
   readonly bytes: number | undefined;
@@ -3955,7 +3958,7 @@ function mergeUpsertRows(
       vacancy,
       previous,
       stored,
-      payload: JSON.stringify(stored),
+      ...packPayload(JSON.stringify(stored)),
       projection: JSON.stringify(clusterProjectionOf(stored)),
       bytes: bytes.get(vacancy.id),
     };

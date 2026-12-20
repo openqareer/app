@@ -206,6 +206,8 @@ export interface AdminUserUpdateInput {
 }
 
 export interface SessionAuth {
+  /** B859: снимает дату конца договора у возвращённого аккаунта. */
+  restoreContract?(candidateId: string): Promise<void>;
   /** B859: порядок удаления аккаунта кандидата — дата конца договора, данные, пользователь. */
   eraseCandidateAccount(candidateId: string, purge: () => unknown): Promise<void>;
   /** Счётчики лимитов до входа; без него маршруты считают в памяти процесса. */
