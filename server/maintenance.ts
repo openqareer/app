@@ -1,3 +1,5 @@
+import { poolRepackMode } from './vacancies/poolRepack';
+import { schedulePoolRepack } from './vacancies/poolRepackSchedule';
 import { headRecheckMode } from './vacancies/headRecheck';
 import { scheduleHeadRecheck } from './vacancies/headRecheckSchedule';
 import { createHttpLinkProbe } from './vacancies/linkLivenessProbe';
@@ -28,7 +30,11 @@ import {
 } from './companyDirectory/placement/aggregatorBackfill';
 import { DatabaseSync } from 'node:sqlite';
 import { readServerConfig } from './config';
-import { postgresSessionPurge, scheduleSessionPurge, sqliteSessionPurge } from './auth/sessionPurgeSchedule';
+import {
+  postgresSessionPurge,
+  scheduleSessionPurge,
+  sqliteSessionPurge,
+} from './auth/sessionPurgeSchedule';
 import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
@@ -496,6 +502,8 @@ try {
     log,
     config.usersDatabase?.kind === 'postgres',
   );
+  // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
+  schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
   scheduleHeadRecheck(
     semanticDatabase,
@@ -538,7 +546,10 @@ try {
   // B859: при флаге базы пользователей уборка идёт в PostgreSQL, иначе в SQLite.
   const usersPool = usersPostgresPoolFor(config);
   stopJobs.push(
-    scheduleSessionPurge(usersPool ? postgresSessionPurge(usersPool) : sqliteSessionPurge(semanticDatabase), log),
+    scheduleSessionPurge(
+      usersPool ? postgresSessionPurge(usersPool) : sqliteSessionPurge(semanticDatabase),
+      log,
+    ),
   );
   // B535: landing numbers are counted here, never on the web server's event loop.
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));

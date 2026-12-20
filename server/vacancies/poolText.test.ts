@@ -138,7 +138,8 @@ describe('нет чтения описаний пула в обход распа
   it('SELECT payload из vacancy_pool идёт вместе с пакетом', () => {
     const bare =
       /SELECT(?:(?!SELECT|FROM|poolTextPack)[^`'"])*?\b(?:p\.)?payload\b(?![^`'"]*poolTextPack)(?:(?!SELECT)[^`'"])*?(?:FROM|JOIN)\s+vacancy_pool\b(?!_)/;
-    expect(offenders(bare)).toEqual([]);
+    // Пережатие берёт только записи без пакета: их payload полный.
+    expect(offenders(bare)).toEqual(['vacancies/poolRepack.ts']);
   });
 
   it('кто пишет payload пула, ведёт и пакет', () => {
