@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { HhResumeFitStatus } from '../../../../../shared/hhCandidateSession';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -19,8 +20,8 @@ export interface LetterBlockProps {
 }
 
 const FIT_NOTES: Readonly<Record<HhResumeFitStatus, string>> = {
-  fits: ' · подходит',
-  gaps: ' · есть пропуски',
+  fits: t(' · подходит'),
+  gaps: t(' · есть пропуски'),
   unread: '',
 };
 
@@ -37,18 +38,24 @@ export function resumeRows(props: Omit<LetterBlockProps, 'vacancyId'>): readonly
         key: 'hh',
         title: 'hh.ru',
         sub: props.hhTitle
-          ? `Резюме hh.ru «${props.hhTitle}»${FIT_NOTES[props.hhFit ?? 'unread']}`
-          : 'Резюме hh.ru не выбрано',
-        action: 'Выбрать',
+          ? t('Резюме hh.ru «{hhTitle}»{value}', {
+              hhTitle: props.hhTitle,
+              value: FIT_NOTES[props.hhFit ?? 'unread'],
+            })
+          : t('Резюме hh.ru не выбрано'),
+        action: t('Выбрать'),
       }
     : undefined;
   const own: ResumeRow | undefined =
     props.resume?.available && props.hasCompany !== false
       ? {
           key: 'site',
-          title: 'Сайт компании',
-          sub: props.resume.kind === 'targeted' ? 'Резюме под вакансию, PDF' : 'Общее резюме, PDF',
-          action: 'Открыть',
+          title: t('Сайт компании'),
+          sub:
+            props.resume.kind === 'targeted'
+              ? t('Резюме под вакансию, PDF')
+              : t('Общее резюме, PDF'),
+          action: t('Открыть'),
         }
       : undefined;
   return [hh, own].filter((row): row is ResumeRow => row !== undefined);
@@ -59,7 +66,7 @@ export function LetterBlock({ vacancyId, ...rest }: LetterBlockProps) {
   const rows = resumeRows(rest);
   const to = buildNodePath('o02', { responseId: vacancyId });
   return (
-    <Fold title="Письмо и резюме">
+    <Fold title={t('Письмо и резюме')}>
       {rows.length > 0 ? (
         <ul className="rows">
           {rows.map((row) => (
@@ -82,7 +89,7 @@ export function LetterBlock({ vacancyId, ...rest }: LetterBlockProps) {
       <div className="actions">
         <Link className="btn" to={to}>
           <Icon name="mail" />
-          Подготовить письмо
+          {t('Подготовить письмо')}
         </Link>
       </div>
     </Fold>

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { Icon } from '../../kit';
 
 export interface SaveButtonProps {
@@ -14,7 +15,7 @@ export function SaveButton({ saved, busy, onToggle, mobile = false }: SaveButton
       className={mobile ? 'icon-btn v4-save v4-save-m' : 'icon-btn v4-save'}
       type="button"
       aria-pressed={saved}
-      aria-label="Сохранить"
+      aria-label={t('Сохранить')}
       aria-busy={busy || undefined}
       disabled={busy}
       onClick={onToggle}

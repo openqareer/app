@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { Icon } from '../../kit';
@@ -36,8 +37,13 @@ function FitDialog({ dialogRef, id, percent, view, risk, open, onClose }: FitDia
       hidden={!open}
     >
       <div className="v4-fd-h">
-        <h3 id={titleId}>Совпадение {percent} %</h3>
-        <button className="icon-btn v4-fd-x" type="button" aria-label="Закрыть" onClick={onClose}>
+        <h3 id={titleId}>{t('Совпадение {percent} %', { percent })}</h3>
+        <button
+          className="icon-btn v4-fd-x"
+          type="button"
+          aria-label={t('Закрыть')}
+          onClick={onClose}
+        >
           <Icon name="close" />
         </button>
       </div>
@@ -48,7 +54,7 @@ function FitDialog({ dialogRef, id, percent, view, risk, open, onClose }: FitDia
       <p className="v4-fd-src">{countLine(view)}</p>
       <div className="v4-fd-f">
         <button className="btn" type="button" onClick={onClose}>
-          Закрыть
+          {t('Закрыть')}
         </button>
       </div>
     </div>
@@ -85,7 +91,7 @@ export function FitWhy({ percent, view, risk }: FitWhyProps) {
         ref={button}
         className="icon-btn info"
         type="button"
-        aria-label={`Почему ${percent} %`}
+        aria-label={t('Почему {percent} %', { percent })}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={id}

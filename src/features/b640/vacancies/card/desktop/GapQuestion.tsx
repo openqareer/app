@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useNarrowScreen } from '../../../career/useNarrowScreen';
 import { Icon } from '../../../kit';
 import { useId, useState, type FormEvent, useEffect, useRef } from 'react';
@@ -55,13 +56,13 @@ function AnswerForm({
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
-      {state === 'failed' ? <p role="alert">Не удалось сохранить. Повторите.</p> : null}
+      {state === 'failed' ? <p role="alert">{t('Не удалось сохранить. Повторите.')}</p> : null}
       <div className="vc2-foot">
         <button className="btn" type="submit" disabled={!text.trim() || state === 'saving'}>
-          Записать в профиль
+          {t('Записать в профиль')}
         </button>
         <button className="btn is-quiet" type="button" onClick={onCancel}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </form>
@@ -83,7 +84,7 @@ export function GapQuestion({ vacancyId, gap, onAnswered }: GapQuestionProps) {
   );
   const id = useId();
   const phone = useNarrowScreen();
-  const question = `Есть у вас такой опыт: «${gap.text}»?`;
+  const question = t('Есть у вас такой опыт: «{text}»?', { text: gap.text });
   if (step === 'gone') return null;
   return (
     <div className="vc2-ask" role="group" aria-labelledby={id}>
@@ -101,7 +102,7 @@ export function GapQuestion({ vacancyId, gap, onAnswered }: GapQuestionProps) {
         <div className="vc2-foot">
           <button className="btn" type="button" onClick={() => setStep('tell')}>
             {phone ? <Icon name="chat" /> : null}
-            Да, расскажу
+            {t('Да, расскажу')}
           </button>
           <button
             className="btn is-quiet"
@@ -111,7 +112,7 @@ export function GapQuestion({ vacancyId, gap, onAnswered }: GapQuestionProps) {
               setStep('gone');
             }}
           >
-            Нет
+            {t('Нет')}
           </button>
         </div>
       )}

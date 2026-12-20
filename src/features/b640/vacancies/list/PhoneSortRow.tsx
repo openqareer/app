@@ -1,11 +1,12 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { MoneyCurrency } from '../format';
 import { CURRENCY_OPTIONS } from './filterModel';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
 
 const ORDERS: ReadonlyArray<{ readonly key: SortKey; readonly label: string }> = [
-  { key: 'fit', label: 'с большим совпадением' },
-  { key: 'money', label: 'с большей зарплатой' },
-  { key: 'date', label: 'новые' },
+  { key: 'fit', label: t('с большим совпадением') },
+  { key: 'money', label: t('с большей зарплатой') },
+  { key: 'date', label: t('новые') },
 ];
 
 export interface PhoneSortRowProps {
@@ -21,14 +22,17 @@ export function PhoneSortRow({ sort, onSetSort, currency, onCurrency }: PhoneSor
   const column = SORT_COLUMNS.find((entry) => entry.key === sort.key);
   const orders = known
     ? ORDERS
-    : [...ORDERS, { key: sort.key, label: `по столбцу «${column?.label ?? ''}»` }];
+    : [
+        ...ORDERS,
+        { key: sort.key, label: t('по столбцу «{column}»', { column: column?.label ?? '' }) },
+      ];
   return (
     <div className="vm-sort">
       <label>
-        Сначала
+        {t('Сначала')}
         <select
           value={sort.key}
-          aria-label="Порядок"
+          aria-label={t('Порядок')}
           onChange={(event) => onSetSort({ key: event.target.value as SortKey, dir: 'desc' })}
         >
           {orders.map((order) => (
@@ -39,10 +43,10 @@ export function PhoneSortRow({ sort, onSetSort, currency, onCurrency }: PhoneSor
         </select>
       </label>
       <label>
-        Валюта
+        {t('Валюта')}
         <select
           value={currency}
-          aria-label="Валюта денег"
+          aria-label={t('Валюта денег')}
           onChange={(event) => onCurrency(event.target.value as MoneyCurrency)}
         >
           {CURRENCY_OPTIONS.map((option) => (

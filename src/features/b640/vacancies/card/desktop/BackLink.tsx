@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath, matchNode } from '../../../routes';
 import { backLabel } from '../../../shell/navigation';
@@ -15,7 +16,7 @@ export function BackLink() {
   return (
     <Link className="vc2-crumb" to={source?.path ?? list}>
       <Icon name="left" />
-      {fromList ? 'Все вакансии' : backLabel(source.label)}
+      {fromList ? t('Все вакансии') : backLabel(source.label)}
     </Link>
   );
 }

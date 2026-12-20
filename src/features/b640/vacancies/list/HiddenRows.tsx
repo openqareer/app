@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import { Icon, InfoTip } from '../../kit';
 import type { HiddenRow } from '../b640Api';
@@ -34,12 +35,16 @@ function StateRow({ children }: { children: React.ReactNode }) {
 function HiddenActions({ item, name, menuOpen, props }: { item: HiddenRow; name: string; menuOpen: boolean; props: HiddenRowsProps }) {
   const id = item.cluster.id;
   return (
-    <div className={`va${menuOpen ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>
+    <div
+      className={`va${menuOpen ? ' has-m' : ''}`}
+      role="group"
+      aria-label={t('Действия: {name}', { name })}
+    >
       <button
         className="va-b va-more"
         type="button"
-        title="Ещё действия"
-        aria-label="Ещё действия"
+        title={t('Ещё действия')}
+        aria-label={t('Ещё действия')}
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? `va-m-${id}` : undefined}
         onClick={() => props.onMenu(menuOpen ? null : id)}
@@ -73,8 +78,8 @@ function HiddenRowView({ item, env, open, menuOpen, props }: { item: HiddenRow; 
               <span>{cluster.canonicalTitle}</span>
               <Icon name="down" className="vt-chev" />
             </button>
-            <span className="tag va-tag va-hid">скрыто</span>
-            <InfoTip label={`Почему скрыто: ${name}`} text={hiddenNote(item.hidden)} />
+            <span className="tag va-tag va-hid">{t('скрыто')}</span>
+            <InfoTip label={t('Почему скрыто: {name}', { name })} text={hiddenNote(item.hidden)} />
           </div>
         </td>
         <td className="vt-c vt-company" title={cluster.canonicalCompany}>
@@ -105,7 +110,7 @@ function Foot({ hidden }: { hidden: HiddenVacancies }) {
     return (
       <StateRow>
         <p className="ls-state" role="status">
-          Загружаем скрытые…
+          {t('Загружаем скрытые…')}
         </p>
       </StateRow>
     );
@@ -115,10 +120,10 @@ function Foot({ hidden }: { hidden: HiddenVacancies }) {
       <StateRow>
         <div className="vl-err" role="alert">
           <Icon name="warn" />
-          <span>Скрытые вакансии не загрузились</span>
+          <span>{t('Скрытые вакансии не загрузились')}</span>
           <button className="row-act" type="button" onClick={hidden.retry}>
             <Icon name="refresh" />
-            Повторить
+            {t('Повторить')}
           </button>
         </div>
       </StateRow>
@@ -128,7 +133,7 @@ function Foot({ hidden }: { hidden: HiddenVacancies }) {
     return (
       <StateRow>
         <p className="ls-state" role="status">
-          Скрытых вакансий нет
+          {t('Скрытых вакансий нет')}
         </p>
       </StateRow>
     );
@@ -145,7 +150,7 @@ function Foot({ hidden }: { hidden: HiddenVacancies }) {
 export function HiddenRows(props: HiddenRowsProps) {
   const { hidden, env } = props;
   return (
-    <tbody className="vt-hid" aria-label="Скрытые вакансии">
+    <tbody className="vt-hid" aria-label={t('Скрытые вакансии')}>
       {hidden.rows.map((item) => (
         <HiddenRowView key={item.cluster.id} item={item} env={env} open={props.openId === item.cluster.id} menuOpen={props.menuId === item.cluster.id} props={props} />
       ))}

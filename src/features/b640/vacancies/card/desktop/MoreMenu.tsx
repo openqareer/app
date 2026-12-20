@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SkipReasonId } from '../../../../../../shared/skipReasons';
 import { Icon } from '../../../kit';
@@ -29,15 +30,15 @@ function useMore(vacancyId: string, title: string) {
     setStep,
     result,
     hide: (reason: SkipReasonId) =>
-      finish(hideVacancy(vacancyId, reason), { kind: 'hidden' }, 'Не удалось скрыть вакансию'),
-    restore: () => finish(unhideVacancy(vacancyId), undefined, 'Не удалось вернуть вакансию'),
+      finish(hideVacancy(vacancyId, reason), { kind: 'hidden' }, t('Не удалось скрыть вакансию')),
+    restore: () => finish(unhideVacancy(vacancyId), undefined, t('Не удалось вернуть вакансию')),
     share: () =>
       finish(
         Promise.resolve().then(() =>
           navigator.clipboard.writeText(`${title}\n${window.location.href}`),
         ),
         { kind: 'copied' },
-        'Не удалось скопировать ссылку',
+        t('Не удалось скопировать ссылку'),
       ),
   };
 }
@@ -72,13 +73,13 @@ function Outcome({
     <p className="vc2-more-res" role="status">
       {result.kind === 'hidden' ? (
         <>
-          Скрыта из подборки
+          {t('Скрыта из подборки')}
           <button className="btn is-quiet" type="button" onClick={onRestore}>
-            Вернуть
+            {t('Вернуть')}
           </button>
         </>
       ) : result.kind === 'copied' ? (
-        'Ссылка скопирована'
+        t('Ссылка скопирована')
       ) : (
         result.text
       )}
@@ -100,7 +101,7 @@ export function MoreMenu({ vacancyId, title }: MoreMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label="Ещё: не подходит, скрыть, поделиться"
+        aria-label={t('Ещё: не подходит, скрыть, поделиться')}
         onClick={() => more.setStep(open ? 'closed' : 'menu')}
       >
         <Icon name="more" />
@@ -110,10 +111,10 @@ export function MoreMenu({ vacancyId, title }: MoreMenuProps) {
           {more.step === 'menu' ? (
             <>
               <button role="menuitem" type="button" onClick={() => more.setStep('reasons')}>
-                Не подходит
+                {t('Не подходит')}
               </button>
               <button role="menuitem" type="button" onClick={more.share}>
-                Поделиться
+                {t('Поделиться')}
               </button>
             </>
           ) : (

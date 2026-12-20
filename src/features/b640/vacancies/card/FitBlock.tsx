@@ -1,5 +1,7 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { vacancyFitPercent, vacancyFitTier } from '../../../../../shared/vacancyFitPercent';
+import { rich } from '../../../i18n/rich';
 import { Icon } from '../../kit';
 import { BarPart } from '../Bar';
 import type { FitBlockState } from './fitRows';
@@ -16,7 +18,7 @@ export interface FitBlockProps {
 function Counting() {
   return (
     <div className="v4-fit is-busy" role="status" aria-busy="true">
-      <span className="v4-fit-n">Считаем совпадение…</span>
+      <span className="v4-fit-n">{t('Считаем совпадение…')}</span>
       <span className="v4-fit-bar is-skel" aria-hidden="true" />
       <span className="v4-fit-slot" aria-hidden="true" />
     </div>
@@ -28,11 +30,16 @@ function Failed({ onRetry }: { readonly onRetry: () => void }) {
     <div className="v4-fit is-err" role="alert">
       <span className="v4-fit-n">
         <Icon name="warn" />
-        Не удалось посчитать совпадение
+        {t('Не удалось посчитать совпадение')}
       </span>
-      <button className="btn is-sm v4-retry" type="button" aria-label="Повторить" onClick={onRetry}>
+      <button
+        className="btn is-sm v4-retry"
+        type="button"
+        aria-label={t('Повторить')}
+        onClick={onRetry}
+      >
         <Icon name="refresh" />
-        <span className="v4-lbl">Повторить</span>
+        <span className="v4-lbl">{t('Повторить')}</span>
       </button>
     </div>
   );
@@ -41,8 +48,8 @@ function Failed({ onRetry }: { readonly onRetry: () => void }) {
 function NoProfile() {
   return (
     <div className="v4-none" role="note">
-      <p className="v4-none-t">Нет профиля</p>
-      <p className="v4-none-x">Загрузите резюме — посчитаем совпадение.</p>
+      <p className="v4-none-t">{t('Нет профиля')}</p>
+      <p className="v4-none-x">{t('Загрузите резюме — посчитаем совпадение.')}</p>
     </div>
   );
 }
@@ -50,7 +57,9 @@ function NoProfile() {
 function NoPercent({ hidden }: { readonly hidden: boolean }) {
   return (
     <div className="v4-none" role="note">
-      <p className="v4-none-t">{hidden ? 'Текст вакансии скрыт' : 'Мало требований для расчёта'}</p>
+      <p className="v4-none-t">
+        {hidden ? t('Текст вакансии скрыт') : t('Мало требований для расчёта')}
+      </p>
     </div>
   );
 }
@@ -61,9 +70,11 @@ function Counted({ view, risk }: { readonly view: VacancyFitView; readonly risk?
   return (
     <div className="v4-fit">
       <span className="v4-fit-n num">
-        Совпадение <span className={`vt-tone ${tone}`}>{percent} %</span>
+        {rich(t('Совпадение <n>{percent} %</n>', { percent }), {
+          n: (text) => <span className={`vt-tone ${tone}`}>{text}</span>,
+        })}
       </span>
-      <span className="v4-fit-bar" role="img" aria-label={`Совпадение ${percent} %`}>
+      <span className="v4-fit-bar" role="img" aria-label={t('Совпадение {percent} %', { percent })}>
         <BarPart className={tone} size={percent} />
       </span>
       <FitWhy percent={percent} view={view} risk={risk} />

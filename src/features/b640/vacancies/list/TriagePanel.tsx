@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { TriageBar, TriageError, TriageQuestion, TriageStatus } from './TriageParts';
 import type { Triage } from './useTriage';
 
@@ -20,10 +21,13 @@ export function TriagePanel({ triage }: { triage: Triage }) {
       />
       {loading ? <TriageStatus kind="loading" total={triage.total} /> : null}
       {status === 'failed' ? (
-        <TriageError text="Не удалось разобрать подборку" onRetry={triage.retry} />
+        <TriageError text={t('Не удалось разобрать подборку')} onRetry={triage.retry} />
       ) : null}
       {hide.status === 'failed' ? (
-        <TriageError text={`Не скрыто вакансий: ${hide.failed}`} onRetry={triage.hideSelected} />
+        <TriageError
+          text={t('Не скрыто вакансий: {failed}', { failed: hide.failed })}
+          onRetry={triage.hideSelected}
+        />
       ) : null}
       {status === 'ready' && data?.poolTotal !== undefined && data.poolTotal > data.summary.total ? (
         <TriageStatus kind="capped" total={data.summary.total} pool={data.poolTotal} />

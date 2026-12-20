@@ -1,9 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { MatchedFilteredFacets } from '../../../../../shared/listFilterFacets';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon } from '../../kit';
-import { vacanciesWord } from '../format';
 import { useScreenActive } from '../../kit/screenActive';
 import { useModalFocus } from '../../kit/useModalFocus';
 import { FilterPane, type PaneProps } from './FilterPanes';
@@ -56,7 +56,11 @@ function SortPane({ sort, onSort }: Pick<FilterSheetProps, 'sort' | 'onSort'>) {
             <input type="radio" name={name} checked={sort.key === column.key} onChange={() => onSort(column.key)} />
             <span className="vt-opt-t">
               {column.label}
-              {sort.key === column.key ? (sort.dir === 'desc' ? ' · по убыванию' : ' · по возрастанию') : ''}
+              {sort.key === column.key
+                ? sort.dir === 'desc'
+                  ? t(' · по убыванию')
+                  : t(' · по возрастанию')
+                : ''}
             </span>
           </label>
         </li>
@@ -75,18 +79,19 @@ const SECTIONS: ReadonlyArray<{ readonly kind: FilterKind; readonly open: boolea
 
 function sectionTitle(kind: FilterKind, props: PaneProps): string {
   const { filters, currency } = props;
-  if (kind === 'roles') return `Роли · ${filters.roles.length}`;
-  if (kind === 'locations') return `Локации · ${filters.locations.length}`;
-  if (kind === 'formats') return `Формат · ${filters.formats.length + Number(filters.reloc)}`;
-  if (kind === 'dates') return `Дата · ${dateLabel(filters.date)}`;
-  return filters.moneyFrom === null ? 'Деньги' : labelOf('money', filters, currency);
+  if (kind === 'roles') return t('Роли · {count}', { count: filters.roles.length });
+  if (kind === 'locations') return t('Локации · {count}', { count: filters.locations.length });
+  if (kind === 'formats')
+    return t('Формат · {count}', { count: filters.formats.length + Number(filters.reloc) });
+  if (kind === 'dates') return t('Дата · {date}', { date: dateLabel(filters.date) });
+  return filters.moneyFrom === null ? t('Деньги') : labelOf('money', filters, currency);
 }
 
 function SheetBody(props: FilterSheetProps) {
   const sortLabel = SORT_COLUMNS.find((column) => column.key === props.sort.key)?.label ?? '';
   return (
     <div className="vt-sheet-body">
-      <Section title={`Сортировка · ${sortLabel}`}>
+      <Section title={t('Сортировка · {sortLabel}', { sortLabel })}>
         <SortPane sort={props.sort} onSort={props.onSort} />
       </Section>
       {SECTIONS.map((section) => (
@@ -106,10 +111,15 @@ function SheetFoot(props: FilterSheetProps) {
   return (
     <div className="vt-sheet-foot">
       <button className="btn is-primary vt-sheet-show" type="button" onClick={props.onClose}>
-        {props.shown === null ? 'Показать' : `Показать ${props.shown} ${vacanciesWord(props.shown)}`}
+        {props.shown === null
+          ? t('Показать')
+          : t(
+              'Показать {shown, plural, one {# вакансию} few {# вакансии} many {# вакансий} other {# вакансии}}',
+              { shown: props.shown },
+            )}
       </button>
       <button className="btn is-quiet" type="button" onClick={props.onReset}>
-        {wide ? 'Сбросить фильтры' : 'Сбросить всё'}
+        {wide ? t('Сбросить фильтры') : t('Сбросить всё')}
       </button>
     </div>
   );
@@ -118,11 +128,11 @@ function SheetFoot(props: FilterSheetProps) {
 function SheetHead({ titleId, shown, onClose }: { titleId: string; shown: number | null; onClose: () => void }) {
   return (
     <div className="vt-sheet-head">
-      <h2 id={titleId}>Фильтры</h2>
+      <h2 id={titleId}>{t('Фильтры')}</h2>
       <button className="btn is-primary vt-sheet-go" type="button" onClick={onClose}>
-        {shown === null ? 'Показать' : `Показать ${shown}`}
+        {shown === null ? t('Показать') : t('Показать {shown}', { shown })}
       </button>
-      <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
+      <button className="icon-btn" type="button" aria-label={t('Закрыть')} onClick={onClose}>
         <Icon name="close" />
       </button>
     </div>
