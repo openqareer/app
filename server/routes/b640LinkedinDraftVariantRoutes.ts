@@ -18,7 +18,7 @@ import {
   workflowDatabase,
   type CandidateDraftRouteDeps,
 } from './candidateDraftRoutes';
-import { sendError } from './helpers';
+import { sendError, storedPlan } from './helpers';
 import { generationFailed, limitReached, wishSchema } from './textVariantRoutes';
 
 const ROUTE = '/api/v1/candidate/b640/linkedin/drafts/:id/variants';
@@ -56,10 +56,7 @@ async function effectiveTier(
   request: FastifyRequest,
   candidate: CandidateIdentity,
 ): Promise<string> {
-  return (
-    deps.billingRepository?.getEffectivePlanForCandidate(candidate.id, new Date().toISOString()) ??
-    (await accountContext(deps, request, candidate)).tier
-  );
+  return (await storedPlan(deps, candidate.id)) ?? (await accountContext(deps, request, candidate)).tier;
 }
 
 /** Текст варианта пишет та же цепочка моделей, что и черновик, с пожеланием кандидата. */

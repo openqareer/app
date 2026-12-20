@@ -27,7 +27,9 @@ import {
   type PruneReport,
 } from './poolPruneBatches';
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
-import { freeSpaceCritical } from './diskGuard';
+import { readDiskCapacity } from './diskCapacity';
+import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
@@ -169,6 +171,7 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
+const TEXT_BACKFILL_MIN_ROOM_MB = 10 * 1024;
 const CATALOG_ENTRIES_TOTAL_SQL = `SELECT count(*) AS n FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`;
 const CATALOG_LISTINGS_SQL = `SELECT place_slug, max(place_label) AS place_label,
                 NULL AS role_slug, NULL AS role_label, NULL AS role_title,
@@ -469,6 +472,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly database: DatabaseSync;
   private readonly databasePath: string;
   private readonly diskCritical: () => boolean;
+  private readonly fillWalGate = createWalGate();
   /** Newest `stored_at` this process gave each source (see nextSliceTimestamp). */
   private readonly lastSliceAt = new Map<string, number>();
   private matchReader?: MatchRowReader;
@@ -2704,6 +2708,25 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       if (now() - startedAt >= TEXT_SCAN_SLICE_MS) return { found, next: row.position };
     }
     return { found };
+  }
+
+  /** B891: площадки, где есть открытая человеком карточка без текста; одним запросом на такт. */
+  sourcesWithDetailTextPriority(): string[] {
+    return (
+      this.database.prepare('SELECT DISTINCT source_id FROM detail_text_priority').all() as Array<{
+        source_id: string;
+      }>
+    ).map((row) => row.source_id);
+  }
+
+  /**
+   * B891: дозаполнение сотен тысяч текстов растит базу. Запас (диск + свободные страницы) ниже
+   * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 8 ГБ, до этого запас
+   * остаётся сбору. Сжатие `vacancy_pool_text` возвращает место, и дозаполнение идёт дальше.
+   */
+  hasRoomForTextBackfill(): boolean {
+    const wal = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
+    return this.fillWalGate(wal) && hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
