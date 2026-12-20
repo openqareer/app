@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import {
@@ -31,8 +32,8 @@ function DebriefHead({ data }: { readonly data: DebriefData }) {
   const { response, debrief } = data;
   const when = formatInterviewWhen(debrief?.scheduledAt ?? null);
   const meta = [
-    when ? `интервью ${when}` : null,
-    debrief?.metrics ? `запись ${durationText(debrief.metrics.durationMs)}` : null,
+    when ? t('интервью {when}', { when }) : null,
+    debrief?.metrics ? t('запись {durationText}', { durationText: durationText(debrief.metrics.durationMs) }) : null,
   ].filter((item): item is string => item !== null);
   const narrow = useMockupLayout();
   if (narrow) {
@@ -41,12 +42,12 @@ function DebriefHead({ data }: { readonly data: DebriefData }) {
   }
   return (
     <CtxHead
-      kind="Интервью"
+      kind={t('Интервью')}
       title={[response.vacancy?.company, response.vacancy?.title].filter(Boolean).join(' · ')}
       meta={meta.length > 0 ? meta : undefined}
       open={{
         path: buildNodePath('o01c', { responseId: response.id }),
-        label: 'Открыть: интервью',
+        label: t('Открыть: интервью'),
       }}
     />
   );
@@ -71,13 +72,13 @@ function LeadSub(props: { readonly data: DebriefData; readonly debrief: Intervie
 /** Путь к записи — в ряду способов ниже («Загрузить запись» / «Записать в приложении»). */
 function NoRecording({ responseId }: { readonly responseId: string }) {
   const narrow = useMockupLayout();
-  const text = 'Записи этого интервью ещё нет.';
+  const text = t('Записи этого интервью ещё нет.');
   if (!narrow) return <StatusLine state="wait" text={text} />;
   return (
     <div className="iv-norec">
       <p>{text}</p>
       <Link className="btn" to={buildNodePath('i04b', { responseId })}>
-        Записать интервью
+        {t('Записать интервью')}
       </Link>
     </div>
   );
@@ -85,7 +86,7 @@ function NoRecording({ responseId }: { readonly responseId: string }) {
 
 function NoResponse() {
   const narrow = useMockupLayout();
-  const text = 'Такого отклика нет.';
+  const text = t('Такого отклика нет.');
   return narrow ? <PlainState dim text={text} /> : <StatusLine state="wait" text={text} />;
 }
 
@@ -102,10 +103,10 @@ function RecordingState({
     return (
       <StatusLine
         state="err"
-        text="Запись не расшифровалась."
+        text={t('Запись не расшифровалась.')}
         action={
           <Link className="row-act" to={buildNodePath('i04c', { responseId: response.id })}>
-            Загрузить файл
+            {t('Загрузить файл')}
           </Link>
         }
       />
@@ -113,7 +114,7 @@ function RecordingState({
   }
   if (status !== 'ready') {
     return (
-      <LoadingState text={status === 'recording' ? 'Идёт запись…' : 'Расшифровываем запись…'} />
+      <LoadingState text={status === 'recording' ? t('Идёт запись…') : t('Расшифровываем запись…')} />
     );
   }
   return null;
@@ -133,7 +134,7 @@ function DebriefLead(props: {
     <section className="lead" aria-labelledby="db-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="db-title">
-          Что спросили и как прошло
+          {t('Что спросили и как прошло')}
           {ready && debrief.recording && debrief.metrics ? (
             <InfoTip
               generated
@@ -150,7 +151,7 @@ function DebriefLead(props: {
       {debrief.analysis.status === 'failed' ? (
         <AnalysisRetry busy={props.analysis.busy} onRetry={() => void props.analysis.run()} />
       ) : null}
-      {props.analysis.busy ? <LoadingState text="Разбираем вопросы…" /> : null}
+      {props.analysis.busy ? <LoadingState text={t('Разбираем вопросы…')} /> : null}
       {ready && debrief.metrics ? (
         <DebriefQuestions
           responseId={response.id}
@@ -220,10 +221,10 @@ function DebriefBody({
     return (
       <StatusLine
         state="wait"
-        text="Интервью по этому отклику ещё не записано."
+        text={t('Интервью по этому отклику ещё не записано.')}
         action={
           <Link className="row-act" to={buildNodePath('i01', { responseId: response.id })}>
-            Когда интервью?
+            {t('Когда интервью?')}
           </Link>
         }
       />
@@ -272,7 +273,7 @@ function useVoicesFirst(data: DebriefData | null): boolean {
 /** «Разбор после интервью» (I4). */
 export function DebriefScreen({ responseId }: { readonly responseId: string }) {
   const load = useCallback((signal: AbortSignal) => loadDebrief(responseId, signal), [responseId]);
-  const { state, reload, replaceData } = useAsync(load, 'Разбор не загрузился.');
+  const { state, reload, replaceData } = useAsync(load, t('Разбор не загрузился.'));
   const data = state.data;
   usePolling(data, reload);
   const voicesFirst = useVoicesFirst(data);
@@ -289,7 +290,7 @@ export function DebriefScreen({ responseId }: { readonly responseId: string }) {
         {!data && state.status === 'error' ? <StatusLine state="err" text={state.error} /> : null}
         {!data && state.status === 'loading' ? (
           <p className="ls-state" role="status">
-            <span>Загружаем разбор…</span>
+            <span>{t('Загружаем разбор…')}</span>
           </p>
         ) : null}
       </div>

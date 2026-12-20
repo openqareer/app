@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { RecordingFileDeclaration } from '../../../../../server/domain/interviewDebriefView';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
 import {
@@ -115,7 +116,7 @@ export async function uploadInterviewFile(
 
 export function uploadErrorText(error: unknown): string {
   const code = error instanceof UploadError ? error.code : 'upload';
-  if (code === 'decode') return 'Файл не открылся. Подойдёт запись в m4a, mp3, wav или ogg.';
-  if (code === 'too_long') return 'Запись длиннее трёх часов. Загрузите файл одного интервью.';
-  return 'Запись не загрузилась. Проверьте связь и загрузите файл ещё раз.';
+  if (code === 'decode') return t('Файл не открылся. Подойдёт запись в m4a, mp3, wav или ogg.');
+  if (code === 'too_long') return t('Запись длиннее трёх часов. Загрузите файл одного интервью.');
+  return t('Запись не загрузилась. Проверьте связь и загрузите файл ещё раз.');
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import type { CareerDiaryMeeting } from '../../../../shared/careerDiaryCards';
 import { Button } from '../kit/Button';
@@ -38,7 +39,7 @@ function MeetingList({
             disabled={busy}
             onClick={() => onRemove(meeting.id)}
           >
-            Убрать
+            {t('Убрать')}
           </button>
         </li>
       ))}
@@ -85,20 +86,20 @@ function MeetingFields({
     <>
       <Field
         id="nm-what"
-        label="Что"
+        label={t('Что')}
         value={draft.what}
         onChange={(what) => onChange({ ...draft, what })}
       />
       <Field
         id="nm-day"
-        label="День"
+        label={t('День')}
         type="date"
         className="gb-date"
         value={draft.day}
         onChange={(day) => onChange({ ...draft, day })}
       />
       <div className="gb-f">
-        <label htmlFor="nm-time">Время</label>
+        <label htmlFor="nm-time">{t('Время')}</label>
         <input
           id="nm-time"
           type="time"
@@ -125,20 +126,20 @@ export function NextMeetings({ meetings, onSave }: NextMeetingsProps) {
   }
   return (
     <div className="dn-fs">
-      <h3>Следующие встречи</h3>
+      <h3>{t('Следующие встречи')}</h3>
       <MeetingList
         meetings={meetings}
         busy={busy}
         onRemove={(id) => void save(meetings.filter((item) => item.id !== id))}
       />
-      <form className="gb-form" aria-label="Новая встреча" onSubmit={(event) => void add(event)}>
+      <form className="gb-form" aria-label={t('Новая встреча')} onSubmit={(event) => void add(event)}>
         <MeetingFields draft={draft} onChange={setDraft} />
         {failed ? (
-          <StatusLine state="err" text="Встреча не сохранилась, попробуйте ещё раз" />
+          <StatusLine state="err" text={t('Встреча не сохранилась, попробуйте ещё раз')} />
         ) : null}
         <div className="actions">
           <Button icon="plus" type="submit" busy={busy} disabled={!ready}>
-            Добавить встречу
+            {t('Добавить встречу')}
           </Button>
         </div>
       </form>

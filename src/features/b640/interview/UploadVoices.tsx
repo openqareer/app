@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { InterviewDebriefView } from '../../../../server/domain/interviewDebriefView';
 import type { VoiceSummaryItem } from '../../../../server/domain/interviewVoices';
@@ -46,7 +48,8 @@ function VoiceRow(props: {
       <div>
         <div className="row-title">{props.title}</div>
         <div className="row-sub">
-          <span className="num">{props.item.sharePercent}&nbsp;%</span> речи · «{props.item.quote}»
+          {rich(t('<b>{percent}\u00a0%</b> речи', { percent: props.item.sharePercent }), { b: (text) => <span className="num">{text}</span> })} ·{' '}
+          {t('«{quote}»', { quote: props.item.quote })}
         </div>
       </div>
       {props.children}
@@ -63,7 +66,7 @@ function YesNo(props: { readonly yes: boolean | null; readonly onChange: (yes: b
         aria-pressed={props.yes === true}
         onClick={() => props.onChange(true)}
       >
-        Да, это я
+        {t('Да, это я')}
       </button>
       <button
         className="chip"
@@ -71,7 +74,7 @@ function YesNo(props: { readonly yes: boolean | null; readonly onChange: (yes: b
         aria-pressed={props.yes === false}
         onClick={() => props.onChange(false)}
       >
-        Нет
+        {t('Нет')}
       </button>
     </div>
   );
@@ -81,7 +84,7 @@ function NameField(props: { readonly value: string; readonly onChange: (value: s
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id}>Имя собеседника</label>
+      <label htmlFor={id}>{t('Имя собеседника')}</label>
       <input
         id={id}
         type="text"
@@ -111,13 +114,13 @@ function useConfirm(data: DebriefData, debrief: InterviewDebriefView) {
 }
 
 function secondTitle(mineFirst: boolean | null): string {
-  if (mineFirst === null) return 'Голос 2';
-  return mineFirst ? 'Голос 2 — интервьюер' : 'Голос 2 — это вы';
+  if (mineFirst === null) return t('Голос 2');
+  return mineFirst ? t('Голос 2 — интервьюер') : t('Голос 2 — это вы');
 }
 
 /** 390 (макет g24u): «Голос 2: интервьюер» и после ответа «это вы?» — по ответу. */
 function narrowSecondTitle(mineFirst: boolean | null): string {
-  return mineFirst === false ? 'Голос 2: это вы' : 'Голос 2: интервьюер';
+  return mineFirst === false ? t('Голос 2: это вы') : t('Голос 2: интервьюер');
 }
 
 type Voices = readonly [VoiceSummaryItem, VoiceSummaryItem];
@@ -137,7 +140,7 @@ function VoiceList(props: VoiceListProps) {
   return (
     <>
       <ul className="rows">
-        <VoiceRow item={props.voices[0]} title={narrow ? 'Голос 1: это вы?' : 'Голос 1 — это вы?'}>
+        <VoiceRow item={props.voices[0]} title={narrow ? t('Голос 1: это вы?') : t('Голос 1 — это вы?')}>
           <YesNo yes={mineFirst} onChange={props.onMine} />
           {!narrow && mineFirst === false ? field : null}
         </VoiceRow>
@@ -177,7 +180,7 @@ export function VoicesBlock({ data }: { readonly data: DebriefData }) {
         onName={setName}
       />
       {state === 'failed' ? (
-        <StatusLine state="err" text="Голоса не сохранились. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Голоса не сохранились. Попробуйте ещё раз.')} />
       ) : null}
       <div className="actions m-commit">
         <Button
@@ -186,11 +189,11 @@ export function VoicesBlock({ data }: { readonly data: DebriefData }) {
           onClick={() => void confirm(mineFirst ? 1 : 2, name)}
         >
           <Icon name="check" />
-          Подтвердить голоса
+          {t('Подтвердить голоса')}
         </Button>
         {narrow ? (
           <Link className="btn is-quiet" to={buildNodePath('i04', { responseId: data.response.id })}>
-            К разбору
+            {t('К разбору')}
           </Link>
         ) : null}
       </div>
@@ -200,7 +203,7 @@ export function VoicesBlock({ data }: { readonly data: DebriefData }) {
   return (
     <section className="mod" aria-labelledby="ic-v">
       <h3 className="mod-title" id="ic-v">
-        Чей голос
+        {t('Чей голос')}
       </h3>
       {body}
     </section>

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { Button } from '../kit/Button';
@@ -53,10 +54,10 @@ export interface PlacePickProps {
 export function PlacePick({ id, places, value, onChange }: PlacePickProps) {
   return (
     <div className="field">
-      <label htmlFor={id}>Место работы</label>
+      <label htmlFor={id}>{t('Место работы')}</label>
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="" disabled>
-          Выберите место работы
+          {t('Выберите место работы')}
         </option>
         {places.map((place) => (
           <option key={place.id} value={place.id}>
@@ -75,13 +76,13 @@ export interface PlaceStateProps {
 
 /** Места работы: ждём, не загрузились (с «Повторить») или их в профиле нет. */
 export function PlaceState({ places, onRetry }: PlaceStateProps) {
-  if (places.state === 'loading') return <StatusLine state="wait" text="Загружаем места работы" />;
+  if (places.state === 'loading') return <StatusLine state="wait" text={t('Загружаем места работы')} />;
   if (places.state === 'error') {
     return (
       <StatusLine
         state="err"
-        text="Места работы не загрузились"
-        action={<Button onClick={onRetry}>Повторить</Button>}
+        text={t('Места работы не загрузились')}
+        action={<Button onClick={onRetry}>{t('Повторить')}</Button>}
       />
     );
   }
@@ -89,10 +90,10 @@ export function PlaceState({ places, onRetry }: PlaceStateProps) {
   return (
     <StatusLine
       state="err"
-      text="В профиле нет мест работы"
+      text={t('В профиле нет мест работы')}
       action={
         <Link className="btn is-sm" to={buildNodePath('s01')}>
-          Открыть профиль
+          {t('Открыть профиль')}
         </Link>
       }
     />

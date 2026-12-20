@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { Button } from '../kit/Button';
 import { StatusLine } from '../kit/ResultLine';
@@ -14,7 +15,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CopyText({ text, label = 'Скопировать' }: { readonly text: string; readonly label?: string }) {
+export function CopyText({ text, label = t('Скопировать') }: { readonly text: string; readonly label?: string }) {
   const [copied, setCopied] = useState<Copied>('idle');
   return (
     <>
@@ -23,8 +24,8 @@ export function CopyText({ text, label = 'Скопировать' }: { readonly 
           {label}
         </Button>
       </div>
-      {copied === 'ok' ? <StatusLine state="ok" text="Скопировано" /> : null}
-      {copied === 'err' ? <StatusLine state="err" text="Не скопировалось — выделите текст вручную" /> : null}
+      {copied === 'ok' ? <StatusLine state="ok" text={t('Скопировано')} /> : null}
+      {copied === 'err' ? <StatusLine state="err" text={t('Не скопировалось — выделите текст вручную')} /> : null}
     </>
   );
 }

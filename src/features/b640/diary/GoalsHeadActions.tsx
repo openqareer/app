@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MobileSheet } from '../apply/MobileSheet';
@@ -25,13 +26,13 @@ export function GoalsHeadActions() {
       {topbar && active
         ? createPortal(
             <div className="mob-acts dn-head-acts">
-              <Link className="icon-btn" to={buildNodePath('d02b')} aria-label="Добавить цель">
+              <Link className="icon-btn" to={buildNodePath('d02b')} aria-label={t('Добавить цель')}>
                 <Icon name="plus" />
               </Link>
               <button
                 className="icon-btn"
                 type="button"
-                aria-label="Ещё действия: цели"
+                aria-label={t('Ещё действия: цели')}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen(true)}
@@ -43,10 +44,10 @@ export function GoalsHeadActions() {
           )
         : null}
       {open && active ? (
-        <MobileSheet open title="Цели и показатели" onClose={() => setOpen(false)}>
+        <MobileSheet open title={t('Цели и показатели')} onClose={() => setOpen(false)}>
           <Link className="btn dn-sheet-row" to={buildNodePath('d02k')}>
             <Icon name="upload" />
-            Загрузить KPI
+            {t('Загрузить KPI')}
           </Link>
         </MobileSheet>
       ) : null}

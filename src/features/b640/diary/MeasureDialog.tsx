@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { CareerDiaryGoalSummary } from '../../../../shared/careerDiary';
 import { DIARY_NOTE_MAX } from '../../../../shared/careerDiaryCards';
@@ -21,7 +22,7 @@ export function parseMeasure(
 ): number | boolean | string | null {
   const text = raw.trim();
   if (!text) return null;
-  if (typeof goal.targetValue === 'boolean') return /^(да|сделано|yes)$/iu.test(text);
+  if (typeof goal.targetValue === 'boolean') return /^(да|сделано|yes|done)$/iu.test(text);
   if (typeof goal.targetValue === 'number') {
     const value = Number(text.replace(',', '.'));
     return Number.isFinite(value) ? value : null;
@@ -39,7 +40,7 @@ function useMeasure(goal: CareerDiaryGoalSummary | null, onSaved: () => void) {
     if (!goal) return;
     const parsed = parseMeasure(goal, value);
     if (parsed === null) {
-      setError('Введите число');
+      setError(t('Введите число'));
       return;
     }
     setBusy(true);
@@ -54,7 +55,7 @@ function useMeasure(goal: CareerDiaryGoalSummary | null, onSaved: () => void) {
       setNote('');
       onSaved();
     } catch {
-      setError('Замер не сохранился. Повторите.');
+      setError(t('Замер не сохранился. Повторите.'));
     } finally {
       setBusy(false);
     }
@@ -71,9 +72,9 @@ interface FooterProps {
 function Footer({ busy, onClose, onSave }: FooterProps) {
   return (
     <>
-      <Button onClick={onClose}>Отмена</Button>
+      <Button onClick={onClose}>{t('Отмена')}</Button>
       <Button variant="primary" icon="check" busy={busy} onClick={onSave}>
-        Сохранить замер
+        {t('Сохранить замер')}
       </Button>
     </>
   );
@@ -85,7 +86,7 @@ export function MeasureDialog({ goal, onClose, onSaved }: MeasureDialogProps) {
   const form = useMeasure(goal, onSaved);
   const footer = <Footer busy={form.busy} onClose={onClose} onSave={() => void form.save()} />;
   return (
-    <Dialog open={goal !== null} onClose={onClose} title="Внести замер" footer={footer}>
+    <Dialog open={goal !== null} onClose={onClose} title={t('Внести замер')} footer={footer}>
       <div className="field">
         <label htmlFor={`${id}-v`}>
           {goal?.unit ? `${goal.title}, ${goal.unit}` : (goal?.title ?? '')}
@@ -94,22 +95,22 @@ export function MeasureDialog({ goal, onClose, onSaved }: MeasureDialogProps) {
           id={`${id}-v`}
           type="text"
           inputMode={typeof goal?.targetValue === 'number' ? 'decimal' : 'text'}
-          placeholder={typeof goal?.targetValue === 'boolean' ? 'да или нет' : undefined}
+          placeholder={typeof goal?.targetValue === 'boolean' ? t('да или нет') : undefined}
           value={form.value}
           onChange={(event) => form.setValue(event.target.value)}
         />
       </div>
       <div className="field">
-        <label htmlFor={`${id}-d`}>День замера</label>
+        <label htmlFor={`${id}-d`}>{t('День замера')}</label>
         <DateInput id={`${id}-d`} value={form.date} max={today()} onChange={form.setDate} />
       </div>
       <div className="field">
-        <label htmlFor={`${id}-n`}>Комментарий</label>
+        <label htmlFor={`${id}-n`}>{t('Комментарий')}</label>
         <input
           id={`${id}-n`}
           type="text"
           maxLength={DIARY_NOTE_MAX}
-          placeholder="Например: 12 откликов, 3 интервью"
+          placeholder={t('Например: 12 откликов, 3 интервью')}
           value={form.note}
           onChange={(event) => form.setNote(event.target.value)}
         />

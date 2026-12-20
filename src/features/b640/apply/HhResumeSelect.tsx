@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useContext, useId, useState } from 'react';
 import type { HhResumeSummary } from '../../../../shared/hhCandidateSession';
 import { apiErrorMessage } from '../../coach/apiClient';
@@ -21,7 +22,7 @@ function usePick(onPick: HhResumeSelectProps['onPick']) {
     try {
       await onPick(resumeId);
     } catch (reason) {
-      toast.show({ text: apiErrorMessage(reason, 'Резюме hh.ru не выбралось. Повторите.') });
+      toast.show({ text: apiErrorMessage(reason, t('Резюме hh.ru не выбралось. Повторите.')) });
     } finally {
       setPicked(null);
     }
@@ -33,12 +34,12 @@ function BasedOn({ title, onOther }: { readonly title: string; readonly onOther?
   return (
     <div className="ap-base">
       <p>
-        <span>На основе резюме</span>
+        <span>{t('На основе резюме')}</span>
         <b>{title}</b>
       </p>
       {onOther ? (
         <Button variant="quiet" onClick={onOther}>
-          Выбрать другое
+          {t('Выбрать другое')}
         </Button>
       ) : null}
     </div>
@@ -63,7 +64,7 @@ export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResum
   return (
     <div className="cv-hh">
       <label className="cv-hh-l" htmlFor={id}>
-        Резюме hh.ru
+        {t('Резюме hh.ru')}
       </label>
       <select
         id={id}
@@ -74,7 +75,7 @@ export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResum
       >
         {value ? null : (
           <option value="" disabled>
-            Не выбрано
+            {t('Не выбрано')}
           </option>
         )}
         {resumes.map((item) => (
@@ -83,7 +84,7 @@ export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResum
           </option>
         ))}
       </select>
-      {reading ? <StatusLine state="wait" text="Читаем резюме в hh.ru" /> : null}
+      {reading ? <StatusLine state="wait" text={t('Читаем резюме в hh.ru')} /> : null}
     </div>
   );
 }

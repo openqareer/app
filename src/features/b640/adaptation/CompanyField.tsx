@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { listApplicationsPool } from '../../applications/applicationsApi';
 import { companySuggestions, type CompanySuggestion, type ResponseLike } from './responseCompanies';
@@ -31,7 +32,7 @@ function SuggestionList(props: {
   readonly onPick: (suggestion: CompanySuggestion) => void;
 }) {
   return (
-    <ul className="ac-list" id={LIST_ID} role="listbox" aria-label="Компании из откликов">
+    <ul className="ac-list" id={LIST_ID} role="listbox" aria-label={t('Компании из откликов')}>
       {props.items.map((item, index) => (
         // Клавиатура — у поля: стрелки и Enter через aria-activedescendant.
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events
@@ -88,7 +89,7 @@ export function CompanyField({ value, error, onChange, onPick }: CompanyFieldPro
   const { items, expanded, active, pick, onKeyDown, typed, close } = useCombobox(value, onPick);
   return (
     <div className="gb-f gb-name gb-co">
-      <label htmlFor="ap-company">Компания</label>
+      <label htmlFor="ap-company">{t('Компания')}</label>
       <div className="ac-wrap">
         <input
           id="ap-company"

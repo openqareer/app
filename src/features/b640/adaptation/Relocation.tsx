@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { Icon } from '../kit/Icon';
 import { SegControl } from '../kit/SegControl';
@@ -10,8 +11,8 @@ import type { AdaptationData } from './useAdaptation';
 
 type Answer = 'no' | 'yes' | '';
 const OPTIONS = [
-  { value: 'no' as const, label: 'Без переезда' },
-  { value: 'yes' as const, label: 'Был переезд' },
+  { value: 'no' as const, label: t('Без переезда') },
+  { value: 'yes' as const, label: t('Был переезд') },
 ];
 
 /** Был ли переезд ради этой работы: ответ хранится в плане, релокация — в разделе «Карьера». */
@@ -38,21 +39,21 @@ export function Relocation({
     <div className="dn-fs ap-move">
       {mobile ? (
         <span className="ap-move-label" aria-hidden="true">
-          Переезд ради этой работы
+          {t('Переезд ради этой работы')}
         </span>
       ) : null}
       <SegControl
-        label="Переезд ради этой работы"
+        label={t('Переезд ради этой работы')}
         name="ap-move"
         value={value}
         options={OPTIONS}
         onChange={(next) => void answer(next)}
       />
-      {failed ? <StatusLine state="err" text="Ответ не сохранился" /> : null}
+      {failed ? <StatusLine state="err" text={t('Ответ не сохранился')} /> : null}
       <p className="lead-text">
         <Link className="btn is-quiet" to={buildNodePath('c06')}>
           <Icon name="plane" />
-          Открыть релокацию
+          {t('Открыть релокацию')}
         </Link>
       </p>
     </div>

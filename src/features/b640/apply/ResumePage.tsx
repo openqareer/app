@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Fragment } from 'react';
 import {
   compactBuilderResume,
@@ -105,8 +106,8 @@ export function ResumePage({ resume: input, template }: Props) {
   const page = linesIn(resume) >= FULL_PAGE_LINES ? 'cv-page cv-fill' : 'cv-page';
   return (
     <div className="cv-stage">
-      <article lang={resume.lang} className={`cv-sheet cv-doc cv-${template}`} aria-label="Резюме">
-        <section className={page} aria-label="Страница резюме">
+      <article lang={resume.lang} className={`cv-sheet cv-doc cv-${template}`} aria-label={t('Резюме')}>
+        <section className={page} aria-label={t('Страница резюме')}>
           <Head resume={resume} template={template} />
           {resume.about?.trim() ? (
             <>

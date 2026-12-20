@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { SESSION_IDLE_DAYS, type AuthPrincipal, type SessionAuth } from '../auth/authService';
 import { cabinetB640Features } from '../auth/cabinetB640Access';
+import { warmAccount } from '../billing/accountContext';
 import type { AccountBoundBilling } from '../billing/accountBoundBilling';
 import { type BillingStore, sqliteBillingStore } from '../billing/billingStore';
 import type { ServerConfig } from '../config';
@@ -201,6 +202,7 @@ export async function authenticateCandidateSession(
     sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
+  await warmAccount(candidate.id);
   return { candidate, principal };
 }
 

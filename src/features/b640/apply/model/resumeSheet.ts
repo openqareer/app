@@ -1,4 +1,3 @@
-import { t } from '../../../../../shared/i18n/t';
 import {
   RESUME_ABOUT_MAX,
   RESUME_BULLET_MAX,
@@ -58,10 +57,10 @@ function langOf(document: ResumeDocument, jobs: readonly BuilderJob[]): 'ru' | '
 
 const EXTRA_TITLES = {
   ru: {
-    certificates: t('Сертификаты'),
-    courses: t('Курсы'),
-    projects: t('Проекты'),
-    native: t('родной'),
+    certificates: 'Сертификаты',
+    courses: 'Курсы',
+    projects: 'Проекты',
+    native: 'родной',
   },
   en: {
     certificates: 'Certifications',

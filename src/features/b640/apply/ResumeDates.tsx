@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ResumeDocument } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -15,11 +16,11 @@ export function ResumeDates({ document }: { readonly document: ResumeDocument | 
   if (!name) return null;
   return (
     <section className="mod" aria-labelledby="rs-gap">
-      <h3 className="mod-title" id="rs-gap">{`Даты в «${name}»`}</h3>
+      <h3 className="mod-title" id="rs-gap">{t('Даты в «{name}»', { name })}</h3>
       <div className="actions">
         <Link className="btn" to={`${buildNodePath('s01')}#sec-exp`}>
           <Icon name="calendar" />
-          Уточнить даты
+          {t('Уточнить даты')}
         </Link>
       </div>
     </section>

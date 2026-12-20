@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_TEXT_VARIANTS, type VariantWish } from '../../../../shared/textVariants';
 import { apiErrorMessage } from '../../coach/apiClient';
@@ -152,7 +153,7 @@ export function useLetterVariants(vacancyId: string, letter: LetterScreenState):
           setWishOpen(false);
         })
         .catch((reason: unknown) =>
-          setError(apiErrorMessage(reason, 'Другой вариант не собрался. Повторите.')),
+          setError(apiErrorMessage(reason, t('Другой вариант не собрался. Повторите.'))),
         )
         .finally(() => setBusy(false));
     },

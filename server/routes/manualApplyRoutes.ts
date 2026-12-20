@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -113,7 +114,7 @@ async function signed(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return {
@@ -316,7 +317,7 @@ const listQueue: Handler = async (deps, request, reply) => {
 };
 
 const notFound = (request: FastifyRequest, reply: FastifyReply) =>
-  sendError(reply, request, 404, 'manual_application_not_found', 'Отклик не найден.', false);
+  sendError(reply, request, 404, 'manual_application_not_found', t('Отклик не найден.'), false);
 
 function openItem(
   deps: Bound,
@@ -386,7 +387,7 @@ const enqueue: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_manual_application',
-      'Проверьте вакансию.',
+      t('Проверьте вакансию.'),
       false,
     );
   }
@@ -396,7 +397,7 @@ const enqueue: Handler = async (deps, request, reply) => {
       request,
       409,
       'hh_apply_in_progress',
-      'Отклик уже отправляется через hh.ru.',
+      t('Отклик уже отправляется через hh.ru.'),
       false,
     );
   }
@@ -415,7 +416,7 @@ async function enqueueVacancy(
   const quota = await prepareTariffQuota(deps, candidateId);
   const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
   if (!cluster)
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   if (refuseWhenSent(deps, request, reply, candidateId, vacancyId)) return reply;
   const known = deps.queue.get(candidateId, vacancyId);
   const facts = vacancyFacts(cluster, reason, host);
@@ -425,14 +426,14 @@ async function enqueueVacancy(
       request,
       409,
       'manual_queue_full',
-      'Сначала отправьте отклики из очереди.',
+      t('Сначала отправьте отклики из очереди.'),
       false,
     );
   }
   const application = savedApplication(deps, candidateId, vacancyId, facts, known);
   if (application.stage !== 'saved') {
     // prettier-ignore
-    return sendError(reply, request, 409, 'already_applied', 'Отклик уже отправлен.', false, undefined, {
+    return sendError(reply, request, 409, 'already_applied', t('Отклик уже отправлен.'), false, undefined, {
       applicationId: application.id,
     });
   }

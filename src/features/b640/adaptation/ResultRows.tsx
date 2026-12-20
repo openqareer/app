@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import type {
   CareerDiaryResultItem,
@@ -28,7 +29,7 @@ function RowBox({
         className="rs-box"
         type="checkbox"
         id={`rs-${item.goalId}`}
-        aria-label={`В профиль: ${item.title}`}
+        aria-label={t('В профиль: {title}', { title: item.title })}
         disabled={!free}
         checked={card?.details.transfer ? true : free && !pick.skipped.has(item.goalId)}
         onChange={(event) => pick.toggle(item.goalId, event.target.checked)}
@@ -51,10 +52,10 @@ export function ResultRows({ results, moved, pick }: Props) {
     // Без целей итогов нет: одно действие ведёт туда, где их задают (B645, 19.11).
     return (
       <>
-        <p className="mod-text">Целей с замерами за 90 дней нет</p>
+        <p className="mod-text">{t('Целей с замерами за 90 дней нет')}</p>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('d02')}>
-            Задать цели
+            {t('Задать цели')}
           </Link>
         </div>
       </>
@@ -69,8 +70,8 @@ export function ResultRows({ results, moved, pick }: Props) {
             <div className="row-title">{item.title}</div>
             <div className="row-sub">{item.line}</div>
           </div>
-          {item.status === 'behind' ? <span className="tag part">отстаёт</span> : null}
-          {moved.has(item.goalId) ? <span className="tag ok">Перенесено</span> : null}
+          {item.status === 'behind' ? <span className="tag part">{t('отстаёт')}</span> : null}
+          {moved.has(item.goalId) ? <span className="tag ok">{t('Перенесено')}</span> : null}
         </li>
       ))}
     </ul>

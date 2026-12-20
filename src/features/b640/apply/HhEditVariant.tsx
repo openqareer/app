@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon } from '../kit';
 import type { HhEditVariants } from './useHhEditVariants';
 
@@ -13,7 +14,7 @@ export function HhEditVariantButton({ variants, disabled }: ActionsProps) {
     <button
       className="icon-btn"
       type="button"
-      aria-label="Другой вариант"
+      aria-label={t('Другой вариант')}
       aria-busy={busy || undefined}
       disabled={disabled || busy || remaining <= 0}
       onClick={variants.create}
@@ -29,12 +30,12 @@ export function HhEditVariantSwitch({ variants, disabled }: ActionsProps) {
   if (total < 2) return null;
   const locked = disabled || busy;
   return (
-    <div className="var-sw" role="group" aria-label="Варианты правки">
-      <button className="icon-btn" type="button" aria-label="Предыдущий вариант" disabled={locked || index === 0} onClick={() => variants.select(index - 1)}>
+    <div className="var-sw" role="group" aria-label={t('Варианты правки')}>
+      <button className="icon-btn" type="button" aria-label={t('Предыдущий вариант')} disabled={locked || index === 0} onClick={() => variants.select(index - 1)}>
         <Icon name="left" />
       </button>
-      <span className="num">{`${index + 1} из ${total}`}</span>
-      <button className="icon-btn" type="button" aria-label="Следующий вариант" disabled={locked || index >= total - 1} onClick={() => variants.select(index + 1)}>
+      <span className="num">{t('{number} из {total}', { number: index + 1, total })}</span>
+      <button className="icon-btn" type="button" aria-label={t('Следующий вариант')} disabled={locked || index >= total - 1} onClick={() => variants.select(index + 1)}>
         <Icon name="right" />
       </button>
     </div>

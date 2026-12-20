@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -28,7 +29,7 @@ export const listApplicationsQuerySchema = applicationFilterObjectSchema.extend(
   tz: timezoneOffsetSchema,
 }).superRefine((filters, context) => {
   if (filters.from && filters.to && filters.from > filters.to) {
-    context.addIssue({ code: 'custom', message: 'Период задан в обратном порядке', path: ['to'] });
+    context.addIssue({ code: 'custom', message: t('Период задан в обратном порядке'), path: ['to'] });
   }
 });
 
@@ -45,7 +46,7 @@ const bulkFilterBodySchema = applicationFilterObjectSchema
   .extend({ ids: z.array(z.string().trim().min(1).max(120)).min(1).max(APPLICATION_BULK_IDS_LIMIT).optional() })
   .superRefine((filters, context) => {
     if (filters.from && filters.to && filters.from > filters.to) {
-      context.addIssue({ code: 'custom', message: 'Период задан в обратном порядке', path: ['to'] });
+      context.addIssue({ code: 'custom', message: t('Период задан в обратном порядке'), path: ['to'] });
     }
   });
 const bulkPreviewSchema = z.object({ filters: bulkFilterBodySchema, action: bulkActionSchema });
@@ -73,20 +74,20 @@ const companyWantBaseSchema = z.object({
 });
 const companyWantBulkSchema = companyWantBaseSchema.superRefine((input, context) => {
   if (input.action === 'set_next_step' && input.companies.some((company) => !company.nextStep)) {
-    context.addIssue({ code: 'custom', message: 'Для следующего шага нужен текст', path: ['companies'] });
+    context.addIssue({ code: 'custom', message: t('Для следующего шага нужен текст'), path: ['companies'] });
   }
   if (input.action === 'set_stage' && input.companies.some((company) => !company.stage)) {
-    context.addIssue({ code: 'custom', message: 'Для смены статуса нужен статус', path: ['companies'] });
+    context.addIssue({ code: 'custom', message: t('Для смены статуса нужен статус'), path: ['companies'] });
   }
 });
 const companyWantPreviewSchema = companyWantBaseSchema
   .omit({ operationId: true, confirmCount: true })
   .superRefine((input, context) => {
     if (input.action === 'set_next_step' && input.companies.some((company) => !company.nextStep)) {
-      context.addIssue({ code: 'custom', message: 'Для следующего шага нужен текст', path: ['companies'] });
+      context.addIssue({ code: 'custom', message: t('Для следующего шага нужен текст'), path: ['companies'] });
     }
     if (input.action === 'set_stage' && input.companies.some((company) => !company.stage)) {
-      context.addIssue({ code: 'custom', message: 'Для смены статуса нужен статус', path: ['companies'] });
+      context.addIssue({ code: 'custom', message: t('Для смены статуса нужен статус'), path: ['companies'] });
     }
   });
 
@@ -122,14 +123,14 @@ type ApplicationWithLabels<T extends ApplicationRow> = T & {
 
 class ApplicationLabelMissingError extends Error {
   constructor() {
-    super('Метка не найдена.');
+    super(t('Метка не найдена.'));
     this.name = 'ApplicationLabelMissingError';
   }
 }
 
 class BulkConfirmationError extends Error {
   constructor(readonly affectedCount: number) {
-    super('Количество записей изменилось после предпросмотра');
+    super(t('Количество записей изменилось после предпросмотра'));
     this.name = 'BulkConfirmationError';
   }
 }
@@ -434,7 +435,7 @@ async function handleDeleteApplicationLabel(
   if (!candidate) return undefined;
   const { labelId } = request.params as { labelId: string };
   const deleted = applicationStore(deps.candidateStore).deleteApplicationLabel(candidate.id, labelId);
-  if (!deleted) return sendError(reply, request, 404, 'application_label_not_found', 'Метка не найдена.', false);
+  if (!deleted) return sendError(reply, request, 404, 'application_label_not_found', t('Метка не найдена.'), false);
   return { data: { deleted: true }, meta: { requestId: request.id } };
 }
 
@@ -447,8 +448,8 @@ async function handleAssignApplicationLabel(
   if (!candidate) return undefined;
   const { id, labelId } = request.params as { id: string; labelId: string };
   const result = applicationStore(deps.candidateStore).assignApplicationLabel(candidate.id, id, labelId);
-  if (!result.applicationExists) return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден.', false);
-  if (!result.label) return sendError(reply, request, 404, 'application_label_not_found', 'Метка не найдена.', false);
+  if (!result.applicationExists) return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден.'), false);
+  if (!result.label) return sendError(reply, request, 404, 'application_label_not_found', t('Метка не найдена.'), false);
   return { data: { changed: result.changed, label: result.label }, meta: { requestId: request.id } };
 }
 
@@ -461,14 +462,14 @@ async function handleRemoveApplicationLabel(
   if (!candidate) return undefined;
   const { id, labelId } = request.params as { id: string; labelId: string };
   const result = applicationStore(deps.candidateStore).removeApplicationLabel(candidate.id, id, labelId);
-  if (!result.applicationExists) return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден.', false);
-  if (!result.labelExists) return sendError(reply, request, 404, 'application_label_not_found', 'Метка не найдена.', false);
+  if (!result.applicationExists) return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден.'), false);
+  if (!result.labelExists) return sendError(reply, request, 404, 'application_label_not_found', t('Метка не найдена.'), false);
   return { data: { changed: result.changed }, meta: { requestId: request.id } };
 }
 
 function companyWantRepository(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (deps.candidateCompanyWantsRepo) return deps.candidateCompanyWantsRepo;
-  sendError(reply, request, 503, 'company_wants_unavailable', 'Список компаний временно недоступен.', true);
+  sendError(reply, request, 503, 'company_wants_unavailable', t('Список компаний временно недоступен.'), true);
   return null;
 }
 

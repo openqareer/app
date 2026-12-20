@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   RESUME_EDIT_TEXT_MAX,
@@ -31,7 +32,7 @@ function TextForm({ edit, busy, decide, onClose }: RowProps & { readonly onClose
     >
       <textarea
         className="ap-letter cv-e-text"
-        aria-label="Текст правки"
+        aria-label={t('Текст правки')}
         rows={3}
         maxLength={RESUME_EDIT_TEXT_MAX}
         value={text}
@@ -39,10 +40,10 @@ function TextForm({ edit, busy, decide, onClose }: RowProps & { readonly onClose
       />
       <span className="cv-e-acts">
         <button className="cv-undo" type="submit" disabled={busy || !text.trim()}>
-          Сохранить
+          {t('Сохранить')}
         </button>
         <button className="cv-undo" type="button" disabled={busy} onClick={onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </span>
     </form>
@@ -69,7 +70,7 @@ function EditRow({ readOnly, ...props }: RowProps & { readonly readOnly: boolean
               disabled={busy}
               onClick={() => void decide({ action: 'restore', id: edit.id })}
             >
-              Вернуть
+              {t('Вернуть')}
             </button>
           ) : (
             <>
@@ -79,7 +80,7 @@ function EditRow({ readOnly, ...props }: RowProps & { readonly readOnly: boolean
                 disabled={busy}
                 onClick={() => void decide({ action: 'cancel', id: edit.id })}
               >
-                Отменить
+                {t('Отменить')}
               </button>
               <button
                 className="cv-undo"
@@ -87,7 +88,7 @@ function EditRow({ readOnly, ...props }: RowProps & { readonly readOnly: boolean
                 disabled={busy}
                 onClick={() => setEditing(true)}
               >
-                Изменить
+                {t('Изменить')}
               </button>
             </>
           )}
@@ -114,7 +115,7 @@ export function ResumeEdits({ edits, readOnly, onDecide }: Props) {
       await onDecide(decision);
       return true;
     } catch (reason) {
-      toast.show({ text: apiErrorMessage(reason, 'Правка не сохранилась. Повторите.') });
+      toast.show({ text: apiErrorMessage(reason, t('Правка не сохранилась. Повторите.')) });
       return false;
     } finally {
       setBusy(false);
@@ -124,10 +125,12 @@ export function ResumeEdits({ edits, readOnly, onDecide }: Props) {
     <details className="cv-edits">
       <summary className="cv-e-sum">
         <Icon name="target" />
-        {`Что изменено · ${edits.filter((item) => !item.cancelled).length}`}
+        {t('Что изменено · {count}', {
+          count: edits.filter((item) => !item.cancelled).length,
+        })}
         <Icon name="down" />
       </summary>
-      <ul className="cv-e-list" aria-label="Правки под вакансию">
+      <ul className="cv-e-list" aria-label={t('Правки под вакансию')}>
         {edits.map((edit) => (
           <EditRow key={edit.id} edit={edit} busy={busy} readOnly={readOnly} decide={decide} />
         ))}

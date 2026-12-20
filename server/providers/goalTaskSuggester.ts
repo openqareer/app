@@ -1,3 +1,4 @@
+import { requestLanguage } from '../i18n/requestLanguage';
 import {
   GOAL_TASK_JSON_SCHEMA,
   goalTaskSuggestionInstructions,
@@ -60,7 +61,7 @@ class ChainGoalTaskSuggester implements GoalTaskSuggester {
   ) {}
 
   async suggest(input: GoalTaskSuggestionInput): Promise<GoalTaskModelAnswer | null> {
-    const system = goalTaskSuggestionInstructions(input.today);
+    const system = goalTaskSuggestionInstructions(input.today, requestLanguage());
     const user = goalTaskUserMessage(input);
     for (const stage of this.stages) {
       try {

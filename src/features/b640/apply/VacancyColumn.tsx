@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { createContext, useContext, type ReactNode } from 'react';
 import {
   HIDDEN_TEXT_COPY,
@@ -57,11 +58,11 @@ export function VacancyColumn({ head, fallbacks = [], waiting, children }: Vacan
         </div>
         {view.kind === 'loading' ? (
           <p className="ls-state" role="status">
-            Загружаем текст вакансии…
+            {t('Загружаем текст вакансии…')}
           </p>
         ) : null}
         {view.kind === 'missing' ? (
-          <StatusLine state="err" text="Текст вакансии не загрузился" />
+          <StatusLine state="err" text={t('Текст вакансии не загрузился')} />
         ) : null}
         {view.kind === 'hidden' ? <p className="mod-text">{HIDDEN_TEXT_COPY}</p> : null}
         {view.kind === 'text' ? (
@@ -69,7 +70,7 @@ export function VacancyColumn({ head, fallbacks = [], waiting, children }: Vacan
           <div
             className="letter full vac-text"
             role="region"
-            aria-label="Текст вакансии"
+            aria-label={t('Текст вакансии')}
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Фокус нужен для прокрутки текста с клавиатуры.
             tabIndex={0}
           >

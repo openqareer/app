@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -53,7 +54,7 @@ function notFound(request: FastifyRequest, reply: FastifyReply): FastifyReply {
     request,
     404,
     'interview_session_not_found',
-    'Тренировка не найдена.',
+    t('Тренировка не найдена.'),
     false,
   );
 }
@@ -108,7 +109,7 @@ async function answeredQuestion(
     ? context.session.questions.find((item) => item.id === params.data.questionId)
     : undefined;
   if (!question) {
-    sendError(reply, request, 404, 'interview_question_not_found', 'Вопрос не найден.', false);
+    sendError(reply, request, 404, 'interview_question_not_found', t('Вопрос не найден.'), false);
     return null;
   }
   if (!question.answer) {
@@ -117,7 +118,7 @@ async function answeredQuestion(
       request,
       409,
       'interview_question_unanswered',
-      'Сначала ответьте на вопрос.',
+      t('Сначала ответьте на вопрос.'),
       false,
     );
     return null;
@@ -134,7 +135,7 @@ const handleReview: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_interview_review',
-      'Проверьте запрос разбора.',
+      t('Проверьте запрос разбора.'),
       false,
     );
   }
@@ -186,7 +187,7 @@ const handleHelpful: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_interview_helpful',
-      'Укажите, помог ли разбор.',
+      t('Укажите, помог ли разбор.'),
       false,
     );
   }
@@ -230,7 +231,7 @@ async function systemDesignQuestion(
       request,
       409,
       'interview_question_not_system_design',
-      'Схема есть только у задачи System Design.',
+      t('Схема есть только у задачи System Design.'),
       false,
     );
     return null;
@@ -244,10 +245,11 @@ const handleSchema: Handler = async (deps, request, reply) => {
   return { data: schemaView(deps, context), meta: { requestId: request.id } };
 };
 
-const SCHEMA_ERRORS: Readonly<Record<string, readonly [number, string]>> = {
-  missing: [409, 'Схемы по ответу нет: ответ слишком короткий.'],
-  too_many_links: [422, 'В схеме слишком много связей.'],
-};
+function schemaError(code: string): readonly [number, string] {
+  if (code === 'missing') return [409, t('Схемы по ответу нет: ответ слишком короткий.')];
+  if (code === 'too_many_links') return [422, t('В схеме слишком много связей.')];
+  return [422, t('Правка не подходит к схеме.')];
+}
 
 const handleSchemaPut: Handler = async (deps, request, reply) => {
   const context = await systemDesignQuestion(deps, request, reply);
@@ -259,13 +261,13 @@ const handleSchemaPut: Handler = async (deps, request, reply) => {
       request,
       400,
       'invalid_interview_schema',
-      'Проверьте правку схемы.',
+      t('Проверьте правку схемы.'),
       false,
     );
   }
   const result = correctedSchema(body.data, schemaView(deps, context).schema);
   if (!result.ok) {
-    const [status, message] = SCHEMA_ERRORS[result.error] ?? [422, 'Правка не подходит к схеме.'];
+    const [status, message] = schemaError(result.error);
     return sendError(reply, request, status, `interview_schema_${result.error}`, message, false);
   }
   const schema = deps.candidateStore.interviewSimulatorRepo.designSchemas.set(

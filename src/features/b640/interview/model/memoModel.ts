@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { STAR_FIELDS } from '../../../../../shared/starStories';
 import type { PrepParagraph, PrepQuestion } from './prepModel';
 
@@ -33,14 +34,14 @@ function answerText(questionId: string, paragraphs: readonly PrepParagraph[]): s
   const ordered = STAR_FIELDS.flatMap((field) =>
     own.filter((item) => item.field === field).map((item) => item.text.trim()),
   ).filter(Boolean);
-  return ordered.length > 0 ? ordered.join(' ') : 'Ответа пока нет';
+  return ordered.length > 0 ? ordered.join(' ') : t('Ответа пока нет');
 }
 
 export function buildMemo(input: MemoInput): Memo {
   const sections: MemoSection[] = [];
   if (input.questions.length > 0) {
     sections.push({
-      title: 'Ответы',
+      title: t('Ответы'),
       items: input.questions.map((question) => ({
         title: question.question,
         text: answerText(question.id, input.paragraphs),
@@ -48,11 +49,11 @@ export function buildMemo(input: MemoInput): Memo {
     });
   }
   if (input.floor) {
-    sections.push({ title: 'Ожидания по зарплате', items: [{ title: input.floor, text: null }] });
+    sections.push({ title: t('Ожидания по зарплате'), items: [{ title: input.floor, text: null }] });
   }
   if (input.askThem.length > 0) {
     sections.push({
-      title: 'Спросите сами',
+      title: t('Спросите сами'),
       items: input.askThem.map((question) => ({ title: question, text: null })),
     });
   }

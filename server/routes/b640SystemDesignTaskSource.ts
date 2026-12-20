@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
 import type { InterviewSession } from '../domain/interviewSimulator';
 import { buildSystemDesignTask, type SystemDesignTask } from '../domain/systemDesignTask';
@@ -18,7 +19,7 @@ export function taskInputFor(
   const vacancy = application.vacancy;
   const company = vacancy?.companyHidden ? undefined : vacancy?.company;
   const base = {
-    vacancyTitle: vacancy?.title?.trim() || 'роль отклика',
+    vacancyTitle: vacancy?.title?.trim() || t('роль отклика'),
     ...(company ? { company } : {}),
   };
   const target = application.clusterId

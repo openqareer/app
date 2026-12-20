@@ -1,8 +1,10 @@
+import { isRussianInterface } from '../../../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import type { RejectionReviewChecks } from '../../../../../shared/rejectionReview';
 import type { IconName } from '../../kit';
 import { conditionsPath } from '../../career/careerPaths';
 import { buildNodePath } from '../../routes';
-import { longDate, pluralRu } from './responseRow';
+import { longDate } from './responseRow';
 
 /** Проверка экрана «Мало данных» (O7c): что сделать и почему. */
 export interface CheckCard {
@@ -18,28 +20,37 @@ export interface CheckCard {
 const CURRENCY_SIGNS: Readonly<Record<string, string>> = { RUB: '₽', USD: '$', EUR: '€' };
 
 function money(amount: number, currency: string): string {
-  return `${amount.toLocaleString('ru-RU').replace(/\s/gu, ' ')} ${CURRENCY_SIGNS[currency] ?? currency}`;
+  const value = amount.toLocaleString(interfaceLocale()).replace(/\s/gu, ' ');
+  const sign = CURRENCY_SIGNS[currency];
+  return sign && !isRussianInterface() ? `${sign}${value}` : `${value} ${sign ?? currency}`;
 }
 
 /** Вилки: с «Зарплатой от» — сколько вакансий ниже неё; без неё — просьба указать сумму (c10b). */
 function salaryCard(salaryBelow: RejectionReviewChecks['salaryBelow']): CheckCard {
   const base = {
     key: 'salary',
-    title: 'Сверить ожидания по деньгам с вилкой',
+    title: t('Сверить ожидания по деньгам с вилкой'),
     icon: 'wallet',
   } as const;
   if (!salaryBelow) {
     return {
       ...base,
-      why: 'Сколько хотите получать? Зарплата от не указана.',
-      action: 'Указать',
+      why: t('Сколько хотите получать? Зарплата от не указана.'),
+      action: t('Указать'),
       to: conditionsPath(),
     };
   }
   return {
     ...base,
-    why: `В ${salaryBelow.count} из ${salaryBelow.total} ${pluralRu(salaryBelow.total, ['вакансии', 'вакансий', 'вакансий'])} верх вилки ниже ваших ${money(salaryBelow.floor, salaryBelow.currency)}.`,
-    action: 'Открыть вилки',
+    why: t(
+      'В {count} из {total, plural, one {# вакансии} few {# вакансий} many {# вакансий} other {# вакансии}} верх вилки ниже ваших {floor}.',
+      {
+        count: salaryBelow.count,
+        total: salaryBelow.total,
+        floor: money(salaryBelow.floor, salaryBelow.currency),
+      },
+    ),
+    action: t('Открыть вилки'),
     to: buildNodePath('s07'),
   };
 }
@@ -50,18 +61,18 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
   return [
     {
       key: 'unfinished',
-      title: 'Обновить статусы откликов',
-      why: `${unfinished.count} из ${unfinished.total} откликов не завершены.`,
-      action: 'Обновить статусы',
+      title: t('Обновить статусы откликов'),
+      why: t('{count} из {total} откликов не завершены.', { count: unfinished.count, total: unfinished.total }),
+      action: t('Обновить статусы'),
       icon: 'refresh',
       to: buildNodePath('o01'),
     },
     salaryCard(salaryBelow),
     {
       key: 'late',
-      title: 'Откликаться на свежие вакансии',
-      why: `${late.count} из ${late.total} откликов ушли позже, чем через 10 дней после публикации.`,
-      action: 'Показать свежие',
+      title: t('Откликаться на свежие вакансии'),
+      why: t('{count} из {total} откликов ушли позже, чем через 10 дней после публикации.', { count: late.count, total: late.total }),
+      action: t('Показать свежие'),
       icon: 'clock',
       to: buildNodePath('s07'),
     },
@@ -72,5 +83,5 @@ export function checkCards(checks: RejectionReviewChecks): readonly CheckCard[] 
 export function sinceLabel(since: string | null): string {
   const date = longDate(since);
   if (!date) return '';
-  return `${date.startsWith('2 ') ? 'со' : 'с'} ${date}`;
+  return date.startsWith('2 ') ? t('со {date}', { date }) : t('с {date}', { date });
 }

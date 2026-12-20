@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import type { CareerDiaryResultItem } from '../../../../shared/careerDiaryCheckpoints';
@@ -6,7 +7,7 @@ import { GoalTransferDialog } from '../diary/GoalTransfer';
 import { ActionDock, Button, InfoTip } from '../kit';
 
 const CHECK_TIP =
-  'Перед добавлением записи проверяются на внутренние данные работодателя; в профиль идёт только то, что вы записали.';
+  t('Перед добавлением записи проверяются на внутренние данные работодателя; в профиль идёт только то, что вы записали.');
 
 /** Достигнутые цели итогов: их карточки (строка результата и «перенесено» живут в карточке). */
 export function useAchievedCards(items: readonly CareerDiaryResultItem[]) {
@@ -80,7 +81,7 @@ export function TransferBar({ cards, onDone, rows }: TransferBarProps) {
             disabled={chosen.length === 0}
             onClick={() => setOpen(true)}
           >
-            Добавить в профиль
+            {t('Добавить в профиль')}
           </Button>
         }
       />
@@ -92,8 +93,8 @@ export function TransferBar({ cards, onDone, rows }: TransferBarProps) {
             checked={all}
             onChange={(event) => (rows?.setAll ?? setWide)(event.target.checked)}
           />
-          <label htmlFor="rs-all">Добавить в профиль все подтверждённые</label>
-          <InfoTip label="Проверка записей" text={CHECK_TIP} />
+          <label htmlFor="rs-all">{t('Добавить в профиль все подтверждённые')}</label>
+          <InfoTip label={t('Проверка записей')} text={CHECK_TIP} />
         </div>
       ) : null}
       {open && chosen.length > 0 ? (

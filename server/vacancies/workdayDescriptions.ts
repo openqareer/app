@@ -51,6 +51,8 @@ export interface WorkdayDescriptionPool {
   markExpired(vacancyIds: readonly string[], atIso: string): number;
   /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
   sourcesWithPriority?(): readonly string[];
+  /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
+  textArrived?(vacancyId: string): void;
 }
 
 export interface WorkdayDescriptionReport {
@@ -145,6 +147,9 @@ const TEXT_BY_URL_MAX = 500;
 function hostOf(sourceId: string, familyId: string): string {
   return sourceId.slice(familyId.length + 1).split('/')[0] ?? sourceId;
 }
+
+/** Досок с открытой человеком карточкой за такт, сверх счёта семейства. */
+const PRIORITY_BOARDS_PER_TICK = 8;
 
 const DEFAULT_THROTTLE_PAUSE_MS = 15 * 60_000;
 /**
@@ -315,6 +320,7 @@ export class WorkdayDescriptionBackfill {
     const chosen = new Set<string>();
     const taken = new Map<string, number>();
     const hosts = new Set<string>();
+    let urgent = 0;
     const family = (item: SourceAt) => detailTextSourceFor(item.sourceId)?.family;
     const ordered = eligible
       .filter((item) => family(item) !== undefined)
@@ -324,13 +330,17 @@ export class WorkdayDescriptionBackfill {
     for (const item of ordered) {
       const kind = family(item)!;
       const host = `${kind.id}|${hostOf(item.sourceId, kind.id)}`;
+      if (hosts.has(host) || (this.hostDueAt.get(host) ?? 0) > nowMs) continue;
       if (priority.has(item.sourceId)) {
+        // Открытая человеком карточка обходит флаг и счёт семейства, но не паузу хоста и не предел.
+        if (urgent >= PRIORITY_BOARDS_PER_TICK) continue;
+        urgent += 1;
+        hosts.add(host);
         chosen.add(item.sourceId);
         continue;
       }
       const count = taken.get(kind.id) ?? 0;
       if (count >= (this.familyPerTick ?? kind.perTick)) continue;
-      if (hosts.has(host) || (this.hostDueAt.get(host) ?? 0) > nowMs) continue;
       hosts.add(host);
       taken.set(kind.id, count + 1);
       chosen.add(item.sourceId);
@@ -423,6 +433,7 @@ export class WorkdayDescriptionBackfill {
     ) {
       return 'failed';
     }
+    this.write(() => this.pool.textArrived?.(vacancy.id));
     this.attempts.delete(vacancy.id);
     return 'loaded';
   }
