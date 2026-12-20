@@ -1,3 +1,4 @@
+import { clockTime } from '../../../../../shared/i18n/dates';
 import type { B640HhRaiseState } from '../../../../../shared/b640HhRaise';
 
 export type HhRaiseLine =
@@ -8,8 +9,7 @@ export type HhRaiseLine =
       readonly action?: 'retry' | 'sign_in' | 'captcha';
     };
 
-const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+const clock = (iso: string) => clockTime(new Date(iso));
 
 /** Время подъёма, если оно ещё впереди; прошедшее не показываем — поднимет сессия приложения, когда будет открыта. */
 const ahead = (iso: string | null, now: number): string | null =>

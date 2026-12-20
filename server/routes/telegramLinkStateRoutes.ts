@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { userDirectoryFor } from '../auth/userDirectory';
@@ -108,7 +109,7 @@ function readUsername(deps: RouteDeps, log: FastifyBaseLogger, candidateId: stri
 async function handleState(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return undefined;
-  if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+  if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
   const candidateId = principal.candidate.id;
   const repository = notificationRepositoryFor(deps);
   const link = telegramLinkState({

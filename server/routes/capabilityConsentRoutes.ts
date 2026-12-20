@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { DatabaseSync } from 'node:sqlite';
 import { userDirectoryFor } from '../auth/userDirectory';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -37,7 +38,7 @@ function validateConsentSubmission(
       error: {
         status: 409,
         code: 'consent_text_not_approved',
-        message: 'Текст согласия находится на согласовании и пока не может быть принят.',
+        message: t('Текст согласия находится на согласовании и пока не может быть принят.'),
       },
     };
   }
@@ -47,7 +48,7 @@ function validateConsentSubmission(
       error: {
         status: 400,
         code: 'invalid_request',
-        message: 'Поле versionId обязательно.',
+        message: t('Поле versionId обязательно.'),
       },
     };
   }
@@ -56,7 +57,7 @@ function validateConsentSubmission(
       error: {
         status: 409,
         code: 'invalid_consent_version',
-        message: 'Версия согласия устарела или не существует.',
+        message: t('Версия согласия устарела или не существует.'),
       },
     };
   }
@@ -77,7 +78,7 @@ async function resolveUserId(
 function resolveCapability(request: FastifyRequest, reply: FastifyReply): CandidateCapability | null {
   const { capability } = request.params as { capability?: string };
   if (!capability || !isCandidateCapability(capability)) {
-    sendError(reply, request, 404, 'unknown_capability', 'Неизвестная возможность профиля.', false);
+    sendError(reply, request, 404, 'unknown_capability', t('Неизвестная возможность профиля.'), false);
     return null;
   }
   return capability;
@@ -92,7 +93,7 @@ async function handleGetConsent(
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const capability = resolveCapability(request, reply);
   if (!capability) return undefined;
@@ -120,7 +121,7 @@ async function handleListConsents(
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const store = deps.capabilityConsentStore;
   const consents = store ? store.listConsents(userId) : [];
@@ -142,7 +143,7 @@ async function handlePostConsent(
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const capability = resolveCapability(request, reply);
   if (!capability) return undefined;
@@ -164,7 +165,7 @@ async function handlePostConsent(
       request,
       503,
       'capability_consent_unavailable',
-      'Сохранение согласия временно недоступно.',
+      t('Сохранение согласия временно недоступно.'),
       true,
     );
   }
@@ -202,7 +203,7 @@ async function handleDeleteConsent(
   if (resolvedUserId === false) return undefined;
   const userId = resolvedUserId;
   if (!userId) {
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   const capability = resolveCapability(request, reply);
   if (!capability) return undefined;
@@ -213,7 +214,7 @@ async function handleDeleteConsent(
       request,
       503,
       'capability_consent_unavailable',
-      'Отзыв согласия временно недоступен.',
+      t('Отзыв согласия временно недоступен.'),
       true,
     );
   }

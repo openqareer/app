@@ -1,3 +1,4 @@
+import { clockTime } from '../../../../../shared/i18n/dates';
 import { t } from '../../../../../shared/i18n/t';
 import { isoToDateText, readDateText } from '../../kit/dateText';
 
@@ -7,9 +8,9 @@ export type When =
 /** День, затем время: «15:00», а на английском ещё и «3:00 PM». */
 const WHEN_RE = /^(\S+?),?\s+(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\.?)?$/iu;
 
-/** Образец для поля и ошибки: порядок частей даты задаёт язык интерфейса. */
+/** Образец для поля и ошибки: порядок частей даты и вид времени задаёт язык интерфейса. */
 export function whenExample(): string {
-  return `${isoToDateText('2026-11-12')} 15:00`;
+  return `${isoToDateText('2026-11-12')} ${clockTime(new Date(2026, 10, 12, 15))}`;
 }
 
 const formatError = () => t('Дата и время в виде {example}', { example: whenExample() });

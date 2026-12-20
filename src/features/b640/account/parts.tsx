@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useIsMobile } from '../kit';
 import type { B640Node } from '../routes';
@@ -59,7 +60,7 @@ export function ErrorLine({ text, onRetry }: { readonly text: string; readonly o
       <span>{text}</span>
       {onRetry ? (
         <button className="btn is-sm" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       ) : null}
     </p>
@@ -68,7 +69,7 @@ export function ErrorLine({ text, onRetry }: { readonly text: string; readonly o
 
 /** Раздел не прочитался: на телефоне — одна карточка g39z. */
 export function SectionError({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
-  if (useIsMobile()) return <ErrorCard text="Раздел не загрузился" onRetry={onRetry} />;
+  if (useIsMobile()) return <ErrorCard text={t('Раздел не загрузился')} onRetry={onRetry} />;
   return <ErrorLine text={text} onRetry={onRetry} />;
 }
 

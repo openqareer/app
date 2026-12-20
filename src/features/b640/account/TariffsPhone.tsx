@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import type { CandidateBillingSummary } from '../../shell/candidateBillingApi';
 import { ActionDock, Icon, Link } from '../kit';
 import { isPaidPlan, payUrl, planPrice } from './billingModel';
@@ -33,7 +35,7 @@ function Compare({
   const labels = TARIFF_GRID[0].rows.map((row) => row.label);
   return (
     <table className="tfm-cmp">
-      <caption className="vh">Сравнение тарифов</caption>
+      <caption className="vh">{t('Сравнение тарифов')}</caption>
       <thead>
         <tr>
           <td />
@@ -41,7 +43,7 @@ function Compare({
             <th key={tier.id} scope="col" className={mark(index, current)}>
               <b>{tier.name}</b>
               <small>{price(summary, tier)}</small>
-              {index === current ? <em>ваш</em> : null}
+              {index === current ? <em>{t('ваш')}</em> : null}
             </th>
           ))}
         </tr>
@@ -84,8 +86,8 @@ function OtherTiers({
       {others.map(({ tier, id }) => (
         <li key={id}>
           <Link to={payUrl(id)}>
-            <b>Перейти на {tier.name}</b>
-            <span>{price(summary, tier)} в месяц</span>
+            <b>{t('Перейти на {name}', { name: tier.name })}</b>
+            <span>{t('{price} в месяц', { price: price(summary, tier) })}</span>
             <Icon name="right" />
           </Link>
         </li>
@@ -98,10 +100,10 @@ function LiveCard() {
   const live = useLiveConsultantPrice();
   return (
     <section className="tfm-live" aria-labelledby="tfm-live">
-      <h2 id="tfm-live">Живой консультант</h2>
+      <h2 id="tfm-live">{t('Живой консультант')}</h2>
       {live ? (
         <span className="tfm-rate num">
-          {live.rate} <small>в {live.unit}</small>
+          {live.rate} <small>{live.unit}</small>
         </span>
       ) : null}
       <LiveConsultantRequest />
@@ -124,12 +126,14 @@ export function TariffsPhone({ summary }: { readonly summary: CandidateBillingSu
       <Compare summary={summary} current={current} />
       {renew ? (
         <p className="tfm-note renew">
-          {renew} Отключить в <Link to="/app/account/billing">Аккаунте</Link>
+          {rich(t('{note} Отключить в <a>Аккаунте</a>', { note: renew }), {
+              a: (text) => <Link to="/app/account/billing">{text}</Link>,
+            })}
         </p>
       ) : null}
       <OtherTiers summary={summary} current={current} />
       <section className="tfm-all" aria-labelledby="tfm-all">
-        <h2 id="tfm-all">Входит в любой тариф</h2>
+        <h2 id="tfm-all">{t('Входит в любой тариф')}</h2>
         <ul>
           {COMMON_FEATURES.map((label) => (
             <li key={label}>{label}</li>
@@ -142,7 +146,7 @@ export function TariffsPhone({ summary }: { readonly summary: CandidateBillingSu
         <ActionDock
           primary={
             <Link className="btn is-primary" to={payUrl(nextId)}>
-              Перейти на {next?.name}
+              {t('Перейти на {name}', { name: next?.name })}
             </Link>
           }
         />

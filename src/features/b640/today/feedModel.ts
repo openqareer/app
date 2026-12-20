@@ -1,3 +1,4 @@
+import { clockTime } from '../../../../shared/i18n/dates';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type { IconName } from '../kit';
 import { buildNodePath } from '../routes';
@@ -83,11 +84,7 @@ function eventLabel(eventAt: string, timeZone?: string): string | null {
   const day = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'long', timeZone }).format(
     date,
   );
-  const time = new Intl.DateTimeFormat(interfaceLocale(), {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone,
-  }).format(date);
+  const time = clockTime(date, timeZone);
   return `${day}, ${time}`;
 }
 

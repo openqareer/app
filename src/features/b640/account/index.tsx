@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { SectionProps } from '../sections';
 import { NodeStub } from '../shell/NodeStub';
 import { AppScreen } from './AppScreen';
@@ -24,7 +25,7 @@ export function preload(code: string): void {
 
 /** Вход раздела «Аккаунт»: экран по коду узла (B661). */
 export default function Section({ node }: SectionProps) {
-  useB640Title(node.nav === 'tariffs' ? 'Тарифы' : 'Аккаунт');
+  useB640Title(node.nav === 'tariffs' ? t('Тарифы') : t('Аккаунт'));
   if (node.code === 'n00') return <SectionsScreen node={node} />;
   if (node.code === 'n03') return <ConnectionsScreen node={node} />;
   if (node.code === 'n02') return <NotificationSettingsScreen node={node} />;

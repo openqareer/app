@@ -1,3 +1,5 @@
+import { dayMonth } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { eraseAtsForms } from '../apply/ats/atsDesktop';
@@ -10,7 +12,7 @@ import { ErrorLine } from './parts';
 
 /** «19 декабря» — день, когда данные сотрутся. */
 function deadline(purgeAfter: string): string {
-  return new Date(purgeAfter).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return dayMonth(new Date(purgeAfter));
 }
 
 /** B810: после запроса вход закрыт, поэтому вернуть аккаунт можно только письмом. */
@@ -30,14 +32,14 @@ interface AskProps {
 function DeleteDialog({ open, busy, failed, onDelete, onClose, idle }: AskProps) {
   const mobile = useIsMobile();
   return (
-    <Dialog open={open} title="Удалить аккаунт?" className={mobile ? 'acc-sheet dlx-sheet' : undefined} onClose={onClose}>
+    <Dialog open={open} title={t('Удалить аккаунт?')} className={mobile ? 'acc-sheet dlx-sheet' : undefined} onClose={onClose}>
       <ul className="c5-list">
-        <li>Профиль, отклики и дневник сотрутся через 30 дней.</li>
-        {mobile && idle ? null : <li>Автоотклики и публикации по расписанию остановятся сразу.</li>}
-        <li>Вход закроется сразу, на всех устройствах.</li>
-        <li>Вернуть аккаунт до конца срока: {RESTORE_ADDRESS}.</li>
+        <li>{t('Профиль, отклики и дневник сотрутся через 30 дней.')}</li>
+        {mobile && idle ? null : <li>{t('Автоотклики и публикации по расписанию остановятся сразу.')}</li>}
+        <li>{t('Вход закроется сразу, на всех устройствах.')}</li>
+        <li>{t('Вернуть аккаунт до конца срока: {address}.', { address: RESTORE_ADDRESS })}</li>
       </ul>
-      {failed ? <ErrorLine text="Аккаунт не удалён" /> : null}
+      {failed ? <ErrorLine text={t('Аккаунт не удалён')} /> : null}
       <div className={mobile ? 'acc-sheet-acts' : 'actions'}>
         <button
           className="btn is-danger"
@@ -47,10 +49,10 @@ function DeleteDialog({ open, busy, failed, onDelete, onClose, idle }: AskProps)
           onClick={onDelete}
         >
           <Icon name="trash" />
-          Удалить аккаунт
+          {t('Удалить аккаунт')}
         </button>
         <button className={mobile ? 'cnx-keep' : 'btn'} type="button" onClick={onClose}>
-          Оставить
+          {t('Оставить')}
         </button>
       </div>
     </Dialog>
@@ -101,7 +103,7 @@ function useAccountDeletion(initial: AccountDeletion | null) {
 function SignedOutRow({ onExit }: { readonly onExit: () => void }) {
   return (
     <button className="btn is-sm" type="button" onClick={onExit}>
-      Выйти
+      {t('Выйти')}
     </button>
   );
 }
@@ -111,10 +113,10 @@ function DeletionText({ deletion, heading = false }: { readonly deletion: Accoun
   return (
     <>
       <Title className="set-t">
-        {deletion ? `Аккаунт удалится ${deadline(deletion.purgeAfter)}` : 'Удаление аккаунта'}
+        {deletion ? t('Аккаунт удалится {deadline}', { deadline: deadline(deletion.purgeAfter) }) : t('Удаление аккаунта')}
       </Title>
       <span className="set-v">
-        {deletion ? `Вход закрыт. Вернуть: ${RESTORE_ADDRESS}` : 'Данные сотрутся через 30 дней'}
+        {deletion ? t('Вход закрыт. Вернуть: {address}', { address: RESTORE_ADDRESS }) : t('Данные сотрутся через 30 дней')}
       </span>
     </>
   );
@@ -130,7 +132,7 @@ function ExitDock({ onExit }: { readonly onExit: () => void }) {
       primary={
         <button className="btn is-primary is-block" type="button" onClick={onExit}>
           <Icon name="out" />
-          Выйти
+          {t('Выйти')}
         </button>
       }
     />
@@ -145,7 +147,7 @@ function ExitDock({ onExit }: { readonly onExit: () => void }) {
 
 /** g37d: на телефоне запрошенное удаление занимает весь экран, «Выйти» — над навигацией. */
 function GoneScreen({ deletion, onExit }: { readonly deletion: AccountDeletion; readonly onExit: () => void }) {
-  useScreenChrome({ title: 'Аккаунт' });
+  useScreenChrome({ title: t('Аккаунт') });
   return (
     <li className="dlx-gone">
       <div className="set-row">
@@ -174,14 +176,14 @@ export function AccountDeletionRow({ initial, idle }: { readonly initial: Accoun
     <li className="set-row">
       <div className="set-l">
         <DeletionText deletion={deletion} />
-        {state.failed && !state.asking ? <ErrorLine text="Не получилось" /> : null}
+        {state.failed && !state.asking ? <ErrorLine text={t('Не получилось')} /> : null}
       </div>
       <div className="set-r">
         {deletion ? (
           <SignedOutRow onExit={exit} />
         ) : (
           <button className="btn is-line is-danger" type="button" onClick={state.ask}>
-            Удалить аккаунт
+            {t('Удалить аккаунт')}
           </button>
         )}
       </div>

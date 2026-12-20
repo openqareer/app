@@ -1,3 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
+import { legalHref } from '../../site/legalHref';
 import { Fragment, useState } from 'react';
 import type { CandidateBillingPlanId, CandidateBillingSummary } from '../../shell/candidateBillingApi';
 import {
@@ -26,9 +29,9 @@ export interface CheckoutScreenProps {
 type Problem = 'start' | 'check' | 'declined' | 'waiting' | null;
 
 const PROBLEM_TEXT: Readonly<Record<Exclude<Problem, 'declined' | null>, string>> = {
-  start: 'Счёт не создался',
-  check: 'Проверить оплату не получилось',
-  waiting: 'Оплата ещё не пришла',
+  start: t('Счёт не создался'),
+  check: t('Проверить оплату не получилось'),
+  waiting: t('Оплата ещё не пришла'),
 };
 
 /**
@@ -95,8 +98,8 @@ function Declined() {
     <div className="c12-alert" role="alert">
       <Icon name="warn" />
       <div>
-        <p className="c12-alert-t">Банк отклонил платёж</p>
-        <p className="c12-alert-s">Деньги не списаны.</p>
+        <p className="c12-alert-t">{t('Банк отклонил платёж')}</p>
+        <p className="c12-alert-s">{t('Деньги не списаны.')}</p>
       </div>
     </div>
   );
@@ -119,8 +122,10 @@ function RenewalConsent({ flow, price }: ConsentProps) {
         onChange={(event) => flow.chooseAutoRenew(event.currentTarget.checked)}
       />
       <span>
-        Согласен на автоматическое списание {price} раз в месяц. Отключить можно в любой момент в разделе «Подписка и
-        оплата».
+        {t(
+          'Согласен на автоматическое списание {price} раз в месяц. Отключить можно в любой момент в разделе «Подписка и оплата».',
+          { price },
+        )}
       </span>
     </label>
   );
@@ -146,7 +151,7 @@ function Actions({ flow, verified, stayLabel }: ActionsProps) {
       <div className="actions">
         <button className="btn is-primary" type="button" disabled={!verified || flow.busy} aria-busy={flow.busy || undefined} onClick={flow.start}>
           <Icon name="out" />
-          Перейти к оплате
+          {t('Перейти к оплате')}
         </button>
         {stay}
       </div>
@@ -156,13 +161,27 @@ function Actions({ flow, verified, stayLabel }: ActionsProps) {
     <div className="actions">
       <a className="btn is-primary" href={paymentUrl} target="_blank" rel="noopener noreferrer">
         <Icon name="out" />
-        Открыть страницу оплаты
+        {t('Открыть страницу оплаты')}
       </a>
       <button className="btn" type="button" disabled={flow.busy} aria-busy={flow.busy || undefined} onClick={flow.check}>
-        Проверить оплату
+        {t('Проверить оплату')}
       </button>
       {stay}
     </div>
+  );
+}
+
+function PaymentTerms() {
+  return (
+    <p className="pay-terms">
+      {rich(t('Оплачивая, вы принимаете <a>пользовательское соглашение</a>'), {
+        a: (text) => (
+          <a href={legalHref('terms')} target="_blank" rel="noopener noreferrer">
+            {text}
+          </a>
+        ),
+      })}
+    </p>
   );
 }
 
@@ -171,10 +190,10 @@ export function CheckoutScreen({ node, summary, planId, onPaid }: CheckoutScreen
   const { session, navigate } = useShell();
   const toast = useToast();
   const name = tierOf(planId).name;
-  useScreenChrome({ crumb: 'Переход к оплате' });
+  useScreenChrome({ crumb: t('Переход к оплате') });
   const flow = useCheckout(planId, () => {
     onPaid();
-    toast.show({ text: `${name} подключён` });
+    toast.show({ text: t({ id: 'plan.activated', message: '{name} подключён' }, { name }) });
     navigate(buildNodePath('t03'));
   });
   const verified = emailConfirmed(session);
@@ -184,34 +203,29 @@ export function CheckoutScreen({ node, summary, planId, onPaid }: CheckoutScreen
       <div className="col t3-col">
         <section className="lead" aria-labelledby="b640-pay-title">
           <h2 className="lead-title is-long" id="b640-pay-title">
-            Перейти к оплате {name}
+            {t('Перейти к оплате {name}', { name })}
           </h2>
           <dl className="kv">
             {checkoutLines(summary, planId).map(([label, value]) => (
               <Fragment key={label}>
                 <dt>{label}</dt>
-                <dd className={label === 'Сумма' ? 'num' : undefined}>{value}</dd>
+                <dd className={label === t('Сумма') ? 'num' : undefined}>{value}</dd>
               </Fragment>
             ))}
           </dl>
           {summary.recurringApproved ? <RenewalConsent flow={flow} price={planPrice(summary, planId) ?? ''} /> : null}
-          <p className="pay-terms">
-            Оплачивая, вы принимаете{' '}
-            <a href="/legal/terms" target="_blank" rel="noopener noreferrer">
-              пользовательское соглашение
-            </a>
-          </p>
+          <PaymentTerms />
           {problem === 'declined' ? <Declined /> : null}
           {problem && problem !== 'declined' ? <ErrorLine text={PROBLEM_TEXT[problem]} /> : null}
           {verified ? null : (
             <p className="set-res is-err" role="alert">
-              <span>Сначала подтвердите почту</span>
+              <span>{t('Сначала подтвердите почту')}</span>
               <Link className="btn is-sm" to={buildNodePath('n04')}>
-                Открыть
+                {t('Открыть')}
               </Link>
             </p>
           )}
-          <Actions flow={flow} verified={verified} stayLabel={`Остаться на ${tierOf(summary.currentPlan).name}`} />
+          <Actions flow={flow} verified={verified} stayLabel={t('Остаться на {name}', { name: tierOf(summary.currentPlan).name })} />
         </section>
       </div>
     </div>

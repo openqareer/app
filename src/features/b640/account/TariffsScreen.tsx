@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import {
   getCandidateBillingSummary,
   type CandidateBillingSummary,
@@ -45,10 +47,12 @@ function Buy({
     const note = renewNote(summary);
     return (
       <div className="buy">
-        <span className="cur">Ваш тариф</span>
+        <span className="cur">{t('Ваш тариф')}</span>
         {note ? (
           <p className="renew">
-            {note} Отключить в <Link to="/app/account/billing">Аккаунте</Link>
+            {rich(t('{note} Отключить в <a>Аккаунте</a>', { note }), {
+              a: (text) => <Link to="/app/account/billing">{text}</Link>,
+            })}
           </p>
         ) : null}
       </div>
@@ -58,7 +62,7 @@ function Buy({
   return (
     <div className="buy">
       <Link className={state === 'next' ? 'btn is-primary' : 'btn'} to={payUrl(tier.id)}>
-        Перейти на {tier.name}
+        {t('Перейти на {name}', { name: tier.name })}
       </Link>
     </div>
   );
@@ -84,7 +88,7 @@ function TierCard({
         {tier.priceRub > 0 ? (
           <>
             {' '}
-            <small>в месяц</small>
+            <small>{t('в месяц')}</small>
           </>
         ) : null}
       </div>
@@ -114,7 +118,7 @@ function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
         ))}
       </div>
       <section className="tf-all" aria-labelledby="b640-common-title">
-        <h2 id="b640-common-title">Входит в любой тариф</h2>
+        <h2 id="b640-common-title">{t('Входит в любой тариф')}</h2>
         <ul className="tf-chips">
           {COMMON_FEATURES.map((label) => (
             <li key={label}>{label}</li>
@@ -122,10 +126,10 @@ function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
         </ul>
       </section>
       <section className="cons-card cons-slim" aria-labelledby="b640-live-title">
-        <h2 id="b640-live-title">Живой консультант</h2>
+        <h2 id="b640-live-title">{t('Живой консультант')}</h2>
         {live ? (
           <div className="price num">
-            {live.rate} <small>в {live.unit}</small>
+            {live.rate} <small>{live.unit}</small>
           </div>
         ) : null}
         <LiveConsultantRequest />
@@ -147,7 +151,7 @@ export function TariffsScreen({ node }: { readonly node: B640Node }) {
       aria-busy={load.state === 'loading' || undefined}
     >
       {load.state === 'error' ? (
-        <ErrorLine text="Тарифы не загрузились" onRetry={load.retry} />
+        <ErrorLine text={t('Тарифы не загрузились')} onRetry={load.retry} />
       ) : null}
       {load.state === 'ready' ? (
         phone ? (

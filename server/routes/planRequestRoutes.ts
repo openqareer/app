@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -28,10 +29,10 @@ const handleCreatePlanRequest: Handler = async (deps, request, reply) => {
   if (!candidate) return undefined;
   const parsed = planRequestSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'plan_request_invalid', 'Выберите тариф для заявки.', false);
+    return sendError(reply, request, 400, 'plan_request_invalid', t('Выберите тариф для заявки.'), false);
   }
   if (!candidateStore.requestPlan) {
-    return sendError(reply, request, 503, 'plan_requests_unavailable', 'Заявки временно не принимаются.', true);
+    return sendError(reply, request, 503, 'plan_requests_unavailable', t('Заявки временно не принимаются.'), true);
   }
   const isRepeat = (candidateStore.listPlanRequests?.(candidate.id) ?? []).some(
     (existing) => existing.planId === parsed.data.planId,

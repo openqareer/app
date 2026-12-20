@@ -1,5 +1,5 @@
-import { dayMonth } from '../../../../../shared/i18n/dates';
-import { interfaceLocale, t } from '../../../../../shared/i18n/t';
+import { clockTime, dayMonth } from '../../../../../shared/i18n/dates';
+import { t } from '../../../../../shared/i18n/t';
 import { askQuestionOfId } from '../../../../../shared/interviewAsks';
 import { STAR_FIELDS, type StarStoryView } from '../../../../../shared/starStories';
 import type { VacancyApplicationSnapshot } from '../../../../../shared/vacancyApplication';
@@ -135,11 +135,7 @@ export function formatInterviewWhen(iso: string | null, timeZone?: string): stri
   if (!iso || Number.isNaN(Date.parse(iso))) return null;
   const date = new Date(iso);
   const day = dayMonth(date, 'long', timeZone);
-  const time = new Intl.DateTimeFormat(interfaceLocale(), {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone,
-  }).format(date);
+  const time = clockTime(date, timeZone);
   return `${day}, ${time}`;
 }
 
