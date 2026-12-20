@@ -1,3 +1,4 @@
+import { useDisplayCurrency } from './priceCurrency';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -34,6 +35,7 @@ export function TariffMobileView({
   billingPanel,
   onSelectTier,
 }: TariffMobileViewProps) {
+  useDisplayCurrency();
   const [currentView, setCurrentView] = useState<string>(initialView);
 
   if (currentView === 'cmp') {

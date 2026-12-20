@@ -94,6 +94,7 @@ import { currentIpCountryResolver } from './auth/userRegion/ipCountrySchedule';
 import { notifyOwner } from './notifications/ownerTelegram';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
 import { billingStoreFor } from './billing/billingStoreFor';
+import { createPageCurrency } from './billing/pageCurrency';
 import { registerBillingRoutes } from './billing/billingRoutes';
 import { registerQuotaRoutes } from './billing/quotaRoutes';
 import { registerTariffFeatureGuard } from './routes/tariffFeatureGuard';
@@ -791,6 +792,25 @@ function closeOwnedCandidateRepos(
   if (!options.accountDeletionStore) deps.accountDeletionStore?.close();
 }
 
+/** Страницы сайта: цена на них — в валюте того, кто смотрит. */
+function registerPages(
+  app: FastifyInstance,
+  config: ServerConfig,
+  deps: RouteDeps,
+  serveStatic: boolean,
+  isSignedIn: (request: FastifyRequest) => boolean | Promise<boolean>,
+): Promise<void> {
+  const pricing = deps.regionalPricing;
+  return registerStaticDelivery(
+    app,
+    config,
+    serveStatic,
+    isSignedIn,
+    profilePhotoReader(config, deps.candidateStore),
+    pricing && createPageCurrency({ pricing, authService: deps.authService, config }),
+  );
+}
+
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const {
     config,
@@ -838,6 +858,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   await registerApiRoutes(app, deps);
   registerErrorHandler(app);
-  await registerStaticDelivery(app, config, serveStatic, isSignedIn, profilePhotoReader(config, deps.candidateStore));
+  await registerPages(app, config, deps, serveStatic, isSignedIn);
   return app;
 }
