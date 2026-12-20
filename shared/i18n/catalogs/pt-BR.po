@@ -19491,7 +19491,7 @@ msgstr "Análise de recusas"
 #. js-lingui-explicit-id
 #: src/features/b640/routes/responses.ts:32
 msgid "Разбор откликов"
-msgstr "Análise das candidaturas"
+msgstr "Análise de envios"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/PracticeReview.tsx:96

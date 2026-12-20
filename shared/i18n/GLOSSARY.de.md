@@ -24,7 +24,7 @@
 | формат: офис, гибрид, удалённо | vor Ort, hybrid, remote | |
 | условия поиска | Suchkriterien | |
 | зарплата не указана | nicht angegeben | |
-| 1-й круг (LinkedIn) | Kontakt 1. Grades | |
+| 1-й круг (LinkedIn) | 1. Grad | в пояснениях — «Kontakt 1. Grades» |
 | «Своя вакансия» | Eigene Stelle | |
 | автоотклики | Auto-Bewerbungen | |
 | отказ; разбор отказов | Absage; Absagen-Analyse | |

@@ -203,13 +203,13 @@ msgstr "{applicationsLine} · ohne Zahlung aktiv"
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/desktop/CompanyCard.tsx:29
 msgid "{circle, plural, =1 {1 круг} other {# круг}}"
-msgstr "{circle, plural, =1 {Kontakt 1. Grades} =2 {Kontakt 2. Grades} =3 {Kontakt 3. Grades} one {Kontakt #. Grades} other {Kontakt #. Grades}}"
+msgstr "{circle, plural, =1 {1. Grad} =2 {2. Grad} =3 {3. Grad} one {#. Grad} other {#. Grad}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/card/acquaintances.ts:16
 #: src/features/b640/vacancies/card/HireBlock.tsx:53
 msgid "{circle, plural, =1 {1-й круг} other {#-й круг}}"
-msgstr "{circle, plural, =1 {Kontakt 1. Grades} =2 {Kontakt 2. Grades} =3 {Kontakt 3. Grades} one {Kontakt #. Grades} other {Kontakt #. Grades}}"
+msgstr "{circle, plural, =1 {1. Grad} =2 {2. Grad} =3 {3. Grad} one {#. Grad} other {#. Grad}}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/ConnectionRows.tsx:32
@@ -19491,7 +19491,7 @@ msgstr "Auswertung der Absagen"
 #. js-lingui-explicit-id
 #: src/features/b640/routes/responses.ts:32
 msgid "Разбор откликов"
-msgstr "Auswertung der Bewerbungen"
+msgstr "Bewerbungsanalyse"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/PracticeReview.tsx:96
