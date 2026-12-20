@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { CoachApiError } from '../../coach/apiClient';
 import { ladderRefusalText } from '../../tariffs/ladderRefusals';
 
@@ -7,14 +8,14 @@ export type PickFailure =
   | { readonly kind: 'retry'; readonly text: string }
   | { readonly kind: 'stop'; readonly text: string };
 
-export const PICK_ERROR = 'Роли не сохранились. Отметки остались — попробуйте ещё раз.';
-const PICK_STOP = 'Роли не сохранились. Отметки остались.';
+export const PICK_ERROR = t('Роли не сохранились. Отметки остались — попробуйте ещё раз.');
+const PICK_STOP = t('Роли не сохранились. Отметки остались.');
 
 /** Подпись выхода — как в строке под фильтрами «Вакансий» (макеты B832 R4–R6). */
 function exitLabel(error: CoachApiError): string {
   return error.code === 'role_limit' && error.details.max !== 1
-    ? 'Все роли на Pro'
-    : 'Другие роли на Standard';
+    ? t('Все роли на Pro')
+    : t('Другие роли на Standard');
 }
 
 /**

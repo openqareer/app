@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 import { Icon, Link } from '../kit';
@@ -12,8 +13,8 @@ import { ConditionsWhere } from './ConditionsWhere';
 import { useToggleList } from './ToggleChecks';
 
 const FORMATS = [
-  ['office', 'В офисе'],
-  ['hybrid', 'Гибрид'],
+  ['office', t('В офисе')],
+  ['hybrid', t('Гибрид')],
 ] as const;
 
 function SalaryField(props: {
@@ -26,14 +27,14 @@ function SalaryField(props: {
   const id = useId();
   return (
     <div className="cc-money">
-      <label htmlFor={id}>Деньги от, ₽ в месяц на руки</label>
+      <label htmlFor={id}>{t('Деньги от, ₽ в месяц на руки')}</label>
       <input
         id={id}
         className="cc-input"
         type="text"
         inputMode="numeric"
         value={props.salary}
-        placeholder="Не указано"
+        placeholder={t('Не указано')}
         aria-invalid={props.error ? true : undefined}
         aria-describedby={props.error ? `${id}-err` : undefined}
         onChange={(event) => props.onSalary(event.target.value)}
@@ -51,7 +52,7 @@ function SalaryField(props: {
           checked={props.withoutSalary}
           onChange={(event) => props.onWithout(event.target.checked)}
         />
-        Показывать вакансии без зарплаты
+        {t('Показывать вакансии без зарплаты')}
       </label>
     </div>
   );
@@ -66,7 +67,7 @@ function FormatField(props: {
   const { format } = props;
   return (
     <fieldset className="cc-format">
-      <legend>Формат</legend>
+      <legend>{t('Формат')}</legend>
       <div className="chips">
         {FORMATS.map(([kind, label]) => (
           <button
@@ -148,7 +149,7 @@ function SaveError({ onRetry }: { readonly onRetry: () => void }) {
   useEffect(() => box.current?.scrollIntoView?.({ block: 'center' }), []);
   return (
     <div ref={box}>
-      <ConditionsError text="Не сохранилось." onRetry={onRetry} />
+      <ConditionsError text={t('Не сохранилось.')} onRetry={onRetry} />
     </div>
   );
 }
@@ -166,7 +167,7 @@ function SaveRow({ narrow, busy }: { readonly narrow: boolean; readonly busy: bo
       disabled={busy}
       aria-busy={busy || undefined}
     >
-      Сохранить условия
+      {t('Сохранить условия')}
     </button>
   );
   if (narrow) return save;
@@ -174,7 +175,7 @@ function SaveRow({ narrow, busy }: { readonly narrow: boolean; readonly busy: bo
     <div className="cr-form-act cc-act">
       {save}
       <Link className="btn is-quiet" to={buildNodePath('s09')}>
-        Отменить
+        {t('Отменить')}
       </Link>
     </div>
   );
@@ -188,11 +189,11 @@ function Fields(props: { readonly draft: Draft; readonly narrow: boolean }) {
   return (
     <>
       <h2 className="cc-title" id="ccf-title">
-        Условия поиска
+        {t('Условия поиска')}
       </h2>
       {narrow ? null : (
         <p className="cc-n">
-          Увидите только вакансии, которые подходят вам по деньгам, городу и формату.
+          {t('Увидите только вакансии, которые подходят вам по деньгам, городу и формату.')}
         </p>
       )}
       <ConditionsWhere where={draft.where} facets={facets} onChange={draft.setWhere} />
@@ -223,7 +224,7 @@ export function ConditionsForm(props: FormProps) {
       {narrow ? null : (
         <Link className="cc-crumb" to={buildNodePath('s09')}>
           <Icon name="left" />
-          Карьера
+          {t('Карьера')}
         </Link>
       )}
       <form
@@ -237,7 +238,7 @@ export function ConditionsForm(props: FormProps) {
           <Fields draft={draft} narrow={narrow} />
           {narrow ? (
             <Link className="btn is-quiet cc-cancel" to={buildNodePath('s09')}>
-              Отменить
+              {t('Отменить')}
             </Link>
           ) : (
             tail

@@ -1,13 +1,14 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { StatusLine } from '../kit';
 import type { RoleRow } from './rolesModel';
 import { saveLowerIncome, type LowerIncomeAnswer, type ProfessionWage } from './professionPathApi';
-import { formatFork, incomeShift, parseWage, shiftPhrase } from './professionPathModel';
+import { formatFork, incomeShift, shiftPhrase } from './professionPathModel';
 
 const ANSWERS: ReadonlyArray<readonly [LowerIncomeAnswer, string]> = [
-  ['yes', 'Да'],
-  ['no', 'Нет'],
-  ['depends', 'Зависит'],
+  ['yes', t('Да')],
+  ['no', t('Нет')],
+  ['depends', t('Зависит')],
 ];
 
 export function LowerIncomeAsk(props: {
@@ -30,7 +31,7 @@ export function LowerIncomeAsk(props: {
   return (
     <fieldset className="optin s11-ask">
       <legend>{props.question}</legend>
-      <div className="chips" role="group" aria-label="Ответ">
+      <div className="chips" role="group" aria-label={t('Ответ')}>
         {ANSWERS.map(([value, label]) => (
           <button
             className="chip"
@@ -43,7 +44,9 @@ export function LowerIncomeAsk(props: {
           </button>
         ))}
       </div>
-      {failed ? <StatusLine state="err" text="Ответ не сохранился. Попробуйте ещё раз." /> : null}
+      {failed ? (
+        <StatusLine state="err" text={t('Ответ не сохранился. Попробуйте ещё раз.')} />
+      ) : null}
     </fieldset>
   );
 }
@@ -69,18 +72,22 @@ function Comparison(props: {
 }) {
   const { wage, current, bridge } = props;
   const shift = incomeShift(wage.min, wage.max, current);
-  const bridgeWage = bridge ? parseWage(bridge.wage) : null;
+  const bridgeWage =
+    bridge?.wageMin && bridge.wageMax ? { min: bridge.wageMin, max: bridge.wageMax } : null;
   // Вопрос о временном снижении — и когда вилка ниже, и когда по пути к ней промежуточная роль платит меньше.
   const lowest = Math.min(wage.min, bridgeWage?.min ?? wage.min);
   const dip = lowest < current ? Math.round(((current - lowest) / current) * 100) : 0;
-  const range = shift.kind === 'lower' ? `${shift.from}–${shift.to} %` : `${dip} %`;
+  const range = shift.kind === 'lower' ? `${shift.from}–${shift.to}` : `${dip}`;
   return (
     <>
       <div className="cr-lines cr-flush">
-        <Line title="Сейчас" value={`${current.toLocaleString('ru-RU')} ₽`} />
+        <Line
+          title={t('Сейчас')}
+          value={t('{amounts} ₽', { amounts: current.toLocaleString(interfaceLocale()) })}
+        />
         {bridge && bridgeWage ? (
           <Line
-            title="Промежуточная роль"
+            title={t('Промежуточная роль')}
             note={shiftPhrase(bridgeWage.min, bridgeWage.max, current)}
             value={bridge.wage ?? ''}
           />
@@ -93,7 +100,7 @@ function Comparison(props: {
       </div>
       {shift.kind === 'lower' || dip > 0 ? (
         <LowerIncomeAsk
-          question={`Готовы на время перехода к доходу на ${range} ниже?`}
+          question={t('Готовы на время перехода к доходу на {range} % ниже?', { range })}
           initial={props.answer}
         />
       ) : null}
@@ -113,7 +120,7 @@ export function ProfessionMoney(props: {
   return (
     <section className="card cr-card" aria-labelledby="money-title">
       <div className="cr-sec-h">
-        <h2 id="money-title">Доход при переходе</h2>
+        <h2 id="money-title">{t('Доход при переходе')}</h2>
       </div>
       {wage.state === 'ready' ? (
         props.current ? (
@@ -128,7 +135,9 @@ export function ProfessionMoney(props: {
           <p className="cr-money s11-metric num">{formatFork(wage.min, wage.max)}</p>
         )
       ) : (
-        <p className="cr-sum">Мало данных: вакансий с зарплатой {wage.sampleSize}</p>
+        <p className="cr-sum">
+          {t('Мало данных: вакансий с зарплатой {count}', { count: wage.sampleSize })}
+        </p>
       )}
     </section>
   );

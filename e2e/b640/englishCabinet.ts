@@ -7,6 +7,8 @@ const CYRILLIC = /[а-яё]/iu;
 const DATA: Readonly<Record<string, string>> = {
   // Места переводит сам кабинет, а исход доставки он читает из записанного ответа площадки.
   Москва: 'Москва',
+  'Удалённо из РФ': 'Удалённо из РФ',
+  'Удалённо из любой страны': 'Удалённо из любой страны',
   Русский: 'Русский',
   Английский: 'Английский',
   'Не доставлено: нужен вход в hh.ru': 'Не доставлено: нужен вход в hh.ru',
@@ -113,6 +115,8 @@ export async function readScreen(page: Page, root: string) {
         .join('\n'),
       clipped: all
         .filter((item) => item.childElementCount === 0 && !item.closest('.vh'))
+        // Заголовок только для чтения с экрана сжат до точки: обрезать в нём нечего.
+        .filter((item) => item.clientWidth > 1)
         .filter(
           (item) =>
             getComputedStyle(item).overflowX !== 'visible' &&

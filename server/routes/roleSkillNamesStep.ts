@@ -1,3 +1,5 @@
+import { requestLanguage } from '../i18n/requestLanguage';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
 import type { FastifyReply } from 'fastify';
 import { canonicalizeSkill } from '../connectors/managementSkillsDictionary';
 import type { RoleSkillAssessmentRun } from '../domain/roleSkillAssessment';
@@ -51,6 +53,8 @@ export async function russianNameMap(
   reply: FastifyReply,
   names: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
+  // Русские имена нужны русскому читателю; остальные видят названия из вакансий.
+  if (requestLanguage() !== SOURCE_LANGUAGE) return new Map();
   const dictionary = russianNamesFromDictionary(names);
   const rest = names.filter((name) => !dictionary.has(name) && !CYRILLIC.test(name) && !modelNames.has(name));
   remember(await translatedByModel(deps, reply, rest));
@@ -101,6 +105,7 @@ export async function withRussianContextNames<T extends NamedContext>(
  * без вызова модели и сливает повторы («Team leadership» — тоже «Управление командой»).
  */
 export function russianSkillNames(names: readonly string[]): string[] {
+  if (requestLanguage() !== SOURCE_LANGUAGE) return [...new Set(names)];
   const dictionary = russianNamesFromDictionary(names);
   return [...new Set(names.map((name) => dictionary.get(name) ?? name))];
 }

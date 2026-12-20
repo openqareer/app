@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { Icon } from '../kit';
 import type { ToggleList } from './ToggleChecks';
@@ -11,7 +12,7 @@ function StopEditor({ stop, id }: { readonly stop: ToggleList; readonly id: stri
   };
   return (
     <div className="cc-stop-body" id={id}>
-      <div className="chips" role="group" aria-label="Компании">
+      <div className="chips" role="group" aria-label={t('Компании')}>
         {stop.items.map((item) => (
           <button
             className="chip"
@@ -25,13 +26,13 @@ function StopEditor({ stop, id }: { readonly stop: ToggleList; readonly id: stri
           </button>
         ))}
       </div>
-      <label htmlFor={`${id}-add`}>Компания</label>
+      <label htmlFor={`${id}-add`}>{t('Компания')}</label>
       <input
         id={`${id}-add`}
         className="cc-input"
         type="text"
         value={text}
-        placeholder="Например, Ладога Банк"
+        placeholder={t('Например, Ладога Банк')}
         autoComplete="off"
         onChange={(event) => setText(event.target.value)}
         onBlur={add}
@@ -61,7 +62,7 @@ export function ConditionsStop({ stop }: { readonly stop: ToggleList }) {
       >
         <Icon name="building" />
         <span className="cc-stop-t">
-          <b>Стоп-лист</b>
+          <b>{t('Стоп-лист')}</b>
           {names ? <span>{names}</span> : null}
         </span>
         <Icon name="right" />

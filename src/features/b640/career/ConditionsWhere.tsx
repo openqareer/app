@@ -1,3 +1,5 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { searchPlaceLabel } from '../../i18n/searchPlaceLabel';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { searchGeoPlaces, type GeoPlace } from '../../../../shared/geo/geoDirectory';
 import type { ConditionPlaceCounts } from '../../../../shared/matchedVacancyFacets';
@@ -83,7 +85,7 @@ function PlaceSearch(props: PlaceGroupProps & { readonly onDone: () => void }) {
         ref={input}
         className="cc-input"
         type="search"
-        aria-label={`Найти: ${props.add.toLocaleLowerCase('ru')}`}
+        aria-label={t('Найти: {what}', { what: props.add.toLocaleLowerCase(interfaceLocale()) })}
         autoComplete="off"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -93,7 +95,7 @@ function PlaceSearch(props: PlaceGroupProps & { readonly onDone: () => void }) {
         }}
       />
       {found.length > 0 ? (
-        <div className="chips" role="group" aria-label="Найденные места">
+        <div className="chips" role="group" aria-label={t('Найденные места')}>
           {found.map((place) => (
             <button
               className="chip is-add"
@@ -102,7 +104,7 @@ function PlaceSearch(props: PlaceGroupProps & { readonly onDone: () => void }) {
               onClick={() => pick(place.value)}
             >
               <Icon name="plus" />
-              {place.value}
+              {searchPlaceLabel(place.value)}
             </button>
           ))}
         </div>
@@ -122,7 +124,7 @@ function PlaceGroup(props: PlaceGroupProps) {
         {props.chips.map((chip) => (
           <Chip
             key={chip.value}
-            label={chip.label}
+            label={searchPlaceLabel(chip.label)}
             count={chip.count}
             flag={chip.code}
             pressed={props.where.locations.includes(chip.value)}
@@ -153,21 +155,21 @@ function Tiles({ where, facets, onChange }: WhereProps) {
   });
   return (
     <div className="cc-wts">
-      <Tile icon="pin" label="В России" {...side('ru')} />
+      <Tile icon="pin" label={t('В России')} {...side('ru')} />
       <Tile
         icon="devices"
-        label="Удалённо"
+        label={t('Удалённо')}
         pressed={places.isRemoteOn(where)}
         count={places.remoteCount(facets)}
         onClick={() => onChange(places.toggleRemote(where))}
       />
-      <Tile icon="plane" label="За рубежом" {...side('abroad')} />
+      <Tile icon="plane" label={t('За рубежом')} {...side('abroad')} />
     </div>
   );
 }
 
 function RemoteFromChips({ where, facets, onChange }: WhereProps) {
-  const title = 'Удалённо, откуда работаете';
+  const title = t('Удалённо, откуда работаете');
   return (
     <>
       <span className="cc-wp-l">{title}</span>
@@ -175,7 +177,7 @@ function RemoteFromChips({ where, facets, onChange }: WhereProps) {
         {(['ru', 'any'] as const).map((from) => (
           <Chip
             key={from}
-            label={from === 'ru' ? 'Из России' : 'Из любой страны'}
+            label={from === 'ru' ? t('Из России') : t('Из любой страны')}
             pressed={places.isRemoteFromOn(where, from)}
             count={places.remoteFromCount(facets, from)}
             onClick={() => onChange(places.toggleRemoteFrom(where, from))}
@@ -207,7 +209,7 @@ function RelocationHelpChip({ where, facets, onChange }: WhereProps) {
       >
         {pressed ? <Icon name="check" /> : null}
         <Icon name="handshake" className="cc-prop-ico" />
-        Только где помогают с переездом
+        {t('Только где помогают с переездом')}
         {count === undefined ? null : <span className="cc-cn">{count}</span>}
       </button>
     </div>
@@ -221,15 +223,18 @@ export function ConditionsWhere(props: WhereProps) {
   return (
     <fieldset className="cc-where">
       <legend>
-        <h3>Где работать</h3>
+        <h3>{t('Где работать')}</h3>
       </legend>
       <Tiles {...props} />
       {directory.failed && !directory.ready ? (
-        <ConditionsError text="Список городов и стран не загрузился." onRetry={retryGeoDirectory} />
+        <ConditionsError
+          text={t('Список городов и стран не загрузился.')}
+          onRetry={retryGeoDirectory}
+        />
       ) : null}
       <PlaceGroup
-        title="Города"
-        add="Город"
+        title={t('Города')}
+        add={t('Город')}
         kind={(place) => place.kind !== 'country'}
         chips={places.cityChips(where, facets)}
         where={where}
@@ -237,8 +242,8 @@ export function ConditionsWhere(props: WhereProps) {
       />
       <RemoteFromChips {...props} />
       <PlaceGroup
-        title="Страны"
-        add="Страна"
+        title={t('Страны')}
+        add={t('Страна')}
         kind={(place) => place.kind === 'country'}
         chips={places.countryChips(where, facets)}
         where={where}

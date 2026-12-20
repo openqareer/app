@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Link } from '../kit';
 import { buildNodePath } from '../routes';
 import type { RolesData } from './careerApi';
@@ -17,20 +18,20 @@ export function RolesNone({
   return (
     <section className="card cr-card" aria-labelledby="none-title">
       <div className="cr-sec-h">
-        <h2 id="none-title">Ролей пока нет</h2>
+        <h2 id="none-title">{t('Ролей пока нет')}</h2>
       </div>
       <p className="cr-sum">
         {unconfirmed
-          ? 'Вы ещё не подтвердили, что мы прочитали ваш опыт верно.'
-          : 'По вашему опыту роли не нашлись.'}
+          ? t('Вы ещё не подтвердили, что мы прочитали ваш опыт верно.')
+          : t('По вашему опыту роли не нашлись.')}
       </p>
       <div className="cr-form-act">
         {unconfirmed ? (
           <Link className={PRIMARY} to={buildNodePath('p06')}>
-            Проверить профиль
+            {t('Проверить профиль')}
           </Link>
         ) : (
-          <OwnRole onAdded={onOwnRoleAdded} label="Назвать роль" triggerClass={PRIMARY} />
+          <OwnRole onAdded={onOwnRoleAdded} label={t('Назвать роль')} triggerClass={PRIMARY} />
         )}
       </div>
     </section>

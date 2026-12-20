@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import type { ProposedRole } from '../../../shared/roleProposals';
 import { withLadderText } from '../tariffs/ladderRefusals';
 import { apiFetch, malformedResponseError, throwApiError } from '../coach/apiClient';
@@ -86,7 +87,7 @@ export async function readRoleHypothesesWithDecisions(
 async function saveDecision(proposalKey: string, reason: string): Promise<void> {
   const result = await rejectCoachProposal({ proposalKey, reason });
   if (!result.ok || result.proposalKey !== proposalKey) {
-    throw new Error('Сервер не подтвердил решение. Попробуйте ещё раз.');
+    throw new Error(t('Сервер не подтвердил решение. Попробуйте ещё раз.'));
   }
 }
 

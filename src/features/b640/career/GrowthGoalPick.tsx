@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { StatusLine } from '../kit';
 import { saveGrowthGoal, type GrowthGoalKind } from './growthApi';
@@ -30,7 +31,7 @@ export function GrowthGoalPick(props: {
       <div
         className="chips goal-chips"
         role="group"
-        aria-label={props.label ?? 'Цель на следующий шаг'}
+        aria-label={props.label ?? t('Цель на следующий шаг')}
       >
         {(props.options ?? GOAL_OPTIONS).map(([kind, label]) => (
           <button
@@ -45,7 +46,9 @@ export function GrowthGoalPick(props: {
           </button>
         ))}
       </div>
-      {failed ? <StatusLine state="err" text="Цель не сохранилась. Попробуйте ещё раз." /> : null}
+      {failed ? (
+        <StatusLine state="err" text={t('Цель не сохранилась. Попробуйте ещё раз.')} />
+      ) : null}
     </>
   );
 }

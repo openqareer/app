@@ -1,3 +1,6 @@
+import { isRussianInterface } from '../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../shared/i18n/t';
+import { searchPlaceLabel } from '../i18n/searchPlaceLabel';
 import type { SearchConditionsDraft, StopCompany } from './careerScreenTypes';
 import type {
   CandidateDecisionProfile,
@@ -96,6 +99,7 @@ const PATH_SEPARATOR = ' › ';
 /** Макет 3: «Москва, удалённо из РФ». Прописная только у первого слова строки. */
 export function formatGeography(selected: readonly string[]): string | null {
   if (selected.length === 0) return null;
+  if (!isRussianInterface()) return selected.map(searchPlaceLabel).join(', ');
   return selected
     .map((place, index) =>
       index > 0 && REMOTE_PLACE.test(place)
@@ -116,7 +120,11 @@ export function formatGeographyShort(selected: readonly string[]): string | null
 }
 
 export function formatSalaryFloor(amount: number | null): string | null {
-  return amount === null ? null : `${amount.toLocaleString('ru-RU').replace(/\u00A0/g, ' ')} ₽`;
+  return amount === null
+    ? null
+    : t('{amounts} ₽', {
+        amounts: amount.toLocaleString(interfaceLocale()).replace(/\u00A0/g, ' '),
+      });
 }
 
 export function formatCompaniesCount(count: number): string {

@@ -1,4 +1,5 @@
 import { t } from '../../../../shared/i18n/t';
+import { roleLabel } from '../career/roleLabel';
 import type { ProposedRole } from '../../../../shared/roleProposals';
 import { formatVacancyCount } from '../../career-map/careerWageFork';
 import { mapProposedRoleToCareerRole } from '../../career-map/roleHypothesisAdapter';
@@ -35,7 +36,7 @@ export function closestRoleFork(role: ProposedRole): ClosestRoleFork {
     checkedTitles: [],
     checkedSkills: {},
   });
-  const label = role.titleRu || role.title;
+  const label = roleLabel(role.title, role.titleRu ? { [role.title]: role.titleRu } : {});
   const sample = wageSample(role);
   return {
     title: t('Ближе всего — роль «{label}»', { label }),
