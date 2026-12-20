@@ -2,17 +2,28 @@
  * B648 (owner, 12.11): the hero feed names the employer and the reach of the
  * catalog instead of the aggregators. Runs in the maintenance reading only.
  *
+ * B890 (owner, 20.12): one snapshot for every vacancy number of the site. Every
+ * count below uses the same rule: an open vacancy is a row of `catalog_entries`
+ * that `PUBLIC_CATALOG_ENTRY` accepts, i.e. one the catalog can show.
+ *
  * Measured on prod 12.11: distinct companies of the active catalog 4.5 s,
- * active sources from `vacancy_source_state` 0.8 s (a distinct count over the
- * pool index took 40 s, so it is not used), cards of the last day 1 ms.
+ * active sources from `vacancy_source_state` 10 s on 20.12 (a distinct count
+ * over the pool index took 40 s, so it is not used). Maintenance only.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { isNamedEmployer } from '../../shared/employerLabel';
 import type { LandingReach } from '../../shared/landingStats';
 import { publicEmployerName } from '../../shared/privateEmployer';
-import { confirmsLiveness } from '../vacancies/poolLiveness';
+import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
 
 const DAY_MS = 86_400_000;
+/**
+ * «New» is a card we met for the first time in the last 24 hours AND whose source
+ * published it no earlier than a week before that. A board added in bulk brings its
+ * whole backlog with first-seen = today; those cards keep their old publication
+ * date and are not new.
+ */
+const NEW_PUBLISHED_WITHIN_MS = 7 * DAY_MS;
 
 export interface FeedPlaceRow {
   readonly company: string | null;
@@ -81,28 +92,62 @@ function tableExists(database: DatabaseSync, name: string): boolean {
   );
 }
 
-function countCareerSites(database: DatabaseSync): number {
-  if (!tableExists(database, 'vacancy_source_state')) return 0;
-  const rows = database
-    .prepare('SELECT source_id FROM vacancy_source_state WHERE items_active_total > 0')
-    .all() as { source_id: string }[];
-  return rows.filter((row) => confirmsLiveness(row.source_id)).length;
+function hasFirstSeen(database: DatabaseSync): boolean {
+  const columns = database.prepare('PRAGMA table_info(catalog_entries)').all() as {
+    name: string;
+  }[];
+  return columns.some((column) => column.name === 'first_seen_ms');
 }
 
-/** Companies, career sites and new cards; absent until the catalog is projected. */
-export function readLandingReach(database: DatabaseSync, now: Date): LandingReach | undefined {
+/**
+ * Sources: every feed we collect vacancies from by company that still holds an
+ * open vacancy: employer career sites, ATS boards and aggregators alike
+ * (`vacancy_source_state.items_active_total > 0`).
+ */
+function countSources(database: DatabaseSync): number {
+  if (!tableExists(database, 'vacancy_source_state')) return 0;
+  const row = database
+    .prepare('SELECT count(*) AS n FROM vacancy_source_state WHERE items_active_total > 0')
+    .get() as { n: number };
+  return Number(row.n);
+}
+
+export interface VacancyCounts {
+  readonly open: number;
+  readonly remote: number;
+  readonly reach: LandingReach;
+}
+
+/** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
+export function readVacancyCounts(database: DatabaseSync, now: Date): VacancyCounts | undefined {
   if (!tableExists(database, 'catalog_entries')) return undefined;
+  const cutoff = now.getTime() - DAY_MS;
+  const fresh = hasFirstSeen(database)
+    ? `(SELECT count(*) FROM catalog_entries
+         WHERE ${PUBLIC_CATALOG_ENTRY} AND first_seen_ms > ?1
+           AND published_ms >= first_seen_ms - ?2)`
+    : '0';
   const catalog = database
     .prepare(
-      `SELECT count(DISTINCT company) AS companies,
-              (SELECT count(*) FROM catalog_entries
-                WHERE status = 'active' AND published_ms > ?) AS fresh
-       FROM catalog_entries WHERE status = 'active'`,
+      `SELECT count(*) AS open,
+              coalesce(sum(is_remote = 1), 0) AS remote,
+              count(DISTINCT company) AS companies,
+              ${fresh} AS fresh
+       FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`,
     )
-    .get(now.getTime() - DAY_MS) as { companies: number; fresh: number };
+    .get(...(fresh === '0' ? [] : [cutoff, NEW_PUBLISHED_WITHIN_MS])) as {
+    open: number;
+    remote: number;
+    companies: number;
+    fresh: number;
+  };
   return {
-    companies: Number(catalog.companies),
-    careerSites: countCareerSites(database),
-    newToday: Number(catalog.fresh),
+    open: Number(catalog.open),
+    remote: Number(catalog.remote),
+    reach: {
+      companies: Number(catalog.companies),
+      sources: countSources(database),
+      newToday: Number(catalog.fresh),
+    },
   };
 }

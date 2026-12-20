@@ -35,8 +35,8 @@ export function prepareCatalogProjectionStatements(db: DatabaseSync): CatalogPro
      cluster_id, entry_key, path, title, company, location, is_remote,
      salary_label, summary, skills_json, source_url, source_name,
      published_at, last_seen_at, source_count, status,
-     place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
-   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms, first_seen_ms
+   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
    ON CONFLICT(cluster_id) DO UPDATE SET
      entry_key = excluded.entry_key,
      path = excluded.path,
@@ -114,6 +114,7 @@ export function writeCatalogEntry(
     entry.roleLabel ?? null,
     Number.isFinite(publishedMs) ? publishedMs : 0,
     Number.isFinite(lastSeenMs) ? lastSeenMs : 0,
+    Date.now(), // first_seen_ms: kept by the upsert on conflict, so only the first write counts
   );
   statements.markSeen.run(cluster.id, Date.now());
 }

@@ -48,7 +48,7 @@ describe('market report routes', () => {
       activeCount: 1_072_319,
       remoteCount: 232_586,
       updatedAt: '2026-12-02',
-      reach: { companies: 115_070, careerSites: 62_548, newToday: 4_347 },
+      reach: { companies: 115_070, sources: 62_548, newToday: 4_347 },
     });
     const server = await app();
     const page = await server.inject('/reports');

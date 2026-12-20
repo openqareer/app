@@ -16,7 +16,7 @@ import {
   type LandingVacancy,
 } from '../../shared/landingStats';
 import { isNamedEmployer } from '../../shared/employerLabel';
-import { type FeedPlaceRow, landingFeedMeta, readLandingReach } from './landingReach';
+import { type FeedPlaceRow, landingFeedMeta, readVacancyCounts } from './landingReach';
 import type { WindowedReadOptions } from '../data/windowedRead';
 import { readPoolCounts, type PoolCounts } from '../vacancies/catalogSources';
 
@@ -154,21 +154,6 @@ export function pickLandingVacancies(payloads: readonly PoolPayload[]): LandingV
   return picked;
 }
 
-/**
- * CPO 26.10: «Вакансии» пишут «из N вакансий каталога» по живым сведённым
- * вакансиям (B485), а лендинг считал записи по площадкам — вдвое больше.
- * Обещание лендинга берётся из того же итога каталога.
- */
-function catalogTotal(database: DatabaseSync): number | undefined {
-  const exists = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_totals'")
-    .get();
-  if (!exists) return undefined;
-  const row = database.prepare('SELECT catalog_total FROM catalog_totals WHERE id = 1').get() as
-    { catalog_total: number } | undefined;
-  return row ? Number(row.catalog_total) : undefined;
-}
-
 interface CatalogFeedRow extends FeedPlaceRow {
   title: string;
   path: string;
@@ -271,14 +256,17 @@ export function computeLandingStats(
   const russian = pickLandingVacancies(load(recent(true)));
   const abroad = pickLandingVacancies(load(recent(false)));
   const vacancies = alternateRows(abroad, russian);
+  // B890: every number comes from the catalog rows; the pool counts are only the
+  // reading before the catalog is projected.
+  const open = readVacancyCounts(database, now);
   return {
-    activeCount: catalogTotal(database) ?? counts.active,
-    sourceCount: counts.bySource.size,
-    remoteCount: counts.remote,
+    activeCount: open?.open ?? counts.active,
+    sourceCount: open?.reach.sources ?? counts.bySource.size,
+    remoteCount: open?.remote ?? counts.remote,
     updatedAt: now.toISOString().slice(0, 10),
     vacancies,
     feed: readLandingFeed(database),
-    reach: readLandingReach(database, now),
+    ...(open ? { reach: open.reach } : {}),
   };
 }
 
@@ -303,7 +291,10 @@ export function readLandingStats(database: DatabaseSync): LandingStats | null {
   if (!row) return null;
   try {
     const parsed = JSON.parse(row.payload) as LandingStats;
-    return Array.isArray(parsed.vacancies) && parsed.vacancies.length >= LANDING_VACANCY_ROWS
+    // A row written before B890 has no `reach.sources`: it counted by another rule, so it is
+    // not served; the next reading replaces it.
+    const current = parsed.reach === undefined || typeof parsed.reach.sources === 'number';
+    return current && Array.isArray(parsed.vacancies) && parsed.vacancies.length >= LANDING_VACANCY_ROWS
       ? parsed
       : null;
   } catch {

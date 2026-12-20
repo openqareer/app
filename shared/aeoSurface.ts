@@ -10,6 +10,7 @@
  * ChatGPT) нужны факты и границы, а не маркетинг.
  */
 import { LEGAL_DOCS, legalPath } from './legalRegistry';
+import { formatVacancyCount } from './vacancyCount';
 import { GUIDES, GUIDES_ROOT, guidePath } from './guides';
 import { BLOG_POSTS, BLOG_ROOT, blogPath } from './blog';
 import type { LandingStats } from './landingStats';
@@ -110,9 +111,9 @@ function poolEvidence(stats?: LandingStats): string[] {
     '## Срез пула',
     '',
     `Дата наблюдения: ${stats.updatedAt}.`,
-    `Активных записей источников: ${stats.activeCount}; удалённых записей: ${stats.remoteCount}; источников: ${stats.sourceCount}.`,
-    'Источник: vacancy_pool_index, is_active = 1 и expired = 0; плановый пересчёт фоновым заданием каждые 30 минут.',
-    'Одна вакансия может встречаться на нескольких площадках: записи могут повторяться. Это не число уникальных вакансий или результат проверки каждой позиции у работодателя.',
+    `Открытых вакансий в каталоге: ${formatVacancyCount(stats.activeCount)}; из них удалённых: ${formatVacancyCount(stats.remoteCount)}; источников: ${formatVacancyCount(stats.sourceCount)}.`,
+    'Источник: единый снимок каталога, строки каталога со статусом «открыта» и публичной страницей; плановый пересчёт фоновым заданием каждые 30 минут.',
+    'Вакансии объединены без повторов между площадками. Это не результат проверки каждой позиции у работодателя.',
     '',
   ];
 }
