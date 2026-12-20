@@ -93,7 +93,9 @@
     .b640 .li2 :is(.b6-draft, .b6-feed) .field {
       gap: var(--career-space-1);
     }
+    /* Принято владельцем 20.12: черновик растёт по тексту, нижняя строка не обрезана. */
     .b640 .li2 .b6-feed .field > textarea {
+      field-sizing: content;
       min-block-size: 0;
     }
     /* Пояснение рядом с заголовком не растит строку. */
@@ -106,6 +108,7 @@
       gap: var(--career-space-6);
     }
     .b640 .li2 .b6-draft .field > textarea {
+      field-sizing: content;
       min-block-size: 146px;
       padding: var(--career-space-3) var(--career-space-4);
     }
