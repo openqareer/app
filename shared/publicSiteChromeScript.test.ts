@@ -18,7 +18,7 @@ describe('B574, B888: oq-chrome-3.js on server-rendered pages', () => {
 
   const caret = (list: string, where = 'nav') =>
     document.querySelector<HTMLButtonElement>(
-      `.ps-sl.is-${where}[data-ps-list="${list}"] .ps-sl-caret`,
+      `${where === 'menu' ? '.ps-menu' : '.ps-nav'} .ps-sl > a[href="/#${list}"] ~ .ps-sl-caret`,
     )!;
 
   it('opens the tools list from the arrow and closes it with Escape, focus back on the arrow', () => {
@@ -36,9 +36,7 @@ describe('B574, B888: oq-chrome-3.js on server-rendered pages', () => {
   });
 
   it('the word stays a plain link to its block', () => {
-    const word = document.querySelector<HTMLAnchorElement>(
-      '.ps-sl.is-nav[data-ps-list="tools"] > a',
-    )!;
+    const word = document.querySelector<HTMLAnchorElement>('.ps-nav .ps-sl > a[href="/#tools"]')!;
     expect(word.getAttribute('href')).toBe('/#tools');
     expect(word.getAttribute('aria-expanded')).toBeNull();
   });

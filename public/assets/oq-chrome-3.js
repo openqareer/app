@@ -39,15 +39,24 @@
   var nav = document.querySelector('.ps-nav');
   var menu = document.getElementById('ps-menu');
   if (nav && menu && !menu.querySelector('.ps-sl')) {
-    menu.insertAdjacentHTML('afterbegin', nav.innerHTML.replace(/is-nav/g, 'is-menu'));
+    menu.insertAdjacentHTML('afterbegin', nav.innerHTML);
   }
   document.querySelectorAll('.ps-sl').forEach(function (box) {
-    var trigger = box.querySelector('[data-ps-disclosure]');
-    if (!trigger || box.querySelector('.ps-sl-list')) return;
-    var kind = box.getAttribute('data-ps-list') === 'download' ? 'download' : 'tools';
+    if (box.querySelector('.ps-sl-caret')) return;
+    var kind = box.firstChild.getAttribute('href') === '/#download' ? 'download' : 'tools';
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'ps-sl-caret';
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute(
+      'aria-label',
+      kind === 'download' ? 'Ссылки для скачивания' : 'Список инструментов',
+    );
+    trigger.setAttribute('data-ps-disclosure', '');
+    box.appendChild(trigger);
     var panel = document.createElement('div');
     panel.className = 'ps-sl-list' + (kind === 'download' ? ' is-short' : '');
-    panel.id = IDS[kind][box.classList.contains('is-menu') ? 'menu' : 'nav'];
+    panel.id = IDS[kind][box.closest('.ps-menu') ? 'menu' : 'nav'];
     panel.hidden = true;
     if (kind === 'tools') {
       TOOLS.forEach(function (tool) {

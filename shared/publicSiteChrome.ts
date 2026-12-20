@@ -177,14 +177,12 @@ function attrs(link: ChromeLink, current: boolean): string {
   return `href="${link.href}"${link.external ? ' rel="noopener"' : ''}${current ? ' aria-current="page"' : ''}`;
 }
 
-/** The list itself is built by oq-chrome-3.js; without it the word stays a link to its block. */
+/**
+ * The arrow and the list are built by oq-chrome-3.js (it also copies the nav into the
+ * phone menu): the page prints only the word, a link to its block. Keeps the HTML light.
+ */
 function splitHtml(item: PublicNavItem, current: boolean): string {
-  const list = item.list ?? 'tools';
-  return (
-    `<div class="ps-sl is-nav" data-ps-list="${list}"><a ${attrs(item, current)}>${item.label}</a>` +
-    `<button type="button" class="ps-sl-caret" aria-expanded="false" aria-label="${DISCLOSURE_LABELS[list]}" ` +
-    `data-ps-disclosure></button></div>`
-  );
+  return `<div class="ps-sl"><a ${attrs(item, current)}>${item.label}</a></div>`;
 }
 
 function navLinksHtml(current?: PublicSection): string {

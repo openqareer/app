@@ -102,21 +102,27 @@ export function PublicSplitNav({
 }) {
   const id = DISCLOSURE_IDS[list][where];
   const { open, toggle, root, caret } = useDismissible(id);
+  // Static pages print only the word; the arrow comes with the script or the bundle,
+  // which keeps the HTML of the size-budgeted pages (salaries, catalog) light.
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => setReady(true), []);
   return (
-    <div className={`ps-sl is-${where}`} data-ps-list={list} ref={root}>
+    <div className="ps-sl" ref={root}>
       <a href={link.href} aria-current={current ? 'page' : undefined}>
         {link.label}
       </a>
-      <button
-        ref={caret}
-        type="button"
-        className="ps-sl-caret"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        aria-label={DISCLOSURE_LABELS[list]}
-        data-ps-disclosure=""
-        onClick={toggle}
-      />
+      {ready || open ? (
+        <button
+          ref={caret}
+          type="button"
+          className="ps-sl-caret"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          aria-label={DISCLOSURE_LABELS[list]}
+          data-ps-disclosure=""
+          onClick={toggle}
+        />
+      ) : null}
       {open ? (
         <div className={`ps-sl-list${list === 'download' ? ' is-short' : ''}`} id={id}>
           <ListLinks list={list} />

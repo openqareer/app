@@ -20,6 +20,10 @@ export const NAV_SPLIT_STYLE = `/* B888: «Инструменты» и «Ска�
 .ps-nav .ps-sl > a {
   padding-right: 0;
 }
+/* До загрузки скрипта места под стрелку нет: резервируем, чтобы шапка не прыгала. */
+.ps-nav .ps-sl:not(:has(.ps-sl-caret)) > a {
+  margin-right: 30px;
+}
 .ps-sl-caret {
   display: grid;
   place-items: center;

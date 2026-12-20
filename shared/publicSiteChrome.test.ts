@@ -80,25 +80,20 @@ describe('B569: public chrome has one link list', () => {
     expect(hrefs(catalogChromeFooter())).toContain('/vacancies/relocation');
   });
 
-  it('B574, B888: the word leads to its block, the arrow beside it is a button; both action pairs are printed', () => {
+  it('B574, B888: the word leads to its block on both headers; the arrows are added by the bundle or by the script', () => {
     const react = renderToStaticMarkup(React.createElement(PublicHeader, props));
-    for (const html of [react, catalogChromeHeader()]) {
-      for (const [word, label] of [
-        ['/#tools', 'Список инструментов'],
-        ['/#download', 'Ссылки для скачивания'],
-      ] as const) {
+    const server = catalogChromeHeader();
+    for (const html of [react, server]) {
+      for (const word of ['/#tools', '/#download']) {
         expect(html).toMatch(new RegExp(`<a href="${word}"[^>]*>`, 'u'));
-        expect(html).toMatch(
-          new RegExp(
-            `<button type="button" class="ps-sl-caret" aria-expanded="false" aria-label="${label}"`,
-            'u',
-          ),
-        );
       }
       expect(html).toContain('aria-label="OpenQareer — на главную"');
       expect(html).toMatch(/class="ps-btn is-cta ps-guest"[^>]*>Войти/u);
       expect(html).toMatch(/class="ps-btn is-cta ps-member"[^>]*>Открыть кабинет/u);
     }
+    // Static markup prints only the words; the arrows come with the bundle or oq-chrome-3.js.
+    expect(react).not.toContain('ps-sl-caret');
+    expect(server).not.toContain('ps-sl-caret');
   });
 
   it('B574: oq-chrome-3.js builds the same six tools as PUBLIC_TOOLS', () => {
