@@ -13,7 +13,7 @@ import { LEGAL_DOCS, legalPath } from './legalRegistry';
 import { formatVacancyCount } from './vacancyCount';
 import { GUIDES, GUIDES_ROOT, guidePath } from './guides';
 import { BLOG_POSTS, BLOG_ROOT, blogPath } from './blog';
-import type { LandingStats } from './landingStats';
+import { hasLiveCount, type LandingStats } from './landingStats';
 import { TARIFF_LEVELS } from '../src/features/tariffs/tariffsData';
 
 /** Last factual update of this surface; bump with the texts. */
@@ -106,12 +106,14 @@ function bullet(lines: readonly string[]): string {
 
 /** Source records are not deduplicated vacancies. Keep that distinction beside every count. */
 function poolEvidence(stats?: LandingStats): string[] {
-  if (!stats) return [];
+  // B890: no live reading yet — no line with a number, never a built-in one.
+  if (!stats || !hasLiveCount(stats)) return [];
+  const sources = stats.sourceCount > 0 ? `; источников: ${formatVacancyCount(stats.sourceCount)}` : '';
   return [
     '## Срез пула',
     '',
     `Дата наблюдения: ${stats.updatedAt}.`,
-    `Открытых вакансий в каталоге: ${formatVacancyCount(stats.activeCount)}; из них удалённых: ${formatVacancyCount(stats.remoteCount)}; источников: ${formatVacancyCount(stats.sourceCount)}.`,
+    `Открытых вакансий в каталоге: ${formatVacancyCount(stats.activeCount)}; из них удалённых: ${formatVacancyCount(stats.remoteCount)}${sources}.`,
     'Источник: единый снимок каталога, строки каталога со статусом «открыта» и публичной страницей; плановый пересчёт фоновым заданием каждые 30 минут.',
     'Вакансии объединены без повторов между площадками. Это не результат проверки каждой позиции у работодателя.',
     '',

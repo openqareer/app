@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computeLandingStats } from './landingStatsJob';
+import { landingStatsRowIsCurrent } from './landingStatsRow';
 import { scheduleLandingStatsJob } from './landingStatsSchedule';
 
 vi.mock('./landingStatsJob', () => ({
@@ -8,6 +9,7 @@ vi.mock('./landingStatsJob', () => ({
   writeLandingStats: vi.fn(),
   readLandingStats: vi.fn(),
 }));
+vi.mock('./landingStatsRow', () => ({ landingStatsRowIsCurrent: vi.fn(() => true) }));
 vi.mock('../vacancies/catalogSources', () => ({
   computeCatalogSources: vi.fn(() => []),
   readPoolCounts: vi.fn(() => ({ active: 0, remote: 0, bySource: new Map() })),
@@ -49,6 +51,20 @@ describe('счёт лендинга и фишек по сохранённому 
     expect(computeLandingStats).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(1);
     expect(computeLandingStats).toHaveBeenCalledTimes(2);
+    stopSecond();
+  });
+
+  it('B890: строка прежнего формата — счёт идёт после старта, а не по трёхчасовому сроку', async () => {
+    const database = new DatabaseSync(':memory:');
+    const stopFirst = scheduleLandingStatsJob(database, silentLog());
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    stopFirst();
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    vi.mocked(computeLandingStats).mockClear();
+    vi.mocked(landingStatsRowIsCurrent).mockReturnValueOnce(false);
+    const stopSecond = scheduleLandingStatsJob(database, silentLog());
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(computeLandingStats).toHaveBeenCalledOnce();
     stopSecond();
   });
 

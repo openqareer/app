@@ -75,7 +75,7 @@ function FeedList({
 function FeedReach({ reach }: { readonly reach: readonly string[] }) {
   return (
     <div className="src" aria-label="Охват каталога">
-      {reach.map((label) => (
+      {reach.filter(Boolean).map((label) => (
         <span className="chip" key={label}>
           <i />
           {label}

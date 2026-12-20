@@ -19,6 +19,7 @@ import { isNamedEmployer } from '../../shared/employerLabel';
 import { type FeedPlaceRow, landingFeedMeta, readVacancyCounts } from './landingReach';
 import type { WindowedReadOptions } from '../data/windowedRead';
 import { readPoolCounts, type PoolCounts } from '../vacancies/catalogSources';
+import { readStoredLandingStats } from './landingStatsRow';
 
 export const LANDING_STATS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS landing_stats (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -281,23 +282,4 @@ export function writeLandingStats(database: DatabaseSync, stats: LandingStats, n
 }
 
 /** Primary-key read; null when the maintenance process has not written yet. */
-export function readLandingStats(database: DatabaseSync): LandingStats | null {
-  const exists = database
-    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'landing_stats'")
-    .get();
-  if (!exists) return null;
-  const row = database.prepare('SELECT payload FROM landing_stats WHERE id = 1').get() as
-    { payload: string } | undefined;
-  if (!row) return null;
-  try {
-    const parsed = JSON.parse(row.payload) as LandingStats;
-    // A row written before B890 has no `reach.sources`: it counted by another rule, so it is
-    // not served; the next reading replaces it.
-    const current = parsed.reach === undefined || typeof parsed.reach.sources === 'number';
-    return current && Array.isArray(parsed.vacancies) && parsed.vacancies.length >= LANDING_VACANCY_ROWS
-      ? parsed
-      : null;
-  } catch {
-    return null;
-  }
-}
+export const readLandingStats = readStoredLandingStats;

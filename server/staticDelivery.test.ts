@@ -182,21 +182,49 @@ describe('static release delivery', () => {
    * the pool numbers and featured vacancies, never a raw token.
    */
   it('serves the landing with pool numbers instead of prerender tokens', async () => {
+    setLandingStats({
+      activeCount: 1_998_115,
+      remoteCount: 3,
+      sourceCount: 324,
+      updatedAt: '2026-10-26',
+      vacancies: Array.from({ length: 7 }, (_, index) => ({
+        title: `Бухгалтер ${index}`,
+        salary: '1',
+        country: 'Россия',
+      })),
+    });
+    try {
+      const app = await createStaticApp({
+        indexHtml:
+          '<!doctype html><b>%%OQ_ACTIVE%%</b> <b>%%OQ_SOURCES%%</b> %%OQ_SOURCES_WORD%% <i>%%OQ_DATE%%</i> <u>%%OQ_V0_TITLE%%</u>',
+      });
+      for (const url of ['/', '/index.html']) {
+        const response = await app.inject({ method: 'GET', url });
+        expect(response.statusCode, url).toBe(200);
+        expect(response.headers['content-type'], url).toContain('text/html');
+        expect(response.headers['cache-control'], url).toContain('no-store');
+        expect(response.body, url).not.toContain('%%OQ_');
+        expect(response.body, url).toContain('<b>1\u202f998\u202f115</b>');
+        expect(response.body, url).toContain('<b>324</b> источника');
+        expect(response.body, url).toContain('<i>26.10.2026</i>');
+        expect(response.body, url).toContain('<u>Бухгалтер 0</u>');
+      }
+    } finally {
+      resetLandingStats();
+    }
+  });
+
+  it('B890: without a live reading the page has no built-in number and no empty <b>', async () => {
+    resetLandingStats();
     const app = await createStaticApp({
       indexHtml:
-        '<!doctype html><b>%%OQ_ACTIVE%%</b> <b>%%OQ_SOURCES%%</b> %%OQ_SOURCES_WORD%% <i>%%OQ_DATE%%</i> <u>%%OQ_V0_TITLE%%</u>',
+        '<!doctype html><b>%%OQ_ACTIVE%%</b>%%OQ_COUNT_REST%% <b>%%OQ_SOURCES%%</b> <b>%%OQ_REMOTE%%</b>',
     });
-    for (const url of ['/', '/index.html']) {
-      const response = await app.inject({ method: 'GET', url });
-      expect(response.statusCode, url).toBe(200);
-      expect(response.headers['content-type'], url).toContain('text/html');
-      expect(response.headers['cache-control'], url).toContain('no-store');
-      expect(response.body, url).not.toContain('%%OQ_');
-      expect(response.body, url).toContain('<b>712 000</b>');
-      expect(response.body, url).toContain('<b>324</b> источника');
-      expect(response.body, url).toContain('<i>26.10.2026</i>');
-      expect(response.body, url).toContain('<u>Manager II, Developer Advocacy</u>');
-    }
+    const response = await app.inject({ method: 'GET', url: '/' });
+    expect(response.body).not.toContain('%%OQ_');
+    expect(response.body).not.toMatch(/712[\s\u00a0\u202f]?000/u);
+    expect(response.body).not.toContain('<b></b>');
+    expect(response.body).toContain('<b>Вакансии</b> с сайтов работодателей');
   });
 
   it('takes the landing numbers from the live pool reading, not the snapshot', async () => {

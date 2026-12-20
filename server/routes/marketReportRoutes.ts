@@ -15,6 +15,7 @@ import {
 import { MarketReportsHub } from '../../src/features/site/MarketReportPage';
 import { SALARY_MARKET_TEMPLATE } from '../../src/features/site/SalaryMarketPage';
 import { getLandingStats } from '../landing/landingStatsCache';
+import { hasLiveCount } from '../../shared/landingStats';
 import { getMarketDashboardExtras, getMarketReports } from '../seo/marketReportSnapshot';
 import { renderGuideDocument } from './guideRoutes';
 
@@ -74,8 +75,9 @@ export function marketReportStructuredData(report: MarketReport): Record<string,
 }
 
 /** The reading of the open catalog taken now, as the landing shows it. */
-export function liveCounts(): MarketLiveCounts {
+export function liveCounts(): MarketLiveCounts | null {
   const stats = getLandingStats();
+  if (!hasLiveCount(stats)) return null; // B890: no built-in number on the page
   return {
     updatedAt: stats.updatedAt,
     activeCount: stats.activeCount,

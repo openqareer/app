@@ -22,6 +22,9 @@ const admin = { ...candidate, role: 'admin' } as unknown as AuthUser;
 
 const FEED_STATS: LandingStats = {
   ...LANDING_STATS_SNAPSHOT,
+  activeCount: 712_000,
+  sourceCount: 324,
+  remoteCount: 155_319,
   reach: { companies: 67_726, sources: 13_514, newToday: 5_976 },
   feed: Array.from({ length: 12 }, (_, index) => ({
     title: `Бухгалтер ${index}`,

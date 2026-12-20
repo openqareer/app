@@ -8,10 +8,10 @@ import { faqStructuredData } from './publicSiteStructuredData';
 import {
   LANDING_STATS_SNAPSHOT,
   LANDING_TOKENS,
-  landingReachChips,
+  landingCountHead,
+  landingCountRest,
   type LandingStats,
 } from '../../../shared/landingStats';
-import { formatVacancyCount } from '../../../shared/vacancyCount';
 import { LANDING_STATS_SCRIPT_ID } from '../../../shared/landingStatsScriptId';
 import { capturedLandingStats } from './embeddedLandingStats';
 
@@ -171,13 +171,14 @@ function Contents({ current }: Readonly<{ current: string }>) {
 /** Pool numbers: tokens in the prerendered file, the server's reading in the browser. */
 function LiveCount({ stats }: Readonly<{ stats: LandingStats }>) {
   const tokens = stats.activeCount < 0;
-  const active = tokens ? LANDING_TOKENS.active : formatVacancyCount(stats.activeCount);
-  const companies = tokens ? LANDING_TOKENS.reach(0) : (landingReachChips(stats)[0] ?? '');
+  const active = tokens ? LANDING_TOKENS.active : landingCountHead(stats);
+  const rest = tokens ? LANDING_TOKENS.countRest : landingCountRest(stats);
   const json = tokens ? LANDING_TOKENS.json : JSON.stringify(stats).replace(/</gu, '\\u003c');
   return (
     <>
       <p className="pg-live">
-        <b>{active}</b> активных вакансий · {companies}
+        <b>{active}</b>
+        {rest}
       </p>
       <script
         type="application/json"

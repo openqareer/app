@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app';
+import { resetLandingStats, setLandingStats } from './landing/landingStatsCache';
 import { config, noSessions, successProvider } from './appTestHarness';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { resetCatalogSitemaps, setCatalogSitemaps } from './seo/catalogSitemapSchedule';
@@ -17,6 +18,7 @@ afterEach(async () => {
   for (const close of closers.splice(0)) await close();
   await Promise.all(directories.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
   resetCatalogSitemaps();
+  resetLandingStats();
   vi.unstubAllEnvs();
 });
 
@@ -56,6 +58,13 @@ describe('B209: сервер поднимается с раздачей стат
   }
 
   it('B545: AEO routes override stale build files and do not receive immutable caching', async () => {
+    setLandingStats({
+      activeCount: 1_998_115,
+      remoteCount: 3,
+      sourceCount: 324,
+      updatedAt: '2026-12-20',
+      vacancies: Array.from({ length: 7 }, () => ({ title: 'Бухгалтер', salary: '1', country: 'Россия' })),
+    });
     const app = await appWithStaticRoot({
       'index.html': '<!doctype html><html><body>index</body></html>',
       'llms.txt': 'STALE AEO FILE',
@@ -66,9 +75,21 @@ describe('B209: сервер поднимается с раздачей стат
       expect(response.statusCode).toBe(200);
       expect(response.headers['content-type']).toBe('text/markdown; charset=utf-8');
       expect(response.body).toContain('## Срез пула');
+      expect(response.body).toContain('1\u202f998\u202f115');
       expect(response.body).not.toContain('STALE');
       expect(response.headers['cache-control']).toBe('public, max-age=300');
     }
+  });
+
+  it('B890: llms.txt without a live reading has no pool line and no built-in number', async () => {
+    resetLandingStats();
+    const app = await appWithStaticRoot({
+      'index.html': '<!doctype html><html><body>index</body></html>',
+    });
+    const response = await app.inject('/llms.txt');
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain('## Срез пула');
+    expect(response.body).not.toMatch(/712[\s\u00a0\u202f]?000/u);
   });
 
   it('маршруты карты перекрывают файлы сборки для индекса и дочерних карт', async () => {
