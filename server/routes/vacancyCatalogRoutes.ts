@@ -136,6 +136,7 @@ function cursorlessPageTarget(
 interface FacetFilter {
   readonly format?: WorkFormat;
   readonly salary?: number;
+  readonly company?: string;
 }
 
 /** The store query fields of a facet filter. */
@@ -143,17 +144,29 @@ function facetQuery(facets: FacetFilter) {
   return {
     ...(facets.format ? { format: facets.format } : {}),
     ...(facets.salary !== undefined ? { salaryFrom: facets.salary } : {}),
+    ...(facets.company ? { company: facets.company } : {}),
   };
+}
+
+/** `?company=`: название работодателя, обрезанное по краям; длиннее 120 знаков не принимаем. */
+function parseCompanyFilter(raw: string | undefined): string | undefined {
+  const value = raw?.trim().replace(/\s+/g, ' ');
+  return value && value.length <= 120 ? value : undefined;
 }
 
 function facetFilterOf(request: FastifyRequest): FacetFilter {
   const format = parseFormatFilter(queryValue(request, 'format'));
   const salary = parseSalaryFilter(queryValue(request, 'salary'));
-  return { ...(format ? { format } : {}), ...(salary !== undefined ? { salary } : {}) };
+  const company = parseCompanyFilter(queryValue(request, 'company'));
+  return {
+    ...(format ? { format } : {}),
+    ...(salary !== undefined ? { salary } : {}),
+    ...(company ? { company } : {}),
+  };
 }
 
 const isFiltered = (facets: FacetFilter): boolean =>
-  facets.format !== undefined || facets.salary !== undefined;
+  facets.format !== undefined || facets.salary !== undefined || facets.company !== undefined;
 
 function withCursor(
   path: string,
@@ -165,6 +178,7 @@ function withCursor(
     ...(chip ? [`f=${chip}`] : []),
     ...(facets.format ? [`format=${facets.format}`] : []),
     ...(facets.salary !== undefined ? [`salary=${facets.salary}`] : []),
+    ...(facets.company ? [`company=${encodeURIComponent(facets.company)}`] : []),
     ...(cursor ? [`after=${encodeCatalogCursor(cursor)}`] : []),
   ];
   return query.length > 0 ? `${path}?${query.join('&')}` : path;

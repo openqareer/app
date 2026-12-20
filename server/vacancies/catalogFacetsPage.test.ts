@@ -17,6 +17,7 @@ afterEach(() => {
 });
 
 interface Spec {
+  readonly company?: string;
   readonly remote?: boolean;
   readonly summary?: string;
   readonly from?: number;
@@ -29,7 +30,7 @@ interface Spec {
 const cluster = (index: number, spec: Spec): VacancyCluster => ({
   id: `cluster-${index}`,
   canonicalTitle: 'Бухгалтер',
-  canonicalCompany: 'Tech Corp',
+  canonicalCompany: spec.company ?? 'Tech Corp',
   canonicalLocation: 'Москва',
   isRemote: spec.remote ?? false,
   descriptionSummary: spec.summary ?? 'Описание',
@@ -86,6 +87,25 @@ describe('страница каталога с фильтром формата �
     const hybrid = engine.getPublicCatalogEntriesPage({ limit: 10, format: 'hybrid' });
     expect(titles(hybrid?.items ?? [])).toEqual(['cluster-3', 'cluster-1']);
     expect(engine.getPublicCatalogEntriesPage({ limit: 10, format: 'office' })?.items).toEqual([]);
+  });
+
+  it('компания: точное название без учёта регистра и пробелов по краям, вместе с форматом', () => {
+    const { engine } = open([
+      { company: 'Сбер', remote: true },
+      { company: 'Яндекс', remote: true },
+      { company: 'Сбер' },
+    ]);
+    const sber = engine.getPublicCatalogEntriesPage({ limit: 10, company: ' сбер ' });
+    expect(titles(sber?.items ?? [])).toEqual(['cluster-2', 'cluster-0']);
+    const both = engine.getPublicCatalogEntriesPage({
+      limit: 10,
+      company: 'Сбер',
+      format: 'remote',
+    });
+    expect(titles(both?.items ?? [])).toEqual(['cluster-0']);
+    expect(engine.getPublicCatalogEntriesPage({ limit: 10, company: 'Нет такой' })?.items).toEqual(
+      [],
+    );
   });
 
   it('зарплата от: вакансия без зарплаты не показывается', () => {

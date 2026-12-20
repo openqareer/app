@@ -40,7 +40,7 @@ const values = (id: string, remote: 0 | 1, label: string | null) => [
 const rows = (db: DatabaseSync) =>
   db
     .prepare(
-      'SELECT cluster_id, work_format, salary_month_rub FROM catalog_entry_facets ORDER BY cluster_id',
+      'SELECT cluster_id, work_format, salary_month_rub, salary_mid_rub FROM catalog_entry_facets ORDER BY cluster_id',
     )
     .all();
 
@@ -49,10 +49,10 @@ describe('catalog_entry_facets writes', () => {
     const { db, statements } = setup();
     statements.upsert.run(...values('a', 1, '100 000 ₽ в месяц'));
     expect(rows(db)).toEqual([
-      { cluster_id: 'a', work_format: 'remote', salary_month_rub: 100_000 },
+      { cluster_id: 'a', work_format: 'remote', salary_month_rub: 100_000, salary_mid_rub: null },
     ]);
     statements.upsert.run(...values('a', 0, null));
-    expect(rows(db)).toEqual([{ cluster_id: 'a', work_format: 'unknown', salary_month_rub: null }]);
+    expect(rows(db)).toEqual([{ cluster_id: 'a', work_format: 'unknown', salary_month_rub: null, salary_mid_rub: null }]);
   });
 
   it('drops the row on every path that removes the card', () => {

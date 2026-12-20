@@ -45,7 +45,7 @@ describe('таблица фасетов (B889)', () => {
     upsertCatalogEntryFacets(db, 'a', facets);
     upsertCatalogEntryFacets(db, 'a', facets);
     expect(db.prepare('SELECT * FROM catalog_entry_facets').all()).toEqual([
-      { cluster_id: 'a', work_format: 'remote', salary_month_rub: 100_000 },
+      { cluster_id: 'a', work_format: 'remote', salary_month_rub: 100_000, salary_mid_rub: null },
     ]);
     forgetCatalogEntryFacets(db, 'a');
     expect(db.prepare('SELECT count(*) AS n FROM catalog_entry_facets').get()).toEqual({ n: 0 });

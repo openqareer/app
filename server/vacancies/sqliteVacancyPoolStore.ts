@@ -3739,7 +3739,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       params.push(query.after.publishedMs, query.after.publishedMs, query.after.key);
     }
     const statement = this.database.prepare(
-      `SELECT e.entry_key AS entryKey, e.published_ms AS publishedMs,
+      `SELECT e.entry_key AS entryKey, e.published_ms AS publishedMs, e.company AS company,
               f.work_format AS workFormat, f.salary_month_rub AS salaryMonthRub
          FROM catalog_entries e
          LEFT JOIN catalog_entry_facets f ON f.cluster_id = e.cluster_id
@@ -3747,6 +3747,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         ORDER BY e.published_ms DESC, e.entry_key ASC`,
     );
     const cap = Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
+    const wantedCompany = query.company?.trim().toLowerCase() || undefined;
     const matched: { entryKey: string; publishedMs: number }[] = [];
     let last: { entryKey: string; publishedMs: number } | undefined;
     let examined = 0;
@@ -3756,6 +3757,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         publishedMs: number;
         workFormat: string | null;
         salaryMonthRub: number | null;
+        company: string;
       };
       examined += 1;
       last = row;
@@ -3763,7 +3765,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       const salaryOk =
         query.salaryFrom === undefined ||
         (row.salaryMonthRub !== null && row.salaryMonthRub >= query.salaryFrom);
-      if (formatOk && salaryOk) matched.push(row);
+      const companyOk = wantedCompany === undefined || row.company.toLowerCase() === wantedCompany;
+      if (formatOk && salaryOk && companyOk) matched.push(row);
       if (matched.length > limit || examined >= cap) break;
     }
     const hasMatchNext = matched.length > limit;
@@ -3784,7 +3787,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
-    if (query.format || query.salaryFrom !== undefined) return this.loadCatalogFacetPage(query);
+    if (query.format || query.salaryFrom !== undefined || query.company) {
+      return this.loadCatalogFacetPage(query);
+    }
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 50_000));
     const where = [PUBLIC_CATALOG_ENTRY];
     const filterParams: SQLInputValue[] = [];

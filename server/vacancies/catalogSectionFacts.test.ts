@@ -20,7 +20,7 @@ function catalog() {
     NOW.toISOString(),
   );
   const entry = db.prepare('INSERT INTO catalog_entries VALUES (?, ?, ?, ?, ?, ?)');
-  const facet = db.prepare('INSERT INTO catalog_entry_facets VALUES (?, ?, NULL)');
+  const facet = db.prepare('INSERT INTO catalog_entry_facets VALUES (?, ?, NULL, NULL)');
   const rows: [string, string, string | null, string, string][] = [
     ['a', 'moscow', 'accountant', 'Сбер', 'remote'],
     ['b', 'moscow', 'accountant', 'Сбер', 'hybrid'],
@@ -40,22 +40,52 @@ function catalog() {
 describe('данные раздела под списком (B889)', () => {
   it('считает работодателей и доли формата по опубликованным спискам', () => {
     const facts = computeCatalogSectionFacts(catalog(), NOW);
-    expect([...facts.keys()].sort()).toEqual(['moscow', 'moscow|accountant']);
+    expect([...facts.keys()].sort()).toEqual(['', 'moscow', 'moscow|accountant']);
     expect(facts.get('moscow')).toEqual({
       companies: [
         { name: 'Сбер', count: 3 },
         { name: 'Яндекс', count: 1 },
       ],
-      formats: { remote: 1, hybrid: 1, office: 1, sample: 3 },
+      formats: null,
+      median: null,
       open: 5,
       computedOn: '2026-12-20',
     });
-    expect(facts.get('moscow|accountant')?.formats).toEqual({
-      remote: 1,
-      hybrid: 1,
-      office: 0,
-      sample: 2,
-    });
+    expect(facts.get('moscow|accountant')?.formats).toBeNull();
+  });
+
+  it('при 30 вакансиях с форматом и 30 вилках считает доли и медиану, на общей странице — только Россия', () => {
+    const db = catalog();
+    const entry = db.prepare('INSERT INTO catalog_entries VALUES (?, ?, ?, ?, ?, ?)');
+    const facet = db.prepare('INSERT INTO catalog_entry_facets VALUES (?, ?, NULL, ?)');
+    for (let i = 0; i < 30; i += 1) {
+      entry.run(`m${i}`, 'active', `/v/m${i}`, 'moscow', 'developer', 'Сбер');
+      facet.run(`m${i}`, i % 3 === 0 ? 'remote' : 'office', 100_000 + i * 1000);
+      // Берлин: вилки втрое выше, в общую медиану не входят.
+      entry.run(`b${i}`, 'active', `/v/b${i}`, 'berlin', 'developer', 'SAP');
+      facet.run(`b${i}`, 'office', 900_000);
+    }
+    db.prepare('UPDATE catalog_listings SET listings_json = ?').run(
+      JSON.stringify([{ place: 'moscow' }, { place: 'berlin' }]),
+    );
+    const facts = computeCatalogSectionFacts(db, NOW);
+    const moscow = facts.get('moscow')!;
+    expect(moscow.median).toEqual({ rubPerMonth: 115_000, sample: 30 });
+    expect(moscow.formats?.sample).toBeGreaterThanOrEqual(30);
+    expect(moscow.companies[0]).toEqual({ name: 'Сбер', count: 33 });
+    expect(facts.get('berlin')?.median?.rubPerMonth).toBe(900_000);
+    expect(facts.get('')?.median).toEqual({ rubPerMonth: 115_000, sample: 30 });
+  });
+
+  it('топ работодателей — три', () => {
+    const db = catalog();
+    const entry = db.prepare('INSERT INTO catalog_entries VALUES (?, ?, ?, ?, ?, ?)');
+    const facet = db.prepare('INSERT INTO catalog_entry_facets VALUES (?, ?, NULL, NULL)');
+    for (const name of ['Озон', 'Лента', 'Тинькофф']) {
+      entry.run(`x${name}`, 'active', `/v/${name}`, 'moscow', 'developer', name);
+      facet.run(`x${name}`, 'unknown');
+    }
+    expect(computeCatalogSectionFacts(db, NOW).get('moscow')?.companies).toHaveLength(3);
   });
 
   it('частное лицо в работодателях не называется', () => {

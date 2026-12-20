@@ -5,15 +5,19 @@
  * вилки); запрос страницы читает одну строку по первичному ключу. Раздел — тот же `place` или
  * `place|role`, что у списка; считаются только опубликованные списки (`catalog_listings`), поэтому
  * память ограничена их числом.
- * - `companies`: до пяти работодателей по числу открытых вакансий раздела; частные лица и
+ * - `median`: медиана середины вилок «от — до» в рублях за месяц; меньше 30 вилок — медианы нет.
+ *   На общей странице (ключ `''`) только по российским городам.
+ * - `companies`: до трёх работодателей по числу открытых вакансий раздела; частные лица и
  *   вакансии без названного работодателя не входят.
  * - `formats`: сколько вакансий удалённо, гибрид, офис среди вакансий с указанным форматом;
- *   `sample` — их число, вакансии без формата в долях не участвуют.
+ *   `sample` — их число, вакансии без формата в долях не участвуют; меньше 30 — столбца нет.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { EMPLOYER_NOT_NAMED, employerLabel } from '../../shared/employerLabel';
 import { namedEmployerOrNone } from '../../shared/privateEmployer';
 import { readInWindows, type WindowedReadOptions } from '../data/windowedRead';
+import { RUSSIAN_CITY_DISTRICT } from '../../shared/locationGazetteer';
+import { latinCityName } from '../../shared/placeNames';
 import { salaryStatsKey } from './catalogSalaryStatsStore';
 
 export const SECTION_FACTS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_section_facts (
@@ -22,7 +26,12 @@ export const SECTION_FACTS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_secti
   computed_at TEXT NOT NULL
 ) STRICT`;
 
-export const TOP_COMPANIES = 5;
+export const TOP_COMPANIES = 3;
+/** Меньше стольких вакансий с вилкой или с указанным форматом — медианы и долей нет. */
+export const MIN_SECTION_SAMPLE = 30;
+
+/** Ключ общей страницы каталога. */
+export const ROOT_KEY = '';
 
 export interface SectionCompany {
   readonly name: string;
@@ -37,9 +46,17 @@ export interface SectionFormats {
   readonly sample: number;
 }
 
+export interface SectionMedian {
+  /** Медиана середины вилки, рублей в месяц, с округлением до тысяч. */
+  readonly rubPerMonth: number;
+  /** Вакансии с вилкой, по которым посчитана. */
+  readonly sample: number;
+}
+
 export interface SectionFacts {
   readonly companies: readonly SectionCompany[];
-  readonly formats: SectionFormats;
+  readonly formats: SectionFormats | null;
+  readonly median: SectionMedian | null;
   /** Открытые вакансии раздела: от них считаются доли работодателей. */
   readonly open: number;
   /** День расчёта, YYYY-MM-DD. */
@@ -52,6 +69,7 @@ interface Counter {
   remote: number;
   hybrid: number;
   office: number;
+  readonly mids: number[];
 }
 
 const newCounter = (): Counter => ({
@@ -60,6 +78,7 @@ const newCounter = (): Counter => ({
   remote: 0,
   hybrid: 0,
   office: 0,
+  mids: [],
 });
 
 /** Ключи опубликованных списков: места и пары «место, роль». */
@@ -70,8 +89,9 @@ function listedKeys(database: DatabaseSync): ReadonlySet<string> {
   try {
     const parsed: unknown = JSON.parse(row.listings_json);
     if (!Array.isArray(parsed)) return new Set();
-    return new Set(
-      parsed.flatMap((item) => {
+    return new Set([
+      ROOT_KEY,
+      ...parsed.flatMap((item) => {
         const listing = item as { place?: unknown; role?: unknown };
         return typeof listing.place === 'string'
           ? [
@@ -82,7 +102,7 @@ function listedKeys(database: DatabaseSync): ReadonlySet<string> {
             ]
           : [];
       }),
-    );
+    ]);
   } catch {
     return new Set();
   }
@@ -99,10 +119,12 @@ interface Row {
   readonly role_slug: string | null;
   readonly company: string;
   readonly work_format: string | null;
+  readonly mid: number | null;
 }
 
-function addRow(counter: Counter, row: Row): void {
+function addRow(counter: Counter, row: Row, withMedian: boolean): void {
   counter.open += 1;
+  if (withMedian && row.mid !== null) counter.mids.push(row.mid);
   const named = namedEmployerOrNone(row.company);
   const name = named === undefined ? undefined : employerLabel(named);
   if (name && name !== EMPLOYER_NOT_NAMED) {
@@ -113,6 +135,27 @@ function addRow(counter: Counter, row: Row): void {
   else if (row.work_format === 'office') counter.office += 1;
 }
 
+/** Медиана с округлением до тысяч; меньше `MIN_SECTION_SAMPLE` вилок — `null`. */
+function medianOf(mids: readonly number[]): SectionMedian | null {
+  if (mids.length < MIN_SECTION_SAMPLE) return null;
+  const sorted = [...mids].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  const value = sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  return { rubPerMonth: Math.round(value / 1000) * 1000, sample: sorted.length };
+}
+
+let russianPlaces: ReadonlySet<string> | undefined;
+
+/** Раздел — российский город: по справочнику российских городов. */
+function isRussianPlace(slug: string): boolean {
+  if (!russianPlaces) {
+    russianPlaces = new Set(
+      Object.keys(RUSSIAN_CITY_DISTRICT).flatMap((city) => latinCityName(city) ?? []),
+    );
+  }
+  return russianPlaces.has(slug);
+}
+
 function factsOf(counter: Counter, computedOn: string): SectionFacts {
   const companies = [...counter.companies]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -121,7 +164,11 @@ function factsOf(counter: Counter, computedOn: string): SectionFacts {
   const { remote, hybrid, office } = counter;
   return {
     companies,
-    formats: { remote, hybrid, office, sample: remote + hybrid + office },
+    formats:
+      remote + hybrid + office >= MIN_SECTION_SAMPLE
+        ? { remote, hybrid, office, sample: remote + hybrid + office }
+        : null,
+    median: medianOf(counter.mids),
     open: counter.open,
     computedOn,
   };
@@ -143,26 +190,32 @@ export function computeCatalogSectionFacts(
   const formatSql = facets
     ? '(SELECT f.work_format FROM catalog_entry_facets f WHERE f.cluster_id = e.cluster_id)'
     : 'NULL';
+  const midSql = facets
+    ? '(SELECT f.salary_mid_rub FROM catalog_entry_facets f WHERE f.cluster_id = e.cluster_id)'
+    : 'NULL';
   const counters = new Map<string, Counter>();
   readInWindows<Row>(
     database,
     {
       table: 'catalog_entries',
-      sql: `SELECT e.place_slug, e.role_slug, e.company, ${formatSql} AS work_format
+      sql: `SELECT e.place_slug, e.role_slug, e.company, ${formatSql} AS work_format, ${midSql} AS mid
               FROM catalog_entries e NOT INDEXED
              WHERE e.rowid > ? AND e.rowid <= ?
                AND e.status = 'active' AND e.path <> '' AND e.place_slug IS NOT NULL`,
     },
     (rows) => {
       for (const row of rows) {
+        const russian = isRussianPlace(row.place_slug);
         for (const key of [
+          ROOT_KEY,
           row.place_slug,
           ...(row.role_slug ? [`${row.place_slug}|${row.role_slug}`] : []),
         ]) {
           if (!keys.has(key)) continue;
           const counter = counters.get(key) ?? newCounter();
           counters.set(key, counter);
-          addRow(counter, row);
+          // Общая страница: медиана только по вакансиям России.
+          addRow(counter, row, key !== ROOT_KEY || russian);
         }
       }
     },

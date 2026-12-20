@@ -475,6 +475,11 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       .filter((entry) => !query.format || workFormatOf(entry) === query.format)
       .filter(
         (entry) =>
+          !query.company?.trim() ||
+          entry.company.toLowerCase() === query.company.trim().toLowerCase(),
+      )
+      .filter(
+        (entry) =>
           query.salaryFrom === undefined ||
           (salaryMonthRub(entry.salaryLabel, getCurrencyRates()) ?? -1) >= query.salaryFrom,
       )

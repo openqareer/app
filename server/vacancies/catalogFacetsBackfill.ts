@@ -94,7 +94,7 @@ function runPass(
     return { scanned: 0, written: 0, completed: true };
   }
   const known = database.prepare(
-    'SELECT work_format AS workFormat, salary_month_rub AS salaryMonthRub FROM catalog_entry_facets WHERE cluster_id = ?',
+    'SELECT work_format AS workFormat, salary_month_rub AS salaryMonthRub, salary_mid_rub AS salaryMidRub FROM catalog_entry_facets WHERE cluster_id = ?',
   );
   const changes = rows.flatMap((row) => {
     const next = facetsOf(
@@ -104,7 +104,9 @@ function runPass(
     const current = known.get(row.clusterId) as
       { workFormat: string; salaryMonthRub: number | null } | undefined;
     const same =
-      current?.workFormat === next.workFormat && current.salaryMonthRub === next.salaryMonthRub;
+      current?.workFormat === next.workFormat &&
+      current.salaryMonthRub === next.salaryMonthRub &&
+      current.salaryMidRub === next.salaryMidRub;
     return same ? [] : [{ id: row.clusterId, next }];
   });
   database.exec('BEGIN IMMEDIATE');
