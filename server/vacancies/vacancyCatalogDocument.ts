@@ -137,7 +137,7 @@ function head(options: {
     `<link rel="stylesheet" href="${CATALOG_STYLESHEET_PATH}">`,
     jsonLdScript(options.jsonLd),
     '<script src="/assets/oq-analytics-7.js" defer></script>',
-    '<script src="/assets/oq-chrome-2.js" defer></script>',
+    '<script src="/assets/oq-chrome-3.js" defer></script>',
     '<script src="/assets/oq-vacancy-search-1.js" defer></script>',
   ]
     .filter(Boolean)

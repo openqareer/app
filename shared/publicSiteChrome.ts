@@ -15,7 +15,7 @@ import {
   type SiteLanguage,
 } from './siteLanguages';
 
-export type PublicSection = 'vacancies' | 'tools' | 'tariffs' | 'faq';
+export type PublicSection = 'vacancies' | 'tools' | 'tariffs' | 'faq' | 'blog';
 
 export interface ChromeLink {
   readonly label: string;
@@ -28,11 +28,28 @@ export interface ChromeColumn {
   readonly links: readonly ChromeLink[];
 }
 
-export const PUBLIC_NAV: readonly (ChromeLink & { readonly id: PublicSection })[] = [
-  { id: 'vacancies', label: 'Вакансии', href: '/vacancies' },
-  { id: 'tools', label: 'Инструменты', href: '/#tools' },
-  { id: 'tariffs', label: 'Тарифы', href: '/tariffs' },
-  { id: 'faq', label: 'Вопросы', href: '/faq' },
+/** Lists a nav item can open beside its link (B888). */
+export type PublicDisclosure = 'tools' | 'download';
+
+export interface PublicNavItem extends ChromeLink {
+  /** Section that gets `aria-current` while its own page is open. */
+  readonly id?: PublicSection;
+  /** The word leads to the block, a separate arrow beside it opens this list. */
+  readonly list?: PublicDisclosure;
+}
+
+/**
+ * B888: header order is the order of the landing blocks. Block links are
+ * absolute (`/#how`) so they work from every public page; «Блог» is a page.
+ */
+export const PUBLIC_NAV: readonly PublicNavItem[] = [
+  { label: 'Как это работает', href: '/#how' },
+  { id: 'vacancies', label: 'Вакансии', href: '/#vacancies' },
+  { id: 'tools', label: 'Инструменты', href: '/#tools', list: 'tools' },
+  { id: 'tariffs', label: 'Тарифы', href: '/#tariffs' },
+  { id: 'faq', label: 'Вопросы', href: '/#faq' },
+  { label: 'Скачать', href: '/#download', list: 'download' },
+  { id: 'blog', label: 'Блог', href: '/blog' },
 ];
 
 export const MENU_LABEL = 'Меню разделов';
@@ -40,8 +57,8 @@ export const MENU_ID = 'ps-menu';
 export const BRAND_LABEL = 'OpenQareer — на главную';
 
 /**
- * B574: «Инструменты» opens this list; without JS the item stays a link to
- * /#tools. The list is drawn on opening (React) or by `oq-chrome-2.js`, which
+ * B574, B888: the arrow beside «Инструменты» opens this list; without JS the
+ * word stays a link to /#tools. The list is drawn on opening (React) or by `oq-chrome-3.js`, which
  * repeats it — `publicSiteChrome.test.ts` keeps the two equal.
  */
 export const PUBLIC_TOOLS: readonly ChromeLink[] = [
@@ -54,6 +71,27 @@ export const PUBLIC_TOOLS: readonly ChromeLink[] = [
 ];
 /** Desktop dropdown and the phone menu group each get their own list id. */
 export const TOOLS_MENU_IDS = { nav: 'ps-tooldrop-menu', menu: 'ps-menu-tools' } as const;
+export const DOWNLOAD_MENU_IDS = { nav: 'ps-download-menu', menu: 'ps-menu-download' } as const;
+export const DISCLOSURE_IDS = { tools: TOOLS_MENU_IDS, download: DOWNLOAD_MENU_IDS } as const;
+
+export const DISCLOSURE_LABELS: Readonly<Record<PublicDisclosure, string>> = {
+  tools: 'Список инструментов',
+  download: 'Ссылки для скачивания',
+};
+
+/** B888: «Скачать» opens only links to the installers, no pages. */
+export const PUBLIC_DOWNLOADS: readonly (ChromeLink & { readonly icon: 'windows' | 'apple' })[] = [
+  { label: 'Для Windows', href: '/downloads/openqareer-windows.exe', icon: 'windows' },
+  { label: 'Для Mac', href: '/downloads/openqareer-macos.dmg', icon: 'apple' },
+];
+
+// Phosphor «WindowsLogo» and «AppleLogo» (fill), the same glyphs the React header draws.
+export const DOWNLOAD_ICON_PATHS = {
+  windows:
+    'M104,144v51.64a8,8,0,0,1-8,8,8.54,8.54,0,0,1-1.43-.13l-64-11.64A8,8,0,0,1,24,184V144a8,8,0,0,1,8-8H96A8,8,0,0,1,104,144Zm-2.87-89.78a8,8,0,0,0-6.56-1.73l-64,11.64A8,8,0,0,0,24,72v40a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V60.36A8,8,0,0,0,101.13,54.22ZM208,136H128a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l80,14.54A7.61,7.61,0,0,0,208,224a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Zm5.13-102.14a8,8,0,0,0-6.56-1.73l-80,14.55A8,8,0,0,0,120,54.55V112a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V40A8,8,0,0,0,213.13,33.86Z',
+  apple:
+    'M128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4ZM223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.23,72.23,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127,127,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Z',
+} as const;
 
 export const FOOTER_ABOUT =
   'Вакансии с прямых досок компаний без дублей, резюме под каждую вакансию по вашим фактам, отклики и подготовка к офферу.';
@@ -108,13 +146,21 @@ export const PLAN_BAR = {
 
 export const SUPPORT_CONTACT = 'support@openqareer.com';
 
+/** Page prefix each nav section owns, for `aria-current`. */
+const SECTION_PAGES: Readonly<Record<PublicSection, RegExp>> = {
+  vacancies: /^\/vacancies(\/|$)/u,
+  tools: /^\/(tools|salaries)(\/|$)/u,
+  tariffs: /^\/tariffs(\/|$)/u,
+  faq: /^\/faq(\/|$)/u,
+  blog: /^\/blog(\/|$)/u,
+};
+
 /** The nav section a public path belongs to, for `aria-current`. */
 export function sectionForPath(path: string): PublicSection | undefined {
   const clean = path.split(/[?#]/u)[0] ?? '';
-  if (/^\/(tools|salaries)(\/|$)/u.test(clean)) return 'tools';
-  return PUBLIC_NAV.find(
-    (item) => item.href !== '/#tools' && (clean === item.href || clean.startsWith(`${item.href}/`)),
-  )?.id;
+  return (Object.keys(SECTION_PAGES) as PublicSection[]).find((id) =>
+    SECTION_PAGES[id].test(clean),
+  );
 }
 
 /** The «Free навсегда» strip sits above the footer on tool, salary and vacancy pages. */
@@ -131,20 +177,21 @@ function attrs(link: ChromeLink, current: boolean): string {
   return `href="${link.href}"${link.external ? ' rel="noopener"' : ''}${current ? ' aria-current="page"' : ''}`;
 }
 
-/** The list itself is built by oq-chrome-2.js; without it the item stays a link. */
-function toolsDisclosureHtml(current: boolean): string {
-  return (
-    '<div class="ps-tooldrop is-nav"><a class="ps-tooldrop-trigger" href="/#tools" aria-expanded="false" ' +
-    `data-ps-disclosure${current ? ' aria-current="true"' : ''}>Инструменты</a></div>`
-  );
+/**
+ * The arrow and the list are built by oq-chrome-3.js (it also copies the nav into the
+ * phone menu): the page prints only the word, a link to its block. Keeps the HTML light.
+ */
+function splitHtml(item: PublicNavItem, current: boolean): string {
+  return `<div class="ps-sl"><a ${attrs(item, current)}>${item.label}</a></div>`;
 }
 
 function navLinksHtml(current?: PublicSection): string {
-  return PUBLIC_NAV.map((item) =>
-    item.id === 'tools'
-      ? toolsDisclosureHtml(current === 'tools')
-      : `<a ${attrs(item, item.id === current)}>${item.label}</a>`,
-  ).join('');
+  return PUBLIC_NAV.map((item) => {
+    const isCurrent = item.id !== undefined && item.id === current;
+    return item.list
+      ? splitHtml(item, isCurrent)
+      : `<a ${attrs(item, isCurrent)}>${item.label}</a>`;
+  }).join('');
 }
 
 /**
@@ -189,10 +236,10 @@ export function renderChromeHeaderHtml(brand: string, current?: PublicSection): 
   return (
     '<header class="ps-top"><div class="ps-wrap ps-top-row">' +
     brand +
-    `<nav class="ps-nav" aria-label="Разделы">${navLinksHtml(current)}</nav>` +
+    `<nav class="ps-nav is-sections" aria-label="Разделы">${navLinksHtml(current)}</nav>` +
     `<div class="ps-top-actions">${renderLanguageSwitcherHtml()}${HEADER_ACTIONS_HTML}` +
     `<button class="ps-menu-btn" type="button" aria-label="${MENU_LABEL}" aria-expanded="false" aria-controls="${MENU_ID}" data-ps-menu>${MENU_ICON}</button></div></div>` +
-    // The phone menu opens only with oq-chrome-2.js, which copies the nav into
+    // The phone menu opens only with oq-chrome-3.js, which copies the nav into
     // it: the links are printed once (vacancy pages keep to a 20 KB budget).
     `<nav class="ps-menu" id="${MENU_ID}" aria-label="Разделы" hidden>` +
     '<a class="ps-menu-login ps-guest" href="/login">Войти</a></nav></header>'
