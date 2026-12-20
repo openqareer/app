@@ -11,6 +11,10 @@
  *    совпадает со страной известного города («San Francisco, CA»). Если не совпадает ни одно,
  *    это тёзка; код, который читается только как штат США, даёт раздел `<город>-<штат>`,
  *    неоднозначный («London, ON, CA») — тёзку без своего раздела.
+ * 4. Если США названы явно, двухбуквенный код читается как штат, даже когда он бывает и страной
+ *    («Warsaw, IN, United States» — Индиана).
+ * 5. Коды земель Германии (BY, BW, NW …) читаются и как земля: «München, BY» остаётся дома.
+ * 6. Места делят «;», « or », « / » и « | »: разбирается первое.
  * Город, о стране которого справочник не знает, не трогается.
  */
 import {
@@ -44,6 +48,28 @@ function homeCountryOf(slug: string): string | undefined {
 
 type Reading = string;
 
+/** Коды земель Германии: часть из них совпадает с кодами стран (BY — Беларусь, SN — Сенегал). */
+const GERMAN_STATE_CODES: ReadonlySet<string> = new Set([
+  'BW',
+  'BY',
+  'BE',
+  'BB',
+  'HB',
+  'HH',
+  'HE',
+  'MV',
+  'NI',
+  'NW',
+  'RP',
+  'SL',
+  'SN',
+  'ST',
+  'SH',
+  'TH',
+]);
+
+const PLACE_SEPARATOR = /;|\s+or\s+|\s+\/\s+|\s+\|\s+/iu;
+
 const isCode = (part: string): boolean => /^[A-Za-z]{2}$/u.test(part);
 
 /** Чтения двухбуквенного кода: страна и, для верхнего регистра, штат США. */
@@ -54,6 +80,9 @@ function codeReadings(part: string): { readings: Reading[]; state?: string } {
   const upper = part.toUpperCase();
   const state = part === upper && US_STATES[upper] !== undefined ? upper : undefined;
   if (state && !readings.includes(US)) readings.push(US);
+  if (part === upper && GERMAN_STATE_CODES.has(upper) && !readings.includes('Германия')) {
+    readings.push('Германия');
+  }
   return { readings, ...(state ? { state } : {}) };
 }
 
@@ -66,6 +95,8 @@ interface Tail {
   readonly state?: string;
   /** У кода есть и чтение «штат США», и чтение «страна». */
   readonly ambiguousState: boolean;
+  /** Штат США по двухбуквенному коду, в том числе неоднозначному. */
+  readonly codeState?: string;
 }
 
 function tailOf(place: string): Tail {
@@ -78,10 +109,12 @@ function tailOf(place: string): Tail {
   const codes: Reading[] = [];
   let state: string | undefined;
   let ambiguousState = false;
+  let codeState: string | undefined;
   for (const part of parts) {
     if (isCode(part)) {
       const read = codeReadings(part);
       codes.push(...read.readings);
+      if (read.state) codeState = codeState ?? read.state;
       if (read.state && read.readings.length === 1) state = state ?? read.state;
       if (read.state && read.readings.length > 1) ambiguousState = true;
       continue;
@@ -94,7 +127,13 @@ function tailOf(place: string): Tail {
       state = state ?? named;
     }
   }
-  return { explicit, codes, ...(state ? { state } : {}), ambiguousState };
+  return {
+    explicit,
+    codes,
+    ...(state ? { state } : {}),
+    ambiguousState,
+    ...(codeState ? { codeState } : {}),
+  };
 }
 
 /**
@@ -107,7 +146,7 @@ export function homonymPlace(
   slug: string,
 ): { slug: string; label: string } | undefined {
   // Несколько мест через «;»: хвост чужого города не должен убрать из раздела первое место.
-  const place = location?.split(';')[0]?.trim();
+  const place = location?.split(PLACE_SEPARATOR)[0]?.trim();
   if (!place || !place.includes(',')) return undefined;
   const home = homeCountryOf(slug);
   if (!home) return undefined;
@@ -118,12 +157,11 @@ export function homonymPlace(
     if (tail.codes.length === 0 && !tail.state) return undefined;
     if (tail.codes.includes(home)) return undefined;
   }
-  if (
-    tail.state &&
-    !tail.ambiguousState &&
-    (tail.explicit.length === 0 || tail.explicit.includes(US))
-  ) {
-    return { slug: `${slug}-${tail.state.toLowerCase()}`, label: `${city}, ${tail.state}` };
+  // США названы явно: код вроде IN или CA — штат, а не страна.
+  const usNamed = tail.explicit.includes(US);
+  const state = tail.state ?? (usNamed ? tail.codeState : undefined);
+  if (state && (usNamed || (!tail.ambiguousState && tail.explicit.length === 0))) {
+    return { slug: `${slug}-${state.toLowerCase()}`, label: `${city}, ${state}` };
   }
   return { slug: '', label: city };
 }

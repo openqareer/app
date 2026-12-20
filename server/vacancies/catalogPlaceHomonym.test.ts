@@ -82,6 +82,24 @@ describe('место каталога по полной строке (город
     expect(at('Москва, Россия; Алматы, Казахстан')?.slug).toBe('moscow');
   });
 
+  it('строки из прогона по проду (B889, второй круг)', () => {
+    expect(at('Warsaw, IN, United States')?.slug).toBe('warsaw-in');
+    expect(at('München, BY')?.slug).toBe('munich');
+    expect(at('Berlin, Germany or Palo Alto, CA or Zurich, Switzerland')?.slug).toBe('berlin');
+    expect(at('Berlin, Germany / Palo Alto, CA')?.slug).toBe('berlin');
+    expect(at('Berlin, Germany | Palo Alto, CA')?.slug).toBe('berlin');
+    expect(at('London, Ontario, Canada')).toBeNull();
+    expect(at('London, ON, Canada')).toBeNull();
+    expect(at('Paris, United States')).toBeNull();
+    expect(at('Saint Petersburg, FL')?.slug).toBe('saint-petersburg-fl');
+    expect(at('Belgrade, MT')?.slug).not.toBe('belgrade');
+    expect(at('Hamburg, NY')?.slug).toBe('hamburg-ny');
+    expect(at('Berlin, CT')?.slug).toBe('berlin-ct');
+    expect(at('Amsterdam, NH')?.slug).toBe('amsterdam-nh');
+    expect(at('Amsterdam, , United States')).toBeNull();
+    expect(at('Amsterdam, , United States', true)?.slug).toBe('remote');
+  });
+
   it('тёзки, которые остаются отдельными', () => {
     expect(at('Warsaw, IN')).toBeNull();
     expect(at('Saint Petersburg, FL')?.slug).toBe('saint-petersburg-fl');
