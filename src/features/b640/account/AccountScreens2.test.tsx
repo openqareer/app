@@ -694,6 +694,20 @@ describe('t03b «Перейти к оплате»', () => {
     expect(box(root)?.disabled).toBe(true);
   });
 
+  it('B881: в долларах согласие показывает ту же цену, что тариф', async () => {
+    const dollars = {
+      ...approved,
+      priceCurrency: 'USD',
+      plans: plans.map((plan) => ({ ...plan, priceCurrency: 'USD', priceMinor: plan.id === 'pro' ? 3900 : 0 })),
+    };
+    api.getSummary.mockResolvedValue(dollars);
+    const root = await open(<BillingScreen node={node('t03')} />, '?pay=pro');
+    expect(n(root.querySelector('.pay-consent')?.textContent)).toBe(
+      'Согласен на автоматическое списание $39 раз в месяц. Отключить можно в любой момент в разделе «Подписка и оплата».',
+    );
+    expect(n(root.querySelector('dl.kv')?.textContent)).toContain('$39');
+  });
+
   it('счёт не создаётся, пока не нажато «Перейти к оплате»; автопродление не включается', async () => {
     api.getSummary.mockResolvedValue(free);
     api.createCheckout.mockResolvedValue(checkout('pending', 'https://auth.robokassa.ru/Merchant/Index?InvoiceID=731'));
