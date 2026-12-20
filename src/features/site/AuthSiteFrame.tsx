@@ -34,10 +34,10 @@ export default function AuthSiteFrame({
 
 function EnglishFrame({ children }: { readonly children: React.ReactNode }) {
   const legal = [
-    { slug: 'terms', label: t('Оферта (на русском)') },
-    { slug: 'privacy', label: t('Политика обработки персональных данных (на русском)') },
-    { slug: 'consent', label: t('Согласие на обработку данных (на русском)') },
-    { slug: 'disclaimer', label: t('Отказ от ответственности (на русском)') },
+    { slug: 'terms', label: t('Оферта') },
+    { slug: 'privacy', label: t('Политика обработки персональных данных') },
+    { slug: 'consent', label: t('Согласие на обработку данных') },
+    { slug: 'disclaimer', label: t('Отказ от ответственности') },
   ];
   const home = (
     <a href="/en/" className="ps-brand" aria-label={t('OpenQareer, главная')}>
@@ -62,7 +62,7 @@ function EnglishFrame({ children }: { readonly children: React.ReactNode }) {
           <div className="ps-footer-group">
             <b>{t('Право')}</b>
             {legal.map((item) => (
-              <a key={item.slug} href={`/legal/${item.slug}`} hrefLang="ru">
+              <a key={item.slug} href={`/en/legal/${item.slug}`}>
                 {item.label}
               </a>
             ))}
@@ -70,6 +70,9 @@ function EnglishFrame({ children }: { readonly children: React.ReactNode }) {
           <div className="ps-footer-legal">
             <span>© {new Date().getFullYear()} OpenQareer</span>
             <span>support@openqareer.com</span>
+            <button type="button" className="ps-footer-cookie" data-oq-consent-open="">
+              {t('Настройки cookie')}
+            </button>
           </div>
         </div>
       </footer>

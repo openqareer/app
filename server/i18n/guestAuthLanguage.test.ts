@@ -32,7 +32,7 @@ describe('guest auth language', () => {
     const body = response.json<{ text: string; subject: string; error: string }>();
     expect(body.subject).toBe('Your OpenQareer verification code');
     expect(body.text).toContain('Your verification code is 012345. It is valid for 15 minutes.');
-    expect(body.text).toContain('Privacy policy (in Russian)');
+    expect(body.text).toContain('Privacy policy: https://openqareer.com/en/legal/privacy');
     expect(body.error).toBe("That code doesn't match. Check the email and try again.");
   });
 

@@ -9,7 +9,8 @@ import {
   type AuthUser,
 } from '../coach/coachApi';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
-import { LEGAL_PACK_VERSION_ID, legalPath } from '../../../shared/legalRegistry';
+import { LEGAL_PACK_VERSION_ID } from '../../../shared/legalRegistry';
+import { legalHref } from './legalHref';
 import { AuthCardHeader, AuthInputField } from './AuthPageComponents';
 import { TwoFactorLoginStep } from './TwoFactorLoginStep';
 import { usePasskeyAutofill } from './usePasskeyAutofill';
@@ -464,7 +465,7 @@ function PersonalDataConsentField({
         />
         <span>
           {t('Даю')}{' '}
-          <a href={legalPath('consent')} target="_blank" rel="noreferrer">
+          <a href={legalHref('consent')} target="_blank" rel="noreferrer">
             {t('согласие на обработку персональных данных')}
           </a>
           {t(', в том числе на передачу данных за границу.')}
@@ -507,11 +508,11 @@ function LegalConsentField({
         />
         <span>
           {t('Принимаю')}{' '}
-          <a href={legalPath('terms')} target="_blank" rel="noreferrer">
+          <a href={legalHref('terms')} target="_blank" rel="noreferrer">
             {t('оферту')}
           </a>{' '}
           {t('и')}{' '}
-          <a href={legalPath('privacy')} target="_blank" rel="noreferrer">
+          <a href={legalHref('privacy')} target="_blank" rel="noreferrer">
             {t('политику обработки персональных данных')}
           </a>
           {t('. Мне исполнилось {age} лет.', { age: LEGAL_AGE })}
