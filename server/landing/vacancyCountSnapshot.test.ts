@@ -47,6 +47,52 @@ function database(): DatabaseSync {
   return db;
 }
 
+describe('B890: «new in 24 h» before and after the first-seen dates exist', () => {
+  function legacy(): DatabaseSync {
+    const db = database();
+    db.exec('UPDATE catalog_entries SET first_seen_ms = NULL');
+    return db;
+  }
+
+  it('counts by publication date while no first appearance is recorded', () => {
+    // a, c, e(no path) published within a day; f archived; d two days; b old; g three days.
+    expect(computeLandingStats(legacy(), NOW).reach?.newToday).toBe(2); // a and c
+  });
+
+  it('counts by publication date until the first record is a day old, then switches', () => {
+    const db = legacy();
+    db.prepare('UPDATE catalog_entries SET first_seen_ms = ? WHERE cluster_id = ?').run(
+      NOW.getTime() - HOUR,
+      'a',
+    );
+    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(2); // still the old rule: a, c
+    db.prepare('UPDATE catalog_entries SET first_seen_ms = ? WHERE cluster_id = ?').run(
+      NOW.getTime() - 3 * DAY,
+      'd',
+    );
+    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(1); // new rule: only a
+  });
+
+  it('never counts a card dated in the future, by either rule', () => {
+    const db = legacy();
+    db.prepare(
+      `INSERT INTO catalog_entries (cluster_id, path, title, company, status, is_remote, published_ms, first_seen_ms)
+       VALUES ('h', '/vacancies/job/h', 'H', 'Future', 'active', 0, ?, NULL)`,
+    ).run(NOW.getTime() + 5 * DAY);
+    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(2);
+    db.prepare('UPDATE catalog_entries SET first_seen_ms = ? WHERE cluster_id = ?').run(
+      NOW.getTime() - 3 * DAY,
+      'd',
+    );
+    db.prepare('UPDATE catalog_entries SET first_seen_ms = ? WHERE cluster_id IN (?, ?)').run(
+      NOW.getTime() - HOUR,
+      'h',
+      'a',
+    );
+    expect(computeLandingStats(db, NOW).reach?.newToday).toBe(1);
+  });
+});
+
 describe('B890: the vacancy snapshot', () => {
   it('counts open vacancies of the catalog by the one public rule', () => {
     const stats = computeLandingStats(database(), NOW);

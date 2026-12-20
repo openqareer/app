@@ -118,36 +118,51 @@ export interface VacancyCounts {
   readonly reach: LandingReach;
 }
 
+/**
+ * «New in 24 h» by the card's first appearance (`first_seen_ms`). The column is empty
+ * for cards that were there before B890, so until the first recorded appearance is a
+ * full day old the old rule counts instead: published in the last day. Neither rule
+ * counts a card dated in the future (a source may publish tomorrow's date).
+ */
+function freshSql(coverageStart: number | null, now: number): { sql: string; args: number[] } {
+  if (coverageStart === null || now - coverageStart < DAY_MS) {
+    return {
+      sql: `${PUBLIC_CATALOG_ENTRY} AND published_ms > ? AND published_ms <= ?`,
+      args: [now - DAY_MS, now],
+    };
+  }
+  return {
+    sql: `${PUBLIC_CATALOG_ENTRY} AND first_seen_ms > ? AND first_seen_ms <= ?
+      AND published_ms >= first_seen_ms - ? AND published_ms <= ?`,
+    args: [now - DAY_MS, now, NEW_PUBLISHED_WITHIN_MS, now],
+  };
+}
+
 /** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
 export function readVacancyCounts(database: DatabaseSync, now: Date): VacancyCounts | undefined {
   if (!tableExists(database, 'catalog_entries')) return undefined;
-  const cutoff = now.getTime() - DAY_MS;
-  const fresh = hasFirstSeen(database)
-    ? `(SELECT count(*) FROM catalog_entries
-         WHERE ${PUBLIC_CATALOG_ENTRY} AND first_seen_ms > ?1
-           AND published_ms >= first_seen_ms - ?2)`
-    : '0';
+  const nowMs = now.getTime();
+  const withFirstSeen = hasFirstSeen(database);
   const catalog = database
     .prepare(
       `SELECT count(*) AS open,
               coalesce(sum(is_remote = 1), 0) AS remote,
               count(DISTINCT company) AS companies,
-              ${fresh} AS fresh
+              ${withFirstSeen ? 'min(first_seen_ms)' : 'NULL'} AS coverage
        FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`,
     )
-    .get(...(fresh === '0' ? [] : [cutoff, NEW_PUBLISHED_WITHIN_MS])) as {
-    open: number;
-    remote: number;
-    companies: number;
-    fresh: number;
-  };
+    .get() as { open: number; remote: number; companies: number; coverage: number | null };
+  const fresh = freshSql(catalog.coverage, nowMs);
+  const newToday = database
+    .prepare(`SELECT count(*) AS n FROM catalog_entries WHERE ${fresh.sql}`)
+    .get(...fresh.args) as { n: number };
   return {
     open: Number(catalog.open),
     remote: Number(catalog.remote),
     reach: {
       companies: Number(catalog.companies),
       sources: countSources(database),
-      newToday: Number(catalog.fresh),
+      newToday: Number(newToday.n),
     },
   };
 }
