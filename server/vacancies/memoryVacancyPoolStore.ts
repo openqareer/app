@@ -1,8 +1,9 @@
+import type { ClusterSibling } from './clusterSiblingsQuery';
 import { hhTextNeedsRead } from './hhStubText';
 import { isHhCutText } from './hhStubText';
 import { hasDetailText } from './detailTextPriority';
 import { confirmsLiveness, freshnessAnchorMs, NOT_SEEN_PRUNE_DAYS } from './poolLiveness';
-import { sourceMemberKey } from './vacancyDeduplicator';
+import { sourceMemberKey, sourceMemberKeys } from './vacancyDeduplicator';
 
 /** B642: запись доски работодателя, невиденная неделю, уборка снимает. */
 function notSeenTooLong(vacancy: UnifiedVacancy): boolean {
@@ -120,6 +121,27 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
       }
     }
     return undefined;
+  }
+
+  clusterSiblings(seeds: readonly string[], own: readonly string[] = []): ClusterSibling[] {
+    const pairs = new Map<string, readonly [string, string]>();
+    const add = (seed: string, id: string) => pairs.set(`${seed}\n${id}`, [seed, id]);
+    for (const cluster of this.clusters.values()) {
+      const members = [...sourceMemberKeys(cluster.sources)].filter((key) => this.rows.has(key));
+      for (const seed of seeds.filter((id) => members.includes(id))) {
+        for (const id of members.filter((member) => member !== seed)) {
+          add(seed, id);
+          add(seed, seed);
+        }
+      }
+    }
+    for (const id of own) add(id, id);
+    return [...pairs.values()].flatMap(([seed, id]) => {
+      const row = this.rows.get(id);
+      if (!row || row.expiredAt !== undefined || row.vacancy.status !== 'active') return [];
+      const { title, company, location } = row.vacancy;
+      return [{ seeds: [seed], id, title, company, location }];
+    });
   }
 
   countVacancies(window: FreshnessWindow): number {

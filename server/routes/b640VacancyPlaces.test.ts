@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { createB640Harness } from '../testHelpers/b640VacancyHarness';
+import { MemoryVacancyPoolStore } from '../vacancies/memoryVacancyPoolStore';
 import { createClusterFromVacancy } from '../vacancies/vacancyDeduplicator';
 import { forgetMatchedListsForTests } from './matchedVacancyList';
 
@@ -35,6 +36,10 @@ const PLACES = [
   { city: 'Казань', location: 'Казань', vacancyId: 'cluster-src-hh-search:222' },
 ];
 
+const stored = new MemoryVacancyPoolStore();
+stored.replaceSourceSlice('src-hh-search', RECORDS);
+stored.saveClusters([STORED]);
+
 const closers: Array<() => Promise<void>> = [];
 afterEach(async () => {
   forgetMatchedListsForTests();
@@ -60,6 +65,8 @@ async function setup() {
     engine: {
       getVacancy: (id: string) => RECORDS.find((item) => item.id === id),
       getActiveCluster: () => STORED,
+      clusterSiblings: (seeds: readonly string[], own?: readonly string[]) =>
+        stored.clusterSiblings(seeds, own),
     },
   });
   closers.push(harness.close);
