@@ -81,7 +81,6 @@ import {
   VACANCY_SOURCE_SYNC_STARTED_AT_COLUMN,
   MIGRATION_35,
 } from '../data/sqliteSchema';
-import { CATALOG_ENTRIES_FIRST_SEEN_COLUMN } from '../data/catalogEntriesFirstSeen';
 import {
   VACANCY_POOL_TEXT_TABLE,
   poolPayload,
@@ -554,7 +553,6 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(VACANCY_POOL_GONE_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
-    this.ensureColumn('catalog_entries', 'first_seen_ms', CATALOG_ENTRIES_FIRST_SEEN_COLUMN);
     this.database.exec(CATALOG_TOTALS_TABLE + CATALOG_LISTINGS_TABLE + CATALOG_ENTRIES_TOTAL_TABLE);
     this.database.exec(
       HH_TEXT_PRIORITY_TABLE +

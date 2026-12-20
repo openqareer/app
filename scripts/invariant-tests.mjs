@@ -41,6 +41,7 @@ export const NOT_INVARIANT = [
   'scripts/google-seo-snapshot.integration.test.mjs',
   'scripts/route-asset-budget.test.mjs',
   'scripts/seo-prepared-projection.test.ts',
+  'src/features/site/vacancyCountSurfaces.test.tsx',
   'server/observability/cpuProfileOnSignal.test.ts',
 ];
 

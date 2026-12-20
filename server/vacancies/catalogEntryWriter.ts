@@ -1,5 +1,6 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { CATALOG_FIRST_SEEN_TABLE } from '../data/catalogFirstSeen';
 import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
 
 /**
@@ -26,7 +27,19 @@ function prepareAddressGivenAway(db: DatabaseSync) {
  * UNIQUE entry_key aborted a whole Indeed write). The first holder keeps the
  * key, the later cluster is simply not addressable, and the write goes on.
  */
+const FIRST_SEEN_READY = new WeakSet<DatabaseSync>();
+
 export function prepareCatalogProjectionStatements(db: DatabaseSync): CatalogProjectionStatements {
+  if (!FIRST_SEEN_READY.has(db)) {
+    db.exec(CATALOG_FIRST_SEEN_TABLE);
+    FIRST_SEEN_READY.add(db);
+  }
+  const exists = db.prepare('SELECT 1 FROM catalog_entries WHERE cluster_id = ?');
+  const firstSeen = db.prepare(
+    'INSERT OR IGNORE INTO catalog_first_seen (cluster_id, first_seen_ms) VALUES (?, ?)',
+  );
+  const removeEntry = db.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?');
+  const forget = db.prepare('DELETE FROM catalog_first_seen WHERE cluster_id = ?');
   const holder = db.prepare(
     'SELECT cluster_id FROM catalog_entries WHERE entry_key = ? AND cluster_id <> ?',
   );
@@ -35,8 +48,8 @@ export function prepareCatalogProjectionStatements(db: DatabaseSync): CatalogPro
      cluster_id, entry_key, path, title, company, location, is_remote,
      salary_label, summary, skills_json, source_url, source_name,
      published_at, last_seen_at, source_count, status,
-     place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms, first_seen_ms
-   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
+   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
    ON CONFLICT(cluster_id) DO UPDATE SET
      entry_key = excluded.entry_key,
      path = excluded.path,
@@ -64,14 +77,23 @@ export function prepareCatalogProjectionStatements(db: DatabaseSync): CatalogPro
     upsert: {
       run: (...values: SQLInputValue[]) => {
         if (holder.get(values[1] as string, values[0] as string)) return undefined;
-        return statement.run(...values);
+        // B890: a card with no row yet is new; a rewrite or re-projection is not.
+        const known = exists.get(values[0] as string);
+        const result = statement.run(...values);
+        if (!known) firstSeen.run(values[0] as string, Date.now());
+        return result;
       },
     },
     markSeen: db.prepare(
       `INSERT INTO catalog_entries_seen (cluster_id, processed_at) VALUES (?, ?)
        ON CONFLICT(cluster_id) DO UPDATE SET processed_at = excluded.processed_at`,
     ),
-    remove: db.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?'),
+    remove: {
+      run: (...values: SQLInputValue[]) => {
+        forget.run(values[0] as string);
+        return removeEntry.run(...values);
+      },
+    },
     addressGivenAway: prepareAddressGivenAway(db),
   };
 }
@@ -114,7 +136,6 @@ export function writeCatalogEntry(
     entry.roleLabel ?? null,
     Number.isFinite(publishedMs) ? publishedMs : 0,
     Number.isFinite(lastSeenMs) ? lastSeenMs : 0,
-    Date.now(), // first_seen_ms: kept by the upsert on conflict, so only the first write counts
   );
   statements.markSeen.run(cluster.id, Date.now());
 }

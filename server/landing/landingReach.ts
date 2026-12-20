@@ -92,13 +92,6 @@ function tableExists(database: DatabaseSync, name: string): boolean {
   );
 }
 
-function hasFirstSeen(database: DatabaseSync): boolean {
-  const columns = database.prepare('PRAGMA table_info(catalog_entries)').all() as {
-    name: string;
-  }[];
-  return columns.some((column) => column.name === 'first_seen_ms');
-}
-
 /**
  * Sources: every feed we collect vacancies from by company that still holds an
  * open vacancy: employer career sites, ATS boards and aggregators alike
@@ -119,50 +112,55 @@ export interface VacancyCounts {
 }
 
 /**
- * «New in 24 h» by the card's first appearance (`first_seen_ms`). The column is empty
- * for cards that were there before B890, so until the first recorded appearance is a
- * full day old the old rule counts instead: published in the last day. Neither rule
- * counts a card dated in the future (a source may publish tomorrow's date).
+ * «New in 24 h» by the card's first appearance (`catalog_first_seen`, read by its index).
+ * Cards from before B890 have no row, so until the oldest row is a full day old the old
+ * rule counts: published in the last day. Neither rule counts a card dated in the future.
  */
-function freshSql(coverageStart: number | null, now: number): { sql: string; args: number[] } {
-  if (coverageStart === null || now - coverageStart < DAY_MS) {
-    return {
-      sql: `${PUBLIC_CATALOG_ENTRY} AND published_ms > ? AND published_ms <= ?`,
-      args: [now - DAY_MS, now],
-    };
+function countNew(database: DatabaseSync, nowMs: number): number {
+  const coverage = tableExists(database, 'catalog_first_seen')
+    ? (database.prepare('SELECT min(first_seen_ms) AS at FROM catalog_first_seen').get() as {
+        at: number | null;
+      })
+    : { at: null };
+  if (coverage.at === null || nowMs - coverage.at < DAY_MS) {
+    const row = database
+      .prepare(
+        `SELECT count(*) AS n FROM catalog_entries
+          WHERE ${PUBLIC_CATALOG_ENTRY} AND published_ms > ? AND published_ms <= ?`,
+      )
+      .get(nowMs - DAY_MS, nowMs) as { n: number };
+    return Number(row.n);
   }
-  return {
-    sql: `${PUBLIC_CATALOG_ENTRY} AND first_seen_ms > ? AND first_seen_ms <= ?
-      AND published_ms >= first_seen_ms - ? AND published_ms <= ?`,
-    args: [now - DAY_MS, now, NEW_PUBLISHED_WITHIN_MS, now],
-  };
+  const row = database
+    .prepare(
+      `SELECT count(*) AS n FROM catalog_first_seen f
+         JOIN catalog_entries e ON e.cluster_id = f.cluster_id
+        WHERE f.first_seen_ms > ? AND f.first_seen_ms <= ?
+          AND e.status = 'active' AND e.path <> ''
+          AND e.published_ms >= f.first_seen_ms - ? AND e.published_ms <= ?`,
+    )
+    .get(nowMs - DAY_MS, nowMs, NEW_PUBLISHED_WITHIN_MS, nowMs) as { n: number };
+  return Number(row.n);
 }
 
 /** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
 export function readVacancyCounts(database: DatabaseSync, now: Date): VacancyCounts | undefined {
   if (!tableExists(database, 'catalog_entries')) return undefined;
-  const nowMs = now.getTime();
-  const withFirstSeen = hasFirstSeen(database);
   const catalog = database
     .prepare(
       `SELECT count(*) AS open,
               coalesce(sum(is_remote = 1), 0) AS remote,
-              count(DISTINCT company) AS companies,
-              ${withFirstSeen ? 'min(first_seen_ms)' : 'NULL'} AS coverage
+              count(DISTINCT company) AS companies
        FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`,
     )
-    .get() as { open: number; remote: number; companies: number; coverage: number | null };
-  const fresh = freshSql(catalog.coverage, nowMs);
-  const newToday = database
-    .prepare(`SELECT count(*) AS n FROM catalog_entries WHERE ${fresh.sql}`)
-    .get(...fresh.args) as { n: number };
+    .get() as { open: number; remote: number; companies: number };
   return {
     open: Number(catalog.open),
     remote: Number(catalog.remote),
     reach: {
       companies: Number(catalog.companies),
       sources: countSources(database),
-      newToday: Number(newToday.n),
+      newToday: countNew(database, now.getTime()),
     },
   };
 }
