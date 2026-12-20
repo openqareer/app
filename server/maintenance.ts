@@ -41,6 +41,10 @@ import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
+import {
+  addressFillMode,
+  scheduleCatalogAddressFill,
+} from './vacancies/catalogAddressFillSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -511,6 +515,12 @@ try {
   scheduleCatalogTextScan(
     semanticDatabase,
     hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+    log,
+  );
+  // B897: адреса и карточки каталога для вакансий без английского слага; `off`/`count` — OPENQAREER_CATALOG_ADDRESS_FILL.
+  scheduleCatalogAddressFill(
+    semanticDatabase,
+    addressFillMode(process.env.OPENQAREER_CATALOG_ADDRESS_FILL),
     log,
   );
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.

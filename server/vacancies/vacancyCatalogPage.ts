@@ -16,7 +16,8 @@ import type { CatalogRuSummaryRead } from '../seo/catalogRuSummaryReader';
 import { RELOCATION_PLACE } from './catalogChips';
 import { SITE_ORIGIN } from '../../shared/aeoSurface';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../shared/privateEmployer';
-import { isCountryName } from '../../shared/placeNames';
+import { isCountryName, latinCityName } from '../../shared/placeNames';
+import { normalizeCityLabel } from '../../shared/cityLabel';
 import {
   CATALOG_ROOT,
   catalogPagePath,
@@ -145,6 +146,13 @@ export function readableSkill(skill: string): string {
 }
 
 /** Карточка каталога, или `null`, если правило адресов не даёт вакансии адрес. */
+function placeForPath(cluster: VacancyCluster): { place?: string } {
+  const city = normalizeCityLabel(cluster.canonicalLocation?.split(',')[0]);
+  const slug = city ? latinCityName(city) : undefined;
+  if (slug) return { place: slug };
+  return cluster.isRemote ? { place: 'remote' } : {};
+}
+
 export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
   const company = publicEmployerName(cluster.canonicalCompany, cluster.employerIsPerson);
   const path = vacancyPath({
@@ -152,6 +160,8 @@ export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
     title: cluster.canonicalTitle,
     // Имя частного лица не ложится и в адрес (INC-023).
     company: company === PRIVATE_EMPLOYER ? '' : company,
+    // B897: нейтральный адрес вакансии без английского слага роли называет место.
+    ...placeForPath(cluster),
   });
   if (!path) return null;
 

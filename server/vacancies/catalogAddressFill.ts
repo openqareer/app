@@ -1,0 +1,163 @@
+/**
+ * B897: открытые вакансии с текстом, у которых нет строки каталога (раньше их название не
+ * складывалось в английский слаг, и карточку удаляли). Теперь адрес есть у каждой (см.
+ * `shared/vacancyFallbackSlug`), а этот проход дозаполняет уже накопленные.
+ *
+ * Малыми окнами по rowid кластеров, курсор в `maintenance_cursors` (переживает перезапуск). Пишет
+ * только открытые вакансии (строка в `vacancy_pool_index`, не истекла) с текстом — тогда B891
+ * (`catalog_text_hidden`) их не скроет. `first_seen` берёт из `firstObservedAt` кластера: «новые за
+ * сутки» (B890) считает только вакансии, которые и правда появились за сутки.
+ */
+import type { DatabaseSync } from 'node:sqlite';
+import type { VacancyCluster } from '../domain/unifiedVacancy';
+import { createPassCursor } from '../maintenance/passCursor';
+import { entryHasText } from './catalogTextHidden';
+import {
+  ensureCatalogFirstSeen,
+  prepareCatalogProjectionStatements,
+  writeCatalogEntry,
+} from './catalogEntryWriter';
+import { catalogEntryRowOfCluster } from './vacancyCatalogProjection';
+import { poolPayload, registerPoolText } from './poolText';
+
+const POOL_ID_FROM = 'cluster-'.length + 1;
+/** Ширина окна по rowid кластеров; строк с записью в нём не больше этого числа. */
+export const ADDRESS_FILL_WINDOW = 1_000;
+
+export interface AddressFillState {
+  readonly after: number;
+  readonly scanned: number;
+  readonly written: number;
+  readonly noText: number;
+  readonly noEntry: number;
+  readonly pass: number;
+}
+
+export interface AddressFillTally extends AddressFillState {
+  readonly passFinished: boolean;
+}
+
+const START: AddressFillState = {
+  after: 0,
+  scanned: 0,
+  written: 0,
+  noText: 0,
+  noEntry: 0,
+  pass: 0,
+};
+
+function isState(value: unknown): value is AddressFillState {
+  const state = value as AddressFillState | null;
+  return (
+    typeof state?.after === 'number' &&
+    typeof state.written === 'number' &&
+    typeof state.noText === 'number' &&
+    typeof state.noEntry === 'number'
+  );
+}
+
+interface FillRow {
+  readonly rowid: number;
+  readonly cluster_json: string;
+  readonly full: string | null;
+  readonly short: string | null;
+}
+
+function parseCluster(json: string): VacancyCluster | null {
+  try {
+    return JSON.parse(json) as VacancyCluster;
+  } catch {
+    return null;
+  }
+}
+
+function prepareFill(database: DatabaseSync) {
+  return {
+    statements: prepareCatalogProjectionStatements(database),
+    maxRowid: database.prepare('SELECT coalesce(max(rowid), 0) AS m FROM vacancy_clusters'),
+    rows: database.prepare(
+      `SELECT c.rowid AS rowid, c.cluster_json AS cluster_json,
+              json_extract(${poolPayload('p')}, '$.fullDescription') AS full,
+              json_extract(${poolPayload('p')}, '$.description') AS short
+         FROM vacancy_clusters c
+         JOIN vacancy_pool_index i ON i.id = substr(c.id, ${POOL_ID_FROM}) AND i.expired = 0 AND i.is_active = 1
+         LEFT JOIN vacancy_pool p ON p.id = i.id
+        WHERE c.rowid > ? AND c.rowid <= ?
+          AND NOT EXISTS (SELECT 1 FROM catalog_entries e WHERE e.cluster_id = c.id)`,
+    ),
+    firstSeen: database.prepare(
+      'INSERT OR IGNORE INTO catalog_first_seen (cluster_id, first_seen_ms) VALUES (?, ?)',
+    ),
+    forget: database.prepare('DELETE FROM catalog_first_seen WHERE cluster_id = ?'),
+    exists: database.prepare('SELECT 1 FROM catalog_entries WHERE cluster_id = ?'),
+  };
+}
+
+type Prepared = ReturnType<typeof prepareFill>;
+type Outcome = 'written' | 'noText' | 'noEntry';
+
+function fillRow(prepared: Prepared, row: FillRow, dryRun: boolean, now: () => number): Outcome {
+  const cluster = parseCluster(row.cluster_json);
+  if (!cluster || cluster.status !== 'active') return 'noEntry';
+  const summary = cluster.descriptionSummary ?? '';
+  const title = cluster.canonicalTitle ?? '';
+  if (!entryHasText({ title, summary, full: row.full, short: row.short })) return 'noText';
+  const entry = catalogEntryRowOfCluster(cluster);
+  if (!entry) return 'noEntry';
+  if (dryRun) return 'written';
+  const observed = Date.parse(entry.publishedAt);
+  prepared.firstSeen.run(cluster.id, Number.isFinite(observed) ? Math.min(observed, now()) : now());
+  writeCatalogEntry(cluster, prepared.statements, entry);
+  if (prepared.exists.get(cluster.id)) return 'written';
+  // Ключ занят другой вакансией: строки нет, и строка first_seen не нужна.
+  prepared.forget.run(cluster.id);
+  return 'noEntry';
+}
+
+export function createCatalogAddressFill(
+  database: DatabaseSync,
+  options: {
+    readonly dryRun?: boolean;
+    readonly window?: number;
+    readonly now?: () => number;
+  } = {},
+) {
+  const { dryRun = false, window = ADDRESS_FILL_WINDOW, now = Date.now } = options;
+  registerPoolText(database);
+  ensureCatalogFirstSeen(database);
+  const saved = createPassCursor(database, {
+    name: 'catalog-address-fill',
+    version: '1',
+    accepts: isState,
+  });
+  const prepared = prepareFill(database);
+
+  return {
+    /** Одно окно; в конце круга курсор возвращается к началу — новые кластеры возьмёт следующий круг. */
+    step(): AddressFillTally {
+      const state = saved.load() ?? START;
+      const upper = state.after + window;
+      const passFinished = upper >= (prepared.maxRowid.get() as { m: number }).m;
+      const found = prepared.rows.all(state.after, upper) as unknown as FillRow[];
+      database.exec('BEGIN IMMEDIATE');
+      try {
+        const counts = { written: 0, noText: 0, noEntry: 0 };
+        for (const row of found) counts[fillRow(prepared, row, dryRun, now)] += 1;
+        const tally: AddressFillState = {
+          after: upper,
+          scanned: state.scanned + found.length,
+          written: state.written + counts.written,
+          noText: state.noText + counts.noText,
+          noEntry: state.noEntry + counts.noEntry,
+          pass: state.pass,
+        };
+        saved.save(passFinished ? { ...START, pass: state.pass + 1 } : tally);
+        database.exec('COMMIT');
+        return { ...tally, passFinished };
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+}
