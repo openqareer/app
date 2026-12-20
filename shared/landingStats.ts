@@ -221,7 +221,16 @@ function shorten(values: readonly number[]): { readonly text: string; readonly u
   const scale = divider === 1_000_000 ? 10 : 1;
   const figure = (value: number) =>
     (Math.round((value / divider) * scale) / scale).toLocaleString(interfaceLocale());
-  return { text: [...new Set(values.map(figure))].join('–'), unit };
+  return { text: values.map(figure).join('–'), unit };
+}
+
+const SHORT_FROM = 10_000;
+
+/** Короткий вид допустим, если он не меняет смысл: сумма от 10 000 и концы вилки остаются разными. */
+function shortensSafely(values: readonly number[], text: string): boolean {
+  if (Math.min(...values) < SHORT_FROM) return false;
+  const distinctInput = new Set(values).size;
+  return new Set(text.split('–')).size === distinctInput;
 }
 
 /**
@@ -237,6 +246,9 @@ export function shortSalary(label: string): ShortSalary {
   const values = [readNumber(first ?? ''), ...(second ? [readNumber(second)] : [])];
   if (values.some((value) => !Number.isFinite(value))) return { amount: label, period: '' };
   const { text, unit } = shorten(values);
+  const body = tail ? trimmed.slice(0, tail.index) : trimmed;
+  if (!shortensSafely(values, text))
+    return { amount: fullSalary(body), period: periodText(tail?.[1]) };
   const amount = [`${bound ?? ''}${text}`, unit, sign].filter(Boolean).join(' ');
   return { amount, period: periodText(tail?.[1]) };
 }

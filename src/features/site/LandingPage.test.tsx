@@ -63,7 +63,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
 
   it('counts unique vacancies with a date, never the 1.1 million records', () => {
     const html = render();
-    expect(html).toContain('<b>712\u202f000</b> вакансий в каталоге');
+    expect(html).toContain('<b>712\u00a0000</b> вакансий в каталоге');
     expect(/<p class="count">.*?<\/p>/u.exec(html)?.[0]).not.toMatch(/компани|карьерн/iu);
     expect(html).not.toContain('обновлено');
     expect(html).not.toContain('1,1 млн');
@@ -72,8 +72,8 @@ describe('LandingPage (B569, mockup 01-home)', () => {
   it('heads the feed with new vacancies per day and the source count, no companies (B887)', () => {
     const html = render();
     const head = html.slice(html.indexOf('class="card-h k"'), html.indexOf('class="rows k"'));
-    expect(head).toContain('<strong>5\u202f976</strong> новых вакансий за сутки');
-    expect(head).toContain('<strong>13\u202f514</strong> источников');
+    expect(head).toContain('<strong>5\u00a0976</strong> новых вакансий за сутки');
+    expect(head).toContain('<strong>13\u00a0514</strong> источников');
     expect(head).not.toMatch(/компани|карьерн|hh\.ru|LinkedIn/iu);
   });
 
@@ -114,8 +114,8 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     const served = applyLandingStats(html, FEED_STATS);
     expect(served).not.toContain('%%OQ_');
     expect(served).toContain('href="/vacancies/job/accountant-0"');
-    expect(served).toContain('712 000');
-    expect(served).toContain('<strong>5\u202f976</strong> новых вакансий за сутки');
+    expect(served).toContain('712 000');
+    expect(served).toContain('<strong>5\u00a0976</strong> новых вакансий за сутки');
     expect(served).toContain('120–140 тыс. ₽<small>в месяц</small>');
   });
 
