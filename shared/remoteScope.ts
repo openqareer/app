@@ -1,5 +1,6 @@
+import { t } from './i18n/t';
 import type { CandidateRegion } from '../src/features/workspace/candidateRegions';
-import { countryNameRu } from './geo/countryNames';
+import { countryLabel } from './geo/countryNames';
 
 /**
  * Откуда можно работать на удалёнке (03.11, «Infrastructure Manager» TIDI:
@@ -179,23 +180,51 @@ export function serializeRemoteScope(scope: RemoteScope): string {
   return scope.kind === 'global' ? GLOBAL_REMOTE_SCOPE : [...scope.areas].join(',');
 }
 
+/** Подписи областей на языке интерфейса; таблица выше — русский источник. */
+function blockLabel(area: string): string | undefined {
+  switch (area) {
+    case 'EMEA':
+      return 'EMEA';
+    case 'EUROPE':
+      return t('Европа');
+    case 'EU':
+      return t('Евросоюз');
+    case 'CIS':
+      return t('СНГ');
+    case 'MENA':
+      return t('Ближний Восток');
+    case 'APAC':
+      return t('Азия и Океания');
+    case 'LATAM':
+      return t('Латинская Америка');
+    case 'AMERICAS':
+      return t('Америка');
+    case 'NORTH_AMERICA':
+      return t('Северная Америка');
+    default:
+      return undefined;
+  }
+}
+
 function areaLabel(area: string): string {
-  return REMOTE_SCOPE_BLOCKS[area]?.label ?? countryNameRu(area);
+  return blockLabel(area) ?? countryLabel(area);
 }
 
 /** Одна русская подпись удалёнки — без английского «Remote» рядом (03.11). */
 export function remoteScopeLabel(scope: RemoteScope | undefined): string {
-  if (!scope) return 'Удалённо';
-  if (scope.kind === 'global') return 'Удалённо из любой страны';
+  if (!scope) return t('Удалённо');
+  if (scope.kind === 'global') return t('Удалённо из любой страны');
   const [first, ...rest] = scope.areas;
   if (rest.length === 0) {
     return REMOTE_SCOPE_BLOCKS[first]
-      ? `Удалённо, ${areaLabel(first)}`
-      : `Удалённо, только ${areaLabel(first)}`;
+      ? t('Удалённо, {place}', { place: areaLabel(first) })
+      : t('Удалённо, только {place}', { place: areaLabel(first) });
   }
   const shown = scope.areas.slice(0, LISTED_AREAS).map(areaLabel).join(', ');
   const hidden = scope.areas.length - LISTED_AREAS;
-  return hidden > 0 ? `Удалённо: ${shown} и ещё ${hidden}` : `Удалённо: ${shown}`;
+  return hidden > 0
+    ? t('Удалённо: {shown} и ещё {hidden}', { shown, hidden })
+    : t('Удалённо: {shown}', { shown });
 }
 
 /** Регионы платформы, из которых можно работать; `undefined` — откуда угодно. */

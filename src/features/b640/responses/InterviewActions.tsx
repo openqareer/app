@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef } from 'react';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -25,7 +26,7 @@ export function InterviewActions(props: InterviewActionsProps) {
     return (
       <Link className={lead} to={buildNodePath('i01', { responseId })}>
         <Icon name="checkc" />
-        Подготовиться к интервью
+        {t('Подготовиться к интервью')}
       </Link>
     );
   }
@@ -33,7 +34,7 @@ export function InterviewActions(props: InterviewActionsProps) {
     <>
       <Link className={lead} to={buildNodePath('i04', { responseId })}>
         <Icon name="play" />
-        Разобрать запись
+        {t('Разобрать запись')}
       </Link>
       <OtherWays {...props} />
     </>
@@ -47,19 +48,19 @@ function OtherWays({ responseId, archive, disabled, onArchive }: InterviewAction
     <details className="ways" ref={ref}>
       <summary className="btn">
         <Icon name="more" />
-        Другой способ
+        {t('Другой способ')}
       </summary>
       <ul className="ways-list">
         <li>
           <Link className="row-act" to={buildNodePath('i04c', { responseId })}>
             <Icon name="upload" />
-            Загрузить файл
+            {t('Загрузить файл')}
           </Link>
         </li>
         <li>
           <Link className="row-act" to={`${debrief}#own`}>
             <Icon name="mic" />
-            Рассказать своими словами
+            {t('Рассказать своими словами')}
           </Link>
         </li>
         {archive ? (

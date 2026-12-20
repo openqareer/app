@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { strFromU8, unzipSync } from 'fflate';
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -9,7 +10,7 @@ export async function extractTextDocument(file: File): Promise<string> {
   if (file.type === 'text/plain' || file.type === 'application/json') {
     return (await file.text()).trim();
   }
-  throw new Error('Для этого формата нет текстового извлечения.');
+  throw new Error(t('Для этого формата нет текстового извлечения.'));
 }
 
 const MAX_DOCX_XML_BYTES = 5 * 1024 * 1024;
@@ -26,10 +27,10 @@ function extractDocxText(bytes: Uint8Array): string {
       },
     });
   } catch {
-    throw new Error('DOCX повреждён или не является документом Word.');
+    throw new Error(t('DOCX повреждён или не является документом Word.'));
   }
   const document = files['word/document.xml'];
-  if (!document) throw new Error('В DOCX не найден основной текст документа.');
+  if (!document) throw new Error(t('В DOCX не найден основной текст документа.'));
   const xml = strFromU8(document);
   const text = decodeXml(
     xml
@@ -41,7 +42,7 @@ function extractDocxText(bytes: Uint8Array): string {
     .replace(/[ \t]+\n/gu, '\n')
     .replace(/\n{3,}/gu, '\n\n')
     .trim();
-  if (!text) throw new Error('В DOCX не найден читаемый текст.');
+  if (!text) throw new Error(t('В DOCX не найден читаемый текст.'));
   return text;
 }
 

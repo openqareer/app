@@ -1,8 +1,9 @@
+import { t } from '../../../../shared/i18n/t';
 import { companyLookupKey } from '../../vacancies/vacancyScreenCollections';
 import { buildNodePath } from '../routes';
 
 /** Подпись строки, у вакансии которой источник не назвал компанию. */
-export const NO_COMPANY = 'Компания не указана';
+export const NO_COMPANY = t('Компания не указана');
 
 /**
  * Путь карточки компании v10b; `null` — компании нет (пустое имя или одни знаки):

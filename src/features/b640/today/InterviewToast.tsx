@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import { markNotificationRead } from '../../notifications/notificationsApi';
 import { Icon, Link } from '../kit';
@@ -30,11 +31,16 @@ export function InterviewToast() {
         {view.role ? <span>{view.role}</span> : null}
         {view.when ? <span className="num">{view.when}</span> : null}
       </div>
-      <button type="button" className="iv-toast-x" aria-label="Закрыть уведомление" onClick={close}>
+      <button
+        type="button"
+        className="iv-toast-x"
+        aria-label={t('Закрыть уведомление')}
+        onClick={close}
+      >
         <Icon name="close" />
       </button>
       <Link className="btn" to={(view.after ? debriefPath : prepPath)(view.applicationId)}>
-        {view.after ? 'Разобрать' : 'Подготовиться'}
+        {view.after ? t('Разобрать') : t('Подготовиться')}
       </Link>
     </aside>
   );

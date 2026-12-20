@@ -1,3 +1,5 @@
+import { t } from '../../../shared/i18n/t';
+import { placeLabel } from '../i18n/placeLabel';
 import { parseRemoteScope, remoteScopeLabel } from '../../../shared/remoteScope';
 
 // «remote job» раньше «remote»: иначе от «Remote job» оставалось «job» (B764).
@@ -29,5 +31,5 @@ export function vacancyRemoteLabel(cluster: RemoteCluster): string {
     .replace(/\s*[,;/·–—-]\s*(?=[,;/·–—-]|$)/gu, '')
     .replace(/^[\s,;/·–—-]+|[\s,;/·–—-]+$/gu, '')
     .replace(/\s+/gu, ' ');
-  return place ? `Удалённо, ${place}` : 'Удалённо';
+  return place ? t('Удалённо, {place}', { place: placeLabel(place) }) : t('Удалённо');
 }

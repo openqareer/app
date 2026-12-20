@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import type { B640Notification, B640NotificationPage } from './b640NotificationsApi';
 
 export interface InterviewToastView {
@@ -20,11 +21,11 @@ function whenText(item: B640Notification, after: boolean, now: Date): string {
   const iso = item.eventAt;
   if (!iso || Number.isNaN(Date.parse(iso))) return '';
   const at = new Date(iso);
-  const date = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' }).format(at);
+  const date = new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'short' }).format(at);
   if (after) return date.replace('.', '');
-  const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(at);
+  const time = new Intl.DateTimeFormat(interfaceLocale(), { hour: '2-digit', minute: '2-digit' }).format(at);
   const diff = dayDiff(at, now);
-  const day = diff === 0 ? 'Сегодня' : diff === 1 ? 'Завтра' : date.replace('.', '');
+  const day = diff === 0 ? t('Сегодня') : diff === 1 ? t('Завтра') : date.replace('.', '');
   return `${day}, ${time}`;
 }
 
@@ -38,7 +39,7 @@ export function interviewToast(page: B640NotificationPage, now: Date): Interview
   return {
     ids: [item.id, ...(item.mergedUnreadIds ?? [])],
     after,
-    title: after ? 'Как прошло интервью?' : 'Скоро интервью',
+    title: after ? t('Как прошло интервью?') : t('Скоро интервью'),
     role: [item.role, item.company].filter(Boolean).join(', '),
     when: whenText(item, after, now),
     applicationId: item.applicationId ?? null,

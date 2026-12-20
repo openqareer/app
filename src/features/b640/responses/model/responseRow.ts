@@ -1,3 +1,5 @@
+import { dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
+import { t } from '../../../../../shared/i18n/t';
 import { namedEmployer } from '../../../../../shared/employerName';
 import { applicationReachedStage } from '../../../applications/pipelineAnalytics';
 import { wasSent } from './sentState';
@@ -58,34 +60,8 @@ export interface ResponseRow {
   readonly sentAt: number;
 }
 
-const MONTHS_SHORT = [
-  'янв.',
-  'февр.',
-  'марта',
-  'апр.',
-  'мая',
-  'июня',
-  'июля',
-  'авг.',
-  'сент.',
-  'окт.',
-  'нояб.',
-  'дек.',
-] as const;
-const MONTHS_FULL = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
-  'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
-] as const;
+/** «марта», «мая», «июня», «июля» в русской строке не сокращаются. */
+const UNCUT_MONTHS: ReadonlySet<number> = new Set([2, 4, 5, 6]);
 
 function parse(value: string | null | undefined): Date | null {
   if (!value) return null;
@@ -96,19 +72,25 @@ function parse(value: string | null | undefined): Date | null {
 /** «4 нояб.» */
 export function shortDate(value: string | null | undefined): string | null {
   const date = parse(value);
-  return date ? `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}` : null;
+  if (!date) return null;
+  return dayMonth(
+    date,
+    isRussianInterface() && UNCUT_MONTHS.has(date.getMonth()) ? 'long' : 'short',
+  );
 }
 
 /** «14 ноября» */
 export function longDate(value: string | null | undefined): string | null {
   const date = parse(value);
-  return date ? `${date.getDate()} ${MONTHS_FULL[date.getMonth()]}` : null;
+  return date ? dayMonth(date) : null;
 }
 
 /** «3.11» */
 export function dotDate(value: string | null | undefined): string | null {
   const date = parse(value);
-  return date ? `${date.getDate()}.${String(date.getMonth() + 1).padStart(2, '0')}` : null;
+  if (!date) return null;
+  if (!isRussianInterface()) return dayMonth(date, 'short');
+  return `${date.getDate()}.${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
 export function pluralRu(count: number, forms: readonly [string, string, string]): string {
@@ -120,6 +102,13 @@ export function pluralRu(count: number, forms: readonly [string, string, string]
   return forms[2];
 }
 
+function unanswered(count: number): string {
+  return t(
+    '{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа',
+    { count },
+  );
+}
+
 function withDate(label: string, date: string | null): string {
   return date ? `${label} ${date}` : label;
 }
@@ -129,7 +118,7 @@ function failureReason(application: ApplicationView): string | null {
   const receipt = application.deliveryReceipt ?? null;
   if (deliveryState('applied', receipt) !== 'failed') return null;
   const reason = (receipt?.value ?? '').replace(/^\s*не доставлен[оа]?\s*[:.·]?\s*/iu, '').trim();
-  return reason || 'причина не указана';
+  return reason || t('причина не указана');
 }
 
 function lastPastInterview(application: ApplicationView, now: Date): string | null {
@@ -143,43 +132,43 @@ type Face = Pick<ResponseRow, 'tag' | 'next' | 'event' | 'action' | 'yours' | 'r
 
 const LETTER_ACTION: ResponseRowAction = {
   kind: 'letter',
-  label: 'Проверить письмо',
-  short: 'Проверить',
+  label: t('Проверить письмо'),
+  short: t('Проверить'),
   icon: 'file',
 };
 /** Письмо одобрено, отклик не отправлен (B723): к шагу отправки на странице письма. */
 const SEND_ACTION: ResponseRowAction = {
   kind: 'letter',
-  label: 'Отправить',
-  short: 'Отправить',
+  label: t('Отправить'),
+  short: t('Отправить'),
   icon: 'send',
 };
 const RESEND_ACTION: ResponseRowAction = {
   kind: 'letter',
-  label: 'Отправить ещё раз',
-  short: 'Повторить',
+  label: t('Отправить ещё раз'),
+  short: t('Повторить'),
   icon: 'send',
 };
 // Макет o01c: прошедшее интервью — «Разобрать запись», кнопка раскрывает отклик.
 const DEBRIEF_ACTION: ResponseRowAction = {
   kind: 'debrief',
-  label: 'Разобрать запись',
-  short: 'Разобрать',
+  label: t('Разобрать запись'),
+  short: t('Разобрать'),
   icon: 'play',
 };
 const OFFER_ACTION: ResponseRowAction = {
   kind: 'offer',
-  label: 'Ответить на оффер',
-  short: 'Ответить',
+  label: t('Ответить на оффер'),
+  short: t('Ответить'),
   icon: 'send',
 };
 
 function appliedFace(application: ApplicationView, failure: string | null): Face {
   if (failure) {
     return {
-      tag: { tone: 'miss', label: 'не доставлен' },
-      next: 'Отправьте ещё раз',
-      event: withDate('не доставлен', dotDate(application.deliveryReceiptRecordedAt)),
+      tag: { tone: 'miss', label: t('не доставлен') },
+      next: t('Отправьте ещё раз'),
+      event: withDate(t('не доставлен'), dotDate(application.deliveryReceiptRecordedAt)),
       action: RESEND_ACTION,
       yours: true,
       remind: false,
@@ -188,14 +177,14 @@ function appliedFace(application: ApplicationView, failure: string | null): Face
   }
   const urgency = application.followUp?.urgency;
   const sentEvent = withDate(
-    application.deliveryReceipt ? 'доставлен' : 'отправлен',
+    application.deliveryReceipt ? t('доставлен') : t('отправлен'),
     dotDate(application.deliveryReceiptRecordedAt ?? application.appliedAt),
   );
   if (urgency === 'due' || urgency === 'overdue' || urgency === 'stale') {
     const days = application.followUp?.daysSinceContact ?? 0;
     return {
-      tag: { tone: '', label: `молчат ${days} дн.` },
-      next: 'Письмо-напоминание готово',
+      tag: { tone: '', label: t('молчат {days} дн.', { days }) },
+      next: t('Письмо-напоминание готово'),
       event: sentEvent,
       action: null,
       yours: true,
@@ -204,8 +193,8 @@ function appliedFace(application: ApplicationView, failure: string | null): Face
     };
   }
   return {
-    tag: { tone: '', label: application.deliveryReceipt ? 'доставлен' : 'отправлен' },
-    next: 'Ждём ответа',
+    tag: { tone: '', label: application.deliveryReceipt ? t('доставлен') : t('отправлен') },
+    next: t('Ждём ответа'),
     event: sentEvent,
     action: null,
     yours: false,
@@ -216,12 +205,12 @@ function appliedFace(application: ApplicationView, failure: string | null): Face
 
 function interviewFace(application: ApplicationView, now: Date): Face {
   const upcoming = application.nearestInterview;
-  const invited = withDate('приглашение', dotDate(application.stageChangedAt));
+  const invited = withDate(t('приглашение'), dotDate(application.stageChangedAt));
   if (upcoming?.scheduledAt && (parse(upcoming.scheduledAt)?.getTime() ?? 0) > now.getTime()) {
     const ready = upcoming.prepStatus === 'ready';
     return {
-      tag: { tone: '', label: withDate('интервью', shortDate(upcoming.scheduledAt)) },
-      next: ready ? 'Подготовка готова' : 'Подготовьтесь к интервью',
+      tag: { tone: '', label: withDate(t('интервью'), shortDate(upcoming.scheduledAt)) },
+      next: ready ? t('Подготовка готова') : t('Подготовьтесь к интервью'),
       event: invited,
       action: null,
       yours: !ready,
@@ -232,9 +221,9 @@ function interviewFace(application: ApplicationView, now: Date): Face {
   const past = lastPastInterview(application, now);
   if (past) {
     return {
-      tag: { tone: 'ok', label: 'интервью прошло' },
-      next: 'Разобрать запись',
-      event: withDate('интервью', dotDate(past)),
+      tag: { tone: 'ok', label: t('интервью прошло') },
+      next: t('Разобрать запись'),
+      event: withDate(t('интервью'), dotDate(past)),
       action: DEBRIEF_ACTION,
       yours: true,
       remind: false,
@@ -242,8 +231,8 @@ function interviewFace(application: ApplicationView, now: Date): Face {
     };
   }
   return {
-    tag: { tone: '', label: 'интервью' },
-    next: 'Уточните дату интервью',
+    tag: { tone: '', label: t('интервью') },
+    next: t('Уточните дату интервью'),
     event: invited,
     action: null,
     yours: true,
@@ -254,16 +243,18 @@ function interviewFace(application: ApplicationView, now: Date): Face {
 
 /** Чем кончился закрытый отклик: по истории, а не по одной отметке «в архиве» (B801). */
 function closedOutcome(application: ApplicationView): string {
-  if (!wasSent(application)) return 'Не отправлен';
-  if (applicationReachedStage(application, 'rejected')) return 'Отказ получен';
-  if (applicationReachedStage(application, 'offer')) return 'Был оффер';
+  if (!wasSent(application)) return t('Не отправлен');
+  if (applicationReachedStage(application, 'rejected')) return t('Отказ получен');
+  if (applicationReachedStage(application, 'offer')) return t('Был оффер');
   if (
     applicationReachedStage(application, 'interview') ||
     (application.interviewScheduledAt ?? []).length > 0
   ) {
-    return 'Было интервью';
+    return t('Было интервью');
   }
-  return applicationReachedStage(application, 'responded') ? 'Компания ответила' : 'Без ответа';
+  return applicationReachedStage(application, 'responded')
+    ? t('Компания ответила')
+    : t('Без ответа');
 }
 
 function closedFace(application: ApplicationView): Face {
@@ -272,25 +263,25 @@ function closedFace(application: ApplicationView): Face {
   if (application.stage === 'rejected') {
     return {
       ...base,
-      tag: { tone: '', label: 'отказ' },
-      next: 'Отказ получен',
-      event: withDate('отказ', dotDate(application.stageChangedAt)),
+      tag: { tone: '', label: t('отказ') },
+      next: t('Отказ получен'),
+      event: withDate(t('отказ'), dotDate(application.stageChangedAt)),
     };
   }
   return {
     ...base,
     urgency: closed ? 9.1 : 9.2,
-    tag: { tone: '', label: closed ? 'вакансия закрыта' : 'в архиве' },
+    tag: { tone: '', label: closed ? t('вакансия закрыта') : t('в архиве') },
     next: closedOutcome(application),
-    event: withDate(closed ? 'закрыта' : 'в архиве', dotDate(application.stageChangedAt)),
+    event: withDate(closed ? t('закрыта') : t('в архиве'), dotDate(application.stageChangedAt)),
   };
 }
 
 /** Колонка «Отправлен» у неотправленного: черновик или одобренное письмо (B723). */
 function savedLabel(application: ApplicationView): string | null {
-  if (application.stage === 'archived' && !wasSent(application)) return 'не отправлен';
+  if (application.stage === 'archived' && !wasSent(application)) return t('не отправлен');
   if (application.stage !== 'saved') return null;
-  return application.materials.coverLetter ? 'не отправлен' : 'черновик';
+  return application.materials.coverLetter ? t('не отправлен') : t('черновик');
 }
 
 /** День события неотправленного отклика: тот же, что в «что дальше». */
@@ -310,9 +301,9 @@ function sentOnSite(application: ApplicationView): boolean {
  */
 function approvedFace(application: ApplicationView): Face {
   return {
-    tag: { tone: 'part', label: 'письмо одобрено' },
-    next: sentOnSite(application) ? 'Отправьте на сайте компании' : 'Отправьте отклик',
-    event: withDate('письмо одобрено', dotDate(application.updatedAt)),
+    tag: { tone: 'part', label: t('письмо одобрено') },
+    next: sentOnSite(application) ? t('Отправьте на сайте компании') : t('Отправьте отклик'),
+    event: withDate(t('письмо одобрено'), dotDate(application.updatedAt)),
     action: SEND_ACTION,
     yours: true,
     remind: false,
@@ -324,7 +315,7 @@ function approvedFace(application: ApplicationView): Face {
 function manualFace(item: ManualApplyItem): Face {
   const reason = manualApplyReasonText(item.reason, item.host);
   const base = {
-    event: withDate('в очереди с', dotDate(item.createdAt)),
+    event: withDate(t('в очереди с'), dotDate(item.createdAt)),
     yours: true,
     remind: false,
     urgency: 0,
@@ -332,22 +323,21 @@ function manualFace(item: ManualApplyItem): Face {
   if (item.state === 'preparing') {
     return {
       ...base,
-      tag: { tone: '', label: 'готовим' },
+      tag: { tone: '', label: t('готовим') },
       next: reason,
       action: null,
       yours: false,
     };
   }
   if (item.state === 'needs_answer') {
-    const noun = pluralRu(item.missingAnswers, ['вопрос', 'вопроса', 'вопросов']);
     return {
       ...base,
-      tag: { tone: 'part', label: 'нужен ответ' },
-      next: `${item.missingAnswers} ${noun} без ответа`,
+      tag: { tone: 'part', label: t('нужен ответ') },
+      next: unanswered(item.missingAnswers),
       action: {
         kind: 'letter',
-        label: 'Заполнить',
-        short: 'Заполнить',
+        label: t('Заполнить'),
+        short: t('Заполнить'),
         icon: 'edit',
         step: 'form',
       },
@@ -355,7 +345,7 @@ function manualFace(item: ManualApplyItem): Face {
   }
   return {
     ...base,
-    tag: { tone: 'part', label: 'готово' },
+    tag: { tone: 'part', label: t('готово') },
     next: reason,
     action: { ...SEND_ACTION, step: 'send' },
   };
@@ -365,9 +355,9 @@ function manualFace(item: ManualApplyItem): Face {
 function savedFace(application: ApplicationView, marks: RowMarks): Face {
   if (marks.vacancyClosed) {
     return {
-      tag: { tone: '', label: 'вакансия закрыта' },
-      next: 'Вакансию сняли, отправлять некуда',
-      event: withDate('закрыта', dotDate(application.updatedAt)),
+      tag: { tone: '', label: t('вакансия закрыта') },
+      next: t('Вакансию сняли, отправлять некуда'),
+      event: withDate(t('закрыта'), dotDate(application.updatedAt)),
       action: null,
       yours: false,
       remind: false,
@@ -377,9 +367,9 @@ function savedFace(application: ApplicationView, marks: RowMarks): Face {
   if (marks.manual) return manualFace(marks.manual);
   if (application.materials.coverLetter || marks.letterApproved) return approvedFace(application);
   return {
-    tag: { tone: 'part', label: 'черновик' },
-    next: 'Проверьте и отправьте',
-    event: withDate('черновик сохранён', dotDate(application.updatedAt)),
+    tag: { tone: 'part', label: t('черновик') },
+    next: t('Проверьте и отправьте'),
+    event: withDate(t('черновик сохранён'), dotDate(application.updatedAt)),
     action: LETTER_ACTION,
     yours: true,
     remind: false,
@@ -403,9 +393,9 @@ function face(
     case 'responded': {
       const mine = application.whoseTurn === 'candidate';
       return {
-        tag: { tone: 'ok', label: 'ответили' },
-        next: mine ? 'Ответьте компании' : 'Ждём компанию',
-        event: withDate('ответ', dotDate(application.stageChangedAt)),
+        tag: { tone: 'ok', label: t('ответили') },
+        next: mine ? t('Ответьте компании') : t('Ждём компанию'),
+        event: withDate(t('ответ'), dotDate(application.stageChangedAt)),
         action: null,
         yours: mine,
         remind: false,
@@ -417,9 +407,9 @@ function face(
     case 'offer': {
       const until = longDate(application.offer?.respondBy);
       return {
-        tag: { tone: 'ok', label: 'оффер' },
-        next: until ? `Ответить до ${until}` : 'Ответьте на оффер',
-        event: withDate('оффер', dotDate(application.stageChangedAt)),
+        tag: { tone: 'ok', label: t('оффер') },
+        next: until ? t('Ответить до {until}', { until }) : t('Ответьте на оффер'),
+        event: withDate(t('оффер'), dotDate(application.stageChangedAt)),
         action: OFFER_ACTION,
         yours: true,
         remind: false,
@@ -438,15 +428,14 @@ const CHAT_FORM_STAGES: ReadonlySet<string> = new Set(['applied', 'responded', '
 function chatFormFace(mark: HhChatQuestionnaireMark): Face | null {
   if (mark.submittedAt || mark.total === 0) return null;
   const missing = Math.max(mark.total - mark.answered, 0);
-  const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
   return {
-    tag: { tone: 'part', label: 'нужна анкета' },
-    next: missing > 0 ? `${missing} ${noun} без ответа` : 'Отправьте анкету',
-    event: withDate('анкета в чате hh.ru', dotDate(mark.receivedAt)),
+    tag: { tone: 'part', label: t('нужна анкета') },
+    next: missing > 0 ? unanswered(missing) : t('Отправьте анкету'),
+    event: withDate(t('анкета в чате hh.ru'), dotDate(mark.receivedAt)),
     action: {
       kind: 'letter',
-      label: 'Заполнить анкету',
-      short: 'Заполнить',
+      label: t('Заполнить анкету'),
+      short: t('Заполнить'),
       icon: 'edit',
       step: 'chat',
     },
@@ -483,8 +472,8 @@ export function buildResponseRow(
   const unsent = savedLabel(application);
   return {
     id: application.id,
-    role: vacancy?.title?.trim() || 'Без названия',
-    company: company || (vacancy?.companyHidden ? 'Компания скрыта' : 'Компания не указана'),
+    role: vacancy?.title?.trim() || t('Без названия'),
+    company: company || (vacancy?.companyHidden ? t('Компания скрыта') : t('Компания не указана')),
     employer: namedEmployer(company),
     sent: unsent ?? shortDate(sentIso) ?? '',
     date: shortDate(unsent ? unsentAt(application, marks) : sentIso),

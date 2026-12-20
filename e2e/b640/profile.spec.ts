@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '../fixtures/test';
-import { CANDIDATE_STATUS_OPTIONS } from '../../shared/candidateStatus';
+import { candidateStatusOptions } from '../../shared/candidateStatus';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
 import { expectLastActionReachable } from './lastActionReachable';
@@ -27,7 +27,7 @@ function statusState(current = 'job_search') {
       since: null,
       chosen: true,
     },
-    statuses: CANDIDATE_STATUS_OPTIONS.map(({ id, label: name, caption }) => ({
+    statuses: candidateStatusOptions().map(({ id, label: name, caption }) => ({
       id,
       label: name,
       caption,
