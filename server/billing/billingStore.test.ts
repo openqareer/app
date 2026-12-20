@@ -20,10 +20,13 @@ describeBillingStoreContract('SQLite', async () => {
   const repository = new SqliteBillingRepository({ databasePath });
   const database = new DatabaseSync(databasePath);
   cleanups.push(() => rmSync(directory, { recursive: true, force: true }), () => candidates.close(), () => auth.close(), () => repository.close(), () => database.close());
+  const candidateIds = new Map<string, string>();
   return {
     store: sqliteBillingStore(repository),
+    candidateOf: async (id) => candidateIds.get(id) ?? '',
     addUser: async (id, email) => {
       const candidate = candidates.createCandidate({ dataClass: 'synthetic', locale: 'ru-RU' });
+      candidateIds.set(id, candidate.id);
       database
         .prepare(
           `INSERT INTO users (id, username, role, password_salt, password_hash, candidate_id, is_test, email, created_at, updated_at)

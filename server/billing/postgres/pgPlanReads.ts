@@ -32,7 +32,7 @@ export async function readLegacyPaidPlan(db: PgSession, userId: string, now: str
   return row.tier === 'enterprise' || row.tier === 'executive' ? 'max' : null;
 }
 
-async function hasActiveTrial(db: PgSession, userId: string, now: string): Promise<boolean> {
+export async function hasActiveTrial(db: PgSession, userId: string, now: string): Promise<boolean> {
   const rows = await db.query(
     'SELECT 1 FROM billing_pro_trials WHERE user_id = $1 AND started_at <= $2 AND expires_at > $2',
     [userId, now],

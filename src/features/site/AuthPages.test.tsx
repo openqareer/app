@@ -192,7 +192,7 @@ describe('AuthPages', () => {
     expect(result).toEqual({
       status: 'delivery-unconfigured',
       message:
-        'Отправка писем пока не подключена. Доступ не изменён; восстановление станет доступно после настройки почтового домена.',
+        'Сейчас не получается отправить письмо. Напишите на support@openqareer.com',
     });
   });
 

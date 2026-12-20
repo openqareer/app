@@ -24,10 +24,16 @@
       padding-block-start: var(--career-space-1);
       margin-block-end: var(--career-space-2);
     }
+    /* До 1176 четыре карточки по ~205 px не вмещают строки: две колонки, тексты не переносятся и не режутся. */
     .b640 .tf-wrap .tiers {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--career-space-4);
       align-items: stretch;
+    }
+    @media (min-width: 1176px) {
+      .b640 .tf-wrap .tiers {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
     }
     .b640 .tf-wrap .tier {
       display: flex;

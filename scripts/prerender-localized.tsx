@@ -23,6 +23,9 @@ import { applyLanguageHead } from '../shared/siteLanguageHead';
 import { renderLanguageSwitcherHtml } from '../shared/publicSiteChrome';
 import { GuidePage, GuidesHubPage } from '../src/features/site/GuidePage';
 import { GuideTextContext, type GuideText } from '../src/features/site/guideText';
+import { EnglishLegalDocument } from '../src/features/legal/EnglishLegalDocument';
+import { LEGAL_META_EN, legalDocumentTitleEn } from '../src/features/legal/legalContentEn';
+import { LEGAL_DOCS, legalPath } from '../shared/legalRegistry';
 import { EN_CONTENT } from '../src/features/site/localized/en';
 import { EN_GUIDE_TEXT } from '../src/features/site/localized/enGuideText';
 import { NOT_FOUND_TEXT } from '../src/features/site/localized/notFound';
@@ -73,10 +76,12 @@ async function writeSwitcherStyles(distDirectory: string): Promise<string> {
 }
 
 /** Из шаблона убирается всё русское и всё, что грузит приложение. */
-function staticTemplate(html: string, styles: string): string {
+function staticTemplate(html: string, styles: string, keepAnalytics = false): string {
   return html
     .replace(/<script type="module"[^>]*><\/script>/gu, '')
-    .replace(/<script src="\/assets\/oq-analytics[^>]*><\/script>/gu, '')
+    .replace(/<script src="\/assets\/oq-analytics[^>]*><\/script>/gu, (tag) =>
+      keepAnalytics ? tag : '',
+    )
     .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
     .replace('</head>', () => `${styles}</head>`)
     .replace('</body>', '<script src="/assets/oq-chrome-2.js" defer></script></body>');
@@ -147,7 +152,23 @@ function sitePages(code: TranslatedLanguageCode, translation: Translation): Docu
       body: shell('pg', <SupportBody {...props} />),
     },
     { code, path: '/about', meta: content.about, body: shell('pg', <AboutBody {...props} />) },
+    ...(code === 'en' ? englishLegalPages(shell) : []),
   ];
+}
+
+/** `/en/legal/*`: the English pack, same version and date as the Russian one. */
+function englishLegalPages(
+  shell: (mainClass: string, body: React.ReactNode) => React.ReactElement,
+): Document[] {
+  return LEGAL_DOCS.map((doc) => ({
+    code: 'en' as const,
+    path: legalPath(doc.slug),
+    meta: {
+      title: legalDocumentTitleEn(doc.slug),
+      description: LEGAL_META_EN[doc.slug].description,
+    },
+    body: shell('legal-main-en', <EnglishLegalDocument slug={doc.slug} />),
+  }));
 }
 
 function articlePages(code: TranslatedLanguageCode, translation: Translation): Document[] {
@@ -232,11 +253,14 @@ export async function writeLocalizedPages(
   assets: LocalizedAssets,
 ): Promise<void> {
   const switcherStyles = await writeSwitcherStyles(distDirectory);
-  const pageTemplate = staticTemplate(html, `${assets.docStyles}${switcherStyles}`);
-  const articleTemplate = staticTemplate(html, assets.articleStyles);
+  const pageStyles = `${assets.docStyles}${switcherStyles}`;
   for (const language of SITE_LANGUAGES) {
     if (language.code === 'ru') continue;
     const code = language.code;
+    // B874: баннер cookie говорит по-английски, поэтому на английских страницах счётчик остаётся.
+    const keepAnalytics = code === 'en';
+    const pageTemplate = staticTemplate(html, pageStyles, keepAnalytics);
+    const articleTemplate = staticTemplate(html, assets.articleStyles, keepAnalytics);
     await mkdir(`${distDirectory}/${code}`, { recursive: true });
     await writeFile(
       `${distDirectory}/${localizedDocumentFile(code, '/not-found')}`,

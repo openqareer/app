@@ -6,6 +6,7 @@
 import React from 'react';
 import { BrandMark } from '../../brand/BrandMark';
 import { MENU_ID } from '../../../../shared/publicSiteChrome';
+import { authHrefFor } from '../../../../shared/authLanguagePath';
 import { localizedPath } from '../../../../shared/siteLanguages';
 import type { TranslatedLanguageCode } from '../../../../shared/guides/localized';
 import type { ChromeText } from './types';
@@ -55,7 +56,7 @@ function Header(props: ShellProps) {
         </nav>
         <div className="ps-top-actions">
           {SWITCHER_SLOT}
-          <a href="/login" className="ps-btn is-cta ps-guest">
+          <a href={authHrefFor('/login', props.code)} className="ps-btn is-cta ps-guest">
             {chrome.signIn}
           </a>
           <a href="/app" className="ps-btn is-cta ps-member ps-admin">
@@ -74,7 +75,7 @@ function Header(props: ShellProps) {
         </div>
       </div>
       <nav className="ps-menu" id={MENU_ID} aria-label={chrome.sections} hidden>
-        <a href="/login" className="ps-menu-login ps-guest">
+        <a href={authHrefFor('/login', props.code)} className="ps-menu-login ps-guest">
           {chrome.signIn}
         </a>
       </nav>
@@ -108,7 +109,7 @@ function Footer(props: ShellProps) {
         <div className="ps-footer-group">
           <b>{chrome.legal}</b>
           {legal.map((slug, index) => (
-            <a key={slug} href={`/legal/${slug}`} hrefLang="ru">
+            <a key={slug} href={localizedPath(`/legal/${slug}`, code)}>
               {chrome.legalLinks[index]}
             </a>
           ))}
@@ -116,6 +117,9 @@ function Footer(props: ShellProps) {
         <div className="ps-footer-legal">
           <span>© {new Date().getFullYear()} OpenQareer</span>
           <span>support@openqareer.com</span>
+          <button type="button" className="ps-footer-cookie" data-oq-consent-open="">
+            {chrome.cookieSettings}
+          </button>
         </div>
       </div>
     </footer>

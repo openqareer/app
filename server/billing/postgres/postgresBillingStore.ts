@@ -11,6 +11,7 @@ import {
   reserveCheckout,
   reserveRenewal,
 } from './pgPayments';
+import { readCandidateAccount } from './pgCandidateAccount';
 import { readEffectivePlan, readSubscription, readTrialState } from './pgPlanReads';
 import { cancelRenewal, claimDueRenewalReminders, finishRenewalReminder, listDueSubscriptions } from './pgRenewals';
 
@@ -84,6 +85,7 @@ export function postgresBillingStore(pool: PgPool): BillingStore {
     getSubscription: (userId, now) => readSubscription(pool, userId, now),
     getEffectivePlan: (userId, now) => readEffectivePlan(pool, userId, now),
     getProTrial: (userId, now) => readTrialState(pool, userId, now),
+    accountOfCandidate: (candidateId, now) => readCandidateAccount(pool, candidateId, now),
     getInvoice: (invoiceId) => readInvoice(pool, invoiceId),
     hasCheckoutForIdempotencyKey: (userId, key) => exists('user_id = $1 AND idempotency_key = $2', [userId, key]),
     openPayment: (userId, now) => readOpenPayment(pool, userId, now),
