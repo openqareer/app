@@ -536,7 +536,7 @@ function listingDescription(summary: ListingSummary, heading: string, total: num
     return `Работа с релокацией. ${countLabel(total)}, где работодатель пишет о помощи с переездом. ${tail}`;
   }
   if (summary.place === 'remote' && !summary.roleLabel) {
-    return `Удалённая работа и вакансии. ${countLabel(total)} с источником, датой и ссылкой на отклик на сайте работодателя.`;
+    return `Удалённая работа: ${countLabel(total)} на удалёнку. Отбор по должности и зарплате, отдельно вакансии без опыта. У каждой источник, дата и ссылка на отклик.`;
   }
   return `${heading}: ${countLabel(total)}. ${tail}`;
 }
