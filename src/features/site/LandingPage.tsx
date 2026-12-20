@@ -7,11 +7,11 @@ import {
   LANDING_REACH_CHIPS,
   LANDING_TOKENS,
   landingReachChips,
-  formatPoolCount,
   formatPoolDate,
   landingFeed,
   type LandingStats,
 } from '../../../shared/landingStats';
+import { formatVacancyCount } from '../../../shared/vacancyCount';
 import {
   AppVersionNote,
   DESKTOP_DOWNLOAD_PATH,
@@ -59,7 +59,7 @@ export function readEmbeddedLandingStats(): LandingStats {
 function counts(stats: LandingStats) {
   const tokens = stats.activeCount < 0;
   return {
-    active: tokens ? LANDING_TOKENS.active : formatPoolCount(stats.activeCount),
+    active: tokens ? LANDING_TOKENS.active : formatVacancyCount(stats.activeCount),
     reach: tokens
       ? Array.from({ length: LANDING_REACH_CHIPS }, (_, index) => LANDING_TOKENS.reach(index))
       : landingReachChips(stats),
