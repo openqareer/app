@@ -16,13 +16,12 @@ const THROUGH_GATES = new Set([
   'server/routes/campaignRoleGuard.ts',
   'server/billing/quotaRoutes.ts',
   'server/billing/gateBilling.ts',
+  'server/routes/tariffQuotaGuard.ts',
 ]);
 
 /** Ещё читают SQLite напрямую: убираются следующими PR шага (б); новых сюда не добавлять. */
 const STILL_DIRECT = new Set([
   'server/app.ts',
-  // requireLinkedinPlan: переведён в #2063; убрать после его слияния.
-  'server/routes/tariffQuotaGuard.ts',
   'server/routes/fitCalculationGate.ts',
   'server/vacancies/ownVacancy/ownVacancyComparison.ts',
 ]);
