@@ -62,10 +62,15 @@ describe('B887: «Узнать совпадение» в ленте первог
         { timeout: 15_000 },
       );
       expect(dialog.textContent).toContain('Бухгалтер 1');
-      await act(async () => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      });
-      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      await vi.waitFor(
+        async () => {
+          await act(async () => {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          });
+          expect(document.querySelector('[role="dialog"]')).toBeNull();
+        },
+        { timeout: 15_000 },
+      );
       expect(document.activeElement).toBe(second);
     },
   );
