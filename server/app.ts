@@ -93,7 +93,8 @@ import { RegionalPricing } from './billing/regionalPricing';
 import { currentIpCountryResolver } from './auth/userRegion/ipCountrySchedule';
 import { notifyOwner } from './notifications/ownerTelegram';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
-import { registerAccountContext, type AccountReader } from './billing/accountContext';
+import { registerAccountContext } from './billing/accountContext';
+import { accountReaderFor, gateAccess } from './billing/gateBilling';
 import { billingStoreFor } from './billing/billingStoreFor';
 import { createPageCurrency } from './billing/pageCurrency';
 import { registerBillingRoutes } from './billing/billingRoutes';
@@ -381,13 +382,8 @@ function registerBillingFormParser(app: FastifyInstance): void {
 
 /** Аккаунт для синхронных ворот тарифа при PostgreSQL: держатель создаётся в onRequest, наполняет его `authenticateCandidate`. */
 function registerRequestAccountContext(app: FastifyInstance, config: ServerConfig, deps: RouteDeps): void {
-  const reader: AccountReader | undefined = config.usersDatabase?.kind === 'postgres'
-    ? async (candidateId, now) => {
-        // Без хранилища денег аккаунт не «отсутствует»: ошибка превращается в промах, а не в Free.
-        if (!deps.billingStore) throw new Error('billing_store_missing');
-        return deps.billingStore.accountOfCandidate(candidateId, now);
-      }
-    : undefined;
+  const reader = accountReaderFor(deps);
+  roleLimitLog.target = app.log;
   registerAccountContext(app, () => reader);
 }
 
@@ -578,6 +574,9 @@ function warmedListQuery(deps: RouteDeps, candidateId: string): unknown {
   return firstScreenFilters(deps, candidateId) ?? {};
 }
 
+/** Журнал для ворот роли: приложение создаётся позже зависимостей, журнал подключается в `registerRequestAccountContext`. */
+const roleLimitLog: { target?: { warn: (fields: object, message: string) => void } } = {};
+
 /** Лестница 03.12: подбор читает роли со срезом по тарифу кандидата (только при включённом биллинге). */
 function registerBillingRoleLimit(
   config: ServerConfig,
@@ -585,9 +584,14 @@ function registerBillingRoleLimit(
   billing: SqliteBillingRepository | undefined,
 ): void {
   if (config.billingEnforcement !== true || !billing) return;
-  registerRoleLimit(candidateStore, (candidateId) =>
-    billing.ladder.roleLimit(candidateId, new Date().toISOString()),
-  );
+  // Только срез показа ролей по тарифу. Тариф не прочитан (PostgreSQL, аккаунта в контексте нет): без среза;
+  // смену набора ролей при этом закрывают ворота `checkCampaignRoles` (503).
+  registerRoleLimit(candidateStore, (candidateId) => {
+    const access = gateAccess({ config, billingRepository: billing }, candidateId, 'role_limit', {
+      warn: (fields, message) => roleLimitLog.target?.warn(fields, message),
+    });
+    return access.kind === 'ready' ? access.billing.ladder.roleLimit(candidateId, new Date().toISOString()) : null;
+  });
 }
 
 function createBillingRouteDependencies(

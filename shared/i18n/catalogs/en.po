@@ -19154,7 +19154,7 @@ msgid "Процента нет: {caption}"
 msgstr "No match percentage: {caption}"
 
 #. js-lingui-explicit-id
-#: server/routes/fitCalculationGate.ts:90
+#: server/routes/fitCalculationGate.ts:97
 msgid "Проценты этого месяца посчитаны. Обновление — в начале следующего месяца."
 msgstr "You’ve used this month’s match scores. They renew at the start of next month."
 
@@ -19169,7 +19169,7 @@ msgid "Проценты этого периода посчитаны. Обнов
 msgstr "You’ve used all match calculations for this period. Resets {when}."
 
 #. js-lingui-explicit-id
-#: server/routes/fitCalculationGate.ts:110
+#: server/routes/fitCalculationGate.ts:117
 msgid "Проценты этого периода посчитаны. Обновление — в начале следующего периода."
 msgstr "You’ve used this period’s match scores. They renew at the start of the next period."
 
@@ -20977,7 +20977,7 @@ msgid "Сейчас не получается отправить письмо. �
 msgstr "We can't send the email right now. Write to support@openqareer.com"
 
 #. js-lingui-explicit-id
-#: server/routes/fitCalculationGate.ts:45
+#: server/routes/fitCalculationGate.ts:51
 msgid "Сейчас не получилось начать расчёт. Попробуйте ещё раз через минуту."
 msgstr "Couldn’t start the calculation. Try again in a minute."
 
