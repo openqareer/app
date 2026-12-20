@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { B640ApplicationQuota } from '../../shared/b640Vacancies';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
-import { withDeps } from './helpers';
+import { billingFor, withDeps } from './helpers';
 import { sessionCandidate } from './b640VacancyContext';
 
 const NO_LIMIT: B640ApplicationQuota = {
@@ -14,10 +14,13 @@ const NO_LIMIT: B640ApplicationQuota = {
 };
 
 /** Остаток откликов по тарифу: те же период и расход, что у списания, но ничего не списывает. */
-function readQuota(deps: RouteDeps, candidateId: string): B640ApplicationQuota {
+async function readQuota(deps: RouteDeps, candidateId: string): Promise<B640ApplicationQuota> {
   const { config, billingRepository } = deps;
   if (config.billingEnforcement !== true || !billingRepository) return NO_LIMIT;
-  const summary = billingRepository.getQuotaSummary(candidateId, new Date().toISOString());
+  const now = new Date().toISOString();
+  const billing = await billingFor(deps, candidateId, now);
+  if (!billing) return NO_LIMIT;
+  const summary = billing.getQuotaSummary(candidateId, now);
   const status = summary.quotas.find(({ key }) => key === 'applications');
   if (!status) return NO_LIMIT;
   return {
@@ -39,7 +42,7 @@ const getApplicationQuota = async (
   const candidate = sessionCandidate(request, reply, principal.candidate);
   if (!candidate) return reply;
   reply.header('Cache-Control', 'no-store');
-  return { data: readQuota(deps, candidate.id), meta: { requestId: request.id } };
+  return { data: await readQuota(deps, candidate.id), meta: { requestId: request.id } };
 };
 
 /** B674: остаток откликов по тарифу для кабинета B640; только чтение. */

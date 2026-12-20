@@ -192,7 +192,7 @@ describe('static release delivery', () => {
       expect(response.headers['content-type'], url).toContain('text/html');
       expect(response.headers['cache-control'], url).toContain('no-store');
       expect(response.body, url).not.toContain('%%OQ_');
-      expect(response.body, url).toContain('<b>712 тыс.</b>');
+      expect(response.body, url).toContain('<b>712 000</b>');
       expect(response.body, url).toContain('<b>324</b> источника');
       expect(response.body, url).toContain('<i>26.10.2026</i>');
       expect(response.body, url).toContain('<u>Manager II, Developer Advocacy</u>');
@@ -213,7 +213,7 @@ describe('static release delivery', () => {
         indexHtml: '<!doctype html><b>%%OQ_ACTIVE%%</b> <i>%%OQ_DATE%%</i>',
       });
       const response = await app.inject({ method: 'GET', url: '/' });
-      expect(response.body).toContain('<b>698 тыс.</b>');
+      expect(response.body).toContain('<b>698 400</b>');
       expect(response.body).toContain('<i>28.10.2026</i>');
     } finally {
       resetLandingStats();

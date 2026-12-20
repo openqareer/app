@@ -51,6 +51,7 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'catalog_card_rollout.cluster_id': POOL,
   'catalog_entries.cluster_id': POOL,
   'catalog_entries_seen.cluster_id': POOL,
+  'catalog_first_seen.cluster_id': 'дата первого появления карточки в каталоге; строка уходит вместе с карточкой',
   'catalog_ru_summaries.cluster_id': POOL,
   'catalog_sources.source_id': POOL,
   'cluster_text_pending.vacancy_id': POOL,

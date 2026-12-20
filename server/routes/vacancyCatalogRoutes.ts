@@ -66,6 +66,7 @@ import {
   type CatalogChip,
 } from '../vacancies/catalogChips';
 import { salaryStatsKey } from '../vacancies/catalogSalaryStatsStore';
+import { loadedVacancyTotal } from '../landing/landingStatsCache';
 import type { RouteDeps } from './deps';
 import { withDeps } from './helpers';
 
@@ -214,10 +215,12 @@ async function handleCatalog(deps: RouteDeps, request: FastifyRequest, reply: Fa
   const projectedListings = deps.multiSourceEngine.getPublicCatalogListings();
   if (projected && projectedListings) {
     const requestedPage = cursor ? pageNumber(request) : 1;
+    // B890: the whole catalog names the snapshot's number, the same one the landing shows.
+    const shown = { ...projected, total: loadedVacancyTotal() ?? projected.total };
     return sendDocument(
       reply,
       renderCatalogDocument(
-        cursorPageView(projectedPage(projected, requestedPage), cursor, CATALOG_ROOT),
+        cursorPageView(projectedPage(shown, requestedPage), cursor, CATALOG_ROOT),
         filtersForListings(projectedListings),
       ),
     );
