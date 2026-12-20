@@ -2,7 +2,11 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { I18n } from '@lingui/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { messages as english } from '../../shared/i18n/catalogs/en';
-import { SOURCE_LANGUAGE, type CabinetLanguage } from '../../shared/i18n/language';
+import {
+  isCabinetLanguage,
+  SOURCE_LANGUAGE,
+  type CabinetLanguage,
+} from '../../shared/i18n/language';
 import { createTranslator, setTranslatorSource } from '../../shared/i18n/t';
 
 interface LanguageContext {
@@ -32,6 +36,20 @@ export function setRequestLanguage(request: FastifyRequest, language: CabinetLan
   if (context) context.language = language;
 }
 
+/** Вход, регистрация, подтверждение почты и сброс пароля: человек ещё без аккаунта или без языка в нём. */
+const GUEST_AUTH_PATH = /^\/api\/v1\/auth\//u;
+
+/**
+ * B874: гость отвечает на языке своей страницы. Страница сама говорит о нём заголовком:
+ * кука `oq_lang` осталась бы от прошлого выбора и заставила бы русскую форму получать английские ошибки.
+ */
+export function guestLanguage(request: FastifyRequest): CabinetLanguage | null {
+  if (!GUEST_AUTH_PATH.test(request.url)) return null;
+  const header = request.headers['x-openqareer-page-language'];
+  const chosen = Array.isArray(header) ? header[0] : header;
+  return isCabinetLanguage(chosen) ? chosen : null;
+}
+
 /**
  * B845: один процесс отвечает на разных языках одновременно, поэтому язык живёт в контексте
  * запроса, а не в модуле. Второй вход — после чтения тела: разбор тела продолжается из событий
@@ -46,7 +64,9 @@ export function registerRequestLanguage(app: FastifyInstance): void {
   });
   app.addHook('preValidation', (request, _reply, done) => {
     const context = contexts.get(request);
-    if (context) current.run(context, done);
-    else done();
+    if (!context) return done();
+    const guest = guestLanguage(request);
+    if (guest) context.language = guest;
+    current.run(context, done);
   });
 }

@@ -32,6 +32,7 @@ import { CareerShellBootstrap } from './features/shell/CareerShellBootstrap';
 import { loadCabinetB640 } from './features/b640/loadCabinetB640';
 import { CabinetB640Bootstrap } from './features/b640/CabinetB640Bootstrap';
 import { legalSlugFromPath } from '../shared/legalRegistry';
+import { localizeAuthTarget, splitAuthPath, type AuthLanguage } from '../shared/authLanguagePath';
 import { getLoadedAuthPages, loadAuthPages } from './features/site/authPagesLoader';
 import {
   desktopSessionFailureRequiresSignOut,
@@ -217,9 +218,13 @@ export default function App() {
   // Keep the component identity stable if a later navigation warms the loader.
   const [startupAuthPages] = useState(getLoadedAuthPages);
   const [isResolvingSession, setIsResolvingSession] = useState(true);
+  // B874: `/en/login` и родня — те же страницы; язык держит отдельное значение, а маршрутизатор видит русский адрес.
+  const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() =>
+    typeof window === 'undefined' ? 'ru' : splitAuthPath(window.location.pathname).language,
+  );
   const [currentPath, setCurrentPath] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
+      const path = splitAuthPath(window.location.pathname).path;
       if (isTauriEnvironment() && (path === '/' || path === '' || path === '/index.html')) {
         return '/app';
       }
@@ -245,7 +250,7 @@ export default function App() {
       if (typeof window !== 'undefined') {
         // B535: navigating to the page already open (the session check sends an
         // anonymous visitor to `/`) must not throw the reader back to the top.
-        const here = `${window.location.pathname}${window.location.search}`;
+        const here = `${splitAuthPath(window.location.pathname).path}${window.location.search}`;
         if (path === here) return;
         if (isDesktop && path === '/') {
           navigateDesktopHome(setCurrentPath);
@@ -255,12 +260,17 @@ export default function App() {
           window.location.assign(path);
           return;
         }
-        window.history.pushState(null, '', path);
+        if (authLanguage === 'en' && path === '/') {
+          // Английская главная — готовая страница сервера, не маршрут приложения.
+          window.location.assign('/en/');
+          return;
+        }
+        window.history.pushState(null, '', localizeAuthTarget(path, authLanguage));
         setCurrentPath(path);
         window.scrollTo(0, 0);
       }
     },
-    [isDesktop],
+    [isDesktop, authLanguage],
   );
 
   const resolveSession = useCallback(async () => {
@@ -293,7 +303,7 @@ export default function App() {
         onboardingComplete: false,
       });
       setIsResolvingSession(false);
-      const path = window.location.pathname;
+      const path = splitAuthPath(window.location.pathname).path;
       if (path !== '/login' && path !== '/signup') navigate('/login');
       return;
     }
@@ -304,7 +314,7 @@ export default function App() {
       // B574: the public header learns the answer now, not after the workspace read.
       rememberSignedIn(Boolean(session), session?.role, session?.features?.cabinetB640);
       if (!session) forgetInterfaceLanguage();
-      else if (syncInterfaceLanguage(session.interfaceLanguage)) return;
+      else if (syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))) return;
       if (session?.emailVerified === false) {
         setState({
           session,
@@ -313,7 +323,8 @@ export default function App() {
           onboardingStatusKnown: true,
           onboardingComplete: false,
         });
-        if (window.location.pathname !== '/verify-email') navigate('/verify-email');
+        if (splitAuthPath(window.location.pathname).path !== '/verify-email')
+          navigate('/verify-email');
         return;
       }
       // B760: новому кабинету нужна только сессия — он открывается сразу, а чтение
@@ -379,7 +390,7 @@ export default function App() {
     } finally {
       if (isCurrent()) setIsResolvingSession(false);
     }
-  }, [isDesktop, navigate]);
+  }, [isDesktop, navigate, authLanguage]);
 
   // Окна входа LinkedIn и hh.ru живут в хранилище своего аккаунта: общее
   // хранилище показывало второму аккаунту сессию первого (INC-039).
@@ -440,7 +451,9 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPath(window.location.pathname);
+      const split = splitAuthPath(window.location.pathname);
+      setAuthLanguage(split.language);
+      setCurrentPath(split.path);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -562,7 +575,7 @@ export default function App() {
   function handleSessionChange(session: AuthUser | null) {
     if (session === null) clearCountryFitScenario();
     if (session === null) forgetInterfaceLanguage();
-    else if (syncInterfaceLanguage(session.interfaceLanguage)) return;
+    else if (syncInterfaceLanguage(session.interfaceLanguage, leavingEnglishAuth(authLanguage, session))) return;
     // A delayed restore must never replace a login/logout completed after it.
     const revision = ++sessionRevision.current;
     const emailVerificationPending = session?.emailVerified === false;
@@ -771,7 +784,11 @@ export default function App() {
             B574: and the site header and footer. */}
         <div className="ps ps-auth">
           <Suspense fallback={<AuthLoadingFallback />}>
-            <ReadyAuthSiteFrame onNavigate={navigate} signedIn={Boolean(state.session)}>
+            <ReadyAuthSiteFrame
+              onNavigate={navigate}
+              signedIn={Boolean(state.session)}
+              language={authLanguage}
+            >
               {renderAuthContent()}
             </ReadyAuthSiteFrame>
           </Suspense>
@@ -924,6 +941,12 @@ function WorkspaceLoadingFallback() {
 
 function AuthLoadingFallback() {
   return <div className="auth-page-container" aria-busy="true" />;
+}
+
+/** B874: язык кабинета берётся из аккаунта; с английской страницы входа другой язык уходит сразу в кабинет. */
+function leavingEnglishAuth(language: AuthLanguage, session: AuthUser): string | undefined {
+  if (language !== 'en') return undefined;
+  return session.emailVerified === false ? '/verify-email' : '/app';
 }
 
 export function isAuthPath(path: string): boolean {

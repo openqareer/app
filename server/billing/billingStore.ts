@@ -1,3 +1,4 @@
+import type { CandidateAccount } from './candidateAccount';
 import type { ProTrialState } from './proTrial';
 import type {
   ApplyPaymentResult,
@@ -81,6 +82,8 @@ export interface BillingStore {
   getSubscription(userId: string, now: string): Promise<BillingSubscription | null>;
   getEffectivePlan(userId: string, now: string): Promise<'free' | PaidPlanId>;
   getProTrial(userId: string, now: string): Promise<ProTrialState>;
+  /** Аккаунт кандидата для квот и ворот модели; `null` — у кандидата нет аккаунта. */
+  accountOfCandidate(candidateId: string, now: string): Promise<CandidateAccount | null>;
   cancelRenewal(userId: string, now: string): Promise<BillingSubscription | null>;
   listReceipts(userId: string, input: { cursor?: number; limit: number }): Promise<BillingInvoice[]>;
   listPaidInvoices(userId: string): Promise<BillingInvoice[]>;
@@ -122,6 +125,7 @@ export function sqliteBillingStore(repository: SqliteBillingRepository): Billing
     getSubscription: async (userId, now) => repository.getSubscription(userId, now),
     getEffectivePlan: async (userId, now) => repository.getEffectivePlan(userId, now),
     getProTrial: async (userId, now) => repository.getProTrial(userId, now),
+    accountOfCandidate: async (candidateId, now) => repository.candidateAccount(candidateId, now),
     cancelRenewal: async (userId, now) => repository.cancelRenewal(userId, now),
     listReceipts: async (userId, input) => repository.listReceipts(userId, input),
     listPaidInvoices: async (userId) => repository.listPaidInvoices(userId),

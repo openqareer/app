@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
 // B864: согласие на шаги воронки в кабинете отдельное от публичного mt.
-const SCRIPT = readFileSync(new URL('../public/assets/oq-analytics-6.js', import.meta.url), 'utf8');
+const SCRIPT = readFileSync(new URL('../public/assets/oq-analytics-7.js', import.meta.url), 'utf8');
 const NOW = () => new Date().toISOString();
 
 function run(path: string, saved: Record<string, unknown> | null, tauri = false) {
