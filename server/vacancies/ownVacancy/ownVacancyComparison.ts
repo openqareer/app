@@ -1,4 +1,5 @@
 import type { OwnVacancy, OwnVacancyDetail } from '../../../shared/b640OwnVacancy';
+import { gateAccess } from '../../billing/gateBilling';
 import { admitBackgroundFit, admitFitCalculation, enqueueTicketed } from '../../routes/fitCalculationGate';
 import type { VacancyFitResult, VacancyFitView } from '../../../shared/vacancyFit';
 import type { OwnVacancyRecord } from '../../data/sqliteOwnVacancyStore';
@@ -51,8 +52,10 @@ export function startOwnVacancyComparison(deps: RouteDeps, candidateId: string, 
 
 /** Дата обновления, если расчёты этого периода исчерпаны (биллинг включён); иначе `null`. */
 function limitedUntilOf(deps: RouteDeps, candidateId: string): string | null {
-  if (deps.config.billingEnforcement !== true) return null;
-  return deps.billingRepository?.ladder.limitedUntil(candidateId, new Date().toISOString()) ?? null;
+  const access = gateAccess(deps, candidateId, 'own_vacancy_limited_until');
+  // Тариф не прочитан: даты обновления нет, а расчёт без допуска не ставится (`admitBackgroundFit` ответит `null`).
+  if (access.kind !== 'ready') return null;
+  return access.billing.ladder.limitedUntil(candidateId, new Date().toISOString());
 }
 
 function withoutPercent(result: VacancyFitResult): VacancyFitResult {
