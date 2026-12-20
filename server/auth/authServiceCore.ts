@@ -174,8 +174,13 @@ export class AuthServiceCore implements SessionAuth {
    */
   async eraseCandidateAccount(candidateId: string, purge: () => unknown): Promise<void> {
     await this.accountOps.stampContractEndByCandidate(candidateId, new Date().toISOString());
-    if (purge() === false) return;
+    if (purge() === false) return this.restoreContract(candidateId);
     await this.accountOps.forgetCandidate(candidateId);
+  }
+
+  /** Удаление отменено («Вернуть аккаунт», администратором или обходом): даты конца договора нет. */
+  async restoreContract(candidateId: string): Promise<void> {
+    await this.accountOps.clearContractEndByCandidate(candidateId);
   }
 
   /** Карточка кандидата живёт в своём хранилище: роль «кандидат» создаёт её, удаление пользователя убирает. */

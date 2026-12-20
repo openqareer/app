@@ -8,6 +8,7 @@ import {
   type GuideCollection,
 } from '../../../shared/guides/collection';
 import { AuthorByline } from './AuthorByline';
+import { useGuideText, type RelatedLink } from './guideText';
 import type {
   Guide,
   GuideTable,
@@ -72,11 +73,6 @@ function Tick() {
   );
 }
 
-function formatDate(iso: string): string {
-  const [year, month, day] = iso.split('-');
-  return year && month && day ? `${day}.${month}.${year}` : iso;
-}
-
 function paragraphs(text: string): string[] {
   return text
     .split(/\n{2,}/u)
@@ -85,6 +81,7 @@ function paragraphs(text: string): string[] {
 }
 
 function Refs({ ids, sources }: { ids?: readonly string[]; sources: readonly GuideSource[] }) {
+  const t = useGuideText();
   if (!ids?.length) return null;
   return (
     <>
@@ -92,7 +89,7 @@ function Refs({ ids, sources }: { ids?: readonly string[]; sources: readonly Gui
         const number = sources.findIndex((source) => source.id === id) + 1;
         return number > 0 ? (
           <span className="oq-guide-ref" key={id}>
-            <a href={`#src-${number}`} aria-label={`Источник ${number}`}>
+            <a href={`#src-${number}`} aria-label={`${t.source} ${number}`}>
               [{number}]
             </a>
           </span>
@@ -153,6 +150,7 @@ function Checklist({ title, items }: { title: string; items: readonly string[] }
 }
 
 function Example({ title, text, why }: { title: string; text: string; why?: string }) {
+  const t = useGuideText();
   return (
     <figure className="oq-guide-example">
       <figcaption>{title}</figcaption>
@@ -163,7 +161,7 @@ function Example({ title, text, why }: { title: string; text: string; why?: stri
       </blockquote>
       {why ? (
         <div className="oq-guide-why">
-          <b>Почему это работает</b>
+          <b>{t.why}</b>
           <p>{why}</p>
         </div>
       ) : null}
@@ -172,14 +170,15 @@ function Example({ title, text, why }: { title: string; text: string; why?: stri
 }
 
 function Compare({ weak, strong }: { weak: string; strong: string }) {
+  const t = useGuideText();
   return (
     <div className="oq-guide-compare">
       <div className="oq-guide-weak">
-        <b>Слабо</b>
+        <b>{t.weak}</b>
         {weak}
       </div>
       <div className="oq-guide-strong">
-        <b>Сильнее</b>
+        <b>{t.strong}</b>
         {strong}
       </div>
     </div>
@@ -191,15 +190,16 @@ function actionHref(action: GuideAction): string {
 }
 
 function ActionCard({ action }: { action: GuideAction }) {
+  const t = useGuideText();
   return (
-    <aside className="oq-guide-action" aria-label="Что делает OpenQareer">
+    <aside className="oq-guide-action" aria-label={t.whatWeDo}>
       <div>
         <p className="oq-guide-action-label">
-          Что делает OpenQareer
+          {t.whatWeDo}
           {action.signedIn ? (
             <>
               {' '}
-              <span className="ps-chip">После входа</span>
+              <span className="ps-chip">{t.signedInOnly}</span>
             </>
           ) : null}
         </p>
@@ -214,6 +214,7 @@ function ActionCard({ action }: { action: GuideAction }) {
 }
 
 function Section({ section, sources }: { section: GuideSection; sources: readonly GuideSource[] }) {
+  const t = useGuideText();
   const headingId = `h-${section.id}`;
   return (
     <section className="oq-guide-section" id={section.id} aria-labelledby={headingId}>
@@ -221,7 +222,7 @@ function Section({ section, sources }: { section: GuideSection; sources: readonl
       <h2 id={headingId}>{section.title}</h2>
       {section.symptom ? (
         <div className="oq-guide-symptom">
-          <b>{section.kicker ? 'Как понять, что дело в этом' : 'Когда это про вас'}</b>
+          <b>{section.kicker ? t.symptomCause : t.symptomWhen}</b>
           <p>{section.symptom}</p>
         </div>
       ) : null}
@@ -236,11 +237,12 @@ function Section({ section, sources }: { section: GuideSection; sources: readonl
 }
 
 function Crumbs({ current, collection }: { current?: string; collection: GuideCollection }) {
+  const t = useGuideText();
   return (
-    <nav className="oq-guide-crumbs" aria-label="Хлебные крошки">
+    <nav className="oq-guide-crumbs" aria-label={t.breadcrumbs}>
       <ol>
         <li>
-          <a href="/">Главная</a>
+          <a href={t.homeHref}>{t.home}</a>
         </li>
         <li>
           {current ? (
@@ -274,35 +276,42 @@ function findByPath(href: string): { guide: Guide; collection: GuideCollection }
   return undefined;
 }
 
-function RelatedCard({ entry }: { entry: string }) {
+function russianRelated(entry: string): RelatedLink | undefined {
   const href = relatedHref(entry);
   const found = findByPath(href);
   const guide = found?.guide;
   const tool = TOOL_LABELS[href];
   const title = guide?.h1 ?? tool?.title;
-  if (!title) return null;
+  if (!title) return undefined;
+  const kind = found ? found.collection.kind : 'Инструмент';
+  return { href, title, kind, note: guide?.eyebrow ?? tool?.note };
+}
+
+function RelatedCard({ entry }: { entry: string }) {
+  const resolve = useGuideText().related ?? russianRelated;
+  const link = resolve(entry);
+  if (!link) return null;
   return (
     <li>
-      <a href={href}>
-        <span className="oq-guide-related-kind">
-          {found ? found.collection.kind : 'Инструмент'}
-        </span>
-        <b>{title}</b>
-        <small>{guide?.eyebrow ?? tool?.note}</small>
+      <a href={link.href}>
+        <span className="oq-guide-related-kind">{link.kind}</span>
+        <b>{link.title}</b>
+        <small>{link.note}</small>
       </a>
     </li>
   );
 }
 
 function FinalCta() {
+  const t = useGuideText();
   return (
     <section className="oq-guide-final" aria-labelledby="h-final">
       <div>
-        <h2 id="h-final">Начните с резюме, которое отвечает на вакансию</h2>
-        <p>Тариф Free бесплатен без срока: профиль, должности и вакансии со всего рынка.</p>
+        <h2 id="h-final">{t.finalTitle}</h2>
+        <p>{t.finalText}</p>
       </div>
       <a className="ps-btn is-primary is-lg" href="/signup?from=guide">
-        Найти работу
+        {t.finalAction}
         <Arrow />
       </a>
     </section>
@@ -316,10 +325,11 @@ export function GuidePage({
   readonly guide: Guide;
   readonly collection?: GuideCollection;
 }) {
+  const t = useGuideText();
   const toc = [
     ...guide.sections.map((section) => ({ id: section.id, title: section.title })),
-    ...(guide.faq.length > 0 ? [{ id: 'faq', title: 'Вопросы и ответы' }] : []),
-    ...(guide.sources.length > 0 ? [{ id: 'sources', title: 'Источники' }] : []),
+    ...(guide.faq.length > 0 ? [{ id: 'faq', title: t.faq }] : []),
+    ...(guide.sources.length > 0 ? [{ id: 'sources', title: t.sources }] : []),
   ];
   return (
     <main id="main" tabIndex={-1} className="ps-wrap ps-page oq-guide">
@@ -342,15 +352,16 @@ export function GuidePage({
 }
 
 function GuideHero({ guide }: { guide: Guide }) {
+  const t = useGuideText();
   return (
     <header className="oq-guide-hero">
       <p className="oq-guide-eyebrow">{guide.eyebrow}</p>
       <h1>{guide.h1}</h1>
       <p className="oq-guide-lead">{guide.lead}</p>
-      <AuthorByline />
+      <AuthorByline name={t.authorName} jobTitle={t.authorTitle} note={t.authorNote} />
       {guide.short ? (
         <section className="oq-guide-short" aria-labelledby="h-short">
-          <h2 id="h-short">Коротко</h2>
+          <h2 id="h-short">{t.short}</h2>
           <p>{guide.short.text}</p>
           {guide.short.table ? <Table table={guide.short.table} /> : null}
         </section>
@@ -363,7 +374,7 @@ function GuideHero({ guide }: { guide: Guide }) {
         <span className="oq-guide-cta-note">{guide.primaryAction.note}</span>
       </div>
       <p className="oq-guide-updated">
-        Обновлено <time dateTime={guide.updatedAt}>{formatDate(guide.updatedAt)}</time>
+        {t.updated} <time dateTime={guide.updatedAt}>{t.formatDate(guide.updatedAt)}</time>
       </p>
     </header>
   );
@@ -398,10 +409,11 @@ export function Table({ table }: { table: GuideTable }) {
 }
 
 function Toc({ rows: toc }: { rows: readonly { id: string; title: string }[] }) {
+  const t = useGuideText();
   return (
     <details className="oq-guide-toc" data-oq-guide-toc="">
-      <summary>Содержание</summary>
-      <nav aria-label="Содержание материала">
+      <summary>{t.contents}</summary>
+      <nav aria-label={t.contentsLabel}>
         <ol>
           {toc.map((row) => (
             <li key={row.id}>
@@ -415,10 +427,11 @@ function Toc({ rows: toc }: { rows: readonly { id: string; title: string }[] }) 
 }
 
 function Faq({ rows }: { rows: Guide['faq'] }) {
+  const t = useGuideText();
   if (rows.length === 0) return null;
   return (
     <section className="oq-guide-faq" id="faq" aria-labelledby="h-faq">
-      <h2 id="h-faq">Вопросы и ответы</h2>
+      <h2 id="h-faq">{t.faq}</h2>
       <div className="oq-guide-faq-list">
         {rows.map((row, index) => (
           <details key={row.question} open={index === 0}>
@@ -432,10 +445,11 @@ function Faq({ rows }: { rows: Guide['faq'] }) {
 }
 
 function Sources({ sources }: { sources: readonly GuideSource[] }) {
+  const t = useGuideText();
   if (sources.length === 0) return null;
   return (
     <section className="oq-guide-sources" id="sources" aria-labelledby="h-sources">
-      <h2 id="h-sources">Источники</h2>
+      <h2 id="h-sources">{t.sources}</h2>
       <ol className="oq-guide-source-list">
         {sources.map((source, index) => (
           <li id={`src-${index + 1}`} key={source.id}>
@@ -443,7 +457,7 @@ function Sources({ sources }: { sources: readonly GuideSource[] }) {
               {source.title}
             </a>
             <span className="oq-guide-source-meta">
-              {source.publisher} · {formatDate(source.date)}
+              {source.publisher} · {t.formatDate(source.date)}
             </span>
           </li>
         ))}
@@ -453,10 +467,11 @@ function Sources({ sources }: { sources: readonly GuideSource[] }) {
 }
 
 function Related({ entries }: { entries: readonly string[] }) {
+  const t = useGuideText();
   if (entries.length === 0) return null;
   return (
     <section className="oq-guide-related" aria-labelledby="h-related">
-      <h2 id="h-related">Читайте также</h2>
+      <h2 id="h-related">{t.readAlso}</h2>
       <ul className="oq-guide-related-list">
         {entries.map((entry) => (
           <RelatedCard key={entry} entry={entry} />
@@ -510,11 +525,12 @@ export function GuidesHubPage({
   /** B617: соседняя коллекция, чтобы хабы ссылались друг на друга. */
   readonly cross?: HubCrossLink;
 }) {
+  const t = useGuideText();
   return (
     <main id="main" tabIndex={-1} className="ps-wrap ps-page oq-guide">
       <Crumbs collection={collection} />
       <header className="oq-guide-hero">
-        <p className="oq-guide-eyebrow">Поиск работы</p>
+        <p className="oq-guide-eyebrow">{t.hubEyebrow}</p>
         <h1>{title}</h1>
         <p className="oq-guide-lead">{lead}</p>
       </header>

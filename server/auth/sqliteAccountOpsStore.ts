@@ -19,6 +19,7 @@ import {
   recordLegalConsent,
   stampContractEnd,
   stampContractEndByCandidate,
+  clearContractEndByCandidate,
   type LegalConsentRecord,
   type RetentionSweepResult,
 } from './legalConsentStore';
@@ -148,6 +149,10 @@ export class SqliteAccountOpsStore implements AccountOpsStore {
 
   async stampContractEndByCandidate(candidateId: string, endedAt: string): Promise<void> {
     stampContractEndByCandidate(this.database, candidateId, endedAt);
+  }
+
+  async clearContractEndByCandidate(candidateId: string): Promise<void> {
+    clearContractEndByCandidate(this.database, candidateId);
   }
 
   async recordAudit(entry: AuditWrite): Promise<void> {

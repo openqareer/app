@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { publicPathViolation } from '../seoSlugPolicy';
 import { SITE_LANGUAGES } from '../siteLanguages';
+import { articleAlternates } from './localizedRoutes';
 import {
   LOCALIZED_ARTICLES,
   localizedArticlePath,
@@ -30,5 +31,31 @@ describe('статьи на других языках', () => {
       expect(article.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/u);
       expect(publicPathViolation(localizedArticlePath(article))).toBeFalsy();
     }
+  });
+});
+
+describe('пары языков статьи', () => {
+  const article = {
+    language: 'en',
+    kind: 'blog',
+    slug: 'ghost-jobs',
+    translationOf: 'ghost-vacancies',
+  } as LocalizedGuide;
+  const open = SITE_LANGUAGES.map((language) => ({ ...language, open: true }));
+
+  it('нет, пока язык закрыт', () => {
+    expect(articleAlternates('/blog/ghost-vacancies', [article])).toEqual([]);
+  });
+
+  it('связывает статью с русской по translationOf, а раздел с разделом', () => {
+    expect(articleAlternates('/blog/ghost-vacancies', [article], open)).toEqual([
+      { hreflang: 'ru', path: '/blog/ghost-vacancies' },
+      { hreflang: 'en', path: '/en/blog/ghost-jobs' },
+      { hreflang: 'x-default', path: '/en/blog/ghost-jobs' },
+    ]);
+    expect(articleAlternates('/blog', [article], open)[1]).toEqual({
+      hreflang: 'en',
+      path: '/en/blog',
+    });
   });
 });
