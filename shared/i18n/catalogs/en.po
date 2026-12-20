@@ -968,8 +968,8 @@ msgstr "Send reset link"
 
 #. js-lingui-explicit-id
 #: src/features/site/PasswordResetPage.tsx:35
-msgid "Отправка писем пока не подключена. Доступ не изменён; восстановление станет доступно после настройки почтового домена."
-msgstr "Email delivery is not set up yet. Your access is unchanged; password reset will work once it is."
+msgid "Сейчас не получается отправить письмо. Напишите на support@openqareer.com"
+msgstr "We can't send the email right now. Write to support@openqareer.com"
 
 #. js-lingui-explicit-id
 #: src/features/site/PasswordResetPage.tsx:123
