@@ -510,7 +510,7 @@ async function connectionCirclesResponse(...[deps, repository, candidateId, matc
       companyName: matched.cluster.canonicalCompany,
       vacancyTitle: matched.cluster.canonicalTitle,
       circles,
-      resume: letterResumeState(deps, candidateId, masterProjectionOf(snapshot).master),
+      resume: await letterResumeState(deps, candidateId, masterProjectionOf(snapshot).master),
       linkedinImport: importReceipt
         ? {
             state: 'imported',

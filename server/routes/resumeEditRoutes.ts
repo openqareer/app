@@ -67,12 +67,12 @@ async function context(deps: ResumeEditDeps, request: FastifyRequest, reply: Fas
 type Found = NonNullable<Awaited<ReturnType<typeof context>>>;
 
 /** Общее резюме (Free) под вакансию не меняется, на hh.ru уходит резюме hh.ru: правок у них нет. */
-function sliceOf(deps: RouteDeps, { candidateId, cluster, onHh }: Found) {
-  if (onHh || letterResumeKind(deps, candidateId) === 'master') return null;
+async function sliceOf(deps: RouteDeps, { candidateId, cluster, onHh }: Found) {
+  if (onHh || (await letterResumeKind(deps, candidateId)) === 'master') return null;
   return targetedSliceFor(currentMaster(deps, candidateId), cluster);
 }
 
-type Slice = NonNullable<ReturnType<typeof sliceOf>>;
+type Slice = NonNullable<Awaited<ReturnType<typeof sliceOf>>>;
 
 function stateOf(
   deps: RouteDeps,
@@ -93,7 +93,7 @@ function stateOf(
 async function handleRead(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
   const found = await context(deps, request, reply);
   if (!found) return undefined;
-  const slice = sliceOf(deps, found);
+  const slice = await sliceOf(deps, found);
   const choices = deps.resumeEdits.read(found.candidateId, found.cluster.id);
   reply.header('cache-control', 'private, no-store');
   return { data: stateOf(deps, slice, choices, found.cluster), meta: { requestId: request.id } };
@@ -150,7 +150,7 @@ async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply
   const parsed = resumeEditDecisionSchema.safeParse(request.body);
   if (!parsed.success) return refuse(INVALID);
   const { candidateId, cluster } = found;
-  const slice = sliceOf(deps, found);
+  const slice = await sliceOf(deps, found);
   if (!slice) return refuse(STALE);
   const read = () => deps.resumeEdits.read(candidateId, cluster.id);
   const wanted = decided(deps, slice, read(), parsed.data, cluster);

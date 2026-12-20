@@ -3,7 +3,7 @@ import type { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRe
 import { letterFactSource } from '../domain/letterFreshness';
 import { filterUsablePitchFacts } from '../domain/vacancyPitchService';
 import type { RouteDeps } from './deps';
-import { letterResumeState } from './letterApprovalResume';
+import { letterResumeState, type LetterResumeState } from './letterApprovalResume';
 import { masterProjectionOf } from './resumeMaster';
 
 export type ReadyLetterDeps = RouteDeps & { readonly letterTexts: SqliteLetterTextRepository };
@@ -72,13 +72,13 @@ export function readReadyLetter(
   candidateId: string,
   key: string | null,
   sourceMark: string,
+  /** Состояние резюме по тарифу: читается до вызова, чтобы чтение письма оставалось одним синхронным проходом. */
+  resume: LetterResumeState,
 ): Record<string, unknown> | null {
   const stored = key ? deps.letterTexts.read(candidateId, key) : null;
   if (!stored) return null;
   const data = stored.data as LetterData;
   if (data.sourceMark !== sourceMark) return null;
-  const snapshot = deps.candidateStore.getSnapshot(candidateId);
-  const resume = letterResumeState(deps, candidateId, masterProjectionOf(snapshot).master);
   // Письмо говорит «резюме приложено», а прикладывать уже нечего.
   if (data.resumeAvailable !== false && !resume.available) return null;
   return { ...stored.data, resumeAvailable: resume.available, resumeKind: resume.kind };
@@ -98,4 +98,9 @@ export function keepReadyLetter(
     body: letter.emailPitch.body,
     data: { ...data, sourceMark: letter.sourceMark ?? sourceMark },
   });
+}
+
+/** Состояние резюме кандидата по его тарифу — для `readReadyLetter`. */
+export async function currentLetterResume(deps: RouteDeps, candidateId: string): Promise<LetterResumeState> {
+  return letterResumeState(deps, candidateId, masterProjectionOf(deps.candidateStore.getSnapshot(candidateId)).master);
 }

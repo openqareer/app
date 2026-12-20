@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 import { SESSION_IDLE_DAYS, type AuthPrincipal, type SessionAuth } from '../auth/authService';
 import { cabinetB640Features } from '../auth/cabinetB640Access';
+import { type BillingStore, sqliteBillingStore } from '../billing/billingStore';
 import type { ServerConfig } from '../config';
 import { accountInterfaceLanguage } from '../i18n/interfaceLanguageAccess';
 import { setRequestLanguage } from '../i18n/requestLanguage';
@@ -201,22 +202,48 @@ export async function authenticateCandidateSession(
   return { candidate, principal };
 }
 
-/** Stop every candidate AI boundary at the server when the stored account is Free. */
-export function candidateHasLlmAccess(
-  deps: Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>,
-  candidateId: string,
-): boolean {
-  if (deps.config?.billingEnforcement !== true) return true;
-  return deps.billingRepository?.canCandidateUseLlm(candidateId, new Date().toISOString()) ?? false;
+type AccountDeps = Partial<Pick<RouteDeps, 'config' | 'billingRepository' | 'billingStore'>>;
+
+const wrappedStores = new WeakMap<object, BillingStore>();
+
+/** Хранилище денег запроса: заданное приложением, иначе обёртка над SQLite-репозиторием (тесты, без PostgreSQL). */
+export function moneyStore(deps: AccountDeps): BillingStore | undefined {
+  if (deps.billingStore) return deps.billingStore;
+  const repository = deps.billingRepository;
+  if (!repository) return undefined;
+  const known = wrappedStores.get(repository);
+  if (known) return known;
+  const created = sqliteBillingStore(repository);
+  wrappedStores.set(repository, created);
+  return created;
 }
 
-/** Without billing enforcement every candidate gets the paid behaviour, as with LLM access. */
-export function candidatePlan(
-  deps: Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>,
-  candidateId: string,
-): 'free' | 'basic' | 'pro' | 'max' {
-  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return 'pro';
-  return deps.billingRepository.getEffectivePlanForCandidate(candidateId, new Date().toISOString());
+/**
+ * Stop every candidate AI boundary at the server when the stored account is Free.
+ * Асинхронна: вызывающий обязан `await` — Promise в условии всегда истинен и открыл бы платное всем.
+ */
+export async function candidateHasLlmAccess(deps: AccountDeps, candidateId: string): Promise<boolean> {
+  if (deps.config?.billingEnforcement !== true) return true;
+  const store = moneyStore(deps);
+  if (!store) return false;
+  return (await store.accountOfCandidate(candidateId, new Date().toISOString()))?.llmAccess ?? false;
+}
+
+/** Записанный тариф аккаунта независимо от включённого биллинга; `undefined` — хранилища денег нет. */
+export async function storedPlan(deps: AccountDeps, candidateId: string): Promise<'free' | 'basic' | 'pro' | 'max' | undefined> {
+  const store = moneyStore(deps);
+  if (!store) return undefined;
+  return (await store.accountOfCandidate(candidateId, new Date().toISOString()))?.plan ?? 'free';
+}
+
+/**
+ * Without billing enforcement every candidate gets the paid behaviour, as with LLM access.
+ * Асинхронна: см. `candidateHasLlmAccess`.
+ */
+export async function candidatePlan(deps: AccountDeps, candidateId: string): Promise<'free' | 'basic' | 'pro' | 'max'> {
+  const store = moneyStore(deps);
+  if (deps.config?.billingEnforcement !== true || !store) return 'pro';
+  return (await store.accountOfCandidate(candidateId, new Date().toISOString()))?.plan ?? 'free';
 }
 
 export function requireVerifiedEmail(
