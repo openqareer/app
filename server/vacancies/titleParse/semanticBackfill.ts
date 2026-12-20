@@ -191,7 +191,7 @@ export class SemanticBackfill {
    */
   step(chunk: number): SemanticBackfillReport {
     // B878: на полном диске разбор стоит; «проход окончен», чтобы такт не крутился вхолостую.
-    if (freeSpaceCritical(this.database.location())) return PAUSED_REPORT;
+    if (freeSpaceCritical(this.database)) return PAUSED_REPORT;
     // B641 10.11: первый шаг после старта держал цикл 7,6 с; стадии медленного
     // шага уходят в журнал, чтобы найти виновника на проде.
     const stages: Record<string, number> = {};

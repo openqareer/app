@@ -148,7 +148,7 @@ export function scheduleSiteDiscovery(database: DatabaseSync, log: Log): () => v
   const run = async () => {
     try {
       // B878: на полном диске справочник не растёт.
-      if (freeSpaceCritical(database.location())) return next(IDLE_MS);
+      if (freeSpaceCritical(database)) return next(IDLE_MS);
       const result = await runSiteDiscoveryTick(database, polite, new Date(), queue, undefined, direct);
       if (result.checked > 0) log.info({ ...result }, 'site-discovery-tick');
       next(result.checked === 0 ? IDLE_MS : BETWEEN_MS);
