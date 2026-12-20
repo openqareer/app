@@ -47,6 +47,8 @@ export interface DetailTextSource {
    * воркера спрашивается не больше `perTick` досок семейства, иначе все доски разом.
    */
   readonly family?: { readonly id: string; readonly perTick: number };
+  /** B891: 403 площадки — просьба отступить, как 429. */
+  readonly backoffOn403?: boolean;
 }
 
 const SMARTRECRUITERS_PREFIX = 'ats-smartrecruiters-';

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { detailTextSourceFor, isDetailTextSource } from './detailTextSources';
 import { WorkdayDescriptionBackfill, type WorkdayDescriptionPool } from './workdayDescriptions';
+import { createWalGate } from './textFillGuard';
 
 const ORACLE_ID = 'ats-oracle-eluq.fa.us2.oraclecloud.com/jobsearch';
 const TALEO_ID = 'ats-taleo-agnicoeagle.taleo.net/2';
@@ -185,5 +186,114 @@ describe('B891: backfill is polite and disk-aware', () => {
     });
     const report = await backfill.step();
     expect(report.requested).toBe(0);
+  });
+});
+
+describe('B891: mass fill flag, hosts, duplicates, 403, WAL', () => {
+  const host = (n: number) => `h${n}.fa.us2.oraclecloud.com`;
+  const board = (n: number, site = 'jobsearch') => `ats-oracle-${host(n)}/${site}`;
+  const jobUrl = (n: number, id: number) =>
+    `https://${host(n)}/hcmUI/CandidateExperience/en/sites/jobsearch/job/${id}`;
+  const ok = async () => ({
+    status: 200,
+    payload: { items: [{ ExternalDescriptionStr: '<p>Text</p>' }] },
+  });
+  const poolOf = (priority: ReadonlySet<string> = new Set()) => {
+    const merged: UnifiedVacancy[] = [];
+    const pool: WorkdayDescriptionPool = {
+      loadVacanciesWithoutFullText: async (sourceId) => {
+        const n = Number(/ats-oracle-h(\d+)\./.exec(sourceId)?.[1]);
+        return [vacancy(`${sourceId}:7`, sourceId, jobUrl(n, 7))];
+      },
+      mergeSourceSlice: (_s, vacancies) => {
+        merged.push(...vacancies);
+        return undefined as never;
+      },
+      markExpired: () => 0,
+      hasPriority: (sourceId) => priority.has(sourceId),
+    };
+    return { pool, merged };
+  };
+
+  it('with the mass flag off only boards with an opened card are read', async () => {
+    const asked: string[] = [];
+    const { pool } = poolOf(new Set([board(3)]));
+    const backfill = new WorkdayDescriptionBackfill({
+      pool,
+      sourceIds: () => [board(1), board(2), board(3)],
+      fetchDetail: async (url) => (asked.push(url), ok()),
+      sleep: async () => undefined,
+      massFill: () => false,
+    });
+    await backfill.step();
+    expect(asked).toEqual([expect.stringContaining('h3.fa')]);
+  });
+
+  it('an opened card is read even when the disk or WAL gate is shut', async () => {
+    const asked: string[] = [];
+    const { pool } = poolOf(new Set([board(3)]));
+    const backfill = new WorkdayDescriptionBackfill({
+      pool,
+      sourceIds: () => [board(1), board(3)],
+      fetchDetail: async (url) => (asked.push(url), ok()),
+      sleep: async () => undefined,
+      hasRoom: () => false,
+    });
+    await backfill.step();
+    expect(asked).toHaveLength(1);
+  });
+
+  it('two boards of one host never go in the same tick, different hosts go together', async () => {
+    const asked: string[] = [];
+    const { pool } = poolOf();
+    const backfill = new WorkdayDescriptionBackfill({
+      pool,
+      sourceIds: () => [board(1, 'cx_1'), board(1, 'jobsearch'), board(2), board(3)],
+      fetchDetail: async (url) => (asked.push(url), ok()),
+      sleep: async () => undefined,
+      familyPerTick: 16,
+    });
+    await backfill.step();
+    expect(asked.map((url) => new URL(url).host).sort()).toEqual([host(1), host(2), host(3)]);
+  });
+
+  it('one request per card: a twin board row gets the same text from memory', async () => {
+    let now = 0;
+    const asked: string[] = [];
+    const { pool, merged } = poolOf();
+    const backfill = new WorkdayDescriptionBackfill({
+      pool,
+      sourceIds: () => [board(1, 'cx_1'), board(1, 'jobsearch')],
+      fetchDetail: async (url) => (asked.push(url), ok()),
+      sleep: async () => undefined,
+      now: () => now,
+      random: () => 0,
+    });
+    await backfill.step();
+    now += 60_000;
+    await backfill.step();
+    expect(asked).toHaveLength(1);
+    expect(merged).toHaveLength(2);
+    expect(merged.every((row) => row.fullDescription?.includes('Text'))).toBe(true);
+  });
+
+  it('403 stops the board like 429 and counts as throttled, not as a failure', async () => {
+    const { pool } = poolOf();
+    const backfill = new WorkdayDescriptionBackfill({
+      pool,
+      sourceIds: () => [board(1)],
+      fetchDetail: async () => ({ status: 403 }),
+      sleep: async () => undefined,
+    });
+    expect(await backfill.step()).toMatchObject({ throttled: 1, failed: 0 });
+  });
+
+  it('WAL gate: stops above 600 MB, resumes only below 400 MB', () => {
+    const gate = createWalGate(600, 400);
+    expect(gate(300)).toBe(true);
+    expect(gate(650)).toBe(false);
+    expect(gate(500)).toBe(false);
+    expect(gate(399)).toBe(true);
+    expect(gate(550)).toBe(true);
   });
 });

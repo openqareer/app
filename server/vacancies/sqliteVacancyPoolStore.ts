@@ -26,7 +26,9 @@ import {
   type PruneReport,
 } from './poolPruneBatches';
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
+import { readDiskCapacity } from './diskCapacity';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
+import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
 import {
   CATALOG_ENTRIES_TOTAL_TABLE,
@@ -469,6 +471,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly database: DatabaseSync;
   private readonly databasePath: string;
   private readonly diskCritical: () => boolean;
+  private readonly fillWalGate = createWalGate();
   /** Newest `stored_at` this process gave each source (see nextSliceTimestamp). */
   private readonly lastSliceAt = new Map<string, number>();
   private matchReader?: MatchRowReader;
@@ -2712,7 +2715,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * остаётся сбору. Сжатие `vacancy_pool_text` возвращает место, и дозаполнение идёт дальше.
    */
   hasRoomForTextBackfill(): boolean {
-    return hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
+    const wal = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
+    return this.fillWalGate(wal) && hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
   }
 
   reloadVacanciesWithoutFullText(sourceId: string, ids: readonly string[]): UnifiedVacancy[] {

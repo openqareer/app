@@ -50,4 +50,5 @@ export const TALEO_DETAIL: DetailTextSource = {
   intervalMs: 5_000,
   intervalJitterMs: 3_000,
   throttlePauseMs: 600_000,
+  backoffOn403: true,
 };

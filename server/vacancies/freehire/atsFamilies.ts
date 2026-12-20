@@ -2679,4 +2679,5 @@ export const ATS_ORACLE_DETAIL: DetailTextSource = {
   intervalMs: 20_000,
   intervalJitterMs: 10_000,
   family: { id: 'ats-oracle', perTick: 5 },
+  backoffOn403: true,
 };
