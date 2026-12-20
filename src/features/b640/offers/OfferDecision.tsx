@@ -12,7 +12,7 @@ const OPTIONS: readonly {
   readonly label: string;
   readonly icon: IconName;
 }[] = [
-  { value: 'accepted', label: t('Принимаю'), icon: 'check' },
+  { value: 'accepted', label: t({ id: 'offer.accepted', message: 'Принимаю' }), icon: 'check' },
   { value: 'thinking', label: t('Думаю'), icon: 'clock' },
   { value: 'declined', label: t('Отказываюсь'), icon: 'close' },
 ];

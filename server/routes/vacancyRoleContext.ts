@@ -177,7 +177,7 @@ async function nameCandidateRoles(
     resumeText: facts.map((fact) => fact.statement).join(' '),
   });
   const naming =
-    roleNamer && candidateHasLlmAccess(deps, candidateId)
+    roleNamer && (await candidateHasLlmAccess(deps, candidateId))
       ? await roleNamer.nameRoles(facts, language)
       : { roles: [] as NamedRole[] };
   reportRoleNamingFailures(request, roleNamingFailures, naming.failures ?? []);

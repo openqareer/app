@@ -147,7 +147,7 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
     byRoles.slice(offset, offset + limit),
   );
   const otherVacancies = withMarketSalary(deps, others.slice(0, OTHER_LIMIT).map(trim));
-  const fitLimit = selectionFitLimit(candidatePlan(deps, candidate.id));
+  const fitLimit = selectionFitLimit(await candidatePlan(deps, candidate.id));
   startShownPageFit(backgroundDeps, candidate.id, roleVacancies, 0, fitLimit, request);
   const shownIds = [...roleVacancies, ...otherVacancies].map((item) => item.cluster.id);
   const data: B640CompanyCard<MatchedVacancyItem> = {

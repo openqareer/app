@@ -1,3 +1,4 @@
+import { t } from './i18n/t';
 /**
  * Field rules for account forms, ported from the eterapy platform at the
  * owner's request (B139, 2026-08-16) and adapted to openqareer.
@@ -38,33 +39,33 @@ export function sanitizeEmail(input: string): string {
 
 export function getNameError(name: string): string | null {
   const trimmed = name.trim();
-  if (!trimmed) return 'Введите имя';
+  if (!trimmed) return t('Введите имя');
   if (trimmed.length > MAX_NAME_LENGTH) {
-    return `Имя слишком длинное (максимум ${MAX_NAME_LENGTH} символов)`;
+    return t('Имя слишком длинное (максимум {max} символов)', { max: MAX_NAME_LENGTH });
   }
   if (!NAME_ALLOWED.test(trimmed)) {
-    return 'Имя может содержать только буквы, пробелы, дефисы, апострофы и точки';
+    return t('Имя может содержать только буквы, пробелы, дефисы, апострофы и точки');
   }
   return null;
 }
 
 export function getEmailError(email: string): string | null {
   const trimmed = email.trim();
-  if (!trimmed) return 'Введите email';
-  if (trimmed.includes('+')) return 'Email не должен содержать символ «+»';
-  if (trimmed.length > MAX_EMAIL_LENGTH) return 'Email слишком длинный';
-  if (!EMAIL_SHAPE.test(trimmed)) return 'Введите корректный email';
+  if (!trimmed) return t('Введите email');
+  if (trimmed.includes('+')) return t('Email не должен содержать символ «+»');
+  if (trimmed.length > MAX_EMAIL_LENGTH) return t('Email слишком длинный');
+  if (!EMAIL_SHAPE.test(trimmed)) return t('Введите корректный email');
   return null;
 }
 
 export function getPasswordError(password: string): string | null {
-  if (!password) return 'Введите пароль';
+  if (!password) return t('Введите пароль');
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return `Пароль должен быть не короче ${MIN_PASSWORD_LENGTH} символов`;
+    return t('Пароль должен быть не короче {min} символов', { min: MIN_PASSWORD_LENGTH });
   }
-  if (password.length > MAX_PASSWORD_LENGTH) return 'Пароль слишком длинный';
+  if (password.length > MAX_PASSWORD_LENGTH) return t('Пароль слишком длинный');
   if (new Set(password).size === 1) {
-    return 'Пароль из одного повторяющегося символа слишком простой';
+    return t('Пароль из одного повторяющегося символа слишком простой');
   }
   return null;
 }

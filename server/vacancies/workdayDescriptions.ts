@@ -49,6 +49,8 @@ export interface WorkdayDescriptionPool {
   ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   mergeSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): unknown;
   markExpired(vacancyIds: readonly string[], atIso: string): number;
+  /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
+  sourcesWithPriority?(): readonly string[];
 }
 
 export interface WorkdayDescriptionReport {
@@ -136,6 +138,14 @@ interface SourceAt {
 
 type Outcome = 'loaded' | 'gone' | 'failed' | 'throttled';
 
+/** Тексты досок-близнецов (один хост, два сайта) держатся в памяти недолго: хватает на соседний такт. */
+const TEXT_BY_URL_MAX = 500;
+
+/** Хост доски семейства: `ats-oracle-<хост>/<сайт>` → `<хост>`. */
+function hostOf(sourceId: string, familyId: string): string {
+  return sourceId.slice(familyId.length + 1).split('/')[0] ?? sourceId;
+}
+
 const DEFAULT_THROTTLE_PAUSE_MS = 15 * 60_000;
 /**
  * B761 25.11, прод: 12,7 из 13,7 тыс. площадок без единой записи на дочитку стоили 87 с
@@ -171,6 +181,13 @@ export class WorkdayDescriptionBackfill {
   private readonly elapsed: () => number;
   /** Темп источника без своего `intervalMs`; 0 — каждый такт. */
   private readonly defaultIntervalMs: number;
+  private readonly hasRoom: () => boolean;
+  private readonly massFill: () => boolean;
+  private readonly familyPerTick: number | undefined;
+  /** B891: текст карточки по адресу: одна карточка — один запрос, даже если она лежит на двух досках. */
+  private readonly textByUrl = new Map<string, string>();
+  /** B891: когда хост семейства можно спрашивать снова. */
+  private readonly hostDueAt = new Map<string, number>();
   /** Когда источник снова можно спрашивать (темп и пауза после 429). */
   private readonly nextDueAt = new Map<string, number>();
   /** Площадки, где дочитывать было нечего. */
@@ -194,6 +211,12 @@ export class WorkdayDescriptionBackfill {
     /** Часы бюджета обхода, мс. */
     elapsed?: () => number;
     defaultIntervalMs?: number;
+    /** B891: есть ли на диске место под дозаполнение; без места такт никого не спрашивает. */
+    hasRoom?: () => boolean;
+    /** B891: массовое дозаполнение семейств досок включено (флаг); без него — только открытые карточки. */
+    massFill?: () => boolean;
+    /** B891: сколько досок семейства за такт; без него — число из читалки (`family.perTick`). */
+    familyPerTick?: number;
   }) {
     this.pool = options.pool;
     this.sourceIds = options.sourceIds;
@@ -206,6 +229,9 @@ export class WorkdayDescriptionBackfill {
     this.random = options.random ?? Math.random;
     this.elapsed = options.elapsed ?? (() => performance.now());
     this.defaultIntervalMs = options.defaultIntervalMs ?? 0;
+    this.hasRoom = options.hasRoom ?? (() => true);
+    this.massFill = options.massFill ?? (() => true);
+    this.familyPerTick = options.familyPerTick;
   }
 
   /** Один тик; если прошлый ещё идёт, новый не начинается. */
@@ -247,10 +273,23 @@ export class WorkdayDescriptionBackfill {
 
   /** Площадки с работой — все; новые, разбуженные и пустые — в пределах бюджета такта. */
   private dueSources(nowMs: number): { working: SourceAt[]; probes: SourceAt[] } {
-    const due = this.sourceIds()
+    const room = this.hasRoom();
+    const mass = this.massFill();
+    const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
+    const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
       .filter(({ sourceId }) => isDetailTextSource(sourceId))
-      .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs);
+      .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
+      .filter(({ sourceId }) => {
+        // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.
+        // Открытую человеком карточку семейства читают всегда.
+        return (
+          detailTextSourceFor(sourceId)?.family === undefined ||
+          priority.has(sourceId) ||
+          (room && mass)
+        );
+      });
+    const due = this.withinFamilyPace(eligible, nowMs, priority);
     const isProbe = ({ sourceId }: SourceAt) =>
       this.idle.has(sourceId) || !this.nextDueAt.has(sourceId);
     const probes = due.filter(isProbe);
@@ -262,6 +301,41 @@ export class WorkdayDescriptionBackfill {
         ...probes.filter(({ position }) => position < this.probeCursor),
       ],
     };
+  }
+
+  /**
+   * B891: семейство делит такт (не больше `perTick` досок), одна доска хоста за такт, хост
+   * выдерживает паузу; те, кого дольше не спрашивали, идут первыми. Открытые карточки счёт не расходуют.
+   */
+  private withinFamilyPace(
+    eligible: SourceAt[],
+    nowMs: number,
+    priority: ReadonlySet<string>,
+  ): SourceAt[] {
+    const chosen = new Set<string>();
+    const taken = new Map<string, number>();
+    const hosts = new Set<string>();
+    const family = (item: SourceAt) => detailTextSourceFor(item.sourceId)?.family;
+    const ordered = eligible
+      .filter((item) => family(item) !== undefined)
+      .sort(
+        (a, b) => (this.nextDueAt.get(a.sourceId) ?? 0) - (this.nextDueAt.get(b.sourceId) ?? 0),
+      );
+    for (const item of ordered) {
+      const kind = family(item)!;
+      const host = `${kind.id}|${hostOf(item.sourceId, kind.id)}`;
+      if (priority.has(item.sourceId)) {
+        chosen.add(item.sourceId);
+        continue;
+      }
+      const count = taken.get(kind.id) ?? 0;
+      if (count >= (this.familyPerTick ?? kind.perTick)) continue;
+      if (hosts.has(host) || (this.hostDueAt.get(host) ?? 0) > nowMs) continue;
+      hosts.add(host);
+      taken.set(kind.id, count + 1);
+      chosen.add(item.sourceId);
+    }
+    return eligible.filter((item) => family(item) === undefined || chosen.has(item.sourceId));
   }
 
   private idlePauseMs(): number {
@@ -284,6 +358,12 @@ export class WorkdayDescriptionBackfill {
       ? source.intervalMs! + Math.round(this.random() * (source.intervalJitterMs ?? 0))
       : this.defaultIntervalMs;
     this.nextDueAt.set(sourceId, this.now() + interval);
+    if (source?.family) {
+      this.hostDueAt.set(
+        `${source.family.id}|${hostOf(sourceId, source.family.id)}`,
+        this.now() + interval,
+      );
+    }
     const batch = await this.pool.loadVacanciesWithoutFullText(
       sourceId,
       paced ? 1 : this.perSource,
@@ -313,13 +393,17 @@ export class WorkdayDescriptionBackfill {
     const source = detailTextSourceFor(sourceId);
     const url = source?.detailUrl(sourceId, vacancy);
     if (!source || !url) return this.fail(vacancy.id, this.maxAttempts);
+    const known = this.textByUrl.get(url);
+    if (known !== undefined) return this.store(sourceId, vacancy, known);
     let response: WorkdayDetailResponse;
     try {
       response = await this.fetchDetail(url, source.format);
     } catch {
       return this.fail(vacancy.id);
     }
-    if (response.status === 429) return 'throttled';
+    if (response.status === 429 || (response.status === 403 && source.backoffOn403)) {
+      return 'throttled';
+    }
     if (response.status === 404 || response.status === 410) {
       if (!this.write(() => this.pool.markExpired([vacancy.id], new Date().toISOString()))) {
         return 'failed';
@@ -329,6 +413,11 @@ export class WorkdayDescriptionBackfill {
     }
     const fullText = response.status === 200 ? source.readText(response.payload) : '';
     if (!fullText) return this.fail(vacancy.id);
+    this.remember(url, fullText);
+    return this.store(sourceId, vacancy, fullText);
+  }
+
+  private store(sourceId: string, vacancy: UnifiedVacancy, fullText: string): Outcome {
     if (
       !this.write(() => this.pool.mergeSourceSlice(sourceId, [withWorkdayText(vacancy, fullText)]))
     ) {
@@ -336,6 +425,13 @@ export class WorkdayDescriptionBackfill {
     }
     this.attempts.delete(vacancy.id);
     return 'loaded';
+  }
+
+  private remember(url: string, text: string): void {
+    this.textByUrl.set(url, text);
+    if (this.textByUrl.size > TEXT_BY_URL_MAX) {
+      this.textByUrl.delete(this.textByUrl.keys().next().value as string);
+    }
   }
 
   /**

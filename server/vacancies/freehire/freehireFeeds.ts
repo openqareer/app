@@ -8,7 +8,7 @@ import { RUSSIAN_COMPANY_FEEDS, type FreehireFeed } from './russianCompanyFeeds'
 import { RUSSIAN_PLATFORM_FEEDS } from './russianPlatformFeeds';
 import { SITEMAP_FEEDS } from './sitemapJsonLdFeed';
 import { INTERNATIONAL_PLATFORM_FEEDS } from './internationalPlatformFeeds';
-import { atsBoardFeed, atsFeedId, ORACLE_DETAIL } from './atsFamilies';
+import { atsBoardFeed, atsFeedId, ATS_ORACLE_DETAIL, ORACLE_DETAIL } from './atsFamilies';
 import { MEASURED_ATS_BOARDS } from './atsBoards';
 import { atsFuseTripped, recordAtsReading } from './atsFuse';
 import { readJsonLdJobPosting } from '../detailTextSources';
@@ -320,5 +320,7 @@ const DETAIL: Record<string, DetailTextSource> = {
 
 export function freehireDetailTextSource(sourceId: string): DetailTextSource | undefined {
   if (sourceId.startsWith(`${FREEHIRE_SOURCE_PREFIX}oracle-`)) return ORACLE_DETAIL;
+  // B891: доски ATS (`ats-oracle-<хост>/<сайт>`) — те же карточки, но без текста в списке.
+  if (sourceId.startsWith('ats-oracle-')) return ATS_ORACLE_DETAIL;
   return DETAIL[sourceId];
 }

@@ -44,6 +44,23 @@ describe('B845: язык страницы', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it('страница входа на английском: русский аккаунт уходит в кабинет, а не остаётся с английским словарём', async () => {
+    const replace = vi.fn();
+    vi.stubGlobal('location', { reload, replace });
+    await module.prepareInterfaceLanguage();
+    module.markLoadedLanguage('en');
+    expect(module.syncInterfaceLanguage(undefined, '/app')).toBe(true);
+    expect(replace).toHaveBeenCalledWith('/app');
+    expect(reload).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(module.INTERFACE_LANGUAGE_KEY)).toBeNull();
+  });
+
+  it('страница входа на английском: английский аккаунт остаётся без перезагрузки', () => {
+    module.markLoadedLanguage('en');
+    expect(module.syncInterfaceLanguage('en', '/app')).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('аккаунт без выбора возвращает устройство на русский', async () => {
     window.localStorage.setItem(module.INTERFACE_LANGUAGE_KEY, 'en');
     await module.prepareInterfaceLanguage();

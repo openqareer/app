@@ -30,7 +30,7 @@ export function registerTariffFeatureGuard(app: FastifyInstance, deps: GuardDeps
     const candidate =
       bearer ?? (await authenticateSession(request, deps.authService, deps.config))?.candidate;
     if (!candidate) return;
-    const plan = candidatePlan(deps, candidate.id);
+    const plan = await candidatePlan(deps, candidate.id);
     if (featureAllowedOnPlan(feature, plan)) return;
     const { minPlan } = TARIFF_FEATURES[feature];
     return sendError(

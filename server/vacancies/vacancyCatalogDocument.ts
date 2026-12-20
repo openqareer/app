@@ -135,7 +135,7 @@ function head(options: {
     `<meta property="og:url" content="${SITE_ORIGIN}${escapeHtml(options.canonicalPath)}">`,
     `<link rel="stylesheet" href="${CATALOG_STYLESHEET_PATH}">`,
     jsonLdScript(options.jsonLd),
-    '<script src="/assets/oq-analytics-6.js" defer></script>',
+    '<script src="/assets/oq-analytics-7.js" defer></script>',
     '<script src="/assets/oq-chrome-2.js" defer></script>',
     '<script src="/assets/oq-vacancy-search-1.js" defer></script>',
   ]
@@ -339,6 +339,21 @@ function aboutBox(entry: CatalogEntry, employer: string): string {
   );
 }
 
+/**
+ * B891: у карточки есть текст, когда его даёт полное описание, выжимка кластера или наша русская
+ * сводка. Одно правило для страницы (индексация) и для всех, кто считает «вакансии с текстом».
+ */
+export function catalogCardHasText(
+  detail: Pick<VacancyDetail, 'description' | 'entry' | 'ruSummary'>,
+): boolean {
+  const { entry } = detail;
+  return Boolean(
+    detail.ruSummary ||
+    meaningfulText(detail.description, entry.title) ||
+    meaningfulText(entry.summary, entry.title),
+  );
+}
+
 function vacancyText(detail: VacancyDetail, structured: boolean): string {
   const summary = detail.ruSummary
     ? ruSummaryBlock(detail.ruSummary, {
@@ -414,6 +429,8 @@ export function renderVacancyDocument(detail: VacancyDetail): string {
       ogType: 'article',
       ...(contentLanguage === 'en' ? { ogLocale: 'en_US' } : {}),
       // 11.11: outside the indexable set the card only loses JobPosting and its sitemap line.
+      // B891 (владелец 20.12): страница без текста вакансии в индекс не идёт совсем.
+      ...(catalogCardHasText(detail) ? {} : { noindex: true }),
     }),
     body,
   );

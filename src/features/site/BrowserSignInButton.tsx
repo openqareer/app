@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useState } from 'react';
 import { Globe } from '@phosphor-icons/react';
 import type { AuthUser } from '../coach/coachApi';
@@ -35,7 +36,7 @@ export function BrowserSignInButton({
     <div className="auth-form">
       {failed ? (
         <p className="auth-field-error" role="alert">
-          Не удалось войти. Попробуйте ещё раз.
+          {t('Не удалось войти. Попробуйте ещё раз.')}
         </p>
       ) : null}
       <button
@@ -45,7 +46,7 @@ export function BrowserSignInButton({
         onClick={() => void start()}
       >
         <Globe aria-hidden="true" size={18} />
-        Войти через браузер
+        {t('Войти через браузер')}
       </button>
     </div>
   );
