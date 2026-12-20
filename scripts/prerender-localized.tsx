@@ -84,7 +84,7 @@ function staticTemplate(html: string, styles: string, keepAnalytics = false): st
     )
     .replace(/<meta (?:property|name)="(?:og|twitter):image[^>]*>/gu, '')
     .replace('</head>', () => `${styles}</head>`)
-    .replace('</body>', '<script src="/assets/oq-chrome-2.js" defer></script></body>');
+    .replace('</body>', '<script src="/assets/oq-chrome-3.js" defer></script></body>');
 }
 
 interface Document {

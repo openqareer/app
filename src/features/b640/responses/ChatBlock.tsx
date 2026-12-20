@@ -1,5 +1,5 @@
-import { dayMonth } from '../../../../shared/i18n/dates';
-import { interfaceLocale, t } from '../../../../shared/i18n/t';
+import { clockTime, dayMonth } from '../../../../shared/i18n/dates';
+import { t } from '../../../../shared/i18n/t';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import type {
   ApplicationChatView,
@@ -67,8 +67,7 @@ function useChat(applicationId: string, stamp: string) {
   return { load, retry, apply };
 }
 
-const timeOf = (at: Date): string =>
-  new Intl.DateTimeFormat(interfaceLocale(), { hour: '2-digit', minute: '2-digit' }).format(at);
+const timeOf = (at: Date): string => clockTime(at);
 
 /** Диалог: дата и время стоят перед первой репликой каждого дня. */
 function Dialog({

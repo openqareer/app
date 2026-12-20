@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import { useIsMobile } from '../kit';
 import { InfoTip } from '../kit/InfoTip';
@@ -12,13 +13,13 @@ import {
 import { ErrorLine, useLoad } from './parts';
 
 const FREQUENCIES: readonly SegOption<DeliveryFrequency>[] = [
-  { value: 'immediate', label: 'Сразу' },
-  { value: 'daily', label: 'Раз в день' },
-  { value: 'weekly', label: 'Раз в неделю' },
+  { value: 'immediate', label: t('Сразу') },
+  { value: 'daily', label: t('Раз в день') },
+  { value: 'weekly', label: t('Раз в неделю') },
 ];
 
 /** Подсказка как в макете g35: без перечня каналов. */
-const HIDE_HINT = 'На заблокированном экране и в письме будет «Ответ работодателя».';
+const HIDE_HINT = t('На заблокированном экране и в письме будет «Ответ работодателя».');
 
 /** Значение меняется сразу; сбой сохранения возвращает прежнее и показан на месте. */
 function useSave(settings: DeliverySettings, replace: (value: DeliverySettings) => void) {
@@ -55,8 +56,8 @@ function HideCompanyRow({ checked, disabled, onChange }: HideCompanyProps) {
     <li className="set-row">
       <div className="set-l">
         <span className="set-t" id={hideId}>
-          Не показывать название компании{' '}
-          {isMobile ? null : <InfoTip label="Что увидят вместо названия" text={HIDE_HINT} />}
+          {t('Не показывать название компании')}{' '}
+          {isMobile ? null : <InfoTip label={t('Что увидят вместо названия')} text={HIDE_HINT} />}
         </span>
         {isMobile ? <span className="set-v">{HIDE_HINT}</span> : null}
       </div>
@@ -77,15 +78,15 @@ function DeliveryRows({
   const { saving, failed, save } = useSave(settings, replace);
   return (
     <>
-      {failed ? <ErrorLine text="Настройка не сохранилась" /> : null}
+      {failed ? <ErrorLine text={t('Настройка не сохранилась')} /> : null}
       <ul className="set-list">
         <li className="set-row is-stack">
           <div className="set-l">
-            <span className="set-t">Как часто</span>
+            <span className="set-t">{t('Как часто')}</span>
           </div>
           <div className="set-r">
             <SegControl
-              label="Как часто"
+              label={t('Как часто')}
               name="delivery-frequency"
               variant="sec-seg"
               value={settings.frequency}
@@ -108,10 +109,10 @@ function DeliveryRows({
 export function DeliverySettingsGroup() {
   const load = useLoad(getDeliverySettings);
   return (
-    <section className="set-group ntx-how" aria-label="Как присылать">
-      <h2 className="set-h">Как присылать</h2>
+    <section className="set-group ntx-how" aria-label={t('Как присылать')}>
+      <h2 className="set-h">{t('Как присылать')}</h2>
       {load.state === 'error' ? (
-        <ErrorLine text="Настройки не загрузились" onRetry={load.retry} />
+        <ErrorLine text={t('Настройки не загрузились')} onRetry={load.retry} />
       ) : null}
       {load.state === 'ready' ? <DeliveryRows settings={load.data} replace={load.replace} /> : null}
     </section>

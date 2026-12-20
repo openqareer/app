@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type {
   AccountDeletionRequest,
@@ -41,7 +42,7 @@ async function candidateOf(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -63,7 +64,7 @@ const requestDeletion: Handler = async (deps, request, reply) => {
       request,
       403,
       'impersonation_forbidden',
-      'Удаление данных запрашивает только сам владелец аккаунта.',
+      t('Удаление данных запрашивает только сам владелец аккаунта.'),
       false,
     );
   }
@@ -101,14 +102,14 @@ const cancelByAdmin: Handler = async (deps, request, reply) => {
   const principal = await requireAdminMutation(deps, request, reply);
   if (!principal) return reply;
   if (principal.role !== 'admin') {
-    return sendError(reply, request, 403, 'forbidden', 'Нужны права администратора.', false);
+    return sendError(reply, request, 403, 'forbidden', t('Нужны права администратора.'), false);
   }
   const { userId } = request.params as { userId: string };
   const candidateId = (await deps.authService.getUser?.(userId))?.candidateId;
   if (candidateId && deps.deletions.get(candidateId)) await deps.authService.restoreContract?.(candidateId);
   const cancelled = candidateId ? deps.deletions.cancel(candidateId) : null;
   if (!candidateId || !cancelled) {
-    return sendError(reply, request, 404, 'deletion_not_found', 'Запроса на удаление нет.', false);
+    return sendError(reply, request, 404, 'deletion_not_found', t('Запроса на удаление нет.'), false);
   }
   if (cancelled.pause) deps.automationPause.restore(candidateId, cancelled.pause);
   request.log.info({ actorUserId: principal.userId, userId }, 'account-deletion-cancelled-by-admin');

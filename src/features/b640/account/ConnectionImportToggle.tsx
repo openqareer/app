@@ -1,10 +1,11 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { setConnectionImportProfile } from './importProfileApi';
 import { ErrorLine } from './parts';
 
 const LABEL = {
-  hh: 'Импортировать данные из резюме',
-  linkedin: 'Импортировать данные из профиля',
+  hh: t('Импортировать данные из резюме'),
+  linkedin: t('Импортировать данные из профиля'),
 } as const;
 
 interface ConnectionImportToggleProps {
@@ -45,7 +46,7 @@ export function ConnectionImportToggle({ platform, enabled = true }: ConnectionI
         />
         {LABEL[platform]}
       </label>
-      {failed ? <ErrorLine text="Не сохранилось" /> : null}
+      {failed ? <ErrorLine text={t('Не сохранилось')} /> : null}
     </>
   );
 }

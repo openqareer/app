@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -22,33 +23,33 @@ const proofSchema = z
 
 /** B401: из сессии «войти как кандидат» защита входа и пароль не меняются. */
 export const IMPERSONATED_CODE = 'impersonated_session';
-export const IMPERSONATED_MESSAGE = 'Это может сделать только сам кандидат.';
+export const impersonatedMessage = () => t('Это может сделать только сам кандидат.');
 
-const LOCKED = 'Слишком много попыток. Попробуйте через 15 минут.';
+const lockedMessage = () => t('Слишком много попыток. Попробуйте через 15 минут.');
 export const answer = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
 
 function refuseCheck(reply: FastifyReply, request: FastifyRequest, check: Exclude<TwoFactorCheck, 'ok'>) {
   return check === 'locked'
-    ? sendError(reply, request, 429, 'two_factor_locked', LOCKED, false)
-    : sendError(reply, request, 400, 'two_factor_invalid', 'Код не подошёл.', false);
+    ? sendError(reply, request, 429, 'two_factor_locked', lockedMessage(), false)
+    : sendError(reply, request, 400, 'two_factor_invalid', t('Код не подошёл.'), false);
 }
 
 /** Второй шаг входа: вызов из первого шага и код. Сессия — только после верного кода. */
 async function postLoginStep(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasAllowedOrigin(request, deps.config)) return csrfError(request, reply);
   const body = loginStepSchema.safeParse(request.body);
-  if (!body.success) return sendError(reply, request, 400, 'two_factor_invalid', 'Код не подошёл.', false);
+  if (!body.success) return sendError(reply, request, 400, 'two_factor_invalid', t('Код не подошёл.'), false);
   const store = twoFactorStoreFor(deps);
   const now = new Date();
   const challenge = await store.readChallenge(body.data.challenge, now);
-  if (!challenge) return sendError(reply, request, 401, 'two_factor_challenge_expired', 'Войдите заново.', false);
+  if (!challenge) return sendError(reply, request, 401, 'two_factor_challenge_expired', t('Войдите заново.'), false);
   const check = await store.verify(challenge.userId, body.data.code, now, 'login');
   if (check !== 'ok') {
     await store.failChallenge(body.data.challenge);
     return refuseCheck(reply, request, check);
   }
   if (!(await store.consumeChallenge(body.data.challenge))) {
-    return sendError(reply, request, 401, 'two_factor_challenge_expired', 'Войдите заново.', false);
+    return sendError(reply, request, 401, 'two_factor_challenge_expired', t('Войдите заново.'), false);
   }
   const authenticated =
     (await deps.authService.issueSessionForUser?.(
@@ -56,7 +57,7 @@ async function postLoginStep(deps: RouteDeps, request: FastifyRequest, reply: Fa
       challenge.clientDeviceId ?? undefined,
     )) ?? null;
   if (!authenticated)
-    return sendError(reply, request, 401, 'two_factor_challenge_expired', 'Войдите заново.', false);
+    return sendError(reply, request, 401, 'two_factor_challenge_expired', t('Войдите заново.'), false);
   await startSession(deps, request, reply, authenticated.sessionToken);
   evaluateRegionAfterSignIn(deps, request, authenticated.principal);
   return answer(request, {
@@ -74,7 +75,7 @@ export function account(deps: RouteDeps, handler: AccountHandler, changesProtect
     reply.header('Cache-Control', 'no-store');
     // Администратор вошёл своей сессией и своей 2FA: защиту кандидата он не меняет.
     if (changesProtection && principal.impersonatedBy) {
-      return sendError(reply, request, 403, IMPERSONATED_CODE, IMPERSONATED_MESSAGE, false);
+      return sendError(reply, request, 403, IMPERSONATED_CODE, impersonatedMessage(), false);
     }
     return handler(routeDeps, principal, request, reply);
   });
@@ -86,7 +87,7 @@ const getStatus: AccountHandler = async (deps, principal, request) =>
 const postSetup: AccountHandler = async (deps, principal, request, reply) => {
   const store = twoFactorStoreFor(deps);
   if (await store.isEnabled(principal.userId)) {
-    return sendError(reply, request, 409, 'two_factor_already_enabled', 'Двухфакторная защита уже включена.', false);
+    return sendError(reply, request, 409, 'two_factor_already_enabled', t('Двухфакторная защита уже включена.'), false);
   }
   const secret = await store.beginSetup(principal.userId, new Date());
   return answer(request, { secret, otpauthUrl: otpauthUrl(secret, principal.email ?? principal.username) });
@@ -99,17 +100,17 @@ const postEnable: AccountHandler = async (deps, principal, request, reply) => {
   const now = new Date();
   // Сначала — начато ли подключение: без строки защиты неверный пароль некуда считать.
   if (!(await store.hasPendingSetup(principal.userId))) {
-    return sendError(reply, request, 409, 'two_factor_setup_missing', 'Начните подключение заново.', false);
+    return sendError(reply, request, 409, 'two_factor_setup_missing', t('Начните подключение заново.'), false);
   }
   if (await store.isLocked(principal.userId, now, 'session')) return refuseCheck(reply, request, 'locked');
   if (!(await deps.authService.passwordMatches?.(principal.userId, body.data.password))) {
     await store.noteFailure(principal.userId, now, 'session');
-    return sendError(reply, request, 400, 'current_password_invalid', 'Пароль указан неверно.', false);
+    return sendError(reply, request, 400, 'current_password_invalid', t('Пароль указан неверно.'), false);
   }
   const result = await store.confirmSetup(principal.userId, body.data.code, now);
   if (result.status === 'enabled') return answer(request, { enabled: true, backupCodes: result.backupCodes });
   if (result.status === 'no_setup') {
-    return sendError(reply, request, 409, 'two_factor_setup_missing', 'Начните подключение заново.', false);
+    return sendError(reply, request, 409, 'two_factor_setup_missing', t('Начните подключение заново.'), false);
   }
   return refuseCheck(reply, request, result.status);
 };
@@ -124,7 +125,7 @@ async function proven(deps: RouteDeps, principal: AuthPrincipal, request: Fastif
   if (!body.success) return refused(refuseCheck(reply, request, 'invalid'));
   const store = twoFactorStoreFor(deps);
   if (!(await store.isEnabled(principal.userId))) {
-    return refused(sendError(reply, request, 409, 'two_factor_not_enabled', 'Двухфакторная защита выключена.', false));
+    return refused(sendError(reply, request, 409, 'two_factor_not_enabled', t('Двухфакторная защита выключена.'), false));
   }
   const now = new Date();
   if (body.data.code) {
@@ -134,7 +135,7 @@ async function proven(deps: RouteDeps, principal: AuthPrincipal, request: Fastif
   if (await store.isLocked(principal.userId, now, 'session')) return refused(refuseCheck(reply, request, 'locked'));
   if (await deps.authService.passwordMatches?.(principal.userId, body.data.password as string)) return true;
   await store.noteFailure(principal.userId, now, 'session');
-  return refused(sendError(reply, request, 400, 'current_password_invalid', 'Пароль указан неверно.', false));
+  return refused(sendError(reply, request, 400, 'current_password_invalid', t('Пароль указан неверно.'), false));
 }
 
 const refused = (_sent: FastifyReply): false => false;

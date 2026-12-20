@@ -36,6 +36,8 @@ export interface DetailTextSource {
   readonly format: DetailFormat;
   detailUrl(sourceId: string, vacancy: Pick<UnifiedVacancy, 'url'>): string | undefined;
   readText(payload: unknown): string;
+  /** 200 с пустым списком: площадка забыла объявление, оно снято (Oracle не отвечает 404). */
+  isGone?(payload: unknown): boolean;
   /** Не чаще одного запроса за столько мс; без поля — каждый такт воркера. */
   readonly intervalMs?: number;
   /** Случайная добавка к `intervalMs` (0…jitter), чтобы такт не был ровным. */

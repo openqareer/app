@@ -15,7 +15,7 @@ import {
   sessionCookieName,
   withDeps,
 } from './helpers';
-import { IMPERSONATED_CODE, IMPERSONATED_MESSAGE } from './twoFactorRoutes';
+import { IMPERSONATED_CODE, impersonatedMessage } from './twoFactorRoutes';
 import { recordDeviceIp } from './sessionDevice';
 
 const stores = new WeakMap<RouteDeps['config'], AppCodeStore>();
@@ -73,7 +73,7 @@ async function postIssue(deps: RouteDeps, request: FastifyRequest, reply: Fastif
   // новая сессия не несла бы отметку подмены, а письмо о входе некуда отправить.
   if (!requireVerifiedEmail(request, reply, principal)) return reply;
   if (principal.impersonatedBy) {
-    return sendError(reply, request, 403, IMPERSONATED_CODE, IMPERSONATED_MESSAGE, false);
+    return sendError(reply, request, 403, IMPERSONATED_CODE, impersonatedMessage(), false);
   }
   const body = issueSchema.safeParse(request.body);
   if (!body.success || !cabinetB640Enabled(deps.config, principal.username)) {

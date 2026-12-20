@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { SEARCH_CONSENT_POLICY_VERSION } from '../../shared/searchConsent';
@@ -55,7 +56,7 @@ async function handlePutConsent(
 
   const parsed = putBodySchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_request', 'Поле granted должно быть true или false.', false);
+    return sendError(reply, request, 400, 'invalid_request', t('Поле granted должно быть true или false.'), false);
   }
   if (!searchConsentRepo) {
     return sendError(
@@ -63,7 +64,7 @@ async function handlePutConsent(
       request,
       503,
       'search_consent_unavailable',
-      'Сохранение согласия временно недоступно. Попробуйте ещё раз позже.',
+      t('Сохранение согласия временно недоступно. Попробуйте ещё раз позже.'),
       true,
     );
   }

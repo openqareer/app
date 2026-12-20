@@ -1,6 +1,6 @@
 import { t } from '../../../../shared/i18n/t';
+import { priceLabel } from '../../i18n/priceLabel';
 import {
-  formatTariffPrice,
   LIVE_CONSULTANT_RATE,
   type PriceCurrency,
 } from '../../../../shared/tariffPrices';
@@ -67,7 +67,7 @@ export function liveConsultantPrice(currency: PriceCurrency): LiveConsultantPric
   const minor = LIVE_CONSULTANT_RATE[currency];
   if (minor === null) return null;
   // Сумма не переносится по строкам.
-  return { rate: formatTariffPrice(minor, currency).replaceAll(' ', '\u00a0'), unit: t('час') };
+  return { rate: priceLabel(minor, currency).replaceAll(' ', '\u00a0'), unit: t('в час') };
 }
 
 export function useLiveConsultantPrice(): LiveConsultantPrice | null {

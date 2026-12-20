@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useState } from 'react';
 import {
   getNotificationChannelStatus,
@@ -87,7 +88,7 @@ function TelegramGate({ row, link }: { readonly row: NotificationRow; readonly l
       href="#telegram"
       role="switch"
       aria-checked="false"
-      aria-label={`${row.label}: Telegram — подключить Telegram`}
+      aria-label={t('{label}: Telegram — подключить Telegram', { label: row.label })}
       aria-busy={link.busy || undefined}
       onClick={start}
       onKeyDown={(event) => event.key === ' ' && start(event)}
@@ -104,13 +105,13 @@ function TelegramDock({ startUrl }: { readonly startUrl: string }) {
   return (
     <>
       <p className="vh" role="status">
-        Ждём подтверждения в Telegram
+        {t('Ждём подтверждения в Telegram')}
       </p>
       <ActionDock
         primary={
           <a className="btn is-primary is-block" href={startUrl} target="_blank" rel="noopener noreferrer">
             <Icon name="telegram" />
-            Открыть бота
+            {t('Открыть бота')}
           </a>
         }
       />
@@ -122,14 +123,14 @@ function TelegramDock({ startUrl }: { readonly startUrl: string }) {
 function TelegramLine({ link }: { readonly link: TelegramLink }) {
   const { state } = link;
   const isMobile = useIsMobile();
-  if (link.failed) return <ErrorLine text="Telegram не ответил" />;
+  if (link.failed) return <ErrorLine text={t('Telegram не ответил')} />;
   if (state.step === 'waiting') {
     if (isMobile) return <TelegramDock startUrl={state.startUrl} />;
     return (
       <p className="set-res" role="status">
-        <span>Ждём подтверждения в Telegram</span>
+        <span>{t('Ждём подтверждения в Telegram')}</span>
         <a className="btn is-sm" href={state.startUrl} target="_blank" rel="noopener noreferrer">
-          Открыть бота
+          {t('Открыть бота')}
         </a>
       </p>
     );
@@ -137,18 +138,18 @@ function TelegramLine({ link }: { readonly link: TelegramLink }) {
   if (state.step === 'expired') {
     if (isMobile) {
       return (
-        <PhoneBanner tone="warn" text="Ссылка устарела">
+        <PhoneBanner tone="warn" text={t('Ссылка устарела')}>
           <button className="stx-btn" type="button" disabled={link.busy} onClick={link.start}>
-            Получить новую
+            {t('Получить новую')}
           </button>
         </PhoneBanner>
       );
     }
     return (
       <p className="set-res is-err" role="status">
-        <span>Ссылка устарела</span>
+        <span>{t('Ссылка устарела')}</span>
         <button className="btn is-sm" type="button" disabled={link.busy} onClick={link.start}>
-          Получить новую
+          {t('Получить новую')}
         </button>
       </p>
     );
@@ -156,14 +157,14 @@ function TelegramLine({ link }: { readonly link: TelegramLink }) {
   if (state.step !== 'connected') return null;
   return (
     <p className="set-res" role="status">
-      <span>{state.username ? `Telegram · ${state.username}` : 'Telegram подключён'}</span>
+      <span>{state.username ? `Telegram · ${state.username}` : t('Telegram подключён')}</span>
       <button
         className={isMobile ? 'btn is-sm' : 'btn is-sm is-quiet is-danger'}
         type="button"
         disabled={link.busy}
         onClick={link.unlink}
       >
-        Отвязать
+        {t('Отвязать')}
       </button>
     </p>
   );
@@ -267,9 +268,9 @@ function SettingsTable({ settings, load }: { settings: Settings; load: ReturnTyp
   return (
     <section className="set-group" aria-labelledby={titleId}>
       <h2 className="set-h" id={titleId}>
-        Что и куда присылать
+        {t('Что и куда присылать')}
       </h2>
-      {failed ? <ErrorLine text="Настройка не сохранилась" /> : null}
+      {failed ? <ErrorLine text={t('Настройка не сохранилась')} /> : null}
       {below ? null : telegramLine}
       <Matrix
         events={settings.events}
@@ -304,8 +305,8 @@ export function NotificationSettingsScreen({ node }: { readonly node: B640Node }
   useEarlyReads();
   const load = useLoad(settingsRead.read);
   return (
-    <SettingsPage node={node} heading="Настройки уведомлений" busy={load.state === 'loading'}>
-      {load.state === 'error' ? <SectionError text="Настройки не загрузились" onRetry={load.retry} /> : null}
+    <SettingsPage node={node} heading={t('Настройки уведомлений')} busy={load.state === 'loading'}>
+      {load.state === 'error' ? <SectionError text={t('Настройки не загрузились')} onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <SettingsTable settings={load.data} load={load} /> : null}
       {load.state === 'ready' ? <DeliverySettingsGroup /> : null}
     </SettingsPage>

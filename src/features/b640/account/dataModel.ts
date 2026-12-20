@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import {
   CAPABILITY_CONSENT_CURRENT_VERSION,
   type CandidateCapability,
@@ -15,8 +16,8 @@ export interface ConsentRow {
 
 /** «Вы в поиске» (B263) — первая строка n05, как в макете; хранится отдельно от `me/consents`. */
 export const SEARCH_CONSENT_ROW = {
-  title: '«Вы в поиске»',
-  line: 'Разрешает искать рекрутеров и тёплые пути',
+  title: t('«Вы в поиске»'),
+  line: t('Разрешает искать рекрутеров и тёплые пути'),
 } as const;
 
 /**
@@ -28,33 +29,33 @@ export const SEARCH_CONSENT_ROW = {
 export const CONSENT_ROWS: readonly ConsentRow[] = [
   {
     capability: 'digital_footprint',
-    title: 'Цифровой след',
-    line: 'Проверять, что о вас видно в открытом доступе',
+    title: t('Цифровой след'),
+    line: t('Проверять, что о вас видно в открытом доступе'),
     // server/routes/capabilityConsentRoutes.ts: при отзыве удаляются проверки следа.
     revokeWarning: {
-      title: 'Отозвать согласие на цифровой след?',
-      text: 'Сохранённые проверки и находки удалятся.',
+      title: t('Отозвать согласие на цифровой след?'),
+      text: t('Сохранённые проверки и находки удалятся.'),
     },
   },
   {
     capability: 'profile_activity',
-    title: 'Подключённый профиль',
-    line: 'Проверять, что данные профиля на площадке не устарели',
+    title: t('Подключённый профиль'),
+    line: t('Проверять, что данные профиля на площадке не устарели'),
   },
   {
     capability: 'actions_on_behalf',
-    title: 'Отклики',
-    line: 'Отправлять одобренные вами отклики',
+    title: t('Отклики'),
+    line: t('Отправлять одобренные вами отклики'),
   },
   {
     capability: 'connection_referrals',
-    title: 'Связи для рекомендаций',
-    line: 'Показывать знакомого у вакансии и в «Хочу в компанию»',
+    title: t('Связи для рекомендаций'),
+    line: t('Показывать знакомого у вакансии и в «Хочу в компанию»'),
   },
   {
     capability: 'intro_broker',
-    title: 'Посредник для других кандидатов',
-    line: 'Каждую просьбу о знакомстве вы подтверждаете сами',
+    title: t('Посредник для других кандидатов'),
+    line: t('Каждую просьбу о знакомстве вы подтверждаете сами'),
   },
 ];
 
@@ -96,6 +97,8 @@ export interface AutomationState {
 
 export interface AutomationLine {
   readonly text: string;
+  /** Ни автооткликов, ни ждущих постов. */
+  readonly off?: boolean;
   /** Что предложить в строке; `null` — останавливать нечего. */
   readonly action: 'stop' | 'resume' | null;
 }
@@ -105,9 +108,9 @@ export interface AutomationLine {
  * если включены автоотклики или в очереди LinkedIn ждут посты (B695).
  */
 export function automationLine(state: AutomationState, now: Date = new Date()): AutomationLine {
-  if (!state.enabled && state.scheduledPosts === 0) return { text: 'выключены', action: null };
+  if (!state.enabled && state.scheduledPosts === 0) return { text: t('выключены'), off: true, action: null };
   const until = state.pausedUntil ? new Date(state.pausedUntil) : null;
   const paused = until !== null && until.getTime() > now.getTime();
-  if (state.emergencyPaused) return { text: 'остановлены', action: null };
-  return paused ? { text: 'остановлены', action: 'resume' } : { text: 'идут', action: 'stop' };
+  if (state.emergencyPaused) return { text: t('остановлены'), action: null };
+  return paused ? { text: t('остановлены'), action: 'resume' } : { text: t('идут'), action: 'stop' };
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { type CandidateBillingPlanId,
   cancelCandidateBillingRenewal,
@@ -84,12 +85,12 @@ function RenewalConfirm({ open, line, busy, failed, onConfirm, onClose }: Confir
   return (
     <Dialog
       open={open}
-      title="Отключить автопродление?"
+      title={t('Отключить автопродление?')}
       onClose={onClose}
       className={mobile ? 'acc-sheet blx-sheet' : undefined}
     >
-      <p className="c5-lead">{mobile ? `${line}.` : `${line}. Включить снова можно только новой оплатой.`}</p>
-      {failed ? <ErrorLine text="Не отключилось" /> : null}
+      <p className="c5-lead">{mobile ? `${line}.` : t('{line}. Включить снова можно только новой оплатой.', { line })}</p>
+      {failed ? <ErrorLine text={t('Не отключилось')} /> : null}
       <div className={mobile ? 'acc-sheet-acts' : 'actions'}>
         <button
           className={mobile ? 'btn is-danger' : 'btn is-primary'}
@@ -98,10 +99,10 @@ function RenewalConfirm({ open, line, busy, failed, onConfirm, onClose }: Confir
           aria-busy={busy || undefined}
           onClick={onConfirm}
         >
-          {mobile ? 'Отключить автопродление' : 'Отключить'}
+          {mobile ? t('Отключить автопродление') : t('Отключить')}
         </button>
         <button className={mobile ? 'cnx-keep' : 'btn'} type="button" onClick={onClose}>
-          Оставить
+          {t('Оставить')}
         </button>
       </div>
     </Dialog>
@@ -128,7 +129,7 @@ function Renewal({ billing, load }: PartProps) {
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">Автопродление</span>
+        <span className="set-t">{t('Автопродление')}</span>
         <span className="set-v">{price ? `${line}, ${price}` : line}</span>
       </div>
       <div className="set-r">
@@ -137,7 +138,7 @@ function Renewal({ billing, load }: PartProps) {
             className="sw"
             type="checkbox"
             role="switch"
-            aria-label="Автопродление"
+            aria-label={t('Автопродление')}
             checked={subscription.autoRenew}
             disabled={!subscription.autoRenew}
             onChange={() => setAsking(true)}
@@ -159,8 +160,8 @@ function Renewal({ billing, load }: PartProps) {
 function Subscription({ billing, load }: PartProps) {
   const { summary } = billing;
   return (
-    <section className="set-group" aria-label="Подписка">
-      <h2 className="set-h">Подписка</h2>
+    <section className="set-group" aria-label={t('Подписка')}>
+      <h2 className="set-h">{t('Подписка')}</h2>
       <ul className="set-list">
         <li className="set-row">
           <div className="set-l">
@@ -170,11 +171,11 @@ function Subscription({ billing, load }: PartProps) {
           <div className="set-r">
             {renewsByHand(summary) ? (
               <Link className="btn is-sm is-primary" to={payUrl(summary.currentPlan as CandidateBillingPlanId)}>
-                Продлить
+                {t('Продлить')}
               </Link>
             ) : null}
             <Link className="btn is-sm" to={TARIFFS_PATH}>
-              Сменить тариф
+              {t('Сменить тариф')}
             </Link>
           </div>
         </li>
@@ -211,10 +212,10 @@ function ReceiptRow({ receipt }: { readonly receipt: CandidateBillingReceipt }) 
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Чек: ${line.value}`}
+            aria-label={t('Чек: {line}', { line: line.value })}
           >
             <Icon name="receipt" />
-            Чек
+            {t('Чек')}
           </a>
         </div>
       ) : null}
@@ -237,8 +238,8 @@ function Receipts({ billing, load }: PartProps) {
       }));
     });
   return (
-    <section className="set-group" aria-label="Платежи и чеки">
-      <h2 className="set-h">Платежи и чеки</h2>
+    <section className="set-group" aria-label={t('Платежи и чеки')}>
+      <h2 className="set-h">{t('Платежи и чеки')}</h2>
       <ul className="set-list">
         {billing.receipts.map((receipt) => (
           <ReceiptRow key={receipt.invoiceId} receipt={receipt} />
@@ -246,12 +247,12 @@ function Receipts({ billing, load }: PartProps) {
         {billing.receipts.length === 0 ? (
           <li className="set-row blx-none is-next">
             <div className="set-l">
-              <span className="set-t">Платежей нет</span>
+              <span className="set-t">{t('Платежей нет')}</span>
             </div>
             {billing.summary.currentPlan === 'free' && !mobile ? (
               <div className="set-r">
                 <Link className="btn is-primary" to={TARIFFS_PATH}>
-                  Выбрать тариф
+                  {t('Выбрать тариф')}
                 </Link>
               </div>
             ) : null}
@@ -259,13 +260,13 @@ function Receipts({ billing, load }: PartProps) {
         ) : null}
         {failed ? (
           <li className="set-foot">
-            <ErrorLine text="Платежи не загрузились" onRetry={more} />
+            <ErrorLine text={t('Платежи не загрузились')} onRetry={more} />
           </li>
         ) : null}
         {billing.nextCursor && !failed ? (
           <li className="set-foot">
             <button className="btn is-sm" type="button" disabled={busy} aria-busy={busy || undefined} onClick={more}>
-              Показать ещё
+              {t('Показать ещё')}
             </button>
           </li>
         ) : null}
@@ -277,14 +278,14 @@ function Receipts({ billing, load }: PartProps) {
 function LiveConsultantRow() {
   const live = useLiveConsultantPrice();
   return (
-    <section className="set-group blx-live" aria-label="Живой консультант">
+    <section className="set-group blx-live" aria-label={t('Живой консультант')}>
       <ul className="set-list">
         <li className="set-row">
           <div className="set-l">
-            <span className="set-t">Живой консультант</span>
+            <span className="set-t">{t('Живой консультант')}</span>
             {live ? (
               <span className="set-v">
-                {live.rate} <small>в {live.unit}</small>
+                {live.rate} <small>{live.unit}</small>
               </span>
             ) : null}
           </div>
@@ -303,7 +304,7 @@ function TariffDock() {
     <ActionDock
       primary={
         <Link className="btn is-primary" to={TARIFFS_PATH}>
-          Выбрать тариф
+          {t('Выбрать тариф')}
         </Link>
       }
     />
@@ -330,14 +331,14 @@ export function BillingScreen({ node }: { readonly node: B640Node }) {
   const load = useLoad(loadBilling);
   const mobile = useIsMobile();
   // g38: на телефоне шапка называет раздел полностью.
-  useScreenChrome({ title: mobile ? 'Подписка и оплата' : undefined });
+  useScreenChrome({ title: mobile ? t('Подписка и оплата') : undefined });
   const pay = new URLSearchParams(search).get(PAY_PARAM);
   if (isPaidPlan(pay) && load.state === 'ready') {
     return <CheckoutScreen node={node} summary={load.data.summary} planId={pay} onPaid={load.retry} />;
   }
   return (
-    <SettingsPage node={node} heading="Подписка и оплата" busy={load.state === 'loading'}>
-      {load.state === 'error' ? <SectionError text="Раздел не загрузился" onRetry={load.retry} /> : null}
+    <SettingsPage node={node} heading={t('Подписка и оплата')} busy={load.state === 'loading'}>
+      {load.state === 'error' ? <SectionError text={t('Раздел не загрузился')} onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <PaymentReturn search={search} onPaid={load.retry} /> : null}
       {load.state === 'ready' ? <Ready billing={load.data} load={load} /> : null}
     </SettingsPage>

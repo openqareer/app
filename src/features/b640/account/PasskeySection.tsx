@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 import { getApiBaseUrl } from '../../coach/apiClient';
@@ -40,9 +41,9 @@ export function passkeyStatus(
   keys: readonly PasskeySummary[],
   currentLabel: string | null,
 ): string {
-  if (!currentLabel || !keys.some((key) => key.deviceLabel === currentLabel)) return 'выключено';
+  if (!currentLabel || !keys.some((key) => key.deviceLabel === currentLabel)) return t('выключено');
   const word = PLATFORM_WORDS[currentLabel.split(' · ')[0] ?? ''];
-  return `включено на этом ${word ?? 'устройстве'}`;
+  return word ? t('включено на этом {device}', { device: word }) : t('включено на этом устройстве');
 }
 
 /** Отмена в системном окне (`NotAllowedError`, `AbortError`) — не ошибка: ничего не меняется и ничего не пишется. */
@@ -54,8 +55,8 @@ export function isCancelled(reason: unknown): boolean {
 
 function addFailure(reason: unknown): string {
   if (reason instanceof Error && reason.name === 'InvalidStateError')
-    return 'Это устройство уже добавлено.';
-  return failureText(reason, 'Не удалось добавить устройство');
+    return t('Это устройство уже добавлено.');
+  return failureText(reason, t('Не удалось добавить устройство'));
 }
 
 /**
@@ -67,8 +68,8 @@ function AppPasskeyRow({ keys }: { readonly keys: readonly PasskeySummary[] }) {
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">Вход по Touch ID / Face ID</span>
-        <span className="set-v">{`ключей: ${keys.length}`}</span>
+        <span className="set-t">{t('Вход по Touch ID / Face ID')}</span>
+        <span className="set-v">{t('ключей: {count}', { count: keys.length })}</span>
       </div>
       <div className="set-r">
         <button
@@ -76,7 +77,7 @@ function AppPasskeyRow({ keys }: { readonly keys: readonly PasskeySummary[] }) {
           type="button"
           onClick={() => void openExternalLink(`${site}${buildNodePath('n04')}`)}
         >
-          Добавить устройство
+          {t('Добавить устройство')}
         </button>
       </div>
     </li>
@@ -98,13 +99,13 @@ export function PasskeyRow({
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">Вход по Touch ID / Face ID</span>
+        <span className="set-t">{t('Вход по Touch ID / Face ID')}</span>
         <span className="set-v">{passkeyStatus(load.data, currentLabel)}</span>
       </div>
       {adding ? null : (
         <div className="set-r">
           <button className="btn is-sm" type="button" onClick={() => setAdding(true)}>
-            Добавить устройство
+            {t('Добавить устройство')}
           </button>
         </div>
       )}
@@ -155,7 +156,7 @@ function AddForm(props: FormProps) {
       <form className="c5-form" onSubmit={(event) => void form.submit(event)}>
         <div className="fa-fields">
           <CodeField
-            label="Текущий пароль"
+            label={t('Текущий пароль')}
             type="password"
             autoComplete="current-password"
             value={form.password}
@@ -163,7 +164,7 @@ function AddForm(props: FormProps) {
           />
           {props.needsCode ? (
             <CodeField
-              label="Код из приложения-аутентификатора"
+              label={t('Код из приложения-аутентификатора')}
               numeric
               value={form.code}
               onChange={form.setCode}
@@ -180,11 +181,11 @@ function AddForm(props: FormProps) {
               aria-busy={form.busy || undefined}
             >
               <Icon name="check" />
-              Добавить
+              {t('Добавить')}
             </button>
           </div>
           <button className="row-act" type="button" onClick={() => props.state.setAdding(false)}>
-            Отмена
+            {t('Отмена')}
           </button>
         </div>
       </form>

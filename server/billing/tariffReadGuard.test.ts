@@ -17,13 +17,9 @@ const THROUGH_GATES = new Set([
   'server/billing/quotaRoutes.ts',
   'server/billing/gateBilling.ts',
   'server/routes/tariffQuotaGuard.ts',
-]);
-
-/** Ещё читают SQLite напрямую: убираются следующими PR шага (б); новых сюда не добавлять. */
-const STILL_DIRECT = new Set([
-  'server/app.ts',
   'server/routes/fitCalculationGate.ts',
   'server/vacancies/ownVacancy/ownVacancyComparison.ts',
+  'server/app.ts',
 ]);
 
 function sources(dir: string): string[] {
@@ -42,7 +38,7 @@ describe('B859: тариф читается только через ворота
       .filter((path) => !path.startsWith('server/billing/sqlite') && !path.startsWith('server/billing/postgres/')
         && !path.startsWith('server/billing/billingStore') && !path.endsWith('Repository.ts'))
       .filter((path) => DIRECT_READ.test(readFileSync(join(root, path), 'utf8')))
-      .filter((path) => !THROUGH_GATES.has(path) && !STILL_DIRECT.has(path));
+      .filter((path) => !THROUGH_GATES.has(path));
     expect(offenders).toEqual([]);
   });
 });

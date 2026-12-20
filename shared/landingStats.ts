@@ -369,10 +369,10 @@ const ENTRY_SCRIPT =
 export function deferEntryScript(html: string): string {
   return html.replace(
     ENTRY_SCRIPT,
-    // B574: until the bundle mounts, oq-chrome-2.js runs the header menus, so
+    // B574: until the bundle mounts, oq-chrome-3.js runs the header menus, so
     // the first tap on «Инструменты» or the phone menu is never lost.
     '<script defer src="/assets/oq-entry-loader-3.js" data-entry="$1"></script>' +
-      '<script defer src="/assets/oq-chrome-2.js"></script>',
+      '<script defer src="/assets/oq-chrome-3.js"></script>',
   );
 }
 

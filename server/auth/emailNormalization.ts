@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 /**
  * Email normalization, canonicalization and anti-abuse verification.
  * Ported and enhanced from ETerapy anti-abuse patterns (B347 / US-11.5).
@@ -107,7 +108,7 @@ export function validateEmailAddress(email: string): EmailValidationResult {
     return {
       valid: false,
       reason: 'empty',
-      message: 'Введите email адрес.',
+      message: t('Введите email адрес.'),
     };
   }
 
@@ -122,7 +123,7 @@ export function validateEmailAddress(email: string): EmailValidationResult {
     return {
       valid: false,
       reason: 'syntax',
-      message: 'Некорректный формат email адреса.',
+      message: t('Некорректный формат email адреса.'),
     };
   }
 
@@ -131,7 +132,7 @@ export function validateEmailAddress(email: string): EmailValidationResult {
       valid: false,
       reason: 'disposable',
       message:
-        'Временные и одноразовые почтовые ящики не поддерживаются. Пожалуйста, укажите постоянный рабочий или личный email.',
+        t('Временные и одноразовые почтовые ящики не поддерживаются. Пожалуйста, укажите постоянный рабочий или личный email.'),
     };
   }
 

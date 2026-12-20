@@ -1,3 +1,4 @@
+import { clockTime, dayMonth } from '../../../../shared/i18n/dates';
 import type { CandidateMemory, CoachTurnStage } from '../../coach/coachApi';
 import {
   QUOTA_PLAN_NAMES,
@@ -99,9 +100,6 @@ export interface ConsultantLimit {
   readonly upgradePlan: string | null;
 }
 
-const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-const HOUR_MINUTE = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
-
 function parseDate(iso: string): Date | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
@@ -167,7 +165,7 @@ export function limitOf(
   return {
     kind,
     ...(kind === 'low' && left !== null ? { left } : {}),
-    resetLabel: endsAt ? DAY_MONTH.format(endsAt) : null,
+    resetLabel: endsAt ? dayMonth(endsAt) : null,
     upgradePlan: upgrade ? QUOTA_PLAN_NAMES[upgrade] : null,
   };
 }
@@ -202,9 +200,9 @@ export function dayLabel(iso: string, now: Date = new Date()): string | null {
   const date = parseDate(iso);
   if (!date) return null;
   const day = date.toDateString();
-  if (day === now.toDateString()) return `Сегодня, ${HOUR_MINUTE.format(date)}`;
-  if (day === yesterdayOf(now)) return `Вчера, ${HOUR_MINUTE.format(date)}`;
-  return DAY_MONTH.format(date);
+  if (day === now.toDateString()) return `Сегодня, ${clockTime(date)}`;
+  if (day === yesterdayOf(now)) return `Вчера, ${clockTime(date)}`;
+  return dayMonth(date);
 }
 
 /**

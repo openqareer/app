@@ -173,7 +173,7 @@ function OffersLead({ data }: { readonly data: OffersData }) {
       <div className="col-wide cons-line">
         <div>
           <b>{t('Разобрать торг с живым консультантом')}</b>
-          {live ? <span className="s num">{t('{rate} в {unit}', { rate: live.rate, unit: live.unit })}</span> : null}
+          {live ? <span className="s num">{`${live.rate}\u00a0${live.unit}`}</span> : null}
         </div>
         <LiveConsultantRequest />
       </div>

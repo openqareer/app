@@ -95,7 +95,7 @@ export function MobileOffersLead({ data }: { readonly data: OffersData }) {
       <section className="mod of-cons">
         <p>
           <b>{t('Разобрать торг с живым консультантом')}</b>
-          {live ? <span className="num">{t('{rate} в {unit}', { rate: live.rate, unit: live.unit })}</span> : null}
+          {live ? <span className="num">{`${live.rate}\u00a0${live.unit}`}</span> : null}
         </p>
         <LiveConsultantRequest />
       </section>
