@@ -51,6 +51,12 @@ describe('согласия о связях', () => {
     expect((await secondCircle(env.app, viewer.authorization)).body).toContain('Пётр Посредник');
   });
 
+  it('ответ кругов называет состояние резюме: доступность и вид, а не пустой объект', async () => {
+    const { env, viewer } = await twoMembers();
+    const { resume } = JSON.parse(await firstCircle(env, viewer.authorization)).data;
+    expect(resume).toEqual({ available: expect.any(Boolean), kind: expect.stringMatching(/^(master|targeted)$/) });
+  });
+
   it('«Связи для рекомендаций» выключены — знакомых нет, включены снова — есть', async () => {
     const { env, viewer } = await twoMembers();
     await toggle(env, viewer.authorization, 'connection_referrals', false);
