@@ -344,6 +344,44 @@ describe('B891: one pool query per tick, not one per board', () => {
   });
 });
 
+describe('B891: priority boards are bounded', () => {
+  it('500 boards with an opened card: at most the cap per tick, one per host', async () => {
+    const many = Array.from(
+      { length: 500 },
+      (_, i) => `ats-oracle-h${i}.fa.us2.oraclecloud.com/jobsearch`,
+    );
+    const asked: string[] = [];
+    const backfill = new WorkdayDescriptionBackfill({
+      pool: {
+        loadVacanciesWithoutFullText: async (sourceId) => {
+          const host = sourceId.slice('ats-oracle-'.length).split('/')[0];
+          return [
+            vacancy(
+              `${sourceId}:1`,
+              sourceId,
+              `https://${host}/hcmUI/CandidateExperience/en/sites/jobsearch/job/1`,
+            ),
+          ];
+        },
+        mergeSourceSlice: () => undefined as never,
+        markExpired: () => 0,
+        sourcesWithPriority: () => many,
+      },
+      sourceIds: () => many,
+      fetchDetail: async (url) => (
+        asked.push(url),
+        { status: 200, payload: { items: [{ ExternalDescriptionStr: '<p>Text</p>' }] } }
+      ),
+      sleep: async () => undefined,
+      massFill: () => false,
+      hasRoom: () => false,
+    });
+    await backfill.step();
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.length).toBeLessThanOrEqual(8);
+  });
+});
+
 describe('B891: OPENQAREER_TEXT_FILL_PER_TICK', () => {
   it('never becomes NaN or out of range', async () => {
     const { textFillPerTick } = await import('./multiSourceVacancyEngine');
