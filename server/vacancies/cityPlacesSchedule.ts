@@ -5,7 +5,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { backfillCityPlaces, cityPlacesProgress, refreshDirtyCities } from './cityPlacesTable';
 import { readDiskCapacity } from './diskCapacity';
-import { freeSpaceCritical } from './diskGuard';
+import { freeSpaceCritical, hasRoomMb } from './diskGuard';
 
 interface PlacesLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -21,27 +21,33 @@ const BATCH_CLUSTERS = 500;
 const TICK_BUDGET_MS = 100;
 const LOG_EVERY_MS = 60 * 60_000;
 /**
- * Старые склейки дозаполняются, только пока свободно больше этого: таблицы добавят около
+ * Старые склейки дозаполняются, только пока запас (диск + свободные страницы базы) не меньше этого: таблицы добавят около
  * 0,8 ГБ, а при 8 ГБ приём вакансий останавливается (`diskGuard`). Метки изменений считаются всегда.
  */
 export const BACKFILL_MIN_FREE_MB = 12 * 1024;
 
 export interface CityPlacesOptions {
-  /** Для проверки: свободное место в МБ; без него — по файловой системе базы. */
-  readonly freeMb?: (databasePath: string) => number | undefined;
+  /** Для проверки: чтение диска и свободных страниц базы; без него — настоящие. */
+  readonly readDisk?: typeof readDiskCapacity;
+  readonly readFreelist?: (database: DatabaseSync) => number;
 }
 
-const freeMbOf = (databasePath: string): number | undefined =>
-  readDiskCapacity(databasePath)?.diskFreeMb;
-
-/** Места неизвестно (`:memory:`, нет доступа) — не мешаем: решает `freeSpaceCritical`. */
-export function roomToBackfill(
-  databasePath: string | null,
-  freeMb: CityPlacesOptions['freeMb'] = freeMbOf,
-): boolean {
-  const free = databasePath ? freeMb(databasePath) : undefined;
-  return free === undefined || free > BACKFILL_MIN_FREE_MB;
+/**
+ * Запас = диск + свободные страницы базы (после пережатия файл не уменьшается), пол по самому диску
+ * сохраняется (`HARD_FLOOR_MB`). Места неизвестно (`:memory:`) — не мешаем: решает `freeSpaceCritical`.
+ */
+export function roomToBackfill(database: DatabaseSync, options: CityPlacesOptions = {}): boolean {
+  return hasRoomMb(
+    database,
+    BACKFILL_MIN_FREE_MB,
+    options.readDisk,
+    undefined,
+    options.readFreelist,
+  );
 }
+
+const critical = (database: DatabaseSync, options: CityPlacesOptions): boolean =>
+  freeSpaceCritical(database, options.readDisk, undefined, options.readFreelist);
 
 export function scheduleCityPlaces(
   database: DatabaseSync,
@@ -52,10 +58,7 @@ export function scheduleCityPlaces(
   let completed = false;
   const startedAt = Date.now();
   let loggedAt = startedAt;
-  const next = (delay: number) => {
-    timer = setTimeout(run, delay);
-    timer.unref();
-  };
+  const next = (delay: number) => void (timer = setTimeout(run, delay).unref());
   /** Пока идут старые склейки, меткам половина такта, остаток — старым. */
   const tick = (): number => {
     const tickStartedAt = performance.now();
@@ -65,8 +68,12 @@ export function scheduleCityPlaces(
       now: Date.now(),
     });
     const budgetMs = TICK_BUDGET_MS - (performance.now() - tickStartedAt);
-    if (!completed && budgetMs > 0 && roomToBackfill(database.location(), options.freeMb)) {
-      completed = backfillCityPlaces(database, { limit: BATCH_CLUSTERS, budgetMs, now: Date.now() });
+    if (!completed && budgetMs > 0 && roomToBackfill(database, options)) {
+      completed = backfillCityPlaces(database, {
+        limit: BATCH_CLUSTERS,
+        budgetMs,
+        now: Date.now(),
+      });
       if (completed) log.info({ ms: Date.now() - startedAt }, 'city-places-completed');
     }
     return marked;
@@ -74,11 +81,11 @@ export function scheduleCityPlaces(
   const run = () => {
     try {
       // B878: производная таблица на полном диске не строится.
-      if (freeSpaceCritical(database.location())) return next(RETRY_MS);
+      if (critical(database, options)) return next(RETRY_MS);
       const marked = tick();
       if (Date.now() - loggedAt >= LOG_EVERY_MS) {
-        loggedAt = Date.now();
         log.info(cityPlacesProgress(database), 'city-places-progress');
+        loggedAt = Date.now();
       }
       next(completed && marked === 0 ? IDLE_MS : PAUSE_MS);
     } catch (error: unknown) {

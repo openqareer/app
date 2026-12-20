@@ -49,13 +49,14 @@ export function poolRoom(
   source: Source,
   read: typeof readDiskCapacity = readDiskCapacity,
   now: () => number = Date.now,
+  freelist: (database: DatabaseSync) => number = readFreelist,
 ): PoolRoom | undefined {
   const path = pathOf(source);
   if (!path) return undefined;
   const cached = readings.get(path);
   if (cached && now() - cached.at < CACHE_MS) return cached.room;
   const disk = read(path);
-  const free = typeof source === 'object' && source !== null ? readFreelist(source) : 0;
+  const free = typeof source === 'object' && source !== null ? freelist(source) : 0;
   const room = disk && {
     diskFreeMb: disk.diskFreeMb,
     freelistMb: free,
@@ -79,8 +80,9 @@ export function hasRoomMb(
   needMb: number,
   read?: typeof readDiskCapacity,
   now?: () => number,
+  freelist?: (database: DatabaseSync) => number,
 ): boolean {
-  const room = poolRoom(source, read, now);
+  const room = poolRoom(source, read, now, freelist);
   return !room || (room.diskFreeMb >= HARD_FLOOR_MB && room.roomMb >= needMb);
 }
 
@@ -88,6 +90,7 @@ export function freeSpaceCritical(
   source: Source,
   read?: typeof readDiskCapacity,
   now?: () => number,
+  freelist?: (database: DatabaseSync) => number,
 ): boolean {
-  return !hasRoomMb(source, CRITICAL_FREE_MB, read, now);
+  return !hasRoomMb(source, CRITICAL_FREE_MB, read, now, freelist);
 }
