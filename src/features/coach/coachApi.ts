@@ -1,4 +1,4 @@
-import type { InterfaceLanguage } from '../../../shared/i18n/language';
+import type { CabinetLanguage } from '../../../shared/i18n/language';
 import { systemLanguagesHeader } from '../i18n/systemLanguages';
 import { shareInFlight } from './shareInFlight';
 import type { ProfileItemOperation, ProfileItemSection } from '../../../shared/profileItemRevision';
@@ -83,7 +83,7 @@ export interface AuthUser {
   /** B649: что включено этому аккаунту; старый сервер поля не присылает. */
   features?: AuthUserFeatures;
   /** B845: язык интерфейса; поля нет, пока выбор языка аккаунту не открыт. */
-  interfaceLanguage?: InterfaceLanguage;
+  interfaceLanguage?: CabinetLanguage;
   sessionToken?: string;
   emailVerified?: boolean;
   emailVerificationEmailSent?: boolean;
