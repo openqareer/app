@@ -15,11 +15,10 @@ export type CatalogChip =
 /**
  * Chips of a list page, in the order of mockup 08. B889: «от 100 000 ₽» and «Удалённо или гибрид»
  * became the fields «Зарплата от» and «Формат работы» (`?salary=`, `?format=`); the old `?f=`
- * addresses move to them with a 301.
+ * addresses move to them with a 301. «За последние 3 дня» is gone; `?f=fresh` opens the plain list.
  */
 export const LISTING_CHIPS: readonly { readonly id: CatalogChip; readonly label: string }[] = [
   { id: 'salary', label: 'С зарплатой' },
-  { id: 'fresh', label: 'За последние 3 дня' },
   { id: 'no-experience', label: 'Без опыта' },
 ];
 

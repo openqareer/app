@@ -169,6 +169,7 @@ import {
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { SalaryStats } from './catalogSalaryStats';
 import { readCatalogSalaryStats } from './catalogSalaryStatsStore';
+import { readCatalogSectionFacts, type SectionFacts } from './catalogSectionFacts';
 import { readCatalogChipCounts, readCatalogChipKeys } from './catalogChipStore';
 import type { ChipCounts } from './catalogChips';
 import { extractSkillsFromText } from '../connectors/telegramChannelParser';
@@ -3855,6 +3856,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   getCatalogSalaryStats(query: { place: string; role?: string }): SalaryStats | undefined {
     return readCatalogSalaryStats(this.database, query);
+  }
+
+  getCatalogSectionFacts(query: { place: string; role?: string }): SectionFacts | undefined {
+    return readCatalogSectionFacts(this.database, query);
   }
 
   getCatalogChipCounts(listKey: string): ChipCounts {

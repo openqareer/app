@@ -60,7 +60,6 @@ describe('catalog chips (B574)', () => {
     writeCatalogChips(database, snapshot, new Date(NOW));
     expect(readCatalogChipCounts(database, 'moscow|accountant')).toEqual({
       salary: 2,
-      fresh: 1,
       'no-experience': 1,
     });
     expect(readCatalogChipCounts(database, '')).toEqual({ relocation: 1 });
@@ -81,15 +80,6 @@ describe('catalog chips (B574)', () => {
       NOW,
     );
     expect(next.map((key) => key.entryKey)).toEqual(['b']);
-  });
-
-  it('re-checks «За последние 3 дня» against the clock at read time', () => {
-    const database = catalog();
-    writeCatalogChips(database, computeCatalogChips(database, NOW), new Date(NOW));
-    const later = NOW + 3 * DAY;
-    expect(
-      readCatalogChipKeys(database, { listKey: 'moscow', chip: 'fresh', limit: 5 }, later),
-    ).toEqual([]);
   });
 
   it('reads nothing before the first maintenance pass', () => {

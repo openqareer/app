@@ -319,6 +319,18 @@ describe('B209: публичный каталог вакансий', () => {
     );
     expect(salaried.body.match(/class="lv-job"/gu)?.length).toBe(1);
 
+    // B889: «За последние 3 дня» убрана; старый адрес открывает обычный раздел.
+    const fresh = await app.inject({
+      method: 'GET',
+      url: '/vacancies/berlin/frontend-developer?f=fresh',
+    });
+    expect(fresh.statusCode).toBe(200);
+    expect(fresh.body).not.toContain('За последние 3 дня');
+    expect(fresh.body).toContain(
+      '<link rel="canonical" href="https://openqareer.com/vacancies/berlin/frontend-developer">',
+    );
+    expect(fresh.body.match(/class="lv-job"/gu)?.length).toBe(5);
+
     const unknown = await app.inject({
       method: 'GET',
       url: '/vacancies/berlin/frontend-developer?f=no-experience',

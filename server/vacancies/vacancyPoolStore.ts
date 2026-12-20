@@ -7,6 +7,7 @@ import type { UnifiedVacancy, VacancyCluster, VacancySourceConfig } from '../dom
 import type { ClusterRepresentative, VacancyClusterLookup } from './vacancyDeduplicator';
 import type { SourceObservations } from './sourceHealthVerdict';
 import type { SalaryStats } from './catalogSalaryStats';
+import type { SectionFacts } from './catalogSectionFacts';
 import type { CandidateMatchProfile } from './vacancyMatcher';
 import type { FunctionCode } from '../../shared/roleTaxonomy';
 import type { IntakeRefusal } from './expiredPurgeCards';
@@ -267,6 +268,8 @@ export interface VacancyPoolStore {
   getCatalogEntry?(key: string): CatalogEntryRow | undefined;
   /** B569: salary facts of one public list, written by maintenance; a primary-key read. */
   getCatalogSalaryStats?(query: { place: string; role?: string }): SalaryStats | undefined;
+  /** B889: top employers and format shares of one public list, written by maintenance. */
+  getCatalogSectionFacts?(query: { place: string; role?: string }): SectionFacts | undefined;
   /** B574: chip counts of one list (`place`, `place|role`, `''` for the whole catalog). */
   getCatalogChipCounts?(listKey: string): ChipCounts;
   /** B574: one page of a chip list, read by key range from the maintenance tables. */
