@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   requestPasswordReset,
@@ -25,13 +26,13 @@ export async function requestPublicPasswordReset(
     return deliveryConfigured
       ? {
           status: 'delivery-configured',
-          message:
-            'Если аккаунт существует, письмо со ссылкой отправлено на указанный email.',
+          message: t('Если аккаунт существует, письмо со ссылкой отправлено на указанный email.'),
         }
       : {
           status: 'delivery-unconfigured',
-          message:
+          message: t(
             'Отправка писем пока не подключена. Доступ не изменён; восстановление станет доступно после настройки почтового домена.',
+          ),
         };
   } catch (reason) {
     return {
@@ -39,7 +40,7 @@ export async function requestPublicPasswordReset(
       message:
         reason instanceof CoachApiError
           ? reason.message
-          : 'Не удалось запросить восстановление доступа. Попробуйте ещё раз.',
+          : t('Не удалось запросить восстановление доступа. Попробуйте ещё раз.'),
     };
   }
 }
@@ -57,7 +58,7 @@ function ResetEmailField({
 }) {
   return (
     <div className="auth-field">
-      <label htmlFor="reset-email">Email аккаунта</label>
+      <label htmlFor="reset-email">{t('Email аккаунта')}</label>
       <input
         ref={inputRef}
         id="reset-email"
@@ -119,7 +120,7 @@ export function ResetForm({
         </p>
       ) : null}
       <button type="submit" className="site-btn is-primary auth-submit-btn" disabled={busy}>
-        {busy ? 'Отправляем…' : 'Отправить ссылку для сброса'}
+        {busy ? t('Отправляем…') : t('Отправить ссылку для сброса')}
       </button>
     </form>
   );
@@ -136,7 +137,7 @@ export function validateResetPasswordPair(
 ): Record<string, string> | null {
   const passwordError = getPasswordError(newPassword);
   if (passwordError) return { newPassword: passwordError };
-  if (newPassword !== confirmPassword) return { confirmPassword: 'Пароли не совпадают.' };
+  if (newPassword !== confirmPassword) return { confirmPassword: t('Пароли не совпадают.') };
   return null;
 }
 
@@ -160,7 +161,7 @@ function ResetNewPasswordFields({
       <AuthInputField
         id="reset-new-password"
         name="newPassword"
-        label="Новый пароль"
+        label={t('Новый пароль')}
         type="password"
         autoComplete="new-password"
         value={newPassword}
@@ -173,7 +174,7 @@ function ResetNewPasswordFields({
       <AuthInputField
         id="reset-confirm-password"
         name="confirmPassword"
-        label="Повторите пароль"
+        label={t('Повторите пароль')}
         type="password"
         autoComplete="new-password"
         value={confirmPassword}
@@ -230,7 +231,7 @@ async function submitResetPassword({
       setError(
         reason instanceof CoachApiError
           ? reason.message
-          : 'Не удалось изменить пароль. Попробуйте ещё раз.',
+          : t('Не удалось изменить пароль. Попробуйте ещё раз.'),
       );
     }
   } finally {
@@ -266,7 +267,11 @@ function ResetNewPasswordForm({
 
   return (
     <form className="auth-form" method="post" action="#" onSubmit={handleSubmit} aria-busy={busy}>
-      {error ? <div className="career-cabinet-global-error auth-form-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="career-cabinet-global-error auth-form-error" role="alert">
+          {error}
+        </div>
+      ) : null}
       <ResetNewPasswordFields
         newPassword={newPassword}
         confirmPassword={confirmPassword}
@@ -276,7 +281,7 @@ function ResetNewPasswordForm({
         setConfirmPassword={setConfirmPassword}
       />
       <button type="submit" className="site-btn is-primary auth-submit-btn" disabled={busy}>
-        {busy ? 'Сохраняем…' : 'Сохранить новый пароль'}
+        {busy ? t('Сохраняем…') : t('Сохранить новый пароль')}
       </button>
     </form>
   );
@@ -297,23 +302,38 @@ interface ResetPasswordContentProps {
 function InvalidResetLink({ onRequestNewLink }: { onRequestNewLink: () => void }) {
   return (
     <div className="auth-form">
-      <p className="auth-field-notice" role="alert">Ссылка недействительна. Запросите новую.</p>
-      <button type="button" className="site-btn is-primary auth-submit-btn" onClick={onRequestNewLink}>
-        Запросить новую
+      <p className="auth-field-notice" role="alert">
+        {t('Ссылка недействительна. Запросите новую.')}
+      </p>
+      <button
+        type="button"
+        className="site-btn is-primary auth-submit-btn"
+        onClick={onRequestNewLink}
+      >
+        {t('Запросить новую')}
       </button>
     </div>
   );
 }
 
-function ResetRequestCompleted({ result, onNavigate }: {
+function ResetRequestCompleted({
+  result,
+  onNavigate,
+}: {
   result: PublicPasswordResetResult;
   onNavigate: (path: string) => void;
 }) {
   return (
     <div className="auth-form">
-      <p className="auth-field-notice" role="status">{result.message}</p>
-      <button type="button" className="site-btn is-secondary auth-submit-btn" onClick={() => onNavigate('/login')}>
-        Вернуться к форме входа
+      <p className="auth-field-notice" role="status">
+        {result.message}
+      </p>
+      <button
+        type="button"
+        className="site-btn is-secondary auth-submit-btn"
+        onClick={() => onNavigate('/login')}
+      >
+        {t('Вернуться к форме входа')}
       </button>
     </div>
   );
@@ -372,8 +392,12 @@ export function ResetPasswordPage({ onNavigate, onSessionChange }: AuthPageProps
     <div className="auth-page-container">
       <div className="auth-card">
         <AuthCardHeader
-          title={resetToken ? 'Новый пароль' : 'Восстановление доступа'}
-          subtitle={resetToken ? 'Придумайте новый пароль для входа в аккаунт' : 'Укажите email, привязанный к вашему аккаунту'}
+          title={resetToken ? t('Новый пароль') : t('Восстановление доступа')}
+          subtitle={
+            resetToken
+              ? t('Придумайте новый пароль для входа в аккаунт')
+              : t('Укажите email, привязанный к вашему аккаунту')
+          }
           onNavigate={onNavigate}
         />
         <ResetPasswordContent
@@ -388,7 +412,9 @@ export function ResetPasswordPage({ onNavigate, onSessionChange }: AuthPageProps
           onEdit={() => setResult(undefined)}
         />
         <div className="auth-links">
-          <button type="button" onClick={() => onNavigate('/login')}>← Назад ко входу</button>
+          <button type="button" onClick={() => onNavigate('/login')}>
+            {t('← Назад ко входу')}
+          </button>
         </div>
       </div>
     </div>

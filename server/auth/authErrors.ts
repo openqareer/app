@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n/t';
+
 export class AuthUsernameTakenError extends Error {
   constructor() {
     super('username is already registered');
@@ -43,7 +45,9 @@ export class AuthAccountDeletionRequestedError extends Error {
 
 export class AuthDisposableEmailError extends Error {
   constructor(
-    message = 'Временные и одноразовые почтовые ящики не поддерживаются. Пожалуйста, укажите постоянный рабочий или личный email.',
+    message = t(
+      'Временные и одноразовые почтовые ящики не поддерживаются. Пожалуйста, укажите постоянный рабочий или личный email.',
+    ),
   ) {
     super(message);
     this.name = 'AuthDisposableEmailError';
@@ -52,63 +56,63 @@ export class AuthDisposableEmailError extends Error {
 
 export class AuthEmailDomainUnreachableError extends Error {
   constructor() {
-    super('У этого адреса почта не принимается. Проверьте домен после @.');
+    super(t('У этого адреса почта не принимается. Проверьте домен после @.'));
     this.name = 'AuthEmailDomainUnreachableError';
   }
 }
 
 export class AuthEmailVerificationInvalidCodeError extends Error {
   constructor() {
-    super('Код не подходит. Проверьте письмо и попробуйте ещё раз.');
+    super(t('Код не подходит. Проверьте письмо и попробуйте ещё раз.'));
     this.name = 'AuthEmailVerificationInvalidCodeError';
   }
 }
 
 export class AuthEmailVerificationExpiredError extends Error {
   constructor() {
-    super('Срок действия кода закончился. Отправьте новый код.');
+    super(t('Срок действия кода закончился. Отправьте новый код.'));
     this.name = 'AuthEmailVerificationExpiredError';
   }
 }
 
 export class AuthEmailVerificationLockedError extends Error {
   constructor() {
-    super('Попытки закончились. Отправьте новый код.');
+    super(t('Попытки закончились. Отправьте новый код.'));
     this.name = 'AuthEmailVerificationLockedError';
   }
 }
 
 export class AuthEmailVerificationResendTooSoonError extends Error {
   constructor(readonly retryAfterSeconds: number) {
-    super(`Повторно отправить код можно через ${retryAfterSeconds} с.`);
+    super(t('Повторно отправить код можно через {seconds} с.', { seconds: retryAfterSeconds }));
     this.name = 'AuthEmailVerificationResendTooSoonError';
   }
 }
 
 export class AuthEmailVerificationRateLimitError extends Error {
   constructor(readonly retryAfterSeconds: number) {
-    super('Лимит отправки кода исчерпан. Попробуйте позже.');
+    super(t('Лимит отправки кода исчерпан. Попробуйте позже.'));
     this.name = 'AuthEmailVerificationRateLimitError';
   }
 }
 
 export class AuthEmailVerificationDeliveryError extends Error {
   constructor() {
-    super('Не удалось отправить письмо с кодом. Попробуйте ещё раз.');
+    super(t('Не удалось отправить письмо с кодом. Попробуйте ещё раз.'));
     this.name = 'AuthEmailVerificationDeliveryError';
   }
 }
 
 export class AuthEmailVerificationNotRequiredError extends Error {
   constructor() {
-    super('Адрес уже подтверждён. Войдите в кабинет.');
+    super(t('Адрес уже подтверждён. Войдите в кабинет.'));
     this.name = 'AuthEmailVerificationNotRequiredError';
   }
 }
 
 export class AuthEmailChangeRequiresVerificationError extends Error {
   constructor() {
-    super('Для смены email потребуется отдельное подтверждение нового адреса.');
+    super(t('Для смены email потребуется отдельное подтверждение нового адреса.'));
     this.name = 'AuthEmailChangeRequiresVerificationError';
   }
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import React, { useState } from 'react';
 import { CoachApiError, completeTwoFactorLogin, type AuthUser } from '../coach/coachApi';
 import { AuthInputField } from './AuthPageComponents';
@@ -16,7 +17,7 @@ export function TwoFactorLoginStep({ challenge, onSignedIn, onRestart }: TwoFact
   const [error, setError] = useState<string>();
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!code.trim()) return setError('Введите код');
+    if (!code.trim()) return setError(t('Введите код'));
     setBusy(true);
     setError(undefined);
     try {
@@ -26,7 +27,7 @@ export function TwoFactorLoginStep({ challenge, onSignedIn, onRestart }: TwoFact
         onRestart(reason.message);
         return;
       }
-      setError(reason instanceof CoachApiError ? reason.message : 'Не удалось войти. Повторите попытку.');
+      setError(reason instanceof CoachApiError ? reason.message : t('Не удалось войти. Повторите попытку.'));
     } finally {
       setBusy(false);
     }
@@ -42,7 +43,7 @@ export function TwoFactorLoginStep({ challenge, onSignedIn, onRestart }: TwoFact
         <AuthInputField
           id="login-code"
           name="code"
-          label="Код из приложения или резервный код"
+          label={t('Код из приложения или резервный код')}
           autoComplete="one-time-code"
           maxLength={11}
           value={code}
@@ -51,7 +52,7 @@ export function TwoFactorLoginStep({ challenge, onSignedIn, onRestart }: TwoFact
           required
         />
         <button type="submit" className="site-btn is-primary auth-submit-btn" disabled={busy}>
-          {busy ? 'Входим...' : 'Войти в кабинет'}
+          {busy ? t('Входим...') : t('Войти в кабинет')}
         </button>
       </form>
     </>

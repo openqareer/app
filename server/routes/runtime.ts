@@ -1,5 +1,6 @@
 import { AuthAccountDeletionRequestedError } from '../auth/authErrors';
 import { registerMarketReportRoutes } from './marketReportRoutes';
+import { splitAuthPath } from '../../shared/authLanguagePath';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { errorDiagnostics } from '../observability/errorDiagnostics';
 import { isSqliteBusy } from '../data/sqliteBusyRetry';
@@ -69,6 +70,7 @@ function isClientRoute(path: string): boolean {
     bare === '/admin' ||
     bare.startsWith('/admin/') ||
     ['/login', '/signup', '/reset-password', '/verify-email', '/app-sign-in'].includes(bare) ||
+    splitAuthPath(bare).language === 'en' ||
     bare in HELP_DOCUMENTS ||
     legalSlugFromPath(bare) !== undefined
   );
@@ -81,8 +83,50 @@ const ARTICLE_PATH = /^\/(?:blog|guides)(?:\/[a-z0-9-]+)?$/u;
 function localizedNotFoundFor(url: string, staticRoot: string): string | undefined {
   const { code } = splitSitePath(url);
   if (code === SOURCE_SITE_LANGUAGE) return undefined;
+  if (englishAuthPath(url)) return undefined;
   const document = localizedDocumentFile(code, '/not-found');
   return existsSync(join(staticRoot, document)) ? document : undefined;
+}
+
+const ENGLISH_AUTH_HEAD: Readonly<Record<string, { title: string; description: string }>> = {
+  '/login': {
+    title: 'Sign in · OpenQareer',
+    description: 'Sign in to your OpenQareer workspace.',
+  },
+  '/signup': {
+    title: 'Create an account · OpenQareer',
+    description: 'Create an OpenQareer account and upload your resume.',
+  },
+  '/verify-email': {
+    title: 'Confirm your email · OpenQareer',
+    description: 'Enter the code from the email to confirm your address.',
+  },
+  '/reset-password': {
+    title: 'Reset your password · OpenQareer',
+    description: 'Set a new password for your OpenQareer account.',
+  },
+};
+
+/** B874: `/en/login` и родня; это страницы приложения, а не пререндер сайта. */
+function englishAuthPath(url: string): string | undefined {
+  const { language, path } = splitAuthPath(url.split('?')[0] ?? '');
+  return language === 'en' ? path : undefined;
+}
+
+/** Документ приложения с английской головой: язык, заголовок и `noindex`, без canonical и hreflang. */
+function englishAuthDocument(html: string, path: string): string {
+  const head = ENGLISH_AUTH_HEAD[path];
+  if (!head) return html;
+  return stripPageHints(html)
+    .replace(/<html lang="[^"]*"/u, '<html lang="en"')
+    .replace(/<title>[^<]*<\/title>/u, () => `<title>${head.title}</title>`)
+    .replace(
+      /(<meta name="description" content=")[^"]*/u,
+      (_m, open: string) => `${open}${head.description}`,
+    )
+    .replace(/<link rel="(?:canonical|alternate)"[^>]*>/gu, '')
+    .replace(/<meta name="robots"[^>]*>/u, '')
+    .replace('</head>', () => '<meta name="robots" content="noindex, follow"></head>');
 }
 
 /** B874: пререндер страницы на другом языке; есть только там, где есть перевод. */
@@ -120,6 +164,10 @@ function sendEntryDocument(reply: FastifyReply, document: string, staticRoot: st
   }
   if (document !== ENTRY_DOCUMENT) return reply.sendFile(document);
   const html = entryDocumentHtml(staticRoot);
+  const englishAuth = englishAuthPath(url);
+  if (englishAuth) {
+    return reply.type('text/html; charset=utf-8').send(englishAuthDocument(html, englishAuth));
+  }
   // B535: only the landing defers the application bundle; deep links keep it.
   const path = url.split('?')[0] ?? '';
   const landing = path === '/' || path === '/index.html';
