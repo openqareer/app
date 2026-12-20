@@ -153,7 +153,15 @@ function placeForPath(cluster: VacancyCluster): { place?: string } {
   return cluster.isRemote ? { place: 'remote' } : {};
 }
 
-export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
+export interface CatalogEntryOptions {
+  /** B752: разбиение даёт адрес только по слагу роли (см. `VacancyPathInput.roleAddressOnly`). */
+  readonly roleAddressOnly?: boolean;
+}
+
+export function toCatalogEntry(
+  cluster: VacancyCluster,
+  options: CatalogEntryOptions = {},
+): CatalogEntry | null {
   const company = publicEmployerName(cluster.canonicalCompany, cluster.employerIsPerson);
   const path = vacancyPath({
     id: cluster.id,
@@ -162,6 +170,7 @@ export function toCatalogEntry(cluster: VacancyCluster): CatalogEntry | null {
     company: company === PRIVATE_EMPLOYER ? '' : company,
     // B897: нейтральный адрес вакансии без английского слага роли называет место.
     ...placeForPath(cluster),
+    ...(options.roleAddressOnly ? { roleAddressOnly: true } : {}),
   });
   if (!path) return null;
 

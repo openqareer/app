@@ -26,6 +26,17 @@ type Log = {
   error(context: Record<string, unknown>, message: string): void;
 };
 
+/** Запас диска (диск + freelist), с которого проход ждёт: как порог приёма пула, 8 ГБ. */
+export const ADDRESS_FILL_MIN_ROOM_MB = CRITICAL_FREE_MB;
+
+export type FillWait = 'wal' | 'disk' | null;
+
+/** Причина ожидания или `null`; ворота WAL — с гистерезисом, поэтому состояние держит вызывающий. */
+export function fillWait(walOpen: boolean, roomOk: boolean): FillWait {
+  if (!walOpen) return 'wal';
+  return roomOk ? null : 'disk';
+}
+
 export function scheduleCatalogAddressFill(
   database: DatabaseSync,
   mode: AddressFillMode,
@@ -35,12 +46,21 @@ export function scheduleCatalogAddressFill(
   const fill = createCatalogAddressFill(database, { dryRun: mode === 'count' });
   const walOpen = createWalGate();
   let steps = 0;
+  let waiting: FillWait = null;
   const run = (): void => {
     let delay = BETWEEN_STEPS_MS;
     try {
       const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      if (!walOpen(wal) || !hasRoomMb(database, CRITICAL_FREE_MB)) {
-        log.info({ mode, walSizeMb: wal }, 'catalog-address-fill-waiting');
+      const wait = fillWait(walOpen(wal), hasRoomMb(database, ADDRESS_FILL_MIN_ROOM_MB));
+      // Журнал только при смене состояния ворот, а не каждые десять минут ожидания.
+      if (wait !== waiting) {
+        log.info(
+          { mode, walSizeMb: wal, wait },
+          wait ? 'catalog-address-fill-waiting' : 'catalog-address-fill-resumed',
+        );
+        waiting = wait;
+      }
+      if (wait) {
         delay = WAITING_MS;
       } else {
         const tally = fill.step();

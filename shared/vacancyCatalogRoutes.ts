@@ -179,6 +179,12 @@ export interface VacancyPathInput {
   readonly company: string;
   /** Английский слаг места (`moscow`, `remote`) для нейтрального адреса уровня 3 (B897). */
   readonly place?: string;
+  /**
+   * `true` — только адрес по слагу роли (уровень 1), без запасных (B897). Так страницу получает
+   * кусок при разбиении кластера (B752): опубликованный адрес вакансии без английской роли снимается,
+   * а не переезжает на запасной.
+   */
+  readonly roleAddressOnly?: boolean;
 }
 
 function companyPart(company: string): string {
@@ -206,6 +212,7 @@ export function vacancyPath(vacancy: VacancyPathInput): string | null {
     const path = pathOf(role, vacancy);
     if (path) return path;
   }
+  if (vacancy.roleAddressOnly) return null;
   const words = latinWordsSlug(vacancy.title);
   return (
     (words && pathOf(words, vacancy)) ||
