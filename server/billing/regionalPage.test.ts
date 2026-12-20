@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -24,6 +24,9 @@ async function site(options: { regionPricing?: boolean } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'oq-usd-page-'));
   const databasePath = join(directory, 'page.db');
   for (const file of ['index.html', 'tariffs.html']) writeFileSync(join(directory, file), PAGE);
+  mkdirSync(join(directory, 'en'));
+  for (const file of ['en/tariffs.html', 'en/not-found.html'])
+    writeFileSync(join(directory, file), PAGE);
   const candidates = new SqliteCandidateStore({ databasePath, encryptionKey: Buffer.alloc(32, 8) });
   const auth = new AuthService({ databasePath, candidateStore: candidates });
   const config: ServerConfig = {
@@ -139,6 +142,18 @@ describe('B881: цена на публичной странице', () => {
     const cookie = String(guest.headers['set-cookie']).split(';')[0]!;
     expect(cookie).toContain(`oq_price_currency=${currency}.`);
     expect(await get.signUp({ ...headers, cookie })).toBe(currency);
+  });
+
+  it('страницы на другом языке и их 404 показывают цену по тому же правилу', async () => {
+    const get = await site();
+    const headers = { 'accept-language': 'en-US,en;q=0.9' };
+
+    const tariffs = await get('/en/tariffs', headers);
+    const missing = await get('/en/no-such-page', headers);
+
+    expect(tariffs.body).toContain('<b>$19</b>');
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).toContain('<b>$19</b>');
   });
 
   it('пока показ выключен, страница рублёвая и без cookie', async () => {

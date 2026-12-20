@@ -137,7 +137,7 @@ export const EN_CONTENT: SiteContent = {
       },
       {
         question: 'Which currency are prices in?',
-        answer: 'Russian rubles. You see the exact amount before you pay.',
+        answer: 'Prices are shown in the currency of your region. You see the exact amount before you pay.',
       },
     ],
   },
