@@ -139,7 +139,10 @@ const freshNote = (): string =>
 
 /** На 390 число компаний видно в чипе «Все», заголовок начинается с новых вакансий (g23). */
 function headline(page: CandidateCompanyWantPage, short: boolean): string {
-  if (short && page.counts.new > 0) return `В ${page.counts.new} есть новые вакансии`;
+  if (short && page.counts.new > 0) {
+    const n = page.counts.new;
+    return `Новые вакансии в ${n} ${pluralRu(n, ['компании', 'компаниях', 'компаниях'])}`;
+  }
   const all = page.counts.all;
   const base = `${all} ${pluralRu(all, ['компания', 'компании', 'компаний'])}`;
   const fresh = page.counts.new;
