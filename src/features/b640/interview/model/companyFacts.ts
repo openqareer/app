@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { B640CompanyItem } from '../../../../../shared/b640Companies';
 import type { VacancyApplicationSnapshot } from '../../../../../shared/vacancyApplication';
 
@@ -44,8 +45,8 @@ function snapshotFacts(snapshot: CompanyFactsInput['snapshot']): CompanyFacts {
   const { vacancy } = snapshot;
   const about = aboutSentence(company, vacancy.description ?? '');
   const rows: CompanyFactRow[] = [
-    { label: 'Компания', value: company },
-    ...(about ? [{ label: 'В вакансии', value: about }] : []),
+    { label: t('Компания'), value: company },
+    ...(about ? [{ label: t('В вакансии'), value: about }] : []),
   ];
   return { rows };
 }
@@ -54,13 +55,13 @@ export function companyFacts({ company, clusterId, snapshot }: CompanyFactsInput
   if (!company) return snapshotFacts(snapshot);
   const rows: CompanyFactRow[] = [];
   const about = [company.industry, company.location].filter(Boolean).join(', ');
-  if (about) rows.push({ label: 'Чем занята', value: about });
+  if (about) rows.push({ label: t('Чем занята'), value: about });
   const hiring = clusterId
     ? company.recruiters.find((item) => item.vacancyId === clusterId)
     : undefined;
   if (hiring?.fullName) {
     const value = [hiring.fullName, hiring.roleTitle].filter(Boolean).join(', ');
-    rows.push({ label: 'Кто ведёт', value });
+    rows.push({ label: t('Кто ведёт'), value });
   }
   if (rows.length === 0) return snapshotFacts(snapshot);
   return { rows };

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ApplicationView } from '../../../../../server/domain/applicationDerivedFields';
 import { formatInterviewWhen } from './prepModel';
 
@@ -29,7 +30,7 @@ export function interviewChoices(
       const iso = item.nearestInterview?.scheduledAt ?? null;
       const when = formatInterviewWhen(iso, timeZone);
       const past = when !== null && at(item) < now.getTime();
-      const sub = when === null ? 'дата не указана' : past ? `интервью ${when}, прошло` : when;
+      const sub = when === null ? t('дата не указана') : past ? t('интервью {when}, прошло', { when }) : when;
       return { id: item.id, title: choiceTitle(item), sub, past };
     });
 }

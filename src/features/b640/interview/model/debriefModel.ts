@@ -1,3 +1,4 @@
+import { dayMonth } from '../../../../../shared/i18n/dates';
 import { t } from '../../../../../shared/i18n/t';
 import type { DebriefLine, DebriefMetrics } from '../../../../../server/domain/interviewDebrief';
 import type { InterviewDebriefView } from '../../../../../server/domain/interviewDebriefView';
@@ -40,16 +41,12 @@ export function debriefLeadSub(input: {
 }): string {
   const day =
     input.scheduledAt && !Number.isNaN(Date.parse(input.scheduledAt))
-      ? new Intl.DateTimeFormat('ru-RU', {
-          day: 'numeric',
-          month: 'long',
-          timeZone: input.timeZone,
-        }).format(new Date(input.scheduledAt))
+      ? dayMonth(new Date(input.scheduledAt), 'long', input.timeZone)
       : null;
   // Макет кончает строку собеседником; имя не склоняем, поэтому «собеседник: имя», без имени — формат.
   const name = input.interviewerName?.trim();
-  const who = name ? `собеседник: ${name}` : input.format?.trim() || null;
-  return [input.company?.trim() || null, day ? `интервью ${day}` : null, who]
+  const who = name ? t('собеседник: {name}', { name }) : input.format?.trim() || null;
+  return [input.company?.trim() || null, day ? t('интервью {day}', { day }) : null, who]
     .filter((part): part is string => Boolean(part))
     .join(' · ');
 }
@@ -70,14 +67,12 @@ export function shareParts(metrics: DebriefMetrics): ShareParts {
   };
 }
 
-function dayMonth(iso: string): string {
-  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(new Date(iso));
-}
-
 /** ⓘ «Откуда меры»: от какой записи, сколько минут, разделены ли голоса. */
 export function measuresTip(startedAt: string, metrics: DebriefMetrics, voiced: boolean): string {
-  const voices = voiced ? 'два голоса' : 'голоса не разделены';
-  return `Считаем по расшифровке записи от ${dayMonth(startedAt)}: ${durationText(metrics.durationMs)}, ${voices}. Только слова, паузы и темп`;
+  const values = { day: dayMonth(new Date(startedAt)), duration: durationText(metrics.durationMs) };
+  return voiced
+    ? t('Считаем по расшифровке записи от {day}: {duration}, два голоса. Только слова, паузы и темп', values)
+    : t('Считаем по расшифровке записи от {day}: {duration}, голоса не разделены. Только слова, паузы и темп', values);
 }
 
 /** Кто говорит в строке расшифровки; у загруженного файла голосов нет — `null`. */
@@ -85,8 +80,8 @@ export function speakerLabel(
   speaker: DebriefLine['speaker'],
   interviewerName: string | null,
 ): string | null {
-  if (speaker === 'candidate') return 'Вы';
-  if (speaker === 'interviewer') return interviewerName?.trim() || 'Интервьюер';
+  if (speaker === 'candidate') return t('Вы');
+  if (speaker === 'interviewer') return interviewerName?.trim() || t('Интервьюер');
   return null;
 }
 
@@ -94,8 +89,8 @@ const MEGABYTE = 1_048_576;
 /** Меньше мегабайта — в килобайтах: «83 КБ», а не «0 МБ». */
 export const fileSize = (bytes: number) =>
   bytes < MEGABYTE - 512
-    ? `${Math.max(1, Math.round(bytes / 1024))}\u00a0КБ`
-    : `${Math.round(bytes / MEGABYTE)}\u00a0МБ`;
+    ? t('{max} КБ', { max: Math.max(1, Math.round(bytes / 1024)) })
+    : t('{round} МБ', { round: Math.round(bytes / MEGABYTE) });
 
 /** Загруженный файл ещё расшифровывается или делится на голоса; разделён или сбой — уже нет. */
 export function transcriptPending(

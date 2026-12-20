@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
@@ -25,7 +26,7 @@ export function DebriefNotes(props: {
   return (
     <>
       <div className="field" id="own">
-        <label htmlFor="db-note">Ваши заметки</label>
+        <label htmlFor="db-note">{t('Ваши заметки')}</label>
         <textarea
           id="db-note"
           value={notes}
@@ -36,17 +37,17 @@ export function DebriefNotes(props: {
           }}
         />
       </div>
-      {state === 'saved' ? <StatusLine state="ok" text="Разбор сохранён" /> : null}
+      {state === 'saved' ? <StatusLine state="ok" text={t('Разбор сохранён')} /> : null}
       {state === 'failed' ? (
-        <StatusLine state="err" text="Разбор не сохранился. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Разбор не сохранился. Попробуйте ещё раз.')} />
       ) : null}
       <div className="actions m-commit">
         <Button variant="primary" disabled={state === 'saving'} onClick={() => void save()}>
           <Icon name="check" />
-          Сохранить разбор
+          {t('Сохранить разбор')}
         </Button>
         <Link className="btn" to={buildNodePath('o06')}>
-          Внести оффер
+          {t('Внести оффер')}
         </Link>
       </div>
     </>

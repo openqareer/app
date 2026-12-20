@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { InterviewSessionView } from '../../interview/interviewSimulatorApi';
@@ -64,12 +65,12 @@ function SaveSchema(props: {
           onClick={() => void save()}
         >
           <Icon name="bookmark" />
-          Сохранить схему в подготовку
+          {t('Сохранить схему в подготовку')}
         </Button>
       </div>
-      {state === 'ok' ? <StatusLine state="ok" text="Схема сохранена в подготовку." /> : null}
+      {state === 'ok' ? <StatusLine state="ok" text={t('Схема сохранена в подготовку.')} /> : null}
       {state === 'err' ? (
-        <StatusLine state="err" text="Не получилось сохранить схему. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Не получилось сохранить схему. Попробуйте ещё раз.')} />
       ) : null}
     </>
   );
@@ -87,18 +88,18 @@ function Vote(props: {
     try {
       setHelpful(await markHelpful(props.sessionId, props.questionId, value));
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Ответ не сохранился. Попробуйте ещё раз.'));
+      setError(apiErrorMessage(reason, t('Ответ не сохранился. Попробуйте ещё раз.')));
     }
   }
   return (
     <>
-      <div className="sd-vote" role="group" aria-label="Разбор помог?">
-        <span>Разбор помог?</span>
+      <div className="sd-vote" role="group" aria-label={t('Разбор помог?')}>
+        <span>{t('Разбор помог?')}</span>
         <Button variant="quiet" aria-pressed={helpful === true} onClick={() => void vote(true)}>
-          Да
+          {t('Да')}
         </Button>
         <Button variant="quiet" aria-pressed={helpful === false} onClick={() => void vote(false)}>
-          Нет
+          {t('Нет')}
         </Button>
       </div>
       {error ? <StatusLine state="err" text={error} /> : null}
@@ -117,7 +118,7 @@ function SchemaColumn({ blocks }: { readonly blocks: readonly SchemaBlock[] }) {
   if (blocks.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="sc-map">
-      <div className="eyebrow">Схема из вашего ответа</div>
+      <div className="eyebrow">{t('Схема из вашего ответа')}</div>
       <h3 className="mod-title" id="sc-map">
         {blockCountTitle(blocks.length)}
       </h3>
@@ -148,7 +149,7 @@ function ReviewBody(props: {
             <details className="sd-strong">
               <summary>
                 <Icon name="down" />
-                Пример сильного ответа
+                {t('Пример сильного ответа')}
               </summary>
               <p>{review.exampleAnswer}</p>
             </details>
@@ -161,7 +162,7 @@ function ReviewBody(props: {
           />
           <Link className="row-act" to={buildNodePath('i01', { responseId: props.responseId })}>
             <Icon name="file" />
-            Открыть памятку
+            {t('Открыть памятку')}
           </Link>
           <Vote sessionId={session.id} questionId={review.questionId} initial={review.helpful} />
         </section>
@@ -183,7 +184,7 @@ export function PracticeReview(props: {
   const sessionId = props.session.id;
   const questionId = question?.id ?? '';
   const load = useCallback(() => reviewPractice(sessionId, questionId), [sessionId, questionId]);
-  const { state, reload } = useAsync(load, 'Разбор не открылся.');
+  const { state, reload } = useAsync(load, t('Разбор не открылся.'));
   if (state.data) {
     return (
       <ReviewBody
@@ -203,12 +204,12 @@ export function PracticeReview(props: {
           text={state.error}
           action={
             <Button size="sm" onClick={reload}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
       ) : (
-        <LoadingState text="Разбираем ответ…" />
+        <LoadingState text={t('Разбираем ответ…')} />
       )}
     </div>
   );
