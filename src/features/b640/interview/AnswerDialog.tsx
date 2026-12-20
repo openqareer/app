@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState, type ReactNode } from 'react';
 import type { StarStoryView } from '../../../../shared/starStories';
 import { Button, Dialog, Icon, StatusLine } from '../kit';
@@ -34,7 +35,7 @@ function StoryList(props: {
   const name = useId();
   const options = [
     ...props.stories.map(({ id, title }) => ({ id, title })),
-    { id: OWN, title: 'Написать свой ответ' },
+    { id: OWN, title: t('Написать свой ответ') },
   ];
   return (
     <ul className="rows">
@@ -63,7 +64,7 @@ function OwnAnswer(props: {
   const id = useId();
   return (
     <div className="pf-f">
-      <label htmlFor={id}>Ваш ответ</label>
+      <label htmlFor={id}>{t('Ваш ответ')}</label>
       <textarea
         id={id}
         value={props.text}
@@ -75,7 +76,7 @@ function OwnAnswer(props: {
       {props.empty ? (
         <small className="is-err" id={`${id}-err`}>
           <Icon name="warn" />
-          Напишите ответ
+          {t('Напишите ответ')}
         </small>
       ) : null}
     </div>
@@ -111,10 +112,10 @@ export function AnswerDialog(props: AnswerDialogProps) {
   const footer = (
     <>
       <Button variant="primary" disabled={props.saving} onClick={save}>
-        {story ? 'Взять пример' : 'Сохранить ответ'}
+        {story ? t('Взять пример') : t('Сохранить ответ')}
       </Button>
       <Button variant="quiet" onClick={props.onClose}>
-        Отмена
+        {t('Отмена')}
       </Button>
     </>
   );

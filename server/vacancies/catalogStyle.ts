@@ -5,6 +5,7 @@
  */
 import { RU_SUMMARY_STYLE } from './catalogRuSummaryHtml';
 import { LISTING_STYLE } from './catalogListingStyle';
+import { NAV_SPLIT_STYLE } from './catalogNavSplitStyle';
 
 export const CATALOG_STYLE =
   `body{margin:0}
@@ -319,55 +320,7 @@ html[data-oq-signed-in][data-oq-admin] .ps-btn.ps-admin {
   color: var(--ps-blue);
   font-weight: 600;
 }
-/* «Инструменты»: a dropdown in the nav, a group in the phone menu. */
-.ps-tooldrop {
-  position: relative;
-}
-.ps-tooldrop-trigger {
-  gap: 6px;
-  cursor: pointer;
-}
-.ps-tooldrop-trigger::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin-left: 2px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.18s;
-}
-.ps-tooldrop-trigger[aria-expanded='true']::after {
-  transform: translateY(1px) rotate(225deg);
-}
-.ps-tooldrop.is-nav .ps-tooldrop-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 30;
-  display: grid;
-  min-width: 288px;
-  padding: 6px;
-  background: var(--ps-surface);
-  border: 1px solid var(--ps-line);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px oklch(20% 0.02 255 / 0.12);
-}
-.ps-tooldrop.is-nav .ps-tooldrop-menu a {
-  color: var(--ps-ink);
-}
-.ps-tooldrop-menu[hidden] {
-  display: none !important;
-}
-.ps-tooldrop.is-menu .ps-tooldrop-trigger {
-  justify-content: space-between;
-}
-.ps-tooldrop.is-menu .ps-tooldrop-menu {
-  display: flex;
-  flex-direction: column;
-  padding-left: 12px;
-}
-
+${NAV_SPLIT_STYLE}
 /* footer */
 .ps-plan {
   border-top: 1px solid var(--ps-line);

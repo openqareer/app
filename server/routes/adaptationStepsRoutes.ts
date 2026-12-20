@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { expectationLines } from '../domain/adaptationSteps';
@@ -15,10 +16,10 @@ const PATH = '/api/v1/candidate/career-diary/workplaces/:workplaceId/adaptation-
 async function handleSteps(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return undefined;
-  if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+  if (!principal.candidate) return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
   const id = z.string().uuid().safeParse((request.params as Record<string, unknown>).workplaceId);
   const workplace = id.success ? deps.candidateStore.careerDiaryRepo.getWorkplace(principal.candidate.id, id.data) : null;
-  if (!workplace) return sendError(reply, request, 404, 'career_diary_record_not_found', 'Запись дневника не найдена.', false);
+  if (!workplace) return sendError(reply, request, 404, 'career_diary_record_not_found', t('Запись дневника не найдена.'), false);
   const lines = expectationLines(workplace.expectations);
   const writer = deps.adaptationStepsWriter;
   let steps = null;

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type {
   CareerDiaryGoalSummary,
@@ -71,38 +72,38 @@ export function GoalHistory({
 }) {
   const rows = useHistory(goal.id, version);
   const now = today();
-  if (rows.state === 'loading') return <StatusLine state="wait" text="Загружаем замеры" />;
-  if (rows.state === 'error') return <StatusLine state="err" text="Замеры не загрузились" />;
+  if (rows.state === 'loading') return <StatusLine state="wait" text={t('Загружаем замеры')} />;
+  if (rows.state === 'error') return <StatusLine state="err" text={t('Замеры не загрузились')} />;
   const history = historyRows(goal, rows.items);
   const latest = history.at(-1);
   return (
     <details className="gt-hist">
       <summary>
-        <span className="gt-hist-l">{`Замеры · ${history.length}`}</span>
+        <span className="gt-hist-l">{t('Замеры · {count}', { count: history.length })}</span>
         {latest ? (
           <span className="gt-hist-v num">{`${shortDate(latest.at.slice(0, 10))} · ${ofTarget(goal, latest.value)}`}</span>
         ) : null}
         <Icon name="down" />
       </summary>
       <table className="dn-tbl">
-        <caption className="vh">История замеров</caption>
+        <caption className="vh">{t('История замеров')}</caption>
         <thead>
           <tr>
-            <th scope="col">Дата</th>
-            <th scope="col">Значение</th>
-            <th scope="col">Комментарий</th>
+            <th scope="col">{t('Дата')}</th>
+            <th scope="col">{t('Значение')}</th>
+            <th scope="col">{t('Комментарий')}</th>
           </tr>
         </thead>
         <tbody>
           {history.map((row) => (
             <tr key={row.key}>
-              <td data-l="Дата" className="num">
+              <td data-l={t('Дата')} className="num">
                 {longDate(row.at, now)}
               </td>
-              <td data-l="Значение" className="num">
+              <td data-l={t('Значение')} className="num">
                 {ofTarget(goal, row.value)}
               </td>
-              <td data-l="Комментарий">{row.note}</td>
+              <td data-l={t('Комментарий')}>{row.note}</td>
             </tr>
           ))}
         </tbody>

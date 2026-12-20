@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { useIsMobile } from '../kit/useMediaQuery';
 import type { CareerDiaryWorkplace } from '../../../../shared/careerDiary';
@@ -51,9 +52,9 @@ type Errors = Partial<Record<keyof Draft, string>>;
 
 function errorsOf(draft: Draft): Errors {
   return {
-    ...(draft.company.trim() ? {} : { company: 'Укажите компанию' }),
-    ...(draft.title.trim() ? {} : { title: 'Укажите должность' }),
-    ...(draft.startDate ? {} : { startDate: 'Укажите день выхода' }),
+    ...(draft.company.trim() ? {} : { company: t('Укажите компанию') }),
+    ...(draft.title.trim() ? {} : { title: t('Укажите должность') }),
+    ...(draft.startDate ? {} : { startDate: t('Укажите день выхода') }),
   };
 }
 
@@ -122,14 +123,14 @@ export function StartWorkplace({ onDone }: { readonly onDone: () => void }) {
   return (
     <>
       <section className="lead" aria-labelledby="ap-start">
-        <h2 className="lead-title is-long" id="ap-start">{mobile ? 'Куда вы выходите?' : 'Чтобы собрать план, укажите, куда вы выходите'}</h2>
+        <h2 className="lead-title is-long" id="ap-start">{mobile ? t('Куда вы выходите?') : t('Чтобы собрать план, укажите, куда вы выходите')}</h2>
       </section>
       <form className="gb-form" onSubmit={(event) => void submit(event)} aria-labelledby="ap-start">
         <CompanyField value={draft.company} error={errors.company} onChange={set('company')} onPick={pick} />
-        <Field id="ap-title" label="Должность" className="gb-name" value={draft.title} error={errors.title} onChange={set('title')} />
-        <Field id="ap-start-date" label="День выхода" className="gb-date" type="date" value={draft.startDate} error={errors.startDate} onChange={set('startDate')} />
+        <Field id="ap-title" label={t('Должность')} className="gb-name" value={draft.title} error={errors.title} onChange={set('title')} />
+        <Field id="ap-start-date" label={t('День выхода')} className="gb-date" type="date" value={draft.startDate} error={errors.startDate} onChange={set('startDate')} />
         <div className="gb-f gb-long">
-          <label htmlFor="ap-expectations">Что от вас ждут</label>
+          <label htmlFor="ap-expectations">{t('Что от вас ждут')}</label>
           <textarea
             id="ap-expectations"
             rows={5}
@@ -138,10 +139,10 @@ export function StartWorkplace({ onDone }: { readonly onDone: () => void }) {
             onChange={(event) => set('expectations')(event.currentTarget.value)}
           />
         </div>
-        {failed ? <StatusLine state="err" text="План не создался, попробуйте ещё раз" /> : null}
+        {failed ? <StatusLine state="err" text={t('План не создался, попробуйте ещё раз')} /> : null}
         <ActionDock
           kind="commit"
-          primary={<Button variant="primary" type="submit" icon="path" busy={busy}>Собрать план</Button>}
+          primary={<Button variant="primary" type="submit" icon="path" busy={busy}>{t('Собрать план')}</Button>}
         />
       </form>
     </>
@@ -165,11 +166,11 @@ export function StartTemplate({ onStart }: { readonly onStart: () => Promise<voi
   }
   return (
     <section className="lead" aria-labelledby="ap-empty">
-      <h2 className="lead-title" id="ap-empty">План первых 90 дней на новом месте</h2>
-      {failed ? <StatusLine state="err" text="План не создался, попробуйте ещё раз" /> : null}
+      <h2 className="lead-title" id="ap-empty">{t('План первых 90 дней на новом месте')}</h2>
+      {failed ? <StatusLine state="err" text={t('План не создался, попробуйте ещё раз')} /> : null}
       <ActionDock
         kind="commit"
-        primary={<Button variant="primary" icon="plus" busy={busy} onClick={() => void start()}>Начать план</Button>}
+        primary={<Button variant="primary" icon="plus" busy={busy} onClick={() => void start()}>{t('Начать план')}</Button>}
       />
     </section>
   );

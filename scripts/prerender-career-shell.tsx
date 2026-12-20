@@ -289,8 +289,9 @@ function toolStructuredData(options: {
 /**
  * B567: the builder renders its sample resume and copy before the bundle loads.
  * 28_500: the shared footer gained the «О проекте» link (+~60 bytes on every page).
+ * 29_000: B888, the shared header gained «Как это работает», «Скачать», «Блог» and two arrows (+~500 bytes).
  */
-const RESUME_BUILDER_DOCUMENT_BUDGET = 28_500;
+const RESUME_BUILDER_DOCUMENT_BUDGET = 29_000;
 
 async function writeResumeBuilderPage(
   html: string,
@@ -480,7 +481,7 @@ async function writeSalaryTemplate(html: string, distDirectory: string): Promise
   await writeFile(
     `${distDirectory}/salary-market.html`,
     withPageStyles(html, `<link rel="stylesheet" href="${stylesheet}">`)
-      .replace('</body>', '<script src="/assets/oq-chrome-2.js" defer></script></body>')
+      .replace('</body>', '<script src="/assets/oq-chrome-3.js" defer></script></body>')
       .replace(
         EMPTY_ROOT,
         renderToStaticMarkup(

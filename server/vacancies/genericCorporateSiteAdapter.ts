@@ -21,6 +21,7 @@ import {
   gateCorporateVacancies,
   type CorporateQualityVerdict,
 } from './corporateSourceQuality';
+import { readTeamtailorCard } from './teamtailorCards';
 import { hasScriptPageSigns } from './scriptPageSigns';
 import type { RenderScriptPage } from './scriptPageRenderer';
 
@@ -226,9 +227,10 @@ export function extractSemanticHtmlJobs(html: string, baseUrl: string): Extracte
       continue;
     }
 
-    let title = cleanText(innerHtml);
+    const teamtailor = readTeamtailorCard(innerHtml);
+    let title = teamtailor?.title ?? cleanText(innerHtml);
     const headingMatch = innerHtml.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i);
-    if (headingMatch?.[1]) {
+    if (!teamtailor && headingMatch?.[1]) {
       title = cleanText(headingMatch[1]);
     }
 
@@ -243,7 +245,8 @@ export function extractSemanticHtmlJobs(html: string, baseUrl: string): Extracte
       externalId: extId,
       title,
       url: fullUrl,
-      isRemote: /remote/i.test(title),
+      ...(teamtailor?.location ? { location: teamtailor.location } : {}),
+      isRemote: teamtailor ? teamtailor.mode === 'remote' : /remote/i.test(title),
       description: title,
     });
   }

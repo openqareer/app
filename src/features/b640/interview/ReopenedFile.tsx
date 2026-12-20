@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { DebriefRecordingView } from '../../../../server/domain/interviewDebriefView';
 import { useMockupLayout } from '../companies/useMockupLayout';
 import { FilePick } from './FilePick';
@@ -10,7 +11,7 @@ function Transcribing({ percent }: { readonly percent: number | null }) {
   if (percent === null) {
     return narrow ? (
       <p className="ls-state" role="status">
-        <span>Расшифровываем</span>
+        <span>{t('Расшифровываем')}</span>
       </p>
     ) : null;
   }
@@ -19,14 +20,14 @@ function Transcribing({ percent }: { readonly percent: number | null }) {
       <span
         className="meter"
         role="progressbar"
-        aria-label="Расшифровка"
+        aria-label={t('Расшифровка')}
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
       >
         <MeterFill percent={percent} />
       </span>
-      <span className="num">{`Расшифровываем · ${percent}\u00a0%`}</span>
+      <span className="num">{t('Расшифровываем · {percent} %', { percent })}</span>
     </div>
   );
 }
@@ -38,7 +39,7 @@ export function ReopenedFile(props: {
   readonly onPick: (file: File) => void;
 }) {
   const { file, durationMs, progress, status } = props.recording;
-  const pick = <FilePick label="Другой файл" quiet onPick={props.onPick} />;
+  const pick = <FilePick label={t('Другой файл')} quiet onPick={props.onPick} />;
   // Все части готовы, делятся голоса: «100 %» под «Расшифровываем» не показываем.
   const percent = status === 'ready' ? null : (progress?.percent ?? null);
   const running = props.transcribing ? <Transcribing percent={percent} /> : null;

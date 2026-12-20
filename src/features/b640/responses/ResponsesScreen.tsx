@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { listApplicationsPool, type ApplicationView } from '../../applications/applicationsApi';
 import { Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
@@ -14,7 +15,7 @@ import { useApplicationNotes, type ApplicationNotes } from './data/notesApi';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
   DEFAULT_SORT,
-  STAGE_CHIPS,
+  stageChips,
   chipCounts,
   filterRows,
   funnelSummary,
@@ -25,7 +26,7 @@ import {
   type SortState,
   type StageChip,
 } from './model/responseList';
-import { buildResponseRow, pluralRu } from './model/responseRow';
+import { buildResponseRow } from './model/responseRow';
 import { FunnelStrip, RejectionStrip } from './FunnelStrip';
 import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
@@ -55,13 +56,13 @@ function EmptyResponses({ nodeCode }: { readonly nodeCode: string }) {
       <section className="col vl-empty-wrap" aria-labelledby="oe-title">
         <div className="vl-empty ot-none" role="status">
           <h2 className="vl-empty-t" id="oe-title">
-            Откликов пока нет
+            {t('Откликов пока нет')}
           </h2>
-          <p>Здесь будут все ваши отклики и ответы компаний.</p>
+          <p>{t('Здесь будут все ваши отклики и ответы компаний.')}</p>
           <div className="actions">
             <Link className="btn is-primary" to={buildNodePath('s07')}>
               <Icon name="search" />
-              Подобрать вакансии
+              {t('Подобрать вакансии')}
             </Link>
           </div>
           <OwnResponseLink manual />
@@ -81,7 +82,7 @@ interface ListState {
 }
 
 function useResponsesList(): ListState {
-  const { state, reload, setData } = useAsync(loadResponses, 'Отклики не загрузились.');
+  const { state, reload, setData } = useAsync(loadResponses, t('Отклики не загрузились.'));
   const marks = useResponseMarks();
   const manual = useManualQueue();
   const onChanged = useCallback(
@@ -141,7 +142,7 @@ function RetryLine({ text, onRetry }: { readonly text: string; readonly onRetry:
       text={text}
       action={
         <Button size="sm" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -162,17 +163,20 @@ interface HeadProps {
 
 function ListHead(props: HeadProps) {
   const { titleId, total, counts, chips, onChips, sort, onSort, onlyFilled } = props;
-  const shownChips = STAGE_CHIPS.filter(
+  const shownChips = stageChips().filter(
     (chip) => !onlyFilled || chip.id === 'auto' || counts[chip.id] > 0 || chips.includes(chip.id),
   );
   const mobile = useIsMobile();
-  const title = `${total} ${pluralRu(total, ['отклик', 'отклика', 'откликов'])}`;
+  const title = t(
+    '{total, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}',
+    { total },
+  );
   // Первые дни на 390: заголовок стоит под стадиями, в одной строке с сортировкой.
   const inSort = mobile && onlyFilled;
   return (
     <div className="list-head ot-head">
       {inSort ? null : <h2 id={titleId}>{title}</h2>}
-      <div className="chips" role="group" aria-label="Стадии">
+      <div className="chips" role="group" aria-label={t('Стадии')}>
         {shownChips.map((chip) => {
           const pressed = chips.includes(chip.id);
           return (
@@ -275,9 +279,9 @@ function ListRows(props: RowsProps) {
     return (
       <div className="ot-none">
         <p className="ls-state" role="status">
-          В этих стадиях откликов нет
+          {t('В этих стадиях откликов нет')}
         </p>
-        {mobile ? <Button onClick={onShowAll}>Показать все отклики</Button> : null}
+        {mobile ? <Button onClick={onShowAll}>{t('Показать все отклики')}</Button> : null}
       </div>
     );
   }
@@ -490,19 +494,19 @@ function ListFoot({ view, missing, onMore }: FootProps) {
       {missing ? (
         <StatusLine
           state="err"
-          text={mobile ? 'Такого отклика нет. Возможно, его удалили.' : 'Такого отклика нет'}
+          text={mobile ? t('Такого отклика нет. Возможно, его удалили.') : t('Такого отклика нет')}
           action={
             <Link className="btn is-sm" to={buildNodePath('o01')}>
-              К откликам
+              {t('К откликам')}
             </Link>
           }
         />
       ) : null}
       {view.left > 0 ? (
         <div className="vl-foot">
-          <span className="vl-shown num">{`${view.total - view.left} из ${view.total}`}</span>
+          <span className="vl-shown num">{t('{shown} из {total}', { shown: view.total - view.left, total: view.total })}</span>
           <Button icon="down" onClick={onMore}>
-            {`Показать ещё ${Math.min(PAGE_SIZE, view.left)}`}
+            {t('Показать ещё {count}', { count: Math.min(PAGE_SIZE, view.left) })}
           </Button>
         </div>
       ) : null}
@@ -538,7 +542,7 @@ export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
           <RetryLine text={list.state.error} onRetry={list.reload} />
         ) : (
           <p className="ls-state" role="status">
-            Загружаем отклики…
+            {t('Загружаем отклики…')}
           </p>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import {
   diaryWeekStart,
@@ -35,9 +36,9 @@ interface KindChipsProps {
 }
 
 function KindChips({ kind, onPick }: KindChipsProps) {
-  const options = [{ kind: null, chip: 'Все' }, ...KINDS];
+  const options = [{ kind: null, chip: t('Все') }, ...KINDS];
   return (
-    <div className="chips dn-kinds" role="group" aria-label="Фильтр по типу записи">
+    <div className="chips dn-kinds" role="group" aria-label={t('Фильтр по типу записи')}>
       {options.map((option) => (
         <button
           key={option.chip}
@@ -59,7 +60,8 @@ interface NextGoal {
   readonly dueDate: string;
 }
 
-const nextText = (goal: NextGoal) => `${weekdayDate(goal.dueDate)} · срок цели «${goal.title}»`;
+const nextText = (goal: NextGoal) => 
+  t('{date} · срок цели «{title}»', { date: weekdayDate(goal.dueDate), title: goal.title });
 
 const longWeekday = (date: string) => `${weekdayDate(date).split(',')[0]}, ${longDate(date)}`;
 
@@ -68,7 +70,7 @@ function NextMobile({ goal }: { readonly goal: NextGoal | null }) {
   return (
     <Link className="dn-next-m only-mob" to={buildNodePath('d02a', { goalId: goal.id })}>
       <Icon name="calendar" />
-      <span className="dn-next-l">Ближайшее</span>
+      <span className="dn-next-l">{t('Ближайшее')}</span>
       {/* Макет 390: месяц полностью — «Пт, 27 февраля». */}
       <span className="dn-next-t">
         {nextText(goal).replace(weekdayDate(goal.dueDate), longWeekday(goal.dueDate))}
@@ -83,11 +85,11 @@ function NextSide({ goal }: { readonly goal: NextGoal | null }) {
   return (
     <section className="dn-side only-desk" aria-labelledby="dn-next">
       <h2 className="dn-side-h" id="dn-next">
-        Ближайшее
+        {t('Ближайшее')}
       </h2>
       <p className="dn-side-t">{nextText(goal)}</p>
       <Link className="btn" to={buildNodePath('d02')}>
-        Подготовить цели
+        {t('Подготовить цели')}
       </Link>
     </section>
   );
@@ -133,18 +135,18 @@ function FeedView({
           onDelete={onDelete}
         />
       ))}
-      {feed.items.length === 0 ? <p className="vl-empty">Записей такого типа пока нет.</p> : null}
+      {feed.items.length === 0 ? <p className="vl-empty">{t('Записей такого типа пока нет.')}</p> : null}
       {feed.nextCursor ? (
         <div className="vl-foot ct-foot">
           <Button icon={mobile ? 'down' : undefined} busy={loadingMore} onClick={api.loadMore}>
-            <span>Показать ещё</span>
+            <span>{t('Показать ещё')}</span>
           </Button>
         </div>
       ) : null}
       {moreFailed ? (
         <StatusLine
           state="err"
-          text="Не удалось загрузить"
+          text={t('Не удалось загрузить')}
           action={<RetryButton onClick={api.loadMore} />}
         />
       ) : null}
@@ -203,9 +205,9 @@ export function EntriesScreen({ node }: { readonly node: B640Node }) {
         <QuickEntry kind={kind ?? 'note'} onCreated={feed.put} />
         <NextMobile goal={next} />
         {blank ? null : <KindChips kind={kind} onPick={setKind} />}
-        {state.state === 'loading' ? <LoadState text="Загружаем записи" /> : null}
+        {state.state === 'loading' ? <LoadState text={t('Загружаем записи')} /> : null}
         {state.state === 'error' ? (
-          <LoadState text="Записи не загрузились" retry={<RetryButton onClick={retry} />} />
+          <LoadState text={t('Записи не загрузились')} retry={<RetryButton onClick={retry} />} />
         ) : null}
         {state.state === 'ready' ? (
           <FeedView

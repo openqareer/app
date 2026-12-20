@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -88,13 +89,13 @@ function offerNotFound(request: FastifyRequest, reply: FastifyReply): FastifyRep
     request,
     404,
     'offer_not_found',
-    'Оффер по этому отклику не найден.',
+    t('Оффер по этому отклику не найден.'),
     false,
   );
 }
 
 function invalidBody(request: FastifyRequest, reply: FastifyReply): FastifyReply {
-  return sendError(reply, request, 400, 'invalid_body', 'Проверьте введённые значения.', false);
+  return sendError(reply, request, 400, 'invalid_body', t('Проверьте введённые значения.'), false);
 }
 
 const getSummary: Handler = async (ctx, request, reply) => {

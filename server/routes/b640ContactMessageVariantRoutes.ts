@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MAX_TEXT_VARIANTS } from '../../shared/textVariants';
@@ -56,7 +57,7 @@ async function prepareJob(
     return null;
   };
   const body = bodySchema.safeParse(request.body ?? {});
-  if (!body.success) return refuse(400, 'invalid_variant_request', 'Проверьте пожелание.');
+  if (!body.success) return refuse(400, 'invalid_variant_request', t('Проверьте пожелание.'));
   const id = idSchema.safeParse((request.params as { id?: string }).id);
   const message = id.success ? stores.messages.get(candidate.id, id.data) : null;
   if (!message) {
@@ -64,7 +65,7 @@ async function prepareJob(
     return null;
   }
   if (message.state === 'sent') {
-    return refuse(409, 'message_already_sent', 'Сообщение уже отмечено отправленным.');
+    return refuse(409, 'message_already_sent', t('Сообщение уже отмечено отправленным.'));
   }
   const subject = { candidateId: candidate.id, kind: 'message' as const, subjectId: message.id };
   if (stores.variants.count(subject) >= MAX_TEXT_VARIANTS) {
@@ -125,7 +126,7 @@ async function discardDraft(
   const message = id.success ? stores.messages.get(candidate.id, id.data) : null;
   if (!message) return notFound(request, reply);
   if (!stores.messages.discard(candidate.id, message.id)) {
-    return sendError(reply, request, 409, 'message_already_sent', 'Сообщение уже отмечено отправленным.', false);
+    return sendError(reply, request, 409, 'message_already_sent', t('Сообщение уже отмечено отправленным.'), false);
   }
   stores.variants.removeAll({ candidateId: candidate.id, kind: 'message', subjectId: message.id });
   return reply.code(204).send();
@@ -142,7 +143,7 @@ function register(app: FastifyInstance, deps: RouteDeps, stores: Stores): void {
     if (!job) return reply;
     const flight = `${job.subject.candidateId}:${job.message.id}`;
     if (inFlight.has(flight)) {
-      return sendError(reply, request, 409, 'variant_in_progress', 'Вариант уже собирается.', true);
+      return sendError(reply, request, 409, 'variant_in_progress', t('Вариант уже собирается.'), true);
     }
     inFlight.add(flight);
     try {

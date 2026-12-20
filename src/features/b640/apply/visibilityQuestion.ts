@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '../../../../shared/i18n/t';
 import type { QuestionnaireQuestion } from '../../../../shared/applicationQuestionnaire';
 
 export const VISIBILITY_YES = 'Да';
@@ -6,7 +7,7 @@ export const VISIBILITY_YES = 'Да';
 /** Вопрос hh.ru о показе резюме: отвечает кандидат, в ответы работодателю он не входит. */
 export const VISIBILITY_QUESTION: QuestionnaireQuestion = {
   id: 'hh-visibility',
-  text: 'hh.ru покажет ваше резюме работодателям из другой страны. Разрешить?',
+  text: t('hh.ru покажет ваше резюме работодателям из другой страны. Разрешить?'),
   required: true,
   kind: 'choice',
   options: [VISIBILITY_YES, 'Нет'],

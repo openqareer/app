@@ -2,17 +2,18 @@
  * B679: разбор отказов. Догадка «вероятно, не хватило» строится только из требования
  * вакансии и сверки с подтверждёнными фактами профиля; своё мнение кандидат отмечает сам.
  */
+import { t } from './i18n/t';
 
 export const REJECTION_REASONS = ['level', 'experience', 'money', 'no_answer', 'other'] as const;
 export type RejectionReason = (typeof REJECTION_REASONS)[number];
 
-export const REJECTION_REASON_LABELS: Readonly<Record<RejectionReason, string>> = {
-  level: 'Уровень',
-  experience: 'Опыт',
-  money: 'Деньги',
-  no_answer: 'Не ответили',
-  other: 'Другое',
-};
+export const rejectionReasonLabels = (): Readonly<Record<RejectionReason, string>> => ({
+  level: t('Уровень'),
+  experience: t('Опыт'),
+  money: t('Деньги'),
+  no_answer: t('Не ответили'),
+  other: t('Другое'),
+});
 
 /** Меньше стольких отправленных откликов — выводов не делаем (порог сводки воронки). */
 export const REJECTION_REVIEW_MIN_SAMPLE = 20;

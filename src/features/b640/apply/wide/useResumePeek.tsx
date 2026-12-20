@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import { Button, Dialog } from '../../kit';
 import { useOnePage } from '../inlineApply';
@@ -14,11 +15,11 @@ export function useResumePeek(sheet: ReactNode) {
     sheet: <div className="ap-peek">{sheet}</div>,
     button: (
       <Button variant="quiet" icon="eye" onClick={() => setOpen(true)}>
-        Открыть
+        {t('Открыть')}
       </Button>
     ),
     dialog: (
-      <Dialog open={open} onClose={() => setOpen(false)} title="Резюме" className="ap-peek-dialog">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('Резюме')} className="ap-peek-dialog">
         {sheet}
       </Dialog>
     ),

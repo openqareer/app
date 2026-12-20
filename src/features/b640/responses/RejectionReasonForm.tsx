@@ -1,8 +1,9 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useId, useState } from 'react';
 import {
   REJECTION_NOTE_MAX_LENGTH,
   REJECTION_REASONS,
-  REJECTION_REASON_LABELS,
+  rejectionReasonLabels,
   type RejectionReason,
   type RejectionReviewItem,
 } from '../../../../shared/rejectionReview';
@@ -23,6 +24,7 @@ interface ChipsProps {
 }
 
 function ReasonChips({ labelId, reason, onPick }: ChipsProps) {
+  const labels = rejectionReasonLabels();
   return (
     <div className="chips" role="group" aria-labelledby={labelId}>
       {REJECTION_REASONS.map((value) => (
@@ -33,7 +35,7 @@ function ReasonChips({ labelId, reason, onPick }: ChipsProps) {
           aria-pressed={reason === value}
           onClick={() => onPick(value)}
         >
-          {REJECTION_REASON_LABELS[value]}
+          {labels[value]}
         </button>
       ))}
     </div>
@@ -58,7 +60,7 @@ function NoteField({ id, note, onChange }: NoteFieldProps) {
   return (
     <div className="field">
       <label htmlFor={id}>
-        Что написали <span className="au3-opt">необязательно</span>
+        {t('Что написали')} <span className="au3-opt">{t('необязательно')}</span>
       </label>
       <textarea
         id={id}
@@ -80,7 +82,7 @@ interface SaveButtonProps {
 function ReviewLink({ focus }: { readonly focus: boolean }) {
   return (
     <Link className={focus ? 'btn is-quiet rv-fix' : 'row-act'} to={buildNodePath('o07')}>
-      Что исправить
+      {t('Что исправить')}
     </Link>
   );
 }
@@ -94,7 +96,7 @@ function SaveButton({ focus, busy, onSave }: SaveButtonProps) {
       busy={busy}
       onClick={onSave}
     >
-      Отметить, чего не хватило
+      {t('Отметить, чего не хватило')}
     </Button>
   );
   if (focus && mobile) return <ActionDock kind="auto" primary={button} />;
@@ -116,7 +118,7 @@ function useReasonDraft(applicationId: string, item: FormProps['item']) {
 
   function save() {
     if (!reason) {
-      setSaving({ kind: 'error', text: 'Выберите, чего не хватило.' });
+      setSaving({ kind: 'error', text: t('Выберите, чего не хватило.') });
       return;
     }
     setSaving({ kind: 'busy' });
@@ -125,7 +127,7 @@ function useReasonDraft(applicationId: string, item: FormProps['item']) {
       .catch((error: unknown) =>
         setSaving({
           kind: 'error',
-          text: apiErrorMessage(error, 'Не получилось сохранить. Повторите.'),
+          text: apiErrorMessage(error, t('Не получилось сохранить. Повторите.')),
         }),
       );
   }
@@ -151,12 +153,12 @@ function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps
       <ReasonChips labelId={labelId} reason={reason} onPick={pick} />
       <NoteField id={`${id}-note`} note={note} onChange={write} />
       <SaveButton focus={focus} busy={saving.kind === 'busy'} onSave={save} />
-      {saving.kind === 'done' ? <ResultLine text="Отмечено" /> : null}
+      {saving.kind === 'done' ? <ResultLine text={t('Отмечено')} /> : null}
       {saving.kind === 'error' ? (
         <StatusLine
           state="err"
           text={saving.text}
-          action={reason ? <Button onClick={save}>Повторить</Button> : undefined}
+          action={reason ? <Button onClick={save}>{t('Повторить')}</Button> : undefined}
         />
       ) : null}
       {focus && !mobile ? null : <ReviewLink focus={false} />}
@@ -177,11 +179,11 @@ export function RejectionReasonForm({
 }) {
   const labelId = useId();
   const load = useCallback((signal: AbortSignal) => getRejectionReview(signal), []);
-  const { state } = useAsync(load, 'Разбор не загрузился.');
+  const { state } = useAsync(load, t('Разбор не загрузился.'));
   if (state.status === 'loading' && !state.data) {
     return (
       <p className="ls-state" role="status">
-        Загружаем разбор…
+        {t('Загружаем разбор…')}
       </p>
     );
   }
@@ -191,10 +193,10 @@ export function RejectionReasonForm({
     <div className="od-was">
       {focus ? (
         <h3 className="rv-ask" id={labelId}>
-          Как думаете, чего не хватило?
+          {t('Как думаете, чего не хватило?')}
         </h3>
       ) : (
-        <h4 id={labelId}>Как думаете, чего не хватило?</h4>
+        <h4 id={labelId}>{t('Как думаете, чего не хватило?')}</h4>
       )}
       {item?.guess ? <p>{guessLine(item.guess)}</p> : null}
       <ReasonFields labelId={labelId} applicationId={applicationId} item={item} focus={focus} />

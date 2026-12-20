@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import { useMockupLayout } from '../companies/useMockupLayout';
 import { Icon } from '../kit';
@@ -41,10 +42,10 @@ interface TextSpec {
 }
 
 const FORMAT_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
-  { value: '', label: 'Не указан' },
-  { value: 'remote', label: 'Удалённо' },
-  { value: 'hybrid', label: 'Гибрид' },
-  { value: 'office', label: 'Офис' },
+  { value: '', label: t('Не указан') },
+  { value: 'remote', label: t('Удалённо') },
+  { value: 'hybrid', label: t('Гибрид') },
+  { value: 'office', label: t('Офис') },
 ];
 
 function Field(props: {
@@ -68,7 +69,7 @@ function Field(props: {
       {props.children}
       {props.mark === 'letter' ? (
         <span className="vh" id={`of-${props.id}-src`}>
-          из письма, проверьте
+          {t('из письма, проверьте')}
         </span>
       ) : null}
       {props.error ? (
@@ -88,7 +89,7 @@ function TextField({ spec, ...props }: OfferFieldsProps & { readonly spec: TextS
   const found = (left ? leftFieldError(spec.key, value) : undefined) ?? props.errors[spec.key];
   // 390 (галерея g25): строка про испытательный срок — словами макета.
   const error =
-    narrow && found && spec.key === 'probationMonths' ? 'Укажите срок от 0 до 12 месяцев' : found;
+    narrow && found && spec.key === 'probationMonths' ? t('Укажите срок от 0 до 12 месяцев') : found;
   const mark = markOf(props, spec.key);
   return (
     <Field id={spec.key} label={spec.label} wide={spec.wide} error={error} mark={mark}>
@@ -143,7 +144,7 @@ function SegmentField(props: ChoiceProps) {
       </div>
       {mark === 'letter' ? (
         <span className="vh" id={`of-${props.id}-src`}>
-          из письма, проверьте
+          {t('из письма, проверьте')}
         </span>
       ) : null}
     </fieldset>
@@ -179,46 +180,46 @@ function DropdownField(props: ChoiceProps) {
 }
 
 const NEW_FIELDS: readonly TextSpec[] = [
-  { key: 'company', label: 'Компания', placeholder: 'Например, Вектор Банк', mode: 'text' },
+  { key: 'company', label: t('Компания'), placeholder: t('Например, Вектор Банк'), mode: 'text' },
   {
     key: 'title',
-    label: 'Должность',
-    placeholder: 'Например, руководитель разработки',
+    label: t('Должность'),
+    placeholder: t('Например, руководитель разработки'),
     mode: 'text',
   },
 ];
 
 const MIDDLE_FIELDS: readonly TextSpec[] = [
-  { key: 'respondBy', label: 'Срок ответа', placeholder: 'дд.мм.гггг', mode: 'numeric' },
-  { key: 'probationMonths', label: 'Испытательный срок (мес.)', placeholder: '3', mode: 'numeric' },
+  { key: 'respondBy', label: t('Срок ответа'), placeholder: t('дд.мм.гггг'), mode: 'numeric' },
+  { key: 'probationMonths', label: t('Испытательный срок (мес.)'), placeholder: '3', mode: 'numeric' },
   {
     key: 'probationSalary',
-    label: 'Оклад на испытательном',
-    placeholder: 'Если отличается от оклада',
+    label: t('Оклад на испытательном'),
+    placeholder: t('Если отличается от оклада'),
     mode: 'numeric',
   },
-  { key: 'tax', label: 'Налог, %', placeholder: 'Например, 13', mode: 'numeric' },
+  { key: 'tax', label: t('Налог, %'), placeholder: t('Например, 13'), mode: 'numeric' },
 ];
 
 const WIDE_FIELDS: readonly TextSpec[] = [
   {
     key: 'benefits',
-    label: 'Бенефиты (через запятую)',
-    placeholder: 'ДМС со стоматологией, оплата спорта, техника',
+    label: t('Бенефиты (через запятую)'),
+    placeholder: t('ДМС со стоматологией, оплата спорта, техника'),
     mode: 'text',
     wide: true,
   },
   {
     key: 'risks',
-    label: 'Риски и нюансы (через запятую)',
-    placeholder: 'Серая премия, частые переработки, обязательный офис',
+    label: t('Риски и нюансы (через запятую)'),
+    placeholder: t('Серая премия, частые переработки, обязательный офис'),
     mode: 'text',
     wide: true,
   },
   {
     key: 'source',
-    label: 'Источник данных',
-    placeholder: 'Письмо, звонок рекрутера, сайт компании',
+    label: t('Источник данных'),
+    placeholder: t('Письмо, звонок рекрутера, сайт компании'),
     mode: 'text',
     wide: true,
   },
@@ -232,22 +233,22 @@ export function OfferFields(props: OfferFieldsProps) {
         ? NEW_FIELDS.map((spec) => <TextField key={spec.key} spec={spec} {...props} />)
         : null}
       <TextField
-        spec={{ key: 'base', label: 'Оклад', placeholder: 'Например, 300000', mode: 'numeric' }}
+        spec={{ key: 'base', label: t('Оклад'), placeholder: t('Например, 300000'), mode: 'numeric' }}
         {...props}
       />
       <SelectField
         {...props}
         id="period"
-        label="Период оклада"
+        label={t('Период оклада')}
         options={[
-          { value: 'month', label: 'В месяц' },
-          { value: 'year', label: 'В год' },
+          { value: 'month', label: t('В месяц') },
+          { value: 'year', label: t('В год') },
         ]}
       />
       <SelectField
         {...props}
         id="currency"
-        label="Валюта"
+        label={t('Валюта')}
         options={[
           { value: 'RUB', label: 'RUB (₽)' },
           { value: 'USD', label: 'USD ($)' },
@@ -257,13 +258,13 @@ export function OfferFields(props: OfferFieldsProps) {
       <TextField
         spec={{
           key: 'bonus',
-          label: 'Годовой бонус / премия',
-          placeholder: 'Например, 500000',
+          label: t('Годовой бонус / премия'),
+          placeholder: t('Например, 500000'),
           mode: 'numeric',
         }}
         {...props}
       />
-      <SelectField {...props} id="format" label="Формат работы" options={FORMAT_OPTIONS} />
+      <SelectField {...props} id="format" label={t('Формат работы')} options={FORMAT_OPTIONS} />
       {MIDDLE_FIELDS.map((spec) => (
         <TextField key={spec.key} spec={spec} {...props} />
       ))}

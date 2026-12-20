@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, useState, type MutableRefObject } from 'react';
 import type { ApplicationStage } from '../../../../shared/applicationStage';
 import {
@@ -21,12 +22,12 @@ export interface Mark {
   readonly done: string;
 }
 
-const MARKS: readonly Mark[] = [
-  { stage: 'responded', label: 'Ответили', done: 'Отмечено: ответили' },
-  { stage: 'interview', label: 'Пригласили на интервью', done: 'Отмечено: интервью' },
-  { stage: 'offer', label: 'Прислали оффер', done: 'Отмечено: оффер' },
-  { stage: 'rejected', label: 'Отказали', done: 'Отмечено: отказ' },
-  { stage: 'archived', label: 'В архив', done: 'Отклик в архиве' },
+const allMarks = (): readonly Mark[] => [
+  { stage: 'responded', label: t('Ответили'), done: t('Отмечено: ответили') },
+  { stage: 'interview', label: t('Пригласили на интервью'), done: t('Отмечено: интервью') },
+  { stage: 'offer', label: t('Прислали оффер'), done: t('Отмечено: оффер') },
+  { stage: 'rejected', label: t('Отказали'), done: t('Отмечено: отказ') },
+  { stage: 'archived', label: t('В архив'), done: t('Отклик в архиве') },
 ];
 
 const STAGE_ORDER: readonly ApplicationStage[] = [
@@ -44,9 +45,9 @@ export function marksFor(stage: ApplicationStage): readonly Mark[] {
   if (stage === 'archived') return [];
   // B645: черновик и отказ можно только убрать в архив.
   if (stage === 'saved' || stage === 'rejected')
-    return MARKS.filter((mark) => mark.stage === 'archived');
+    return allMarks().filter((mark) => mark.stage === 'archived');
   const at = STAGE_ORDER.indexOf(stage);
-  return MARKS.filter((mark) => STAGE_ORDER.indexOf(mark.stage) > at);
+  return allMarks().filter((mark) => STAGE_ORDER.indexOf(mark.stage) > at);
 }
 
 type Change = (current: ApplicationView) => Promise<ApplicationView>;
@@ -113,7 +114,7 @@ export function useResponseActions(
       .write(change)
       .then(() => {
         setOutcome(done ? { kind: 'done', text: done } : { kind: 'idle' });
-        if (undo) toast.show({ text: done, undo: { label: 'Отменить', onUndo: undo } });
+        if (undo) toast.show({ text: done, undo: { label: t('Отменить'), onUndo: undo } });
       })
       .catch((reason: unknown) =>
         setOutcome({
@@ -124,21 +125,21 @@ export function useResponseActions(
       );
   }
 
-  const save = 'Не получилось сохранить. Повторите.';
+  const save = t('Не получилось сохранить. Повторите.');
   return {
     outcome,
     mark: (target) => {
       const previous = application.stage;
       run(stageChange(target.stage), target.done, save, () =>
-        run(stageChange(previous), '', 'Не получилось отменить. Повторите.'),
+        run(stageChange(previous), '', t('Не получилось отменить. Повторите.')),
       );
     },
     remindSent: () =>
-      run((current) => recordFollowUpSent(current.id), 'Отмечено: вы напомнили о себе', save),
+      run((current) => recordFollowUpSent(current.id), t('Отмечено: вы напомнили о себе'), save),
     restore: () =>
       run(
         (current) => restoreApplicationFromArchive(current.id, current.version),
-        'Отклик возвращён из архива',
+        t('Отклик возвращён из архива'),
         save,
       ),
   };

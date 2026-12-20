@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import {
   DIARY_ENTRY_TEXT_MAX,
@@ -64,7 +65,7 @@ function EditorRow({ id, draft, goals, change }: FieldsProps) {
   return (
     <div className="dn-edit-row">
       <div className="field">
-        <label htmlFor={`${id}-d`}>День</label>
+        <label htmlFor={`${id}-d`}>{t('День')}</label>
         <DateInput
           id={`${id}-d`}
           value={draft.date}
@@ -73,10 +74,10 @@ function EditorRow({ id, draft, goals, change }: FieldsProps) {
         />
       </div>
       <div className="field">
-        <label htmlFor={`${id}-k`}>Тип</label>
+        <label htmlFor={`${id}-k`}>{t('Тип')}</label>
         <select
           id={`${id}-k`}
-          aria-label="Тип записи"
+          aria-label={t('Тип записи')}
           value={draft.kind}
           onChange={(event) => change({ kind: event.target.value as CareerDiaryEntryKind })}
         >
@@ -88,14 +89,14 @@ function EditorRow({ id, draft, goals, change }: FieldsProps) {
         </select>
       </div>
       <div className="field">
-        <label htmlFor={`${id}-g`}>Цель</label>
+        <label htmlFor={`${id}-g`}>{t('Цель')}</label>
         <select
           id={`${id}-g`}
-          aria-label="Цель"
+          aria-label={t('Цель')}
           value={draft.goalId}
           onChange={(event) => change({ goalId: event.target.value })}
         >
-          <option value="">Без цели</option>
+          <option value="">{t('Без цели')}</option>
           {goals.map((option) => (
             <option key={option.id} value={option.id}>
               {option.title}
@@ -121,14 +122,14 @@ export function EntryEditor({ entry, goals, onCancel, onSaved }: EntryEditorProp
   return (
     <form
       className="dn-edit"
-      aria-label="Изменить запись"
+      aria-label={t('Изменить запись')}
       onSubmit={(event) => {
         event.preventDefault();
         void save();
       }}
     >
       <div className="field">
-        <label htmlFor={`${id}-t`}>Запись</label>
+        <label htmlFor={`${id}-t`}>{t('Запись')}</label>
         <textarea
           id={`${id}-t`}
           value={draft.text}
@@ -138,14 +139,14 @@ export function EntryEditor({ entry, goals, onCancel, onSaved }: EntryEditorProp
       </div>
       <EditorRow id={id} draft={draft} goals={goals} change={change} />
       {failed ? (
-        <StatusLine state="err" text="Запись не сохранилась" action={<RetryButton submit />} />
+        <StatusLine state="err" text={t('Запись не сохранилась')} action={<RetryButton submit />} />
       ) : null}
       <div className="actions">
         <button className="btn is-primary is-sm" type="submit" disabled={busy || blank}>
-          Сохранить
+          {t('Сохранить')}
         </button>
         <button className="btn is-sm" type="button" onClick={onCancel}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </form>

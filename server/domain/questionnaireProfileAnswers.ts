@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type {
   QuestionnaireQuestion,
   QuestionnaireSuggestion,
@@ -23,14 +24,14 @@ export interface QuestionnaireProfileFacts {
   readonly openToRelocation?: boolean;
 }
 
-const SOURCE_CONTACTS = 'Из контактов вашего профиля';
-const SOURCE_SEARCH = 'Из условий поиска в вашем профиле';
+const fromContacts = () => t('Из контактов вашего профиля');
+const fromSearch = () => t('Из условий поиска в вашем профиле');
 
 interface Rule {
   readonly matches: RegExp;
   /** Вопросы, похожие по словам, но о другом: «название компании», «код страны». */
   readonly except?: RegExp;
-  readonly source: string;
+  readonly source: () => string;
   readonly value: (facts: QuestionnaireProfileFacts, question: string) => string | undefined;
 }
 
@@ -84,7 +85,7 @@ const RULES: readonly Rule[] = [
     matches: RELOCATION,
     // «Готовы переехать в Берлин?» — про конкретное место, в профиле этого нет.
     except: /relocat\w* to\b|(переезд\S*|переехать|релокаци\S*) в(?!\p{L})/iu,
-    source: SOURCE_SEARCH,
+    source: fromSearch,
     value: (facts, question) => {
       if (!facts.openToRelocation) return undefined;
       return /\p{Script=Cyrillic}/u.test(question) ? 'Да' : 'Yes';
@@ -92,48 +93,48 @@ const RULES: readonly Rule[] = [
   },
   {
     matches: /linkedin/iu,
-    source: SOURCE_CONTACTS,
+    source: fromContacts,
     value: (facts) => clean(facts.linkedinUrl) ?? linkedinFromLinks(facts.links),
   },
-  { matches: /github/iu, source: SOURCE_CONTACTS, value: (facts) => facts.links?.find(isGithub) },
+  { matches: /github/iu, source: fromContacts, value: (facts) => facts.links?.find(isGithub) },
   {
     matches: /web\s?site|portfolio|personal (site|page)|сайт|портфолио/iu,
     except: /our (web)?site|company|наш\S* сайт|сайт\S* компании/iu,
-    source: SOURCE_CONTACTS,
+    source: fromContacts,
     value: (facts) => facts.links?.find((link) => !isLinkedin(link) && !isGithub(link)),
   },
-  { matches: /e-?mail|электронн\S* почт|адрес почты/iu, source: SOURCE_CONTACTS, value: (facts) => clean(facts.email) },
+  { matches: /e-?mail|электронн\S* почт|адрес почты/iu, source: fromContacts, value: (facts) => clean(facts.email) },
   {
     matches: /phone|mobile number|телефон/iu,
-    source: SOURCE_CONTACTS,
+    source: fromContacts,
     value: (facts) => clean(facts.phone),
   },
   {
     matches: /citizenship|nationality|гражданств/iu,
-    source: SOURCE_SEARCH,
+    source: fromSearch,
     value: (facts) => clean(facts.citizenship?.map((item) => item.trim()).filter(Boolean).join(', ')),
   },
   {
     matches: /\bcountry\b|стран[аеу](?!\p{L})/iu,
     except: /country code|код страны|countries/iu,
-    source: SOURCE_CONTACTS,
+    source: fromContacts,
     value: (facts) => locationParts(facts.location).country,
   },
   {
     matches: CITY_QUESTION,
     except: CITY_EXCEPT,
-    source: SOURCE_CONTACTS,
+    source: fromContacts,
     value: (facts) => locationParts(facts.location).city,
   },
   {
     matches: /where are you (currently )?(based|located)|current location|место ?жительств|где вы (сейчас )?(живёте|живете|находитесь)/iu,
-    source: SOURCE_CONTACTS,
+    source: fromContacts,
     value: (facts) => clean(facts.location),
   },
   {
     matches: /^(your |full |legal )*name\b|полное имя|имя и фамили|фамилия и имя|(?<!\p{L})фио(?!\p{L})/iu,
     except: /company|employer|компани|работодател/iu,
-    source: SOURCE_CONTACTS,
+    source: fromContacts,
     value: (facts) => clean(facts.fullName),
   },
 ];
@@ -176,14 +177,14 @@ export function profileAnswers(
     const name = nameAnswer(question, questions, facts);
     if (name !== null) {
       const text = name ? forQuestion(question, name) : undefined;
-      return text ? [{ questionId: question.id, text, source: SOURCE_CONTACTS }] : [];
+      return text ? [{ questionId: question.id, text, source: fromContacts() }] : [];
     }
     for (const rule of RULES) {
       if (!rule.matches.test(question.text) || rule.except?.test(question.text)) continue;
       if (NOT_ABOUT_CANDIDATE.test(question.text)) return [];
       const value = rule.value(facts, question.text);
       const text = value ? forQuestion(question, value) : undefined;
-      return text ? [{ questionId: question.id, text, source: rule.source }] : [];
+      return text ? [{ questionId: question.id, text, source: rule.source() }] : [];
     }
     return [];
   });

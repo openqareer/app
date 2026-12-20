@@ -1,18 +1,19 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CSSProperties } from 'react';
 import { Icon } from '../kit/Icon';
 import type { KpiDraftRow } from './kpiModel';
 
 export const HORIZON_OPTIONS = [
   ['', '—'],
-  ['quarter', 'квартал'],
-  ['year', 'год'],
-  ['next_quarter', 'дальше'],
+  ['quarter', t('квартал')],
+  ['year', t('год')],
+  ['next_quarter', t({ id: 'diary.nextQuarterLower', message: 'дальше' })],
 ] as const;
 export const SETTER_OPTIONS = [
   ['', '—'],
-  ['manager', 'руководитель'],
-  ['team', 'команда'],
-  ['self', 'вы'],
+  ['manager', t('руководитель')],
+  ['team', t('команда')],
+  ['self', t('вы')],
 ] as const;
 
 interface RowProps {
@@ -82,7 +83,7 @@ function OkToggle({ ok, onToggle }: { readonly ok: boolean; readonly onToggle: (
       onClick={onToggle}
     >
       {ok ? <Icon name="check" /> : null}
-      Верно
+      {t({ id: 'diary.correct', message: 'Верно' })}
     </button>
   );
 }
@@ -94,9 +95,9 @@ function TitleCell(props: {
   readonly onChange: (value: string) => void;
 }) {
   return (
-    <td data-l="Показатель">
+    <td data-l={t('Показатель')}>
       <TextCell
-        label={`Показатель: ${props.name}`}
+        label={t('Показатель: {name}', { name: props.name })}
         value={props.value}
         chars={props.value.length}
         max={240}
@@ -117,11 +118,11 @@ function WeightCell(props: {
   readonly onChange: (value: string) => void;
 }) {
   return (
-    <td data-l="Важность">
+    <td data-l={t('Важность')}>
       <span className="kp-pct">
         <TextCell
           className="kp-w"
-          label={`Важность, %: ${props.name}`}
+          label={t('Важность, %: {name}', { name: props.name })}
           value={props.value}
           chars={Math.max(props.value.length, 2)}
           max={6}
@@ -136,39 +137,39 @@ function WeightCell(props: {
 }
 
 function KpiRow({ row, error, onChange }: RowProps) {
-  const name = row.title || 'показатель';
+  const name = row.title || t('показатель');
   const set = (patch: Partial<KpiDraftRow>) => onChange(row.id, patch);
   return (
     <tr className={row.ok ? undefined : 'is-off'}>
       <TitleCell name={name} value={row.title} error={error} onChange={(title) => set({ title })} />
-      <td data-l="Цель">
+      <td data-l={t({ id: 'diary.target', message: 'Цель' })}>
         <TextCell
           className="kp-t"
-          label={`Цель: ${name}`}
+          label={t('Цель: {name}', { name })}
           value={row.target}
           chars={Math.max(row.target.length, 4)}
           max={120}
           onChange={(target) => set({ target })}
         />
       </td>
-      <td data-l="Срок">
+      <td data-l={t({ id: 'diary.period', message: 'Срок' })}>
         <Select
-          label={`Срок: ${name}`}
+          label={t('Срок: {name}', { name })}
           value={row.horizon}
           options={HORIZON_OPTIONS}
           onChange={(value) => set({ horizon: value as KpiDraftRow['horizon'] })}
         />
       </td>
       <WeightCell name={name} value={row.weight} onChange={(weight) => set({ weight })} />
-      <td data-l="Кто поставил">
+      <td data-l={t('Кто поставил')}>
         <Select
-          label={`Кто поставил: ${name}`}
+          label={t('Кто поставил: {name}', { name })}
           value={row.setBy}
           options={SETTER_OPTIONS}
           onChange={(value) => set({ setBy: value as KpiDraftRow['setBy'] })}
         />
       </td>
-      <td data-l="Проверка">
+      <td data-l={t({ id: 'diary.review', message: 'Проверка' })}>
         <OkToggle ok={row.ok} onToggle={() => set({ ok: !row.ok })} />
       </td>
     </tr>
@@ -185,16 +186,16 @@ interface TableProps {
 export function KpiTable({ rows, errors, onChange }: TableProps) {
   return (
     <table className="dn-tbl kp-tbl">
-      <caption className="vh">Показатели из KPI</caption>
+      <caption className="vh">{t('Показатели из KPI')}</caption>
       <thead>
         <tr>
-          <th scope="col">Показатель</th>
-          <th scope="col">Цель</th>
-          <th scope="col">Срок</th>
-          <th scope="col">Важность</th>
-          <th scope="col">Кто поставил</th>
+          <th scope="col">{t('Показатель')}</th>
+          <th scope="col">{t({ id: 'diary.target', message: 'Цель' })}</th>
+          <th scope="col">{t({ id: 'diary.period', message: 'Срок' })}</th>
+          <th scope="col">{t('Важность')}</th>
+          <th scope="col">{t('Кто поставил')}</th>
           <th scope="col">
-            <span className="vh">Проверка</span>
+            <span className="vh">{t({ id: 'diary.review', message: 'Проверка' })}</span>
           </th>
         </tr>
       </thead>

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { parseOfferLetter, type ParsedOfferLetter } from '../../../../shared/offerLetterParse';
 import { useMockupLayout } from '../companies/useMockupLayout';
@@ -13,11 +14,11 @@ type Outcome = { readonly filled: number; readonly empty?: boolean } | null;
 
 function Outcome({ outcome }: { readonly outcome: Outcome }) {
   if (!outcome) return null;
-  if (outcome.empty) return <StatusLine state="err" text="Вставьте текст письма с оффером." />;
+  if (outcome.empty) return <StatusLine state="err" text={t('Вставьте текст письма с оффером.')} />;
   if (outcome.filled === 0) {
-    return <StatusLine state="err" text="В письме не нашли условий. Заполните поля сами." />;
+    return <StatusLine state="err" text={t('В письме не нашли условий. Заполните поля сами.')} />;
   }
-  return <StatusLine state="ok" text="Подставили из письма. Проверьте поля в рамке." />;
+  return <StatusLine state="ok" text={t('Подставили из письма. Проверьте поля в рамке.')} />;
 }
 
 /** «Вставить текст письма с оффером» (O6a): разбор на устройстве, текст никуда не уходит. */
@@ -36,7 +37,7 @@ export function OfferLetterPaste({ onParsed }: OfferLetterPasteProps) {
   return (
     <>
       <div className="field">
-        <label htmlFor="of-letter">Вставить текст письма с оффером</label>
+        <label htmlFor="of-letter">{t('Вставить текст письма с оффером')}</label>
         <textarea
           id="of-letter"
           value={text}
@@ -48,18 +49,18 @@ export function OfferLetterPaste({ onParsed }: OfferLetterPasteProps) {
       </div>
       <div className="actions m-commit">
         <Button variant={narrow ? 'default' : 'primary'} onClick={parse}>
-          Разобрать текст
+          {t('Разобрать текст')}
         </Button>
         {narrow ? null : (
           <InfoTip
-            label="Что будет с текстом"
-            text="Текст остаётся у вас. Что нашли в письме, подставим в поля ниже — проверьте каждое."
+            label={t('Что будет с текстом')}
+            text={t('Текст остаётся у вас. Что нашли в письме, подставим в поля ниже — проверьте каждое.')}
           />
         )}
       </div>
       {narrow ? (
         <p className="of-hint">
-          {phone ? 'Проверьте каждое поле.' : 'Найденное в письме подставим в поля ниже. Проверьте каждое.'}
+          {phone ? t('Проверьте каждое поле.') : t('Найденное в письме подставим в поля ниже. Проверьте каждое.')}
         </p>
       ) : null}
       <Outcome outcome={outcome} />

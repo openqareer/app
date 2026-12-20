@@ -1,3 +1,4 @@
+import { interfaceLocale, t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import type { HhFormQuestion } from '../../shared/hhCandidateSession';
 import {
@@ -198,14 +199,14 @@ export function salarySuggestions(
   const floor = profile?.salaryFloor;
   if (!floor || !Number.isFinite(floor) || floor <= 0) return [];
   const currency = profile?.salaryCurrency ?? 'RUB';
-  const amount = new Intl.NumberFormat('ru-RU').format(floor).replace(/\p{Zs}/gu, ' ');
+  const amount = new Intl.NumberFormat(interfaceLocale()).format(floor).replace(/\p{Zs}/gu, ' ');
   const sign = Object.hasOwn(CURRENCY_SIGNS, currency) ? CURRENCY_SIGNS[currency] : currency;
-  const text = `от ${amount} ${sign}`;
+  const text = t('от {amount} {sign}', { amount, sign: sign ?? currency });
   return (
     questions
       // В числовое поле «от 500 000 ₽» не встанет, а период и валюту поля профиль не знает.
       .filter((question) => isSalaryExpectation(question) && !question.numeric)
-      .map((question) => ({ questionId: question.id, text, source: 'Ожидания из вашего профиля' }))
+      .map((question) => ({ questionId: question.id, text, source: t('Ожидания из вашего профиля') }))
   );
 }
 
@@ -301,12 +302,12 @@ function yearHints(
 }
 
 /** B788: вилки по роли нет — поле честно говорит об этом, число даёт кандидат. */
-export const SALARY_NO_DATA_HINT = 'Нет данных о вилке для этой роли — укажите свою';
+export const salaryNoDataHint = () => t('Нет данных о вилке для этой роли — укажите свою');
 
 function salaryNoDataHints(open: readonly QuestionnaireQuestion[]): readonly QuestionnaireAnswer[] {
   return open
     .filter((question) => question.required && isSalaryExpectation(question))
-    .map((question) => ({ questionId: question.id, text: SALARY_NO_DATA_HINT }));
+    .map((question) => ({ questionId: question.id, text: salaryNoDataHint() }));
 }
 
 /** Стёртый кандидатом ответ хранится пустым: из профиля он больше не подставляется. */

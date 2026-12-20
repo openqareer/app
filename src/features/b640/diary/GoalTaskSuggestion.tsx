@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState } from 'react';
 import { StatusLine } from '../kit/ResultLine';
 import type { NewGoalTask } from './goalTasksModel';
@@ -64,13 +65,13 @@ export function GoalTaskSuggestion({ goalId, suggestion, onAdd, onDone }: RowPro
       <span className="gt-sugg-t">{suggestion.text}</span>
       <span className="gt-sugg-a">
         <button className="btn is-quiet" type="button" disabled={busy} onClick={() => void add()}>
-          Добавить
+          {t('Добавить')}
         </button>
         <button className="row-act" type="button" disabled={busy} onClick={skip}>
-          Пропустить
+          {t('Пропустить')}
         </button>
       </span>
-      {failed ? <StatusLine state="err" text="Задача не добавилась, повторите" /> : null}
+      {failed ? <StatusLine state="err" text={t('Задача не добавилась, повторите')} /> : null}
     </li>
   );
 }
