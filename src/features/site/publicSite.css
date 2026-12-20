@@ -729,8 +729,9 @@ html[data-oq-admin] .ps-top-actions .ps-member {
   .ps-footer-legal a {
     display: flex;
     align-items: center;
+    box-sizing: border-box;
     min-height: 44px;
-    padding-block: 0;
+    padding-block: 6px;
   }
   .ps-page {
     padding-top: 32px;
