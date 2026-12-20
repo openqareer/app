@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type {
   CandidateFootprintAdapterStatus,
@@ -67,7 +68,7 @@ function adapterIdsFor(plan: readonly FootprintQueryPlanItem[]): readonly Footpr
 
 export class FootprintConsentRequiredError extends Error {
   constructor() {
-    super('Для запуска цифрового следа требуется утверждённое согласие кандидата.');
+    super(t('Для запуска цифрового следа требуется утверждённое согласие кандидата.'));
     this.name = 'FootprintConsentRequiredError';
   }
 }
@@ -90,12 +91,12 @@ function isAuthorized(input: CandidateFootprintWorkerInput): boolean {
 function selectPlanItems(input: CandidateFootprintWorkerInput): readonly FootprintQueryPlanItem[] {
   const uniqueIds = new Set(input.selectedQueryIds);
   if (!uniqueIds.size || uniqueIds.size !== input.selectedQueryIds.length) {
-    throw new FootprintQueryPlanError('Выберите хотя бы один пункт плана проверки.');
+    throw new FootprintQueryPlanError(t('Выберите хотя бы один пункт плана проверки.'));
   }
   const planById = new Map(input.plan.map((item) => [item.id, item]));
   const selected = [...uniqueIds].map((id) => planById.get(id));
   if (selected.some((item) => !item)) {
-    throw new FootprintQueryPlanError('План проверки изменился. Обновите страницу.');
+    throw new FootprintQueryPlanError(t('План проверки изменился. Обновите страницу.'));
   }
   return selected as FootprintQueryPlanItem[];
 }

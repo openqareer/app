@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Icon, Link, type IconName } from '../kit';
 
@@ -35,7 +36,7 @@ export function MoreCell({
     <li>
       <button type="button" className="pf-m-cell is-more" onClick={onClick}>
         <span className="pf-m-ct">
-          <b className="num">{`Ещё ${count}`}</b>
+          <b className="num">{t('Ещё {count}', { count })}</b>
         </span>
         <Icon name="down" className="pf-m-chev" />
       </button>

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { Button, Dialog, Icon, StatusLine } from '../kit';
@@ -30,7 +31,7 @@ function AmountField({ id, label, placeholder, value, invalid, onChange }: Field
       {invalid ? (
         <small className="is-err" id={`${id}-e`}>
           <Icon name="warn" />
-          Только число
+          {t('Только число')}
         </small>
       ) : null}
     </div>
@@ -65,7 +66,7 @@ function useIncomeForm(income: ProfileIncome, onSaved: (income: ProfileIncome) =
     try {
       onSaved(await saveIncome({ current: amount, expected: income.expected }));
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не удалось сохранить. Нажмите ещё раз.')));
       setBusy(false);
     }
   }
@@ -82,14 +83,14 @@ function IncomeDialog({ income, onClose, onSaved }: DialogProps) {
     <Dialog
       open
       onClose={onClose}
-      title="Доход сейчас"
+      title={t('Доход сейчас')}
       footer={
         <>
           <Button variant="quiet" icon="close" onClick={onClose}>
-            Отмена
+            {t('Отмена')}
           </Button>
           <Button type="submit" form="income-form" variant="primary" icon="check" busy={busy}>
-            Сохранить
+            {t('Сохранить')}
           </Button>
         </>
       }
@@ -102,8 +103,8 @@ function IncomeDialog({ income, onClose, onSaved }: DialogProps) {
       >
         <AmountField
           id="inc-now"
-          label="Доход сейчас, ₽ в месяц на руки"
-          placeholder="Например: 440 000"
+          label={t('Доход сейчас, ₽ в месяц на руки')}
+          placeholder={t('Например: 440 000')}
           value={form.current}
           invalid={form.invalid}
           onChange={form.setCurrent}
@@ -119,7 +120,7 @@ function Amount({ value }: { readonly value: number | null }) {
   return label ? (
     <span className="rec-text num">{label}</span>
   ) : (
-    <span className="rec-text dim">Не указано</span>
+    <span className="rec-text dim">{t('Не указано')}</span>
   );
 }
 
@@ -133,16 +134,16 @@ export function IncomeRows({ initial }: { readonly initial: ProfileIncome }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <dt>Доход сейчас</dt>
+      <dt>{t('Доход сейчас')}</dt>
       <dd className="rec">
         <Amount value={income.current} />
         <span className="rec-meta">
           <span className="from">
             <Icon name="lock" />
-            видно только вам
+            {t('видно только вам')}
           </span>
           <button className="row-act" type="button" onClick={() => setOpen(true)}>
-            Изменить
+            {t('Изменить')}
           </button>
         </span>
       </dd>

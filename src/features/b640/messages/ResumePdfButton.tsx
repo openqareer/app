@@ -1,10 +1,11 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { downloadResumeFile } from '../../site/resumeBuilder/resumeBuilderApi';
 import { loadLetterResumePreview } from '../../vacancies/vacancyLetterResumePreview';
 import { sheetFromDocument } from '../apply/model/resumeSheet';
 import { Button, useToast } from '../kit';
 
-const FAILED = 'Не удалось собрать резюме. Попробуйте ещё раз.';
+const FAILED = t('Не удалось собрать резюме. Попробуйте ещё раз.');
 
 /** «Резюме под вакансию, PDF» (g08c): версия под роль собирается по нажатию, не при показе письма. */
 export function ResumePdfButton({ vacancyId }: { readonly vacancyId: string }) {
@@ -27,7 +28,7 @@ export function ResumePdfButton({ vacancyId }: { readonly vacancyId: string }) {
 
   return (
     <Button variant="quiet" icon="download" busy={busy} onClick={() => void download()}>
-      Резюме под вакансию, PDF
+      {t('Резюме под вакансию, PDF')}
     </Button>
   );
 }

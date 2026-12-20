@@ -1,5 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { loadSelectionTotal } from '../career/careerApi';
 
 /** Число вакансий по ролям считается после показа экрана: расчёт подборки долгий. */
@@ -22,7 +22,7 @@ export function useRolesTotal(titles: readonly string[]): number | null {
 
 export function rolesTotalLine(total: number | null): string | null {
   if (!total) return null;
-  return `${pluralRu(total, ['вакансия', 'вакансии', 'вакансий'])} за месяц по этим ролям`;
+  return t('{total, plural, one {# вакансия} few {# вакансии} many {# вакансий} other {# вакансии}} за месяц по этим ролям', { total });
 }
 
 const LATER_KEY = 'oq.profile.nudge.later';

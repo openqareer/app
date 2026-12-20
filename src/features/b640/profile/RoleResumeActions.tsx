@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
@@ -15,7 +16,7 @@ async function buildPdf(title: string): Promise<{ readonly blob: Blob; readonly 
   const view = withRoleLanguages(studio, chosenLanguages(items, title));
   const resume = roleResumeFromProfile(view, title);
   if (!resume) throw new Error(ROLE_RESUME_FAILED);
-  const name = [resume.fullName, title].filter(Boolean).join(' — ') || 'Резюме';
+  const name = [resume.fullName, title].filter(Boolean).join(' — ') || t('Резюме');
   return { blob: await roleResumePdf(resume), name: `${name}.pdf` };
 }
 
@@ -97,15 +98,15 @@ export function RoleResumeActions({
         {...shared}
         action="open"
         icon={labeled ? 'eye' : openIcon}
-        text={labeled ? 'Открыть' : null}
-        label={`Открыть резюме «${title}»`}
+        text={labeled ? t('Открыть') : null}
+        label={t('Открыть резюме «{title}»', { title })}
       />
       <ActionButton
         {...shared}
         action="download"
         icon="download"
         text={labeled ? 'PDF' : null}
-        label={`Скачать резюме «${title}»`}
+        label={t('Скачать резюме «{title}»', { title })}
       />
     </>
   );

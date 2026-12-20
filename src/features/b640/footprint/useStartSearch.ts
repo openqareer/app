@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { CoachApiError } from '../../coach/apiClient';
 import { grantAccountCapabilityConsent, startCandidateFootprintAudit } from './footprintApi';
@@ -10,7 +11,7 @@ export interface StartSearch {
   readonly start: (ids: readonly string[]) => Promise<void>;
 }
 
-const START_FAILED = 'Не удалось начать поиск.';
+const START_FAILED = t('Не удалось начать поиск.');
 
 function startError(reason: unknown): string {
   // Тексты ошибок сервера написаны для кандидата; прочие сбои — общая строка.
@@ -33,7 +34,7 @@ export function useStartSearch(data: FootprintData, onStarted: () => void): Star
 
   async function start(ids: readonly string[]) {
     if (ids.length === 0) {
-      setError('Отметьте хотя бы одни данные для поиска.');
+      setError(t('Отметьте хотя бы одни данные для поиска.'));
       return;
     }
     setBusy(true);
@@ -47,7 +48,7 @@ export function useStartSearch(data: FootprintData, onStarted: () => void): Star
       await startCandidateFootprintAudit(ids);
       onStarted();
     } catch (reason) {
-      reportFailure('поиск следа не начался', reason);
+      reportFailure('startSearch', reason);
       setError(startError(reason));
       // Согласие уже сохранено: перечитываем, чтобы повтор не выдавал его снова.
       if (granted) announceFootprintChanged();

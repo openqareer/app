@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type {
   CandidateStatusPreview,
   CandidateStatusState,
@@ -25,7 +26,7 @@ interface PickProps {
 function Options({ state, choice, onPick }: PickProps) {
   return (
     <fieldset className="mx-opts">
-      <legend className="vh">Статус</legend>
+      <legend className="vh">{t('Статус')}</legend>
       {state.statuses.map((option) => (
         <label key={option.id} className="mx-opt" data-status={option.id}>
           <input
@@ -38,7 +39,7 @@ function Options({ state, choice, onPick }: PickProps) {
           <span>
             <span className="t">
               {option.label}
-              {option.id === state.current.status ? <span className="now">Текущий</span> : null}
+              {option.id === state.current.status ? <span className="now">{t('Текущий')}</span> : null}
             </span>
             <span className="d">{option.caption}</span>
           </span>
@@ -82,7 +83,7 @@ function RightNow({ preview, options, onToggle }: NowProps) {
   if (preview.options.length === 0 && !working) return null;
   return (
     <section className="mx-blk" aria-labelledby="mx-st-now">
-      <h3 id="mx-st-now">Можно сразу</h3>
+      <h3 id="mx-st-now">{t('Можно сразу')}</h3>
       {preview.options.map((option) => (
         <label key={option.key} className="mx-cbx">
           <input
@@ -97,7 +98,7 @@ function RightNow({ preview, options, onToggle }: NowProps) {
       {working ? (
         <Link className="btn is-quiet" to={buildNodePath('d01a')}>
           <Icon name="diary" />
-          До выхода: план в «Дневнике»
+          {t('До выхода: план в «Дневнике»')}
         </Link>
       ) : null}
     </section>
@@ -105,19 +106,19 @@ function RightNow({ preview, options, onToggle }: NowProps) {
 }
 
 function Changes({ preview, ...rest }: { readonly preview: Preview } & Omit<NowProps, 'preview'>) {
-  if (preview.state === 'loading') return <BlockSkeleton label="Считаем, что изменится" />;
+  if (preview.state === 'loading') return <BlockSkeleton label={t('Считаем, что изменится')} />;
   if (preview.state === 'error') {
-    return <BlockError text="Не удалось показать, что изменится." onRetry={preview.retry} />;
+    return <BlockError text={t('Не удалось показать, что изменится.')} onRetry={preview.retry} />;
   }
   const shown = preview.preview;
   if (shown.unchanged) return null;
   return (
     <>
       <section className="mx-blk mx-chg" aria-labelledby="mx-st-chg">
-        <h3 id="mx-st-chg">Что изменится</h3>
-        <ChangeList title="Появится на «Сегодня»" lines={shown.appears} />
-        <ChangeList title="Уйдёт" lines={shown.leaves} />
-        <ChangeList title="Останется" lines={shown.stays} />
+        <h3 id="mx-st-chg">{t('Что изменится')}</h3>
+        <ChangeList title={t('Появится на «Сегодня»')} lines={shown.appears} />
+        <ChangeList title={t('Уйдёт')} lines={shown.leaves} />
+        <ChangeList title={t('Останется')} lines={shown.stays} />
       </section>
       <RightNow preview={shown} {...rest} />
     </>
@@ -126,15 +127,15 @@ function Changes({ preview, ...rest }: { readonly preview: Preview } & Omit<NowP
 
 const whoSees = (
   <InfoTip
-    label="Кто видит статус: ваш статус видите только вы"
-    text="Ваш статус видите только вы"
+    label={t('Кто видит статус: ваш статус видите только вы')}
+    text={t('Ваш статус видите только вы')}
   />
 );
 
 function History({ state }: { readonly state: CandidateStatusState }) {
   return (
     <section className="mx-blk" aria-labelledby="mx-st-hist">
-      <h3 id="mx-st-hist">История статуса</h3>
+      <h3 id="mx-st-hist">{t('История статуса')}</h3>
       <ul className="mx-hist">
         {statusHistoryLines(state.history).map((line) => (
           <li key={line.id}>
@@ -143,7 +144,7 @@ function History({ state }: { readonly state: CandidateStatusState }) {
         ))}
       </ul>
       <Link className="btn is-quiet" to={buildNodePath('p10')}>
-        История изменений
+        {t('История изменений')}
       </Link>
     </section>
   );
@@ -164,13 +165,13 @@ function Foot({ shown, options, saving, failed, onSave }: FootProps) {
       {failed ? (
         <p className="li-err" role="alert">
           <Icon name="warn" />
-          Статус не сохранился
+          {t('Статус не сохранился')}
         </p>
       ) : null}
       <Button variant="primary" busy={saving} onClick={onSave}>
-        {pause ? 'Сменить статус и поставить паузу' : 'Сменить статус'}
+        {pause ? t('Сменить статус и поставить паузу') : t('Сменить статус')}
       </Button>
-      <p className="mx-note">До конца дня можно вернуть прежний статус на «Сегодня»</p>
+      <p className="mx-note">{t('До конца дня можно вернуть прежний статус на «Сегодня»')}</p>
     </>
   );
 }
@@ -192,10 +193,10 @@ function Ready({ state, onClose }: SheetProps) {
   return (
     <Dialog
       open
-      title="Статус поиска"
+      title={t('Статус поиска')}
       titleExtra={whoSees}
       extraInTitle
-      subtitle="Подстроим «Сегодня» и «Карьеру» под вашу задачу"
+      subtitle={t('Подстроим «Сегодня» и «Карьеру» под вашу задачу')}
       className="mx-sheet mx-status"
       onClose={onClose}
       footer={
@@ -233,11 +234,11 @@ export function StatusSheet({ node }: { readonly node: B640Node }) {
       {status.state === 'ready' ? (
         <Ready state={status.data} onClose={close} />
       ) : (
-        <Dialog open title="Статус поиска" className="mx-sheet mx-status" onClose={close}>
+        <Dialog open title={t('Статус поиска')} className="mx-sheet mx-status" onClose={close}>
           {status.state === 'loading' ? (
-            <BlockSkeleton label="Загружаем статус" rows={5} />
+            <BlockSkeleton label={t('Загружаем статус')} rows={5} />
           ) : (
-            <BlockError text="Не удалось загрузить статус." onRetry={status.retry} />
+            <BlockError text={t('Не удалось загрузить статус.')} onRetry={status.retry} />
           )}
         </Dialog>
       )}

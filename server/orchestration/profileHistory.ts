@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { CandidateStore } from '../data/candidateStore';
 import {
@@ -23,6 +24,7 @@ import { LEGACY_REWRITE_PREFIX, legacyRewriteItems } from './profileHistoryRewri
 import { experienceFactIds } from './careerCommandDispatcher';
 import { experienceEntryView } from './profileHistoryBullets';
 import { listCandidateActions } from './candidateActions';
+import { profileHistoryText } from '../domain/profileHistoryText';
 import { outsideRevertFor } from './outsideRevert';
 
 export const PROFILE_HISTORY_PAGE_SIZE = 20;
@@ -31,20 +33,20 @@ const LEGACY_PREFIX = 'revision:';
 
 export class ProfileChangeNotFoundError extends Error {
   constructor() {
-    super('Изменение не найдено.');
+    super(t('Изменение не найдено.'));
   }
 }
 
 export class ProfileChangeAlreadyRevertedError extends Error {
   constructor() {
-    super('Это изменение уже возвращено.');
+    super(t('Это изменение уже возвращено.'));
   }
 }
 
 /** The value changed after this entry, so returning it would overwrite a newer edit. */
 export class ProfileChangeConflictError extends Error {
   constructor() {
-    super('С тех пор это место изменилось. Вернуть прежнее значение нельзя.');
+    super(t('С тех пор это место изменилось. Вернуть прежнее значение нельзя.'));
   }
 }
 
@@ -204,8 +206,28 @@ function toHistoryItem(
     revertedAt: entry.revertedAt,
   };
   return view.kind === 'resultLine'
-    ? { ...item, label: view.label, previousText: view.previousText, appliedText: view.appliedText }
-    : item;
+    ? {
+        ...item,
+        label: profileHistoryText(view.label),
+        previousText: view.previousText,
+        appliedText: view.appliedText,
+      }
+    : inReaderLanguage(item);
+}
+
+/** Значения разделов вне профиля и отметку «Подтверждено вами» пишет сервер, остальное — человек. */
+function inReaderLanguage(item: ProfileHistoryItem): ProfileHistoryItem {
+  const own = OUTSIDE_DRAFT_SECTIONS.has(item.section) || item.kind === 'confirmation';
+  return {
+    ...item,
+    label: profileHistoryText(item.label),
+    ...(own
+      ? {
+          previousText: profileHistoryText(item.previousText),
+          appliedText: profileHistoryText(item.appliedText),
+        }
+      : {}),
+  };
 }
 
 /**
@@ -364,7 +386,7 @@ function reapplyOutside(
 
 export class ProfileChangeNotRevertedError extends Error {
   constructor() {
-    super('Эта правка сейчас действует: возвращать нечего.');
+    super(t('Эта правка сейчас действует: возвращать нечего.'));
   }
 }
 

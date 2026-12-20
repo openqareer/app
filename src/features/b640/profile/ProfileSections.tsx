@@ -1,6 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Icon, Link } from '../kit';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { SkillAdd } from './SkillAdd';
 import { SkillItem } from './SkillItem';
 import {
@@ -45,7 +45,7 @@ function Records({ rows }: { readonly rows: readonly RecordRow[] }) {
             {row.sub ? <small>{row.sub}</small> : null}
           </span>
           {row.href ? (
-            <Link className="row-act" to={row.href} aria-label={`Править: ${row.title}`}>
+            <Link className="row-act" to={row.href} aria-label={t('Править: {title}', { title: row.title })}>
               <Icon name="edit" />
             </Link>
           ) : null}
@@ -65,7 +65,7 @@ export function RecordList({ rows }: { readonly rows: readonly RecordRow[] }) {
         <details className="more-n">
           <summary>
             <Icon name="down" />
-            {`Ещё ${pluralRu(rest.length, ['запись', 'записи', 'записей'])}`}
+            {t('Ещё {count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}', { count: rest.length })}
           </summary>
           <Records rows={rest} />
         </details>
@@ -95,7 +95,7 @@ export function LanguageList({ rows }: { readonly rows: readonly LanguageRow[] }
           <b>{row.name}</b>
           {row.level ? (
             <>
-              <span className="lang-scale" role="img" aria-label={`Уровень: ${row.level}`}>
+              <span className="lang-scale" role="img" aria-label={t('Уровень: {level}', { level: row.level })}>
                 {Array.from({ length: LANGUAGE_SCALE_STEPS }, (_, index) => (
                   <i className={index < row.filled ? 'on' : undefined} key={index} />
                 ))}

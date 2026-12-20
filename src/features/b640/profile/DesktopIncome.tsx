@@ -1,8 +1,9 @@
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { Icon } from '../kit';
 import { incomeAmount, saveIncome, type ProfileIncome } from './profileExtrasApi';
 
-const RUBLES = new Intl.NumberFormat('ru-RU');
+const RUBLES = new Intl.NumberFormat(interfaceLocale());
 
 interface EditorProps {
   readonly income: ProfileIncome;
@@ -20,7 +21,7 @@ function IncomeField({ value, invalid, onChange }: FieldProps) {
   return (
     <>
       <div className="field">
-        <label htmlFor="mx-inc">Доход сейчас, ₽ в месяц</label>
+        <label htmlFor="mx-inc">{t('Доход сейчас, ₽ в месяц')}</label>
         <input
           className="input"
           id="mx-inc"
@@ -31,7 +32,7 @@ function IncomeField({ value, invalid, onChange }: FieldProps) {
           onChange={(event) => onChange(event.target.value)}
         />
       </div>
-      <p className="mx-note">Видите только вы.</p>
+      <p className="mx-note">{t('Видите только вы.')}</p>
     </>
   );
 }
@@ -46,7 +47,7 @@ function IncomeEditor({ income, onClose, onSaved }: EditorProps) {
     event.preventDefault();
     const amount = incomeAmount(value);
     if (amount === 'invalid') {
-      setError('Только число');
+      setError(t('Только число'));
       return;
     }
     if (busy) return;
@@ -55,7 +56,7 @@ function IncomeEditor({ income, onClose, onSaved }: EditorProps) {
     try {
       onSaved(await saveIncome({ current: amount, expected: income.expected }));
     } catch {
-      setError('Не удалось сохранить. Нажмите ещё раз.');
+      setError(t('Не удалось сохранить. Нажмите ещё раз.'));
       setBusy(false);
     }
   }
@@ -71,10 +72,10 @@ function IncomeEditor({ income, onClose, onSaved }: EditorProps) {
       ) : null}
       <div className="form-act">
         <button type="submit" className="btn is-line" disabled={busy}>
-          Сохранить
+          {t('Сохранить')}
         </button>
         <button type="button" className="btn is-quiet" onClick={onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </form>
@@ -99,11 +100,11 @@ export function DesktopIncome({ initial }: { readonly initial: ProfileIncome }) 
   }
   return (
     <div className="inc">
-      <span>Доход сейчас</span>
-      <b>{income.current === null ? 'Не указано' : `${RUBLES.format(income.current)} ₽ в месяц`}</b>
-      <span>видно только вам</span>
+      <span>{t('Доход сейчас')}</span>
+      <b>{income.current === null ? t('Не указано') : t('{current} ₽ в месяц', { current: RUBLES.format(income.current) })}</b>
+      <span>{t('видно только вам')}</span>
       <button type="button" className="btn is-quiet" onClick={() => setEditing(true)}>
-        Изменить
+        {t('Изменить')}
       </button>
     </div>
   );

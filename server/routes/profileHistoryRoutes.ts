@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { registerProfileB640Routes } from './profileB640Routes';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -112,7 +113,7 @@ const handleConfirmExperience: Handler = async (deps, request, reply) => {
       request,
       404,
       'experience_not_found',
-      'Место работы не найдено.',
+      t('Место работы не найдено.'),
       false,
     );
   }

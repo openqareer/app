@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { apiFetch, readData } from '../../coach/apiClient';
 import { importCandidateResume } from '../../resume/resumeApi';
 import { builderResumeText } from '../../../../shared/resumeBuilder/text';
@@ -27,9 +28,9 @@ export async function fetchVacancyKeywords(input: string): Promise<VacancyKeywor
 async function errorMessage(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: { message?: string } };
-    return body.error?.message ?? 'Не удалось собрать файл. Попробуйте ещё раз.';
+    return body.error?.message ?? t('Не удалось собрать файл. Попробуйте ещё раз.');
   } catch {
-    return 'Не удалось собрать файл. Попробуйте ещё раз.';
+    return t('Не удалось собрать файл. Попробуйте ещё раз.');
   }
 }
 

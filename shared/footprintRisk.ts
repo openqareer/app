@@ -1,3 +1,4 @@
+import { t } from './i18n/t';
 import type { FootprintRemoval } from './footprintRemoval';
 /**
  * B667: сводка цифрового следа глазами работодателя. Пять категорий макета,
@@ -116,17 +117,21 @@ export interface FootprintRiskSummary {
   readonly hidden?: readonly FootprintHiddenItem[];
 }
 
-export const FOOTPRINT_CATEGORY_TITLES: Record<FootprintRiskCategoryId, string> = {
-  personal_data: 'Личные данные открыты',
-  needs_check: 'Нужно проверить сейчас',
-  resume_mismatch: 'Расхождения с резюме',
-  stale_profile: 'Устаревшие профили',
-  useful_evidence: 'Полезные доказательства',
+const CATEGORY_TITLES: Record<FootprintRiskCategoryId, () => string> = {
+  personal_data: () => t('Личные данные открыты'),
+  needs_check: () => t('Нужно проверить сейчас'),
+  resume_mismatch: () => t('Расхождения с резюме'),
+  stale_profile: () => t('Устаревшие профили'),
+  useful_evidence: () => t('Полезные доказательства'),
 };
 
-export const FOOTPRINT_LEVEL_LABELS: Record<FootprintRiskLevel, string> = {
-  high: 'высокий риск',
-  important: 'важно',
-  low: 'низкий риск',
-  useful: 'полезно',
+export const footprintCategoryTitle = (id: FootprintRiskCategoryId): string => CATEGORY_TITLES[id]();
+
+const LEVEL_LABELS: Record<FootprintRiskLevel, () => string> = {
+  high: () => t('высокий риск'),
+  important: () => t('важно'),
+  low: () => t('низкий риск'),
+  useful: () => t('полезно'),
 };
+
+export const footprintLevelLabel = (level: FootprintRiskLevel): string => LEVEL_LABELS[level]();

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { getResumeStudio, saveResumeStudioDraft } from '../../resume/resumeApi';
@@ -38,9 +39,9 @@ export function useEducationSave(entry: Education, failed?: string) {
     try {
       await saveResumeStudioDraft(restoreEducation(await freshDraft(), entry));
       window.dispatchEvent(new Event(PROFILE_CHANGED));
-      toast.show({ text: 'Правка отменена' });
+      toast.show({ text: t('Правка отменена') });
     } catch {
-      toast.show({ text: 'Не удалось отменить правку' });
+      toast.show({ text: t('Не удалось отменить правку') });
     }
   }
 
@@ -54,10 +55,10 @@ export function useEducationSave(entry: Education, failed?: string) {
         throw new Error('profile_entry_missing');
       await saveResumeStudioDraft(applyEducation(draft, entry.id, form));
       window.dispatchEvent(new Event(PROFILE_CHANGED));
-      toast.show({ text: 'Сохранено', undo: { label: 'Отменить', onUndo: () => void undo() } });
+      toast.show({ text: t('Сохранено'), undo: { label: t('Отменить'), onUndo: () => void undo() } });
       navigate(PROFILE_PATH);
     } catch (reason) {
-      setError(failed ?? apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
+      setError(failed ?? apiErrorMessage(reason, t('Не удалось сохранить. Нажмите ещё раз.')));
       setBusy(false);
     }
   }
@@ -74,11 +75,11 @@ export function StudyPeriod({ form, error, onChange }: PeriodProps) {
   const describedBy = error ? 'ed-pe' : undefined;
   return (
     <fieldset className="pf-dates">
-      <legend>Период учёбы</legend>
+      <legend>{t('Период учёбы')}</legend>
       <div className="pf-per">
         <MonthField
           id="ed1"
-          label="Начало"
+          label={t('Начало')}
           value={form.start}
           invalid={Boolean(error)}
           describedBy={describedBy}
@@ -86,7 +87,7 @@ export function StudyPeriod({ form, error, onChange }: PeriodProps) {
         />
         <MonthField
           id="ed2"
-          label="Окончание"
+          label={t('Окончание')}
           value={form.studying ? '' : form.end}
           disabled={form.studying}
           invalid={Boolean(error)}
@@ -100,7 +101,7 @@ export function StudyPeriod({ form, error, onChange }: PeriodProps) {
           </small>
         ) : null}
         <div className="pf-sw">
-          <label htmlFor="ednow">Ещё учусь здесь</label>
+          <label htmlFor="ednow">{t('Ещё учусь здесь')}</label>
           <input
             className="sw"
             id="ednow"
@@ -138,18 +139,18 @@ export function useEducationEditor(entry: Education, failed?: string) {
 function Editor({ entry }: { readonly entry: Education }) {
   const { form, errors, change, submit, busy, error } = useEducationEditor(entry);
   return (
-    <form className="pf-form" aria-label="Правка образования" noValidate onSubmit={submit}>
+    <form className="pf-form" aria-label={t('Правка образования')} noValidate onSubmit={submit}>
       <div className="pf-two">
         <TextField
           id="edu"
-          label="Учебное заведение"
+          label={t('Учебное заведение')}
           value={form.institution}
           error={errors.institution}
           onChange={(institution) => change({ institution })}
         />
         <TextField
           id="edq"
-          label="Направление"
+          label={t('Направление')}
           value={form.qualification}
           error={undefined}
           onChange={(qualification) => change({ qualification })}
@@ -157,7 +158,7 @@ function Editor({ entry }: { readonly entry: Education }) {
       </div>
       <StudyPeriod form={form} error={errors.period} onChange={change} />
       {error ? <StatusLine state="err" text={error} /> : null}
-      <FormActions mobileLabel="Сохранить образование" busy={busy} />
+      <FormActions mobileLabel={t('Сохранить образование')} busy={busy} />
     </form>
   );
 }
@@ -165,11 +166,11 @@ function Editor({ entry }: { readonly entry: Education }) {
 function Missing() {
   return (
     <>
-      <p className="mod-text">Такой записи в профиле нет</p>
+      <p className="mod-text">{t('Такой записи в профиле нет')}</p>
       <div className="actions">
         <Link className="btn" to={PROFILE_PATH}>
           <Icon name="back" />
-          Открыть профиль
+          {t('Открыть профиль')}
         </Link>
       </div>
     </>
@@ -194,11 +195,11 @@ export function EducationEditScreen({ node, entryId }: EducationEditProps) {
       <div className="col">
         <section className="lead" aria-labelledby="pf-t">
           <h2 className="lead-title is-long" id="pf-t">
-            Правка образования
+            {t('Правка образования')}
           </h2>
-          {draft.state === 'loading' ? <BlockSkeleton label="Загружаем запись" rows={3} /> : null}
+          {draft.state === 'loading' ? <BlockSkeleton label={t('Загружаем запись')} rows={3} /> : null}
           {draft.state === 'error' ? (
-            <BlockError text="Не удалось загрузить запись." onRetry={draft.retry} />
+            <BlockError text={t('Не удалось загрузить запись.')} onRetry={draft.retry} />
           ) : null}
           {draft.state === 'ready' && entry ? <Editor entry={entry} key={entry.id} /> : null}
           {draft.state === 'ready' && !entry ? <Missing /> : null}

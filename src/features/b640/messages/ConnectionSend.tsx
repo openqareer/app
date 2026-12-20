@@ -1,3 +1,5 @@
+import { rich } from '../../i18n/rich';
+import { t } from '../../../../shared/i18n/t';
 import { VariantButton, VariantSwitch } from '../apply/VariantControls';
 import { Button } from '../kit';
 import { ResumePdfButton } from './ResumePdfButton';
@@ -23,10 +25,15 @@ export function ConnectionDraftHead({
   return (
     <div className="ln-dh">
       <p className="ln-dh-t">
-        <b>{intro ? 'Попросить представить' : 'Попросить передать резюме'}</b> в «{context.company}»
+        {rich(
+          intro
+            ? t('<b>Попросить представить</b> в «{company}»', { company: context.company })
+            : t('<b>Попросить передать резюме</b> в «{company}»', { company: context.company }),
+          { b: (text) => <b>{text}</b> },
+        )}
       </p>
       <Button variant="quiet" onClick={onClose}>
-        Закрыть
+        {t('Закрыть')}
       </Button>
     </div>
   );
@@ -50,9 +57,9 @@ export function ConnectionSend({ state, sentLabel, resumeVacancyId }: Connection
         disabled={!ready || pending}
         onClick={state.approve}
       >
-        Скопировать и открыть LinkedIn
+        {t('Скопировать и открыть LinkedIn')}
       </button>
-      <p className="ln-send-s">Поправьте письмо, отправьте в LinkedIn и нажмите «{sentLabel}».</p>
+      <p className="ln-send-s">{t('Поправьте письмо, отправьте в LinkedIn и нажмите «{sentLabel}».', { sentLabel })}</p>
       <div className="ln-send-acts">
         <Button variant="quiet" disabled={!ready || pending} onClick={state.markWritten}>
           {sentLabel}
@@ -60,12 +67,12 @@ export function ConnectionSend({ state, sentLabel, resumeVacancyId }: Connection
         {resumeVacancyId ? <ResumePdfButton vacancyId={resumeVacancyId} /> : null}
         {message && state.step === 'draft' ? (
           <>
-            <VariantSwitch variants={state.variants} label="Варианты сообщения" />
+            <VariantSwitch variants={state.variants} label={t('Варианты сообщения')} />
             <VariantButton variants={state.variants} />
           </>
         ) : null}
         <Button variant="quiet" onClick={state.discard}>
-          Не отправлять
+          {t('Не отправлять')}
         </Button>
       </div>
     </div>

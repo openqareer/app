@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { getResumeStudio, saveResumeStudioDraft } from '../../resume/resumeApi';
@@ -30,7 +31,7 @@ import {
 import { DescriptionField, ResultsField } from './ExperienceTexts';
 import { blankEntry, withNewEntry } from './newExperience';
 
-export function useNewEntry(savedText = 'Сохранено') {
+export function useNewEntry(savedText = t('Сохранено')) {
   const { navigate } = useShell();
   const toast = useToast();
   const [entry] = useState(() => blankEntry(crypto.randomUUID()));
@@ -55,7 +56,7 @@ export function useNewEntry(savedText = 'Сохранено') {
       toast.show({ text: savedText });
       navigate(buildNodePath('s01'));
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не удалось сохранить. Нажмите ещё раз.')));
       setBusy(false);
     }
   }
@@ -83,20 +84,20 @@ export function ExperienceNewScreen({ node }: { readonly node: B640Node }) {
       <div className="col">
         <section className="lead" aria-labelledby="pf-t">
           <h2 className="lead-title is-long" id="pf-t">
-            Место работы
+            {t('Место работы')}
           </h2>
-          <form className="pf-form" aria-label="Место работы" noValidate onSubmit={submit}>
+          <form className="pf-form" aria-label={t('Место работы')} noValidate onSubmit={submit}>
             <div className="pf-two">
               <TextField
                 id="co"
-                label="Компания"
+                label={t('Компания')}
                 value={form.employer}
                 error={errors.employer}
                 onChange={(employer) => change({ employer })}
               />
               <TextField
                 id="po"
-                label="Должность"
+                label={t('Должность')}
                 value={form.title}
                 error={errors.title}
                 onChange={(title) => change({ title })}
@@ -112,7 +113,7 @@ export function ExperienceNewScreen({ node }: { readonly node: B640Node }) {
             <ResultsField form={form} onChange={change} />
             <SkillsField form={form} onChange={change} />
             {error ? <StatusLine state="err" text={error} /> : null}
-            <FormActions mobileLabel="Сохранить место работы" busy={busy} />
+            <FormActions mobileLabel={t('Сохранить место работы')} busy={busy} />
           </form>
         </section>
       </div>

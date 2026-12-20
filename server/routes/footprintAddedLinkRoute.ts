@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
@@ -18,10 +19,10 @@ async function handleAddedLink(deps: RouteDeps, request: FastifyRequest, reply: 
   const candidateId = principal.candidate?.id;
   const repo = deps.candidateReputationRepo;
   if (!candidateId || !repo)
-    return sendError(reply, request, 401, 'unauthorized', 'Нужна сессия кандидата.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Нужна сессия кандидата.'), false);
   const parsed = bodySchema.safeParse(request.body);
   if (!parsed.success)
-    return sendError(reply, request, 400, 'invalid_request', 'Это не адрес страницы.', false);
+    return sendError(reply, request, 400, 'invalid_request', t('Это не адрес страницы.'), false);
   const draft = deps.candidateStore.getSnapshot(candidateId).resume?.draft ?? EMPTY_RESUME_DRAFT;
   const ids = buildCandidateFootprintQueryPlan(draft, { youtube: true })
     .filter(({ input }) => 'profileUrl' in input && input.profileUrl === parsed.data.link)

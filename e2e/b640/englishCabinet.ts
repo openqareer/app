@@ -1,10 +1,14 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { messages } from '../../shared/i18n/catalogs/en';
+
+const CYRILLIC = /[а-яё]/iu;
 
 /** Должности, компании и темы из общих моков: данные человека, а не интерфейс. */
 const DATA: Readonly<Record<string, string>> = {
   // Места переводит сам кабинет, а исход доставки он читает из записанного ответа площадки.
   Москва: 'Москва',
+  Русский: 'Русский',
+  Английский: 'Английский',
   'Не доставлено: нужен вход в hh.ru': 'Не доставлено: нужен вход в hh.ru',
   'Операционный директор': 'Chief Operating Officer',
   'Руководитель проектного офиса': 'Head of PMO',
@@ -19,6 +23,23 @@ const DATA: Readonly<Record<string, string>> = {
   'Работа с заказчиком': 'Client work',
   'Исследования пользователей': 'User research',
   'A/B-тесты': 'A/B testing',
+  // Подписи сервера, которые моки пишут по макету: в продукте они приходят переведёнными.
+  'Команда 40 человек': 'Team of 40 people',
+  'Команда 9 человек': 'Team of 9 people',
+  'План на первые 90 дней': 'Your first 90 days',
+  'Запись результата в профиль': 'A result to add to your profile',
+  'Подборка новых вакансий по ролям': 'New jobs for your roles',
+  'Следующий шаг по откликам': 'Next step for your applications',
+  'Резюме и письма': 'Resumes and cover letters',
+  'Отправленные отклики': 'Applications you sent',
+  'Личные данные': 'Personal details',
+  Расхождения: 'Mismatches',
+  '«Норд Строй» · результаты': 'Nord Stroy · results',
+  'Языки · английский': 'Languages · English',
+  'B1, средний': 'B1, intermediate',
+  '240 000 ₽ в месяц': '₽240,000 a month',
+  '6 находок, 4 стоит убрать': '6 results, 4 to remove',
+  '2 находки, ничего рискового': '2 results, nothing risky',
 };
 
 function catalogTexts(): Record<string, string> {
@@ -65,6 +86,15 @@ export async function speakEnglish(page: Page): Promise<void> {
       });
     };
   }, catalogTexts());
+}
+
+/** Экран раздела без русского текста, обрезанных надписей и прокрутки вбок. */
+export async function expectEnglish(page: Page, root: string): Promise<void> {
+  const screen = await readScreen(page, root);
+  expect(screen.text).not.toMatch(CYRILLIC);
+  expect(screen.labels).not.toMatch(CYRILLIC);
+  expect(screen.clipped).toEqual([]);
+  expect(screen.overflow).toBeLessThanOrEqual(0);
 }
 
 /** Видимый текст, подписи для чтения с экрана, обрезанные надписи и прокрутка вбок. */

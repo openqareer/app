@@ -6,7 +6,7 @@ interface ReplaceConfirmProps {
   /** Мест работы в профиле; `null` — окно закрыто. */
   readonly places: number | null;
   /** Откуда новые данные: слово в заголовке и тексте. По умолчанию из файла. */
-  readonly from?: 'файла' | 'конструктора';
+  readonly from?: 'file' | 'builder';
   readonly onCancel: () => void;
   readonly onReplace: () => void;
 }
@@ -14,7 +14,7 @@ interface ReplaceConfirmProps {
 /** Окно «Опыт уже есть: заменить?» (today-start.html): замену подтверждает кандидат. */
 export function ReplaceConfirm({
   places,
-  from = 'файла',
+  from = 'file',
   onCancel,
   onReplace,
 }: ReplaceConfirmProps) {
@@ -23,7 +23,7 @@ export function ReplaceConfirm({
       open={places !== null}
       onClose={onCancel}
       title={
-        from === 'файла'
+        from === 'file'
           ? t('Заменить профиль данными из файла?')
           : t('Заменить профиль данными из конструктора?')
       }
@@ -45,7 +45,7 @@ export function ReplaceConfirm({
               { places },
             )} `
           : ''}
-        {from === 'файла'
+        {from === 'file'
           ? t('Из файла возьмём места работы и навыки, а правки, сделанные вручную, заменятся.')
           : t(
               'Из конструктора возьмём места работы и навыки, а правки, сделанные вручную, заменятся.',
