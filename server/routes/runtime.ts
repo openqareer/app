@@ -5,7 +5,7 @@ import { registerMarketReportRoutes } from './marketReportRoutes';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { errorDiagnostics } from '../observability/errorDiagnostics';
 import { isSqliteBusy } from '../data/sqliteBusyRetry';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
@@ -596,7 +596,8 @@ const DIRECT_IGNORED = new Set([FAQ_DOCUMENT, ENTRY_DOCUMENT, 'salary-market.htm
 function directDocumentFor(url: string, staticRoot: string): string | undefined {
   const path = url.split('?')[0] ?? '';
   if (path === '/' || !(path.endsWith('/') || path.endsWith('.html'))) return undefined;
-  if (path.includes('..') || path.includes('%') || path.includes('//')) return undefined;
+  // Только канонический адрес: `/./index.html` или `/a/../index.html` не должны обойти список исключений.
+  if (path.includes('%') || posix.normalize(path) !== path) return undefined;
   const document = path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1);
   if (DIRECT_IGNORED.has(document) || !existsSync(join(staticRoot, document))) return undefined;
   return document;
