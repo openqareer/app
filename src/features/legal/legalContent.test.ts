@@ -256,6 +256,14 @@ describe('B881: раздел соглашения об оплате', () => {
   });
 });
 
+describe('B881: Google не получает данные счётчика, язык запоминает cookie', () => {
+  it('в таблице получателей и в согласии Google только для обработки текста', () => {
+    const text = JSON.stringify(LEGAL_CONTENT);
+    expect(text).not.toMatch(/для Google ещё данные счётчика/u);
+    expect(text).toContain('Для запоминания языка сайта используется техническая cookie.');
+  });
+});
+
 describe('B881: cookie валюты', () => {
   it('названа в разделе о cookies', () => {
     expect(JSON.stringify(LEGAL_CONTENT.privacy)).toContain(
