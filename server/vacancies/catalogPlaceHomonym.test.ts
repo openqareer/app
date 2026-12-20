@@ -94,6 +94,11 @@ describe('место каталога по полной строке (город
     expect(at('Saint Petersburg, FL')?.slug).toBe('saint-petersburg-fl');
     expect(at('Belgrade, MT')?.slug).not.toBe('belgrade');
     expect(at('Hamburg, NY')?.slug).toBe('hamburg-ny');
+    for (const tail of ['US', ' US', 'USA', 'U.S.', 'U.S.A.', 'United States of America']) {
+      expect(at(`Warsaw, IN, ${tail}`)?.slug).toBe('warsaw-in');
+    }
+    expect(at('Paris, US')).toBeNull();
+    expect(at(' Warsaw, IN, US')?.slug).toBe('warsaw-in');
     expect(at('Berlin, CT')?.slug).toBe('berlin-ct');
     expect(at('Amsterdam, NH')?.slug).toBe('amsterdam-nh');
     expect(at('Amsterdam, , United States')).toBeNull();

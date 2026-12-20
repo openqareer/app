@@ -70,6 +70,9 @@ const GERMAN_STATE_CODES: ReadonlySet<string> = new Set([
 
 const PLACE_SEPARATOR = /;|\s+or\s+|\s+\/\s+|\s+\|\s+/iu;
 
+/** Записи США, которые читаются как название страны, а не как код. */
+const US_SPELLINGS: ReadonlySet<string> = new Set(['us', 'usa']);
+
 const isCode = (part: string): boolean => /^[A-Za-z]{2}$/u.test(part);
 
 /** Чтения двухбуквенного кода: страна и, для верхнего регистра, штат США. */
@@ -111,6 +114,11 @@ function tailOf(place: string): Tail {
   let ambiguousState = false;
   let codeState: string | undefined;
   for (const part of parts) {
+    // «US», «USA», «U.S.» — США названы прямо, это не двухбуквенный код неоднозначного чтения.
+    if (US_SPELLINGS.has(part.toLowerCase().replace(/\./gu, ''))) {
+      explicit.push(US);
+      continue;
+    }
     if (isCode(part)) {
       const read = codeReadings(part);
       codes.push(...read.readings);
