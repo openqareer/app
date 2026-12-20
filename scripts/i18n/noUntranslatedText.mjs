@@ -55,6 +55,8 @@ export const TRANSLATED_FILES = [
   'src/features/b640/vacancies/{*,card/*,card/desktop/{[!t],t[!e]}*,list/{[!f],f[!i],fi[!x]}*}.{ts,tsx}',
   // Письмо компании идёт на языке вакансии, testApplication — образец данных для проверок.
   'src/features/b640/responses/{*,data/*,model/{[!rt]*,responseList,responseRow,review*}}.{ts,tsx}',
+  // Падежи имён, разбор подписей чужих форм и то, что уходит на hh.ru и в журнал согласий, остаются русскими.
+  'src/features/b640/apply/{[!v]*,linkedin/*,wide/*,ats/{Ats*,atsS*},hh/{Hh*,use*,hhS*},model/{applyM,chatF,form,phone,quota}*}.{ts,tsx}',
   'src/features/b640/footprint/**/*.{ts,tsx}',
   'src/features/skills/roleSkillLabels.ts',
   'src/features/tariffs/ladderRefusals.ts',

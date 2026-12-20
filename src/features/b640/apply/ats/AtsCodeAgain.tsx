@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useAction } from '../../account/consentParts';
 import { Button, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -18,16 +19,16 @@ export function AtsCodeAgain({
   return (
     <>
       <Button variant="quiet" disabled={off} onClick={() => run(apply.againFromCode)}>
-        Отправить снова
+        {t('Отправить снова')}
       </Button>
       <Button
         variant="quiet"
         disabled={off}
         onClick={() => run(() => apply.notSentFromCode(() => navigate(buildNodePath('o01'))))}
       >
-        Не ушёл
+        {t('Не ушёл')}
       </Button>
-      {failed ? <StatusLine state="err" text="Не получилось. Повторите." /> : null}
+      {failed ? <StatusLine state="err" text={t('Не получилось. Повторите.')} /> : null}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { namedEmployerOrNone, publicEmployerName } from '../../shared/privateEmployer';
 import { residenceForVacancy, type ResidenceVacancy } from '../../shared/residenceForVacancy';
 import { candidateGenderFromName } from '../../shared/candidateGender';
@@ -180,11 +181,11 @@ function vacancyNotFoundResponse(
       request,
       410,
       'vacancy_gone',
-      'Вакансия снята или обновилась — обновите список.',
+      t('Вакансия снята или обновилась — обновите список.'),
       false,
     );
   }
-  return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+  return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
 }
 
 /** Места работы профиля для письма; доказательства — только годные для письма факты. */
@@ -418,7 +419,7 @@ async function readPitchAccess(deps: RouteDeps, request: FastifyRequest, reply: 
   if (!candidate) return undefined;
   const body = vacancyPitchInputSchema.parse(request.body ?? {});
   if (body?.applicationId && !candidateStore.getApplication(candidate.id, body.applicationId)) {
-    sendError(reply, request, 404, 'application_not_found', 'Отклик не найден.', false);
+    sendError(reply, request, 404, 'application_not_found', t('Отклик не найден.'), false);
     return undefined;
   }
   return { candidateId: candidate.id, body };
@@ -614,7 +615,7 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
   // Вся цепочка отказала: шаблон не подменяет письмо (решение владельца, 06.11), единица квоты возвращается.
   if (result.written.refused) {
     await retryOnSqliteBusy(() => releaseTariffQuota(deps, candidateId, 'applications', vacancy.id, request));
-    return sendError(reply, request, 503, 'letter_generation_failed', LETTER_GENERATION_FAILED, true);
+    return sendError(reply, request, 503, 'letter_generation_failed', letterGenerationFailed(), true);
   }
   const { applicationId } = body ?? {};
   if (applicationId) {
@@ -628,34 +629,34 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
   return { data, meta: { requestId: request.id } };
 };
 
-const LETTER_GENERATION_FAILED = 'Не удалось подготовить письмо. Попробуйте ещё раз.';
+const letterGenerationFailed = () => t('Не удалось подготовить письмо. Попробуйте ещё раз.');
 
 function invalidLetterSnapshot(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 400, 'invalid_letter_snapshot', 'Проверьте текст письма и повторите одобрение.', false);
+  return sendError(reply, request, 400, 'invalid_letter_snapshot', t('Проверьте текст письма и повторите одобрение.'), false);
 }
 
 function changedLetterEvidence(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 400, 'letter_evidence_changed', 'Факты письма изменились. Подготовьте письмо ещё раз.', false);
+  return sendError(reply, request, 400, 'letter_evidence_changed', t('Факты письма изменились. Подготовьте письмо ещё раз.'), false);
 }
 
-const RESUME_SNAPSHOT_FAILED = 'Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.';
+const resumeSnapshotText = () => t('Не удалось подготовить резюме. Подготовьте его, чтобы одобрить письмо.');
 
 function resumeSnapshotFailed(deps: RouteDeps, reply: FastifyReply, request: FastifyRequest, candidateId: string, error: ResumeSnapshotError) {
   request.log.error({ err: error.cause }, 'letter-resume-snapshot-failed');
   const generalResume = generalResumeOf(deps, candidateId);
-  return sendError(reply, request, 503, 'resume_snapshot_failed', RESUME_SNAPSHOT_FAILED, true, undefined, { generalResume });
+  return sendError(reply, request, 503, 'resume_snapshot_failed', resumeSnapshotText(), true, undefined, { generalResume });
 }
 
 function changedLetterResume(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 409, 'letter_resume_changed', 'Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.', false);
+  return sendError(reply, request, 409, 'letter_resume_changed', t('Резюме в профиле изменилось. Письмо подготовлено заново: проверьте его и одобрите.'), false);
 }
 
 function changedShownResume(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 409, 'letter_resume_changed', 'К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.', false);
+  return sendError(reply, request, 409, 'letter_resume_changed', t('К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.'), false);
 }
 
 function changedLetterFacts(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 409, 'letter_facts_changed', 'Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.', false);
+  return sendError(reply, request, 409, 'letter_facts_changed', t('Факты профиля изменились. Письмо подготовлено заново: проверьте его и одобрите.'), false);
 }
 
 /** Отклик с одобренным письмом, у которого версию резюме ещё можно заменить. */

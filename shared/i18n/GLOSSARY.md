@@ -32,3 +32,6 @@
 | знакомый (в компании) | contact | |
 | «Жду вакансию», «Ищу связи» | Waiting, Networking | статусы компаний |
 | вилка | pay range | |
+| анкета работодателя | application form | вкладка — Questions, ответы — form answers |
+| попросить познакомить; рекомендовать | ask for an intro; ask for a referral | |
+| шаблоны резюме: Классический, Современный, Компактный | Classic, Modern, Compact | |

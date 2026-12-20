@@ -126,7 +126,9 @@ export async function readScreen(page: Page, root: string) {
             item.scrollWidth > item.clientWidth + 1 &&
             item.matches('h1, h2, h3, b, span, a, button, p, label'),
         )
-        .map((item) => item.innerText),
+        .map((item) => item.innerText)
+        // Длинная ссылка из профиля — данные человека, строка сокращает её многоточием.
+        .filter((text) => !/^https?:\/\//u.test(text)),
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     };
   });

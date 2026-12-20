@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hhSectionsRead, type HhResumeContent, type HhResumeSnapshot } from '../../../../../shared/hhCandidateSession';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
@@ -136,7 +137,7 @@ async function saveChoice(
 function listFailure(reason: unknown): HhPicker {
   return {
     kind: 'error',
-    text: 'Список резюме hh.ru не прочитался. Повторите.',
+    text: t('Список резюме hh.ru не прочитался. Повторите.'),
     captcha: reason instanceof Error && reason.message === HH_CAPTCHA,
   };
 }
@@ -228,7 +229,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
         onChosen?.();
       })
       .catch((reason: unknown) =>
-        setPicker({ kind: 'error', text: apiErrorMessage(reason, 'Резюме не прочиталось. Выберите его ещё раз.') }),
+        setPicker({ kind: 'error', text: apiErrorMessage(reason, t('Резюме не прочиталось. Выберите его ещё раз.')) }),
       )
       .finally(() => setSaving(false));
   };

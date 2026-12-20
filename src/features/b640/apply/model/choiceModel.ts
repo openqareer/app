@@ -1,4 +1,14 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { QuestionnaireQuestion } from '../../../../../shared/applicationQuestionnaire';
+
+/**
+ * «Да» и «Нет» галочки формы ставит openqareer: в ответе они хранятся по-русски, а видны на языке
+ * кабинета. Остальные варианты — слова работодателя.
+ */
+export function optionText(option: string): string {
+  if (option === 'Да') return t('Да');
+  return option === 'Нет' ? t('Нет') : option;
+}
 
 /** B703: ответ на вопрос с выбором хранится строкой — по варианту на строку. */
 export function choiceValues(text: string): readonly string[] {
