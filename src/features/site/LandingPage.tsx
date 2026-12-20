@@ -142,7 +142,9 @@ function AppBadges() {
 function Count({ active, word }: { readonly active: string; readonly word: string }) {
   return (
     <p className="count">
-      <b>{active}</b> {word}
+      {active ? <b>{active}</b> : null}
+      {active ? ' ' : ''}
+      {word}
     </p>
   );
 }
