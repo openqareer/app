@@ -28,7 +28,8 @@ export async function closeTwoFactorStoreFor(deps: Pick<RouteDeps, 'config'>): P
 
 /**
  * B401: пароль верный, но у пользователя включена защита — выданная сессия снимается, вместо неё
- * вызов на код. Без защиты возвращает `null`, и вход идёт ровно как раньше.
+ * вызов на код и `true`: ответ уже отправлен. Без защиты `false`, и вход идёт ровно как раньше.
+ * Возвращать `reply` отсюда нельзя: он thenable, и `await` дал бы вызывающему `undefined`.
  */
 export async function twoFactorLoginGate(
   deps: RouteDeps,
@@ -36,17 +37,18 @@ export async function twoFactorLoginGate(
   reply: FastifyReply,
   authenticated: { readonly principal: { readonly userId: string }; readonly sessionToken: string },
   clientDeviceId: string | null,
-): Promise<FastifyReply | null> {
+): Promise<boolean> {
   const store = twoFactorStoreFor(deps);
-  if (!(await store.isEnabled(authenticated.principal.userId))) return null;
+  if (!(await store.isEnabled(authenticated.principal.userId))) return false;
   await deps.authService.logout(authenticated.sessionToken);
   const challenge = await store.createChallenge(
     authenticated.principal.userId,
     clientDeviceId,
     new Date(),
   );
-  return reply.send({
+  reply.send({
     data: { twoFactorRequired: true, challenge },
     meta: { requestId: request.id },
   });
+  return true;
 }

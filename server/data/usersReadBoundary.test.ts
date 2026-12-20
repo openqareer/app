@@ -12,6 +12,8 @@ const SQL = /\b(?:FROM|JOIN|INTO|UPDATE)\s+users\b/iu;
 
 /** Хранилища входа и сам UserDirectory: это и есть реализации на своей базе. */
 const STORES = [
+  // B845: миграция самой SQLite-таблицы, переносит значения из столбца в столбец.
+  'server/auth/accountSchemaMigrations.ts',
   'server/auth/userDirectory.ts',
   'server/auth/exportIdentity.ts',
   'server/auth/sqliteAccountOpsStore.ts',

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { INTERFACE_LANGUAGES } from '../../shared/i18n/language';
+import { CABINET_LANGUAGES } from '../../shared/i18n/language';
 import { interfaceLanguageEnabled } from '../i18n/interfaceLanguageAccess';
 import type { RouteDeps } from './deps';
 import {
@@ -12,7 +12,7 @@ import {
   withDeps,
 } from './helpers';
 
-const bodySchema = z.object({ language: z.enum(INTERFACE_LANGUAGES) }).strict();
+const bodySchema = z.object({ language: z.enum(CABINET_LANGUAGES) }).strict();
 
 type LanguageRouteDeps = Pick<RouteDeps, 'config' | 'authService'>;
 

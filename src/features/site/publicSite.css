@@ -688,8 +688,15 @@ html[data-oq-admin] .ps-top-actions .ps-member {
     display: none;
   }
   .ps-top-actions .is-cta {
+    position: relative;
     min-height: 40px;
     padding: 0 12px;
+  }
+  /* B799: 40 px на вид, 44 px нажатия (рамка 1 px не в счёт). */
+  .ps-top-actions .is-cta::after {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
   }
   .ps-top-row {
     gap: 12px;

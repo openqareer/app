@@ -286,7 +286,7 @@ export class RoleLinkStep {
 
   async run(): Promise<RoleLinkReport> {
     // B878: на полном диске связи не пишутся.
-    if (freeSpaceCritical(this.database.location())) return EMPTY_REPORT;
+    if (freeSpaceCritical(this.database)) return EMPTY_REPORT;
     if (this.now() < this.nextCallAt || this.modelRoom() <= 0) return EMPTY_REPORT;
     if (!this.prepared) {
       this.cleanUp();

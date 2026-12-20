@@ -5643,7 +5643,7 @@ msgid "Не удалось разобрать подборку"
 msgstr "Couldn’t review your matches"
 
 #. js-lingui-explicit-id
-#: src/features/i18n/englishDictionary.ts:10
+#: src/features/i18n/activateDictionary.ts:11
 msgid "Не удалось связаться с сервисом. Проверьте соединение и повторите."
 msgstr "Couldn't reach OpenQareer. Check your connection and try again."
 
@@ -10044,12 +10044,12 @@ msgid "Сервер не подтвердил решение. Попробуйт
 msgstr "Couldn’t confirm that the change was saved. Try again."
 
 #. js-lingui-explicit-id
-#: src/features/i18n/englishDictionary.ts:11
+#: src/features/i18n/activateDictionary.ts:12
 msgid "Сервис вернул ответ неожиданной формы. Повторите запрос."
 msgstr "We got an unexpected response. Try again."
 
 #. js-lingui-explicit-id
-#: src/features/i18n/englishDictionary.ts:13
+#: src/features/i18n/activateDictionary.ts:14
 msgid "Сервис не завершил действие. Попробуйте ещё раз."
 msgstr "That didn't go through. Try again."
 
@@ -10753,7 +10753,7 @@ msgid "Соцсети"
 msgstr "Social networks"
 
 #. js-lingui-explicit-id
-#: server/routes/savedVacancyStateRoutes.ts:85
+#: server/routes/savedVacancyStateRoutes.ts:88
 msgid "Список вакансий не распознан."
 msgstr "Couldn’t read the list of jobs."
 
@@ -12308,7 +12308,7 @@ msgid "Эта функция открывается на тарифе {plan} и 
 msgstr "This feature is available on {plan} and higher."
 
 #. js-lingui-explicit-id
-#: src/features/i18n/englishDictionary.ts:12
+#: src/features/i18n/activateDictionary.ts:13
 msgid "Эта функция пока недоступна. Попробуйте позже."
 msgstr "This feature isn't available yet. Try again later."
 
