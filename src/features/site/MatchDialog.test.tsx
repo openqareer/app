@@ -141,6 +141,7 @@ describe('B887: окно входа над первым экраном', () => {
     await submit();
     expect(api.register).not.toHaveBeenCalled();
     expect(container.textContent).toContain('Укажите корректный email');
+    expect(container.textContent).toContain('Длина пароля — от 8 символов');
     expect(container.querySelector('#mq-email')!.getAttribute('aria-invalid')).toBe('true');
     type('mq-email', 'maria@example.com');
     type('mq-password', 'long-enough-1');
@@ -175,9 +176,8 @@ describe('B887: окно входа над первым экраном', () => {
     expect(container.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     await submit();
     expect(container.textContent).toContain('Укажите email или логин');
-    type('mq-login', 'maria');
-    await submit();
     expect(container.textContent).toContain('Введите пароль');
+    type('mq-login', 'maria');
     api.login.mockRejectedValueOnce(new Error('network'));
     type('mq-login-password', 'secret-1234');
     await submit();

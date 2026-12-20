@@ -1249,7 +1249,7 @@ html.mq-lock {
   font-style: normal;
 }
 .hm .mq-job .w {
-  margin-top: 18px;
+  margin: 18px 0 14px;
   font-size: 14px;
   color: var(--soft);
 }
@@ -1299,6 +1299,7 @@ html.mq-lock {
   font-family: inherit;
   font-size: 16px;
   font-weight: 400;
+  line-height: normal;
 }
 .hm .mq-f input::placeholder {
   color: var(--mute);
@@ -1342,12 +1343,14 @@ html.mq-lock {
   font-size: 13px;
   line-height: 1.45;
   color: var(--soft);
+  font-weight: 400;
   cursor: pointer;
 }
 .hm .mq-form .auth-legal-consent input[type='checkbox'] {
   width: 20px;
   height: 20px;
   margin: 0;
+  background: transparent;
   accent-color: var(--blue);
 }
 .hm .mq-form .auth-legal-consent a {
@@ -1372,6 +1375,7 @@ html.mq-lock {
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
+  line-height: normal;
   cursor: pointer;
 }
 .hm .mq-go:hover {
@@ -1401,6 +1405,7 @@ html.mq-lock {
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
+  line-height: normal;
   cursor: pointer;
 }
 .hm .mq-f .h .lk {

@@ -80,8 +80,11 @@ export function useLoginForm({
     setError(undefined);
     setFieldErrors({});
 
-    if (!identifier.trim()) return setFieldErrors({ username: t('Укажите email или логин') });
-    if (!password) return setFieldErrors({ password: t('Введите пароль') });
+    const missing = {
+      ...(identifier.trim() ? {} : { username: t('Укажите email или логин') }),
+      ...(password ? {} : { password: t('Введите пароль') }),
+    };
+    if (Object.keys(missing).length > 0) return setFieldErrors(missing);
 
     setBusy(true);
     try {
@@ -281,8 +284,12 @@ export function validateSignup(
   consentAccepted = true,
   termsAccepted = true,
 ): Record<string, string> | null {
-  if (!email.trim() || !email.includes('@')) return { email: t('Укажите корректный email') };
-  if (pass.length < 8) return { password: t('Длина пароля — от 8 символов') };
+  // Both fields show their error at once (B887); consents are asked only once these two pass.
+  const fields = {
+    ...(!email.trim() || !email.includes('@') ? { email: t('Укажите корректный email') } : {}),
+    ...(pass.length < 8 ? { password: t('Длина пароля — от 8 символов') } : {}),
+  };
+  if (Object.keys(fields).length > 0) return fields;
   if (!consentAccepted) {
     return {
       personalDataConsent: t(
