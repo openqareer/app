@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryEntry } from '../../../../shared/careerDiaryEntries';
 import { Icon } from '../kit/Icon';
 import type { WeekForm } from './weekModel';
@@ -12,7 +13,7 @@ export interface WeekAchievedProps {
 
 function RemoveButton({ onClick }: { readonly onClick: () => void }) {
   return (
-    <button className="icon-btn" type="button" aria-label="Убрать из итога" onClick={onClick}>
+    <button className="icon-btn" type="button" aria-label={t('Убрать из итога')} onClick={onClick}>
       <Icon name="close" />
     </button>
   );
@@ -29,13 +30,13 @@ function NoteRow({ index, form, onChange }: NoteRowProps) {
   return (
     <li className="check">
       <label className="vh" htmlFor={`wk-note-${index}`}>
-        Что ещё получилось
+        {t('Что ещё получилось')}
       </label>
       <input
         id={`wk-note-${index}`}
         type="text"
         value={form.notes[index]}
-        placeholder="Например: убрали очередь"
+        placeholder={t('Например: убрали очередь')}
         onChange={(event) =>
           onChange({
             notes: form.notes.map((item, at) => (at === index ? event.target.value : item)),
@@ -65,7 +66,7 @@ export function WeekAchieved({ entries, form, onChange, dateOf }: WeekAchievedPr
   };
   return (
     <li className="dn-fs">
-      <h3>Что получилось</h3>
+      <h3>{t('Что получилось')}</h3>
       <ul className="checks">
         {shown.map((entry) => (
           <li className="check" key={entry.id}>
@@ -96,7 +97,7 @@ export function WeekAchieved({ entries, form, onChange, dateOf }: WeekAchievedPr
           onClick={() => onChange({ notes: [...form.notes, ''] })}
         >
           <Icon name="plus" />
-          Добавить
+          {t('Добавить')}
         </button>
       </div>
     </li>

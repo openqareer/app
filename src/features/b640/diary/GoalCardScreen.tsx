@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useState } from 'react';
 import type { CareerDiaryGoalSummary } from '../../../../shared/careerDiary';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
@@ -48,7 +49,7 @@ function useGoalCard(goalId: string, version: number): readonly [Loaded, () => v
 /** Без замеров состояние — исходное значение, как строка «старт» в истории. */
 function stateNumber(goal: CareerDiaryGoalSummary): string {
   const current = goal.latestMeasurement?.value ?? goal.baselineValue;
-  if (current === null) return 'не внесено';
+  if (current === null) return t('не внесено');
   return valueWithTarget(goal, current);
 }
 
@@ -59,7 +60,7 @@ function GoalHead({
   readonly card: CareerDiaryGoalCard;
   readonly onChanged: () => void;
 }) {
-  const who = SETTERS.find((setter) => setter.value === card.details.setBy)?.label ?? 'Вы';
+  const who = SETTERS.find((setter) => setter.value === card.details.setBy)?.label ?? t('Вы');
   return (
     <div className="gt-head">
       <div className="gt-title">
@@ -68,7 +69,7 @@ function GoalHead({
         </h2>
         <GoalMenu card={card} onChanged={onChanged} />
       </div>
-      <p className="gt-sub">{`${who} · до ${longDate(card.dueDate, today())}`}</p>
+      <p className="gt-sub">{t('{who} · до {date}', { who, date: longDate(card.dueDate, today()) })}</p>
     </div>
   );
 }
@@ -88,7 +89,7 @@ function GoalState({ card, goal, onMeasure }: GoalStateProps) {
         <span className={tag.className}>{tag.text}</span>
         {card.risk.explanation ? (
           <InfoTip
-            label={card.risk.status === 'at_risk' ? 'Почему отстаёт' : 'Как считается'}
+            label={card.risk.status === 'at_risk' ? t('Почему отстаёт') : t('Как считается')}
             text={card.risk.explanation}
           />
         ) : null}
@@ -96,7 +97,7 @@ function GoalState({ card, goal, onMeasure }: GoalStateProps) {
       {card.details.archive ? null : (
         <button className="btn is-primary" type="button" onClick={onMeasure}>
           <Icon name="plus" />
-          Внести замер
+          {t('Внести замер')}
         </button>
       )}
     </div>
@@ -116,7 +117,7 @@ function Nears({ goals, selected, onSelect }: NearsProps) {
   return (
     <section className="gt-sec" aria-labelledby="ga-p">
       <h2 className="gt-sec-h" id="ga-p">
-        Показатели рядом
+        {t('Показатели рядом')}
       </h2>
       <ul className="gt-nears">
         {others.map((goal) => (
@@ -148,7 +149,7 @@ function GoalCardView({ card, version, onChanged }: GoalCardViewProps) {
     crumb: card.title,
     rootData: { mtight: '1' },
     // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
-    backLink: { label: 'Цели и показатели', path: buildNodePath('d02') },
+    backLink: { label: t('Цели и показатели'), path: buildNodePath('d02') },
   });
   const saved = () => {
     setMeasuring(false);
@@ -194,12 +195,12 @@ export function GoalCardScreen({
         <GoalCardView card={loaded.card} version={version} onChanged={changed} />
       ) : (
         <div className="col">
-          {loaded.state === 'loading' ? <LoadState text="Загружаем цель" /> : null}
+          {loaded.state === 'loading' ? <LoadState text={t('Загружаем цель')} /> : null}
           {loaded.state === 'error' ? (
-            <LoadState text="Цель не загрузилась" retry={<RetryButton onClick={retry} />} />
+            <LoadState text={t('Цель не загрузилась')} retry={<RetryButton onClick={retry} />} />
           ) : null}
           {loaded.state === 'missing' ? (
-            <p className="vl-empty">Такой цели нет: возможно, её удалили.</p>
+            <p className="vl-empty">{t('Такой цели нет: возможно, её удалили.')}</p>
           ) : null}
         </div>
       )}

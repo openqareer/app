@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import '../interview/deals-390.css';
 import '../interview/deals-390-controls.css';
 import './offers-390.css';
@@ -13,7 +14,7 @@ import { useB640Title } from '../kit/useB640Title';
 
 /** Вход раздела «Офферы»: O6 — сравнение и решение, O6a — условия одного оффера. */
 export default function Section({ node, params }: SectionProps) {
-  useB640Title('Отклики');
+  useB640Title(t('Отклики'));
   switch (node.code) {
     case 'o06':
       return <OffersScreen />;

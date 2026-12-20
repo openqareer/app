@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useId, useState } from 'react';
 import {
   disableCandidateAutomation,
@@ -50,7 +51,7 @@ function useAutomationSwitch(
       else await enableCandidateAutomation({ mode: snapshot.settings.mode, consentKeys });
       reload();
     } catch (reason: unknown) {
-      setError(apiErrorMessage(reason, 'Не получилось переключить автоотклики.'));
+      setError(apiErrorMessage(reason, t('Не получилось переключить автоотклики.')));
     } finally {
       setBusy(false);
     }
@@ -69,7 +70,7 @@ interface BarRowProps {
 function BarRow({ id, view, toggle, onSetup }: BarRowProps) {
   const mobile = useIsMobile();
   return (
-    <div className="ot-auto" role="group" aria-label="Автоотклики">
+    <div className="ot-auto" role="group" aria-label={t('Автоотклики')}>
       {mobile ? <Icon name="bolt" className="ot-auto-i" /> : null}
       <label className="ot-auto-sw" htmlFor={`${id}-on`}>
         <input
@@ -85,16 +86,16 @@ function BarRow({ id, view, toggle, onSetup }: BarRowProps) {
             else toggle.switchTo(on);
           }}
         />
-        Автоотклики
+        {t('Автоотклики')}
       </label>
       {view.on ? (
-        <span className="ot-auto-n num">{`${view.sentToday} сегодня из ${view.dayLimit}`}</span>
+        <span className="ot-auto-n num">{t('{sent} сегодня из {limit}', { sent: view.sentToday, limit: view.dayLimit })}</span>
       ) : (
-        <span className="ot-auto-n">выключены</span>
+        <span className="ot-auto-n">{t('выключены')}</span>
       )}
       <button className="btn is-sm ot-auto-b" type="button" onClick={onSetup}>
         <Icon name="sliders" />
-        <span className="ot-auto-bt">Настроить</span>
+        <span className="ot-auto-bt">{t('Настроить')}</span>
       </button>
     </div>
   );
@@ -103,7 +104,7 @@ function BarRow({ id, view, toggle, onSetup }: BarRowProps) {
 /** Загрузка строки: список рисуется вместе с ней и после не сдвигается. */
 export function useAutomationLoad() {
   const load = useCallback(() => loadAutomation(), []);
-  return useAsync(load, 'Автоотклики не загрузились.');
+  return useAsync(load, t('Автоотклики не загрузились.'));
 }
 
 /**
@@ -120,7 +121,7 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
   const toggle = useAutomationSwitch(snapshot, view?.consentKeys ?? [], reload);
   const saved = () => {
     setSheet(false);
-    toast.show({ text: 'Настройки автооткликов сохранены' });
+    toast.show({ text: t('Настройки автооткликов сохранены') });
     reload();
   };
   if (!snapshot || !view?.visible) return null;

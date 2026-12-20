@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryEntry } from '../../../../shared/careerDiaryEntries';
 import { Icon } from '../kit/Icon';
 import { useIsMobile } from '../kit/useMediaQuery';
@@ -46,7 +47,7 @@ function WeekSummary({
         <p className="dn-sum-t">{summaryBody(group.summary, group.entries)}</p>
         <div className="actions">
           <Link className="btn is-sm" to={link}>
-            Изменить итог
+            {t('Изменить итог')}
           </Link>
         </div>
       </details>
@@ -56,7 +57,7 @@ function WeekSummary({
   return (
     <div className="actions dn-week-act">
       <Link className={mobile ? 'btn is-sm' : 'btn is-sm is-quiet'} to={link}>
-        Подвести итог
+        {t('Подвести итог')}
       </Link>
     </div>
   );
@@ -79,7 +80,7 @@ export function WeekSection({
     <section className="dn-week" aria-labelledby={headingId}>
       <div className="dn-week-top">
         <Heading className="dn-week-h" id={headingId}>
-          {number ? `Неделя ${number} ` : 'Неделя '}
+          {number ? t('Неделя {number}', { number }) : t('Неделя')}{' '}
           {/* Макет 390: «Неделя 4 · 1–7 фев», заголовок группы. */}
           {mobile ? '· ' : null}
           <small>{weekRange(group.weekStart)}</small>

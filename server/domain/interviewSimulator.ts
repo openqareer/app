@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { INTERVIEW_QUESTION_COUNT } from '../../shared/interviewPlan';
 
 export { INTERVIEW_QUESTION_COUNT };
@@ -80,46 +81,61 @@ type CriterionDefinition = readonly [
   string,
   readonly string[],
   readonly string[],
-  readonly [string, string, string],
+  /** Причины за 0, 1 и 2 балла на языке запроса. */
+  () => readonly [string, string, string],
 ];
 
 export const RUBRIC_CRITERIA = {
   behavioral: [
-    ['situation', ['ситуац', 'проект', 'команд', 'когда', 'в компании'], ['в проекте', 'в команде', 'в компании', 'когда'], ['Не описан контекст ситуации.', 'Уточните контекст и ограничения.', 'Контекст ситуации описан.']],
-    ['task', ['задач', 'цель', 'нужно', 'требован', 'проблем'], ['без потери', 'срок', 'качества', 'критер', 'ограничен'], ['Не обозначена задача.', 'Уточните цель и критерий успеха.', 'Задача и критерий успеха обозначены.']],
+    ['situation', ['ситуац', 'проект', 'команд', 'когда', 'в компании', 'project', 'team', 'company', 'when i', 'while working'], ['в проекте', 'в команде', 'в компании', 'когда', 'on the project', 'on the team', 'at the company', 'when i'], () => [t('Не описан контекст ситуации.'), t('Уточните контекст и ограничения.'), t('Контекст ситуации описан.')]],
+    ['task', ['задач', 'цель', 'нужно', 'требован', 'проблем', 'task', 'goal', 'needed', 'had to', 'problem', 'requirement'], ['без потери', 'срок', 'качества', 'критер', 'ограничен', 'deadline', 'quality', 'criteri', 'limit', 'without losing'], () => [t('Не обозначена задача.'), t('Уточните цель и критерий успеха.'), t('Задача и критерий успеха обозначены.')]],
     // B780: руководство — тоже личные действия («руководил», «разбил на этапы», «договорился», «вёл команду»).
-    ['action', ['я ', 'мы ', 'сделал', 'настроил', 'внедрил', 'разработал', 'собрал', 'спроектировал', 'руковод', 'разбил', 'договорил', 'вёл ', 'вел ', 'организовал', 'запустил', 'провёл'], ['настроил', 'автоматизир', 'внедрил', 'разработал', 'собрал', 'оптимизировал', 'руковод', 'разбил', 'договорил', 'вёл ', 'вел ', 'организовал', 'запустил', 'провёл'], ['Не выделены ваши действия.', 'Уточните ваш личный вклад.', 'Личные действия описаны конкретно.']],
-    ['result', ['результ', 'сократ', 'увелич', 'снизил', 'достиг', 'получил'], ['сократ', 'увелич', 'снизил', 'достиг'], ['Не указан результат.', 'Добавьте наблюдаемый результат.', 'Результат описан.']],
+    ['action', ['я ', 'мы ', 'сделал', 'настроил', 'внедрил', 'разработал', 'собрал', 'спроектировал', 'руковод', 'разбил', 'договорил', 'вёл ', 'вел ', 'организовал', 'запустил', 'провёл', ' i ', ' we ', 'built', ' led ', 'set up', 'organized', 'launched'], ['настроил', 'автоматизир', 'внедрил', 'разработал', 'собрал', 'оптимизировал', 'руковод', 'разбил', 'договорил', 'вёл ', 'вел ', 'организовал', 'запустил', 'провёл', 'built', 'set up', 'automated', 'implemented', 'designed', 'optimiz', ' led ', 'agreed', 'organized', 'launched', 'negotiated'], () => [t('Не выделены ваши действия.'), t('Уточните ваш личный вклад.'), t('Личные действия описаны конкретно.')]],
+    ['result', ['результ', 'сократ', 'увелич', 'снизил', 'достиг', 'получил', 'result', 'reduc', 'increas', 'cut ', 'achiev', 'grew', 'saved'], ['сократ', 'увелич', 'снизил', 'достиг', 'reduc', 'increas', 'cut ', 'achiev', 'grew', 'saved'], () => [t('Не указан результат.'), t('Добавьте наблюдаемый результат.'), t('Результат описан.')]],
   ],
   system_design: [
-    ['requirements', ['требован', 'нагруз', 'пользоват', 'latency', 'slo', 'throughput'], ['slo', 'latency', 'нагруз', 'throughput'], ['Не уточнены требования.', 'Уточните объём и ограничения.', 'Требования и ограничения названы.']],
-    ['architecture', ['архитект', 'сервис', 'компонент', 'база', 'очеред', 'кэш', 'database', 'queue'], ['раздел', 'компонент', 'очеред', 'кэш', 'database', 'queue'], ['Не описаны компоненты решения.', 'Назовите границы компонентов и потоки данных.', 'Компоненты решения обозначены.']],
-    ['tradeoffs', ['компромисс', 'альтернатив', 'выбрал', 'почему', 'tradeoff', 'consistency'], ['компромисс', 'альтернатив', 'выбрал', 'почему'], ['Не объяснён выбор.', 'Сравните выбранный вариант с альтернативой.', 'Выбор и компромисс объяснены.']],
-    ['operations', ['монитор', 'резерв', 'повтор', 'ошиб', 'отказ', 'масштаб', 'метрик', 'алерт', 'откат', 'recovery'], ['метрик', 'алерт', 'откат', 'повтор', 'резерв', 'recovery'], ['Не рассмотрена эксплуатация.', 'Добавьте отказоустойчивость и мониторинг.', 'Эксплуатация учтена.']],
+    ['requirements', ['требован', 'нагруз', 'пользоват', 'latency', 'slo', 'throughput', 'requirement', 'load', 'users', 'constraint'], ['slo', 'latency', 'нагруз', 'throughput', 'load', 'constraint', 'requests per second'], () => [t('Не уточнены требования.'), t('Уточните объём и ограничения.'), t('Требования и ограничения названы.')]],
+    ['architecture', ['архитект', 'сервис', 'компонент', 'база', 'очеред', 'кэш', 'database', 'queue', 'architect', 'service', 'component', 'cache'], ['раздел', 'компонент', 'очеред', 'кэш', 'database', 'queue', 'component', 'cache', 'service'], () => [t('Не описаны компоненты решения.'), t('Назовите границы компонентов и потоки данных.'), t('Компоненты решения обозначены.')]],
+    ['tradeoffs', ['компромисс', 'альтернатив', 'выбрал', 'почему', 'tradeoff', 'consistency', 'trade-off', 'alternative', 'chose', 'because', 'instead'], ['компромисс', 'альтернатив', 'выбрал', 'почему', 'trade-off', 'alternative', 'chose', 'because'], () => [t('Не объяснён выбор.'), t('Сравните выбранный вариант с альтернативой.'), t('Выбор и компромисс объяснены.')]],
+    ['operations', ['монитор', 'резерв', 'повтор', 'ошиб', 'отказ', 'масштаб', 'метрик', 'алерт', 'откат', 'recovery', 'monitor', 'retry', 'retries', 'failure', 'scal', 'metric', 'alert', 'rollback', 'backup'], ['метрик', 'алерт', 'откат', 'повтор', 'резерв', 'recovery', 'metric', 'alert', 'rollback', 'retry', 'retries', 'backup'], () => [t('Не рассмотрена эксплуатация.'), t('Добавьте отказоустойчивость и мониторинг.'), t('Эксплуатация учтена.')]],
   ],
 } satisfies Record<InterviewQuestionType, readonly CriterionDefinition[]>;
 
 /** B635: те же четыре критерия для управленческого кейса и рабочей задачи. */
 export const CASE_CRITERIA: readonly CriterionDefinition[] = [
-  ['requirements', ['цел', 'срок', 'бюджет', 'ограничен', 'требован', 'выясн', 'уточн'], ['срок', 'бюджет', 'ограничен'], ['Не уточнены цели.', 'Уточните сроки и ограничения.', 'Цели и ограничения названы.']],
-  ['architecture', ['этап', 'план', 'роль', 'роли', 'команд', 'ответствен', 'приоритет', 'процесс'], ['этап', 'ответствен', 'приоритет'], ['Не описано решение.', 'Назовите этапы и ответственных.', 'Решение описано по шагам.']],
-  ['tradeoffs', ['компромисс', 'альтернатив', 'выбрал', 'почему', 'сначала', 'вместо'], ['компромисс', 'альтернатив', 'выбрал', 'почему', 'вместо'], ['Не объяснён выбор.', 'Сравните выбранный вариант с альтернативой.', 'Выбор и компромисс объяснены.']],
-  ['operations', ['показател', 'метрик', 'контрол', 'риск', 'провер', 'запасн'], ['показател', 'метрик', 'риск', 'запасн'], ['Не сказано, как проверить результат.', 'Добавьте показатели и риски.', 'Контроль результата учтён.']],
+  ['requirements', ['цел', 'срок', 'бюджет', 'ограничен', 'требован', 'выясн', 'уточн', 'goal', 'deadline', 'budget', 'constraint', 'requirement', 'clarify'], ['срок', 'бюджет', 'ограничен', 'deadline', 'budget', 'constraint'], () => [t('Не уточнены цели.'), t('Уточните сроки и ограничения.'), t('Цели и ограничения названы.')]],
+  ['architecture', ['этап', 'план', 'роль', 'роли', 'команд', 'ответствен', 'приоритет', 'процесс', 'stage', 'plan', 'role', 'team', 'responsib', 'priorit', 'process'], ['этап', 'ответствен', 'приоритет', 'stage', 'responsib', 'priorit'], () => [t('Не описано решение.'), t('Назовите этапы и ответственных.'), t('Решение описано по шагам.')]],
+  ['tradeoffs', ['компромисс', 'альтернатив', 'выбрал', 'почему', 'сначала', 'вместо', 'trade-off', 'alternative', 'chose', 'because', 'first', 'instead'], ['компромисс', 'альтернатив', 'выбрал', 'почему', 'вместо', 'trade-off', 'alternative', 'chose', 'because', 'instead'], () => [t('Не объяснён выбор.'), t('Сравните выбранный вариант с альтернативой.'), t('Выбор и компромисс объяснены.')]],
+  ['operations', ['показател', 'метрик', 'контрол', 'риск', 'провер', 'запасн', 'metric', 'indicator', 'check', 'risk', 'backup plan'], ['показател', 'метрик', 'риск', 'запасн', 'metric', 'indicator', 'risk', 'backup plan'], () => [t('Не сказано, как проверить результат.'), t('Добавьте показатели и риски.'), t('Контроль результата учтён.')]],
 ];
 
 function scoreCriterion(
   answer: string,
   cues: readonly string[],
   detailCues: readonly string[],
-  reasons: readonly [string, string, string],
+  reasonsOf: () => readonly [string, string, string],
 ): { points: 0 | 1 | 2; reason: string } {
   const normalized = answer.toLocaleLowerCase('ru-RU');
+  const reasons = reasonsOf();
   const hasCue = cues.some((cue) => normalized.includes(cue));
   if (!hasCue) return { points: 0, reason: reasons[0] };
   const hasDetail = detailCues.some((cue) => normalized.includes(cue));
   return hasDetail
     ? { points: 2, reason: reasons[2] }
     : { points: 1, reason: reasons[1] };
+}
+
+/** Общая задача на проектирование, когда условия с экрана i03 нет. */
+function designPrompt(input: BuildInterviewQuestionPlanInput, skill: string | null): string {
+  const { vacancyTitle: vacancy, roleTitle: role } = input;
+  const subject = vacancy
+    ? skill
+      ? t('Для вакансии «{vacancy}» с использованием {skill} спроектируйте сервис уведомлений с повторной доставкой и защитой от дублей.', { vacancy, skill })
+      : t('Для вакансии «{vacancy}» спроектируйте сервис уведомлений с повторной доставкой и защитой от дублей.', { vacancy })
+    : skill
+      ? t('Для роли «{role}» с использованием {skill} спроектируйте сервис уведомлений с повторной доставкой и защитой от дублей.', { role, skill })
+      : t('Для роли «{role}» спроектируйте сервис уведомлений с повторной доставкой и защитой от дублей.', { role });
+  return `${subject} ${t('Начните с требований и ограничений.')}`;
 }
 
 export function buildInterviewQuestionPlan(
@@ -130,9 +146,6 @@ export function buildInterviewQuestionPlan(
     : ['behavioral'];
   const count = Math.min(INTERVIEW_QUESTION_COUNT, input.questionIds.length);
   // B780 (прод 23.11): «Для ${target}» с target «для вакансии…» давало «Для для вакансии».
-  const target = input.vacancyTitle
-    ? `вакансии «${input.vacancyTitle}»`
-    : `роли «${input.roleTitle}»`;
   return Array.from({ length: count }, (_, index) => {
     const type = questionTypes[index % questionTypes.length];
     const story = type === 'behavioral' && input.stories.length
@@ -141,17 +154,16 @@ export function buildInterviewQuestionPlan(
     const skill = input.verifiedSkills?.length
       ? input.verifiedSkills[index % input.verifiedSkills.length]
       : null;
-    const designScope = skill ? ` с использованием ${skill}` : '';
     const prompt = type === 'system_design'
-      ? input.systemDesignPrompt ?? `Для ${target}${designScope} спроектируйте сервис уведомлений с повторной доставкой и защитой от дублей. Начните с требований и ограничений.`
+      ? input.systemDesignPrompt ?? designPrompt(input, skill ?? null)
       : story
-        ? `В истории «${story.title}» опишите ситуацию, задачу, личные действия и проверяемый результат.`
-        : 'Расскажите о профессиональной ситуации, где вы решили сложную задачу. Опишите ситуацию, цель, свои действия и результат из собственного опыта.';
+        ? t('В истории «{title}» опишите ситуацию, задачу, личные действия и проверяемый результат.', { title: story.title })
+        : t('Расскажите о профессиональной ситуации, где вы решили сложную задачу. Опишите ситуацию, цель, свои действия и результат из собственного опыта.');
     return {
       id: input.questionIds[index],
       type,
       topic: type,
-      prompt: input.stressMode ? `${prompt} Уточните ограничения и обоснуйте выбранный подход.` : prompt,
+      prompt: input.stressMode ? `${prompt} ${t('Уточните ограничения и обоснуйте выбранный подход.')}` : prompt,
       storyId: story?.id ?? null,
       storyTitle: story?.title ?? null,
       sourceFactIds: story?.sourceFactIds ?? [],
@@ -193,7 +205,7 @@ export function scoreInterviewAnswer(
     ]),
   );
   if (type === 'behavioral' && /\b\d+(?:[.,]\d+)?\s?(?:%|дн|дней|час|человек|млн|тыс)?\b/u.test(text)) {
-    criteria.result = { points: 2, reason: 'Указан числовой результат.' };
+    criteria.result = { points: 2, reason: t('Указан числовой результат.') };
   }
   const points = Object.values(criteria).reduce((total, criterion) => total + criterion.points, 0);
   return {

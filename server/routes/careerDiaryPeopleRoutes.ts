@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -45,9 +46,9 @@ const BASE = '/api/v1/candidate/career-diary/workplaces/:workplaceId/people';
 const idSchema = z.string().uuid();
 
 const invalid = (reply: FastifyReply, request: FastifyRequest) =>
-  sendError(reply, request, 400, 'invalid_career_diary_input', 'Проверьте данные карьерного дневника.', false);
+  sendError(reply, request, 400, 'invalid_career_diary_input', t('Проверьте данные карьерного дневника.'), false);
 const missing = (reply: FastifyReply, request: FastifyRequest) =>
-  sendError(reply, request, 404, 'career_diary_record_not_found', 'Запись дневника не найдена.', false);
+  sendError(reply, request, 404, 'career_diary_record_not_found', t('Запись дневника не найдена.'), false);
 const conflict = (reply: FastifyReply, request: FastifyRequest, code: string, message: string) =>
   sendError(reply, request, 409, code, message, false);
 
@@ -65,7 +66,7 @@ async function scope(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   const workplaceId = param(request, 'workplaceId');
@@ -127,14 +128,14 @@ const postPerson: Handler = async (deps, request, reply) => {
   if (!parsed.success) return invalid(reply, request);
   const key = idSchema.safeParse(request.headers['idempotency-key']);
   if (!key.success) {
-    return sendError(reply, request, 400, 'idempotency_key_required', 'Повторите действие.', false);
+    return sendError(reply, request, 400, 'idempotency_key_required', t('Повторите действие.'), false);
   }
   const id = key.data;
   const owner = deps.people().workplaceOf(at.candidate, id);
   if (owner === at.workplace.id) return ok(deps, request, at);
-  if (owner) return conflict(reply, request, 'idempotency_key_conflict', 'Повторите действие.');
+  if (owner) return conflict(reply, request, 'idempotency_key_conflict', t('Повторите действие.'));
   if (deps.people().count(at.candidate, at.workplace.id) >= PEOPLE_MAX) {
-    return conflict(reply, request, 'career_diary_people_full', 'На карте уже 100 строк.');
+    return conflict(reply, request, 'career_diary_people_full', t('На карте уже 100 строк.'));
   }
   const person: CareerDiaryPerson = { ...parsed.data, id, meeting: null, createdAt: new Date().toISOString() };
   deps.people().save(at.candidate, at.workplace.id, person);
@@ -190,11 +191,11 @@ const deletePerson: Handler = async (deps, request, reply) => {
 };
 
 function meetingBlocked(at: Scope, person: CareerDiaryPerson): string | null {
-  if (at.workplace.status === 'archived') return 'Архивное место работы доступно только для чтения.';
+  if (at.workplace.status === 'archived') return t('Архивное место работы доступно только для чтения.');
   const plan = planOf(at.workplace);
-  if (plan?.status === 'closed') return 'План адаптации закрыт.';
+  if (plan?.status === 'closed') return t('План адаптации закрыт.');
   const exists = plan?.tasks.some((task) => task.id === meetingTaskId(person.id));
-  return !exists && (plan?.tasks.length ?? 0) >= 100 ? 'В плане уже 100 задач.' : null;
+  return !exists && (plan?.tasks.length ?? 0) >= 100 ? t('В плане уже 100 задач.') : null;
 }
 
 const putMeeting: Handler = async (deps, request, reply) => {

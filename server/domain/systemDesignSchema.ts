@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 /**
  * B647: схема System Design из ответа кандидата на тренировке. Без модели:
  * компоненты ищутся по словарю признаков (RU/EN), связи — по стрелкам,
@@ -60,31 +61,31 @@ const NA = '(?![\\p{L}\\p{N}])';
 const cue = (body: string): RegExp => new RegExp(`${NB}(?:${body})`, 'giu');
 
 /** Конкретные технологии стоят раньше общих слов: подпись узла берётся у первой найденной. */
-const COMPONENT_CUES: ReadonlyArray<readonly [SchemaNodeKind, string, RegExp]> = [
+const COMPONENT_CUES: ReadonlyArray<readonly [SchemaNodeKind, () => string, RegExp]> = [
   [
     'client',
-    'Клиент',
+    () => t('Клиент'),
     cue(`клиент|client${NA}|браузер|frontend|фронтенд|мобильн\\p{L}* приложени`),
   ],
-  ['cdn', 'CDN', cue(`cdn${NA}`)],
-  ['load_balancer', 'Балансировщик', cue(`балансировщик|балансер|load balancer|nginx${NA}`)],
-  ['gateway', 'Шлюз API', cue(`шлюз|api gateway|gateway|api${NA}`)],
-  ['queue', 'Kafka', cue(`kafka${NA}`)],
-  ['queue', 'RabbitMQ', cue(`rabbitmq${NA}`)],
-  ['queue', 'Очередь', cue(`очеред|queue|брокер`)],
-  ['worker', 'Воркер', cue(`воркер|worker|обработчик`)],
-  ['database', 'PostgreSQL', cue(`postgres(?:ql)?${NA}`)],
-  ['database', 'MySQL', cue(`mysql${NA}`)],
-  ['database', 'MongoDB', cue(`mongo(?:db)?${NA}`)],
-  ['database', 'ClickHouse', cue(`clickhouse${NA}`)],
-  ['database', 'База данных', cue(`баз(?:а|у|е|ы|ой|ам|ами)${NA}|бд${NA}|database|db${NA}`)],
-  ['cache', 'Redis', cue(`redis${NA}`)],
-  ['cache', 'Кэш', cue(`кэш|кеш|cache`)],
-  ['storage', 'S3', cue(`s3${NA}`)],
-  ['storage', 'Хранилище', cue(`хранилищ|object storage|storage${NA}`)],
-  ['search', 'Elasticsearch', cue(`elasticsearch|opensearch`)],
-  ['search', 'Поисковый индекс', cue(`поисков\\p{L}* индекс|search index`)],
-  ['monitoring', 'Мониторинг', cue(`монитор|метрик|алерт|metrics|prometheus|grafana`)],
+  ['cdn', () => 'CDN', cue(`cdn${NA}`)],
+  ['load_balancer', () => t('Балансировщик'), cue(`балансировщик|балансер|load balancer|nginx${NA}`)],
+  ['gateway', () => t('Шлюз API'), cue(`шлюз|api gateway|gateway|api${NA}`)],
+  ['queue', () => 'Kafka', cue(`kafka${NA}`)],
+  ['queue', () => 'RabbitMQ', cue(`rabbitmq${NA}`)],
+  ['queue', () => t('Очередь'), cue(`очеред|queue|брокер`)],
+  ['worker', () => t('Воркер'), cue(`воркер|worker|обработчик`)],
+  ['database', () => 'PostgreSQL', cue(`postgres(?:ql)?${NA}`)],
+  ['database', () => 'MySQL', cue(`mysql${NA}`)],
+  ['database', () => 'MongoDB', cue(`mongo(?:db)?${NA}`)],
+  ['database', () => 'ClickHouse', cue(`clickhouse${NA}`)],
+  ['database', () => t('База данных'), cue(`баз(?:а|у|е|ы|ой|ам|ами)${NA}|бд${NA}|database|db${NA}`)],
+  ['cache', () => 'Redis', cue(`redis${NA}`)],
+  ['cache', () => t('Кэш'), cue(`кэш|кеш|cache`)],
+  ['storage', () => 'S3', cue(`s3${NA}`)],
+  ['storage', () => t('Хранилище'), cue(`хранилищ|object storage|storage${NA}`)],
+  ['search', () => 'Elasticsearch', cue(`elasticsearch|opensearch`)],
+  ['search', () => t('Поисковый индекс'), cue(`поисков\\p{L}* индекс|search index`)],
+  ['monitoring', () => t('Мониторинг'), cue(`монитор|метрик|алерт|metrics|prometheus|grafana`)],
 ];
 
 const SERVICE_CUE =
@@ -139,11 +140,13 @@ function labelHash(label: string): string {
 function serviceMention(match: RegExpMatchArray): SchemaMention {
   const word = match[1]?.toLocaleLowerCase('ru-RU');
   const named = word && !SERVICE_STOP_WORDS.has(word);
-  const label = named ? capText(`Сервис ${word}`, SCHEMA_LABEL_LIMIT) : 'Сервис';
+  const label = named
+    ? capText(t('Сервис {name}', { name: word }), SCHEMA_LABEL_LIMIT)
+    : t('Сервис');
   const start = match.index ?? 0;
   const length = named ? match[0].length : match[0].length - (match[1]?.length ?? 0);
   return {
-    id: named ? `service-${labelHash(label.toLocaleLowerCase('ru-RU'))}` : 'service',
+    id: named ? `service-${labelHash(capText(`сервис ${word}`, SCHEMA_LABEL_LIMIT))}` : 'service',
     kind: 'service',
     label,
     start,
@@ -157,7 +160,7 @@ export function mentionsIn(text: string): SchemaMention[] {
     [...text.matchAll(pattern)].map((match) => ({
       id: kind,
       kind,
-      label,
+      label: label(),
       start: match.index ?? 0,
       end: (match.index ?? 0) + match[0].length,
     })),
@@ -177,7 +180,7 @@ function labelFor(kind: SchemaNodeKind, answer: string, fallback: string): strin
   const entry = COMPONENT_CUES.find(
     ([entryKind, , pattern]) => entryKind === kind && answer.match(pattern),
   );
-  return entry?.[1] ?? fallback;
+  return entry?.[1]() ?? fallback;
 }
 
 function nodesOf(answer: string, sentences: readonly string[]): SchemaNode[] {

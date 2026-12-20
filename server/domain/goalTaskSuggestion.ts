@@ -1,3 +1,4 @@
+import type { CabinetLanguage } from '../../shared/i18n/language';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
@@ -65,7 +66,10 @@ export const GOAL_TASK_JSON_SCHEMA = {
   },
 } as const;
 
-export function goalTaskSuggestionInstructions(today: string): string {
+export function goalTaskSuggestionInstructions(
+  today: string,
+  language: CabinetLanguage = 'ru',
+): string {
   return [
     `Ты помогаешь человеку довести его рабочую цель до результата. Сегодня ${today}.`,
     'По данным цели предложи ОДНУ следующую конкретную задачу, которая приближает цель.',
@@ -75,6 +79,9 @@ export function goalTaskSuggestionInstructions(today: string): string {
     `dueDate — дата ГГГГ-ММ-ДД не раньше сегодняшней и не позже срока цели; если разумного срока нет — null.`,
     'Если полезной задачи нет, верни task null.',
     'Не упоминай модели, ИИ и сам запрос.',
+    ...(language === 'en'
+      ? ['Поле task пиши по-английски, глаголом в повелительной форме («Prepare…», «Agree on…»).']
+      : []),
   ].join('\n');
 }
 
@@ -89,8 +96,13 @@ export function parseGoalTaskAnswer(raw: unknown): GoalTaskModelAnswer | null {
 }
 
 /** Хеш входа: по нему узнаём, что данные цели не менялись и модель спрашивать не нужно. */
-export function goalContextHash(context: GoalSuggestionContext): string {
-  return createHash('sha256').update(JSON.stringify(context)).digest('hex');
+export function goalContextHash(
+  context: GoalSuggestionContext,
+  language: CabinetLanguage = 'ru',
+): string {
+  // Русский ключ прежний; на другом языке подсказка пишется заново.
+  const input = language === 'ru' ? context : { ...context, language };
+  return createHash('sha256').update(JSON.stringify(input)).digest('hex');
 }
 
 /** Нижний регистр, «ё» как «е», без знаков препинания, пробелы схлопнуты. */

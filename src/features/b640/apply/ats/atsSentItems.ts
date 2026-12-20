@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { AnswerDraft } from '../model/formModel';
 import { isCoverLetter, planForm } from './atsFieldPlan';
 import type { AtsField } from './atsFormTypes';
@@ -10,7 +11,7 @@ export interface AtsSentItem {
 }
 
 function answerText(field: AtsField, value: string): string {
-  if (field.kind === 'checkbox') return value === 'true' ? 'Да' : 'Нет';
+  if (field.kind === 'checkbox') return value === 'true' ? t('Да') : t('Нет');
   const picked = field.kind === 'checkbox_group' ? value.split('\n') : [value];
   return picked
     .map((item) => field.options.find((option) => option.value === item)?.label ?? item)

@@ -1,7 +1,8 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type { QuestionnaireQuestion } from '../../../../shared/applicationQuestionnaire';
 import { Button, Icon } from '../kit';
-import { choiceValues, toggleChoice, visibleOptions } from './model/choiceModel';
+import { choiceValues, optionText, toggleChoice, visibleOptions } from './model/choiceModel';
 
 export interface ChoiceFieldProps {
   /** Id первого варианта, у длинного списка — поля поиска: к нему ведёт кнопка «Ответьте на обязательные». */
@@ -27,7 +28,7 @@ function OptionList({ fieldId, question, value, onPick, picked, shown }: OptionL
     <ul
       className="vt-opts"
       role={question.multiple ? 'group' : 'radiogroup'}
-      aria-label={`Ваш ответ: ${question.text}`}
+      aria-label={t('Ваш ответ: {text}', { text: question.text })}
     >
       {shown.map((option, index) => (
         <li key={option}>
@@ -39,7 +40,7 @@ function OptionList({ fieldId, question, value, onPick, picked, shown }: OptionL
               checked={picked.includes(option)}
               onChange={() => onPick(toggleChoice(question, value, option))}
             />
-            <span className="vt-opt-t">{option}</span>
+            <span className="vt-opt-t">{optionText(option)}</span>
           </label>
         </li>
       ))}
@@ -70,17 +71,17 @@ export function ChoiceField({ fieldId, question, value, onPick }: ChoiceFieldPro
         <input
           id={fieldId}
           type="search"
-          aria-label={`Найти вариант: ${question.text}`}
-          placeholder="Найти вариант"
+          aria-label={t('Найти вариант: {text}', { text: question.text })}
+          placeholder={t('Найти вариант')}
           value={query}
           onChange={(event) => search(event.currentTarget.value)}
         />
       </label>
       <OptionList {...list} fieldId={undefined} shown={shown} />
-      {found === 0 ? <p role="status">Ничего не нашлось</p> : null}
+      {found === 0 ? <p role="status">{t('Ничего не нашлось')}</p> : null}
       {found > limit ? (
         <Button variant="quiet" onClick={() => setLimit(limit + PAGE)}>
-          Показать ещё
+          {t('Показать ещё')}
         </Button>
       ) : null}
     </>

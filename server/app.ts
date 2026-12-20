@@ -93,6 +93,7 @@ import { RegionalPricing } from './billing/regionalPricing';
 import { currentIpCountryResolver } from './auth/userRegion/ipCountrySchedule';
 import { notifyOwner } from './notifications/ownerTelegram';
 import { SqliteBillingRepository } from './billing/sqliteBillingRepository';
+import { registerAccountContext, type AccountReader } from './billing/accountContext';
 import { billingStoreFor } from './billing/billingStoreFor';
 import { createPageCurrency } from './billing/pageCurrency';
 import { registerBillingRoutes } from './billing/billingRoutes';
@@ -378,10 +379,23 @@ function registerBillingFormParser(app: FastifyInstance): void {
   );
 }
 
+/** Аккаунт для синхронных ворот тарифа при PostgreSQL: держатель создаётся в onRequest, наполняет его `authenticateCandidate`. */
+function registerRequestAccountContext(app: FastifyInstance, config: ServerConfig, deps: RouteDeps): void {
+  const reader: AccountReader | undefined = config.usersDatabase?.kind === 'postgres'
+    ? async (candidateId, now) => {
+        // Без хранилища денег аккаунт не «отсутствует»: ошибка превращается в промах, а не в Free.
+        if (!deps.billingStore) throw new Error('billing_store_missing');
+        return deps.billingStore.accountOfCandidate(candidateId, now);
+      }
+    : undefined;
+  registerAccountContext(app, () => reader);
+}
+
 async function registerApiRoutes(
   app: FastifyInstance,
   deps: CandidateDraftRouteDeps,
 ): Promise<void> {
+  registerRequestAccountContext(app, deps.config, deps);
   registerTariffFeatureGuard(app, deps);
   await registerAdminRoutes(app, deps);
   await registerBulkLlmSpendRoutes(app, deps);

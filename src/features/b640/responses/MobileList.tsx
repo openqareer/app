@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Icon, Link, ActionDock } from '../kit';
 import { buildNodePath } from '../routes';
 import { ownPanelPath } from '../vacancies/list/ownPanelLink';
@@ -9,7 +10,7 @@ export function OwnResponseLink({ manual = false }: { readonly manual?: boolean 
   return (
     <Link className="row-act" to={ownPanelPath()}>
       <Icon name="plus" />
-      {manual ? 'Добавить отклик вручную' : 'Добавить отклик'}
+      {manual ? t('Добавить отклик вручную') : t('Добавить отклик')}
     </Link>
   );
 }
@@ -19,14 +20,14 @@ export function EmptyResponsesMobile({ nodeCode }: { readonly nodeCode: string }
   return (
     <div className="page ot-empty" data-b640-node={nodeCode} data-b640-section="responses">
       <section className="ot-m-card" aria-labelledby="oe-title">
-        <h2 id="oe-title">Откликов пока нет</h2>
+        <h2 id="oe-title">{t('Откликов пока нет')}</h2>
         <OwnResponseLink manual />
       </section>
       <ActionDock
         kind="auto"
         primary={
           <Link className="btn is-primary" to={buildNodePath('s07')}>
-            Подобрать вакансии
+            {t('Подобрать вакансии')}
           </Link>
         }
       />
@@ -45,14 +46,14 @@ export function OverviewCard({ items, automation }: OverviewProps) {
   const sent = summary.sent > 0 || summary.auto > 0;
   return (
     <>
-      <section className="ot-m-ov" aria-label="Отклики в цифрах">
+      <section className="ot-m-ov" aria-label={t('Отклики в цифрах')}>
         {sent ? (
           <Numbers summary={summary} />
         ) : (
           <div className="ot-m-nosent">
-            <p>Отправленных откликов пока нет</p>
+            <p>{t('Отправленных откликов пока нет')}</p>
             <Link className="btn" to={buildNodePath('s07')}>
-              Подобрать вакансии
+              {t('Подобрать вакансии')}
             </Link>
           </div>
         )}

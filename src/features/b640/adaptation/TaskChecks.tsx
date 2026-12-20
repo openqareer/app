@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { CareerDiaryAdaptationTask } from '../../../../shared/careerDiaryCards';
 import { StatusLine } from '../kit/ResultLine';
@@ -42,7 +43,7 @@ export function TaskChecks({ tasks, onToggle, readOnly = false }: Props) {
               {task.title}
               <span className="when">
                 <span className="only-desk"> · </span>
-                {`до ${dayLabel(task.dueDate)}`}
+                {t('до {day}', { day: dayLabel(task.dueDate) })}
               </span>
             </label>
           </li>
@@ -51,10 +52,10 @@ export function TaskChecks({ tasks, onToggle, readOnly = false }: Props) {
       {failed ? (
         <StatusLine
           state="err"
-          text="Отметка не сохранилась"
+          text={t('Отметка не сохранилась')}
           action={
             <button className="row-act" type="button" onClick={() => void toggle(failed.id, failed.completed)}>
-              Повторить
+              {t('Повторить')}
             </button>
           }
         />

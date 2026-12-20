@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { DebriefAgreement } from '../../../../server/domain/interviewDebrief';
 import { Button, Icon, Link, StatusLine } from '../kit';
@@ -30,7 +31,7 @@ function FactText(props: {
   }
   return props.editing ? (
     <div className="field">
-      <label htmlFor={`fact-${props.atMs}`}>Договорённость</label>
+      <label htmlFor={`fact-${props.atMs}`}>{t('Договорённость')}</label>
       <textarea
         id={`fact-${props.atMs}`}
         value={props.text}
@@ -66,23 +67,23 @@ function Fact(props: { readonly responseId: string; readonly item: DebriefAgreem
         onChange={setText}
       />
       {state === 'saved' ? (
-        <StatusLine state="ok" text="Записано в отклик" />
+        <StatusLine state="ok" text={t('Записано в отклик')} />
       ) : (
         <div className="actions">
           <Button disabled={state === 'saving' || !text.trim()} onClick={() => void accept()}>
             {narrow ? null : <Icon name="check" />}
-            {narrow ? 'Верно, в отклик' : 'Верно — в отклик'}
+            {narrow ? t('Верно, в отклик') : t('Верно — в отклик')}
           </Button>
           {state === 'editing' ? null : (
             <button className="row-act" type="button" onClick={() => setState('editing')}>
               {narrow ? null : <Icon name="edit" />}
-              Поправить
+              {t('Поправить')}
             </button>
           )}
         </div>
       )}
       {state === 'failed' ? (
-        <StatusLine state="err" text="Не записалось. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Не записалось. Попробуйте ещё раз.')} />
       ) : null}
     </li>
   );
@@ -96,9 +97,9 @@ export function Agreements(props: {
   if (props.items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="db-facts">
-      {narrow ? null : <div className="eyebrow">Из записи</div>}
+      {narrow ? null : <div className="eyebrow">{t('Из записи')}</div>}
       <h2 className="mod-title" id="db-facts">
-        {narrow ? 'О чём договорились' : 'Что договорились'}
+        {narrow ? t('О чём договорились') : t('Что договорились')}
       </h2>
       <ul className="rows">
         {props.items.map((item) => (
@@ -121,7 +122,7 @@ export function NextPrep(props: {
       {narrow ? (
         <>
           <h2 className="mod-title" id="db-next">
-            К следующей встрече
+            {t('К следующей встрече')}
           </h2>
           {props.items.map((item) => (
             <p key={item}>{item}</p>
@@ -129,7 +130,7 @@ export function NextPrep(props: {
         </>
       ) : (
         <>
-          <div className="eyebrow">К следующей встрече</div>
+          <div className="eyebrow">{t('К следующей встрече')}</div>
           {props.items.map((item, index) => (
             <h3 className="mod-title" id={index === 0 ? 'db-next' : undefined} key={item}>
               {item}
@@ -143,7 +144,7 @@ export function NextPrep(props: {
           to={buildNodePath('i01', { responseId: props.responseId })}
         >
           {narrow ? null : <Icon name="plus" />}
-          Подготовить ответ
+          {t('Подготовить ответ')}
         </Link>
       </div>
     </section>
@@ -155,11 +156,11 @@ export function AnalysisRetry(props: { readonly busy: boolean; readonly onRetry:
   return (
     <StatusLine
       state="err"
-      text="Разбор вопросов не получился."
+      text={t('Разбор вопросов не получился.')}
       action={
         <Button size="sm" disabled={props.busy} onClick={props.onRetry}>
           <Icon name="refresh" />
-          Повторить разбор
+          {t('Повторить разбор')}
         </Button>
       }
     />

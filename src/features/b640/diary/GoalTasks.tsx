@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CareerDiaryAdaptationView } from '../../../../shared/careerDiaryCards';
 import {
@@ -95,7 +96,7 @@ function TaskRows({ plan, goalId, onChanged, suggestion }: TaskRowsProps) {
       setPending(null);
     }
   }
-  if (tasks.length === 0 && !suggestion) return <p className="vl-empty">Задач по цели нет.</p>;
+  if (tasks.length === 0 && !suggestion) return <p className="vl-empty">{t('Задач по цели нет.')}</p>;
   return (
     <>
       <ul className="gt-tasks">
@@ -114,7 +115,7 @@ function TaskRows({ plan, goalId, onChanged, suggestion }: TaskRowsProps) {
         ))}
         {suggestion}
       </ul>
-      {failed ? <StatusLine state="err" text="Отметка не сохранилась, повторите" /> : null}
+      {failed ? <StatusLine state="err" text={t('Отметка не сохранилась, повторите')} /> : null}
     </>
   );
 }
@@ -123,10 +124,10 @@ function LoadFailed({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <StatusLine
       state="err"
-      text="Задачи не загрузились"
+      text={t('Задачи не загрузились')}
       action={
         <button className="btn is-sm" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />
@@ -149,7 +150,7 @@ function AddButton({ onClick }: { readonly onClick: () => void }) {
   return (
     <button className="btn is-quiet gt-add" type="button" onClick={onClick}>
       <Icon name="plus" />
-      Задача
+      {t('Задача')}
     </button>
   );
 }
@@ -180,7 +181,7 @@ export function GoalTasks({ goalId }: { readonly goalId: string }) {
   return (
     <section className="gt-sec" aria-labelledby="ga-k">
       <h2 className="gt-sec-h" id="ga-k">
-        Задачи
+        {t('Задачи')}
       </h2>
       {ready ? (
         <TaskRows
@@ -199,7 +200,7 @@ export function GoalTasks({ goalId }: { readonly goalId: string }) {
           }
         />
       ) : null}
-      {loaded.state === 'none' ? <p className="vl-empty">Задач по цели нет.</p> : null}
+      {loaded.state === 'none' ? <p className="vl-empty">{t('Задач по цели нет.')}</p> : null}
       {loaded.state === 'error' ? <LoadFailed onRetry={retry} /> : null}
       {ready ? <AddButton onClick={startAdding} /> : null}
       {loaded.state === 'none' ? <AddButton onClick={toWorkplace} /> : null}

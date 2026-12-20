@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type {
   ApplicationQuestionnaire,
   QuestionnaireAnswer,
@@ -6,7 +7,6 @@ import type {
 import type { HhFormAnswer } from '../../../../../shared/hhCandidateSession';
 import { isBadNumber } from '../../../../../shared/questionnaireNumber';
 import { choiceValues } from './choiceModel';
-import { pluralRu } from '../../responses/model/responseRow';
 
 export type AnswerDraft = Readonly<Record<string, string>>;
 
@@ -52,9 +52,10 @@ export function readiness(questions: readonly QuestionnaireQuestion[], draft: An
 
 /** «3 ответа из 5 готовы». */
 export function readinessTitle(state: FormReadiness): string {
-  const noun = pluralRu(state.answered, ['ответ', 'ответа', 'ответов']);
-  const ready = state.answered === 1 ? 'готов' : 'готовы';
-  return `${state.answered} ${noun} из ${state.total} ${ready}`;
+  return t(
+    '{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}',
+    { answered: state.answered, total: state.total },
+  );
 }
 
 /** Ответы для анкеты в окне hh.ru: у выбора — по варианту, у текста — целиком; пустых нет. */

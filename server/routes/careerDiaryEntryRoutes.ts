@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { evaluateCareerGoalRisk, type CareerDiaryGoalSummary } from '../../shared/careerDiary';
@@ -80,14 +81,14 @@ function invalid(reply: FastifyReply, request: FastifyRequest, fields?: Record<s
     request,
     400,
     'invalid_career_diary_input',
-    'Проверьте данные карьерного дневника.',
+    t('Проверьте данные карьерного дневника.'),
     false,
     fields,
   );
 }
 
 function missing(reply: FastifyReply, request: FastifyRequest) {
-  return sendError(reply, request, 404, 'career_diary_record_not_found', 'Запись дневника не найдена.', false);
+  return sendError(reply, request, 404, 'career_diary_record_not_found', t('Запись дневника не найдена.'), false);
 }
 
 async function candidateId(
@@ -98,7 +99,7 @@ async function candidateId(
   const principal = await requireCabinetB640(request, reply, deps);
   if (!principal) return null;
   if (!principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return principal.candidate.id;
@@ -160,7 +161,7 @@ function storeEntry(
     // Повтор с тем же ключом пределом не считается: запись уже есть.
     const entry = repo.create(candidate, input, key, undefined, ENTRIES_LIMIT);
     if (entry) return entry;
-    sendError(reply, request, 409, 'career_diary_entry_limit', 'В дневнике слишком много записей.', false);
+    sendError(reply, request, 409, 'career_diary_entry_limit', t('В дневнике слишком много записей.'), false);
   } catch (error) {
     if (!(error instanceof DiaryEntryKeyReusedError)) throw error;
     sendError(
@@ -168,7 +169,7 @@ function storeEntry(
       request,
       409,
       'idempotency_key_reused',
-      'Ключ идемпотентности уже использован с другими данными.',
+      t('Ключ идемпотентности уже использован с другими данными.'),
       false,
     );
   }
@@ -185,15 +186,15 @@ const createEntry: Handler = async (deps, request, reply) => {
       request,
       400,
       'idempotency_key_required',
-      'Для создания записи передайте Idempotency-Key в формате UUID.',
+      t('Для создания записи передайте Idempotency-Key в формате UUID.'),
       false,
     );
   }
   const parsed = entrySchema.safeParse(request.body);
   if (!parsed.success) return invalid(reply, request);
-  if (!dateAllowed(parsed.data.date)) return invalid(reply, request, { date: 'Проверьте дату.' });
+  if (!dateAllowed(parsed.data.date)) return invalid(reply, request, { date: t('Проверьте дату.') });
   if (!goalKnown(deps, candidate, parsed.data.goalId)) {
-    return invalid(reply, request, { goalId: 'Такой цели нет.' });
+    return invalid(reply, request, { goalId: t('Такой цели нет.') });
   }
   const entry = storeEntry(deps, request, reply, candidate, parsed.data, key.data);
   if (!entry) return undefined;
@@ -210,9 +211,9 @@ const updateEntry: Handler = async (deps, request, reply) => {
   if (!id) return undefined;
   const parsed = entryPatchSchema.safeParse(request.body);
   if (!parsed.success) return invalid(reply, request);
-  if (!dateAllowed(parsed.data.date)) return invalid(reply, request, { date: 'Проверьте дату.' });
+  if (!dateAllowed(parsed.data.date)) return invalid(reply, request, { date: t('Проверьте дату.') });
   if (!goalKnown(deps, candidate, parsed.data.goalId)) {
-    return invalid(reply, request, { goalId: 'Такой цели нет.' });
+    return invalid(reply, request, { goalId: t('Такой цели нет.') });
   }
   const entry = deps.candidateStore.diaryEntryRepo.update(candidate, id, parsed.data);
   return entry ? { data: entry, meta: { requestId: request.id } } : missing(reply, request);
@@ -274,10 +275,10 @@ const saveWeek: Handler = async (deps, request, reply) => {
   const repo = deps.candidateStore.diaryEntryRepo;
   const ofWeek = new Set(repo.listWeek(candidate, weekStart).map((entry) => entry.id));
   if (parsed.data.achievedEntryIds.some((id) => !ofWeek.has(id))) {
-    return invalid(reply, request, { achievedEntryIds: 'Запись не из этой недели.' });
+    return invalid(reply, request, { achievedEntryIds: t('Запись не из этой недели.') });
   }
   if (parsed.data.plan.some((item) => !goalKnown(deps, candidate, item.goalId))) {
-    return invalid(reply, request, { plan: 'Такой цели нет.' });
+    return invalid(reply, request, { plan: t('Такой цели нет.') });
   }
   const summary = repo.saveSummary(candidate, weekStart, parsed.data);
   return { data: summary, meta: { requestId: request.id } };

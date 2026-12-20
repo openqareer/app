@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { buildSystemDesignTask, type SystemDesignTask } from '../domain/systemDesignTask';
@@ -57,14 +58,14 @@ export function registerB640SystemDesignTaskRoutes(
       if (!candidate) return reply;
       const body = bodySchema.safeParse(request.body);
       if (!body.success) {
-        return sendError(reply, request, 400, 'invalid_interview_task', 'Проверьте запрос.', false);
+        return sendError(reply, request, 400, 'invalid_interview_task', t('Проверьте запрос.'), false);
       }
       const application = bound.candidateStore.getApplication(
         candidate.id,
         body.data.applicationId,
       );
       if (!application) {
-        return sendError(reply, request, 404, 'application_not_found', 'Отклик не найден.', false);
+        return sendError(reply, request, 404, 'application_not_found', t('Отклик не найден.'), false);
       }
       const tasks = bound.candidateStore.interviewSimulatorRepo.designTasks;
       const key = { candidateId: candidate.id, applicationId: application.id };

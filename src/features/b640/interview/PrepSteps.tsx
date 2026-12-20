@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useRef } from 'react';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -44,25 +45,25 @@ function DesktopSteps(props: { readonly responseId: string; readonly current: In
   const rowRef = useCurrentStepInView(current);
   const debrief = current === 'debrief';
   return (
-    <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
+    <nav className="tabs sec-tabs r6-steps" aria-label={t('Шаги')}>
       <div className="sec-tabs-in" ref={rowRef}>
         <Link to={buildNodePath('o01c', { responseId })}>
           <Icon name="check" />
-          Отклик
+          {t('Отклик')}
         </Link>
         <Link
           to={buildNodePath('i01', { responseId })}
           aria-current={current === 'prep' ? 'page' : undefined}
         >
           {debrief ? <Icon name="check" /> : null}
-          Подготовка
+          {t('Подготовка')}
         </Link>
         <Link to={buildNodePath('o01c', { responseId })}>
           {debrief ? <Icon name="check" /> : null}
-          Интервью
+          {t('Интервью')}
         </Link>
         <Link to={buildNodePath('i04', { responseId })} aria-current={debrief ? 'page' : undefined}>
-          Разбор
+          {t('Разбор')}
         </Link>
       </div>
     </nav>
@@ -80,7 +81,7 @@ export function interviewMeta(response: ApplicationView): readonly string[] {
   const format = response.nearestInterview?.format?.trim();
   const lines = [when, format].filter((item): item is string => Boolean(item));
   // Макет g24k: без даты под ролью стоит «Дата не указана».
-  return lines.length > 0 ? lines : ['Дата не указана'];
+  return lines.length > 0 ? lines : [t('Дата не указана')];
 }
 
 /** Шапка контекста: над каким интервью идёт работа. */
@@ -90,12 +91,12 @@ export function InterviewHead({ response }: { readonly response: ApplicationView
   if (narrow) return <MobileHead response={response} meta={meta} />;
   return (
     <CtxHead
-      kind="Интервью"
+      kind={t('Интервью')}
       title={interviewTitle(response)}
       meta={meta.length > 0 ? meta : undefined}
       open={{
         path: buildNodePath('o01c', { responseId: response.id }),
-        label: 'Открыть: интервью',
+        label: t('Открыть: интервью'),
       }}
     />
   );

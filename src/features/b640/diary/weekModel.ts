@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryGoalSummary, CareerDiaryValue } from '../../../../shared/careerDiary';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import {
@@ -6,7 +7,7 @@ import {
   type CareerDiaryWeekDraft,
   type CareerDiaryWeekSummaryInput,
 } from '../../../../shared/careerDiaryEntries';
-import { labelWithUnit } from './goalsModel';
+import { decimalText, labelWithUnit } from './goalsModel';
 import { weekEnd } from './model';
 
 /** Модель экрана «Итог недели» (d00d): форма из черновика сервера и обратно. */
@@ -61,7 +62,7 @@ function meterOf(
   return {
     goalId: goal.id,
     label: labelWithUnit(label, goal.unit),
-    placeholder: was ? `было ${was}` : '',
+    placeholder: was ? t('было {was}', { was }) : '',
     value: inWeek ? numeric(latest?.value) : '',
   };
 }
@@ -142,14 +143,15 @@ export function changedMeters(
 ): readonly { readonly goalId: string; readonly value: number }[] {
   return Object.entries(form.meters)
     .filter(([goalId, value]) => value.trim() !== '' && value !== initial.meters[goalId])
-    .map(([goalId, value]) => ({ goalId, value: Number(value.trim().replace(',', '.')) }))
+    .map(([goalId, value]) => ({ goalId, value: Number(decimalText(value.trim())) }))
     .filter((meter) => Number.isFinite(meter.value));
 }
 
 /** ⓘ «Откуда план»: перенос невыполненного обещания и цели. */
 export function planSourceText(draft: CareerDiaryWeekDraft): string {
   const carried = draft.plan.some((item) => item.source === 'carried');
-  const parts = ['Предложено по вашим целям: сначала отстающие и те, где давно не было замера.'];
-  if (carried) parts.push('Невыполненное обещание прошлой недели перенесено в план.');
-  return parts.join(' ');
+  const basis = t('Предложено по вашим целям: сначала отстающие и те, где давно не было замера.');
+  return carried
+    ? `${basis} ${t('Невыполненное обещание прошлой недели перенесено в план.')}`
+    : basis;
 }

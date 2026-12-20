@@ -1,9 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState } from 'react';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, ResultLine, StatusLine } from '../../kit';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
 import { loadAtsFacts, loadAtsResume } from '../ats/atsFacts';
-import { pluralRu } from '../../responses/model/responseRow';
 import { runEasyApplyInSession, type EasyApplyReport } from './easyApplyDesktop';
 import { useSentWatch } from './sentWatch';
 import { linkedinJobId, type EasyApplyPayload } from './easyApplyModel';
@@ -16,34 +16,38 @@ export type EasyApplyState =
       readonly outcome?: EasyApplyReport['outcome'];
     };
 
-const WINDOW = 'в окне LinkedIn';
-
 /** Какой файл резюме уйдёт: наш одобренный или тот, что оставил LinkedIn. */
 export function resumeNote(
   report: Pick<EasyApplyReport, 'resumeFile' | 'resumeOurs'>,
   approved: boolean,
 ): string {
-  if (!report.resumeFile) return `Какой файл резюме уйдёт, проверьте ${WINDOW}`;
-  if (report.resumeOurs) return `Резюме в форме — «${report.resumeFile}», одобренное вами`;
+  if (!report.resumeFile) return t('Какой файл резюме уйдёт, проверьте в окне LinkedIn');
+  const file = report.resumeFile;
+  if (report.resumeOurs) return t('Резюме в форме — «{file}», одобренное вами', { file });
   return approved
-    ? `LinkedIn приложит «${report.resumeFile}», а не одобренное вами резюме`
-    : `Резюме под вакансию не одобрено: LinkedIn приложит «${report.resumeFile}»`;
+    ? t('LinkedIn приложит «{file}», а не одобренное вами резюме', { file })
+    : t('Резюме под вакансию не одобрено: LinkedIn приложит «{file}»', { file });
 }
 
 /** Что текст говорит кандидату; `sending` — ответ на «Отправить в LinkedIn». */
 export function easyApplyText(report: EasyApplyReport, sending = false, resume = ''): string {
-  if (report.outcome === 'sent') return 'Отклик отправлен в LinkedIn';
+  if (report.outcome === 'sent') return t('Отклик отправлен в LinkedIn');
   if (report.outcome === 'ready')
     return resume
-      ? `Ответы в форме LinkedIn. ${resume}. Проверьте всё ${WINDOW} и нажмите «Отправить в LinkedIn»`
-      : `Ответы в форме LinkedIn. Проверьте их ${WINDOW} и нажмите «Отправить в LinkedIn»`;
+      ? t(
+          'Ответы в форме LinkedIn. {resume}. Проверьте всё в окне LinkedIn и нажмите «Отправить в LinkedIn»',
+          { resume },
+        )
+      : t('Ответы в форме LinkedIn. Проверьте их в окне LinkedIn и нажмите «Отправить в LinkedIn»');
   if (report.outcome === 'needs_candidate') {
-    const noun = pluralRu(report.missing, ['вопрос', 'вопроса', 'вопросов']);
-    return `Ответы в форме LinkedIn. Осталось ${report.missing} ${noun} — ответьте ${WINDOW} и отправьте`;
+    return t(
+      'Ответы в форме LinkedIn. Осталось {missing, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} — ответьте в окне LinkedIn и отправьте',
+      { missing: report.missing },
+    );
   }
   return sending
-    ? 'Отклик не отправился. Откройте вакансию и отправьте в ней'
-    : 'Форма LinkedIn не заполнилась. Откройте вакансию и ответьте в ней';
+    ? t('Отклик не отправился. Откройте вакансию и отправьте в ней')
+    : t('Форма LinkedIn не заполнилась. Откройте вакансию и ответьте в ней');
 }
 
 /** Следующее действие: заполнить форму или, когда она готова, отправить её. */
@@ -125,7 +129,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
   }
   // «Submit application» есть и в самом окне LinkedIn: нажатое там тоже отмечаем.
   useSentWatch(watchesWindow(state) ? jobId : null, (appliedAt) => {
-    setState({ kind: 'done', outcome: 'sent', text: 'Отклик отправлен в LinkedIn' });
+    setState({ kind: 'done', outcome: 'sent', text: t('Отклик отправлен в LinkedIn') });
     onSent(appliedAt);
   });
   const busy = state.kind === 'filling' || state.kind === 'sending';
@@ -137,7 +141,7 @@ export function useEasyApplyFill(props: EasyApplyFillProps) {
       disabled={busy}
       onClick={() => run(jobId, action === 'send')}
     >
-      {action === 'send' ? 'Отправить в LinkedIn' : 'Ответить в LinkedIn'}
+      {action === 'send' ? t('Отправить в LinkedIn') : t('Ответить в LinkedIn')}
     </Button>
   ) : null;
   return { button, line: <EasyApplyLine state={state} /> };

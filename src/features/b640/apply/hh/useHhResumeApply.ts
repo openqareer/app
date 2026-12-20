@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type { HhResumeEdit } from '../../../../../shared/hhCandidateSession';
 import { applyHhResumeEditInSession, type HhResumeEditInput } from './hhDesktop';
@@ -17,24 +18,24 @@ export type HhApplyState =
   | { readonly kind: 'failed'; readonly message: string; readonly retry: boolean; readonly captcha?: boolean };
 
 const FAILURE_TEXT: Readonly<Record<string, string>> = {
-  not_signed_in: 'Войдите в hh.ru в окне приложения и нажмите ещё раз.',
-  captcha: 'hh.ru просит подтвердить, что вы не робот: откройте окно hh.ru, подтвердите и нажмите ещё раз.',
-  session_window_missing: 'Окно hh.ru закрылось. Нажмите ещё раз.',
-  hh_window_not_opened: 'Окно hh.ru не открылось. Нажмите ещё раз.',
-  hh_window_not_loaded: 'hh.ru не загрузился. Нажмите ещё раз.',
-  hh_busy: 'Окно hh.ru занято другим действием. Нажмите ещё раз через минуту.',
-  field_locked: 'hh.ru не даёт менять этот раздел сейчас. Скопируйте текст и вставьте на hh.ru.',
-  field_invalid: 'hh.ru не принял текст. Скопируйте его и поправьте на hh.ru.',
+  not_signed_in: t('Войдите в hh.ru в окне приложения и нажмите ещё раз.'),
+  captcha: t('hh.ru просит подтвердить, что вы не робот: откройте окно hh.ru, подтвердите и нажмите ещё раз.'),
+  session_window_missing: t('Окно hh.ru закрылось. Нажмите ещё раз.'),
+  hh_window_not_opened: t('Окно hh.ru не открылось. Нажмите ещё раз.'),
+  hh_window_not_loaded: t('hh.ru не загрузился. Нажмите ещё раз.'),
+  hh_busy: t('Окно hh.ru занято другим действием. Нажмите ещё раз через минуту.'),
+  field_locked: t('hh.ru не даёт менять этот раздел сейчас. Скопируйте текст и вставьте на hh.ru.'),
+  field_invalid: t('hh.ru не принял текст. Скопируйте его и поправьте на hh.ru.'),
   other_resumes_ticked:
-    'На hh.ru это место работы отмечено и другими резюме: изменение задело бы их. Скопируйте текст и вставьте на hh.ru.',
-  original_locked: 'hh.ru не даёт убрать прежнее место из этого резюме. Скопируйте текст и вставьте на hh.ru.',
+    t('На hh.ru это место работы отмечено и другими резюме: изменение задело бы их. Скопируйте текст и вставьте на hh.ru.'),
+  original_locked: t('hh.ru не даёт убрать прежнее место из этого резюме. Скопируйте текст и вставьте на hh.ru.'),
   new_place_left:
-    'Новое место добавилось в резюме, а прежнее место осталось. Откройте резюме на hh.ru и снимите у прежнего места галочку этого резюме.',
-  saved_unconfirmed: 'hh.ru сохранил правку, но проверить её не получилось. Откройте резюме на hh.ru и посмотрите раздел.',
+    t('Новое место добавилось в резюме, а прежнее место осталось. Откройте резюме на hh.ru и снимите у прежнего места галочку этого резюме.'),
+  saved_unconfirmed: t('hh.ru сохранил правку, но проверить её не получилось. Откройте резюме на hh.ru и посмотрите раздел.'),
 };
 /** После этих отказов повтор добавил бы второе новое место. */
 const NO_RETRY: ReadonlySet<string> = new Set(['new_place_left']);
-const FAILURE_DEFAULT = 'Не получилось изменить резюме на hh.ru. Скопируйте текст и вставьте на hh.ru.';
+const FAILURE_DEFAULT = t('Не получилось изменить резюме на hh.ru. Скопируйте текст и вставьте на hh.ru.');
 
 function placeKnown(edit: HhResumeEdit): boolean {
   return Boolean(edit.employer?.trim() && edit.position?.trim() && edit.was.trim());

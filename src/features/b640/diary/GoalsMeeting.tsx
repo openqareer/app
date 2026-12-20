@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { CareerDiaryPeopleMap } from '../../../../shared/careerDiaryPeople';
 import { getPeople } from '../adaptation/adaptationApi';
@@ -36,7 +37,7 @@ export function meetingTitle(map: CareerDiaryPeopleMap, now: string): string | n
   const next = map.nextMeeting;
   if (!next) return null;
   const person = map.groups.flatMap((group) => group.people).find((p) => p.id === next.personId);
-  const what = next.topic ?? (person ? `встреча: ${personName(person)}` : 'встреча');
+  const what = next.topic ?? (person ? t('встреча: {personName}', { personName: personName(person) }) : t('встреча'));
   return `${longDate(next.date, now)}${next.topic ? ':' : ','} ${what}`;
 }
 
@@ -53,7 +54,7 @@ export function GoalsMeeting() {
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('d01c')}>
           <Icon name="calendar" />
-          Подготовить встречу
+          {t('Подготовить встречу')}
         </Link>
       </div>
     </section>

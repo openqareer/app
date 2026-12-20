@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { formatCompensationCompact } from '../../../vacancies/vacancyCompensation';
 import { Button, Icon, Link, PrimaryDemoted, StatusLine } from '../../kit';
@@ -29,7 +30,7 @@ export function WideHead({ head, vacancyId, salary, withText }: WideFrameProps) 
     <>
       <Link className="ap-crumb" to={buildNodePath('v04', { vacancyId })}>
         <Icon name="left" />
-        Вакансия
+        {t('Вакансия')}
       </Link>
       <ApplyHero head={head} salary={salary} withText={withText} />
     </>
@@ -64,7 +65,7 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
         onClick={props.onApply}
       >
         <Icon name="out" />
-        Откликнуться
+        {t('Откликнуться')}
       </a>
     );
   }
@@ -79,7 +80,7 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
       disabled={!site && (!approval.saved || restoring)}
       onClick={props.onApply}
     >
-      Откликнуться
+      {t('Откликнуться')}
     </Button>
   );
 }
@@ -94,7 +95,7 @@ function SkipButton({ closing: { closing, close } }: { readonly closing: Closing
       disabled={closing.kind === 'sending' || closing.kind === 'skipping'}
       onClick={() => close('skip')}
     >
-      Не откликаюсь
+      {t('Не откликаюсь')}
     </Button>
   );
 }
@@ -156,7 +157,7 @@ export function MarkSent({
           disabled={busy}
           onClick={() => close('sent')}
         >
-          Отметить отправленным
+          {t('Отметить отправленным')}
         </Button>
         {shared ? null : <SkipButton closing={own} />}
       </div>
@@ -191,7 +192,7 @@ function SendCard({
 }) {
   const note = pending({ ...props, inline: false, onSite: props.kind === 'site' });
   return (
-    <section className="ap-w-card ap-w-send" aria-label="Отправка" data-block="send">
+    <section className="ap-w-card ap-w-send" aria-label={t('Отправка')} data-block="send">
       <SendButton props={props} />
       {note ? (
         <p className={note.warn ? 'ap-w-note is-warn' : 'ap-w-note'}>
@@ -223,7 +224,7 @@ function Sending({ children }: { readonly children: ReactNode }) {
   return (
     <section
       className="ap-w-card ap-w-send is-open"
-      aria-label="Отправка"
+      aria-label={t('Отправка')}
       data-block="send"
       ref={card}
     >

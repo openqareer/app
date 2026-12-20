@@ -5,7 +5,7 @@ import {
   buildQuestionnaire,
   parseGreenhouseQuestions,
   salarySuggestions,
-  SALARY_NO_DATA_HINT,
+  salaryNoDataHint,
 } from './applicationQuestionnaire';
 
 const GREENHOUSE = {
@@ -188,7 +188,7 @@ describe('B788: вопрос о зарплате без данных', () => {
       readAt: null,
       submittedAt: null,
     });
-    expect(view.hints).toEqual([{ questionId: 's', text: SALARY_NO_DATA_HINT }]);
+    expect(view.hints).toEqual([{ questionId: 's', text: salaryNoDataHint() }]);
     expect(view.answers).toEqual([]);
     expect(view.missingRequired).toBe(1);
   });

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import {
   enableCandidateAutomation,
@@ -25,13 +26,13 @@ import {
 
 type LetterMode = 'automatic' | 'approval_required';
 
-const LETTER_OPTIONS = [
-  { value: 'automatic', label: 'Отправлять сразу' },
-  { value: 'approval_required', label: 'Сначала мне на одобрение' },
+const letterOptions = () => [
+  { value: 'automatic', label: t('Отправлять сразу') },
+  { value: 'approval_required', label: t('Сначала мне на одобрение') },
 ] as const;
 
 const PLATFORMS: readonly AutomationPlatform[] = ['hh', 'linkedin'];
-const TITLE = 'Настроить автоотклики';
+const sheetTitle = () => t('Настроить автоотклики');
 
 export interface AutomationSheetProps {
   readonly open: boolean;
@@ -59,16 +60,19 @@ export function validateAutomationDraft(
   hasRoles: boolean,
   needsConsent = false,
 ): string | null {
-  if (hasRoles && draft.roles.length === 0) return 'Оставьте хотя бы одну роль.';
-  if (draft.platforms.length === 0) return 'Выберите хотя бы одну площадку.';
+  if (hasRoles && draft.roles.length === 0) return t('Оставьте хотя бы одну роль.');
+  if (draft.platforms.length === 0) return t('Выберите хотя бы одну площадку.');
   const limit = Number(draft.dayLimit);
   if (!Number.isInteger(limit) || limit < draft.platforms.length || limit > DAY_LIMIT_MAX) {
-    return `Лимит в день — от ${draft.platforms.length} до ${DAY_LIMIT_MAX}.`;
+    return t('Лимит в день — от {min} до {max}.', {
+      min: draft.platforms.length,
+      max: DAY_LIMIT_MAX,
+    });
   }
   if (draft.pauseUntil && pauseDays(draft.pauseUntil) === null) {
-    return 'Дата паузы — с завтрашнего дня и не дальше года.';
+    return t('Дата паузы — с завтрашнего дня и не дальше года.');
   }
-  if (needsConsent && !draft.consent) return 'Отметьте согласие, чтобы включить автоотклики.';
+  if (needsConsent && !draft.consent) return t('Отметьте согласие, чтобы включить автоотклики.');
   return null;
 }
 
@@ -152,7 +156,7 @@ function DayLimitField({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft'
   return (
     <div className="au3-f">
       <label className="au3-l" htmlFor={`${id}-day`}>
-        Лимит в день
+        {t('Лимит в день')}
       </label>
       <input
         className="au3-in num"
@@ -174,7 +178,7 @@ function SheetFields({ id, draft, setDraft, roles, canSendAtOnce }: FieldsProps)
       {roles.length > 0 ? (
         <CheckList
           idPrefix={`${id}-r`}
-          legend="Роли"
+          legend={t('Роли')}
           options={roles}
           selected={draft.roles}
           onChange={(next) => setDraft({ ...draft, roles: next })}
@@ -182,7 +186,7 @@ function SheetFields({ id, draft, setDraft, roles, canSendAtOnce }: FieldsProps)
       ) : null}
       <CheckList
         idPrefix={`${id}-s`}
-        legend="Площадки"
+        legend={t('Площадки')}
         options={PLATFORMS.map((platform) => ({
           value: platform,
           label: PLATFORM_LABELS[platform],
@@ -193,19 +197,19 @@ function SheetFields({ id, draft, setDraft, roles, canSendAtOnce }: FieldsProps)
       <DayLimitField id={id} draft={draft} setDraft={setDraft} />
       {canSendAtOnce ? (
         <fieldset className="au3-f">
-          <legend className="au3-l">Письмо</legend>
+          <legend className="au3-l">{t('Письмо')}</legend>
           <SegControl
-            label="Письмо"
+            label={t('Письмо')}
             name={`${id}-let`}
             value={draft.letter}
-            options={LETTER_OPTIONS}
+            options={letterOptions()}
             onChange={(letter) => setDraft({ ...draft, letter })}
           />
         </fieldset>
       ) : null}
       <div className="au3-f">
         <label className="au3-l" htmlFor={`${id}-pause`}>
-          Пауза до <span className="au3-opt">необязательно</span>
+          {t('Пауза до')} <span className="au3-opt">{t('необязательно')}</span>
         </label>
         <DateInput
           className="au3-in"
@@ -224,21 +228,21 @@ function PlanSheet({ open, onClose }: Pick<AutomationSheetProps, 'open' | 'onClo
     <Dialog
       open={open}
       onClose={onClose}
-      title={TITLE}
+      title={sheetTitle()}
       footer={
         <>
           <Link className="btn is-primary" to={buildNodePath('t03')}>
             <Icon name="wallet" />
-            Перейти на Max
+            {t('Перейти на Max')}
           </Link>
           <Button variant="quiet" icon="close" onClick={onClose}>
-            Отмена
+            {t('Отмена')}
           </Button>
         </>
       }
     >
       <p className="au3-free">
-        <b>Автоотклики на Max (скоро)</b>
+        <b>{t('Автоотклики на Max (скоро)')}</b>
       </p>
     </Dialog>
   );
@@ -254,10 +258,10 @@ function SaveFooter({ busy, onSave, onClose }: FooterProps) {
   return (
     <>
       <Button variant="primary" icon="check" busy={busy} onClick={onSave}>
-        Сохранить
+        {t('Сохранить')}
       </Button>
       <Button variant="quiet" icon="close" onClick={onClose}>
-        Отмена
+        {t('Отмена')}
       </Button>
     </>
   );
@@ -274,7 +278,7 @@ function ConsentCheck({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft' 
         onChange={(event) => setDraft({ ...draft, consent: event.currentTarget.checked })}
       />
       <span className="vt-opt-t">
-        Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления
+        {t('Разрешаю готовить отклики, отправлять их после моего одобрения и присылать уведомления')}
       </span>
     </label>
   );
@@ -310,7 +314,7 @@ function RulesSheet({ open, snapshot, view, onClose, onSaved, onFailed }: Automa
       await saveAutomation(draft, snapshot, view);
       onSaved();
     } catch (reason: unknown) {
-      setError(apiErrorMessage(reason, 'Не получилось сохранить. Повторите.'));
+      setError(apiErrorMessage(reason, t('Не получилось сохранить. Повторите.')));
       onFailed();
     } finally {
       setBusy(false);
@@ -321,7 +325,7 @@ function RulesSheet({ open, snapshot, view, onClose, onSaved, onFailed }: Automa
     <Dialog
       open={open}
       onClose={onClose}
-      title={TITLE}
+      title={sheetTitle()}
       footer={<SaveFooter busy={busy} onSave={() => void save()} onClose={onClose} />}
     >
       <SheetFields
