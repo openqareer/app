@@ -184,4 +184,12 @@ describe('B891: одно правило «есть текст» для стра�
     expect(total('off')).toBe(2);
     expect(total('on')).toBe(1);
   });
+
+  it('the hidden row goes away with the card on any delete path', () => {
+    const db = database([{ id: 'a' }, { id: 'b' }]);
+    db.exec("INSERT INTO catalog_text_hidden VALUES ('cluster-a'), ('cluster-b')");
+    db.prepare('DELETE FROM catalog_entries WHERE cluster_id = ?').run('cluster-a');
+    const left = db.prepare('SELECT cluster_id FROM catalog_text_hidden').all();
+    expect(left).toEqual([{ cluster_id: 'cluster-b' }]);
+  });
 });

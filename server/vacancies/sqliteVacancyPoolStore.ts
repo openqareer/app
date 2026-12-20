@@ -28,6 +28,7 @@ import {
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
 import { readDiskCapacity } from './diskCapacity';
 import {
+  CATALOG_TEXT_HIDDEN_TABLE_SQL,
   catalogEntriesTotalSql,
   publicCatalogEntrySql,
   unhideCatalogText,
@@ -559,6 +560,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(VACANCY_POOL_GONE_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+    this.database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
     this.database.exec(CATALOG_TOTALS_TABLE + CATALOG_LISTINGS_TABLE + CATALOG_ENTRIES_TOTAL_TABLE);
     this.database.exec(
       HH_TEXT_PRIORITY_TABLE +

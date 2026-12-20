@@ -14,9 +14,19 @@ import { meaningfulText } from './catalogMarkdown';
 import { CATALOG_RU_SUMMARY_VERSION } from '../seo/catalogRuSummary';
 import { poolPayload, registerPoolText } from './poolText';
 
-export const CATALOG_TEXT_HIDDEN_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_text_hidden (
+/**
+ * Строка = карточка скрыта. Триггер уносит строку вместе с карточкой на любом
+ * пути удаления из catalog_entries, поэтому сирот здесь не бывает.
+ */
+export const CATALOG_TEXT_HIDDEN_TABLE_SQL = `
+CREATE TABLE IF NOT EXISTS catalog_text_hidden (
   cluster_id TEXT PRIMARY KEY
-) STRICT, WITHOUT ROWID`;
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS catalog_text_hidden_with_entry
+  AFTER DELETE ON catalog_entries
+  BEGIN
+    DELETE FROM catalog_text_hidden WHERE cluster_id = old.cluster_id;
+  END;`;
 
 export type HideNoTextMode = 'off' | 'count' | 'on';
 

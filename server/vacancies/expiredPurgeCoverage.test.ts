@@ -52,6 +52,8 @@ const ID_EXCEPTIONS: Readonly<Record<string, string>> = {
   'catalog_entries.cluster_id': POOL,
   'catalog_entries_seen.cluster_id': POOL,
   'catalog_ru_summaries.cluster_id': POOL,
+  'catalog_text_hidden.cluster_id':
+    'служебная таблица скрытия карточки без текста; строку уносит триггер вместе с карточкой',
   'catalog_sources.source_id': POOL,
   'cluster_text_pending.vacancy_id': POOL,
   'company_discovery_queue.sample_vacancy_id': POOL,
