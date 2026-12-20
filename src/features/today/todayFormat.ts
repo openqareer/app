@@ -1,3 +1,5 @@
+import { isRussianInterface } from '../../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../../shared/i18n/t';
 import { isDateOnlyInstant } from '../../../shared/interviewDate';
 import { dativeNameRu } from './dativeNameRu';
 import type { CareerCabinetView } from '../cabinet/cabinetViews';
@@ -24,7 +26,7 @@ import type { ReasonedCareerAction } from '../next-action/careerActionPolicy';
  */
 
 function formatHm(iso: string, timezone?: string): string {
-  return new Intl.DateTimeFormat('ru-RU', {
+  return new Intl.DateTimeFormat(interfaceLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     ...(timezone ? { timeZone: timezone } : {}),
@@ -33,7 +35,7 @@ function formatHm(iso: string, timezone?: string): string {
 
 function formatWeekdayTime(iso: string, timezone?: string): string {
   const date = new Date(iso);
-  const weekday = new Intl.DateTimeFormat('ru-RU', {
+  const weekday = new Intl.DateTimeFormat(interfaceLocale(), {
     weekday: 'long',
     ...(isDateOnlyInstant(iso) ? { timeZone: 'UTC' } : timezone ? { timeZone: timezone } : {}),
   }).format(date);
@@ -248,24 +250,32 @@ export function queueActionTitle(item: {
   const named = company && !isPersonName(company) ? company : null;
   if (item.kind === 'follow_up') return followUpTitle(item, named);
   // Компания не названа: дело называется по должности, без замены вместо имени.
-  if (item.kind === 'interview') return 'Подготовиться к интервью';
+  if (item.kind === 'interview') return t('Подготовиться к интервью');
   if (item.kind === 'linkedin_post')
     return /^(о|об|про)\s/u.test(item.title)
-      ? `Одобрить пост ${item.title}`
-      : `Одобрить пост «${item.title}»`;
+      ? t('Одобрить пост {title}', { title: item.title })
+      : t('Одобрить пост «{title}»', { title: item.title });
   // Письмо в очереди уже одобрено (B717): следующий шаг — отправить отклик.
   if (item.kind === 'candidate_turn' && item.material === 'cover_letter')
-    return named ? `Отправить отклик в «${named}»` : byRole('Отправить отклик на', item.title);
+    return named
+      ? t('Отправить отклик в «{company}»', { company: named })
+      : item.title.trim()
+        ? t('Отправить отклик на «{role}»', { role: item.title.trim() })
+        : t('Отправить отклик');
   if (item.material === 'letter_draft') return item.title;
-  if (item.kind === 'candidate_turn') return `Ваш ход: ${item.title}`;
-  if (item.kind === 'shortlist') return `Из подборки: ${item.title}`;
-  return `Новая вакансия: ${item.title}`;
+  if (item.kind === 'candidate_turn') return t('Ваш ход: {title}', { title: item.title });
+  if (item.kind === 'shortlist') return t('Из подборки: {title}', { title: item.title });
+  return t('Новая вакансия: {title}', { title: item.title });
 }
 
-/** «Отклик на «Должность»»; без должности — только начало фразы. */
-function byRole(lead: string, title: string): string {
+function remindAbout(title: string): string {
   const role = title.trim();
-  return role ? `${lead} «${role}»` : lead.replace(/ (на|по)$/u, '');
+  return role ? t('Напомнить про ответ по «{role}»', { role }) : t('Напомнить про ответ');
+}
+
+/** «Напомнить Марии Орловой»: дательный падеж нужен только русской фразе. */
+function toWhom(contact: string): string {
+  return isRussianInterface() ? dativeNameRu(contact) : contact;
 }
 
 function followUpTitle(
@@ -278,20 +288,20 @@ function followUpTitle(
 ): string {
   const contact = item.contactName?.trim();
   if (contact) {
-    return `Напомнить ${dativeNameRu(contact)} ${item.afterInterview ? 'про итог интервью' : 'про ответ'}`;
+    return item.afterInterview
+      ? t('Напомнить {name} про итог интервью', { name: toWhom(contact) })
+      : t('Напомнить {name} про ответ', { name: toWhom(contact) });
   }
-  return company ? companyReminderStep(company) : byRole('Напомнить про ответ по', item.title);
+  return company ? companyReminderStep(company) : remindAbout(item.title);
 }
 
 /** Заголовок строки 390 по макету: напоминание называет только человека, компания — в подписи, без повтора. */
 export function queueMobileTitle(item: Parameters<typeof queueActionTitle>[0]): string {
   if (item.kind !== 'follow_up') return queueActionTitle(item);
   const contact = item.contactName?.trim();
-  if (contact) return `Напомнить ${dativeNameRu(contact)}`;
+  if (contact) return t('Напомнить {name}', { name: toWhom(contact) });
   const company = item.company?.trim();
-  return company && !isPersonName(company)
-    ? 'Напомнить про ответ'
-    : byRole('Напомнить про ответ по', item.title);
+  return company && !isPersonName(company) ? t('Напомнить про ответ') : remindAbout(item.title);
 }
 
 export function queueDiscussionContext(item: TodayQueueItem): string {
@@ -341,7 +351,7 @@ export interface ReturningDigestItem {
 
 export function formatInterviewDate(iso: string): string {
   const date = new Date(iso);
-  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(date);
+  return new Intl.DateTimeFormat(interfaceLocale(), { day: 'numeric', month: 'long' }).format(date);
 }
 
 export function buildReturningDigestItems(input: {
@@ -399,7 +409,7 @@ export function queueDateLabel(
     return kind === 'candidate_turn' || kind === 'linkedin_post' ? 'ждёт вас' : 'срок не указан';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'срок не указан';
-  const dateLabel = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit' }).format(
+  const dateLabel = new Intl.DateTimeFormat(interfaceLocale(), { day: '2-digit', month: '2-digit' }).format(
     date,
   );
   const delta = date.getTime() - now;
@@ -414,12 +424,12 @@ export function queueDateLabel(
 }
 
 function queueDetail(item: TodayQueueItem): string | undefined {
-  return item.eyebrow?.replace(/follow-up/giu, 'Напоминание компании').trim() || undefined;
+  return item.eyebrow?.replace(/follow-up/giu, t('Напоминание компании')).trim() || undefined;
 }
 
 /** Подпись строки 1440 по макету: компания в заголовке письма не повторяется. */
 export function queueDesktopSubtitle(item: TodayQueueItem): string {
-  if (item.material === 'cover_letter') return queueDetail(item) ?? 'Письмо одобрено';
+  if (item.material === 'cover_letter') return queueDetail(item) ?? t('Письмо одобрено');
   return [queueNamedCompany(item.company), queueDetail(item)].filter(Boolean).join(' · ');
 }
 

@@ -1,3 +1,4 @@
+import { t } from './i18n/t';
 /**
  * B787: отклики, которые кандидат отправляет сам на площадке. Платформа заранее собирает письмо,
  * резюме и ответы; за кандидата в LinkedIn и на сайтах с аккаунтом ничего не делается.
@@ -39,19 +40,19 @@ export interface ManualApplyItem {
 export function manualApplyReasonText(reason: ManualApplyReason, host: string): string {
   switch (reason) {
     case 'linkedin':
-      return 'Отправить в LinkedIn';
+      return t('Отправить в LinkedIn');
     case 'account_required':
-      return `Нужен аккаунт на ${host}`;
+      return t('Нужен аккаунт на {host}', { host });
     case 'sign_in_required':
-      return host === 'hh.ru' ? 'Нужен вход в hh.ru' : `Нужен вход на ${host}`;
+      return host === 'hh.ru' ? t('Нужен вход в hh.ru') : t('Нужен вход на {host}', { host });
     case 'captcha':
-      return 'Проверка на сайте';
+      return t('Проверка на сайте');
     case 'email':
-      return 'Отправить письмом';
+      return t('Отправить письмом');
     case 'telegram':
-      return 'Отправить в Telegram';
+      return t('Отправить в Telegram');
     default:
-      return 'Отправить на сайте';
+      return t('Отправить на сайте');
   }
 }
 

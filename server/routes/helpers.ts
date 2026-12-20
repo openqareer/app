@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
@@ -99,7 +100,7 @@ export function csrfError(request: FastifyRequest, reply: FastifyReply): Fastify
     request,
     403,
     'origin_not_allowed',
-    'Запрос отклонён: источник страницы не подтверждён.',
+    t('Запрос отклонён: источник страницы не подтверждён.'),
     false,
   );
 }
@@ -196,7 +197,7 @@ export async function authenticateCandidateSession(
   const sessionCandidate = principal?.candidate ?? null;
   const candidate = bearerCandidate ?? sessionCandidate;
   if (!candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   return { candidate, principal };
@@ -257,7 +258,7 @@ export function requireVerifiedEmail(
     request,
     403,
     'email_unverified',
-    'Подтвердите email, чтобы открыть кабинет.',
+    t('Подтвердите email, чтобы открыть кабинет.'),
     false,
   );
   return false;
@@ -304,7 +305,7 @@ export function hasPreviewAccess(request: FastifyRequest, expectedToken: string)
 export function previewAuth(expectedToken: string) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply | void> => {
     if (!hasPreviewAccess(request, expectedToken)) {
-      return sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия.', false);
+      return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
     }
   };
 }

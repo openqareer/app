@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { clusterLocations } from '../../../../../shared/clusterLocations';
 import { groupIds } from '../cityChoice';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
@@ -46,11 +47,11 @@ export const CURRENCY_OPTIONS: ReadonlyArray<{
   readonly label: string;
   readonly aria?: string;
 }> = [
-  { code: 'RUB', label: '₽', aria: 'рубли' },
-  { code: 'USD', label: '$', aria: 'доллары' },
-  { code: 'EUR', label: '€', aria: 'евро' },
-  { code: 'AED', label: 'AED', aria: 'дирхамы' },
-  { code: 'ORIG', label: 'Как в вакансии' },
+  { code: 'RUB', label: '₽', aria: t('рубли') },
+  { code: 'USD', label: '$', aria: t('доллары') },
+  { code: 'EUR', label: '€', aria: t('евро') },
+  { code: 'AED', label: 'AED', aria: t('дирхамы') },
+  { code: 'ORIG', label: t('Как в вакансии') },
 ];
 
 export interface ListFilters {

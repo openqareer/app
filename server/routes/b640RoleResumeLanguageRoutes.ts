@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
@@ -39,7 +40,7 @@ export function registerB640RoleResumeLanguageRoutes(app: FastifyInstance, deps:
       if (write) {
         const body = bodySchema.safeParse(request.body);
         if (!body.success)
-          return sendError(reply, request, 400, 'invalid_body', 'Языки не сохранились.', false);
+          return sendError(reply, request, 400, 'invalid_body', t('Языки не сохранились.'), false);
         repository.set(candidate.id, body.data.title, body.data.languages);
       }
       return { data: { items: repository.list(candidate.id) }, meta: { requestId: request.id } };

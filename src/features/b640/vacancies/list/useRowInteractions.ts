@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getVacancyCard } from '../b640Api';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
@@ -127,9 +128,11 @@ function useHiding(refresh: () => void) {
       setHiddenRows((rows) => [row, ...rows.filter((entry) => entry.cluster.id !== id)]);
       refresh();
       const onUndo = () => {
-        unhide(id).catch((failure: unknown) => toast.show({ text: errorText(failure, 'Не удалось вернуть вакансию') }));
+        unhide(id).catch((failure: unknown) =>
+          toast.show({ text: errorText(failure, t('Не удалось вернуть вакансию')) }),
+        );
       };
-      toast.show({ text: 'Скрыто', undo: { label: 'Отменить', onUndo } });
+      toast.show({ text: t('Скрыто'), undo: { label: t('Отменить'), onUndo } });
     },
     [refresh, toast, unhide],
   );

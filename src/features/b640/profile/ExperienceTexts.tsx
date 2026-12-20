@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { FieldError } from './ExperienceFields';
 import {
   RESULT_MAX_LENGTH,
@@ -23,7 +24,7 @@ export function DescriptionField({
   if (form.description === null) return null;
   return (
     <div className="pf-f">
-      <label htmlFor="wk">Что делали</label>
+      <label htmlFor="wk">{t('Что делали')}</label>
       <textarea
         id="wk"
         rows={DESCRIPTION_ROWS}
@@ -58,12 +59,12 @@ export function resultsFromText(
 export function ResultsField({ form, onChange }: TextsProps) {
   return (
     <div className="pf-f pf-res">
-      <label htmlFor="rs">Результаты</label>
+      <label htmlFor="rs">{t('Результаты')}</label>
       <textarea
         id="rs"
         rows={RESULTS_ROWS}
         value={form.results.map((row) => row.text).join('\n')}
-        placeholder="Например: план продаж 112 %"
+        placeholder={t('Например: план продаж 112 %')}
         onChange={(event) =>
           onChange(resultsFromText(event.target.value, form.results, form.removed))
         }

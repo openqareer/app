@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { FACT_TEXT_MAX } from '../../../../shared/factCorrection';
@@ -6,7 +7,7 @@ import { correctFact, revertFactCorrection } from './factCorrectionApi';
 import { PROFILE_CHANGED } from './profileChanged';
 import { aboutLines } from './profileModel';
 
-const FAILED = 'Не удалось сохранить. Нажмите ещё раз.';
+const FAILED = t('Не удалось сохранить. Нажмите ещё раз.');
 
 function announceChange(): void {
   window.dispatchEvent(new Event(PROFILE_CHANGED));
@@ -28,9 +29,9 @@ function useAboutSave(about: string): SaveState {
     try {
       await revertFactCorrection(id);
       announceChange();
-      toast.show({ text: 'Правка отменена' });
+      toast.show({ text: t('Правка отменена') });
     } catch {
-      toast.show({ text: 'Не удалось отменить правку' });
+      toast.show({ text: t('Не удалось отменить правку') });
     }
   }
 
@@ -42,8 +43,8 @@ function useAboutSave(about: string): SaveState {
       const outcome = await correctFact({ target: { kind: 'about' }, before: about, after });
       announceChange();
       toast.show({
-        text: 'Сохранено',
-        undo: { label: 'Отменить', onUndo: () => void undo(outcome.id) },
+        text: t('Сохранено'),
+        undo: { label: t('Отменить'), onUndo: () => void undo(outcome.id) },
       });
       setBusy(false);
       return true;
@@ -69,14 +70,14 @@ function AboutForm({ about, onClose }: FormProps) {
     event.preventDefault();
     const after = text.trim();
     if (after === about) return onClose();
-    if (after === '') return clearError('Напишите хотя бы одну строку.');
+    if (after === '') return clearError(t('Напишите хотя бы одну строку.'));
     if (await save(after)) onClose();
   }
 
   return (
-    <form className="pf-form mx-edit" aria-label="Правка: О себе" noValidate onSubmit={submit}>
+    <form className="pf-form mx-edit" aria-label={t('Правка: О себе')} noValidate onSubmit={submit}>
       <div className="pf-f">
-        <label htmlFor="mx-about">О себе</label>
+        <label htmlFor="mx-about">{t('О себе')}</label>
         <textarea
           id="mx-about"
           rows={5}
@@ -89,10 +90,10 @@ function AboutForm({ about, onClose }: FormProps) {
       {error ? <StatusLine state="err" text={error} /> : null}
       <div className="mx-place-acts">
         <Button type="submit" busy={busy}>
-          Сохранить
+          {t('Сохранить')}
         </Button>
         <button className="btn is-quiet" type="button" onClick={onClose}>
-          Отменить
+          {t({ id: 'form.cancel', message: 'Отменить' })}
         </button>
       </div>
     </form>
@@ -113,7 +114,7 @@ export function AboutEdit({ about }: { readonly about: string }) {
       <button
         className="ib"
         type="button"
-        aria-label="Изменить: О себе"
+        aria-label={t('Изменить: О себе')}
         onClick={() => setEditing(true)}
       >
         <Icon name="edit" />

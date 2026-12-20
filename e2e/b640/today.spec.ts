@@ -174,9 +174,7 @@ test.describe('B650: «Сегодня» на данных в форме прод
     await openCabinet(page, '/app/today', { prodDay: true, dayFailures: 3 });
     const screen = today(page);
     await expect(screen.getByRole('alert')).toContainText('Не удалось загрузить дела на сегодня.');
-    expect(errors.some((text) => text.includes('B640 «Сегодня»: не прочитали дела дня'))).toBe(
-      true,
-    );
+    expect(errors.some((text) => text.includes('B640 today: readDay'))).toBe(true);
     await screen.getByRole('button', { name: 'Повторить' }).click();
     await expect(screen.locator('.lead .lead-title')).toHaveText(
       'Напомнить компании Snowflake про ответ',

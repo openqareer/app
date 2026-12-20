@@ -69,7 +69,7 @@ function IndicatorList({ card, now, quarterView = false }: GoalItemProps) {
   );
 }
 
-/** «Достигнута → Перенести» и «Последний замер … · Внести». */
+/** «Достигнута, перенесём…» и «Последний замер … · Внести». */
 function GoalFlags({
   card,
   stale,
@@ -84,7 +84,7 @@ function GoalFlags({
       {card.risk.status === 'achieved' ? (
         <p className="dn-flag is-done">
           <Icon name="trophy" />
-          {'Достигнута → в Итоги и в профиль'}
+          {'Достигнута, перенесём в Итоги и профиль'}
           <Link className="btn is-quiet is-sm" to={buildNodePath('d04')}>
             Перенести
           </Link>

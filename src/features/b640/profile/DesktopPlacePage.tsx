@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { desktopTotalYears } from './desktopModel';
 import { PlaceEdit } from './DesktopPlaceForm';
@@ -18,7 +19,7 @@ export function DesktopPlacePage({ draft, statements, editId }: Props) {
     <>
       <section className="card" aria-labelledby="mx-exp">
         <div className="sec-h">
-          <h2 id="mx-exp">Опыт</h2>
+          <h2 id="mx-exp">{t('Опыт')}</h2>
           <span className="num">{desktopTotalYears(draft.experience, new Date())}</span>
         </div>
         <PlaceEdit entry={edited} statements={statements} />

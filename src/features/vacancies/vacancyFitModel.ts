@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import type { VacancyFitView } from '../../../shared/vacancyFit';
 import {
   vacancyFitPercent,
@@ -21,12 +22,10 @@ export type VacancyFitMark =
   | { readonly kind: 'none'; readonly caption: string; readonly ariaLabel: string };
 
 /** Owner 29.10: a row without a percent says only «мало требований» or «нет профиля». */
-function noneCaption(
-  view: VacancyFitView | undefined,
-): 'нет профиля' | 'мало требований' | 'текст скрыт' | 'откройте вакансию' {
-  if (view?.textHidden) return 'текст скрыт';
-  if (view?.onOpen && view.state === 'not_requested') return 'откройте вакансию';
-  return view?.result?.reason === 'no_eligible_facts' ? 'нет профиля' : 'мало требований';
+function noneCaption(view: VacancyFitView | undefined): string {
+  if (view?.textHidden) return t('текст скрыт');
+  if (view?.onOpen && view.state === 'not_requested') return t('откройте вакансию');
+  return view?.result?.reason === 'no_eligible_facts' ? t('нет профиля') : t('мало требований');
 }
 
 export function vacancyFitMark(view: VacancyFitView | undefined): VacancyFitMark {
@@ -37,15 +36,15 @@ export function vacancyFitMark(view: VacancyFitView | undefined): VacancyFitMark
       kind: 'number',
       percent,
       tier: vacancyFitTier(percent),
-      caption: `по ${total} треб.`,
-      ariaLabel: `Совпадение ${percent} %, по ${total} требованиям`,
+      caption: t('по {total} треб.', { total }),
+      ariaLabel: t('Совпадение {percent} %, по {total} требованиям', { percent, total }),
     };
   }
   // B877: a row nobody will count in the background never says «считаем».
   if (vacancyFitStage(view) === 'counting' && !(view?.onOpen && view.state === 'not_requested'))
-    return { kind: 'pending', ariaLabel: 'Совпадение считается' };
+    return { kind: 'pending', ariaLabel: t('Совпадение считается') };
   const caption = noneCaption(view);
-  return { kind: 'none', caption, ariaLabel: `Процента нет: ${caption}` };
+  return { kind: 'none', caption, ariaLabel: t('Процента нет: {caption}', { caption }) };
 }
 
 /**

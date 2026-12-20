@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   B640_CONNECTION_SEARCH_MAX,
@@ -12,9 +13,9 @@ import { CONNECTIONS_STEP, useConnections } from './useConnections';
 import './profile.css';
 import './wide/links-wide.css';
 
-const CIRCLES_LABEL = '1 круг: вы знакомы. 2 круг: вас может представить общий знакомый';
+const CIRCLES_LABEL = t('1 круг: вы знакомы. 2 круг: вас может представить общий знакомый');
 const CIRCLES_TIP =
-  'Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.';
+  t('Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.');
 
 interface ToolsProps {
   readonly query: string;
@@ -32,7 +33,7 @@ function PoolFilter({ pool, onPool }: Pick<ToolsProps, 'pool' | 'onPool'>) {
       aria-pressed={pool}
       onClick={() => onPool(!pool)}
     >
-      Только компании из подборки
+      {t('Только компании из подборки')}
     </button>
   );
 }
@@ -42,13 +43,13 @@ function Tools({ query, onQuery, pool, onPool }: ToolsProps) {
     <div className="ln-tools">
       <div className="field">
         <label className="vh" htmlFor="ln-q">
-          Поиск по связям
+          {t('Поиск по связям')}
         </label>
         <input
           id="ln-q"
           type="text"
           inputMode="search"
-          placeholder="Имя или компания"
+          placeholder={t('Имя или компания')}
           maxLength={B640_CONNECTION_SEARCH_MAX}
           value={query}
           onChange={(event) => onQuery(event.target.value)}
@@ -64,7 +65,7 @@ function NoContacts() {
     <div className="actions">
       <Link className="btn is-primary" to={buildNodePath('a03')}>
         <Icon name="linkedin" />
-        Подключить LinkedIn
+        {t('Подключить LinkedIn')}
       </Link>
     </div>
   );
@@ -84,14 +85,14 @@ function Found({ list, feed }: FoundProps) {
         <ConnectionRows groups={connectionGroups(list.items)} />
       ) : (
         <p className="mod-text" role="status">
-          Никого не нашли
+          {t('Никого не нашли')}
         </p>
       )}
       {left > 0 ? (
         <div className="vl-foot">
           <Button busy={feed.busy} onClick={() => void feed.more()}>
             <span>
-              {`Показать ещё ${Math.min(CONNECTIONS_STEP, left)} · осталось `}
+              {t('Показать ещё {count} · осталось', { count: Math.min(CONNECTIONS_STEP, left) })}{' '}
               <span className="num">{left}</span>
             </span>
           </Button>
@@ -99,7 +100,7 @@ function Found({ list, feed }: FoundProps) {
       ) : null}
       {feed.failed ? (
         <BlockError
-          text={moreFailed ? 'Не удалось загрузить ещё связи.' : 'Не удалось загрузить связи.'}
+          text={moreFailed ? t('Не удалось загрузить ещё связи.') : t('Не удалось загрузить связи.')}
           onRetry={() => (moreFailed ? void feed.more() : feed.retry())}
         />
       ) : null}
@@ -117,7 +118,7 @@ function MobileHead({ id, list }: HeadProps) {
   return (
     <div className="lead-head ln-head-m">
       <h2 className="lead-title">
-        <span id={id}>Мои связи</span>
+        <span id={id}>{t('Мои связи')}</span>
         <InfoTip label={CIRCLES_LABEL} text={CIRCLES_TIP} />
       </h2>
       {list ? (
@@ -154,9 +155,9 @@ export function ConnectionsScreen({ node }: { readonly node: B640Node }) {
       <div className="col">
         <section className="lead ln-card" aria-labelledby={titleId}>
           <Head id={titleId} list={list} />
-          {!list && !feed.failed ? <BlockSkeleton label="Загружаем связи" rows={4} /> : null}
+          {!list && !feed.failed ? <BlockSkeleton label={t('Загружаем связи')} rows={4} /> : null}
           {!list && feed.failed ? (
-            <BlockError text="Не удалось загрузить связи." onRetry={feed.retry} />
+            <BlockError text={t('Не удалось загрузить связи.')} onRetry={feed.retry} />
           ) : null}
           {list && list.connections > 0 ? (
             <>

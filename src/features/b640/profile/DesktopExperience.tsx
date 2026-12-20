@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { t } from '../../../../shared/i18n/t';
 import type { ResumeExperienceInput, ResumeStudioView } from '../../resume/resumeTypes';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
@@ -9,7 +9,7 @@ import { PlaceEdit, PlaceNew } from './DesktopPlaceForm';
 import { NEW_ENTRY_ID } from './newExperience';
 import { nextQuestion } from './partTwoModel';
 import type { ProfileIncome } from './profileExtrasApi';
-import { jobRow, splitVisible, draftStatementsOf, type JobRow } from './profileModel';
+import { jobRow, splitVisible, teamLineOf, toldAboutTeam, draftStatementsOf, type JobRow } from './profileModel';
 
 const JOBS_VISIBLE = 3;
 
@@ -22,8 +22,8 @@ interface JobProps {
 }
 
 function Job({ job, entry, income, asked }: JobProps) {
-  const hasTeam = job.results.some((result) => /команд/iu.test(result));
-  const results = job.team && !hasTeam ? [...job.results, `Команда ${job.team}`] : job.results;
+  const teamLine = toldAboutTeam(job) ? null : teamLineOf(job);
+  const results = teamLine ? [...job.results, teamLine] : job.results;
   return (
     <li className={entry.current ? 'is-now' : undefined}>
       <span className="dot" aria-hidden="true" />
@@ -36,9 +36,9 @@ function Job({ job, entry, income, asked }: JobProps) {
         <Link
           className="btn is-quiet"
           to={job.editPath}
-          aria-label={`Изменить запись: ${job.employer || job.title}`}
+          aria-label={t('Изменить запись: {place}', { place: job.employer || job.title })}
         >
-          Изменить
+          {t('Изменить')}
         </Link>
       </div>
       {results.length > 0 ? (
@@ -51,12 +51,12 @@ function Job({ job, entry, income, asked }: JobProps) {
       {asked ? (
         <Link className="gap-row" to={buildNodePath('p09')}>
           <Icon name="question" />
-          Не указан размер команды
+          {t('Не указан размер команды')}
         </Link>
       ) : null}
       {job.stack ? (
         <p className="tstack">
-          <span className="sk">Стек:</span> {job.stack}
+          <span className="sk">{t('Стек:')}</span> {job.stack}
         </p>
       ) : null}
       {income ? <DesktopIncome initial={income} /> : null}
@@ -78,9 +78,9 @@ function AboveList({ draft, editId }: Pick<Props, 'draft' | 'editId'>) {
   if (editId === undefined || draft.experience.some((entry) => entry.id === editId)) return null;
   return (
     <>
-      <p className="mx-miss">Такой записи в профиле нет</p>
+      <p className="mx-miss">{t('Такой записи в профиле нет')}</p>
       <Link className="btn is-quiet" to={buildNodePath('s01')}>
-        Открыть профиль
+        {t('Открыть профиль')}
       </Link>
     </>
   );
@@ -109,7 +109,7 @@ export function DesktopExperience({ view, draft, income, editId }: Props) {
   return (
     <section className="card" aria-labelledby="mx-exp">
       <div className="sec-h">
-        <h2 id="mx-exp">Опыт</h2>
+        <h2 id="mx-exp">{t('Опыт')}</h2>
         <span className="num">{desktopTotalYears(draft.experience, new Date())}</span>
       </div>
       <AboveList draft={draft} editId={editId} />
@@ -117,14 +117,14 @@ export function DesktopExperience({ view, draft, income, editId }: Props) {
       {rest.length > 0 ? (
         <details className="mx-more" open={rest.some((entry) => entry.id === editId) || undefined}>
           <summary className="btn is-quiet">
-            {`Ещё ${pluralRu(rest.length, ['место работы', 'места работы', 'мест работы'])}`}
+            {t('Ещё {count, plural, one {# место работы} few {# места работы} many {# мест работы} other {# места работы}}', { count: rest.length })}
           </summary>
           <ol className="tl">{rest.map((entry) => item(entry, -1))}</ol>
         </details>
       ) : null}
       <Link className="btn is-quiet mx-add" to={buildNodePath('p07', { entryId: NEW_ENTRY_ID })}>
         <Icon name="plus" />
-        Добавить место работы
+        {t('Добавить место работы')}
       </Link>
     </section>
   );

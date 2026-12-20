@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import {
   useCallback,
   useEffect,
@@ -113,7 +114,7 @@ async function persistSaved(
     if (isSaved(restored)) return restored;
     return patchApplication(restored.id, { expectedVersion: restored.version, starred: true });
   }
-  if (existing) throw new Error('По этой вакансии уже есть отклик');
+  if (existing) throw new Error(t('По этой вакансии уже есть отклик'));
   return createApplication({ clusterId, manualVacancy: snapshot, stage: 'saved' });
 }
 

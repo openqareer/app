@@ -224,10 +224,10 @@
     .b640 .cow-person > .cow-draft {
       grid-column: 1 / -1;
     }
-    /* Макет g19: письмо в поле из трёх строк (106 px), длиннее — прокручивается. */
+    /* Макет g19: письмо в поле от трёх строк (106 px); принято владельцем 20.12: длиннее — поле растёт, письмо видно целиком. */
     .b640 #career-main .cow-draft textarea {
-      field-sizing: fixed;
-      min-block-size: 0;
+      field-sizing: content;
+      min-block-size: 106px;
       padding: var(--career-space-4);
     }
     .b640 .cow :is(.cow-vacs > h2, .cow-ppl-h h2) {

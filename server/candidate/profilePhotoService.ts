@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash, randomUUID } from 'node:crypto';
 import type { CandidateStore } from '../data/candidateStore';
 import type { SqliteCandidateMediaRepository } from '../data/sqliteCandidateMediaRepository';
@@ -23,14 +24,14 @@ export interface ProfilePhotoDeps {
 /** Профиля ещё нет: фото не к чему приложить. */
 export class ProfileMissingError extends Error {
   constructor() {
-    super('Сначала добавьте в профиль опыт.');
+    super(t('Сначала добавьте в профиль опыт.'));
   }
 }
 
 /** Фото из LinkedIn нет: профиль не импортировали из LinkedIn или там не было фото. */
 export class LinkedinPhotoMissingError extends Error {
   constructor() {
-    super('Фото из LinkedIn нет.');
+    super(t('Фото из LinkedIn нет.'));
   }
 }
 

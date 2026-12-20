@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { Icon, InfoTip, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { MessageDraft } from '../../messages/MessageDraft';
@@ -73,7 +74,7 @@ function headMeta(
   currency: MoneyCurrency,
 ): readonly string[] {
   const geo = rowGeo(item);
-  const place = [geo, geo.startsWith('Удалённо') ? '' : rowFormat(item).toLowerCase()];
+  const place = [geo, geo.startsWith(t('Удалённо')) ? '' : rowFormat(item).toLowerCase()];
   const date = longDate(item);
   return [
     place.filter(Boolean).join(', '),
