@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { formatValue, indicatorsOf } from './goalsModel';
 
@@ -19,7 +20,7 @@ interface ProfileExperience {
 /** «Руководитель разработки, Вектор Банк»; без названия — работодатель или «Место работы». */
 export function placeLabel(experience: ProfileExperience): string {
   const parts = [experience.title?.trim(), experience.employer?.trim()].filter(Boolean);
-  return parts.length > 0 ? parts.join(', ') : 'Место работы';
+  return parts.length > 0 ? parts.join(', ') : t('Место работы');
 }
 
 export function placesOf(experiences: readonly ProfileExperience[]): TransferPlace[] {
@@ -59,5 +60,5 @@ export function transferLine(card: CareerDiaryGoalCard): string {
   const from = formatValue(measured.baselineValue, unit);
   const to = formatValue(measured.latestMeasurement.value, unit);
   const tail = unit && unit !== '%' ? ` ${unit}` : '';
-  return `${card.title}: с ${from} до ${to}${tail}`;
+  return t('{title}: с {from} до {to}', { title: card.title, from, to: `${to}${tail}` });
 }

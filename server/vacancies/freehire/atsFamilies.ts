@@ -2665,6 +2665,7 @@ export const ORACLE_DETAIL: DetailTextSource = {
       .map((part) => htmlToFeedText(part).trim())
       .join('\n\n');
   },
+  isGone: (payload) => asArray(record(payload).items)?.length === 0,
   intervalMs: 3_000,
   intervalJitterMs: 2_000,
   throttlePauseMs: 600_000,

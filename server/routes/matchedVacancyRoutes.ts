@@ -58,6 +58,7 @@ import {
   matchedOrderChoiceKeys,
 } from './matchedVacancyFit';
 import { unconfirmedCandidateMatchResponse } from './matchedVacancyResponse';
+import { inBackground } from '../billing/gateBilling';
 import { authenticateCandidateSession, candidatePlan, withDeps } from './helpers';
 import { readTargetLevel } from './vacancyRoleContext';
 import { startOrderSetupTiming } from './orderSetupTiming';
@@ -229,7 +230,7 @@ export function startShownPageFit(
   request: FastifyRequest,
 ): void {
   const shown = data.slice(0, Math.max(0, fitLimit - offset));
-  void requestFitForShownPage(deps, candidateId, shown).catch(fitFailureLog(request)(shown.length));
+  void inBackground(deps, candidateId, () => requestFitForShownPage(deps, candidateId, shown)).catch(fitFailureLog(request)(shown.length));
 }
 
 export function startFitWork(
@@ -250,7 +251,7 @@ export function startFitWork(
   startShownPageFit(deps, candidateId, response.data, offset, fitLimit, request);
   const engine = deps.multiSourceEngine;
   const requestFit = (ids: readonly string[]) => {
-    void requestFitForVacancyIds(deps, candidateId, ids).catch(logFailure(ids.length));
+    void inBackground(deps, candidateId, () => requestFitForVacancyIds(deps, candidateId, ids)).catch(logFailure(ids.length));
   };
   preloadTopMatchedDescriptions(engine, response.warmIds, offset, request, requestFit);
   try {
@@ -263,7 +264,8 @@ export function startFitWork(
     );
   }
   if (typeof engine.requestHhTextPriority !== 'function') return;
-  void sweepSelectionFit(
+  // Свип живёт дольше ответа: свой держатель аккаунта и одно свежее чтение на весь свип.
+  void inBackground(deps, candidateId, () => sweepSelectionFit(
     candidateId,
     response.countIds,
     // 01.11: hh text for the whole selection is read by the maintenance worker, rows in
@@ -282,7 +284,7 @@ export function startFitWork(
       ),
     `${vacancyFitStampOf(deps, candidateId)}|${response.selectionKey}`,
     response.readIds,
-  );
+  )).catch(logFailure(response.countIds.length));
 }
 
 function vacancyFitStampOf(deps: RouteDeps, candidateId: string): string {

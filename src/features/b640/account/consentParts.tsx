@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type ReactNode } from 'react';
 import {
   CAPABILITY_CONSENT_DOCUMENTS,
@@ -65,7 +66,7 @@ export function ConsentTextLink({ title, children }: ConsentTextLinkProps) {
   return (
     <span>
       <button className="row-act" type="button" onClick={() => setOpen(true)}>
-        Текст согласия
+        {t('Текст согласия')}
       </button>
       <Dialog open={open} title={title} onClose={() => setOpen(false)}>
         {children}
@@ -92,7 +93,7 @@ export function ConsentTitle({
       <button
         className="set-t set-doc"
         type="button"
-        aria-label={`${title}: текст согласия`}
+        aria-label={t('{title}: текст согласия', { title })}
         onClick={() => setOpen(true)}
       >
         {title}
@@ -142,7 +143,7 @@ export function ConsentDialog({
   return (
     <Dialog open={open} title={CAPABILITY_CONSENT_DOCUMENTS[capability].title} onClose={onClose}>
       <ConsentItems capability={capability} />
-      {failed ? <ErrorLine text="Согласие не сохранилось" /> : null}
+      {failed ? <ErrorLine text={t('Согласие не сохранилось')} /> : null}
       <div className="actions">
         <button
           className="btn is-primary"
@@ -152,10 +153,10 @@ export function ConsentDialog({
           onClick={onGrant}
         >
           <Icon name="check" />
-          Дать согласие
+          {t('Дать согласие')}
         </button>
         <button className="btn" type="button" onClick={onClose}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </Dialog>

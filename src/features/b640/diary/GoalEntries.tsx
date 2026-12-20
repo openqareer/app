@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Button } from '../kit/Button';
 import { StatusLine } from '../kit/ResultLine';
 import { EntryItem, type GoalOption } from './EntryItem';
@@ -11,12 +12,12 @@ export function GoalEntries({ goal }: { readonly goal: GoalOption }) {
   const feed = useEntries(null, goalId);
   const remove = useRemoveEntry(feed);
   const { state } = feed;
-  if (state.state === 'loading') return <StatusLine state="wait" text="Загружаем записи" />;
+  if (state.state === 'loading') return <StatusLine state="wait" text={t('Загружаем записи')} />;
   if (state.state === 'error') {
     return (
       <StatusLine
         state="err"
-        text="Записи не загрузились"
+        text={t('Записи не загрузились')}
         action={<RetryButton onClick={feed.retry} />}
       />
     );
@@ -25,7 +26,9 @@ export function GoalEntries({ goal }: { readonly goal: GoalOption }) {
   return (
     <section className="gt-sec" aria-labelledby="ga-e">
       <h2 className="gt-sec-h" id="ga-e">
-        {`Записи по цели · ${state.feed.items.length}${state.feed.nextCursor ? '+' : ''}`}
+        {t('Записи по цели · {count}', {
+          count: `${state.feed.items.length}${state.feed.nextCursor ? '+' : ''}`,
+        })}
       </h2>
       <ul className="dn-list">
         {state.feed.items.map((entry) => (
@@ -42,7 +45,7 @@ export function GoalEntries({ goal }: { readonly goal: GoalOption }) {
       {state.feed.nextCursor ? (
         <div className="vl-foot ct-foot">
           <Button icon="down" busy={state.loadingMore} onClick={feed.loadMore}>
-            <span>Показать ещё</span>
+            <span>{t('Показать ещё')}</span>
           </Button>
         </div>
       ) : null}

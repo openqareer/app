@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import {
   transitionInterviewSession,
@@ -31,12 +32,12 @@ function OtherSession(props: {
       state={failed ? 'err' : 'wait'}
       text={
         failed
-          ? 'Не получилось закончить прошлое интервью. Попробуйте ещё раз.'
-          : `Не закончено пробное интервью «${props.session.vacancyTitle ?? props.session.roleTitle}».`
+          ? t('Не получилось закончить прошлое интервью. Попробуйте ещё раз.')
+          : t('Не закончено пробное интервью «{value}».', { value: props.session.vacancyTitle ?? props.session.roleTitle })
       }
       action={
         <Button size="sm" onClick={() => void finish()}>
-          Закончить его и начать это
+          {t('Закончить его и начать это')}
         </Button>
       }
     />
@@ -47,15 +48,15 @@ function Unavailable({ kind }: { readonly kind: 'none' | 'paywall' }) {
   const paywall = kind === 'paywall';
   const narrow = useMockupLayout();
   const paid = narrow
-    ? 'Пробное интервью на платном тарифе.'
-    : 'Пробное интервью — на платном тарифе.';
+    ? t('Пробное интервью на платном тарифе.')
+    : t('Пробное интервью — на платном тарифе.');
   return (
     <StatusLine
       state="wait"
-      text={paywall ? paid : 'Интервью пока не назначено ни по одному отклику.'}
+      text={paywall ? paid : t('Интервью пока не назначено ни по одному отклику.')}
       action={
         <Link className="row-act" to={buildNodePath(paywall ? 't01' : 'o01')}>
-          {paywall ? 'Тарифы' : 'К откликам'}
+          {paywall ? t('Тарифы') : t('К откликам')}
         </Link>
       }
     />
@@ -78,10 +79,10 @@ function Body(props: {
     return (
       <StatusLine
         state={narrow ? 'wait' : 'ok'}
-        text="Пробное интервью закончено."
+        text={t('Пробное интервью закончено.')}
         action={
           <Link className="row-act" to={buildNodePath('i01', { responseId: load.response.id })}>
-            К подготовке
+            {t('К подготовке')}
           </Link>
         }
       />
@@ -108,7 +109,7 @@ function Body(props: {
  */
 function useMockSession(responseId: string) {
   const load = useCallback((signal: AbortSignal) => loadMock(responseId, signal), [responseId]);
-  const { state, reload, replaceData } = useAsync(load, 'Пробное интервью не открылось.');
+  const { state, reload, replaceData } = useAsync(load, t('Пробное интервью не открылось.'));
   const [draft, setDraft] = useState<string | undefined>(undefined);
   const data = state.data;
   const onSession = (session: InterviewSessionView) => {
@@ -144,12 +145,12 @@ export function MockScreen({ responseId }: { readonly responseId: string }) {
             text={state.error}
             action={
               <Button size="sm" onClick={reload}>
-                Повторить
+                {t('Повторить')}
               </Button>
             }
           />
         ) : null}
-        {!data && state.status === 'loading' ? <LoadingState card text="Готовим вопросы…" /> : null}
+        {!data && state.status === 'loading' ? <LoadingState card text={t('Готовим вопросы…')} /> : null}
       </div>
     </>
   );

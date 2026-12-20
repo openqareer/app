@@ -1,4 +1,6 @@
-import { pluralRu } from '../../../../../shared/pluralRu';
+import { t } from '../../../../../shared/i18n/t';
+import { clockTime, dayMonth, isRussianInterface } from '../../../../../shared/i18n/dates';
+import { answerLabel, formAnswersTitle } from '../model/phoneTexts';
 import { grantAccountCapabilityConsent } from '../../../account/accountCapabilityConsentApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../../legal/capabilityConsents';
 import { ConsentDialog, useAction } from '../../account/consentParts';
@@ -49,7 +51,7 @@ function Part({
         </button>
         {text ? <p className="ap-lines">{text}</p> : null}
       </div>
-      {ready ? <span className="tag ok">готово</span> : null}
+      {ready ? <span className="tag ok">{t('готово')}</span> : null}
     </li>
   );
 }
@@ -58,11 +60,13 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 /** «Отправлено 25.11, 14:32 · jobs.lever.co». */
 export function sentText({ host, pressedAtMs }: AtsConfirmation): string {
-  const at = pressedAtMs === null ? null : new Date(pressedAtMs);
-  const when = at
-    ? ` ${pad(at.getDate())}.${pad(at.getMonth() + 1)}, ${pad(at.getHours())}:${pad(at.getMinutes())}`
-    : '';
-  return `Отправлено${when} · ${host}`;
+  if (pressedAtMs === null) return t('Отправлено · {host}', { host });
+  const at = new Date(pressedAtMs);
+  const day = isRussianInterface()
+    ? `${pad(at.getDate())}.${pad(at.getMonth() + 1)}`
+    : dayMonth(at, 'short');
+  const time = clockTime(at);
+  return t('Отправлено {day}, {time} · {host}', { day, time, host });
 }
 
 function Done({ text, path }: { readonly text: string; readonly path: string }) {
@@ -71,7 +75,7 @@ function Done({ text, path }: { readonly text: string; readonly path: string }) 
       <ResultLine text={text} />
       <div className="actions">
         <Link className="btn is-primary" to={path}>
-          <Icon name="right" />К отклику
+          <Icon name="right" />{t('К отклику')}
         </Link>
       </div>
     </>
@@ -82,10 +86,10 @@ function ReadFailed({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <StatusLine
       state="err"
-      text="Анкета не загрузилась"
+      text={t('Анкета не загрузилась')}
       action={
         <Button size="sm" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </Button>
       }
     />
@@ -93,10 +97,12 @@ function ReadFailed({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 function failedText(rejected: AtsObstacle | undefined, host: string): string {
-  if (!rejected) return 'Отклик не отправлен. Повторите.';
+  if (!rejected) return t('Отклик не отправлен. Повторите.');
   if (rejected === 'button')
-    return `Отклик не отправлен: кнопка отправки на ${host} не сработала. Повторите.`;
-  return `${host} не принял ${rejected === 'resume' ? 'резюме' : 'письмо'}. Повторите.`;
+    return t('Отклик не отправлен: кнопка отправки на {host} не сработала. Повторите.', { host });
+  return rejected === 'resume'
+    ? t('{host} не принял резюме. Повторите.', { host })
+    : t('{host} не принял письмо. Повторите.', { host });
 }
 
 function Outcome({
@@ -114,28 +120,28 @@ function Outcome({
     case 'reading':
       return (
         <p className="ls-state" role="status">
-          Загружаем анкету…
+          {t('Загружаем анкету…')}
         </p>
       );
     case 'read_failed':
       return <ReadFailed onRetry={onRetry} />;
     case 'sending':
       return (
-        <StatusLine state="wait" text={`Ждём ответа ${host} · ${elapsedLabel(state.seconds)}`} />
+        <StatusLine state="wait" text={t('Ждём ответа {host} · {time}', { host, time: elapsedLabel(state.seconds) })} />
       );
     case 'code':
-      return state.sending ? <StatusLine state="wait" text={`Ждём ответа ${state.host}`} /> : null;
+      return state.sending ? <StatusLine state="wait" text={t('Ждём ответа {host}', { host: state.host })} /> : null;
     case 'captcha':
-      return <StatusLine state="wait" text={`Проверка на ${state.host}`} />;
+      return <StatusLine state="wait" text={t('Проверка на {host}', { host: state.host })} />;
     case 'unconfirmed':
       return (
         <StatusLine
           state="err"
-          text={`${state.host} не подтвердил отклик. Проверьте его на ${state.host}.`}
+          text={t('{host} не подтвердил отклик. Проверьте его на {host}.', { host: state.host })}
         />
       );
     case 'refused':
-      return <StatusLine state="err" text={`${state.host} не принял отклик.`} />;
+      return <StatusLine state="err" text={t('{host} не принял отклик.', { host: state.host })} />;
     case 'failed':
       return <StatusLine state="err" text={failedText(state.rejected, host)} />;
     case 'sent':
@@ -171,13 +177,13 @@ function OpenOnSite({ url }: { readonly url: string }) {
   return (
     <a
       className="btn m-ico"
-      aria-label="Вакансия на сайте"
+      aria-label={t('Вакансия на сайте')}
       href={url}
       target="_blank"
       rel="noopener noreferrer"
     >
       <Icon name="out" />
-      Вакансия на сайте
+      {t('Вакансия на сайте')}
     </a>
   );
 }
@@ -202,7 +208,7 @@ function OtherActions({
         disabled={state.kind === 'sending' || (state.kind === 'code' && state.sending)}
         onClick={marking.mark}
       >
-        Я уже откликнулся
+        {t('Я уже откликнулся')}
       </Button>
     </>
   );
@@ -219,7 +225,6 @@ function SendActions({
   const { state, missing } = apply;
   const mobile = useStateCopy();
   const answerFirst = canSendAts(state.kind) && missing > 0;
-  const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
   if (state.kind === 'code') {
     return (
       <AtsCode sending={state.sending === true} error={state.error} onSend={apply.sendCode}>
@@ -232,12 +237,12 @@ function SendActions({
     <div className="actions">
       {answerFirst ? (
         <Button variant="primary" icon="edit" onClick={() => props.onStep('form')}>
-          {`Ответить · ${noun}`}
+          {answerLabel(missing)}
         </Button>
       ) : null}
       {isLive(state) ? (
         <Button variant="primary" icon="out" onClick={apply.showForm}>
-          Открыть форму
+          {t('Открыть форму')}
         </Button>
       ) : null}
       {'live' in state || answerFirst ? null : (
@@ -248,7 +253,7 @@ function SendActions({
           disabled={!canSendAts(state.kind)}
           onClick={apply.send}
         >
-          Отправить отклик
+          {t('Отправить отклик')}
         </Button>
       )}
       <OtherActions state={state} url={url} marking={marking} />
@@ -263,9 +268,9 @@ function Answers({ items }: Pick<AtsApplyControls, 'items'>) {
     <details className="more-n">
       <summary>
         <Icon name="down" />
-        {`Ответы · ${items.length}`}
+        {t('Ответы · {count}', { count: items.length })}
       </summary>
-      <ul className="cb-list" aria-label="Ответы">
+      <ul className="cb-list" aria-label={t('Ответы')}>
         {items.map((item) => (
           <li className="cb-item" key={item.key}>
             <div className="cb-main">
@@ -282,10 +287,10 @@ function Answers({ items }: Pick<AtsApplyControls, 'items'>) {
 const UNREAD: ReadonlySet<AtsApplyState['kind']> = new Set(['reading', 'read_failed']);
 
 function titleOf({ state, missing }: AtsApplyControls): string {
-  if (state.kind === 'code') return 'На почту пришёл код';
-  if (state.kind === 'captcha') return 'Пройдите проверку';
-  if (state.kind === 'unconfirmed') return 'Отклик не подтверждён';
-  return missing > 0 ? 'Отправьте отклик' : 'Всё одобрено — можно отправлять';
+  if (state.kind === 'code') return t('На почту пришёл код');
+  if (state.kind === 'captcha') return t('Пройдите проверку');
+  if (state.kind === 'unconfirmed') return t('Отклик не подтверждён');
+  return missing > 0 ? t('Отправьте отклик') : t('Всё одобрено — можно отправлять');
 }
 
 /** Шаг «Отправка» в приложении: форма сайта работодателя уходит одним нажатием (B787). */
@@ -296,13 +301,12 @@ export function AtsSendStep(props: AtsSendStepProps) {
   const path = buildNodePath('o01c', { responseId: props.applicationId });
   const marked = state.kind !== 'sent' && marking.state.kind === 'done';
   const done = marked || state.kind === 'sent';
-  const noun = pluralRu(answered, ['ответ', 'ответа', 'ответов']);
   return (
     <section className="lead" aria-labelledby="w-title">
       <h2 className="lead-title is-long" id="w-title">
-        {done ? 'Отклик отправлен' : titleOf(apply)}
+        {done ? t('Отклик отправлен') : titleOf(apply)}
       </h2>
-      <ul className="rows exp-rows ap-parts" aria-label="Что уйдёт в отклике">
+      <ul className="rows exp-rows ap-parts" aria-label={t('Что уйдёт в отклике')}>
         <li className="row">
           <div>
             <div className="row-title">{props.employer || apply.host}</div>
@@ -310,15 +314,15 @@ export function AtsSendStep(props: AtsSendStepProps) {
           </div>
         </li>
         <Part
-          title={`Письмо · ${props.approvedLabel}`}
+          title={t('Письмо · {approvedLabel}', { approvedLabel: props.approvedLabel })}
           text={props.letterText}
           ready
           onOpen={() => onStep('letter')}
         />
-        <Part title="Резюме" ready={props.hasResume} onOpen={() => onStep('resume')} />
+        <Part title={t('Резюме')} ready={props.hasResume} onOpen={() => onStep('resume')} />
         {answered > 0 ? (
           <Part
-            title={`${noun} анкеты`}
+            title={formAnswersTitle(answered)}
             ready={!UNREAD.has(state.kind) && apply.missing === 0}
             onOpen={() => onStep('form')}
           />
@@ -327,7 +331,7 @@ export function AtsSendStep(props: AtsSendStepProps) {
       <Answers items={apply.items} />
       {done ? null : <SendActions props={props} marking={marking} />}
       {marked ? (
-        <Done text="Отклик отмечен как отправленный" path={path} />
+        <Done text={t('Отклик отмечен как отправленный')} path={path} />
       ) : (
         <Outcome state={state} host={apply.host} path={path} onRetry={apply.retry} />
       )}

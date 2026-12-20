@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import multipart from '@fastify/multipart';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -56,7 +57,7 @@ function invalid(reply: FastifyReply, request: FastifyRequest): FastifyReply {
     request,
     400,
     'invalid_segment',
-    'Сегмент записи не принят: проверьте поля и файл.',
+    t('Сегмент записи не принят: проверьте поля и файл.'),
     false,
   );
 }
@@ -72,13 +73,13 @@ function reservedBytes(request: FastifyRequest): number {
 /** Сегмент не записан: повтор того же (track, segment) позже пройдёт как новый. */
 function busy(reply: FastifyReply, request: FastifyRequest): FastifyReply {
   reply.header('Retry-After', '60');
-  return sendError(reply, request, 503, 'recording_busy', 'Расшифровка занята, повторите.', true);
+  return sendError(reply, request, 503, 'recording_busy', t('Расшифровка занята, повторите.'), true);
 }
 
 function uploadFailure(reply: FastifyReply, request: FastifyRequest, error: unknown): FastifyReply {
   const code = (error as { code?: string }).code;
   if (code === 'FST_REQ_FILE_TOO_LARGE') {
-    return sendError(reply, request, 413, 'segment_too_large', 'Сегмент больше 25 МБ.', false);
+    return sendError(reply, request, 413, 'segment_too_large', t('Сегмент больше 25 МБ.'), false);
   }
   if (typeof code === 'string' && code.startsWith('FST_')) return invalid(reply, request);
   throw error;
@@ -106,7 +107,7 @@ async function handleSegment(deps: RouteDeps, request: FastifyRequest, reply: Fa
       request,
       401,
       'recording_token_invalid',
-      'Ключ записи недействителен.',
+      t('Ключ записи недействителен.'),
       false,
     );
   }

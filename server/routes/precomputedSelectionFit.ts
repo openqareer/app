@@ -2,6 +2,7 @@ import { vacancyFitProfileStamp } from '../domain/vacancyFitProfileStamp';
 import { readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import { createSelectionFitSweep, selectionFitLimit, selectionStamp } from './fitSelectionSweep';
+import { inBackground } from '../billing/gateBilling';
 import { candidatePlan } from './helpers';
 import { requestFitForVacancyIds } from './matchedVacancyFit';
 import { finishMatchedVacanciesYielding } from './matchedVacancyRoutes';
@@ -37,7 +38,8 @@ export async function queuePrecomputedSelectionFit(
     deps.candidateStore.getSnapshot(candidateId),
     deps.candidateStore.getCandidateWorkspace(candidateId),
   );
-  return precomputeSweep(
+  // Фоновый проход живёт вне запроса: свой держатель аккаунта и одно свежее чтение на проход.
+  return inBackground(deps, candidateId, () => precomputeSweep(
     candidateId,
     ids,
     skipText,
@@ -47,5 +49,5 @@ export async function queuePrecomputedSelectionFit(
     (chunk, rank) =>
       requestFitForVacancyIds(deps, candidateId, chunk, rank, {}, () => deps.vacancyMechanics?.takeFitRefreshSlot() ?? true),
     `${stamp}|${selectionStamp(ids)}`,
-  );
+  ));
 }

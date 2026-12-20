@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { rich } from '../../i18n/rich';
 import type { HhChatQuestionnaire } from '../../../../shared/hhChatQuestionnaire';
 import { QUESTIONNAIRE_ANSWER_MAX_LENGTH } from '../../../../shared/applicationQuestionnaire';
 import { Button, Icon, Link, ResultLine, StatusLine, useIsMobile } from '../kit';
@@ -24,14 +26,14 @@ function DoneStep({ label, checked }: { readonly label: string; readonly checked
 function ChatSteps() {
   const { path } = useShell();
   return (
-    <nav className="tabs sec-tabs r6-steps resp-tabs" aria-label="Отклик">
+    <nav className="tabs sec-tabs r6-steps resp-tabs" aria-label={t('Отклик')}>
       <div className="sec-tabs-in">
-        <DoneStep label="Резюме" checked />
-        <DoneStep label="Письмо" checked />
+        <DoneStep label={t('Резюме')} checked />
+        <DoneStep label={t('Письмо')} checked />
         <a href={`${path}?step=chat`} aria-current="page">
-          Анкета
+          {t('Анкета')}
         </a>
-        <DoneStep label="Отправка" checked={false} />
+        <DoneStep label={t('Отправка')} checked={false} />
       </div>
     </nav>
   );
@@ -70,7 +72,7 @@ function ChatActions({ ready, chat, quiet }: ActionsProps) {
         busy={chat.sent.kind === 'busy'}
         onClick={chat.send}
       >
-        Отправить анкету
+        {t('Отправить анкету')}
       </Button>
     </>
   );
@@ -84,8 +86,8 @@ function SentLine({ chat }: { readonly chat: ChatQuestionnaireState }) {
     <ResultLine
       text={
         sent.placed
-          ? 'Анкета отправлена в чат hh.ru'
-          : 'Ответы скопированы: вставьте их в открытом чате hh.ru'
+          ? t('Анкета отправлена в чат hh.ru')
+          : t('Ответы скопированы: вставьте их в открытом чате hh.ru')
       }
     />
   );
@@ -109,12 +111,12 @@ function Questions({
             </div>
             <div className="field">
               <label className="vh" htmlFor={fieldId}>
-                Ваш ответ
+                {t('Ваш ответ')}
               </label>
               <textarea
                 id={fieldId}
                 rows={2}
-                placeholder="Ваш ответ"
+                placeholder={t('Ваш ответ')}
                 maxLength={QUESTIONNAIRE_ANSWER_MAX_LENGTH}
                 value={answerOf(chat.draft, question.id)}
                 readOnly={chat.sent.kind === 'done'}
@@ -133,12 +135,12 @@ function ChatHead({ form }: { readonly form: HhChatQuestionnaire }) {
   const title = [form.vacancyTitle, form.vacancyCompany].filter(Boolean).join(' · ');
   return (
     <CtxHead
-      kind="Отклик"
-      title={title || 'Отклик'}
+      kind={t('Отклик')}
+      title={title || t('Отклик')}
       meta={chatMeta(form)}
       open={{
         path: buildNodePath('o01c', { responseId: form.applicationId }),
-        label: 'Открыть: отклик',
+        label: t('Открыть: отклик'),
       }}
     />
   );
@@ -147,9 +149,11 @@ function ChatHead({ form }: { readonly form: HhChatQuestionnaire }) {
 function ReadySide({ ready }: { readonly ready: FormReadiness }) {
   return (
     <div className="col">
-      <aside className="qa-side" aria-label="Готовность анкеты">
+      <aside className="qa-side" aria-label={t('Готовность анкеты')}>
         <p className="qa-count">
-          <b className="num">{`${ready.answered} из ${ready.total}`}</b> готовы
+          {rich(t('<b>{answered} из {total}</b> готовы', { answered: ready.answered, total: ready.total }), {
+            b: (text) => <b className="num">{text}</b>,
+          })}
         </p>
       </aside>
     </div>
@@ -178,7 +182,7 @@ function ChatForm({
       <div className="col">
         <section className="lead" aria-labelledby="tt-title">
           <h2 className="lead-title is-long" id="tt-title">
-            {mobile ? 'Работодатель прислал анкету в чат hh.ru' : readinessTitle(ready)}
+            {mobile ? t('Работодатель прислал анкету в чат hh.ru') : readinessTitle(ready)}
           </h2>
           {mobile ? (
             <p className="ap-note-line">
@@ -208,12 +212,12 @@ function NoChatForm({ applicationId }: { readonly applicationId: string }) {
     <div className="col">
       <section className="lead" aria-labelledby="tt-title">
         <h2 className="lead-title" id="tt-title">
-          В чате hh.ru нет анкеты
+          {t('В чате hh.ru нет анкеты')}
         </h2>
         <div className="actions">
           <Link className="btn" to={buildNodePath('o01c', { responseId: applicationId })}>
             <Icon name="right" />
-            Открыть: отклик
+            {t('Открыть: отклик')}
           </Link>
         </div>
       </section>
@@ -239,7 +243,7 @@ function Body({
           text={state.error}
           action={
             <Button variant="quiet" size="sm" onClick={chat.reload}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
@@ -249,7 +253,7 @@ function Body({
   if (!form)
     return (
       <div className="col">
-        <StatusLine state="wait" text="Загружаем анкету" />
+        <StatusLine state="wait" text={t('Загружаем анкету')} />
       </div>
     );
   return <NoChatForm applicationId={applicationId} />;
@@ -258,7 +262,7 @@ function Body({
 /** O4t: анкета, которую работодатель прислал в чат отклика hh.ru. */
 export function ChatFormScreen({ applicationId }: { readonly applicationId: string }) {
   const chat = useChatQuestionnaire(applicationId);
-  useScreenChrome({ title: 'Отклик', crumb: 'Анкета' });
+  useScreenChrome({ title: t('Отклик'), crumb: t('Анкета') });
   return (
     <>
       <ChatSteps />

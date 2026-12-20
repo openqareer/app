@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useMemo, useState } from 'react';
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { InterviewSessionView } from '../../interview/interviewSimulatorApi';
@@ -31,7 +32,7 @@ function useNow(): number {
 function Criteria({ answer, task }: { readonly answer: string; readonly task: PracticeTask }) {
   return (
     <>
-      <h3 className="mod-title">Критерии</h3>
+      <h3 className="mod-title">{t('Критерии')}</h3>
       <ul className="rows exp-rows">
         {liveCriteria(answer, task.caseKind).map((row) => (
           <li className="row" key={row.key}>
@@ -90,7 +91,7 @@ function useFinish(input: {
     } catch (reason) {
       // B780: тренировку заменили в другой вкладке — экран подхватит текущую, ответ останется.
       if (isSessionGone(reason)) return input.onLost(text);
-      setError(apiErrorMessage(reason, 'Не получилось сохранить ответ. Попробуйте ещё раз.'));
+      setError(apiErrorMessage(reason, t('Не получилось сохранить ответ. Попробуйте ещё раз.')));
     } finally {
       setBusy(false);
     }
@@ -147,11 +148,11 @@ export function PracticeAnswer(props: {
       <div className="actions">
         <Button variant="primary" busy={busy || after.waiting} onClick={after.request}>
           <Icon name="check" />
-          Закончить и разобрать
+          {t('Закончить и разобрать')}
         </Button>
         <Button variant="quiet" aria-expanded={hint} onClick={() => setHint((shown) => !shown)}>
           <Icon name="question" />
-          Подсказка
+          {t('Подсказка')}
         </Button>
       </div>
       {hint ? <p className="row-sub">{task.hint}</p> : null}

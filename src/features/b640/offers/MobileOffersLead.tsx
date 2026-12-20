@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
 import { LiveConsultantRequest, useLiveConsultantPrice } from '../account/LiveConsultant';
@@ -30,12 +31,12 @@ function OfferTerms(props: {
         {card.title ? <small>{card.title}</small> : null}
       </h3>
       <dl>
-        <dt>Оклад</dt>
+        <dt>{t('Оклад')}</dt>
         <dd>
           {pay.text}
           {pay.needsTax ? (
             <Link className="of-tax" to={buildNodePath('o06a', { offerId: card.applicationId })}>
-              Указать налог
+              {t('Указать налог')}
             </Link>
           ) : null}
         </dd>
@@ -67,12 +68,12 @@ export function MobileOffersLead({ data }: { readonly data: OffersData }) {
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('k01')}>
             <Icon name="chat" />
-            Подготовить встречное
+            {t('Подготовить встречное')}
           </Link>
         </div>
         <CurrencySwitch value={choice} rates={rates} onChange={setChoice} />
         {rates ? null : (
-          <p className="of-hint">Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».</p>
+          <p className="of-hint">{t('Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».')}</p>
         )}
         {cards.map((card, index) => (
           <div className="of-m-card" key={card.applicationId}>
@@ -93,8 +94,8 @@ export function MobileOffersLead({ data }: { readonly data: OffersData }) {
       ) : null}
       <section className="mod of-cons">
         <p>
-          <b>Разобрать торг с живым консультантом</b>
-          {live ? <span className="num">{`${live.rate}\u00a0в\u00a0${live.unit}`}</span> : null}
+          <b>{t('Разобрать торг с живым консультантом')}</b>
+          {live ? <span className="num">{`${live.rate}\u00a0${live.unit}`}</span> : null}
         </p>
         <LiveConsultantRequest />
       </section>

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   getNotificationChannelStatus,
@@ -115,15 +116,15 @@ function DisconnectConfirm({ name, busy, failed, onConfirm, onCancel }: ConfirmP
   return (
     <div className="va-pop cn-pop" role="dialog" aria-labelledby={titleId} tabIndex={-1} ref={focus}>
       <h3 className="va-pop-t" id={titleId}>
-        Отключить {name}?
+        {t('Отключить {name}?', { name })}
       </h3>
-      {failed ? <ErrorLine text="Не отключилось" /> : null}
+      {failed ? <ErrorLine text={t('Не отключилось')} /> : null}
       <div className="va-pop-foot">
         <button className="btn is-danger" type="button" disabled={busy} aria-busy={busy || undefined} onClick={onConfirm}>
-          Отключить
+          {t({ id: 'connection.disconnect', message: 'Отключить' })}
         </button>
         <button className="row-act" type="button" onClick={onCancel}>
-          Оставить
+          {t('Оставить')}
         </button>
       </div>
     </div>
@@ -168,13 +169,13 @@ function HhItems({ hh }: { readonly hh: HhMenuItems }) {
     <>
       <li role="none">
         <button role="menuitem" type="button" onClick={hh.onRefresh}>
-          Обновить сейчас
+          {t('Обновить сейчас')}
         </button>
       </li>
       {hh.onChange ? (
         <li role="none">
           <button role="menuitem" type="button" onClick={hh.onChange}>
-            Сменить резюме
+            {t('Сменить резюме')}
           </button>
         </li>
       ) : null}
@@ -193,7 +194,7 @@ function ActionsMenu({ open, updated, hh, onDisconnect }: MenuProps) {
       {hh ? <HhItems hh={hh} /> : null}
       <li role="none">
         <button role="menuitem" type="button" className="is-danger" onClick={onDisconnect}>
-          Отключить
+          {t({ id: 'connection.disconnect', message: 'Отключить' })}
         </button>
       </li>
     </ul>
@@ -225,7 +226,7 @@ interface RowButtonProps {
 
 /** Кнопка строки: «Отключить», а при истёкшем входе — «Подключить» (отключение остаётся в меню). */
 function RowButton({ name, onConnect, onDisconnect }: RowButtonProps) {
-  const label = onConnect ? 'Подключить' : 'Отключить';
+  const label = onConnect ? t('Подключить') : t({ id: 'connection.disconnect', message: 'Отключить' });
   return (
     <button
       className={onConnect ? 'btn is-sm' : 'btn is-sm cn-off'}
@@ -272,28 +273,28 @@ function InlinePlatformActions({ connection, onDisconnected, hh }: PlatformRowPr
       {confirm ? null : (
         <>
           {hh.onConnect ? (
-            <button className="btn is-sm" type="button" aria-label={`Подключить ${name}`} onClick={hh.onConnect}>
-              Подключить
+            <button className="btn is-sm" type="button" aria-label={t('Подключить {name}', { name })} onClick={hh.onConnect}>
+              {t('Подключить')}
             </button>
           ) : null}
           {live ? (
             <button className="btn is-sm" type="button" onClick={live.onRefresh}>
               <Icon name="refresh" />
-              Обновить сейчас
+              {t('Обновить сейчас')}
             </button>
           ) : null}
           {live?.onChange ? (
             <button className="btn is-sm" type="button" onClick={live.onChange}>
-              Сменить резюме
+              {t('Сменить резюме')}
             </button>
           ) : null}
           <button
             className="btn is-sm is-quiet is-danger cn-off"
             type="button"
-            aria-label={`Отключить ${name}`}
+            aria-label={t('Отключить {name}', { name })}
             onClick={() => setConfirm(true)}
           >
-            Отключить
+            {t({ id: 'connection.disconnect', message: 'Отключить' })}
           </button>
         </>
       )}
@@ -330,7 +331,7 @@ function PlatformActions({ connection, onDisconnected, hh }: PlatformRowProps & 
         <button
           className="icon-btn"
           type="button"
-          aria-label={`Ещё действия: ${name}`}
+          aria-label={t('Ещё действия: {name}', { name })}
           aria-haspopup="menu"
           aria-expanded={opened === 'menu'}
           onClick={() => setOpened(opened === 'menu' ? null : 'menu')}
@@ -378,16 +379,16 @@ function PlatformText({ connection, expired, choosing, inline }: PlatformTextPro
     <>
       <span className="set-t">{PLATFORM_NAME[connection.platform]}</span>
       {expired && mobile ? (
-        <span className="set-v">{[account, 'вход истёк'].filter(Boolean).join(' · ')}</span>
+        <span className="set-v">{[account, t('вход истёк')].filter(Boolean).join(' · ')}</span>
       ) : expired ? (
         <span className="set-v is-warn">
           <Icon name="warn" />
-          вход истёк
+          {t('вход истёк')}
         </span>
       ) : (
         <span className="set-v">
           {mobile && choosing
-            ? [account, 'вход выполнен'].filter(Boolean).join(' · ')
+            ? [account, t('вход выполнен')].filter(Boolean).join(' · ')
             : connectionLine(connection)}
         </span>
       )}
@@ -418,7 +419,7 @@ function PlatformRow({ connection, onDisconnected, expired, onRefreshed, onConne
           />
         ) : null}
         {hh ? <HhRowResult actions={hhActions} /> : null}
-        {hhEmpty ? <StatusLine state="err" text="На hh.ru у вас нет резюме" /> : null}
+        {hhEmpty ? <StatusLine state="err" text={t('На hh.ru у вас нет резюме')} /> : null}
       </div>
       {connection.status === 'connected' && !(mobile && choosing) ? (
         inline && hh ? (
@@ -435,11 +436,11 @@ function PlatformRow({ connection, onDisconnected, expired, onRefreshed, onConne
 }
 
 function MailRow({ email, verified }: { readonly email: string | null; readonly verified: boolean }) {
-  const state = verified ? 'подтверждена' : 'не подтверждена';
+  const state = verified ? t('подтверждена') : t('не подтверждена');
   return (
     <li className="set-row cn-row">
       <div className="set-l">
-        <span className="set-t">Почта</span>
+        <span className="set-t">{t('Почта')}</span>
         <span className="set-v">{[email, state].filter(Boolean).join(' · ')}</span>
       </div>
     </li>
@@ -451,12 +452,12 @@ function TelegramRow({ telegram }: { readonly telegram: NonNullable<Connections[
     <li className="set-row cn-row">
       <div className="set-l">
         <span className="set-t">Telegram</span>
-        {telegram.connected ? <span className="set-v">подключён</span> : null}
+        {telegram.connected ? <span className="set-v">{t('подключён')}</span> : null}
       </div>
       {telegram.connected ? null : (
         <div className="set-r cn-end">
-          <Link className="btn is-sm" to={buildNodePath('n02')} aria-label="Подключить Telegram">
-            Подключить
+          <Link className="btn is-sm" to={buildNodePath('n02')} aria-label={t('Подключить Telegram')}>
+            {t('Подключить')}
           </Link>
         </div>
       )}
@@ -519,7 +520,7 @@ function countTitle(
     connections,
     telegram: telegram ? telegram.connected : null,
   });
-  return `Подключено ${count.connected} из ${count.total}`;
+  return t('Подключено {connected} из {total}', { connected: count.connected, total: count.total });
 }
 
 /** n03 «Подключения»: почта, площадки и Telegram; отключение — на месте строки (N3f). */
@@ -534,15 +535,15 @@ export function ConnectionsScreen({ node }: { readonly node: B640Node }) {
   );
   if (load.state !== 'ready') {
     return (
-      <SettingsPage node={node} heading="Подключения" busy={load.state === 'loading'}>
-        {load.state === 'error' ? <SectionError text="Подключения не загрузились" onRetry={load.retry} /> : null}
+      <SettingsPage node={node} heading={t('Подключения')} busy={load.state === 'loading'}>
+        {load.state === 'error' ? <SectionError text={t('Подключения не загрузились')} onRetry={load.retry} /> : null}
       </SettingsPage>
     );
   }
   const { platforms, telegram, hhExpired } = load.data;
   const rows = ORDER.flatMap((platform) => platforms.filter((item) => item.platform === platform));
   const disconnected = (platform: Platform) => {
-    toast.show({ text: `${PLATFORM_NAME[platform]}: отключено` });
+    toast.show({ text: t('{name}: отключено', { name: PLATFORM_NAME[platform] }) });
     // Лист входа открывается сам только по нажатию в списке, не после отключения.
     setOpened((current) => (current === 'connect' ? 'card' : current));
     load.retry();
@@ -550,7 +551,7 @@ export function ConnectionsScreen({ node }: { readonly node: B640Node }) {
   const title = countTitle(session, platforms, telegram);
   if (mobile && opened === 'list') {
     return (
-      <SettingsPage node={node} heading="Подключения">
+      <SettingsPage node={node} heading={t('Подключения')}>
         <ConnectionsIndex
           title={title}
           emailVerified={emailConfirmed(session)}
@@ -563,7 +564,7 @@ export function ConnectionsScreen({ node }: { readonly node: B640Node }) {
     );
   }
   return (
-    <SettingsPage node={node} heading="Подключения">
+    <SettingsPage node={node} heading={t('Подключения')}>
       <ConnectionsCard
         title={title}
         data={load.data}

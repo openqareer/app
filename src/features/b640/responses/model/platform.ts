@@ -9,7 +9,7 @@ export interface Platform {
   readonly site: boolean;
 }
 
-const KNOWN: readonly (readonly [RegExp, string])[] = [
+const known = (): readonly (readonly [RegExp, string])[] => [
   [/^hh(\.ru)?(?:[-._].*)?$/u, 'hh.ru'],
   [/^indeed/u, 'Indeed'],
   [/^linkedin/u, 'LinkedIn'],
@@ -20,11 +20,11 @@ const KNOWN: readonly (readonly [RegExp, string])[] = [
 ];
 /** Коды freehire «src-fh-…»: из них площадки вакансий — эти, остальные — карьерные сайты компаний. */
 const FREEHIRE = /^fh[-._](.+)$/u;
-const FREEHIRE_PLATFORMS: ReadonlyMap<string, string> = new Map([
+const freehirePlatforms = (): ReadonlyMap<string, string> => new Map([
   ['getmatch', 'Getmatch'],
   ['habr-career', t('Хабр Карьера')],
 ]);
-const SITE: Platform = { label: t('сайт компании'), site: true };
+const companySite = (): Platform => ({ label: t('сайт компании'), site: true });
 /**
  * Внутренние обозначения источника: доска работодателя (`ats-ashby-snowflake`), тип чтения
  * (`json_api`, `rss`, `html`), ручная карточка. Всё это для кандидата — «сайт компании».
@@ -34,19 +34,19 @@ const INTERNAL =
 
 export function platformOf(source: string | null | undefined): Platform {
   const raw = (source ?? '').trim();
-  if (!raw) return SITE;
+  if (!raw) return companySite();
   // Пометка в скобках («hh.ru (страница поиска)») — внутреннее различие сбора, её убираем первой.
   const name = vacancySourceDisplayName(raw);
   // Коды сбора «src-hh-search», «src-indeed»: приставка — внутреннее имя канала, не площадка.
   const lower = name.toLowerCase().replace(/^src[-._]/u, '');
   const feed = FREEHIRE.exec(lower)?.[1];
   if (feed) {
-    const label = FREEHIRE_PLATFORMS.get(feed);
-    return label ? { label, site: false } : SITE;
+    const label = freehirePlatforms().get(feed);
+    return label ? { label, site: false } : companySite();
   }
-  if (INTERNAL.test(lower)) return SITE;
-  const known = KNOWN.find(([pattern]) => pattern.test(lower));
-  if (known) return { label: known[1], site: false };
+  if (INTERNAL.test(lower)) return companySite();
+  const match = known().find(([pattern]) => pattern.test(lower));
+  if (match) return { label: match[1], site: false };
   const bare = name.replace(/^src[-._]/iu, '');
   return { label: bare.charAt(0).toUpperCase() + bare.slice(1), site: false };
 }
@@ -64,23 +64,36 @@ const ATS_CLUSTER = /^cluster-ats[-._]/u;
  */
 export function responsePlatform({ clusterId, vacancy }: PlacedVacancy): Platform {
   const platform = platformOf(vacancy?.source);
-  if (platform.site || KNOWN.some(([, label]) => label === platform.label)) return platform;
+  if (platform.site || known().some(([, label]) => label === platform.label)) return platform;
   const same = platform.label.toLowerCase() === vacancy?.company?.trim().toLowerCase();
-  const listed = [...FREEHIRE_PLATFORMS.values()].includes(platform.label);
-  return !listed && (same || ATS_CLUSTER.test(clusterId ?? '')) ? SITE : platform;
+  const listed = [...freehirePlatforms().values()].includes(platform.label);
+  return !listed && (same || ATS_CLUSTER.test(clusterId ?? '')) ? companySite() : platform;
 }
 
 /** «через hh.ru», «через сайт компании». */
 export function viaPlatform(platform: Platform): string {
-  return `через ${platform.label}`;
+  return platform.site
+    ? t('через сайт компании')
+    : t('через {platform}', { platform: platform.label });
 }
 
 /** «на hh.ru», «на сайте компании». */
 export function onPlatform(platform: Platform): string {
-  return platform.site ? 'на сайте компании' : `на ${platform.label}`;
+  return platform.site
+    ? t('на сайте компании')
+    : t('на {platform}', { platform: platform.label });
+}
+
+/** «Вакансия на hh.ru», «Вакансия на сайте компании». */
+export function vacancyOn(platform: Platform): string {
+  return platform.site
+    ? t('Вакансия на сайте компании')
+    : t('Вакансия на {platform}', { platform: platform.label });
 }
 
 /** Заголовок шага отправки: «с hh.ru», «на сайте компании». */
 export function sendFrom(platform: Platform): string {
-  return platform.site ? 'на сайте компании' : `с ${platform.label}`;
+  return platform.site
+    ? t('на сайте компании')
+    : t('с {platform}', { platform: platform.label });
 }

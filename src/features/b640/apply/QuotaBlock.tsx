@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback } from 'react';
 import { getApplicationFunnel, type ApplicationFunnel } from '../../applications/applicationsApi';
 import { getCandidateBillingSummary } from '../../shell/candidateBillingApi';
@@ -6,7 +7,6 @@ import { TARIFF_LEVELS } from '../../tariffs/tariffsData';
 import { QUOTA_PLAN_NAMES, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
 import { Icon, Link } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
-import { pluralRu } from '../responses/model/responseRow';
 import { buildNodePath } from '../routes';
 import type { ApplyHead } from './model/applyModel';
 import { quotaLine } from './model/phoneTexts';
@@ -14,11 +14,11 @@ import { quotaPeriodText, type ApplicationPeriod } from './model/quotaPeriod';
 import { useStateCopy } from './wide/useStateCopy';
 
 const FREE = [
-  'Вакансии',
-  'Процент совпадения',
-  'Резюме под вакансию',
-  'Вопросы к интервью',
-  'Подготовка ответов',
+  t('Вакансии'),
+  t('Процент совпадения'),
+  t('Резюме под вакансию'),
+  t('Вопросы к интервью'),
+  t('Подготовка ответов'),
 ] as const;
 
 /** «20 откликов → 4 ответа → 1 интервью» по воронке кандидата. */
@@ -27,9 +27,15 @@ export function funnelLine(funnel: ApplicationFunnel): string {
   const answered = funnel.responded + interview + funnel.rejected;
   const sent = funnel.applied + answered;
   return [
-    `${sent} ${pluralRu(sent, ['отклик', 'отклика', 'откликов'])}`,
-    `${answered} ${pluralRu(answered, ['ответ', 'ответа', 'ответов'])}`,
-    `${interview} интервью`,
+    t(
+      '{sent, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}',
+      { sent },
+    ),
+    t(
+      '{answered, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}',
+      { answered },
+    ),
+    t('{interview, plural, other {# интервью}}', { interview }),
   ].join(' → ');
 }
 
@@ -38,7 +44,7 @@ function FreeList() {
     <div className="col">
       <section className="mod" aria-labelledby="pm-free">
         <h3 className="mod-title" id="pm-free">
-          Что остаётся бесплатно
+          {t('Что остаётся бесплатно')}
         </h3>
         <ul className="cons-list">
           {FREE.map((item) => (
@@ -74,17 +80,17 @@ function PhoneQuota({
     <div className="col">
       <section className="lead ap-quota" aria-labelledby="pm-title">
         <h2 className="lead-title is-long" id="pm-title">
-          {text?.title ?? 'Отклики закончились'}
+          {text?.title ?? t('Отклики закончились')}
         </h2>
         {line ? <p className="lead-sub">{line}</p> : null}
         <div className="actions ap-state">
           <Link className="btn" to={buildNodePath('t03')}>
-            Выбрать тариф с откликами
+            {t('Выбрать тариф с откликами')}
           </Link>
         </div>
         <div className="actions ap-state is-link">
           <Link className="btn" to={buildNodePath('o01')}>
-            Отложить
+            {t('Отложить')}
           </Link>
         </div>
       </section>
@@ -108,7 +114,7 @@ export function QuotaBlock({ head, quota, period }: QuotaBlockProps) {
       <div className="col">
         <section className="lead ap-quota" aria-labelledby="pm-title">
           <h2 className="lead-title is-long" id="pm-title">
-            Отклики закончились
+            {t('Отклики закончились')}
           </h2>
           <p className="lead-sub">{[head.company, head.title].filter(Boolean).join(' · ')}</p>
           <dl className="kv">
@@ -120,7 +126,7 @@ export function QuotaBlock({ head, quota, period }: QuotaBlockProps) {
             ) : null}
             {state.data ? (
               <>
-                <dt>Ваши итоги</dt>
+                <dt>{t('Ваши итоги')}</dt>
                 <dd>{funnelLine(state.data)}</dd>
               </>
             ) : null}
@@ -128,11 +134,11 @@ export function QuotaBlock({ head, quota, period }: QuotaBlockProps) {
           <div className="actions">
             <Link className="btn is-primary" to={buildNodePath('t03')}>
               <Icon name="wallet" />
-              {plan ? `Перейти на ${plan}` : 'Посмотреть тарифы'}
+              {plan ? t('Перейти на {plan}', { plan }) : t('Посмотреть тарифы')}
             </Link>
             <Link className="btn" to={buildNodePath('o01')}>
               <Icon name="clock" />
-              Отложить
+              {t('Отложить')}
             </Link>
           </div>
         </section>

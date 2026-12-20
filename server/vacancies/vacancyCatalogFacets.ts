@@ -21,6 +21,7 @@ import {
   listingPath,
   type CatalogListing,
 } from '../../shared/vacancyCatalogRoutes';
+import { homonymPlace } from './catalogPlaceHomonym';
 import type { CatalogEntry } from './vacancyCatalogPage';
 
 /** Меньше этого числа вакансий — страница не публикуется. */
@@ -48,7 +49,14 @@ const TITLE_NOISE =
 export function catalogPlaceOf(entry: CatalogEntry): { slug: string; label: string } | null {
   const city = normalizeCityLabel(entry.location?.split(',')[0]);
   const slug = city ? latinCityName(city) : undefined;
-  if (slug && city) return { slug, label: city };
+  if (slug && city) {
+    // «Moscow, ID, United States» — тёзка: свой раздел, а не раздел Москвы.
+    const homonym = homonymPlace(entry.location, city, slug);
+    if (!homonym) return { slug, label: city };
+    if (homonym.slug) return { slug: homonym.slug, label: homonym.label };
+    // Чужая страна без раздела: в раздел города-тёзки не идёт, остаётся удалёнка по флагу.
+    return entry.isRemote ? { slug: REMOTE_PLACE, label: 'Удалённо' } : null;
+  }
   return entry.isRemote ? { slug: REMOTE_PLACE, label: 'Удалённо' } : null;
 }
 

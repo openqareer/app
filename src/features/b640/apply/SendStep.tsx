@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n/t';
+import { dayMonth, isRussianInterface } from '../../../../shared/i18n/dates';
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { wasSent } from '../../../../shared/applicationSent';
 import { deliverMark, UnsavedMark, useKeptMark } from './markSent';
@@ -31,12 +33,12 @@ export function CopyItem({ label, text, onCopied, action }: CopyItemProps) {
   const toast = useToast();
   const labelId = useId();
   const copy = () => {
-    const failed = () => toast.show({ text: 'Не получилось скопировать' });
+    const failed = () => toast.show({ text: t('Не получилось скопировать') });
     try {
       void navigator.clipboard
         .writeText(text)
         .then(() => {
-          toast.show({ text: 'Текст скопирован' });
+          toast.show({ text: t('Текст скопирован') });
           onCopied?.();
         })
         .catch(failed);
@@ -56,7 +58,7 @@ export function CopyItem({ label, text, onCopied, action }: CopyItemProps) {
       <button
         className="icon-btn cb-copy"
         type="button"
-        aria-label="Скопировать"
+        aria-label={t('Скопировать')}
         aria-describedby={labelId}
         onClick={copy}
       >
@@ -117,13 +119,14 @@ function MarkedHhSend({
 /** «одобрено 18.11» — дата одобрения письма. */
 export function approvedLabel(approvedAt: string): string {
   const day = dayMonthDigits(approvedAt);
-  return day ? `одобрено ${day}` : 'одобрено';
+  return day ? t('одобрено {day}', { day }) : t('одобрено');
 }
 
 /** «28.11»; непрочитанная дата — пусто. */
 function dayMonthDigits(iso: string | undefined): string | undefined {
   const date = new Date(iso ?? '');
   if (Number.isNaN(date.getTime())) return undefined;
+  if (!isRussianInterface()) return dayMonth(date, 'short');
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}`;
 }
@@ -132,11 +135,11 @@ export function NeedsLetter({ onLetter }: { readonly onLetter: () => void }) {
   return (
     <section className="lead" aria-labelledby="w-title">
       <h2 className="lead-title is-long" id="w-title">
-        Сначала одобрите письмо
+        {t('Сначала одобрите письмо')}
       </h2>
       <div className="actions">
         <Button variant="primary" icon="file" onClick={onLetter}>
-          К письму
+          {t('К письму')}
         </Button>
       </div>
     </section>
@@ -148,11 +151,11 @@ export function NeedsResume({ onResume }: { readonly onResume: () => void }) {
   return (
     <section className="lead" aria-labelledby="w-title">
       <h2 className="lead-title is-long" id="w-title">
-        Сначала одобрите резюме
+        {t('Сначала одобрите резюме')}
       </h2>
       <div className="actions">
         <Button variant="primary" icon="file" onClick={onResume}>
-          К резюме
+          {t('К резюме')}
         </Button>
       </div>
     </section>
@@ -172,7 +175,7 @@ function SentActions({ mobile, sent, responsePath, onConfirm, vacancyId }: SentA
     return (
       <div className="actions ap-state">
         <Button variant="primary" icon="checkc" busy={sent.kind === 'busy'} onClick={onConfirm}>
-          {mobile ? 'Отправил' : 'Я откликнулся'}
+          {mobile ? t('Отправил') : t('Я откликнулся')}
         </Button>
         {mobile ? <SkipFromSend vacancyId={vacancyId} /> : null}
       </div>
@@ -180,10 +183,10 @@ function SentActions({ mobile, sent, responsePath, onConfirm, vacancyId }: SentA
   }
   return (
     <>
-      <ResultLine text="Отклик отмечен как отправленный" />
+      <ResultLine text={t('Отклик отмечен как отправленный')} />
       <div className="actions">
         <Link className="btn is-primary" to={responsePath}>
-          <Icon name="right" />К отклику
+          <Icon name="right" />{t('К отклику')}
         </Link>
       </div>
     </>
@@ -201,17 +204,17 @@ function AlreadySent({ platform, responseId, sentAt }: AlreadySentProps) {
   const mobile = useStateCopy();
   if (mobile && platform && platform.label === 'hh.ru') {
     return (
-      <section className="lead" aria-label="Отправка">
+      <section className="lead" aria-label={t('Отправка')}>
         <HhAlready path={buildNodePath('o01c', { responseId })} date={dayMonthDigits(sentAt)} />
       </section>
     );
   }
   return (
-    <section className="lead" aria-label="Отправка">
-      <ResultLine text={platform ? `Отправлен ${viaPlatform(platform)}` : 'Отклик отправлен'} />
+    <section className="lead" aria-label={t('Отправка')}>
+      <ResultLine text={platform ? t('Отправлен {via}', { via: viaPlatform(platform) }) : t('Отклик отправлен')} />
       <div className="actions ap-state is-link">
         <Link className="btn is-primary" to={buildNodePath('o01c', { responseId })}>
-          <Icon name="right" />К отклику
+          <Icon name="right" />{t('К отклику')}
         </Link>
       </div>
     </section>
@@ -283,13 +286,13 @@ function WebSendStep(props: SendStepProps) {
       .catch((reason: unknown) =>
         setSent({
           kind: 'error',
-          text: apiErrorMessage(reason, 'Отметка не сохранилась. Повторите.'),
+          text: apiErrorMessage(reason, t('Отметка не сохранилась. Повторите.')),
         }),
       );
   }
 
   const fromApp = head.url && !isTauriEnvironment() ? <FromAppLink /> : null;
-  const title = head.platform ? `Отправьте отклик ${sendFrom(head.platform)}` : 'Отправьте отклик';
+  const title = head.platform ? t('Отправьте отклик {from}', { from: sendFrom(head.platform) }) : t('Отправьте отклик');
   return (
     <section className="lead" aria-labelledby="w-title">
       <h2 className="lead-title is-long" id="w-title">
@@ -299,14 +302,14 @@ function WebSendStep(props: SendStepProps) {
         <div className="actions cb-top">
           <a className="btn m-ico" href={head.url} target="_blank" rel="noopener noreferrer">
             <Icon name="out" />
-            Открыть вакансию на сайте
+            {t('Открыть вакансию на сайте')}
           </a>
           {mobile ? null : fromApp}
         </div>
       ) : null}
-      <ul className="cb-list" aria-label="Письмо для отклика">
-        <CopyItem label="Сопроводительное письмо" text={letterText} onCopied={() => setCopied(true)} />
-        {props.answersText ? <CopyItem label="Ответы анкеты" text={props.answersText} /> : null}
+      <ul className="cb-list" aria-label={t('Письмо для отклика')}>
+        <CopyItem label={t('Сопроводительное письмо')} text={letterText} onCopied={() => setCopied(true)} />
+        {props.answersText ? <CopyItem label={t('Ответы анкеты')} text={props.answersText} /> : null}
       </ul>
       <SentActions
         mobile={mobile}
@@ -323,14 +326,14 @@ function WebSendStep(props: SendStepProps) {
 
 /** g06z «Веб: отправка вручную»: что сделано и что осталось — одной фразой. */
 function copiedTitle(head: ApplyHead, title: string): string {
-  const next = head.platform?.site ? 'Отправьте отклик на сайте' : title;
-  return `Письмо скопировано. ${next} и отметьте здесь`;
+  const next = head.platform?.site ? t('Отправьте отклик на сайте') : title;
+  return t('Письмо скопировано. {next} и отметьте здесь', { next });
 }
 
 function FromAppLink() {
   return (
     <Link className="row-act" to={buildNodePath('n06')}>
-      Отправлять из приложения
+      {t('Отправлять из приложения')}
       <Icon name="right" />
     </Link>
   );

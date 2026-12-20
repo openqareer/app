@@ -1,6 +1,8 @@
+import { rich } from '../../i18n/rich';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { useCallback, useState, type ReactNode } from 'react';
 import type { StarStoryView } from '../../../../shared/starStories';
-import { TRAINING_CASE_LABEL, trainingCase } from '../../../../server/domain/trainingCase';
+import { trainingCase, trainingCaseLabel } from '../../../../server/domain/trainingCase';
 import { SYSTEM_DESIGN_TIME_LIMIT_MINUTES } from '../../../../server/domain/systemDesignTask';
 import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
@@ -36,14 +38,14 @@ const CURRENCY: Readonly<Record<string, string>> = { RUB: '₽', USD: '$', EUR: 
 
 function floorText(floor: SalaryFloor): string {
   // Неразрывные пробелы: сумма со знаком валюты не переносится по частям.
-  const amount = new Intl.NumberFormat('ru-RU').format(floor.amount).replace(/\s/g, '\u00a0');
-  return `от\u00a0${amount}\u00a0${CURRENCY[floor.currency] ?? floor.currency}`;
+  const amount = new Intl.NumberFormat(interfaceLocale()).format(floor.amount).replace(/\s/g, '\u00a0');
+  return t('от\u00a0{amount}\u00a0{sign}', { amount, sign: CURRENCY[floor.currency] ?? floor.currency });
 }
 
 /** 390 (галерея g24): та же мысль короче. */
 function GenericNote() {
   const narrow = useMockupLayout();
-  return <p className="note">{narrow ? 'Вопросы общие, по должности.' : GENERIC_QUESTIONS}</p>;
+  return <p className="note">{narrow ? t('Вопросы общие, по должности.') : GENERIC_QUESTIONS}</p>;
 }
 
 function Row({ row }: { readonly row: PrepRow }) {
@@ -56,7 +58,7 @@ function Row({ row }: { readonly row: PrepRow }) {
         {narrow && !row.ready ? null : <div className="row-sub">{row.sub}</div>}
       </div>
       <span className={row.ready ? 'tag ok' : 'tag part'}>
-        {row.ready ? 'готово' : 'нужен ответ'}
+        {row.ready ? t('готово') : t('нужен ответ')}
       </span>
     </li>
   );
@@ -84,7 +86,7 @@ function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: st
   return (
     <li className="row">
       <div>
-        <div className="row-title">Ожидания по зарплате</div>
+        <div className="row-title">{t('Ожидания по зарплате')}</div>
         <div className="row-sub">
           <WithTail text={salaryAnswer(floorText(props.floor), props.vacancyPay)} keep={2}>
             <InfoTip
@@ -95,7 +97,7 @@ function SalaryRow(props: { readonly floor: SalaryFloor; readonly vacancyPay: st
           </WithTail>
         </div>
       </div>
-      <span className="tag ok">готово</span>
+      <span className="tag ok">{t('готово')}</span>
     </li>
   );
 }
@@ -105,21 +107,22 @@ function PracticeRow({ response }: { readonly response: PrepData['response'] }) 
   const { vacancy } = response;
   const narrow = useMockupLayout();
   const label =
-    TRAINING_CASE_LABEL[
-      trainingCase({ vacancyTitle: vacancy?.title ?? '', description: vacancy?.description })
-    ];
+    trainingCaseLabel(
+      trainingCase({ vacancyTitle: vacancy?.title ?? '', description: vacancy?.description }),
+    );
   return (
     <li className="row">
       <div>
         <div className="row-title">
-          {narrow ? 'Пробное интервью' : `Пробное интервью · тема ${label}`}
+          {narrow ? t('Пробное интервью') : t('Пробное интервью · тема {label}', { label })}
         </div>
         <div className="row-sub">
-          {label} · <span className="num">{SYSTEM_DESIGN_TIME_LIMIT_MINUTES}</span> минут
+          {label} ·{' '}
+          {rich(t('<b>{minutes}</b> {minutes, plural, one {минута} few {минуты} many {минут} other {минуты}}', { minutes: SYSTEM_DESIGN_TIME_LIMIT_MINUTES }), { b: (text) => <span className="num">{text}</span> })}
         </div>
       </div>
       <Link className="btn is-quiet" to={buildNodePath('i03', { responseId: response.id })}>
-        Тренировка
+        {t('Тренировка')}
       </Link>
     </li>
   );
@@ -132,10 +135,10 @@ function RecordingRow({ responseId }: { readonly responseId: string }) {
   return (
     <li className="row">
       <div>
-        <div className="row-title">Запись интервью для разбора</div>
+        <div className="row-title">{t('Запись интервью для разбора')}</div>
       </div>
       <Link className="btn is-quiet" to={buildNodePath(node, { responseId })}>
-        Как записать
+        {t('Как записать')}
       </Link>
     </li>
   );
@@ -146,8 +149,8 @@ function QuotaNote({ quota }: { readonly quota: PrepData['quota'] }) {
   return (
     <p className="note num">
       {quota.limit === null || quota.remaining === null
-        ? 'Пробные интервью: без лимита'
-        : `Пробные интервью: осталось ${quota.remaining} из ${quota.limit}`}
+        ? t('Пробные интервью: без лимита')
+        : t('Пробные интервью: осталось {remaining} из {limit}', { remaining: quota.remaining, limit: quota.limit })}
     </p>
   );
 }
@@ -181,7 +184,7 @@ function useAnswer(data: PrepData, onSaved: (next: PrepData) => void) {
       onSaved({ ...data, paragraphs: saved });
       setQuestion(null);
     } catch {
-      setError('Ответ не сохранился. Попробуйте ещё раз.');
+      setError(t('Ответ не сохранился. Попробуйте ещё раз.'));
     } finally {
       setSaving(false);
     }
@@ -207,11 +210,11 @@ function PrepActions(props: {
     <div className="actions">
       {next ? (
         <Button variant="primary" onClick={() => props.onPrepare(next)}>
-          Подготовить ответ
+          {t('Подготовить ответ')}
         </Button>
       ) : null}
       <Link className="btn" to={buildNodePath('i02', { responseId: props.responseId })}>
-        Пробное интервью
+        {t('Пробное интервью')}
       </Link>
     </div>
   );
@@ -248,7 +251,7 @@ function PrepList(props: { readonly data: PrepData; readonly rows: readonly Prep
         {data.floor ? <SalaryRow floor={data.floor} vacancyPay={data.vacancyPay} /> : null}
       </ul>
       {/* Макет g24: пробное и запись — отдельным списком под чертой. */}
-      <ul className="rows exp-rows iv-more" aria-label="Ещё к интервью">
+      <ul className="rows exp-rows iv-more" aria-label={t('Ещё к интервью')}>
         <PracticeRow response={data.response} />
         <RecordingRow responseId={data.response.id} />
       </ul>
@@ -307,7 +310,7 @@ function AskThem({ questions }: { readonly questions: readonly string[] }) {
   return (
     <section className="mod" aria-labelledby="ask-title">
       <h2 className="mod-title" id="ask-title">
-        Спросите сами
+        {t('Спросите сами')}
       </h2>
       <ul className="change">
         {questions.map((question) => (
@@ -349,32 +352,32 @@ function Waiting({
         text={error}
         action={
           <Button size="sm" onClick={onRetry}>
-            Повторить
+            {t('Повторить')}
           </Button>
         }
       />
     );
   }
-  return <LoadingState card text="Готовим вопросы…" />;
+  return <LoadingState card text={t('Готовим вопросы…')} />;
 }
 
 function NoInterview({ responseId }: { readonly responseId: string }) {
   const narrow = useNarrowScreen();
   const mockup = useMockupLayout();
   // Чужой адрес — не то же, что «next» без интервью.
-  if (narrow && responseId !== 'next') return <PlainState dim text="Такого отклика нет." />;
+  if (narrow && responseId !== 'next') return <PlainState dim text={t('Такого отклика нет.')} />;
   // 390 (макет g24n): карточка с заголовком и главной кнопкой над меню вместо строки состояния.
   if (mockup) {
     return (
       <section className="lead iv-none" aria-labelledby="iv-none-title">
         <h2 className="lead-title is-long" id="iv-none-title">
           {narrow
-            ? 'Интервью пока не назначено'
-            : 'Интервью пока не назначено ни по одному отклику'}
+            ? t('Интервью пока не назначено')
+            : t('Интервью пока не назначено ни по одному отклику')}
         </h2>
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('o01')}>
-            К откликам
+            {t('К откликам')}
           </Link>
         </div>
       </section>
@@ -383,10 +386,10 @@ function NoInterview({ responseId }: { readonly responseId: string }) {
   return (
     <StatusLine
       state="wait"
-      text="Интервью пока не назначено ни по одному отклику."
+      text={t('Интервью пока не назначено ни по одному отклику.')}
       action={
         <Link className="row-act" to={buildNodePath('o01')}>
-          К откликам
+          {t('К откликам')}
         </Link>
       }
     />
@@ -396,7 +399,7 @@ function NoInterview({ responseId }: { readonly responseId: string }) {
 /** «Подготовка к интервью» (I1) и «Когда интервью?» (I1d). */
 export function PrepScreen({ responseId }: { readonly responseId: string }) {
   const load = useCallback((signal: AbortSignal) => loadPrep(responseId, signal), [responseId]);
-  const { state, reload, replaceData } = useAsync(load, 'Подготовка не загрузилась.');
+  const { state, reload, replaceData } = useAsync(load, t('Подготовка не загрузилась.'));
   const data = state.data;
   const id = data?.response.id ?? responseId;
   const scheduled = Boolean(data?.response.nearestInterview);

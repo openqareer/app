@@ -6,24 +6,7 @@ import type {
 } from '../../../../../shared/rejectionReview';
 import type { IconName } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { pluralRu } from './responseRow';
-
-const REJECTIONS = ['отказ', 'отказа', 'отказов'] as const;
-const RESPONSES = ['отклик', 'отклика', 'откликов'] as const;
-
-const COUNT_WORDS = [
-  'Ноль',
-  'Один',
-  'Два',
-  'Три',
-  'Четыре',
-  'Пять',
-  'Шесть',
-  'Семь',
-  'Восемь',
-  'Девять',
-  'Десять',
-] as const;
+import { t } from '../../../../../shared/i18n/t';
 
 /** Начало «за месяц»: то же число прошлого месяца; у короткого месяца — его последний день. */
 function monthBefore(now: Date): number {
@@ -39,28 +22,32 @@ export function rejectionsTitle(
   total: number,
   now: Date = new Date(),
 ): string {
-  if (items.length !== total) return 'Отказы';
-  const title = `${COUNT_WORDS[total] ?? total} ${pluralRu(total, REJECTIONS)}`;
+  if (items.length !== total) return t('Отказы');
   const start = monthBefore(now);
   const recent = items.every((item) => Date.parse(item.rejectedAt) >= start);
-  return recent ? `${title} за месяц` : title;
-}
-
-/** «из 3 отказов», «из 21 отказа»: родительный падеж после «из». */
-function ofRejections(total: number): string {
-  return total % 10 === 1 && total % 100 !== 11 ? 'отказа' : 'отказов';
-}
-
-function ofResponses(total: number): string {
-  return total % 10 === 1 && total % 100 !== 11 ? 'отклика' : 'откликов';
+  return recent
+    ? t(
+        '{total, plural, =0 {Ноль отказов} =1 {Один отказ} =2 {Два отказа} =3 {Три отказа} =4 {Четыре отказа} =5 {Пять отказов} =6 {Шесть отказов} =7 {Семь отказов} =8 {Восемь отказов} =9 {Девять отказов} =10 {Десять отказов} one {# отказ} few {# отказа} many {# отказов} other {# отказа}} за месяц',
+        { total },
+      )
+    : t(
+        '{total, plural, =0 {Ноль отказов} =1 {Один отказ} =2 {Два отказа} =3 {Три отказа} =4 {Четыре отказа} =5 {Пять отказов} =6 {Шесть отказов} =7 {Семь отказов} =8 {Восемь отказов} =9 {Девять отказов} =10 {Десять отказов} one {# отказ} few {# отказа} many {# отказов} other {# отказа}}',
+        { total },
+      );
 }
 
 /** «Вероятно, не хватило: … — так в вакансии; в профиле …». */
 export function guessLine(guess: RejectionGuess): string {
-  const profile = guess.profileFact
-    ? `в профиле: ${guess.profileFact}`
-    : 'подтверждения в профиле не нашли';
-  return `Вероятно, не хватило: ${guess.requirement} (так в вакансии); ${profile}`;
+  const { requirement, profileFact } = guess;
+  return profileFact
+    ? t('Вероятно, не хватило: {requirement} (так в вакансии); в профиле: {profileFact}', {
+        requirement,
+        profileFact,
+      })
+    : t(
+        'Вероятно, не хватило: {requirement} (так в вакансии); подтверждения в профиле не нашли',
+        { requirement },
+      );
 }
 
 export interface RecommendationText {
@@ -74,29 +61,39 @@ export interface RecommendationText {
 
 /** Текст рекомендации: стоит только на требовании и факте, которые пришли с сервера. */
 export function recommendationText(item: RejectionRecommendation): RecommendationText {
-  const share = `${item.count} из ${item.total} ${ofRejections(item.total)}`;
+  const { count, total } = item;
+  const requirement = item.requirement ?? '';
   if (item.kind === 'update_statuses') {
     return {
-      title: 'Обновить статусы откликов',
-      why: `${item.count} из ${item.total} ${ofResponses(item.total)} без ответа.`,
-      action: 'Обновить статусы',
+      title: t('Обновить статусы откликов'),
+      why: t(
+        '{count} из {total, plural, one {# отклика} few {# откликов} many {# откликов} other {# отклика}} без ответа.',
+        { count, total },
+      ),
+      action: t('Обновить статусы'),
       icon: 'refresh',
       node: 'o01',
     };
   }
   if (item.kind === 'show_in_resume') {
     return {
-      title: `Показать в резюме: ${item.requirement}`,
-      why: `${share}: в вакансии ${item.requirement}, в профиле: ${item.profileFact}.`,
-      action: item.resumeFactId ? 'Поправить резюме' : 'Открыть профиль',
+      title: t('Показать в резюме: {requirement}', { requirement }),
+      why: t(
+        '{count} из {total, plural, one {# отказа} few {# отказов} many {# отказов} other {# отказа}}: в вакансии {requirement}, в профиле: {profileFact}.',
+        { count, total, requirement, profileFact: item.profileFact ?? '' },
+      ),
+      action: item.resumeFactId ? t('Поправить резюме') : t('Открыть профиль'),
       icon: 'edit',
       node: 's01',
     };
   }
   return {
-    title: `Подобрать вакансии без требования «${item.requirement}»`,
-    why: `${share}: в вакансии ${item.requirement}, подтверждения в профиле не нашли.`,
-    action: 'Посмотреть вакансии',
+    title: t('Подобрать вакансии без требования «{requirement}»', { requirement }),
+    why: t(
+      '{count} из {total, plural, one {# отказа} few {# отказов} many {# отказов} other {# отказа}}: в вакансии {requirement}, подтверждения в профиле не нашли.',
+      { count, total, requirement },
+    ),
+    action: t('Посмотреть вакансии'),
     icon: 'vacancies',
     node: 's07',
   };
@@ -118,7 +115,10 @@ export function resumePathOf(
 
 /** Заголовок экрана по состоянию разбора. */
 export function reviewTitle(review: RejectionReview): string {
-  if (review.state === 'low_data') return 'Мало данных для вывода';
+  if (review.state === 'low_data') return t('Мало данных для вывода');
   if (review.firstStep) return recommendationText(review.firstStep).title;
-  return `${review.rejectedCount} ${pluralRu(review.rejectedCount, REJECTIONS)} на ${review.sentCount} ${pluralRu(review.sentCount, RESPONSES)}`;
+  return t(
+    '{rejected, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}} на {sent, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}',
+    { rejected: review.rejectedCount, sent: review.sentCount },
+  );
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import {
   getPendingAccountEmailChange,
@@ -78,8 +79,8 @@ interface SectionProps {
 }
 
 function emailLine(email: string | null, verified: boolean, pending: PendingAccountEmailChange | null) {
-  if (pending) return `${email ?? ''} · ждёт кода: ${pending.email}`.replace(/^ · /u, '');
-  return [email, verified ? 'подтверждена' : 'не подтверждена'].filter(Boolean).join(' · ');
+  if (pending) return [email, t('ждёт кода: {email}', { email: pending.email })].filter(Boolean).join(' · ');
+  return [email, verified ? t('подтверждена') : t('не подтверждена')].filter(Boolean).join(' · ');
 }
 
 /** «Почта и имя»: правка на месте строки. */
@@ -95,23 +96,23 @@ function Identity({ data, load }: SectionProps) {
   };
   const close = () => setEditing(null);
   return (
-    <Group title="Почта и имя">
+    <Group title={t('Почта и имя')}>
       <Row
-        title="Почта для входа"
+        title={t('Почта для входа')}
         value={emailLine(account.email, emailConfirmed(session), pendingEmail)}
-        action={editing === 'email' ? undefined : 'Изменить'}
+        action={editing === 'email' ? undefined : t('Изменить')}
         onAction={() => setEditing('email')}
       />
       {editing === 'email' && !pendingEmail ? (
-        <EmailForm onCancel={close} onDone={({ pending }) => (pending ? load.retry() : done('Почта изменена'))} />
+        <EmailForm onCancel={close} onDone={({ pending }) => (pending ? load.retry() : done(t('Почта изменена')))} />
       ) : null}
       {editing === 'email' && pendingEmail ? (
-        <EmailCodeForm email={pendingEmail.email} onCancel={close} onDone={() => done('Почта изменена')} />
+        <EmailCodeForm email={pendingEmail.email} onCancel={close} onDone={() => done(t('Почта изменена'))} />
       ) : null}
       <Row
-        title="Имя"
+        title={t('Имя')}
         value={account.displayName}
-        action={editing === 'name' ? undefined : 'Изменить'}
+        action={editing === 'name' ? undefined : t('Изменить')}
         onAction={() => setEditing('name')}
       />
       {editing === 'name' ? (
@@ -121,7 +122,7 @@ function Identity({ data, load }: SectionProps) {
           onDone={(next) => {
             load.replace({ ...data, account: next });
             setEditing(null);
-            setSaved('Имя сохранено');
+            setSaved(t('Имя сохранено'));
           }}
         />
       ) : null}
@@ -152,7 +153,7 @@ function SignIn({ onChanged, twoFactor, passkeys, deviceLabel }: SignInProps) {
   const changed = () => {
     setOpen(false);
     setSaved(
-      hadPasskeys ? 'Пароль изменён. Ключи входа удалены — добавьте Touch ID заново' : 'Пароль изменён',
+      hadPasskeys ? t('Пароль изменён. Ключи входа удалены — добавьте Touch ID заново') : t('Пароль изменён'),
     );
     // Смена пароля завершает остальные сеансы и удаляет ключи входа: оба списка перечитываются.
     onChanged();
@@ -162,15 +163,15 @@ function SignIn({ onChanged, twoFactor, passkeys, deviceLabel }: SignInProps) {
   // g36b: на телефоне форма раскрывается под «Паролем», остальные строки остаются на месте.
   const alone = open && !isMobile;
   return (
-    <Group title={alone ? 'Сменить пароль' : 'Вход'}>
+    <Group title={alone ? t('Сменить пароль') : t('Вход')}>
       {alone ? (
         form
       ) : (
         <>
           <Row
-            title="Пароль"
+            title={t('Пароль')}
             className={open ? 'scx-pw' : undefined}
-            action={open ? undefined : 'Сменить пароль'}
+            action={open ? undefined : t('Сменить пароль')}
             onAction={() => setOpen(true)}
           />
           {form}
@@ -216,7 +217,7 @@ function useRevoke(load: Load<Security>) {
 function PhoneDevicesTitle({ count }: { readonly count: number }) {
   return (
     <>
-      Устройства
+      {t('Устройства')}
       <span className="scx-n">
         <span className="vh"> · </span>
         {count}
@@ -237,18 +238,18 @@ function DeviceRow({ session, busy, onRevoke }: DeviceRowProps) {
     <li className="set-row">
       <div className="set-l">
         <span className="set-t">{deviceName(session)}</span>
-        <span className="set-v is-session">{isMobile && session.current ? withIp(session, 'сейчас · этот сеанс') : deviceLine(session)}</span>
+        <span className="set-v is-session">{isMobile && session.current ? withIp(session, t('сейчас · этот сеанс')) : deviceLine(session)}</span>
       </div>
       {session.current ? null : (
         <div className="set-r">
           <button
             className={isMobile ? 'btn is-sm is-danger' : 'btn is-sm is-quiet is-danger'}
             type="button"
-            aria-label={`Завершить сеанс: ${deviceName(session).toLowerCase()}, ${deviceLine(session)}`}
+            aria-label={t('Завершить сеанс: {device}, {line}', { device: deviceName(session).toLowerCase(), line: deviceLine(session) })}
             disabled={busy}
             onClick={onRevoke}
           >
-            Завершить
+            {t('Завершить')}
           </button>
         </div>
       )}
@@ -268,14 +269,14 @@ function Devices({ data, load }: SectionProps) {
       ))}
       {failed ? (
         <li className="set-foot">
-          <ErrorLine text="Сеанс не завершился" />
+          <ErrorLine text={t('Сеанс не завершился')} />
         </li>
       ) : null}
       {others.length > 0 || !isMobile ? (
         <li className="set-foot scx-foot">
           {others.length > 0 ? (
             <button className="btn is-sm" type="button" disabled={busy !== null} onClick={revokeOthers}>
-              Выйти на других устройствах
+              {t('Выйти на других устройствах')}
             </button>
           ) : null}
           {isMobile ? null : <SignOutButton />}
@@ -294,12 +295,12 @@ function SignOutRows({ rowClass, icon = false }: { readonly rowClass: string; re
       <li className={rowClass}>
         <button className="set-rowbtn" type="button" onClick={() => void signOut().catch(() => setFailed(true))}>
           {icon ? <Icon name="out" /> : null}
-          Выйти из аккаунта
+          {t('Выйти из аккаунта')}
         </button>
       </li>
       {failed ? (
         <li className="set-foot">
-          <ErrorLine text="Выйти не получилось" />
+          <ErrorLine text={t('Выйти не получилось')} />
         </li>
       ) : null}
     </>
@@ -314,9 +315,9 @@ function SignOutButton() {
     <>
       <button className="set-rowbtn" type="button" onClick={() => void signOut().catch(() => setFailed(true))}>
         <Icon name="out" />
-        Выйти из аккаунта
+        {t('Выйти из аккаунта')}
       </button>
-      {failed ? <ErrorLine text="Выйти не получилось" /> : null}
+      {failed ? <ErrorLine text={t('Выйти не получилось')} /> : null}
     </>
   );
 }
@@ -333,8 +334,8 @@ export function SecurityScreen({ node }: { readonly node: B640Node }) {
   const twoFactor = useTwoFactor();
   const passkeys = usePasskeys();
   return (
-    <SettingsPage node={node} heading="Вход и безопасность" busy={load.state === 'loading'}>
-      {load.state === 'error' ? <SectionError text="Раздел не загрузился" onRetry={load.retry} /> : null}
+    <SettingsPage node={node} heading={t('Вход и безопасность')} busy={load.state === 'loading'}>
+      {load.state === 'error' ? <SectionError text={t('Раздел не загрузился')} onRetry={load.retry} /> : null}
       {load.state === 'ready' ? (
         <>
           <Identity data={load.data} load={load} />

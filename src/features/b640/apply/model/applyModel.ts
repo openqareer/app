@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { namedEmployer } from '../../../../../shared/employerName';
 import {
   APPLY_CHANNEL_LABELS,
@@ -23,10 +24,10 @@ export type { ApplyDestination };
 export type ApplyStep = 'resume' | 'letter' | 'form' | 'send';
 
 export const APPLY_STEPS: readonly { readonly id: ApplyStep; readonly label: string }[] = [
-  { id: 'resume', label: 'Резюме' },
-  { id: 'letter', label: 'Письмо' },
-  { id: 'form', label: 'Анкета' },
-  { id: 'send', label: 'Отправка' },
+  { id: 'resume', label: t('Резюме') },
+  { id: 'letter', label: t('Письмо') },
+  { id: 'form', label: t('Анкета') },
+  { id: 'send', label: t('Отправка') },
 ];
 
 /** Шаги для вакансии: без анкеты вкладки «Анкета» нет. */
@@ -62,7 +63,7 @@ export function resolveTarget(
 }
 
 /** Название не прочиталось: со страницей hh.ru сверять нечего. */
-export const UNKNOWN_VACANCY_TITLE = 'Вакансия';
+export const UNKNOWN_VACANCY_TITLE = t('Вакансия');
 
 export interface ApplyHead {
   readonly title: string;
@@ -196,7 +197,7 @@ export function recipientOptions(
 ): readonly RecipientOption[] {
   const cold: RecipientOption = {
     value: COLD_RECIPIENT,
-    label: source ? `Работодателю · через ${source}` : 'Работодателю',
+    label: source ? t('Работодателю · через {source}', { source }) : t('Работодателю'),
     circle: 3,
     pathId: null,
   };
@@ -221,8 +222,11 @@ export function recipientOptions(
         {
           value: path.id,
           label: direct
-            ? `${path.recipient.fullName} · знакомый`
-            : `${via.fullName} — попросить познакомить: ${path.recipient.fullName}`,
+            ? t('{name} · знакомый', { name: path.recipient.fullName })
+            : t('{whom} — попросить познакомить: {target}', {
+                whom: via.fullName,
+                target: path.recipient.fullName,
+              }),
           circle: path.circle,
           pathId: path.id,
         },

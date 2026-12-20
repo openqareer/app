@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ApplyConsentEntry, ApplyConsentResult } from '../../../../../shared/applyConsent';
 import { deliveryState } from '../../../../../shared/applicationStage';
 import type {
@@ -25,12 +26,12 @@ export interface ListedResponse {
 /** Чипы над списком: стадии и «Авто» (B680) — признак автоотклика, он сужает выбранные стадии. */
 export type StageChip = 'active' | 'interview' | 'offer' | 'archive' | 'auto';
 
-export const STAGE_CHIPS: readonly { readonly id: StageChip; readonly label: string }[] = [
-  { id: 'active', label: 'В работе' },
-  { id: 'interview', label: 'Интервью' },
-  { id: 'offer', label: 'Офферы' },
-  { id: 'archive', label: 'Архив' },
-  { id: 'auto', label: 'Авто' },
+export const stageChips = (): readonly { readonly id: StageChip; readonly label: string }[] => [
+  { id: 'active', label: t('В работе') },
+  { id: 'interview', label: t('Интервью') },
+  { id: 'offer', label: t('Офферы') },
+  { id: 'archive', label: t('Архив') },
+  { id: 'auto', label: t('Авто') },
 ];
 
 /** Отмечает автоотклики по списку сервера (B680). */
@@ -181,7 +182,7 @@ function sum(
 
 /** Площадка словами кандидата: внутренние коды источников сливаются в «Сайт компании». */
 function platformLabel(platform: Platform): string {
-  return platform.site ? 'Сайт компании' : platform.label;
+  return platform.site ? t('Сайт компании') : platform.label;
 }
 
 /** Отклики по площадкам; все числа — по истории, как строка пути на «Сегодня». */
@@ -240,17 +241,17 @@ export interface TimelineEvent {
   readonly consent?: ApplyConsentEntry;
 }
 
-const STAGE_EVENTS: Partial<Record<ApplicationView['stage'], { icon: IconName; title: string }>> = {
-  responded: { icon: 'mail', title: 'Ответ работодателя' },
-  interview: { icon: 'mail', title: 'Приглашение на интервью' },
-  offer: { icon: 'trophy', title: 'Оффер' },
-  rejected: { icon: 'close', title: 'Отказ' },
-  archived: { icon: 'down', title: 'В архиве' },
-};
+const stageEvents = (): Partial<Record<ApplicationView['stage'], { icon: IconName; title: string }>> => ({
+  responded: { icon: 'mail', title: t('Ответ работодателя') },
+  interview: { icon: 'mail', title: t('Приглашение на интервью') },
+  offer: { icon: 'trophy', title: t('Оффер') },
+  rejected: { icon: 'close', title: t('Отказ') },
+  archived: { icon: 'down', title: t('В архиве') },
+});
 
 /** Подпись события «Что было» о самой стадии. */
 export function stageEventTitle(stage: ApplicationView['stage']): string | undefined {
-  return STAGE_EVENTS[stage]?.title;
+  return stageEvents()[stage]?.title;
 }
 
 function event(
@@ -265,32 +266,32 @@ function event(
 }
 
 /** B698: сообщение, которое кандидат отметил «Отправил», — в «Что было» с именем получателя. */
-const MESSAGE_EVENTS: Record<B640ContactMessageKind, { icon: IconName; title: string }> = {
-  known_contact: { icon: 'chat', title: 'Написали знакомому' },
-  ask_introduction: { icon: 'handshake', title: 'Попросили представить' },
-  recruiter: { icon: 'chat', title: 'Написали рекрутёру' },
-};
+const messageEventLabels = (): Record<B640ContactMessageKind, { icon: IconName; title: string }> => ({
+  known_contact: { icon: 'chat', title: t('Написали знакомому') },
+  ask_introduction: { icon: 'handshake', title: t('Попросили представить') },
+  recruiter: { icon: 'chat', title: t('Написали рекрутёру') },
+});
 
 const messageEvents = (messages: readonly B640SentContactMessage[]): TimelineEvent[] =>
   messages.flatMap((message) => {
-    const shown = MESSAGE_EVENTS[message.kind];
+    const shown = messageEventLabels()[message.kind];
     return event(shown.icon, shown.title, message.sentAt, message.recipientName);
   });
 
-const CONSENT_RESULT: Record<ApplyConsentResult, string> = {
-  sent: 'отклик отправлен',
-  failed: 'отклик не отправлен',
-  unconfirmed: 'отправка не подтверждена',
-};
+const consentResults = (): Record<ApplyConsentResult, string> => ({
+  sent: t('отклик отправлен'),
+  failed: t('отклик не отправлен'),
+  unconfirmed: t('отправка не подтверждена'),
+});
 
 /** B787: согласия, подтверждённые по поручению кандидата. */
 const consentEvents = (consents: readonly ApplyConsentEntry[]): TimelineEvent[] =>
   consents.flatMap((consent) => {
     const last = consent.results.at(-1);
-    const note = [consent.host, ...(last ? [CONSENT_RESULT[last.result]] : [])].join(' · ');
+    const note = [consent.host, ...(last ? [consentResults()[last.result]] : [])].join(' · ');
     return event(
       'checkc',
-      'Подтверждено согласие на обработку данных',
+      t('Подтверждено согласие на обработку данных'),
       consent.occurredAt,
       note,
     ).map((item) => ({
@@ -312,20 +313,20 @@ export function timeline(
   const via = viaPlatform(responsePlatform(application));
   const receipt = application.deliveryReceipt ?? null;
   const delivery = receipt ? deliveryState('applied', receipt) : null;
-  const stage = STAGE_EVENTS[application.stage];
+  const stage = stageEvents()[application.stage];
   const events = [
-    ...event('send', `Отправлен ${via}`, application.appliedAt),
+    ...event('send', t('Отправлен {via}', { via }), application.appliedAt),
     ...(delivery === 'delivered'
-      ? event('checkc', 'Доставлен', application.deliveryReceiptRecordedAt)
+      ? event('checkc', t('Доставлен'), application.deliveryReceiptRecordedAt)
       : []),
     ...(delivery === 'failed'
-      ? event('warn', 'Не доставлен', application.deliveryReceiptRecordedAt)
+      ? event('warn', t('Не доставлен'), application.deliveryReceiptRecordedAt)
       : []),
     ...(stage ? event(stage.icon, stage.title, application.stageChangedAt) : []),
     ...(application.interviewScheduledAt ?? []).flatMap((iso) =>
       new Date(iso).getTime() <= now.getTime()
-        ? event('mic', 'Интервью прошло', iso)
-        : event('calendar', 'Интервью назначено', iso),
+        ? event('mic', t('Интервью прошло'), iso)
+        : event('calendar', t('Интервью назначено'), iso),
     ),
     ...messageEvents(messages),
     ...consentEvents(consents),

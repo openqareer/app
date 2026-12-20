@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { InterviewEvaluation } from '../../../interview/interviewSimulatorApi';
 
 export type SessionChoice = 'start' | 'resume' | 'other';
@@ -6,22 +7,22 @@ export interface CriterionRow {
   readonly key: string;
   readonly title: string;
   readonly sub: string;
-  readonly tag: 'есть' | 'уточнить' | 'добавить';
+  readonly tag: string;
   readonly ok: boolean;
 }
 
 const CRITERION_TITLE: Readonly<Record<string, string>> = {
-  situation: 'Ситуация и ваша роль',
-  task: 'Задача',
-  action: 'Что сделали вы',
-  result: 'Результат назван',
-  requirements: 'Требования уточнены',
-  architecture: 'Части системы',
-  tradeoffs: 'Выбор объяснён',
-  operations: 'Работа под нагрузкой и сбои',
+  situation: t('Ситуация и ваша роль'),
+  task: t('Задача'),
+  action: t('Что сделали вы'),
+  result: t('Результат назван'),
+  requirements: t('Требования уточнены'),
+  architecture: t('Части системы'),
+  tradeoffs: t('Выбор объяснён'),
+  operations: t('Работа под нагрузкой и сбои'),
 };
 
-const TAG_BY_POINTS = ['добавить', 'уточнить', 'есть'] as const;
+const TAG_BY_POINTS = [t('добавить'), t('уточнить'), t('есть')];
 
 /**
  * Незаконченная тренировка этого отклика продолжается; чужую сначала надо закончить. Задача
@@ -55,7 +56,7 @@ export function mockEyebrow(
   index: number,
   total: number,
 ): string {
-  return ['Пробное интервью', company, `вопрос ${index + 1} из ${total}`]
+  return [t('Пробное интервью'), company, t('вопрос {value} из {total}', { value: index + 1, total })]
     .filter(Boolean)
     .join(' · ');
 }

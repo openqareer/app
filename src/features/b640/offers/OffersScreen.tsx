@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useCallback, useState } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
 import { LiveConsultantRequest, useLiveConsultantPrice } from '../account/LiveConsultant';
@@ -39,7 +40,7 @@ function PayCell(props: {
             className="row-act"
             to={buildNodePath('o06a', { offerId: props.card.applicationId })}
           >
-            Указать налог, пересчитаем на руки
+            {t('Указать налог, пересчитаем на руки')}
           </Link>
         </>
       ) : null}
@@ -50,7 +51,7 @@ function PayCell(props: {
 function DecisionRow({ cards }: { readonly cards: readonly OfferCard[] }) {
   return (
     <tr className="cmp-decide">
-      <th scope="row">Решение</th>
+      <th scope="row">{t('Решение')}</th>
       {cards.map((card) => (
         <td key={card.applicationId} data-col={card.company}>
           <OfferDecision card={card} />
@@ -72,7 +73,7 @@ function CompareTable(props: {
       <thead>
         <tr>
           <th scope="col">
-            <span className="vh">Условие</span>
+            <span className="vh">{t('Условие')}</span>
           </th>
           {cards.map((card) => (
             <th scope="col" key={card.applicationId}>
@@ -84,7 +85,7 @@ function CompareTable(props: {
       </thead>
       <tbody>
         <tr>
-          <th scope="row">Оклад на руки</th>
+          <th scope="row">{t('Оклад на руки')}</th>
           {cards.map((card) => (
             <PayCell key={card.applicationId} card={card} choice={props.choice} rates={rates} />
           ))}
@@ -105,9 +106,9 @@ function CompareTable(props: {
   );
 }
 
-const EMPTY_HINT = 'Оффер из отклика появится, когда вы отметите ответ работодателя.';
+const EMPTY_HINT = t('Оффер из отклика появится, когда вы отметите ответ работодателя.');
 const EMPTY_HINT_WIDE =
-  'Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.';
+  t('Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.');
 
 function OffersEmpty() {
   const narrow = useNarrowScreen();
@@ -115,19 +116,19 @@ function OffersEmpty() {
     <section className="lead col-wide of-empty" aria-labelledby="of-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="of-title">
-          Офферов пока нет
+          {t('Офферов пока нет')}
         </h2>
         {narrow ? null : (
           <InfoTip
-            label="Откуда берутся офферы"
-            text="Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите."
+            label={t('Откуда берутся офферы')}
+            text={t('Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите.')}
           />
         )}
       </div>
       <p className="of-hint">{narrow ? EMPTY_HINT : EMPTY_HINT_WIDE}</p>
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('o06a', { offerId: NEW_OFFER_ID })}>
-          Добавить оффер
+          {t('Добавить оффер')}
         </Link>
       </div>
     </section>
@@ -152,13 +153,13 @@ function OffersLead({ data }: { readonly data: OffersData }) {
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('k01')}>
             <Icon name="chat" />
-            Подготовить встречное
+            {t('Подготовить встречное')}
           </Link>
         </div>
         <details className="more-n m-fold cmp-fold">
           <summary>
             <Icon name="down" />
-            Все 6 условий рядом
+            {t('Все 6 условий рядом')}
           </summary>
           <CurrencySwitch value={choice} rates={data.rates} onChange={setChoice} />
           <CompareTable data={data} choice={choice} withDecision={inTable} />
@@ -171,8 +172,8 @@ function OffersLead({ data }: { readonly data: OffersData }) {
       )}
       <div className="col-wide cons-line">
         <div>
-          <b>Разобрать торг с живым консультантом</b>
-          {live ? <span className="s num">{`${live.rate}\u00a0в\u00a0${live.unit}`}</span> : null}
+          <b>{t('Разобрать торг с живым консультантом')}</b>
+          {live ? <span className="s num">{`${live.rate}\u00a0${live.unit}`}</span> : null}
         </div>
         <LiveConsultantRequest />
       </div>
@@ -196,7 +197,7 @@ function takeSavedFlash(): boolean {
 /** «Офферы» (O6): сравнение, решение по ближайшему сроку, торг; без офферов — O6b. */
 export function OffersScreen() {
   const load = useCallback((signal: AbortSignal) => loadOffers(signal), []);
-  const { state, reload } = useAsync(load, 'Офферы не загрузились.');
+  const { state, reload } = useAsync(load, t('Офферы не загрузились.'));
   const [saved] = useState(takeSavedFlash);
   const empty = state.status === 'ready' && state.data.cards.length === 0;
   const narrow = useNarrowScreen();
@@ -206,7 +207,7 @@ export function OffersScreen() {
     <div className="page two" data-b640-node="o06" data-b640-section="offers">
       {saved ? (
         <div className="col-wide">
-          <StatusLine state="ok" text="Условия сохранены" />
+          <StatusLine state="ok" text={t('Условия сохранены')} />
         </div>
       ) : null}
       {state.status === 'ready' ? (
@@ -223,12 +224,12 @@ export function OffersScreen() {
           text={state.error}
           action={
             <Button size="sm" onClick={reload}>
-              Повторить
+              {t('Повторить')}
             </Button>
           }
         />
       ) : (
-        <LoadingState card text="Загружаем офферы…" />
+        <LoadingState card text={t('Загружаем офферы…')} />
       )}
     </div>
   );

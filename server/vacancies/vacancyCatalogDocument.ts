@@ -30,6 +30,7 @@ import { ruSummaryBlock } from './catalogRuSummaryHtml';
 import { ogImageUrl } from '../../shared/seoHead';
 import { CATALOG_STYLE } from './catalogStyle';
 import { catalogChromeFooter, catalogChromeHeader } from './catalogChrome';
+import { cardHasText } from './catalogTextHidden';
 import { meaningfulText, plainSummary, renderDescriptionHtml } from './catalogMarkdown';
 import { renderListingMain, type ListingExtras } from './catalogListingHtml';
 import { formatRuDate } from './catalogCopy';
@@ -136,7 +137,7 @@ function head(options: {
     `<link rel="stylesheet" href="${CATALOG_STYLESHEET_PATH}">`,
     jsonLdScript(options.jsonLd),
     '<script src="/assets/oq-analytics-7.js" defer></script>',
-    '<script src="/assets/oq-chrome-2.js" defer></script>',
+    '<script src="/assets/oq-chrome-3.js" defer></script>',
     '<script src="/assets/oq-vacancy-search-1.js" defer></script>',
   ]
     .filter(Boolean)
@@ -346,12 +347,11 @@ function aboutBox(entry: CatalogEntry, employer: string): string {
 export function catalogCardHasText(
   detail: Pick<VacancyDetail, 'description' | 'entry' | 'ruSummary'>,
 ): boolean {
-  const { entry } = detail;
-  return Boolean(
-    detail.ruSummary ||
-    meaningfulText(detail.description, entry.title) ||
-    meaningfulText(entry.summary, entry.title),
-  );
+  return cardHasText({
+    title: detail.entry.title,
+    texts: [detail.description, detail.entry.summary],
+    hasRuSummary: Boolean(detail.ruSummary),
+  });
 }
 
 function vacancyText(detail: VacancyDetail, structured: boolean): string {

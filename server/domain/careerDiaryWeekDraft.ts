@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { CareerDiaryGoalSummary } from '../../shared/careerDiary';
 import {
   shiftDiaryDate,
@@ -10,11 +11,11 @@ import {
 /** B683: черновик итога недели считается правилами, без модели. */
 const PLAN_LIMIT = 7;
 
-const GOAL_STEP: Readonly<Record<Exclude<CareerDiaryPlanSource, 'carried'>, string>> = {
-  goal_at_risk: 'Разобрать, что мешает',
-  goal_unmeasured: 'Внести замер',
-  goal: 'Сделать следующий шаг',
-};
+/** Предложение плана на языке запроса. */
+function goalStep(source: Exclude<CareerDiaryPlanSource, 'carried'>): string {
+  if (source === 'goal_at_risk') return t('Разобрать, что мешает');
+  return source === 'goal_unmeasured' ? t('Внести замер') : t('Сделать следующий шаг');
+}
 const SOURCE_ORDER: readonly CareerDiaryPlanSource[] = [
   'carried',
   'goal_at_risk',
@@ -72,7 +73,7 @@ export function suggestWeekPlan(input: WeekPlanInput): CareerDiaryPlanSuggestion
     .filter((goal) => goal.startDate <= weekEnd && goal.dueDate >= input.weekStart)
     .map((goal) => {
       const source = goalSource(goal, input.weekStart);
-      return { text: GOAL_STEP[source], goalId: goal.id, source };
+      return { text: goalStep(source), goalId: goal.id, source };
     });
   return [...carried, ...byGoals]
     .map((item, index) => ({ item, index }))

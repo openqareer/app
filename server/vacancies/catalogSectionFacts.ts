@@ -18,6 +18,7 @@ import { namedEmployerOrNone } from '../../shared/privateEmployer';
 import { readInWindows, type WindowedReadOptions } from '../data/windowedRead';
 import { RUSSIAN_CITY_DISTRICT } from '../../shared/locationGazetteer';
 import { latinCityName } from '../../shared/placeNames';
+import { publicCatalogEntrySql } from './catalogTextHidden';
 import { salaryStatsKey } from './catalogSalaryStatsStore';
 
 export const SECTION_FACTS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_section_facts (
@@ -188,20 +189,20 @@ export function computeCatalogSectionFacts(
   if (keys.size === 0) return result;
   const facets = tableExists(database, 'catalog_entry_facets');
   const formatSql = facets
-    ? '(SELECT f.work_format FROM catalog_entry_facets f WHERE f.cluster_id = e.cluster_id)'
+    ? '(SELECT f.work_format FROM catalog_entry_facets f WHERE f.cluster_id = catalog_entries.cluster_id)'
     : 'NULL';
   const midSql = facets
-    ? '(SELECT f.salary_mid_rub FROM catalog_entry_facets f WHERE f.cluster_id = e.cluster_id)'
+    ? '(SELECT f.salary_mid_rub FROM catalog_entry_facets f WHERE f.cluster_id = catalog_entries.cluster_id)'
     : 'NULL';
   const counters = new Map<string, Counter>();
   readInWindows<Row>(
     database,
     {
       table: 'catalog_entries',
-      sql: `SELECT e.place_slug, e.role_slug, e.company, ${formatSql} AS work_format, ${midSql} AS mid
-              FROM catalog_entries e NOT INDEXED
-             WHERE e.rowid > ? AND e.rowid <= ?
-               AND e.status = 'active' AND e.path <> '' AND e.place_slug IS NOT NULL`,
+      sql: `SELECT place_slug, role_slug, company, ${formatSql} AS work_format, ${midSql} AS mid
+              FROM catalog_entries NOT INDEXED
+             WHERE rowid > ? AND rowid <= ?
+               AND ${publicCatalogEntrySql()} AND place_slug IS NOT NULL`,
     },
     (rows) => {
       for (const row of rows) {

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useState } from 'react';
 import { useAction } from '../../account/consentParts';
 import { Button, StatusLine } from '../../kit';
@@ -10,23 +11,23 @@ export function AtsAgain({ onAgain }: { readonly onAgain: () => Promise<void> })
     return (
       <div className="actions ap-state">
         <Button icon="send" onClick={() => setAsking(true)}>
-          Отправить снова
+          {t('Отправить снова')}
         </Button>
       </div>
     );
   }
   return (
     <>
-      <StatusLine state="wait" text="Отклик точно не ушёл?" />
+      <StatusLine state="wait" text={t('Отклик точно не ушёл?')} />
       <div className="actions ap-state">
         <Button variant="primary" busy={busy} onClick={() => run(onAgain)}>
-          Не ушёл
+          {t('Не ушёл')}
         </Button>
         <Button variant="quiet" disabled={busy} onClick={() => setAsking(false)}>
-          Отмена
+          {t('Отмена')}
         </Button>
       </div>
-      {failed ? <StatusLine state="err" text="Не получилось. Повторите." /> : null}
+      {failed ? <StatusLine state="err" text={t('Не получилось. Повторите.')} /> : null}
     </>
   );
 }

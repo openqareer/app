@@ -11,7 +11,8 @@ const DATA: Readonly<Record<string, string>> = {
   'Удалённо из любой страны': 'Удалённо из любой страны',
   Русский: 'Русский',
   Английский: 'Английский',
-  'Не доставлено: нужен вход в hh.ru': 'Не доставлено: нужен вход в hh.ru',
+  'Не доставлено: нужен вход в hh.ru': 'Не доставлено: sign in to hh.ru',
+  'Руководитель проектов внедрения': 'Implementation lead',
   'Операционный директор': 'Chief Operating Officer',
   'Руководитель проектного офиса': 'Head of PMO',
   'Руководитель платформы': 'Head of Platform',
@@ -91,9 +92,15 @@ export async function speakEnglish(page: Page): Promise<void> {
 }
 
 /** Экран раздела без русского текста, обрезанных надписей и прокрутки вбок. */
-export async function expectEnglish(page: Page, root: string): Promise<void> {
+export async function expectEnglish(
+  page: Page,
+  root: string,
+  /** Язык в списке языков назван на нём самом. */
+  ownNames: readonly string[] = [],
+): Promise<void> {
   const screen = await readScreen(page, root);
-  expect(screen.text).not.toMatch(CYRILLIC);
+  const lines = screen.text.split('\n').filter((line) => !ownNames.includes(line.trim()));
+  expect(lines.join('\n')).not.toMatch(CYRILLIC);
   expect(screen.labels).not.toMatch(CYRILLIC);
   expect(screen.clipped).toEqual([]);
   expect(screen.overflow).toBeLessThanOrEqual(0);
@@ -101,7 +108,7 @@ export async function expectEnglish(page: Page, root: string): Promise<void> {
 
 /** Видимый текст, подписи для чтения с экрана, обрезанные надписи и прокрутка вбок. */
 export async function readScreen(page: Page, root: string) {
-  return page.locator(root).evaluate((element) => {
+  const { width, ...screen } = await page.locator(root).evaluate((element) => {
     const all = [element as HTMLElement, ...element.querySelectorAll<HTMLElement>('*')].filter(
       (item) => item.getClientRects().length > 0,
     );
@@ -125,8 +132,12 @@ export async function readScreen(page: Page, root: string) {
             item.scrollWidth > item.clientWidth + 1 &&
             item.matches('h1, h2, h3, b, span, a, button, p, label'),
         )
-        .map((item) => item.innerText),
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
+        .map((item) => item.innerText)
+        // Длинная ссылка из профиля — данные человека, строка сокращает её многоточием.
+        .filter((text) => !/^https?:\/\//u.test(text)),
+      width: document.documentElement.scrollWidth,
     };
   });
+  // Телефон растягивает `innerWidth` под широкое содержимое: сверяем с заданным окном.
+  return { ...screen, overflow: width - page.viewportSize()!.width };
 }

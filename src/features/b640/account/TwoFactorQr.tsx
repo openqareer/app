@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useMemo } from 'react';
 import { encode } from 'uqr';
 
@@ -17,7 +18,7 @@ export function TwoFactorQr({ value }: { readonly value: string }) {
       viewBox={`0 0 ${size} ${size}`}
       shapeRendering="crispEdges"
       role="img"
-      aria-label="QR-код для приложения-аутентификатора"
+      aria-label={t('QR-код для приложения-аутентификатора')}
     >
       <rect width={size} height={size} fill="#fff" />
       <path d={path} fill="#111" />

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { SqliteLetterDraftRepository } from '../candidate/sqliteLetterDraftRepository';
@@ -53,10 +54,10 @@ async function handleSaveDraft(
   const vacancyId = (request.params as { id: string }).id;
   const parsed = draftSchema.safeParse(request.body);
   if (!parsed.success) {
-    return sendError(reply, request, 400, 'invalid_letter_draft', 'Проверьте текст письма.', false);
+    return sendError(reply, request, 400, 'invalid_letter_draft', t('Проверьте текст письма.'), false);
   }
   if (!resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId)) {
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   }
   const { body, variantId, profileHash } = parsed.data;
   const savedAt = new Date().toISOString();

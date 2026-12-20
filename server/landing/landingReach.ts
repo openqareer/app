@@ -15,6 +15,7 @@ import { isNamedEmployer } from '../../shared/employerLabel';
 import type { LandingReach } from '../../shared/landingStats';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
+import { hideNoTextMode, type HideNoTextMode } from '../vacancies/catalogTextHidden';
 
 const DAY_MS = 86_400_000;
 /**
@@ -116,7 +117,10 @@ export interface VacancyCounts {
  * Cards from before B890 have no row, so until the oldest row is a full day old the old
  * rule counts: published in the last day. Neither rule counts a card dated in the future.
  */
-function countNew(database: DatabaseSync, nowMs: number): number {
+function countNew(database: DatabaseSync, nowMs: number, hide: boolean): number {
+  const visible = hide
+    ? 'AND NOT EXISTS (SELECT 1 FROM catalog_text_hidden h WHERE h.cluster_id = catalog_entries.cluster_id)'
+    : '';
   const coverage = tableExists(database, 'catalog_first_seen')
     ? (database.prepare('SELECT min(first_seen_ms) AS at FROM catalog_first_seen').get() as {
         at: number | null;
@@ -126,7 +130,7 @@ function countNew(database: DatabaseSync, nowMs: number): number {
     const row = database
       .prepare(
         `SELECT count(*) AS n FROM catalog_entries
-          WHERE ${PUBLIC_CATALOG_ENTRY} AND published_ms > ? AND published_ms <= ?`,
+          WHERE ${PUBLIC_CATALOG_ENTRY} ${visible} AND published_ms > ? AND published_ms <= ?`,
       )
       .get(nowMs - DAY_MS, nowMs) as { n: number };
     return Number(row.n);
@@ -137,30 +141,54 @@ function countNew(database: DatabaseSync, nowMs: number): number {
          JOIN catalog_entries e ON e.cluster_id = f.cluster_id
         WHERE f.first_seen_ms > ? AND f.first_seen_ms <= ?
           AND e.status = 'active' AND e.path <> ''
+          ${visible.replaceAll('catalog_entries.', 'e.')}
           AND e.published_ms >= f.first_seen_ms - ? AND e.published_ms <= ?`,
     )
     .get(nowMs - DAY_MS, nowMs, NEW_PUBLISHED_WITHIN_MS, nowMs) as { n: number };
   return Number(row.n);
 }
 
-/** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
-export function readVacancyCounts(database: DatabaseSync, now: Date): VacancyCounts | undefined {
-  if (!tableExists(database, 'catalog_entries')) return undefined;
-  const catalog = database
+interface CatalogCounts {
+  readonly open: number;
+  readonly remote: number;
+  readonly companies: number;
+}
+
+/**
+ * Один проход по каталогу для всех трёх чисел. При `on` скрытые отсекает
+ * анти-соединение по первичному ключу таблицы скрытых; второго прохода нет:
+ * на проде и один проход с DISTINCT тяжёл (>170 с 20.12), два недопустимы.
+ */
+function countCatalog(database: DatabaseSync, mode: HideNoTextMode): CatalogCounts {
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
+  const join = hide ? 'LEFT JOIN catalog_text_hidden h ON h.cluster_id = e.cluster_id' : '';
+  const visible = hide ? 'AND h.cluster_id IS NULL' : '';
+  return database
     .prepare(
-      `SELECT count(*) AS open,
-              coalesce(sum(is_remote = 1), 0) AS remote,
-              count(DISTINCT company) AS companies
-       FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`,
+      `SELECT count(*) AS open, coalesce(sum(e.is_remote = 1), 0) AS remote,
+              count(DISTINCT e.company) AS companies
+         FROM catalog_entries e ${join}
+        WHERE ${PUBLIC_CATALOG_ENTRY} ${visible}`,
     )
-    .get() as { open: number; remote: number; companies: number };
+    .get() as unknown as CatalogCounts;
+}
+
+/** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
+export function readVacancyCounts(
+  database: DatabaseSync,
+  now: Date,
+  mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+): VacancyCounts | undefined {
+  if (!tableExists(database, 'catalog_entries')) return undefined;
+  const catalog = countCatalog(database, mode);
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
   return {
     open: Number(catalog.open),
     remote: Number(catalog.remote),
     reach: {
       companies: Number(catalog.companies),
       sources: countSources(database),
-      newToday: countNew(database, now.getTime()),
+      newToday: countNew(database, now.getTime(), hide),
     },
   };
 }

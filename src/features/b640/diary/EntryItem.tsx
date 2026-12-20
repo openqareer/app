@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import type { CareerDiaryEntry } from '../../../../shared/careerDiaryEntries';
 import { Icon } from '../kit/Icon';
@@ -58,10 +59,10 @@ function EntryActions({ goal, deleting, onEdit, onRemove }: EntryActionsProps) {
       )}
       <span className="dn-acts">
         <button className="row-act" type="button" onClick={onEdit}>
-          Изменить
+          {t('Изменить')}
         </button>
         <button className="row-act is-danger" type="button" disabled={deleting} onClick={onRemove}>
-          Удалить
+          {t('Удалить')}
         </button>
       </span>
     </div>
@@ -121,7 +122,7 @@ export function EntryItem({
         {failed ? (
           <StatusLine
             state="err"
-            text="Запись не удалилась"
+            text={t('Запись не удалилась')}
             action={<RetryButton onClick={() => void remove()} />}
           />
         ) : null}

@@ -358,8 +358,11 @@ export interface VacancyPoolStore {
   reloadVacanciesWithoutFullText?(sourceId: string, ids: readonly string[]): UnifiedVacancy[];
   /** B891: хватает ли места на диске, чтобы дозаполнять тексты; неизвестно — хватает. */
   hasRoomForTextBackfill?(): boolean;
+  textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
   /** B891: площадки с открытой человеком карточкой без текста. */
   sourcesWithDetailTextPriority?(): string[];
+  /** B891: текст пришёл в пул — карточка возвращается в каталог. */
+  unhideCatalogText?(poolId: string): void;
   /** Bounded maintenance tick: enriches stored vacancies that have descriptions with management skills (B307). */
   backfillDescriptionSkillsStep?(chunk?: number): {
     inspected: number;

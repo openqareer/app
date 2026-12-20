@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { CareerDiaryKpiImport } from '../../../../shared/careerDiaryKpi';
 import { ActionDock } from '../kit/ActionDock';
@@ -16,7 +17,7 @@ import { KpiTable } from './KpiTable';
 import { KpiSourceDelete } from './KpiSourceDelete';
 import { acceptRows, draftRows, sourceLine, weightLine, type KpiDraftRow } from './kpiModel';
 import { today } from './model';
-import { plural } from './goalsModel';
+import { indicatorCount } from './goalsModel';
 import { RetryButton } from './parts';
 import './diary.css';
 
@@ -58,7 +59,7 @@ function useAccept(draft: CareerDiaryKpiImport) {
     setFailed(false);
     try {
       const { goalIds } = await acceptKpiImport(draft.id, { rows: result.rows });
-      toast.show({ text: `Добавлено целей: ${goalIds.length}` });
+      toast.show({ text: t('Добавлено целей: {count}', { count: goalIds.length }) });
       navigate(buildNodePath('d02'));
     } catch {
       setFailed(true);
@@ -88,7 +89,7 @@ function ReviewForm({ draft }: { readonly draft: CareerDiaryKpiImport }) {
         </p>
       ) : null}
       {failed ? (
-        <StatusLine state="err" text="Цели не добавились" action={<RetryButton submit />} />
+        <StatusLine state="err" text={t('Цели не добавились')} action={<RetryButton submit />} />
       ) : null}
       {/* Как в макете d02l: сначала «Принять», за ней «Загрузить заново» (только 1440/1176). */}
       <ActionDock
@@ -102,12 +103,12 @@ function ReviewForm({ draft }: { readonly draft: CareerDiaryKpiImport }) {
               busy={busy}
               disabled={chosen === 0}
             >
-              {`Принять ${chosen}`}
+              {t('Принять {chosen}', { chosen })}
             </Button>
             {mobile ? null : (
               <Link className="btn is-quiet" to={buildNodePath('d02k')}>
                 <Icon name="undo" />
-                Загрузить заново
+                {t('Загрузить заново')}
               </Link>
             )}
           </>
@@ -124,11 +125,11 @@ function Lead({ draft }: { readonly draft: CareerDiaryKpiImport }) {
   return (
     <div className="lead-head">
       <h2 className="lead-title" id="kp-title">
-        Проверьте, как мы поняли
+        {t('Проверьте, как мы поняли')}
       </h2>
       <InfoTip
-        label="Откуда показатели"
-        text={[sourceLine(draft), `Показателей: ${rows.length}.`, weights ? `${weights}.` : null]
+        label={t('Откуда показатели')}
+        text={[sourceLine(draft), t('Показателей: {count}.', { count: rows.length }), weights ? `${weights}.` : null]
           .filter(Boolean)
           .join(' ')}
       />
@@ -141,7 +142,7 @@ export function KpiReviewScreen({ node }: { readonly node: B640Node }) {
   // Как у макета d02l (`data-mtight`).
   useScreenChrome({
     rootData: { mtight: '1' },
-    backLink: { label: 'Загрузить KPI', path: buildNodePath('d02k') },
+    backLink: { label: t('Загрузить KPI'), path: buildNodePath('d02k') },
   });
   const { search, navigate } = useShell();
   const id = new URLSearchParams(search).get('import');
@@ -164,15 +165,15 @@ export function KpiReviewScreen({ node }: { readonly node: B640Node }) {
         <p className="kp-sub">
           {(() => {
             const count = draftRows(loaded.draft).length;
-            return `${count} ${plural(count, 'показатель', 'показателя', 'показателей')}`;
+            return indicatorCount(count);
           })()}
         </p>
       ) : null}
-      {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем показатели" /> : null}
+      {loaded.state === 'loading' ? <StatusLine state="wait" text={t('Загружаем показатели')} /> : null}
       {loaded.state === 'error' ? (
         <StatusLine
           state="err"
-          text="Показатели не загрузились"
+          text={t('Показатели не загрузились')}
           action={<RetryButton onClick={retry} />}
         />
       ) : null}

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import {
   GOAL_SHORT_TITLE_MAX,
@@ -71,7 +72,7 @@ function useSave(card: CareerDiaryGoalCard | null) {
       const goalId = card
         ? (await saveEdit(card, draft), card.id)
         : (await createGoalCard(cardInput(draft, today()))).id;
-      toast.show({ text: card ? 'Цель сохранена' : 'Цель добавлена' });
+      toast.show({ text: card ? t('Цель сохранена') : t('Цель добавлена') });
       navigate(buildNodePath('d02a', { goalId }));
     } catch {
       setFailed(true);
@@ -121,13 +122,13 @@ interface MainFieldsProps {
 function ShortTitleField({ draft, errors, change }: MainFieldsProps) {
   return (
     <div className="gb-f gb-short">
-      <label htmlFor="gb-s">Коротко, для заголовка</label>
+      <label htmlFor="gb-s">{t('Коротко, для заголовка')}</label>
       <input
         id="gb-s"
         type="text"
         maxLength={GOAL_SHORT_TITLE_MAX}
         value={draft.shortTitle}
-        placeholder={suggestGoalShortTitle(draft.title) || 'Например: найм'}
+        placeholder={suggestGoalShortTitle(draft.title) || t('Например: найм')}
         onChange={(event) => change({ shortTitle: event.target.value })}
       />
       <FieldError text={errors.shortTitle} />
@@ -145,20 +146,20 @@ function MainFields({
   return (
     <>
       <div className="gb-f gb-name">
-        <label htmlFor="gb-n">Название</label>
+        <label htmlFor="gb-n">{t('Название')}</label>
         <input
           id="gb-n"
           type="text"
           maxLength={240}
           value={draft.title}
-          placeholder="Например: сократить простой судна"
+          placeholder={t('Например: сократить простой судна')}
           onChange={(event) => change({ title: event.target.value })}
         />
         <FieldError text={errors.title} />
       </div>
       {editing ? <ShortTitleField draft={draft} errors={errors} change={change} /> : null}
       <SegField
-        label="Горизонт"
+        label={t('Горизонт')}
         name="gb-hz"
         value={draft.horizon}
         options={HORIZONS}
@@ -166,7 +167,7 @@ function MainFields({
       />
       <div className="gb-row">
         <div className="gb-f gb-date">
-          <label htmlFor="gb-d">Срок</label>
+          <label htmlFor="gb-d">{t('Срок')}</label>
           <DateInput
             id="gb-d"
             value={draft.dueDate}
@@ -175,7 +176,7 @@ function MainFields({
           />
         </div>
         <SegField
-          label="Кто поставил"
+          label={t('Кто поставил')}
           name="gb-who"
           className="gb-who"
           value={draft.setBy}
@@ -210,13 +211,13 @@ function GoalForm({
         onChange={change}
       />
       {failed ? (
-        <StatusLine state="err" text="Цель не сохранилась" action={<RetryButton submit />} />
+        <StatusLine state="err" text={t('Цель не сохранилась')} action={<RetryButton submit />} />
       ) : null}
       <ActionDock
         kind="commit"
         primary={
           <Button variant="primary" icon="check" type="submit" busy={busy}>
-            Сохранить цель
+            {t('Сохранить цель')}
           </Button>
         }
       />
@@ -260,18 +261,18 @@ export function GoalFormScreen({ node }: { readonly node: B640Node }) {
   const editing = loaded.state === 'ready' && loaded.card !== null;
   // Как у макета d02b (`data-mtight`).
   useScreenChrome({
-    ...(editing ? { title: 'Изменить цель' } : {}),
+    ...(editing ? { title: t('Изменить цель') } : {}),
     rootData: { mtight: '1' },
     // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
-    backLink: { label: 'Цели и показатели', path: buildNodePath('d02') },
+    backLink: { label: t('Цели и показатели'), path: buildNodePath('d02') },
   });
   return (
     <div className="page gb-page" data-b640-node={node.code} data-b640-section={node.section}>
       <h2 className="lead-title" id="gb-title">
-        {editing ? 'Изменить цель' : 'Новая цель'}
+        {editing ? t('Изменить цель') : t('Новая цель')}
       </h2>
-      {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем цель" /> : null}
-      {loaded.state === 'error' ? <StatusLine state="err" text="Цель не загрузилась" /> : null}
+      {loaded.state === 'loading' ? <StatusLine state="wait" text={t('Загружаем цель')} /> : null}
+      {loaded.state === 'error' ? <StatusLine state="err" text={t('Цель не загрузилась')} /> : null}
       {loaded.state === 'ready' ? (
         <GoalForm
           card={loaded.card}

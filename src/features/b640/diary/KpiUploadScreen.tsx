@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useRef, useState, type ChangeEvent } from 'react';
 import {
   KPI_FILE_MAX_BYTES,
@@ -21,7 +22,7 @@ const TABLE_ACCEPT =
   '.csv,.tsv,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
 const ABOUT =
-  'Берём только то, что написано: показатель, цель, срок, вес и кто поставил. Файл хранится зашифрованным, удалить его можно на проверке.';
+  t('Берём только то, что написано: показатель, цель, срок, вес и кто поставил. Файл хранится зашифрованным, удалить его можно на проверке.');
 
 type Failure = 'none' | 'unreadable' | 'failed' | 'large' | 'empty';
 
@@ -94,18 +95,18 @@ function FailureLine({ failure, onOtherFile }: FailureProps) {
     return (
       <StatusLine
         state="err"
-        text="Не нашли показатели"
+        text={t('Не нашли показатели')}
         action={
           <>
             <Link className="row-act" to={buildNodePath('d02b')}>
-              Ввести вручную
+              {t('Ввести вручную')}
             </Link>
             {onOtherFile ? (
               <button
                 className="icon-btn"
                 type="button"
-                aria-label="Загрузить другой файл"
-                title="Загрузить другой файл"
+                aria-label={t('Загрузить другой файл')}
+                title={t('Загрузить другой файл')}
                 onClick={onOtherFile}
               >
                 <Icon name="upload" />
@@ -120,10 +121,10 @@ function FailureLine({ failure, onOtherFile }: FailureProps) {
     return (
       <StatusLine
         state="err"
-        text="Не получилось разобрать"
+        text={t('Не получилось разобрать')}
         action={
           <button className="row-act" type="submit">
-            Повторить
+            {t('Повторить')}
           </button>
         }
       />
@@ -133,9 +134,9 @@ function FailureLine({ failure, onOtherFile }: FailureProps) {
 }
 
 const FIELD_ERRORS: Partial<Record<Failure, string>> = {
-  empty: 'Вставьте текст KPI или выберите файл',
-  large: 'Файл больше 4 МБ',
-  unreadable: 'Не получилось прочитать файл',
+  empty: t('Вставьте текст KPI или выберите файл'),
+  large: t('Файл больше 4 МБ'),
+  unreadable: t('Не получилось прочитать файл'),
 };
 
 interface PickProps {
@@ -156,7 +157,7 @@ function FilePick({ picked, onPick }: PickProps) {
       <p className="kd-file">
         <span>{picked.file.name}</span>
         <button className="row-act" type="button" onClick={() => onPick(null)}>
-          Убрать
+          {t('Убрать')}
         </button>
       </p>
     );
@@ -182,10 +183,10 @@ function FilePick({ picked, onPick }: PickProps) {
         onChange={take('photo')}
       />
       <Button icon="file" onClick={() => table.current?.click()}>
-        Файл таблицы
+        {t('Файл таблицы')}
       </Button>
       <Button icon="camera" onClick={() => photo.current?.click()}>
-        Фото слайда
+        {t('Фото слайда')}
       </Button>
     </div>
   );
@@ -202,7 +203,7 @@ function TextField({
 }) {
   return (
     <div className="gb-f kd-f">
-      <label htmlFor="kd-text">Текст</label>
+      <label htmlFor="kd-text">{t('Текст')}</label>
       <textarea
         id="kd-text"
         className="kd-text"
@@ -210,7 +211,7 @@ function TextField({
         maxLength={KPI_TEXT_MAX}
         value={text}
         disabled={disabled}
-        placeholder="Например: релиз — не дольше недели к концу января, вес 30 %"
+        placeholder={t('Например: релиз — не дольше недели к концу января, вес 30 %')}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
@@ -223,9 +224,9 @@ function UploadHead() {
   return (
     <div className="lead-head">
       <h2 className="lead-title" id="kd-title">
-        {mobile ? 'Загрузите KPI' : 'Загрузите KPI, разберём на цели'}
+        {mobile ? t('Загрузите KPI') : t('Загрузите KPI, разберём на цели')}
       </h2>
-      <InfoTip label="Пояснение" text={ABOUT} />
+      <InfoTip label={t('Пояснение')} text={ABOUT} />
     </div>
   );
 }
@@ -233,7 +234,7 @@ function UploadHead() {
 /** Экран d02k «Загрузить KPI»: текст, таблица или фото слайда → черновик на проверку. */
 export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
   // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
-  useScreenChrome({ backLink: { label: 'Цели и показатели', path: buildNodePath('d02') } });
+  useScreenChrome({ backLink: { label: t('Цели и показатели'), path: buildNodePath('d02') } });
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<Picked | null>(null);
   const { busy, failure, submit, clear } = useUpload();
@@ -262,7 +263,7 @@ export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
           </p>
         ) : null}
         {busy ? (
-          <StatusLine state="wait" text="Разбираем KPI" />
+          <StatusLine state="wait" text={t('Разбираем KPI')} />
         ) : (
           <FailureLine failure={failure} onOtherFile={picked ? dropFile : null} />
         )}
@@ -270,7 +271,7 @@ export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
           kind="commit"
           primary={
             <Button variant="primary" type="submit" busy={busy}>
-              Разобрать
+              {t({ id: 'diary.readKpi', message: 'Разобрать' })}
             </Button>
           }
         />

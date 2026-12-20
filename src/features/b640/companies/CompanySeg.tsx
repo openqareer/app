@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { Link } from '../kit';
 import { buildNodePath } from '../routes';
 
@@ -11,11 +12,11 @@ interface CompanySegProps {
 /** Переключатель «Все компании · Хочу в компанию» (v2 g18): «Хочу» больше не вкладка «Откликов». */
 export function CompanySeg({ current, all, want }: CompanySegProps) {
   const items = [
-    { code: 'v10', label: 'Все компании', count: all },
-    { code: 'o08', label: 'Хочу в компанию', count: want },
+    { code: 'v10', label: t('Все компании'), count: all },
+    { code: 'o08', label: t('Хочу в компанию'), count: want },
   ] as const;
   return (
-    <nav className="co-seg" aria-label="Компании">
+    <nav className="co-seg" aria-label={t('Компании')}>
       {items.map((item) => (
         <Link
           key={item.code}

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { DESKTOP_DOWNLOAD_PATH } from '../../site/DesktopDownload';
 import { useMockupLayout } from '../companies/useMockupLayout';
@@ -19,19 +20,19 @@ export function DebriefWays(props: {
   const ownWords = (
     <Button type="button" onClick={toNotes}>
       <Icon name="chat" />
-      Своими словами
+      {t('Своими словами')}
     </Button>
   );
   if (narrow && inApp && props.recording && props.onAnalyze) {
     return <RecordedWays upload={upload} onAnalyze={props.onAnalyze} onOwnWords={toNotes} />;
   }
   return (
-    <div className="debrief-ways" role="group" aria-label="Как разобрать интервью">
+    <div className="debrief-ways" role="group" aria-label={t('Как разобрать интервью')}>
       {props.recording && inApp ? (
         <div className="actions">
           <Link className="btn is-primary" to={record}>
             <Icon name="mic" />
-            Записать в приложении
+            {t('Записать в приложении')}
           </Link>
         </div>
       ) : null}
@@ -39,7 +40,7 @@ export function DebriefWays(props: {
         <div className="actions">
           <Link className="btn" to={upload}>
             <Icon name="upload" />
-            Загрузить запись
+            {t('Загрузить запись')}
           </Link>
         </div>
       ) : null}
@@ -48,7 +49,7 @@ export function DebriefWays(props: {
         <p>
           <a className="btn is-quiet" href={DESKTOP_DOWNLOAD_PATH} download>
             <Icon name="download" />
-            Записать в приложении
+            {t('Записать в приложении')}
           </a>
         </p>
       ) : null}
@@ -62,23 +63,23 @@ function RecordedWays(props: {
   readonly onOwnWords: () => void;
 }) {
   return (
-    <div className="debrief-ways" role="group" aria-label="Как разобрать интервью">
+    <div className="debrief-ways" role="group" aria-label={t('Как разобрать интервью')}>
       <div className="actions">
         <Button type="button" onClick={props.onAnalyze}>
           <Icon name="play" />
-          Разобрать запись
+          {t('Разобрать запись')}
         </Button>
       </div>
       <div className="actions">
         <Link className="btn" to={props.upload}>
           <Icon name="upload" />
-          Загрузить файл
+          {t('Загрузить файл')}
         </Link>
       </div>
       <div className="actions">
         <Button type="button" onClick={props.onOwnWords}>
           <Icon name="mic" />
-          Рассказать своими словами
+          {t('Рассказать своими словами')}
         </Button>
       </div>
     </div>

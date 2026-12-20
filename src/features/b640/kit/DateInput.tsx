@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatDateTyping, isoToRuDate, readRuDate } from './dateText';
+import { t } from '../../../../shared/i18n/t';
+import { formatDateTyping, isoToDateText, readDateText } from './dateText';
 
 export interface DateInputProps {
   readonly id: string;
@@ -17,29 +18,29 @@ export interface DateInputProps {
 
 /** Набранный текст, отданное наружу ISO-значение и ошибка формата после ухода с поля. */
 function useDateText(value: string, onChange: (iso: string) => void, max?: string) {
-  const [text, setText] = useState(() => isoToRuDate(value));
+  const [text, setText] = useState(() => isoToDateText(value));
   const [touched, setTouched] = useState(false);
   const emitted = useRef(value);
   // Значение, поставленное снаружи (подстановка, сброс формы), заменяет набранный текст.
   useEffect(() => {
     if (value === emitted.current) return;
     emitted.current = value;
-    setText(isoToRuDate(value));
+    setText(isoToDateText(value));
   }, [value]);
   function change(raw: string) {
     const next = formatDateTyping(raw);
     setText(next);
-    const iso = readRuDate(next, max).iso;
+    const iso = readDateText(next, max).iso;
     if (iso === emitted.current) return;
     emitted.current = iso;
     onChange(iso);
   }
-  const formatError = touched ? readRuDate(text, max).error : undefined;
+  const formatError = touched ? readDateText(text, max).error : undefined;
   return { text, change, formatError, touch: () => setTouched(true) };
 }
 
 /**
- * B733: дата «дд.мм.гггг» независимо от региона системы. Нативное поле даты в .app
+ * B733: дата «дд.мм.гггг» независимо от региона системы (порядок задаёт язык кабинета). Нативное поле даты в .app
  * с английским регионом показывало «мм/дд/гггг»; значение для API остаётся ISO.
  */
 export function DateInput({
@@ -62,7 +63,7 @@ export function DateInput({
         type="text"
         inputMode="numeric"
         autoComplete="off"
-        placeholder="дд.мм.гггг"
+        placeholder={t('дд.мм.гггг')}
         maxLength={10}
         value={text}
         required={required}

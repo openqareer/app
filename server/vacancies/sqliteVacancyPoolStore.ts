@@ -7,11 +7,9 @@ import {
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
 import { withTextSalary } from './textSalary';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
-import { PUBLIC_CATALOG_ENTRY } from './publicCatalogEntry';
-
+import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
 export const FACET_SCAN_CAP = 4000;
-import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /* eslint-disable max-lines -- pool persistence and its bounded public projection
    share one SQLite transaction boundary. */
 import { readInWorker } from '../data/readInWorker';
@@ -31,6 +29,12 @@ import {
 } from './poolPruneBatches';
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
 import { readDiskCapacity } from './diskCapacity';
+import {
+  CATALOG_TEXT_HIDDEN_TABLE_SQL,
+  catalogEntriesTotalSql,
+  publicCatalogEntrySql,
+  unhideCatalogText,
+} from './catalogTextHidden';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
@@ -179,12 +183,14 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 const TEXT_BACKFILL_MIN_ROOM_MB = 10 * 1024;
-const CATALOG_ENTRIES_TOTAL_SQL = `SELECT count(*) AS n FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`;
-const CATALOG_LISTINGS_SQL = `SELECT place_slug, max(place_label) AS place_label,
+/** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
+const publicCatalogEntry = (): string => publicCatalogEntrySql();
+const CATALOG_ENTRIES_TOTAL_SQL = () => catalogEntriesTotalSql();
+const CATALOG_LISTINGS_SQL = (): string => `SELECT place_slug, max(place_label) AS place_label,
                 NULL AS role_slug, NULL AS role_label, NULL AS role_title,
                 count(*) AS count
            FROM catalog_entries
-          WHERE status = 'active' AND path <> '' AND place_slug IS NOT NULL
+          WHERE ${publicCatalogEntry()} AND place_slug IS NOT NULL
           GROUP BY place_slug
          HAVING count(*) >= 3
           UNION ALL
@@ -195,7 +201,7 @@ const CATALOG_LISTINGS_SQL = `SELECT place_slug, max(place_label) AS place_label
                            || printf('%05d', length(title)) || title), 7) AS role_title,
                 count(*) AS count
            FROM catalog_entries
-          WHERE status = 'active' AND path <> ''
+          WHERE ${publicCatalogEntry()}
             AND place_slug IS NOT NULL AND role_slug IS NOT NULL
           GROUP BY place_slug, role_slug
          HAVING count(*) >= 3
@@ -561,6 +567,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(VACANCY_POOL_GONE_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+    this.database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
     this.database.exec(CATALOG_TOTALS_TABLE + CATALOG_LISTINGS_TABLE + CATALOG_ENTRIES_TOTAL_TABLE);
     this.database.exec(
       HH_TEXT_PRIORITY_TABLE +
@@ -2716,6 +2723,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return { found };
   }
 
+  /** B891: текст пришёл — карточка возвращается в каталог без ожидания круга обхода. */
+  unhideCatalogText(poolId: string): void {
+    unhideCatalogText(this.database, poolId);
+  }
+
   /** B891: площадки, где есть открытая человеком карточка без текста; одним запросом на такт. */
   sourcesWithDetailTextPriority(): string[] {
     return (
@@ -2731,8 +2743,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * остаётся сбору. Сжатие `vacancy_pool_text` возвращает место, и дозаполнение идёт дальше.
    */
   hasRoomForTextBackfill(): boolean {
-    const wal = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
-    return this.fillWalGate(wal) && hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
+    return this.textFillGateState().open;
+  }
+
+  /** B891: почему дозаполнение стоит: WAL выше порога или нет места. Для журнала. */
+  textFillGateState(): { open: boolean; wal: boolean; room: boolean; walMb: number } {
+    const walMb = readDiskCapacity(this.database.location() ?? undefined)?.walSizeMb ?? 0;
+    const wal = this.fillWalGate(walMb);
+    const room = hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
+    return { open: wal && room, wal, room, walMb: Math.round(walMb) };
   }
 
   /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
@@ -3584,8 +3603,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (this.database.location() && options.sliceRows === undefined) {
       const [activeRows, listingRows, entryRows] = await Promise.all([
         readInWorker<{ active: number }>(this.database, CATALOG_ACTIVE_CLUSTERS_SQL),
-        readInWorker<CatalogListingRow>(this.database, CATALOG_LISTINGS_SQL),
-        readInWorker<{ n: number }>(this.database, CATALOG_ENTRIES_TOTAL_SQL),
+        readInWorker<CatalogListingRow>(this.database, CATALOG_LISTINGS_SQL()),
+        readInWorker<{ n: number }>(this.database, CATALOG_ENTRIES_TOTAL_SQL()),
       ]);
       return this.writeCatalogTotals(
         activeRows[0]?.active ?? 0,
@@ -3623,7 +3642,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     observedAt: string,
     computedAt: string,
     listings: CatalogListingSummary[] = this.countCatalogListings(),
-    entriesTotal: number = this.countCatalogEntries(PUBLIC_CATALOG_ENTRY, []),
+    entriesTotal: number = (this.database.prepare(catalogEntriesTotalSql()).get() as { n: number })
+      .n,
   ): CatalogTotalsRow {
     this.database
       .prepare(
@@ -3724,7 +3744,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entry_facets'")
       .get();
     if (!hasFacets) return { items: [], total: 0 };
-    const where = [PUBLIC_CATALOG_ENTRY];
+    const where = [publicCatalogEntry()];
     const params: SQLInputValue[] = [];
     if (query.place) {
       where.push('place_slug = ?');
@@ -3739,12 +3759,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       params.push(query.after.publishedMs, query.after.publishedMs, query.after.key);
     }
     const statement = this.database.prepare(
-      `SELECT e.entry_key AS entryKey, e.published_ms AS publishedMs, e.company AS company,
+      `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs, catalog_entries.company AS company,
               f.work_format AS workFormat, f.salary_month_rub AS salaryMonthRub
-         FROM catalog_entries e
-         LEFT JOIN catalog_entry_facets f ON f.cluster_id = e.cluster_id
+         FROM catalog_entries
+         LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entries.cluster_id
         WHERE ${where.join(' AND ')}
-        ORDER BY e.published_ms DESC, e.entry_key ASC`,
+        ORDER BY catalog_entries.published_ms DESC, catalog_entries.entry_key ASC`,
     );
     const cap = Math.max(1, query.scanCap ?? FACET_SCAN_CAP);
     const wantedCompany = query.company?.trim().toLowerCase() || undefined;
@@ -3791,7 +3811,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       return this.loadCatalogFacetPage(query);
     }
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 50_000));
-    const where = [PUBLIC_CATALOG_ENTRY];
+    const where = [publicCatalogEntry()];
     const filterParams: SQLInputValue[] = [];
     if (query.place) {
       where.push('place_slug = ?');
@@ -3854,7 +3874,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   private countCatalogListings(): CatalogListingSummary[] {
     const rows = this.database
-      .prepare(CATALOG_LISTINGS_SQL)
+      .prepare(CATALOG_LISTINGS_SQL())
       .all() as unknown as CatalogListingRow[];
     return rows.map(listingSummaryOf);
   }

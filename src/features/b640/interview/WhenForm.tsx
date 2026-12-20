@@ -1,10 +1,11 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState, type FormEvent } from 'react';
 import { createApplicationInterview } from '../../applications/applicationsApi';
 import { useMockupLayout } from '../companies/useMockupLayout';
 import { Button, Icon, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
-import { parseWhen } from './model/whenModel';
+import { parseWhen, whenExample } from './model/whenModel';
 
 function WhenField(props: {
   readonly value: string;
@@ -13,12 +14,12 @@ function WhenField(props: {
 }) {
   return (
     <div className="pf-f iw-f">
-      <label htmlFor="iw-when">Дата и время</label>
+      <label htmlFor="iw-when">{t('Дата и время')}</label>
       <input
         id="iw-when"
         type="text"
         inputMode="numeric"
-        placeholder="Например, 12.11.2026 15:00"
+        placeholder={t('Например, {example}', { example: whenExample() })}
         value={props.value}
         aria-invalid={props.error ? true : undefined}
         aria-describedby={props.error ? 'iw-err' : undefined}
@@ -45,13 +46,13 @@ function FormatField(props: {
   return (
     <div className="pf-f iw-f">
       <label htmlFor="iw-format">
-        Формат<span className="dim"> · необязательно</span>
+        {t('Формат')}<span className="dim"> {t('· необязательно')}</span>
       </label>
       <input
         id="iw-format"
         type="text"
         placeholder={
-          narrow ? 'Например, видеозвонок' : 'Например, видеозвонок с техническим директором'
+          narrow ? t('Например, видеозвонок') : t('Например, видеозвонок с техническим директором')
         }
         maxLength={FORMAT_MAX}
         value={props.value}
@@ -93,20 +94,20 @@ export function WhenForm(props: { readonly responseId: string; readonly onCreate
   return (
     <form className="lead col-wide iw-lead" aria-labelledby="iw-t" noValidate onSubmit={submit}>
       <h2 className="lead-title" id="iw-t">
-        Когда интервью?
+        {t('Когда интервью?')}
       </h2>
       <WhenField value={value} error={error} onChange={setValue} />
       <FormatField value={format} onChange={setFormat} />
       {state === 'failed' ? (
-        <StatusLine state="err" text="Интервью не записалось. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Интервью не записалось. Попробуйте ещё раз.')} />
       ) : null}
       <div className="actions">
         <Button type="submit" variant="primary" disabled={state === 'saving'}>
           <Icon name="compass" />
-          Готовиться
+          {t('Готовиться')}
         </Button>
         <Button type="button" disabled={state === 'saving'} onClick={() => void save('held')}>
-          Интервью уже было
+          {t('Интервью уже было')}
         </Button>
       </div>
     </form>

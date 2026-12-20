@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
@@ -12,19 +13,19 @@ export interface RecordConsent {
 /** Макет g24b: «Записать…» отмечено сразу, предупреждение кандидат отмечает сам. */
 export const NO_CONSENT: RecordConsent = { record: true, warned: false };
 
-const PHRASE = 'Я записываю разговор для себя, чтобы потом разобрать ответы';
+const PHRASE = t('Я записываю разговор для себя, чтобы потом разобрать ответы');
 
 function ConsentBoxes(props: {
   readonly consent: RecordConsent;
   readonly onConsent: (next: RecordConsent) => void;
 }) {
   const options = [
-    { key: 'record', label: 'Записать интервью для разбора' },
-    { key: 'warned', label: 'Собеседник предупреждён' },
+    { key: 'record', label: t('Записать интервью для разбора') },
+    { key: 'warned', label: t('Собеседник предупреждён') },
   ] as const;
   return (
     <fieldset className="ir-optin">
-      <legend className="vh">Запись интервью</legend>
+      <legend className="vh">{t('Запись интервью')}</legend>
       {options.map((option) => (
         <label key={option.key}>
           <input
@@ -55,12 +56,12 @@ function CopyPhrase() {
     <>
       <Button variant="quiet" onClick={() => void copy()}>
         <Icon name="copy" />
-        Скопировать фразу
+        {t('Скопировать фразу')}
       </Button>
       {copied === null ? null : (
         <StatusLine
           state={copied ? 'ok' : 'err'}
-          text={copied ? 'Фраза скопирована' : 'Не удалось скопировать'}
+          text={copied ? t('Фраза скопирована') : t('Не удалось скопировать')}
         />
       )}
     </>
@@ -85,7 +86,7 @@ export function RecordConsentLead(props: {
   return (
     <section className="lead ir-consent" aria-labelledby="ia-t">
       <h2 className={phone ? 'vh' : 'lead-title is-long'} id="ia-t">
-        Запись интервью для разбора
+        {t('Запись интервью для разбора')}
       </h2>
       <ConsentBoxes consent={consent} onConsent={props.onConsent} />
       <blockquote className="ir-phrase">
@@ -94,15 +95,15 @@ export function RecordConsentLead(props: {
       </blockquote>
       {recording.error ? <StatusLine state="err" text={recording.error} /> : null}
       {asked && !agreed ? (
-        <StatusLine state="err" text="Отметьте обе галочки, чтобы начать запись." />
+        <StatusLine state="err" text={t('Отметьте обе галочки, чтобы начать запись.')} />
       ) : null}
       <div className="actions">
         <Button variant="primary" disabled={recording.phase === 'starting'} onClick={start}>
-          Начать запись
+          {t('Начать запись')}
         </Button>
         <CopyPhrase />
         <Link className="btn is-quiet" to={buildNodePath('i04c', { responseId: props.responseId })}>
-          Загрузить файл
+          {t('Загрузить файл')}
         </Link>
       </div>
     </section>

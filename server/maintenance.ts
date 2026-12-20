@@ -39,6 +39,8 @@ import { usersPostgresPoolFor } from './data/postgres/usersPostgresPool';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
+import { hideNoTextMode } from './vacancies/catalogTextHidden';
+import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode } from './vacancies/expiredPurge';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
@@ -98,6 +100,7 @@ import { scheduleSalaryUpkeep } from './vacancies/openqareerSalary/salaryUpkeep'
 import { scheduleEmployerCountryJob } from './vacancies/vacancyCountry/employerCountryJob';
 import { scheduleMarketSalaryEstimateJob } from './vacancies/marketSalary/marketSalaryEstimateSchedule';
 import { scheduleCatalogFacets } from './vacancies/catalogFacetsSchedule';
+import { scheduleCatalogPlaceBackfill } from './vacancies/catalogPlaceBackfillSchedule';
 import { scheduleSalaryLabelBackfill } from './vacancies/salaryLabelBackfillSchedule';
 import { scheduleRemoteScopeBackfill } from './vacancies/remoteScopeBackfillSchedule';
 import { scheduleSemanticCoverIndex } from './vacancies/semanticCoverIndex';
@@ -506,6 +509,12 @@ try {
   );
   // B878: пережатие старых записей; включает OPENQAREER_POOL_REPACK=count|on.
   schedulePoolRepack(semanticDatabase, poolRepackMode(process.env.OPENQAREER_POOL_REPACK), log);
+  // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
+  scheduleCatalogTextScan(
+    semanticDatabase,
+    hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+    log,
+  );
   // B878: вакансии, снятые по ложному HEAD; без OPENQAREER_HEAD_RECHECK=on только счёт.
   scheduleHeadRecheck(
     semanticDatabase,
@@ -589,6 +598,8 @@ try {
   stopJobs.push(scheduleSalaryLabelBackfill(semanticDatabase, log));
   // B889: формат работы и месячная зарплата строк каталога; малыми пачками, под сторожами WAL и диска.
   stopJobs.push(scheduleCatalogFacets(semanticDatabase, log));
+  // Города-тёзки: раздел места у прежних строк каталога; пачками, с курсором.
+  stopJobs.push(scheduleCatalogPlaceBackfill(semanticDatabase, log));
   // B803: открытая статистика заработков, раз в неделю.
   stopJobs.push(scheduleOpenStatisticsJob(semanticDatabase, log));
   // B725: покрывающий индекс подбора — один раз, вне старта веб-процесса.

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ApplicationView } from '../../../../../server/domain/applicationDerivedFields';
 import {
   buildSystemDesignTask,
@@ -62,7 +63,7 @@ const questionPath = (sessionId: string, questionId: string, tail: string) =>
 export function practiceTask(response: ApplicationView): PracticeTask {
   const vacancy = response.vacancy;
   const { exampleAnswer: _example, ...task } = buildSystemDesignTask({
-    vacancyTitle: vacancy?.title ?? 'роль отклика',
+    vacancyTitle: vacancy?.title ?? t('роль отклика'),
     company: vacancy?.companyHidden ? undefined : vacancy?.company,
     description: vacancy?.description,
   });

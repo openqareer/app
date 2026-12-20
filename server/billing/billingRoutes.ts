@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { BILLING_PLANS } from './billingPlans';
@@ -85,7 +86,7 @@ function rateUnavailable(request: FastifyRequest, reply: FastifyReply) {
     request,
     503,
     'billing_checkout_failed',
-    'Не удалось создать ссылку на оплату.',
+    t('Не удалось создать ссылку на оплату.'),
     true,
   );
 }
@@ -93,11 +94,11 @@ function rateUnavailable(request: FastifyRequest, reply: FastifyReply) {
 async function billingPrincipal(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await authenticateSession(request, deps.authService, deps.config);
   if (!principal || principal.role !== 'candidate' || !principal.candidate) {
-    sendError(reply, request, 401, 'unauthorized', 'Нужна действующая сессия кандидата.', false);
+    sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия кандидата.'), false);
     return null;
   }
   if (deps.config.emailVerificationRequired === true && principal.emailVerified === false) {
-    sendError(reply, request, 403, 'email_unverified', 'Подтвердите email перед оплатой.', false);
+    sendError(reply, request, 403, 'email_unverified', t('Подтвердите email перед оплатой.'), false);
     return null;
   }
   return principal;
@@ -140,11 +141,11 @@ interface CheckoutRefusal {
   readonly details?: Record<string, unknown>;
 }
 
-const NOT_UPGRADE: CheckoutRefusal = {
+const notUpgradeRefusal = (): CheckoutRefusal => ({
   code: 'billing_plan_not_upgrade',
-  message: 'Вы уже используете этот тариф или выше.',
+  message: t('Вы уже используете этот тариф или выше.'),
   retryable: false,
-};
+});
 
 function isNotUpgrade(subscription: BillingSubscription | null, planId: PaidPlanId, now: Date): boolean {
   if (!subscription) return false;
@@ -156,11 +157,11 @@ function isNotUpgrade(subscription: BillingSubscription | null, planId: PaidPlan
   return BILLING_PLANS[planId].amountKopecks <= BILLING_PLANS[subscription.planId].amountKopecks;
 }
 
-const UNRESOLVED: CheckoutRefusal = {
+const processingRefusal = (): CheckoutRefusal => ({
   code: 'billing_payment_processing',
-  message: 'Дождитесь подтверждения текущего платежа.',
+  message: t('Дождитесь подтверждения текущего платежа.'),
   retryable: true,
-};
+});
 
 async function unresolvedRefusal(
   repository: BillingStore,
@@ -170,7 +171,7 @@ async function unresolvedRefusal(
   const open = await repository.openPayment(userId, now.toISOString());
   if (!open) return null;
   return {
-    ...UNRESOLVED,
+    ...processingRefusal(),
     ...(open.paymentUrl ? { details: { paymentUrl: open.paymentUrl } } : {}),
   };
 }
@@ -190,7 +191,7 @@ async function createReservedCheckout(
       request,
       503,
       'billing_unavailable',
-      'Оплата временно недоступна.',
+      t('Оплата временно недоступна.'),
       true,
     );
   }
@@ -210,7 +211,7 @@ async function createReservedCheckout(
       request,
       503,
       'billing_checkout_failed',
-      'Не удалось создать ссылку на оплату.',
+      t('Не удалось создать ссылку на оплату.'),
       true,
     );
   }
@@ -258,7 +259,7 @@ async function handleGetBillingSummary(
       request,
       503,
       'billing_unavailable',
-      'Управление тарифом временно недоступно.',
+      t('Управление тарифом временно недоступно.'),
       true,
     );
   }
@@ -302,7 +303,7 @@ async function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply
       request,
       503,
       'billing_unavailable',
-      'Состояние оплаты временно недоступно.',
+      t('Состояние оплаты временно недоступно.'),
       true,
     );
   }
@@ -313,12 +314,12 @@ async function handleGetCheckout(deps: RouteDeps, request: FastifyRequest, reply
       request,
       400,
       'billing_invoice_id_invalid',
-      'Проверьте номер заказа.',
+      t('Проверьте номер заказа.'),
       false,
     );
   const invoice = await deps.billingStore.getInvoiceForUser(principal.userId, parsed.data.invoiceId);
   if (!invoice)
-    return sendError(reply, request, 404, 'billing_checkout_not_found', 'Заказ не найден.', false);
+    return sendError(reply, request, 404, 'billing_checkout_not_found', t('Заказ не найден.'), false);
   return reply.send({ data: checkoutView(invoice), meta: { requestId: request.id } });
 }
 
@@ -337,7 +338,7 @@ function parseCheckoutIdempotencyKey(request: FastifyRequest, reply: FastifyRepl
     request,
     400,
     'idempotency_key_required',
-    'Передайте корректный Idempotency-Key.',
+    t('Передайте корректный Idempotency-Key.'),
     false,
   );
   return null;
@@ -351,7 +352,7 @@ function parseCheckoutBody(request: FastifyRequest, reply: FastifyReply) {
     request,
     400,
     'billing_checkout_invalid',
-    'Выберите доступный платный тариф.',
+    t('Выберите доступный платный тариф.'),
     false,
   );
   return null;
@@ -376,7 +377,7 @@ async function answerBeforeReserve(
   if (await repository.hasCheckoutForIdempotencyKey(userId, input.idempotencyKey)) return false;
   const now = new Date();
   const subscription = await repository.getSubscription(userId, now.toISOString());
-  let refusal = isNotUpgrade(subscription, plan.id, now) ? NOT_UPGRADE : null;
+  let refusal = isNotUpgrade(subscription, plan.id, now) ? notUpgradeRefusal() : null;
   if (!refusal && !input.autoRenew) {
     const open = await repository.findOpenCheckout(userId, plan.id, input.price, input.testMode);
     if (open) {
@@ -410,7 +411,7 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
       request,
       503,
       'billing_unavailable',
-      'Оплата временно недоступна.',
+      t('Оплата временно недоступна.'),
       true,
     );
   }
@@ -420,7 +421,7 @@ async function handleCreateCheckout(deps: RouteDeps, request: FastifyRequest, re
       request,
       409,
       'billing_auto_renew_unavailable',
-      'Автопродление пока недоступно. Оплатите тариф на месяц.',
+      t('Автопродление пока недоступно. Оплатите тариф на месяц.'),
       false,
     );
   }
@@ -453,11 +454,11 @@ async function respondToCheckoutReservation(
   plan: (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS],
   reservation: CheckoutReservation,
 ) {
-  if (reservation.kind === 'refused') return sendRefusal(request, reply, NOT_UPGRADE);
+  if (reservation.kind === 'refused') return sendRefusal(request, reply, notUpgradeRefusal());
   if (reservation.kind === 'unresolved') {
     // Счёт успели создать между проверкой и записью.
     const refusal = deps.billingStore && (await unresolvedRefusal(deps.billingStore, principal.userId, new Date()));
-    return sendRefusal(request, reply, refusal || UNRESOLVED);
+    return sendRefusal(request, reply, refusal || processingRefusal());
   }
   if (reservation.kind === 'conflict') {
     return sendError(
@@ -465,7 +466,7 @@ async function respondToCheckoutReservation(
       request,
       409,
       'idempotency_key_reused',
-      'Этот ключ уже использован для другого тарифа.',
+      t('Этот ключ уже использован для другого тарифа.'),
       false,
     );
   }
@@ -475,7 +476,7 @@ async function respondToCheckoutReservation(
       request,
       409,
       'checkout_in_progress',
-      'Создание ссылки на оплату ещё выполняется.',
+      t('Создание ссылки на оплату ещё выполняется.'),
       true,
     );
   }
@@ -486,7 +487,7 @@ async function respondToCheckoutReservation(
         request,
         409,
         'checkout_failed_retry_new_key',
-        'Оплата не началась. Создайте новый заказ.',
+        t('Оплата не началась. Создайте новый заказ.'),
         false,
       );
     }
@@ -505,7 +506,7 @@ async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, repl
       request,
       503,
       'billing_unavailable',
-      'История платежей временно недоступна.',
+      t('История платежей временно недоступна.'),
       true,
     );
   }
@@ -516,7 +517,7 @@ async function handleListReceipts(deps: RouteDeps, request: FastifyRequest, repl
       request,
       400,
       'billing_receipts_query_invalid',
-      'Проверьте параметры списка чеков.',
+      t('Проверьте параметры списка чеков.'),
       false,
     );
   const rows = await deps.billingStore.listReceipts(principal.userId, parsed.data);
@@ -556,7 +557,7 @@ async function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, rep
       request,
       503,
       'billing_unavailable',
-      'Управление подпиской временно недоступно.',
+      t('Управление подпиской временно недоступно.'),
       true,
     );
   }
@@ -570,7 +571,7 @@ async function handleCancelRenewal(deps: RouteDeps, request: FastifyRequest, rep
       request,
       404,
       'billing_subscription_not_found',
-      'Активная подписка не найдена.',
+      t('Активная подписка не найдена.'),
       false,
     );
   }
@@ -711,7 +712,7 @@ function isRobokassaPaymentUrl(value: string): boolean {
 async function handleGetProTrial(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
-  if (!deps.billingStore) return sendError(reply, request, 503, 'billing_unavailable', 'Пробный Pro временно недоступен. Попробуйте позже.', true);
+  if (!deps.billingStore) return sendError(reply, request, 503, 'billing_unavailable', t('Пробный Pro временно недоступен. Попробуйте позже.'), true);
   reply.header('Cache-Control', 'no-store');
   return reply.send({ data: await deps.billingStore.getProTrial(principal.userId, new Date().toISOString()), meta: { requestId: request.id } });
 }
@@ -726,7 +727,7 @@ async function handleActivateProTrial(
   const principal = await billingPrincipal(deps, request, reply);
   if (!principal) return;
   reply.header('Cache-Control', 'no-store');
-  return sendError(reply, request, 410, 'pro_trial_discontinued', 'Пробный период больше не предоставляется', false);
+  return sendError(reply, request, 410, 'pro_trial_discontinued', t('Пробный период больше не предоставляется'), false);
 }
 
 export function registerBillingRoutes(app: FastifyInstance, deps: RouteDeps): void {

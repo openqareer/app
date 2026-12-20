@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from './deps';
@@ -64,7 +65,7 @@ async function resolve(
     ? debriefInterview(runtime.interviews.list(applicationId))
     : null;
   if (!interview) {
-    sendError(reply, request, 404, 'interview_not_found', 'Интервью не найдено.', false);
+    sendError(reply, request, 404, 'interview_not_found', t('Интервью не найдено.'), false);
     return null;
   }
   failStaleSegments(runtime);
@@ -82,7 +83,7 @@ async function resolve(
 }
 
 function invalid(reply: FastifyReply, request: FastifyRequest): FastifyReply {
-  return sendError(reply, request, 400, 'invalid_debrief', 'Неверные данные разбора.', false);
+  return sendError(reply, request, 400, 'invalid_debrief', t('Неверные данные разбора.'), false);
 }
 
 const viewBody = (resolved: Resolved, request: FastifyRequest) => ({
@@ -169,7 +170,7 @@ const handleVoicesConfirm: Handler = async (deps, request, reply) => {
   const body = voicesSchema.safeParse(request.body);
   if (!body.success) return invalid(reply, request);
   if (!confirmDebriefVoices(resolved.context, resolved.subject, body.data.candidate)) {
-    return sendError(reply, request, 409, 'voices_not_ready', 'Голоса ещё не разделены.', false);
+    return sendError(reply, request, 409, 'voices_not_ready', t('Голоса ещё не разделены.'), false);
   }
   return reply.header('Cache-Control', 'no-store').send(viewBody(resolved, request));
 };

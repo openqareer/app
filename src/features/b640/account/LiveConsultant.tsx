@@ -1,5 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { priceLabel } from '../../i18n/priceLabel';
 import {
-  formatTariffPrice,
   LIVE_CONSULTANT_RATE,
   type PriceCurrency,
 } from '../../../../shared/tariffPrices';
@@ -42,16 +43,16 @@ export function LiveConsultantRequest() {
         {sent ? (
           <span className="req-done" role="status">
             <Icon name="check" />
-            Заявка отправлена
+            {t('Заявка отправлена')}
           </span>
         ) : (
           <button className="btn req-btn" type="button" disabled={busy} aria-busy={busy || undefined} onClick={() => void send()}>
             <Icon name="mail" />
-            Оставить заявку
+            {t('Оставить заявку')}
           </button>
         )}
       </span>
-      {failed ? <ErrorLine text="Заявка не отправилась" /> : null}
+      {failed ? <ErrorLine text={t('Заявка не отправилась')} /> : null}
     </>
   );
 }
@@ -66,7 +67,7 @@ export function liveConsultantPrice(currency: PriceCurrency): LiveConsultantPric
   const minor = LIVE_CONSULTANT_RATE[currency];
   if (minor === null) return null;
   // Сумма не переносится по строкам.
-  return { rate: formatTariffPrice(minor, currency).replaceAll(' ', '\u00a0'), unit: 'час' };
+  return { rate: priceLabel(minor, currency).replaceAll(' ', '\u00a0'), unit: t('в час') };
 }
 
 export function useLiveConsultantPrice(): LiveConsultantPrice | null {

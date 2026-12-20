@@ -51,9 +51,34 @@ export interface WorkdayDescriptionPool {
   markExpired(vacancyIds: readonly string[], atIso: string): number;
   /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
   sourcesWithPriority?(): readonly string[];
+  /** B891: ворота дозаполнения для журнала; без них журнал молчит о причине простоя. */
+  textFillGateState?(): { open: boolean; wal: boolean; room: boolean; walMb: number };
+  /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
+  textArrived?(vacancyId: string): void;
+}
+
+export interface FamilyCounts {
+  readonly requested: number;
+  readonly loaded: number;
+  readonly gone: number;
+  readonly failed: number;
+  readonly throttled: number;
+}
+
+/** Состояние ворот массового прохода: почему он стоит (флаг, WAL, место). */
+export interface TextFillGate {
+  readonly flag: boolean;
+  readonly wal: boolean;
+  readonly room: boolean;
+  readonly walMb: number;
 }
 
 export interface WorkdayDescriptionReport {
+  /** B891: то же по семействам источников (`ats-oracle`, `ats-workday`…). */
+  readonly byFamily?: Readonly<Record<string, FamilyCounts>>;
+  readonly gate?: TextFillGate;
+  /** Ворота сменили состояние с прошлого такта: такт попадает в журнал и без работы. */
+  readonly gateChanged?: boolean;
   readonly requested: number;
   readonly loaded: number;
   readonly gone: number;
@@ -146,6 +171,9 @@ function hostOf(sourceId: string, familyId: string): string {
   return sourceId.slice(familyId.length + 1).split('/')[0] ?? sourceId;
 }
 
+/** Досок с открытой человеком карточкой за такт, сверх счёта семейства. */
+const PRIORITY_BOARDS_PER_TICK = 8;
+
 const DEFAULT_THROTTLE_PAUSE_MS = 15 * 60_000;
 /**
  * B761 25.11, прод: 12,7 из 13,7 тыс. площадок без единой записи на дочитку стоили 87 с
@@ -167,6 +195,29 @@ const EMPTY_REPORT: WorkdayDescriptionReport = {
   failed: 0,
   throttled: 0,
 };
+
+function familyOf(sourceId: string): string {
+  return detailTextSourceFor(sourceId)?.family?.id ?? sourceId.split('-').slice(0, 2).join('-');
+}
+
+function countByFamily(
+  sources: readonly string[],
+  outcomes: readonly (readonly Outcome[])[],
+): Readonly<Record<string, FamilyCounts>> {
+  const total: Record<string, FamilyCounts> = {};
+  outcomes.forEach((list, index) => {
+    const family = familyOf(sources[index] ?? '');
+    const now = total[family] ?? { requested: 0, loaded: 0, gone: 0, failed: 0, throttled: 0 };
+    total[family] = {
+      requested: now.requested + list.length,
+      loaded: now.loaded + list.filter((o) => o === 'loaded').length,
+      gone: now.gone + list.filter((o) => o === 'gone').length,
+      failed: now.failed + list.filter((o) => o === 'failed').length,
+      throttled: now.throttled + list.filter((o) => o === 'throttled').length,
+    };
+  });
+  return total;
+}
 
 export class WorkdayDescriptionBackfill {
   private readonly pool: WorkdayDescriptionPool;
@@ -244,6 +295,7 @@ export class WorkdayDescriptionBackfill {
       // B641 10.11: выборка площадки без текста — до 100 мс; 147 площадок подряд
       // держали цикл событий до 8 с. Каждая площадка начинается в своём обороте.
       const started: Promise<Outcome[]>[] = [];
+      const sourceOf: string[] = [];
       let probesFrom: number | undefined;
       for (const [index, { sourceId, position }] of [...working, ...probes].entries()) {
         await new Promise<void>((resolve) => setImmediate(resolve));
@@ -255,11 +307,14 @@ export class WorkdayDescriptionBackfill {
         }
         // B756 22.11: обработчик — сразу. Площадка, упавшая, пока цикл ещё ждёт оборота,
         // давала отказ без обработчика и роняла процесс (exit 1 на «database is locked»).
+        sourceOf.push(sourceId);
         started.push(this.stepSource(sourceId).catch((): Outcome[] => ['failed']));
       }
       const outcomes = await Promise.all(started);
       const flat = outcomes.flat();
       return {
+        byFamily: countByFamily(sourceOf, outcomes),
+        ...this.gateReport(),
         requested: flat.length,
         loaded: flat.filter((o) => o === 'loaded').length,
         gone: flat.filter((o) => o === 'gone').length,
@@ -269,6 +324,26 @@ export class WorkdayDescriptionBackfill {
     } finally {
       this.running = false;
     }
+  }
+
+  private lastGateKey = '';
+
+  private gateReport(): { gate: TextFillGate; gateChanged: boolean } {
+    const gate = this.gateState();
+    const key = `${gate.flag}|${gate.wal}|${gate.room}`;
+    const gateChanged = key !== this.lastGateKey;
+    this.lastGateKey = key;
+    return { gate, gateChanged };
+  }
+
+  private gateState(): TextFillGate {
+    const state = this.pool.textFillGateState?.();
+    return {
+      flag: this.massFill(),
+      wal: state?.wal ?? true,
+      room: state?.room ?? true,
+      walMb: state?.walMb ?? 0,
+    };
   }
 
   /** Площадки с работой — все; новые, разбуженные и пустые — в пределах бюджета такта. */
@@ -315,6 +390,7 @@ export class WorkdayDescriptionBackfill {
     const chosen = new Set<string>();
     const taken = new Map<string, number>();
     const hosts = new Set<string>();
+    let urgent = 0;
     const family = (item: SourceAt) => detailTextSourceFor(item.sourceId)?.family;
     const ordered = eligible
       .filter((item) => family(item) !== undefined)
@@ -324,13 +400,17 @@ export class WorkdayDescriptionBackfill {
     for (const item of ordered) {
       const kind = family(item)!;
       const host = `${kind.id}|${hostOf(item.sourceId, kind.id)}`;
+      if (hosts.has(host) || (this.hostDueAt.get(host) ?? 0) > nowMs) continue;
       if (priority.has(item.sourceId)) {
+        // Открытая человеком карточка обходит флаг и счёт семейства, но не паузу хоста и не предел.
+        if (urgent >= PRIORITY_BOARDS_PER_TICK) continue;
+        urgent += 1;
+        hosts.add(host);
         chosen.add(item.sourceId);
         continue;
       }
       const count = taken.get(kind.id) ?? 0;
       if (count >= (this.familyPerTick ?? kind.perTick)) continue;
-      if (hosts.has(host) || (this.hostDueAt.get(host) ?? 0) > nowMs) continue;
       hosts.add(host);
       taken.set(kind.id, count + 1);
       chosen.add(item.sourceId);
@@ -404,17 +484,20 @@ export class WorkdayDescriptionBackfill {
     if (response.status === 429 || (response.status === 403 && source.backoffOn403)) {
       return 'throttled';
     }
-    if (response.status === 404 || response.status === 410) {
-      if (!this.write(() => this.pool.markExpired([vacancy.id], new Date().toISOString()))) {
-        return 'failed';
-      }
-      this.attempts.delete(vacancy.id);
-      return 'gone';
-    }
+    if (response.status === 404 || response.status === 410) return this.expire(vacancy.id);
     const fullText = response.status === 200 ? source.readText(response.payload) : '';
+    if (!fullText && response.status === 200 && source.isGone?.(response.payload)) {
+      return this.expire(vacancy.id);
+    }
     if (!fullText) return this.fail(vacancy.id);
     this.remember(url, fullText);
     return this.store(sourceId, vacancy, fullText);
+  }
+
+  private expire(id: string): Outcome {
+    if (!this.write(() => this.pool.markExpired([id], new Date().toISOString()))) return 'failed';
+    this.attempts.delete(id);
+    return 'gone';
   }
 
   private store(sourceId: string, vacancy: UnifiedVacancy, fullText: string): Outcome {
@@ -423,6 +506,7 @@ export class WorkdayDescriptionBackfill {
     ) {
       return 'failed';
     }
+    this.write(() => this.pool.textArrived?.(vacancy.id));
     this.attempts.delete(vacancy.id);
     return 'loaded';
   }
