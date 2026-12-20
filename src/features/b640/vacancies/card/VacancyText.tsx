@@ -1,11 +1,14 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { useVacancyDetail, type VacancyDetailState } from '../../../vacancies/vacancyDetailApi';
 import { Icon, StatusLine } from '../../kit';
 import { textBlocks } from './textBlocks';
-import { vacancySections, type VacancySections } from './vacancyTextView';
+import { markLabel, vacancySections, type VacancySections } from './vacancyTextView';
 
 export interface SourceLink {
+  /** «Открыть вакансию на hh.ru»: кнопка стоит одна, без заголовка рядом. */
+  readonly fullLabel?: string;
   readonly url: string;
   readonly label: string;
 }
@@ -24,7 +27,7 @@ export type TextShape = 'reading' | 'sections' | 'plain';
 
 function Section({ children }: { readonly children: ReactNode }) {
   return (
-    <section className="mod vt-txt" aria-label="Вакансия">
+    <section className="mod vt-txt" aria-label={t('Вакансия')}>
       {children}
     </section>
   );
@@ -47,7 +50,7 @@ const requirementItems = (lines: VacancySections['requirements']) =>
       {mark ? (
         <>
           {' · '}
-          <span className="miss">{mark}</span>
+          <span className="miss">{markLabel(mark)}</span>
         </>
       ) : null}
     </li>
@@ -56,14 +59,14 @@ const requirementItems = (lines: VacancySections['requirements']) =>
 function Sections({ duties, requirements, conditions, wishes = [] }: VacancySections) {
   return (
     <Section>
-      <List title="Задачи">
+      <List title={t('Задачи')}>
         {duties.map((text, index) => (
           <li key={index}>{text}</li>
         ))}
       </List>
-      <List title="Требования">{requirementItems(requirements)}</List>
-      <List title="Будет плюсом">{requirementItems(wishes)}</List>
-      <List title="Условия">
+      <List title={t('Требования')}>{requirementItems(requirements)}</List>
+      <List title={t('Будет плюсом')}>{requirementItems(wishes)}</List>
+      <List title={t('Условия')}>
         {conditions.map((text, index) => (
           <li key={index}>{text}</li>
         ))}
@@ -90,7 +93,7 @@ function Skeleton() {
       className="mod vt-txt is-skel"
       role="status"
       aria-busy="true"
-      aria-label="Читаем текст вакансии"
+      aria-label={t('Читаем текст вакансии')}
     >
       <span />
       <span />
@@ -140,10 +143,10 @@ function ReadText({
     return (
       <StatusLine
         state="err"
-        text="Не удалось загрузить текст"
+        text={t('Не удалось загрузить текст')}
         action={
           <button className="btn is-sm" type="button" onClick={onRetry}>
-            Повторить
+            {t('Повторить')}
           </button>
         }
       />

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { vacancyFitPercent, vacancyFitTier } from '../../../../../shared/vacancyFitPercent';
 import { fitRows, type FitRow } from './fitRows';
@@ -9,10 +10,10 @@ import { fitRows, type FitRow } from './fitRows';
  */
 
 const OPENING: Record<ReturnType<typeof vacancyFitTier>, string> = {
-  hi: 'Стоит откликаться',
-  good: 'Стоит откликаться',
-  mid: 'Можно откликаться с оговоркой',
-  low: 'Скорее не стоит',
+  hi: t('Стоит откликаться'),
+  good: t('Стоит откликаться'),
+  mid: t('Можно откликаться с оговоркой'),
+  low: t('Скорее не стоит'),
 };
 
 interface Ranked extends FitRow {
@@ -33,9 +34,13 @@ function ranked(view: VacancyFitView, rows: readonly FitRow[]): Ranked[] {
 
 function question(missing: Ranked | undefined, partial: Ranked | undefined): string | null {
   if (missing)
-    return `Спросят про «${missing.text}» — в профиле этого нет, готовьте честный ответ.`;
+    return t('Спросят про «{text}» — в профиле этого нет, готовьте честный ответ.', {
+      text: missing.text,
+    });
   if (partial)
-    return `Спросят про «${partial.text}» — в профиле это есть частично, подготовьте пример.`;
+    return t('Спросят про «{text}» — в профиле это есть частично, подготовьте пример.', {
+      text: partial.text,
+    });
   return null;
 }
 
@@ -51,7 +56,7 @@ function verdictOf(view: VacancyFitView | undefined): Verdict | null {
   const { matched, total } = view!.result!.coverage;
   return {
     opening: OPENING[vacancyFitTier(percent)],
-    count: `${matched} из ${total} требований есть в профиле`,
+    count: t('{matched} из {total} требований есть в профиле', { matched, total }),
     rows: ranked(view!, fitRows(view)),
   };
 }
@@ -62,8 +67,8 @@ export function coachVerdict(view: VacancyFitView | undefined): string | null {
   const { opening, count, rows } = verdict;
   const strongest = rows.find((row) => row.status === 'matched');
   const head = strongest
-    ? `${opening}: ${count}, самое сильное — «${strongest.text}».`
-    : `${opening}: ${count}.`;
+    ? t('{opening}: {count}, самое сильное — «{text}».', { opening, count, text: strongest.text })
+    : t('{opening}: {count}.', { opening, count });
   const tail = question(
     rows.find((row) => row.status === 'unmatched'),
     rows.find((row) => row.status === 'partial'),
@@ -76,6 +81,8 @@ export function fitSheetVerdict(view: VacancyFitView | undefined): string | null
   const verdict = verdictOf(view);
   if (!verdict) return null;
   const strongest = verdict.rows.find((row) => row.status === 'matched');
-  const tail = strongest ? `, включая «${strongest.text}»` : '';
-  return `${verdict.opening}: ${verdict.count}${tail}.`;
+  const { opening, count } = verdict;
+  return strongest
+    ? t('{opening}: {count}, включая «{text}».', { opening, count, text: strongest.text })
+    : t('{opening}: {count}.', { opening, count });
 }

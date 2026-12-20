@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import { useEffect, useId, useState } from 'react';
 import type { MarketSalaryEstimateView } from '../../../../../../shared/marketSalaryEstimate';
 import { usePreferredMoneyCurrency } from '../../../account/usePreferredMoneyCurrency';
@@ -23,7 +24,7 @@ function useRoleMarket(vacancyId: string): MarketSalaryEstimateView | undefined 
 }
 
 function Scale({ scale }: { readonly scale: ScaleModel }) {
-  const label = [scale.marketKey, scale.vacancy ? 'эта вакансия' : undefined, scale.meKey]
+  const label = [scale.marketKey, scale.vacancy ? t('эта вакансия') : undefined, scale.meKey]
     .filter(Boolean)
     .join(', ');
   return (
@@ -51,7 +52,7 @@ function Scale({ scale }: { readonly scale: ScaleModel }) {
         {scale.vacancy ? (
           <li>
             <i className="is-vac" />
-            Эта вакансия
+            {t('Эта вакансия')}
           </li>
         ) : null}
         {scale.meKey ? (
@@ -96,7 +97,7 @@ export function MoneyCard({ model, tip }: ReturnType<typeof useCardMoney>) {
       <h2 id={titleId}>{model.big}</h2>
       <p className="vc2-sub">{model.sub}</p>
       <span className="vc2-tip">
-        <SrcTip label="Откуда это число" text={tip} />
+        <SrcTip label={t('Откуда это число')} text={tip} />
       </span>
       {model.converted ? <p className="vc2-sub vc2-conv">{model.converted}</p> : null}
       {model.scale ? <Scale scale={model.scale} /> : null}

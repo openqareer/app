@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { VacancyFitInput } from '../domain/vacancyFit';
 import type { RouteDeps } from './deps';
@@ -38,12 +39,12 @@ export function countsOnOpenOnly(deps: GateDeps, candidateId: string): boolean {
   return account.plan === 'free' && !account.unlimited;
 }
 
-const BUSY: FitRefusal = {
+const busy = (): FitRefusal => ({
   status: 503,
   code: 'fit_busy',
-  message: 'Сейчас не получилось начать расчёт. Попробуйте ещё раз через минуту.',
+  message: t('Сейчас не получилось начать расчёт. Попробуйте ещё раз через минуту.'),
   details: {},
-};
+});
 
 /**
  * Лестница 03.12, открытая карточка или сравнение своей вакансии: Free тратит одну из 20 ручных
@@ -65,7 +66,7 @@ export function admitFitCalculation(
   const now = new Date().toISOString();
   const account = ladder.account(candidateId, now);
   const manual = ladder.consumeManualFit(candidateId, fitPairKey(input), now, account);
-  if (manual.kind === 'busy') return { refusal: BUSY, ticket: NO_TICKET };
+  if (manual.kind === 'busy') return { refusal: busy(), ticket: NO_TICKET };
   if (manual.kind === 'exhausted') return { refusal: manualLimit(manual), ticket: NO_TICKET };
   const releaseManual = () =>
     !manual.charged || ladder.releaseManualFit(candidateId, fitPairKey(input), now);
@@ -79,14 +80,14 @@ export function admitFitCalculation(
     return { refusal: null, ticket: { release } };
   }
   releaseManual();
-  return { refusal: paid.kind === 'busy' ? BUSY : paidLimit(paid), ticket: NO_TICKET };
+  return { refusal: paid.kind === 'busy' ? busy() : paidLimit(paid), ticket: NO_TICKET };
 }
 
 function manualLimit(manual: { limit: number; used: number; resetsAt: string }): FitRefusal {
   return {
     status: 402,
     code: 'fit_limit_reached',
-    message: 'Проценты этого месяца посчитаны. Обновление — в начале следующего месяца.',
+    message: t('Проценты этого месяца посчитаны. Обновление — в начале следующего месяца.'),
     details: {
       limit: manual.limit,
       used: manual.used,
@@ -106,7 +107,7 @@ function paidLimit(paid: {
   return {
     status: guarded ? 429 : 402,
     code: guarded ? 'fit_guarded' : 'fit_limit_reached',
-    message: 'Проценты этого периода посчитаны. Обновление — в начале следующего периода.',
+    message: t('Проценты этого периода посчитаны. Обновление — в начале следующего периода.'),
     details: { limit: paid.limit, used: paid.used, resetsAt: paid.resetsAt },
   };
 }

@@ -1,11 +1,14 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useMemo, useState } from 'react';
 import { readSkillGap } from '../../career/careerApi';
 import { skillCheckPath } from '../../career/skillCheckModel';
 import { Icon, Link } from '../../kit';
-import { pluralRu } from '../format';
 
 export function skillLineText(count: number): string {
-  return `Проверить ${count} ${pluralRu(count, 'навык', 'навыка', 'навыков')}`;
+  return t(
+    'Проверить {count, plural, one {# навык} few {# навыка} many {# навыков} other {# навыка}}',
+    { count },
+  );
 }
 
 /** Сколько частых требований роли поиска ещё не подтверждено в профиле. */

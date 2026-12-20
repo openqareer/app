@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OwnVacancy, OwnVacancyUnreadable } from '../../../../../shared/b640OwnVacancy';
 import { buildNodePath } from '../../routes';
@@ -71,7 +72,7 @@ export function useOwnVacancies(): OwnVacancies {
       setStatus(result.outcome === 'limit' ? { kind: 'limit' } : { kind: 'unreadable', reason: result.reason });
       return false;
     } catch (reason) {
-      setStatus({ kind: 'error', text: apiErrorMessage(reason, 'Не удалось добавить') });
+      setStatus({ kind: 'error', text: apiErrorMessage(reason, t('Не удалось добавить')) });
       return false;
     }
   }, [navigate]);

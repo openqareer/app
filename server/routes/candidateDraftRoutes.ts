@@ -459,7 +459,7 @@ export async function prepareDraftText(
   if (deps.candidateDraftRepository.countForDay(candidate.id, localDate, input.kind) >= limit)
     return refuse(429, 'draft_daily_limit', `На сегодня черновиков больше нет: лимит ${limit} в день`);
   const quotaUnit = randomUUID();
-  if (!requireTariffQuota(deps, request, reply, candidate.id, 'linkedin_drafts', quotaUnit)) return null;
+  if (!await requireTariffQuota(deps, request, reply, candidate.id, 'linkedin_drafts', quotaUnit)) return null;
   const text = await writeCandidateDraft(deps, request, candidate, input, account.headline);
   if (!text) releaseTariffQuota(deps, candidate.id, 'linkedin_drafts', quotaUnit, request);
   if (!text) return refuse(503, 'draft_writer_unavailable', 'Не получилось подготовить черновик. Попробуйте позже.');

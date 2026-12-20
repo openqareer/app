@@ -1,9 +1,12 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useRef } from 'react';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { pluralRu } from '../format';
+import { rich } from '../../../i18n/rich';
 import type { CurrentQuestion } from './triageModel';
 import { useWideList } from './useWideList';
+
+const NUM = { n: (text: string) => <span className="num">{text}</span> };
 
 /** Признак режима «Помочь выбрать» в адресе подборки (v09 — состояние s07). */
 export const REVIEW_PARAM = 'mode=review';
@@ -37,7 +40,7 @@ export function ReviewButton({ active, onClick }: { active: boolean; onClick: ()
       }}
     >
       {wide ? null : <Icon name="chat" />}
-      Помочь выбрать
+      {t('Помочь выбрать')}
     </Link>
   );
 }
@@ -48,16 +51,16 @@ export function TriageQuestion({ question, onAnswer }: { question: CurrentQuesti
     <div className="vz-q1" role="group" aria-labelledby="vz-q1-t">
       <p className="vz-q1-t" id="vz-q1-t">
         <span className="vz-q1-n num">
-          {question.number} из {question.total}
+          {t('{number} из {total}', { number: question.number, total: question.total })}
         </span>
         {question.text}
       </p>
       <div className="vz-q1-a">
         <button className="btn is-sm" type="button" onClick={() => onAnswer(true)}>
-          Да
+          {t('Да')}
         </button>
         <button className="btn is-sm" type="button" onClick={() => onAnswer(false)}>
-          Нет
+          {t('Нет')}
         </button>
       </div>
     </div>
@@ -80,14 +83,20 @@ export function TriageBar({
   onCancel: () => void;
 }) {
   return (
-    <div className="vz-bar" role="group" aria-label="Помочь выбрать">
+    <div className="vz-bar" role="group" aria-label={t('Помочь выбрать')}>
       {count > 0 ? (
-        <button className="btn is-primary" type="button" disabled={busy || loading} aria-busy={busy || undefined} onClick={onHide}>
-          Скрыть выбранные · <span className="num">{count}</span>
+        <button
+          className="btn is-primary"
+          type="button"
+          disabled={busy || loading}
+          aria-busy={busy || undefined}
+          onClick={onHide}
+        >
+          {rich(t('Скрыть выбранные · <n>{count}</n>', { count }), NUM)}
         </button>
       ) : null}
       <button className="btn" type="button" disabled={busy} onClick={onCancel}>
-        Отмена
+        {t('Отмена')}
       </button>
     </div>
   );
@@ -101,41 +110,53 @@ export type TriageStatusProps =
   /** Подборка больше потолка разбора: разобраны первые `total` из `pool`. */
   | { readonly kind: 'capped'; readonly total: number; readonly pool: number };
 
+/** Итог, в котором скрывать нечего, и итог по первым `total` строкам подборки. */
+function doneText(props: Extract<TriageStatusProps, { kind: 'nothing' | 'capped' }>): string {
+  const { kind, total, pool } = props;
+  if (kind === 'capped') {
+    return t(
+      'Разобраны первые <n>{total}</n> из <n>{pool}</n> {pool, plural, one {вакансии} other {вакансий}}',
+      { total, pool },
+    );
+  }
+  if (pool !== undefined) {
+    return t(
+      'Скрывать нечего: разобраны первые <n>{total}</n> из <n>{pool}</n> {pool, plural, one {вакансии} other {вакансий}}',
+      { total, pool },
+    );
+  }
+  if (total === 1) return t('Скрывать нечего: вакансия подходит');
+  return t(
+    'Скрывать нечего: все <n>{total}</n> {total, plural, one {вакансия} few {вакансии} many {вакансий} other {вакансии}} подходят',
+    { total },
+  );
+}
+
 export function TriageStatus(props: TriageStatusProps) {
   if (props.kind === 'loading') {
-    const word = pluralRu(props.total, 'вакансию', 'вакансии', 'вакансий');
     return (
       <p className="vz-st" role="status" aria-busy="true">
         <Icon name="hourglass" />
-        Разбираем <span className="num">{props.total}</span> {word}…
-      </p>
-    );
-  }
-  if (props.kind === 'capped' || (props.kind === 'nothing' && props.pool !== undefined)) {
-    const pool = props.pool ?? props.total;
-    return (
-      <p className="vz-st" role="status">
-        {props.kind === 'nothing' ? 'Скрывать нечего: разобраны' : 'Разобраны'} первые <span className="num">{props.total}</span> из <span className="num">{pool}</span>{' '}
-        {pluralRu(pool, 'вакансии', 'вакансий', 'вакансий')}
-      </p>
-    );
-  }
-  if (props.kind === 'nothing') {
-    return (
-      <p className="vz-st" role="status">
-        {props.total === 1 ? (
-          'Скрывать нечего: вакансия подходит'
-        ) : (
-          <>
-            Скрывать нечего: все <span className="num">{props.total}</span> {pluralRu(props.total, 'вакансия', 'вакансии', 'вакансий')} подходят
-          </>
+        {rich(
+          t(
+            'Разбираем <n>{total}</n> {total, plural, one {вакансию} few {вакансии} many {вакансий} other {вакансии}}…',
+            { total: props.total },
+          ),
+          NUM,
         )}
       </p>
     );
   }
+  const text =
+    props.kind === 'weak'
+      ? t('Подборка слабо совпадает · подходит <n>{keep}</n> из <n>{total}</n>', {
+          keep: props.keep,
+          total: props.total,
+        })
+      : doneText(props);
   return (
     <p className="vz-st" role="status">
-      Подборка слабо совпадает · подходит <span className="num">{props.keep}</span> из <span className="num">{props.total}</span>
+      {rich(text, NUM)}
     </p>
   );
 }
@@ -148,7 +169,7 @@ export function TriageError({ text, onRetry }: { text: string; onRetry: () => vo
       <span>{text}</span>
       <button className="row-act" type="button" onClick={onRetry}>
         <Icon name="refresh" />
-        Повторить
+        {t('Повторить')}
       </button>
     </div>
   );

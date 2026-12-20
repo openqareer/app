@@ -1,3 +1,4 @@
+import { t } from '../../../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
@@ -16,7 +17,7 @@ export function ErrorRow({
       <Icon name="warn" />
       {text}
       <button className="btn vc2-line" type="button" onClick={onRetry}>
-        Повторить
+        {t('Повторить')}
       </button>
     </p>
   );
@@ -58,15 +59,15 @@ export function ClosedNotice({
   readonly heading?: boolean;
 }) {
   const day = closedAt ? isoRowDate(closedAt) : '';
-  const gone = `Работодатель снял её${day ? ` ${day}` : ''}.`;
+  const gone = day ? t('Работодатель снял её {day}.', { day }) : t('Работодатель снял её.');
   return (
     <Notice
-      title="Вакансия закрыта"
-      text={phone ? gone : `${gone} Похожие есть в подборке.`}
+      title={t('Вакансия закрыта')}
+      text={phone ? gone : `${gone} ${t('Похожие есть в подборке.')}`}
       heading={heading}
     >
       <Link className="btn vc2-line" to={buildNodePath('s07')}>
-        Смотреть вакансии
+        {t('Смотреть вакансии')}
       </Link>
     </Notice>
   );

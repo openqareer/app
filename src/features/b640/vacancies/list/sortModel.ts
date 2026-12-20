@@ -1,4 +1,4 @@
-import { t } from '../../../../../shared/i18n/t';
+import { interfaceLocale, t } from '../../../../../shared/i18n/t';
 import { convertAmount, type CurrencyRates } from '../../../../../shared/currencyRates';
 import { comparableMonthlySalary } from '../../../../../shared/monthlyRubSalary';
 import {
@@ -88,7 +88,9 @@ function compareColumn(
   const sign = sort.dir === 'asc' ? 1 : -1;
   if (sort.key === 'fit') return compareListedFit(left, right, sort.dir);
   if (sort.key !== 'money' && sort.key !== 'date') {
-    return sign * textValue(left, sort.key).localeCompare(textValue(right, sort.key), 'ru-RU');
+    return (
+      sign * textValue(left, sort.key).localeCompare(textValue(right, sort.key), interfaceLocale())
+    );
   }
   const value = (item: MatchedVacancyItem) =>
     sort.key === 'money' ? moneyValue(item, rates) : listedDay(item);

@@ -9,6 +9,7 @@ import { LEGAL_PACK_VERSION_ID } from '../../shared/legalRegistry';
 import { TARIFF_PRICES, type PriceCurrency } from '../../shared/tariffPrices';
 import { countDialogsInMonth } from './consultationDialogs';
 import { ConsultationRepository } from './consultationRepository';
+import { AccountBoundBilling } from './accountBoundBilling';
 import { buildCandidateAccount, type CandidateAccount } from './candidateAccount';
 import { LadderRepository } from './ladderRepository';
 import { readApplicationPeriod, type ApplicationPeriod } from './applicationPeriod';
@@ -255,6 +256,11 @@ export class SqliteBillingRepository {
   /** `false` — база занята и единица не вернулась. */
   releaseQuota(candidateId: string, key: QuotaKey, unitKey: string): boolean {
     return releaseQuotaUnit(this.database, candidateId, key, unitKey);
+  }
+
+  /** Квоты, лестница и консультации на уже прочитанном аккаунте; `null` — кандидат без аккаунта (Free). */
+  withAccount(known: CandidateAccount | null): AccountBoundBilling {
+    return new AccountBoundBilling(this.database, known);
   }
 
   private quotaAccount(candidateId: string, now: string) {

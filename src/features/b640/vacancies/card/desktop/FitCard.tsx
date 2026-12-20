@@ -1,3 +1,5 @@
+import { dayMonth } from '../../../../../../shared/i18n/dates';
+import { t } from '../../../../../../shared/i18n/t';
 import { useNarrowScreen } from '../../../career/useNarrowScreen';
 import { useId } from 'react';
 import type { VacancyFitView } from '../../../../../../shared/vacancyFit';
@@ -31,7 +33,11 @@ const ICONS: Readonly<Record<ReqLine['kind'], IconName>> = {
 function PhoneLine({ line }: { readonly line: ReqLine }) {
   if (line.check) {
     return (
-      <Link className="vc2-rq" to={buildNodePath('c04')} aria-label={`Проверить: ${line.text}`}>
+      <Link
+        className="vc2-rq"
+        to={buildNodePath('c04')}
+        aria-label={t('Проверить: {text}', { text: line.text })}
+      >
         <Icon name={ICONS[line.kind]} />
         <span className="vc2-grow">{line.text}</span>
         <span className="vc2-s">{line.note}</span>
@@ -86,9 +92,9 @@ function Lines({ lines }: { readonly lines: readonly ReqLine[] }) {
             <Link
               className="btn is-quiet"
               to={buildNodePath('c04')}
-              aria-label={`Проверить: ${line.text}`}
+              aria-label={t('Проверить: {text}', { text: line.text })}
             >
-              Проверить
+              {t('Проверить')}
             </Link>
           ) : null}
         </li>
@@ -118,7 +124,7 @@ function Summary({ view, titleId }: { readonly view: VacancyFitView; readonly ti
         <h2 id={titleId}>{fitTitle(view)}</h2>
         {phone ? null : advice}
         <details className="vc2-how">
-          <summary>Как посчитано</summary>
+          <summary>{t('Как посчитано')}</summary>
           {phone ? advice : null}
           <p>{howText(view)}</p>
         </details>
@@ -129,13 +135,13 @@ function Summary({ view, titleId }: { readonly view: VacancyFitView; readonly ti
 
 function Caveat({ text }: { readonly text: string }) {
   return (
-    <section className="vc2-card vc2-verdict" aria-label="Совет ИИ-консультанта">
+    <section className="vc2-card vc2-verdict" aria-label={t('Совет ИИ-консультанта')}>
       <span aria-hidden="true">
         <Icon name="sparkle" />
       </span>
       <div>
-        <p className="vc2-k">ИИ-консультант</p>
-        <h2>Можно, с оговоркой</h2>
+        <p className="vc2-k">{t('ИИ-консультант')}</p>
+        <h2>{t('Можно, с оговоркой')}</h2>
         <p className="vc2-sub">{text}</p>
       </div>
     </section>
@@ -159,7 +165,7 @@ function Ready({ view, vacancyId, onAnswered }: ReadyProps) {
         ) : null}
         {wishes.length > 0 ? (
           <>
-            <WishHeading>Будет плюсом</WishHeading>
+            <WishHeading>{t('Будет плюсом')}</WishHeading>
             <Lines lines={wishes} />
           </>
         ) : null}
@@ -174,13 +180,11 @@ interface ReadyProps {
   readonly onAnswered: () => void;
 }
 
-const RESET = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-
 function limitText(resetsAt: string | undefined): string {
   const date = resetsAt ? new Date(resetsAt) : null;
   return date && !Number.isNaN(date.getTime())
-    ? `Новые расчёты появятся ${RESET.format(date)}.`
-    : 'Новые расчёты появятся в следующем месяце.';
+    ? t('Новые расчёты появятся {day}.', { day: dayMonth(date) })
+    : t('Новые расчёты появятся в следующем месяце.');
 }
 
 /** Совпадение во всех состояниях g16z: считаем, не вышло, нет профиля, мало требований, разбор. */
@@ -200,8 +204,8 @@ export function FitCard({
         <div className="vc2-pct">
           <div className="vc2-big">…</div>
           <div>
-            <b>Считаем совпадение</b>
-            {phone ? null : <p className="vc2-sub">Появится через минуту</p>}
+            <b>{t('Считаем совпадение')}</b>
+            {phone ? null : <p className="vc2-sub">{t('Появится через минуту')}</p>}
           </div>
         </div>
       </section>
@@ -210,27 +214,27 @@ export function FitCard({
   if (state === 'err') {
     return (
       <section className="vc2-card">
-        <ErrorRow text="Не удалось посчитать совпадение." onRetry={fit.retry} />
+        <ErrorRow text={t('Не удалось посчитать совпадение.')} onRetry={fit.retry} />
       </section>
     );
   }
   if (state === 'none') {
     return (
       <Notice
-        title="Нет профиля"
-        text={phone ? '' : 'Загрузите резюме, и посчитаем совпадение с этой вакансией.'}
+        title={t('Нет профиля')}
+        text={phone ? '' : t('Загрузите резюме, и посчитаем совпадение с этой вакансией.')}
       >
         <Link className="btn vc2-line" to={buildNodePath('p04')}>
-          Добавить опыт
+          {t('Добавить опыт')}
         </Link>
       </Notice>
     );
   }
   if (fit.view?.state === 'limited') {
-    return <Notice title="Расчёты на месяц закончились" text={limitText(fit.view.resetsAt)} />;
+    return <Notice title={t('Расчёты на месяц закончились')} text={limitText(fit.view.resetsAt)} />;
   }
   if (state === 'few' || !fit.view) {
-    return <Notice title="Мало требований для расчёта" text={fewText(fit.view, phone)} />;
+    return <Notice title={t('Мало требований для расчёта')} text={fewText(fit.view, phone)} />;
   }
   return <Ready view={fit.view} vacancyId={vacancyId} onAnswered={fit.retry} />;
 }

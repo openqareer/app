@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { Icon } from '../../kit';
 
 export interface HiddenChipProps {
@@ -11,7 +12,7 @@ export function HiddenChip({ showHidden, onShowHidden }: HiddenChipProps) {
     <div className="vt-hid-line">
       <button className="chip vt-hid-chip" type="button" aria-pressed={showHidden} onClick={() => onShowHidden(!showHidden)}>
         <Icon name="eyeoff" />
-        Показать скрытые
+        {t('Показать скрытые')}
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { MouseEvent } from 'react';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -18,26 +19,26 @@ export function StepTabs({ vacancyId, composing = false, onBack }: StepTabsProps
     onBack();
   };
   return (
-    <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
+    <nav className="tabs sec-tabs r6-steps" aria-label={t('Шаги')}>
       <div className="sec-tabs-in">
         {composing ? (
           <Link to={cardPath} onClick={back}>
             <Icon name="check" />
-            Вакансия
+            {t('Вакансия')}
           </Link>
         ) : (
           <Link to={cardPath} aria-current="page">
-            Вакансия
+            {t('Вакансия')}
           </Link>
         )}
         {composing ? (
           <Link to={cardPath} aria-current="page" onClick={(event) => event.preventDefault()}>
-            Отклик
+            {t('Отклик')}
           </Link>
         ) : (
-          <Link to={buildNodePath('o02', { responseId: vacancyId })}>Отклик</Link>
+          <Link to={buildNodePath('o02', { responseId: vacancyId })}>{t('Отклик')}</Link>
         )}
-        <Link to={buildNodePath('o01')}>Ответ</Link>
+        <Link to={buildNodePath('o01')}>{t('Ответ')}</Link>
       </div>
     </nav>
   );

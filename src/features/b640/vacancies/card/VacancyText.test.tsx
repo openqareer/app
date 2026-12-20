@@ -59,7 +59,10 @@ describe('VacancyText (B800)', () => {
 
   it('ссылка на площадку не повторяет «Как откликнуться»', () => {
     const input = { primaryUrl: 'https://hh.ru/vacancy/1' };
-    expect(sourceLinkOf(input, [])).toEqual(source);
+    expect(sourceLinkOf(input, [])).toEqual({
+      ...source,
+      fullLabel: 'Открыть вакансию на hh.ru',
+    });
     const site = {
       id: 'site',
       title: 'Сайт',

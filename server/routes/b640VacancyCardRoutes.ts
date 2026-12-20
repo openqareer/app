@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ApplyTarget } from '../../shared/applyTarget';
 import { applyRedirects } from '../vacancies/applyRedirect';
@@ -72,10 +73,10 @@ async function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: Fa
   if (id && deps.multiSourceEngine.isKnownVacancyGone?.(id)) {
     const closedAt = deps.multiSourceEngine.goneSince?.(id);
     const details = closedAt ? { closedAt } : undefined;
-    const message = 'Вакансия снята с площадки.';
+    const message = t('Вакансия снята с площадки.');
     return sendError(reply, request, 410, 'vacancy_gone', message, false, undefined, details);
   }
-  return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+  return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
 }
 
 /**
@@ -90,7 +91,7 @@ async function getVacancyMarket(deps: CardDeps, request: FastifyRequest, reply: 
   const id = (request.params as { id?: string }).id ?? '';
   const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
   if (!cluster)
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   const market = deps.marketSalaryEstimates?.estimate(
     cluster,
     (key) => deps.titleParseStore.getByKey(key) ?? undefined,
@@ -122,7 +123,7 @@ async function postVacancyLiveness(deps: CardDeps, request: FastifyRequest, repl
   const id = (request.params as { id?: string }).id ?? '';
   const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
   if (!cluster && !(id && deps.multiSourceEngine.isKnownVacancyGone?.(id))) {
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   }
   const closed = cluster
     ? await openedClusterGone(deps, request, { ...cluster, id })
@@ -140,7 +141,7 @@ async function postApplyTarget(deps: CardDeps, request: FastifyRequest, reply: F
   const id = (request.params as { id?: string }).id ?? '';
   const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
   if (!cluster)
-    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+    return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   const read = () =>
     resolveVacancyApplyTarget(deps.multiSourceEngine, cluster, applyRedirects.peek);
   const target = read();

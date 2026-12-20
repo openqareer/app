@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { buildNodePath } from '../../routes';
 import { Link } from '../../kit';
 import type { Acquaintance } from './acquaintances';
@@ -11,8 +12,8 @@ export interface AcquaintBlockProps {
 export function AcquaintBlock({ people }: AcquaintBlockProps) {
   if (people.length === 0) return null;
   return (
-    <Fold title={`Знакомые в компании · ${people.length}`}>
-      <section className="acq" aria-label="Знакомые в компании">
+    <Fold title={t('Знакомые в компании · {count}', { count: people.length })}>
+      <section className="acq" aria-label={t('Знакомые в компании')}>
         <ul className="rows">
           {people.map((person) => (
             <li className="row" key={person.key}>
@@ -24,7 +25,7 @@ export function AcquaintBlock({ people }: AcquaintBlockProps) {
           ))}
         </ul>
         <Link className="row-act" to={buildNodePath('p11')}>
-          Все связи
+          {t('Все связи')}
         </Link>
       </section>
     </Fold>

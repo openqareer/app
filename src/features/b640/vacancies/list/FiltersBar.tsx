@@ -1,8 +1,9 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useNarrowScreen } from '../../career/useNarrowScreen';
 import type { RoleTitlesRu } from '../../career/roleLabel';
 import { Icon } from '../../kit';
-import { vacanciesWord, type MoneyCurrency } from '../format';
+import { type MoneyCurrency } from '../format';
 import { FilterPane, type PaneProps } from './FilterPanes';
 import { HiddenChip, type HiddenChipProps } from './HiddenChip';
 import { CHIP_LIMIT, FILTER_KINDS, activeCount, chipsOf, hasChosen, labelOf, withoutChip, type FilterKind } from './filterModel';
@@ -31,7 +32,7 @@ export function RelocChip({ filters, onChange }: Pick<PaneProps, 'filters' | 'on
   return (
     <button className="chip vt-reloc" type="button" aria-pressed={filters.reloc} onClick={() => onChange({ ...filters, reloc: !filters.reloc })}>
       <Icon name="plane" />
-      Релокация
+      {t('Релокация')}
     </button>
   );
 }
@@ -40,8 +41,13 @@ function Popover(props: FiltersBarProps & { kind: FilterKind }) {
   const { kind, shown, onOpenKind } = props;
   const search = FILTER_KINDS.find((entry) => entry.kind === kind)?.search ?? '';
   return (
-    <div className="vt-pop" id={`pop-${kind}`} role="dialog" aria-label={`Фильтры: ${search}`}>
-      <div className="vt-pop-tabs" role="tablist" aria-label="Фильтры">
+    <div
+      className="vt-pop"
+      id={`pop-${kind}`}
+      role="dialog"
+      aria-label={t('Фильтры: {kind}', { kind: search })}
+    >
+      <div className="vt-pop-tabs" role="tablist" aria-label={t('Фильтры')}>
         {FILTER_KINDS.map((entry) => (
           <button key={entry.kind} className="vt-pop-tab" type="button" role="tab" aria-selected={entry.kind === kind} onClick={() => onOpenKind(entry.kind)}>
             {entry.name}
@@ -52,13 +58,31 @@ function Popover(props: FiltersBarProps & { kind: FilterKind }) {
       <HiddenChip showHidden={props.showHidden} onShowHidden={props.onShowHidden} />
       <div className="vt-pop-foot">
         <button className="btn is-quiet" type="button" onClick={props.onReset}>
-          Сбросить
+          {t('Сбросить')}
         </button>
         <button className="btn is-primary" type="button" onClick={() => onOpenKind(null)}>
-          {shown === null ? 'Показать' : `Показать ${shown} ${vacanciesWord(shown)}`}
+          {shown === null
+            ? t('Показать')
+            : t(
+                'Показать {shown, plural, one {# вакансию} few {# вакансии} many {# вакансий} other {# вакансии}}',
+                { shown },
+              )}
         </button>
       </div>
     </div>
+  );
+}
+
+function ChipItem({ label, onDrop }: { label: string; onDrop: () => void }) {
+  return (
+    <li>
+      <span className="vt-chip">
+        {label}
+        <button type="button" aria-label={t('Убрать: {label}', { label })} onClick={onDrop}>
+          <Icon name="close" />
+        </button>
+      </span>
+    </li>
   );
 }
 
@@ -78,32 +102,29 @@ function Chips({
   const shown = chips.slice(0, CHIP_LIMIT);
   const rest = chips.length - shown.length;
   return (
-    <ul className="vt-chips" aria-label="Выбранные фильтры">
+    <ul className="vt-chips" aria-label={t('Выбранные фильтры')}>
       <li className="only-mob">
         <RelocChip filters={filters} onChange={onChange} />
       </li>
       {onDropRelocationHelp ? <RelocationHelpItem onDrop={onDropRelocationHelp} /> : null}
       {shown.map((chip) => (
-        <li key={`${chip.kind}:${chip.id}`}>
-          <span className="vt-chip">
-            {chip.label}
-            <button type="button" aria-label={`Убрать: ${chip.label}`} onClick={() => onChange(withoutChip(filters, chip))}>
-              <Icon name="close" />
-            </button>
-          </span>
-        </li>
+        <ChipItem
+          key={`${chip.kind}:${chip.id}`}
+          label={chip.label}
+          onDrop={() => onChange(withoutChip(filters, chip))}
+        />
       ))}
       {rest > 0 ? (
         <li>
           <button className="vt-more" type="button" onClick={onMore}>
-            + ещё {rest}
+            {t('+ ещё {rest}', { rest })}
           </button>
         </li>
       ) : null}
       {hasChosen(filters) ? (
         <li>
           <button className="vt-reset" type="button" onClick={onReset}>
-            Сбросить всё
+            {t('Сбросить всё')}
           </button>
         </li>
       ) : null}
@@ -146,7 +167,7 @@ function DropBar({ props, root, more }: BarParts) {
   const { filters, currency, openKind, onOpenKind } = props;
   const phone = useNarrowScreen();
   return (
-    <div ref={root} className="vt-filters" role="group" aria-label="Фильтры вакансий">
+    <div ref={root} className="vt-filters" role="group" aria-label={t('Фильтры вакансий')}>
       <div className="vt-fbar">
         {FILTER_KINDS.map((entry) => {
           const open = openKind === entry.kind;
@@ -166,7 +187,7 @@ function DropBar({ props, root, more }: BarParts) {
       </div>
       <button className="vt-mfilter" type="button" aria-haspopup="dialog" aria-controls="vt-sheet" onClick={props.onOpenSheet}>
         <Icon name={phone ? 'sliders' : 'funnel'} />
-        {phone ? 'Все фильтры' : `Фильтры · ${activeCount(filters)}`}
+        {phone ? t('Все фильтры') : t('Фильтры · {count}', { count: activeCount(filters) })}
       </button>
       <Chips filters={filters} roleTitlesRu={props.roleTitlesRu} currency={currency} onChange={props.onChange} onReset={props.onReset} onMore={more} onDropRelocationHelp={props.onDropRelocationHelp} tail={phone ? props.tail : undefined} />
     </div>
