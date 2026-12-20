@@ -125,10 +125,10 @@ export const EN_CONTENT: SiteContent = {
       {
         question: 'How do I cancel?',
         answer:
-          'There is nothing to cancel: you pay for one month at a time and the plan runs until the end of that month.',
+          'Turn off auto-renewal in your account, under Subscription and payment. The plan runs until the end of the paid month. Without auto-renewal the next month is not charged.',
       },
       {
-        question: 'What happens after the month ends?',
+        question: 'What happens after I cancel?',
         answer: 'Your profile, roles and application history stay on Free.',
       },
       {
