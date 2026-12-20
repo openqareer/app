@@ -356,8 +356,10 @@ function LoadingSessionCard() {
 function SignedOutCard({ onNavigate }: { onNavigate: (path: string) => void }) {
   return (
     <section className="auth-card" aria-labelledby="verification-title">
-      <h1 id="verification-title">{t('Сначала войдите в аккаунт')}</h1>
-      <p>{t('После входа мы проверим адрес электронной почты.')}</p>
+      <div className="auth-card-header">
+        <h1 id="verification-title">{t('Сначала войдите в аккаунт')}</h1>
+        <p>{t('После входа мы проверим адрес электронной почты.')}</p>
+      </div>
       <button
         className="site-btn is-primary auth-submit-btn"
         type="button"
