@@ -51,6 +51,8 @@ export interface WorkdayDescriptionPool {
   markExpired(vacancyIds: readonly string[], atIso: string): number;
   /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
   sourcesWithPriority?(): readonly string[];
+  /** B891: текст записан; скрытая «без текста» карточка возвращается в каталог. */
+  textArrived?(vacancyId: string): void;
 }
 
 export interface WorkdayDescriptionReport {
@@ -423,6 +425,7 @@ export class WorkdayDescriptionBackfill {
     ) {
       return 'failed';
     }
+    this.write(() => this.pool.textArrived?.(vacancy.id));
     this.attempts.delete(vacancy.id);
     return 'loaded';
   }

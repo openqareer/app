@@ -799,6 +799,10 @@ CREATE INDEX IF NOT EXISTS catalog_entries_role
   ON catalog_entries(status, role_slug, place_slug, published_ms DESC, entry_key ASC);
 CREATE INDEX IF NOT EXISTS catalog_entries_path
   ON catalog_entries(status, path);
+-- B891: карточки без текста вакансии; строка = скрыта (флаг OPENQAREER_HIDE_NO_TEXT).
+CREATE TABLE IF NOT EXISTS catalog_text_hidden (
+  cluster_id TEXT PRIMARY KEY
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS catalog_entries_seen (
   cluster_id TEXT PRIMARY KEY,

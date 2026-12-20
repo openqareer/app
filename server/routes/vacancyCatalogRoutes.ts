@@ -450,6 +450,14 @@ function sendMovedVacancy(
 function detailOf(deps: RouteDeps, found: VacancyCluster) {
   const sourceId = found.id.startsWith('cluster-') ? found.id.slice('cluster-'.length) : undefined;
   const full = sourceId ? deps.multiSourceEngine.getVacancy(sourceId) : undefined;
+  // B891: страница без текста отвечает 200 с noindex; текст дочитывается в фоне, ответ не ждёт.
+  if (sourceId && !(full?.fullDescription ?? full?.description)?.trim()) {
+    try {
+      deps.multiSourceEngine.requestHhTextPriority?.([sourceId]);
+    } catch {
+      // Занятая база не роняет страницу: дочитает общий обход.
+    }
+  }
   return buildVacancyDetail(
     found,
     full?.fullDescription ?? full?.description,

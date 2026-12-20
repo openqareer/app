@@ -1475,6 +1475,7 @@ export class MultiSourceVacancyEngine {
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
         markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
         sourcesWithPriority: () => pool.sourcesWithDetailTextPriority?.() ?? [],
+        textArrived: (id) => pool.unhideCatalogText?.(id),
       },
       sourceIds: () =>
         [...this.sources.values()]
@@ -2899,8 +2900,7 @@ export class MultiSourceVacancyEngine {
       section: 'engine:cluster',
     });
     const seeds = clusterSeeds(clusters);
-    const siblings =
-      (await this.pool.clusterSiblingsAsync?.(seeds)) ?? this.clusterSiblings(seeds);
+    const siblings = (await this.pool.clusterSiblingsAsync?.(seeds)) ?? this.clusterSiblings(seeds);
     const active = withRuntimePlaces(clusters, candidates, siblings).filter(
       (cluster) => cluster.status === 'active',
     );

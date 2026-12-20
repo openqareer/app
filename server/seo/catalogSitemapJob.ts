@@ -21,6 +21,7 @@ import {
 } from './catalogIndexing';
 import { recordListingHistory, type ListingCount } from './catalogListingHistory';
 import { CATALOG_CARD_ROLLOUT_TABLE_SQL } from './catalogCardRollout';
+import { publicCatalogEntrySql } from '../vacancies/catalogTextHidden';
 import { CATALOG_RU_SUMMARY_VERSION } from './catalogRuSummary';
 import { CATALOG_RU_SUMMARIES_TABLE_SQL } from './catalogRuSummaryStore';
 import { buildSitemapFiles, type SitemapFile, type SitemapUrl } from './sitemapXml';
@@ -81,7 +82,7 @@ function indexableJobs(database: DatabaseSync, now: Date, portion: number): Site
               coalesce((SELECT ${restricted} FROM vacancy_clusters c
                          WHERE c.id = catalog_entries.cluster_id), 1) AS restricted
          FROM catalog_entries
-        WHERE status = 'active' AND path <> ''
+        WHERE ${publicCatalogEntrySql()}
           AND last_seen_ms >= ?
           AND (EXISTS (SELECT 1 FROM catalog_card_rollout r
                         WHERE r.cluster_id = catalog_entries.cluster_id)

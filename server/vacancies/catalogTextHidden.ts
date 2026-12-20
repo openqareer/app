@@ -1,0 +1,130 @@
+/**
+ * B891 (владелец 20.12): карточка без текста вакансии не видна в каталоге, поиске и sitemap.
+ *
+ * Признак хранится, а не считается при чтении каталога: таблица `catalog_text_hidden` (строка =
+ * скрыта). Её ведёт обход обслуживания (`scanCatalogText`), а запись текста в пул снимает скрытие
+ * сразу (`unhideCatalogText`): карточка сама возвращается в каталог. Данные пула не удаляются.
+ *
+ * Флаг `OPENQAREER_HIDE_NO_TEXT`: `off` — ничего; `count` — обход заполняет таблицу, каталог
+ * прежний (по ней считают, на сколько упадёт число вакансий); `on` — каталог скрывает.
+ */
+import type { DatabaseSync } from 'node:sqlite';
+import { createPassCursor } from '../maintenance/passCursor';
+import { meaningfulText } from './catalogMarkdown';
+import { poolPayload, registerPoolText } from './poolText';
+
+export const CATALOG_TEXT_HIDDEN_TABLE_SQL = `CREATE TABLE IF NOT EXISTS catalog_text_hidden (
+  cluster_id TEXT PRIMARY KEY
+) STRICT, WITHOUT ROWID`;
+
+export type HideNoTextMode = 'off' | 'count' | 'on';
+
+export function hideNoTextMode(value: string | undefined): HideNoTextMode {
+  return value === 'count' || value === 'on' ? value : 'off';
+}
+
+/** Условие «карточка не скрыта»; ставится рядом с `status = 'active' AND path <> ''`. */
+export const CATALOG_TEXT_VISIBLE_SQL =
+  'NOT EXISTS (SELECT 1 FROM catalog_text_hidden h WHERE h.cluster_id = catalog_entries.cluster_id)';
+
+/** Одно общее правило открытого каталога: и страницы, и счётчик берут его отсюда. */
+export function publicCatalogEntrySql(
+  mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+): string {
+  const base = "status = 'active' AND path <> ''";
+  return mode === 'on' ? `${base} AND ${CATALOG_TEXT_VISIBLE_SQL}` : base;
+}
+
+const POOL_ID_FROM = 'cluster-'.length + 1;
+const WINDOW_ROWS = 500;
+
+interface ScanRow {
+  readonly rowid: number;
+  readonly cluster_id: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly full: string | null;
+  readonly short: string | null;
+}
+
+/** Текст есть, когда его даёт хоть одно из трёх мест, которые читает страница (`catalogCardHasText`). */
+export function entryHasText(row: Pick<ScanRow, 'title' | 'summary' | 'full' | 'short'>): boolean {
+  return [row.full, row.short, row.summary].some(
+    (text) => meaningfulText(text ?? '', row.title) !== '',
+  );
+}
+
+export interface TextScanState {
+  readonly after: number;
+  readonly scanned: number;
+  readonly hidden: number;
+  readonly pass: number;
+}
+
+const START: TextScanState = { after: 0, scanned: 0, hidden: 0, pass: 0 };
+
+function isState(value: unknown): value is TextScanState {
+  const state = value as TextScanState | null;
+  return typeof state?.after === 'number' && typeof state.hidden === 'number';
+}
+
+function prepareScan(database: DatabaseSync) {
+  return {
+    window: database.prepare(
+      `SELECT e.rowid AS rowid, e.cluster_id, e.title, e.summary,
+            json_extract(${poolPayload('p')}, '$.fullDescription') AS full,
+            json_extract(${poolPayload('p')}, '$.description') AS short
+       FROM catalog_entries e
+       LEFT JOIN vacancy_pool p ON p.id = substr(e.cluster_id, ${POOL_ID_FROM})
+      WHERE e.rowid > ? AND e.status = 'active' AND e.path <> ''
+      ORDER BY e.rowid LIMIT ?`,
+    ),
+    hide: database.prepare('INSERT OR IGNORE INTO catalog_text_hidden (cluster_id) VALUES (?)'),
+    show: database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?'),
+  };
+}
+
+export function createCatalogTextScan(database: DatabaseSync, windowRows: number = WINDOW_ROWS) {
+  registerPoolText(database);
+  database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
+  const saved = createPassCursor(database, {
+    name: 'catalog-text-hidden',
+    version: '1',
+    accepts: isState,
+  });
+  const { window, hide, show } = prepareScan(database);
+
+  return {
+    /** Одно окно; в конце круга курсор возвращается к началу, новые карточки проверит следующий круг. */
+    step(): TextScanState & { readonly passFinished: boolean } {
+      const state = saved.load() ?? START;
+      const rows = window.all(state.after, windowRows) as unknown as ScanRow[];
+      const passFinished = rows.length < windowRows;
+      database.exec('BEGIN IMMEDIATE');
+      try {
+        const hidden = rows.filter((row) => !entryHasText(row));
+        rows.filter(entryHasText).forEach((row) => show.run(row.cluster_id));
+        hidden.forEach((row) => hide.run(row.cluster_id));
+        const tally: TextScanState = {
+          after: rows.at(-1)?.rowid ?? state.after,
+          scanned: state.scanned + rows.length,
+          hidden: state.hidden + hidden.length,
+          pass: state.pass,
+        };
+        saved.save(
+          passFinished ? { after: 0, scanned: 0, hidden: 0, pass: state.pass + 1 } : tally,
+        );
+        database.exec('COMMIT');
+        return { ...tally, passFinished };
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+}
+
+/** Текст пришёл в пул: карточка возвращается в каталог без ожидания круга обхода. */
+export function unhideCatalogText(database: DatabaseSync, poolId: string): void {
+  database.prepare('DELETE FROM catalog_text_hidden WHERE cluster_id = ?').run(`cluster-${poolId}`);
+}

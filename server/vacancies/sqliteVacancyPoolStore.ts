@@ -27,6 +27,7 @@ import {
 } from './poolPruneBatches';
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
 import { readDiskCapacity } from './diskCapacity';
+import { publicCatalogEntrySql, unhideCatalogText } from './catalogTextHidden';
 import { freeSpaceCritical, hasRoomMb } from './diskGuard';
 import { createWalGate } from './textFillGuard';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
@@ -170,8 +171,10 @@ import { CLOSED_SELECTION_TTL_MS, memoizeClosedSelection } from './closedSelecti
 const CATALOG_TOTALS_SLICE_ROWS = 20_000;
 const CATALOG_ACTIVE_CLUSTERS_SQL = `SELECT coalesce(sum(json_extract(cluster_json, '$.status') = 'active'), 0) AS active FROM vacancy_clusters`;
 const TEXT_BACKFILL_MIN_ROOM_MB = 10 * 1024;
-const PUBLIC_CATALOG_ENTRY = "status = 'active' AND path <> ''";
-const CATALOG_ENTRIES_TOTAL_SQL = `SELECT count(*) AS n FROM catalog_entries WHERE ${PUBLIC_CATALOG_ENTRY}`;
+/** Открытый каталог; при `OPENQAREER_HIDE_NO_TEXT=on` без скрытых «без текста» (B891). Читается при каждом запросе. */
+const publicCatalogEntry = (): string => publicCatalogEntrySql();
+const CATALOG_ENTRIES_TOTAL_SQL = () =>
+  `SELECT count(*) AS n FROM catalog_entries WHERE ${publicCatalogEntry()}`;
 const CATALOG_LISTINGS_SQL = `SELECT place_slug, max(place_label) AS place_label,
                 NULL AS role_slug, NULL AS role_label, NULL AS role_title,
                 count(*) AS count
@@ -2709,6 +2712,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B891: площадки, где есть открытая человеком карточка без текста; одним запросом на такт. */
+  /** B891: текст пришёл — карточка возвращается в каталог без ожидания круга обхода. */
+  unhideCatalogText(poolId: string): void {
+    unhideCatalogText(this.database, poolId);
+  }
+
   sourcesWithDetailTextPriority(): string[] {
     return (
       this.database.prepare('SELECT DISTINCT source_id FROM detail_text_priority').all() as Array<{
@@ -3575,7 +3583,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       const [activeRows, listingRows, entryRows] = await Promise.all([
         readInWorker<{ active: number }>(this.database, CATALOG_ACTIVE_CLUSTERS_SQL),
         readInWorker<CatalogListingRow>(this.database, CATALOG_LISTINGS_SQL),
-        readInWorker<{ n: number }>(this.database, CATALOG_ENTRIES_TOTAL_SQL),
+        readInWorker<{ n: number }>(this.database, CATALOG_ENTRIES_TOTAL_SQL()),
       ]);
       return this.writeCatalogTotals(
         activeRows[0]?.active ?? 0,
@@ -3613,7 +3621,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     observedAt: string,
     computedAt: string,
     listings: CatalogListingSummary[] = this.countCatalogListings(),
-    entriesTotal: number = this.countCatalogEntries(PUBLIC_CATALOG_ENTRY, []),
+    entriesTotal: number = this.countCatalogEntries(publicCatalogEntry(), []),
   ): CatalogTotalsRow {
     this.database
       .prepare(
@@ -3702,7 +3710,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   loadCatalogEntriesPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 50_000));
-    const where = [PUBLIC_CATALOG_ENTRY];
+    const where = [publicCatalogEntry()];
     const filterParams: SQLInputValue[] = [];
     if (query.place) {
       where.push('place_slug = ?');
