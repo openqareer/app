@@ -72,7 +72,8 @@ export async function runWithAccount<T>(
 ): Promise<T> {
   const holder = newHolder(read);
   return storage.run(holder, async () => {
-    if (read) holder.accounts.set(candidateId, await read(candidateId, new Date().toISOString()));
+    // Чтение упало: аккаунта в держателе нет, ворота ответят «недоступно», фон пропустит проход.
+    if (read) await read(candidateId, new Date().toISOString()).then((found) => holder.accounts.set(candidateId, found), () => undefined);
     try {
       return await run();
     } finally {

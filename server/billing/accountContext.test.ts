@@ -105,6 +105,33 @@ describe('B859: аккаунт для синхронных ворот лежит
     expect(lookupAccount('c1').kind).toBe('miss');
   });
 
+  it('runWithAccount: чтение упало — ошибка наружу не уходит, ворота отвечают «недоступно»', async () => {
+    const seen = await runWithAccount(async () => { throw new Error('pg down'); }, 'c1', async () => ({
+      gate: plan(gateAccess(postgresDeps, 'c1', 'background')),
+    }));
+    expect(seen).toEqual({ gate: 'unavailable' });
+  });
+
+  it('ответ потоком: держатель открыт, пока поток пишется, и закрыт после ответа', async () => {
+    const { Readable } = await import('node:stream');
+    const app = Fastify();
+    registerAccountContext(app, () => async () => account('max'));
+    const seen: string[] = [];
+    app.get('/stream/:id', async (request, reply) => {
+      const { id } = request.params as { id: string };
+      await warmAccount(id);
+      const body = new Readable({ read() {} });
+      body.push('a');
+      setTimeout(() => { seen.push(plan(gateAccess(postgresDeps, id, 'stream-chunk'))); body.push('b'); body.push(null); }, 40);
+      return reply.type('text/plain').send(body);
+    });
+    await app.ready();
+    apps.push(app);
+    expect((await app.inject({ url: '/stream/c1' })).body).toBe('ab');
+    expect(seen).toEqual(['max']);
+    expect(lookupAccount('c1').kind).toBe('miss');
+  });
+
   it('запрос сам меняет тариф: после forgetAccounts ворота перечитывают аккаунт', async () => {
     const reader = vi.fn(async () => account('pro'));
     const { app } = await server(reader);
