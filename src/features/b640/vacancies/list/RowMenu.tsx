@@ -241,6 +241,15 @@ function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runne
   );
 }
 
+function BadDate({ id }: { readonly id: string }) {
+  return (
+    <p className="va-err va-m-err" id={id} role="alert">
+      <Icon name="warn" />
+      {t('Нет такой даты')}
+    </p>
+  );
+}
+
 function AppliedView({ uid, runner, actions, cluster, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; cluster: MatchedVacancyItem['cluster']; onBack: () => void }) {
   const applyId = useApplyTarget(cluster);
   const [text, setText] = useState(todayField);
@@ -257,7 +266,9 @@ function AppliedView({ uid, runner, actions, cluster, onBack }: { uid: string; r
       <div className="va-m-b">
         <div className="va-m-row">
           <div className="va-m-f is-date">
-            <label htmlFor={`va-d-${uid}`}>\1</label>
+            <label htmlFor={`va-d-${uid}`}>
+              {wide ? t('Когда откликнулись, дд.мм') : t('Дата')}
+            </label>
             <input
               id={`va-d-${uid}`}
               type="text"
@@ -270,12 +281,7 @@ function AppliedView({ uid, runner, actions, cluster, onBack }: { uid: string; r
             />
           </div>
         </div>
-        {badDate ? (
-          <p className="va-err va-m-err" id={`va-d-e-${uid}`} role="alert">
-            <Icon name="warn" />
-            {t('Нет такой даты')}
-          </p>
-        ) : null}
+        {badDate ? <BadDate id={`va-d-e-${uid}`} /> : null}
       </div>
       {runner.error ? <ErrorLine text={runner.error} onRetry={runner.retry} /> : null}
       <div className="va-m-foot">

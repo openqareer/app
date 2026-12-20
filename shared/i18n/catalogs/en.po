@@ -1573,6 +1573,7 @@ msgid "дано {since}"
 msgstr "given {since}"
 
 #. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/RowMenu.tsx:270
 #: src/features/b640/vacancies/list/sortModel.ts:27
 msgid "Дата"
 msgstr "Date"
@@ -1599,7 +1600,7 @@ msgid "Даты"
 msgstr "Dates"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:265
+#: src/features/b640/vacancies/list/RowMenu.tsx:276
 msgid "дд.мм"
 msgstr "dd.mm"
 
@@ -1614,7 +1615,7 @@ msgid "Действия"
 msgstr "Actions"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:305
+#: src/features/b640/vacancies/list/RowMenu.tsx:311
 #: src/features/b640/vacancies/list/VacancyRow.tsx:149
 #: src/features/b640/vacancies/list/WideRowCells.tsx:143
 msgid "Действия: {name}"
@@ -2877,6 +2878,11 @@ msgid "Когда"
 msgstr "When"
 
 #. js-lingui-explicit-id
+#: src/features/b640/vacancies/list/RowMenu.tsx:270
+msgid "Когда откликнулись, дд.мм"
+msgstr "Date applied, dd.mm"
+
+#. js-lingui-explicit-id
 #: src/features/b640/profile/ExperienceFields.tsx:188
 #: src/features/b640/profile/ReviewScreen.tsx:36
 msgid "Команда"
@@ -4104,7 +4110,7 @@ msgid "нет профиля"
 msgstr "no profile yet"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:276
+#: src/features/b640/vacancies/list/RowMenu.tsx:248
 msgid "Нет такой даты"
 msgstr "No such date"
 
@@ -4937,7 +4943,7 @@ msgid "Отменить: {what}, {day}"
 msgstr "Undo: {what}, {day}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/vacancies/list/RowMenu.tsx:288
+#: src/features/b640/vacancies/list/RowMenu.tsx:294
 msgid "Отметить"
 msgstr "Mark"
 
@@ -7323,7 +7329,7 @@ msgstr "Saved"
 #: src/features/b640/profile/IncomeRows.tsx:93
 #: src/features/b640/profile/PhotoScreen.tsx:230
 #: src/features/b640/profile/RoleLanguagesButton.tsx:56
-#: src/features/b640/vacancies/list/RowMenu.tsx:288
+#: src/features/b640/vacancies/list/RowMenu.tsx:294
 #: src/features/b640/vacancies/list/VacancyRow.tsx:154
 #: src/features/b640/vacancies/list/WideRowCells.tsx:123
 msgid "Сохранить"
@@ -7360,7 +7366,7 @@ msgstr "Save photo"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/PhotoScreen.tsx:47
-#: src/features/b640/vacancies/list/RowMenu.tsx:288
+#: src/features/b640/vacancies/list/RowMenu.tsx:294
 msgid "Сохраняем…"
 msgstr "Saving…"
 
@@ -7867,7 +7873,7 @@ msgstr "No longer relevant"
 
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/RowMenu.tsx:169
-#: src/features/b640/vacancies/list/RowMenu.tsx:256
+#: src/features/b640/vacancies/list/RowMenu.tsx:265
 msgid "Уже откликнулись"
 msgstr "Already applied"
 
