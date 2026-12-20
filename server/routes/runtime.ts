@@ -513,33 +513,21 @@ function registerEntryFallback(
       // Each surface has its own prerendered first paint. Serving the
       // workspace document on `/admin` left administrators looking at the
       // candidate cabinet for seconds while the bundle arrived (B089).
+      const send = (document: string) =>
+        sendEntryDocument(request, reply, document, config.staticRoot, pageCurrency);
       const localized = localizedDocumentFor(request.url, config.staticRoot);
-      if (localized) {
-        return sendEntryDocument(reply, localized, config.staticRoot, request.url);
-      }
+      if (localized) return send(localized);
       const missing = localizedNotFoundFor(request.url, config.staticRoot);
       if (missing) {
         reply.code(404);
-        return sendEntryDocument(reply, missing, config.staticRoot, request.url);
+        return send(missing);
       }
       const path = request.url.split('?')[0] ?? '';
       if (!isClientRoute(path) && existsSync(join(config.staticRoot, NOT_FOUND_DOCUMENT))) {
         reply.code(404);
-        return sendEntryDocument(
-          request,
-          reply,
-          NOT_FOUND_DOCUMENT,
-          config.staticRoot,
-          pageCurrency,
-        );
+        return send(NOT_FOUND_DOCUMENT);
       }
-      return sendEntryDocument(
-        request,
-        reply,
-        entryDocumentFor(request.url, config.staticRoot),
-        config.staticRoot,
-        pageCurrency,
-      );
+      return send(entryDocumentFor(request.url, config.staticRoot));
     }
     return sendError(reply, request, 404, 'route_not_found', 'Такого маршрута нет.', false);
   });
