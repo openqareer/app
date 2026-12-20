@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { t } from '../../../../shared/i18n/t';
 import { Icon, Link } from '../kit';
 import { InterviewActions } from '../responses/InterviewActions';
 import { buildNodePath } from '../routes';
@@ -10,10 +10,12 @@ export function AfterInterviewBlock({ data }: { readonly data: AfterInterview })
     <>
       <section className="lead" aria-labelledby="today-debrief">
         <h2 className="lead-title" id="today-debrief">
-          Как прошло интервью {data.employer ? `с ${data.employer}` : `по «${data.role}»`}?
+          {data.employer
+            ? t('Как прошло интервью с {employer}?', { employer: data.employer })
+            : t('Как прошло интервью по «{role}»?', { role: data.role })}
         </h2>
         <p className="lead-sub">
-          {data.employer ?? data.role} · интервью {data.when}
+          {t('{who} · интервью {when}', { who: data.employer ?? data.role, when: data.when })}
         </p>
         <div className="actions">
           <InterviewActions
@@ -28,12 +30,17 @@ export function AfterInterviewBlock({ data }: { readonly data: AfterInterview })
       {data.waiting > 0 ? (
         <section className="mod" aria-labelledby="today-waiting">
           <h3 className="mod-title" id="today-waiting">
-            Ещё {pluralRu(data.waiting, ['отклик ждёт', 'отклика ждут', 'откликов ждут'])} вас
+            {t(
+              'Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас',
+              { waiting: data.waiting },
+            )}
           </h3>
-          {data.nearest ? <p className="mod-text">Ближайшее: {data.nearest}.</p> : null}
+          {data.nearest ? (
+            <p className="mod-text">{t('Ближайшее: {nearest}.', { nearest: data.nearest })}</p>
+          ) : null}
           <div className="actions">
             <Link className="row-act" to={buildNodePath('o01')}>
-              Открыть «Отклики»
+              {t('Открыть «Отклики»')}
               <Icon name="right" />
             </Link>
           </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import type { ReactNode } from 'react';
 import { Button, Icon, Link } from '../../kit';
 import { pressSend } from '../../apply/applyIntent';
@@ -47,7 +48,7 @@ export function ErrorCard({
         <Icon name="warn" />
         <span>{text}</span>
         <button className="btn is-line" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       </p>
     </section>

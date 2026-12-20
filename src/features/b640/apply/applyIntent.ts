@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 /** Вакансии, у которых нажали «Откликнуться»: открытие адреса само нажатием не считается. */
 const pressed = new Set<string>();
 
@@ -16,5 +17,5 @@ const LETTER_PATH = /\/app\/responses\/([^/?]+)\/letter(?:\?|$)/u;
 /** «Отправить» вне экрана отклика — тоже нажатие; в адресе стоит отклик или вакансия. */
 export function pressSend(action: { readonly label: string }, path: string): void {
   const id = LETTER_PATH.exec(path)?.[1];
-  if (id && action.label === 'Отправить') pressApply(decodeURIComponent(id));
+  if (id && action.label === t('Отправить')) pressApply(decodeURIComponent(id));
 }

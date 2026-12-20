@@ -1,3 +1,4 @@
+import { t } from '../../../../../shared/i18n/t';
 import { useCallback, useEffect, useRef } from 'react';
 import type { OwnVacancy } from '../../../../../shared/b640OwnVacancy';
 import type { ApplicationView } from '../../../applications/applicationsApi';
@@ -6,7 +7,7 @@ import { useToast } from '../../kit';
 import { savedEntry } from '../cityChoice';
 import { isSaved, type VacancyLinks } from '../vacancyLinks';
 
-const FAILED = 'Не удалось изменить сохранённые. Попробуйте ещё раз.';
+const FAILED = t('Не удалось изменить сохранённые. Попробуйте ещё раз.');
 
 type OwnLinks = Pick<VacancyLinks, 'byCluster' | 'toggleOwnSaved'>;
 
@@ -39,9 +40,9 @@ function useToggleWithUndo<L extends Pick<VacancyLinks, 'byCluster'>, T>(
           if (!wasSaved) return;
           // Вторая отметка возвращает вакансию из архива, как первый щелчок по ☆.
           toast.show({
-            text: 'Убрано из сохранённых',
+            text: t('Убрано из сохранённых'),
             undo: {
-              label: 'Отменить',
+              label: t('Отменить'),
               onUndo: () => void toggle(latest.current, item).catch(fail),
             },
           });

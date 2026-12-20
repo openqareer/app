@@ -49,7 +49,8 @@ jobs:
   # Anything else (direct push, stale merge, manual run) runs every gate.
   # Three modes keep the 20-job account limit free for parallel PRs:
   # light  - a PR push: one quick-gates job + one job with the affected tests
-  #          (8 shards when the diff reaches more than 250 browser tests).
+  #          (8 shards when the diff reaches more than 250 browser tests
+  #          or changes the interface dictionary).
   # full   - a PR labelled merge-ready (or merge_group / manual run / a push to
   #          main that no PR verified): every gate, sharded. Its success posts
   #          the commit status "Full verify" that the ruleset on main requires.
@@ -185,14 +186,18 @@ jobs:
           listing="$(npx playwright test --list --only-changed="$base" --pass-with-no-tests)"
           total="$(printf '%s\n' "$listing" | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' | tail -1)"
           total="${total:-0}"
-          if [ "$total" -gt "$SHARD_THRESHOLD" ]; then
+          # Almost every module imports the interface dictionary: such a diff reaches
+          # 1036 unit files, 25 of the 30 minutes on one machine (#1999, 20.12).
+          dictionary="$(git diff --name-only "$base" HEAD -- shared/i18n/catalogs | wc -l)"
+          if [ "$total" -gt "$SHARD_THRESHOLD" ] || [ "$dictionary" -gt 0 ]; then
             count=8
             shards='[1,2,3,4,5,6,7,8]'
           else
             count=1
             shards='[1]'
           fi
-          printf 'browser tests=%s threshold=%s shards=%s\n' "$total" "$SHARD_THRESHOLD" "$count"
+          printf 'browser tests=%s threshold=%s dictionary files=%s shards=%s\n' \
+            "$total" "$SHARD_THRESHOLD" "$dictionary" "$count"
           printf 'count=%s\nshards=%s\n' "$count" "$shards" >> "$GITHUB_OUTPUT"
 
   # The queue does not cancel the run of a group it rebuilt; do it here.
@@ -328,8 +333,9 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Unit tests reachable from the diff
-        if: matrix.shard == 1
-        run: npx vitest run --changed "${{ steps.base.outputs.sha }}" --passWithNoTests
+        run: >-
+          npx vitest run --changed "${{ steps.base.outputs.sha }}" --passWithNoTests
+          --shard=${{ matrix.shard }}/${{ needs.plan.outputs.affected_shard_count }}
 
       - name: Tree-wide invariant tests
         if: matrix.shard == 1
