@@ -9007,7 +9007,7 @@ msgstr "The score shows how many of the job’s requirements your experience cov
 #. js-lingui-explicit-id
 #: src/features/b640/vacancies/list/wideModel.ts:87
 msgid "Процент показывает, сколько требований вакансии есть в вашем опыте: {matched} из {total}{partial, plural, =0 {} other { и ещё # частично}} дают {percent} %. Пожелания «будет плюсом» процент не снижают."
-msgstr "The percentage shows how many of the job’s requirements you have in your experience: {matched} of {total}{partial, plural, =0 {} other { plus # partly}} gives {percent}%. Nice-to-haves don’t lower it."
+msgstr "The percentage shows how many of the job’s requirements you have in your experience: {matched} of {total}{partial, plural, =0 {} one { plus # partly} other { plus # partly}} gives {percent}%. Nice-to-haves don’t lower it."
 
 #. js-lingui-explicit-id
 #: src/features/vacancies/vacancyFitModel.ts:47
