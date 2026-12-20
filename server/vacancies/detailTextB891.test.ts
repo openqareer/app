@@ -172,20 +172,39 @@ describe('B891: backfill is polite and disk-aware', () => {
     expect(asked.length).toBeGreaterThan(0);
   });
 
-  it('with no room the step asks nobody, whatever the source', async () => {
+  it('a shut room gate stops the ATS Oracle family but not an ordinary source', async () => {
     const merged: UnifiedVacancy[] = [];
+    const asked: string[] = [];
+    const base = pool(['ats-workday-nvidia:1'], merged);
+    const oracle = oraclePool();
     const backfill = new WorkdayDescriptionBackfill({
-      pool: pool(['ats-workday-nvidia:1'], merged),
-      sourceIds: () => ['ats-workday-nvidia'],
-      fetchDetail: async () => ({
-        status: 200,
-        payload: { jobPostingInfo: { jobDescription: '<p>Body</p>' } },
-      }),
+      pool: {
+        ...base,
+        loadVacanciesWithoutFullText: (sourceId, limit, exclude) =>
+          sourceId.startsWith('ats-oracle-')
+            ? oracle.loadVacanciesWithoutFullText(sourceId, limit, exclude)
+            : [
+                vacancy(
+                  'ats-workday-nvidia:1',
+                  sourceId,
+                  'https://nvidia.wd5.myworkdayjobs.com/en-US/site/job/x_1',
+                ),
+              ],
+      },
+      sourceIds: () => ['ats-workday-nvidia', boards[0]!],
+      fetchDetail: async (url) => {
+        asked.push(url);
+        return { status: 200, payload: { jobPostingInfo: { jobDescription: '<p>Body</p>' } } };
+      },
       sleep: async () => undefined,
       hasRoom: () => false,
     });
-    const report = await backfill.step();
-    expect(report.requested).toBe(0);
+    await backfill.step();
+    expect(merged).toHaveLength(1);
+    expect(
+      asked.every((url) => url.includes('myworkdayjobs') || !url.includes('oraclecloud')),
+    ).toBe(true);
+    expect(asked.some((url) => url.includes('oraclecloud'))).toBe(false);
   });
 });
 
@@ -210,7 +229,7 @@ describe('B891: mass fill flag, hosts, duplicates, 403, WAL', () => {
         return undefined as never;
       },
       markExpired: () => 0,
-      hasPriority: (sourceId) => priority.has(sourceId),
+      sourcesWithPriority: () => [...priority],
     };
     return { pool, merged };
   };
@@ -295,5 +314,32 @@ describe('B891: mass fill flag, hosts, duplicates, 403, WAL', () => {
     expect(gate(500)).toBe(false);
     expect(gate(399)).toBe(true);
     expect(gate(550)).toBe(true);
+  });
+});
+
+describe('B891: one pool query per tick, not one per board', () => {
+  it('2 700 boards with the mass flag off cost one priority query and no board reads', async () => {
+    const many = Array.from(
+      { length: 2700 },
+      (_, i) => `ats-oracle-h${i}.fa.us2.oraclecloud.com/jobsearch`,
+    );
+    let priorityCalls = 0;
+    let loads = 0;
+    const backfill = new WorkdayDescriptionBackfill({
+      pool: {
+        loadVacanciesWithoutFullText: async () => ((loads += 1), []),
+        mergeSourceSlice: () => undefined as never,
+        markExpired: () => 0,
+        sourcesWithPriority: () => ((priorityCalls += 1), []),
+      },
+      sourceIds: () => many,
+      fetchDetail: async () => ({ status: 404 }),
+      sleep: async () => undefined,
+      massFill: () => false,
+    });
+    await backfill.step();
+    await backfill.step();
+    expect(priorityCalls).toBe(2);
+    expect(loads).toBe(0);
   });
 });

@@ -2708,7 +2708,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return { found };
   }
 
-  /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
+  /** B891: площадки, где есть открытая человеком карточка без текста; одним запросом на такт. */
+  sourcesWithDetailTextPriority(): string[] {
+    return (
+      this.database.prepare('SELECT DISTINCT source_id FROM detail_text_priority').all() as Array<{
+        source_id: string;
+      }>
+    ).map((row) => row.source_id);
+  }
+
   /**
    * B891: дозаполнение сотен тысяч текстов растит базу. Запас (диск + свободные страницы) ниже
    * `TEXT_BACKFILL_MIN_ROOM_MB` останавливает его: приём новых вакансий встаёт на 8 ГБ, до этого запас
@@ -2719,6 +2727,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.fillWalGate(wal) && hasRoomMb(this.database, TEXT_BACKFILL_MIN_ROOM_MB);
   }
 
+  /** Те из `ids` площадки, что живы и всё ещё без текста; порядок — как у `ids` (B761). */
   reloadVacanciesWithoutFullText(sourceId: string, ids: readonly string[]): UnifiedVacancy[] {
     const statement = this.database.prepare(
       `SELECT ${poolPayload()} AS payload FROM vacancy_pool
@@ -3823,7 +3832,9 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   async clusterSiblingsAsync(seeds: readonly string[]): Promise<ClusterSibling[]> {
     if (this.databasePath === ':memory:') return this.clusterSiblings(seeds);
     const params = clusterSiblingsParams(seeds, []);
-    return parseClusterSiblings(await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params));
+    return parseClusterSiblings(
+      await this.snapshotRowReader().read(CLUSTER_SIBLINGS_SQL, params),
+    );
   }
 
   getCluster(clusterId: string): VacancyCluster | undefined {

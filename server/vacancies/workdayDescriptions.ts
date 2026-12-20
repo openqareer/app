@@ -49,8 +49,8 @@ export interface WorkdayDescriptionPool {
   ): UnifiedVacancy[] | Promise<UnifiedVacancy[]>;
   mergeSourceSlice(sourceId: string, vacancies: readonly UnifiedVacancy[]): unknown;
   markExpired(vacancyIds: readonly string[], atIso: string): number;
-  /** B891: на доске есть карточка, которую открыл человек; её читают всегда. */
-  hasPriority?(sourceId: string): boolean;
+  /** B891: площадки с карточкой, которую открыл человек; её читают всегда. Один запрос на такт. */
+  sourcesWithPriority?(): readonly string[];
 }
 
 export interface WorkdayDescriptionReport {
@@ -275,16 +275,21 @@ export class WorkdayDescriptionBackfill {
   private dueSources(nowMs: number): { working: SourceAt[]; probes: SourceAt[] } {
     const room = this.hasRoom();
     const mass = this.massFill();
+    const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
     const eligible = this.sourceIds()
       .map((sourceId, position) => ({ sourceId, position }))
       .filter(({ sourceId }) => isDetailTextSource(sourceId))
       .filter(({ sourceId }) => (this.nextDueAt.get(sourceId) ?? 0) <= nowMs)
       .filter(({ sourceId }) => {
-        // B891: открытую человеком карточку читают всегда; остальное — когда есть место и (для семейств) флаг.
-        if (this.pool.hasPriority?.(sourceId)) return true;
-        return room && (detailTextSourceFor(sourceId)?.family === undefined || mass);
+        // B891: сторож и флаг — только для семейств досок; прежние источники работают как до него.
+        // Открытую человеком карточку семейства читают всегда.
+        return (
+          detailTextSourceFor(sourceId)?.family === undefined ||
+          priority.has(sourceId) ||
+          (room && mass)
+        );
       });
-    const due = this.withinFamilyPace(eligible, nowMs);
+    const due = this.withinFamilyPace(eligible, nowMs, priority);
     const isProbe = ({ sourceId }: SourceAt) =>
       this.idle.has(sourceId) || !this.nextDueAt.has(sourceId);
     const probes = due.filter(isProbe);
@@ -302,7 +307,11 @@ export class WorkdayDescriptionBackfill {
    * B891: семейство делит такт (не больше `perTick` досок), одна доска хоста за такт, хост
    * выдерживает паузу; те, кого дольше не спрашивали, идут первыми. Открытые карточки счёт не расходуют.
    */
-  private withinFamilyPace(eligible: SourceAt[], nowMs: number): SourceAt[] {
+  private withinFamilyPace(
+    eligible: SourceAt[],
+    nowMs: number,
+    priority: ReadonlySet<string>,
+  ): SourceAt[] {
     const chosen = new Set<string>();
     const taken = new Map<string, number>();
     const hosts = new Set<string>();
@@ -315,7 +324,7 @@ export class WorkdayDescriptionBackfill {
     for (const item of ordered) {
       const kind = family(item)!;
       const host = `${kind.id}|${hostOf(item.sourceId, kind.id)}`;
-      if (this.pool.hasPriority?.(item.sourceId)) {
+      if (priority.has(item.sourceId)) {
         chosen.add(item.sourceId);
         continue;
       }
