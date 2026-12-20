@@ -94,7 +94,7 @@ async function writeVariant(
   const { candidateId } = subject;
   // Единица квоты та же, что у самого сообщения: вариант новой не списывает.
   const unit = messageUnit(message);
-  if (!requireTariffQuota(deps, request, reply, candidateId, 'applications', unit)) return reply;
+  if (!await requireTariffQuota(deps, request, reply, candidateId, 'applications', unit)) return reply;
   const wish = normalizeWish(job.body.wish);
   const text = await writeContactMessageVariant(deps, request, {
     candidateId,

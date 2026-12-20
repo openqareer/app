@@ -11,6 +11,8 @@
  * names the employer (B648: the owner lifted the 20.10 «no company» rule on
  * 12.11); the older `vacancies` rows still carry none.
  */
+import { formatVacancyCount } from './vacancyCount';
+
 export interface LandingVacancy {
   readonly title: string;
   readonly salary: string;
@@ -31,9 +33,9 @@ export interface LandingFeedRow {
 export interface LandingReach {
   /** Distinct employers of the active catalog. */
   readonly companies: number;
-  /** Active ATS boards and employer career sites. */
-  readonly careerSites: number;
-  /** Catalog cards published in the last 24 hours. */
+  /** Feeds we collect vacancies by company from, with an open vacancy (B890). */
+  readonly sources: number;
+  /** Catalog cards first seen in the last 24 hours (B890: not the board backlog). */
   readonly newToday: number;
 }
 
@@ -67,7 +69,7 @@ export const LANDING_STATS_SNAPSHOT: LandingStats = {
   remoteCount: 155_319,
   updatedAt: '2026-10-26',
   // Prod reading of 2026-11-12 (B648, owner-approved mockup).
-  reach: { companies: 67_726, careerSites: 13_514, newToday: 5_976 },
+  reach: { companies: 67_726, sources: 13_514, newToday: 5_976 },
   vacancies: [
     { title: 'Manager II, Developer Advocacy', salary: '$212–265 тыс. в год', country: 'США' },
     {
@@ -82,15 +84,6 @@ export const LANDING_STATS_SNAPSHOT: LandingStats = {
     { title: 'Главный бухгалтер', salary: '120–150 тыс. ₽ в месяц', country: 'Россия' },
   ],
 };
-
-/** 1 119 270 → «1,1 млн», 155 319 → «155 тыс.», 324 → «324». */
-export function formatPoolCount(value: number): string {
-  if (value >= 1_000_000) {
-    return `${(Math.floor(value / 100_000) / 10).toLocaleString('ru-RU')} млн`;
-  }
-  if (value >= 10_000) return `${Math.floor(value / 1_000)} тыс.`;
-  return value.toLocaleString('ru-RU');
-}
 
 /** Russian plural for «источник». */
 export function sourcesWord(value: number): string {
@@ -132,24 +125,14 @@ function plural(value: number, one: string, few: string, many: string): string {
   return many;
 }
 
-/** 67 726 → «67 тыс.», 5 976 → «5,9 тыс.», 320 → «320»; rounded down, never up. */
-function reachCount(value: number): string {
-  if (value >= 1_000 && value < 10_000) {
-    return `${(Math.floor(value / 100) / 10).toLocaleString('ru-RU')} тыс.`;
-  }
-  return formatPoolCount(value);
-}
-
-/** «67 тыс. компаний», «13 тыс. карьерных сайтов», «+5,9 тыс. за сутки». */
+/** «67 726 компаний», «13 514 источников», «+5 976 за сутки»: B890, the same exact format as the vacancy count. */
 export function landingReachChips(stats: LandingStats): readonly string[] {
   const reach = stats.reach ?? LANDING_STATS_SNAPSHOT.reach;
   if (!reach) return [];
-  const word = (value: number, one: string, few: string, many: string) =>
-    value >= 1_000 ? many : plural(value, one, few, many);
   return [
-    `${reachCount(reach.companies)} ${word(reach.companies, 'компания', 'компании', 'компаний')}`,
-    `${reachCount(reach.careerSites)} ${word(reach.careerSites, 'карьерный сайт', 'карьерных сайта', 'карьерных сайтов')}`,
-    `+${reachCount(reach.newToday)} за сутки`,
+    `${formatVacancyCount(reach.companies)} ${plural(reach.companies, 'компания', 'компании', 'компаний')}`,
+    `${formatVacancyCount(reach.sources)} ${sourcesWord(reach.sources)}`,
+    `+${formatVacancyCount(reach.newToday)} за сутки`,
   ];
 }
 
@@ -203,13 +186,13 @@ export function applyLandingStats(html: string, stats: LandingStats): string {
   if (!html.includes(LANDING_TOKENS.active)) return html;
   let out = html
     .split(LANDING_TOKENS.active)
-    .join(escapeHtml(formatPoolCount(stats.activeCount)))
+    .join(escapeHtml(formatVacancyCount(stats.activeCount)))
     .split(LANDING_TOKENS.sourcesWord)
     .join(sourcesWord(stats.sourceCount))
     .split(LANDING_TOKENS.sources)
     .join(String(stats.sourceCount))
     .split(LANDING_TOKENS.remote)
-    .join(escapeHtml(formatPoolCount(stats.remoteCount)))
+    .join(escapeHtml(formatVacancyCount(stats.remoteCount)))
     .split(LANDING_TOKENS.date)
     .join(formatPoolDate(stats.updatedAt))
     .split(LANDING_TOKENS.json)

@@ -8,10 +8,10 @@ import { faqStructuredData } from './publicSiteStructuredData';
 import {
   LANDING_STATS_SNAPSHOT,
   LANDING_TOKENS,
-  formatPoolCount,
   landingReachChips,
   type LandingStats,
 } from '../../../shared/landingStats';
+import { formatVacancyCount } from '../../../shared/vacancyCount';
 import { LANDING_STATS_SCRIPT_ID } from '../../../shared/landingStatsScriptId';
 import { capturedLandingStats } from './embeddedLandingStats';
 
@@ -171,7 +171,7 @@ function Contents({ current }: Readonly<{ current: string }>) {
 /** Pool numbers: tokens in the prerendered file, the server's reading in the browser. */
 function LiveCount({ stats }: Readonly<{ stats: LandingStats }>) {
   const tokens = stats.activeCount < 0;
-  const active = tokens ? LANDING_TOKENS.active : formatPoolCount(stats.activeCount);
+  const active = tokens ? LANDING_TOKENS.active : formatVacancyCount(stats.activeCount);
   const companies = tokens ? LANDING_TOKENS.reach(0) : (landingReachChips(stats)[0] ?? '');
   const json = tokens ? LANDING_TOKENS.json : JSON.stringify(stats).replace(/</gu, '\\u003c');
   return (

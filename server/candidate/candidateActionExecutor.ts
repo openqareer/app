@@ -160,7 +160,7 @@ export interface ExecuteBatchInput {
   readonly actions: readonly CandidateActionItem[];
   readonly nowIso?: string;
   readonly clientTimezone?: string;
-  readonly beforeExecute?: () => boolean;
+  readonly beforeExecute?: () => boolean | Promise<boolean>;
 }
 
 export interface ExecuteBatchResult {
@@ -232,7 +232,7 @@ export class CandidateActionExecutor {
   async executeBatch(input: ExecuteBatchInput): Promise<ExecuteBatchResult> {
     const prepared = await this.prepareBatch(input);
     this.assertConsent(input);
-    if (input.beforeExecute && !input.beforeExecute()) {
+    if (input.beforeExecute && !(await input.beforeExecute())) {
       throw new CandidateConsentRequiredError();
     }
     this.repository.createBatch(

@@ -22,7 +22,7 @@ const admin = { ...candidate, role: 'admin' } as unknown as AuthUser;
 
 const FEED_STATS: LandingStats = {
   ...LANDING_STATS_SNAPSHOT,
-  reach: { companies: 67_726, careerSites: 13_514, newToday: 5_976 },
+  reach: { companies: 67_726, sources: 13_514, newToday: 5_976 },
   feed: Array.from({ length: 12 }, (_, index) => ({
     title: `Бухгалтер ${index}`,
     salary: '120–140 тыс. ₽ в месяц',
@@ -63,7 +63,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
 
   it('counts unique vacancies with a date, never the 1.1 million records', () => {
     const html = render();
-    expect(html).toContain('<b>712 тыс.</b> активных вакансий');
+    expect(html).toContain('<b>712 000</b> активных вакансий');
     expect(html).not.toContain('обновлено');
     expect(html).not.toContain('1,1 млн');
   });
@@ -71,9 +71,9 @@ describe('LandingPage (B569, mockup 01-home)', () => {
   it('heads the feed with live reach chips, never with aggregators first (B648)', () => {
     const html = render();
     const head = html.slice(html.indexOf('class="src"'), html.indexOf('class="card raised"'));
-    expect(head).toContain('67 тыс. компаний');
-    expect(head).toContain('13 тыс. карьерных сайтов');
-    expect(head).toContain('+5,9 тыс. за сутки');
+    expect(head).toContain('67 726 компаний');
+    expect(head).toContain('13 514 источников');
+    expect(head).toContain('+5 976 за сутки');
     expect(head).not.toMatch(/hh\.ru|LinkedIn|и ещё/u);
   });
 
@@ -106,8 +106,8 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     const served = applyLandingStats(html, FEED_STATS);
     expect(served).not.toContain('%%OQ_');
     expect(served).toContain('href="/vacancies/job/accountant-0"');
-    expect(served).toContain('712 тыс.');
-    expect(served).toContain('67 тыс. компаний');
+    expect(served).toContain('712 000');
+    expect(served).toContain('67 726 компаний');
   });
 
   it('shows the tariffs of tariffsData in order, Pro recommended first on a phone', () => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatVacancyCount } from '../../../shared/vacancyCount';
 import { pluralRu } from '../../../shared/pluralRu';
 import {
   MIN_REPORT_SAMPLE,
@@ -26,7 +27,7 @@ function fillClass(count: number, max: number): string {
 }
 
 function num(value: number): string {
-  return value.toLocaleString('ru-RU').replace(/\u00a0/gu, ' ');
+  return formatVacancyCount(value);
 }
 
 function date(iso: string): string {
