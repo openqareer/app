@@ -13306,9 +13306,13 @@ msgid "примерно, например 9"
 msgstr "roughly, for example 9"
 
 #. js-lingui-explicit-id
-#: src/features/b640/offers/OfferDecision.tsx:15
 #: src/features/site/AuthPages.tsx:510
 msgid "Принимаю"
+msgstr "I accept the"
+
+#. js-lingui-explicit-id
+#: src/features/b640/offers/OfferDecision.tsx:15
+msgid "offer.accepted"
 msgstr "Accept"
 
 #. js-lingui-explicit-id
@@ -16226,7 +16230,7 @@ msgstr "Consent given {since}"
 #: src/features/b640/responses/ResponseDetail.tsx:48
 #: src/features/site/AuthSiteFrame.tsx:39
 msgid "Согласие на обработку данных"
-msgstr "Data processing consent"
+msgstr "Consent to data processing"
 
 #. js-lingui-explicit-id
 #: src/features/site/AuthPages.tsx:469
