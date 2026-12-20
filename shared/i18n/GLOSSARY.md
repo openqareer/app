@@ -18,7 +18,7 @@
 | Отклики | Applications | в меню — Applied: «Applications» не помещается |
 | Аккаунт | Account | |
 | тариф | plan | «Тарифы» — Plans |
-| пробное интервью | practice interview | |
+| пробное интервью | mock interview | «Тренировка» — practice |
 | «Хочу в компанию» | target companies | |
 | сохранённые, скрытые вакансии | saved jobs, hidden jobs | |
 | требования; «Будет плюсом» | requirements; Nice to have | |
@@ -35,3 +35,6 @@
 | анкета работодателя | application form | вкладка — Questions, ответы — form answers |
 | попросить познакомить; рекомендовать | ask for an intro; ask for a referral | |
 | шаблоны резюме: Классический, Современный, Компактный | Classic, Modern, Compact | |
+| тренировка; разбор ответа | practice session; review | |
+| управленческий кейс; рабочая задача | management case; work task | «System Design» не переводим |
+| памятка к интервью | interview cheat sheet | |

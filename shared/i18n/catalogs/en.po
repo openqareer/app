@@ -1894,7 +1894,7 @@ msgid "в вакансии"
 msgstr "in the job post"
 
 #. js-lingui-explicit-id
-#: src/features/b640/interview/model/companyFacts.ts:49
+#: src/features/b640/interview/model/companyFacts.ts:50
 msgid "В вакансии"
 msgstr "In the job post"
 
@@ -7513,7 +7513,7 @@ msgstr "No companies yet"
 #. js-lingui-explicit-id
 #: src/features/b640/adaptation/CompanyField.tsx:92
 #: src/features/b640/career/ConditionsStop.tsx:29
-#: src/features/b640/interview/model/companyFacts.ts:48
+#: src/features/b640/interview/model/companyFacts.ts:49
 #: src/features/b640/offers/OfferFields.tsx:183
 #: src/features/b640/platforms/contacts/contactsFilters.ts:29
 #: src/features/b640/profile/DesktopPlaceForm.tsx:48
@@ -7658,7 +7658,7 @@ msgid "Круг 1 — вы знакомы, круг 2 — вас может пр
 msgstr "1st degree: you know each other. 2nd degree: someone you know can introduce you. 3rd degree: a cold message."
 
 #. js-lingui-explicit-id
-#: src/features/b640/interview/model/companyFacts.ts:64
+#: src/features/b640/interview/model/companyFacts.ts:65
 msgid "Кто ведёт"
 msgstr "Recruiter"
 
@@ -14275,7 +14275,7 @@ msgstr "We couldn’t find this recipient."
 #: src/features/b640/hints/hintSteps.ts:54
 #: src/features/b640/hints/hintSteps.ts:174
 msgid "Получите вопросы и пробное интервью."
-msgstr "You'll get questions and a practice interview."
+msgstr "You'll get questions and a mock interview."
 
 #. js-lingui-explicit-id
 #: src/features/b640/hints/hintSteps.ts:48
@@ -14954,7 +14954,7 @@ msgstr "Gap"
 #: src/features/b640/interview/PrepScreen.tsx:217
 #: src/features/b640/routes/responses.ts:92
 msgid "Пробное интервью"
-msgstr "Practice interview"
+msgstr "Mock interview"
 
 #. js-lingui-explicit-id
 #: src/features/b640/interview/MockScreen.tsx:52
@@ -20489,7 +20489,7 @@ msgid "Человек на карте"
 msgstr "Person on the map"
 
 #. js-lingui-explicit-id
-#: src/features/b640/interview/model/companyFacts.ts:58
+#: src/features/b640/interview/model/companyFacts.ts:59
 msgid "Чем занята"
 msgstr "What it does"
 

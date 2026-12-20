@@ -1,3 +1,4 @@
+import { placeLabel } from '../../../i18n/placeLabel';
 import { t } from '../../../../../shared/i18n/t';
 import type { B640CompanyItem } from '../../../../../shared/b640Companies';
 import type { VacancyApplicationSnapshot } from '../../../../../shared/vacancyApplication';
@@ -54,7 +55,7 @@ function snapshotFacts(snapshot: CompanyFactsInput['snapshot']): CompanyFacts {
 export function companyFacts({ company, clusterId, snapshot }: CompanyFactsInput): CompanyFacts {
   if (!company) return snapshotFacts(snapshot);
   const rows: CompanyFactRow[] = [];
-  const about = [company.industry, company.location].filter(Boolean).join(', ');
+  const about = [company.industry, company.location && placeLabel(company.location)].filter(Boolean).join(', ');
   if (about) rows.push({ label: t('Чем занята'), value: about });
   const hiring = clusterId
     ? company.recruiters.find((item) => item.vacancyId === clusterId)
