@@ -59,17 +59,16 @@ export const LANDING_FEED_ROWS = 12;
 export { LANDING_STATS_SCRIPT_ID } from './landingStatsScriptId';
 
 /**
- * Real pool reading of 2026-10-20 (prod SQL, owner-approved mockup v18). Served
- * only until the first background reading of the live pool is cached.
+ * The example rows of the owner-approved mockup (2026-10-20). It carries no counts: B890 (20.12) —
+ * a built-in number is a stale claim, and it was shown for an hour after a release. Zero means «no
+ * live reading yet»; the pages then say it without a number. Served only until the first reading of
+ * the live catalog is cached.
  */
 export const LANDING_STATS_SNAPSHOT: LandingStats = {
-  // B545: unique vacancies of the catalog, not 1.1 M records with repeats.
-  activeCount: 712_000,
-  sourceCount: 324,
-  remoteCount: 155_319,
+  activeCount: 0,
+  sourceCount: 0,
+  remoteCount: 0,
   updatedAt: '2026-10-26',
-  // Prod reading of 2026-11-12 (B648, owner-approved mockup).
-  reach: { companies: 67_726, sources: 13_514, newToday: 5_976 },
   vacancies: [
     { title: 'Manager II, Developer Advocacy', salary: '$212–265 тыс. в год', country: 'США' },
     {
@@ -108,6 +107,8 @@ export const LANDING_TOKENS = {
   remote: '%%OQ_REMOTE%%',
   /** The three reach chips over the feed (B648). */
   reach: (index: number) => `%%OQ_REACH_${index}%%`,
+  /** «активных вакансий · 223 641 компания» after the count, or the line without a number. */
+  countRest: '%%OQ_COUNT_REST%%',
   date: '%%OQ_DATE%%',
   json: '%%OQ_STATS_JSON%%',
   vacancy: (index: number, field: keyof LandingVacancy) =>
@@ -125,9 +126,26 @@ function plural(value: number, one: string, few: string, many: string): string {
   return many;
 }
 
+/** True when the stats carry a live reading of the catalog (zero: nothing was read yet). */
+export function hasLiveCount(stats: LandingStats): boolean {
+  return stats.activeCount > 0;
+}
+
+/** The bold head of the count line: the number, or the same line without one. */
+export function landingCountHead(stats: LandingStats): string {
+  return hasLiveCount(stats) ? formatVacancyCount(stats.activeCount) : 'Вакансии';
+}
+
+/** The rest of the count line after the bold head. */
+export function landingCountRest(stats: LandingStats): string {
+  if (!hasLiveCount(stats)) return ' с сайтов работодателей';
+  const companies = landingReachChips(stats)[0];
+  return companies ? ` активных вакансий · ${companies}` : ' активных вакансий';
+}
+
 /** «67 726 компаний», «13 514 источников», «+5 976 за сутки»: B890, the same exact format as the vacancy count. */
 export function landingReachChips(stats: LandingStats): readonly string[] {
-  const reach = stats.reach ?? LANDING_STATS_SNAPSHOT.reach;
+  const reach = stats.reach;
   if (!reach) return [];
   return [
     `${formatVacancyCount(reach.companies)} ${plural(reach.companies, 'компания', 'компании', 'компаний')}`,
@@ -186,13 +204,15 @@ export function applyLandingStats(html: string, stats: LandingStats): string {
   if (!html.includes(LANDING_TOKENS.active)) return html;
   let out = html
     .split(LANDING_TOKENS.active)
-    .join(escapeHtml(formatVacancyCount(stats.activeCount)))
+    .join(escapeHtml(landingCountHead(stats)))
+    .split(LANDING_TOKENS.countRest)
+    .join(escapeHtml(landingCountRest(stats)))
     .split(LANDING_TOKENS.sourcesWord)
     .join(sourcesWord(stats.sourceCount))
     .split(LANDING_TOKENS.sources)
-    .join(String(stats.sourceCount))
+    .join(hasLiveCount(stats) ? String(stats.sourceCount) : '')
     .split(LANDING_TOKENS.remote)
-    .join(escapeHtml(formatVacancyCount(stats.remoteCount)))
+    .join(escapeHtml(hasLiveCount(stats) ? formatVacancyCount(stats.remoteCount) : ''))
     .split(LANDING_TOKENS.date)
     .join(formatPoolDate(stats.updatedAt))
     .split(LANDING_TOKENS.json)
@@ -205,7 +225,10 @@ export function applyLandingStats(html: string, stats: LandingStats): string {
   }
   const chips = landingReachChips(stats);
   for (let index = 0; index < LANDING_REACH_CHIPS; index += 1) {
-    out = out.split(LANDING_TOKENS.reach(index)).join(escapeHtml(chips[index] ?? ''));
+    const token = LANDING_TOKENS.reach(index);
+    // A chip without a number is not painted at all, so no empty pill stays in the row.
+    if (!chips[index]) out = out.split(`<span class="chip"><i></i>${token}</span>`).join('');
+    out = out.split(token).join(escapeHtml(chips[index] ?? ''));
   }
   const feed = landingFeed(stats);
   for (let index = 0; index < LANDING_FEED_SHOWN; index += 1) {

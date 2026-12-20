@@ -6,12 +6,13 @@ import {
   LANDING_STATS_SNAPSHOT,
   LANDING_REACH_CHIPS,
   LANDING_TOKENS,
+  landingCountHead,
+  landingCountRest,
   landingReachChips,
   formatPoolDate,
   landingFeed,
   type LandingStats,
 } from '../../../shared/landingStats';
-import { formatVacancyCount } from '../../../shared/vacancyCount';
 import {
   AppVersionNote,
   DESKTOP_DOWNLOAD_PATH,
@@ -59,7 +60,8 @@ export function readEmbeddedLandingStats(): LandingStats {
 function counts(stats: LandingStats) {
   const tokens = stats.activeCount < 0;
   return {
-    active: tokens ? LANDING_TOKENS.active : formatVacancyCount(stats.activeCount),
+    active: tokens ? LANDING_TOKENS.active : landingCountHead(stats),
+    rest: tokens ? LANDING_TOKENS.countRest : landingCountRest(stats),
     reach: tokens
       ? Array.from({ length: LANDING_REACH_CHIPS }, (_, index) => LANDING_TOKENS.reach(index))
       : landingReachChips(stats),
@@ -130,10 +132,11 @@ function AppBadges() {
   );
 }
 
-function Count({ active, companies }: { readonly active: string; readonly companies: string }) {
+function Count({ active, rest }: { readonly active: string; readonly rest: string }) {
   return (
     <p className="count">
-      <b>{active}</b> активных вакансий · {companies}
+      <b>{active}</b>
+      {rest}
     </p>
   );
 }
@@ -163,7 +166,7 @@ function Hero({ stats, onNavigate }: HeroProps) {
           <div className="cta">
             <SessionCta onNavigate={onNavigate} label="Найти роль" />
           </div>
-          <Count active={c.active} companies={c.reach[0] ?? ''} />
+          <Count active={c.active} rest={c.rest} />
         </div>
         <LandingFeed pool={pool} reach={c.reach} />
       </div>
