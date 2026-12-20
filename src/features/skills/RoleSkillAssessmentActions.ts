@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { apiErrorMessage, CoachApiError } from '../coach/apiClient';
 import type { RoleSkillAssessmentMutationResult } from './roleSkillAssessmentApi';
 import { readUntilCounted } from './roleSkillAssessmentCounting';
@@ -68,7 +69,7 @@ export class RoleSkillAssessmentActions {
       );
       this.dispatch({ type: 'current', current });
     } catch (reason) {
-      this.patch({ error: apiErrorMessage(reason, 'Не удалось загрузить проверку навыков.') });
+      this.patch({ error: apiErrorMessage(reason, t('Не удалось загрузить проверку навыков.')) });
     } finally {
       this.patch({ loading: false });
     }
@@ -84,7 +85,7 @@ export class RoleSkillAssessmentActions {
         current: await startRoleSkillAssessment(this.roleTitle, this.focus),
       });
     } catch (reason) {
-      this.patch({ error: apiErrorMessage(reason, 'Не удалось начать проверку.') });
+      this.patch({ error: apiErrorMessage(reason, t('Не удалось начать проверку.')) });
     } finally {
       this.setBusy(false);
     }
@@ -286,7 +287,7 @@ export class RoleSkillAssessmentActions {
       return true;
     } catch (reason) {
       this.requestRef.withdrawn = before;
-      this.patch({ error: apiErrorMessage(reason, 'Не удалось отозвать. Попробуйте ещё раз.') });
+      this.patch({ error: apiErrorMessage(reason, t('Не удалось отозвать. Попробуйте ещё раз.')) });
       void this.loadCurrent();
       return false;
     }
@@ -351,7 +352,7 @@ export class RoleSkillAssessmentActions {
     } catch (reason) {
       if (withdrawn()) return false;
       this.patch({
-        error: apiErrorMessage(reason, 'Не удалось сохранить ответ. Попробуйте ещё раз.'),
+        error: apiErrorMessage(reason, t('Не удалось сохранить ответ. Попробуйте ещё раз.')),
       });
       if (reason instanceof CoachApiError && reason.code === 'assessment_revision_conflict') {
         void this.loadCurrent();
@@ -379,7 +380,7 @@ export async function loadInitialAssessment(dispatch: Dispatch, roleTitle?: stri
   } catch (reason) {
     dispatch({
       type: 'patch',
-      values: { error: apiErrorMessage(reason, 'Не удалось загрузить проверку навыков.') },
+      values: { error: apiErrorMessage(reason, t('Не удалось загрузить проверку навыков.')) },
     });
   } finally {
     dispatch({ type: 'patch', values: { loading: false } });

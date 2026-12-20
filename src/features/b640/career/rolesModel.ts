@@ -1,4 +1,4 @@
-import { pluralRu } from '../../../../shared/pluralRu';
+import { t } from '../../../../shared/i18n/t';
 import type { ProposedRole } from '../../../../shared/roleProposals';
 import { mapProposedRoleToCareerRole } from '../../career-map/roleHypothesisAdapter';
 import { formatVacancyCount } from '../../career-map/careerWageFork';
@@ -44,7 +44,7 @@ export interface RoleRow {
   readonly requirements: readonly string[];
 }
 
-const NO_WAGE = 'нет данных о зарплатах';
+const NO_WAGE = t('нет данных о зарплатах');
 const LIST_LIMIT = 2;
 
 const key = (title: string): string => title.trim().toLocaleLowerCase('ru');
@@ -92,7 +92,7 @@ function rowOf(
     ),
   });
   const sample = wageSample(role);
-  const label = role.titleRu || roleLabel(role.title, titlesRu);
+  const label = roleLabel(role.title, role.titleRu ? { [role.title]: role.titleRu } : titlesRu);
   const wageNote = model.isWageCalculated ? formatVacancyCount(sample) : NO_WAGE;
   return {
     id: role.id,
@@ -135,7 +135,10 @@ function runCheck(
   if (!entry || entry.skillCount === undefined) return null;
   const confirmed = entry.confirmedSkills?.length ?? 0;
   const counts = { confirmed, total: entry.skillCount };
-  const sourceLabel = entry.roleTitleRu ?? entry.roleTitle;
+  const sourceLabel = roleLabel(
+    entry.roleTitle,
+    entry.roleTitleRu ? { [entry.roleTitle]: entry.roleTitleRu } : {},
+  );
   const ownRun = key(entry.roleTitle) === key(role.title) || key(sourceLabel) === key(label);
   return ownRun ? counts : { ...counts, source: { title: entry.roleTitle, label: sourceLabel } };
 }
@@ -186,24 +189,29 @@ export function searchStrip(
   if (!key0) return null;
   const first = roleLabel(key0, titlesRu);
   const more = titles.length - 1;
-  return { title: more > 0 ? `${first} и ещё ${more}` : first };
+  return { title: more > 0 ? t('{first} и ещё {more}', { first, more }) : first };
 }
 
 export function skillStripText(count: number): string {
-  if (count <= 0) return 'Вопросы по роли.';
-  return `${pluralRu(count, ['вопрос', 'вопроса', 'вопросов'])} по роли.`;
+  if (count <= 0) return t('Вопросы по роли.');
+  return t(
+    '{count, plural, one {# вопрос по роли.} few {# вопроса по роли.} many {# вопросов по роли.} other {# вопроса по роли.}}',
+    { count },
+  );
 }
 
 export function compareCheckTag(row: RoleRow): { readonly text: string; readonly ok: boolean } {
   // B645-2 (решение оркестратора 23.11): столбец роли показывает проверку только этой роли;
   // пройденная под другим названием (B764) здесь «не начата».
-  if (!row.check || row.check.source) return { text: 'не начата', ok: false };
-  const share = row.check.total > 0 ? ` · ${row.check.confirmed} из ${row.check.total}` : '';
-  return { text: `пройдена${share}`, ok: true };
+  if (!row.check || row.check.source) return { text: t('не начата'), ok: false };
+  const { confirmed, total } = row.check;
+  const text =
+    total > 0 ? t('пройдена · {confirmed} из {total}', { confirmed, total }) : t('пройдена');
+  return { text, ok: true };
 }
 
 export const ORIGIN_LABEL: Readonly<Record<RoleOrigin, string>> = {
-  search: 'роль поиска',
-  experience: 'по вашему опыту',
-  own: 'вы добавили',
+  search: t('роль поиска'),
+  experience: t('по вашему опыту'),
+  own: t('вы добавили'),
 };

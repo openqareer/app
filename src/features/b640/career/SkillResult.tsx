@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useId, useState } from 'react';
 import type {
   RoleSkillAssessmentRun,
@@ -34,7 +35,7 @@ export interface SkillResultProps {
   readonly onFacts?: (factIds: readonly string[]) => void;
 }
 
-const SEND_ERROR = 'Не отправилось. Попробуйте ещё раз.';
+const SEND_ERROR = t('Не отправилось. Попробуйте ещё раз.');
 
 /** Верх карточки вопроса и результата: навык слева, номер вопроса справа. */
 export function Head({ position }: { readonly position: QuestionPosition }) {
@@ -42,7 +43,7 @@ export function Head({ position }: { readonly position: QuestionPosition }) {
     <div className="sk-head">
       <span>{position.label}</span>
       <span className="num">
-        Вопрос {position.number} из {position.total}
+        {t('Вопрос {number} из {total}', { number: position.number, total: position.total })}
       </span>
     </div>
   );
@@ -50,7 +51,7 @@ export function Head({ position }: { readonly position: QuestionPosition }) {
 
 export function Marks({ evaluation }: { readonly evaluation: RoleSkillEvaluation }) {
   return (
-    <ul className="sk-crit" aria-label="Результат по критериям">
+    <ul className="sk-crit" aria-label={t('Результат по критериям')}>
       {evaluation.criteria.map((item) => (
         <li key={item.criterionId} data-grade={item.grade}>
           <Icon name={item.grade === 'confirmed' ? 'checkc' : 'minus'} />
@@ -71,8 +72,8 @@ function AppealField(props: {
   const id = useId();
   const [reason, setReason] = useState('');
   return (
-    <div className="field" role="group" aria-label="Исправить оценку">
-      <label htmlFor={id}>Что оценка упустила</label>
+    <div className="field" role="group" aria-label={t('Исправить оценку')}>
+      <label htmlFor={id}>{t('Что оценка упустила')}</label>
       <textarea id={id} value={reason} onChange={(event) => setReason(event.target.value)} />
       <div className="actions">
         <Button
@@ -80,7 +81,7 @@ function AppealField(props: {
           disabled={!reason.trim()}
           onClick={() => void props.onSend(reason)}
         >
-          Отправить на пересмотр
+          {t('Отправить на пересмотр')}
         </Button>
       </div>
     </div>
@@ -91,9 +92,9 @@ function AppealField(props: {
 export function AppealSent({ onWithdraw }: { readonly onWithdraw?: () => void }) {
   return (
     <div className="sk-toast">
-      <span role="status">Ответ отправлен на пересмотр. Итог придёт сюда</span>
+      <span role="status">{t('Ответ отправлен на пересмотр. Итог придёт сюда')}</span>
       <button className="btn is-quiet" type="button" onClick={onWithdraw}>
-        Отозвать
+        {t('Отозвать')}
       </button>
     </div>
   );
@@ -130,15 +131,15 @@ export function Dispute({ busy, onAppeal }: Pick<SkillResultProps, 'busy' | 'onA
           else setOpen(true);
         }}
       >
-        Не согласны с оценкой?
+        {t('Не согласны с оценкой?')}
         <Icon name="down" />
       </summary>
       {open ? (
         <>
           <div className="sk-fb">
-            <span>Оценка верна?</span>
+            <span>{t('Оценка верна?')}</span>
             <button className="chip" type="button" aria-pressed={false} onClick={close}>
-              Верно
+              {t('Верно')}
             </button>
             <button
               className="chip"
@@ -146,7 +147,7 @@ export function Dispute({ busy, onAppeal }: Pick<SkillResultProps, 'busy' | 'onA
               aria-pressed={fixing}
               onClick={() => setFixing(true)}
             >
-              Исправить
+              {t('Исправить')}
             </button>
           </div>
           {fixing ? <AppealField busy={busy} onSend={appeal} /> : null}
@@ -165,10 +166,10 @@ function NotCounted(props: SkillResultProps) {
       {props.failed ? <StatusLine state="err" text={SEND_ERROR} /> : null}
       <div className="skm-two">
         <button className="btn" type="button" onClick={props.onAgain}>
-          Пройти ещё раз
+          {t('Пройти ещё раз')}
         </button>
         <button className="btn is-quiet" type="button" disabled={props.busy} onClick={props.onNext}>
-          Следующий вопрос
+          {t('Следующий вопрос')}
         </button>
       </div>
     </section>
@@ -181,14 +182,14 @@ function Links(props: SkillResultProps & { readonly ask: boolean }) {
     <div className="skm-links">
       {props.ask ? (
         <button className="btn is-quiet" type="button" disabled={props.busy} onClick={props.onSkip}>
-          Следующий вопрос
+          {t('Следующий вопрос')}
         </button>
       ) : null}
       <button className="btn is-quiet" type="button" onClick={props.onFinish}>
-        Завершить и посмотреть итог
+        {t('Завершить и посмотреть итог')}
       </button>
       <button className="btn is-quiet" type="button" onClick={props.onAgain}>
-        Пройти ещё раз
+        {t('Пройти ещё раз')}
       </button>
     </div>
   );
@@ -225,7 +226,9 @@ export function SkillResult(props: SkillResultProps) {
       <ResultFacts {...props} />
       <div className="skm-dock">
         <Button variant="primary" icon="check" busy={busy} onClick={props.onNext}>
-          {ask ? `Подтвердить «${record.assessmentCase.skillName}»` : 'Следующий вопрос'}
+          {ask
+            ? t('Подтвердить «{skill}»', { skill: record.assessmentCase.skillName })
+            : t('Следующий вопрос')}
         </Button>
       </div>
     </>

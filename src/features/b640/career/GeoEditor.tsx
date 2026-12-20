@@ -1,3 +1,6 @@
+import { t } from '../../../../shared/i18n/t';
+import { searchPlaceLabel } from '../../i18n/searchPlaceLabel';
+import { REMOTE_FROM_PLACE } from './conditionsPlaces';
 import { useId, useState } from 'react';
 import { searchGeoPlaces } from '../../../../shared/geo/geoDirectory';
 import { useGeoDirectory } from '../../geo/useGeoDirectory';
@@ -5,8 +8,8 @@ import { RowAction, StatusLine } from '../kit';
 import { EditFrame, type EditorProps } from './EditFrame';
 import { ToggleChecks, useToggleList } from './ToggleChecks';
 
-const REMOTE = ['Удалённо из РФ', 'Удалённо из любой страны'] as const;
-const REMOTE_QUERY = /^(у|уд|уда|удал|удалё|удале)/iu;
+const REMOTE = Object.values(REMOTE_FROM_PLACE);
+const REMOTE_QUERY = /^(у|уд|уда|удал|удалё|удале|rem)/iu;
 const SHOWN = 6;
 
 function optionsFor(query: string, selected: readonly string[], ready: boolean): string[] {
@@ -32,28 +35,28 @@ export function GeoEditor({ value, onSave, ...rest }: EditorProps) {
     onSave({ ...value, geography: { ...value.geography, selected: places.checked } });
 
   return (
-    <EditFrame label="География" onSave={save} {...rest}>
-      <ToggleChecks list={places} />
+    <EditFrame label={t('География')} onSave={save} {...rest}>
+      <ToggleChecks list={places} labelOf={searchPlaceLabel} />
       <div className="field">
-        <label htmlFor={id}>Город, страна или удалённо</label>
+        <label htmlFor={id}>{t('Город, страна или удалённо')}</label>
         <input
           id={id}
           type="search"
           value={query}
-          placeholder="Например, Казань"
+          placeholder={t('Например, Казань')}
           autoComplete="off"
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
       {directory.failed ? (
-        <StatusLine state="err" text="Справочник мест не загрузился. Обновите страницу." />
+        <StatusLine state="err" text={t('Справочник мест не загрузился. Обновите страницу.')} />
       ) : null}
       {options.length > 0 ? (
-        <ul className="cc-opts" aria-label="Найденные места">
+        <ul className="cc-opts" aria-label={t('Найденные места')}>
           {options.map((place) => (
             <li key={place}>
               <RowAction icon="plus" onClick={() => add(place)}>
-                {place}
+                {searchPlaceLabel(place)}
               </RowAction>
             </li>
           ))}

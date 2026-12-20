@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { InfoTip } from '../kit';
 import type { B640Node } from '../routes';
 import type { RolesData } from './careerApi';
@@ -13,8 +14,9 @@ import { roleKey, useRolePick } from './useRolePick';
 import type { RoleRow } from './rolesModel';
 
 const COLUMNS = 3;
-const TIP =
-  'Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.';
+const TIP = t(
+  'Вилка и число вакансий — по вакансиям за 30 дней; вилка — по вакансиям с указанной зарплатой.',
+);
 
 interface PickProps {
   readonly rows: readonly RoleRow[];
@@ -22,7 +24,7 @@ interface PickProps {
   readonly onToggle: (title: string) => void;
 }
 
-const BADGES = ['Ближе всего к вашему опыту', 'Выше зарплата', 'Больше вакансий'] as const;
+const BADGES = [t('Ближе всего к вашему опыту'), t('Выше зарплата'), t('Больше вакансий')] as const;
 
 /** v2 (К3): три роли карточками — деньги, что подтверждает опыт, чего не хватает, «Искать в этой роли». */
 function DeskTable({ rows, picked, onToggle }: PickProps) {
@@ -35,18 +37,18 @@ function DeskTable({ rows, picked, onToggle }: PickProps) {
           key={row.id}
         >
           <span className={index === 0 ? 'cr-badge' : 'cr-badge is-plain'}>
-            {BADGES[index] ?? 'Роль по опыту'}
+            {BADGES[index] ?? t('Роль по опыту')}
           </span>
           <h2 id={`role-${row.id}`}>{row.label}</h2>
-          <b className="cr-money num">{row.wage ?? 'нет данных о зарплатах'}</b>
+          <b className="cr-money num">{row.wage ?? t('нет данных о зарплатах')}</b>
           <dl className="cr-dl">
             <div>
-              <dt>Почему подходит</dt>
+              <dt>{t('Почему подходит')}</dt>
               <dd>{row.confirms ?? '—'}</dd>
             </div>
             <div>
-              <dt>Чего может не хватать</dt>
-              <dd>{row.lacks ?? 'Ничего важного'}</dd>
+              <dt>{t('Чего может не хватать')}</dt>
+              <dd>{row.lacks ?? t('Ничего важного')}</dd>
             </div>
           </dl>
           <label className="cr-pick r2-pick">
@@ -55,7 +57,7 @@ function DeskTable({ rows, picked, onToggle }: PickProps) {
               checked={picked.has(roleKey(row.title))}
               onChange={() => onToggle(row.title)}
             />
-            Искать в этой роли
+            {t('Искать в этой роли')}
           </label>
         </article>
       ))}
@@ -68,12 +70,14 @@ function CompareHead() {
     <section aria-labelledby="cmp-title">
       <div className="lead-head">
         <h2 className="lead-title is-long cr-h-xl" id="cmp-title">
-          Кем вы можете работать
+          {t('Кем вы можете работать')}
         </h2>
-        <InfoTip label="Как посчитано" text={TIP} />
+        <InfoTip label={t('Как посчитано')} text={TIP} />
       </div>
       <p className="cr-sum">
-        Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.
+        {t(
+          'Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.',
+        )}
       </p>
     </section>
   );

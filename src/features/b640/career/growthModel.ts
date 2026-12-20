@@ -1,10 +1,12 @@
+import { t } from '../../../../shared/i18n/t';
+import { dayMonth } from '../../../../shared/i18n/dates';
 import type { GrowthGoalKind, GrowthStep } from './growthApi';
 
 export const GOAL_OPTIONS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
-  ['promotion', 'Повышение в должности'],
-  ['raise', 'Прибавка в той же роли'],
-  ['other_role', 'Другая роль внутри компании'],
-  ['stay', 'Пока остаюсь как есть'],
+  ['promotion', t('Повышение в должности')],
+  ['raise', t('Прибавка в той же роли')],
+  ['other_role', t('Другая роль внутри компании')],
+  ['stay', t('Пока остаюсь как есть')],
 ];
 
 export interface GoalCopy {
@@ -14,10 +16,23 @@ export interface GoalCopy {
   readonly side: string;
 }
 
-const TALK: Record<Exclude<GrowthGoalKind, 'stay'>, readonly [string, string]> = {
-  promotion: ['Повышение', 'о повышении'],
-  raise: ['Прибавка', 'о прибавке'],
-  other_role: ['Другая роль', 'о переходе'],
+/** Заголовок, действие и подпись доводов целиком: предлоги и порядок слов у языков разные. */
+const TALK: Record<
+  Exclude<GrowthGoalKind, 'stay'>,
+  (company: string) => readonly [string, string]
+> = {
+  promotion: (company) => [
+    t('Повышение в компании «{company}»', { company }),
+    t('Аргументы к разговору о повышении'),
+  ],
+  raise: (company) => [
+    t('Прибавка в компании «{company}»', { company }),
+    t('Аргументы к разговору о прибавке'),
+  ],
+  other_role: (company) => [
+    t('Другая роль в компании «{company}»', { company }),
+    t('Аргументы к разговору о переходе'),
+  ],
 };
 
 /** Роль, у которой цель смотрит вперёд: у «повышения» и «другой роли» её можно назвать. */
@@ -26,15 +41,14 @@ export const hasTargetRole = (kind: GrowthGoalKind): boolean =>
 
 /** Заголовок, действие и подпись доводов по цели. */
 export function goalCopy(kind: GrowthGoalKind, company: string): GoalCopy {
-  const where = `в компании «${company}»`;
   if (kind === 'stay')
-    return { title: `Остаюсь ${where}`, action: null, side: 'Ваши результаты за год' };
-  const [head, about] = TALK[kind];
-  return {
-    title: `${head} ${where}`,
-    action: 'Подготовить разговор',
-    side: `Аргументы к разговору ${about}`,
-  };
+    return {
+      title: t('Остаюсь в компании «{company}»', { company }),
+      action: null,
+      side: t('Ваши результаты за год'),
+    };
+  const [title, side] = TALK[kind](company);
+  return { title, action: t('Подготовить разговор'), side };
 }
 
 /** Записи за последние 12 месяцев; день ровно год назад входит. */
@@ -49,24 +63,18 @@ export function lastYear<T extends { readonly date: string }>(
 }
 
 export function goalChosenTip(chosenAt: string): string {
-  const day = new Date(chosenAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  return `Цель выбрана ${day}.`;
-}
-
-function vacanciesWord(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'вакансия';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'вакансии';
-  return 'вакансий';
+  return t('Цель выбрана {day}.', { day: dayMonth(new Date(chosenAt)) });
 }
 
 export function wageTip(sampleSize: number): string {
-  return `${sampleSize} ${vacanciesWord(sampleSize)} с указанной зарплатой.`;
+  return t(
+    '{count, plural, one {# вакансия с указанной зарплатой.} few {# вакансии с указанной зарплатой.} many {# вакансий с указанной зарплатой.} other {# вакансии с указанной зарплатой.}}',
+    { count: sampleSize },
+  );
 }
 
 export function stepTag(state: GrowthStep['state']) {
-  if (state === 'done') return { cls: 'step done', tag: 'ok', text: 'сделано' } as const;
-  if (state === 'now') return { cls: 'step now', tag: 'part', text: 'в работе' } as const;
-  return { cls: 'step', tag: 'miss', text: 'не начато' } as const;
+  if (state === 'done') return { cls: 'step done', tag: 'ok', text: t('сделано') } as const;
+  if (state === 'now') return { cls: 'step now', tag: 'part', text: t('в работе') } as const;
+  return { cls: 'step', tag: 'miss', text: t('не начато') } as const;
 }

@@ -1,3 +1,6 @@
+import { inLanguage } from '../i18n/requestLanguage';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { foreignVacancyNote, otherRoleNote } from '../domain/roleSkillText';
 import { titleKey } from '../../shared/poolRoleHypotheses';
 import type {
   RoleSkillAssessmentRun,
@@ -64,7 +67,7 @@ async function readFocusSample(
       return {
         roleTitle: role,
         matched: snapshot.vacancies,
-        roleNote: `Кейсы по вакансиям роли «${role}» из ваших гипотез; результат относится к выбранной роли «${selectedRole}».`,
+        roleNote: inLanguage(SOURCE_LANGUAGE, () => otherRoleNote(role, selectedRole)),
       };
   }
   // The check opened from the vacancy runs under the vacancy's own title: nothing to explain.
@@ -73,7 +76,7 @@ async function readFocusSample(
   return {
     roleTitle: selectedRole,
     matched: selected.vacancies,
-    roleNote: `Вакансия «${focus.vacancyTitle}» не относится к вашим ролям; кейсы по вакансиям выбранной роли «${selectedRole}».`,
+    roleNote: inLanguage(SOURCE_LANGUAGE, () => foreignVacancyNote(focus.vacancyTitle, selectedRole)),
   };
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import type { RoleRow } from './rolesModel';
 import { roleKey } from './useRolePick';
 
@@ -30,8 +31,8 @@ export function roleBadges(rows: readonly RoleRow[]): readonly (string | null)[]
   const richer = top(rows, pay, closest?.wageMax ?? Infinity, [keyOf(closest)]);
   const wider = top(rows, count, closest?.vacancies ?? Infinity, [keyOf(closest), keyOf(richer)]);
   return rows.map((row) => {
-    if (row === closest) return 'Ближе всего к вашему опыту';
-    if (row === richer) return 'Выше зарплата';
-    return row === wider ? 'Больше вакансий' : null;
+    if (row === closest) return t('Ближе всего к вашему опыту');
+    if (row === richer) return t('Выше зарплата');
+    return row === wider ? t('Больше вакансий') : null;
   });
 }

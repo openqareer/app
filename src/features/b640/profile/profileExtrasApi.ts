@@ -1,3 +1,4 @@
+import { withoutThousands } from '../../i18n/amountInput';
 import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { apiFetch, readData } from '../../coach/apiClient';
 
@@ -138,7 +139,7 @@ export async function reapplyChange(changeId: string): Promise<void> {
 
 /** Сумма из поля ввода: число, `null` для пустого поля или `'invalid'`. */
 export function incomeAmount(text: string): number | null | 'invalid' {
-  const digits = text.replace(/[\s₽]/gu, '');
+  const digits = withoutThousands(text.replace(/₽/gu, ''));
   if (digits === '') return null;
   if (!/^\d+$/u.test(digits)) return 'invalid';
   const value = Number(digits);

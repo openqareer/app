@@ -1,3 +1,7 @@
+import { inLanguage } from '../i18n/requestLanguage';
+import { SOURCE_LANGUAGE } from '../../shared/i18n/language';
+import { focusPrompt, lackingSkillText } from '../domain/roleSkillText';
+import { t } from '../../shared/i18n/t';
 import { z } from 'zod';
 import { canonicalizeSkill } from '../connectors/managementSkillsDictionary';
 import type {
@@ -95,7 +99,7 @@ export function validateFocus(deps: RouteDeps, request: AssessmentFocusRequest):
       ok: false,
       status: 404,
       code: 'focus_vacancy_not_found',
-      message: 'Вакансия не найдена.',
+      message: t('Вакансия не найдена.'),
     };
   const requirements = shownRequirements(deps, request.vacancyId, target.description);
   if (requirements.length === 0)
@@ -103,7 +107,7 @@ export function validateFocus(deps: RouteDeps, request: AssessmentFocusRequest):
       ok: false,
       status: 409,
       code: 'focus_requirements_unavailable',
-      message: 'Требования этой вакансии ещё не разобраны.',
+      message: t('Требования этой вакансии ещё не разобраны.'),
     };
   const names = focusSkillNames(requirements);
   const skills: string[] = [];
@@ -115,7 +119,7 @@ export function validateFocus(deps: RouteDeps, request: AssessmentFocusRequest):
         ok: false,
         status: 400,
         code: 'focus_skill_not_in_vacancy',
-        message: `«${skill}» нет среди требований этой вакансии.`,
+        message: t('«{skill}» нет среди требований этой вакансии.', { skill }),
       };
     if (!skills.includes(name)) skills.push(name);
   }
@@ -204,7 +208,7 @@ export function focusCase(
     requirementId: summary.requirementId,
     skillId: summary.skillId,
     skillName: summary.name,
-    prompt: `Расскажите о практической ситуации, в которой вы применяли «${summary.name}». Как вы выбрали действия, учли риски и проверили результат?`,
+    prompt: inLanguage(SOURCE_LANGUAGE, () => focusPrompt(summary.name)),
     requirementsCount: summary.vacancyCount,
     sourceRefs: summary.sourceRefs,
   };
@@ -212,5 +216,7 @@ export function focusCase(
 
 /** Honest «мало данных» line for a skill that got no case. */
 export function lackingSkillNote(plan: FocusSkillPlan): string {
-  return `Мало данных по ${plan.name}: навык есть в ${plan.vacancyCount} из нужных ${FOCUS_MIN_VACANCIES} вакансий роли.`;
+  return inLanguage(SOURCE_LANGUAGE, () =>
+    lackingSkillText(plan.name, String(plan.vacancyCount), String(FOCUS_MIN_VACANCIES)),
+  );
 }

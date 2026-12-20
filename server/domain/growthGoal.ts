@@ -1,3 +1,5 @@
+import { t } from '../../shared/i18n/t';
+import { dayMonth as spokenDay } from '../../shared/i18n/dates';
 import { isStepTask } from './adaptationStepTasks';
 
 /**
@@ -49,38 +51,30 @@ export interface GrowthArgument {
 
 const MAX_GOAL_STEPS = 4;
 const MAX_ARGUMENTS = 5;
-const PLAN_SOURCE = 'из плана 30-60-90';
+const planSource = (): string => t('из плана 30-60-90');
 
 /** «1 марта» из `ГГГГ-ММ-ДД` или ISO-времени. */
 export function dayMonth(value: string): string {
-  const date = new Date(`${value.slice(0, 10)}T12:00:00.000Z`);
-  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-}
-
-function tasksWord(total: number): string {
-  const mod10 = total % 10;
-  const mod100 = total % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'задачи';
-  return 'задач';
+  return spokenDay(new Date(`${value.slice(0, 10)}T12:00:00.000Z`), 'long', 'UTC');
 }
 
 function planStep(plan: GrowthPlan): GrowthStep {
   if (plan.status === 'closed' && plan.closedAt)
     return {
-      title: 'План 90 дней закрыт',
+      title: t('План 90 дней закрыт'),
       sub: dayMonth(plan.closedAt),
       state: 'done',
-      source: PLAN_SOURCE,
+      source: planSource(),
     };
   // Задачи шагов адаптации (B821) — памятка, а не план 90 дней.
   const own = plan.tasks.filter((task) => !isStepTask(task));
   const done = own.filter((task) => task.completed).length;
   const total = own.length;
   return {
-    title: 'План 90 дней',
-    sub: `выполнено ${done} из ${total} ${tasksWord(total)}`,
+    title: t('План 90 дней'),
+    sub: t('выполнено {done} из {total, plural, one {# задачи} other {# задач}}', { done, total }),
     state: 'now',
-    source: PLAN_SOURCE,
+    source: planSource(),
   };
 }
 
@@ -88,9 +82,11 @@ function goalStep(goal: GrowthDiaryGoal, today: string): GrowthStep {
   const overdue = goal.dueDate < today;
   return {
     title: goal.title,
-    sub: overdue ? `срок прошёл ${dayMonth(goal.dueDate)}` : `до ${dayMonth(goal.dueDate)}`,
+    sub: overdue
+      ? t('срок прошёл {day}', { day: dayMonth(goal.dueDate) })
+      : t('до {day}', { day: dayMonth(goal.dueDate) }),
     state: overdue ? 'next' : 'now',
-    source: `цель в дневнике от ${dayMonth(goal.startDate)}`,
+    source: t('цель в дневнике от {day}', { day: dayMonth(goal.startDate) }),
   };
 }
 
@@ -119,6 +115,6 @@ export function growthArguments(entries: readonly GrowthEntry[]): readonly Growt
       text: entry.text,
       date: entry.date,
       weekStart: entry.weekStart,
-      source: `Дневник, ${dayMonth(entry.date)}`,
+      source: t('Дневник, {day}', { day: dayMonth(entry.date) }),
     }));
 }
