@@ -11,11 +11,13 @@ const key = (name: string): string => name.trim().toLocaleLowerCase('ru');
 let codeByName: ReadonlyMap<string, string> | null = null;
 
 function countryCode(name: string): string | undefined {
-  codeByName ??= new Map(
-    Object.entries(COUNTRY_NAMES)
+  codeByName ??= new Map([
+    // Страна из «Релокации», которой нет среди названий для разбора вакансий.
+    ['черногория', 'me'],
+    ...Object.entries(COUNTRY_NAMES)
       .filter(([code]) => /^[a-z]{2}$/u.test(code))
-      .map(([code, label]) => [key(label), code]),
-  );
+      .map(([code, label]): [string, string] => [key(label), code]),
+  ]);
   return codeByName.get(key(name));
 }
 

@@ -1,3 +1,5 @@
+import { placeLabel } from '../../../i18n/placeLabel';
+import { t } from '../../../../../shared/i18n/t';
 import { useEffect, useState } from 'react';
 import type { CandidateCompanyFilter } from '../../../../../shared/candidateCompany';
 import { Button, Dialog, Icon } from '../../kit';
@@ -49,25 +51,25 @@ function Show({ list, draft, set }: SheetBodyProps) {
     set({ ...draft, filter: draft.filter === filter ? 'all' : filter });
   return (
     <fieldset className="cow-set">
-      <legend>Показывать</legend>
+      <legend>{t('Показывать')}</legend>
       <div className="chips">
         <Option
           on={draft.relocation}
-          label="Помогают с переездом"
+          label={t('Помогают с переездом')}
           count={counts.relocation}
           onToggle={() => set({ ...draft, relocation: !draft.relocation })}
         />
         {counts.contacts === null ? null : (
           <Option
             on={draft.filter === 'contacts'}
-            label="Есть мои связи"
+            label={t('Есть мои связи')}
             count={counts.contacts}
             onToggle={() => only('contacts')}
           />
         )}
         <Option
           on={draft.filter === 'recruiter'}
-          label="Рекрутер известен"
+          label={t('Рекрутер известен')}
           count={counts.recruiter}
           onToggle={() => only('recruiter')}
         />
@@ -86,13 +88,13 @@ function Cities({ list, draft, set }: SheetBodyProps) {
   if (!list.cities.length) return null;
   return (
     <fieldset className="cow-set">
-      <legend>Города</legend>
+      <legend>{t('Города')}</legend>
       <div className="chips">
         {list.cities.map((city) => (
           <Option
             key={city.name}
             on={draft.city === city.name}
-            label={city.name}
+            label={placeLabel(city.name)}
             count={city.count}
             onToggle={() => set({ ...draft, city: draft.city === city.name ? null : city.name })}
           />
@@ -114,15 +116,20 @@ function Sheet({ list, onClose }: { readonly list: CompanyList; readonly onClose
   const footer = (
     <>
       <Button onClick={apply}>
-        {total === null ? 'Показать компании' : `Показать ${formatCount(total)} ${companyWord(total)}`}
+        {total === null
+          ? t('Показать компании')
+          : t('Показать {count} {companyWord}', {
+              count: formatCount(total),
+              companyWord: companyWord(total),
+            })}
       </Button>
       <Button variant="quiet" onClick={() => set(EMPTY)}>
-        Сбросить
+        {t('Сбросить')}
       </Button>
     </>
   );
   return (
-    <Dialog open onClose={onClose} title="Фильтры" footer={footer}>
+    <Dialog open onClose={onClose} title={t('Фильтры')} footer={footer}>
       <Show list={list} draft={draft} set={set} />
       <Cities list={list} draft={draft} set={set} />
     </Dialog>
@@ -134,9 +141,14 @@ export function WideFiltersButton({ list }: { readonly list: CompanyList }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="chip cow-more-f" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button
+        className="chip cow-more-f"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         <Icon name="sliders" />
-        Фильтры
+        {t('Фильтры')}
       </button>
       {open ? <Sheet list={list} onClose={() => setOpen(false)} /> : null}
     </>

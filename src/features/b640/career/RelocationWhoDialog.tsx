@@ -1,3 +1,4 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import {
   getRelocationQuestionnaire,
@@ -36,8 +37,10 @@ export function ConsentCheck(props: {
       />
       <label htmlFor="rl-consent">
         {pending
-          ? 'Текст согласия ожидает проверки и пока не может быть принят.'
-          : 'Даю согласие на обработку данных о мобильности для раздела «Релокация»: видите только вы, отзыв согласия удаляет данные.'}
+          ? t('Текст согласия ожидает проверки и пока не может быть принят.')
+          : t(
+              'Даю согласие на обработку данных о мобильности для раздела «Релокация»: видите только вы, отзыв согласия удаляет данные.',
+            )}
       </label>
     </div>
   );
@@ -56,10 +59,10 @@ function FamilyFields(props: {
   const { value, onChange } = props;
   return (
     <>
-      <div className="chips" role="group" aria-label="Кто едет">
+      <div className="chips" role="group" aria-label={t('Кто едет')}>
         {[
-          [false, 'Только я'],
-          [true, 'Я и партнёр'],
+          [false, t('Только я')],
+          [true, t('Я и партнёр')],
         ].map(([partner, label]) => (
           <button
             className="chip"
@@ -73,7 +76,7 @@ function FamilyFields(props: {
         ))}
       </div>
       <div className="field">
-        <label htmlFor="rl-children">Детей</label>
+        <label htmlFor="rl-children">{t('Детей')}</label>
         <input
           id="rl-children"
           className="num"
@@ -137,22 +140,22 @@ export function RelocationWhoDialog(props: {
         disabled={!consent.accepted}
         onClick={() => void save.run(value)}
       >
-        Сохранить
+        {t('Сохранить')}
       </Button>
       <Button variant="quiet" onClick={props.onClose}>
-        Отмена
+        {t('Отмена')}
       </Button>
     </>
   );
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Кто едет" footer={footer}>
+    <Dialog open={props.open} onClose={props.onClose} title={t('Кто едет')} footer={footer}>
       <FamilyFields value={value} onChange={setValue} />
       <ConsentCheck
         questionnaire={props.questionnaire}
         accepted={consent.accepted}
         onChange={consent.setAccepted}
       />
-      {failed ? <StatusLine state="err" text="Не сохранилось. Попробуйте ещё раз." /> : null}
+      {failed ? <StatusLine state="err" text={t('Не сохранилось. Попробуйте ещё раз.')} /> : null}
     </Dialog>
   );
 }
