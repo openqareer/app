@@ -325,6 +325,7 @@ export const WORKING_ABROAD: Guide = {
     '/guides/how-to-write-a-resume',
     '/guides/cover-letter',
     '/vacancies',
+    '/blog/resume-in-english',
   ],
   queries: [
     'работа за границей',

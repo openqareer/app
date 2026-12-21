@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { composeVacancyEngine } from './composeVacancyEngine';
+import { registrySnapshotPath } from './registrySnapshot';
 import { detectLink } from '../companyDirectory/curation/adminUrl';
 import { SqliteCompanyDirectoryRepository } from '../data/sqliteCompanyDirectoryRepository';
 import { PLACEMENT_TABLES } from '../companyDirectory/placement/placementSchema';
@@ -51,6 +52,70 @@ describe('composeVacancyEngine (B230)', () => {
 
     http.close();
     maintenance.close();
+  });
+
+  it('B901: обслуживание кладёт снимок реестра, веб берёт его и видит те же площадки', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'compose-engine-'));
+    directories.push(directory);
+    const databasePath = join(directory, 'db.sqlite');
+    const fetcher = async () => [];
+    const base = { databasePath, fetchRobots: offline, fetcher, recluster: { mode: 'off' } } as const;
+    const seed = new DatabaseSync(databasePath);
+    new SqliteCompanyDirectoryRepository(seed);
+    seed
+      .prepare(
+        `INSERT INTO company_directory (company_key, company_name, source_type, ats_provider, ats_slug, created_at, updated_at)
+         VALUES ('acme', 'Acme', 'ats_direct', 'greenhouse', 'acme', 'x', 'x')`,
+      )
+      .run();
+    seed.close();
+
+    const lines: { message: string; fields: Record<string, unknown> }[] = [];
+    const registryLog = {
+      info: (fields: Record<string, unknown>, message: string) => lines.push({ message, fields }),
+      warn: (fields: Record<string, unknown>, message: string) => lines.push({ message, fields }),
+    };
+    const maintenance = composeVacancyEngine({ ...base, registry: 'write', registryLog });
+    expect(existsSync(registrySnapshotPath(databasePath))).toBe(true);
+    const http = composeVacancyEngine({ ...base, registry: 'read', registryLog });
+    expect(lines.map((l) => `${l.message}:${String(l.fields.source)}`)).toEqual([
+      'registry-loaded:пересчёт',
+      'registry-loaded:снимок',
+    ]);
+    // Рестарт обслуживания в течение двух часов берёт свежий снимок и не читает справочник заново.
+    const restarted = composeVacancyEngine({ ...base, registry: 'write', registryLog });
+    expect(lines.at(-1)?.fields.source).toBe('снимок');
+    restarted.close();
+
+    const ids = (engine: typeof http.engine) => engine.getSources().map((s) => s.id).sort();
+    expect(ids(http.engine)).toEqual(ids(maintenance.engine));
+    http.close();
+    maintenance.close();
+  });
+
+  it('B901: пустой список компаний не пишется поверх хорошего снимка, а даёт warn', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'compose-engine-'));
+    directories.push(directory);
+    const databasePath = join(directory, 'db.sqlite');
+    const seed = new DatabaseSync(databasePath);
+    new SqliteCompanyDirectoryRepository(seed);
+    seed.close();
+    const lines: string[] = [];
+    const registryLog = {
+      info: (_f: Record<string, unknown>, message: string) => lines.push(message),
+      warn: (_f: Record<string, unknown>, message: string) => lines.push(message),
+    };
+    const composed = composeVacancyEngine({
+      databasePath,
+      fetchRobots: offline,
+      fetcher: async () => [],
+      recluster: { mode: 'off' },
+      registry: 'write',
+      registryLog,
+    });
+    expect(existsSync(registrySnapshotPath(databasePath))).toBe(false);
+    expect(lines).toContain('registry-snapshot-skipped-empty');
+    composed.close();
   });
 
   it('close releases the pool store so the file can be reopened', () => {

@@ -3625,6 +3625,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return row.n;
   }
 
+  hasClusters(): boolean {
+    return this.database.prepare('SELECT 1 FROM vacancy_clusters LIMIT 1').get() !== undefined;
+  }
+
   /**
    * B485: только процесс обслуживания. Активность кластера хранится лишь в его
    * JSON, поэтому полный проход — здесь, вне HTTP, не чаще раза в 15 минут.

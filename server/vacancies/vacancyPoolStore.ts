@@ -237,6 +237,8 @@ export interface VacancyPoolStore {
   upsertCluster(cluster: VacancyCluster): void;
   deleteCluster(clusterId: string): void;
   countClusters(): number;
+  /** B901: есть ли хоть один кластер; `count(*)` по 460 тыс. строк на старте стоил 8 с. */
+  hasClusters?(): boolean;
   /** B485: пересчёт итогов каталога — только процесс обслуживания. */
   recomputeCatalogTotals?(observedAt: string, computedAt?: string): CatalogTotalsRow;
   /** То же порциями с паузами: очередь обслуживания не стоит весь проход. */

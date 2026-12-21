@@ -243,6 +243,7 @@ export const RESUME_FOR_ATS: Guide = {
     },
   ],
   related: [
+    '/blog/resume-engineer',
     '/blog/resume-on-hh',
     '/blog/create-a-resume-online',
     '/blog/resume-template',

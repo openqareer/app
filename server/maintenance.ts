@@ -238,6 +238,8 @@ const composed = composeVacancyEngine({
   databasePath: config.databasePath,
   signal: collection.signal,
   registerRequestedAts: true,
+  registry: 'write',
+  registryLog: log,
   linkedinBudget,
   linkedinFetch,
   renderScriptPage,

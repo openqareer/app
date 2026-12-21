@@ -1,6 +1,15 @@
 import { DatabaseRuleRuntime } from '../companyDirectory/readingRules/ruleRuntime';
 import { NEW_BOARDS_PER_DAY_ENV, readRolloutPlacementBoards } from './placementBoardRollout';
+import { registryFingerprintNow } from './registryFingerprint';
 import { abortableSleep } from './abortableSleep';
+import {
+  MAINTENANCE_SNAPSHOT_MAX_AGE_MS,
+  REGISTRY_SNAPSHOT_MAX_AGE_MS,
+  type RegistryInputs,
+  readRegistrySnapshot,
+  registrySnapshotPath,
+  writeRegistrySnapshot,
+} from './registrySnapshot';
 import { readVerifiedRequestedAts } from './verifiedRequestedAts';
 import { readAdminRequestedSource, readAdminSources } from './adminLinkSources';
 import { SwitchedOffCache, readSwitchedOffSources } from './switchedOffSources';
@@ -53,6 +62,12 @@ export interface ComposedVacancyEngine {
 export interface ComposeVacancyEngineOptions {
   readonly databasePath: string;
   readonly registerRequestedAts?: boolean;
+  /** B901: `'write'` — обслуживание кладёт снимок реестра, `'read'` — веб берёт его вместо пересчёта. */
+  readonly registry?: 'read' | 'write';
+  readonly registryLog?: {
+    info(fields: Record<string, unknown>, message: string): void;
+    warn(fields: Record<string, unknown>, message: string): void;
+  };
   /** Подмена сети в тестах: по умолчанию — настоящие площадки, robots и ссылки. */
   readonly fetcher?: SourceFetcher;
   readonly fetchRobots?: RobotsFetcher;
@@ -107,36 +122,67 @@ function verifiedCompanySourceEnvironment(env: NodeJS.ProcessEnv = process.env):
   };
 }
 
+/** Читает из базы то, от чего зависит реестр: компании справочника, допущенные доски и админские источники. */
+export function readRegistryInputs(databasePath: string): RegistryInputs {
+  const sourceEnvironment = verifiedCompanySourceEnvironment();
+  try {
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      return {
+        companies: [
+          ...readDirectoryCompanies(database),
+          ...readRolloutPlacementBoards(database, Date.now(), sourceEnvironment),
+        ],
+        adminSources: readAdminSources(database),
+      };
+    } finally {
+      database.close();
+    }
+  } catch {
+    return { companies: [], adminSources: [] };
+  }
+}
+
+function readAdminInputs(
+  databasePath: string,
+  fallback: readonly RegisteredVacancySource[],
+): readonly RegisteredVacancySource[] {
+  try {
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      return readAdminSources(database);
+    } finally {
+      database.close();
+    }
+  } catch {
+    return fallback;
+  }
+}
+
+/** Реестр из кода выпуска (`defaults`) и прочитанного из базы. */
+export function buildRegistry(
+  inputs: RegistryInputs,
+  defaults: readonly RegisteredVacancySource[] = DEFAULT_VACANCY_SOURCES,
+): RegisteredVacancySource[] {
+  const planned = planCompanyChannels(defaults, inputs.companies, verifiedCompanySourceEnvironment()).sources;
+  const known = new Set(planned.map((source) => source.id));
+  return [...planned, ...inputs.adminSources.filter((source) => !known.has(source.id))];
+}
+
 /**
  * Registry of company-owned direct sources (B622). Exact company evidence is
  * admitted by default; board placements enter through the bounded daily ramp.
  */
 export function registryWithCompanyChannels(databasePath: string): RegisteredVacancySource[] {
-  // Keep the 4-vCPU host's source rollout bounded while admitting exact channels.
-  const sourceEnvironment = verifiedCompanySourceEnvironment();
-  let companies: ReturnType<typeof readDirectoryCompanies> = [];
-  let adminSources: readonly RegisteredVacancySource[] = [];
-  try {
-    const database = new DatabaseSync(databasePath, { readOnly: true });
-    try {
-      companies = [
-        ...readDirectoryCompanies(database),
-        ...readRolloutPlacementBoards(database, Date.now(), sourceEnvironment),
-      ];
-      adminSources = readAdminSources(database);
-    } finally {
-      database.close();
-    }
-  } catch {
-    companies = [];
-  }
-  const planned = planCompanyChannels(
-    DEFAULT_VACANCY_SOURCES,
-    companies,
-    sourceEnvironment,
-  ).sources;
-  const known = new Set(planned.map((source) => source.id));
-  return [...planned, ...adminSources.filter((source) => !known.has(source.id))];
+  return buildRegistry(readRegistryInputs(databasePath));
+}
+
+function registryFingerprintForEnvironment(): string {
+  const env = verifiedCompanySourceEnvironment();
+  return registryFingerprintNow({
+    [VERIFIED_COMPANY_SOURCES_ENV]: env[VERIFIED_COMPANY_SOURCES_ENV],
+    [NEW_BOARDS_PER_DAY_ENV]: env[NEW_BOARDS_PER_DAY_ENV],
+  });
 }
 
 /**
@@ -196,6 +242,55 @@ function createHhCrawlCoordinator(
   });
 }
 
+/**
+ * B901: обслуживание читает вход реестра из базы и кладёт снимок (`registry: 'write'`); веб (`'read'`) берёт
+ * снимок, а реестр строит из кода своего выпуска. Причина каждого пересчёта и возраст снимка идут в журнал.
+ */
+function registryFor(options: ComposeVacancyEngineOptions): RegisteredVacancySource[] {
+  const log = options.registryLog;
+  const path = registrySnapshotPath(options.databasePath);
+  const fingerprint = registryFingerprintForEnvironment();
+  let reason = 'снимок не запрошен';
+  if (options.registry) {
+    const maxAge =
+      options.registry === 'write' ? MAINTENANCE_SNAPSHOT_MAX_AGE_MS : REGISTRY_SNAPSHOT_MAX_AGE_MS;
+    const snapshot = readRegistrySnapshot(path, fingerprint, Date.now(), maxAge);
+    if (snapshot.ok) {
+      // Админские источники читаются заново: это один небольшой запрос, а ссылку админ мог добавить после снимка.
+      const sources = buildRegistry({
+        companies: snapshot.inputs.companies,
+        adminSources: readAdminInputs(options.databasePath, snapshot.inputs.adminSources),
+      });
+      log?.info(
+        { source: 'снимок', ageMs: snapshot.ageMs, companies: snapshot.inputs.companies.length, sources: sources.length },
+        'registry-loaded',
+      );
+      return sources;
+    }
+    reason = snapshot.reason;
+  }
+  const inputs = readRegistryInputs(options.databasePath);
+  const sources = buildRegistry(inputs);
+  if (options.registry === 'write' && inputs.companies.length === 0) {
+    // Пустой список — сбой чтения базы: хороший снимок не затираем.
+    log?.warn({ path }, 'registry-snapshot-skipped-empty');
+  } else if (options.registry === 'write') {
+    try {
+      writeRegistrySnapshot(path, inputs, fingerprint, Date.now());
+    } catch (error) {
+      log?.warn(
+        { path, reason: error instanceof Error ? error.message : String(error) },
+        'registry-snapshot-write-failed',
+      );
+    }
+  }
+  log?.info(
+    { source: 'пересчёт', reason, companies: inputs.companies.length, sources: sources.length },
+    'registry-loaded',
+  );
+  return sources;
+}
+
 export function composeVacancyEngine(options: ComposeVacancyEngineOptions): ComposedVacancyEngine {
   const pool = new SqliteVacancyPoolStore({
     databasePath: options.databasePath,
@@ -213,7 +308,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
   // Карточки пула LinkedIn читаются своим соединением и только при опросе источника.
   const poolJobs = createPoolJobsReader(options.databasePath, (id) => engine.hasVacancy(id));
   const engine: MultiSourceVacancyEngine = new MultiSourceVacancyEngine({
-    sources: registryWithCompanyChannels(options.databasePath),
+    sources: registryFor(options),
     ...(options.registerRequestedAts
       ? {
           loadRequestedSource: (sourceId) =>

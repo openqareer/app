@@ -268,10 +268,12 @@ export const JOB_OFFER_CHECKLIST: Guide = {
     },
   ],
   related: [
+    '/blog/employment-or-civil-contract',
     '/blog/how-to-quit-a-job',
     '/blog/probation-period',
     '/guides/cover-letter',
     '/tools/salary-calculator',
+    '/blog/counteroffer',
   ],
   queries: [
     'оффер',
