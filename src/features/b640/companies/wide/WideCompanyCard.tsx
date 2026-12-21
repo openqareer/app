@@ -1,3 +1,6 @@
+import { placeLabel } from '../../../i18n/placeLabel';
+import { t } from '../../../../../shared/i18n/t';
+import { rich } from '../../../i18n/rich';
 import { useState } from 'react';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
@@ -38,7 +41,9 @@ export interface WideCompanyCardProps {
 
 function Head({ card, want, known, onWrite }: WideCompanyCardProps) {
   const { company, site } = card.details;
-  const facts = [company.industry, company.location, site].filter(Boolean).join(' · ');
+  const facts = [company.industry, company.location ? placeLabel(company.location) : null, site]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <section className="cow-head" aria-labelledby="co-name">
       <span className="cow-logo" aria-hidden="true">
@@ -59,12 +64,16 @@ function Head({ card, want, known, onWrite }: WideCompanyCardProps) {
           type="button"
           aria-pressed={company.want}
           disabled={want.busyKey === company.key}
-          onClick={() => void want.toggle({ key: company.key, name: company.name, want: company.want })}
+          onClick={() =>
+            void want.toggle({ key: company.key, name: company.name, want: company.want })
+          }
         >
-          Хочу в компанию
+          {t('Хочу в компанию')}
         </button>
       </div>
-      {want.failed ? <RetryLine text="Не удалось сохранить отметку «Хочу»." onRetry={want.retry} line /> : null}
+      {want.failed ? (
+        <RetryLine text={t('Не удалось сохранить отметку «Хочу».')} onRetry={want.retry} line />
+      ) : null}
     </section>
   );
 }
@@ -105,12 +114,14 @@ function Vacancies({ card }: { readonly card: LoadedCard }) {
   return (
     <section className="cow-vacs" aria-labelledby="co-vac">
       <h2 id="co-vac" tabIndex={-1}>
-        Вакансии по вашим ролям · <span className="num">{formatCount(roleTotal)}</span>
+        {rich(t('Вакансии по вашим ролям · <n>{total}</n>', { total: formatCount(roleTotal) }), {
+          n: (text) => <span className="num">{text}</span>,
+        })}
       </h2>
       {card.vacancies.length === 0 ? (
         <div className="cow-none">
-          <b role="status">Подходящих вакансий сейчас нет</b>
-          <p>Новые вакансии по вашим ролям появятся здесь.</p>
+          <b role="status">{t('Подходящих вакансий сейчас нет')}</b>
+          <p>{t('Новые вакансии по вашим ролям появятся здесь.')}</p>
         </div>
       ) : (
         <RoleTable card={card} />
@@ -118,11 +129,13 @@ function Vacancies({ card }: { readonly card: LoadedCard }) {
       {left > 0 ? (
         <div className="cow-foot">
           <Button busy={card.moreBusy} onClick={() => void card.loadMore()}>
-            {`Показать ещё ${Math.min(PAGE, left)}`}
+            {t('Показать ещё {step}', { step: Math.min(PAGE, left) })}
           </Button>
         </div>
       ) : null}
-      {card.moreFailed ? <StatusLine state="err" text="Не удалось загрузить. Нажмите ещё раз." /> : null}
+      {card.moreFailed ? (
+        <StatusLine state="err" text={t('Не удалось загрузить. Нажмите ещё раз.')} />
+      ) : null}
       <OtherVacancies others={otherVacancies} total={otherTotal} rates={rates} />
     </section>
   );
@@ -134,7 +147,7 @@ export function WideCompanyCard(props: WideCompanyCardProps) {
     <>
       <Link className="cow-crumb" to={buildNodePath('v10')}>
         <Icon name="left" />
-        <span>Компании</span>
+        <span>{t('Компании')}</span>
       </Link>
       <Head {...props} />
       <Vacancies card={props.card} />

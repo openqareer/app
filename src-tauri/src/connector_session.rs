@@ -6,7 +6,9 @@
 //! the main window is declared in `tauri.conf.json`, so WKWebView/WebView2
 //! silently refuse the request and no window ever appears (B149).
 
-use crate::linkedin_read_guard::{is_detail_page, is_people_search_page, LinkedInReadGuardState};
+use crate::linkedin_read_guard::{
+    is_detail_page, is_job_view_page, is_people_search_page, LinkedInReadGuardState,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs::{create_dir_all, remove_dir_all, symlink_metadata};
@@ -1962,7 +1964,8 @@ fn search_page_entry_refused(platform: &str, path: &str) -> bool {
 
 /// The candidate's LinkedIn session is paced here, not only in the web layer
 /// (B266 security WARN); see `linkedin_read_guard`. People search runs on its
-/// own budget with a jittered 20–40 s gap (B561).
+/// own budget with a jittered 20–40 s gap (B561), a vacancy the candidate
+/// applies to on another (B868).
 fn admit_linkedin_read(app: &AppHandle, path: &str) -> Result<Duration, String> {
     let state = app.state::<LinkedInReadGuardState>();
     let mut guard = state
@@ -1972,6 +1975,8 @@ fn admit_linkedin_read(app: &AppHandle, path: &str) -> Result<Duration, String> 
     let now = std::time::Instant::now();
     let admitted = if is_people_search_page(path) {
         guard.admit_search(now, Duration::from_millis(clock_seed() % 20_001))
+    } else if is_job_view_page(path) {
+        guard.admit_job(now)
     } else {
         guard.admit(now, is_detail_page(path))
     };

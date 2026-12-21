@@ -41,6 +41,8 @@ import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
+import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
+import { createWalGate } from './vacancies/textFillGuard';
 import { scheduleTextNeedFill } from './vacancies/textNeedFillSchedule';
 import {
   addressFillMode,
@@ -77,6 +79,7 @@ import { startStallProfile } from './maintenance/stallProfile';
 import { startHeapProfile } from './maintenance/heapProfile';
 import { recordEventLoopStall } from './vacancies/freehire/atsFuse';
 import { RoleLinkStep } from './vacancies/titleParse/roleLinkStep';
+import { rulesRevision } from './vacancies/titleParse/rulesRevision';
 import { SemanticBackfill } from './vacancies/titleParse/semanticBackfill';
 import { describeFailure, unfreezeLiveTitles } from './vacancies/titleParse/titleFreeze';
 import {
@@ -389,7 +392,7 @@ const worker = new MaintenanceWorker({
     semanticDatabase,
     (reason) => log.error({ reason }, 'title-grade-step-failed'),
     (stages) => log.info({ ...stages }, 'title-parse-slow-step'),
-    config.release,
+    rulesRevision(),
   ),
   ...(titleModelParser
     ? {
@@ -548,6 +551,13 @@ try {
   );
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
   scheduleTextNeedFill(semanticDatabase, log);
+  // B891: отметка «текста нет» для первых окон списков и ленты главной; страница читает только её.
+  scheduleFirstWindowMarks(
+    semanticDatabase,
+    createWalGate(),
+    () => readDiskCapacity(semanticDatabase.location() ?? undefined)?.walSizeMb ?? 0,
+    log,
+  );
   // B897: адреса и карточки каталога для вакансий без английского слага; `off`/`count` — OPENQAREER_CATALOG_ADDRESS_FILL.
   scheduleCatalogAddressFill(
     semanticDatabase,

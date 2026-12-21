@@ -1,5 +1,10 @@
 import { isNamedEmployer } from '../../shared/employerLabel';
-import { loadMixedCatalogPage, mixEmployerPages } from './catalogEmployerMix';
+import {
+  loadMixedCatalogPage,
+  mixEmployerPages,
+  textFirst,
+  type TextProbe,
+} from './catalogEmployerMix';
 import type {
   CatalogCursor,
   CatalogEntriesPage,
@@ -30,9 +35,9 @@ function isRussianSalaried(entry: CatalogEntryRow): boolean {
 }
 
 /** Полные страницы начала: свежие русские с зарплатой, не больше трёх от работодателя. */
-function headPages(load: Load, limit: number): CatalogEntryRow[][] {
+function headPages(load: Load, limit: number, withoutText?: TextProbe): CatalogEntryRow[][] {
   const pool = load({ limit: limit * POOL_PAGES, ruSalaried: true, knownTotal: 0 });
-  const rows = (pool?.items ?? []).filter(isRussianSalaried);
+  const rows = textFirst((pool?.items ?? []).filter(isRussianSalaried), withoutText);
   return mixEmployerPages(rows, limit)
     .filter((page) => page.length === limit)
     .slice(0, RU_HEAD_PAGES);
@@ -54,9 +59,10 @@ function withoutHead(load: Load, hidden: ReadonlySet<string>): Load {
 export function loadRuFirstCatalogPage(
   load: Load,
   query: CatalogEntriesQuery,
+  withoutText?: TextProbe,
 ): CatalogEntriesPage | undefined {
-  if (!isRootList(query)) return loadMixedCatalogPage(load, query);
-  const pages = headPages(load, query.limit);
+  if (!isRootList(query)) return loadMixedCatalogPage(load, query, withoutText);
+  const pages = headPages(load, query.limit, withoutText);
   const cursor = query.after;
   const index = cursor?.head ?? (cursor ? pages.length : 0);
   const shown = pages[index];
@@ -68,5 +74,5 @@ export function loadRuFirstCatalogPage(
   const hidden = new Set(pages.flat().map((entry) => entry.key));
   const { after: _after, ...rest } = query;
   const tail = cursor && cursor.head === undefined ? query : rest;
-  return loadMixedCatalogPage(withoutHead(load, hidden), tail);
+  return loadMixedCatalogPage(withoutHead(load, hidden), tail, withoutText);
 }

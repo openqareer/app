@@ -117,7 +117,10 @@ import {
   COMPANY_LANE_LIMIT,
   companyLanePerHost,
   COMPANY_LANE_SOURCE_TIMEOUT_MS,
-  pickCompanyLane,
+  COMPANY_LANE_START_BUDGET_MS,
+  HOST_RATE_LIMIT_PAUSE_MS,
+  mapUntilDeadline,
+  pickCompanyLaneWithRetries,
   pickWave,
 } from './syncWave';
 import {
@@ -360,6 +363,14 @@ function hasChangedExistingMembership(
  */
 export const SYNC_BATCH_LIMIT = 12;
 
+export interface SyncTickStats {
+  readonly selected: number;
+  readonly synced: number;
+  readonly errors: number;
+  readonly deferred: number;
+  readonly durationMs: number;
+}
+
 /**
  * B622: основной канал компании (ярус 1) идёт в волну первым, прочие доски
  * (ярус 2) опрашиваются вдвое реже своего интервала, агрегаторы (ярус 3) —
@@ -511,6 +522,10 @@ export class MultiSourceVacancyEngine {
   private readonly holdSource: (source: VacancySourceConfig) => boolean;
   private readonly loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
   private readonly companyLaneSourceTimeoutMs: number;
+  private readonly laneStartBudgetMs: number;
+  /** B903: хост, ответивший 429, отдыхает до этого момента. */
+  private readonly hostPausedUntil = new Map<string, number>();
+  private lastTickStats: SyncTickStats = { selected: 0, synced: 0, errors: 0, deferred: 0, durationMs: 0 };
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
   /**
@@ -581,6 +596,8 @@ export class MultiSourceVacancyEngine {
     loadRequestedSource?: (sourceId: string) => VacancySourceConfig | undefined;
     /** B628: сколько полоса каналов компаний ждёт один источник, прежде чем освободить место. */
     companyLaneSourceTimeoutMs?: number;
+    /** B903: сколько от начала такта полоса ещё начинает новые опросы. */
+    laneStartBudgetMs?: number;
     /** B759: после отмены площадки не опрашиваются, начатые чтения получают короткий срок. */
     signal?: AbortSignal;
     stopReadingGraceMs?: number;
@@ -589,6 +606,7 @@ export class MultiSourceVacancyEngine {
     this.stopReadingGraceMs = options?.stopReadingGraceMs ?? STOP_READING_GRACE_MS;
     this.holdSource = options?.holdSource ?? (() => false);
     this.loadRequestedSource = options?.loadRequestedSource;
+    this.laneStartBudgetMs = options?.laneStartBudgetMs ?? COMPANY_LANE_START_BUDGET_MS;
     this.companyLaneSourceTimeoutMs =
       options?.companyLaneSourceTimeoutMs ?? COMPANY_LANE_SOURCE_TIMEOUT_MS;
     this.reclusterMode = options?.recluster ?? { mode: 'sync' };
@@ -1616,6 +1634,11 @@ export class MultiSourceVacancyEngine {
     return load;
   }
 
+  /** B891: из карточек каталога (id кластеров) те, у которых нет текста; без хранилища с признаком — никакие. */
+  public catalogClustersWithoutText(clusterIds: readonly string[]): ReadonlySet<string> {
+    return this.pool.catalogClustersWithoutText?.(clusterIds) ?? new Set<string>();
+  }
+
   /**
    * 01.11: строки подборки в голову очереди текста hh воркера обслуживания; сеть здесь
    * не трогается. Ошибку записи видит вызывающий.
@@ -2599,6 +2622,40 @@ export class MultiSourceVacancyEngine {
    * pressed it by hand (B161 review §2).
    */
   public async syncDue(nowMs: number = Date.now()): Promise<SourceSyncOutcome[]> {
+    const { companyLane, live, rechecks } = this.pickDueSources(nowMs);
+    const tickStartedAt = Date.now();
+    const pastDeadline = (): boolean => Date.now() - tickStartedAt >= this.laneStartBudgetMs;
+    const [lane, rest] = await Promise.all([
+      mapUntilDeadline(
+        companyLane,
+        COMPANY_LANE_CONCURRENCY,
+        (source) => this.syncWithinLane(source.id, nowMs),
+        pastDeadline,
+      ),
+      Promise.all([
+        ...live.map((source) => this.syncWithinLane(source.id, nowMs)),
+        ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
+      ]),
+    ]);
+    const outcomes = [...lane.done, ...rest];
+    this.pauseRateLimitedHosts(outcomes);
+    this.lastTickStats = {
+      selected: companyLane.length + live.length + rechecks.length,
+      synced: outcomes.filter((outcome) => outcome.status === 'healthy').length,
+      errors: outcomes.filter((outcome) => outcome.status === 'error').length,
+      deferred: lane.deferred,
+      durationMs: Date.now() - tickStartedAt,
+    };
+    this.reclusterIfChanged();
+    return outcomes;
+  }
+
+  /** Выбор площадок такта: полоса каналов компаний, живые уровни 2–3 и повторные проверки мёртвых. */
+  private pickDueSources(nowMs: number): {
+    companyLane: VacancySourceConfig[];
+    live: VacancySourceConfig[];
+    rechecks: VacancySourceConfig[];
+  } {
     this.admitRolloutDay(nowMs);
     const due = Array.from(this.sources.values())
       .filter((source) => source.enabled && !source.requiresQuery && this.isDue(source, nowMs))
@@ -2616,35 +2673,35 @@ export class MultiSourceVacancyEngine {
     const ready = admitPaced(
       due.filter(
         (source) =>
-          !deadIds.has(source.id) && !this.holdSource(source) && !this.running.has(source.id),
+          !deadIds.has(source.id) &&
+          !this.holdSource(source) &&
+          !this.running.has(source.id) &&
+          (this.hostPausedUntil.get(sourceHost(source)) ?? 0) <= nowMs,
       ),
       [...this.running.keys()].flatMap((id) => this.sources.get(id) ?? []),
       (source) => source.targetUrl,
     );
-    const companyLane = pickCompanyLane(
+    const companyLane = pickCompanyLaneWithRetries(
       ready.filter((source) => tierOf(source) === 1),
       COMPANY_LANE_LIMIT,
       companyLanePerHost,
       sourceHost,
+      (source) => this.scheduler.failureStreak(source.id) > 0,
     );
     const live = pickWave(
       ready.filter((source) => tierOf(source) !== 1),
       SYNC_BATCH_LIMIT - rechecks.length,
       tierOf,
     );
-    const outcomes = (
-      await Promise.all([
-        mapWithConcurrency(companyLane, COMPANY_LANE_CONCURRENCY, (source) =>
-          this.syncWithinLane(source.id, nowMs),
-        ),
-        Promise.all([
-          ...live.map((source) => this.syncOne(source.id, undefined, nowMs)),
-          ...rechecks.map((source) => this.recheckDeadSource(source.id, nowMs)),
-        ]),
-      ])
-    ).flat();
-    this.reclusterIfChanged();
-    return outcomes;
+    return { companyLane, live, rechecks };
+  }
+
+  private pauseRateLimitedHosts(outcomes: readonly SourceSyncOutcome[]): void {
+    for (const outcome of outcomes) {
+      if (outcome.status !== 'error' || !/\b429\b/.test(outcome.message ?? '')) continue;
+      const source = this.sources.get(outcome.sourceId);
+      if (source) this.hostPausedUntil.set(sourceHost(source), Date.now() + HOST_RATE_LIMIT_PAUSE_MS);
+    }
   }
 
   /** Опрос канала компании с потолком ожидания: зависший сайт не держит место полосы. */
@@ -2685,6 +2742,11 @@ export class MultiSourceVacancyEngine {
     const interval = source.refreshIntervalMinutes * TIER_INTERVAL_FACTOR[tierOf(source)];
     const status = this.scheduler.isSourceDue(source.id, interval, nowMs);
     return status.due;
+  }
+
+  /** B903: итог последнего планового такта для строки журнала. */
+  public getLastTickStats(): SyncTickStats {
+    return this.lastTickStats;
   }
 
   public getScheduler(): PoliteScheduler {

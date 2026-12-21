@@ -1,10 +1,13 @@
 import type { FastifyInstance } from 'fastify';
+import { verifyBotAddress, type AddressVerdict } from './seoBotRanges';
 
 const BOT_NAMES = [
   'YandexBot', 'YandexAdditional', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
   'Google-Extended', 'Googlebot', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User',
-  'PerplexityBot',
+  'PerplexityBot', 'Perplexity-User', 'Bingbot', 'Applebot',
 ] as const;
+/** B906: неназванный, но представившийся роботом клиент считается «прочим». */
+const GENERIC_BOT = /(?:bot|crawler|spider|slurp|fetcher)(?=$|[^a-z0-9_])/i;
 const BOT_PATTERNS = BOT_NAMES.map((name) => ({ name, pattern: new RegExp(`(?:^|[^a-z0-9_-])${name}(?=$|[^a-z0-9_-])`, 'i') }));
 const STATIC_SURFACES = new Map([
   ['/', 'home'], ['/faq', 'faq'], ['/support', 'support'], ['/tariffs', 'tariffs'],
@@ -13,18 +16,21 @@ const STATIC_SURFACES = new Map([
   ['/legal/disclaimer', 'legal_disclaimer'], ['/robots.txt', 'robots'],
   ['/llms.txt', 'llms'], ['/llms-full.txt', 'llms_full'],
   ['/sitemap.xml', 'sitemap'], ['/vacancies', 'vacancy_directory'], ['/salaries', 'salary_directory'],
+  ['/blog', 'blog_index'], ['/guides', 'guides_index'],
 ]);
-const MAX_BUCKETS = 256;
+const DEFAULT_MAX_BUCKETS = 2_048;
 const INTERVAL_MS = 5 * 60 * 1_000;
 
-type Bot = typeof BOT_NAMES[number] | 'ambiguous';
-type Bucket = { bot: Bot; surface: string; status: string; count: number };
+type Bot = typeof BOT_NAMES[number] | 'other' | 'ambiguous';
+type Bucket = { bot: Bot; surface: string; status: string; verified: AddressVerdict; count: number };
 
 /** UA is only a client assertion, never verification of a vendor's crawler. */
 export function reportedBot(userAgent: string | undefined): Bot | null {
   if (!userAgent || userAgent.length > 2_048) return null;
   const matches = BOT_PATTERNS.filter(({ pattern }) => pattern.test(userAgent));
-  return matches.length > 1 ? 'ambiguous' : matches[0]?.name ?? null;
+  if (matches.length > 1) return 'ambiguous';
+  if (matches[0]) return matches[0].name;
+  return GENERIC_BOT.test(userAgent) ? 'other' : null;
 }
 
 export function seoSurface(url: string): string | null {
@@ -38,16 +44,20 @@ export function seoSurface(url: string): string | null {
   if (/^\/vacancies\/[a-z0-9-]+\/[a-z0-9-]+$/u.test(path)) return 'vacancy_city_role';
   if (/^\/vacancies\/[a-z0-9-]+$/u.test(path)) return 'vacancy_city';
   if (/^\/salaries\/[a-z0-9-]+$/u.test(path)) return 'salary_role';
+  if (/^\/blog\/[a-z0-9-]+$/u.test(path)) return 'blog_post';
+  if (/^\/guides\/[a-z0-9-]+$/u.test(path)) return 'guide';
+  if (/^\/tools\/[a-z0-9-]+$/u.test(path)) return 'tool';
   return null;
 }
 
 function statusBucket(status: number): string {
-  if (status === 200 || status === 502) return String(status);
+  if (status === 200 || status === 404 || status === 410 || status === 502) return String(status);
   if (status >= 200 && status < 600) return `${Math.floor(status / 100)}xx`;
   return 'other';
 }
 
-export function registerReportedSeoBotObservability(app: FastifyInstance): void {
+export function registerReportedSeoBotObservability(app: FastifyInstance, options: { maxBuckets?: number } = {}): void {
+  const maxBuckets = options.maxBuckets ?? DEFAULT_MAX_BUCKETS;
   const buckets = new Map<string, Bucket>();
   let overflow = 0;
   let startedAt = new Date().toISOString();
@@ -55,7 +65,7 @@ export function registerReportedSeoBotObservability(app: FastifyInstance): void 
     if (buckets.size || overflow) {
       app.log.info({
         event: 'seo_reported_bot_responses',
-        identity: 'reported_user_agent_unverified',
+        identity: 'reported_user_agent_address_checked_where_ranges_known',
         startedAt, endedAt: new Date().toISOString(), partial,
         complete: overflow === 0, overflowResponses: overflow,
         buckets: [...buckets.values()],
@@ -72,10 +82,12 @@ export function registerReportedSeoBotObservability(app: FastifyInstance): void 
     const surface = seoSurface(request.url);
     if (!surface) return;
     const status = statusBucket(reply.statusCode);
-    const key = `${bot}:${surface}:${status}`;
+    // Адрес нужен только для сравнения с диапазонами вендора и не сохраняется.
+    const verified = verifyBotAddress(bot, request.ip);
+    const key = `${bot}:${surface}:${status}:${verified}`;
     const bucket = buckets.get(key);
     if (bucket) bucket.count += 1;
-    else if (buckets.size < MAX_BUCKETS) buckets.set(key, { bot, surface, status, count: 1 });
+    else if (buckets.size < maxBuckets) buckets.set(key, { bot, surface, status, verified, count: 1 });
     else overflow += 1;
   });
   const timer = setInterval(() => flush(false), INTERVAL_MS);

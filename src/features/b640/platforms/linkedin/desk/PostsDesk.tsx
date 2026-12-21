@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
+import { t } from '../../../../../../shared/i18n/t';
 import type { LinkedinDraft } from '../../../../today/linkedinDraftApi';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
@@ -24,9 +25,9 @@ const PAGE = 20;
 type Pill = { readonly label: string; readonly tone: string };
 
 function pill(status: LinkedinDraft['status']): Pill {
-  if (status === 'approved') return { label: 'в очереди', tone: '' };
-  if (status === 'published') return { label: 'опубликован', tone: ' is-off' };
-  return { label: status === 'copied' ? 'скопирован' : 'черновик', tone: ' is-warn' };
+  if (status === 'approved') return { label: t('в очереди'), tone: '' };
+  if (status === 'published') return { label: t('опубликован'), tone: ' is-off' };
+  return { label: status === 'copied' ? t('скопирован') : t('черновик'), tone: ' is-warn' };
 }
 
 function Row({ post, slot }: { readonly post: LinkedinDraft; readonly slot?: string }) {
@@ -56,19 +57,19 @@ function List({
   if (!posts.length)
     return (
       <div className="b6-empty" role="status">
-        <p>Постов пока нет</p>
+        <p>{t('Постов пока нет')}</p>
       </div>
     );
   return (
     <>
-      <ul className="b6-rows li2-card" aria-label="Посты">
+      <ul className="b6-rows li2-card" aria-label={t('Посты')}>
         {posts.slice(0, shown).map((post) => (
           <Row key={post.id} post={post} slot={plan.slots.get(post.id)} />
         ))}
       </ul>
       {posts.length > shown ? (
         <button className="btn is-quiet" type="button" onClick={() => setShown(shown + PAGE)}>
-          Показать ещё
+          {t('Показать ещё')}
         </button>
       ) : null}
     </>
@@ -83,7 +84,7 @@ function When({ post, plan }: { readonly post: LinkedinDraft; readonly plan: Lin
   return (
     <dl className="b6-when">
       <div>
-        <dt>Когда</dt>
+        <dt>{t('Когда')}</dt>
         <dd className="num">{when}</dd>
       </div>
     </dl>
@@ -109,18 +110,18 @@ function DraftButtons({
           disabled={actions.save === 'busy'}
           onClick={actions.on.approve}
         >
-          Одобрить и поставить в план
+          {t('Одобрить и поставить в план')}
         </button>
       </div>
       <VariantButton variants={variants} className="btn is-line" counter />
-      <VariantSwitch variants={variants} label="Варианты поста" />
+      <VariantSwitch variants={variants} label={t('Варианты поста')} />
       {dirty ? (
         <button className="btn is-quiet" type="button" onClick={actions.on.save}>
-          Сохранить
+          {t('Сохранить')}
         </button>
       ) : null}
       <button className="btn is-quiet" type="button" onClick={actions.on.reject}>
-        Не публиковать
+        {t('Не публиковать')}
       </button>
     </div>
   );
@@ -151,7 +152,7 @@ function Draft({ post, plan, onChanged, onPlaced }: DraftProps) {
         <PostTip />
       </h2>
       <div className="field">
-        <label htmlFor="po-text">Черновик от ИИ</label>
+        <label htmlFor="po-text">{t('Черновик от ИИ')}</label>
         <textarea id="po-text" rows={5} value={text} readOnly={!open} onChange={edit} />
       </div>
       <When post={post} plan={plan} />
@@ -159,7 +160,7 @@ function Draft({ post, plan, onChanged, onPlaced }: DraftProps) {
         <DraftButtons actions={actions} variants={variants} dirty={dirty} />
       ) : (
         <Link className="btn is-quiet" to={buildNodePath('a03b')}>
-          К постам
+          {t('К постам')}
         </Link>
       )}
       <SaveStatus save={actions.save} dirty={dirty} onRetry={actions.retry} />
@@ -171,12 +172,12 @@ function Bar() {
   return (
     <div className="rw-bar">
       <Link className="btn is-quiet" to={`${buildNodePath('a03b')}?view=strategy`}>
-        Настроить стратегию
+        {t('Настроить стратегию')}
       </Link>
       <div className="li2-pin">
         <Link className="btn is-primary" to={`${buildNodePath('a03b')}?view=new`}>
           <Icon name="plus" />
-          Новый пост
+          {t('Новый пост')}
         </Link>
       </div>
     </div>
@@ -195,9 +196,9 @@ function Posts() {
     reloadPlan();
     back();
   };
-  if (load.state === 'loading') return <DeskWait text="Загружаем посты…" />;
+  if (load.state === 'loading') return <DeskWait text={t('Загружаем посты…')} />;
   if (load.state === 'error')
-    return <DeskError text="Не удалось загрузить посты" onRetry={load.retry} />;
+    return <DeskError text={t('Не удалось загрузить посты')} onRetry={load.retry} />;
   const posts = draftsOfKind(load.data, 'post');
   const current = posts.find((post) => post.id === params.get('post'));
   if (current)
@@ -215,10 +216,10 @@ function Posts() {
       {placed ? (
         <p className="b6-res" role="status">
           <Icon name="checkc" />
-          <span>{`Поставили в план: ${formatSlotLong(placed) ?? ''}`}</span>
+          <span>{t('Поставили в план: {when}', { when: formatSlotLong(placed) ?? '' })}</span>
         </p>
       ) : null}
-      <h2 className="vh">Посты</h2>
+      <h2 className="vh">{t('Посты')}</h2>
       <Bar />
       <List posts={posts} plan={plan} />
     </>

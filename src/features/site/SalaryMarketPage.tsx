@@ -9,6 +9,7 @@ import {
   SALARY_SEARCH_MAX_LENGTH,
 } from '../../../shared/salaryDirectorySearch';
 import {
+  SALARY_DIRECTORY_PORTION,
   SALARY_GRADE_LABELS,
   SALARY_LOCATION_LABELS,
   selectSalaryLocation,
@@ -655,9 +656,6 @@ function DirectoryPages({
     </>
   );
 }
-/** One portion of the list; «Показать ещё» adds the next one (DESIGN.md: a list grows on request). */
-const DIRECTORY_PORTION = 20;
-
 function DirectorySearch({ query }: { readonly query: string }) {
   return (
     <form className="sm-search" action="/salaries" method="get" role="search">
@@ -696,12 +694,12 @@ function DirectoryList({
   readonly query: string;
 }) {
   const matches = filterSalaryDirectory(roles, query);
-  const shown = Math.min(matches.length, portions * DIRECTORY_PORTION);
+  const shown = Math.min(matches.length, portions * SALARY_DIRECTORY_PORTION);
   const rest = matches.length - shown;
   const q = query ? `q=${encodeURIComponent(query)}&` : '';
   return (
     <>
-      {roles.length > DIRECTORY_PORTION || query ? <DirectorySearch query={query} /> : null}
+      {roles.length > SALARY_DIRECTORY_PORTION || query ? <DirectorySearch query={query} /> : null}
       {matches.length ? (
         <>
           <DirectoryRoles roles={matches.slice(0, shown)} />
@@ -711,7 +709,7 @@ function DirectoryList({
             </span>
             {rest > 0 ? (
               <a className="ps-btn" href={`/salaries?${q}page=${portions + 1}#sm-r-${shown}`}>
-                Показать ещё {Math.min(rest, DIRECTORY_PORTION)}
+                Показать ещё {Math.min(rest, SALARY_DIRECTORY_PORTION)}
               </a>
             ) : null}
           </p>

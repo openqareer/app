@@ -61,7 +61,7 @@ import {
 import { SitePathContext } from '../src/features/site/siteLanguageContext';
 import { applyLanguageHead } from '../shared/siteLanguageHead';
 import { publicPathViolation } from '../shared/seoSlugPolicy';
-import { interviewSitemapUrls } from '../server/seo/sitemapXml';
+import { interviewSitemapUrls } from '../server/seo/interviewSitemapUrls';
 import {
   LEGAL_DOCS,
   LEGAL_PACK_PUBLISHED_AT,

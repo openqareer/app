@@ -126,6 +126,7 @@ describe('static release delivery', () => {
     'maintenance.mjs',
     'company-cleanup.mjs',
     'maintenance.fingerprint',
+    'permanent-pages.json',
     'chunks/chunk-AAAA.mjs',
     'data/careerOps/employer-boards.ndjson',
     'fonts/resume/DejaVuSans.ttf',
@@ -170,6 +171,19 @@ describe('static release delivery', () => {
 
     expect(conditional.statusCode).toBe(200);
     expect(conditional.body).toContain('current release');
+  });
+
+  it('answers a dated revisit with the page, not 304 (B904)', async () => {
+    const app = await createStaticApp({ files: ['support.html', 'robots.txt'] });
+    for (const url of ['/support', '/support.html', '/robots.txt', '/']) {
+      const response = await app.inject({
+        method: 'GET',
+        url,
+        headers: { 'if-modified-since': new Date().toUTCString() },
+      });
+      expect(response.statusCode, url).toBe(200);
+      expect(response.body, url).not.toBe('');
+    }
   });
 
   /**

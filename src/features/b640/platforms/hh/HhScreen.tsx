@@ -11,6 +11,7 @@ import { HhNotConnected } from './HhNotConnected';
 import { HhRaiseStatus } from './HhRaiseStatus';
 import { getHhRaise } from './hhRaiseApi';
 import { buildHhView, type HhStat, type HhView } from './hhModel';
+import { t } from '../../../../../shared/i18n/t';
 
 interface HhData {
   readonly view: HhView;
@@ -38,7 +39,7 @@ function Stats({ stats, source }: { readonly stats: readonly HhStat[]; readonly 
   if (!stats.length) {
     return (
       <p className="vl-empty-t" role="status">
-        Данных по резюме пока нет
+        {t('Данных по резюме пока нет')}
       </p>
     );
   }
@@ -46,9 +47,9 @@ function Stats({ stats, source }: { readonly stats: readonly HhStat[]; readonly 
     <>
       <div className="hh-stats-h">
         <h3 className="li-sec-t" id="hh-an">
-          Аналитика
+          {t('Аналитика')}
         </h3>
-        <InfoTip label="Откуда данные" text={source} />
+        <InfoTip label={t('Откуда данные')} text={source} />
       </div>
       <dl className="hh-stats" aria-labelledby="hh-an">
         {stats.map((stat) => (
@@ -63,15 +64,15 @@ function Stats({ stats, source }: { readonly stats: readonly HhStat[]; readonly 
 }
 
 function Body({ load }: { readonly load: ReturnType<typeof useLoad<HhData>> }) {
-  if (load.state === 'loading') return <StatusLine state="wait" text="Загружаем hh.ru…" />;
+  if (load.state === 'loading') return <StatusLine state="wait" text={t('Загружаем hh.ru…')} />;
   if (load.state === 'error')
-    return <PlatformRetry text="Не удалось загрузить hh.ru" onRetry={load.retry} />;
+    return <PlatformRetry text={t('Не удалось загрузить hh.ru')} onRetry={load.retry} />;
   if (load.data.view.kind === 'off')
     return isTauriEnvironment() ? <HhNotConnected /> : <AppWorks platform="hh" />;
   return (
     <section className="lead hh-tab" aria-labelledby="hh-t">
       <h2 className="lead-title" id="hh-t">
-        Резюме на hh.ru
+        {t('Резюме на hh.ru')}
       </h2>
       <HhRaiseStatus initial={load.data.raise} />
       <Stats stats={load.data.view.stats} source={load.data.view.source} />

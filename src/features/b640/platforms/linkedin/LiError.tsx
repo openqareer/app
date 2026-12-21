@@ -1,4 +1,5 @@
 import { Icon } from '../../kit';
+import { t } from '../../../../../shared/i18n/t';
 
 /** Ошибка действия с черновиком на месте, с «Повторить» (a03b). */
 export function LiError({
@@ -16,7 +17,7 @@ export function LiError({
       {onRetry ? (
         <button className="row-act" type="button" onClick={onRetry}>
           <Icon name="repeat" />
-          Повторить
+          {t('Повторить')}
         </button>
       ) : null}
     </p>

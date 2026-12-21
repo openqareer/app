@@ -1,4 +1,5 @@
 import { StatusLine } from '../kit';
+import { t } from '../../../../shared/i18n/t';
 
 /** Ошибка на месте действия с «Повторить». */
 export function PlatformRetry({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
@@ -8,7 +9,7 @@ export function PlatformRetry({ text, onRetry }: { readonly text: string; readon
       text={text}
       action={
         <button className="btn is-sm" type="button" onClick={onRetry}>
-          Повторить
+          {t('Повторить')}
         </button>
       }
     />

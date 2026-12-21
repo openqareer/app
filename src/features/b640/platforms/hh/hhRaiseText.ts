@@ -1,4 +1,5 @@
 import { clockTime } from '../../../../../shared/i18n/dates';
+import { t } from '../../../../../shared/i18n/t';
 import type { B640HhRaiseState } from '../../../../../shared/b640HhRaise';
 
 export type HhRaiseLine =
@@ -19,22 +20,28 @@ const ahead = (iso: string | null, now: number): string | null =>
 export function lineOf(view: B640HhRaiseState, now: number = Date.now()): HhRaiseLine {
   if (!view.connected || !view.enabled) return { state: 'off' };
   if (view.pauseReason === 'logged_out')
-    return { state: 'err', text: 'Войдите в hh.ru заново', action: 'sign_in' };
+    return { state: 'err', text: t('Войдите в hh.ru заново'), action: 'sign_in' };
   // Задание уже стоит в очереди или исполняется: прошлый исход больше не показываем.
-  if (view.pending) return { state: 'wait', text: 'Резюме будет поднято' };
+  if (view.pending) return { state: 'wait', text: t('Резюме будет поднято') };
   if (view.pauseReason === 'captcha' && view.pausedUntil) {
-    return { state: 'wait', text: `Пауза до ${clock(view.pausedUntil)}: hh.ru попросил капчу`, action: 'captcha' };
+    return { state: 'wait', text: t('Пауза до {time}: hh.ru попросил капчу', { time: clock(view.pausedUntil) }), action: 'captcha' };
   }
   // «Ещё рано» — не сбой: hh.ru поднимет резюме в следующий срок.
   const tooEarly = view.lastResult?.reason === 'too_early';
   if (view.lastResult?.status === 'error' && !tooEarly)
-    return { state: 'err', text: 'Не поднято', action: 'retry' };
+    return { state: 'err', text: t('Не поднято'), action: 'retry' };
   if (view.lastRaisedAt) {
     const nextAt = ahead(view.nextRaiseAt, now);
-    const next = nextAt ? `, следующее ≈ ${nextAt}` : '';
-    return { state: 'ok', text: `Резюме поднято · ${clock(view.lastRaisedAt)}${next}` };
+    const time = clock(view.lastRaisedAt);
+    const text = nextAt
+      ? t('Резюме поднято · {time}, следующее ≈ {next}', { time, next: nextAt })
+      : t('Резюме поднято · {time}', { time });
+    return { state: 'ok', text };
   }
   const firstAt = ahead(view.nextRaiseAt, now);
-  const first = firstAt ? ` · ${tooEarly ? 'следующее' : 'первое'} ≈ ${firstAt}` : '';
-  return { state: 'wait', text: `Резюме будет поднято${first}` };
+  if (!firstAt) return { state: 'wait', text: t('Резюме будет поднято') };
+  const text = tooEarly
+    ? t('Резюме будет поднято · следующее ≈ {time}', { time: firstAt })
+    : t('Резюме будет поднято · первое ≈ {time}', { time: firstAt });
+  return { state: 'wait', text };
 }

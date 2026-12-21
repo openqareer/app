@@ -7,7 +7,9 @@
 //! page other than a profile root at `MAX_DETAIL_READS`. People search has its
 //! own budget (B561): `MAX_SEARCH_READS` per `SEARCH_WINDOW`, each at least
 //! `SEARCH_MIN_GAP` plus a jitter after the previous search, and it spends
-//! neither of the other two. The state lives in the process, like the session
+//! neither of the other two. A vacancy the candidate applies to (B868) is
+//! capped at `MAX_JOB_READS` per `JOB_WINDOW` on its own budget: a profile
+//! import must not leave them unable to apply for half a day. The state lives in the process, like the session
 //! window, so an app restart resets it.
 
 use std::collections::VecDeque;
@@ -29,6 +31,10 @@ pub const SEARCH_WINDOW: Duration = Duration::from_secs(24 * 60 * 60);
 pub const SEARCH_MIN_GAP: Duration = Duration::from_secs(20);
 pub const SEARCH_JITTER: Duration = Duration::from_secs(20);
 
+/// B868: vacancies opened on the candidate's press of «Ответить в LinkedIn».
+pub const MAX_JOB_READS: usize = 40;
+pub const JOB_WINDOW: Duration = Duration::from_secs(24 * 60 * 60);
+
 #[derive(Debug, Default)]
 pub struct LinkedInReadGuard {
     last_read: Option<Instant>,
@@ -36,6 +42,7 @@ pub struct LinkedInReadGuard {
     all_reads: VecDeque<Instant>,
     last_search: Option<Instant>,
     search_reads: VecDeque<Instant>,
+    job_reads: VecDeque<Instant>,
 }
 
 #[derive(Debug, Default)]
@@ -62,6 +69,16 @@ pub fn is_people_search_page(path: &str) -> bool {
         .filter(|part| !part.is_empty())
         .collect();
     segments == ["search", "results", "people"]
+}
+
+/// One vacancy, `/jobs/view/<id>/` (B868). Normalised like `is_detail_page`.
+pub fn is_job_view_page(path: &str) -> bool {
+    let normalised = percent_decode(path).to_lowercase();
+    let segments: Vec<&str> = normalised
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    matches!(segments.as_slice(), ["jobs", "view", id] if !id.starts_with('.'))
 }
 
 fn percent_decode(path: &str) -> String {
@@ -142,6 +159,17 @@ impl LinkedInReadGuard {
         self.last_read = Some(read_at);
         self.last_search = Some(read_at);
         self.search_reads.push_back(read_at);
+        Ok(wait)
+    }
+
+    /// Admits one vacancy page (B868) on its own budget.
+    pub fn admit_job(&mut self, now: Instant) -> Result<Duration, &'static str> {
+        expire_after(&mut self.job_reads, now, JOB_WINDOW);
+        if self.job_reads.len() >= MAX_JOB_READS {
+            return Err("linkedin_job_budget_exhausted");
+        }
+        let wait = self.pace(now);
+        self.job_reads.push_back(now + wait);
         Ok(wait)
     }
 
@@ -300,6 +328,48 @@ mod tests {
         }
         let next_day = start + SEARCH_WINDOW + Duration::from_secs(60);
         assert!(guard.admit_search(next_day, Duration::ZERO).is_ok());
+    }
+
+    #[test]
+    fn an_import_leaves_the_candidate_able_to_apply() {
+        let mut guard = LinkedInReadGuard::default();
+        let mut at = Instant::now();
+        for _ in 0..MAX_DETAIL_READS {
+            at += guard.admit(at, true).unwrap();
+        }
+        assert!(guard.admit(at, true).is_err());
+        // Paced like every other page, on a budget of its own.
+        assert_eq!(guard.admit_job(at), Ok(MIN_READ_GAP));
+        for _ in 1..MAX_JOB_READS {
+            at += guard.admit_job(at).unwrap();
+        }
+        assert_eq!(guard.admit_job(at), Err("linkedin_job_budget_exhausted"));
+        assert!(guard.admit_job(at + JOB_WINDOW + MIN_READ_GAP).is_ok());
+    }
+
+    #[test]
+    fn applications_spend_no_import_budget() {
+        let mut guard = LinkedInReadGuard::default();
+        let mut at = Instant::now();
+        for _ in 0..MAX_READS {
+            at += guard.admit_job(at).unwrap();
+        }
+        assert!(guard.admit(at, true).is_ok());
+    }
+
+    #[test]
+    fn only_one_vacancy_page_is_a_job() {
+        assert!(is_job_view_page("/jobs/view/4487604103/"));
+        assert!(is_job_view_page("/jobs/view/director-4487604103"));
+        for path in [
+            "/jobs/search/",
+            "/jobs/view/",
+            "/jobs/view/1/x",
+            "/in/me/",
+            "/jobs/view/%2e%2e/",
+        ] {
+            assert!(!is_job_view_page(path), "{path}");
+        }
     }
 
     #[test]

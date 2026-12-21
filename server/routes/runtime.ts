@@ -623,6 +623,7 @@ const SERVER_ONLY_FILES = [
   'fonts/**',
   'no-warm-reserve',
   'match-bundle.json',
+  'permanent-pages.json',
 ];
 
 function registerLegacyRedirects(app: FastifyInstance): void {
@@ -686,6 +687,18 @@ function directDocumentFor(url: string, staticRoot: string): string | undefined 
   return document;
 }
 
+/**
+ * B904 (prod 21.12): we send no `Last-Modified` — every file of a release is dated 1970 — and
+ * `@fastify/send` then answers 304 to any `If-Modified-Since`. Googlebot sends its last visit
+ * there, so it kept old copies of `/support`, `/tools/resume` and the legal pages, without the
+ * links added since: 31 of 37 visits in 46 days. With no date of ours, the question is dropped.
+ */
+function ignoreModifiedSince(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request) => {
+    delete request.raw.headers['if-modified-since'];
+  });
+}
+
 export async function registerStaticDelivery(
   app: FastifyInstance,
   config: ServerConfig,
@@ -695,6 +708,7 @@ export async function registerStaticDelivery(
   pageCurrency?: PageCurrency,
 ): Promise<void> {
   if (serveStatic) {
+    ignoreModifiedSince(app);
     registerPublicRoutes(app, config, signedIn, readAuthorPhoto);
     registerDirectPages(app, config, pageCurrency);
     await app.register(fastifyStatic, {

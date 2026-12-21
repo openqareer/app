@@ -4,6 +4,7 @@ import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
 import { MobileSheet } from './MobileSheet';
 import { InlineApply } from './inlineApply';
+import { useOpened } from './useOpened';
 import type { QuestionnaireState } from './FormStep';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import type { LetterVariantsState } from './useLetterVariants';
@@ -265,13 +266,6 @@ function SendButton({
       {t('Откликнуться')}
     </Button>
   );
-}
-
-/** Лист отправки после первого открытия не снимается: он помнит, что отклик уже уходит. */
-export function useOpened(open: boolean): boolean {
-  const [opened, setOpened] = useState(open);
-  if (open && !opened) setOpened(true);
-  return open || opened;
 }
 
 /** Окно отклика на 390 (g06): одна страница, письмо, резюме, анкета и отправка — листами. */

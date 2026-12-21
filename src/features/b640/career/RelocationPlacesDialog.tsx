@@ -1,7 +1,9 @@
+import { t } from '../../../../shared/i18n/t';
 import { useState } from 'react';
 import { getCountryMobilityData } from '../../../../shared/countryFit';
 import type { RelocationQuestionnaireResponse } from '../../relocation/relocationApi';
 import { Button, Dialog, StatusLine } from '../kit';
+import { placeLabel } from '../../i18n/placeLabel';
 import { PAY_COUNTRIES } from './relocationApi';
 import { vacanciesLabel } from './relocationModel';
 import { choiceKey, putPlaces, type PlaceChoice, type RussianCity } from './relocationPlacesApi';
@@ -18,12 +20,12 @@ interface Option {
 function options(cities: readonly RussianCity[]) {
   const countries: Option[] = PAY_COUNTRIES.map((code) => ({
     choice: { kind: 'country', code, skipped: [] },
-    label: getCountryMobilityData(code).name,
+    label: placeLabel(getCountryMobilityData(code).name),
     meta: null,
   }));
   const inside: Option[] = cities.map((city) => ({
     choice: { kind: 'city', slug: city.slug, skipped: [] },
-    label: city.name,
+    label: placeLabel(city.name),
     meta: vacanciesLabel(city.vacancies),
   }));
   return { countries, inside };
@@ -122,10 +124,10 @@ function Footer(props: {
   return (
     <>
       <Button variant="quiet" onClick={props.onCancel}>
-        Отмена
+        {t('Отмена')}
       </Button>
       <Button variant="primary" busy={props.busy} disabled={props.disabled} onClick={props.onSave}>
-        Сохранить
+        {t('Сохранить')}
       </Button>
     </>
   );
@@ -154,16 +156,16 @@ export function RelocationPlacesDialog(props: {
   );
   const full = picked.size >= MAX_PLACES;
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Куда смотреть" footer={footer}>
+    <Dialog open={props.open} onClose={props.onClose} title={t('Куда смотреть')} footer={footer}>
       <OptionList
-        title="Другие страны"
+        title={t('Другие страны')}
         items={countries}
         picked={picked}
         full={full}
         onToggle={toggle}
       />
       <OptionList
-        title="Города России"
+        title={t('Города России')}
         items={inside}
         picked={picked}
         full={full}
@@ -175,7 +177,7 @@ export function RelocationPlacesDialog(props: {
         onChange={saving.consent.setAccepted}
       />
       {saving.failed ? (
-        <StatusLine state="err" text="Места не сохранились. Попробуйте ещё раз." />
+        <StatusLine state="err" text={t('Места не сохранились. Попробуйте ещё раз.')} />
       ) : null}
     </Dialog>
   );

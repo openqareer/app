@@ -41,6 +41,9 @@ const OFFICE_ONLY = new RegExp(
   'iu',
 );
 
+/** iCIMS пишет «UNAVAILABLE, UNAVAILABLE, US», когда город не указан (B904: раздел из 3 635 вакансий). */
+const NO_CITY = /^unavailable$/iu;
+
 const OFFICE_SUFFIX =
   new RegExp(`(?:\\s*[,(]\\s*|\\s+)${OFFICE_WORD}\\s*\\)?\\s*$`, 'iu');
 
@@ -58,7 +61,7 @@ export function normalizeCityLabel(raw?: string): string | undefined {
   const place = withoutMode.split(',')[0]?.trim() ?? '';
   const withoutPrefix = place.replace(COUNTRY_PREFIX, '').replace(CITY_PREFIX, '').trim();
   const withoutQualifier = withoutPrefix.replace(/\s*\([^)]*\)\s*/gu, ' ').replace(DISTRICT_SUFFIX, '').trim();
-  if (OFFICE_ONLY.test(withoutQualifier)) return undefined;
+  if (OFFICE_ONLY.test(withoutQualifier) || NO_CITY.test(withoutQualifier)) return undefined;
   // A9: «Singapore 069542» — тот же Сингапур, а не неизвестный город.
   const withoutOffice = stripPostalCode(withoutQualifier.replace(OFFICE_SUFFIX, '').trim());
   const label = withoutOffice || withoutQualifier || withoutMode;
