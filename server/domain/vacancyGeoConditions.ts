@@ -5,6 +5,9 @@
  */
 import type { VacancyFitConditionBlock } from '../../shared/vacancyFit';
 import { matchesLocationSelection, parseVacancyLocation } from '../../shared/locationTree';
+import { isRussianInterface } from '../../shared/i18n/dates';
+import { interfaceLocale, t } from '../../shared/i18n/t';
+import { latinCityName } from '../../shared/placeNames';
 import '../../shared/geo/serverGeoDirectory';
 
 export interface GeoConditionTarget {
@@ -29,6 +32,33 @@ const COUNTRY_WORDS: readonly (readonly [RegExp, string])[] = [
   [/^(?:germany)$/iu, 'Германия'],
   [/^(?:eu|european union)$/iu, 'ЕС'],
 ];
+const COUNTRY_CODES: Readonly<Record<string, string>> = {
+  США: 'US',
+  Великобритания: 'GB',
+  Канада: 'CA',
+  Австралия: 'AU',
+  Германия: 'DE',
+  ЕС: 'EU',
+};
+
+/** Страна из данных названа по-русски; человек читает её на своём языке. */
+function countryLabel(country: string): string {
+  const code = COUNTRY_CODES[country];
+  if (isRussianInterface() || !code) return country;
+  return new Intl.DisplayNames([interfaceLocale()], { type: 'region' }).of(code) ?? country;
+}
+
+/** «nizhny-novgorod» → «Nizhny Novgorod»; русский вид остаётся как в данных. */
+function cityLabel(city: string): string {
+  if (isRussianInterface()) return city;
+  const slug = latinCityName(city);
+  if (!slug) return city;
+  return slug
+    .split('-')
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(' ');
+}
+
 const COUNTRY = String.raw`(USA|U\.S\.A?\.?|US|United States(?: of America)?|United Kingdom|UK|Canada|Australia|Germany|EU|European Union)`;
 /** «Remote - USA», «remotely (within the US)», «located within the US», «eligible to work in the US». */
 const COUNTRY_ONLY = [
@@ -57,7 +87,10 @@ function countryOnlyBlock(
     if (!match || !country || geo.countries.includes(country)) continue;
     return {
       requirementId: 'geo:country',
-      text: `работа только из страны ${country} («${match[0].trim()}»)`,
+      text: t('работа только из страны {country} («{phrase}»)', {
+        country: countryLabel(country),
+        phrase: match[0].trim(),
+      }),
       quote: quoteOf(geo),
     };
   }
@@ -99,14 +132,18 @@ function onsiteBlock(
       (home?.city !== undefined && home.city === path.city),
   );
   if (fits) return null;
-  const cities = [...new Set(places.map(({ path }) => path.city))].join(', ');
-  return { requirementId: 'geo:onsite', text: `работа на месте: ${cities}`, quote: quoteOf(geo) };
+  const cities = [...new Set(places.map(({ path }) => cityLabel(path.city!)))].join(', ');
+  return {
+    requirementId: 'geo:onsite',
+    text: t('работа на месте: {cities}', { cities }),
+    quote: quoteOf(geo),
+  };
 }
 
 function quoteOf(geo: GeoConditionContext): string {
   return geo.candidateLocation
-    ? `Местоположение: ${geo.candidateLocation}`
-    : 'География поиска кампании';
+    ? t('Местоположение: {location}', { location: geo.candidateLocation })
+    : t('География поиска кампании');
 }
 
 /** Conditions the vacancy states and the campaign geography or the profile location fails. */

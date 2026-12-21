@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { z } from 'zod';
 
 const STAR_FIELDS = ['situation', 'task', 'action', 'result'] as const;
@@ -7,7 +8,12 @@ const paragraphSchema = z.object({
   questionId: z.string().trim().min(1).max(120),
   field: z.enum(STAR_FIELDS),
   text: z.string().trim().min(1).max(2_000),
-  sourceFactId: z.string().trim().min(1, 'У абзаца нет факта-источника').max(160).nullable(),
+  sourceFactId: z
+    .string()
+    .trim()
+    .min(1, { error: () => t('У абзаца нет факта-источника') })
+    .max(160)
+    .nullable(),
 });
 
 export const putStarPrepSchema = z
@@ -22,7 +28,7 @@ export const putStarPrepSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['paragraphs', index],
-          message: 'Абзац этого поля уже есть в вопросе',
+          message: t('Абзац этого поля уже есть в вопросе'),
         });
       }
       seen.add(key);

@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useEffect, useRef } from 'react';
 import { CheckCircle, CircleNotch, WarningCircle, X } from '@phosphor-icons/react';
 import {
@@ -55,7 +56,7 @@ function NeedsPersonNote({ message }: { readonly message: string }) {
         className="career-quiet-button career-btn-sm"
         onClick={() => void showLinkedInImportWindow()}
       >
-        Показать окно
+        {t('Показать окно')}
       </button>
     </div>
   );
@@ -76,7 +77,7 @@ function OutcomeNote({ failed, message }: { readonly failed: boolean; readonly m
       <button
         type="button"
         className="linkedin-import-status-close"
-        aria-label="Закрыть"
+        aria-label={t('Закрыть')}
         onClick={dismissLinkedInBackgroundImport}
       >
         <X size={14} aria-hidden="true" />
@@ -89,9 +90,14 @@ function runningText(
   phase: 'opening' | 'reading' | 'saving',
   progress: ReturnType<typeof linkedinImportProgressView>,
 ): string {
-  if (phase === 'saving') return 'LinkedIn: сохраняем профиль…';
+  if (phase === 'saving') return t('LinkedIn: сохраняем профиль…');
   if (phase === 'reading' && progress) {
-    return `LinkedIn: читаем разделы в фоне, ${progress.readCount} из ${progress.total}`;
+    return t('LinkedIn: читаем разделы в фоне, {read} из {total}', {
+      read: progress.readCount,
+      total: progress.total,
+    });
   }
-  return phase === 'reading' ? 'LinkedIn: читаем профиль в фоне…' : 'LinkedIn: импорт идёт в фоне…';
+  return phase === 'reading'
+    ? t('LinkedIn: читаем профиль в фоне…')
+    : t('LinkedIn: импорт идёт в фоне…');
 }

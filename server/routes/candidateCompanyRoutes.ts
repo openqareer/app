@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { createHash } from 'node:crypto';
 import { personNameFromTitle } from '../../shared/personName';
 import { matchGeographyOf } from '../vacancies/matchGeography';
@@ -92,10 +93,12 @@ function safeHttpsUrl(value: string): string {
 function publicSourceLabel(name?: string, sourceId?: string): string {
   const value = (name ?? '').trim();
   if (/\b(pool|account|node|proxy|crawler)\b/iu.test(value)) {
-    return /linkedin/iu.test(value) || sourceId === 'linkedin' ? 'LinkedIn' : 'Публичный источник';
+    const linkedin = /linkedin/iu.test(value) || sourceId === 'linkedin';
+    return linkedin ? 'LinkedIn' : t('Публичный источник');
   }
   if (value) return value;
-  return sourceId === 'linkedin' ? 'LinkedIn' : sourceId === 'hh' ? 'hh.ru' : 'Источник неизвестен';
+  if (sourceId === 'linkedin') return 'LinkedIn';
+  return sourceId === 'hh' ? 'hh.ru' : t('Источник неизвестен');
 }
 
 function projectVacancyItems(
@@ -128,10 +131,10 @@ function safeRecruiter(contact: RecruiterContact, companyKey: string): Candidate
   const profileUrl = contact.linkedinUrl ?? contact.sourceReceipt?.sourceUrl ?? '';
   const fromLinkedIn = /linkedin\.com/iu.test(profileUrl);
   const sourceLabel = isVacancySource
-    ? 'Объявление вакансии'
+    ? t('Объявление вакансии')
     : fromLinkedIn
-      ? 'Публичный профиль LinkedIn'
-      : 'Публичный профиль';
+      ? t('Публичный профиль LinkedIn')
+      : t('Публичный профиль');
   return {
     id: contact.id,
     companyKey,
@@ -353,7 +356,7 @@ function candidateNotFound(reply: FastifyReply, request: FastifyRequest): Fastif
     request,
     404,
     'company_not_in_selection',
-    'Компания не найдена в текущей подборке.',
+    t('Компания не найдена в текущей подборке.'),
     false,
   );
 }
@@ -365,7 +368,7 @@ export function wantRepository(deps: RouteDeps, request: FastifyRequest, reply: 
     request,
     503,
     'company_wants_unavailable',
-    'Список компаний временно недоступен.',
+    t('Список компаний временно недоступен.'),
     true,
   );
   return null;
@@ -388,7 +391,7 @@ async function handleListCompanies(deps: RouteDeps, request: FastifyRequest, rep
       request,
       400,
       'invalid_company_query',
-      'Проверьте параметры списка компаний.',
+      t('Проверьте параметры списка компаний.'),
       false,
     );
   const query = parsed.data;
@@ -446,7 +449,7 @@ async function handleGetCompany(deps: RouteDeps, request: FastifyRequest, reply:
       request,
       400,
       'invalid_company_query',
-      'Проверьте параметры вакансий компании.',
+      t('Проверьте параметры вакансий компании.'),
       false,
     );
   const context = await companyContext(deps, candidate.id);
@@ -532,7 +535,7 @@ async function handleSetWantByName(deps: RouteDeps, request: FastifyRequest, rep
       request,
       400,
       'invalid_company',
-      'Название компании не указано.',
+      t('Название компании не указано.'),
       false,
     );
   }
@@ -569,7 +572,7 @@ function bulkWantLimitError(reply: FastifyReply, request: FastifyRequest): Fasti
     request,
     400,
     'invalid_company_keys',
-    `Нужен список от 1 до ${BULK_WANT_LIMIT} компаний.`,
+    t('Нужен список от 1 до {limit} компаний.', { limit: BULK_WANT_LIMIT }),
     false,
   );
 }
@@ -600,7 +603,7 @@ async function handleSetManyWants(deps: RouteDeps, request: FastifyRequest, repl
       request,
       400,
       'company_not_in_selection',
-      'В списке есть компания не из текущей подборки.',
+      t('В списке есть компания не из текущей подборки.'),
       false,
     );
   }
@@ -648,7 +651,7 @@ async function handleSetNextStep(deps: RouteDeps, request: FastifyRequest, reply
       request,
       422,
       'invalid_company_next_step',
-      'Укажите следующий шаг и проверьте дату.',
+      t('Укажите следующий шаг и проверьте дату.'),
       false,
     );
   if (!repo.get(candidate.id, companyKey)) {
@@ -657,7 +660,7 @@ async function handleSetNextStep(deps: RouteDeps, request: FastifyRequest, reply
       request,
       409,
       'company_want_required',
-      'Сначала добавьте компанию в «Хочу».',
+      t('Сначала добавьте компанию в «Хочу».'),
       false,
     );
   }
@@ -720,7 +723,7 @@ export function canSearchRecruiters(
       request,
       403,
       'search_consent_required',
-      'Нужно включить режим «Вы в поиске», чтобы искать контакты рекрутёров.',
+      t('Нужно включить режим «Вы в поиске», чтобы искать контакты рекрутёров.'),
       false,
     );
     return false;
@@ -731,7 +734,7 @@ export function canSearchRecruiters(
       request,
       503,
       'recruiter_intelligence_unavailable',
-      'Поиск рекрутёра временно недоступен.',
+      t('Поиск рекрутёра временно недоступен.'),
       true,
     );
     return false;
@@ -792,7 +795,7 @@ async function handleSearchRecruiter(
       request,
       409,
       'company_has_no_matched_vacancies',
-      'В текущей подборке нет вакансии компании, по которой можно искать рекрутёра.',
+      t('В текущей подборке нет вакансии компании, по которой можно искать рекрутёра.'),
       false,
     );
   }

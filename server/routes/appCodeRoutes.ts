@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -61,13 +62,13 @@ const clientDeviceId = (request: FastifyRequest): string | undefined => {
  */
 async function postIssue(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (request.headers.authorization) {
-    return sendError(reply, request, 403, 'app_code_cookie_only', 'Войдите на сайте.', false);
+    return sendError(reply, request, 403, 'app_code_cookie_only', t('Войдите на сайте.'), false);
   }
   if (!isSiteOrigin(request.headers.origin, deps.config)) return csrfError(request, reply);
   const token = request.cookies[sessionCookieName(deps.config.secureCookies)] ?? '';
   const principal = token ? await deps.authService.authenticate(token) : null;
   if (!principal) {
-    return sendError(reply, request, 401, 'unauthorized', 'Войдите на сайте.', false);
+    return sendError(reply, request, 401, 'unauthorized', t('Войдите на сайте.'), false);
   }
   // Сессия администратора «от имени» кандидата и неподтверждённая почта сессию приложения не выдают:
   // новая сессия не несла бы отметку подмены, а письмо о входе некуда отправить.
@@ -82,7 +83,7 @@ async function postIssue(deps: RouteDeps, request: FastifyRequest, reply: Fastif
       request,
       400,
       'app_code_invalid',
-      'Начните вход в приложении заново.',
+      t('Начните вход в приложении заново.'),
       false,
     );
   }
@@ -98,7 +99,7 @@ async function postExchange(deps: RouteDeps, request: FastifyRequest, reply: Fas
       request,
       400,
       'app_code_invalid',
-      'Не удалось войти. Попробуйте ещё раз.',
+      t('Не удалось войти. Попробуйте ещё раз.'),
       false,
     );
   const body = exchangeSchema.safeParse(request.body);

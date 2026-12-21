@@ -1,7 +1,5 @@
-import {
-  type CandidateConnection,
-  type DisconnectedConnection,
-} from '../coach/coachApi';
+import { t } from '../../../shared/i18n/t';
+import { type CandidateConnection, type DisconnectedConnection } from '../coach/coachApi';
 import { PLATFORM_LABELS, type ConnectionPlatform } from './platformLabels';
 
 /** Every refusal is reported as what the candidate can do next. */
@@ -14,18 +12,22 @@ export function connectionDisconnectNotice(
 ): string {
   const label = PLATFORM_LABELS[result.platform];
   if (!result.connectionRemoved) {
-    return `Не удалось отключить ${label}. Сохранённый снимок подключения не изменён; повторите позже.`;
+    return t(
+      'Не удалось отключить {label}. Сохранённый снимок подключения не изменён; повторите позже.',
+      { label },
+    );
   }
-  const retained =
-    'Импортированные данные остаются в вашем профиле; удалить их можно отдельно в разделе данных.';
+  const retained = t(
+    'Импортированные данные остаются в вашем профиле; удалить их можно отдельно в разделе данных.',
+  );
   if (device === 'forgotten') {
     // One device store serves both platforms, so both sign-ins go (B266 review).
-    return `${label} отключён. Входы в LinkedIn и hh.ru на этом устройстве забыты. ${retained}`;
+    return `${t('{label} отключён. Входы в LinkedIn и hh.ru на этом устройстве забыты.', { label })} ${retained}`;
   }
   if (device === 'failed') {
-    return `${label} отключён, но вход в ${label} на этом устройстве забыть не удалось. Перезапустите приложение и отключите ${label} ещё раз. ${retained}`;
+    return `${t('{label} отключён, но вход в {label} на этом устройстве забыть не удалось. Перезапустите приложение и отключите {label} ещё раз.', { label })} ${retained}`;
   }
-  return `${label} отключён. OpenQareer сессию ${label} не хранит. ${retained}`;
+  return `${t('{label} отключён. OpenQareer сессию {label} не хранит.', { label })} ${retained}`;
 }
 
 export interface DisconnectDependencies {

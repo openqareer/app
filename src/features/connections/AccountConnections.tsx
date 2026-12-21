@@ -7,7 +7,7 @@ import {
 } from '../coach/coachApi';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
 import { PLATFORM_LABELS, type ConnectionPlatform } from './platformLabels';
-import { pluralRu } from '../../../shared/pluralRu';
+import { t } from '../../../shared/i18n/t';
 import { HhConnectModal } from './HhConnectModal';
 import { LinkedInConnectModal } from './LinkedInConnectModal';
 import type { HhResumeItem } from './HhConnectModal';
@@ -35,7 +35,7 @@ import { LinkedInImportStatus } from './LinkedInImportStatus';
 import { startLinkedInCompanySearch } from './linkedinCompanySearch';
 import {
   canImportLinkedInInBackground,
-  LINKEDIN_BACKGROUND_NOTICE,
+  linkedinBackgroundNotice,
   startLinkedInBackgroundImport,
   type LinkedInReadyCapture,
 } from './linkedinBackgroundImport';
@@ -82,8 +82,8 @@ export function AccountConnectionsManager({
   onOpenNotifications = () => undefined,
   onBackMobile = () => undefined,
 }: AccountConnectionsManagerProps) {
-  const [connections, setConnections] = useState<CandidateConnection[]>(
-    () => (initialConnections ? [...initialConnections] : []),
+  const [connections, setConnections] = useState<CandidateConnection[]>(() =>
+    initialConnections ? [...initialConnections] : [],
   );
   const [connectionsReady, setConnectionsReady] = useState(Boolean(initialConnections));
   const [busyPlatform, setBusyPlatform] = useState<ConnectionPlatform>();
@@ -94,11 +94,14 @@ export function AccountConnectionsManager({
   const [replaceOffer, setReplaceOffer] = useState<ReplaceOffer>();
   // «Заменить профиль данными с …» from the manage dialog: the next sign-in replaces.
   const [replaceIntent, setReplaceIntent] = useState<'hh' | 'linkedin'>();
-  const publishConnections = useCallback((next: CandidateConnection[]) => {
-    setConnections(next);
-    setConnectionsReady(true);
-    onConnectionsChange?.(next);
-  }, [onConnectionsChange]);
+  const publishConnections = useCallback(
+    (next: CandidateConnection[]) => {
+      setConnections(next);
+      setConnectionsReady(true);
+      onConnectionsChange?.(next);
+    },
+    [onConnectionsChange],
+  );
 
   useEffect(() => {
     let current = true;
@@ -131,8 +134,7 @@ export function AccountConnectionsManager({
   useEffect(() => {
     if (!linkedinConnected) return undefined;
     return scheduleLinkedInContactsRefresh(
-      () =>
-        void startLinkedInContactsRefresh(true).then(() => startLinkedInCompanySearch(true)),
+      () => void startLinkedInContactsRefresh(true).then(() => startLinkedInCompanySearch(true)),
     );
   }, [linkedinConnected]);
 
@@ -215,7 +217,7 @@ export function AccountConnectionsManager({
       setImportPlatform('linkedin');
       return;
     }
-    setNotice(LINKEDIN_BACKGROUND_NOTICE);
+    setNotice(linkedinBackgroundNotice());
     void startLinkedInBackgroundImport((capture) => saveLinkedInCapture(capture, replaceProfile));
   }
 
@@ -258,7 +260,10 @@ export function AccountConnectionsManager({
       const persisted = await offer.replace();
       setReplaceOffer(undefined);
       publishConnections(persisted.connections);
-      const message = `Профиль заменён данными с ${PLATFORM_LABELS[offer.platform]}: ${factNoun(persisted.connection.factCount)}.`;
+      const message = t(
+        'Профиль заменён данными с {platform}: {count, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}.',
+        { platform: PLATFORM_LABELS[offer.platform], count: persisted.connection.factCount },
+      );
       setNotice(message);
       onDataChanged?.();
       return message;
@@ -292,18 +297,22 @@ export function AccountConnectionsManager({
   if (!connectionsReady) {
     return (
       <section className="career-account-connections" aria-live="polite" aria-busy="true">
-        <h2>Подключённые площадки</h2>
-        <p>{notice ?? 'Проверяем подключения…'}</p>
+        <h2>{t('Подключённые площадки')}</h2>
+        <p>{notice ?? t('Проверяем подключения…')}</p>
       </section>
     );
   }
 
-  const managedConnection = connections.find((connection) => connection.platform === managePlatform);
+  const managedConnection = connections.find(
+    (connection) => connection.platform === managePlatform,
+  );
 
   // B464: the sign-in window exists only in the desktop app; the browser offers no path that cannot finish.
   const canSignIn = isTauriEnvironment();
   const isConnected = (platform: ConnectionPlatform) =>
-    connections.some((connection) => connection.platform === platform && connection.status === 'connected');
+    connections.some(
+      (connection) => connection.platform === platform && connection.status === 'connected',
+    );
   const connectionContent = isMobile ? (
     <MobileAccountConnections
       connections={connections}
@@ -315,9 +324,19 @@ export function AccountConnectionsManager({
       telegramConnected={telegramConnected}
       onBack={onBackMobile}
       onGoLinkedIn={
-        isConnected('linkedin') ? () => setManagePlatform('linkedin') : canSignIn ? () => setImportPlatform('linkedin') : undefined
+        isConnected('linkedin')
+          ? () => setManagePlatform('linkedin')
+          : canSignIn
+            ? () => setImportPlatform('linkedin')
+            : undefined
       }
-      onGoHh={isConnected('hh') ? () => setManagePlatform('hh') : canSignIn ? () => setImportPlatform('hh') : undefined}
+      onGoHh={
+        isConnected('hh')
+          ? () => setManagePlatform('hh')
+          : canSignIn
+            ? () => setImportPlatform('hh')
+            : undefined
+      }
       onOpenNotifications={onOpenNotifications}
     />
   ) : (
@@ -389,19 +408,29 @@ export function AccountConnectionsManager({
       ) : null}
       <HhConnectModal
         isOpen={importPlatform === 'hh'}
-        isReconnect={Boolean(connections.some((connection) => connection.platform === 'hh' && connection.status === 'connected'))}
+        isReconnect={Boolean(
+          connections.some(
+            (connection) => connection.platform === 'hh' && connection.status === 'connected',
+          ),
+        )}
         connectOnly={replaceIntent !== 'hh' && profileBuiltFrom(connections, 'linkedin')}
         onClose={closeImport}
         onConnectSuccess={handleHhSessionImport}
         onAuthenticatedEmpty={() => {
           setNotice(
-            'Вход на площадку выполнен, но резюме там пока нет. Создайте резюме на площадке или загрузите файл здесь.',
+            t(
+              'Вход на площадку выполнен, но резюме там пока нет. Создайте резюме на площадке или загрузите файл здесь.',
+            ),
           );
         }}
       />
       <LinkedInConnectModal
         isOpen={importPlatform === 'linkedin'}
-        isReconnect={Boolean(connections.some((connection) => connection.platform === 'linkedin' && connection.status === 'connected'))}
+        isReconnect={Boolean(
+          connections.some(
+            (connection) => connection.platform === 'linkedin' && connection.status === 'connected',
+          ),
+        )}
         onClose={closeImport}
         onImportSuccess={handleLinkedInSessionImport}
         onConnectionFailure={setNotice}
@@ -564,29 +593,32 @@ function profileBuiltFrom(
 
 function connectionManagementError(error: unknown): string {
   if (error instanceof CoachApiError && error.code === 'unauthorized') {
-    return 'Вы вышли из OpenQareer. Войдите снова, чтобы увидеть подключения.';
+    return t('Вы вышли из OpenQareer. Войдите снова, чтобы увидеть подключения.');
   }
-  return 'Не удалось проверить подключения. Повторите после восстановления соединения.';
+  return t('Не удалось проверить подключения. Повторите после восстановления соединения.');
 }
 
 function hhSessionImportError(error: unknown): string {
   if (error instanceof CoachApiError && error.code === 'unauthorized') {
-    return 'Вы вышли из OpenQareer. Войдите снова и повторите подключение площадки.';
+    return t('Вы вышли из OpenQareer. Войдите снова и повторите подключение площадки.');
   }
   if (error instanceof Error && error.message === 'hh_resume_not_read') {
-    return 'Вход выполнен, но выбранное резюме прочитать не удалось. Повторите подключение или загрузите резюме файлом.';
+    return t(
+      'Вход выполнен, но выбранное резюме прочитать не удалось. Повторите подключение или загрузите резюме файлом.',
+    );
   }
-  return 'Резюме прочитано, но сохранить не удалось. Повторите подключение — статус площадки не изменился.';
+  return t(
+    'Резюме прочитано, но сохранить не удалось. Повторите подключение — статус площадки не изменился.',
+  );
 }
 
-function nativeSessionImportError(
-  platform: ConnectionPlatform,
-  error: unknown,
-): string {
+function nativeSessionImportError(platform: ConnectionPlatform, error: unknown): string {
   if (error instanceof CoachApiError && error.code === 'unauthorized') {
-    return 'Вы вышли из OpenQareer. Войдите снова и повторите подключение площадки.';
+    return t('Вы вышли из OpenQareer. Войдите снова и повторите подключение площадки.');
   }
-  return `Данные с ${PLATFORM_LABELS[platform]} прочитаны, но сохранить не удалось. Повторите подключение.`;
+  return t('Данные с {platform} прочитаны, но сохранить не удалось. Повторите подключение.', {
+    platform: PLATFORM_LABELS[platform],
+  });
 }
 
 /** What the candidate is told once a native import is saved. */
@@ -594,8 +626,12 @@ export function nativeImportNotice(
   platform: 'hh' | 'linkedin',
   persisted: PersistedNativeImport,
 ): string {
-  if (persisted.connectOnly) return `${PLATFORM_LABELS[platform]} подключён. Профиль не изменился.`;
-  return `Из ${PLATFORM_LABELS[platform]} сохранено ${factNoun(persisted.connection.factCount)}.`;
+  const label = PLATFORM_LABELS[platform];
+  if (persisted.connectOnly) return t('{label} подключён. Профиль не изменился.', { label });
+  return t(
+    'Из {label} сохранено {count, plural, one {# факт} few {# факта} many {# фактов} other {# факта}}.',
+    { label, count: persisted.connection.factCount },
+  );
 }
 
 /** Saves a LinkedIn capture: the structured profile when it was read, else the text. */
@@ -623,8 +659,4 @@ export function persistLinkedInCapture(
     capturedAt,
     ...(importMode ? { importMode } : {}),
   });
-}
-
-function factNoun(count: number): string {
-  return pluralRu(count, ['факт', 'факта', 'фактов']);
 }

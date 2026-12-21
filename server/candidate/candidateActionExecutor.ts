@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { Page } from 'playwright';
 import type { DeliveryReceipt } from '../../shared/applicationStage';
@@ -53,14 +54,14 @@ export interface CandidateApplicationTracker {
 
 export class CandidateConfirmationRequiredError extends Error {
   constructor() {
-    super('Действия требуют обязательного подтверждения кандидатом');
+    super(t('Действия требуют обязательного подтверждения кандидатом'));
     this.name = 'CandidateConfirmationRequiredError';
   }
 }
 
 export class CandidateConsentRequiredError extends Error {
   constructor() {
-    super('Требуется согласие кандидата на действия от его имени (actions_on_behalf)');
+    super(t('Требуется согласие кандидата на действия от его имени (actions_on_behalf)'));
     this.name = 'CandidateConsentRequiredError';
   }
 }
@@ -69,7 +70,7 @@ export class CandidateRunnerNotConnectedError extends Error {
   readonly code = 'runner_not_connected';
 
   constructor(
-    message = 'Исполнитель действий не подключён к сессии на этом устройстве. Действия не запускались.',
+    message = t('Исполнитель действий не подключён к сессии на этом устройстве. Действия не запускались.'),
   ) {
     super(message);
     this.name = 'CandidateRunnerNotConnectedError';
@@ -80,7 +81,7 @@ export class CandidateActionTargetError extends Error {
   readonly code = 'action_target_not_allowed';
 
   constructor() {
-    super('Ссылка действия должна вести на выбранную площадку по защищённому соединению.');
+    super(t('Ссылка действия должна вести на выбранную площадку по защищённому соединению.'));
     this.name = 'CandidateActionTargetError';
   }
 }
@@ -89,7 +90,7 @@ export class CandidateActionLimitError extends Error {
   readonly code = 'action_limit_reached';
 
   constructor(readonly reason: string) {
-    super('Суточный лимит действий исчерпан или сейчас действуют тихие часы.');
+    super(t('Суточный лимит действий исчерпан или сейчас действуют тихие часы.'));
     this.name = 'CandidateActionLimitError';
   }
 }
@@ -306,12 +307,12 @@ export class CandidateActionExecutor {
       const session = await resolver.resolve(candidateId, platform);
       if (!session) {
         throw new CandidateRunnerNotConnectedError(
-          `Подключите свою сессию ${platform} в приложении для компьютера.`,
+          t('Подключите свою сессию {platform} в приложении для компьютера.', { platform }),
         );
       }
       if (session.candidateId !== candidateId || session.platform !== platform) {
         throw new CandidateRunnerNotConnectedError(
-          'Сессия площадки не совпадает с аккаунтом кандидата.',
+          t('Сессия площадки не совпадает с аккаунтом кандидата.'),
         );
       }
       sessions.set(platform, session);

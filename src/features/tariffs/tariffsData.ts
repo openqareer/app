@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { formatTariffPrice, TARIFF_PRICES, type PaidTariffId } from '../../../shared/tariffPrices';
 import { getDisplayCurrency } from './priceCurrency';
 
@@ -37,7 +38,9 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     get price() {
       return shownPrice(null);
     },
-    term: 'без срока',
+    get term() {
+      return t('без срока');
+    },
     now: true,
     promise: 'Увидеть, где вы стоите: профиль с источниками, роли и подборка вакансий.',
     vol: [
@@ -59,7 +62,9 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     get price() {
       return shownPrice('basic');
     },
-    term: 'в месяц',
+    get term() {
+      return t('в месяц');
+    },
     promise: 'Материалы под вакансию, путь к людям в компании и тренировки к интервью уже готовы.',
     vol: [
       'Резюме и письма под вакансии: 30 в месяц',
@@ -82,7 +87,9 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     get price() {
       return shownPrice('pro');
     },
-    term: 'в месяц',
+    get term() {
+      return t('в месяц');
+    },
     next: true,
     promise: 'Подбор по всем ролям, больше откликов и тренировок.',
     vol: [
@@ -101,7 +108,9 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
     get price() {
       return shownPrice('max');
     },
-    term: 'в месяц',
+    get term() {
+      return t('в месяц');
+    },
     promise: 'Всё из Pro без лимитов на отклики, тренировки и консультанта.',
     vol: [
       'Всё из Pro',

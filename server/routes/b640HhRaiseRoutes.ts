@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -80,7 +81,7 @@ function withResume(handler: (s: Stores, c: string, id: string, req: FastifyRequ
     if (!picked.id) {
       return sendError(reply, request, picked.unknown ? 404 : 409,
         picked.unknown ? 'hh_resume_not_found' : 'hh_not_connected',
-        picked.unknown ? 'Такого резюме нет.' : 'hh.ru не подключён.', false);
+        picked.unknown ? t('Такого резюме нет.') : t('hh.ru не подключён.'), false);
     }
     return handler(stores, candidateId, picked.id, request, reply);
   };
@@ -88,9 +89,9 @@ function withResume(handler: (s: Stores, c: string, id: string, req: FastifyRequ
 
 const getState: Handler = (stores, candidateId, request, reply) => {
   const query = querySchema.safeParse(request.query);
-  if (!query.success) return sendError(reply, request, 400, 'invalid_hh_raise_query', 'Запрос заполнен неверно.', false);
+  if (!query.success) return sendError(reply, request, 400, 'invalid_hh_raise_query', t('Запрос заполнен неверно.'), false);
   const picked = pickResume(stores, candidateId, query.data.resumeId);
-  if (picked.unknown) return sendError(reply, request, 404, 'hh_resume_not_found', 'Такого резюме нет.', false);
+  if (picked.unknown) return sendError(reply, request, 404, 'hh_resume_not_found', t('Такого резюме нет.'), false);
   if (!picked.id) return answer(request, viewOf([], null, null, false));
   const now = new Date();
   if (picked.former && picked.id === picked.current && picked.former !== picked.current) {
@@ -107,7 +108,7 @@ const getState: Handler = (stores, candidateId, request, reply) => {
 
 const putToggle = withResume((stores, candidateId, id, request, reply) => {
   const body = toggleSchema.safeParse(request.body);
-  if (!body.success) return sendError(reply, request, 400, 'invalid_hh_raise', 'Запрос заполнен неверно.', false);
+  if (!body.success) return sendError(reply, request, 400, 'invalid_hh_raise', t('Запрос заполнен неверно.'), false);
   const now = new Date();
   const current = stores.raise.getSchedule(candidateId, id);
   const { listed, former } = pickResume(stores, candidateId);
@@ -128,17 +129,17 @@ const putToggle = withResume((stores, candidateId, id, request, reply) => {
 const postRetry = withResume((stores, candidateId, id, request, reply) => {
   const refuse = (status: number, code: string, message: string, details?: Record<string, unknown>) =>
     sendError(reply, request, status, code, message, false, undefined, details);
-  if (!emptyBody.safeParse(request.body).success) return refuse(400, 'invalid_hh_raise', 'Запрос заполнен неверно.');
+  if (!emptyBody.safeParse(request.body).success) return refuse(400, 'invalid_hh_raise', t('Запрос заполнен неверно.'));
   const now = new Date();
   const row = stores.raise.getSchedule(candidateId, id);
   const { listed, current } = pickResume(stores, candidateId);
-  if (id !== current || row?.lastResult !== 'error') return refuse(409, 'hh_raise_nothing_to_retry', 'Повторять нечего.');
-  if (row.pauseReason === 'logged_out') return refuse(409, 'hh_reconnect_required', 'Войдите в hh.ru заново.');
+  if (id !== current || row?.lastResult !== 'error') return refuse(409, 'hh_raise_nothing_to_retry', t('Повторять нечего.'));
+  if (row.pauseReason === 'logged_out') return refuse(409, 'hh_reconnect_required', t('Войдите в hh.ru заново.'));
   if (row.pauseReason === 'captcha' && row.pausedUntil && Date.parse(row.pausedUntil) > now.getTime()) {
-    return refuse(409, 'hh_raise_paused', 'Поднятие приостановлено.', { pausedUntil: row.pausedUntil });
+    return refuse(409, 'hh_raise_paused', t('Поднятие приостановлено.'), { pausedUntil: row.pausedUntil });
   }
   if (!canRaiseAt(row.lastRaisedAt, now)) {
-    return refuse(409, 'hh_raise_too_early', 'Резюме можно поднимать раз в 4 часа.',
+    return refuse(409, 'hh_raise_too_early', t('Резюме можно поднимать раз в 4 часа.'),
       { raiseAvailableAt: raiseAvailableAt(row.lastRaisedAt as string) });
   }
   if (!stores.raise.hasOpenTask(candidateId, id)) stores.raise.enqueue(candidateId, id, now.toISOString());
@@ -157,11 +158,11 @@ const postResult: Handler = (stores, candidateId, request, reply) => {
   const params = taskParams.safeParse(request.params);
   const body = resultSchema.safeParse(request.body);
   if (!params.success || !body.success) {
-    return sendError(reply, request, 400, 'invalid_hh_raise_result', 'Исход не записался.', false);
+    return sendError(reply, request, 400, 'invalid_hh_raise_result', t('Исход не записался.'), false);
   }
   const now = new Date();
   const task = stores.raise.finish(candidateId, params.data.taskId, now.toISOString(), body.data.outcome);
-  if (!task) return sendError(reply, request, 409, 'hh_raise_task_closed', 'Это задание закрыто или чужое.', false);
+  if (!task) return sendError(reply, request, 409, 'hh_raise_task_closed', t('Это задание закрыто или чужое.'), false);
   const row = stores.raise.patchSchedule(candidateId, task.resumeId, applyOutcome(body.data.outcome, now, Math.random, body.data.availableAt), now.toISOString());
   noteLoginChange(stores, request, candidateId, body.data.outcome);
   return answer(request, viewOf(pickResume(stores, candidateId).listed, task.resumeId, row, stores.raise.hasOpenTask(candidateId, task.resumeId), raisedToday(stores, candidateId)));
@@ -176,7 +177,7 @@ function noteLoginAlive(stores: Stores, request: FastifyRequest, candidateId: st
 /** B704: клиент прочитал hh.ru вошедшим. */
 const postAlive: Handler = (stores, candidateId, request, reply) => {
   if (!aliveBody.safeParse(request.body).success) {
-    return sendError(reply, request, 400, 'invalid_hh_session', 'Запрос заполнен неверно.', false);
+    return sendError(reply, request, 400, 'invalid_hh_session', t('Запрос заполнен неверно.'), false);
   }
   noteLoginAlive(stores, request, candidateId);
   return getSession(stores, candidateId, request, reply);

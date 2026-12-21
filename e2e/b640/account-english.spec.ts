@@ -74,6 +74,26 @@ const STATES: readonly (readonly [string, Opener])[] = [
   ['plans-free', plans('/app/tariffs', 'free')],
 ];
 
+/** Окно входа в hh.ru: его открывает адрес, на который ведёт знакомство в приложении. */
+const signInWindow = account(`${ACCOUNT}/connections?import=1`, {
+  before: (page) =>
+    page.route('**/api/v1/candidate/connections', (route) =>
+      route.fulfill({
+        json: {
+          data: [
+            {
+              platform: 'hh',
+              available: true,
+              capabilities: ['resume_read'],
+              importsCareerHistory: true,
+              status: 'disconnected',
+            },
+          ],
+        },
+      }),
+    ),
+});
+
 async function settled(page: Page): Promise<void> {
   await expect(page.locator('[data-b640-node]').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[aria-busy="true"]').filter({ visible: true })).toHaveCount(0);
@@ -97,4 +117,12 @@ test.describe('B845: «Аккаунт» и тарифы на английско�
       if (!RUSSIAN) await expectEnglish(page, '[data-testid="cabinet-b640"]', ['Русский']);
     });
   }
+
+  test('окно входа в hh.ru: без русского текста, обрезки и прокрутки вбок', async ({ page }) => {
+    await signInWindow(page);
+    await settled(page);
+    const window = page.getByRole('dialog').filter({ visible: true });
+    await expect(window).toHaveCount(1);
+    if (!RUSSIAN) await expectEnglish(page, '[role="dialog"]:visible');
+  });
 });

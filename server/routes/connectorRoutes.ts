@@ -15,6 +15,7 @@ import {
   connectionAccount,
   listCandidateConnectionViews,
 } from '../connectors/nativeSourceConnection';
+import { t } from '../../shared/i18n/t';
 
 async function handleProfileImport(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
@@ -65,7 +66,7 @@ async function handleSaveImportWalk(deps: RouteDeps, request: FastifyRequest, re
       request,
       400,
       'invalid_import_walk',
-      'Неверное состояние обхода.',
+      t('Неверное состояние обхода.'),
       false,
     );
   }
@@ -94,11 +95,25 @@ async function handleSaveImportProfile(
   const platform = walkPlatformSchema.safeParse((request.params as { platform: string }).platform);
   const body = importProfileSchema.safeParse(request.body);
   if (!platform.success || !body.success) {
-    return sendError(reply, request, 400, 'invalid_import_setting', 'Неверная настройка.', false);
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_import_setting',
+      t('Неверная настройка.'),
+      false,
+    );
   }
   const { enabled } = body.data;
   if (!deps.candidateStore.setNativeSourceImportProfile(candidate.id, platform.data, enabled)) {
-    return sendError(reply, request, 404, 'connection_not_found', 'Площадка не подключена.', false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'connection_not_found',
+      t('Площадка не подключена.'),
+      false,
+    );
   }
   return {
     data: { platform: platform.data, importProfile: enabled },
@@ -161,7 +176,7 @@ async function handleDesktopTunnel(deps: RouteDeps, request: FastifyRequest, rep
       request,
       503,
       'desktop_tunnel_unavailable',
-      'Защищённый маршрут LinkedIn сейчас не настроен.',
+      t('Защищённый маршрут LinkedIn сейчас не настроен.'),
       true,
     );
   }

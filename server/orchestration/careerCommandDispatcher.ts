@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { randomUUID } from 'node:crypto';
 import type { CandidateSnapshot, CandidateStore } from '../data/candidateStore';
 import { createCandidateExperienceChronologyEvidence } from '../domain/resumeExperienceEvidence';
@@ -48,21 +49,21 @@ export type CareerCommandView = CareerCommandRecord & {
 
 export class ProfileRevisionNotFoundError extends Error {
   constructor() {
-    super('Для этой команды нет правки профиля.');
+    super(t('Для этой команды нет правки профиля.'));
     this.name = 'ProfileRevisionNotFoundError';
   }
 }
 
 export class ProfileRevisionAlreadyRevertedError extends Error {
   constructor() {
-    super('Правка уже откатана.');
+    super(t('Правка уже откатана.'));
     this.name = 'ProfileRevisionAlreadyRevertedError';
   }
 }
 
 export class ResumeRevisionConflictError extends Error {
   constructor() {
-    super('Профиль изменился после подготовки. Обновите предложение перед повтором.');
+    super(t('Профиль изменился после подготовки. Обновите предложение перед повтором.'));
     this.name = 'ResumeRevisionConflictError';
   }
 }
