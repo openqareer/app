@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { nextTurn } from '../data/chunkedRows';
 import { inWriteTransaction } from '../data/writePortions';
 import type { SitemapUrl } from './sitemapXml';

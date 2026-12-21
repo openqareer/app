@@ -5,7 +5,7 @@
  * a moved one is written with its current path. The closed address itself keeps
  * answering 410, which is how Google drops it from the index.
  */
-import { SITE_ORIGIN } from '../../shared/aeoSurface';
+import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { parseVacancyPath } from '../../shared/vacancyCatalogRoutes';
 
 /** Current public path for a card key, or undefined when the card is closed. */
