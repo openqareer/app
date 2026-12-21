@@ -4,7 +4,7 @@
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  */
 import { poolPayload, registerPoolText } from './poolText';
-import { isUnverifiedHeadExpiry } from './headFalseExpiry';
+import { isHeldBackFromPurge, isUnverifiedHeadExpiry } from './headFalseExpiry';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
 import { cardRecord } from './expiredPurgeCards';
@@ -173,7 +173,9 @@ function expiredIn(sql: Statements, rows: readonly IndexRow[], cutoff: string): 
     .flatMap((row) => {
       const found = sql.read.get(row.id, cutoff) as
         { payload: string; expiredAt: string } | undefined;
-      return found && !isUnverifiedHeadExpiry(row.id, found.expiredAt)
+      return found &&
+        !isHeldBackFromPurge(row.id) &&
+        !isUnverifiedHeadExpiry(row.id, found.expiredAt)
         ? [{ ...found, id: row.id, searchBytes: row.searchBytes, firstSeenMs: row.firstSeenMs }]
         : [];
     });

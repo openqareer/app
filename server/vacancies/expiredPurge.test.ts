@@ -229,3 +229,16 @@ describe('B878 purge holds vacancies buried by a lying HEAD', () => {
     },
   );
 });
+
+describe('B878 purge holds sources whose expiry cannot be trusted', () => {
+  it.each(['src-darktrace-ai:1', 'src-accenture:1', 'src-fh-icims-athletico:1'])(
+    'keeps %s even when expired after the HEAD fix',
+    async (id) => {
+      const { store, database, purge } = setup(0);
+      store.replaceSourceSlice(id.split(':')[0]!, [{ ...vacancy(1), id }]);
+      store.markExpired([id], OLD);
+      expect((await purge().step()).removed).toBe(0);
+      expect(database.prepare('SELECT 1 FROM vacancy_pool WHERE id = ?').get(id)).toBeDefined();
+    },
+  );
+});
