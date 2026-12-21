@@ -3,8 +3,8 @@
 //! the background, never on a schedule), and counted as applied only when a
 //! freshly opened form shows the text back.
 //!
-//! LinkedIn's edit form has not been captured yet (see `linkedin_edit_scripts`),
-//! so a release build writes only while the local file
+//! No live write has confirmed the form yet (see `linkedin_edit_scripts`), so
+//! a release build writes only while the local file
 //! `diagnostics/linkedin-edit-live` exists: that is the live check with the
 //! owner. After it confirms the form, the gate goes away.
 
@@ -16,7 +16,7 @@ use crate::connector_session::{
 use crate::hh_apply::wait_for;
 use crate::hh_resume_edit::{field_text, HhResumeEditReport as EditReport};
 use crate::linkedin_edit_scripts::{
-    edit_link_script, fill_script, read_script, save_script, saved_script,
+    fill_script, own_profile_script, read_script, save_script, saved_script,
 };
 use serde::Deserialize;
 use std::collections::VecDeque;
@@ -182,33 +182,23 @@ fn is_profile_slug(slug: &str) -> bool {
             .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | '%'))
 }
 
-/// The form address comes from a page: only the «О себе» form of the imported
-/// profile on linkedin.com passes.
-fn form_url(raw: &str, profile: &str) -> Result<Url, &'static str> {
-    let url = about_form(raw).ok_or("layout_unknown")?;
-    let expected = Url::parse(&format!("https://www.linkedin.com/in/{}/", profile.trim()))
-        .map_err(|_| "account_mismatch")?;
+/// The «О себе» form of the signed-in profile `own`, only when it is the
+/// imported one.
+fn form_url(own: &str, profile: &str) -> Result<Url, &'static str> {
+    if !is_profile_slug(own) {
+        return Err("layout_unknown");
+    }
+    let base = "https://www.linkedin.com/in/";
+    let url = Url::parse(&format!("{base}{own}/edit/forms/summary/new/"))
+        .map_err(|_| "layout_unknown")?;
+    let expected =
+        Url::parse(&format!("{base}{}/", profile.trim())).map_err(|_| "account_mismatch")?;
     let slug = |url: &Url| url.path().split('/').nth(2).map(str::to_lowercase);
     if slug(&url) == slug(&expected) {
         Ok(url)
     } else {
         Err("account_mismatch")
     }
-}
-
-fn about_form(raw: &str) -> Option<Url> {
-    let url = Url::parse(raw).ok()?;
-    let segments: Vec<&str> = url
-        .path()
-        .split('/')
-        .filter(|part| !part.is_empty())
-        .collect();
-    let on_form = matches!(
-        segments.as_slice(),
-        ["in", _, "edit", "forms", "summary", _]
-    );
-    (url.scheme() == "https" && url.host_str() == Some("www.linkedin.com") && on_form)
-        .then_some(url)
 }
 
 async fn open(app: &AppHandle, window: &Webview, url: Url) -> Result<(), String> {
@@ -276,8 +266,9 @@ async fn apply(
 ) -> Result<(), String> {
     let profile = Url::parse(PROFILE_URL).map_err(|_| "page_load_failed".to_string())?;
     open(app, window, profile).await?;
-    let link = read(window, &edit_link_script()).await?;
-    let form = form_url(&link, &request.profile)?;
+    let own = read(window, &own_profile_script()).await?;
+    // By address: the profile page builds its cards only as they are scrolled to.
+    let form = form_url(&own, &request.profile)?;
     open(app, window, form.clone()).await?;
     expect(
         window,
@@ -376,26 +367,14 @@ mod tests {
     }
 
     #[test]
-    fn opens_only_the_about_form_of_linkedin() {
-        assert!(form_url(
-            "https://www.linkedin.com/in/ivan/edit/forms/summary/new/",
-            "Ivan"
-        )
-        .is_ok());
+    fn opens_the_about_form_only_of_the_imported_account() {
         assert_eq!(
-            form_url(
-                "https://www.linkedin.com/in/petr/edit/forms/summary/new/",
-                "ivan"
-            ),
-            Err("account_mismatch")
+            form_url("ivan", "Ivan").map(String::from),
+            Ok("https://www.linkedin.com/in/ivan/edit/forms/summary/new/".into())
         );
-        for bad in [
-            "https://www.linkedin.com/in/ivan/edit/intro/",
-            "https://www.linkedin.com/in/ivan/edit/forms/position/1/",
-            "https://www.linkedin.com.evil.example/in/ivan/edit/forms/summary/new/",
-            "http://www.linkedin.com/in/ivan/edit/forms/summary/new/",
-        ] {
-            assert!(form_url(bad, "ivan").is_err(), "{bad}");
+        assert_eq!(form_url("petr", "ivan"), Err("account_mismatch"));
+        for bad in ["", "../feed", "a/b", "a?x=1"] {
+            assert_eq!(form_url(bad, "ivan"), Err("layout_unknown"), "{bad}");
         }
     }
 
