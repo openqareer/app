@@ -57,7 +57,7 @@ describe('B903 — lane throughput', () => {
     expect(COMPANY_LANE_LIMIT).toBe(288);
   });
 
-  it('single-host ATS services get the service limit, not the corporate-site one', () => {
+  it('single-host ATS services get a careful 8, not the corporate-site 3 and not the API-service 16', () => {
     for (const host of [
       'recruiting.paylocity.com',
       'join.com',
@@ -66,7 +66,7 @@ describe('B903 — lane throughput', () => {
       'careers.hireology.com',
       'recruit.zoho.com',
     ]) {
-      expect(companyLanePerHost(host)).toBe(16);
+      expect(companyLanePerHost(host)).toBe(8);
     }
     expect(companyLanePerHost('www.example.com')).toBe(3);
   });
@@ -100,5 +100,37 @@ describe('B903 — lane throughput', () => {
     );
     expect(picked).toHaveLength(288);
     expect(picked.filter((s) => !s.bad)).toHaveLength(10);
+  });
+});
+
+describe('B903 — предел времени на старт опросов', () => {
+  it('after the deadline nothing new starts and the rest is reported as deferred', async () => {
+    const { mapUntilDeadline } = await import('./syncWave');
+    let clock = 0;
+    const started: number[] = [];
+    const result = await mapUntilDeadline(
+      Array.from({ length: 10 }, (_, i) => i),
+      2,
+      async (n) => {
+        started.push(n);
+        clock += 100;
+        return n;
+      },
+      () => clock >= 400,
+    );
+    expect(started.length).toBeLessThan(10);
+    expect(result.done).toHaveLength(started.length);
+    expect(result.deferred).toBe(10 - started.length);
+  });
+
+  it('runs everything when the deadline never comes', async () => {
+    const { mapUntilDeadline } = await import('./syncWave');
+    const result = await mapUntilDeadline([1, 2, 3], 2, async (n) => n * 2, () => false);
+    expect(result).toEqual({ done: [2, 4, 6], deferred: 0 });
+  });
+
+  it('the start budget is a named constant of four minutes', async () => {
+    const { COMPANY_LANE_START_BUDGET_MS } = await import('./syncWave');
+    expect(COMPANY_LANE_START_BUDGET_MS).toBe(240_000);
   });
 });

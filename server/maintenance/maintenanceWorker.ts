@@ -49,6 +49,7 @@ export interface MaintenanceEngine extends MeasuredEngine, SelectionLivenessEngi
   ): Promise<{ backfillWindows: number }>;
   syncSource(sourceId: string): Promise<SourceSyncOutcome>;
   syncDue(nowMs?: number): Promise<SourceSyncOutcome[]>;
+  getLastTickStats?(): Record<string, number>;
   getRequestedSourceSyncs(): RequestedSourceSync[];
   markSourceSyncStarted(request: RequestedSourceSync, startedAt?: string): boolean;
   clearSourceSyncRequest(request: RequestedSourceSync): boolean;
@@ -84,7 +85,7 @@ export interface SyncWaveReport {
   readonly synced: number;
   readonly failed: readonly string[];
   readonly kept: number;
-  readonly skipped?: 'stopped' | 'memory' | 'keys';
+  readonly skipped?: 'stopped' | 'memory' | 'keys' | 'busy';
 }
 
 export interface MaintenanceIntervals {
@@ -367,6 +368,8 @@ export class MaintenanceWorker {
     );
   }
 
+  private syncWaveRunning = false;
+
   /** Одна волна опросов: только площадки, у которых подошёл срок. */
   async runSyncWave(): Promise<SyncWaveReport> {
     if (this.stopped) return { synced: 0, failed: [], kept: 0, skipped: 'stopped' };
@@ -383,12 +386,23 @@ export class MaintenanceWorker {
       );
     }
     if (memory.paused) return { synced: 0, failed: [], kept: 0, skipped: 'memory' };
+    // B903: такты не накладываются; полоса сама укладывается в срок (COMPANY_LANE_START_BUDGET_MS).
+    if (this.syncWaveRunning) return { synced: 0, failed: [], kept: 0, skipped: 'busy' };
+    this.syncWaveRunning = true;
     const wave = this.engine.syncDue().then(async (outcomes) => {
       const report = await this.reportWave(outcomes);
+      const tick = this.engine.getLastTickStats?.();
+      if (tick) this.log.info(tick, 'multi-source-sync-tick');
       this.refreshCatalogTotals();
       return report;
     });
-    return this.track(wave, 'multi-source-sync-failed', { synced: 0, failed: [], kept: 0 });
+    return this.track(
+      wave.finally(() => {
+        this.syncWaveRunning = false;
+      }),
+      'multi-source-sync-failed',
+      { synced: 0, failed: [], kept: 0 },
+    );
   }
 
   /**

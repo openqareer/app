@@ -106,3 +106,50 @@ describe('B903 — упавшие каналы не вытесняют здор�
     expect(engine.getScheduler().failureStreak('x')).toBe(1);
   });
 });
+
+describe('B903 — предел времени такта', () => {
+  it('после срока новые опросы полосы не начинаются, остаток ждёт следующего такта и считается', async () => {
+    const boards = Array.from({ length: 120 }, (_, i) => source(`t-${i}`, `t${i}.example`, 1));
+    const started: string[] = [];
+    const engine = new MultiSourceVacancyEngine({
+      sources: boards,
+      laneStartBudgetMs: 30,
+      fetcher: async (s) => {
+        started.push(s.id);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return [];
+      },
+    } as ConstructorParameters<typeof MultiSourceVacancyEngine>[0]);
+
+    await engine.syncDue();
+    const stats = engine.getLastTickStats();
+
+    expect(stats.selected).toBe(120);
+    expect(stats.deferred).toBeGreaterThan(0);
+    expect(started.length).toBe(120 - stats.deferred);
+    expect(stats.synced + stats.errors).toBe(started.length);
+
+    const before = started.length;
+    await engine.syncDue();
+    expect(started.length).toBeGreaterThan(before);
+  });
+});
+
+describe('B903 — хост, ответивший 429, отдыхает', () => {
+  it('другие доски того же хоста не опрашиваются в следующем такте', async () => {
+    const boards = Array.from({ length: 6 }, (_, i) => source(`p-${i}`, 'recruiting.paylocity.com', 1));
+    const started: string[] = [];
+    const engine = new MultiSourceVacancyEngine({
+      sources: boards,
+      fetcher: async (s) => {
+        started.push(s.id);
+        throw new Error('vacancy_source_unreachable: 429');
+      },
+    });
+    await engine.syncDue();
+    const first = started.length;
+    expect(first).toBeGreaterThan(0);
+    await engine.syncDue();
+    expect(started.length).toBe(first);
+  });
+});

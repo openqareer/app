@@ -257,6 +257,32 @@ describe('MaintenanceWorker (B230)', () => {
     composed.close();
   }, timeBudget(60_000));
 
+  it('B903: a sync wave never overlaps the previous one', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
+    directories.push(directory);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const composed = composeVacancyEngine({
+      databasePath: join(directory, 'db.sqlite'),
+      fetchRobots: offline,
+      fetcher: async (source) => {
+        await gate;
+        return [vacancy(source, 1)];
+      },
+      recluster: { mode: 'off' },
+    });
+    const worker = new MaintenanceWorker({ engine: composed.engine, log: silentLog() });
+    await worker.restore();
+    const first = worker.runSyncWave();
+    await expect(worker.runSyncWave()).resolves.toMatchObject({ skipped: 'busy' });
+    release();
+    await first;
+    await expect(worker.runSyncWave()).resolves.not.toMatchObject({ skipped: 'busy' });
+    composed.close();
+  }, timeBudget(60_000));
+
   it('restore backfills cluster keys of pre-B230 clusters before any wave', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
     directories.push(directory);
@@ -351,7 +377,7 @@ describe('MaintenanceWorker (B230)', () => {
     expect(seen).toEqual(['daily_limit', 'outside_window', 'daily_limit']);
   });
 
-  it('a stuck source does not block the next wave for the other sources', async () => {
+  it('a stuck source keeps the wave open, the next tick is skipped, the others were still read', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'maintenance-worker-'));
     directories.push(directory);
     let calls = 0;
@@ -384,23 +410,14 @@ describe('MaintenanceWorker (B230)', () => {
     await vi.waitFor(() => expect(healthy()).toBeGreaterThan(0), { timeout: timeBudget(10_000) });
     const afterFirst = healthy();
 
-    // Следующая волна не ждёт предыдущую: новые площадки читаются.
-    let nextWaveFinished = false;
-    const nextWave = worker.runSyncWave().then((report) => {
-      nextWaveFinished = true;
-      return report;
-    });
-    await vi.waitFor(() => expect(healthy()).toBeGreaterThan(afterFirst), {
-      timeout: 10_000,
-    });
+    // B903: такты не накладываются — пока предыдущий идёт, следующий пропускается,
+    // а зависший опрос держит такт не дольше потолка полосы (COMPANY_LANE_SOURCE_TIMEOUT_MS).
+    await expect(worker.runSyncWave()).resolves.toMatchObject({ skipped: 'busy' });
     expect(firstWaveFinished).toBe(false);
-    // B628: следующая волна не выбирает площадку, которая ещё опрашивается, и
-    // завершается без неё — зависший опрос больше не держит обе волны.
-    await vi.waitFor(() => expect(nextWaveFinished).toBe(true), { timeout: timeBudget(10_000) });
 
     releaseStuckSource?.();
     await expect(firstWave).resolves.toMatchObject({ synced: expect.any(Number) });
-    await expect(nextWave).resolves.toMatchObject({ synced: expect.any(Number) });
+    expect(afterFirst).toBeGreaterThan(0);
     composed.close();
   }, timeBudget(30_000));
 
