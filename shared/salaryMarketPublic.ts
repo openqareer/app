@@ -5,6 +5,9 @@ export function salaryRolePath(role: string): string | undefined {
     : undefined;
 }
 
+/** One portion of the `/salaries` list; «Показать ещё» adds the next one. */
+export const SALARY_DIRECTORY_PORTION = 20;
+
 import { salarySkillTrendHasChanges } from './salaryMarketSnapshot';
 import type {
   SalaryMarketGrade,
