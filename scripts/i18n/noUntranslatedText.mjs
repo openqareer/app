@@ -46,6 +46,7 @@ export const TRANSLATED_FILES = [
   'server/domain/{candidateStatus,footprintRisk,footprintText,growthGoal,profileHistoryText,roleSkillText}.ts',
   'server/orchestration/candidateActions.ts',
   'shared/{candidateStatus,footprintRisk}.ts',
+  'src/features/site/{MatchDialog,LandingFeed}.tsx',
   'src/features/b640/CabinetB640.tsx',
   'src/features/b640/routes.ts',
   'src/features/b640/routes/*.ts',

@@ -30,7 +30,7 @@ const flat = (html: string) =>
 
 describe('B890: one vacancy number on every surface', () => {
   it('formats with one rule: exact, grouped, narrow no-break space', () => {
-    expect(NUMBER).toBe('1\u202f993\u202f764');
+    expect(NUMBER).toBe('1\u00a0993\u00a0764');
     expect(countLabel(STATS.activeCount)).toBe(`${NUMBER} вакансии`);
   });
 

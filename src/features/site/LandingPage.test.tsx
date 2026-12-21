@@ -28,7 +28,7 @@ const FEED_STATS: LandingStats = {
   reach: { companies: 67_726, sources: 13_514, newToday: 5_976 },
   feed: Array.from({ length: 12 }, (_, index) => ({
     title: `Бухгалтер ${index}`,
-    salary: '120–140 тыс. ₽ в месяц',
+    salary: '120 000 — 140 000 ₽ в месяц',
     meta: 'Офис · Москва · Сбер',
     href: `/vacancies/job/accountant-${index}`,
   })),
@@ -66,32 +66,45 @@ describe('LandingPage (B569, mockup 01-home)', () => {
 
   it('counts unique vacancies with a date, never the 1.1 million records', () => {
     const html = render();
-    expect(html).toContain('<b>712 000</b> активных вакансий');
+    expect(html).toContain('<b>712\u00a0000</b> вакансий в каталоге');
+    expect(/<p class="count">.*?<\/p>/u.exec(html)?.[0]).not.toMatch(/компани|карьерн/iu);
     expect(html).not.toContain('обновлено');
     expect(html).not.toContain('1,1 млн');
   });
 
-  it('heads the feed with live reach chips, never with aggregators first (B648)', () => {
+  it('heads the feed with new vacancies per day and the source count, no companies (B887)', () => {
     const html = render();
-    const head = html.slice(html.indexOf('class="src"'), html.indexOf('class="card raised"'));
-    expect(head).toContain('67 726 компаний');
-    expect(head).toContain('13 514 источников');
-    expect(head).toContain('+5 976 за сутки');
-    expect(head).not.toMatch(/hh\.ru|LinkedIn|и ещё/u);
+    const head = html.slice(html.indexOf('class="card-h k"'), html.indexOf('class="rows k"'));
+    expect(head).toContain('<strong>5\u00a0976</strong> новых вакансий за сутки');
+    expect(head).toContain('<strong>13\u00a0514</strong> источников');
+    expect(head).not.toMatch(/компани|карьерн|hh\.ru|LinkedIn/iu);
   });
 
-  it('feeds five rows that link to public catalog cards, with a pause button', () => {
+  it('feeds five rows with a match button between the vacancy and a short salary', () => {
     const html = render();
-    expect(html.match(/<a href="\/vacancies\/job\/accountant-\d+">/gu)).toHaveLength(5);
+    expect(html.match(/<a class="v" href="\/vacancies\/job\/accountant-\d+">/gu)).toHaveLength(5);
+    expect(html.match(/class="fit"/gu)).toHaveLength(5);
+    expect(html).toContain('Узнать совпадение');
     expect(html).toContain('Бухгалтер 0');
     expect(html).toContain('Офис · Москва · Сбер');
+    expect(html).toContain('120–140 тыс. ₽<small>в месяц</small>');
     expect(html).toContain('aria-pressed="false">Пауза</button>');
+    // The button promises a calculation; no percent is invented for a guest.
+    expect(html).not.toMatch(/\d\s?%/u);
   });
 
   it('falls back to the snapshot rows, linked to the catalog, before the first reading', () => {
     const html = render(undefined, LANDING_STATS_SNAPSHOT);
     expect(html).toContain(LANDING_STATS_SNAPSHOT.vacancies[0]?.title);
-    expect(html).toContain('<a href="/vacancies">');
+    expect(html).toContain('<a class="v" href="/vacancies">');
+  });
+
+  it('without a live reading the lines carry no number at all (B890 rule)', () => {
+    const html = render(undefined, LANDING_STATS_SNAPSHOT);
+    expect(html).toContain('<b>Вакансии</b> с сайтов работодателей');
+    expect(html).not.toMatch(/<strong><\/strong> новых/u);
+    expect(html).not.toMatch(/\b0 (новых|источник)/u);
+    expect(html).not.toMatch(/712[\s\u00a0\u202f]?000/u);
   });
 
   it('prerenders tokens the server replaces, never a stale number', () => {
@@ -101,7 +114,10 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     for (const token of [
       '%%OQ_ACTIVE%%',
       '%%OQ_F0_HREF%%',
-      '%%OQ_REACH_0%%',
+      '%%OQ_ACTIVE_WORD%%',
+      '%%OQ_FRESH%%',
+      '%%OQ_REACH_SOURCES%%',
+      '%%OQ_F0_AMOUNT%%',
       '%%OQ_STATS_JSON%%',
     ]) {
       expect(html).toContain(token);
@@ -109,8 +125,9 @@ describe('LandingPage (B569, mockup 01-home)', () => {
     const served = applyLandingStats(html, FEED_STATS);
     expect(served).not.toContain('%%OQ_');
     expect(served).toContain('href="/vacancies/job/accountant-0"');
-    expect(served).toContain('712 000');
-    expect(served).toContain('67 726 компаний');
+    expect(served).toContain('712 000');
+    expect(served).toContain('<strong>5\u00a0976</strong> новых вакансий за сутки');
+    expect(served).toContain('120–140 тыс. ₽<small>в месяц</small>');
   });
 
   it('shows the tariffs of tariffsData in order, Pro recommended first on a phone', () => {

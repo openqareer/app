@@ -4,13 +4,14 @@ import type { AuthUser } from '../coach/coachApi';
 import {
   LANDING_STATS_SCRIPT_ID,
   LANDING_STATS_SNAPSHOT,
-  LANDING_REACH_CHIPS,
   LANDING_TOKENS,
   landingCountHead,
-  landingCountRest,
-  landingReachChips,
+  landingCountWord,
   formatPoolDate,
   landingFeed,
+  landingFeedHead,
+  type LandingFeedHead,
+  type LandingFeedRow,
   type LandingStats,
 } from '../../../shared/landingStats';
 import {
@@ -33,6 +34,7 @@ import { LANDING_TITLE } from './siteTitles';
 interface LandingPageProps {
   readonly session?: AuthUser | null;
   readonly onNavigate: (path: string) => void;
+  readonly onSessionChange?: (session: AuthUser | null) => void;
   /**
    * Pool numbers and the vacancy feed. The prerenderer passes tokens the
    * server replaces; in the browser the page reads the snapshot the server
@@ -57,14 +59,19 @@ export function readEmbeddedLandingStats(): LandingStats {
   }
 }
 
+const TOKEN_HEAD: LandingFeedHead = {
+  fresh: LANDING_TOKENS.fresh,
+  freshWord: LANDING_TOKENS.freshWord,
+  sources: LANDING_TOKENS.reachSources,
+  sourcesWord: LANDING_TOKENS.reachSourcesWord,
+};
+
 function counts(stats: LandingStats) {
   const tokens = stats.activeCount < 0;
   return {
     active: tokens ? LANDING_TOKENS.active : landingCountHead(stats),
-    rest: tokens ? LANDING_TOKENS.countRest : landingCountRest(stats),
-    reach: tokens
-      ? Array.from({ length: LANDING_REACH_CHIPS }, (_, index) => LANDING_TOKENS.reach(index))
-      : landingReachChips(stats),
+    word: tokens ? LANDING_TOKENS.activeWord : landingCountWord(stats),
+    head: tokens ? TOKEN_HEAD : landingFeedHead(stats),
     date: tokens ? LANDING_TOKENS.date : formatPoolDate(stats.updatedAt),
     json: tokens ? LANDING_TOKENS.json : JSON.stringify(stats).replace(/</gu, '\\u003c'),
   };
@@ -132,11 +139,12 @@ function AppBadges() {
   );
 }
 
-function Count({ active, rest }: { readonly active: string; readonly rest: string }) {
+function Count({ active, word }: { readonly active: string; readonly word: string }) {
   return (
     <p className="count">
-      <b>{active}</b>
-      {rest}
+      {active ? <b>{active}</b> : null}
+      {active ? ' ' : ''}
+      {word}
     </p>
   );
 }
@@ -144,11 +152,59 @@ function Count({ active, rest }: { readonly active: string; readonly rest: strin
 interface HeroProps {
   readonly stats: LandingStats;
   readonly onNavigate: Navigate;
+  readonly onSessionChange?: (session: AuthUser | null) => void;
 }
 
-function Hero({ stats, onNavigate }: HeroProps) {
+interface OpenMatch {
+  readonly job: LandingFeedRow;
+  readonly opener: HTMLElement;
+}
+
+const MatchDialog = React.lazy(() => import('./MatchDialog'));
+
+/** The feed and the sign-in window it opens (B887). */
+function HeroFeed({
+  pool,
+  head,
+  onNavigate,
+  onSessionChange,
+}: {
+  readonly pool: readonly LandingFeedRow[];
+  readonly head: LandingFeedHead;
+  readonly onNavigate: Navigate;
+  readonly onSessionChange?: (session: AuthUser | null) => void;
+}) {
+  const [match, setMatch] = React.useState<OpenMatch | null>(null);
+  const closeMatch = React.useCallback(() => setMatch(null), []);
+  const openMatch = (job: LandingFeedRow, opener: HTMLElement) => {
+    // A signed-in visitor needs no window: straight to the vacancy.
+    if (document.documentElement.hasAttribute('data-oq-signed-in')) {
+      onNavigate(job.href);
+      return;
+    }
+    preloadAuthPages();
+    setMatch({ job, opener });
+  };
+  return (
+    <>
+      <LandingFeed pool={pool} head={head} frozen={match !== null} onMatch={openMatch} />
+      {match ? (
+        <React.Suspense fallback={null}>
+          <MatchDialog
+            job={match.job}
+            opener={match.opener}
+            onClose={closeMatch}
+            onNavigate={onNavigate}
+            onSessionChange={onSessionChange}
+          />
+        </React.Suspense>
+      ) : null}
+    </>
+  );
+}
+
+function Hero({ stats, onNavigate, onSessionChange }: HeroProps) {
   const c = counts(stats);
-  const pool = landingFeed(stats);
   return (
     <section className="scr hero" aria-labelledby="hero-heading">
       <div className="wrap">
@@ -166,9 +222,14 @@ function Hero({ stats, onNavigate }: HeroProps) {
           <div className="cta">
             <SessionCta onNavigate={onNavigate} label="Найти роль" />
           </div>
-          <Count active={c.active} rest={c.rest} />
+          <Count active={c.active} word={c.word} />
         </div>
-        <LandingFeed pool={pool} reach={c.reach} />
+        <HeroFeed
+          pool={landingFeed(stats)}
+          head={c.head}
+          onNavigate={onNavigate}
+          onSessionChange={onSessionChange}
+        />
       </div>
       <script
         type="application/json"
@@ -327,7 +388,7 @@ function End({ onNavigate, appVersion }: { onNavigate: Navigate; appVersion: str
   );
 }
 
-export function LandingPage({ session, onNavigate, stats }: LandingPageProps) {
+export function LandingPage({ session, onNavigate, onSessionChange, stats }: LandingPageProps) {
   const [current] = React.useState<LandingStats>(() => stats ?? readEmbeddedLandingStats());
   const signedIn = Boolean(session);
   const appVersion = useDesktopRelease();
@@ -353,7 +414,7 @@ export function LandingPage({ session, onNavigate, stats }: LandingPageProps) {
         isAdmin={session?.role === 'admin'}
       />
       <main id="main" className="hm">
-        <Hero stats={current} onNavigate={onNavigate} />
+        <Hero stats={current} onNavigate={onNavigate} onSessionChange={onSessionChange} />
         <How onNavigate={onNavigate} />
         <Tariffs />
         <Faq />
