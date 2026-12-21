@@ -127,6 +127,8 @@ import { scheduleSiteDiscovery } from './companyDirectory/siteDiscovery/siteDisc
 import { scheduleFreehireRepo } from './companyDirectory/freehire/freehireRepoSchedule';
 import { scheduleFreehirePages } from './companyDirectory/freehire/freehirePagesSchedule';
 import { shutdownMaintenance } from './maintenance/maintenanceShutdown';
+import { readDiskCapacity } from './vacancies/diskCapacity';
+import { checkpointInWorker, createWalCheckpointer } from './maintenance/walCheckpointer';
 import { createStorePassMark } from './maintenance/storePassMark';
 
 /**
@@ -136,6 +138,7 @@ import { createStorePassMark } from './maintenance/storePassMark';
  * (`recluster: keyed`); полная пересборка на проде не помещается в память.
  */
 const STATEMENT_TOP_EVERY_MS = 600_000;
+const WAL_CHECKPOINT_EVERY_MS = 15_000;
 const STATEMENT_TOP_LIMIT = 15;
 const config = readServerConfig(process.env);
 const log = createJsonLineLog();
@@ -153,6 +156,13 @@ setInterval(
   () => log.info({ top: statementTally.take(STATEMENT_TOP_LIMIT) }, 'sqlite-statement-top'),
   STATEMENT_TOP_EVERY_MS,
 ).unref();
+// B901: WAL сбрасывается сам по паузам между чтениями основного потока, отдельным потоком; результат в журнале.
+const walCheckpointer = createWalCheckpointer({
+  run: checkpointInWorker(config.databasePath),
+  readWalMb: () => readDiskCapacity(config.databasePath)?.walSizeMb ?? 0,
+  log,
+});
+setInterval(() => void walCheckpointer.tick(), WAL_CHECKPOINT_EVERY_MS).unref();
 // B761: временно, до разбора держателя памяти — снимается отдельным PR. До сборки
 // движка, чтобы в профиль попала база процесса.
 await startHeapProfile(log);

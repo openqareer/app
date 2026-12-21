@@ -30,7 +30,7 @@ export interface QuizEvaluationResult {
   totalQuestions: number;
   passed: boolean;
   status: 'подтверждён' | 'не подтверждён';
-  statusLabel: 'подтверждён' | 'не подтверждено';
+  statusLabel: string;
   source: string;
   verifiedAt: string;
   verifiedBadgeAwarded: boolean;

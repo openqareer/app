@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { refreshDialogSummary } from './coachDialogSummaryRefresh';
 import { isRequirementPrompt } from '../../shared/vacancyRequirementPrompt';
 import { guardRoleRejection } from './campaignRoleGuard';
@@ -443,7 +444,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
       request,
       400,
       'idempotency_key_required',
-      'Передайте корректный Idempotency-Key.',
+      t('Передайте корректный Idempotency-Key.'),
       false,
     );
   }
@@ -459,7 +460,7 @@ const handleCoachTurn: Handler = async (deps, request, reply) => {
   if (body.subject) {
     const context = await buildCoachSubjectContext(deps, candidate.id, body.subject);
     if (context === null) {
-      return sendError(reply, request, 404, 'subject_not_found', 'Объект не найден.', false);
+      return sendError(reply, request, 404, 'subject_not_found', t('Объект не найден.'), false);
     }
     stageContext = body.subject.kind === 'vacancy' ? withLetterDraft(context, screenDraft) : context;
   }
@@ -504,11 +505,11 @@ function adaptationRefusal(body: {
 }): { readonly code: string; readonly message: string } | null {
   if (body.subject?.kind !== 'adaptation') return null;
   if (body.content.length > 7000) {
-    return { code: 'adaptation_message_too_long', message: 'Сократите вопрос до 7000 символов.' };
+    return { code: 'adaptation_message_too_long', message: t('Сократите вопрос до 7000 символов.') };
   }
   return body.stage === 'diary'
     ? null
-    : { code: 'adaptation_stage_required', message: 'Откройте обсуждение из карьерного дневника.' };
+    : { code: 'adaptation_stage_required', message: t('Откройте обсуждение из карьерного дневника.') };
 }
 
 function attachStarStories(

@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -30,7 +31,7 @@ export function refuseWhenSent(
 ): boolean {
   const sent = sentApplicationFor(deps, candidateId, vacancyId);
   if (!sent) return false;
-  sendError(reply, request, 409, 'already_applied', 'Отклик уже отправлен.', false, undefined, {
+  sendError(reply, request, 409, 'already_applied', t('Отклик уже отправлен.'), false, undefined, {
     applicationId: sent,
   });
   return true;

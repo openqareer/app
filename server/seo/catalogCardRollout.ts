@@ -113,22 +113,46 @@ export interface CandidateRow {
   readonly text_length: number;
 }
 
-function candidates(database: DatabaseSync, now: Date): CandidateRow[] {
+/**
+ * B904 (21.12): one scan of every active card (2.2 M rows) ran out of the worker's
+ * heap on each run. The order is by day, so days are read one at a time, newest
+ * first through `catalog_entries_order`, and the reader stops once the portion is full.
+ */
+function* candidates(database: DatabaseSync, now: Date): Generator<CandidateRow> {
   registerPoolText(database);
+  const newestBefore = database.prepare(
+    `SELECT max(published_ms) AS ms FROM catalog_entries
+      WHERE status = 'active' AND published_ms < ?`,
+  );
+  const ofDay = dayCandidates(database);
+  let before = Number.MAX_SAFE_INTEGER;
+  for (;;) {
+    const { ms } = newestBefore.get(before) as { ms: number | null };
+    if (ms === null) return;
+    const from = Math.floor(ms / DAY_MS) * DAY_MS;
+    yield* ofDay(from, now);
+    before = from;
+  }
+}
+
+/** One day's cards, the longest text first. */
+function dayCandidates(
+  database: DatabaseSync,
+): (fromMs: number, now: Date) => Iterable<CandidateRow> {
   const restricted = SEARCH_RESTRICTED_JSON_NEEDLES.map(() => 'instr(c.cluster_json, ?) > 0').join(
     ' OR ',
   );
-  return database
-    .prepare(
-      `SELECT * FROM (
-         SELECT e.cluster_id, e.title, e.location, e.is_remote, e.published_ms, e.entry_key,
+  const statement = database.prepare(
+    `SELECT * FROM (
+         SELECT e.cluster_id, e.title, e.location, e.is_remote, e.entry_key,
                 ${TEXT_LENGTH_SQL} AS text_length
            FROM catalog_entries e
            JOIN vacancy_clusters c ON c.id = e.cluster_id
            LEFT JOIN vacancy_pool_index i
              ON i.id = substr(e.cluster_id, ${POOL_ID_FROM}) AND i.expired = 0
            LEFT JOIN vacancy_pool p ON p.id = i.id
-          WHERE e.status = 'active' AND e.path <> '' AND e.last_seen_ms >= ?
+          WHERE e.status = 'active' AND e.published_ms >= ? AND e.published_ms < ?
+            AND e.path <> '' AND e.last_seen_ms >= ?
             AND trim(e.company) NOT IN ('', ?) AND e.role_slug IS NOT NULL
             AND NOT EXISTS (SELECT 1 FROM catalog_card_rollout r WHERE r.cluster_id = e.cluster_id)
             AND NOT (e.salary_label GLOB '*[1-9]*' AND coalesce(
@@ -138,9 +162,12 @@ function candidates(database: DatabaseSync, now: Date): CandidateRow[] {
                                 AND s.status = 'ready' AND s.version = ?), 0))
             AND NOT (${restricted}))
         WHERE text_length >= ?
-        ORDER BY published_ms / ${DAY_MS} DESC, text_length DESC, entry_key ASC`,
-    )
-    .all(
+        ORDER BY text_length DESC, entry_key ASC`,
+  );
+  return (fromMs, now) =>
+    statement.all(
+      fromMs,
+      fromMs + DAY_MS,
       now.getTime() - CARD_SEEN_WITHIN_DAYS * DAY_MS,
       PRIVATE_EMPLOYER,
       INDEXED_CARD_SUMMARY_MIN,
@@ -160,6 +187,7 @@ export function chooseCardRolloutCandidates(
   quota: number,
 ): CandidateRow[] {
   const chosen: CandidateRow[] = [];
+  if (quota <= 0) return chosen;
   for (const row of candidates(database, now)) {
     if (chosen.length >= quota) break;
     const entry = { title: row.title, ...(row.location ? { location: row.location } : {}) };

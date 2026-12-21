@@ -1,25 +1,28 @@
+import { t } from '../../../shared/i18n/t';
 import { useSyncExternalStore } from 'react';
 
 /** The sections the LinkedIn walk reads, named the way the candidate knows them. */
-const STAGE_LABELS = {
-  // Read off the main profile, not a detail page: listed so a missed card is seen (C7).
-  about: 'обо мне',
-  experience: 'места работы',
-  education: 'образование',
-  skills: 'навыки',
-  certifications: 'сертификаты',
-  projects: 'проекты',
-  languages: 'языки',
-  courses: 'курсы',
-  contactInfo: 'контакты',
-  recommendations: 'рекомендации',
-} as const;
+const stageLabels = () =>
+  ({
+    // Read off the main profile, not a detail page: listed so a missed card is seen (C7).
+    about: t('обо мне'),
+    experience: t('места работы'),
+    education: t('образование'),
+    skills: t('навыки'),
+    certifications: t('сертификаты'),
+    projects: t('проекты'),
+    languages: t('языки'),
+    courses: t('курсы'),
+    contactInfo: t('контакты'),
+    recommendations: t('рекомендации'),
+  }) as const;
 
-export type LinkedInImportStageKey = keyof typeof STAGE_LABELS;
+export type LinkedInImportStageKey = keyof ReturnType<typeof stageLabels>;
 
 /** The candidate-facing name of a walk section; an unknown key reads as itself. */
 export function linkedinStageLabel(key: string): string {
-  return key in STAGE_LABELS ? STAGE_LABELS[key as LinkedInImportStageKey] : key;
+  const labels = stageLabels();
+  return key in labels ? labels[key as LinkedInImportStageKey] : key;
 }
 
 export interface LinkedInImportProgress {
@@ -64,7 +67,7 @@ export function linkedinImportProgressView(
     total: state.keys.length,
     stages: state.keys.map((key) => ({
       key,
-      label: STAGE_LABELS[key],
+      label: stageLabels()[key],
       done: state.read.includes(key),
     })),
   };

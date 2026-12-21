@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -87,19 +88,26 @@ const getPay: Handler = async (deps, request, reply) => {
       request,
       401,
       'unauthorized',
-      'Нужна действующая сессия кандидата.',
+      t('Нужна действующая сессия кандидата.'),
       false,
     );
   const parsed = querySchema.safeParse(request.query);
   if (!parsed.success)
-    return sendError(reply, request, 400, 'invalid_place', 'Укажите страну или город.', false);
+    return sendError(reply, request, 400, 'invalid_place', t('Укажите страну или город.'), false);
   if ('city' in parsed.data) {
     const data = readCityPay(deps, parsed.data.city, parsed.data.role);
     return { data, meta: { requestId: request.id } };
   }
   const code = parsed.data.country;
   if (!RELOCATION_PAY_COUNTRIES.includes(code))
-    return sendError(reply, request, 404, 'unknown_country', 'По этой стране расчёта нет.', false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'unknown_country',
+      t('По этой стране расчёта нет.'),
+      false,
+    );
   const catalog = readCountryCatalog(deps, request, code);
   const data = countryPay(catalog, getCountryTaxData(code).currency, getCurrencyRates());
   return { data, meta: { requestId: request.id } };

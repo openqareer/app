@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/t';
 import { evaluateRegionAfterSignIn } from '../auth/userRegion/userRegionRuntime';
 import { cabinetB640Enabled } from '../auth/cabinetB640Access';
 import {
@@ -15,7 +16,7 @@ import { startSession } from './sessionDevice';
 
 /** Любой отказ входа ключом отвечает одинаково: по ответу не понять, есть ли такой ключ или пользователь. */
 const refuse = (request: FastifyRequest, reply: FastifyReply) =>
-  sendError(reply, request, 401, 'passkey_invalid', 'Не удалось войти. Войдите по паролю.', false);
+  sendError(reply, request, 401, 'passkey_invalid', t('Не удалось войти. Войдите по паролю.'), false);
 
 const clientDeviceId = (request: FastifyRequest): string | undefined => {
   const value = request.headers['x-openqareer-device-id'];

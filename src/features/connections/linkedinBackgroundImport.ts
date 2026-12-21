@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/t';
 import { useSyncExternalStore } from 'react';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
 import {
@@ -82,19 +83,23 @@ const UNRECOGNISED_PATIENCE_POLLS = 8;
 /** Nobody signed in: the window is closed rather than left open for ever. */
 const SIGN_IN_LIMIT_MS = 15 * 60_000;
 const PERSON_STAGES: ReadonlySet<SessionWaitingStage> = new Set(['login', 'otp', 'captcha']);
-const DONE_MESSAGE = 'Профиль из LinkedIn обновлён.';
-export const LINKEDIN_BACKGROUND_NOTICE =
-  'Импорт LinkedIn идёт в фоне. Окно LinkedIn откроется, только если понадобится войти.';
+const doneMessage = () => t('Профиль из LinkedIn обновлён.');
+export const linkedinBackgroundNotice = () =>
+  t('Импорт LinkedIn идёт в фоне. Окно LinkedIn откроется, только если понадобится войти.');
 
-const MESSAGES = {
-  windowFailed: 'Не удалось открыть LinkedIn в фоне. Перезапустите приложение и повторите импорт.',
-  busy: 'LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.',
-  closed: 'Окно LinkedIn закрыто, импорт не завершён. Профиль не изменился.',
-  signInTimeout: 'Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.',
-  captureFailed:
-    'Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.',
-  saveFailed: 'Профиль LinkedIn прочитан, но сохранить его не удалось. Повторите импорт.',
-} as const;
+const messages = () =>
+  ({
+    windowFailed: t(
+      'Не удалось открыть LinkedIn в фоне. Перезапустите приложение и повторите импорт.',
+    ),
+    busy: t('LinkedIn сейчас занят другим чтением. Повторите импорт через несколько минут.'),
+    closed: t('Окно LinkedIn закрыто, импорт не завершён. Профиль не изменился.'),
+    signInTimeout: t('Вход в LinkedIn не завершён. Профиль не изменился — повторите импорт.'),
+    captureFailed: t(
+      'Вход в LinkedIn выполнен, но получить данные профиля не удалось. Повторите импорт или загрузите PDF-экспорт.',
+    ),
+    saveFailed: t('Профиль LinkedIn прочитан, но сохранить его не удалось. Повторите импорт.'),
+  }) as const;
 
 function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -117,7 +122,7 @@ export async function runLinkedInBackgroundImport(
   };
   dependencies.onState({ phase: 'opening' });
   if (!(await waitForFreeWindow(dependencies)))
-    return finish({ phase: 'failed', message: MESSAGES.busy });
+    return finish({ phase: 'failed', message: messages().busy });
   let route: { readonly release: () => Promise<void> };
   try {
     route = await dependencies.prepareRoute();
@@ -126,7 +131,7 @@ export async function runLinkedInBackgroundImport(
   }
   try {
     const opened = await dependencies.openOutOfSight().catch(() => false);
-    if (!opened) return finish({ phase: 'failed', message: MESSAGES.windowFailed });
+    if (!opened) return finish({ phase: 'failed', message: messages().windowFailed });
     return finish(await pollUntilImported(dependencies));
   } finally {
     await dependencies.close().catch(() => undefined);
@@ -186,7 +191,7 @@ async function pollUntilImported(
   let unrecognised = 0;
   for (;;) {
     if (!progress.signedIn && !(await dependencies.isWindowOpen().catch(() => false))) {
-      return { phase: 'failed', message: MESSAGES.closed };
+      return { phase: 'failed', message: messages().closed };
     }
     let result: LinkedInSessionPollResult;
     try {
@@ -194,7 +199,7 @@ async function pollUntilImported(
     } catch {
       // Before sign-in a page that cannot be read yet is waited through; after
       // it, one failed capture ends the attempt (B157).
-      if (progress.signedIn) return { phase: 'failed', message: MESSAGES.captureFailed };
+      if (progress.signedIn) return { phase: 'failed', message: messages().captureFailed };
       await sleep(POLL_INTERVAL_MS);
       continue;
     }
@@ -206,7 +211,7 @@ async function pollUntilImported(
       const notice = linkedinWaitingNotice(result.stage, unrecognised);
       dependencies.onState({ phase: 'needs_person', message: notice.text });
     }
-    if (waited >= SIGN_IN_LIMIT_MS) return { phase: 'failed', message: MESSAGES.signInTimeout };
+    if (waited >= SIGN_IN_LIMIT_MS) return { phase: 'failed', message: messages().signInTimeout };
     await sleep(POLL_INTERVAL_MS);
   }
 }
@@ -226,9 +231,9 @@ async function save(
   dependencies.onState({ phase: 'saving' });
   try {
     const message = await dependencies.persist(capture);
-    return { phase: 'done', message: message || DONE_MESSAGE };
+    return { phase: 'done', message: message || doneMessage() };
   } catch {
-    return { phase: 'failed', message: MESSAGES.saveFailed };
+    return { phase: 'failed', message: messages().saveFailed };
   }
 }
 
