@@ -169,7 +169,6 @@ describe('catalog list page (mockup 08)', () => {
     expect(thin).not.toContain('Как работают');
     expect(thin).toContain('Кто больше нанимает');
     expect(thin).toContain('Зарплата указана в 2 вакансиях.');
-    expect(thin).not.toContain('Подробнее по городам');
   });
 
   it('has no inline script or style and no filter chips it cannot serve', () => {

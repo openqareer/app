@@ -85,16 +85,17 @@ function crumbs(page: CatalogPage, names: Names): string {
 function factsLine(page: CatalogPage, stats?: SalaryStats, figures?: SectionFacts): string {
   const count = `<span><b>${page.total.toLocaleString('ru-RU')}</b> ${countLabel(page.total).split(/\s/u).pop()}</span>`;
   const salaried =
-    stats && stats.withSalary > 0
+    page.listing && stats && stats.withSalary > 0
       ? `<span><b>${stats.withSalary.toLocaleString('ru-RU')}</b> ${escapeHtml(t('с зарплатой'))}` +
         (stats.withRange > 0
           ? `, ${escapeHtml(t('из них {count} с вилкой «от — до»', { count: stats.withRange.toLocaleString('ru-RU') }))}`
           : '') +
         '</span>'
       : '';
-  const median = figures?.median
-    ? `<span>${escapeHtml(t('медиана вилок'))} <b>${figures.median.rubPerMonth.toLocaleString('ru-RU')}\u00a0₽ ${escapeHtml(t('в месяц'))}</b></span>`
-    : '';
+  const median =
+    page.listing && figures?.median
+      ? `<span>${escapeHtml(t('медиана вилок'))} <b>${figures.median.rubPerMonth.toLocaleString('ru-RU')}\u00a0₽ ${escapeHtml(t('в месяц'))}</b></span>`
+      : '';
   return `<div class="lv-facts">${count}${salaried}${median}</div>`;
 }
 

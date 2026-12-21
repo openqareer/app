@@ -5,7 +5,7 @@
 import { interviewProfession, interviewProfessionPath } from '../../shared/interviewQuestions';
 import { salaryRolePath } from '../../shared/salaryMarketPublic';
 import { escapeHtml } from './catalogHtml';
-import { dataDate, type Names } from './catalogListingNames';
+import { type Names } from './catalogListingNames';
 import type { SalaryStats } from './catalogSalaryStats';
 import type { SectionFacts } from './catalogSectionFacts';
 import type { CatalogPage } from './vacancyCatalogPage';
@@ -47,9 +47,9 @@ function salaryItem(
     // Меньше 30 вилок: медианы нет, говорим только, сколько вакансий называют зарплату.
     return {
       question,
-      answerHtml: escapeHtml(
-        `Зарплата указана в ${stats.withSalary.toLocaleString('ru-RU')} вакансиях.`,
-      ),
+      answerHtml:
+        `${escapeHtml(`Зарплата указана в ${stats.withSalary.toLocaleString('ru-RU')} вакансиях.`)} ` +
+        `<a href="${escapeHtml(salaryPath)}">Подробнее по городам</a>.`,
     };
   }
   return undefined;
@@ -69,12 +69,11 @@ function items(
           ? `Сколько вакансий ${names.roleGen} сейчас в ${names.placePrep}?`
           : 'Сколько вакансий сейчас в этом разделе?',
       answerHtml: escapeHtml(
-        `${page.total.toLocaleString('ru-RU')} в открытом каталоге на ${dataDate(page)}: с открытых площадок и сайтов работодателей. ` +
-          'После регистрации видно больше — весь пул OpenQareer.',
+        `${page.total.toLocaleString('ru-RU')} ${plural(page.total, 'вакансия', 'вакансии', 'вакансий')} с открытых площадок и сайтов работодателей.`,
       ),
     },
   ];
-  const salary = salaryItem(names, role, stats, figures);
+  const salary = page.listing ? salaryItem(names, role, stats, figures) : undefined;
   if (salary) list.push(salary);
   list.push({
     question: 'Как откликнуться?',

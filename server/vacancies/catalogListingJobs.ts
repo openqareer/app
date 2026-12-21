@@ -23,6 +23,14 @@ const SPINNER =
 
 const notStated = (label: string): string => `<span class="no">${escapeHtml(label)}</span>`;
 
+const pl = (text: string): string => `<span class="pl">${escapeHtml(text)}</span>`;
+
+/** Слова названия по одному: строка рвётся между словами, «Нью-Йорк» остаётся целым. */
+const words = (name: string, suffix: string): string[] => {
+  const list = name.split(/\s+/u).filter(Boolean);
+  return list.map((word, index) => pl(index === list.length - 1 ? word + suffix : word));
+};
+
 /** Города вакансии: первые два через «;» и «и ещё N»; название города не разрывается. */
 export function regionCell(entry: CatalogEntry): string {
   const parts = (entry.location ?? '')
@@ -32,17 +40,18 @@ export function regionCell(entry: CatalogEntry): string {
   const names: string[] = [];
   for (const part of parts) {
     const place = catalogPlaceOf({ ...entry, location: part, isRemote: false });
-    const name = place?.label ?? part.split(',')[0]?.trim() ?? '';
+    const name =
+      place?.label ?? (parts.length > 1 ? part.split(',')[0]?.trim() : part.trim()) ?? '';
     const shown = name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
     if (shown && !names.includes(shown)) names.push(shown);
   }
   if (names.length === 0) return notStated(t('Не указан'));
-  const first = names
+  const shown = names
     .slice(0, 2)
-    .map((name) => `<span class="pl">${escapeHtml(name)}</span>`)
-    .join('; ');
+    .map((name, index, list) => words(name, index < list.length - 1 ? ';' : ''));
   const more = names.length - 2;
-  return more > 0 ? `${first} ${escapeHtml(t('и ещё {count}', { count: more }))}` : first;
+  const tail = more > 0 ? [pl(t('и ещё {count}', { count: more }))] : [];
+  return `<span>${[...shown.flat(), ...tail].join(' ')}</span>`;
 }
 
 /** Число и знак валюты одной строкой: «150 000 ₽» не рвётся посередине. */
