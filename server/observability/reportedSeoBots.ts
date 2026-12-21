@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { verifyBotAddress, type AddressVerdict } from './seoBotRanges';
+import { createCrawlCoverage } from './seoCrawlCoverage';
+import { createReverseDnsVerifier, type ReverseDnsVerifier } from './seoReverseDns';
 
 const BOT_NAMES = [
   'YandexBot', 'YandexAdditional', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
@@ -20,6 +22,7 @@ const STATIC_SURFACES = new Map([
 ]);
 const DEFAULT_MAX_BUCKETS = 2_048;
 const INTERVAL_MS = 5 * 60 * 1_000;
+const FULL_COVERAGE_INTERVAL_MS = 24 * 3_600_000;
 
 type Bot = typeof BOT_NAMES[number] | 'other' | 'ambiguous';
 type Bucket = { bot: Bot; surface: string; status: string; verified: AddressVerdict; count: number };
@@ -56,19 +59,38 @@ function statusBucket(status: number): string {
   return 'other';
 }
 
-export function registerReportedSeoBotObservability(app: FastifyInstance, options: { maxBuckets?: number } = {}): void {
+export interface SeoBotObservabilityOptions {
+  readonly maxBuckets?: number;
+  /** Основные страницы для счёта обхода (из карты сайта); без них счёт обхода выключен. */
+  readonly mainPages?: readonly string[];
+  readonly reverseDns?: ReverseDnsVerifier;
+}
+
+export function registerReportedSeoBotObservability(app: FastifyInstance, options: SeoBotObservabilityOptions = {}): void {
   const maxBuckets = options.maxBuckets ?? DEFAULT_MAX_BUCKETS;
+  const coverage = options.mainPages
+    ? createCrawlCoverage({ mainPages: options.mainPages, reverseDns: options.reverseDns ?? createReverseDnsVerifier() })
+    : null;
+  const logFullCoverage = () => {
+    if (!coverage) return;
+    app.log.info({
+      event: 'seo_crawl_coverage_full', at: new Date().toISOString(),
+      mainPages: coverage.mainPages, pairs: coverage.all(),
+    }, 'Full crawl coverage of main pages held by this slot');
+  };
   const buckets = new Map<string, Bucket>();
   let overflow = 0;
   let startedAt = new Date().toISOString();
   const flush = (partial: boolean) => {
-    if (buckets.size || overflow) {
+    const crawled = coverage?.takeNew() ?? [];
+    if (buckets.size || overflow || crawled.length) {
       app.log.info({
         event: 'seo_reported_bot_responses',
         identity: 'reported_user_agent_address_checked_where_ranges_known',
         startedAt, endedAt: new Date().toISOString(), partial,
         complete: overflow === 0, overflowResponses: overflow,
         buckets: [...buckets.values()],
+        ...(crawled.length ? { crawled } : {}),
       }, 'Aggregate responses for reported crawler user agents');
     }
     buckets.clear();
@@ -79,21 +101,33 @@ export function registerReportedSeoBotObservability(app: FastifyInstance, option
     if (request.method !== 'GET' && request.method !== 'HEAD') return;
     const bot = reportedBot(request.headers['user-agent']);
     if (!bot) return;
+    // Адрес нужен только для сравнения с диапазонами вендора и проверки DNS; в сводку не попадает.
+    const verified = verifyBotAddress(bot, request.ip);
+    // Страница обхода считается только за GET: HEAD не отдаёт содержимого.
+    if (request.method === 'GET') {
+      coverage?.observe({ bot, path: request.url.split('?', 1)[0], status: reply.statusCode, verdict: verified, address: request.ip });
+    }
     const surface = seoSurface(request.url);
     if (!surface) return;
     const status = statusBucket(reply.statusCode);
-    // Адрес нужен только для сравнения с диапазонами вендора и не сохраняется.
-    const verified = verifyBotAddress(bot, request.ip);
     const key = `${bot}:${surface}:${status}:${verified}`;
     const bucket = buckets.get(key);
     if (bucket) bucket.count += 1;
     else if (buckets.size < maxBuckets) buckets.set(key, { bot, surface, status, verified, count: 1 });
     else overflow += 1;
   });
-  const timer = setInterval(() => flush(false), INTERVAL_MS);
+  app.addHook('onReady', async () => logFullCoverage());
+  const timer = setInterval(() => {
+    flush(false);
+    void coverage?.retryPending();
+  }, INTERVAL_MS);
   timer.unref();
+  const fullTimer = setInterval(logFullCoverage, FULL_COVERAGE_INTERVAL_MS);
+  fullTimer.unref();
   app.addHook('onClose', async () => {
     clearInterval(timer);
+    clearInterval(fullTimer);
     flush(true);
+    logFullCoverage();
   });
 }
