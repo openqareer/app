@@ -57,7 +57,7 @@ export const ES_PERIODO_PRUEBA: LocalizedGuide = {
         },
         {
           kind: 'paragraph',
-          text: 'Los topes nuevos vienen del Real Decreto-ley 39/2026, que el Congreso convalidó el 26 de noviembre. Si firmaste antes del 19 de noviembre, pregunta en tu sindicato qué versión se te aplica.',
+          text: 'Los topes nuevos vienen del Real Decreto-ley 39/2026, que la Diputación Permanente del Congreso convalidó el 26 de noviembre de 2026. Si firmaste antes del 19 de noviembre, pregunta en tu sindicato qué versión se te aplica.',
           sourceIds: ['rdl', 'conv'],
         },
       ],
