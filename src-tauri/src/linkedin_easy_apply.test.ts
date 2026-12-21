@@ -214,6 +214,40 @@ describe('B641: ответы в форме Easy Apply в окне LinkedIn пр�
     expect(p.submitted()).toBe(false);
   });
 
+  describe('кнопки «Easy Apply» нет', () => {
+    const reason = (html: string, lang = 'en') => {
+      const p = page(html);
+      p.doc.documentElement.lang = lang;
+      const codes = p.run();
+      expect(codes[0]).toBe('waiting');
+      return codes.at(-1);
+    };
+
+    it.each([
+      [
+        'отклик на сайте компании',
+        '<a aria-label="Apply to IT Director on company website">Apply</a>',
+        'external_apply',
+      ],
+      ['вакансия закрыта', '<span>No longer accepting applications</span>', 'job_closed'],
+      ['вход не выполнен', '<button>Join to apply</button>', 'signed_out'],
+      ['страница ещё грузится', '<p>About the job</p>', 'waiting'],
+    ])('%s', (_, html, code) => {
+      expect(reason(html)).toBe(code);
+    });
+
+    it('LinkedIn на другом языке', () => {
+      expect(reason('<button>Candidature simplifiée</button>', 'fr')).toBe('not_english');
+    });
+
+    it('кнопка появилась позже остального — форма открывается', () => {
+      const p = page('<a aria-label="Apply to X on company website">Apply</a>');
+      p.step();
+      p.doc.body.innerHTML = FORM;
+      expect(p.step()).toBe('opening');
+    });
+  });
+
   it('скрипт не отправляет форму и не ходит в сеть', () => {
     for (const call of [
       'fetch(',

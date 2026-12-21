@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { ProtectedRouteError } from '../../../connections/linkedinProtectedRoute';
+import { easyApplyErrorCode, easyApplyFailure } from './easyApplyFailure';
 import {
   EasyApplyLine,
   easyApplyAction,
@@ -20,7 +22,7 @@ describe('B641: ответы в форме LinkedIn из .app', () => {
 
   it('отправка не прошла — кандидату путь в вакансию, без кодов', () => {
     expect(
-      easyApplyText({ outcome: 'failed', failureCode: 'form_timeout', missing: 0 }, true),
+      easyApplyText({ outcome: 'failed', failureCode: 'script_error', missing: 0 }, true),
     ).toBe('Отклик не отправился. Откройте вакансию и отправьте в ней');
   });
 
@@ -36,6 +38,61 @@ describe('B641: ответы в форме LinkedIn из .app', () => {
     expect(renderToStaticMarkup(<EasyApplyLine state={{ kind: 'error', text }} />)).not.toContain(
       'no_easy_apply',
     );
+  });
+});
+
+describe('B868: отказ LinkedIn называет причину и следующий шаг', () => {
+  const line = (code: string) => {
+    const failure = easyApplyFailure(code);
+    return renderToStaticMarkup(
+      <EasyApplyLine state={{ kind: 'error', ...failure }} onOpen={() => undefined} />,
+    );
+  };
+
+  it.each([
+    'signed_out',
+    'captcha',
+    'not_english',
+    'form_timeout',
+    'too_many_steps',
+    'resume_lost',
+  ])('%s — кнопка открывает LinkedIn', (code) => {
+    expect(line(code)).toContain('Открыть LinkedIn');
+  });
+
+  it('разные причины — разные тексты, без кодов', () => {
+    const codes = [
+      'signed_out',
+      'captcha',
+      'not_english',
+      'external_apply',
+      'job_closed',
+      'resume_lost',
+      'form_timeout',
+      'apply_running',
+      'session_expired',
+      'tunnel_start_failed',
+      'script_error',
+    ];
+    const texts = codes.map((code) => easyApplyFailure(code).text);
+    expect(new Set(texts).size).toBe(codes.length);
+    for (const text of texts) expect(text).not.toMatch(/_|маршрут|канал/u);
+  });
+
+  it('после «Отправить» без ответа LinkedIn не утверждает, что отклик не ушёл', () => {
+    expect(easyApplyFailure('form_timeout', true).text).toBe(
+      'Не удалось убедиться, что отклик отправлен. Проверьте в окне LinkedIn',
+    );
+  });
+
+  it('форма осталась в окне — приложение следит, отправил ли её кандидат', () => {
+    expect(watchesWindow({ kind: 'error', ...easyApplyFailure('form_timeout') })).toBe(true);
+    expect(watchesWindow({ kind: 'error', ...easyApplyFailure('signed_out') })).toBe(false);
+  });
+
+  it('канал LinkedIn не поднялся — своя причина, а не общий отказ', () => {
+    expect(easyApplyErrorCode(new ProtectedRouteError('session_expired'))).toBe('session_expired');
+    expect(easyApplyErrorCode(new Error('x'))).toBe('desktop_command_failed');
   });
 });
 

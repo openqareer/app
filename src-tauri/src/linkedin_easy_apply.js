@@ -5,6 +5,7 @@
 // же форму уже видел готовой: тогда поля, файл и галочки остаются такими, какими он их оставил.
 (function () {
   var ACT = __OQ_EASY_APPLY__;
+  var NO_FORM_CHECKS = 6;
   var norm = function (text) {
     return String(text || '')
       .replace(/\s+/g, ' ')
@@ -96,6 +97,37 @@
     return answer;
   };
 
+  // Почему кнопки «Easy Apply» нет. Страница рисуется частями, поэтому причину называем, только
+  // когда видим её несколько проверок подряд.
+  var noForm = function () {
+    var texts = [].slice
+      .call(document.querySelectorAll('button, a, span, p, h2, h3, div'))
+      .filter(function (el) {
+        return visible(el) && (/^(BUTTON|A)$/.test(el.tagName) || !el.children.length);
+      })
+      .map(function (el) {
+        return buttonText(el) + '\n' + norm(el.textContent);
+      });
+    var shows = function (pattern) {
+      return texts.some(function (text) {
+        return pattern.test(text);
+      });
+    };
+    var code = shows(/^join to apply\b/im)
+      ? 'signed_out'
+      : shows(/^no longer accepting applications\b/im)
+        ? 'job_closed'
+        : shows(/^apply\b.* on company (web)?site$/im)
+          ? 'external_apply'
+          : /^(?!en)[a-z]{2}/i.test(document.documentElement.lang)
+            ? 'not_english'
+            : 'waiting';
+    var last = window.__oqNoForm;
+    var count = last && last.code === code ? last.count + 1 : 1;
+    window.__oqNoForm = { code: code, count: count };
+    return count >= NO_FORM_CHECKS ? code : 'waiting';
+  };
+
   // Только смотрим, не нажал ли кандидат «Submit application» сам: ни полей, ни кнопок.
   if (ACT.watch) {
     if (dialog) return { code: 'waiting' };
@@ -122,7 +154,7 @@
     }
     var before = appliedBefore();
     if (before) return before;
-    return { code: 'waiting' };
+    return { code: noForm() };
   }
 
   // Память шагов живёт в странице: окно формы одно, а вызовов скрипта много.

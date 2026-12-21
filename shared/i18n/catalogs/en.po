@@ -1651,14 +1651,24 @@ msgid "LinkedIn · черновик готов"
 msgstr "LinkedIn · draft ready"
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:94
+msgid "LinkedIn не открылся. Проверьте интернет и нажмите «Ответить в LinkedIn» ещё раз"
+msgstr "LinkedIn didn’t open. Check your internet connection and press “Answer on LinkedIn” again"
+
+#. js-lingui-explicit-id
 #: server/routes/candidateAutomationScheduleRoutes.ts:302
 msgid "LinkedIn не подключён"
 msgstr "LinkedIn isn’t connected"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:28
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:39
 msgid "LinkedIn приложит «{file}», а не одобренное вами резюме"
 msgstr "LinkedIn will attach “{file}”, not the resume you approved"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:67
+msgid "LinkedIn просит проверку. Пройдите её и нажмите «Ответить в LinkedIn» ещё раз"
+msgstr "LinkedIn is asking for a security check. Complete it and press “Answer on LinkedIn” again"
 
 #. js-lingui-explicit-id
 #: server/vacancies/catalogListingHtml.ts:106
@@ -1671,7 +1681,7 @@ msgid "OpenQareer соберёт свежие вакансии и подгото
 msgstr "OpenQareer will collect fresh jobs and prepare a resume for each."
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:43
+#: src/features/site/AuthSiteFrame.tsx:76
 msgid "OpenQareer, главная"
 msgstr "OpenQareer home"
 
@@ -2838,6 +2848,11 @@ msgid "Вакансия «{vacancy}» не относится к вашим ро
 msgstr "{vacancy} isn’t one of your roles, so the cases come from jobs for your selected role, {selected}."
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:82
+msgid "Вакансия в LinkedIn закрыта и больше не принимает отклики"
+msgstr "This LinkedIn job is closed and no longer accepts applications"
+
+#. js-lingui-explicit-id
 #: src/features/b640/apply/hh/hhSendModel.ts:30
 msgid "Вакансия в другой стране или городе. Всё равно откликнуться?"
 msgstr "This job is in another country or city. Apply anyway?"
@@ -3644,6 +3659,16 @@ msgid "Войдите в hh.ru в отдельном окне. Веб-верси
 msgstr "Sign in to hh.ru in a separate window. The web version can’t read that page, so your resume won’t be updated."
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:62
+msgid "Войдите в LinkedIn и нажмите «Ответить в LinkedIn» ещё раз"
+msgstr "Sign in to LinkedIn and press “Answer on LinkedIn” again"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:86
+msgid "Войдите в OpenQareer заново и повторите"
+msgstr "Sign in to OpenQareer again and retry"
+
+#. js-lingui-explicit-id
 #: server/routes/twoFactorRoutes.ts:45
 #: server/routes/twoFactorRoutes.ts:52
 #: server/routes/twoFactorRoutes.ts:60
@@ -4180,6 +4205,11 @@ msgstr "You:"
 #: src/features/workspace/pdfResume.ts:93
 msgid "Выберите PDF-файл."
 msgstr "Choose a PDF file."
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:72
+msgid "Выберите в LinkedIn английский язык и нажмите «Ответить в LinkedIn» ещё раз"
+msgstr "Set LinkedIn’s language to English and press “Answer on LinkedIn” again"
 
 #. js-lingui-explicit-id
 #: server/billing/billingRoutes.ts:355
@@ -9013,7 +9043,7 @@ msgid "Какой результат этой роли вы считаете с�
 msgstr "Which result do you see as most important for this role in the first months?"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:24
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:35
 msgid "Какой файл резюме уйдёт, проверьте в окне LinkedIn"
 msgstr "Check in the LinkedIn window which resume file will be sent"
 
@@ -10208,6 +10238,11 @@ msgid "На этот срок целей нет."
 msgstr "No goals for this period."
 
 #. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:77
+msgid "На эту вакансию откликаются на сайте компании. Откройте вакансию и отправьте отклик там"
+msgstr "This job takes applications on the company’s website. Open the job and apply there"
+
+#. js-lingui-explicit-id
 #: server/domain/systemDesignTaskSpecs.ts:286
 msgid "Наблюдаемость: метрики, логи, алерты"
 msgstr "Observability: metrics, logs, alerts"
@@ -10937,7 +10972,7 @@ msgid "Настройка не сохранилась"
 msgstr "Setting wasn’t saved"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:74
+#: src/features/site/AuthSiteFrame.tsx:60
 msgid "Настройки cookie"
 msgstr "Cookie settings"
 
@@ -12213,6 +12248,11 @@ msgstr "Couldn’t save. Select it again."
 #: src/features/b640/vacancies/card/desktop/GapQuestion.tsx:59
 msgid "Не удалось сохранить. Повторите."
 msgstr "Couldn’t save. Try again."
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:45
+msgid "Не удалось убедиться, что отклик отправлен. Проверьте в окне LinkedIn"
+msgstr "We couldn’t confirm that your application was sent. Check the LinkedIn window"
 
 #. js-lingui-explicit-id
 #: src/features/b640/profile/usePhotoDraft.ts:37
@@ -13866,7 +13906,7 @@ msgid "Ответить · {missing, plural, one {# вопрос} few {# воп�
 msgstr "Answer · {missing, plural, one {# question} other {# questions}}"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:144
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:184
 msgid "Ответить в LinkedIn"
 msgstr "Answer on LinkedIn"
 
@@ -13922,17 +13962,17 @@ msgid "Ответы анкеты"
 msgstr "Form answers"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:37
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:48
 msgid "Ответы в форме LinkedIn. {resume}. Проверьте всё в окне LinkedIn и нажмите «Отправить в LinkedIn»"
 msgstr "Your answers are in the LinkedIn form. {resume}. Check everything in the LinkedIn window and select “Send on LinkedIn”"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:43
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:54
 msgid "Ответы в форме LinkedIn. Осталось {missing, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} — ответьте в окне LinkedIn и отправьте"
 msgstr "Your answers are in the LinkedIn form. {missing, plural, one {# question} other {# questions}} left: answer in the LinkedIn window and send"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:41
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:52
 msgid "Ответы в форме LinkedIn. Проверьте их в окне LinkedIn и нажмите «Отправить в LinkedIn»"
 msgstr "Your answers are in the LinkedIn form. Check them in the LinkedIn window and select “Send on LinkedIn”"
 
@@ -14035,7 +14075,7 @@ msgid "Отказ канала и очередь ошибок"
 msgstr "Channel failure and the error queue"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:40
+#: src/features/site/AuthSiteFrame.tsx:42
 msgid "Отказ от ответственности"
 msgstr "Disclaimer"
 
@@ -14189,7 +14229,7 @@ msgid "Отклик не найден."
 msgstr "Application not found."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:49
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:99
 msgid "Отклик не отправился. Откройте вакансию и отправьте в ней"
 msgstr "Your application wasn’t sent. Open the job and apply there"
 
@@ -14197,6 +14237,11 @@ msgstr "Your application wasn’t sent. Open the job and apply there"
 #: src/features/b640/responses/model/responseList.ts:283
 msgid "отклик не отправлен"
 msgstr "application not sent"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:35
+msgid "Отклик не отправлен: в форме другое резюме. Выберите своё и отправьте в окне LinkedIn"
+msgstr "Not sent: the form has a different resume. Choose yours and submit in the LinkedIn window"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/ats/AtsSendStep.tsx:102
@@ -14238,8 +14283,8 @@ msgid "Отклик отправлен · работодатель просит 
 msgstr "Application sent · the employer asks you to fill out a form on hh.ru"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:34
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:132
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:45
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:172
 msgid "Отклик отправлен в LinkedIn"
 msgstr "Application sent on LinkedIn"
 
@@ -14561,6 +14606,11 @@ msgstr "Open Today"
 #: src/features/b640/footprint/wide/SideCards.tsx:67
 msgid "Открыть {site}, откроется в новой вкладке"
 msgstr "Open {site}, opens in a new tab"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:87
+msgid "Открыть LinkedIn"
+msgstr "Open LinkedIn"
 
 #. js-lingui-explicit-id
 #: src/features/b640/account/NotificationSettingsScreen.tsx:114
@@ -15263,7 +15313,7 @@ msgstr "Send answers"
 
 #. js-lingui-explicit-id
 #: shared/manualApply.ts:43
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:144
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:184
 msgid "Отправить в LinkedIn"
 msgstr "Send on LinkedIn"
 
@@ -15474,7 +15524,7 @@ msgid "Отстаёт «{title}»"
 msgstr "“{title}” is behind"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:37
+#: src/features/site/AuthSiteFrame.tsx:39
 msgid "Оферта"
 msgstr "Terms of service"
 
@@ -17557,7 +17607,7 @@ msgid "Полезные доказательства"
 msgstr "Useful evidence"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:38
+#: src/features/site/AuthSiteFrame.tsx:40
 msgid "Политика обработки персональных данных"
 msgstr "Privacy policy"
 
@@ -18135,7 +18185,7 @@ msgid "Правки профиля"
 msgstr "Profile edits"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:63
+#: src/features/site/AuthSiteFrame.tsx:49
 msgid "Право"
 msgstr "Legal"
 
@@ -18183,6 +18233,11 @@ msgstr "Preference"
 #: src/features/b640/apply/VariantControls.tsx:44
 msgid "Предыдущий вариант"
 msgstr "Previous version"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:84
+msgid "Предыдущий отклик в LinkedIn ещё заполняется. Подождите минуту"
+msgstr "Your previous LinkedIn application is still being filled in. Wait a minute"
 
 #. js-lingui-explicit-id
 #: src/features/b640/apply/LetterApproved.tsx:26
@@ -19786,7 +19841,7 @@ msgid "Разделы профиля"
 msgstr "Profile sections"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:52
+#: src/features/site/AuthSiteFrame.tsx:85
 msgid "Разделы сайта"
 msgstr "Sections"
 
@@ -20235,7 +20290,7 @@ msgid "Резюме в профиле изменилось. Письмо под�
 msgstr "The resume in your profile has changed. We rewrote the letter. Check it and approve it."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:26
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:37
 msgid "Резюме в форме — «{file}», одобренное вами"
 msgstr "The form has “{file}”, the resume you approved"
 
@@ -20347,7 +20402,7 @@ msgid "Резюме под вакансию не нашлось в списке 
 msgstr "We couldn’t find the resume for this job in your hh.ru list."
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:29
+#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:40
 msgid "Резюме под вакансию не одобрено: LinkedIn приложит «{file}»"
 msgstr "You haven’t approved a resume for this job, so LinkedIn will attach “{file}”"
 
@@ -22223,7 +22278,7 @@ msgstr "Consent given {since}"
 
 #. js-lingui-explicit-id
 #: src/features/b640/responses/ResponseDetail.tsx:48
-#: src/features/site/AuthSiteFrame.tsx:39
+#: src/features/site/AuthSiteFrame.tsx:41
 msgid "Согласие на обработку данных"
 msgstr "Consent to data processing"
 
@@ -23284,7 +23339,7 @@ msgstr "Plan"
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:27
 #: src/features/b640/vacancies/card/desktop/Quota.tsx:38
 #: src/features/b640/vacancies/card/quotaModel.ts:25
-#: src/features/site/AuthSiteFrame.tsx:53
+#: src/features/site/AuthSiteFrame.tsx:86
 msgid "Тарифы"
 msgstr "Plans"
 
@@ -24579,9 +24634,14 @@ msgid "Форма Google"
 msgstr "Google form"
 
 #. js-lingui-explicit-id
-#: src/features/b640/apply/linkedin/EasyApplyFill.tsx:50
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:100
 msgid "Форма LinkedIn не заполнилась. Откройте вакансию и ответьте в ней"
 msgstr "We couldn’t fill out the LinkedIn form. Open the job and answer there"
+
+#. js-lingui-explicit-id
+#: src/features/b640/apply/linkedin/easyApplyFailure.ts:46
+msgid "Форма заполнена не до конца. Проверьте ответы в окне LinkedIn и отправьте там"
+msgstr "The form isn’t complete. Check your answers in the LinkedIn window and submit there"
 
 #. js-lingui-explicit-id
 #: src/features/b640/footprint/FindingScreen.tsx:138
@@ -25029,7 +25089,7 @@ msgid "Частые"
 msgstr "Popular"
 
 #. js-lingui-explicit-id
-#: src/features/site/AuthSiteFrame.tsx:54
+#: src/features/site/AuthSiteFrame.tsx:87
 msgid "Частые вопросы"
 msgstr "FAQ"
 
