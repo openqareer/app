@@ -1,6 +1,6 @@
-import { t } from '../../../../shared/i18n/t';
+import { interfaceLocale, t } from '../../../../shared/i18n/t';
 import { withoutThousands } from '../../i18n/amountInput';
-import { isRussianInterface } from '../../../../shared/i18n/dates';
+import { isRussianInterface, tightPercent, usesDecimalPoint } from '../../../../shared/i18n/dates';
 import type {
   CareerDiaryGoalRiskStatus,
   CareerDiaryGoalSummary,
@@ -55,7 +55,9 @@ export function longDate(date: string, now: string): string {
   const year = date.slice(0, 4);
   const day = dayMonthLong(date.slice(0, 10));
   if (year === now.slice(0, 4)) return day;
-  return isRussianInterface() ? `${day} ${year}` : `${day}, ${year}`;
+  if (isRussianInterface()) return `${day} ${year}`;
+  const withYear = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
+  return new Intl.DateTimeFormat(interfaceLocale(), withYear).format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
 }
 
 /** ⓘ у цели в архиве: когда убрана и почему. */
@@ -105,14 +107,15 @@ export function quarterTargetText(card: CareerDiaryGoalCard, now: string): strin
   });
 }
 
-/** «IV»; на английском — «Q4». */
+/** «IV»; «Q4» в английском и немецком, «T4» в испанском, португальском и французском. */
 function quarterName(quarter: number): string {
-  return isRussianInterface() ? (['I', 'II', 'III', 'IV'][quarter - 1] ?? '') : `Q${quarter}`;
+  if (isRussianInterface()) return ['I', 'II', 'III', 'IV'][quarter - 1] ?? '';
+  return `${/^(?:en|de)/u.test(interfaceLocale()) ? 'Q' : 'T'}${quarter}`;
 }
 
-/** «85 %»; на английском знак процента стоит вплотную. */
+/** «85 %»; в английском и бразильском знак процента стоит вплотную. */
 function withUnit(value: string, unit: string): string {
-  return unit === '%' && !isRussianInterface() ? `${value}%` : `${value} ${unit}`;
+  return unit === '%' && tightPercent() ? `${value}%` : `${value} ${unit}`;
 }
 
 /** «IV квартал 2026». */
@@ -138,7 +141,7 @@ export function goalByline(card: CareerDiaryGoalCard, now: string, yearGoalYear 
 export function formatValue(value: CareerDiaryValue, unit = ''): string {
   if (typeof value === 'boolean') return value ? t('сделано') : t('не сделано');
   if (typeof value === 'number') {
-    const text = isRussianInterface() ? String(value).replace('.', ',') : String(value);
+    const text = usesDecimalPoint() ? String(value) : String(value).replace('.', ',');
     return unit === '%' ? withUnit(text, unit) : text;
   }
   return value;
@@ -146,7 +149,7 @@ export function formatValue(value: CareerDiaryValue, unit = ''): string {
 
 /** Введённое число с точкой: «2,5» → «2.5»; в английском «1,000» — тысяча, а не единица. */
 export function decimalText(raw: string): string {
-  return (isRussianInterface() ? raw : withoutThousands(raw)).replace(',', '.');
+  return (usesDecimalPoint() ? withoutThousands(raw) : raw).replace(',', '.');
 }
 
 /** Показатели цели: у старой цели без разбиения показатель — она сама. */

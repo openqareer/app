@@ -29,6 +29,30 @@ const workers =
 // B851: карантин флаков (e2e/quarantine.json) действует только в CI; локально тесты запускаются.
 const quarantined = process.env.CI ? quarantinePattern(readQuarantine()) : null;
 
+/** B845: английские проходы кабинета ещё раз по-немецки — самые длинные подписи ловит проверка обрезки. */
+const GERMAN = {
+  testMatch: '**/b640/*-english.spec.ts',
+  testIgnore: '**/shell-english.spec.ts',
+  metadata: { language: 'de' },
+};
+const GERMAN_PROJECTS = [
+  {
+    ...GERMAN,
+    name: 'desktop-1440-de',
+    use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+  },
+  {
+    ...GERMAN,
+    name: 'mobile-390-de',
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    },
+  },
+];
+
 export default defineConfig({
   testDir: './e2e',
   ...(quarantined ? { grepInvert: quarantined } : {}),
@@ -63,6 +87,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    ...(webkitOnly ? [] : GERMAN_PROJECTS),
     {
       name: 'desktop-1440',
       use: {

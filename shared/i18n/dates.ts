@@ -12,6 +12,17 @@ export function isRussianInterface(): boolean {
   return interfaceLocale() === 'ru-RU';
 }
 
+/** Дробная часть через точку только в английском: «2.5»; в остальных языках кабинета — «2,5». */
+export function usesDecimalPoint(): boolean {
+  return interfaceLocale().startsWith('en');
+}
+
+/** Знак процента вплотную к числу: «85%» в английском и бразильском, «85 %» в остальных. */
+export function tightPercent(): boolean {
+  const locale = interfaceLocale();
+  return locale.startsWith('en') || locale === 'pt-BR';
+}
+
 /** «09:05» по-русски и «9:05 AM» по-английски: там час пишут без нуля впереди. */
 export function clockTime(date: Date, timeZone?: string): string {
   const locale = interfaceLocale();

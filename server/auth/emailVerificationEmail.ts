@@ -62,16 +62,16 @@ export function buildEmailVerificationNotifier({
   };
 }
 
-/** B874: язык письма — язык запроса, в котором человек запросил код. */
+/** B874: язык письма — язык запроса; у кого письма на своём языке нет, тот получает английское. */
 export function emailVerificationSubject(): string {
-  return requestLanguage() === 'en'
+  return requestLanguage() !== 'ru'
     ? 'Your OpenQareer verification code'
     : 'Код подтверждения email — OpenQareer';
 }
 
 export function emailVerificationEmailText(code: string): string {
   const body =
-    requestLanguage() === 'en'
+    requestLanguage() !== 'ru'
       ? `Your verification code is ${code}. It is valid for 15 minutes. If you did not request it, ignore this email.`
       : `Ваш код подтверждения: ${code}. Он действует 15 минут. Если это были не вы, проигнорируйте письмо.`;
   return `${body}\n\n${privacyFooterText()}`;

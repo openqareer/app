@@ -1,4 +1,5 @@
 import type { CabinetLanguage } from '../../shared/i18n/language';
+import { inLanguage } from '../../shared/i18n/modelLanguage';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
@@ -81,7 +82,9 @@ export function goalTaskSuggestionInstructions(
     'Не упоминай модели, ИИ и сам запрос.',
     ...(language === 'en'
       ? ['Поле task пиши по-английски, глаголом в повелительной форме («Prepare…», «Agree on…»).']
-      : []),
+      : language === 'ru'
+        ? []
+        : [`Поле task пиши ${inLanguage(language)}, глаголом, как пишут пункт списка дел.`]),
   ].join('\n');
 }
 

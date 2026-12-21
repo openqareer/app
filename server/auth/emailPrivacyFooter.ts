@@ -12,8 +12,9 @@ const POLICIES = {
   },
 } as const;
 
+/** Своё письмо есть у русского и английского; остальные языки получают английское. */
 function policy() {
-  return POLICIES[requestLanguage()];
+  return requestLanguage() === 'ru' ? POLICIES.ru : POLICIES.en;
 }
 
 export function privacyFooterText(): string {

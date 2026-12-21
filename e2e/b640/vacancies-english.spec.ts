@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '../fixtures/test';
 import { matchedVacancyPage } from '../fixtures/readabilityWorkspace';
-import { expectEnglish, speakEnglish } from './englishCabinet';
+import { cabinetLanguage, expectEnglish, speakEnglish } from './englishCabinet';
 import { PARITY_STATES } from './parity/states';
 import { openCabinet } from './vacanciesFixture';
 import { openV2Card } from './vacancyV2Fixture';
@@ -106,7 +106,8 @@ async function openFilters(page: Page): Promise<void> {
 
 async function openNothingFound(page: Page): Promise<void> {
   await openFilters(page);
-  await page.getByRole('button', { name: RUSSIAN ? 'Сегодня' : 'Today', exact: true }).click();
+  const today = RUSSIAN ? 'Сегодня' : { en: 'Today', de: 'Heute' }[cabinetLanguage()];
+  await page.getByRole('button', { name: today, exact: true }).click();
   await page.locator('.vt-sheet input.vw-input[inputmode="numeric"]').fill('9000');
   await page.locator('.vt-sheet-show').click();
   await expect(page.locator('.vl-empty')).toBeVisible();

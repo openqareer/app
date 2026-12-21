@@ -1,4 +1,5 @@
 import type { CabinetLanguage } from '../../shared/i18n/language';
+import { inLanguage } from '../../shared/i18n/modelLanguage';
 import { z } from 'zod';
 import {
   taskFromSpec,
@@ -60,7 +61,7 @@ export function systemDesignTaskInstructions(language: CabinetLanguage = 'ru'): 
     'Не давай общих задач вроде «основной API продукта», «URL-сокращатель» или «чат», если вакансия не о них.',
     language === 'en'
       ? 'Все поля по-английски, без markdown; service — с артиклем. Поля:'
-      : 'Всё по-русски, без markdown. Поля:',
+      : `Всё ${inLanguage(language)}, без markdown. Поля:`,
     '- title — заголовок задачи, до 70 знаков, с цифрой нагрузки, если она уместна («Приём платежей на 2 000 в секунду»);',
     '- service — что спроектировать, винительный падеж с маленькой буквы, до 90 знаков («сервис приёма платежей», «план вывода станций на плановую выработку»);',
     '- scope — что система делает, одна фраза до 200 знаков, без точки в конце;',

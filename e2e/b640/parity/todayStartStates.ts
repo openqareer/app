@@ -57,9 +57,9 @@ export async function openStart(page: Page): Promise<void> {
 
 export async function skipGoal(page: Page): Promise<void> {
   await openStart(page);
-  await page.getByRole('button', { name: /^(?:Пропустить|Skip)$/u }).click();
+  await page.getByRole('button', { name: /^(?:Пропустить|Skip|Überspringen)$/u }).click();
   await page
-    .getByRole('button', { name: /^(?:Загрузить резюме|Upload resume)$/u })
+    .getByRole('button', { name: /^(?:Загрузить резюме|Upload resume|Lebenslauf hochladen)$/u })
     .waitFor({ timeout: 8000 });
 }
 
