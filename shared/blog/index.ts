@@ -64,6 +64,12 @@ import { WORKING_IN_UAE } from './posts/workingInUae';
 import { AVITO_JOB_SEARCH } from './posts/avitoJobSearch';
 import { REDUNDANCY_PAYMENTS } from './posts/redundancyPayments';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
+import { ACHIEVEMENTS_IN_RESUME } from './posts/achievementsInResume';
+import { JOB_SEARCH_IN_MOSCOW } from './posts/jobSearchInMoscow';
+import { RESUME_IN_ENGLISH } from './posts/resumeInEnglish';
+import { IN_DEMAND_PROFESSIONS } from './posts/inDemandProfessions';
+import { HH_APPLICATION_STATUSES } from './posts/hhApplicationStatuses';
+import { RESPOND_TO_VACANCY } from './posts/respondToVacancy';
 
 /**
  * B617: статьи блога. Каждая попадает сюда только смёрженным PR после вычитки
@@ -137,6 +143,12 @@ export const BLOG_POSTS: readonly Guide[] = [
   AVITO_JOB_SEARCH,
   REDUNDANCY_PAYMENTS,
   HH_RU_JOB_SEARCH,
+  ACHIEVEMENTS_IN_RESUME,
+  JOB_SEARCH_IN_MOSCOW,
+  RESUME_IN_ENGLISH,
+  IN_DEMAND_PROFESSIONS,
+  HH_APPLICATION_STATUSES,
+  RESPOND_TO_VACANCY,
 ];
 
 export function blogPath(slug: string): string {

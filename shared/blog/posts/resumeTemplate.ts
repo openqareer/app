@@ -302,6 +302,7 @@ export const RESUME_TEMPLATE: Guide = {
     '/blog/create-a-resume-online',
     '/guides/cant-find-a-job',
     '/tools/resume',
+    '/blog/achievements-in-a-resume',
   ],
   queries: [
     'шаблон резюме',
