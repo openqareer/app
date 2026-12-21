@@ -46,29 +46,15 @@ export interface ReverseDnsOptions {
   readonly now?: () => number;
 }
 
-/**
- * Обратный DNS вне пути ответа: предел времени и число одновременных запросов; результат «да/нет» кэшируется
- * по адресу, сбой (таймаут, DNS недоступен) — «unknown» и не кэшируется, это не подделка. Адрес в кэше —
- * только в памяти процесса, в журнал не попадает.
- */
-export function createReverseDnsVerifier(options: ReverseDnsOptions = {}) {
-  const dns = options.dns ?? systemDns;
-  const timeoutMs = options.timeoutMs ?? 2_000;
-  const concurrency = options.concurrency ?? 4;
-  const ttlMs = options.ttlMs ?? 24 * 3_600_000;
-  const now = options.now ?? Date.now;
-  const cache = new Map<string, { hosts: readonly string[]; expires: number }>();
-  const unknownUntil = new Map<string, number>();
-  const UNKNOWN_TTL_MS = 60_000;
-  const MAX_CACHE = 5_000;
-  let running = 0;
-  const waiting: Array<() => void> = [];
+const UNKNOWN_TTL_MS = 60_000;
+const MAX_CACHE = 5_000;
 
-  const withTimeout = <T,>(promise: Promise<T>): Promise<T> =>
+function createWithTimeout(timeoutMs: number, cancelResolver: boolean) {
+  return <T,>(promise: Promise<T>): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         // Отменяем незавершённые запросы c-ares: лимит параллельности не обходится зависшим сервером.
-        if (!options.dns) resolver.cancel();
+        if (cancelResolver) resolver.cancel();
         reject(new Error('dns timeout'));
       }, timeoutMs);
       promise.then(
@@ -76,49 +62,70 @@ export function createReverseDnsVerifier(options: ReverseDnsOptions = {}) {
         (error: unknown) => { clearTimeout(timer); reject(error); },
       );
     });
+}
 
-  async function slot<T>(work: () => Promise<T>): Promise<T> {
+function createLimiter(concurrency: number) {
+  let running = 0;
+  const waiting: Array<() => void> = [];
+  return async <T,>(work: () => Promise<T>): Promise<T> => {
     if (running >= concurrency) await new Promise<void>((resolve) => waiting.push(resolve));
     running += 1;
     try { return await work(); } finally {
       running -= 1;
       waiting.shift()?.();
     }
-  }
+  };
+}
 
-  async function confirmedHosts(address: string): Promise<readonly string[]> {
-    const names = await withTimeout(dns.reverse(address));
-    const confirmed: string[] = [];
-    for (const name of names.slice(0, 3)) {
-      const forward = await withTimeout(dns.lookup(name));
-      if (forward.some((entry) => normalise(entry.address) === address)) confirmed.push(name.toLowerCase().replace(/\.$/u, ''));
+async function confirmedHosts(dns: DnsClient, address: string, within: ReturnType<typeof createWithTimeout>): Promise<readonly string[]> {
+  const names = await within(dns.reverse(address));
+  const confirmed: string[] = [];
+  for (const name of names.slice(0, 3)) {
+    const forward = await within(dns.lookup(name));
+    if (forward.some((entry) => normalise(entry.address) === address)) confirmed.push(name.toLowerCase().replace(/\.$/u, ''));
+  }
+  return confirmed;
+}
+
+/**
+ * Обратный DNS вне пути ответа: предел времени и число одновременных запросов; результат «да/нет» кэшируется
+ * по адресу, сбой (таймаут, DNS недоступен) — «unknown», запоминается на минуту и не считается подделкой.
+ * Адрес в кэше — только в памяти процесса, в журнал не попадает.
+ */
+export function createReverseDnsVerifier(options: ReverseDnsOptions = {}) {
+  const dns = options.dns ?? systemDns;
+  const ttlMs = options.ttlMs ?? 24 * 3_600_000;
+  const now = options.now ?? Date.now;
+  const within = createWithTimeout(options.timeoutMs ?? 2_000, !options.dns);
+  const limited = createLimiter(options.concurrency ?? 4);
+  const cache = new Map<string, { hosts: readonly string[]; expires: number }>();
+  const unknownUntil = new Map<string, number>();
+
+  async function hostsFor(address: string): Promise<readonly string[] | null> {
+    const cached = cache.get(address);
+    if (cached && cached.expires > now()) return cached.hosts;
+    if ((unknownUntil.get(address) ?? 0) > now()) return null;
+    let hosts: readonly string[] = [];
+    try {
+      hosts = await limited(() => confirmedHosts(dns, address, within));
+    } catch (error) {
+      // ENOTFOUND/ENODATA — у адреса нет имени: ответ «нет»; остальное (таймаут, SERVFAIL) — «не проверен».
+      const code = (error as { code?: string }).code;
+      if (code !== 'ENOTFOUND' && code !== 'ENODATA') {
+        if (unknownUntil.size >= MAX_CACHE) unknownUntil.clear();
+        unknownUntil.set(address, now() + UNKNOWN_TTL_MS);
+        return null;
+      }
     }
-    return confirmed;
+    if (cache.size >= MAX_CACHE) cache.clear();
+    cache.set(address, { hosts, expires: now() + ttlMs });
+    return hosts;
   }
 
   return {
     async verify(rawAddress: string, suffixes: readonly string[]): Promise<DnsVerdict> {
-      const address = normalise(rawAddress);
-      const cached = cache.get(address);
-      if (!cached && (unknownUntil.get(address) ?? 0) > now()) return 'unknown';
-      let hosts: readonly string[];
-      if (cached && cached.expires > now()) hosts = cached.hosts;
-      else {
-        try {
-          hosts = await slot(() => confirmedHosts(address));
-        } catch (error) {
-          // ENOTFOUND — у адреса нет имени: это ответ «нет»; остальное (таймаут, SERVFAIL) — «не проверен».
-          const code = (error as { code?: string }).code;
-          if (code !== 'ENOTFOUND' && code !== 'ENODATA') {
-            if (unknownUntil.size >= MAX_CACHE) unknownUntil.clear();
-            unknownUntil.set(address, now() + UNKNOWN_TTL_MS);
-            return 'unknown';
-          }
-          hosts = [];
-        }
-        if (cache.size >= MAX_CACHE) cache.clear();
-        cache.set(address, { hosts, expires: now() + ttlMs });
-      }
+      const hosts = await hostsFor(normalise(rawAddress));
+      if (!hosts) return 'unknown';
       return hosts.some((host) => suffixes.some((suffix) => host.endsWith(suffix))) ? 'yes' : 'no';
     },
   };
